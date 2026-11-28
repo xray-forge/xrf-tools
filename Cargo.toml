@@ -27,6 +27,7 @@ members = [
   "crates/xrf-audio-scene",
   "crates/xrf-build-info",
   "crates/xrf-cache",
+  "crates/xrf-character",
   "crates/xrf-chunk",
   "crates/xrf-collections",
   "crates/xrf-dds",
@@ -160,6 +161,7 @@ xrf-audio = { path = "crates/xrf-audio" }
 xrf-audio-scene = { path = "crates/xrf-audio-scene" }
 xrf-build-info = { path = "crates/xrf-build-info" }
 xrf-cache = { path = "crates/xrf-cache" }
+xrf-character = { path = "crates/xrf-character" }
 xrf-chunk = { path = "crates/xrf-chunk" }
 xrf-collections = { path = "crates/xrf-collections" }
 xrf-dds = { path = "crates/xrf-dds" }

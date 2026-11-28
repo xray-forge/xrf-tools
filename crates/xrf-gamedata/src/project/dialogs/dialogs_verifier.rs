@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
+use xrf_character::CharacterProfile;
 use xrf_dialog::{
-  Dialog, DialogPartners, DialogPhrase, DialogProfile, DialogProject, DialogProjectLayout, DialogProjectMode,
-  DialogTextIndex,
+  Dialog, DialogPartners, DialogPhrase, DialogProject, DialogProjectLayout, DialogProjectMode, DialogTextIndex,
 };
 use xrf_error::XrfResult;
 use xrf_ltx::LtxResolution;
@@ -378,7 +378,7 @@ impl DialogsVerifier<'_> {
   }
 
   /// Why a profile resolves to no character, for its own finding and for an NPC spawned with it.
-  fn describe_unresolved(profile: &DialogProfile) -> String {
+  fn describe_unresolved(profile: &CharacterProfile) -> String {
     let id: &str = profile.get_id();
 
     match (profile.get_specific_character(), profile.get_class()) {

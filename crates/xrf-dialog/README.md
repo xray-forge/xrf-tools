@@ -120,6 +120,8 @@ read it.
 
 `DialogPartners` reads the character descriptions, profiles and info portions beside the dialogs. It answers which
 dialogs reach the actor when it talks to an NPC of a given profile, as `CActor::UpdateAvailableDialogs` gathers them.
+Characters and profiles are `xrf-character`'s `SpecificCharacter` and `CharacterProfile`, read through its
+`Characters`; info portions are this crate's own.
 
 ```rust,no_run
 use xrf_dialog::{DialogPartners, DialogProject, DialogProjectLayout};

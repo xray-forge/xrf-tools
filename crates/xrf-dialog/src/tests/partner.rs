@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use xrf_character::{CharacterProfile, SpecificCharacter};
 use xrf_collections::OrderedMap;
 use xrf_error::XrfResult;
 use xrf_ltx::Ltx;
@@ -8,10 +9,8 @@ use xrf_test_utils::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch};
 
 use crate::dialog_listed_files::DialogListedFiles;
-use crate::partner::dialog_character::DialogCharacter;
 use crate::partner::dialog_offer::DialogOffer;
 use crate::partner::dialog_partners::DialogPartners;
-use crate::partner::dialog_profile::DialogProfile;
 use crate::project::dialog_project_mode::DialogProjectMode;
 
 /// The shared include shipped characters take their dialogs from, which declares a start dialog of its own.
@@ -97,7 +96,7 @@ fn read_shipped(name: &str) -> XrfResult<DialogPartners> {
   )
 }
 
-fn profile<'a>(partners: &'a DialogPartners, id: &str) -> &'a DialogProfile {
+fn profile<'a>(partners: &'a DialogPartners, id: &str) -> &'a CharacterProfile {
   partners.find_profile(id).expect("Expected the profile to be read")
 }
 
@@ -112,7 +111,7 @@ fn resolve(partners: &DialogPartners, id: &str) -> Vec<String> {
 #[test]
 fn reads_characters_with_their_includes_spliced_in() -> XrfResult {
   let partners: DialogPartners = read_shipped("characters")?;
-  let snag: &DialogCharacter = &partners.get_characters()["snag"];
+  let snag: &SpecificCharacter = &partners.get_characters()["snag"];
 
   assert_eq!(snag.get_class(), Some("snag_class"));
   // The include declares `hello_dialog` after the character's own, and the first declaration is the one read.

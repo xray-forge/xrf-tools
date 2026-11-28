@@ -1,27 +1,37 @@
 use xrf_xml::XmlElementSpan;
 
-use crate::partner::dialog_partner_text::DialogPartnerText;
+use crate::character_range::CharacterRange;
+use crate::character_text::CharacterText;
 
-/// A specific character, as far as the dialogs it offers go.
+/// A specific character: who an NPC is, what it looks like, and the dialogs it offers.
 ///
 /// Read the way `CSpecificCharacter::load_shared` reads one, after its includes are spliced in: shipped characters take
-/// most of their dialogs from `#include "gameplay\character_dialogs.xml"`.
+/// most of their dialogs from `#include "gameplay\character_dialogs.xml"`, and Anomaly's their class, community, rank
+/// and reputation from a shared part under `gameplay\profiles`.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct DialogCharacter {
+pub struct SpecificCharacter {
   id: String,
   logical_path: String,
   class: Option<String>,
+  community: Option<String>,
+  visual: Option<String>,
+  rank: Option<CharacterRange>,
+  reputation: Option<CharacterRange>,
   start_dialog: Option<String>,
   actor_dialogs: Vec<String>,
   is_random: bool,
   is_team_default: bool,
 }
 
-impl DialogCharacter {
+impl SpecificCharacter {
   /// The element a character description declares each character with.
   pub(crate) const ELEMENT: &'static str = "specific_character";
   const ID_ATTRIBUTE: &'static str = "id";
   const CLASS_ELEMENT: &'static str = "class";
+  const COMMUNITY_ELEMENT: &'static str = "community";
+  const VISUAL_ELEMENT: &'static str = "visual";
+  const RANK_ELEMENT: &'static str = "rank";
+  const REPUTATION_ELEMENT: &'static str = "reputation";
   const START_DIALOG_ELEMENT: &'static str = "start_dialog";
   const ACTOR_DIALOG_ELEMENT: &'static str = "actor_dialog";
   const NO_RANDOM_ATTRIBUTE: &'static str = "no_random";
@@ -36,10 +46,14 @@ impl DialogCharacter {
       id: id.to_owned(),
       logical_path: logical_path.to_owned(),
       // The engine reads index 0 once per declared class, so only the first one ever counts.
-      class: DialogPartnerText::first(element, Self::CLASS_ELEMENT).map(|class| class.to_lowercase()),
+      class: CharacterText::first(element, Self::CLASS_ELEMENT).map(|class| class.to_lowercase()),
+      community: CharacterText::first(element, Self::COMMUNITY_ELEMENT).map(|community| community.to_lowercase()),
+      visual: CharacterText::first(element, Self::VISUAL_ELEMENT),
+      rank: CharacterRange::read(element, Self::RANK_ELEMENT),
+      reputation: CharacterRange::read(element, Self::REPUTATION_ELEMENT),
       // A shared include declares `hello_dialog` too, and the first declaration is the one the engine reads.
-      start_dialog: DialogPartnerText::first(element, Self::START_DIALOG_ELEMENT),
-      actor_dialogs: DialogPartnerText::all(element, Self::ACTOR_DIALOG_ELEMENT),
+      start_dialog: CharacterText::first(element, Self::START_DIALOG_ELEMENT),
+      actor_dialogs: CharacterText::all(element, Self::ACTOR_DIALOG_ELEMENT),
       is_random: !Self::is_flag_set(element, Self::NO_RANDOM_ATTRIBUTE),
       is_team_default: Self::is_flag_set(element, Self::TEAM_DEFAULT_ATTRIBUTE),
     })
@@ -52,6 +66,7 @@ impl DialogCharacter {
       .is_some_and(|value| xrf_utils::read_engine_integer(value) == 1)
   }
 
+  /// The id `specific_character()` answers for an NPC that is this character.
   pub fn get_id(&self) -> &str {
     &self.id
   }
@@ -64,6 +79,27 @@ impl DialogCharacter {
   /// The class a profile picks the character by, lowercased as the engine stores it.
   pub fn get_class(&self) -> Option<&str> {
     self.class.as_deref()
+  }
+
+  /// The community an NPC of the character joins when its spawn names none, lowercased as the engine stores it.
+  pub fn get_community(&self) -> Option<&str> {
+    self.community.as_deref()
+  }
+
+  /// The model an NPC of the character is drawn with, as written: a path under `meshes`, which Anomaly writes without
+  /// its `.ogf`. `None` leaves the NPC's own section visual.
+  pub fn get_visual(&self) -> Option<&str> {
+    self.visual.as_deref()
+  }
+
+  /// The rank an NPC of the character takes, drawn from a range when its spawn states none.
+  pub fn get_rank(&self) -> Option<CharacterRange> {
+    self.rank
+  }
+
+  /// The reputation an NPC of the character takes, drawn from a range when its spawn states none.
+  pub fn get_reputation(&self) -> Option<CharacterRange> {
+    self.reputation
   }
 
   /// The dialog the character opens a talk with, saying its phrase `0`, until a script sets another.

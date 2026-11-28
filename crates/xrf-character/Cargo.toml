@@ -1,0 +1,21 @@
+[package]
+name = "xrf-character"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-utils = { workspace = true }
+xrf-vfs = { workspace = true }
+xrf-xml = { workspace = true }
+
+[dev-dependencies]
+xrf-test-utils = { workspace = true }
+
+[lints]
+workspace = true

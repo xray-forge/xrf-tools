@@ -8567,6 +8567,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-character"
+version = "0.1.0"
+dependencies = [
+ "xrf-collections",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-ltx",
+ "xrf-test-utils",
+ "xrf-utils",
+ "xrf-vfs",
+ "xrf-xml",
+]
+
+[[package]]
 name = "xrf-chunk"
 version = "0.1.0"
 dependencies = [
@@ -8592,6 +8606,7 @@ dependencies = [
  "walkdir",
  "xrf-archive",
  "xrf-build-info",
+ "xrf-character",
  "xrf-chunk",
  "xrf-collections",
  "xrf-dds",
@@ -8664,6 +8679,7 @@ dependencies = [
  "serde",
  "serde_json",
  "specta",
+ "xrf-character",
  "xrf-collections",
  "xrf-error",
  "xrf-extension",
@@ -9041,6 +9057,7 @@ dependencies = [
  "uuid",
  "xrf-animation-envelope",
  "xrf-anm",
+ "xrf-character",
  "xrf-chunk",
  "xrf-collections",
  "xrf-dds",

@@ -1,8 +1,8 @@
 use clap::{Arg, ArgMatches, Command, value_parser};
+use xrf_character::SpecificCharacter;
 use xrf_collections::OrderedMap;
 use xrf_dialog::{
-  Dialog, DialogCharacter, DialogFinding, DialogOffer, DialogPartners, DialogProject, DialogProjectFile,
-  DialogTextLanguage,
+  Dialog, DialogFinding, DialogOffer, DialogPartners, DialogProject, DialogProjectFile, DialogTextLanguage,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_output::OutputOptions;
@@ -124,7 +124,7 @@ impl ListCommand {
       )));
     };
 
-    let characters: Vec<&DialogCharacter> = partners.resolve_profile(profile);
+    let characters: Vec<&SpecificCharacter> = partners.resolve_profile(profile);
 
     if characters.is_empty() {
       return Err(XrfError::new_not_found_error(format!(

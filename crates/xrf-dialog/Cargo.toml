@@ -8,6 +8,7 @@ rust-version.workspace = true
 [dependencies]
 serde = { workspace = true }
 specta = { workspace = true, optional = true, features = ["indexmap"] }
+xrf-character = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }

@@ -1,22 +1,24 @@
 use std::collections::HashSet;
 
+use xrf_character::{
+  CharacterFileKind, CharacterFinding, CharacterFindingKind, CharacterListedFiles, CharacterProfile, Characters,
+  SpecificCharacter,
+};
 use xrf_collections::OrderedMap;
 use xrf_collections::indexmap::map::Entry;
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
-use xrf_xml::{XmlElementSpan, XmlEngineSource, XmlSourceDocument};
+use xrf_xml::{XmlEngineSource, XmlSourceDocument};
 
 use crate::dialog_listed_files::DialogListedFiles;
-use crate::partner::dialog_character::DialogCharacter;
 use crate::partner::dialog_info_portion::DialogInfoPortion;
 use crate::partner::dialog_offer::DialogOffer;
-use crate::partner::dialog_profile::DialogProfile;
 use crate::project::dialog_finding::DialogFinding;
 use crate::project::dialog_project::DialogProject;
 
-/// Reads one partner file's root into the partners, given the file's logical path for findings.
-type PartnerReader = fn(&mut DialogPartners, &XmlElementSpan, &str);
+/// Reads one partner file into the partners, given its logical path.
+type PartnerReader = fn(&mut DialogPartners, &XraySearch, &str);
 
 /// A file whose name marks it as holding partners, with the reader its name picks.
 struct NamedPartnerFile {
@@ -27,11 +29,11 @@ struct NamedPartnerFile {
 /// The talk partners a game tree declares: characters, the profiles naming them, and the info portions opening dialogs.
 ///
 /// Answers which dialogs reach the actor when it talks to an NPC, the way `CActor::UpdateAvailableDialogs` gathers
-/// them. A file that cannot be read becomes a finding, as it does for `DialogProject`.
+/// them. Characters and profiles are read by `xrf-character`. A file that cannot be read becomes a finding, as it does
+/// for `DialogProject`.
 #[derive(Debug, Default)]
 pub struct DialogPartners {
-  characters: OrderedMap<String, DialogCharacter>,
-  profiles: OrderedMap<String, DialogProfile>,
+  characters: Characters,
   info_portions: OrderedMap<String, DialogInfoPortion>,
   findings: Vec<DialogFinding>,
 }
@@ -70,21 +72,19 @@ impl DialogPartners {
   /// A listed file the tree does not hold, or one that does not read, becomes a finding.
   pub fn from_listed(search: &XraySearch, prefix: &str, files: &DialogListedFiles) -> Self {
     let mut partners: Self = Self::default();
+    let characters: CharacterListedFiles = CharacterListedFiles {
+      characters: files.characters.clone(),
+      profiles: files.profiles.clone(),
+    };
+    let findings: Vec<CharacterFinding> = partners.characters.read_listed(search, prefix, &characters);
 
-    partners.read_listed(search, prefix, &files.characters, Self::read_characters);
-    partners.read_listed(search, prefix, &files.profiles, Self::read_profiles);
-    partners.read_listed(search, prefix, &files.info_portions, Self::read_info_portions);
+    partners.add_character_findings(findings);
 
-    partners
-  }
-
-  /// Read the files of one list, each a name under the prefix without its extension.
-  fn read_listed(&mut self, search: &XraySearch, prefix: &str, names: &[String], reader: PartnerReader) {
-    for name in names {
+    for name in &files.info_portions {
       let logical_path: String = DialogListedFiles::resolve_logical_path(prefix, name);
 
       if matches!(search.find(&logical_path), Ok(None)) {
-        self.findings.push(DialogFinding::new(
+        partners.findings.push(DialogFinding::new(
           Self::MISSING_RULE,
           Some(logical_path),
           format!("'{name}' is listed in system.ltx, but the tree holds no such file"),
@@ -93,8 +93,10 @@ impl DialogPartners {
         continue;
       }
 
-      self.read_file(search, &logical_path, search.read(&logical_path), reader);
+      partners.read_info_portions(search, &logical_path);
     }
+
+    partners
   }
 
   /// Read every character description, profile list and info portion file a search reaches under a prefix, choosing
@@ -107,7 +109,7 @@ impl DialogPartners {
     let mut partners: Self = Self::default();
 
     for file in Self::list_named(search, prefix)? {
-      partners.read_file(search, &file.logical_path, search.read(&file.logical_path), file.reader);
+      (file.reader)(&mut partners, search, &file.logical_path);
     }
 
     Ok(partners)
@@ -165,29 +167,14 @@ impl DialogPartners {
     )
   }
 
-  /// Parse one partner file with its includes spliced in and hand its root to a reader, or record why it did not read.
-  fn read_file(&mut self, search: &XraySearch, logical_path: &str, source: XrfResult<Vec<u8>>, reader: PartnerReader) {
-    let document: XrfResult<XmlSourceDocument> =
-      source.and_then(|source| XmlEngineSource::parse(&source, &mut |path| search.read(path)));
-
-    match document {
-      Ok(document) => reader(self, document.root(), logical_path),
-      Err(error) => self.findings.push(DialogFinding::new(
-        Self::UNREADABLE_RULE,
-        Some(logical_path.to_owned()),
-        error.to_string(),
-      )),
-    }
-  }
-
   /// Specific characters by id, in the order their files were read.
-  pub fn get_characters(&self) -> &OrderedMap<String, DialogCharacter> {
-    &self.characters
+  pub fn get_characters(&self) -> &OrderedMap<String, SpecificCharacter> {
+    self.characters.get_characters()
   }
 
   /// Profiles by id, in the order their files were read.
-  pub fn get_profiles(&self) -> &OrderedMap<String, DialogProfile> {
-    &self.profiles
+  pub fn get_profiles(&self) -> &OrderedMap<String, CharacterProfile> {
+    self.characters.get_profiles()
   }
 
   /// Every info portion by id, with the dialogs it opens with every NPC, which for most is none.
@@ -199,53 +186,26 @@ impl DialogPartners {
     &self.findings
   }
 
-  pub fn find_profile(&self, id: &str) -> Option<&DialogProfile> {
-    self.profiles.get(id)
+  pub fn find_profile(&self, id: &str) -> Option<&CharacterProfile> {
+    self.characters.find_profile(id)
   }
 
-  /// The characters an NPC of a profile can be: the pinned one, or every character the profile may pick by class.
-  ///
-  /// The engine picks one of the candidates at spawn and narrows them by rank and reputation first when it can, so this
-  /// answers every character the NPC may be.
-  pub fn resolve_profile(&self, profile: &DialogProfile) -> Vec<&DialogCharacter> {
-    if let Some(id) = profile.get_specific_character() {
-      return self.characters.get(id).into_iter().collect();
-    }
-
-    self
-      .characters
-      .values()
-      .filter(|character| character.is_random())
-      .filter(|character| {
-        profile
-          .get_class()
-          .is_none_or(|class| character.get_class() == Some(class))
-      })
-      .collect()
+  /// The characters an NPC of a profile can be, as `Characters::resolve_profile` answers them.
+  pub fn resolve_profile(&self, profile: &CharacterProfile) -> Vec<&SpecificCharacter> {
+    self.characters.resolve_profile(profile)
   }
 
-  /// Whether an NPC of a profile can be spawned at all, as `CSE_ALifeTraderAbstract::specific_character` decides.
-  ///
-  /// A pinned character has to be declared. A profile picking by class falls back to a `team_default` character of the
-  /// class when rank, reputation and characters already in use rule the others out, and the engine asserts on a class
-  /// without one, so at least one has to be there whether or not the fallback is ever taken.
-  pub fn is_profile_resolvable(&self, profile: &DialogProfile) -> bool {
-    if profile.get_specific_character().is_some() {
-      return !self.resolve_profile(profile).is_empty();
-    }
-
-    self
-      .resolve_profile(profile)
-      .iter()
-      .any(|character| character.is_team_default())
+  /// Whether an NPC of a profile can be spawned at all, as `Characters::is_profile_resolvable` answers it.
+  pub fn is_profile_resolvable(&self, profile: &CharacterProfile) -> bool {
+    self.characters.is_profile_resolvable(profile)
   }
 
   /// Every dialog that reaches the actor when it talks to an NPC of a profile, with each way it does.
   ///
   /// Start dialogs come first, then the characters' actor dialogs, then the dialogs of info portions, each in
   /// declaration order. A dialog reached two ways lists both, since either one offers it.
-  pub fn list_offers(&self, profile: &DialogProfile) -> OrderedMap<String, Vec<DialogOffer>> {
-    let characters: Vec<&DialogCharacter> = self.resolve_profile(profile);
+  pub fn list_offers(&self, profile: &CharacterProfile) -> OrderedMap<String, Vec<DialogOffer>> {
+    let characters: Vec<&SpecificCharacter> = self.resolve_profile(profile);
     let mut offers: OrderedMap<String, Vec<DialogOffer>> = OrderedMap::default();
 
     for character in &characters {
@@ -289,82 +249,74 @@ impl DialogPartners {
     }
   }
 
-  fn read_characters(&mut self, root: &XmlElementSpan, logical_path: &str) {
-    for character in root
-      .children_named(DialogCharacter::ELEMENT)
-      .filter_map(|element| DialogCharacter::read(element, logical_path))
-    {
-      let id: String = character.get_id().to_owned();
+  fn read_characters(&mut self, search: &XraySearch, logical_path: &str) {
+    let findings: Vec<CharacterFinding> =
+      self
+        .characters
+        .read_file(search, logical_path, CharacterFileKind::Characters);
 
-      Self::insert(
-        &mut self.characters,
-        &mut self.findings,
-        "Character",
-        id,
-        character,
-        logical_path,
-      );
-    }
+    self.add_character_findings(findings);
   }
 
-  fn read_profiles(&mut self, root: &XmlElementSpan, logical_path: &str) {
-    for profile in root
-      .children_named(DialogProfile::ELEMENT)
-      .filter_map(|element| DialogProfile::read(element, logical_path))
-    {
-      let id: String = profile.get_id().to_owned();
+  fn read_profiles(&mut self, search: &XraySearch, logical_path: &str) {
+    let findings: Vec<CharacterFinding> = self
+      .characters
+      .read_file(search, logical_path, CharacterFileKind::Profiles);
 
-      Self::insert(
-        &mut self.profiles,
-        &mut self.findings,
-        "Profile",
-        id,
-        profile,
-        logical_path,
-      );
-    }
+    self.add_character_findings(findings);
   }
 
-  fn read_info_portions(&mut self, root: &XmlElementSpan, logical_path: &str) {
-    for portion in root
+  /// Report what reading characters found under the rule a dialog partner finding of its kind carries.
+  fn add_character_findings(&mut self, findings: Vec<CharacterFinding>) {
+    self.findings.extend(findings.into_iter().map(|finding| {
+      let rule: &str = match finding.kind {
+        CharacterFindingKind::Unreadable => Self::UNREADABLE_RULE,
+        CharacterFindingKind::Missing => Self::MISSING_RULE,
+        CharacterFindingKind::Duplicate => Self::DUPLICATE_RULE,
+      };
+
+      DialogFinding::new(rule, Some(finding.logical_path), finding.message)
+    }));
+  }
+
+  /// Parse one info portion file with its includes spliced in and keep its info portions, or record why it did not
+  /// read.
+  fn read_info_portions(&mut self, search: &XraySearch, logical_path: &str) {
+    let document: XrfResult<XmlSourceDocument> = search
+      .read(logical_path)
+      .and_then(|source| XmlEngineSource::parse(&source, &mut |path| search.read(path)));
+    let document: XmlSourceDocument = match document {
+      Ok(document) => document,
+      Err(error) => {
+        self.findings.push(DialogFinding::new(
+          Self::UNREADABLE_RULE,
+          Some(logical_path.to_owned()),
+          error.to_string(),
+        ));
+
+        return;
+      }
+    };
+
+    for portion in document
+      .root()
       .children_named(DialogInfoPortion::ELEMENT)
       .filter_map(|element| DialogInfoPortion::read(element, logical_path))
     {
-      let id: String = portion.get_id().to_owned();
-
       // Kept whether it opens anything or not, so a later declaration of the id is a duplicate either way.
-      Self::insert(
-        &mut self.info_portions,
-        &mut self.findings,
-        "Info portion",
-        id,
-        portion,
-        logical_path,
-      );
-    }
-  }
-
-  /// Keep the first declaration of an id, as the engine's id index does, and report the others.
-  fn insert<T>(
-    map: &mut OrderedMap<String, T>,
-    findings: &mut Vec<DialogFinding>,
-    kind: &str,
-    id: String,
-    value: T,
-    logical_path: &str,
-  ) {
-    match map.entry(id) {
-      Entry::Vacant(entry) => {
-        entry.insert(value);
+      match self.info_portions.entry(portion.get_id().to_owned()) {
+        Entry::Vacant(entry) => {
+          entry.insert(portion);
+        }
+        Entry::Occupied(entry) => self.findings.push(DialogFinding::new(
+          Self::DUPLICATE_RULE,
+          Some(logical_path.to_owned()),
+          format!(
+            "Info portion '{}' is declared again, and the first declaration is the one the engine reads",
+            entry.key()
+          ),
+        )),
       }
-      Entry::Occupied(entry) => findings.push(DialogFinding::new(
-        Self::DUPLICATE_RULE,
-        Some(logical_path.to_owned()),
-        format!(
-          "{kind} '{}' is declared again, and the first declaration is the one the engine reads",
-          entry.key()
-        ),
-      )),
     }
   }
 }
