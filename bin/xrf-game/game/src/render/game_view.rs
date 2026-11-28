@@ -20,6 +20,7 @@ use xrf_world::{
 };
 
 use crate::render::game_bundle::GameBundle;
+use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_render_sink::GameRenderSink;
 use crate::render::game_world_sink::GameWorldSink;
 use crate::weather::game_weather_view::GameWeatherView;
@@ -36,6 +37,8 @@ pub struct GameView {
   drawn: Arc<AtomicU64>,
   /// The latest frame report not yet taken.
   frame: Arc<Mutex<Option<Box<RenderFrameReport>>>>,
+  /// The recent frame times, as the reports carried them.
+  frame_times: Arc<Mutex<GameFrameTimes>>,
   /// Whether a layer was sent to draw over the view yet.
   is_layered: AtomicBool,
   /// The weather report the world last sent of the view, kept by its sink.
@@ -73,6 +76,7 @@ impl GameView {
       load: Arc::new(Mutex::new(None)),
       drawn: Arc::new(AtomicU64::new(0)),
       frame: Arc::new(Mutex::new(None)),
+      frame_times: Arc::new(Mutex::new(GameFrameTimes::default())),
       is_layered: AtomicBool::new(false),
       weather: Arc::new(Mutex::new(None)),
     }
@@ -98,6 +102,11 @@ impl GameView {
     self.frame.lock().unwrap_or_else(PoisonError::into_inner).take()
   }
 
+  /// The recent frame times the renderer reported, held under a lock its thread takes once a report.
+  pub(crate) fn get_frame_times(&self) -> &Mutex<GameFrameTimes> {
+    &self.frame_times
+  }
+
   /// Whether the level shown stood ready: every sector, particle and texture settled.
   pub fn is_ready(&self) -> bool {
     self.ready.load(Ordering::Acquire)
@@ -120,6 +129,7 @@ impl GameView {
         load: Arc::clone(&self.load),
         drawn: Arc::clone(&self.drawn),
         frame: Arc::clone(&self.frame),
+        frame_times: Arc::clone(&self.frame_times),
         waker,
       }),
     });

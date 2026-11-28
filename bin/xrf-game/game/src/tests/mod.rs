@@ -5,6 +5,7 @@ mod game_creature_looks;
 mod game_directories;
 mod game_flow;
 mod game_footsteps;
+mod game_frame_times;
 #[cfg(feature = "mcp")]
 mod game_input_steps;
 mod game_layers;

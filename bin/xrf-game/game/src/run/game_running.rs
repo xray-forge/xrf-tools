@@ -25,7 +25,6 @@ use crate::state::game_state::GameState;
 use crate::state::game_view_feed::GameViewFeed;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
-use crate::weather::game_weather_view::GameWeatherView;
 
 /// A game the main thread runs: its loop stepping the state, the weather presentation plays on its level, the keys that
 /// drive it (its tree's controls with the player's bindings over them), what its events play (the player's footsteps),
@@ -150,14 +149,16 @@ impl GameRunning {
     &self.weather
   }
 
-  /// What a console line is lent of the running game: its loop, and its weather with `view`, where it plays.
-  pub(crate) fn lend_console<'a>(&'a mut self, view: &'a dyn GameWeatherView) -> GameConsoleGame<'a> {
+  /// What a console line is lent of the running game: its loop, its weather with `view`, where it plays, and `view`'s
+  /// recent frame times.
+  pub(crate) fn lend_console<'a>(&'a mut self, view: &'a GameView) -> GameConsoleGame<'a> {
     GameConsoleGame {
       game_loop: &self.game_loop,
       weather: GameConsoleWeather {
         weather: &mut self.weather,
         view,
       },
+      frame_times: view.get_frame_times(),
     }
   }
 

@@ -1,6 +1,6 @@
 use std::fs;
 use std::path::PathBuf;
-use std::sync::mpsc;
+use std::sync::{Mutex, MutexGuard, mpsc};
 use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
@@ -19,6 +19,7 @@ use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
+use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
@@ -50,6 +51,7 @@ struct Played {
   console: GameConsole,
   game: Option<GameLoop<GameState>>,
   weather: GameWeather,
+  frame_times: Mutex<GameFrameTimes>,
 }
 
 impl Played {
@@ -60,6 +62,7 @@ impl Played {
       console: GameConsole::default(),
       game: None,
       weather: GameWeather::default(),
+      frame_times: Mutex::new(GameFrameTimes::default()),
     }
   }
 
@@ -78,12 +81,14 @@ impl Played {
   /// Runs `line` with the store and the game lent to the console, its reply as it comes.
   fn ask(&mut self, line: &str) -> ConsoleReply {
     let weather: &mut GameWeather = &mut self.weather;
+    let frame_times: &Mutex<GameFrameTimes> = &self.frame_times;
     let game: Option<GameConsoleGame<'_>> = self.game.as_ref().map(|game_loop| GameConsoleGame {
       game_loop,
       weather: GameConsoleWeather {
         weather,
         view: &StillView,
       },
+      frame_times,
     });
 
     self.console.execute(&mut self.store, game, line)
@@ -260,6 +265,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "alife_status",
       "bind",
       "bind_sec",
+      "frame_times",
       "game_time",
       "noclip",
       "quit",
@@ -355,6 +361,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
       weather: &mut played.weather,
       view: &StillView,
     },
+    frame_times: &played.frame_times,
   };
   let mut reply: ConsoleReply = played.console.execute(&mut played.store, Some(lent), "status");
 
@@ -460,6 +467,36 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
   assert!(played.run("al_time_factor 0").is_failed);
   assert!(played.run("al_time_factor fast").is_failed);
   assert!(played.run("game_time 25:00").is_failed);
+}
+
+#[test]
+fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
+  let mut played: Played = Played::running(LoopSession::default());
+
+  assert_eq!(
+    played.run("frame_times"),
+    ConsoleAnswer::fail("No frame was reported over the last 5.0 s")
+  );
+
+  // Eight seconds at 20 ms a frame, the last a 50 ms hitch.
+  {
+    let mut frame_times: MutexGuard<'_, GameFrameTimes> = played.frame_times.lock().expect("the times");
+
+    frame_times.push(&[20.0; 399]);
+    frame_times.push(&[50.0]);
+  }
+
+  assert_eq!(
+    played.run("frame_times").lines,
+    vec!["248 frames over 5.0 s: median 20.0 ms, p99 20.0 ms, worst 50.0 ms (50 fps)"]
+  );
+  assert_eq!(
+    played.run("frame_times 1").lines,
+    vec!["48 frames over 1.0 s: median 20.0 ms, p99 50.0 ms, worst 50.0 ms (48 fps)"]
+  );
+  assert!(played.run("frame_times 0").is_failed);
+  assert!(played.run("frame_times 11").is_failed);
+  assert!(played.run("frame_times fast").is_failed);
 }
 
 #[test]

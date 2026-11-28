@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::sync::Mutex;
 use std::sync::mpsc::Receiver;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsolePending, ConsoleReply, ConsoleVariable};
@@ -12,6 +13,7 @@ use crate::console::read::game_console_read::GameConsoleRead;
 use crate::input::game_action::GameAction;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_key_names::GameKeyNames;
+use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
@@ -62,6 +64,15 @@ impl GameConsoleState<'_> {
   ) -> ConsoleAnswer {
     match self.game.as_mut() {
       Some(game) => act(&mut game.weather),
+      None => ConsoleAnswer::fail(Self::NO_GAME),
+    }
+  }
+
+  /// Runs `act` on the running view's recent frame times, answering what it answers; where no game runs yet, that none
+  /// does.
+  pub(crate) fn with_frame_times(&self, act: impl FnOnce(&Mutex<GameFrameTimes>) -> ConsoleAnswer) -> ConsoleAnswer {
+    match self.game.as_ref() {
+      Some(game) => act(game.frame_times),
       None => ConsoleAnswer::fail(Self::NO_GAME),
     }
   }

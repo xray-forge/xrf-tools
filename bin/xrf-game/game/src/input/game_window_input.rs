@@ -1,8 +1,8 @@
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 
 /// Whether the window's own input plays: its keyboard, mouse and gamepads, and its focus, which lets held keys go.
-/// Ignored, only what a layer feeds plays (the control endpoint's input), so a run an agent drives holds the pose it was
-/// given whatever reaches the focused window; the window's close and resize are its own either way.
+/// Ignored, only what a layer feeds plays (the control endpoint's input), so a run an agent drives holds the pose it
+/// was given whatever reaches the focused window; the window's close and resize are its own either way.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) enum GameWindowInput {
   #[default]
