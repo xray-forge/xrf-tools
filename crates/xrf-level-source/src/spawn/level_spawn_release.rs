@@ -4,6 +4,7 @@ use serde::Serialize;
 use xrf_error::XrfResult;
 use xrf_ltx::Ltx;
 use xrf_ltx_project::LtxProject;
+use xrf_spawn::{AlifeObject, ClsId};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::report::LevelReport;
@@ -54,6 +55,15 @@ impl LevelSpawnRelease {
     }
 
     released
+  }
+
+  /// Why a new game releases `object`, by its name among `released`; none for one it keeps. Anomaly's
+  /// `game_setup.script` replaces no inventory box's item: a box only goes when it is removed outright.
+  pub fn find(released: &HashMap<String, Self>, object: &AlifeObject) -> Option<Self> {
+    released
+      .get(&object.header.name)
+      .copied()
+      .filter(|release| *release != Self::ReplaceItems || object.clsid != ClsId::SInvBox)
   }
 
   /// The names one section of a config lists, as keys; none where the section is missing.

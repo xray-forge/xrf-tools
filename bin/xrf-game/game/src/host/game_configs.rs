@@ -1,7 +1,10 @@
+use std::collections::HashMap;
+
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_movement::WalkMode;
+use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx_project::LtxProject;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
@@ -79,6 +82,11 @@ impl GameConfigs {
       .map_or(1.0, |mut section| section.read_or(Self::STEP_VOLUME_KEY, 1.0));
 
     GamePlayerConfig { walk, step_volume }
+  }
+
+  /// The spawned objects a new game releases by name, and why, as the level viewer reads them.
+  pub(crate) fn read_new_game_releases(&self) -> HashMap<String, LevelSpawnRelease> {
+    LevelSpawnRelease::read_new_game(&self.project)
   }
 
   /// The tree's own controls, its `default_controls.ltx`; Call of Pripyat's where the tree holds none.

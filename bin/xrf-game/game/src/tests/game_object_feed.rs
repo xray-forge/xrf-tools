@@ -1,0 +1,211 @@
+//! The online objects as the world stands them: what is drawn of a frame, the revision moving only when that changes,
+//! an object switched offline leaving, and a held one never fed.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use xrf_game_loop::{LoopFeed, LoopFrame, LoopState, LoopTime};
+use xrf_game_movement::MovementCamera;
+use xrf_game_objects::ObjectId;
+use xrf_math::glam::Vec3;
+use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
+use xrf_world::{WorldFedObject, WorldObjectFeed, WorldObjectKey, WorldObjectRead};
+
+use crate::look::game_object_feed::GameObjectFeed;
+use crate::look::game_object_look::GameObjectLook;
+use crate::look::game_object_looks::GameObjectLooks;
+use crate::state::game_event::GameEvent;
+use crate::state::game_frame::GameFrame;
+use crate::state::game_pose::GamePose;
+use crate::state::game_state::GameState;
+use crate::tests::fixtures;
+
+/// A prop on its own, neither released nor hidden until detected.
+const PROP: RenderSpawnGroup = RenderSpawnGroup {
+  category: RenderSpawnCategory::Props,
+  is_released: false,
+  is_detector_hidden: false,
+};
+
+/// Looks for the objects of slots 0 to 3, every one a crate but slot 2, which is drawn as nothing.
+fn looks() -> Arc<GameObjectLooks> {
+  let visual: Arc<str> = Arc::from("crate");
+
+  Arc::new(GameObjectLooks::new([0, 1, 3].map(|index| GameObjectLook {
+    id: ObjectId::of_index(index),
+    visual: Arc::clone(&visual),
+    group: PROP,
+  })))
+}
+
+/// An object of slot `index` online at `x` metres along, held by `holder` where it names one.
+fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
+  GamePose {
+    id: ObjectId::of_index(index),
+    position: Vec3::new(x, 0.0, 0.0),
+    direction: Vec3::ZERO,
+    holder: holder.map(ObjectId::of_index),
+  }
+}
+
+/// The frame of tick `tick` holding `poses`.
+fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
+  LoopFrame {
+    tick,
+    state: GameFrame {
+      camera: MovementCamera::default(),
+      velocity: Vec3::ZERO,
+      time_of_day: 0.0,
+      time_factor: 1.0,
+      poses,
+    },
+  }
+}
+
+/// What one read of a feed answered, and the objects it appended.
+struct FeedRead {
+  answer: WorldObjectRead,
+  objects: Vec<WorldFedObject>,
+}
+
+impl FeedRead {
+  /// The revision it answered as changed.
+  fn get_revision(&self) -> u64 {
+    let WorldObjectRead::Changed { revision } = self.answer else {
+      panic!("a changed read, not {:?}", self.answer);
+    };
+
+    revision
+  }
+
+  /// The keys it appended, in its order.
+  fn list_keys(&self) -> Vec<WorldObjectKey> {
+    self.objects.iter().map(|object| object.key).collect()
+  }
+}
+
+/// A read of `feed`, given the revision `known`.
+fn read(feed: &GameObjectFeed, known: Option<u64>) -> FeedRead {
+  let mut objects: Vec<WorldFedObject> = Vec::new();
+  let answer: WorldObjectRead = feed.read(Instant::now(), known, &mut objects);
+
+  FeedRead { answer, objects }
+}
+
+#[test]
+fn waits_for_the_loops_first_frame() {
+  let feed: GameObjectFeed = GameObjectFeed::new(Arc::default(), looks());
+
+  assert_eq!(read(&feed, None).answer, WorldObjectRead::Waiting);
+}
+
+#[test]
+fn feeds_each_online_object_with_a_look_and_no_holder_by_its_id() {
+  let frames: Arc<LoopFeed<GameFrame>> = Arc::default();
+  let feed: GameObjectFeed = GameObjectFeed::new(Arc::clone(&frames), looks());
+
+  // Slot 2 has no look; slot 3 is held by slot 0.
+  frames.publish(
+    Instant::now(),
+    frame(
+      1,
+      vec![
+        pose(0, 0.0, None),
+        pose(1, 1.0, None),
+        pose(2, 2.0, None),
+        pose(3, 0.0, Some(0)),
+      ],
+    ),
+  );
+
+  let read: FeedRead = read(&feed, None);
+
+  assert_eq!(read.list_keys(), [WorldObjectKey::new(0), WorldObjectKey::new(1)]);
+  assert_eq!(read.objects[1].pick, 1);
+  assert_eq!(read.objects[1].transform.w_axis.x, 1.0);
+  assert_eq!(&*read.objects[1].visual, "crate");
+}
+
+#[test]
+fn holds_its_revision_over_ticks_that_change_nothing_drawn() {
+  let frames: Arc<LoopFeed<GameFrame>> = Arc::default();
+  let feed: GameObjectFeed = GameObjectFeed::new(Arc::clone(&frames), looks());
+
+  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0, None), pose(1, 1.0, None)]));
+
+  let revision: u64 = read(&feed, None).get_revision();
+
+  // A new tick, and an object drawn as nothing coming online, change nothing that stands.
+  frames.publish(
+    Instant::now(),
+    frame(2, vec![pose(0, 0.0, None), pose(1, 1.0, None), pose(2, 9.0, None)]),
+  );
+
+  let unchanged: FeedRead = read(&feed, Some(revision));
+
+  assert_eq!(unchanged.answer, WorldObjectRead::Unchanged);
+  assert!(unchanged.objects.is_empty());
+
+  // One moving does.
+  frames.publish(
+    Instant::now() + Duration::from_millis(10),
+    frame(3, vec![pose(0, 0.0, None), pose(1, 4.0, None)]),
+  );
+
+  assert_ne!(read(&feed, Some(revision)).get_revision(), revision);
+}
+
+#[test]
+fn leaves_out_an_object_switched_offline() {
+  let frames: Arc<LoopFeed<GameFrame>> = Arc::default();
+  let feed: GameObjectFeed = GameObjectFeed::new(Arc::clone(&frames), looks());
+
+  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0, None), pose(1, 1.0, None)]));
+
+  let revision: u64 = read(&feed, None).get_revision();
+
+  frames.publish(Instant::now(), frame(2, vec![pose(1, 1.0, None)]));
+
+  let after: FeedRead = read(&feed, Some(revision));
+
+  assert_ne!(after.get_revision(), revision);
+  assert_eq!(after.list_keys(), [WorldObjectKey::new(1)]);
+}
+
+#[test]
+fn feeds_no_object_its_holder_carries() {
+  let frames: Arc<LoopFeed<GameFrame>> = Arc::default();
+  let feed: GameObjectFeed = GameObjectFeed::new(Arc::clone(&frames), looks());
+
+  frames.publish(
+    Instant::now(),
+    frame(1, vec![pose(1, 1.0, None), pose(3, 1.0, Some(1))]),
+  );
+
+  assert_eq!(read(&feed, None).list_keys(), [WorldObjectKey::new(1)]);
+}
+
+#[test]
+fn frames_each_online_object_with_what_holds_it() {
+  let mut state: GameState = fixtures::state();
+  let holder: ObjectId = ObjectId::of_index(0);
+  let held: ObjectId = ObjectId::of_index(1);
+
+  assert!(state.progress.objects.set_parent(held, Some(holder)));
+
+  state
+    .step(
+      &LoopTime {
+        tick: 0,
+        step: Duration::from_millis(10),
+      },
+      &mut Vec::<GameEvent>::new(),
+    )
+    .expect("a step");
+
+  let poses: Vec<GamePose> = state.get_frame().poses;
+  let holder_of = |id: ObjectId| poses.iter().find(|pose| pose.id == id).map(|pose| pose.holder);
+
+  assert_eq!(holder_of(held), Some(Some(holder)));
+  assert_eq!(holder_of(holder), Some(None));
+}

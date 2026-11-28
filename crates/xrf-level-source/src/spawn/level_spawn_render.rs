@@ -1,8 +1,7 @@
 use std::collections::HashMap;
 
 use xrf_ltx::Ltx;
-use xrf_renderer::{RenderLevelSpawn, RenderSpawnGroup, RenderSpawnObject};
-use xrf_spawn::{AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact};
+use xrf_renderer::{RenderLevelSpawn, RenderSpawnObject};
 use xrf_visual::VisualTransform;
 
 use crate::parts::LevelSpawn;
@@ -29,11 +28,7 @@ impl LevelSpawn {
 
       objects.push(RenderSpawnObject {
         index: index as u32,
-        group: RenderSpawnGroup {
-          category: category.into(),
-          is_released: self.get_release(index).is_some(),
-          is_detector_hidden: Self::is_detector_hidden(object, sections),
-        },
+        group: category.get_group(object, self.get_release(index), sections),
         visual,
         transform: VisualTransform::of_spawn(&object.header.position, &object.header.direction).to_matrix(),
       });
@@ -44,13 +39,5 @@ impl LevelSpawn {
       visuals,
       detail: 0.0,
     }
-  }
-
-  /// Whether `object` is an artefact its section, read from `sections`, hides until a detector reveals it.
-  fn is_detector_hidden(object: &AlifeObject, sections: Option<&Ltx>) -> bool {
-    matches!(object.inherited, AlifeObjectInherited::CseAlifeItemArtefact(_))
-      && sections
-        .and_then(|sections| sections.section(&object.header.section))
-        .is_some_and(AlifeObjectItemArtefact::is_detector_hidden)
   }
 }

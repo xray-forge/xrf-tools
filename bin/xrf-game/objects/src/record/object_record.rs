@@ -28,6 +28,10 @@ pub struct ObjectRecord {
 }
 
 impl ObjectRecord {
+  /// The spawn id of an object the game creates during play, X-Ray's "not from the spawn" (`0xFFFF`): no spawn entry is
+  /// found by it.
+  pub const NO_SPAWN_ID: u16 = u16::MAX;
+
   /// The name X-Ray gives an object created during a game (`CALifeSimulatorBase::spawn_item`'s `name_replace`): its
   /// section and its id's slot, padded to four digits.
   pub fn name_created(section: &str, id: ObjectId) -> String {

@@ -8,5 +8,7 @@ mod game_footsteps;
 mod game_input_steps;
 mod game_layers;
 mod game_loading;
+mod game_object_feed;
 mod game_recording;
 mod game_state;
+mod spawn_id_index;

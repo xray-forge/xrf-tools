@@ -112,6 +112,7 @@ impl LoopState for GameState {
             id,
             position: record.position,
             direction: record.direction,
+            holder: objects.get_parent(id),
           })
         })
         .collect(),

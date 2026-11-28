@@ -9,4 +9,6 @@ pub struct GamePose {
   pub position: Vec3,
   /// As its record holds it.
   pub direction: Vec3,
+  /// What holds it, a box or a creature, none for an object standing on its own.
+  pub holder: Option<ObjectId>,
 }

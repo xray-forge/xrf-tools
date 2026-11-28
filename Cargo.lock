@@ -8888,6 +8888,7 @@ dependencies = [
  "xrf-spawn",
  "xrf-utils",
  "xrf-vfs",
+ "xrf-visual",
  "xrf-world",
 ]
 

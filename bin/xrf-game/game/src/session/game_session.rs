@@ -28,6 +28,7 @@ use crate::input::game_controls::GameControls;
 use crate::level::game_level::GameLevel;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::look::game_object_looks::GameObjectLooks;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
@@ -56,6 +57,8 @@ pub struct GameSession {
   pub footsteps: GameFootsteps,
   /// The tree's own controls, which presentation lays the player's bindings over.
   pub controls: GameControls,
+  /// How the objects standing online look, which presentation stands them in the level by.
+  pub looks: Arc<GameObjectLooks>,
   /// Where the loop over the state takes its commands and who watches it step: live and unwatched, unless the
   /// request records the session or replays one. Whom it wakes is set by whoever starts the loop.
   pub loop_session: LoopSession<GameState>,
@@ -148,6 +151,7 @@ impl GameSession {
       state,
       footsteps,
       controls: start.controls,
+      looks: Arc::new(start.looks),
       loop_session,
     })
   }
@@ -227,6 +231,10 @@ impl GameSession {
       clock.factor
     );
 
+    let looks: GameObjectLooks = GameObjectLooks::of_spawn(&spawn.placed, &objects, &configs);
+
+    log::info!("{} of the spawn's objects can stand drawn", looks.count());
+
     let data: AlifeData = Self::read_alife_data(&configs, spawn);
     // Every hook point the game's systems declare, each holding its system's own behaviour until a script replaces it.
     let mut hooks: HookRegistry = HookRegistry::default();
@@ -269,6 +277,7 @@ impl GameSession {
       player_config,
       controls,
       configs,
+      looks,
     })
   }
 
@@ -299,7 +308,7 @@ impl GameSession {
           game_vertex: None,
           level_vertex: None,
           story_id: None,
-          spawn_id: u16::MAX,
+          spawn_id: ObjectRecord::NO_SPAWN_ID,
           switching: ObjectSwitching::ByDistance,
         },
         None,

@@ -14,7 +14,7 @@ use xrf_renderer::{
   RenderViewportLayout, RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
 };
 use xrf_renderer_host::DiskCacheStore;
-use xrf_world::{World, WorldLevelSource, WorldSoundCues, WorldViewFeed};
+use xrf_world::{World, WorldLevelSource, WorldObjectFeed, WorldSoundCues, WorldViewFeed};
 
 use crate::render::game_bundle::GameBundle;
 use crate::render::game_render_sink::GameRenderSink;
@@ -189,13 +189,20 @@ impl GameView {
     self.is_layered.store(true, Ordering::Release);
   }
 
-  /// Shows `level`, its camera and the game's day given by `feed`, and answers where the game plays its one-off sounds
-  /// in it, which it plays into without the world from then on; none where the view was detached.
-  pub fn show(&self, level: Arc<dyn WorldLevelSource>, feed: Arc<dyn WorldViewFeed>) -> Option<WorldSoundCues> {
+  /// Shows `level`, its camera and the game's day given by `feed` and its objects by `objects` in place of the level's
+  /// own spawn, and answers where the game plays its one-off sounds in it, which it plays into without the world from
+  /// then on; none where the view was detached. All under one lock, so no frame shows the level without them.
+  pub fn show(
+    &self,
+    level: Arc<dyn WorldLevelSource>,
+    feed: Arc<dyn WorldViewFeed>,
+    objects: Arc<dyn WorldObjectFeed>,
+  ) -> Option<WorldSoundCues> {
     let mut world: MutexGuard<'_, World> = self.lock_world();
 
     world.show_level(Self::VIEWPORT, Some(level));
     world.set_view_feed(Self::VIEWPORT, feed);
+    world.set_object_feed(Self::VIEWPORT, objects);
     world.open_sound_cues(Self::VIEWPORT)
   }
 

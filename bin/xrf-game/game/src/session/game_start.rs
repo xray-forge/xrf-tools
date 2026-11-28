@@ -5,6 +5,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_player_config::GamePlayerConfig;
 use crate::input::game_controls::GameControls;
+use crate::look::game_object_looks::GameObjectLooks;
 use crate::time::game_clock::GameClock;
 
 /// What a new game starts with, read from the tree's spawn and configs while the level opens: every object of the
@@ -23,4 +24,6 @@ pub(crate) struct GameStart {
   /// The tree's own controls, which the player's bindings are laid over.
   pub(crate) controls: GameControls,
   pub(crate) configs: GameConfigs,
+  /// How the spawn's objects look when they stand online, presentation's, outside the state.
+  pub(crate) looks: GameObjectLooks,
 }

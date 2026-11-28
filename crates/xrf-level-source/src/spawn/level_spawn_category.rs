@@ -1,6 +1,9 @@
 use serde::Serialize;
-use xrf_renderer::RenderSpawnCategory;
-use xrf_spawn::{AlifeObject, AlifeObjectInherited};
+use xrf_ltx::Ltx;
+use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
+use xrf_spawn::{AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact};
+
+use crate::spawn::LevelSpawnRelease;
 
 /// What a spawned object is, by the engine class its spawn stores: what the viewer groups and toggles it by.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -78,6 +81,30 @@ impl LevelSpawnCategory {
   /// objects goes by.
   pub fn get_drawn_visual(object: &AlifeObject) -> Option<(Self, &str)> {
     Some((Self::of(&object.inherited)?, object.inherited.get_visual()?))
+  }
+
+  /// The group `object`, drawn in this category, is shown in: the category, whether a new game releases it
+  /// (`release`), and whether its section in `sections` hides it until a detector reveals it; none is so marked
+  /// without them.
+  pub fn get_group(
+    self,
+    object: &AlifeObject,
+    release: Option<LevelSpawnRelease>,
+    sections: Option<&Ltx>,
+  ) -> RenderSpawnGroup {
+    RenderSpawnGroup {
+      category: self.into(),
+      is_released: release.is_some(),
+      is_detector_hidden: Self::is_detector_hidden(object, sections),
+    }
+  }
+
+  /// Whether `object` is an artefact its section, read from `sections`, hides until a detector reveals it.
+  fn is_detector_hidden(object: &AlifeObject, sections: Option<&Ltx>) -> bool {
+    matches!(object.inherited, AlifeObjectInherited::CseAlifeItemArtefact(_))
+      && sections
+        .and_then(|sections| sections.section(&object.header.section))
+        .is_some_and(AlifeObjectItemArtefact::is_detector_hidden)
   }
 }
 

@@ -5,7 +5,7 @@ use std::time::Instant;
 use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_error::{XrfError, XrfResult};
 use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
-use xrf_spawn::{AlifeObject, ClsId, SpawnFile, SpawnLevelObjects};
+use xrf_spawn::{AlifeObject, SpawnFile, SpawnLevelObjects};
 use xrf_vfs::{XrayInputRecord, XrayLogicalPath, XraySearch};
 
 use crate::level::{LevelConfigs, LevelSource, SelectedLevel};
@@ -101,9 +101,7 @@ impl LevelSpawnPart {
     let releases: HashMap<usize, LevelSpawnRelease> = objects
       .iter()
       .enumerate()
-      .filter_map(|(index, object)| released.get(&object.header.name).map(|release| (index, *release)))
-      // Anomaly's `game_setup.script` replaces no inventory box's item: a box only goes when it is removed outright.
-      .filter(|(index, release)| *release != LevelSpawnRelease::ReplaceItems || objects[*index].clsid != ClsId::SInvBox)
+      .filter_map(|(index, object)| LevelSpawnRelease::find(&released, object).map(|release| (index, release)))
       .collect();
 
     LevelReport::new_game_releases(level, releases.len());

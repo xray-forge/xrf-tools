@@ -14,6 +14,7 @@ pub(crate) mod layer;
 pub(crate) mod level;
 pub(crate) mod load;
 pub(crate) mod logging;
+pub(crate) mod look;
 pub(crate) mod record;
 pub(crate) mod render;
 pub(crate) mod run;

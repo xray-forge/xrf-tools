@@ -66,6 +66,7 @@ xrf-session = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-utils = { workspace = true, optional = true }
 xrf-vfs = { workspace = true }
+xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
 
 [lints]

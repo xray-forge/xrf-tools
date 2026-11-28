@@ -161,7 +161,7 @@ impl SimulationStart<'_> {
         game_vertex: Some(place.game_vertex.0),
         level_vertex: Some(place.level_vertex),
         story_id: None,
-        spawn_id: u16::MAX,
+        spawn_id: ObjectRecord::NO_SPAWN_ID,
         switching: ObjectSwitching::of_class(alife_class, ObjectSwitching::CREATED_FLAGS),
       },
       self.find_level(place),

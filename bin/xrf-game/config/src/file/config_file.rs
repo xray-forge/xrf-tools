@@ -77,7 +77,8 @@ impl ConfigFile {
     self.read_section(name, issues)
   }
 
-  fn get_ltx(&self) -> &Ltx {
+  /// The config as resolved, for a reader the workspace shares that takes an `Ltx` (a level's drawn objects).
+  pub fn get_ltx(&self) -> &Ltx {
     &self.resolution.ltx
   }
 }

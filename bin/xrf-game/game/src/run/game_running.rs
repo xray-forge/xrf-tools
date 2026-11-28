@@ -15,6 +15,7 @@ use crate::host::game_host::GameHost;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
 use crate::input::game_look::GameLook;
+use crate::look::game_object_feed::GameObjectFeed;
 use crate::render::game_view::GameView;
 use crate::session::game_session::GameSession;
 use crate::sound::game_footsteps::GameFootsteps;
@@ -62,6 +63,7 @@ impl GameRunning {
       state,
       footsteps,
       controls,
+      looks,
       loop_session,
     } = session;
     let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
@@ -78,6 +80,7 @@ impl GameRunning {
         Arc::clone(look),
         WorldFedCamera::default(),
       )),
+      Arc::new(GameObjectFeed::new(Arc::clone(game_loop.get_feed()), looks)),
     );
 
     Ok(Self {
