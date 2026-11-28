@@ -8946,6 +8946,7 @@ name = "xrf-game-developer"
 version = "0.1.0"
 dependencies = [
  "egui",
+ "log",
  "xrf-game-platform",
  "xrf-renderer",
 ]

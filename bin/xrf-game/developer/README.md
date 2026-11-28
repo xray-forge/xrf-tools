@@ -12,7 +12,15 @@ the renderer's own `RenderLayer` types, which the renderer's layer pass draws at
 - The console key (the key left of 1, scancode 53) opens and closes the console. Open, the layer takes the keyboard
   and mouse from the game, and the game frees the cursor and accepts text.
 - The drawer runs nothing itself: a line entered is handed to the game (`DeveloperConsole::take_entered`), which runs
-  it through `xrf-game-console` and pushes the answer and the log's records back as lines; it keeps the last 200.
+  it through `xrf-game-console` and pushes back entries (`DeveloperEntry`, of a `DeveloperEntryKind`: a log record
+  with its level and target, the line echoed, its answer, or its failure). Its `DeveloperLog` keeps the last 5,000 in
+  a ring, a row a line of text, and lays out only the rows in view, which ones show worked out as each entry comes and
+  again only when the filter changes. The filter (`DeveloperFilter`: a minimum level, the answers alone or every kind,
+  text matched against message and target, case aside) has one row above the rows, info and up and every kind by
+  default; Control and L steps the level down (info, debug, error, warn), Control and O switches to the answers alone
+  and back, Control and F gives the filter's text field the keyboard and back (Enter also gives it back), each also
+  by a click. Rows take the style's own colours: errors and failures its error colour, warnings its warning colour,
+  debug weak, a line entered strong.
   As a line is typed the game is told (`take_typed`) and answers with suggestions (`DeveloperSuggestion`: the text and
   a hint), listed in a popup under the field, twelve at a time. Up and Down pick among them, and walk through the last
   100 lines entered while none show or a recalled line shows; Tab takes the one picked, or hands the line to the game

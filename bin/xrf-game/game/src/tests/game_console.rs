@@ -12,6 +12,7 @@ use xrf_physics::PhysicsWorld;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_flights::GameConsoleFlights;
+use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
@@ -424,15 +425,17 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
   drop(slow);
   flights.settle();
 
+  let shown = |text: &str, answer: ConsoleAnswer| GameConsoleShown {
+    text: String::from(text),
+    answer,
+  };
+
   assert_eq!(
     flights.take_shown(),
     vec![
-      String::from("> slow"),
-      String::from(ConsolePending::LOST),
-      String::from("> quick"),
-      String::from("at once"),
-      String::from("> agent"),
-      String::from("9 came"),
+      shown("slow", ConsoleAnswer::fail(ConsolePending::LOST)),
+      shown("quick", ConsoleAnswer::succeed(vec![String::from("at once")])),
+      shown("agent", ConsoleAnswer::succeed(vec![String::from("9 came")])),
     ]
   );
 }

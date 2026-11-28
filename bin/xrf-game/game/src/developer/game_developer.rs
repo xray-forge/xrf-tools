@@ -1,17 +1,22 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use log::Level;
 use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleChoice, ConsoleCompletion};
-use xrf_game_developer::{DeveloperFrame, DeveloperLayer, DeveloperReadout, DeveloperSuggestion, DeveloperView};
+use xrf_game_developer::{
+  DeveloperEntry, DeveloperEntryKind, DeveloperFrame, DeveloperLayer, DeveloperReadout, DeveloperSuggestion,
+  DeveloperView,
+};
 use xrf_game_loop::LoopFrame;
 use xrf_game_movement::{MovementCamera, MovementHeading};
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
-use xrf_logging::LogTail;
+use xrf_logging::{LogEntry, LogTail, LogTaken};
 use xrf_math::glam::Vec3;
 use xrf_renderer::RenderFrameReport;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
+use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
@@ -37,6 +42,9 @@ pub(crate) struct GameDeveloper {
 impl GameDeveloper {
   /// How often the layer is built and sent: about 30 times a second, which its readouts need.
   const PERIOD: Duration = Duration::from_millis(33);
+
+  /// The target the warning of records let go is shown under: the tail that let them go.
+  const DROPPED_TARGET: &'static str = "xrf_logging";
 
   /// How soon it is built again once it took input: about a frame at 120 Hz, so the console answers a key at once and
   /// the mouse moving over it cannot build it at every event.
@@ -65,14 +73,56 @@ impl GameDeveloper {
     self.is_changed = true;
   }
 
-  /// Adds `lines` at the bottom of the console, shown at the next build.
-  fn push_lines(&mut self, lines: impl IntoIterator<Item = String>) {
+  /// Adds `entries` at the bottom of the console, shown at the next build.
+  fn push_entries(&mut self, entries: impl IntoIterator<Item = DeveloperEntry>) {
     let console = self.layer.get_console_mut();
 
-    for line in lines {
-      console.push(line);
+    for entry in entries {
+      console.push(entry);
       self.is_changed = true;
     }
+  }
+
+  /// A console line answered as the drawer shows it: the line echoed, then each of its answer's lines, failed or not.
+  fn create_line_entries(shown: GameConsoleShown) -> impl Iterator<Item = DeveloperEntry> {
+    let GameConsoleShown { text, answer } = shown;
+    let kind: DeveloperEntryKind = if answer.is_failed {
+      DeveloperEntryKind::Failure
+    } else {
+      DeveloperEntryKind::Answer
+    };
+
+    std::iter::once(DeveloperEntry {
+      kind: DeveloperEntryKind::Echo,
+      text,
+    })
+    .chain(answer.lines.into_iter().map(move |text| DeveloperEntry {
+      kind: kind.clone(),
+      text,
+    }))
+  }
+
+  /// The log's records taken as the drawer shows them, after one warning of how many were let go, where any were.
+  fn create_log_entries(taken: LogTaken) -> impl Iterator<Item = DeveloperEntry> {
+    let LogTaken { entries, dropped } = taken;
+    let dropped: Option<DeveloperEntry> = (dropped > 0).then(|| DeveloperEntry {
+      kind: DeveloperEntryKind::Log {
+        level: Level::Warn,
+        target: String::from(Self::DROPPED_TARGET),
+      },
+      text: format!(
+        "{dropped} log records came faster than the console takes them and were let go; the log file holds every one"
+      ),
+    });
+
+    dropped.into_iter().chain(
+      entries
+        .into_iter()
+        .map(|LogEntry { level, target, message }| DeveloperEntry {
+          kind: DeveloperEntryKind::Log { level, target },
+          text: message,
+        }),
+    )
   }
 
   /// How long after the layer was sent it is built again.
@@ -168,8 +218,18 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
   /// with the loop's tick in the top left, the camera in the bottom right, or the load's view over the whole window
   /// while the level loads.
   fn draw(&mut self, context: &mut GameLayerContext<'_>) {
-    self.push_lines(context.take_console_lines());
-    self.push_lines(self.log.take());
+    // The tail keeps info and up whatever the filter shows, so a filter raised and lowered again loses nothing, and
+    // debug records only while the filter is lowered to them.
+    self
+      .log
+      .set_level(self.layer.get_console_mut().get_log().get_filter().get_kept_level());
+    self.push_entries(
+      context
+        .take_console_lines()
+        .into_iter()
+        .flat_map(Self::create_line_entries),
+    );
+    self.push_entries(Self::create_log_entries(self.log.take()));
 
     let now: Instant = Instant::now();
     let period: Duration = self.get_period();

@@ -10,6 +10,10 @@ pub(crate) mod readout;
 mod tests;
 
 pub use crate::console::developer_console::DeveloperConsole;
+pub use crate::console::developer_entry::DeveloperEntry;
+pub use crate::console::developer_entry_kind::DeveloperEntryKind;
+pub use crate::console::developer_filter::DeveloperFilter;
+pub use crate::console::developer_log::DeveloperLog;
 pub use crate::console::developer_suggestion::DeveloperSuggestion;
 pub use crate::layer::developer_frame::DeveloperFrame;
 pub use crate::layer::developer_layer::DeveloperLayer;

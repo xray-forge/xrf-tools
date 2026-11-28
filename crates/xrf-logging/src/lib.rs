@@ -17,4 +17,6 @@ pub use crate::line::log_timestamp::LogTimestamp;
 pub use crate::log_filter::LogFilter;
 pub use crate::log_setup::LogSetup;
 pub use crate::process_start::ProcessStart;
+pub use crate::tail::log_entry::LogEntry;
 pub use crate::tail::log_tail::LogTail;
+pub use crate::tail::log_taken::LogTaken;

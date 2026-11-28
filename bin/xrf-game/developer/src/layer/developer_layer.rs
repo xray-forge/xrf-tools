@@ -86,6 +86,7 @@ impl DeveloperLayer {
       } => {
         if *is_down && !*is_repeat {
           self.is_open = !self.is_open;
+          self.close_console_if_closed();
         }
 
         true
@@ -97,6 +98,7 @@ impl DeveloperLayer {
         ..
       } => {
         self.is_open = false;
+        self.close_console_if_closed();
 
         true
       }
@@ -320,6 +322,13 @@ impl DeveloperLayer {
       egui::FontId::monospace(14.0),
       egui::Color32::from_gray(140),
     );
+  }
+
+  /// Leaves the console's keyboard with its line once the drawer is shut.
+  fn close_console_if_closed(&mut self) {
+    if !self.is_open {
+      self.console.close();
+    }
   }
 
   /// Follows which modifier keys are held; losing focus lets all go, since their releases will never arrive.

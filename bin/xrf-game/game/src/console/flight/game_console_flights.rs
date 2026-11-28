@@ -5,6 +5,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use crate::console::flight::game_console_answered::GameConsoleAnswered;
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_flight::GameConsoleFlight;
+use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
 
 /// The console lines run and not yet shown, in the order they were entered, each answered at once or later. A line is
@@ -20,8 +21,8 @@ pub(crate) struct GameConsoleFlights {
   next: u64,
   /// Agents' answers not yet taken.
   answered: Vec<GameConsoleAnswered>,
-  /// The lines ready for the drawer, not yet taken.
-  shown: Vec<String>,
+  /// The lines ready for the drawer with their answers, not yet taken.
+  shown: Vec<GameConsoleShown>,
 }
 
 impl GameConsoleFlights {
@@ -44,7 +45,7 @@ impl GameConsoleFlights {
   }
 
   /// Polls every reply still awaited: hands each agent's answer over as it comes, and readies for the drawer the lines
-  /// answered from the first on, each echoed and followed by its answer.
+  /// answered from the first on, each with its answer.
   pub(crate) fn settle(&mut self) {
     for flight in &mut self.flights {
       let answer: Option<&ConsoleAnswer> = flight.reply.try_answer();
@@ -66,14 +67,16 @@ impl GameConsoleFlights {
       .pop_front_if(|flight| matches!(flight.reply, ConsoleReply::Now(_)))
     {
       if let ConsoleReply::Now(answer) = flight.reply {
-        self.shown.push(format!("> {}", flight.text));
-        self.shown.extend(answer.lines);
+        self.shown.push(GameConsoleShown {
+          text: flight.text,
+          answer,
+        });
       }
     }
   }
 
-  /// The lines readied for the drawer since the last take, in order.
-  pub(crate) fn take_shown(&mut self) -> Vec<String> {
+  /// The lines readied for the drawer since the last take, each with its answer, in the order entered.
+  pub(crate) fn take_shown(&mut self) -> Vec<GameConsoleShown> {
     std::mem::take(&mut self.shown)
   }
 

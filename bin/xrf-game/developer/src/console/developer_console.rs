@@ -1,17 +1,20 @@
 use std::collections::VecDeque;
 
+use crate::console::developer_entry::DeveloperEntry;
+use crate::console::developer_log::DeveloperLog;
 use crate::console::developer_suggestion::DeveloperSuggestion;
 
-/// The console's drawer: the last lines it was given, what is typed into it, and the lines entered, which the game
-/// takes to run (`take_entered`) and answers by pushing lines back.
+/// The console's drawer: its log of entries (`DeveloperLog`: records, lines entered and their answers, filtered), what
+/// is typed into it, and the lines entered, which the game takes to run (`take_entered`) and answers by pushing entries
+/// back.
 ///
 /// As a line is typed the game is told (`take_typed`) and answers with suggestions (`suggest`), listed in a popup under
 /// the field, each with a hint. Up and Down move through them while they show, and through the lines entered before
-/// while they do not or a line recalled shows; Tab takes the one picked, or asks the game to complete the line as far as it can
-/// (`take_completing`, answered by `complete`).
+/// while they do not or a line recalled shows; Tab takes the one picked, or asks the game to complete the line as far
+/// as it can (`take_completing`, answered by `complete`).
 #[derive(Debug, Default)]
 pub struct DeveloperConsole {
-  lines: VecDeque<String>,
+  log: DeveloperLog,
   input: String,
   entered: Vec<String>,
   /// The lines entered, oldest first, without one repeated straight after itself.
@@ -31,27 +34,25 @@ pub struct DeveloperConsole {
 }
 
 impl DeveloperConsole {
-  /// How many lines it keeps, the oldest let go first.
-  pub const LINES: usize = 200;
-
   /// How many entered lines Up walks back through.
   pub const HISTORY: usize = 100;
 
   /// How many suggestions the popup shows at once, scrolled to the one picked.
   pub const SHOWN_SUGGESTIONS: usize = 12;
 
-  /// Adds a line at the bottom.
-  pub fn push(&mut self, line: impl Into<String>) {
-    if self.lines.len() == Self::LINES {
-      self.lines.pop_front();
-    }
-
-    self.lines.push_back(line.into());
+  /// Adds `entry` at the bottom of its log.
+  pub fn push(&mut self, entry: DeveloperEntry) {
+    self.log.push(entry);
   }
 
-  /// The lines it holds, oldest first.
-  pub fn get_lines(&self) -> impl Iterator<Item = &str> {
-    self.lines.iter().map(String::as_str)
+  /// Its log: what it holds and the filter that shows it.
+  pub fn get_log(&self) -> &DeveloperLog {
+    &self.log
+  }
+
+  /// Leaves the keyboard with the line being typed, as the drawer closes, so it opens again on the line.
+  pub(crate) fn close(&mut self) {
+    self.log.stop_filtering();
   }
 
   /// The lines entered since the last take, in order, for the game to run.
@@ -81,24 +82,20 @@ impl DeveloperConsole {
     self.browsed = None;
   }
 
-  /// Draws it into `ui`: its lines in a scroll held to the bottom, then the field typed into, which a press of Enter
-  /// submits, and under it the suggestions.
+  /// Draws it into `ui`: the filter's row, its log's rows in a scroll held to the bottom, then the field typed into,
+  /// which a press of Enter submits, and under it the suggestions.
   pub(crate) fn show(&mut self, ui: &mut egui::Ui) {
     let field_height: f32 = ui.spacing().interact_size.y + ui.spacing().item_spacing.y * 2.0;
 
-    egui::ScrollArea::vertical()
-      .max_height(ui.available_height() - field_height)
-      .stick_to_bottom(true)
-      .auto_shrink([false, false])
-      .show(ui, |ui| {
-        for line in &self.lines {
-          ui.monospace(line);
-        }
-      });
+    // The filter's keys go first, so neither field types them.
+    self.log.take_keys(ui);
+    self.log.show_filter_row(ui);
+    self.log.show_rows(ui, ui.available_height() - field_height);
 
-    // Taken before the field sees them: Tab would move the focus away, and the arrows are the popup's or the history's.
+    // Taken before the field sees them: Tab would move the focus away, and the arrows are the popup's or the history's;
+    // left alone while the filter's text field has the keyboard.
     let [is_tab, is_up, is_down]: [bool; 3] = [egui::Key::Tab, egui::Key::ArrowUp, egui::Key::ArrowDown]
-      .map(|key| ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, key)));
+      .map(|key| !self.log.is_filtering() && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, key)));
 
     if is_tab {
       match self.picked {
@@ -144,7 +141,13 @@ impl DeveloperConsole {
       self.enter();
     }
 
-    field.request_focus();
+    if field.clicked() {
+      self.log.stop_filtering();
+    }
+
+    if !self.log.is_filtering() {
+      field.request_focus();
+    }
 
     if let Some(clicked) = self.show_suggestions(ui.ctx(), field.rect) {
       self.take_suggestion(clicked);

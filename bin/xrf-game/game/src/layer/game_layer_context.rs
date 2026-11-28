@@ -6,6 +6,7 @@ use xrf_game_settings::GameSettingsStore;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_flights::GameConsoleFlights;
+use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
@@ -87,8 +88,8 @@ impl<'a> GameLayerContext<'a> {
     self.console.complete(&mut self.settings, text)
   }
 
-  /// The console lines answered since the last take, each echoed and followed by its answer, in the order entered.
-  pub(crate) fn take_console_lines(&mut self) -> Vec<String> {
+  /// The console lines answered since the last take, each with its answer, in the order entered.
+  pub(crate) fn take_console_lines(&mut self) -> Vec<GameConsoleShown> {
     self.console_flights.take_shown()
   }
 

@@ -20,11 +20,14 @@ impl DeveloperKeys {
     })
   }
 
-  /// The egui key a scancode stands for, of those text editing and navigation read.
+  /// The egui key a scancode stands for, of those text editing, navigation and the console's filter read.
   pub(crate) fn get_key(scancode: PlatformScancode) -> Option<egui::Key> {
     Some(match scancode.0 {
       4 => egui::Key::A,
       6 => egui::Key::C,
+      9 => egui::Key::F,
+      15 => egui::Key::L,
+      18 => egui::Key::O,
       25 => egui::Key::V,
       27 => egui::Key::X,
       29 => egui::Key::Z,
