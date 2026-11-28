@@ -1,5 +1,6 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::mpsc::{self, Sender};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_choice::ConsoleChoice;
@@ -8,15 +9,18 @@ use crate::console_completion::ConsoleCompletion;
 use crate::console_context::ConsoleContext;
 use crate::console_family::ConsoleFamily;
 use crate::console_line::ConsoleLine;
+use crate::console_pending::ConsolePending;
 use crate::console_registry::ConsoleRegistry;
+use crate::console_reply::ConsoleReply;
 use crate::console_variable::ConsoleVariable;
 
-/// A context of two number variables and a count of how often `bump` ran.
+/// A context of two number variables, a count of how often `bump` ran, and where `later`'s asks are replied to.
 #[derive(Default)]
 struct Counter {
   resolution: u32,
   steps: u32,
   bumped: u32,
+  asked: Vec<Sender<u32>>,
 }
 
 impl ConsoleContext for Counter {
@@ -53,16 +57,69 @@ impl ConsoleFamily for Counter {
 }
 
 fn create_registry() -> ConsoleRegistry<Counter> {
-  ConsoleRegistry::default().with(ConsoleCommand::new(
-    "bump",
-    "[times]",
-    "counts up",
-    |counter: &mut Counter, argument: Option<&str>| {
-      counter.bumped += argument.and_then(|times| times.parse().ok()).unwrap_or(1);
+  ConsoleRegistry::default()
+    .with(ConsoleCommand::new(
+      "bump",
+      "[times]",
+      "counts up",
+      |counter: &mut Counter, argument: Option<&str>| {
+        counter.bumped += argument.and_then(|times| times.parse().ok()).unwrap_or(1);
 
-      ConsoleAnswer::succeed(vec![format!("bumped {}", counter.bumped)])
-    },
-  ))
+        ConsoleAnswer::succeed(vec![format!("bumped {}", counter.bumped)])
+      },
+    ))
+    .with(ConsoleCommand::new(
+      "later",
+      "",
+      "answers once replied to",
+      |counter: &mut Counter, _| {
+        let (sender, reply) = mpsc::channel::<u32>();
+
+        counter.asked.push(sender);
+
+        ConsoleReply::Later(ConsolePending::new(reply, |number: u32| {
+          ConsoleAnswer::succeed(vec![format!("{number} came")])
+        }))
+      },
+    ))
+}
+
+/// Runs `text`, which every line but `later` answers at once.
+fn run(registry: &ConsoleRegistry<Counter>, counter: &mut Counter, text: &str) -> ConsoleAnswer {
+  match registry.execute(counter, text) {
+    ConsoleReply::Now(answer) => answer,
+    ConsoleReply::Later(_) => panic!("'{text}' answered later"),
+  }
+}
+
+#[test]
+fn answers_a_command_later_once_replied_to_or_once_nothing_can_reply() {
+  let registry: ConsoleRegistry<Counter> = create_registry();
+  let mut counter: Counter = Counter::default();
+  let mut first: ConsoleReply = registry.execute(&mut counter, "later");
+  let mut second: ConsoleReply = registry.execute(&mut counter, "later");
+
+  assert!(first.try_answer().is_none());
+
+  let [replied, dropped]: [Sender<u32>; 2] = std::mem::take(&mut counter.asked).try_into().expect("two asks");
+
+  replied.send(5).expect("the ask is awaited");
+  drop(dropped);
+
+  assert_eq!(
+    first.try_answer(),
+    Some(&ConsoleAnswer::succeed(vec![String::from("5 came")]))
+  );
+  // Kept once taken, so polling again answers the same.
+  assert_eq!(first.try_answer().map(|answer| answer.lines.len()), Some(1));
+  assert_eq!(second.try_answer(), Some(&ConsoleAnswer::fail(ConsolePending::LOST)));
+  // Listed and completed as any command is.
+  assert!(
+    run(&registry, &mut counter, "help")
+      .lines
+      .contains(&String::from("later - answers once replied to"))
+  );
+  assert_eq!(registry.complete(&counter, "lat").line, "later ");
 }
 
 #[test]
@@ -84,7 +141,7 @@ fn registers_a_command_that_carries_its_own_state_and_overrides_a_builtin() {
     },
   ));
 
-  assert_eq!(registry.execute(&mut counter, "ping").lines, vec!["pong"]);
+  assert_eq!(run(&registry, &mut counter, "ping").lines, vec!["pong"]);
   assert_eq!(calls.load(Ordering::Relaxed), 1);
 
   let replaced = registry.register(ConsoleCommand::new("help", "", "a mod's help", |_: &mut Counter, _| {
@@ -92,7 +149,7 @@ fn registers_a_command_that_carries_its_own_state_and_overrides_a_builtin() {
   }));
 
   assert!(replaced.is_none(), "help is no registered command, so none is replaced");
-  assert_eq!(registry.execute(&mut counter, "help").lines, vec!["the mod's own help"]);
+  assert_eq!(run(&registry, &mut counter, "help").lines, vec!["the mod's own help"]);
   assert_eq!(registry.complete(&counter, "he").choices[0].hint, "a mod's help");
 }
 
@@ -121,7 +178,7 @@ fn runs_a_command_with_what_follows_its_name() {
   let mut counter: Counter = Counter::default();
 
   assert_eq!(
-    registry.execute(&mut counter, "bump 3"),
+    run(&registry, &mut counter, "bump 3"),
     ConsoleAnswer::succeed(vec![String::from("bumped 3")])
   );
   assert_eq!(counter.bumped, 3);
@@ -133,14 +190,14 @@ fn shows_a_variable_alone_and_sets_it_with_a_value() {
   let mut counter: Counter = Counter::default();
 
   assert_eq!(
-    registry.execute(&mut counter, "view.shadows.resolution 2048").lines,
+    run(&registry, &mut counter, "view.shadows.resolution 2048").lines,
     vec!["view.shadows.resolution = 2048"]
   );
   assert_eq!(
-    registry.execute(&mut counter, "view.shadows.resolution").lines,
+    run(&registry, &mut counter, "view.shadows.resolution").lines,
     vec!["view.shadows.resolution = 2048"]
   );
-  assert!(registry.execute(&mut counter, "view.shadows.resolution high").is_failed);
+  assert!(run(&registry, &mut counter, "view.shadows.resolution high").is_failed);
 }
 
 #[test]
@@ -171,7 +228,7 @@ fn completes_a_name_as_far_as_it_is_shared_then_a_group_at_a_time() {
     }
   );
   assert_eq!(complete("view.shadows.r").line, "view.shadows.resolution ");
-  assert_eq!(complete("l").choices, vec![choice("list", "[part] - the variables")]);
+  assert_eq!(complete("li").choices, vec![choice("list", "[part] - the variables")]);
   assert!(complete("").choices.is_empty());
   assert_eq!(
     complete("zzz"),
@@ -189,22 +246,21 @@ fn lists_variables_and_commands_and_suggests_for_an_unknown_name() {
   let mut counter: Counter = Counter::default();
 
   assert_eq!(
-    registry.execute(&mut counter, "list steps").lines,
+    run(&registry, &mut counter, "list steps").lines,
     vec!["view.shadows.steps = 0"]
   );
   assert!(
-    registry
-      .execute(&mut counter, "help")
+    run(&registry, &mut counter, "help")
       .lines
       .contains(&String::from("bump [times] - counts up"))
   );
 
-  let unknown: ConsoleAnswer = registry.execute(&mut counter, "shadows");
+  let unknown: ConsoleAnswer = run(&registry, &mut counter, "shadows");
 
   assert!(unknown.is_failed);
   assert_eq!(
     unknown.lines,
     vec!["Unknown command or variable 'shadows'; did you mean view.shadows.resolution, view.shadows.steps?"]
   );
-  assert_eq!(registry.execute(&mut counter, ""), ConsoleAnswer::default());
+  assert_eq!(run(&registry, &mut counter, ""), ConsoleAnswer::default());
 }

@@ -31,8 +31,10 @@ whose wait on Windows is coarser, takes the commands waiting, steps, publishes t
 Behind its clock by more than 25 ticks, the clock gives that time up rather than stepping through it at once. `pause`
 stops it stepping before the next tick (commands wait meanwhile) and `resume` steps again from a step after now, the
 time paused given up; `snapshot` reads the state between two ticks, paused or not, its answer on a channel of its own:
-a query, as the control endpoint's status, a level change or a save reads it. Dropping the loop stops its thread and
-waits for it.
+a query, as the control endpoint's status, a console read, a level change or a save reads it. The session's waker is
+woken once each answer is sent, so its reader takes it without waiting for a frame (a paused loop publishes none); a
+stopped loop drops the read, and its channel says no answer will come. Dropping the loop stops its thread and waits
+for it.
 
 ## Recording and replaying
 
@@ -42,12 +44,13 @@ ended at. `GameLoop::start` takes a `LoopSession`, which by default is live and 
 
 - `replay`, a log to step again. Until its end each tick takes the log's commands for it and live commands are let
   go; from its end the loop takes live commands, so a replay is played on from where it stopped. `get_replay_end`
-  says where that is.
+  says where that is, and `is_replaying` whether a command sent now is let go, so a sender can say it was not taken.
 - `witness`, a `LoopWitness` called on the loop's thread: the commands each tick is about to take, then the stepper
   as the step left it. It reads and never steers. A recorder is one, and so is a replay's check; the game writes both,
   since only it can serialize its commands and compare its state.
 - `waker`, a standard `Waker` the loop's thread wakes as it publishes each tick's frame, the step's events queued
-  before it, and as it stops, so whoever presents the loop rests between its own work rather than looking for them.
+  before it, as it answers a snapshot, and as it stops, so whoever presents the loop rests between its own work
+  rather than looking for them.
 
 Pausing and snapshots change no tick, so neither is logged.
 

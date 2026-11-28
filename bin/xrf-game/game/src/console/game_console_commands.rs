@@ -4,9 +4,13 @@ use xrf_game_movement::MovementCommand;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
+use crate::console::read::game_alife_read::GameAlifeRead;
+use crate::console::read::game_status_read::GameStatusRead;
+use crate::state::game_command::GameCommand;
 
-/// The game's own console commands. A command that changes a system sends that system's command through the game loop
-/// as an effect, so the console knows no system, and a system's command is added here beside the rest; a script's,
+/// The game's own console commands. A command that changes a system sends that system's command through the game loop,
+/// so the change is recorded and replayed, and answers whether the loop takes it; one that shows a system's state asks
+/// the loop for a read and answers once it comes. A system's command is added here beside the rest; a script's,
 /// registered later in the console's registry, joins or overrides them.
 pub(crate) struct GameConsoleCommands;
 
@@ -49,12 +53,20 @@ impl GameConsoleCommands {
         "",
         "switches between walking and flying through everything",
         |state: &mut GameConsoleState<'_>, _| {
-          state
-            .effects
-            .push(GameConsoleEffect::Movement(MovementCommand::ToggleMode));
-
-          ConsoleAnswer::succeed(vec![String::from("Movement switched")])
+          state.send(GameCommand::Movement(MovementCommand::ToggleMode), "Movement switched")
         },
+      ),
+      ConsoleCommand::new(
+        "status",
+        "",
+        "where the game stands: its tick and day, the camera, the objects",
+        |state: &mut GameConsoleState<'_>, _| state.ask(GameStatusRead),
+      ),
+      ConsoleCommand::new(
+        "alife_status",
+        "",
+        "where A-Life stands: its objects online and in squads, its distances, its last update",
+        |state: &mut GameConsoleState<'_>, _| state.ask(GameAlifeRead),
       ),
     ]
   }

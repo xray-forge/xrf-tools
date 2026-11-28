@@ -1,11 +1,17 @@
-use xrf_game_console::{ConsoleAnswer, ConsoleCompletion};
+#[cfg(feature = "mcp")]
+use xrf_game_console::ConsoleAnswer;
+use xrf_game_console::{ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
 use xrf_game_settings::GameSettingsStore;
 
+use crate::console::flight::game_console_asker::GameConsoleAsker;
+use crate::console::flight::game_console_flights::GameConsoleFlights;
+use crate::console::flight::game_console_ticket::GameConsoleTicket;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::render::game_view::GameView;
 use crate::run::game_flow::GameFlow;
+use crate::run::game_running::GameRunning;
 use crate::state::game_command::GameCommand;
 
 /// What every presentation layer acts on beside its own state: the window and the view drawn in it, the run's settings,
@@ -19,8 +25,8 @@ pub(crate) struct GameLayerContext<'a> {
   /// The load running and the game played.
   pub flow: GameFlow,
   console: GameConsole,
-  /// The lines run through the console and their answers, not yet taken by the layer that shows them.
-  console_lines: Vec<String>,
+  /// The lines run through the console, kept until each is answered and shown in the order they were entered.
+  console_flights: GameConsoleFlights,
   /// Whether a layer asked the game to quit.
   is_quitting: bool,
 }
@@ -39,29 +45,40 @@ impl<'a> GameLayerContext<'a> {
       settings,
       flow,
       console: GameConsole::default(),
-      console_lines: Vec::new(),
+      console_flights: GameConsoleFlights::default(),
       is_quitting: false,
     }
   }
 
-  /// Runs the console line `text`, whichever layer enters it, the drawer or an agent: kept with its answer for the
-  /// drawer to show, then what it asks of the game applied.
-  pub(crate) fn run_console(&mut self, text: &str) -> ConsoleAnswer {
-    let answer: ConsoleAnswer = self.console.execute(&mut self.settings, text);
-
-    self.console_lines.push(format!("> {text}"));
-    self.console_lines.extend(answer.lines.iter().cloned());
+  /// Runs the console line `text`, which `asker` entered, the drawer or an agent, against the settings and the running
+  /// game: kept until it is answered, at once or once the loop read what it asked, and shown in the order lines were
+  /// entered; what it asks of play applied. An agent takes its answer by the ticket (`take_console_answer`).
+  pub(crate) fn run_console(&mut self, text: &str, asker: GameConsoleAsker) -> GameConsoleTicket {
+    let reply: ConsoleReply = self.console.execute(
+      &mut self.settings,
+      self.flow.get_running().map(GameRunning::get_loop),
+      text,
+    );
 
     for effect in self.console.take_effects() {
       match effect {
-        GameConsoleEffect::Movement(command) => {
-          self.send(GameCommand::Movement(command));
-        }
         GameConsoleEffect::Quit => self.is_quitting = true,
       }
     }
 
-    answer
+    self.console_flights.begin(text, reply, asker)
+  }
+
+  /// Polls the console lines still awaiting their answers: an agent's handed over as it comes, the drawer's readied in
+  /// order. Play calls it once a frame, before the layers update.
+  pub(crate) fn settle_console(&mut self) {
+    self.console_flights.settle();
+  }
+
+  /// The answer of the agent's console line `ticket`, once it came; none before.
+  #[cfg(feature = "mcp")]
+  pub(crate) fn take_console_answer(&mut self, ticket: GameConsoleTicket) -> Option<ConsoleAnswer> {
+    self.console_flights.take_answer(ticket)
   }
 
   /// What the console line `text` may become, as Tab completes it: the line completed, and its choices with their
@@ -70,9 +87,9 @@ impl<'a> GameLayerContext<'a> {
     self.console.complete(&mut self.settings, text)
   }
 
-  /// The lines run through the console since the last take, each with its answer, in order.
+  /// The console lines answered since the last take, each echoed and followed by its answer, in the order entered.
   pub(crate) fn take_console_lines(&mut self) -> Vec<String> {
-    std::mem::take(&mut self.console_lines)
+    self.console_flights.take_shown()
   }
 
   /// Sends a command to the game's loop, answering whether one took it: none while the game opens.

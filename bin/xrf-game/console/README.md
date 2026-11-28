@@ -21,11 +21,16 @@ types.
 - `ConsoleContext` is what the context gives the registry: its variables (`ConsoleVariable`, a name and a value as
   text) and how one is set. The game's variables are its settings, by their dotted paths.
 - `ConsoleAnswer` is what a line answers: the lines shown, and whether it failed, which the bridge reports as an error.
+  A command answers with a `ConsoleReply`: `Now`, or `Later` with a `ConsolePending`, a channel the asked thing replies
+  on and a function describing the reply as lines, which whoever ran the line polls (`ConsoleReply::try_answer`) and
+  never waits on; a reply that can never come answers `ConsolePending::LOST`. A command written to answer a
+  `ConsoleAnswer` is taken as `Now`. `help`, `list` and the variables answer at once; `help` and completion show a
+  command that answers later as any other.
 
 It depends on nothing of the game: the game builds its registry and lends it its context, the settings store play
-owns and where a line's asks go, for each line. The game's own commands
-(`GameConsoleCommands`) change another system only by sending its `GameCommand` through the game loop, so the console
-knows no system.
+owns, the running game's loop and where a line's asks go, for each line. The game's own commands
+(`GameConsoleCommands`) change another system only by sending its `GameCommand` through the game loop, so the change is
+recorded, and read one only by a read the loop runs between ticks (`GameConsoleRead`), so the console knows no system.
 
 ## Checks
 

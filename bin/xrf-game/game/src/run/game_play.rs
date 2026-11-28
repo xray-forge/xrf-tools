@@ -13,8 +13,8 @@ use crate::run::game_startup::GameStartup;
 /// share. Each frame it waits for the platform's events until a layer's next work is due or another thread wakes it
 /// (the loop, the load, the control endpoint's reader, the renderer), offers each event down the
 /// chain (what no layer keeps is the window's own: its close, its resize, the quit key), moves the flow on (a load's
-/// view while it runs, then the game played) and every layer after it, and has them draw, until the player, a console
-/// line or an agent quits, or the loop stops stepping.
+/// view while it runs, then the game played), takes the console's answers that came, and moves every layer after it,
+/// and has them draw, until the player, a console line or an agent quits, or the loop stops stepping.
 pub(crate) struct GamePlay<'a> {
   /// What every layer acts on: the window, the view, the settings, the console, the flow.
   context: GameLayerContext<'a>,
@@ -77,6 +77,7 @@ impl<'a> GamePlay<'a> {
         .context
         .flow
         .advance(self.context.view, &self.context.settings.get().input)?;
+      self.context.settle_console();
       self.layers.update(&mut self.context)?;
       self.layers.draw(&mut self.context);
 

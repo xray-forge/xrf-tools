@@ -7,6 +7,7 @@ use crate::console_completion::ConsoleCompletion;
 use crate::console_context::ConsoleContext;
 use crate::console_family::ConsoleFamily;
 use crate::console_line::ConsoleLine;
+use crate::console_reply::ConsoleReply;
 use crate::console_variable::ConsoleVariable;
 
 /// The console's commands over the contexts of a family `F`, run by the line typed, as X-Ray's console runs them: a
@@ -51,16 +52,20 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   }
 
   /// Runs the line `text` against `context`: a registered command first, then `help` and `list`, then a variable. A
-  /// blank line answers nothing; a name that is none of them fails, suggesting variables whose name holds it.
-  pub fn execute(&self, context: &mut F::Context<'_>, text: &str) -> ConsoleAnswer {
-    let Some(line) = ConsoleLine::parse(text) else {
-      return ConsoleAnswer::default();
-    };
-
-    if let Some(command) = self.commands.get(line.name) {
-      return (command.run)(context, line.argument);
+  /// blank line answers nothing; a name that is none of them fails, suggesting variables whose name holds it. Only a
+  /// command may answer later; the rest answer at once.
+  pub fn execute(&self, context: &mut F::Context<'_>, text: &str) -> ConsoleReply {
+    match ConsoleLine::parse(text) {
+      Some(line) => match self.commands.get(line.name) {
+        Some(command) => (command.run)(context, line.argument),
+        None => ConsoleReply::Now(self.execute_builtin(context, line)),
+      },
+      None => ConsoleReply::Now(ConsoleAnswer::default()),
     }
+  }
 
+  /// Runs `line`, which names no registered command: `help`, `list`, or a variable.
+  fn execute_builtin(&self, context: &mut F::Context<'_>, line: ConsoleLine<'_>) -> ConsoleAnswer {
     if line.name == Self::HELP {
       return ConsoleAnswer::succeed(self.describe());
     }

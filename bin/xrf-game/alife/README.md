@@ -75,6 +75,10 @@ on each object taken).
 then the schedule runs, as `CALifeUpdateManager::update` orders them. With the actor on no level the graph holds, the
 switch rests and the schedule runs on.
 
+`Alife::get_status` copies where it stands over a registry into an `AlifeStatus` (the registry's counts, its online and
+offline distances, the time to the next update, the last sweep's and schedule's reports), in constant time, for a reader
+on another thread: the game's console and its control endpoint read it between two of the loop's ticks.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-game-alife` from the repository root.

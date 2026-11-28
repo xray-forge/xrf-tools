@@ -109,6 +109,15 @@ impl<S: LoopState> GameLoop<S> {
     self.replay_end
   }
 
+  /// Whether a live command sent now is let go: it replays a recorded session whose end its latest frame has not
+  /// reached. A command sent as the replay ends may be taken though this says it is let go, never the other way round,
+  /// as the tick that takes it comes after the latest frame.
+  pub fn is_replaying(&self) -> bool {
+    self
+      .replay_end
+      .is_some_and(|end| self.feed.get_latest().is_none_or(|frame| frame.tick < end))
+  }
+
   /// The frames it publishes and whether it still steps.
   pub fn get_feed(&self) -> &Arc<LoopFeed<S::Frame>> {
     &self.feed
@@ -129,8 +138,9 @@ impl<S: LoopState> GameLoop<S> {
     self.send_control(LoopControl::Resume);
   }
 
-  /// Reads the state with `read` between two ticks, paused or not, its answer on the receiver; none comes once the
-  /// thread stopped.
+  /// Reads the state with `read` between two ticks, paused or not, its answer on the receiver, and wakes the session's
+  /// waker once it is sent, so its reader need not wait for the next frame; none comes once the thread stopped, and
+  /// the receiver then says it never will.
   pub fn snapshot<R: Send + 'static>(&self, read: impl FnOnce(&LoopStepper<S>) -> R + Send + 'static) -> Receiver<R> {
     let (reply, answer) = mpsc::channel::<R>();
 
@@ -223,7 +233,7 @@ impl<S: LoopState> LoopThread<S> {
     while !is_stopping.load(Ordering::Acquire) {
       if self.is_paused {
         match controls.recv_timeout(PAUSED_WAIT) {
-          Ok(control) => self.take(control),
+          Ok(control) => self.take(control, outlets),
           Err(RecvTimeoutError::Timeout) => {}
           Err(RecvTimeoutError::Disconnected) => break,
         }
@@ -241,7 +251,7 @@ impl<S: LoopState> LoopThread<S> {
       }
 
       for control in controls.try_iter() {
-        self.take(control);
+        self.take(control, outlets);
       }
 
       if self.is_paused {
@@ -311,7 +321,9 @@ impl<S: LoopState> LoopThread<S> {
     commands.extend(receiver.try_iter());
   }
 
-  fn take(&mut self, control: LoopControl<S>) {
+  /// Takes one of the game's asks of the loop; a snapshot's reader is woken once its answer is sent, as a paused loop
+  /// publishes no frame that would wake it.
+  fn take(&mut self, control: LoopControl<S>, outlets: &LoopOutlets<S>) {
     match control {
       LoopControl::Pause => {
         if !self.is_paused {
@@ -331,7 +343,10 @@ impl<S: LoopState> LoopThread<S> {
 
         self.is_paused = false;
       }
-      LoopControl::Snapshot(read) => read(&self.stepper),
+      LoopControl::Snapshot(read) => {
+        read(&self.stepper);
+        outlets.wake();
+      }
     }
   }
 }

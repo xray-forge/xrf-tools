@@ -1,6 +1,4 @@
 use std::sync::Arc;
-#[cfg(feature = "mcp")]
-use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 use std::time::Instant;
 
@@ -112,12 +110,11 @@ impl GameRunning {
   /// Where the session being replayed faces the player, for the look to follow; none once the replay ended, and for
   /// a game that replays nothing, whose look is the player's own.
   pub(crate) fn get_replayed_heading(&self) -> Option<MovementHeading> {
-    let end: u64 = self.game_loop.get_replay_end()?;
+    if !self.game_loop.is_replaying() {
+      return None;
+    }
 
-    self
-      .get_latest()
-      .filter(|frame| frame.tick < end)
-      .map(|frame| frame.state.camera.get_heading())
+    self.get_latest().map(|frame| frame.state.camera.get_heading())
   }
 
   /// Sends a command to the loop, answering whether it still takes them; while it replays a recorded session it lets
@@ -132,13 +129,10 @@ impl GameRunning {
     true
   }
 
-  /// Reads the state with `read` between two of the loop's ticks, its answer on the receiver.
-  #[cfg(feature = "mcp")]
-  pub(crate) fn snapshot<R: Send + 'static>(
-    &self,
-    read: impl FnOnce(&LoopStepper<GameState>) -> R + Send + 'static,
-  ) -> Receiver<R> {
-    self.game_loop.snapshot(read)
+  /// The loop stepping the game: read between two of its ticks, or sent commands, by the console and the control
+  /// endpoint.
+  pub(crate) fn get_loop(&self) -> &GameLoop<GameState> {
+    &self.game_loop
   }
 
   /// Whether the loop still steps.

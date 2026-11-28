@@ -1,0 +1,87 @@
+use std::collections::VecDeque;
+
+use xrf_game_console::{ConsoleAnswer, ConsoleReply};
+
+use crate::console::flight::game_console_answered::GameConsoleAnswered;
+use crate::console::flight::game_console_asker::GameConsoleAsker;
+use crate::console::flight::game_console_flight::GameConsoleFlight;
+use crate::console::flight::game_console_ticket::GameConsoleTicket;
+
+/// The console lines run and not yet shown, in the order they were entered, each answered at once or later. A line is
+/// shown, echoed with its answer, once it and every line before it are answered, so a quick line typed after a slow one
+/// waits behind it; an agent's line is also handed its own answer as soon as that comes, whatever waits before it.
+///
+/// Nothing here waits: `settle` polls each reply once. A reply that can never come answers that it did not, so no line
+/// holds the ones after it for good.
+#[derive(Debug, Default)]
+pub(crate) struct GameConsoleFlights {
+  flights: VecDeque<GameConsoleFlight>,
+  /// The ticket the next line is given.
+  next: u64,
+  /// Agents' answers not yet taken.
+  answered: Vec<GameConsoleAnswered>,
+  /// The lines ready for the drawer, not yet taken.
+  shown: Vec<String>,
+}
+
+impl GameConsoleFlights {
+  /// Keeps the line `text`, which `asker` entered and `reply` answers, answering its ticket; what is answered by now is
+  /// settled at once.
+  pub(crate) fn begin(&mut self, text: &str, reply: ConsoleReply, asker: GameConsoleAsker) -> GameConsoleTicket {
+    let ticket: GameConsoleTicket = GameConsoleTicket(self.next);
+
+    self.next += 1;
+    self.flights.push_back(GameConsoleFlight {
+      ticket,
+      text: text.to_owned(),
+      asker,
+      reply,
+      is_handed: false,
+    });
+    self.settle();
+
+    ticket
+  }
+
+  /// Polls every reply still awaited: hands each agent's answer over as it comes, and readies for the drawer the lines
+  /// answered from the first on, each echoed and followed by its answer.
+  pub(crate) fn settle(&mut self) {
+    for flight in &mut self.flights {
+      let answer: Option<&ConsoleAnswer> = flight.reply.try_answer();
+
+      if let Some(answer) = answer
+        && flight.asker == GameConsoleAsker::Agent
+        && !flight.is_handed
+      {
+        self.answered.push(GameConsoleAnswered {
+          ticket: flight.ticket,
+          answer: answer.clone(),
+        });
+        flight.is_handed = true;
+      }
+    }
+
+    while let Some(flight) = self
+      .flights
+      .pop_front_if(|flight| matches!(flight.reply, ConsoleReply::Now(_)))
+    {
+      if let ConsoleReply::Now(answer) = flight.reply {
+        self.shown.push(format!("> {}", flight.text));
+        self.shown.extend(answer.lines);
+      }
+    }
+  }
+
+  /// The lines readied for the drawer since the last take, in order.
+  pub(crate) fn take_shown(&mut self) -> Vec<String> {
+    std::mem::take(&mut self.shown)
+  }
+
+  /// The answer of the agent's line `ticket`, once it came; none before, and none after it was taken.
+  #[cfg(any(feature = "mcp", test))]
+  pub(crate) fn take_answer(&mut self, ticket: GameConsoleTicket) -> Option<ConsoleAnswer> {
+    let index: usize = self.answered.iter().position(|answered| answered.ticket == ticket)?;
+
+    Some(self.answered.swap_remove(index).answer)
+  }
+}

@@ -11,6 +11,7 @@ use xrf_logging::LogTail;
 use xrf_math::glam::Vec3;
 use xrf_renderer::RenderFrameReport;
 
+use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
@@ -134,8 +135,9 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
   /// Runs the lines entered into the drawer, completes the line Tab asked to and suggests what the line typed may
   /// become, and takes the load's picture as it arrives.
   fn update(&mut self, context: &mut GameLayerContext<'_>) -> XrfResult<()> {
+    // The drawer shows each line's answer as the context readies it, in the order entered.
     for line in self.layer.get_console_mut().take_entered() {
-      context.run_console(&line);
+      context.run_console(&line, GameConsoleAsker::Drawer);
     }
 
     if let Some(line) = self.layer.get_console_mut().take_completing() {

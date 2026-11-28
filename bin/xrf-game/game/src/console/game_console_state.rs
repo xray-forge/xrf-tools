@@ -1,23 +1,67 @@
 use std::path::Path;
+use std::sync::mpsc::Receiver;
 
-use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleVariable};
+use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsolePending, ConsoleReply, ConsoleVariable};
+use xrf_game_loop::{GameLoop, LoopStepper};
 use xrf_game_settings::{GameSettingEntry, GameSettingsStore};
 
 use crate::console::game_console_effect::GameConsoleEffect;
+use crate::console::read::game_console_read::GameConsoleRead;
 use crate::input::game_action::GameAction;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_key_names::GameKeyNames;
+use crate::state::game_command::GameCommand;
+use crate::state::game_state::GameState;
 
 /// What one line of the game's console runs against, borrowed for that line: the settings store play owns, whose
-/// settings are the console's variables, and where the line's asks of the game go.
+/// settings are the console's variables; where the line's asks of play go; and the running game's loop, which a line
+/// reads between two ticks or sends a command, none while the game opens.
 pub(crate) struct GameConsoleState<'a> {
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) effects: &'a mut Vec<GameConsoleEffect>,
+  pub(crate) game: Option<&'a GameLoop<GameState>>,
 }
 
 impl GameConsoleState<'_> {
   /// The settings group the window opens by, which it reads only as it opens.
   const WINDOW_GROUP: &'static str = "window.";
+
+  /// What a line asking the game answers while none runs.
+  const NO_GAME: &'static str = "No game runs yet: the level is still opening";
+
+  /// Asks the running game `read`, answered once the loop read it at its next tick's start, which wakes the main
+  /// thread; at once where no game runs yet.
+  pub(crate) fn ask<Q: GameConsoleRead>(&self, read: Q) -> ConsoleReply {
+    let Some(game) = self.game else {
+      return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
+    };
+    let report: Receiver<Q::Report> = game.snapshot(move |stepper: &LoopStepper<GameState>| read.read(stepper));
+
+    ConsoleReply::Later(ConsolePending::new(report, Q::describe))
+  }
+
+  /// Sends `command` to the running game's loop, answering `done` where the loop will take it, and why not where it
+  /// will not: no game runs yet, its loop stopped, or it replays a recorded session, whose loop lets live commands go
+  /// until the session's end (`GameLoop::is_replaying`).
+  pub(crate) fn send(&self, command: GameCommand, done: &str) -> ConsoleAnswer {
+    let Some(game) = self.game else {
+      return ConsoleAnswer::fail(Self::NO_GAME);
+    };
+
+    if let Some(end) = game.get_replay_end()
+      && game.is_replaying()
+    {
+      return ConsoleAnswer::fail(format!(
+        "Not taken: the game replays a recorded session to tick {end} and lets live commands go until then"
+      ));
+    }
+
+    if game.get_sender().send(command).is_err() {
+      return ConsoleAnswer::fail("Not taken: the game loop stopped");
+    }
+
+    ConsoleAnswer::succeed(vec![String::from(done)])
+  }
 
   /// The settings groups of the keys bound in place of the tree's, main and second.
   pub(crate) const BINDINGS: &'static str = "input.bindings";

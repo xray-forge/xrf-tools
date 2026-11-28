@@ -71,9 +71,9 @@ stepping the session's state.
 What the loop publishes (`GameFrame`) is the player's camera and velocity, the game's day and every online object's
 pose, in id order; what happens once is an event (`GameEvent`: the player's steps, played in order by
 `GameFootsteps`, and the objects A-Life switches, which nothing shows yet), queued in order; what a tool asks is read
-from the state between ticks (the control endpoint's status). The look is presentation's (plan decision 26, `GameLook`): the mouse turns it on the main thread at once, the world's view reads it
-at each render frame's start (`GameViewFeed`), its position the latest tick's carried forward by its velocity, and the
-loop is sent the heading whole once a frame it changed (`MovementCommand::Face`). A look reaches the view in 5.7 ms at
+from the state between ticks (the control endpoint's status, the console's reads). The look is presentation's (plan
+decision 26, `GameLook`): the mouse turns it on the main thread at once, the world's view reads it at each render
+frame's start (`GameViewFeed`), its position the latest tick's carried forward by its velocity, and the loop is sent the heading whole once a frame it changed (`MovementCommand::Face`). A look reaches the view in 5.7 ms at
 the median, 11 at p90, against 12 and 19 when the loop turned the view a tick at a time and the view blended a tick
 behind (Zaton, 2026-11-27). The day blends a tick behind.
 
@@ -83,8 +83,10 @@ lends each layer in turn, so no layer holds another:
 
 - `GameControl`, with `--mcp` or `--listen`: the control endpoint. It feeds the input an agent plays to every layer as
   the window's own, and once a frame answers its requests: `ready` once the renderer reports the level ready, then
-  `status`, `pose` (a camera command to the loop, the look faced with it), `console`, `capture` (the window's next
-  frame to `appdata/xrf-game/captures/`) and `quit`.
+  `status`, `pose` (a camera command to the loop, the look faced with it; refused while a replay lets live commands
+  go), `console`, `capture` (the window's next frame to `appdata/xrf-game/captures/`) and `quit`. A status, and a
+  console line that reads the game, is answered by its id in a later frame, polled and never waited on
+  (`GameControlWait`); what is unanswered as play ends is answered as failed.
 - `GameDeveloper`: the console's drawer, the log's records in it, the frame and camera readouts, and the load's view.
 - `GamePlayerLayer`: the game itself. The mouse turns the look, the keys bound become the loop's movement commands (the
   player held while loading), and each frame the loop is checked for still stepping and what its steps told is played.
@@ -101,7 +103,12 @@ resize, and Escape, which quits until a menu takes it. A new layer, a HUD or a m
 `GameRun` builds the chain.
 
 The context owns the settings store (`xrf-game-settings`' `GameSettingsStore`) outright and lends it to the console
-(`GameConsole`) a line at a time, whichever layer enters the line, the drawer or the bridge. `GamePlay` applies what
+(`GameConsole`) a line at a time, with the running game's loop, whichever layer enters the line, the drawer or the
+bridge. A command that changes the game sends the loop a `GameCommand` and says whether it was taken (not while a
+replay lets live commands go); one that shows it (`status`, `alife_status`) asks the loop for a `GameConsoleRead`,
+run between two ticks against the shared state and described on the main thread. The context keeps each line until it
+is answered (`GameConsoleFlights`): the drawer shows lines in the order entered, each echoed with its answer, and an
+agent is handed its own answer as it comes. `GamePlay` applies what
 changed once a frame, by group: the view's groups to the renderer, the input group to the running game, which owns
 its keys (its tree's controls with the player's bindings over them) and binds them again; the run saves what changed
 as it quits.

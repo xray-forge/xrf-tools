@@ -1,31 +1,94 @@
 use std::fs;
 use std::path::PathBuf;
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
-use xrf_game_console::ConsoleAnswer;
-use xrf_game_movement::MovementCommand;
+use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
+use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
+use xrf_game_movement::MovementCamera;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
+use xrf_math::glam::Vec3;
+use xrf_physics::PhysicsWorld;
 
+use crate::console::flight::game_console_asker::GameConsoleAsker;
+use crate::console::flight::game_console_flights::GameConsoleFlights;
+use crate::console::flight::game_console_ticket::GameConsoleTicket;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
+use crate::state::game_command::GameCommand;
+use crate::state::game_level_entry::GameLevelEntry;
+use crate::state::game_level_state::GameLevelState;
+use crate::state::game_state::GameState;
+use crate::tests::fixtures::{LEVEL, STALKERS, state};
 
-/// The console and the store it is lent for each line, as play holds them.
+/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+const WAIT: Duration = Duration::from_secs(5);
+
+/// The console and the store it is lent for each line, as play holds them, and the game's loop where one runs.
 struct Played {
   store: GameSettingsStore,
   console: GameConsole,
+  game: Option<GameLoop<GameState>>,
 }
 
 impl Played {
-  /// A store over `settings` saving to `files`, and the game's console.
+  /// A store over `settings` saving to `files`, and the game's console, no game running.
   fn new(settings: GameSettings, files: Vec<PathBuf>) -> Self {
     Self {
       store: GameSettingsStore::new(settings, files),
       console: GameConsole::default(),
+      game: None,
     }
   }
 
-  /// Runs `line` with the store lent to the console.
+  /// The console over the tests' field of objects stepped by a loop in `session`.
+  fn running(session: LoopSession<GameState>) -> Self {
+    let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
+    let game: GameLoop<GameState> =
+      GameLoop::start(LoopStepper::new(clock.get_step(), state()), clock, session).expect("the loop starts");
+
+    Self {
+      game: Some(game),
+      ..Self::new(GameSettings::default(), Vec::new())
+    }
+  }
+
+  /// Runs `line` with the store and the game lent to the console, its reply as it comes.
+  fn ask(&mut self, line: &str) -> ConsoleReply {
+    self.console.execute(&mut self.store, self.game.as_ref(), line)
+  }
+
+  /// Runs `line`, which answers at once.
   fn run(&mut self, line: &str) -> ConsoleAnswer {
-    self.console.execute(&mut self.store, line)
+    match self.ask(line) {
+      ConsoleReply::Now(answer) => answer,
+      ConsoleReply::Later(_) => panic!("'{line}' answered later"),
+    }
+  }
+
+  /// The running loop's tick, read between two of its ticks.
+  fn read_tick(&self) -> u64 {
+    self
+      .game
+      .as_ref()
+      .expect("a game runs")
+      .snapshot(|stepper| stepper.get_time().tick)
+      .recv_timeout(WAIT)
+      .expect("the loop answers")
+  }
+}
+
+/// Polls `reply` until it is answered, as play polls it each frame.
+fn wait_answer(reply: &mut ConsoleReply) -> ConsoleAnswer {
+  let deadline: Instant = Instant::now() + WAIT;
+
+  loop {
+    if let Some(answer) = reply.try_answer() {
+      return answer.clone();
+    }
+
+    assert!(Instant::now() < deadline, "the reply never came");
+    std::thread::sleep(Duration::from_millis(1));
   }
 }
 
@@ -131,17 +194,218 @@ fn binds_keys_and_sets_the_sensitivity_through_the_store() {
 }
 
 #[test]
-fn switches_movement_and_quits_as_effects() {
+fn quits_as_an_effect_and_says_a_game_command_is_not_taken_while_no_game_runs() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
 
-  played.run("noclip");
+  assert_eq!(
+    played.run("noclip"),
+    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+  );
+  // Asked of a game that is not there, a read fails at once rather than waits.
+  assert!(played.run("status").is_failed);
+  assert!(played.run("alife_status").is_failed);
+
   played.run("quit");
 
+  assert_eq!(played.console.take_effects(), vec![GameConsoleEffect::Quit]);
+}
+
+#[test]
+fn lists_and_completes_the_commands_that_answer_later_as_any_other() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+  let help: Vec<String> = played.run("help").lines;
+
+  assert!(
+    help
+      .iter()
+      .any(|line| line.starts_with("status - where the game stands"))
+  );
+  assert!(
+    help
+      .iter()
+      .any(|line| line.starts_with("alife_status - where A-Life stands"))
+  );
   assert_eq!(
-    played.console.take_effects(),
+    played.console.complete(&mut played.store, "alife").line,
+    "alife_status "
+  );
+}
+
+#[test]
+fn answers_a_read_of_the_running_game_once_the_loop_read_it() {
+  let mut played: Played = Played::running(LoopSession::default());
+  let mut reply: ConsoleReply = played.ask("alife_status");
+
+  assert!(matches!(reply, ConsoleReply::Later(_)));
+
+  let answer: ConsoleAnswer = wait_answer(&mut reply);
+
+  // The field's stalkers and the player, none in squads.
+  assert!(!answer.is_failed, "{answer:?}");
+  assert!(
+    answer.lines[0].starts_with(&format!("{} objects, ", STALKERS + 1)),
+    "{answer:?}"
+  );
+
+  let status: ConsoleAnswer = wait_answer(&mut played.ask("status"));
+
+  assert!(status.lines[0].starts_with("Tick "), "{status:?}");
+  assert_eq!(status.lines.len(), 3);
+}
+
+#[test]
+fn answers_a_read_while_the_loop_is_paused() {
+  let mut played: Played = Played::running(LoopSession::default());
+  let game: &GameLoop<GameState> = played.game.as_ref().expect("a game runs");
+
+  game.pause();
+
+  // Paused once two reads 30 ms apart stand at one tick.
+  let deadline: Instant = Instant::now() + WAIT;
+  let mut last: u64 = played.read_tick();
+
+  loop {
+    std::thread::sleep(Duration::from_millis(30));
+
+    let now: u64 = played.read_tick();
+
+    if now == last {
+      break;
+    }
+
+    assert!(Instant::now() < deadline, "the loop never paused");
+    last = now;
+  }
+
+  assert!(!wait_answer(&mut played.ask("status")).is_failed);
+}
+
+#[test]
+fn says_no_answer_came_once_the_loop_stopped_before_reading() {
+  let mut played: Played = Played::running(LoopSession::default());
+  let game: GameLoop<GameState> = played.game.take().expect("a game runs");
+  let mut reply: ConsoleReply = played.console.execute(&mut played.store, Some(&game), "status");
+
+  // Stopped before or after the read was taken, the reply ends: answered, or answered that none came.
+  drop(game);
+
+  let answer: ConsoleAnswer = wait_answer(&mut reply);
+
+  assert!(
+    !answer.is_failed || answer == ConsoleAnswer::fail(ConsolePending::LOST),
+    "{answer:?}"
+  );
+}
+
+#[test]
+fn answers_a_read_asked_as_the_level_is_replaced() {
+  let mut played: Played = Played::running(LoopSession::default());
+  let entry: GameLevelEntry = GameLevelEntry {
+    level: GameLevelState {
+      physics: PhysicsWorld::new().expect("a world"),
+      graph_level: Some(LEVEL + 1),
+    },
+    start: MovementCamera::looking_at(Vec3::new(30.0, 4.0, -7.0), Vec3::new(30.0, 4.0, 1.0)),
+  };
+
+  assert!(
+    played
+      .game
+      .as_ref()
+      .expect("a game runs")
+      .get_sender()
+      .send(GameCommand::ReplaceLevel(Box::new(entry)))
+      .is_ok()
+  );
+
+  // Read between two ticks, before the replacing one or after it, never in the middle of it.
+  let answer: ConsoleAnswer = wait_answer(&mut played.ask("alife_status"));
+
+  assert!(!answer.is_failed, "{answer:?}");
+}
+
+#[test]
+fn says_a_movement_command_is_not_taken_while_a_recorded_session_replays() {
+  let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
+
+  log.end_at(30);
+
+  let mut played: Played = Played::running(LoopSession {
+    replay: Some(log),
+    ..LoopSession::default()
+  });
+  let refused: ConsoleAnswer = played.run("noclip");
+
+  assert!(refused.is_failed);
+  assert!(refused.lines[0].starts_with("Not taken: the game replays a recorded session to tick 30"));
+
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while played.read_tick() < 30 {
+    assert!(Instant::now() < deadline, "the replay never ended");
+    std::thread::sleep(Duration::from_millis(5));
+  }
+
+  assert_eq!(
+    played.run("noclip"),
+    ConsoleAnswer::succeed(vec![String::from("Movement switched")])
+  );
+}
+
+#[test]
+fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() {
+  let mut flights: GameConsoleFlights = GameConsoleFlights::default();
+  let (slow, slow_reply) = mpsc::channel::<u32>();
+  let (agent, agent_reply) = mpsc::channel::<u32>();
+  let describe = |number: u32| ConsoleAnswer::succeed(vec![format!("{number} came")]);
+
+  flights.begin(
+    "slow",
+    ConsoleReply::Later(ConsolePending::new(slow_reply, describe)),
+    GameConsoleAsker::Drawer,
+  );
+
+  let quick: GameConsoleTicket = flights.begin(
+    "quick",
+    ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("at once")])),
+    GameConsoleAsker::Agent,
+  );
+  let later: GameConsoleTicket = flights.begin(
+    "agent",
+    ConsoleReply::Later(ConsolePending::new(agent_reply, describe)),
+    GameConsoleAsker::Agent,
+  );
+
+  // The quick line waits behind the slow one in the drawer, but its agent has its answer already, once.
+  assert!(flights.take_shown().is_empty());
+  assert_eq!(
+    flights.take_answer(quick),
+    Some(ConsoleAnswer::succeed(vec![String::from("at once")]))
+  );
+  assert_eq!(flights.take_answer(quick), None);
+
+  agent.send(9).expect("awaited");
+  flights.settle();
+
+  assert_eq!(
+    flights.take_answer(later),
+    Some(ConsoleAnswer::succeed(vec![String::from("9 came")]))
+  );
+  assert!(flights.take_shown().is_empty());
+
+  // A reply that can never come answers so, and lets every line behind it show.
+  drop(slow);
+  flights.settle();
+
+  assert_eq!(
+    flights.take_shown(),
     vec![
-      GameConsoleEffect::Movement(MovementCommand::ToggleMode),
-      GameConsoleEffect::Quit
+      String::from("> slow"),
+      String::from(ConsolePending::LOST),
+      String::from("> quick"),
+      String::from("at once"),
+      String::from("> agent"),
+      String::from("9 came"),
     ]
   );
 }

@@ -5,9 +5,11 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 use xrf_game_hooks::EventBuffer;
 use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_objects::ObjectRegistry;
 
 use crate::alife_context::AlifeContext;
 use crate::alife_data::AlifeData;
+use crate::alife_status::AlifeStatus;
 use crate::events::alife_event::AlifeEvent;
 use crate::hooks::alife_hooks::{AlifeHooks, AlifeListener};
 use crate::schedule::alife_schedule::AlifeSchedule;
@@ -69,6 +71,21 @@ impl Alife {
 
   pub fn get_last_schedule(&self) -> &AlifeScheduleReport {
     &self.last_schedule
+  }
+
+  /// Where it stands over `objects`, the registry it runs over: counts and its own numbers, read in constant time.
+  pub fn get_status(&self, objects: &ObjectRegistry) -> AlifeStatus {
+    AlifeStatus {
+      objects: objects.get_records().len(),
+      online: objects.get_online().len(),
+      squads: objects.get_groups().len(),
+      members: objects.get_members().len(),
+      online_distance: self.settings.get_online_distance(),
+      offline_distance: self.settings.get_offline_distance(),
+      until_update: self.until_update,
+      last_switch: self.last_switch,
+      last_schedule: self.last_schedule,
+    }
   }
 }
 

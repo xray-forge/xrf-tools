@@ -7,7 +7,9 @@ pub(crate) mod console_completion;
 pub(crate) mod console_context;
 pub(crate) mod console_family;
 pub(crate) mod console_line;
+pub(crate) mod console_pending;
 pub(crate) mod console_registry;
+pub(crate) mod console_reply;
 pub(crate) mod console_variable;
 #[cfg(test)]
 mod tests;
@@ -19,5 +21,7 @@ pub use crate::console_completion::ConsoleCompletion;
 pub use crate::console_context::ConsoleContext;
 pub use crate::console_family::ConsoleFamily;
 pub use crate::console_line::ConsoleLine;
+pub use crate::console_pending::ConsolePending;
 pub use crate::console_registry::ConsoleRegistry;
+pub use crate::console_reply::ConsoleReply;
 pub use crate::console_variable::ConsoleVariable;

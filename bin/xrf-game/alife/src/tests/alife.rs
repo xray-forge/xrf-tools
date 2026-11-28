@@ -9,6 +9,7 @@ use xrf_math::glam::Vec3;
 use crate::alife::Alife;
 use crate::alife_context::AlifeContext;
 use crate::alife_data::AlifeData;
+use crate::alife_status::AlifeStatus;
 use crate::events::alife_event::AlifeEvent;
 use crate::hooks::alife_hooks::{AlifeHooks, AlifeListener};
 use crate::settings::alife_settings::AlifeSettings;
@@ -95,6 +96,26 @@ fn sweeps_at_the_first_step_then_once_an_update_interval() {
 
   run(&mut alife, &mut objects, Run::on_level(27, 1, 1_000.0));
   assert!(!objects.is_online(id(0)));
+}
+
+#[test]
+fn tells_where_it_stands_over_its_registry() {
+  let mut objects: ObjectRegistry = registry(vec![
+    object(100.0, ObjectSwitching::ByDistance),
+    object(1_000.0, ObjectSwitching::ByDistance),
+  ]);
+  let mut alife: Alife = Alife::new(AlifeSettings::default(), AlifeData::default());
+
+  run(&mut alife, &mut objects, Run::on_level(0, 3, 0.0));
+
+  let status: AlifeStatus = alife.get_status(&objects);
+
+  assert_eq!(status.objects, 2);
+  assert_eq!(status.online, 1);
+  assert_eq!(status.squads, 0);
+  assert_eq!(status.last_switch, *alife.get_last_switch());
+  assert_eq!(status.until_update, alife.get_until_update());
+  assert!(status.online_distance < status.offline_distance);
 }
 
 #[test]

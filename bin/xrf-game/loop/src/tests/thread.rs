@@ -1,5 +1,5 @@
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::Receiver;
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::task::{Wake, Waker};
 use std::time::{Duration, Instant};
@@ -103,6 +103,26 @@ fn wait_past(thread: &GameLoop<TestState>, tick: u64) {
   }
 }
 
+/// Waits until a pause was taken, answering the tick it stands at: the pause is taken at the next tick's start, and
+/// from then the tick stands.
+fn wait_paused(thread: &GameLoop<TestState>) -> u64 {
+  let deadline: Instant = Instant::now() + WAIT;
+  let mut last: u64 = read_tick(thread);
+
+  loop {
+    std::thread::sleep(Duration::from_millis(30));
+
+    let now: u64 = read_tick(thread);
+
+    if now == last {
+      return now;
+    }
+
+    assert!(Instant::now() < deadline, "the loop never paused");
+    last = now;
+  }
+}
+
 /// Counts the wakes it is asked for.
 #[derive(Default)]
 struct CountingWake(AtomicU64);
@@ -125,9 +145,14 @@ fn wakes_its_reader_to_each_published_frame_and_to_its_stop() {
     ..LoopSession::default()
   });
 
-  wait_past(&thread, 3);
-
   let feed = Arc::clone(thread.get_feed());
+  let deadline: Instant = Instant::now() + WAIT;
+
+  // Watched through the feed, as a snapshot would wake it too.
+  while feed.get_latest().is_none_or(|frame| frame.tick <= 3) {
+    assert!(Instant::now() < deadline, "the loop never passed tick 3");
+    std::thread::sleep(Duration::from_millis(1));
+  }
 
   drop(thread);
 
@@ -137,6 +162,48 @@ fn wakes_its_reader_to_each_published_frame_and_to_its_stop() {
 
   assert_eq!(feed.get_status(), LoopStatus::Stopped);
   assert_eq!(wakes.0.load(Ordering::Acquire), stepped + 1);
+}
+
+#[test]
+fn wakes_its_reader_once_a_snapshot_is_answered_while_paused() {
+  let wakes: Arc<CountingWake> = Arc::new(CountingWake::default());
+  let thread: GameLoop<TestState> = start_session(LoopSession {
+    waker: Some(Waker::from(Arc::clone(&wakes))),
+    ..LoopSession::default()
+  });
+
+  thread.pause();
+  wait_paused(&thread);
+
+  let before: u64 = wakes.0.load(Ordering::Acquire);
+  let tick: u64 = read_tick(&thread);
+
+  // A paused loop publishes no frame, so the answer's own wake is the only one.
+  assert_eq!(read_tick(&thread), tick);
+  assert_eq!(wakes.0.load(Ordering::Acquire), before + 2);
+}
+
+#[test]
+fn says_a_snapshot_will_never_be_answered_once_it_stopped() {
+  let thread: GameLoop<TestState> = start();
+
+  wait_past(&thread, 1);
+  thread
+    .get_sender()
+    .send(TestCommand::Fail)
+    .expect("the thread takes commands");
+
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while thread.get_feed().get_status() == LoopStatus::Running {
+    assert!(Instant::now() < deadline, "the loop never faulted");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+
+  // Told so as the thread lets its channel go, rather than left to time out.
+  let answer: Receiver<u64> = thread.snapshot(|stepper| stepper.get_time().tick);
+
+  assert_eq!(answer.recv_timeout(WAIT), Err(RecvTimeoutError::Disconnected));
 }
 
 #[test]
@@ -229,24 +296,7 @@ fn holds_its_ticks_and_commands_while_paused_and_answers_snapshots_meanwhile() {
   wait_past(&thread, 2);
   thread.pause();
 
-  // The pause is taken at the next tick's start; from then the tick stands.
-  let paused: u64 = {
-    let deadline: Instant = Instant::now() + WAIT;
-    let mut last: u64 = read_tick(&thread);
-
-    loop {
-      std::thread::sleep(Duration::from_millis(30));
-
-      let now: u64 = read_tick(&thread);
-
-      if now == last {
-        break now;
-      }
-
-      assert!(Instant::now() < deadline, "the loop never paused");
-      last = now;
-    }
-  };
+  let paused: u64 = wait_paused(&thread);
 
   thread
     .get_sender()
@@ -303,9 +353,11 @@ fn replays_a_witnessed_session_to_the_same_values_then_takes_live_commands() {
   let watched: Watched = Watched::start(Some(recorded.log.clone()));
 
   assert_eq!(watched.thread.get_replay_end(), Some(end));
+  assert!(watched.thread.is_replaying());
   // A live command arriving while the session replays is let go.
   watched.send(TestCommand::Add(100.0));
   wait_past(&watched.thread, end);
+  assert!(!watched.thread.is_replaying());
 
   let replayed: Witnessed = watched.read();
 
