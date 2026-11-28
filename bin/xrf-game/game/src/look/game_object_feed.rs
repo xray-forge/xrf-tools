@@ -83,10 +83,15 @@ impl GameObjectFeed {
     revision
   }
 
-  /// Where an object stands as `pose` places it: `CGameObject::net_Spawn`'s `XFORM`, in renderer space.
-  fn get_transform(pose: &GamePose) -> Mat4 {
+  /// Where an object is drawn as `pose` places it and `look` sets it off, for display alone:
+  /// `CGameObject::net_Spawn`'s `XFORM`, in renderer space.
+  fn get_transform(pose: &GamePose, look: &GameObjectLook) -> Mat4 {
     Mat4::from_cols_array(
-      &VisualTransform::of_spawn(&Vector3d::from(pose.position), &Vector3d::from(pose.direction)).to_matrix(),
+      &VisualTransform::of_spawn(
+        &Vector3d::from(pose.position + look.offset),
+        &Vector3d::from(pose.direction),
+      )
+      .to_matrix(),
     )
   }
 }
@@ -110,7 +115,7 @@ impl WorldObjectFeed for GameObjectFeed {
         key: WorldObjectKey::new(pose.id.get_raw()),
         pick: pose.id.get_index(),
         visual: Arc::clone(&look.visual),
-        transform: Self::get_transform(pose),
+        transform: Self::get_transform(pose, look),
         group: look.group,
       })
     }));

@@ -34,7 +34,8 @@ fn looks() -> Arc<GameObjectLooks> {
   Arc::new(GameObjectLooks::new([0, 1, 3].map(|index| GameObjectLook {
     id: ObjectId::of_index(index),
     visual: Arc::clone(&visual),
-    group: PROP,
+    group: Some(PROP),
+    offset: Vec3::ZERO,
   })))
 }
 
@@ -170,6 +171,31 @@ fn leaves_out_an_object_switched_offline() {
 
   assert_ne!(after.get_revision(), revision);
   assert_eq!(after.list_keys(), [WorldObjectKey::new(1)]);
+}
+
+#[test]
+fn draws_an_object_set_off_by_its_look_without_moving_its_pose() {
+  let frames: Arc<LoopFeed<GameFrame>> = Arc::default();
+  let visual: Arc<str> = Arc::from("dog");
+  let looks: Arc<GameObjectLooks> = Arc::new(GameObjectLooks::new([GameObjectLook {
+    id: ObjectId::of_index(0),
+    visual,
+    group: None,
+    offset: Vec3::new(2.0, 0.0, 3.0),
+  }]));
+  let feed: GameObjectFeed = GameObjectFeed::new(Arc::clone(&frames), looks);
+
+  frames.publish(Instant::now(), frame(1, vec![pose(0, 1.0, None)]));
+
+  let read: FeedRead = read(&feed, None);
+  let at: Vec3 = read.objects[0].transform.w_axis.truncate();
+
+  // Engine `x` stays `x`, engine `z` turns to renderer `-z`.
+  assert_eq!(at, Vec3::new(3.0, 0.0, -3.0));
+  assert_eq!(
+    frames.get_latest().expect("a frame").state.poses[0].position,
+    Vec3::new(1.0, 0.0, 0.0)
+  );
 }
 
 #[test]

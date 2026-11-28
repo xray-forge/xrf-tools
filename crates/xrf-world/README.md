@@ -61,11 +61,12 @@ source's `read_spawn_models` and posted once as a model.
 - `set_object_feed(viewport, feed)` stands the objects of the viewport's scene from a host's `WorldObjectFeed` instead,
   as the game stands the objects its simulation brings online: what stood leaves, and the spawn is not read again. The
   feed is read on the render thread once a frame, under the world's lock: it appends every standing object
-  (`WorldFedObject`: key, the name picks and the one-by-one hiding know it by, visual, place, group), keys ascending,
-  and answers the revision they are at, or answers `Unchanged` while that holds, so the world merges only when it
-  moves. A feed `Waiting` for its first answer holds the scene's spawned objects unloaded. A fed object is lit by the
-  source's `read_hemi` estimate where it stands, on the workers, before it stands; one whose visual, place, group or
-  pick name changes stands again. The scene keeps the feed through a reopen and a renderer's restart.
+  (`WorldFedObject`: key, the name picks and the one-by-one hiding know it by, visual, place, and its spawn group,
+  where one holds it; an object no group holds, as a creature, always stands), keys ascending, and answers the
+  revision they are at, or answers `Unchanged` while that holds, so the world merges only when it moves. A feed
+  `Waiting` for its first answer holds the scene's spawned objects unloaded. A fed object is lit by the source's
+  `read_hemi` estimate where it stands, on the workers, before it stands; one whose visual, place, group or pick name
+  changes stands again. The scene keeps the feed through a reopen and a renderer's restart.
 - A model stays posted until the scene clears, even once no object stands as it.
 
 ### Reports

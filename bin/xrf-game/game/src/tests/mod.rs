@@ -1,6 +1,7 @@
 mod fixtures;
 mod game_bindings;
 mod game_console;
+mod game_creature_looks;
 mod game_directories;
 mod game_flow;
 mod game_footsteps;

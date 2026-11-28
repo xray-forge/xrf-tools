@@ -6,7 +6,7 @@ use xrf_renderer::RenderSpawnGroup;
 use crate::host::object::world_object_key::WorldObjectKey;
 
 /// One object a host's feed stands in a scene: its key, the name picks know it by, the visual it stands as, where, and
-/// the group showing it.
+/// the group showing it, if one does.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldFedObject {
   pub key: WorldObjectKey,
@@ -18,6 +18,7 @@ pub struct WorldFedObject {
   pub visual: Arc<str>,
   /// Its `XFORM`, in renderer space.
   pub transform: Mat4,
-  /// Its category, whether a new game releases it, and whether a detector must reveal it, which a view shows it by.
-  pub group: RenderSpawnGroup,
+  /// Its category, whether a new game releases it, and whether a detector must reveal it, which a view shows it by;
+  /// none for an object no spawn group holds, as a creature, which always stands.
+  pub group: Option<RenderSpawnGroup>,
 }

@@ -343,7 +343,7 @@ impl LevelObjects {
               object: fed.pick,
               transform: fed.transform,
               lighting: None,
-              group: fed.group.get_index(),
+              group: Self::get_group_index(&fed),
             },
             visual: fed.visual,
             lighting: ObjectLighting::Unsettled,
@@ -365,7 +365,12 @@ impl LevelObjects {
     (Arc::ptr_eq(&object.visual, &fed.visual) || object.visual == fed.visual)
       && object.place.object == fed.pick
       && object.place.transform == fed.transform
-      && object.place.group == fed.group.get_index()
+      && object.place.group == Self::get_group_index(fed)
+  }
+
+  /// The visibility group a fed object stands in, from one; zero, always shown, for one no spawn group holds.
+  fn get_group_index(fed: &WorldFedObject) -> u32 {
+    fed.group.map_or(0, |group| group.get_index())
   }
 
   /// Lets go of a standing object's handle and stops posing it, where the scene takes it out without being told: with

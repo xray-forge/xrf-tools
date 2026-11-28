@@ -5,7 +5,7 @@ use std::time::Instant;
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks};
-use xrf_game_config::ConfigIssues;
+use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::{FlyMode, Movement, MovementModes};
@@ -28,6 +28,7 @@ use crate::input::game_controls::GameControls;
 use crate::level::game_level::GameLevel;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::look::game_creature_looks::GameCreatureLooks;
 use crate::look::game_object_looks::GameObjectLooks;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
@@ -231,10 +232,7 @@ impl GameSession {
       clock.factor
     );
 
-    let looks: GameObjectLooks = GameObjectLooks::of_spawn(&spawn.placed, &objects, &configs);
-
-    log::info!("{} of the spawn's objects can stand drawn", looks.count());
-
+    let spawn_looks: GameObjectLooks = GameObjectLooks::of_spawn(&spawn.placed, &objects, &configs);
     let data: AlifeData = Self::read_alife_data(&configs, spawn);
     // Every hook point the game's systems declare, each holding its system's own behaviour until a script replaces it.
     let mut hooks: HookRegistry = HookRegistry::default();
@@ -266,6 +264,12 @@ impl GameSession {
       created.elapsed()
     );
     Self::log_issues("Start", report.issues.iter());
+
+    // Built once the start squads exist, as their members' looks come from their sections.
+    let looks: GameObjectLooks =
+      spawn_looks.extended(GameCreatureLooks::list(&objects, configs.get_system().get_ltx()));
+
+    log::info!("{} of the game's objects can stand drawn", looks.count());
 
     Ok(GameStart {
       objects,

@@ -5,15 +5,16 @@ use xrf_game_config::ConfigSource;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_level_source::{LevelSpawnCategory, LevelSpawnRelease};
 use xrf_ltx::Ltx;
+use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeObject, SpawnPlacedObjects};
 
 use crate::host::game_configs::GameConfigs;
 use crate::look::game_object_look::GameObjectLook;
 use crate::look::spawn_id_index::SpawnIdIndex;
 
-/// How every object that can stand drawn looks, by id: presentation's own table, read once at a new game from the
-/// spawn's packets and never changed after, so nothing of it reaches the game's state. An object it has no look for is
-/// drawn as nothing.
+/// How every object that can stand drawn looks, by id: presentation's own table, read at a new game from the spawn's
+/// packets and, once the start squads exist, from the sections of the creatures it created, never changed after, so
+/// nothing of it reaches the game's state. An object it has no look for is drawn as nothing.
 #[derive(Debug, Default)]
 pub struct GameObjectLooks {
   /// By the id's slot, each look keeping its id.
@@ -23,19 +24,23 @@ pub struct GameObjectLooks {
 impl GameObjectLooks {
   /// A table of `looks`.
   pub fn new(looks: impl IntoIterator<Item = GameObjectLook>) -> Self {
-    let mut table: Self = Self::default();
+    Self::default().extended(looks)
+  }
 
+  /// The same table with `looks` too, each in place of any its slot held.
+  #[must_use]
+  pub fn extended(mut self, looks: impl IntoIterator<Item = GameObjectLook>) -> Self {
     for look in looks {
       let slot: usize = look.id.get_index() as usize;
 
-      if table.looks.len() <= slot {
-        table.looks.resize_with(slot + 1, || None);
+      if self.looks.len() <= slot {
+        self.looks.resize_with(slot + 1, || None);
       }
 
-      table.looks[slot] = Some(look);
+      self.looks[slot] = Some(look);
     }
 
-    table
+    self
   }
 
   /// The looks of the registry's objects placed by the spawn, each found by the spawn id its record keeps (an object
@@ -69,7 +74,8 @@ impl GameObjectLooks {
         Some(GameObjectLook {
           id,
           visual: Arc::clone(visuals.entry(visual).or_insert_with(|| Arc::from(visual))),
-          group: category.get_group(object, LevelSpawnRelease::find(&released, object), Some(sections)),
+          group: Some(category.get_group(object, LevelSpawnRelease::find(&released, object), Some(sections))),
+          offset: Vec3::ZERO,
         })
       })
       .collect();

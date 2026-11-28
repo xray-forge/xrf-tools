@@ -151,8 +151,39 @@ fn fed(key: u64, visual: &Arc<str>, x: f32) -> WorldFedObject {
     pick: key as u32,
     visual: Arc::clone(visual),
     transform: Mat4::from_translation(Vec3::new(x, 0.0, 0.0)),
-    group: PROP,
+    group: Some(PROP),
   }
+}
+
+#[test]
+fn keeps_a_fed_object_no_group_holds_standing_whatever_groups_are_hidden() {
+  let Shown { mut world, viewport } = show(TestLevelSource {
+    visuals: vec![String::from("dog")],
+    ..TestLevelSource::default()
+  });
+  let feed: Arc<TestObjectFeed> = Arc::new(TestObjectFeed::default());
+  let dog: Arc<str> = Arc::from("dog");
+
+  world.set_toggles(
+    viewport,
+    WorldToggles {
+      is_spawned_props: false,
+      is_spawned_items: false,
+      is_spawned_weapons: false,
+      is_spawned_lamps: false,
+      ..WorldToggles::default()
+    },
+  );
+  world.set_object_feed(viewport, Arc::clone(&feed) as Arc<dyn WorldObjectFeed>);
+  feed.set(
+    1,
+    vec![WorldFedObject {
+      group: None,
+      ..fed(1, &dog, 0.0)
+    }],
+  );
+
+  assert_eq!(Stood::count(&advance_until_done(&mut world)).added, 1);
 }
 
 #[test]
