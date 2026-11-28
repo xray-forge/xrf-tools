@@ -8,6 +8,8 @@ use xrf_game_platform::PlatformEvent;
 use xrf_game_settings::GameInputSettings;
 use xrf_world::{WorldFedCamera, WorldSoundCues};
 
+use crate::console::lent::game_console_game::GameConsoleGame;
+use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::host::game_host::GameHost;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
@@ -21,12 +23,17 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 use crate::state::game_view_feed::GameViewFeed;
+use crate::weather::game_weather::GameWeather;
+use crate::weather::game_weather_names::GameWeatherNames;
+use crate::weather::game_weather_view::GameWeatherView;
 
-/// A game the main thread runs: its loop stepping the state, the keys that drive it (its tree's controls with the
-/// player's bindings over them), what its events play (the player's footsteps), and the host the run keeps for the
-/// levels after this one.
+/// A game the main thread runs: its loop stepping the state, the weather presentation plays on its level, the keys that
+/// drive it (its tree's controls with the player's bindings over them), what its events play (the player's footsteps),
+/// and the host the run keeps for the levels after this one.
 pub(crate) struct GameRunning {
   game_loop: GameLoop<GameState>,
+  /// The weather the level shown plays: presentation's, not the loop's.
+  weather: GameWeather,
   footsteps: GameFootsteps,
   /// Where the game's one-off sounds play in the level shown, without the world; none where the view shows no level.
   cues: Option<WorldSoundCues>,
@@ -56,6 +63,7 @@ impl GameRunning {
     let GameSession {
       host,
       source,
+      environment,
       state,
       footsteps,
       controls,
@@ -78,9 +86,16 @@ impl GameRunning {
       )),
       Arc::new(GameObjectFeed::new(Arc::clone(game_loop.get_feed()), looks)),
     );
+    let names: GameWeatherNames = environment.as_deref().map(GameWeatherNames::read).unwrap_or_default();
+    let mut weather: GameWeather = GameWeather::new(names);
+
+    // The level's weather from its first frame on, so the game's day is seen; a request made now plays once the world
+    // has read the level's weather.
+    weather.start(view);
 
     Ok(Self {
       game_loop,
+      weather,
       footsteps,
       cues,
       bindings: GameBindings::new(&controls, input),
@@ -124,9 +139,21 @@ impl GameRunning {
     self.game_loop.send(command)
   }
 
-  /// The loop stepping the game: read between two of its ticks by the console and the control endpoint.
+  /// The loop stepping the game: read between two of its ticks by the control endpoint.
+  #[cfg(feature = "mcp")]
   pub(crate) fn get_loop(&self) -> &GameLoop<GameState> {
     &self.game_loop
+  }
+
+  /// What a console line is lent of the running game: its loop, and its weather with `view`, where it plays.
+  pub(crate) fn lend_console<'a>(&'a mut self, view: &'a dyn GameWeatherView) -> GameConsoleGame<'a> {
+    GameConsoleGame {
+      game_loop: &self.game_loop,
+      weather: GameConsoleWeather {
+        weather: &mut self.weather,
+        view,
+      },
+    }
   }
 
   /// Whether the loop still steps.

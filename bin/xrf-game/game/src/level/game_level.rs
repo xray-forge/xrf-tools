@@ -3,7 +3,9 @@ use std::sync::Arc;
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_movement::MovementCamera;
-use xrf_level_source::{LevelSource, LevelStart, LevelStartPart, OpenedLevel, SelectedLevel};
+use xrf_level_source::{
+  LevelEnvironment, LevelEnvironmentPart, LevelSource, LevelStart, LevelStartPart, OpenedLevel, SelectedLevel,
+};
 use xrf_math::glam::Vec3;
 use xrf_renderer::EngineSpace;
 use xrf_session::{SessionDerived, SessionId, SessionSnapshot};
@@ -11,10 +13,12 @@ use xrf_vfs::{XrayRevision, XraySearch};
 
 use crate::host::game_tree::GameTree;
 
-/// A level of the game tree, opened: what the world shows and where the player starts on it.
+/// A level of the game tree, opened: what the world shows, where the player starts on it, and its environment (the
+/// game's weather configs and which cycles the level offers), none where they do not read.
 pub struct GameLevel {
   snapshot: Arc<SessionSnapshot<SelectedLevel>>,
   start: Option<LevelStart>,
+  environment: Option<Arc<LevelEnvironment>>,
 }
 
 impl GameLevel {
@@ -58,12 +62,26 @@ impl GameLevel {
       ..SessionSnapshot::new(SessionId::generate(), derived.value)
     });
     let start: Option<LevelStart> = LevelStartPart::get(&snapshot, &search);
+    // Kept with the level's parts, so the world's own read of the level's weather takes it from there; one that does
+    // not read leaves the level unlit by any cycle, said once here.
+    let environment: Option<Arc<LevelEnvironment>> = LevelEnvironmentPart::get(&snapshot, &search)
+      .inspect_err(|error| log::warn!("The level's weather does not read, so it plays none: {error}"))
+      .ok();
 
-    Ok(Self { snapshot, start })
+    Ok(Self {
+      snapshot,
+      start,
+      environment,
+    })
   }
 
   pub fn get_snapshot(&self) -> &Arc<SessionSnapshot<SelectedLevel>> {
     &self.snapshot
+  }
+
+  /// The level's environment as the load read it, none where it does not read.
+  pub fn get_environment(&self) -> Option<&Arc<LevelEnvironment>> {
+    self.environment.as_ref()
   }
 
   /// Where the player's camera starts, in the engine's space: the level's start (an arrival or the actor's eye under

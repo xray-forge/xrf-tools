@@ -6,6 +6,8 @@ use xrf_game_loop::{GameLoop, LoopStepper};
 use xrf_game_settings::{GameSettingEntry, GameSettingsStore};
 
 use crate::console::game_console_effect::GameConsoleEffect;
+use crate::console::lent::game_console_game::GameConsoleGame;
+use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::console::read::game_console_read::GameConsoleRead;
 use crate::input::game_action::GameAction;
 use crate::input::game_bindings::GameBindings;
@@ -14,12 +16,12 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
 /// What one line of the game's console runs against, borrowed for that line: the settings store play owns, whose
-/// settings are the console's variables; where the line's asks of play go; and the running game's loop, which a line
-/// reads between two ticks or sends a command, none while the game opens.
+/// settings are the console's variables; where the line's asks of play go; and what it is lent of the running game
+/// (its loop, read between two ticks or sent a command, and its weather), none while the game opens.
 pub(crate) struct GameConsoleState<'a> {
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) effects: &'a mut Vec<GameConsoleEffect>,
-  pub(crate) game: Option<&'a GameLoop<GameState>>,
+  pub(crate) game: Option<GameConsoleGame<'a>>,
 }
 
 impl GameConsoleState<'_> {
@@ -32,7 +34,7 @@ impl GameConsoleState<'_> {
   /// Asks the running game `read`, answered once the loop read it at its next tick's start, which wakes the main
   /// thread; at once where no game runs yet.
   pub(crate) fn ask<Q: GameConsoleRead>(&self, read: Q) -> ConsoleReply {
-    let Some(game) = self.game else {
+    let Some(game) = self.get_loop() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
     };
     let report: Receiver<Q::Report> = game.snapshot(move |stepper: &LoopStepper<GameState>| read.read(stepper));
@@ -43,7 +45,7 @@ impl GameConsoleState<'_> {
   /// Sends `command` to the running game's loop, answering `done` where the loop takes it, and why not where it does
   /// not: no game runs yet, or the loop's refusal (`GameLoop::send`: a replay lets live commands go, or it stopped).
   pub(crate) fn send(&self, command: GameCommand, done: &str) -> ConsoleAnswer {
-    let Some(game) = self.game else {
+    let Some(game) = self.get_loop() else {
       return ConsoleAnswer::fail(Self::NO_GAME);
     };
 
@@ -51,6 +53,22 @@ impl GameConsoleState<'_> {
       Ok(()) => ConsoleAnswer::succeed(vec![String::from(done)]),
       Err(refusal) => ConsoleAnswer::fail(format!("Not taken: {refusal}")),
     }
+  }
+
+  /// Runs `act` on the running game's weather, answering what it answers; where no game runs yet, that none does.
+  pub(crate) fn with_weather(
+    &mut self,
+    act: impl FnOnce(&mut GameConsoleWeather<'_>) -> ConsoleAnswer,
+  ) -> ConsoleAnswer {
+    match self.game.as_mut() {
+      Some(game) => act(&mut game.weather),
+      None => ConsoleAnswer::fail(Self::NO_GAME),
+    }
+  }
+
+  /// The running game's loop, none while the game opens.
+  fn get_loop(&self) -> Option<&GameLoop<GameState>> {
+    self.game.as_ref().map(|game| game.game_loop)
   }
 
   /// The settings groups of the keys bound in place of the tree's, main and second.

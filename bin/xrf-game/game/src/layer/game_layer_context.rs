@@ -12,7 +12,6 @@ use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::render::game_view::GameView;
 use crate::run::game_flow::GameFlow;
-use crate::run::game_running::GameRunning;
 use crate::state::game_command::GameCommand;
 
 /// What every presentation layer acts on beside its own state: the window and the view drawn in it, the run's settings,
@@ -55,9 +54,10 @@ impl<'a> GameLayerContext<'a> {
   /// game: kept until it is answered, at once or once the loop read what it asked, and shown in the order lines were
   /// entered; what it asks of play applied. An agent takes its answer by the ticket (`take_console_answer`).
   pub(crate) fn run_console(&mut self, text: &str, asker: GameConsoleAsker) -> GameConsoleTicket {
+    let view: &GameView = self.view;
     let reply: ConsoleReply = self.console.execute(
       &mut self.settings,
-      self.flow.get_running().map(GameRunning::get_loop),
+      self.flow.get_running_mut().map(|running| running.lend_console(view)),
       text,
     );
 

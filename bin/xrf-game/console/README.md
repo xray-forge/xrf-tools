@@ -30,7 +30,7 @@ types.
 It depends on nothing of the game but the `log` facade: the game builds its registry and lends it its context, the
 settings store play owns, the running game's loop and where a line's asks go, for each line. The game's own commands
 are put in by one registrar a system (`game/src/console/commands/`: `GamePlayCommands`, `GameSettingsCommands`,
-`GameMovementCommands`, `GameAlifeCommands`), each `register(&mut registry)` called as the game's console is made. They
+`GameMovementCommands`, `GameAlifeCommands`, `GameWeatherCommands`), each `register(&mut registry)` called as the game's console is made. They
 change a system only by sending its `GameCommand` through the game loop, so the change is recorded, and read one only
 by a read the loop runs between ticks (`GameConsoleRead`), so the console knows no system.
 

@@ -9,6 +9,7 @@ use xrf_game_movement::MovementCamera;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
+use xrf_world::{WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_flights::GameConsoleFlights;
@@ -16,20 +17,39 @@ use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
+use crate::console::lent::game_console_game::GameConsoleGame;
+use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, STALKERS, state};
+use crate::weather::game_weather::GameWeather;
+use crate::weather::game_weather_view::GameWeatherView;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// The console and the store it is lent for each line, as play holds them, and the game's loop where one runs.
+/// A view that plays no weather and reports none, for lines that ask nothing of it.
+struct StillView;
+
+impl GameWeatherView for StillView {
+  fn play_weather(&self, _: WorldWeatherPlay, _: WorldWeatherTransition) {}
+
+  fn play_weather_effect(&self, _: Option<&str>) {}
+
+  fn get_weather_report(&self) -> Option<WorldWeatherReport> {
+    None
+  }
+}
+
+/// The console and the store it is lent for each line, as play holds them, and the game's loop where one runs with the
+/// weather lent beside it.
 struct Played {
   store: GameSettingsStore,
   console: GameConsole,
   game: Option<GameLoop<GameState>>,
+  weather: GameWeather,
 }
 
 impl Played {
@@ -39,6 +59,7 @@ impl Played {
       store: GameSettingsStore::new(settings, files),
       console: GameConsole::default(),
       game: None,
+      weather: GameWeather::default(),
     }
   }
 
@@ -56,7 +77,16 @@ impl Played {
 
   /// Runs `line` with the store and the game lent to the console, its reply as it comes.
   fn ask(&mut self, line: &str) -> ConsoleReply {
-    self.console.execute(&mut self.store, self.game.as_ref(), line)
+    let weather: &mut GameWeather = &mut self.weather;
+    let game: Option<GameConsoleGame<'_>> = self.game.as_ref().map(|game_loop| GameConsoleGame {
+      game_loop,
+      weather: GameConsoleWeather {
+        weather,
+        view: &StillView,
+      },
+    });
+
+    self.console.execute(&mut self.store, game, line)
   }
 
   /// Runs `line`, which answers at once.
@@ -233,7 +263,11 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "quit",
       "save",
       "sensitivity",
+      "set_weather",
+      "set_weather_fx",
       "status",
+      "weather",
+      "weather_list",
       "<variable>"
     ]
   );
@@ -313,7 +347,14 @@ fn answers_a_read_while_the_loop_is_paused() {
 fn says_no_answer_came_once_the_loop_stopped_before_reading() {
   let mut played: Played = Played::running(LoopSession::default());
   let game: GameLoop<GameState> = played.game.take().expect("a game runs");
-  let mut reply: ConsoleReply = played.console.execute(&mut played.store, Some(&game), "status");
+  let lent: GameConsoleGame<'_> = GameConsoleGame {
+    game_loop: &game,
+    weather: GameConsoleWeather {
+      weather: &mut played.weather,
+      view: &StillView,
+    },
+  };
+  let mut reply: ConsoleReply = played.console.execute(&mut played.store, Some(lent), "status");
 
   // Stopped before or after the read was taken, the reply ends: answered, or answered that none came.
   drop(game);

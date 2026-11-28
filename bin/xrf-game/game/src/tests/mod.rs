@@ -12,4 +12,5 @@ mod game_loading;
 mod game_object_feed;
 mod game_recording;
 mod game_state;
+mod game_weather;
 mod spawn_id_index;

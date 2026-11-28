@@ -16,7 +16,7 @@ use xrf_game_simulation::{
 };
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::LevelCformGeometry;
-use xrf_level_source::{LevelAudio, LevelRenderSource};
+use xrf_level_source::{LevelAudio, LevelEnvironment, LevelRenderSource};
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_spawn::ClsId;
@@ -57,6 +57,8 @@ pub struct GameSession {
   pub host: GameHost,
   /// The level as the world shows it.
   pub source: Arc<dyn WorldLevelSource>,
+  /// The level's environment, the weather presentation plays from, none where it does not read.
+  pub environment: Option<Arc<LevelEnvironment>>,
   /// The game's state on the level, which the loop takes.
   pub state: GameState,
   /// The player's footsteps, which presentation plays from the loop's frames.
@@ -153,6 +155,7 @@ impl GameSession {
 
     Ok(Self {
       host: GameHost::new(tree, start.configs, materials, audio),
+      environment: level.get_environment().cloned(),
       source,
       state,
       footsteps,

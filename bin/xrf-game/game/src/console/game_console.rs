@@ -1,20 +1,20 @@
 use xrf_game_console::{ConsoleCompletion, ConsoleRegistry, ConsoleReply};
-use xrf_game_loop::GameLoop;
 use xrf_game_settings::GameSettingsStore;
 
 use crate::console::commands::game_alife_commands::GameAlifeCommands;
 use crate::console::commands::game_movement_commands::GameMovementCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
+use crate::console::commands::game_weather_commands::GameWeatherCommands;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::state::game_state::GameState;
+use crate::console::lent::game_console_game::GameConsoleGame;
 
 /// The game's console: its commands, and what the lines run since play last took them ask of play. Its variables are
-/// the settings store's, which play owns and lends it for each line with the running game's loop
-/// (`execute(&mut store, game, line)`); a setting a line sets is set there, and play applies it as it applies any
-/// change. The developer layer's drawer and the bridge enter lines alike.
+/// the settings store's, which play owns and lends it for each line with what it lends of the running game, its loop
+/// and its weather (`execute(&mut store, game, line)`); a setting a line sets is set there, and play applies it as it
+/// applies any change. The developer layer's drawer and the bridge enter lines alike.
 ///
 /// Its commands are registered in its registry (`ConsoleRegistry::register`), the hook point where a script will add a
 /// command or override one; the game's own are put there by one registrar a system (`console/commands/`), as each
@@ -33,6 +33,7 @@ impl Default for GameConsole {
     GameSettingsCommands::register(&mut registry);
     GameMovementCommands::register(&mut registry);
     GameAlifeCommands::register(&mut registry);
+    GameWeatherCommands::register(&mut registry);
 
     Self {
       registry,
@@ -42,12 +43,12 @@ impl Default for GameConsole {
 }
 
 impl GameConsole {
-  /// Runs the line `text` against `settings` and `game`, the running game's loop, none while it opens; a line that
-  /// reads the game answers later.
+  /// Runs the line `text` against `settings` and `game`, what it is lent of the running game, none while it opens; a
+  /// line that reads the game answers later.
   pub(crate) fn execute(
     &mut self,
     settings: &mut GameSettingsStore,
-    game: Option<&GameLoop<GameState>>,
+    game: Option<GameConsoleGame<'_>>,
     text: &str,
   ) -> ConsoleReply {
     self.registry.execute(

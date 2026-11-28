@@ -24,6 +24,7 @@ pub(crate) mod state;
 #[cfg(test)]
 mod tests;
 pub(crate) mod time;
+pub(crate) mod weather;
 
 pub use crate::arguments::game_arguments::GameArguments;
 pub use crate::arguments::game_mode_argument::GameModeArgument;

@@ -5,3 +5,4 @@ pub(crate) mod game_alife_commands;
 pub(crate) mod game_movement_commands;
 pub(crate) mod game_play_commands;
 pub(crate) mod game_settings_commands;
+pub(crate) mod game_weather_commands;

@@ -1,0 +1,201 @@
+use std::cell::RefCell;
+
+use xrf_game_console::ConsoleAnswer;
+use xrf_world::{WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
+
+use crate::console::lent::game_console_weather::GameConsoleWeather;
+use crate::weather::game_weather::GameWeather;
+use crate::weather::game_weather_names::GameWeatherNames;
+use crate::weather::game_weather_view::GameWeatherView;
+
+/// What a view was asked, in order.
+#[derive(Clone, Debug, PartialEq)]
+enum Asked {
+  Play {
+    play: WorldWeatherPlay,
+    transition: WorldWeatherTransition,
+  },
+  Effect {
+    name: Option<String>,
+  },
+}
+
+/// A view keeping what it is asked and reporting nothing.
+#[derive(Default)]
+struct TestView(RefCell<Vec<Asked>>);
+
+impl TestView {
+  fn take(&self) -> Vec<Asked> {
+    std::mem::take(&mut self.0.borrow_mut())
+  }
+}
+
+impl GameWeatherView for TestView {
+  fn play_weather(&self, play: WorldWeatherPlay, transition: WorldWeatherTransition) {
+    self.0.borrow_mut().push(Asked::Play { play, transition });
+  }
+
+  fn play_weather_effect(&self, name: Option<&str>) {
+    self.0.borrow_mut().push(Asked::Effect {
+      name: name.map(str::to_owned),
+    });
+  }
+
+  fn get_weather_report(&self) -> Option<WorldWeatherReport> {
+    None
+  }
+}
+
+fn play(name: &str, transition: WorldWeatherTransition) -> Asked {
+  Asked::Play {
+    play: WorldWeatherPlay::Cycle {
+      name: String::from(name),
+    },
+    transition,
+  }
+}
+
+fn names(list: &[&str]) -> Vec<String> {
+  list.iter().map(|name| String::from(*name)).collect()
+}
+
+/// A level offering two of the game's four cycles, Atmosfear's clear presets first, with one effect.
+fn create_weather() -> GameWeather {
+  GameWeather::new(GameWeatherNames {
+    offered: names(&["w_clear1", "w_clear2"]),
+    cycles: names(&["w_clear1", "w_clear2", "w_rain1", "w_indoor_default"]),
+    effects: names(&["fx_surge_day_3"]),
+  })
+}
+
+#[test]
+fn starts_in_the_levels_first_offered_cycle_at_once() {
+  let view: TestView = TestView::default();
+  let mut weather: GameWeather = create_weather();
+
+  weather.start(&view);
+
+  assert_eq!(view.take(), vec![play("w_clear1", WorldWeatherTransition::Cut)]);
+  assert_eq!(weather.get_cycle(), Some("w_clear1"));
+}
+
+#[test]
+fn plays_none_where_the_level_offers_no_cycle_the_game_has() {
+  let view: TestView = TestView::default();
+  let mut weather: GameWeather = GameWeather::new(GameWeatherNames::default());
+
+  weather.start(&view);
+
+  assert!(view.take().is_empty());
+  assert_eq!(weather.get_cycle(), None);
+}
+
+#[test]
+fn sets_any_cycle_the_game_has_fading_unless_cut_and_refuses_one_it_has_not() {
+  let view: TestView = TestView::default();
+  let mut weather: GameWeather = create_weather();
+  let mut lent: GameConsoleWeather<'_> = GameConsoleWeather {
+    weather: &mut weather,
+    view: &view,
+  };
+
+  assert_eq!(
+    lent.set(Some("w_rain1")),
+    ConsoleAnswer::succeed(vec![String::from("Weather fading to w_rain1")])
+  );
+  assert_eq!(
+    lent.set(Some("w_indoor_default cut")),
+    ConsoleAnswer::succeed(vec![String::from("Weather cut to w_indoor_default")])
+  );
+  assert!(lent.set(Some("w_snow")).is_failed);
+  assert!(lent.set(Some("w_rain1 slowly")).is_failed);
+  assert!(lent.set(None).is_failed);
+  assert_eq!(
+    view.take(),
+    vec![
+      play("w_rain1", WorldWeatherTransition::Fade),
+      play("w_indoor_default", WorldWeatherTransition::Cut)
+    ],
+    "a refused line asks nothing of the view"
+  );
+}
+
+#[test]
+fn plays_and_stops_an_effect_the_game_has_and_a_new_cycle_ends_it() {
+  let view: TestView = TestView::default();
+  let mut weather: GameWeather = create_weather();
+  let mut lent: GameConsoleWeather<'_> = GameConsoleWeather {
+    weather: &mut weather,
+    view: &view,
+  };
+
+  assert!(lent.set_effect(Some("fx_blowout")).is_failed);
+  assert!(!lent.set_effect(Some("fx_surge_day_3")).is_failed);
+  assert_eq!(lent.weather.get_effect(), Some("fx_surge_day_3"));
+
+  lent.set(Some("w_clear2"));
+
+  assert_eq!(lent.weather.get_effect(), None);
+  assert!(!lent.set_effect(None).is_failed);
+  assert_eq!(
+    view.take(),
+    vec![
+      Asked::Effect {
+        name: Some(String::from("fx_surge_day_3"))
+      },
+      play("w_clear2", WorldWeatherTransition::Fade),
+      Asked::Effect { name: None }
+    ]
+  );
+}
+
+#[test]
+fn lists_the_offered_cycles_first_marked_and_every_cycle_when_asked() {
+  let view: TestView = TestView::default();
+  let mut weather: GameWeather = create_weather();
+  let lent: GameConsoleWeather<'_> = GameConsoleWeather {
+    weather: &mut weather,
+    view: &view,
+  };
+
+  assert_eq!(
+    lent.list(None).lines,
+    vec![
+      "w_clear1 (the level starts in it)",
+      "w_clear2",
+      "2 more cycles the game has: weather_list all lists every one"
+    ]
+  );
+  assert_eq!(lent.list(Some("all")).lines.len(), 4);
+}
+
+#[test]
+fn shows_the_cycle_asked_and_that_no_report_came_yet_without_waiting() {
+  let view: TestView = TestView::default();
+  let mut weather: GameWeather = create_weather();
+
+  assert_eq!(
+    GameConsoleWeather {
+      weather: &mut weather,
+      view: &view,
+    }
+    .show()
+    .lines,
+    vec!["No weather plays: the level offers no cycle the game has; set_weather plays one"]
+  );
+
+  weather.start(&view);
+
+  assert_eq!(
+    GameConsoleWeather {
+      weather: &mut weather,
+      view: &view,
+    }
+    .show()
+    .lines,
+    vec![
+      "Cycle w_clear1",
+      "Not reported yet: the world is still reading the cycle"
+    ]
+  );
+}

@@ -14,11 +14,15 @@ use xrf_renderer::{
   RenderViewportLayout, RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
 };
 use xrf_renderer_host::DiskCacheStore;
-use xrf_world::{World, WorldLevelSource, WorldObjectFeed, WorldSoundCues, WorldViewFeed};
+use xrf_world::{
+  World, WorldLevelSource, WorldObjectFeed, WorldSoundCues, WorldViewFeed, WorldWeatherPlay, WorldWeatherReport,
+  WorldWeatherTransition,
+};
 
 use crate::render::game_bundle::GameBundle;
 use crate::render::game_render_sink::GameRenderSink;
 use crate::render::game_world_sink::GameWorldSink;
+use crate::weather::game_weather_view::GameWeatherView;
 
 /// The game's one view of the world: the render queue and the world it draws, and the viewport filling the window.
 pub struct GameView {
@@ -34,6 +38,8 @@ pub struct GameView {
   frame: Arc<Mutex<Option<Box<RenderFrameReport>>>>,
   /// Whether a layer was sent to draw over the view yet.
   is_layered: AtomicBool,
+  /// The weather report the world last sent of the view, kept by its sink.
+  weather: Arc<Mutex<Option<WorldWeatherReport>>>,
 }
 
 impl GameView {
@@ -68,6 +74,7 @@ impl GameView {
       drawn: Arc::new(AtomicU64::new(0)),
       frame: Arc::new(Mutex::new(None)),
       is_layered: AtomicBool::new(false),
+      weather: Arc::new(Mutex::new(None)),
     }
   }
 
@@ -116,7 +123,12 @@ impl GameView {
         waker,
       }),
     });
-    self.lock_world().attach(Self::VIEWPORT, Box::new(GameWorldSink));
+    self.lock_world().attach(
+      Self::VIEWPORT,
+      Box::new(GameWorldSink {
+        weather: Arc::clone(&self.weather),
+      }),
+    );
     self.send_options(settings);
     self.fit(window);
   }
@@ -218,7 +230,25 @@ impl GameView {
     log::info!("Renderer stopped: detach {handled:?}, thread {stopped:?}");
   }
 
+  /// The world, behind the lock the render thread holds across its frame: held only for a call that stores what it is
+  /// asked, so the main thread waits at most one frame's hold.
   fn lock_world(&self) -> MutexGuard<'_, World> {
     self.world.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+}
+
+impl GameWeatherView for GameView {
+  /// Asks the world under one short lock; the world reads a cycle on its workers and plays it from then.
+  fn play_weather(&self, play: WorldWeatherPlay, transition: WorldWeatherTransition) {
+    self.lock_world().play_weather(Self::VIEWPORT, play, transition);
+  }
+
+  fn play_weather_effect(&self, name: Option<&str>) {
+    self.lock_world().play_weather_effect(Self::VIEWPORT, name);
+  }
+
+  /// Read from what the sink kept, never from the world.
+  fn get_weather_report(&self) -> Option<WorldWeatherReport> {
+    self.weather.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }
 }

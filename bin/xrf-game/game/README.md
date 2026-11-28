@@ -73,9 +73,17 @@ pose, in id order; what happens once is an event (`GameEvent`: the player's step
 `GameFootsteps`, and the objects A-Life switches, which nothing shows yet), queued in order; what a tool asks is read
 from the state between ticks (the control endpoint's status, the console's reads). The look is presentation's (plan
 decision 26, `GameLook`): the mouse turns it on the main thread at once, the world's view reads it at each render
-frame's start (`GameViewFeed`), its position the latest tick's carried forward by its velocity, and the loop is sent the heading whole once a frame it changed (`MovementCommand::Face`). A look reaches the view in 5.7 ms at
-the median, 11 at p90, against 12 and 19 when the loop turned the view a tick at a time and the view blended a tick
-behind (Zaton, 2026-11-27). The day blends a tick behind.
+frame's start (`GameViewFeed`), its position the latest tick's carried forward by its velocity, and the loop is sent
+the heading whole once a frame it changed (`MovementCommand::Face`). A look reaches the view in 5.7 ms at the median,
+11 at p90, against 12 and 19 when the loop turned the view a tick at a time and the view blended a tick behind
+(Zaton, 2026-11-27). The day blends a tick behind.
+
+The weather is presentation's, neither stepped nor recorded nor saved (`weather/`): the load reads the level's
+environment with the level (`GameLevel`, `LevelEnvironmentPart`), the running game keeps its names
+(`GameWeatherNames`: the cycles the level offers, every cycle and effect) and what it last asked (`GameWeather`), and
+plays the level's first offered cycle as the level is shown, which the fed day then runs. The view plays a cycle or an
+effect under one short lock of the world and keeps the world's latest weather report from its sink
+(`GameWeatherView`); the console's `weather`, `weather_list`, `set_weather` and `set_weather_fx` act through it.
 
 The main thread plays through a chain of presentation layers (`GameLayers`, each a `GameLayer`), topmost first, over
 what they share (`GameLayerContext`: the window, the view, the settings, the console, the flow), which play owns and
