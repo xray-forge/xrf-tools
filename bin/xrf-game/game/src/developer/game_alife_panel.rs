@@ -1,26 +1,30 @@
 use std::time::{Duration, Instant};
 
 use xrf_game_alife::AlifeStatus;
-use xrf_game_developer::{DeveloperAlife, DeveloperAnswerAge, DeveloperTable, DeveloperTableColumn};
-use xrf_game_loop::GameLoop;
+use xrf_game_developer::{
+  DeveloperAlife, DeveloperAlifePanel, DeveloperAnswerAge, DeveloperPanel, DeveloperTable, DeveloperTableColumn,
+};
 
+use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_source::GamePanelSource;
 use crate::read::game_alife_lists::GameAlifeLists;
 use crate::read::game_alife_near_object::GameAlifeNearObject;
 use crate::read::game_alife_near_squad::GameAlifeNearSquad;
 use crate::read::game_alife_read::GameAlifeRead;
 use crate::read::game_alife_report::GameAlifeReport;
 use crate::read::game_panel_read::GamePanelRead;
-use crate::state::game_state::GameState;
 
 /// The game's side of the A-Life panel: its read of the running game, asked four times a second at most and only
 /// while the panel is open, one in flight, and the panel's lines and tables made from each answer as it comes.
 pub(crate) struct GameAlifePanel {
+  view: DeveloperAlifePanel,
   read: GamePanelRead<GameAlifeRead>,
 }
 
 impl Default for GameAlifePanel {
   fn default() -> Self {
     Self {
+      view: DeveloperAlifePanel::default(),
       read: GamePanelRead::every(Self::PERIOD),
     }
   }
@@ -33,32 +37,8 @@ impl GameAlifePanel {
   /// Why the lists are empty where the registry holds no record of the player.
   const NO_PLAYER: &'static str = "No list: the registry holds no record of the player to measure from";
 
-  /// Fills `alife` at `now`: takes the answer of the read in flight where it came and shows it, asks `game_loop` the
-  /// next read once due, none while no game runs, and tells how fresh what it shows is.
-  pub(crate) fn fill(&mut self, alife: &mut DeveloperAlife, game_loop: Option<&GameLoop<GameState>>, now: Instant) {
-    if self.read.poll(now)
-      && let Some(report) = self.read.get_report()
-    {
-      Self::show_report(alife, report);
-    }
-
-    if let Some(game_loop) = game_loop {
-      self.read.ask_if_due(game_loop, GameAlifeRead::PANEL, now);
-    }
-
-    alife.answer = if self.read.is_lost() {
-      DeveloperAnswerAge::Lost
-    } else {
-      self
-        .read
-        .get_age(now)
-        .map_or(DeveloperAnswerAge::Waiting, |age| DeveloperAnswerAge::Answered { age })
-    };
-  }
-
-  /// Lets go of the read in flight while the panel is shut, so nothing is asked or taken until it opens again.
-  pub(crate) fn shut(&mut self) {
-    self.read.let_go();
+  pub(crate) fn get_view_mut(&mut self) -> &mut DeveloperAlifePanel {
+    &mut self.view
   }
 
   /// Shows `report` in `alife`: the status and the last update as `AlifeStatus` says them, the console's own lines, and
@@ -120,5 +100,42 @@ impl GameAlifePanel {
     }
 
     table
+  }
+}
+
+impl GamePanelSource for GameAlifePanel {
+  fn lend_view(&mut self) -> &mut dyn DeveloperPanel {
+    self.get_view_mut()
+  }
+
+  /// Fills the panel at the lent clock: takes the answer of the read in flight where it came and shows it, asks the
+  /// lent loop the next read once due, none while no game runs, and tells how fresh what it shows is.
+  fn fill(&mut self, lent: &GamePanelLent<'_>) {
+    let now: Instant = lent.now;
+    let alife: &mut DeveloperAlife = self.view.get_alife_mut();
+
+    if self.read.poll(now)
+      && let Some(report) = self.read.get_report()
+    {
+      Self::show_report(alife, report);
+    }
+
+    if let Some(game_loop) = lent.game_loop {
+      self.read.ask_if_due(game_loop, GameAlifeRead::PANEL, now);
+    }
+
+    alife.answer = if self.read.is_lost() {
+      DeveloperAnswerAge::Lost
+    } else {
+      self
+        .read
+        .get_age(now)
+        .map_or(DeveloperAnswerAge::Waiting, |age| DeveloperAnswerAge::Answered { age })
+    };
+  }
+
+  /// Lets go of the read in flight while the panel is shut, so nothing is asked or taken until it opens again.
+  fn shut(&mut self) {
+    self.read.let_go();
   }
 }

@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -5,7 +6,7 @@ use log::Level;
 use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleChoice, ConsoleCompletion};
 use xrf_game_developer::{
-  DeveloperEntry, DeveloperEntryKind, DeveloperFrame, DeveloperLayer, DeveloperPanelKind, DeveloperPanels,
+  DeveloperBuild, DeveloperEntry, DeveloperEntryKind, DeveloperFrame, DeveloperLayer, DeveloperPanelKind,
   DeveloperReadout, DeveloperSuggestion, DeveloperView,
 };
 use xrf_game_loop::LoopFrame;
@@ -17,8 +18,8 @@ use xrf_renderer::RenderFrameReport;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_shown::GameConsoleShown;
-use crate::developer::game_alife_panel::GameAlifePanel;
-use crate::developer::game_graphics_panel::GameGraphicsPanel;
+use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_sources::GamePanelSources;
 use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
@@ -38,12 +39,10 @@ pub(crate) struct GameDeveloper {
   sent: Option<Instant>,
   /// Whether the layer took input since it was last sent.
   is_changed: bool,
-  /// The latest frame report the renderer sent, shown until the next by the readout and the graphics panel alike.
+  /// The latest frame report the renderer sent, shown until the next by the readout and the panels alike.
   frame_report: Option<Arc<RenderFrameReport>>,
-  /// What fills the graphics panel while it is open.
-  graphics: GameGraphicsPanel,
-  /// What reads the running game for the A-Life panel while it is open.
-  alife: GameAlifePanel,
+  /// What fills each panel while it is open, and owns its view.
+  sources: GamePanelSources,
 }
 
 impl GameDeveloper {
@@ -65,8 +64,7 @@ impl GameDeveloper {
       sent: None,
       is_changed: false,
       frame_report: None,
-      graphics: GameGraphicsPanel::default(),
-      alife: GameAlifePanel::default(),
+      sources: GamePanelSources::default(),
     }
   }
 
@@ -152,45 +150,6 @@ impl GameDeveloper {
       height,
       scale: window.get_scale(),
       pixel_density: window.get_pixel_density(),
-    }
-  }
-
-  /// Has the layer show the panels the game holds open, each filled only while open and never waiting: the graphics
-  /// panel from the view's recent frame times, the latest frame report and the settings store; the A-Life panel from
-  /// its read of the running game's loop, asked and polled.
-  fn show_panels(&mut self, context: &GameLayerContext<'_>) {
-    let panels: &mut DeveloperPanels = self.layer.get_panels_mut();
-
-    panels.set_open(context.panels.get_open().clone());
-
-    if panels.is_open(DeveloperPanelKind::Graphics) {
-      self.graphics.fill(
-        panels.get_graphics_mut().get_graphics_mut(),
-        &context.settings,
-        context.view.get_frame_times(),
-        self.frame_report.as_ref(),
-      );
-    }
-
-    if panels.is_open(DeveloperPanelKind::Alife) {
-      self.alife.fill(
-        panels.get_alife_mut().get_alife_mut(),
-        context.flow.get_running().map(GameRunning::get_loop),
-        Instant::now(),
-      );
-    } else {
-      self.alife.shut();
-    }
-  }
-
-  /// Runs what the panels asked of the settings in the build as console lines the drawer entered, so each answer or
-  /// refusal shows in the drawer, open while a panel is clicked.
-  fn run_panel_asks(&mut self, context: &mut GameLayerContext<'_>) {
-    let lines: Vec<String> =
-      GameGraphicsPanel::take_lines(self.layer.get_panels_mut().get_graphics_mut().get_graphics_mut());
-
-    for line in lines {
-      context.run_console(&line, GameConsoleAsker::Drawer);
     }
   }
 
@@ -327,18 +286,29 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       .as_deref()
       .map_or_else(Vec::new, |frame| Self::get_camera_lines(frame.state.camera));
 
-    self.show_panels(context);
+    // Each panel the game holds open filled, never waiting, and lent to the build; each shut one let go of.
+    let open: &BTreeSet<DeveloperPanelKind> = context.panels.get_open();
 
-    let frame: DeveloperFrame = self.layer.build(
-      Self::read_view(context.window),
-      &lines,
-      &camera,
-      context.flow.get_loading_view(),
-    );
+    self
+      .sources
+      .fill(open, &GamePanelLent::of(context, self.frame_report.as_ref(), now));
 
-    // A window's close button shut these in the build.
+    let frame: DeveloperFrame = self.layer.build(DeveloperBuild {
+      view: Self::read_view(context.window),
+      frame: &lines,
+      camera: &camera,
+      loading: context.flow.get_loading_view(),
+      panels: self.sources.get_views_mut(open),
+    });
+
+    // A window's close button shut these in the build; what the panels asked in it runs after, its answers shown in the
+    // drawer.
     context.panels.close(self.layer.get_panels_mut().take_closed());
-    self.run_panel_asks(context);
+
+    for ask in self.sources.take_asks() {
+      ask.run(context);
+    }
+
     context.view.draw_layer(frame);
 
     if let Some(text) = self.layer.take_copied() {

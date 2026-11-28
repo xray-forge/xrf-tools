@@ -1,15 +1,16 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use xrf_renderer::{RenderFramePhases, RenderFrameReport};
 
+use crate::layer::developer_build::DeveloperBuild;
 use crate::layer::developer_layer::DeveloperLayer;
 use crate::layer::developer_view::DeveloperView;
+use crate::panel::alife::developer_alife_panel::DeveloperAlifePanel;
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_panels::DeveloperPanels;
 use crate::panel::graphics::developer_frame_strip::DeveloperFrameStrip;
-use crate::panel::graphics::developer_graphics::DeveloperGraphics;
+use crate::panel::graphics::developer_graphics_panel::DeveloperGraphicsPanel;
 
 const VIEW: DeveloperView = DeveloperView {
   width: 1280,
@@ -37,61 +38,50 @@ fn names_each_panel_as_the_console_opens_it() {
   assert_eq!(DeveloperPanelKind::of_name("audio"), None);
 }
 
-#[test]
-fn shows_only_the_panels_it_is_handed_as_open() {
-  let mut panels: DeveloperPanels = DeveloperPanels::default();
+/// The vertices of the triangles `layer` builds over the view with `graphics` lent open, or no panel, as many as it
+/// draws; built twice, as egui lays a new window out unseen in its first frame.
+fn count_vertices(layer: &mut DeveloperLayer, mut graphics: Option<&mut DeveloperGraphicsPanel>) -> usize {
+  let mut count: usize = 0;
 
-  assert!(!panels.is_open(DeveloperPanelKind::Graphics));
+  for _ in 0..2 {
+    let panels: Vec<&mut dyn DeveloperPanel> = graphics
+      .as_deref_mut()
+      .map(|panel| panel as &mut dyn DeveloperPanel)
+      .into_iter()
+      .collect();
 
-  panels.set_open(BTreeSet::from([DeveloperPanelKind::Graphics]));
+    count = layer
+      .build(DeveloperBuild {
+        panels,
+        ..DeveloperBuild::over(VIEW)
+      })
+      .layer
+      .meshes
+      .iter()
+      .map(|mesh| mesh.vertices.len())
+      .sum();
+  }
 
-  assert!(panels.is_open(DeveloperPanelKind::Graphics));
-  assert_eq!(panels.get_graphics_mut().get_kind(), DeveloperPanelKind::Graphics);
-  assert!(panels.take_closed().is_empty(), "nothing shut but by a close button");
-
-  panels.set_open(BTreeSet::new());
-
-  assert!(!panels.is_open(DeveloperPanelKind::Graphics));
-}
-
-/// The vertices of the triangles `layer` builds over the view, as many as it draws; built twice, as egui lays a new
-/// window out unseen in its first frame.
-fn count_vertices(layer: &mut DeveloperLayer) -> usize {
-  layer.build(VIEW, &[], &[], None);
-  layer
-    .build(VIEW, &[], &[], None)
-    .layer
-    .meshes
-    .iter()
-    .map(|mesh| mesh.vertices.len())
-    .sum()
-}
-
-fn get_graphics(layer: &mut DeveloperLayer) -> &mut DeveloperGraphics {
-  layer.get_panels_mut().get_graphics_mut().get_graphics_mut()
+  count
 }
 
 #[test]
-fn draws_an_open_panel_and_what_its_open_sections_show_and_nothing_once_shut() {
+fn draws_a_lent_panel_and_what_its_open_sections_show_and_nothing_once_no_longer_lent() {
   let mut layer: DeveloperLayer = DeveloperLayer::default();
-  let shut: usize = count_vertices(&mut layer);
+  let mut graphics: DeveloperGraphicsPanel = DeveloperGraphicsPanel::default();
+  let shut: usize = count_vertices(&mut layer, None);
+  let empty: usize = count_vertices(&mut layer, Some(&mut graphics));
 
-  layer
-    .get_panels_mut()
-    .set_open(BTreeSet::from([DeveloperPanelKind::Graphics]));
-
-  let empty: usize = count_vertices(&mut layer);
-
-  get_graphics(&mut layer).set_strip(DeveloperFrameStrip {
+  graphics.get_graphics_mut().set_strip(DeveloperFrameStrip {
     times: vec![16.0, 17.0, 40.0, 16.5],
     median: 16.75,
     p99: 40.0,
     summary: String::from("4 frames over 0.1 s"),
   });
 
-  let stripped: usize = count_vertices(&mut layer);
+  let stripped: usize = count_vertices(&mut layer, Some(&mut graphics));
 
-  get_graphics(&mut layer).set_report(Some(Arc::new(RenderFrameReport {
+  graphics.get_graphics_mut().set_report(Some(Arc::new(RenderFrameReport {
     phases: RenderFramePhases {
       update: 0.4,
       record: 2.1,
@@ -102,33 +92,62 @@ fn draws_an_open_panel_and_what_its_open_sections_show_and_nothing_once_shut() {
     ..RenderFrameReport::default()
   })));
 
-  let reported: usize = count_vertices(&mut layer);
-
-  layer.get_panels_mut().set_open(BTreeSet::new());
+  let reported: usize = count_vertices(&mut layer, Some(&mut graphics));
 
   // Its headers alone are still a window; the strip's bars and lines add to it, and the phases' rows in place of the
-  // line saying none came; shut, it is gone.
+  // line saying none came; no longer lent, it is gone.
   assert!(empty > shut, "{empty} over {shut}");
   assert!(stripped > empty, "{stripped} over {empty}");
   assert!(reported > stripped, "{reported} over {stripped}");
-  assert_eq!(count_vertices(&mut layer), shut);
+  assert_eq!(count_vertices(&mut layer, None), shut);
+  assert!(
+    layer.get_panels_mut().take_closed().is_empty(),
+    "nothing shut but by a close button"
+  );
 }
 
 /// The room panels are drawn in, as below a drawer.
 const FREE: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 200.0), egui::pos2(1600.0, 900.0));
 
-/// Draws `panels` into `context` for a few frames, as egui lays a new window out over its first ones, answering where
-/// each open window stands.
-fn place(context: &egui::Context, panels: &mut DeveloperPanels) -> Vec<egui::Rect> {
+/// The panel views a test lends, one of each kind.
+#[derive(Default)]
+struct Views {
+  graphics: DeveloperGraphicsPanel,
+  alife: DeveloperAlifePanel,
+}
+
+impl Views {
+  /// The views of `kinds`, lent in that order.
+  fn lend(&mut self, kinds: &[DeveloperPanelKind]) -> Vec<&mut dyn DeveloperPanel> {
+    let mut graphics: Option<&mut dyn DeveloperPanel> = Some(&mut self.graphics);
+    let mut alife: Option<&mut dyn DeveloperPanel> = Some(&mut self.alife);
+
+    kinds
+      .iter()
+      .filter_map(|kind| match kind {
+        DeveloperPanelKind::Graphics => graphics.take(),
+        DeveloperPanelKind::Alife => alife.take(),
+      })
+      .collect()
+  }
+}
+
+/// Draws the views of `kinds` into `context` for a few frames, as egui lays a new window out over its first ones,
+/// answering where each window stands, in the kinds' own order.
+fn place(context: &egui::Context, views: &mut Views, kinds: &[DeveloperPanelKind]) -> Vec<egui::Rect> {
+  let mut panels: DeveloperPanels = DeveloperPanels::default();
+
   for _ in 0..3 {
-    let mut output: egui::FullOutput = context.run_ui(egui::RawInput::default(), |ui| panels.show(ui.ctx(), FREE));
+    let mut lent: Vec<&mut dyn DeveloperPanel> = views.lend(kinds);
+    let mut output: egui::FullOutput =
+      context.run_ui(egui::RawInput::default(), |ui| panels.show(ui.ctx(), FREE, &mut lent));
 
     output.textures_delta.clear();
   }
 
   DeveloperPanelKind::ALL
     .into_iter()
-    .filter(|kind| panels.is_open(*kind))
+    .filter(|kind| kinds.contains(kind))
     .filter_map(|kind| context.memory(|memory| memory.area_rect(DeveloperPanels::get_window_id(kind))))
     .collect()
 }
@@ -149,39 +168,32 @@ fn assert_side_by_side(first: egui::Rect, next: egui::Rect) {
 
 #[test]
 fn opens_each_next_panel_left_of_those_open_before_it_whichever_opens_first() {
-  let both: BTreeSet<DeveloperPanelKind> = BTreeSet::from(DeveloperPanelKind::ALL);
+  use DeveloperPanelKind::{Alife, Graphics};
 
   // A-Life first, the graphics panel later: the graphics panel opens left of it.
   let context: egui::Context = egui::Context::default();
-  let mut panels: DeveloperPanels = DeveloperPanels::default();
+  let mut views: Views = Views::default();
 
-  panels.set_open(BTreeSet::from([DeveloperPanelKind::Alife]));
-  place(&context, &mut panels);
-  panels.set_open(both.clone());
+  place(&context, &mut views, &[Alife]);
 
-  let rects: Vec<egui::Rect> = place(&context, &mut panels);
+  let rects: Vec<egui::Rect> = place(&context, &mut views, &[Graphics, Alife]);
 
   assert_side_by_side(rects[1], rects[0]);
 
   // The graphics panel first, A-Life later.
   let context: egui::Context = egui::Context::default();
-  let mut panels: DeveloperPanels = DeveloperPanels::default();
+  let mut views: Views = Views::default();
 
-  panels.set_open(BTreeSet::from([DeveloperPanelKind::Graphics]));
-  place(&context, &mut panels);
-  panels.set_open(both.clone());
+  place(&context, &mut views, &[Graphics]);
 
-  let rects: Vec<egui::Rect> = place(&context, &mut panels);
+  let rects: Vec<egui::Rect> = place(&context, &mut views, &[Graphics, Alife]);
 
   assert_side_by_side(rects[0], rects[1]);
 
-  // Both in one build: the first in order at the edge, the next left of it.
+  // Both in one build, whatever order they are lent in: the first kind at the edge, the next left of it.
   let context: egui::Context = egui::Context::default();
-  let mut panels: DeveloperPanels = DeveloperPanels::default();
-
-  panels.set_open(both);
-
-  let rects: Vec<egui::Rect> = place(&context, &mut panels);
+  let mut views: Views = Views::default();
+  let rects: Vec<egui::Rect> = place(&context, &mut views, &[Alife, Graphics]);
 
   assert_side_by_side(rects[0], rects[1]);
 }

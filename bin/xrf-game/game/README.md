@@ -101,7 +101,9 @@ lends each layer in turn, so no layer holds another:
 - `GameDeveloper`: the console's drawer, the log's records in it, the frame and camera readouts, the developer panels
   held open, and the load's view. The console's `panel` lists the panels, `panel <name>` opens or shuts one and
   `panel <name> on|off` sets it; the open set (`GamePanels`) lives in the context, lent to each console line, and is
-  forgotten at exit. Each panel is filled only while open, by its own filler. `graphics` (`GameGraphicsPanel`): the
+  forgotten at exit. Each panel has its own source (`GamePanelSource`, registered once in `GamePanelSources`), which
+  owns its view, fills it only while open from what the build lends (`GamePanelLent`), lets go of its reads while shut,
+  and hands over what the panel asked (`GamePanelAsk`). `graphics` (`GameGraphicsPanel`): the
   recent frame times, the frame report's phases, passes, sizes, counts, memory and render graph, and the render, view
   and upscaling settings, an edit or its switch for timing passes on the GPU run as the console line that sets it,
   answered in the drawer. `alife` (`GameAlifePanel`): where A-Life stands, its last update with the tick it ran at,

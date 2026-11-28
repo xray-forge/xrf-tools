@@ -6,7 +6,8 @@ antialiasing, what scales the scene where it renders at another size, and the ga
 drawer from the top while it is open, as X-Ray's, id Tech's and Unreal's consoles open.
 
 The layer uses egui's core alone, with no integration crate. The game feeds it the platform's events and builds it on
-the main thread; `DeveloperLayer::build` returns a `DeveloperFrame`, egui's tessellated meshes and texture changes in
+the main thread; `DeveloperLayer::build` takes a `DeveloperBuild` (the view, the readouts, the panels lent open, the
+load's view) and returns a `DeveloperFrame`, egui's tessellated meshes and texture changes in
 the renderer's own `RenderLayer` types, which the renderer's layer pass draws at the end of the window's pass.
 
 - The console key (the key left of 1, scancode 53) opens and closes the console. Open, the layer takes the keyboard
@@ -33,8 +34,8 @@ the renderer's own `RenderLayer` types, which the renderer's layer pass draws at
   the clipboard after a build; a paste is noted (`take_paste_asked`), the game reads the clipboard only then and hands
   its text to `paste`, which the field with the keyboard takes.
 - Panels are windows over the game (`DeveloperPanels`), each a `DeveloperPanel` named by a `DeveloperPanelKind`; the
-  game hands over which are open (`set_open`), fills each one's model, and takes back those a close button shut
-  (`take_closed`). The first opened is placed at the window's right edge and each next one left of those open, by
+  game owns each panel's view, fills its model, lends the open ones to each build (`DeveloperBuild::panels`), drawn in
+  kind order, and takes back those a close button shut (`take_closed`). The first opened is placed at the window's right edge and each next one left of those open, by
   their real width, so none covers another (held inside the window once the row runs out of room); they are kept
   below the drawer while it is open, and
   scroll where taller than the room left; they take the mouse only while the drawer is open, as the layer does. Each

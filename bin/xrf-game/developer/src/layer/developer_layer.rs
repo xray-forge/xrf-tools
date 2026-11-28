@@ -5,6 +5,7 @@ use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, P
 
 use crate::console::developer_console::DeveloperConsole;
 use crate::input::developer_keys::DeveloperKeys;
+use crate::layer::developer_build::DeveloperBuild;
 use crate::layer::developer_frame::DeveloperFrame;
 use crate::layer::developer_loading::DeveloperLoading;
 use crate::layer::developer_picture::DeveloperPicture;
@@ -13,9 +14,9 @@ use crate::paint::developer_paint::DeveloperPaint;
 use crate::panel::developer_panels::DeveloperPanels;
 
 /// The developer layer: an egui interface over the game, built on the main thread from the platform's events and sent
-/// to the renderer's layer pass as meshes (plan decision 19: egui's core alone, through a first-party pass). It shows
-/// the frame's readout in the top left corner and the camera's in the bottom right always, the panels the game holds
-/// open (`DeveloperPanels`), and the console as a drawer from the top while it is open; open, it takes the keyboard and
+/// to the renderer's layer pass as meshes, egui's core alone through a first-party pass. It shows the frame's readout
+/// in the top left corner and the camera's in the bottom right always, the panels the game lends it open
+/// (`DeveloperPanels`), and the console as a drawer from the top while it is open; open, it takes the keyboard and
 /// mouse, for the drawer and the panels alike.
 pub struct DeveloperLayer {
   context: egui::Context,
@@ -72,7 +73,7 @@ impl DeveloperLayer {
     &mut self.console
   }
 
-  /// Its panels: which show, and each one's view for the game to fill.
+  /// Its panels' windows: where each stands, and which a close button shut.
   pub fn get_panels_mut(&mut self) -> &mut DeveloperPanels {
     &mut self.panels
   }
@@ -193,16 +194,17 @@ impl DeveloperLayer {
     }
   }
 
-  /// Builds one frame over `view`: the `frame` lines in the top left corner and the `camera` lines in the bottom right,
-  /// as xrf-app lays its viewport's readouts out; or, while the level loads, `loading` over the whole window in their
-  /// place. The console's drawer opens over either.
-  pub fn build(
-    &mut self,
-    view: DeveloperView,
-    frame: &[String],
-    camera: &[String],
-    loading: Option<&DeveloperLoading>,
-  ) -> DeveloperFrame {
+  /// Builds one frame of `build`: the frame lines in the top left corner and the camera lines in the bottom right, as
+  /// xrf-app lays its viewport's readouts out, and the panels lent, each a window; or, while the level loads, the load's
+  /// view over the whole window in their place. The console's drawer opens over either.
+  pub fn build(&mut self, build: DeveloperBuild<'_>) -> DeveloperFrame {
+    let DeveloperBuild {
+      view,
+      frame,
+      camera,
+      loading,
+      panels: mut views,
+    } = build;
     let scale: f32 = view.get_scale();
     let mut input: egui::RawInput = egui::RawInput {
       screen_rect: Some(egui::Rect::from_min_size(
@@ -267,7 +269,7 @@ impl DeveloperLayer {
       }
 
       // Below the drawer while it is open, so neither hides the other.
-      panels.show(ui.ctx(), ui.ctx().content_rect().with_min_y(top));
+      panels.show(ui.ctx(), ui.ctx().content_rect().with_min_y(top), &mut views);
 
       Self::show_block(
         ui,

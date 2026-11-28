@@ -6,6 +6,7 @@ use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 use crate::console::developer_entry::DeveloperEntry;
 use crate::console::developer_entry_kind::DeveloperEntryKind;
 use crate::input::developer_keys::DeveloperKeys;
+use crate::layer::developer_build::DeveloperBuild;
 use crate::layer::developer_frame::DeveloperFrame;
 use crate::layer::developer_layer::DeveloperLayer;
 use crate::layer::developer_view::DeveloperView;
@@ -89,7 +90,7 @@ fn console_drawer_opens_at_its_height_and_stays_there() {
   let bottoms: Vec<f32> = (0..6)
     .map(|_| {
       layer
-        .build(VIEW, &[], &[], None)
+        .build(DeveloperBuild::over(VIEW))
         .layer
         .meshes
         .iter()
@@ -157,7 +158,7 @@ fn create_open_console() -> DeveloperLayer {
     text: String::from("Tick 980"),
   });
   layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
-  layer.build(VIEW, &[], &[], None);
+  layer.build(DeveloperBuild::over(VIEW));
 
   layer
 }
@@ -169,7 +170,7 @@ fn copies_the_rows_that_show_where_no_field_has_a_selection() {
   assert_eq!(layer.take_copied(), None, "nothing is copied unasked");
 
   press_with_control(&mut layer, KEY_C);
-  layer.build(VIEW, &[], &[], None);
+  layer.build(DeveloperBuild::over(VIEW));
 
   assert_eq!(
     layer.take_copied().as_deref(),
@@ -183,11 +184,11 @@ fn copies_a_fields_selection_over_the_rows() {
   let mut layer: DeveloperLayer = create_open_console();
 
   layer.paste(String::from("noclip"));
-  layer.build(VIEW, &[], &[], None);
+  layer.build(DeveloperBuild::over(VIEW));
   press_with_control(&mut layer, KEY_A);
-  layer.build(VIEW, &[], &[], None);
+  layer.build(DeveloperBuild::over(VIEW));
   press_with_control(&mut layer, KEY_C);
-  layer.build(VIEW, &[], &[], None);
+  layer.build(DeveloperBuild::over(VIEW));
 
   assert_eq!(layer.take_copied().as_deref(), Some("noclip"));
 }
@@ -204,7 +205,7 @@ fn asks_for_the_clipboard_on_a_paste_only_and_types_what_it_is_handed() {
   assert!(!layer.take_paste_asked(), "asked once");
 
   layer.paste(String::from("alife_status"));
-  layer.build(VIEW, &[], &[], None);
+  layer.build(DeveloperBuild::over(VIEW));
 
   assert_eq!(layer.get_console_mut().take_typed().as_deref(), Some("alife_status"));
 }
@@ -213,12 +214,18 @@ fn asks_for_the_clipboard_on_a_paste_only_and_types_what_it_is_handed() {
 fn frames_send_the_font_atlas_first_then_meshes() {
   let mut layer: DeveloperLayer = DeveloperLayer::default();
   let readout: [String; 1] = [String::from("Tick 1")];
-  let first: DeveloperFrame = layer.build(VIEW, &readout, &[], None);
+  let first: DeveloperFrame = layer.build(DeveloperBuild {
+    frame: &readout,
+    ..DeveloperBuild::over(VIEW)
+  });
 
   assert!(!first.textures.set.is_empty());
 
   // egui sizes a new area on its first pass without drawing it.
-  let frame: DeveloperFrame = layer.build(VIEW, &readout, &[], None);
+  let frame: DeveloperFrame = layer.build(DeveloperBuild {
+    frame: &readout,
+    ..DeveloperBuild::over(VIEW)
+  });
 
   assert!(!frame.layer.meshes.is_empty());
   assert!(

@@ -1,43 +1,18 @@
-use std::collections::BTreeSet;
-
-use crate::panel::alife::developer_alife_panel::DeveloperAlifePanel;
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
-use crate::panel::graphics::developer_graphics_panel::DeveloperGraphicsPanel;
 
-/// The developer layer's panels: each one's view, which of them the game holds open, and which a window's close button
-/// shut since the game last took them. Each open panel is a window in the layer's one egui context, the first placed at
-/// the window's right edge and each next one left of those open before it, and kept below the console's drawer, so
-/// none hides another; egui keeps where it was moved for the run. A panel taller than the room below the drawer
-/// scrolls.
+/// The developer layer's panel windows: each open panel the game lends a build is a window in the layer's one egui
+/// context, the first placed at the window's right edge and each next one left of those open before it, and kept below
+/// the console's drawer, so none hides another; egui keeps where it was moved for the run. A panel taller than the room
+/// below the drawer scrolls. It remembers which a window's close button shut since the game last took them.
 #[derive(Debug, Default)]
 pub struct DeveloperPanels {
-  graphics: DeveloperGraphicsPanel,
-  alife: DeveloperAlifePanel,
-  open: BTreeSet<DeveloperPanelKind>,
   closed: Vec<DeveloperPanelKind>,
 }
 
 impl DeveloperPanels {
   /// How far in from the window's edges and from each other panels are first placed.
   const MARGIN: f32 = 8.0;
-
-  pub fn get_graphics_mut(&mut self) -> &mut DeveloperGraphicsPanel {
-    &mut self.graphics
-  }
-
-  pub fn get_alife_mut(&mut self) -> &mut DeveloperAlifePanel {
-    &mut self.alife
-  }
-
-  /// Shows the panels in `open` from the next build, and only those.
-  pub fn set_open(&mut self, open: BTreeSet<DeveloperPanelKind>) {
-    self.open = open;
-  }
-
-  pub fn is_open(&self, kind: DeveloperPanelKind) -> bool {
-    self.open.contains(&kind)
-  }
 
   /// The panels a close button shut since the last take, for the game to let go of.
   pub fn take_closed(&mut self) -> Vec<DeveloperPanelKind> {
@@ -58,21 +33,20 @@ impl DeveloperPanels {
     egui::pos2(right - Self::MARGIN, free.top() + Self::MARGIN)
   }
 
-  /// Draws each open panel as a window in `context`, kept within `free`: the window's area below the drawer.
-  pub(crate) fn show(&mut self, context: &egui::Context, free: egui::Rect) {
+  /// Draws each of `panels` as a window in `context`, in their kinds' order, kept within `free`: the window's area
+  /// below the drawer.
+  pub(crate) fn show(&mut self, context: &egui::Context, free: egui::Rect, panels: &mut [&mut dyn DeveloperPanel]) {
+    panels.sort_by_key(|panel| panel.get_kind());
+
     // The open panels' windows as egui last laid them out, by their real size: a panel opened after them is placed
     // left of them. A window egui keeps a place for ignores its first place, so one moved stays where it was moved.
-    let mut placed: Vec<egui::Rect> = self
-      .open
+    let mut placed: Vec<egui::Rect> = panels
       .iter()
-      .filter_map(|kind| context.memory(|memory| memory.area_rect(Self::get_window_id(*kind))))
+      .filter_map(|panel| context.memory(|memory| memory.area_rect(Self::get_window_id(panel.get_kind()))))
       .collect();
 
-    for kind in DeveloperPanelKind::ALL {
-      if !self.open.contains(&kind) {
-        continue;
-      }
-
+    for panel in panels.iter_mut() {
+      let kind: DeveloperPanelKind = panel.get_kind();
       let mut is_open: bool = true;
       let is_new: bool = context
         .memory(|memory| memory.area_rect(Self::get_window_id(kind)))
@@ -81,7 +55,6 @@ impl DeveloperPanels {
       // A window that is not resizable lays its content out in the height it was first given: held to the room below
       // the drawer, the scroll inside gets that room, and shrinks, the window with it, to content shorter than it.
       let room: f32 = free.height() - Self::MARGIN * 2.0;
-      let panel: &mut dyn DeveloperPanel = self.get_panel_mut(kind);
 
       let shown = egui::Window::new(egui::RichText::new(kind.get_title()).monospace())
         .id(Self::get_window_id(kind))
@@ -117,16 +90,8 @@ impl DeveloperPanels {
       }
 
       if !is_open {
-        self.open.remove(&kind);
         self.closed.push(kind);
       }
-    }
-  }
-
-  fn get_panel_mut(&mut self, kind: DeveloperPanelKind) -> &mut dyn DeveloperPanel {
-    match kind {
-      DeveloperPanelKind::Graphics => &mut self.graphics,
-      DeveloperPanelKind::Alife => &mut self.alife,
     }
   }
 }

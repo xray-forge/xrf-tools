@@ -15,6 +15,7 @@ mod game_layers;
 mod game_loading;
 mod game_object_feed;
 mod game_panel_read;
+mod game_panel_sources;
 mod game_recording;
 mod game_state;
 mod game_state_digest;

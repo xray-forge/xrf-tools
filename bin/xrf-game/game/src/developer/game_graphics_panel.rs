@@ -1,11 +1,15 @@
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::PoisonError;
 use std::time::Duration;
 
-use xrf_game_developer::{DeveloperFrameStrip, DeveloperGraphics, DeveloperGraphicsAsk, DeveloperSetting};
+use xrf_game_developer::{
+  DeveloperFrameStrip, DeveloperGraphics, DeveloperGraphicsAsk, DeveloperGraphicsPanel, DeveloperPanel,
+  DeveloperSetting,
+};
 use xrf_game_settings::{GameSettingEntry, GameSettings, GameSettingsGroup, GameSettingsStore};
-use xrf_renderer::RenderFrameReport;
 
-use crate::render::game_frame_times::GameFrameTimes;
+use crate::developer::game_panel_ask::GamePanelAsk;
+use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 
 /// The game's side of the graphics panel: what it fills the panel with while it is open (the view's recent frame times
@@ -14,6 +18,7 @@ use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 /// refused the same way, the answer shown in the drawer.
 #[derive(Debug, Default)]
 pub(crate) struct GameGraphicsPanel {
+  view: DeveloperGraphicsPanel,
   /// The settings the panel was last handed, so their list is made again only once they change.
   shown: Option<GameSettings>,
 }
@@ -32,41 +37,8 @@ impl GameGraphicsPanel {
   /// The setting the panel's switch sets: whether each pass is timed on the GPU.
   const GPU_TIMED_PATH: &'static str = "render.is_gpu_timed";
 
-  /// Fills `graphics` for the next build: the strip from `frame_times`, the ring the render thread extends under its
-  /// lock once a report, copied under it and sorted after; `report`, the latest frame report; and the settings of
-  /// `store`, listed again only where they changed since the last fill.
-  pub(crate) fn fill(
-    &mut self,
-    graphics: &mut DeveloperGraphics,
-    store: &GameSettingsStore,
-    frame_times: &Mutex<GameFrameTimes>,
-    report: Option<&Arc<RenderFrameReport>>,
-  ) {
-    let times: Vec<f32> = frame_times
-      .lock()
-      .unwrap_or_else(PoisonError::into_inner)
-      .read(Self::STRIP_SPAN);
-
-    graphics.set_strip(Self::create_strip(times));
-    graphics.set_report(report.cloned());
-
-    if self.shown.as_ref() != Some(store.get()) {
-      graphics.set_settings(Self::list_settings(store));
-      graphics.set_gpu_timed(store.get().render.is_gpu_timed);
-      self.shown = Some(store.get().clone());
-    }
-  }
-
-  /// What `graphics` asked of the settings since the last take, each as the console line that sets it.
-  pub(crate) fn take_lines(graphics: &mut DeveloperGraphics) -> Vec<String> {
-    graphics
-      .take_asked()
-      .into_iter()
-      .map(|ask| match ask {
-        DeveloperGraphicsAsk::Setting(DeveloperSetting { path, value }) => format!("{path} {value}"),
-        DeveloperGraphicsAsk::GpuTimed { is_timed } => format!("{} {is_timed}", Self::GPU_TIMED_PATH),
-      })
-      .collect()
+  pub(crate) fn get_view_mut(&mut self) -> &mut DeveloperGraphicsPanel {
+    &mut self.view
   }
 
   /// The strip `times` make, oldest first, with their median, p99 and the `frame_times` line; empty for none.
@@ -86,6 +58,48 @@ impl GameGraphicsPanel {
       .into_iter()
       .filter(|entry| GameSettingsGroup::of_path(&entry.path).is_some_and(|group| Self::GROUPS.contains(&group)))
       .map(|GameSettingEntry { path, value }| DeveloperSetting { path, value })
+      .collect()
+  }
+}
+
+impl GamePanelSource for GameGraphicsPanel {
+  fn lend_view(&mut self) -> &mut dyn DeveloperPanel {
+    self.get_view_mut()
+  }
+
+  /// Fills the panel: the strip from the lent frame times, copied under their lock and sorted after; the latest frame
+  /// report; and the settings of the lent store, listed again only where they changed since the last fill.
+  fn fill(&mut self, lent: &GamePanelLent<'_>) {
+    let store: &GameSettingsStore = lent.settings;
+    let times: Vec<f32> = lent
+      .frame_times
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .read(Self::STRIP_SPAN);
+    let graphics: &mut DeveloperGraphics = self.view.get_graphics_mut();
+
+    graphics.set_strip(Self::create_strip(times));
+    graphics.set_report(lent.frame_report.cloned());
+
+    if self.shown.as_ref() != Some(store.get()) {
+      graphics.set_settings(Self::list_settings(store));
+      graphics.set_gpu_timed(store.get().render.is_gpu_timed);
+      self.shown = Some(store.get().clone());
+    }
+  }
+
+  /// What the panel asked of the settings since the last take, each as the console line that sets it.
+  fn take_asks(&mut self) -> Vec<GamePanelAsk> {
+    self
+      .view
+      .get_graphics_mut()
+      .take_asked()
+      .into_iter()
+      .map(|ask| match ask {
+        DeveloperGraphicsAsk::Setting(DeveloperSetting { path, value }) => format!("{path} {value}"),
+        DeveloperGraphicsAsk::GpuTimed { is_timed } => format!("{} {is_timed}", Self::GPU_TIMED_PATH),
+      })
+      .map(GamePanelAsk::Console)
       .collect()
   }
 }
