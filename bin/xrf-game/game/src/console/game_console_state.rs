@@ -40,27 +40,17 @@ impl GameConsoleState<'_> {
     ConsoleReply::Later(ConsolePending::new(report, Q::describe))
   }
 
-  /// Sends `command` to the running game's loop, answering `done` where the loop will take it, and why not where it
-  /// will not: no game runs yet, its loop stopped, or it replays a recorded session, whose loop lets live commands go
-  /// until the session's end (`GameLoop::is_replaying`).
+  /// Sends `command` to the running game's loop, answering `done` where the loop takes it, and why not where it does
+  /// not: no game runs yet, or the loop's refusal (`GameLoop::send`: a replay lets live commands go, or it stopped).
   pub(crate) fn send(&self, command: GameCommand, done: &str) -> ConsoleAnswer {
     let Some(game) = self.game else {
       return ConsoleAnswer::fail(Self::NO_GAME);
     };
 
-    if let Some(end) = game.get_replay_end()
-      && game.is_replaying()
-    {
-      return ConsoleAnswer::fail(format!(
-        "Not taken: the game replays a recorded session to tick {end} and lets live commands go until then"
-      ));
+    match game.send(command) {
+      Ok(()) => ConsoleAnswer::succeed(vec![String::from(done)]),
+      Err(refusal) => ConsoleAnswer::fail(format!("Not taken: {refusal}")),
     }
-
-    if game.get_sender().send(command).is_err() {
-      return ConsoleAnswer::fail("Not taken: the game loop stopped");
-    }
-
-    ConsoleAnswer::succeed(vec![String::from(done)])
   }
 
   /// The settings groups of the keys bound in place of the tree's, main and second.

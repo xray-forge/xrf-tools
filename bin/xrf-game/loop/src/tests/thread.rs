@@ -12,6 +12,7 @@ use crate::record::loop_session::LoopSession;
 use crate::record::loop_witness::LoopWitness;
 use crate::tests::test_state::{TestCommand, TestFrame, TestState};
 use crate::thread::game_loop::GameLoop;
+use crate::thread::loop_refusal::LoopRefusal;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -74,11 +75,7 @@ impl Watched {
   }
 
   fn send(&self, command: TestCommand) {
-    self
-      .thread
-      .get_sender()
-      .send(command)
-      .expect("the thread takes commands");
+    self.thread.send(command).expect("the thread takes commands");
   }
 
   fn read(&self) -> Witnessed {
@@ -174,12 +171,24 @@ fn wakes_its_reader_once_a_snapshot_is_answered_while_paused() {
 
   thread.pause();
   wait_paused(&thread);
+  // The last wake of the reads that waited for the pause lands by then.
+  std::thread::sleep(Duration::from_millis(30));
 
   let before: u64 = wakes.0.load(Ordering::Acquire);
   let tick: u64 = read_tick(&thread);
 
-  // A paused loop publishes no frame, so the answer's own wake is the only one.
   assert_eq!(read_tick(&thread), tick);
+
+  // The wake follows the answer's send, so it may land just after the answer is read: waited for, not counted at once.
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while wakes.0.load(Ordering::Acquire) < before + 2 {
+    assert!(Instant::now() < deadline, "an answered snapshot woke nobody");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+
+  // A paused loop publishes no frame, so the answers' own wakes are the only ones.
+  std::thread::sleep(Duration::from_millis(30));
   assert_eq!(wakes.0.load(Ordering::Acquire), before + 2);
 }
 
@@ -188,10 +197,7 @@ fn says_a_snapshot_will_never_be_answered_once_it_stopped() {
   let thread: GameLoop<TestState> = start();
 
   wait_past(&thread, 1);
-  thread
-    .get_sender()
-    .send(TestCommand::Fail)
-    .expect("the thread takes commands");
+  thread.send(TestCommand::Fail).expect("the thread takes commands");
 
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -204,6 +210,13 @@ fn says_a_snapshot_will_never_be_answered_once_it_stopped() {
   let answer: Receiver<u64> = thread.snapshot(|stepper| stepper.get_time().tick);
 
   assert_eq!(answer.recv_timeout(WAIT), Err(RecvTimeoutError::Disconnected));
+  // Its channels let go, as the thread's last act, a command sent is refused as stopped.
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while thread.send(TestCommand::Add(1.0)) != Err(LoopRefusal::Stopped) {
+    assert!(Instant::now() < deadline, "a stopped loop took a command");
+    std::thread::sleep(Duration::from_millis(1));
+  }
 }
 
 #[test]
@@ -212,10 +225,7 @@ fn steps_on_its_thread_and_takes_commands_until_dropped() {
 
   assert_eq!(thread.get_feed().get_latest().map(|frame| frame.tick), Some(0));
 
-  thread
-    .get_sender()
-    .send(TestCommand::Add(7.0))
-    .expect("the thread takes commands");
+  thread.send(TestCommand::Add(7.0)).expect("the thread takes commands");
 
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -224,13 +234,11 @@ fn steps_on_its_thread_and_takes_commands_until_dropped() {
     std::thread::sleep(Duration::from_millis(1));
   }
 
-  let sender = thread.get_sender();
   let feed = Arc::clone(thread.get_feed());
 
   drop(thread);
 
-  // Stopped, it takes no more, and says it stopped.
-  assert!(sender.send(TestCommand::Add(1.0)).is_err());
+  // Stopped, it says so; a stopped thread refusing commands is the fault test's.
   assert_eq!(feed.get_status(), LoopStatus::Stopped);
 }
 
@@ -239,7 +247,6 @@ fn queues_every_steps_events_in_tick_order() {
   let thread: GameLoop<TestState> = start();
 
   thread
-    .get_sender()
     .send(TestCommand::SetSpeed(1.0))
     .expect("the thread takes commands");
   wait_past(&thread, 20);
@@ -258,10 +265,7 @@ fn stops_on_a_steps_fault_and_says_why() {
   let thread: GameLoop<TestState> = start();
 
   wait_past(&thread, 2);
-  thread
-    .get_sender()
-    .send(TestCommand::Fail)
-    .expect("the thread takes commands");
+  thread.send(TestCommand::Fail).expect("the thread takes commands");
 
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -299,7 +303,6 @@ fn holds_its_ticks_and_commands_while_paused_and_answers_snapshots_meanwhile() {
   let paused: u64 = wait_paused(&thread);
 
   thread
-    .get_sender()
     .send(TestCommand::Add(3.0))
     .expect("the thread takes commands while paused");
   std::thread::sleep(Duration::from_millis(30));
@@ -354,8 +357,11 @@ fn replays_a_witnessed_session_to_the_same_values_then_takes_live_commands() {
 
   assert_eq!(watched.thread.get_replay_end(), Some(end));
   assert!(watched.thread.is_replaying());
-  // A live command arriving while the session replays is let go.
-  watched.send(TestCommand::Add(100.0));
+  // A live command sent while the session replays is let go, and the sender is told so.
+  assert_eq!(
+    watched.thread.send(TestCommand::Add(100.0)),
+    Err(LoopRefusal::Replaying { end })
+  );
   wait_past(&watched.thread, end);
   assert!(!watched.thread.is_replaying());
 

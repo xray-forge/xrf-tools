@@ -27,3 +27,4 @@ pub use crate::state::loop_blend::LoopBlend;
 pub use crate::state::loop_state::LoopState;
 pub use crate::state::loop_system::LoopSystem;
 pub use crate::thread::game_loop::GameLoop;
+pub use crate::thread::loop_refusal::LoopRefusal;

@@ -367,12 +367,7 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
     start,
   };
 
-  assert!(
-    game_loop
-      .get_sender()
-      .send(GameCommand::ReplaceLevel(Box::new(entry)))
-      .is_ok()
-  );
+  assert!(game_loop.send(GameCommand::ReplaceLevel(Box::new(entry))).is_ok());
 
   let after: Seen = read_until(&game_loop, |seen| seen.graph_level == Some(LEVEL + 1));
 

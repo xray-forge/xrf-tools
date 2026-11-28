@@ -8937,6 +8937,9 @@ dependencies = [
 [[package]]
 name = "xrf-game-console"
 version = "0.1.0"
+dependencies = [
+ "log",
+]
 
 [[package]]
 name = "xrf-game-developer"

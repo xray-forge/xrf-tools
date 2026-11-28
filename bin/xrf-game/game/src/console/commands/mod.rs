@@ -1,0 +1,7 @@
+//! The game's own console commands, one registrar a system, each putting its commands into the console's registry as
+//! the console is made, as each system registers its hook points at a game's start.
+
+pub(crate) mod game_alife_commands;
+pub(crate) mod game_movement_commands;
+pub(crate) mod game_play_commands;
+pub(crate) mod game_settings_commands;

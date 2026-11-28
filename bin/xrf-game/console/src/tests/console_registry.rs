@@ -1,6 +1,8 @@
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
+use std::sync::{Arc, Mutex, PoisonError};
+
+use log::{LevelFilter, Log, Metadata, Record};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_choice::ConsoleChoice;
@@ -13,6 +15,49 @@ use crate::console_pending::ConsolePending;
 use crate::console_registry::ConsoleRegistry;
 use crate::console_reply::ConsoleReply;
 use crate::console_variable::ConsoleVariable;
+
+/// The log's messages, kept for a test to read by a logger the process installs once.
+struct KeptLog(Mutex<Vec<String>>);
+
+impl KeptLog {
+  /// Installs the logger where none is yet, answering the messages kept so far.
+  fn install() -> &'static Self {
+    // Another test may have installed it first; either way it is this one.
+    let _ = log::set_logger(&KEPT_LOG);
+    log::set_max_level(LevelFilter::Info);
+
+    &KEPT_LOG
+  }
+
+  /// How many kept messages hold `part`.
+  fn count(&self, part: &str) -> usize {
+    self
+      .0
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .iter()
+      .filter(|message| message.contains(part))
+      .count()
+  }
+}
+
+impl Log for KeptLog {
+  fn enabled(&self, _: &Metadata<'_>) -> bool {
+    true
+  }
+
+  fn log(&self, record: &Record<'_>) {
+    self
+      .0
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .push(record.args().to_string());
+  }
+
+  fn flush(&self) {}
+}
+
+static KEPT_LOG: KeptLog = KeptLog(Mutex::new(Vec::new()));
 
 /// A context of two number variables, a count of how often `bump` ran, and where `later`'s asks are replied to.
 #[derive(Default)]
@@ -151,6 +196,28 @@ fn registers_a_command_that_carries_its_own_state_and_overrides_a_builtin() {
   assert!(replaced.is_none(), "help is no registered command, so none is replaced");
   assert_eq!(run(&registry, &mut counter, "help").lines, vec!["the mod's own help"]);
   assert_eq!(registry.complete(&counter, "he").choices[0].hint, "a mod's help");
+}
+
+#[test]
+fn replaces_a_command_registered_twice_and_logs_it_once() {
+  let log: &KeptLog = KeptLog::install();
+  let mut registry: ConsoleRegistry<Counter> = create_registry();
+  let mut counter: Counter = Counter::default();
+  let first: ConsoleCommand<Counter> = ConsoleCommand::new("twice", "", "the first", |_: &mut Counter, _| {
+    ConsoleAnswer::succeed(vec![String::from("first")])
+  });
+  let second: ConsoleCommand<Counter> = ConsoleCommand::new("twice", "", "the second", |_: &mut Counter, _| {
+    ConsoleAnswer::succeed(vec![String::from("second")])
+  });
+
+  assert!(registry.register(first).is_none());
+  assert_eq!(log.count("'twice'"), 0, "a first registration overrides nothing");
+
+  let replaced: Option<ConsoleCommand<Counter>> = registry.register(second);
+
+  assert_eq!(replaced.map(|command| command.help), Some(String::from("the first")));
+  assert_eq!(run(&registry, &mut counter, "twice").lines, vec!["second"]);
+  assert_eq!(log.count("'twice' replaces"), 1);
 }
 
 #[test]

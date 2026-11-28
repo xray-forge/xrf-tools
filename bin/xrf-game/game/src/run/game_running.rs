@@ -1,9 +1,8 @@
 use std::sync::Arc;
-use std::sync::mpsc::Sender;
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopStatus, LoopStepper};
+use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopRefusal, LoopStatus, LoopStepper};
 use xrf_game_movement::{MovementCommand, MovementEvent, MovementHeading};
 use xrf_game_platform::PlatformEvent;
 use xrf_game_settings::GameInputSettings;
@@ -28,7 +27,6 @@ use crate::state::game_view_feed::GameViewFeed;
 /// levels after this one.
 pub(crate) struct GameRunning {
   game_loop: GameLoop<GameState>,
-  commands: Sender<GameCommand>,
   footsteps: GameFootsteps,
   /// Where the game's one-off sounds play in the level shown, without the world; none where the view shows no level.
   cues: Option<WorldSoundCues>,
@@ -82,7 +80,6 @@ impl GameRunning {
     );
 
     Ok(Self {
-      commands: game_loop.get_sender(),
       game_loop,
       footsteps,
       cues,
@@ -117,20 +114,17 @@ impl GameRunning {
     self.get_latest().map(|frame| frame.state.camera.get_heading())
   }
 
-  /// Sends a command to the loop, answering whether it still takes them; while it replays a recorded session it lets
-  /// what it is sent go.
-  pub(crate) fn send(&self, command: GameCommand) -> bool {
-    if self.commands.send(command).is_err() {
-      log::error!("The game loop stopped taking commands");
-
-      return false;
-    }
-
-    true
+  /// Sends a command to the loop, answering why it is not taken where it is not: a replay lets it go until its end, or
+  /// the loop stopped (`GameLoop::send`).
+  ///
+  /// # Errors
+  ///
+  /// Returns why the loop does not take it; the command is dropped.
+  pub(crate) fn send(&self, command: GameCommand) -> Result<(), LoopRefusal> {
+    self.game_loop.send(command)
   }
 
-  /// The loop stepping the game: read between two of its ticks, or sent commands, by the console and the control
-  /// endpoint.
+  /// The loop stepping the game: read between two of its ticks by the console and the control endpoint.
   pub(crate) fn get_loop(&self) -> &GameLoop<GameState> {
     &self.game_loop
   }

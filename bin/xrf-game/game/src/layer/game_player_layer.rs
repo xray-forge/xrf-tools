@@ -35,7 +35,7 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
 
     match command {
       Some(command) => {
-        context.send(GameCommand::Movement(command));
+        context.send_player(GameCommand::Movement(command));
 
         GameInputFate::Kept
       }
@@ -44,12 +44,10 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
   }
 
   fn release_input(&mut self, at: Duration, context: &mut GameLayerContext<'_>) {
-    if context.flow.get_running().is_some() {
-      context.send(GameCommand::Movement(MovementCommand::Input(MovementInput {
-        at,
-        kind: MovementInputKind::ReleaseAll,
-      })));
-    }
+    context.send_player(GameCommand::Movement(MovementCommand::Input(MovementInput {
+      at,
+      kind: MovementInputKind::ReleaseAll,
+    })));
   }
 
   fn update(&mut self, context: &mut GameLayerContext<'_>) -> XrfResult<()> {
@@ -57,7 +55,7 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
 
     // The view already faces the look the render thread reads; the simulation is sent it whole, once a frame.
     if let Some(heading) = context.flow.get_look().take_changed() {
-      context.send(GameCommand::Movement(MovementCommand::Face(heading)));
+      context.send_player(GameCommand::Movement(MovementCommand::Face(heading)));
     }
 
     if let Some(running) = context.flow.get_running_mut() {

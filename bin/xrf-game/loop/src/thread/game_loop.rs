@@ -17,6 +17,7 @@ use crate::record::loop_session::LoopSession;
 use crate::record::loop_witness::LoopWitness;
 use crate::state::loop_state::LoopState;
 use crate::thread::loop_control::LoopControl;
+use crate::thread::loop_refusal::LoopRefusal;
 
 /// Ticks the thread may fall behind its clock, a quarter of a second at the default rate, before the clock gives up
 /// that time rather than stepping through it all at once.
@@ -98,12 +99,6 @@ impl<S: LoopState> GameLoop<S> {
     })
   }
 
-  /// A sender of commands, which the next tick takes; one sent after the thread stopped is dropped, and so is one
-  /// that arrives while a recorded session is replayed.
-  pub fn get_sender(&self) -> Sender<S::Command> {
-    self.sender.clone()
-  }
-
   /// The tick the session it replays ends at, from which it takes live commands; none where it replays nothing.
   pub fn get_replay_end(&self) -> Option<u64> {
     self.replay_end
@@ -116,6 +111,22 @@ impl<S: LoopState> GameLoop<S> {
     self
       .replay_end
       .is_some_and(|end| self.feed.get_latest().is_none_or(|frame| frame.tick < end))
+  }
+
+  /// Sends `command` for the next tick to take, answering why it will not where it will not: a replay lets it go until
+  /// its end (`is_replaying`), or the thread stopped. Every live sender goes through here, so none decides that itself.
+  ///
+  /// # Errors
+  ///
+  /// Returns why the command is not taken; it is dropped.
+  pub fn send(&self, command: S::Command) -> Result<(), LoopRefusal> {
+    if let Some(end) = self.replay_end
+      && self.is_replaying()
+    {
+      return Err(LoopRefusal::Replaying { end });
+    }
+
+    self.sender.send(command).map_err(|_| LoopRefusal::Stopped)
   }
 
   /// The frames it publishes and whether it still steps.

@@ -211,6 +211,34 @@ fn quits_as_an_effect_and_says_a_game_command_is_not_taken_while_no_game_runs() 
 }
 
 #[test]
+fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+  let names: Vec<String> = played
+    .run("help")
+    .lines
+    .iter()
+    .filter_map(|line| line.split_once(' ').map(|(name, _)| String::from(name)))
+    .collect();
+
+  assert_eq!(
+    names,
+    vec![
+      "help",
+      "list",
+      "alife_status",
+      "bind",
+      "bind_sec",
+      "noclip",
+      "quit",
+      "save",
+      "sensitivity",
+      "status",
+      "<variable>"
+    ]
+  );
+}
+
+#[test]
 fn lists_and_completes_the_commands_that_answer_later_as_any_other() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
   let help: Vec<String> = played.run("help").lines;
@@ -313,7 +341,6 @@ fn answers_a_read_asked_as_the_level_is_replaced() {
       .game
       .as_ref()
       .expect("a game runs")
-      .get_sender()
       .send(GameCommand::ReplaceLevel(Box::new(entry)))
       .is_ok()
   );

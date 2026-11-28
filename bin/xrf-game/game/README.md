@@ -86,10 +86,16 @@ lends each layer in turn, so no layer holds another:
   `status`, `pose` (a camera command to the loop, the look faced with it; refused while a replay lets live commands
   go), `console`, `capture` (the window's next frame to `appdata/xrf-game/captures/`) and `quit`. A status, and a
   console line that reads the game, is answered by its id in a later frame, polled and never waited on
-  (`GameControlWait`); what is unanswered as play ends is answered as failed.
+  (`GameControlWait`); what is unanswered as play ends is answered as failed. A failure is answered as its reason
+  alone, as the bridge names it an error itself.
 - `GameDeveloper`: the console's drawer, the log's records in it, the frame and camera readouts, and the load's view.
 - `GamePlayerLayer`: the game itself. The mouse turns the look, the keys bound become the loop's movement commands (the
   player held while loading), and each frame the loop is checked for still stepping and what its steps told is played.
+  A refused command of the player's (`GameLayerContext::send_player`) is let go unsaid: a replay refuses them all while
+  the look follows it, and a stopped loop ends play at the layer's next check.
+
+Every sender of a command, the console, the bridge's `pose` and the player, goes through `GameRunning::send`, the loop's
+`GameLoop::send`, which answers why a command is not taken (`LoopRefusal`); none checks the replay itself.
 
 A frame of `GamePlay` waits for the platform's events until a layer's next work is due (`GameLayer::get_due`) or
 another thread wakes it through the platform's waker (`PlatformWaker`): the loop as it publishes each frame and as it

@@ -23,6 +23,7 @@ use crate::control::scheduled_input::ScheduledInput;
 use crate::control::waiting_answer::WaitingAnswer;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
+use crate::run::game_running::GameRunning;
 use crate::state::game_command::GameCommand;
 use crate::state::game_status::GameStatus;
 
@@ -55,6 +56,9 @@ impl GameControl {
 
   /// What a request still unanswered as play ends is answered with.
   const ENDED: &'static str = "the game ended before it answered";
+
+  /// What a request needing the running game is answered with while it opens.
+  const OPENING: &'static str = "the game is still opening; no loop runs yet";
 
   /// Answers `endpoint`'s requests for the game showing `level`, writing captures to `captures`.
   pub(crate) fn new(endpoint: GameEndpoint, level: &str, captures: Option<PathBuf>) -> Self {
@@ -111,18 +115,19 @@ impl GameControl {
             id,
             status: running.get_loop().snapshot(GameStatus::read),
           }),
-          None => self.endpoint.answer(&GameResponse::fail(
-            &id,
-            XrfError::new_not_found_error("the game is still opening; no loop runs yet").to_string(),
-          )),
+          None => self.endpoint.answer(&GameResponse::fail(&id, Self::OPENING)),
         },
-        kind => {
-          let response: GameResponse = match self.answer(context, kind) {
+        GameRequestKind::Pose { position, target } => {
+          self.endpoint.answer(&match Self::pose(context, position, target) {
+            Ok(result) => GameResponse::succeed(&id, result),
+            Err(reason) => GameResponse::fail(&id, reason),
+          });
+        }
+        GameRequestKind::Capture => {
+          self.endpoint.answer(&match self.capture(context.view.capture()) {
             Ok(result) => GameResponse::succeed(&id, result),
             Err(error) => GameResponse::fail(&id, error.to_string()),
-          };
-
-          self.endpoint.answer(&response);
+          });
         }
       }
     }
@@ -161,45 +166,24 @@ impl GameControl {
       GameControlWait::Status { id, status } => match status.try_recv() {
         Ok(status) => Some(GameResponse::succeed(id, Self::describe(level, &status))),
         Err(TryRecvError::Empty) => None,
-        Err(TryRecvError::Disconnected) => Some(GameResponse::fail(
-          id,
-          XrfError::new_unexpected_error("the game loop did not answer its status").to_string(),
-        )),
+        Err(TryRecvError::Disconnected) => Some(GameResponse::fail(id, "the game loop did not answer its status")),
       },
     }
   }
 
-  fn answer(&self, context: &GameLayerContext<'_>, kind: GameRequestKind) -> XrfResult<Value> {
-    match kind {
-      GameRequestKind::Pose { position, target } => {
-        // A replay lets live commands go, so the camera would not move: said rather than answered as done.
-        if context
-          .flow
-          .get_running()
-          .is_some_and(|running| running.get_loop().is_replaying())
-        {
-          return Err(XrfError::new_invalid_error(
-            "not taken: the game replays a recorded session and lets live commands go until its end",
-          ));
-        }
+  /// Stands the camera at `position` looking at `target`, answering the pose, or why the loop did not take it as the
+  /// bridge shows a failure: the reason alone, which the bridge names as an error itself.
+  fn pose(context: &GameLayerContext<'_>, position: [f32; 3], target: [f32; 3]) -> Result<Value, String> {
+    let running: &GameRunning = context.flow.get_running().ok_or(Self::OPENING)?;
+    let camera: MovementCamera = MovementCamera::looking_at(Vec3::from(position), Vec3::from(target));
 
-        let camera: MovementCamera = MovementCamera::looking_at(Vec3::from(position), Vec3::from(target));
+    running
+      .send(GameCommand::Movement(MovementCommand::SetCamera(camera)))
+      .map_err(|refusal| format!("Not taken: {refusal}"))?;
+    // Taken, the look faces the pose's way, as the simulation does with the camera.
+    context.flow.get_look().face(camera.get_heading());
 
-        // The look faces the pose's way, which the simulation is told with the camera.
-        context.flow.get_look().face(camera.get_heading());
-
-        if !context.send(GameCommand::Movement(MovementCommand::SetCamera(camera))) {
-          return Err(XrfError::new_invalid_error("the game loop stopped"));
-        }
-
-        Ok(json!({ "position": position, "target": target }))
-      }
-      GameRequestKind::Capture => self.capture(context.view.capture()),
-      GameRequestKind::Status
-      | GameRequestKind::Input { .. }
-      | GameRequestKind::Console { .. }
-      | GameRequestKind::Quit => Ok(Value::Null),
-    }
+    Ok(json!({ "position": position, "target": target }))
   }
 
   /// Plays `inputs` once those played before have run out, their waits included, the request `id` answered once its

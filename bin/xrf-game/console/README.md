@@ -11,7 +11,7 @@ types.
   higher-ranked over the borrow, so its closure names the context's type in full (`|state: &mut GameConsoleState<'_>,
   _|`); one that leaves it unnamed does not infer. `register` is its hook point: a system, and later a script, adds a
   command there, the closure carrying what it needs, and one registered under a name already taken, `help` and `list`
-  included, overrides it. `execute(context, line)` runs a line
+  included, overrides it, which it logs once. `execute(context, line)` runs a line
   (`ConsoleLine`: a name, then what follows it): a command by its name; a variable's name alone shows it, with a value
   sets it; `help` lists the commands and `list [part]` the variables. An unknown name fails, suggesting variables
   whose name holds it. `complete(context, line)` gives what a line may become (`ConsoleCompletion`): the name typed
@@ -27,10 +27,12 @@ types.
   `ConsoleAnswer` is taken as `Now`. `help`, `list` and the variables answer at once; `help` and completion show a
   command that answers later as any other.
 
-It depends on nothing of the game: the game builds its registry and lends it its context, the settings store play
-owns, the running game's loop and where a line's asks go, for each line. The game's own commands
-(`GameConsoleCommands`) change another system only by sending its `GameCommand` through the game loop, so the change is
-recorded, and read one only by a read the loop runs between ticks (`GameConsoleRead`), so the console knows no system.
+It depends on nothing of the game but the `log` facade: the game builds its registry and lends it its context, the
+settings store play owns, the running game's loop and where a line's asks go, for each line. The game's own commands
+are put in by one registrar a system (`game/src/console/commands/`: `GamePlayCommands`, `GameSettingsCommands`,
+`GameMovementCommands`, `GameAlifeCommands`), each `register(&mut registry)` called as the game's console is made. They
+change a system only by sending its `GameCommand` through the game loop, so the change is recorded, and read one only
+by a read the loop runs between ticks (`GameConsoleRead`), so the console knows no system.
 
 ## Checks
 

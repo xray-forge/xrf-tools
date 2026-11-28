@@ -2,7 +2,10 @@ use xrf_game_console::{ConsoleCompletion, ConsoleRegistry, ConsoleReply};
 use xrf_game_loop::GameLoop;
 use xrf_game_settings::GameSettingsStore;
 
-use crate::console::game_console_commands::GameConsoleCommands;
+use crate::console::commands::game_alife_commands::GameAlifeCommands;
+use crate::console::commands::game_movement_commands::GameMovementCommands;
+use crate::console::commands::game_play_commands::GamePlayCommands;
+use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -14,20 +17,22 @@ use crate::state::game_state::GameState;
 /// change. The developer layer's drawer and the bridge enter lines alike.
 ///
 /// Its commands are registered in its registry (`ConsoleRegistry::register`), the hook point where a script will add a
-/// command or override one; the game's own are [`GameConsoleCommands`].
+/// command or override one; the game's own are put there by one registrar a system (`console/commands/`), as each
+/// system registers its hook points.
 pub(crate) struct GameConsole {
   registry: ConsoleRegistry<GameConsoleFamily>,
   effects: Vec<GameConsoleEffect>,
 }
 
 impl Default for GameConsole {
-  /// The console with the game's own commands.
+  /// The console with the game's own commands, each system's put in by its registrar.
   fn default() -> Self {
     let mut registry: ConsoleRegistry<GameConsoleFamily> = ConsoleRegistry::default();
 
-    for command in GameConsoleCommands::create() {
-      registry.register(command);
-    }
+    GamePlayCommands::register(&mut registry);
+    GameSettingsCommands::register(&mut registry);
+    GameMovementCommands::register(&mut registry);
+    GameAlifeCommands::register(&mut registry);
 
     Self {
       registry,

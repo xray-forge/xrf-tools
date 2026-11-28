@@ -44,7 +44,9 @@ ended at. `GameLoop::start` takes a `LoopSession`, which by default is live and 
 
 - `replay`, a log to step again. Until its end each tick takes the log's commands for it and live commands are let
   go; from its end the loop takes live commands, so a replay is played on from where it stopped. `get_replay_end`
-  says where that is, and `is_replaying` whether a command sent now is let go, so a sender can say it was not taken.
+  says where that is, and `is_replaying` whether a command sent now is let go. Every live command goes through
+  `GameLoop::send`, which answers why it is not taken (`LoopRefusal`: `Replaying { end }` or `Stopped`), so no sender
+  decides that itself; there is no raw sender to go round it.
 - `witness`, a `LoopWitness` called on the loop's thread: the commands each tick is about to take, then the stepper
   as the step left it. It reads and never steers. A recorder is one, and so is a replay's check; the game writes both,
   since only it can serialize its commands and compare its state.

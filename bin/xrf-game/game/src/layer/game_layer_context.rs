@@ -92,15 +92,14 @@ impl<'a> GameLayerContext<'a> {
     self.console_flights.take_shown()
   }
 
-  /// Sends a command to the game's loop, answering whether one took it: none while the game opens.
-  pub(crate) fn send(&self, command: GameCommand) -> bool {
-    let Some(running) = self.flow.get_running() else {
-      log::warn!("No game runs yet to take {command:?}");
-
-      return false;
-    };
-
-    running.send(command)
+  /// Sends the player's own command to the game's loop, letting a refusal go unsaid: the player sends many a second,
+  /// a replay refuses them all until its end while the look follows the replay instead, and a stopped loop ends play
+  /// at the player's layer's next check (`GameRunning::check`). None is sent while the game opens.
+  pub(crate) fn send_player(&self, command: GameCommand) {
+    if let Some(running) = self.flow.get_running() {
+      // Refused only as above, each case shown elsewhere; nothing more to tell.
+      let _ = running.send(command);
+    }
   }
 
   /// Ends play once the frame is done.

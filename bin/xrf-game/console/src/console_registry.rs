@@ -38,9 +38,19 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   /// How many variables an unknown name suggests.
   const SUGGESTED: usize = 5;
 
-  /// Adds `command`, overriding one registered under its name before, answering it.
+  /// Adds `command`, overriding one registered under its name before, answering it. An override, of a command or of
+  /// `help` or `list`, is logged once, so a mod's command taking the place of another is seen.
   pub fn register(&mut self, command: ConsoleCommand<F>) -> Option<ConsoleCommand<F>> {
-    self.commands.insert(command.name.clone(), command)
+    let name: String = command.name.clone();
+    let replaced: Option<ConsoleCommand<F>> = self.commands.insert(name.clone(), command);
+
+    if replaced.is_some() {
+      log::info!("Console command '{name}' replaces the one registered under its name before");
+    } else if name == Self::HELP || name == Self::LIST {
+      log::info!("Console command '{name}' takes the place of the console's own");
+    }
+
+    replaced
   }
 
   /// The registry with `command` added, as [`Self::register`] adds it.
