@@ -14,8 +14,9 @@ the renderer's own `RenderLayer` types, which the renderer's layer pass draws at
 - The drawer runs nothing itself: a line entered is handed to the game (`DeveloperConsole::take_entered`), which runs
   it through `xrf-game-console` and pushes back entries (`DeveloperEntry`, of a `DeveloperEntryKind`: a log record
   with its level and target, the line echoed, its answer, or its failure). Its `DeveloperLog` keeps the last 5,000 in
-  a ring, a row a line of text, and lays out only the rows in view, which ones show worked out as each entry comes and
-  again only when the filter changes. The filter (`DeveloperFilter`: a minimum level, the answers alone or every kind,
+  a ring, a row a line of text, which ones show worked out as each entry comes and again only when the filter
+  changes; it names no egui type. `DeveloperLogView` draws it, laying out only the rows in view, and holds whether the
+  filter's field has the keyboard. The filter (`DeveloperFilter`: a minimum level, the answers alone or every kind,
   text matched against message and target, case aside) has one row above the rows, info and up and every kind by
   default; Control and L steps the level down (info, debug, error, warn), Control and O switches to the answers alone
   and back, Control and F gives the filter's text field the keyboard and back (Enter also gives it back), each also

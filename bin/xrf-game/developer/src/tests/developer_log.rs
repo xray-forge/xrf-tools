@@ -195,6 +195,38 @@ fn keeps_a_text_of_many_lines_as_a_row_a_line_of_its_kind() {
 }
 
 #[test]
+fn steps_its_filters_level_and_switches_its_kinds_weighing_the_entries_again() {
+  let mut log: DeveloperLog = create_mixed();
+
+  // Info, then debug: the debug record shows too.
+  log.step_level();
+
+  assert_eq!(log.get_filter().level, Level::Debug);
+  assert_eq!(log.count_shown(), 7);
+
+  log.switch_answers_only();
+
+  assert_eq!(read_shown(&log), vec!["status", "Tick 980", "Unknown command 'stauts'"]);
+
+  log.switch_answers_only();
+
+  assert_eq!(log.count_shown(), 7);
+}
+
+#[test]
+fn writes_a_row_as_the_drawer_shows_it() {
+  assert_eq!(
+    DeveloperLog::format_row(&record(Level::Error, "xrf_renderer", "a pass failed")),
+    "ERROR a pass failed"
+  );
+  assert_eq!(
+    DeveloperLog::format_row(&line(DeveloperEntryKind::Echo, "status")),
+    "> status"
+  );
+  assert_eq!(DeveloperLog::format_row(&line(DeveloperEntryKind::Failure, "no")), "no");
+}
+
+#[test]
 fn steps_the_minimum_level_down_and_round() {
   let mut filter: DeveloperFilter = DeveloperFilter::default();
   let mut levels: Vec<Level> = Vec::new();

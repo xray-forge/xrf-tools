@@ -2,11 +2,12 @@ use std::collections::VecDeque;
 
 use crate::console::developer_entry::DeveloperEntry;
 use crate::console::developer_log::DeveloperLog;
+use crate::console::developer_log_view::DeveloperLogView;
 use crate::console::developer_suggestion::DeveloperSuggestion;
 
-/// The console's drawer: its log of entries (`DeveloperLog`: records, lines entered and their answers, filtered), what
-/// is typed into it, and the lines entered, which the game takes to run (`take_entered`) and answers by pushing entries
-/// back.
+/// The console's drawer: its log of entries (`DeveloperLog`: records, lines entered and their answers, filtered) drawn
+/// by its view (`DeveloperLogView`), what is typed into it, and the lines entered, which the game takes to run
+/// (`take_entered`) and answers by pushing entries back.
 ///
 /// As a line is typed the game is told (`take_typed`) and answers with suggestions (`suggest`), listed in a popup under
 /// the field, each with a hint. Up and Down move through them while they show, and through the lines entered before
@@ -15,6 +16,8 @@ use crate::console::developer_suggestion::DeveloperSuggestion;
 #[derive(Debug, Default)]
 pub struct DeveloperConsole {
   log: DeveloperLog,
+  /// How the log is drawn, and whether its filter's field has the keyboard.
+  log_view: DeveloperLogView,
   input: String,
   entered: Vec<String>,
   /// The lines entered, oldest first, without one repeated straight after itself.
@@ -52,7 +55,7 @@ impl DeveloperConsole {
 
   /// Leaves the keyboard with the line being typed, as the drawer closes, so it opens again on the line.
   pub(crate) fn close(&mut self) {
-    self.log.stop_filtering();
+    self.log_view.stop_filtering();
   }
 
   /// The lines entered since the last take, in order, for the game to run.
@@ -88,14 +91,14 @@ impl DeveloperConsole {
     let field_height: f32 = ui.spacing().interact_size.y + ui.spacing().item_spacing.y * 2.0;
 
     // The filter's keys go first, so neither field types them.
-    self.log.take_keys(ui);
-    self.log.show_filter_row(ui);
-    self.log.show_rows(ui, ui.available_height() - field_height);
+    self.log_view.take_keys(&mut self.log, ui);
+    self.log_view.show_filter_row(&mut self.log, ui);
+    DeveloperLogView::show_rows(&self.log, ui, ui.available_height() - field_height);
 
     // Taken before the field sees them: Tab would move the focus away, and the arrows are the popup's or the history's;
     // left alone while the filter's text field has the keyboard.
     let [is_tab, is_up, is_down]: [bool; 3] = [egui::Key::Tab, egui::Key::ArrowUp, egui::Key::ArrowDown]
-      .map(|key| !self.log.is_filtering() && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, key)));
+      .map(|key| !self.log_view.is_filtering() && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, key)));
 
     if is_tab {
       match self.picked {
@@ -142,10 +145,10 @@ impl DeveloperConsole {
     }
 
     if field.clicked() {
-      self.log.stop_filtering();
+      self.log_view.stop_filtering();
     }
 
-    if !self.log.is_filtering() {
+    if !self.log_view.is_filtering() {
       field.request_focus();
     }
 
