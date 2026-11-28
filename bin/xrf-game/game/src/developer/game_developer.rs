@@ -22,6 +22,7 @@ use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::run::game_running::GameRunning;
 use crate::state::game_frame::GameFrame;
+use crate::time::game_clock::GameClock;
 
 /// The developer layer as the game runs it, over every other layer: the console's drawer, which takes the keyboard and
 /// the mouse while open and runs its lines through the game's console, the log's records shown in it, the frame's
@@ -260,6 +261,20 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
         .as_deref()
         .map_or_else(|| String::from("Starting"), |frame| format!("Tick {}", frame.tick)),
     );
+
+    // The day the latest tick stands at and the cycle presentation asked, as `09:00 · w_clear1`.
+    if let Some(frame) = latest.as_deref() {
+      let cycle: &str = context
+        .flow
+        .get_running()
+        .and_then(|running| running.get_weather().get_cycle())
+        .unwrap_or("no weather");
+
+      lines.push(format!(
+        "{} · {cycle}",
+        GameClock::format_time_of_day(frame.state.time_of_day)
+      ));
+    }
 
     let camera: Vec<String> = latest
       .as_deref()

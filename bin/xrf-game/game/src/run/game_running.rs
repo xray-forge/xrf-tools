@@ -145,6 +145,11 @@ impl GameRunning {
     &self.game_loop
   }
 
+  /// The weather the level shown plays, as presentation last asked it.
+  pub(crate) fn get_weather(&self) -> &GameWeather {
+    &self.weather
+  }
+
   /// What a console line is lent of the running game: its loop, and its weather with `view`, where it plays.
   pub(crate) fn lend_console<'a>(&'a mut self, view: &'a dyn GameWeatherView) -> GameConsoleGame<'a> {
     GameConsoleGame {

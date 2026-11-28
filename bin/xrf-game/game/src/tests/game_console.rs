@@ -256,9 +256,11 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
     vec![
       "help",
       "list",
+      "al_time_factor",
       "alife_status",
       "bind",
       "bind_sec",
+      "game_time",
       "noclip",
       "quit",
       "save",
@@ -419,6 +421,70 @@ fn says_a_movement_command_is_not_taken_while_a_recorded_session_replays() {
     played.run("noclip"),
     ConsoleAnswer::succeed(vec![String::from("Movement switched")])
   );
+}
+
+#[test]
+fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
+  let mut played: Played = Played::running(LoopSession::default());
+
+  assert_eq!(
+    wait_answer(&mut played.ask("al_time_factor")).lines,
+    vec!["al_time_factor = 10"]
+  );
+  assert_eq!(
+    played.run("al_time_factor 60"),
+    ConsoleAnswer::succeed(vec![String::from("al_time_factor = 60")])
+  );
+  assert_eq!(
+    played.run("game_time 22:00"),
+    ConsoleAnswer::succeed(vec![String::from("Game time moves forward to 22:00")])
+  );
+
+  // Both taken by a later tick than a read may stand between, in the order sent; the day runs on from 22:00 at a minute
+  // a second.
+  let deadline: Instant = Instant::now() + WAIT;
+
+  loop {
+    let time: ConsoleAnswer = wait_answer(&mut played.ask("game_time"));
+
+    if time.lines[0].starts_with("Game time 22:0") {
+      assert!(time.lines[0].ends_with("at 60 game seconds a second"), "{time:?}");
+      break;
+    }
+
+    assert!(Instant::now() < deadline, "the time never moved: {time:?}");
+    std::thread::sleep(Duration::from_millis(5));
+  }
+
+  // Values it does not take are refused before anything is sent.
+  assert!(played.run("al_time_factor 0").is_failed);
+  assert!(played.run("al_time_factor fast").is_failed);
+  assert!(played.run("game_time 25:00").is_failed);
+}
+
+#[test]
+fn says_a_time_command_is_not_taken_while_a_recorded_session_replays() {
+  let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
+
+  log.end_at(1_000_000);
+
+  let mut played: Played = Played::running(LoopSession {
+    replay: Some(log),
+    ..LoopSession::default()
+  });
+
+  for line in ["al_time_factor 3", "game_time 22:00"] {
+    let refused: ConsoleAnswer = played.run(line);
+
+    assert!(refused.is_failed, "{refused:?}");
+    assert!(
+      refused.lines[0].starts_with("Not taken: the game replays"),
+      "{refused:?}"
+    );
+  }
+
+  // A read is no change, so it answers while the replay plays.
+  assert!(!wait_answer(&mut played.ask("game_time")).is_failed);
 }
 
 #[test]

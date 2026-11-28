@@ -35,6 +35,7 @@ impl LoopState for GameState {
   fn apply(&mut self, command: GameCommand) {
     match command {
       GameCommand::Movement(command) => self.movement.apply(command),
+      GameCommand::Time(command) => self.progress.time.apply(command),
       GameCommand::ReplaceLevel(entry) => {
         log::info!(
           "Game moves to graph level {:?}, {} ms of game time in",

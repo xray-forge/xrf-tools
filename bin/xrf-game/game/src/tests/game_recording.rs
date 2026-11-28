@@ -21,6 +21,7 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{player_id, walking_state};
+use crate::time::game_time_command::GameTimeCommand;
 
 /// How many ticks the recorded walk lasts.
 const TICKS: u64 = 1_500;
@@ -119,6 +120,11 @@ fn header() -> GameRecordingHeader {
 
 /// Records the walk to `file` as the loop's thread would: each tick's commands seen, the tick stepped, the step seen.
 fn record_walk(file: &Path) {
+  record(file, commands_at);
+}
+
+/// Records to `file` the session whose tick takes `commands_at`'s commands, as the loop's thread would.
+fn record(file: &Path, commands_at: impl Fn(u64) -> Vec<GameCommand>) {
   let mut recorder: GameRecorder = GameRecorder::create(file, &header()).expect("the recording starts");
   let mut stepper: LoopStepper<GameState> = stepper();
 
@@ -290,6 +296,69 @@ fn says_where_a_replay_parted_from_its_recording() {
   assert_eq!(check.count_matched(), 3);
 
   std::fs::remove_file(&file).expect("the recording is removed");
+}
+
+/// The walk with the day sped up at tick 300 and moved on to 22:00 at tick 800.
+fn timed_walk_at(tick: u64) -> Vec<GameCommand> {
+  let mut commands: Vec<GameCommand> = commands_at(tick);
+
+  match tick {
+    300 => commands.push(GameCommand::Time(GameTimeCommand::SetFactor { factor: 60.0 })),
+    800 => commands.push(GameCommand::Time(GameTimeCommand::AdvanceTo {
+      time_of_day: 22 * 60 * 60 * 1000,
+    })),
+    _ => {}
+  }
+
+  commands
+}
+
+#[test]
+fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
+  let timed: PathBuf = recording_file("timed");
+  let plain: PathBuf = recording_file("untimed");
+
+  record(&timed, timed_walk_at);
+  record_walk(&plain);
+
+  let recorded: Lines = read_lines(&timed);
+  let untimed: Lines = read_lines(&plain);
+  let times: Vec<GameTimeCommand> = std::fs::read_to_string(&timed)
+    .expect("the recording reads")
+    .lines()
+    .filter_map(
+      |line| match serde_json::from_str::<GameRecordingLine>(line).expect("a line") {
+        GameRecordingLine::Command {
+          command: GameRecordedCommand::Time(command),
+          ..
+        } => Some(command),
+        _ => None,
+      },
+    )
+    .collect();
+
+  // Both time commands are in the file as written, and the digests part from the walk's own where the time does.
+  assert_eq!(
+    times,
+    vec![
+      GameTimeCommand::SetFactor { factor: 60.0 },
+      GameTimeCommand::AdvanceTo {
+        time_of_day: 22 * 60 * 60 * 1000
+      },
+    ]
+  );
+  assert_eq!(recorded.digests.get(&300), untimed.digests.get(&300));
+  assert_ne!(recorded.digests.get(&400), untimed.digests.get(&400));
+
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
+
+  step_through(recorded.log, &mut check);
+
+  assert_eq!(check.get_parted_at(), None);
+  assert_eq!(check.count_matched(), recorded.digests.len());
+
+  std::fs::remove_file(&timed).expect("the recording is removed");
+  std::fs::remove_file(&plain).expect("the recording is removed");
 }
 
 #[test]

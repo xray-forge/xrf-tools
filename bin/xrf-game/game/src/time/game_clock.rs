@@ -26,6 +26,21 @@ impl GameClock {
   /// Seconds in a game day.
   pub const DAY: f32 = 24.0 * 60.0 * 60.0;
 
+  /// Milliseconds in a game day.
+  pub const DAY_MILLISECONDS: u32 = 24 * 60 * 60 * 1000;
+
+  /// The time of day the game starts at, in whole milliseconds since midnight.
+  pub fn get_start_milliseconds(&self) -> u64 {
+    (f64::from(self.start_time) * 1000.0).round() as u64
+  }
+
+  /// `seconds` since midnight as a clock shows them, `hh:mm`, wrapping past a day.
+  pub fn format_time_of_day(seconds: f32) -> String {
+    let minutes: u32 = (seconds.max(0.0) / 60.0) as u32;
+
+    format!("{:02}:{:02}", (minutes / 60) % 24, minutes % 60)
+  }
+
   /// The clock `[alife]` sets, as `CALifeTimeManager::init` reads it: `start_time` (`hours:minutes:seconds`) and
   /// `time_factor`, each unconditioned, so one missing or not of its kind is an issue and keeps Call of Pripyat's.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {

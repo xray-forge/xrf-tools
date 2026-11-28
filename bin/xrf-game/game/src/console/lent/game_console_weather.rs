@@ -1,6 +1,7 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_world::{WorldWeatherReport, WorldWeatherTransition};
 
+use crate::time::game_clock::GameClock;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
@@ -136,9 +137,9 @@ impl GameConsoleWeather<'_> {
   fn describe_report(report: &WorldWeatherReport) -> Vec<String> {
     let mut lines: Vec<String> = vec![format!(
       "At {}, between the keyframes of {} and {}, {:.0} % of the way",
-      Self::format_time(report.time),
-      Self::format_time(report.between[0]),
-      Self::format_time(report.between[1]),
+      GameClock::format_time_of_day(report.time),
+      GameClock::format_time_of_day(report.between[0]),
+      GameClock::format_time_of_day(report.between[1]),
       report.weight * 100.0
     )];
 
@@ -150,12 +151,5 @@ impl GameConsoleWeather<'_> {
     }
 
     lines
-  }
-
-  /// Seconds since midnight as a clock shows them, `hh:mm`.
-  fn format_time(seconds: f32) -> String {
-    let minutes: u32 = (seconds / 60.0) as u32;
-
-    format!("{:02}:{:02}", (minutes / 60) % 24, minutes % 60)
   }
 }

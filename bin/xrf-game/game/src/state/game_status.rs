@@ -3,6 +3,7 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementCamera;
 
 use crate::state::game_state::GameState;
+use crate::time::game_clock::GameClock;
 
 /// Where the game stands, read from the state between two of the loop's ticks rather than published every tick: the
 /// tick, the day, the player's camera and A-Life's counts, copied and never walked, so the read costs the loop's thread
@@ -34,8 +35,6 @@ impl GameStatus {
 
   /// The time of day as a clock shows it, `hh:mm`.
   pub(crate) fn format_time_of_day(&self) -> String {
-    let minutes: u32 = (self.time_of_day / 60.0) as u32;
-
-    format!("{:02}:{:02}", minutes / 60, minutes % 60)
+    GameClock::format_time_of_day(self.time_of_day)
   }
 }

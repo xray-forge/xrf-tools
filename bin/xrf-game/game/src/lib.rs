@@ -62,3 +62,4 @@ pub use crate::state::game_state::GameState;
 pub use crate::state::game_view_feed::GameViewFeed;
 pub use crate::time::game_clock::GameClock;
 pub use crate::time::game_time::GameTime;
+pub use crate::time::game_time_command::GameTimeCommand;

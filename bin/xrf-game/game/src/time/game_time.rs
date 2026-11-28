@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use crate::time::game_clock::GameClock;
+use crate::time::game_time_command::GameTimeCommand;
 
 /// The game's own time: what a save keeps and what the game sets (a sleep, a loaded save, a changed time factor), kept
 /// in the game's state rather than in the loop, which counts only ticks. Whole milliseconds of game time since the game
@@ -38,5 +39,19 @@ impl GameTime {
     let game: f64 = step.as_secs_f64() * f64::from(self.clock.factor) * 1000.0;
 
     self.elapsed = self.elapsed.saturating_add(game.round() as u64);
+  }
+
+  /// Does what `command` asks of the time: a new factor from now, or a move forward to a time of day.
+  pub fn apply(&mut self, command: GameTimeCommand) {
+    match command {
+      GameTimeCommand::SetFactor { factor } => self.clock.factor = factor,
+      GameTimeCommand::AdvanceTo { time_of_day } => {
+        let day: u64 = u64::from(GameClock::DAY_MILLISECONDS);
+        let now: u64 = (self.clock.get_start_milliseconds() + self.elapsed) % day;
+        let ahead: u64 = (u64::from(time_of_day) % day + day - now) % day;
+
+        self.elapsed = self.elapsed.saturating_add(ahead);
+      }
+    }
   }
 }
