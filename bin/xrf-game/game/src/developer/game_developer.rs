@@ -175,6 +175,13 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
 
     self.is_changed = true;
 
+    // The clipboard is read only for a paste, here on the main thread, as SDL keeps it.
+    if self.layer.take_paste_asked()
+      && let Some(text) = context.window.get_clipboard_mut().read()
+    {
+      self.layer.paste(text);
+    }
+
     match (was_open, self.layer.is_open()) {
       (false, true) => GameInputFate::Seized,
       (true, false) => GameInputFate::Yielded,
@@ -265,6 +272,10 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     );
 
     context.view.draw_layer(frame);
+
+    if let Some(text) = self.layer.take_copied() {
+      context.window.get_clipboard_mut().write(&text);
+    }
   }
 
   /// When the layer is next built: now before its first, else a period after the last.

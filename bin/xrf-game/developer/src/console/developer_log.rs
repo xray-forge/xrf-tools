@@ -1,4 +1,5 @@
 use std::collections::VecDeque;
+use std::fmt::Write;
 
 use log::Level;
 
@@ -193,12 +194,45 @@ impl DeveloperLog {
       });
   }
 
+  /// Every row that shows, all of them and not only those in view, as the drawer writes them, a line each: what a copy
+  /// with no field's selection puts on the clipboard. Made only when asked, in one string.
+  pub fn format_shown(&self) -> String {
+    let mut text: String = String::new();
+
+    for index in 0..self.count_shown() {
+      if let Some(entry) = self.get_shown(index) {
+        if index > 0 {
+          text.push('\n');
+        }
+
+        Self::write_row(entry, &mut text);
+      }
+    }
+
+    text
+  }
+
   /// A row as the drawer writes it: a record after its level, as the log does; a line entered after `>`.
   fn format_row(entry: &DeveloperEntry) -> String {
+    let mut text: String = String::new();
+
+    Self::write_row(entry, &mut text);
+
+    text
+  }
+
+  /// Writes the row `entry` as `format_row` makes it to the end of `text`.
+  fn write_row(entry: &DeveloperEntry, text: &mut String) {
     match &entry.kind {
-      DeveloperEntryKind::Log { level, .. } => format!("{level:<5} {}", entry.text),
-      DeveloperEntryKind::Echo => format!("> {}", entry.text),
-      DeveloperEntryKind::Answer | DeveloperEntryKind::Failure => entry.text.clone(),
+      DeveloperEntryKind::Log { level, .. } => {
+        // Writing to a string cannot fail.
+        let _ = write!(text, "{level:<5} {}", entry.text);
+      }
+      DeveloperEntryKind::Echo => {
+        text.push_str("> ");
+        text.push_str(&entry.text);
+      }
+      DeveloperEntryKind::Answer | DeveloperEntryKind::Failure => text.push_str(&entry.text),
     }
   }
 

@@ -6,6 +6,8 @@ use sdl3::gamepad::Gamepad;
 use sdl3::video::Window;
 use sdl3::{EventPump, EventSubsystem, GamepadSubsystem, Sdl, VideoSubsystem};
 
+use crate::clipboard::platform_clipboard::PlatformClipboard;
+use crate::clipboard::platform_sdl_clipboard::PlatformSdlClipboard;
 use crate::event::platform_event::PlatformEvent;
 use crate::platform_library::PlatformLibrary;
 use crate::platform_waker::PlatformWaker;
@@ -104,7 +106,10 @@ impl Platform {
       .hidden()
       .build()
       .map_err(|error| format!("The window cannot be opened: {error}"))?;
-    let mut window: PlatformWindow = PlatformWindow::new(window, self.context.mouse(), self.video.text_input());
+    let clipboard: PlatformClipboard =
+      PlatformClipboard::new(Box::new(PlatformSdlClipboard::new(self.video.clipboard())));
+    let mut window: PlatformWindow =
+      PlatformWindow::new(window, self.context.mouse(), self.video.text_input(), clipboard);
 
     if request.mode != PlatformWindowMode::Windowed {
       window.apply(PlatformWindowCommand::SetMode { mode: request.mode })?;

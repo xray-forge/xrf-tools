@@ -1,7 +1,10 @@
 use std::time::Duration;
 
+use log::Level;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 
+use crate::console::developer_entry::DeveloperEntry;
+use crate::console::developer_entry_kind::DeveloperEntryKind;
 use crate::input::developer_keys::DeveloperKeys;
 use crate::layer::developer_frame::DeveloperFrame;
 use crate::layer::developer_layer::DeveloperLayer;
@@ -118,6 +121,92 @@ fn open_layer_keeps_input_from_the_game() {
 
   assert!(layer.take(&create_key(PlatformScancode(26), true, false), VIEW));
   assert!(layer.take(&create_move(), VIEW));
+}
+
+/// Presses `scancode` with Control held, as a copy or a paste is pressed.
+fn press_with_control(layer: &mut DeveloperLayer, scancode: PlatformScancode) {
+  layer.take(&create_key(CONTROL, true, false), VIEW);
+  layer.take(&create_key(scancode, true, false), VIEW);
+  layer.take(&create_key(scancode, false, false), VIEW);
+  layer.take(&create_key(CONTROL, false, false), VIEW);
+}
+
+/// The left Control key, and C, V and A, by their scancodes.
+const CONTROL: PlatformScancode = PlatformScancode(224);
+const KEY_C: PlatformScancode = PlatformScancode(6);
+const KEY_V: PlatformScancode = PlatformScancode(25);
+const KEY_A: PlatformScancode = PlatformScancode(4);
+
+/// The layer with its console open over the rows a record, a line entered and its answer.
+fn create_open_console() -> DeveloperLayer {
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+
+  layer.get_console_mut().push(DeveloperEntry {
+    kind: DeveloperEntryKind::Log {
+      level: Level::Warn,
+      target: String::from("xrf_game::config"),
+    },
+    text: String::from("a key is missing"),
+  });
+  layer.get_console_mut().push(DeveloperEntry {
+    kind: DeveloperEntryKind::Echo,
+    text: String::from("status"),
+  });
+  layer.get_console_mut().push(DeveloperEntry {
+    kind: DeveloperEntryKind::Answer,
+    text: String::from("Tick 980"),
+  });
+  layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
+  layer.build(VIEW, &[], &[], None);
+
+  layer
+}
+
+#[test]
+fn copies_the_rows_that_show_where_no_field_has_a_selection() {
+  let mut layer: DeveloperLayer = create_open_console();
+
+  assert_eq!(layer.take_copied(), None, "nothing is copied unasked");
+
+  press_with_control(&mut layer, KEY_C);
+  layer.build(VIEW, &[], &[], None);
+
+  assert_eq!(
+    layer.take_copied().as_deref(),
+    Some("WARN  a key is missing\n> status\nTick 980")
+  );
+  assert_eq!(layer.take_copied(), None, "taken once");
+}
+
+#[test]
+fn copies_a_fields_selection_over_the_rows() {
+  let mut layer: DeveloperLayer = create_open_console();
+
+  layer.paste(String::from("noclip"));
+  layer.build(VIEW, &[], &[], None);
+  press_with_control(&mut layer, KEY_A);
+  layer.build(VIEW, &[], &[], None);
+  press_with_control(&mut layer, KEY_C);
+  layer.build(VIEW, &[], &[], None);
+
+  assert_eq!(layer.take_copied().as_deref(), Some("noclip"));
+}
+
+#[test]
+fn asks_for_the_clipboard_on_a_paste_only_and_types_what_it_is_handed() {
+  let mut layer: DeveloperLayer = create_open_console();
+
+  assert!(!layer.take_paste_asked());
+
+  press_with_control(&mut layer, KEY_V);
+
+  assert!(layer.take_paste_asked());
+  assert!(!layer.take_paste_asked(), "asked once");
+
+  layer.paste(String::from("alife_status"));
+  layer.build(VIEW, &[], &[], None);
+
+  assert_eq!(layer.get_console_mut().take_typed().as_deref(), Some("alife_status"));
 }
 
 #[test]

@@ -25,6 +25,12 @@ the renderer's own `RenderLayer` types, which the renderer's layer pass draws at
   a hint), listed in a popup under the field, twelve at a time. Up and Down pick among them, and walk through the last
   100 lines entered while none show or a recalled line shows; Tab takes the one picked, or hands the line to the game
   to complete as far as it can (`take_completing`, answered by `complete`), the cursor left at the end.
+- Copy and paste, as an integration of egui gives them: Control and C, X and V are egui's copy, cut and paste. A copy
+  or cut takes a field's selection, or text selected across the labels in view (egui's own); where a copy is asked
+  and nothing copied, it takes every row that shows, all of them, as drawn (`DeveloperLog::format_shown`: a record
+  after its level, a line entered after `>`, no target), made only then. `take_copied` hands the game what to put on
+  the clipboard after a build; a paste is noted (`take_paste_asked`), the game reads the clipboard only then and hands
+  its text to `paste`, which the field with the keyboard takes.
 - While the game's level loads, `build` takes a `DeveloperLoading` (a title, progress from 0 to 1, a detail line) and
   draws it over the whole window in the readouts' place, the drawer still opening over it; the picture given by
   `set_loading_picture` (`DeveloperPicture`, decoded RGBA) shows above the bar and is freed once a frame is built with

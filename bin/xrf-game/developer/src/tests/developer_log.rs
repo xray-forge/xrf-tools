@@ -92,6 +92,22 @@ fn shows_records_from_the_level_chosen_up_and_lines_whatever_it_is() {
 }
 
 #[test]
+fn writes_every_row_that_shows_as_drawn_for_a_copy() {
+  let mut log: DeveloperLog = create_mixed();
+
+  log.set_filter(DeveloperFilter {
+    level: Level::Warn,
+    ..DeveloperFilter::default()
+  });
+
+  assert_eq!(
+    log.format_shown(),
+    "WARN  a key is missing\nERROR a pass failed\n> status\nTick 980\nUnknown command 'stauts'"
+  );
+  assert_eq!(DeveloperLog::default().format_shown(), "");
+}
+
+#[test]
 fn shows_the_lines_and_their_answers_alone_when_asked() {
   let mut log: DeveloperLog = create_mixed();
 

@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod clipboard;
 pub(crate) mod event;
 pub(crate) mod platform;
 pub(crate) mod platform_library;
@@ -8,6 +9,8 @@ pub(crate) mod platform_waker;
 mod tests;
 pub(crate) mod window;
 
+pub use crate::clipboard::platform_clipboard::PlatformClipboard;
+pub use crate::clipboard::platform_clipboard_access::PlatformClipboardAccess;
 pub use crate::event::platform_event::PlatformEvent;
 pub use crate::event::platform_event_kind::PlatformEventKind;
 pub use crate::event::platform_gamepad_axis::PlatformGamepadAxis;

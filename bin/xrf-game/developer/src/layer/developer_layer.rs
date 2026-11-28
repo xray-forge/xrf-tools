@@ -26,6 +26,11 @@ pub struct DeveloperLayer {
   started: Instant,
   /// The picture the loading view shows, let go once loading ends.
   loading_picture: Option<egui::TextureHandle>,
+  /// Whether a copy, and a paste, was asked since the last build, and the last take.
+  is_copy_asked: bool,
+  is_paste_asked: bool,
+  /// What the last build put on the clipboard, not yet taken.
+  copied: Option<String>,
 }
 
 impl Default for DeveloperLayer {
@@ -43,6 +48,9 @@ impl Default for DeveloperLayer {
       is_open: false,
       started: Instant::now(),
       loading_picture: None,
+      is_copy_asked: false,
+      is_paste_asked: false,
+      copied: None,
     }
   }
 }
@@ -108,13 +116,19 @@ impl DeveloperLayer {
         is_repeat,
       } => {
         if let Some(key) = DeveloperKeys::get_key(*scancode) {
+          let modifiers: egui::Modifiers = self.get_modifiers();
+
           self.events.push(egui::Event::Key {
             key,
             physical_key: Some(key),
             pressed: *is_down,
             repeat: *is_repeat,
-            modifiers: self.get_modifiers(),
+            modifiers,
           });
+
+          if *is_down && modifiers.command {
+            self.take_clipboard_key(key);
+          }
         }
 
         true
@@ -257,6 +271,9 @@ impl DeveloperLayer {
         camera,
       );
     });
+
+    self.take_copy(&output.platform_output.commands);
+
     let pixels_per_point: f32 = output.pixels_per_point;
     let primitives: Vec<egui::ClippedPrimitive> = self.context.tessellate(output.shapes, pixels_per_point);
 
@@ -322,6 +339,54 @@ impl DeveloperLayer {
       egui::FontId::monospace(14.0),
       egui::Color32::from_gray(140),
     );
+  }
+
+  /// Turns Control with C, X or V into what egui's fields copy, cut and paste by, as an integration of egui does: a
+  /// copy and a cut are egui's events; a paste is asked of the game, which reads the clipboard only then (`paste`). A
+  /// copy is noted too, so the console's rows are copied where no field had a selection to copy.
+  fn take_clipboard_key(&mut self, key: egui::Key) {
+    match key {
+      egui::Key::C => {
+        self.events.push(egui::Event::Copy);
+        self.is_copy_asked = true;
+      }
+      egui::Key::X => self.events.push(egui::Event::Cut),
+      egui::Key::V => self.is_paste_asked = true,
+      _ => {}
+    }
+  }
+
+  /// Whether a paste was asked since the last take, for the game to read the clipboard and hand its text to `paste`.
+  pub fn take_paste_asked(&mut self) -> bool {
+    std::mem::take(&mut self.is_paste_asked)
+  }
+
+  /// Pastes `text` into the field that has the keyboard, at the next build.
+  pub fn paste(&mut self, text: String) {
+    self.events.push(egui::Event::Paste(text));
+  }
+
+  /// What the last build put on the clipboard, for the game to write: a field's selection copied or cut, or, where a
+  /// copy was asked and no field copied, the console's rows that show (`DeveloperLog::format_shown`).
+  pub fn take_copied(&mut self) -> Option<String> {
+    self.copied.take()
+  }
+
+  /// Keeps what a build copied, from egui's `commands`: the last text a field or a selection copied, else, where a copy
+  /// was asked, the console's rows that show, made only then.
+  fn take_copy(&mut self, commands: &[egui::OutputCommand]) {
+    let copied: Option<String> = commands.iter().rev().find_map(|command| match command {
+      egui::OutputCommand::CopyText(text) => Some(text.clone()),
+      _ => None,
+    });
+    let is_copy_asked: bool = std::mem::take(&mut self.is_copy_asked);
+
+    if let Some(text) = copied {
+      self.copied = Some(text);
+    } else if is_copy_asked {
+      // Nothing showing leaves the clipboard as it was.
+      self.copied = Some(self.console.get_log().format_shown()).filter(|text| !text.is_empty());
+    }
   }
 
   /// Leaves the console's keyboard with its line once the drawer is shut.

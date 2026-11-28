@@ -50,6 +50,11 @@ dropped.
 - `get_size()` is the drawable size in device pixels and `get_scale()` the display's scale.
 - `apply(PlatformWindowCommand)` sets the mode or the windowed size, grabs the cursor (hidden, kept in the window,
   motion reported raw) and starts or stops accepting text.
+- `get_clipboard_mut()` is the system's clipboard as text (`PlatformClipboard`), SDL's, on the main thread as SDL keeps
+  it: `read` answers its text, none where it holds none or cannot be read, `write` puts text on it, any NUL left out
+  (SDL's text cannot carry one, and the `sdl3` crate panics on one). A failure is logged once, reading and writing
+  apart, until the clipboard answers again. What reads and writes it is a `PlatformClipboardAccess`, so a test runs
+  over a double with no SDL loaded.
 
 A window started from a background process, as an agent's bridge starts the game, is not given the foreground by
 Windows: it has no keyboard focus until clicked.

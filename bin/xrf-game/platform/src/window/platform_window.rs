@@ -3,21 +3,34 @@ use sdl3::mouse::MouseUtil;
 use sdl3::video::Window;
 use xrf_renderer_host::HostedWindow;
 
+use crate::clipboard::platform_clipboard::PlatformClipboard;
 use crate::window::platform_size::PlatformSize;
 use crate::window::platform_window_command::PlatformWindowCommand;
 use crate::window::platform_window_handle::PlatformWindowHandle;
 use crate::window::platform_window_mode::PlatformWindowMode;
 
-/// The game's window, kept on the thread that opened it, as SDL requires.
+/// The game's window, kept on the thread that opened it, as SDL requires, with the system's clipboard, which SDL also
+/// keeps on that thread.
 pub struct PlatformWindow {
   window: Window,
   mouse: MouseUtil,
   text: TextInputUtil,
+  clipboard: PlatformClipboard,
 }
 
 impl PlatformWindow {
-  pub(crate) fn new(window: Window, mouse: MouseUtil, text: TextInputUtil) -> Self {
-    Self { window, mouse, text }
+  pub(crate) fn new(window: Window, mouse: MouseUtil, text: TextInputUtil, clipboard: PlatformClipboard) -> Self {
+    Self {
+      window,
+      mouse,
+      text,
+      clipboard,
+    }
+  }
+
+  /// The system's clipboard, read and written on this thread.
+  pub fn get_clipboard_mut(&mut self) -> &mut PlatformClipboard {
+    &mut self.clipboard
   }
 
   /// The window as the renderer's viewports are attached to it: drop it on this thread once their detach is handled,
