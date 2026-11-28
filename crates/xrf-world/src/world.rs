@@ -20,6 +20,7 @@ use crate::contract::weather::world_weather_control::WorldWeatherControl;
 use crate::contract::weather::world_weather_play::WorldWeatherPlay;
 use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
 use crate::contract::world_toggles::WorldToggles;
+use crate::host::object::world_object_feed::WorldObjectFeed;
 use crate::host::sound::world_sound_cues::WorldSoundCues;
 use crate::host::world_event_sink::WorldEventSink;
 use crate::host::world_level_source::WorldLevelSource;
@@ -159,6 +160,18 @@ impl World {
     }
   }
 
+  /// Stands the objects of the scene a viewport shows from the host's feed from the next frame on, in place of the
+  /// level's own spawn, for every viewport showing that scene; what stood leaves, and the scene keeps the feed while it
+  /// plays that level, a reopen and a renderer's restart included. Nothing for a viewport showing no level. The host's
+  /// own channel, never the page's contract.
+  pub fn set_object_feed(&mut self, viewport: RenderViewportId, feed: Arc<dyn WorldObjectFeed>) {
+    let scene: Option<RenderSceneId> = self.viewports.get(&viewport).and_then(|world| world.scene);
+
+    if let Some(scene) = scene.and_then(|id| self.scenes.get_mut(&id)) {
+      scene.feed(feed);
+    }
+  }
+
   pub fn command_camera(&mut self, viewport: RenderViewportId, command: WorldCameraCommand) {
     if let Some(world) = self.viewports.get_mut(&viewport) {
       world.camera.command(command);
@@ -200,6 +213,7 @@ impl World {
             level: WorldLevel::start(source, &self.workers),
             key,
             viewers: Vec::new(),
+            objects: None,
           },
         );
 
@@ -246,14 +260,18 @@ impl World {
   /// scene, none where no scene has the key.
   pub fn reopen_scene(&mut self, key: &str, source: Arc<dyn WorldLevelSource>) -> Option<RenderSceneId> {
     let before: RenderSceneId = self.find_scene(key)?;
-    let WorldScene { key, viewers, .. } = self.scenes.remove(&before)?;
+    let WorldScene {
+      key, viewers, objects, ..
+    } = self.scenes.remove(&before)?;
     let id: RenderSceneId = self.take_scene_id();
     let mut scene: WorldScene = WorldScene {
       level: WorldLevel::start(Arc::clone(&source), &self.workers),
       key,
       viewers,
+      objects,
     };
 
+    scene.follow_feed();
     scene.follow_driver(&self.viewports);
 
     for viewer in &scene.viewers {
@@ -509,6 +527,7 @@ impl RenderWorld for World {
       let source: Arc<dyn WorldLevelSource> = Arc::clone(scene.level.get_source());
 
       scene.level = WorldLevel::start(source, &self.workers);
+      scene.follow_feed();
       scene.follow_driver(&self.viewports);
     }
   }

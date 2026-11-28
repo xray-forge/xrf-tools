@@ -1,0 +1,23 @@
+use std::sync::Arc;
+
+use xrf_math::glam::Mat4;
+use xrf_renderer::RenderSpawnGroup;
+
+use crate::host::object::world_object_key::WorldObjectKey;
+
+/// One object a host's feed stands in a scene: its key, the name picks know it by, the visual it stands as, where, and
+/// the group showing it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WorldFedObject {
+  pub key: WorldObjectKey,
+  /// What a pick and the one-by-one hiding of spawned objects name it by (`WorldToggles::hidden_spawn_objects`), unique
+  /// among the objects the feed stands at once; a level's own spawn names each object by its index.
+  pub pick: u32,
+  /// The visual it stands as, by the name [`crate::WorldLevelSource::read_spawn_models`] reads it by. The world
+  /// compares it by pointer before it compares the text, so a feed handing out one `Arc` a visual compares cheaply.
+  pub visual: Arc<str>,
+  /// Its `XFORM`, in renderer space.
+  pub transform: Mat4,
+  /// Its category, whether a new game releases it, and whether a detector must reveal it, which a view shows it by.
+  pub group: RenderSpawnGroup,
+}

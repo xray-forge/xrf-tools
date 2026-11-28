@@ -7,11 +7,12 @@ use xrf_anm::AnmFile;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XraySurfaceDescriptor;
+use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_renderer::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderSpawnModels,
+  RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels,
 };
-use xrf_visual::{HemiEstimator, LightsDescription, SectorPackage};
+use xrf_visual::{HemiEstimator, LightsDescription, SectorPackage, VisualBounds, VisualDescription, VisualPackage};
 
 use crate::contract::world_viewport_event::WorldViewportEvent;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
@@ -57,6 +58,10 @@ pub(crate) struct TestLevelSource {
   pub ai_map_delay: Duration,
   /// The camera's hemi estimator it answers, none by default.
   pub hemi: Option<Arc<HemiEstimator>>,
+  /// The spawn it answers, none found by default.
+  pub spawn: Option<RenderLevelSpawn>,
+  /// The visuals it reads, each an empty model, every other one failing to read; none by default.
+  pub visuals: Vec<String>,
 }
 
 impl Default for TestLevelSource {
@@ -72,6 +77,8 @@ impl Default for TestLevelSource {
       helpers_delay: Duration::ZERO,
       ai_map_delay: Duration::ZERO,
       hemi: None,
+      spawn: None,
+      visuals: Vec::new(),
     }
   }
 }
@@ -80,6 +87,43 @@ impl TestLevelSource {
   /// What it answers for whatever it does not hold.
   pub(crate) fn none() -> XrfError {
     XrfError::new_not_found_error("nothing")
+  }
+
+  /// A visual of no geometry named `name`, its spheres a metre round the origin.
+  fn create_model(name: &str) -> RenderSpawnModel {
+    let sphere: Sphere = Sphere {
+      center: Vector3d::new(0.0, 0.0, 0.0),
+      radius: 1.0,
+    };
+
+    RenderSpawnModel {
+      name: name.to_owned(),
+      package: VisualPackage {
+        description: VisualDescription {
+          version: 4,
+          model_type: 0,
+          model_type_label: String::new(),
+          shader_id: 0,
+          source_file: None,
+          declared_bounds: VisualBounds {
+            bounding_box: Aabb {
+              min: Vector3d::new(-1.0, -1.0, -1.0),
+              max: Vector3d::new(1.0, 1.0, 1.0),
+            },
+            bounding_sphere: sphere,
+          },
+          computed_bounds: None,
+          submeshes: Vec::new(),
+          bones: Vec::new(),
+          motion_refs: Vec::new(),
+          embedded_motions: Vec::new(),
+          buffer_length: 0,
+        },
+        buffer: Vec::new(),
+      },
+      surfaces: Vec::new(),
+      skeleton: None,
+    }
   }
 }
 
@@ -131,7 +175,7 @@ impl WorldLevelSource for TestLevelSource {
   fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
     self.reads.spawn.fetch_add(1, Ordering::SeqCst);
 
-    Err(Self::none())
+    self.spawn.clone().ok_or_else(Self::none)
   }
 
   /// No level objects, answered after `helpers_delay`.
@@ -148,8 +192,21 @@ impl WorldLevelSource for TestLevelSource {
     Ok(None)
   }
 
-  fn read_spawn_models(&self, _: &[String]) -> XrfResult<RenderSpawnModels> {
-    Err(Self::none())
+  /// Each visual it holds as an empty model, each other one failed; none lit.
+  fn read_spawn_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels> {
+    let (held, missing): (Vec<&String>, Vec<&String>) = names.iter().partition(|name| self.visuals.contains(name));
+
+    Ok(RenderSpawnModels {
+      models: held.into_iter().map(|name| Self::create_model(name)).collect(),
+      lighting: Vec::new(),
+      failures: missing
+        .into_iter()
+        .map(|name| RenderLoadFailure {
+          name: name.clone(),
+          reason: Self::none().to_string(),
+        })
+        .collect(),
+    })
   }
 
   fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>> {

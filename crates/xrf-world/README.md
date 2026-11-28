@@ -51,6 +51,23 @@ them.
   once read.
 - `reopen_scene(key, source)` streams the level afresh as a new scene, which every viewer of the old one then shows.
 
+### Objects
+
+A scene stands its objects by key (`WorldObjectKey`, opaque to the world), each as a visual read by name through the
+source's `read_spawn_models` and posted once as a model.
+
+- By default they are the level's own spawn, read once through `read_spawn`, keyed by each object's index and lit as the
+  source lit them.
+- `set_object_feed(viewport, feed)` stands the objects of the viewport's scene from a host's `WorldObjectFeed` instead,
+  as the game stands the objects its simulation brings online: what stood leaves, and the spawn is not read again. The
+  feed is read on the render thread once a frame, under the world's lock: it appends every standing object
+  (`WorldFedObject`: key, the name picks and the one-by-one hiding know it by, visual, place, group), keys ascending,
+  and answers the revision they are at, or answers `Unchanged` while that holds, so the world merges only when it
+  moves. A feed `Waiting` for its first answer holds the scene's spawned objects unloaded. A fed object is lit by the
+  source's `read_hemi` estimate where it stands, on the workers, before it stands; one whose visual, place, group or
+  pick name changes stands again. The scene keeps the feed through a reopen and a renderer's restart.
+- A model stays posted until the scene clears, even once no object stands as it.
+
 ### Reports
 
 - `measure_surfaces` reports how much each shader table entry draws in the level a viewport shows.
@@ -97,8 +114,8 @@ As the renderer's `RenderWorld`, the world answers the render thread before each
 
 - The contract types (`World*` under `src/contract/`) cross IPC to the page. The `typescript-bindings` feature derives
   their Specta types for the generated mirrors.
-- What the host provides (`src/host/`: the level source, its weather, ambients and sounds, the event and sound sinks)
-  stays in-process.
+- What the host provides (`src/host/`: the level source, its weather, ambients and sounds, the event and sound sinks,
+  the view and object feeds) stays in-process.
 
 ## Checks
 

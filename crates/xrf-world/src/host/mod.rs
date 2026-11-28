@@ -1,3 +1,4 @@
+pub(crate) mod object;
 pub(crate) mod sound;
 pub(crate) mod world_ambient;
 pub(crate) mod world_ambient_effect;

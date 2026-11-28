@@ -426,8 +426,9 @@ export type WorldToggles = {
    */
   isSpawnedDetectorHidden: boolean;
   /**
-   * The spawned objects left out whatever their group, by their index among the level's spawned objects, ascending:
-   * those the viewer hides one by one.
+   * The spawned objects left out whatever their group, by the name picks know them by (a level spawn's object by its
+   * index among the level's spawned objects, a host's fed object by the name its feed gives it), ascending: those the
+   * viewer hides one by one.
    */
   hiddenSpawnObjects: Array<number>;
   /** What of the level's sound is heard while the viewport listens. */

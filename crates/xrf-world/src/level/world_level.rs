@@ -12,6 +12,7 @@ use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::contract::sound::report::world_sound_report::WorldSoundReport;
 use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
+use crate::host::object::world_object_feed::WorldObjectFeed;
 use crate::host::sound::world_sound_cues::WorldSoundCues;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
@@ -114,6 +115,11 @@ impl WorldLevel {
       .follow(&mut self.queued, &mut self.animation, source, reload, workers);
   }
 
+  /// Stands what `feed` answers in place of the level's spawn, what stood leaving with the next frame's posts.
+  pub(crate) fn feed(&mut self, feed: Arc<dyn WorldObjectFeed>) {
+    self.streaming.feed(&mut self.queued, &mut self.animation, feed);
+  }
+
   pub(crate) fn set_pose(&mut self, pose: &WorldModelPose) {
     self.animation.set_pose(pose);
   }
@@ -158,7 +164,7 @@ impl WorldLevel {
 
     self
       .streaming
-      .stream(&mut updates, &mut self.animation, drive.toggles.get_spawn_filter());
+      .stream(&mut updates, &mut self.animation, now, drive.toggles.get_spawn_filter());
     self.animation.pose(&mut updates, self.streaming.get_source());
 
     // A burst's first frame starts the ambient effects afresh, as it starts the sound's schedules.

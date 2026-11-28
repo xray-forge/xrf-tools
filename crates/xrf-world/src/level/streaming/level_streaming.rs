@@ -4,8 +4,8 @@ use std::time::Instant;
 
 use xrf_renderer::{
   LevelPart, LevelParts, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelPart, RenderLoadFailure,
-  RenderModelFailure, RenderModelSkeleton, RenderSceneUpdate, RenderSectorFailure, RenderStreamingProgress,
-  RenderWorkers, StaticModelPlace, StaticModelProxy, StaticObjectProxy, StaticSectorProxy,
+  RenderModelFailure, RenderSceneUpdate, RenderSectorFailure, RenderStreamingProgress, RenderWorkers,
+  StaticSectorProxy,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::LightsDescription;
@@ -13,30 +13,26 @@ use xrf_visual::LightsDescription;
 use crate::contract::level::world_level_problems::WorldLevelProblems;
 use crate::contract::level::world_sector_skip::WorldSectorSkip;
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
+use crate::host::object::world_object_feed::WorldObjectFeed;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::loading::level_loader::LevelLoader;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::level::loading::sector_load::SectorLoad;
-use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
+use crate::level::streaming::objects::level_objects::LevelObjects;
 use crate::level::streaming::spawn_filter::SpawnFilter;
-use crate::level::streaming::spawn_load::SpawnLoad;
-use crate::level::streaming::spawn_loader::SpawnLoader;
-use crate::level::streaming::streamed_model::StreamedModel;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
 /// Sectors posted to the scene at most each frame, so a level's open spreads over frames rather than stalling one.
 const SECTORS_PER_FRAME: usize = 4;
 
-/// Spawned models posted at most in one frame.
-const MODELS_PER_FRAME: usize = 16;
-
-/// Streams a level into its scene: its sectors, spawned models, lights, grass, helpers and AI map, read on the workers
+/// Streams a level into its scene: its sectors, spawned objects, lights, grass, helpers and AI map, read on the workers
 /// and posted a share a frame, with what could not come in.
 pub(crate) struct LevelStreaming {
   source: Arc<dyn WorldLevelSource>,
   sectors: LevelLoader,
-  spawn: SpawnLoader,
+  /// The objects the scene stands, from the level's spawn or a host's feed.
+  objects: LevelObjects,
   lights: LoaderOnce<LightsDescription>,
   grass: LoaderOnce<Option<RenderLevelDetails>>,
   helpers: LoaderOnce<RenderLevelHelpers>,
@@ -45,20 +41,10 @@ pub(crate) struct LevelStreaming {
   light_campfires: Vec<u16>,
   light_motions: Vec<String>,
   sector_handles: ProxyAllocator<StaticSectorProxy>,
-  model_handles: ProxyAllocator<StaticModelProxy>,
-  object_handles: ProxyAllocator<StaticObjectProxy>,
   /// Each sector posted and still held, by its handle: its index and the bytes of its pack.
   posted: HashMap<ProxyHandle<StaticSectorProxy>, (u32, u64)>,
-  /// Each spawned model posted, with every object standing as it, whether its group shows it or not.
-  models: Vec<StreamedModel>,
-  /// The spawn groups left out of the scene.
-  hidden_groups: HiddenSpawnGroups,
-  /// The spawned objects left out of it one by one, by index, ascending.
-  hidden_objects: Vec<u32>,
   /// The sectors that could not be read or taken in, and the drawables the packer left out of those that were.
   failed_sectors: Vec<RenderLoadFailure>,
-  /// The spawned models the scene could not take in, which no object stands as.
-  failed_models: Vec<RenderLoadFailure>,
   skipped: Vec<WorldSectorSkip>,
   surfaces: SurfaceTally,
   /// When it began opening the level, which the load is timed from.
@@ -69,7 +55,7 @@ impl LevelStreaming {
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
     Self {
       sectors: LevelLoader::start(Arc::clone(&source), workers),
-      spawn: SpawnLoader::start(Arc::clone(&source), workers),
+      objects: LevelObjects::start(Arc::clone(&source), workers),
       lights: Self::read_lights(&source, workers),
       grass: Self::read_grass(&source, workers),
       helpers: Self::read_helpers(&source, workers),
@@ -77,14 +63,8 @@ impl LevelStreaming {
       light_campfires: Vec::new(),
       light_motions: Vec::new(),
       sector_handles: ProxyAllocator::new(),
-      model_handles: ProxyAllocator::new(),
-      object_handles: ProxyAllocator::new(),
       posted: HashMap::new(),
-      models: Vec::new(),
-      hidden_groups: HiddenSpawnGroups::default(),
-      hidden_objects: Vec::new(),
       failed_sectors: Vec::new(),
-      failed_models: Vec::new(),
       skipped: Vec::new(),
       surfaces: SurfaceTally::default(),
       started: Instant::now(),
@@ -157,13 +137,7 @@ impl LevelStreaming {
     self.source = source;
 
     if reload.contains(LevelPart::Spawn) {
-      for model in std::mem::take(&mut self.models) {
-        self.release_model(animation, &model);
-        updates.push(RenderSceneUpdate::RemoveModel(model.handle));
-      }
-
-      self.failed_models.clear();
-      self.spawn = SpawnLoader::start(Arc::clone(&self.source), workers);
+      self.objects.reload(updates, animation, Arc::clone(&self.source));
     }
 
     // The helpers cover spawned and placed level objects alike.
@@ -191,7 +165,7 @@ impl LevelStreaming {
     failures: Vec<RenderSectorFailure>,
     model_failures: Vec<RenderModelFailure>,
   ) {
-    self.forget_failed_models(animation, model_failures);
+    self.objects.forget_failed_models(animation, model_failures);
 
     for failure in failures {
       if let Some((sector, _)) = self.posted.remove(&failure.handle) {
@@ -204,16 +178,25 @@ impl LevelStreaming {
     }
   }
 
-  /// Posts this frame's changes: the spawned objects `hidden` leaves out taken out and those it no longer does stood
-  /// again, the lights and the grass once read, and a few of the sectors and spawned models the workers finished.
+  /// Stands what `feed` answers in place of the level's spawn from the next frame on.
+  pub(crate) fn feed(
+    &mut self,
+    updates: &mut Vec<RenderSceneUpdate>,
+    animation: &mut LevelAnimation,
+    feed: Arc<dyn WorldObjectFeed>,
+  ) {
+    self.objects.feed(updates, animation, feed);
+  }
+
+  /// Posts this frame's changes at `now`: the objects stood and taken out as their origin and `hidden` decide, the
+  /// lights and the grass once read, and a few of the sectors the workers finished.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
+    now: Instant,
     hidden: SpawnFilter<'_>,
   ) {
-    self.filter_spawn(updates, animation, hidden);
-
     if let Some(grass) = self.grass.take() {
       updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::Grass(grass)));
     }
@@ -262,35 +245,7 @@ impl LevelStreaming {
       }
     }
 
-    for SpawnLoad {
-      model,
-      name,
-      places,
-      skeleton,
-    } in self.spawn.take(MODELS_PER_FRAME)
-    {
-      let handle: ProxyHandle<StaticModelProxy> = self.model_handles.allocate();
-      let skeleton: Option<RenderModelSkeleton> = skeleton.filter(|_| model.skin.is_some());
-
-      updates.push(RenderSceneUpdate::AddModel { handle, model });
-
-      let mut streamed: StreamedModel = StreamedModel {
-        handle,
-        name,
-        places: places.into_iter().map(|place| (place, None)).collect(),
-        skeleton,
-      };
-
-      for index in 0..streamed.places.len() {
-        let StaticModelPlace { group, object, .. } = streamed.places[index].0;
-
-        if self.get_filter().is_shown(group, object) {
-          self.stand(updates, animation, &mut streamed, index);
-        }
-      }
-
-      self.models.push(streamed);
-    }
+    self.objects.stream(updates, animation, now, hidden);
   }
 
   /// How far the level has streamed into its scene.
@@ -307,7 +262,7 @@ impl LevelStreaming {
           LevelPart::Sectors,
           sectors + self.failed_sectors.len() as u32 == sectors_total,
         )
-        .with_if(LevelPart::Spawn, self.spawn.is_done())
+        .with_if(LevelPart::Spawn, self.objects.is_done())
         .with_if(LevelPart::Lights, !self.lights.is_pending())
         .with_if(LevelPart::Grass, !self.grass.is_pending()),
       bytes: self.posted.values().map(|(_, bytes)| bytes).sum(),
@@ -331,124 +286,10 @@ impl LevelStreaming {
 
   /// What the level could not draw the way it asked, so far.
   pub(crate) fn describe_problems(&self) -> WorldLevelProblems {
-    let mut models: Vec<RenderLoadFailure> = self.spawn.list_failures();
-
-    models.extend_from_slice(&self.failed_models);
-
     WorldLevelProblems {
       skipped: self.skipped.clone(),
       sectors: self.failed_sectors.clone(),
-      models,
-    }
-  }
-
-  /// Forgets each spawned model the scene could not take in, with every object standing as it, which the scene never
-  /// took in either, and records it failed: none of its objects is stood again.
-  fn forget_failed_models(&mut self, animation: &mut LevelAnimation, failures: Vec<RenderModelFailure>) {
-    for failure in failures {
-      let Some(index) = self.models.iter().position(|model| model.handle == failure.handle) else {
-        continue;
-      };
-      let model: StreamedModel = self.models.remove(index);
-
-      self.release_model(animation, &model);
-      self.failed_models.push(RenderLoadFailure {
-        name: model.name,
-        reason: failure.reason,
-      });
-    }
-  }
-
-  /// What the scene leaves out of the spawn now.
-  fn get_filter(&self) -> SpawnFilter<'_> {
-    SpawnFilter {
-      groups: self.hidden_groups,
-      objects: &self.hidden_objects,
-    }
-  }
-
-  /// Leaves what `hidden` names out of the scene: the objects newly hidden, by group or one by one, leave it, and those
-  /// newly shown stand in it again. Compared with what was hidden before a frame, a slice compared and copied only once
-  /// it changed.
-  fn filter_spawn(
-    &mut self,
-    updates: &mut Vec<RenderSceneUpdate>,
-    animation: &mut LevelAnimation,
-    hidden: SpawnFilter<'_>,
-  ) {
-    if self.hidden_groups == hidden.groups && self.hidden_objects == hidden.objects {
-      return;
-    }
-
-    let before_groups: HiddenSpawnGroups = std::mem::replace(&mut self.hidden_groups, hidden.groups);
-    let before_objects: Vec<u32> = std::mem::replace(&mut self.hidden_objects, hidden.objects.to_vec());
-    let before: SpawnFilter<'_> = SpawnFilter {
-      groups: before_groups,
-      objects: &before_objects,
-    };
-    let mut models: Vec<StreamedModel> = std::mem::take(&mut self.models);
-
-    for model in &mut models {
-      for index in 0..model.places.len() {
-        let StaticModelPlace { group, object, .. } = model.places[index].0;
-        let is_shown: bool = hidden.is_shown(group, object);
-
-        if is_shown == before.is_shown(group, object) {
-          continue;
-        }
-
-        if is_shown {
-          self.stand(updates, animation, model, index);
-        } else if let Some(object) = model.places[index].1.take() {
-          self.release_object(animation, object);
-          updates.push(RenderSceneUpdate::RemoveObject(object));
-        }
-      }
-    }
-
-    self.models = models;
-  }
-
-  /// Lets go of a model's handle and of every object standing as it, which leave the scene with it.
-  fn release_model(&mut self, animation: &mut LevelAnimation, model: &StreamedModel) {
-    for object in model.places.iter().filter_map(|(_, object)| *object) {
-      self.release_object(animation, object);
-    }
-
-    self.model_handles.free(model.handle);
-  }
-
-  /// Lets go of an object's handle and stops posing it.
-  fn release_object(&mut self, animation: &mut LevelAnimation, object: ProxyHandle<StaticObjectProxy>) {
-    animation.remove(object);
-    self.object_handles.free(object);
-  }
-
-  /// Stands one of a model's objects in the scene, posed by its skeleton where it has one.
-  fn stand(
-    &mut self,
-    updates: &mut Vec<RenderSceneUpdate>,
-    animation: &mut LevelAnimation,
-    model: &mut StreamedModel,
-    index: usize,
-  ) {
-    let (place, standing) = &mut model.places[index];
-
-    if standing.is_some() {
-      return;
-    }
-
-    let object: ProxyHandle<StaticObjectProxy> = self.object_handles.allocate();
-
-    *standing = Some(object);
-    updates.push(RenderSceneUpdate::AddObject {
-      handle: object,
-      model: model.handle,
-      place: *place,
-    });
-
-    if let Some(skeleton) = &model.skeleton {
-      animation.add(object, skeleton, place.transform);
+      models: self.objects.list_failures(),
     }
   }
 }
