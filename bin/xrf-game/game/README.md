@@ -25,6 +25,8 @@ cargo run --profile dev-optimized -p xrf-game -- --root C:\Games\anomaly --level
 - `--mcp` turns the control endpoint on: requests on standard input, answers on standard output, as the MCP bridge
   ([xrf-game-mcp](../mcp/README.md)) starts the game. Its input ending quits the game. Built only with the `mcp`
   feature (on by default); without `--mcp` the game reads no input.
+- `--no-window-input` ignores the window's keyboard, mouse and gamepads: only the control endpoint's input plays, so a
+  run an agent drives holds its pose whatever reaches the focused window. Closing and resizing the window still work.
 
 The cursor is grabbed for mouse look, turned at `input.sensitivity` (0.0025 rad a count). The keys are the tree's own,
 its `configs\default_controls.ltx` (`GameControls`: `bind` and `bind_sec` lines, X-Ray's key names read as SDL's,

@@ -18,6 +18,7 @@ use crate::arguments::game_arguments::GameArguments;
 use crate::control::game_control::GameControl;
 use crate::developer::game_developer::GameDeveloper;
 use crate::directories::game_directories::GameDirectories;
+use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::layer::game_player_layer::GamePlayerLayer;
@@ -90,6 +91,7 @@ impl GameRun {
           flow,
         ),
         layers,
+        Self::get_window_input(arguments),
       );
       let played: XrfResult<()> = play.run(&mut shell.platform);
 
@@ -103,6 +105,17 @@ impl GameRun {
     shell.stop();
 
     played
+  }
+
+  /// Whether `arguments` let the window's own input play, saying so once where they do not.
+  fn get_window_input(arguments: &GameArguments) -> GameWindowInput {
+    if !arguments.no_window_input {
+      return GameWindowInput::Taken;
+    }
+
+    log::info!("The window's keyboard, mouse and gamepads are ignored: only the control endpoint's input plays");
+
+    GameWindowInput::Ignored
   }
 
   /// Saves the settings changed since the last save, logging what it did; nothing where none changed.

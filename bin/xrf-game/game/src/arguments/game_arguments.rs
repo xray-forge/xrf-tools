@@ -42,6 +42,10 @@ pub struct GameArguments {
   /// whether the state followed the recording's digests; then plays on. The level, seed and mode are the recording's.
   #[arg(long, value_name = "FILE")]
   pub replay: Option<PathBuf>,
+  /// Ignores the window's keyboard, mouse and gamepads, so only the control endpoint's input plays: a run an agent
+  /// drives holds its pose whatever reaches the focused window. The window's close and resize still work.
+  #[arg(long)]
+  pub no_window_input: bool,
   /// One setting for this run, its dotted path and value, as `view.shadows.resolution=4096`; repeated for several,
   /// applied over the settings file in order and never written back.
   #[arg(long = "set", value_name = "PATH=VALUE")]

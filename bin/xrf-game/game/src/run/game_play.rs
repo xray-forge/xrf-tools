@@ -4,6 +4,7 @@ use xrf_error::XrfResult;
 use xrf_game_platform::{Platform, PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
 
+use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::run::game_cursor::GameCursor;
@@ -22,6 +23,8 @@ pub(crate) struct GamePlay<'a> {
   layers: GameLayers<GameLayerContext<'a>>,
   /// How the hidden window first shows.
   startup: GameStartup,
+  /// Whether the window's own input plays, or only what the layers feed.
+  window_input: GameWindowInput,
 }
 
 impl<'a> GamePlay<'a> {
@@ -32,12 +35,17 @@ impl<'a> GamePlay<'a> {
   /// as one comes many times a second for the whole run and only the first few matter.
   const HIDDEN_WAIT: Duration = Duration::from_millis(4);
 
-  /// Play of `layers` over `context`, the window still hidden.
-  pub(crate) fn new(context: GameLayerContext<'a>, layers: GameLayers<GameLayerContext<'a>>) -> Self {
+  /// Play of `layers` over `context`, the window still hidden, its own input taken as `window_input` says.
+  pub(crate) fn new(
+    context: GameLayerContext<'a>,
+    layers: GameLayers<GameLayerContext<'a>>,
+    window_input: GameWindowInput,
+  ) -> Self {
     Self {
       context,
       layers,
       startup: GameStartup::new(),
+      window_input,
     }
   }
 
@@ -63,6 +71,8 @@ impl<'a> GamePlay<'a> {
       );
       events.clear();
       platform.wait(self.get_wait(), &mut events);
+      // Before the layers feed theirs, which play either way.
+      self.window_input.filter(&mut events);
       self.layers.feed(platform.get_time(), &mut events);
 
       for event in &events {
