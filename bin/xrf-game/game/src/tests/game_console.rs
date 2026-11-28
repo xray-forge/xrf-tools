@@ -4,6 +4,7 @@ use std::sync::{Mutex, MutexGuard, mpsc};
 use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
+use xrf_game_developer::DeveloperPanelKind;
 use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
 use xrf_game_movement::MovementCamera;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
@@ -19,6 +20,7 @@ use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
+use crate::developer::game_panels::GamePanels;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
@@ -52,6 +54,7 @@ struct Played {
   game: Option<GameLoop<GameState>>,
   weather: GameWeather,
   frame_times: Mutex<GameFrameTimes>,
+  panels: GamePanels,
 }
 
 impl Played {
@@ -63,6 +66,7 @@ impl Played {
       game: None,
       weather: GameWeather::default(),
       frame_times: Mutex::new(GameFrameTimes::default()),
+      panels: GamePanels::default(),
     }
   }
 
@@ -91,7 +95,7 @@ impl Played {
       frame_times,
     });
 
-    self.console.execute(&mut self.store, game, line)
+    self.console.execute(&mut self.store, &mut self.panels, game, line)
   }
 
   /// Runs `line`, which answers at once.
@@ -172,7 +176,10 @@ fn says_a_window_setting_waits_for_the_next_start() {
 #[test]
 fn completes_a_name_from_the_settings_lent_to_it() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
-  let line: String = played.console.complete(&mut played.store, "input.sens").line;
+  let line: String = played
+    .console
+    .complete(&mut played.store, &mut played.panels, "input.sens")
+    .line;
 
   assert_eq!(line, "input.sensitivity ");
 }
@@ -268,6 +275,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "frame_times",
       "game_time",
       "noclip",
+      "panel",
       "quit",
       "save",
       "sensitivity",
@@ -297,7 +305,10 @@ fn lists_and_completes_the_commands_that_answer_later_as_any_other() {
       .any(|line| line.starts_with("alife_status - where A-Life stands"))
   );
   assert_eq!(
-    played.console.complete(&mut played.store, "alife").line,
+    played
+      .console
+      .complete(&mut played.store, &mut played.panels, "alife")
+      .line,
     "alife_status "
   );
 }
@@ -363,7 +374,9 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
     },
     frame_times: &played.frame_times,
   };
-  let mut reply: ConsoleReply = played.console.execute(&mut played.store, Some(lent), "status");
+  let mut reply: ConsoleReply = played
+    .console
+    .execute(&mut played.store, &mut played.panels, Some(lent), "status");
 
   // Stopped before or after the read was taken, the reply ends: answered, or answered that none came.
   drop(game);
@@ -467,6 +480,31 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
   assert!(played.run("al_time_factor 0").is_failed);
   assert!(played.run("al_time_factor fast").is_failed);
   assert!(played.run("game_time 25:00").is_failed);
+}
+
+#[test]
+fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(played.run("panel").lines, vec!["panel frame shut - Frame times"]);
+  assert_eq!(played.run("panel frame").lines, vec!["panel frame open"]);
+  assert!(played.panels.is_open(DeveloperPanelKind::Frame));
+  assert_eq!(played.run("panel FRAME").lines, vec!["panel frame shut"]);
+  assert_eq!(played.run("panel frame on").lines, vec!["panel frame open"]);
+  assert_eq!(played.run("panel frame on").lines, vec!["panel frame open"]);
+  assert_eq!(played.run("panel frame off").lines, vec!["panel frame shut"]);
+  assert_eq!(
+    played.run("panel audio"),
+    ConsoleAnswer::fail("No panel is named 'audio': open one of frame")
+  );
+  assert!(played.run("panel frame maybe").is_failed);
+  assert!(!played.panels.is_open(DeveloperPanelKind::Frame));
+
+  // A close button shuts it as play hands back what it shut.
+  played.run("panel frame on");
+  played.panels.close([DeveloperPanelKind::Frame]);
+
+  assert_eq!(played.run("panel").lines, vec!["panel frame shut - Frame times"]);
 }
 
 #[test]

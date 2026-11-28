@@ -10,6 +10,7 @@ use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::console::read::game_console_read::GameConsoleRead;
+use crate::developer::game_panels::GamePanels;
 use crate::input::game_action::GameAction;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_key_names::GameKeyNames;
@@ -18,10 +19,12 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
 /// What one line of the game's console runs against, borrowed for that line: the settings store play owns, whose
-/// settings are the console's variables; where the line's asks of play go; and what it is lent of the running game
-/// (its loop, read between two ticks or sent a command, and its weather), none while the game opens.
+/// settings are the console's variables; the developer layer's panels the game holds open; where the line's asks of
+/// play go; and what it is lent of the running game (its loop, read between two ticks or sent a command, and its
+/// weather), none while the game opens.
 pub(crate) struct GameConsoleState<'a> {
   pub(crate) settings: &'a mut GameSettingsStore,
+  pub(crate) panels: &'a mut GamePanels,
   pub(crate) effects: &'a mut Vec<GameConsoleEffect>,
   pub(crate) game: Option<GameConsoleGame<'a>>,
 }

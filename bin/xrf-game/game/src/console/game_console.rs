@@ -3,6 +3,7 @@ use xrf_game_settings::GameSettingsStore;
 
 use crate::console::commands::game_alife_commands::GameAlifeCommands;
 use crate::console::commands::game_movement_commands::GameMovementCommands;
+use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
@@ -12,11 +13,12 @@ use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::lent::game_console_game::GameConsoleGame;
+use crate::developer::game_panels::GamePanels;
 
 /// The game's console: its commands, and what the lines run since play last took them ask of play. Its variables are
-/// the settings store's, which play owns and lends it for each line with what it lends of the running game, its loop
-/// and its weather (`execute(&mut store, game, line)`); a setting a line sets is set there, and play applies it as it
-/// applies any change. The developer layer's drawer and the bridge enter lines alike.
+/// the settings store's, which play owns and lends it for each line with the panels it holds open and what it lends of
+/// the running game, its loop and its weather (`execute(&mut store, &mut panels, game, line)`); a setting a line sets
+/// is set there, and play applies it as it applies any change. The developer layer's drawer and the bridge enter lines alike.
 ///
 /// Its commands are registered in its registry (`ConsoleRegistry::register`), the hook point where a script will add a
 /// command or override one; the game's own are put there by one registrar a system (`console/commands/`), as each
@@ -37,6 +39,7 @@ impl Default for GameConsole {
     GameAlifeCommands::register(&mut registry);
     GameTimeCommands::register(&mut registry);
     GameRenderCommands::register(&mut registry);
+    GamePanelCommands::register(&mut registry);
     GameWeatherCommands::register(&mut registry);
 
     Self {
@@ -47,17 +50,19 @@ impl Default for GameConsole {
 }
 
 impl GameConsole {
-  /// Runs the line `text` against `settings` and `game`, what it is lent of the running game, none while it opens; a
-  /// line that reads the game answers later.
+  /// Runs the line `text` against `settings`, the open `panels` and `game`, what it is lent of the running game, none
+  /// while it opens; a line that reads the game answers later.
   pub(crate) fn execute(
     &mut self,
     settings: &mut GameSettingsStore,
+    panels: &mut GamePanels,
     game: Option<GameConsoleGame<'_>>,
     text: &str,
   ) -> ConsoleReply {
     self.registry.execute(
       &mut GameConsoleState {
         settings,
+        panels,
         effects: &mut self.effects,
         game,
       },
@@ -67,10 +72,16 @@ impl GameConsole {
 
   /// Completes the name `line` starts, as Tab does, `settings`' paths among the names; names alone, so it is lent no
   /// game.
-  pub(crate) fn complete(&mut self, settings: &mut GameSettingsStore, line: &str) -> ConsoleCompletion {
+  pub(crate) fn complete(
+    &mut self,
+    settings: &mut GameSettingsStore,
+    panels: &mut GamePanels,
+    line: &str,
+  ) -> ConsoleCompletion {
     self.registry.complete(
       &GameConsoleState {
         settings,
+        panels,
         effects: &mut self.effects,
         game: None,
       },

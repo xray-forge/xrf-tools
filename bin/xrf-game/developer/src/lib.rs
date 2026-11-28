@@ -4,6 +4,7 @@ pub(crate) mod console;
 pub(crate) mod input;
 pub(crate) mod layer;
 pub(crate) mod paint;
+pub(crate) mod panel;
 pub(crate) mod readout;
 
 #[cfg(test)]
@@ -20,4 +21,9 @@ pub use crate::layer::developer_layer::DeveloperLayer;
 pub use crate::layer::developer_loading::DeveloperLoading;
 pub use crate::layer::developer_picture::DeveloperPicture;
 pub use crate::layer::developer_view::DeveloperView;
+pub use crate::panel::developer_frame_panel::DeveloperFramePanel;
+pub use crate::panel::developer_frame_strip::DeveloperFrameStrip;
+pub use crate::panel::developer_panel::DeveloperPanel;
+pub use crate::panel::developer_panel_kind::DeveloperPanelKind;
+pub use crate::panel::developer_panels::DeveloperPanels;
 pub use crate::readout::developer_readout::DeveloperReadout;

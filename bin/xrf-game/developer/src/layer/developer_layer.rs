@@ -10,11 +10,13 @@ use crate::layer::developer_loading::DeveloperLoading;
 use crate::layer::developer_picture::DeveloperPicture;
 use crate::layer::developer_view::DeveloperView;
 use crate::paint::developer_paint::DeveloperPaint;
+use crate::panel::developer_panels::DeveloperPanels;
 
 /// The developer layer: an egui interface over the game, built on the main thread from the platform's events and sent
 /// to the renderer's layer pass as meshes (plan decision 19: egui's core alone, through a first-party pass). It shows
-/// the frame's readout in the top left corner and the camera's in the bottom right always, and the console as a drawer
-/// from the top while it is open; open, it takes the keyboard and mouse.
+/// the frame's readout in the top left corner and the camera's in the bottom right always, the panels the game holds
+/// open (`DeveloperPanels`), and the console as a drawer from the top while it is open; open, it takes the keyboard and
+/// mouse, for the drawer and the panels alike.
 pub struct DeveloperLayer {
   context: egui::Context,
   /// Input egui has not been given yet, in the order it came.
@@ -22,6 +24,7 @@ pub struct DeveloperLayer {
   /// The modifier keys held down.
   held: BTreeSet<PlatformScancode>,
   console: DeveloperConsole,
+  panels: DeveloperPanels,
   is_open: bool,
   started: Instant,
   /// The picture the loading view shows, let go once loading ends.
@@ -45,6 +48,7 @@ impl Default for DeveloperLayer {
       events: Vec::new(),
       held: BTreeSet::new(),
       console: DeveloperConsole::default(),
+      panels: DeveloperPanels::default(),
       is_open: false,
       started: Instant::now(),
       loading_picture: None,
@@ -66,6 +70,11 @@ impl DeveloperLayer {
 
   pub fn get_console_mut(&mut self) -> &mut DeveloperConsole {
     &mut self.console
+  }
+
+  /// Its panels: which show, and each one's view for the game to fill.
+  pub fn get_panels_mut(&mut self) -> &mut DeveloperPanels {
+    &mut self.panels
   }
 
   /// Shows `picture` behind the loading view while it is drawn; it is let go once a frame is built without one.
@@ -225,6 +234,7 @@ impl DeveloperLayer {
 
     let is_open: bool = self.is_open;
     let console: &mut DeveloperConsole = &mut self.console;
+    let panels: &mut DeveloperPanels = &mut self.panels;
     let picture: Option<&egui::TextureHandle> = self.loading_picture.as_ref();
     let output: egui::FullOutput = self.context.run_ui(input, |ui| {
       let height: f32 = ui.ctx().content_rect().height();
@@ -255,6 +265,9 @@ impl DeveloperLayer {
       if loading.is_some() {
         return;
       }
+
+      // Below the drawer while it is open, so neither hides the other.
+      panels.show(ui.ctx(), ui.ctx().content_rect().with_min_y(top));
 
       Self::show_block(
         ui,
