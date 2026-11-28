@@ -76,8 +76,11 @@ then the schedule runs, as `CALifeUpdateManager::update` orders them. With the a
 switch rests and the schedule runs on.
 
 `Alife::get_status` copies where it stands over a registry into an `AlifeStatus` (the registry's counts, its online and
-offline distances, the time to the next update, the last sweep's and schedule's reports), in constant time, for a reader
-on another thread: the game's console and its control endpoint read it between two of the loop's ticks.
+offline distances, the time to the next update, the last sweep's and schedule's reports, each with the tick it ran at,
+the sweep's none while the switch rests), in constant time, for a reader on another thread: the game's console, its
+developer panels and its control endpoint read it between two of the loop's ticks. It says itself as text
+(`describe_state`, `describe_update`, the reports' own `describe`), so every reader shows it alike. The reports are not
+what A-Life keeps between updates, so the game's state digest leaves them out.
 
 ## Checks
 

@@ -3,14 +3,14 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_movement::{MovementCamera, MovementHeading};
 use xrf_math::glam::Vec3;
 
-use crate::console::read::game_console_read::GameConsoleRead;
+use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
 use crate::state::game_status::GameStatus;
 
 /// `status`'s read: where the game stands, as the bridge's status tells it.
 pub(crate) struct GameStatusRead;
 
-impl GameConsoleRead for GameStatusRead {
+impl GameRead for GameStatusRead {
   type Report = GameStatus;
 
   fn read(self, stepper: &LoopStepper<GameState>) -> GameStatus {

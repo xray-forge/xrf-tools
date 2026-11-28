@@ -1,0 +1,139 @@
+use std::time::Duration;
+
+use crate::panel::alife::developer_alife::DeveloperAlife;
+use crate::panel::alife::developer_alife_panel::DeveloperAlifePanel;
+use crate::panel::developer_answer_age::DeveloperAnswerAge;
+use crate::panel::developer_panel::DeveloperPanel;
+use crate::panel::table::developer_table::DeveloperTable;
+use crate::panel::table::developer_table_column::DeveloperTableColumn;
+
+/// A screen tall enough to show every section open, as egui paints only what is in view.
+const SCREEN: egui::Vec2 = egui::vec2(1600.0, 2000.0);
+
+/// The panel over a read of one status line, one update line, one object near and one squad, drawn frame by frame
+/// into its own egui context.
+struct Drawn {
+  context: egui::Context,
+  panel: DeveloperAlifePanel,
+  /// The texts the last frame painted and where.
+  texts: Vec<(String, egui::Pos2)>,
+}
+
+impl Drawn {
+  fn new() -> Self {
+    let mut panel: DeveloperAlifePanel = DeveloperAlifePanel::default();
+    let mut objects: DeveloperTable = DeveloperTable::new(vec![
+      DeveloperTableColumn::number("id"),
+      DeveloperTableColumn::text("name"),
+    ]);
+    let mut squads: DeveloperTable = DeveloperTable::new(vec![
+      DeveloperTableColumn::number("id"),
+      DeveloperTableColumn::text("squad"),
+    ]);
+
+    objects.push(vec![String::from("12"), String::from("zat_stalker")]);
+    squads.push(vec![String::from("900"), String::from("zat_squad")]);
+    *panel.get_alife_mut() = DeveloperAlife {
+      answer: DeveloperAnswerAge::Answered {
+        age: Duration::from_millis(100),
+      },
+      status: vec![String::from("1595 objects, 251 online")],
+      update: vec![String::from("Swept 1595 at tick 27")],
+      unmeasured: None,
+      objects,
+      squads,
+    };
+
+    let context: egui::Context = egui::Context::default();
+
+    context.all_styles_mut(|style| style.animation_time = 0.0);
+
+    let mut drawn: Self = Self {
+      context,
+      panel,
+      texts: Vec::new(),
+    };
+
+    drawn.run(Vec::new());
+    drawn
+  }
+
+  /// Draws one frame given `events`, keeping the texts it painted.
+  fn run(&mut self, events: Vec<egui::Event>) {
+    let input: egui::RawInput = egui::RawInput {
+      screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)),
+      events,
+      ..egui::RawInput::default()
+    };
+    let panel: &mut DeveloperAlifePanel = &mut self.panel;
+    let mut output: egui::FullOutput = self.context.run_ui(input, |ui| panel.show(ui));
+
+    output.textures_delta.clear();
+    self.texts = output
+      .shapes
+      .into_iter()
+      .filter_map(|clipped| match clipped.shape {
+        egui::Shape::Text(text) => Some((text.galley.text().to_owned(), text.pos)),
+        _ => None,
+      })
+      .collect();
+  }
+
+  fn has_text(&self, text: &str) -> bool {
+    self.texts.iter().any(|(painted, _)| painted == text)
+  }
+
+  /// Clicks the text `text` the last frame painted, pressed in one frame and let go in the next.
+  fn click(&mut self, text: &str) {
+    let at: egui::Pos2 = self
+      .texts
+      .iter()
+      .find(|(painted, _)| painted == text)
+      .map(|(_, at)| *at + egui::vec2(4.0, 6.0))
+      .unwrap_or_else(|| panic!("'{text}' is not painted"));
+    let button = |pressed: bool| egui::Event::PointerButton {
+      pos: at,
+      button: egui::PointerButton::Primary,
+      pressed,
+      modifiers: egui::Modifiers::NONE,
+    };
+
+    self.run(vec![egui::Event::PointerMoved(at), button(true)]);
+    self.run(vec![button(false)]);
+  }
+}
+
+#[test]
+fn opens_with_how_fresh_it_is_the_status_and_the_online_objects() {
+  let drawn: Drawn = Drawn::new();
+
+  assert!(drawn.has_text("Answered 0.1 s ago"));
+  assert!(drawn.has_text("1595 objects, 251 online"));
+  assert!(drawn.has_text("12  zat_stalker"));
+  assert!(!drawn.has_text("Swept 1595 at tick 27"), "the last update is shut");
+  assert!(!drawn.has_text("900  zat_squad"), "the squads are shut");
+}
+
+#[test]
+fn says_why_its_lists_are_empty_where_they_could_not_be_read() {
+  let mut drawn: Drawn = Drawn::new();
+  let alife: &mut DeveloperAlife = drawn.panel.get_alife_mut();
+
+  alife.unmeasured = Some(String::from("No list: no player"));
+  alife.objects = DeveloperTable::new(vec![DeveloperTableColumn::number("id")]);
+  drawn.run(Vec::new());
+
+  assert!(drawn.has_text("No list: no player"));
+  assert!(!drawn.has_text("No object online but the player"));
+}
+
+#[test]
+fn shows_the_last_update_and_the_squads_their_headers_open() {
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.click("Squads near");
+  drawn.click("Last update");
+
+  assert!(drawn.has_text("Swept 1595 at tick 27"));
+  assert!(drawn.has_text("900  zat_squad"));
+}

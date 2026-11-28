@@ -138,8 +138,7 @@ impl GameRunning {
     self.game_loop.send(command)
   }
 
-  /// The loop stepping the game: read between two of its ticks by the control endpoint.
-  #[cfg(feature = "mcp")]
+  /// The loop stepping the game: read between two of its ticks by the control endpoint and the developer panels.
   pub(crate) fn get_loop(&self) -> &GameLoop<GameState> {
     &self.game_loop
   }

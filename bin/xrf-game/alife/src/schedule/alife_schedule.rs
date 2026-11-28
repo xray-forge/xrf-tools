@@ -48,7 +48,10 @@ impl AlifeSchedule {
       }
     }
 
-    AlifeScheduleReport { updated: due.len() }
+    AlifeScheduleReport {
+      tick: Some(tick),
+      updated: due.len(),
+    }
   }
 
   /// Takes up to `count` objects that need updating, in id order from where the last update stopped, wrapping round

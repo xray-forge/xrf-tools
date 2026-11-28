@@ -9,11 +9,11 @@ use xrf_game_settings::{GameSettingEntry, GameSettingsStore};
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
-use crate::console::read::game_console_read::GameConsoleRead;
 use crate::developer::game_panels::GamePanels;
 use crate::input::game_action::GameAction;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_key_names::GameKeyNames;
+use crate::read::game_read::GameRead;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
@@ -38,7 +38,7 @@ impl GameConsoleState<'_> {
 
   /// Asks the running game `read`, answered once the loop read it at its next tick's start, which wakes the main
   /// thread; at once where no game runs yet.
-  pub(crate) fn ask<Q: GameConsoleRead>(&self, read: Q) -> ConsoleReply {
+  pub(crate) fn ask<Q: GameRead>(&self, read: Q) -> ConsoleReply {
     let Some(game) = self.get_loop() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
     };

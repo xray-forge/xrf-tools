@@ -2,7 +2,7 @@ use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::console::read::game_alife_read::GameAlifeRead;
+use crate::read::game_alife_read::GameAlifeRead;
 
 /// The console's commands for A-Life, each a read of its state between two of the loop's ticks.
 pub(crate) struct GameAlifeCommands;
@@ -14,7 +14,7 @@ impl GameAlifeCommands {
       "alife_status",
       "",
       "where A-Life stands: its objects online and in squads, its distances, its last update",
-      |state: &mut GameConsoleState<'_>, _| state.ask(GameAlifeRead),
+      |state: &mut GameConsoleState<'_>, _| state.ask(GameAlifeRead::STATUS),
     ));
   }
 }

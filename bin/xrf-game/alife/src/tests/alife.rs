@@ -143,6 +143,44 @@ fn updates_offline_objects_once_an_update_interval_after_the_sweep() {
 }
 
 #[test]
+fn tells_the_tick_its_last_sweep_and_schedule_ran_at() {
+  let mut objects: ObjectRegistry = registry(vec![object(100.0, ObjectSwitching::ByDistance)]);
+  let mut alife: Alife = Alife::new(AlifeSettings::default(), AlifeData::default());
+
+  assert_eq!(alife.get_last_switch().tick, None, "no sweep before the first step");
+  assert_eq!(alife.get_last_schedule().tick, None);
+
+  // Updates at ticks 0 and 27; the steps between leave the reports as the update left them.
+  run(&mut alife, &mut objects, Run::on_level(0, 30, 0.0));
+
+  assert_eq!(alife.get_last_switch().tick, Some(27));
+  assert_eq!(alife.get_last_schedule().tick, Some(27));
+  assert_eq!(alife.get_last_switch().swept, 1);
+
+  // While the actor is on no level the graph holds, the switch rests and says so; the schedule goes on.
+  run(
+    &mut alife,
+    &mut objects,
+    Run {
+      level: None,
+      ..Run::on_level(30, 30, 0.0)
+    },
+  );
+
+  assert_eq!(alife.get_last_switch().tick, None);
+  assert_eq!(alife.get_last_schedule().tick, Some(54));
+
+  // Every reader shows them as the status says them.
+  assert_eq!(
+    alife.get_status(&objects).describe_update(),
+    [
+      "The switch has not swept: no update yet, or the actor is on no level the graph holds",
+      "The schedule at tick 54 updated 0 offline"
+    ]
+  );
+}
+
+#[test]
 fn rests_the_switch_while_the_actor_is_on_no_level_the_graph_holds_but_not_offline_life() {
   let mut objects: ObjectRegistry = registry(vec![object(1.0, ObjectSwitching::ByDistance)]);
   let mut alife: Alife = Alife::new(AlifeSettings::default(), AlifeData::default());

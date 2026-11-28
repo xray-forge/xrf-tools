@@ -17,6 +17,7 @@ use xrf_renderer::RenderFrameReport;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_shown::GameConsoleShown;
+use crate::developer::game_alife_panel::GameAlifePanel;
 use crate::developer::game_graphics_panel::GameGraphicsPanel;
 use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
@@ -41,6 +42,8 @@ pub(crate) struct GameDeveloper {
   frame_report: Option<Arc<RenderFrameReport>>,
   /// What fills the graphics panel while it is open.
   graphics: GameGraphicsPanel,
+  /// What reads the running game for the A-Life panel while it is open.
+  alife: GameAlifePanel,
 }
 
 impl GameDeveloper {
@@ -63,6 +66,7 @@ impl GameDeveloper {
       is_changed: false,
       frame_report: None,
       graphics: GameGraphicsPanel::default(),
+      alife: GameAlifePanel::default(),
     }
   }
 
@@ -151,8 +155,9 @@ impl GameDeveloper {
     }
   }
 
-  /// Has the layer show the panels the game holds open, each filled only while open from what is already published:
-  /// the graphics panel from the view's recent frame times, the latest frame report and the settings store.
+  /// Has the layer show the panels the game holds open, each filled only while open and never waiting: the graphics
+  /// panel from the view's recent frame times, the latest frame report and the settings store; the A-Life panel from
+  /// its read of the running game's loop, asked and polled.
   fn show_panels(&mut self, context: &GameLayerContext<'_>) {
     let panels: &mut DeveloperPanels = self.layer.get_panels_mut();
 
@@ -165,6 +170,16 @@ impl GameDeveloper {
         context.view.get_frame_times(),
         self.frame_report.as_ref(),
       );
+    }
+
+    if panels.is_open(DeveloperPanelKind::Alife) {
+      self.alife.fill(
+        panels.get_alife_mut().get_alife_mut(),
+        context.flow.get_running().map(GameRunning::get_loop),
+        Instant::now(),
+      );
+    } else {
+      self.alife.shut();
     }
   }
 

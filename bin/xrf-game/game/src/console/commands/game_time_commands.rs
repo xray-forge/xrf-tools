@@ -2,8 +2,8 @@ use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleRe
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::console::read::game_time_factor_read::GameTimeFactorRead;
-use crate::console::read::game_time_of_day_read::GameTimeOfDayRead;
+use crate::read::game_time_factor_read::GameTimeFactorRead;
+use crate::read::game_time_of_day_read::GameTimeOfDayRead;
 use crate::state::game_command::GameCommand;
 use crate::time::game_time_command::GameTimeCommand;
 

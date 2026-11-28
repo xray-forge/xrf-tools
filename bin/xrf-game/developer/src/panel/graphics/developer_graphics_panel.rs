@@ -2,6 +2,7 @@ use xrf_renderer::RenderFrameReport;
 
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
+use crate::panel::developer_section::DeveloperSection;
 use crate::panel::graphics::developer_frame_strip_view::DeveloperFrameStripView;
 use crate::panel::graphics::developer_graphics::DeveloperGraphics;
 use crate::panel::graphics::developer_graphics_ask::DeveloperGraphicsAsk;
@@ -38,13 +39,6 @@ impl DeveloperGraphicsPanel {
   /// What the panel shows, for the game to fill and to take what it asked.
   pub fn get_graphics_mut(&mut self) -> &mut DeveloperGraphics {
     &mut self.graphics
-  }
-
-  /// A section under a header named `title` that opens or shuts it, open at first where `is_open` says so.
-  fn show_section(ui: &mut egui::Ui, title: &str, is_open: bool, add_body: impl FnOnce(&mut egui::Ui)) {
-    egui::CollapsingHeader::new(title)
-      .default_open(is_open)
-      .show(ui, add_body);
   }
 
   /// The tables `report` makes, drawn by `add_tables`, or a weak line saying none came where there is no report.
@@ -147,45 +141,44 @@ impl DeveloperPanel for DeveloperGraphicsPanel {
     // it is drawn again from the store's value.
     let editing: Option<DeveloperSetting> = self.editing.take();
 
-    ui.style_mut().override_text_style = Some(egui::TextStyle::Monospace);
     ui.set_min_width(Self::WIDTH);
 
-    Self::show_section(ui, "Frame times", true, |ui| {
+    DeveloperSection::show(ui, "Frame times", true, |ui| {
       DeveloperFrameStripView::show(ui, self.graphics.get_strip());
     });
-    Self::show_section(ui, "Phases", true, |ui| {
+    DeveloperSection::show(ui, "Phases", true, |ui| {
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {
         DeveloperTableView::show(ui, &tables.get_phases(), Self::NO_REPORT);
       });
     });
-    Self::show_section(ui, "Encode groups", false, |ui| {
+    DeveloperSection::show(ui, "Encode groups", false, |ui| {
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {
         DeveloperTableView::show(ui, &tables.get_groups(), "No encode group reported");
       });
     });
-    Self::show_section(ui, "Passes", false, |ui| self.show_passes(ui));
-    Self::show_section(ui, "Sizes", false, |ui| {
+    DeveloperSection::show(ui, "Passes", false, |ui| self.show_passes(ui));
+    DeveloperSection::show(ui, "Sizes", false, |ui| {
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {
         DeveloperTableView::show(ui, &tables.get_sizes(), Self::NO_REPORT);
         DeveloperTableView::show(ui, &tables.get_features(), Self::NO_REPORT);
       });
     });
-    Self::show_section(ui, "Counts", false, |ui| {
+    DeveloperSection::show(ui, "Counts", false, |ui| {
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {
         DeveloperTableView::show(ui, &tables.get_counts(), Self::NO_REPORT);
       });
     });
-    Self::show_section(ui, "Memory", false, |ui| {
+    DeveloperSection::show(ui, "Memory", false, |ui| {
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {
         DeveloperTableView::show(ui, &tables.get_memory(), Self::NO_REPORT);
         DeveloperTableView::show(ui, &tables.get_memory_sections(), "No section reported");
       });
     });
-    Self::show_section(ui, "Render graph", false, |ui| {
+    DeveloperSection::show(ui, "Render graph", false, |ui| {
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {
         DeveloperTableView::show(ui, &tables.get_graph(), "No graph reported yet");
       });
     });
-    Self::show_section(ui, "Settings", false, |ui| self.show_settings(ui, editing.as_ref()));
+    DeveloperSection::show(ui, "Settings", false, |ui| self.show_settings(ui, editing.as_ref()));
   }
 }

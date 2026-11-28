@@ -101,10 +101,12 @@ lends each layer in turn, so no layer holds another:
 - `GameDeveloper`: the console's drawer, the log's records in it, the frame and camera readouts, the developer panels
   held open, and the load's view. The console's `panel` lists the panels, `panel <name>` opens or shuts one and
   `panel <name> on|off` sets it; the open set (`GamePanels`) lives in the context, lent to each console line, and is
-  forgotten at exit. The only panel so far is `graphics` (`GameGraphicsPanel` fills it while open): the recent frame
-  times, the frame report's phases, passes, sizes, counts, memory and render graph, and the render, view and upscaling
-  settings, an edit or its switch for timing passes on the GPU run as the console line that sets it, answered in the
-  drawer.
+  forgotten at exit. Each panel is filled only while open, by its own filler. `graphics` (`GameGraphicsPanel`): the
+  recent frame times, the frame report's phases, passes, sizes, counts, memory and render graph, and the render, view
+  and upscaling settings, an edit or its switch for timing passes on the GPU run as the console line that sets it,
+  answered in the drawer. `alife` (`GameAlifePanel`): where A-Life stands, its last update with the tick it ran at,
+  and the 50 online objects and squads nearest the player, read from the loop four times a second at most, one read
+  in flight (`GamePanelRead`), with how long ago the shown answer came.
 - `GamePlayerLayer`: the game itself. The mouse turns the look, the keys bound become the loop's movement commands (the
   player held while loading), and each frame the loop is checked for still stepping and what its steps told is played.
   A refused command of the player's (`GameLayerContext::send_player`) is let go unsaid: a replay refuses them all while
@@ -127,8 +129,9 @@ resize, and Escape, which quits until a menu takes it. A new layer, a HUD or a m
 The context owns the settings store (`xrf-game-settings`' `GameSettingsStore`) outright and lends it to the console
 (`GameConsole`) a line at a time, with the running game's loop, whichever layer enters the line, the drawer or the
 bridge. A command that changes the game sends the loop a `GameCommand` and says whether it was taken (not while a
-replay lets live commands go); one that shows it (`status`, `alife_status`) asks the loop for a `GameConsoleRead`,
-run between two ticks against the shared state and described on the main thread. The context keeps each line until it
+replay lets live commands go); one that shows it (`status`, `alife_status`) asks the loop for a `GameRead`
+(`read/`, shared with the developer panels), run between two ticks against the shared state and described on the main
+thread. The context keeps each line until it
 is answered (`GameConsoleFlights`): the drawer shows lines in the order entered, each echoed with its answer, and an
 agent is handed its own answer as it comes. `GamePlay` applies what
 changed once a frame, by group: the view's groups to the renderer, the input group to the running game, which owns

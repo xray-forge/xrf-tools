@@ -48,7 +48,10 @@ impl AlifeSwitch {
     let can_switch_offline: Arc<AlifeSwitchGuard> = hooks.get(&AlifeHooks::CAN_SWITCH_OFFLINE)?;
     let online_distance: f32 = settings.get_online_distance();
     let offline_distance: f32 = settings.get_offline_distance();
-    let mut report: AlifeSwitchReport = AlifeSwitchReport::default();
+    let mut report: AlifeSwitchReport = AlifeSwitchReport {
+      tick: Some(tick),
+      ..AlifeSwitchReport::default()
+    };
     let mut going_online: Vec<ObjectId> = Vec::new();
     let mut going_offline: Vec<ObjectId> = Vec::new();
 

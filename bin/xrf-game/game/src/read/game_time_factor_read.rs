@@ -1,14 +1,14 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 
-use crate::console::read::game_console_read::GameConsoleRead;
+use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
 use crate::state::game_status::GameStatus;
 
 /// `al_time_factor`'s read with no value: the game seconds a simulated second the day runs at.
 pub(crate) struct GameTimeFactorRead;
 
-impl GameConsoleRead for GameTimeFactorRead {
+impl GameRead for GameTimeFactorRead {
   type Report = GameStatus;
 
   fn read(self, stepper: &LoopStepper<GameState>) -> GameStatus {
