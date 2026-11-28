@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use rayon::ThreadPool;
+use xrf_character::Characters;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks};
 use xrf_game_config::{ConfigIssues, ConfigSource};
@@ -10,7 +11,9 @@ use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::{FlyMode, Movement, MovementModes};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
-use xrf_game_simulation::{SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
+use xrf_game_simulation::{
+  CharacterHooks, SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
+};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::LevelCformGeometry;
 use xrf_level_source::{LevelAudio, LevelRenderSource};
@@ -29,6 +32,7 @@ use crate::level::game_level::GameLevel;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::look::game_creature_looks::GameCreatureLooks;
+use crate::look::game_object_look::GameObjectLook;
 use crate::look::game_object_looks::GameObjectLooks;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
@@ -219,7 +223,15 @@ impl GameSession {
     let GameAlifeConfig { settings, clock } = configs.read_alife(&mut issues);
     let player_config: GamePlayerConfig = configs.read_player_config(&mut issues);
     let controls: GameControls = configs.read_controls(&mut issues)?;
+    let read: Instant = Instant::now();
+    let characters: Characters = configs.read_characters(&mut issues);
 
+    log::info!(
+      "Characters: {} specific characters and {} profiles, read in {:.1?}",
+      characters.get_characters().len(),
+      characters.get_profiles().len(),
+      read.elapsed()
+    );
     Self::log_issues("Config", issues.iter());
 
     log::info!(
@@ -238,6 +250,25 @@ impl GameSession {
     let mut hooks: HookRegistry = HookRegistry::default();
 
     AlifeHooks::register(&mut hooks)?;
+    CharacterHooks::register(&mut hooks)?;
+
+    let picker: SimulationCharacters<'_> = SimulationCharacters {
+      characters: &characters,
+      hooks: &hooks,
+      engine: tree.get_engine().engine,
+      seed,
+    };
+    let picked: Instant = Instant::now();
+    // The spawn's traders are registered before the start squads are made, each picking as it is.
+    let spawn_issues: Vec<String> = picker.pick_all(&mut objects);
+
+    log::info!(
+      "The spawn's {} traders picked their specific characters, {} issues, in {:.1?}",
+      objects.get_traders().len(),
+      spawn_issues.len(),
+      picked.elapsed()
+    );
+    Self::log_issues("Characters", spawn_issues.iter());
 
     let created: Instant = Instant::now();
     let report: SimulationStartReport = SimulationStart {
@@ -245,6 +276,7 @@ impl GameSession {
       graph: &data.graph,
       patrols: &data.patrols,
       hooks: &hooks,
+      characters: &picker,
       seed,
     }
     .create(&mut objects);
@@ -265,11 +297,17 @@ impl GameSession {
     );
     Self::log_issues("Start", report.issues.iter());
 
-    // Built once the start squads exist, as their members' looks come from their sections.
-    let looks: GameObjectLooks =
-      spawn_looks.extended(GameCreatureLooks::list(&objects, configs.get_system().get_ltx()));
+    // Built once the start squads exist, as their members' looks come from their sections and characters.
+    let creature_looks: Vec<GameObjectLook> =
+      GameCreatureLooks::list(&objects, configs.get_system().get_ltx(), &characters, &spawn_looks);
+    let looks: GameObjectLooks = spawn_looks.extended(creature_looks);
 
-    log::info!("{} of the game's objects can stand drawn", looks.count());
+    log::info!(
+      "{} of the game's objects can stand drawn, {} traders of {} specific characters",
+      looks.count(),
+      objects.get_traders().len(),
+      objects.get_used_characters().len()
+    );
 
     Ok(GameStart {
       objects,

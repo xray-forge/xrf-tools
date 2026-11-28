@@ -1,11 +1,15 @@
-//! The looks of the creatures the game creates: a monster stands as its section's visual, a stalker and a spawned
-//! object get none from this path, and a look is never taken by a later object of the same slot.
+//! The looks of the creatures the game creates: a monster stands as its section's visual, a stalker as its specific
+//! character's, a spawned trader keeps its packet's look with its character's visual, and a look is never taken by a
+//! later object of the same slot.
 
 use std::sync::Arc;
 
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
+use xrf_error::{XrfError, XrfResult};
+use xrf_game_objects::{ObjectCharacter, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader};
 use xrf_ltx::Ltx;
 use xrf_math::glam::Vec3;
+use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_spawn::ClsId;
 
 use crate::look::game_creature_looks::GameCreatureLooks;
@@ -15,6 +19,60 @@ use crate::look::game_object_looks::GameObjectLooks;
 /// The sections the creatures below are built from.
 const SECTIONS: &str = "[dog_weak]\nvisual = monsters\\dog\\dog_red.ogf\n\n[stalker_novice]\nvisual = \
                         actors\\stalker_hero\\stalker_hero_1\ncharacter_profile = stalker_novice\n";
+
+/// The characters the stalkers below are picked as.
+const CHARACTERS: &str = r#"<xml>
+  <specific_character id="novice_1">
+    <class>novice</class>
+    <visual>actors\stalker_neutral\stalker_neutral_1</visual>
+  </specific_character>
+  <specific_character id="faceless"><class>novice</class></specific_character>
+</xml>"#;
+
+fn characters() -> Characters {
+  let mut characters: Characters = Characters::default();
+  let findings: Vec<CharacterFinding> = characters.read_bytes(
+    "character_desc.xml",
+    CHARACTERS.as_bytes(),
+    CharacterFileKind::Characters,
+    &mut |path: &str| -> XrfResult<Vec<u8>> { Err(XrfError::new_not_found_error(path)) },
+  );
+
+  assert!(findings.is_empty(), "{findings:?}");
+
+  characters
+}
+
+/// Makes `id` a trader picked as `character`.
+fn assign(objects: &mut ObjectRegistry, id: ObjectId, character: &str) {
+  objects.set_trader(
+    id,
+    ObjectTrader {
+      profile: String::from("novice"),
+      character: None,
+      rank: None,
+      reputation: None,
+    },
+  );
+  objects.assign_character(
+    id,
+    ObjectCharacter {
+      id: String::from(character),
+      rank: None,
+      reputation: None,
+    },
+  );
+}
+
+/// The creatures' looks of `objects`, with no spawned looks beside them.
+fn list(objects: &ObjectRegistry, sections: &Ltx) -> GameObjectLooks {
+  GameObjectLooks::new(GameCreatureLooks::list(
+    objects,
+    sections,
+    &characters(),
+    &GameObjectLooks::default(),
+  ))
+}
 
 /// A record of `section` and `class` carrying `spawn_id`.
 fn record(section: &str, class: ClsId, spawn_id: u16) -> ObjectRecord {
@@ -33,7 +91,7 @@ fn record(section: &str, class: ClsId, spawn_id: u16) -> ObjectRecord {
 }
 
 #[test]
-fn stands_a_created_monster_as_its_sections_visual_and_a_stalker_as_nothing() {
+fn stands_a_created_monster_as_its_sections_visual_and_a_stalker_as_its_characters() {
   let sections: Ltx = Ltx::read_from_str(SECTIONS).expect("sections");
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let dog: ObjectId = objects
@@ -42,18 +100,62 @@ fn stands_a_created_monster_as_its_sections_visual_and_a_stalker_as_nothing() {
   let stalker: ObjectId = objects
     .create(record("stalker_novice", ClsId::AiStlS, ObjectRecord::NO_SPAWN_ID), None)
     .expect("a stalker");
+  let faceless: ObjectId = objects
+    .create(record("stalker_novice", ClsId::AiStlS, ObjectRecord::NO_SPAWN_ID), None)
+    .expect("a stalker");
+  let unpicked: ObjectId = objects
+    .create(record("stalker_novice", ClsId::AiStlS, ObjectRecord::NO_SPAWN_ID), None)
+    .expect("a stalker");
   // A monster the spawn placed is the packet path's, not this one's.
   let placed: ObjectId = objects
     .create(record("dog_weak", ClsId::SmDogS, 7), None)
     .expect("a placed dog");
-  let looks: GameObjectLooks = GameObjectLooks::new(GameCreatureLooks::list(&objects, &sections));
 
+  assign(&mut objects, stalker, "novice_1");
+  assign(&mut objects, faceless, "faceless");
+
+  let looks: GameObjectLooks = list(&objects, &sections);
   let look: &GameObjectLook = looks.get(dog).expect("the dog's look");
 
   assert_eq!(&*look.visual, "monsters\\dog\\dog_red");
   assert_eq!(look.group, None);
-  assert!(looks.get(stalker).is_none());
+  // Its character's visual, never its section's template.
+  assert_eq!(
+    looks.get(stalker).map(|look| &*look.visual),
+    Some("actors\\stalker_neutral\\stalker_neutral_1")
+  );
+  assert!(looks.get(faceless).is_none());
+  assert!(looks.get(unpicked).is_none());
   assert!(looks.get(placed).is_none());
+}
+
+#[test]
+fn gives_a_spawned_trader_its_characters_visual_in_its_packets_look() {
+  let sections: Ltx = Ltx::read_from_str(SECTIONS).expect("sections");
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let placed: ObjectId = objects
+    .create(record("stalker_novice", ClsId::AiStlS, 3), None)
+    .expect("a placed stalker");
+  let group: RenderSpawnGroup = RenderSpawnGroup {
+    category: RenderSpawnCategory::Props,
+    is_released: false,
+    is_detector_hidden: false,
+  };
+
+  assign(&mut objects, placed, "novice_1");
+
+  let spawned: GameObjectLooks = GameObjectLooks::new([GameObjectLook {
+    id: placed,
+    visual: Arc::from("actors\\stalker_hero\\stalker_hero_1"),
+    group: Some(group),
+    offset: Vec3::ZERO,
+  }]);
+  let creature: Vec<GameObjectLook> = GameCreatureLooks::list(&objects, &sections, &characters(), &spawned);
+  let looks: GameObjectLooks = spawned.extended(creature);
+  let look: &GameObjectLook = looks.get(placed).expect("its look");
+
+  assert_eq!(&*look.visual, "actors\\stalker_neutral\\stalker_neutral_1");
+  assert_eq!(look.group, Some(group));
 }
 
 /// A registry holding a squad of `count` created dogs, and a lone created dog in no squad; answers the members and the
@@ -92,7 +194,7 @@ struct SquadFixture {
 /// The offsets `objects`' looks draw `ids` at.
 fn list_offsets(objects: &ObjectRegistry, ids: &[ObjectId]) -> Vec<Vec3> {
   let sections: Ltx = Ltx::read_from_str(SECTIONS).expect("sections");
-  let looks: GameObjectLooks = GameObjectLooks::new(GameCreatureLooks::list(objects, &sections));
+  let looks: GameObjectLooks = list(objects, &sections);
 
   ids.iter().map(|id| looks.get(*id).expect("a look").offset).collect()
 }

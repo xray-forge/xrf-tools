@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use xrf_character::{CharacterListedFiles, Characters};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
@@ -30,6 +31,9 @@ impl GameConfigs {
 
   /// The path `system.ltx` is named by in issues.
   const SYSTEM_FILE: &'static str = "system.ltx";
+
+  /// The folder under `configs` the listed character files are named in.
+  const CHARACTERS_PREFIX: &'static str = "gameplay";
 
   /// The configs of `project`, its `system.ltx` resolved now.
   ///
@@ -82,6 +86,34 @@ impl GameConfigs {
       .map_or(1.0, |mut section| section.read_or(Self::STEP_VOLUME_KEY, 1.0));
 
     GamePlayerConfig { walk, step_volume }
+  }
+
+  /// The tree's NPC profiles and specific characters, from the files `system.ltx` lists under `[profiles]`; what does
+  /// not read, a file or a repeated id, is an issue in `issues`.
+  pub(crate) fn read_characters(&self, issues: &mut ConfigIssues) -> Characters {
+    let mut characters: Characters = Characters::default();
+    let Some(files) = CharacterListedFiles::from_system_ltx(self.system.get_ltx()) else {
+      issues.push_file(
+        Self::SYSTEM_FILE,
+        "lists no character files under [profiles]; no NPC is given a specific character",
+      );
+
+      return characters;
+    };
+    let prefix: XrayLogicalPath = match self.project.config_path(Self::CHARACTERS_PREFIX) {
+      Ok(prefix) => prefix,
+      Err(error) => {
+        issues.push_file(Self::SYSTEM_FILE, format!("character files have no path: {error}"));
+
+        return characters;
+      }
+    };
+
+    for finding in characters.read_listed(self.project.search(), prefix.as_str(), &files) {
+      issues.push_file(&finding.logical_path, finding.message);
+    }
+
+    characters
   }
 
   /// The spawned objects a new game releases by name, and why, as the level viewer reads them.

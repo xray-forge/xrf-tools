@@ -30,7 +30,10 @@ fn read_characters(search: &XraySearch, system: &Ltx) -> (Characters, Vec<Charac
 ```
 
 - Files are read with their `#include` lines expanded relative to `configs`, the engine's `$game_config$`. Anomaly
-  writes most characters' class, community, rank and reputation in a shared part under `gameplay\profiles`.
+  writes most characters' class, community, rank and reputation in a shared part under `gameplay\profiles`, which
+  `read_listed` reads from the tree once however many characters include it (Anomaly's 1,797 characters read in about
+  0.18 s so, against 1.6 s reading a part for each). `read_file` reads one file; `read_bytes` reads one from its bytes,
+  each include through a reader the caller gives.
 - The first declaration of an id is kept, as the engine's id index keeps it, and characters stand in that read order,
   which is the engine's character index order a pick walks.
 - A `rank` or `reputation` reads as a `CharacterRange`: both `min` and `max` attributes, ordered, or else the element's

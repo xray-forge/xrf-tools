@@ -8869,6 +8869,7 @@ dependencies = [
  "serde_json",
  "xrf-audio",
  "xrf-cache",
+ "xrf-character",
  "xrf-chunk",
  "xrf-dds",
  "xrf-directories",
@@ -9036,6 +9037,8 @@ dependencies = [
 name = "xrf-game-simulation"
 version = "0.1.0"
 dependencies = [
+ "xrf-character",
+ "xrf-engine-target",
  "xrf-error",
  "xrf-game-config",
  "xrf-game-graph",

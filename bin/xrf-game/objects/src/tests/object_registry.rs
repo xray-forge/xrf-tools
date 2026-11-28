@@ -3,12 +3,14 @@ use xrf_spawn::{ClsId, SpawnPlacedObjects};
 
 use crate::id::object_id::ObjectId;
 use crate::record::object_ammo::ObjectAmmo;
+use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_place::ObjectPlace;
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
 use crate::record::object_switching::ObjectSwitching;
+use crate::record::object_trader::ObjectTrader;
 use crate::registry::object_registry::ObjectRegistry;
 
 const LEVEL: Option<u8> = Some(108);
@@ -271,6 +273,64 @@ fn switches_a_squad_with_its_members_and_keeps_members_off_the_schedule() {
   registry.take_offline(id(0));
 
   assert!(registry.get_online().is_empty());
+}
+
+/// A trader row of `profile` with nothing picked.
+fn trader(profile: &str) -> ObjectTrader {
+  ObjectTrader {
+    profile: String::from(profile),
+    character: None,
+    rank: None,
+    reputation: None,
+  }
+}
+
+fn character(id: &str, rank: i32) -> ObjectCharacter {
+  ObjectCharacter {
+    id: String::from(id),
+    rank: Some(rank),
+    reputation: Some(0),
+  }
+}
+
+#[test]
+fn counts_the_characters_picks_give_out_in_order_and_keeps_them_past_a_release() {
+  let mut registry: ObjectRegistry = registry_of(3);
+
+  assert!(registry.set_trader(id(0), trader("novice")));
+  assert!(registry.set_trader(id(1), trader("novice")));
+  // A row naming its character, as a spawn's may, counts nothing.
+  assert!(registry.set_trader(
+    id(2),
+    ObjectTrader {
+      character: Some(String::from("story")),
+      ..trader("story")
+    }
+  ));
+  assert!(!registry.set_trader(id(9), trader("novice")));
+  assert!(registry.get_used_characters().is_empty());
+
+  assert!(registry.assign_character(id(1), character("novice_b", 10)));
+  assert!(registry.assign_character(id(0), character("novice_a", 20)));
+  assert_eq!(
+    registry
+      .get_used_characters()
+      .iter()
+      .map(String::as_str)
+      .collect::<Vec<&str>>(),
+    ["novice_a", "novice_b"]
+  );
+  assert_eq!(registry.get_traders().get(id(0)).and_then(|row| row.rank), Some(20));
+
+  // Given another, a trader's old character is free again.
+  assert!(registry.assign_character(id(0), character("novice_c", 30)));
+  assert!(!registry.get_used_characters().contains("novice_a"));
+
+  // Released, its row goes and its character stays given out, as X-Ray's registry keeps it.
+  assert!(registry.release(id(0)));
+  assert!(registry.get_traders().get(id(0)).is_none());
+  assert!(registry.get_used_characters().contains("novice_c"));
+  assert!(!registry.assign_character(id(0), character("novice_d", 0)));
 }
 
 #[test]

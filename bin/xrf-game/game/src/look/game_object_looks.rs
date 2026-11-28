@@ -13,8 +13,9 @@ use crate::look::game_object_look::GameObjectLook;
 use crate::look::spawn_id_index::SpawnIdIndex;
 
 /// How every object that can stand drawn looks, by id: presentation's own table, read at a new game from the spawn's
-/// packets and, once the start squads exist, from the sections of the creatures it created, never changed after, so
-/// nothing of it reaches the game's state. An object it has no look for is drawn as nothing.
+/// packets and, once the start squads exist, from the sections of the creatures it created and the specific characters
+/// picked for its traders, never changed after, so nothing of it reaches the game's state. An object it has no look for
+/// is drawn as nothing.
 #[derive(Debug, Default)]
 pub struct GameObjectLooks {
   /// By the id's slot, each look keeping its id.

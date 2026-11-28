@@ -25,6 +25,8 @@ pub struct SimulationConfig {
   start: Vec<StartSquad>,
   /// The class of every squad and member section the squads name, as `class` reads in `system.ltx`.
   classes: BTreeMap<String, ClsId>,
+  /// The `character_profile` of every member section that sets one.
+  profiles: BTreeMap<String, String>,
   issues: ConfigIssues,
 }
 
@@ -36,6 +38,10 @@ impl SimulationConfig {
 
   /// What the issue of the condition functions the condlists call names as its place.
   const CONDLISTS: &'static str = "the simulation's condlists";
+
+  /// The key a trader's section names its profile by, and the profile of one that names none.
+  const PROFILE_KEY: &'static str = "character_profile";
+  const DEFAULT_PROFILE: &'static str = "default";
 
   /// Reads the simulation's configs from `source` for the graph's `levels` (in the graph's order) and the `smarts` the
   /// spawn places.
@@ -110,6 +116,12 @@ impl SimulationConfig {
   /// The class of a squad or member section the squads name.
   pub fn get_class(&self, section: &str) -> Option<&ClsId> {
     self.classes.get(section)
+  }
+
+  /// The profile a member section's trader is created with: its `character_profile`, else `default`, as
+  /// `CSE_ALifeTraderAbstract`'s constructor reads it.
+  pub fn get_profile(&self, section: &str) -> &str {
+    self.profiles.get(section).map_or(Self::DEFAULT_PROFILE, String::as_str)
   }
 
   /// Every squad section a new game or a respawn names, by section.
@@ -329,12 +341,17 @@ impl SimulationConfig {
     }
   }
 
-  /// Reads the class of `section` (its `class`, as `F_entity_Create` builds an object of it), answering whether it has
-  /// one the game knows; an issue where it does not.
+  /// Reads the class of `section` (its `class`, as `F_entity_Create` builds an object of it) and the profile it names,
+  /// answering whether it has a class the game knows; an issue where it does not.
   fn read_class(&mut self, system: &ConfigFile, section: &str) -> bool {
     let Some(mut reader) = system.require_section(section, &mut self.issues) else {
       return false;
     };
+
+    if let Some(profile) = reader.read::<String>(Self::PROFILE_KEY) {
+      self.profiles.insert(String::from(section), profile);
+    }
+
     let Some(class) = reader.require::<String>("class") else {
       return false;
     };

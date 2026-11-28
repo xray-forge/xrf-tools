@@ -1,9 +1,12 @@
+use xrf_character::Characters;
+use xrf_engine_target::XrayEngine;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectScheduleKind, ObjectSwitching};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
+use crate::character::simulation_characters::SimulationCharacters;
 use crate::config::simulation_config::SimulationConfig;
 use crate::smart::smart_spawn::SmartSpawn;
 use crate::start::simulation_start::SimulationStart;
@@ -55,6 +58,16 @@ fn config(start: &str) -> SimulationConfig {
   )
 }
 
+/// Picks over a tree declaring no characters, which these tests of the start do not look at.
+fn no_characters<'a>(characters: &'a Characters, hooks: &'a HookRegistry) -> SimulationCharacters<'a> {
+  SimulationCharacters {
+    characters,
+    hooks,
+    engine: XrayEngine::Extended,
+    seed: 0,
+  }
+}
+
 /// A start's objects and what it reported.
 struct Started {
   objects: ObjectRegistry,
@@ -68,11 +81,14 @@ fn start(config: &SimulationConfig, seed: u64) -> Started {
   objects.create(smart("zat_base", 10.0), Some(1));
   objects.create(smart("zat_sim_1", 50.0), Some(1));
 
+  let hooks: HookRegistry = HookRegistry::default();
+  let characters: Characters = Characters::default();
   let report: SimulationStartReport = SimulationStart {
     config,
     graph: &GameGraph::default(),
     patrols: &GamePatrols::default(),
-    hooks: &HookRegistry::default(),
+    hooks: &hooks,
+    characters: &no_characters(&characters, &hooks),
     seed,
   }
   .create(&mut objects);
@@ -171,11 +187,14 @@ fn creates_fixed_members_once_and_puts_a_squad_spawning_at_a_missing_patrol_at_i
 fn reports_a_start_squad_whose_smart_the_spawn_lacks() {
   let config: SimulationConfig = config("[start_position_zaton]\nstalker_novice = zat_base\n");
   let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let hooks: HookRegistry = HookRegistry::default();
+  let characters: Characters = Characters::default();
   let report: SimulationStartReport = SimulationStart {
     config: &config,
     graph: &GameGraph::default(),
     patrols: &GamePatrols::default(),
-    hooks: &HookRegistry::default(),
+    hooks: &hooks,
+    characters: &no_characters(&characters, &hooks),
     seed: 0,
   }
   .create(&mut objects);

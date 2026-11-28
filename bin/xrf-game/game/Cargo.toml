@@ -31,6 +31,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 xrf-audio = { workspace = true, features = ["steam-audio"] }
 xrf-cache = { workspace = true }
+xrf-character = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-directories = { workspace = true }

@@ -4,12 +4,13 @@ use xrf_game_graph::{GameGraph, GamePatrols, GameVertexId};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind,
-  ObjectSwitching,
+  ObjectSwitching, ObjectTrader,
 };
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 use xrf_spawn::{AlifeClass, ClsId};
 
+use crate::character::simulation_characters::SimulationCharacters;
 use crate::config::simulation_config::SimulationConfig;
 use crate::facts::simulation_facts::SimulationFacts;
 use crate::squad::squad_description::SquadDescription;
@@ -22,12 +23,14 @@ use crate::start::simulation_start_report::SimulationStartReport;
 ///
 /// Every draw comes from the game's seed at the squad's id, so a start is the same for the same seed whatever else
 /// draws. Fixed from vanilla: a spawn point naming a patrol the spawn lacks puts the squad at its smart, logged, where
-/// vanilla's `patrol(name)` aborts. The condition functions its condlists call are the hook registry's.
+/// vanilla's `patrol(name)` aborts. The condition functions its condlists call are the hook registry's. A stalker
+/// member is given its specific character as it is created, by `characters`.
 pub struct SimulationStart<'a> {
   pub config: &'a SimulationConfig,
   pub graph: &'a GameGraph,
   pub patrols: &'a GamePatrols,
   pub hooks: &'a HookRegistry,
+  pub characters: &'a SimulationCharacters<'a>,
   pub seed: u64,
 }
 
@@ -125,6 +128,25 @@ impl SimulationStart<'_> {
           health: Self::CREATED_HEALTH,
         },
       );
+
+      // Who a stalker is, picked as it is created, as X-Ray's `STATE_Read` picks it on the new object.
+      if ObjectTrader::is_of_class(&AlifeClass::from_cls_id(member_class)) {
+        objects.set_trader(
+          member_id,
+          ObjectTrader {
+            profile: String::from(self.config.get_profile(member)),
+            character: None,
+            rank: None,
+            reputation: None,
+          },
+        );
+
+        if let Err(issue) = self.characters.pick(objects, member_id) {
+          report
+            .issues
+            .push(format!("Squad [{section}]'s member [{member}]: {issue}"));
+        }
+      }
       objects.join_group(id, member_id);
       report.members += 1;
     }

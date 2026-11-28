@@ -322,3 +322,32 @@ fn refuses_a_recording_of_another_format_or_without_a_header() {
   std::fs::remove_file(&other).expect("the recording is removed");
   std::fs::remove_file(&headless).expect("the recording is removed");
 }
+
+/// A recording made before traders held their specific characters is of format 1, whose digests the registry's new
+/// tables part from at once, so it is refused by name rather than replayed into a mismatch.
+#[test]
+fn refuses_a_recording_of_the_format_before_specific_characters_saying_why() {
+  let old: PathBuf = recording_file("format-1");
+
+  std::fs::write(
+    &old,
+    serde_json::to_string(&GameRecordingLine::Header(GameRecordingHeader {
+      version: 1,
+      ..header()
+    }))
+    .expect("a line"),
+  )
+  .expect("a file");
+
+  let refusal: String = GameReplay::read(&old)
+    .err()
+    .map(|error| error.to_string())
+    .unwrap_or_default();
+
+  assert!(
+    refusal.contains("the recording is of format 1, and this build replays format 2"),
+    "{refusal}"
+  );
+
+  std::fs::remove_file(&old).expect("the recording is removed");
+}

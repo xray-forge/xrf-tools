@@ -1,6 +1,8 @@
+use std::collections::HashMap;
+
 use xrf_collections::OrderedMap;
 use xrf_collections::indexmap::map::Entry;
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::XraySearch;
 use xrf_xml::{XmlElementSpan, XmlEngineSource, XmlSourceDocument};
 
@@ -33,6 +35,20 @@ impl Characters {
     files: &CharacterListedFiles,
   ) -> Vec<CharacterFinding> {
     let mut findings: Vec<CharacterFinding> = Vec::new();
+    // Anomaly's characters each include one of a few shared parts, so a part is read from the tree once, not once for
+    // every character naming it.
+    let mut parts: HashMap<String, Vec<u8>> = HashMap::new();
+    let mut read_include = |path: &str| -> XrfResult<Vec<u8>> {
+      if let Some(part) = parts.get(path) {
+        return Ok(part.clone());
+      }
+
+      let part: Vec<u8> = search.read(path)?;
+
+      parts.insert(path.to_owned(), part.clone());
+
+      Ok(part)
+    };
 
     for (names, kind) in [
       (&files.characters, CharacterFileKind::Characters),
@@ -51,7 +67,10 @@ impl Characters {
           continue;
         }
 
-        findings.extend(self.read_file(search, &logical_path, kind));
+        findings.extend(match search.read(&logical_path) {
+          Ok(source) => self.read_bytes(&logical_path, &source, kind, &mut read_include),
+          Err(error) => vec![Self::find_unreadable(&logical_path, &error)],
+        });
       }
     }
 
@@ -66,17 +85,35 @@ impl Characters {
     logical_path: &str,
     kind: CharacterFileKind,
   ) -> Vec<CharacterFinding> {
-    let document: XrfResult<XmlSourceDocument> = search
-      .read(logical_path)
-      .and_then(|source| XmlEngineSource::parse(&source, &mut |path| search.read(path)));
+    match search.read(logical_path) {
+      Ok(source) => self.read_bytes(logical_path, &source, kind, &mut |path| search.read(path)),
+      Err(error) => vec![Self::find_unreadable(logical_path, &error)],
+    }
+  }
+
+  /// The finding a file that does not open or parse becomes.
+  fn find_unreadable(logical_path: &str, error: &XrfError) -> CharacterFinding {
+    CharacterFinding {
+      kind: CharacterFindingKind::Unreadable,
+      logical_path: logical_path.to_owned(),
+      message: error.to_string(),
+    }
+  }
+
+  /// Read one character file of a kind from its bytes, as `read_file` does once it has them, each `#include` read by
+  /// `read_include` from its logical path; `logical_path` names the file in what it declares and in findings.
+  pub fn read_bytes(
+    &mut self,
+    logical_path: &str,
+    source: &[u8],
+    kind: CharacterFileKind,
+    read_include: &mut dyn FnMut(&str) -> XrfResult<Vec<u8>>,
+  ) -> Vec<CharacterFinding> {
+    let document: XrfResult<XmlSourceDocument> = XmlEngineSource::parse(source, read_include);
 
     match document {
       Ok(document) => self.read_root(document.root(), logical_path, kind),
-      Err(error) => vec![CharacterFinding {
-        kind: CharacterFindingKind::Unreadable,
-        logical_path: logical_path.to_owned(),
-        message: error.to_string(),
-      }],
+      Err(error) => vec![Self::find_unreadable(logical_path, &error)],
     }
   }
 

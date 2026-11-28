@@ -6,6 +6,7 @@ use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
 use crate::id::object_ids::ObjectIds;
 use crate::record::object_ammo::ObjectAmmo;
+use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_group::ObjectGroup;
 use crate::record::object_member::ObjectMember;
@@ -14,13 +15,15 @@ use crate::record::object_place::ObjectPlace;
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
+use crate::record::object_trader::ObjectTrader;
 
 /// The game's objects, X-Ray's object registry as id-keyed tables: the one store systems share. It is data, not a
 /// system: the game's state owns it and hands a system what it reads or writes as that system's context. Beside the
 /// records, every object's, stand the concern tables, each holding rows for the objects it concerns (creatures, ammo,
-/// the schedule, squads and their members), the online table (who is online), and the relations: the level each object
-/// stands on and what holds it, with their indexes (each level's objects, what each object holds). A system needing
-/// more of some objects adds a table, never a field to every record.
+/// traders, the schedule, squads and their members), the specific characters picks have given out, the online table
+/// (who is online), and the relations: the level each object stands on and what holds it, with their indexes (each
+/// level's objects, what each object holds). A system needing more of some objects adds a table, never a field to
+/// every record.
 ///
 /// Rows are added and taken, and relations changed, only through its methods, which keep every table to the objects
 /// that exist and every index in step with what it indexes; a value already in a row of the records or the schedule
@@ -33,6 +36,11 @@ pub struct ObjectRegistry {
   schedules: IdMap<ObjectSchedule>,
   groups: IdMap<ObjectGroup>,
   members: IdMap<ObjectMember>,
+  traders: IdMap<ObjectTrader>,
+  /// Every specific character a pick has given out, by id, in id order: A-Life's `CSpecificCharacterRegistry`, which
+  /// a pick by class passes over. A character stays in it when its trader is released, as X-Ray's does; it leaves only
+  /// when its trader is given another.
+  used_characters: BTreeSet<String>,
   online: IdMap<ObjectOnline>,
   /// The graph level each object on one stands on.
   levels: IdMap<u8>,
@@ -163,6 +171,47 @@ impl ObjectRegistry {
     true
   }
 
+  /// The traders table: a row for each stalker, trader and the actor, naming who it is.
+  pub fn get_traders(&self) -> &IdMap<ObjectTrader> {
+    &self.traders
+  }
+
+  /// Gives object `id` its trader row as its spawn or its section states it, `false` for an object that does not
+  /// exist. A character the row names is not counted as used, as X-Ray counts only the ones a pick gives out.
+  pub fn set_trader(&mut self, id: ObjectId, trader: ObjectTrader) -> bool {
+    if !self.records.contains(id) {
+      return false;
+    }
+
+    self.traders.insert(id, trader);
+
+    true
+  }
+
+  /// Makes trader `id` the specific character `character` with its rank and reputation, counting it used and the one
+  /// it was before unused (`set_specific_character`); `false`, and nothing changed, for an object with no trader row.
+  pub fn assign_character(&mut self, id: ObjectId, character: ObjectCharacter) -> bool {
+    let Some(trader) = self.traders.get_mut(id) else {
+      return false;
+    };
+
+    if let Some(previous) = trader.character.take() {
+      self.used_characters.remove(&previous);
+    }
+
+    self.used_characters.insert(character.id.clone());
+    trader.character = Some(character.id);
+    trader.rank = character.rank;
+    trader.reputation = character.reputation;
+
+    true
+  }
+
+  /// The specific characters picks have given out, in id order.
+  pub fn get_used_characters(&self) -> &BTreeSet<String> {
+    &self.used_characters
+  }
+
   /// Whether `id` may go offline as it stands, beyond its switching: neither a dead creature nor an empty ammo box
   /// (`CSE_ALifeCreatureAbstract::can_switch_offline`, `CSE_ALifeItemAmmo::can_switch_offline`).
   pub fn may_go_offline(&self, id: ObjectId) -> bool {
@@ -225,6 +274,7 @@ impl ObjectRegistry {
       self.records.remove(id);
       self.creatures.remove(id);
       self.ammo.remove(id);
+      self.traders.remove(id);
       self.schedules.remove(id);
       self.online.remove(id);
       self.ids.release(id);
@@ -494,6 +544,18 @@ impl ObjectRegistry {
         id,
         ObjectAmmo {
           rounds: ammo.update_ammo_left,
+        },
+      );
+    }
+
+    if let Some(trader) = inherited.get_trader() {
+      self.traders.insert(
+        id,
+        ObjectTrader {
+          profile: trader.character_profile.clone(),
+          character: Some(trader.specific_character.clone()).filter(|character| !character.is_empty()),
+          rank: ObjectTrader::read_value(trader.rank.cast_signed()),
+          reputation: ObjectTrader::read_value(trader.reputation.cast_signed()),
         },
       );
     }

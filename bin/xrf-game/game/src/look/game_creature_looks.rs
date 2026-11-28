@@ -2,19 +2,22 @@ use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
 use std::sync::Arc;
 
+use xrf_character::Characters;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_ltx::Ltx;
 use xrf_math::glam::Vec3;
 use xrf_spawn::AlifeClass;
 
 use crate::look::game_object_look::GameObjectLook;
+use crate::look::game_object_looks::GameObjectLooks;
 use crate::look::game_squad_place::GameSquadPlace;
 
-/// The looks of the creatures the game created during play, from their records' sections, not from a spawn packet. A
-/// monster stands as its section's `visual` (`CSE_ALifeMonsterAbstract`'s `set_visual`). A stalker gets none: its
-/// visual is its specific character's, which the simulation does not choose yet, and its section's own is only its
-/// template's. No spawn group holds a creature, so it always stands. Its model is posed as the level's spawned models
-/// are: its `idle` cycle's first frame, which monsters lack, so the bind pose.
+/// The looks of the creatures the game created during play, from their records' sections and the specific characters
+/// picked for them, not from a spawn packet. A monster stands as its section's `visual` (`CSE_ALifeMonsterAbstract`'s
+/// `set_visual`); a stalker as its character's `visual`, as `set_specific_character` sets it, its section's own being
+/// only its template's. No spawn group holds a creature, so it always stands. Its model is posed as the level's spawned
+/// models are: its `idle` cycle's first frame, which neither has, so the bind pose. A trader the spawn placed keeps its
+/// packet's look, its visual its character's where its character names one, as the same call sets it.
 ///
 /// A squad's members are created at one point and stand there until something moves them, so presentation draws them
 /// spread in a ring round it, by each member's place in its squad: for display alone, never in the state.
@@ -31,27 +34,59 @@ impl GameCreatureLooks {
   /// 1.8 m) and a dog or a snork's length, so no two members stand in each other.
   pub(crate) const RING_SPACING: f32 = 2.0;
 
-  /// A look for each monster `objects` holds that the game created, by its section in `sections`, one `Arc` a visual,
-  /// spread round its squad's point; none for a monster whose section names no visual.
-  pub(crate) fn list(objects: &ObjectRegistry, sections: &Ltx) -> Vec<GameObjectLook> {
+  /// A look for each creature `objects` holds that the game created, one `Arc` a visual, spread round its squad's
+  /// point: a monster by its section in `sections`, a stalker by its character in `characters`; none for one whose
+  /// section or character names no visual. Then each trader the spawn placed whose character names a visual, its look
+  /// in `spawned` with that visual.
+  pub(crate) fn list(
+    objects: &ObjectRegistry,
+    sections: &Ltx,
+    characters: &Characters,
+    spawned: &GameObjectLooks,
+  ) -> Vec<GameObjectLook> {
     let places: HashMap<ObjectId, GameSquadPlace> = Self::find_squad_places(objects);
     let mut visuals: HashMap<&str, Arc<str>> = HashMap::new();
+    let mut looks: Vec<GameObjectLook> = Vec::new();
 
-    objects
-      .get_records()
-      .iter()
-      .filter(|(_, record)| record.spawn_id == ObjectRecord::NO_SPAWN_ID && Self::is_monster(record))
-      .filter_map(|(id, record)| {
-        let visual: &str = Self::find_visual(sections, &record.section)?;
+    for (id, record) in objects.get_records().iter() {
+      let character: Option<&str> = Self::find_character_visual(objects, characters, id);
 
-        Some(GameObjectLook {
+      if record.spawn_id != ObjectRecord::NO_SPAWN_ID {
+        if let (Some(visual), Some(look)) = (character, spawned.get(id)) {
+          looks.push(GameObjectLook {
+            visual: Arc::clone(visuals.entry(visual).or_insert_with(|| Arc::from(visual))),
+            ..look.clone()
+          });
+        }
+
+        continue;
+      }
+
+      let visual: Option<&str> = if Self::is_monster(record) {
+        Self::find_visual(sections, &record.section)
+      } else {
+        character
+      };
+
+      if let Some(visual) = visual {
+        looks.push(GameObjectLook {
           id,
           visual: Arc::clone(visuals.entry(visual).or_insert_with(|| Arc::from(visual))),
           group: None,
           offset: places.get(&id).map_or(Vec3::ZERO, Self::get_ring_offset),
-        })
-      })
-      .collect()
+        });
+      }
+    }
+
+    looks
+  }
+
+  /// The visual of the specific character picked for trader `id`, none for an object that is no trader, has no
+  /// character yet, or whose character names none.
+  fn find_character_visual<'a>(objects: &ObjectRegistry, characters: &'a Characters, id: ObjectId) -> Option<&'a str> {
+    let character: &str = objects.get_traders().get(id)?.character.as_deref()?;
+
+    Self::trim_visual(characters.find_character(character)?.get_visual()?)
   }
 
   /// Each squad member's place in its squad, the commander first, as the groups table keeps them.
@@ -94,7 +129,12 @@ impl GameCreatureLooks {
   /// The model `section` stands as, its extension dropped as the engine's model pool drops it; none where it names
   /// none.
   fn find_visual<'a>(sections: &'a Ltx, section: &str) -> Option<&'a str> {
-    let visual: &str = sections.section(section)?.get(Self::VISUAL_KEY)?.trim();
+    Self::trim_visual(sections.section(section)?.get(Self::VISUAL_KEY)?)
+  }
+
+  /// A visual as written, trimmed and its extension dropped; none where nothing is left.
+  fn trim_visual(visual: &str) -> Option<&str> {
+    let visual: &str = visual.trim();
     let stem: usize = visual.len().saturating_sub(Self::VISUAL_EXTENSION.len());
     let visual: &str = match (visual.get(..stem), visual.get(stem..)) {
       (Some(name), Some(extension)) if extension.eq_ignore_ascii_case(Self::VISUAL_EXTENSION) => name,
