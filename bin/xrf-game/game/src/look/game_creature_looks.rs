@@ -10,14 +10,15 @@ use xrf_spawn::AlifeClass;
 
 use crate::look::game_object_look::GameObjectLook;
 use crate::look::game_object_looks::GameObjectLooks;
+use crate::look::game_rest_poses::GameRestPoses;
 use crate::look::game_squad_place::GameSquadPlace;
 
 /// The looks of the creatures the game created during play, from their records' sections and the specific characters
 /// picked for them, not from a spawn packet. A monster stands as its section's `visual` (`CSE_ALifeMonsterAbstract`'s
 /// `set_visual`); a stalker as its character's `visual`, as `set_specific_character` sets it, its section's own being
-/// only its template's. No spawn group holds a creature, so it always stands. Its model is posed as the level's spawned
-/// models are: its `idle` cycle's first frame, which neither has, so the bind pose. A trader the spawn placed keeps its
-/// packet's look, its visual its character's where its character names one, as the same call sets it.
+/// only its template's. No spawn group holds a creature, so it always stands. Its model is posed by the first frame of
+/// the cycle its class rests in (`GameRestPoses`). A trader the spawn placed keeps its packet's look, its visual its
+/// character's where its character names one, as the same call sets it.
 ///
 /// A squad's members are created at one point and stand there until something moves them, so presentation draws them
 /// spread in a ring round it, by each member's place in its squad: for display alone, never in the state.
@@ -37,12 +38,13 @@ impl GameCreatureLooks {
   /// A look for each creature `objects` holds that the game created, one `Arc` a visual, spread round its squad's
   /// point: a monster by its section in `sections`, a stalker by its character in `characters`; none for one whose
   /// section or character names no visual. Then each trader the spawn placed whose character names a visual, its look
-  /// in `spawned` with that visual.
+  /// in `spawned` with that visual. Each rests in its class's cycle from `poses`.
   pub(crate) fn list(
     objects: &ObjectRegistry,
     sections: &Ltx,
     characters: &Characters,
     spawned: &GameObjectLooks,
+    poses: &GameRestPoses,
   ) -> Vec<GameObjectLook> {
     let places: HashMap<ObjectId, GameSquadPlace> = Self::find_squad_places(objects);
     let mut visuals: HashMap<&str, Arc<str>> = HashMap::new();
@@ -72,6 +74,7 @@ impl GameCreatureLooks {
         looks.push(GameObjectLook {
           id,
           visual: Arc::clone(visuals.entry(visual).or_insert_with(|| Arc::from(visual))),
+          pose: poses.get(&AlifeClass::from_cls_id(&record.class)),
           group: None,
           offset: places.get(&id).map_or(Vec3::ZERO, Self::get_ring_offset),
         });

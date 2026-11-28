@@ -23,6 +23,7 @@ use crate::level::streaming::objects::lighting::object_estimate::ObjectEstimate;
 use crate::level::streaming::objects::lighting::object_estimates::ObjectEstimates;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
 use crate::level::streaming::objects::models::model_load::ModelLoad;
+use crate::level::streaming::objects::models::model_name::ModelName;
 use crate::level::streaming::objects::models::model_reader::ModelReader;
 use crate::level::streaming::objects::models::object_model::ObjectModel;
 use crate::level::streaming::objects::object_origin::ObjectOrigin;
@@ -30,9 +31,9 @@ use crate::level::streaming::objects::wanted_object::WantedObject;
 use crate::level::streaming::spawn_filter::SpawnFilter;
 
 /// The objects a scene stands, by key, whichever origin wants them: the level's own spawn, read once, or a host's feed,
-/// read once a frame. Each visual they stand as is read once by name and posted as a model; an object stands once its
-/// model is in, its lighting settled and its group shown, and leaves when its origin stops wanting it or its group is
-/// hidden. A fed object is lit by an estimate where it stands, a spawned one as the level's source lit it.
+/// read once a frame. Each visual they stand as is read once by name and pose and posted as a model; an object stands
+/// once its model is in, its lighting settled and its group shown, and leaves when its origin stops wanting it or its
+/// group is hidden. A fed object is lit by an estimate where it stands, a spawned one as the level's source lit it.
 pub(crate) struct LevelObjects {
   source: Arc<dyn WorldLevelSource>,
   workers: RenderWorkers,
@@ -41,10 +42,10 @@ pub(crate) struct LevelObjects {
   wanted: Vec<WantedObject>,
   /// What a merge builds the next wanted list in, swapped with it, so a merge allocates nothing once grown.
   merged: Vec<WantedObject>,
-  /// Every visual an object was wanted as, by name.
+  /// Every model an object was wanted as, by visual and pose.
   // todo: let a model go once no wanted object stands as it; it stays posted until the scene clears, so a feed whose
   // objects come and go only grows it.
-  models: HashMap<Arc<str>, ObjectModel>,
+  models: HashMap<ModelName, ObjectModel>,
   reader: ModelReader,
   /// How the level's source lit its own spawned objects, by their index, as their models' batches came.
   spawn_lighting: HashMap<u32, RenderSpawnLighting>,
@@ -198,14 +199,14 @@ impl LevelObjects {
       *model = ObjectModel::Refused;
       self.model_handles.free(failure.handle);
 
-      for object in self.wanted.iter_mut().filter(|object| object.visual == *name) {
+      for object in self.wanted.iter_mut().filter(|object| object.model == *name) {
         if let Some(handle) = object.standing.take() {
           Self::let_go(&mut self.object_handles, animation, handle);
         }
       }
 
       self.failed_models.push(RenderLoadFailure {
-        name: name.to_string(),
+        name: name.visual.to_string(),
         reason: failure.reason,
       });
     }
@@ -259,14 +260,22 @@ impl LevelObjects {
 
   /// Wants every object of the level's spawn, keyed by its index, and reads every visual it names, in its order.
   fn want_spawn(&mut self, spawn: RenderLevelSpawn) {
-    let names: Vec<Arc<str>> = spawn.visuals.iter().map(|name| Arc::from(name.as_str())).collect();
+    // A spawned object poses by its visual's own `idle`.
+    let names: Vec<ModelName> = spawn
+      .visuals
+      .iter()
+      .map(|name| ModelName {
+        visual: Arc::from(name.as_str()),
+        pose: None,
+      })
+      .collect();
 
     self.reader.set_detail(spawn.detail);
 
     for name in &names {
       if !self.models.contains_key(name) {
-        self.models.insert(Arc::clone(name), ObjectModel::Reading);
-        self.reader.ask(Arc::clone(name));
+        self.models.insert(name.clone(), ObjectModel::Reading);
+        self.reader.ask(name.clone());
       }
     }
 
@@ -276,7 +285,7 @@ impl LevelObjects {
       .filter_map(|object: &RenderSpawnObject| {
         Some(WantedObject {
           key: WorldObjectKey::new(u64::from(object.index)),
-          visual: Arc::clone(names.get(object.visual as usize)?),
+          model: names.get(object.visual as usize)?.clone(),
           place: StaticModelPlace {
             object: object.index,
             transform: Mat4::from_cols_array(&object.transform),
@@ -331,9 +340,15 @@ impl LevelObjects {
             release(same, is_unsettled);
           }
 
-          if !models.contains_key(&fed.visual) {
-            models.insert(Arc::clone(&fed.visual), ObjectModel::Reading);
-            reader.ask(Arc::clone(&fed.visual));
+          let group: u32 = Self::get_group_index(&fed);
+          let model: ModelName = ModelName {
+            visual: fed.visual,
+            pose: fed.pose,
+          };
+
+          if !models.contains_key(&model) {
+            models.insert(model.clone(), ObjectModel::Reading);
+            reader.ask(model.clone());
           }
 
           *is_unsettled = true;
@@ -343,9 +358,9 @@ impl LevelObjects {
               object: fed.pick,
               transform: fed.transform,
               lighting: None,
-              group: Self::get_group_index(&fed),
+              group,
             },
-            visual: fed.visual,
+            model,
             lighting: ObjectLighting::Unsettled,
             standing: None,
           });
@@ -360,9 +375,10 @@ impl LevelObjects {
     std::mem::swap(wanted, merged);
   }
 
-  /// Whether a wanted object is what the feed answers for its key still: the same visual, place and group.
+  /// Whether a wanted object is what the feed answers for its key still: the same visual, pose, place and group.
   fn is_unchanged(object: &WantedObject, fed: &WorldFedObject) -> bool {
-    (Arc::ptr_eq(&object.visual, &fed.visual) || object.visual == fed.visual)
+    (Arc::ptr_eq(&object.model.visual, &fed.visual) || object.model.visual == fed.visual)
+      && object.model.pose == fed.pose
       && object.place.object == fed.pick
       && object.place.transform == fed.transform
       && object.place.group == Self::get_group_index(fed)
@@ -480,7 +496,7 @@ impl LevelObjects {
         handle: model,
         sphere,
         skeleton,
-      }) = models.get(&object.visual).filter(|_| is_shown)
+      }) = models.get(&object.model).filter(|_| is_shown)
       else {
         continue;
       };

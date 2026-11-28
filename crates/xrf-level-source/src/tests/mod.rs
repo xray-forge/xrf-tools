@@ -15,6 +15,7 @@ mod new_game;
 mod particles;
 mod render_reload;
 mod sound_emitters;
+mod spawn_visuals;
 mod surfaces;
 mod textures;
 mod thunderbolt_settings;

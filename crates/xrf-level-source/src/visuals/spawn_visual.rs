@@ -8,7 +8,8 @@ use crate::parts::LevelTextureReference;
 /// A spawned object's visual: packed, posed at rest, and dressed.
 pub struct SpawnVisual {
   pub package: VisualPackage,
-  /// The `idle` cycle's first frame, or the bind pose; `None` for a visual without bones.
+  /// The first frame of the cycle it was asked in, `idle` unless named, or the bind pose; `None` for a visual without
+  /// bones.
   pub rest: Option<Arc<VisualRestPose>>,
   /// One per submesh, in order.
   pub surfaces: Vec<XraySurfaceDescriptor>,

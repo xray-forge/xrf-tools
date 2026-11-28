@@ -338,7 +338,7 @@ fn reads_a_spawn_points_model_once_and_lights_each_standing_as_it_by_the_open_sk
     Some(&skinned_square_model()),
   ));
   let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals).expect("the models read");
+  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
 
   assert!(models.failures.is_empty(), "{:?}", models.failures);
   assert_eq!(
@@ -366,7 +366,7 @@ fn a_model_found_that_does_not_read_is_a_load_failure_named_by_its_file() {
     Some(b"not a model"),
   ));
   let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals).expect("the models read");
+  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
 
   assert_eq!(
     spawn
@@ -409,7 +409,7 @@ fn a_model_found_that_does_not_read_is_a_load_failure_named_by_its_file() {
 fn a_model_of_static_vertices_is_a_load_failure_and_leaves_the_spawn_point_its_icon() {
   let (assets, opened, drawn) = show(&write_spawn_scene("scene_spawn_models/static", Some(&square_model())));
   let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals).expect("the models read");
+  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
   let helpers: Arc<SceneHelpers> = SceneHelpersPart::get(&opened, &assets.search(&opened.game.roots).unwrap());
 
   assert_eq!(

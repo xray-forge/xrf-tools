@@ -104,7 +104,7 @@ impl WorldLevelSource for EmptyLevel {
     Err(XrfError::new_not_found_error("spawn"))
   }
 
-  fn read_spawn_models(&self, _: &[String]) -> XrfResult<RenderSpawnModels> {
+  fn read_spawn_models(&self, _: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
     Err(XrfError::new_not_found_error("models"))
   }
 

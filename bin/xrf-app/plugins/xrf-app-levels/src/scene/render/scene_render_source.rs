@@ -251,9 +251,9 @@ impl WorldLevelSource for SceneRenderSource {
   }
 
   /// Each named model: a library object read once per batch, each surface kind asked for compiled to its own model; a
-  /// spawn visual read once through the scene's kept visuals. An object that does not read or compile is left out and
-  /// reported once, under its own model.
-  fn read_spawn_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels> {
+  /// spawn visual read once through the scene's kept visuals, posed by `pose` where one is named. An object that does
+  /// not read or compile is left out and reported once, under its own model.
+  fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels> {
     let drawn: Arc<SceneDrawnObjects> = self.get_drawn()?;
     let objects: XraySearch = self.search_objects()?;
     let game: XraySearch = self.search_game()?;
@@ -291,8 +291,11 @@ impl WorldLevelSource for SceneRenderSource {
           },
           None => match spawn_models.find_model(name) {
             // The reader reports a visual that does not read.
-            Some(model) => reader
-              .get(&model.visual)
+            Some(model) => pose
+              .map_or_else(
+                || reader.get(&model.visual),
+                |pose| reader.get_posed(&model.visual, pose),
+              )
               .map(|visual| Some(self.pose_visual(name, &visual)))
               .map_err(|error| error.to_string()),
             None => Err(format!("No scene object or spawn point stands as model '{name}'"))

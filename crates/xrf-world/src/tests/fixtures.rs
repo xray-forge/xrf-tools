@@ -192,8 +192,8 @@ impl WorldLevelSource for TestLevelSource {
     Ok(None)
   }
 
-  /// Each visual it holds as an empty model, each other one failed; none lit.
-  fn read_spawn_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels> {
+  /// Each visual it holds as an empty model, each other one failed, whatever the pose; none lit.
+  fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
     let (held, missing): (Vec<&String>, Vec<&String>) = names.iter().partition(|name| self.visuals.contains(name));
 
     Ok(RenderSpawnModels {

@@ -12,6 +12,7 @@ use xrf_visual::{
 
 use crate::parts::LevelTextureReference;
 use crate::report::LevelReport;
+use crate::visuals::spawn_visual_key::SpawnVisualKey;
 use crate::visuals::{SpawnVisual, SpawnVisuals};
 
 /// Reads spawned objects' visuals through one search into a session's [`SpawnVisuals`], opening the shader library
@@ -47,15 +48,30 @@ impl SpawnVisualReader {
     Self { level, ..self }
   }
 
-  /// A spawned object's visual, read and packed on first ask and kept.
+  /// A spawned object's visual, read and packed on first ask and kept, posed by its `idle` cycle's first frame.
   ///
   /// # Errors
   ///
   /// Returns why it cannot be read; the failure is reported once and kept, not retried.
   pub fn get(&self, name: &str) -> XrfResult<Arc<SpawnVisual>> {
-    self.visuals.get_or_read(name, || {
+    self.get_posed(name, Self::IDLE_MOTION)
+  }
+
+  /// A spawned object's visual posed by the first frame of `motion`, else by its bind pose, said once a visual and
+  /// motion; read and packed on first ask and kept apart from the same visual posed by another motion.
+  ///
+  /// # Errors
+  ///
+  /// Returns why it cannot be read; the failure is reported once and kept, not retried.
+  pub fn get_posed(&self, name: &str, motion: &str) -> XrfResult<Arc<SpawnVisual>> {
+    let key: SpawnVisualKey = SpawnVisualKey {
+      name: name.to_owned(),
+      motion: motion.to_owned(),
+    };
+
+    self.visuals.get_or_read(key, || {
       self
-        .read(name)
+        .read(name, motion)
         .map(Arc::new)
         .inspect_err(|error| LevelReport::undrawn_visual(name, error))
     })
@@ -74,7 +90,7 @@ impl SpawnVisualReader {
       .is_ok_and(|file| VisualPacker::holds_skinned_vertices(&file))
   }
 
-  fn read(&self, name: &str) -> XrfResult<SpawnVisual> {
+  fn read(&self, name: &str, motion: &str) -> XrfResult<SpawnVisual> {
     let search: &XraySearch = &self.search;
     let file: Arc<OgfFile> = self
       .read_file(name)
@@ -89,7 +105,7 @@ impl SpawnVisualReader {
       )));
     }
     let rest: Option<Arc<VisualRestPose>> =
-      Self::find_rest_pose(search, name, &file, &package.description).map(Arc::new);
+      Self::find_rest_pose(search, name, motion, &file, &package.description).map(Arc::new);
     let resolver: &XraySurfaceResolver = self
       .resolver
       .get_or_init(|| XraySurfaceResolver::open(search, self.scope.clone()));
@@ -152,10 +168,11 @@ impl SpawnVisualReader {
     }
   }
 
-  /// `PlayCycle("idle")` then `CalculateBones`: the idle cycle's first frame, else the bind pose.
+  /// `PlayCycle(motion)` then `CalculateBones`: the cycle's first frame, else the bind pose.
   fn find_rest_pose(
     search: &XraySearch,
     name: &str,
+    motion: &str,
     file: &OgfFile,
     description: &VisualDescription,
   ) -> Option<VisualRestPose> {
@@ -163,9 +180,9 @@ impl SpawnVisualReader {
     let names: Vec<String> = motions.bones.iter().map(|bone| bone.name.clone()).collect();
     let dependencies: VisualDependencies = VisualDependencies::resolve(description, search);
 
-    match motions.bake_named(search, &dependencies, Self::IDLE_MOTION) {
+    match motions.bake_named(search, &dependencies, motion) {
       Ok(baked) => VisualRestPose::of_floats(names, &baked.transforms).or_else(|| {
-        LevelReport::empty_rest_motion(name, Self::IDLE_MOTION);
+        LevelReport::empty_rest_motion(name, motion);
 
         VisualSkeleton::get_rest_pose(file)
       }),

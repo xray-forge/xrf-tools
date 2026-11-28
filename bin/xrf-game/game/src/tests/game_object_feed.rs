@@ -34,6 +34,7 @@ fn looks() -> Arc<GameObjectLooks> {
   Arc::new(GameObjectLooks::new([0, 1, 3].map(|index| GameObjectLook {
     id: ObjectId::of_index(index),
     visual: Arc::clone(&visual),
+    pose: None,
     group: Some(PROP),
     offset: Vec3::ZERO,
   })))
@@ -180,6 +181,7 @@ fn draws_an_object_set_off_by_its_look_without_moving_its_pose() {
   let looks: Arc<GameObjectLooks> = Arc::new(GameObjectLooks::new([GameObjectLook {
     id: ObjectId::of_index(0),
     visual,
+    pose: Some(Arc::from("stand_idle_0")),
     group: None,
     offset: Vec3::new(2.0, 0.0, 3.0),
   }]));
@@ -192,6 +194,8 @@ fn draws_an_object_set_off_by_its_look_without_moving_its_pose() {
 
   // Engine `x` stays `x`, engine `z` turns to renderer `-z`.
   assert_eq!(at, Vec3::new(3.0, 0.0, -3.0));
+  // The cycle its look rests it in goes to the world with its visual.
+  assert_eq!(read.objects[0].pose.as_deref(), Some("stand_idle_0"));
   assert_eq!(
     frames.get_latest().expect("a frame").state.poses[0].position,
     Vec3::new(1.0, 0.0, 0.0)

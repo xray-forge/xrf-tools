@@ -150,9 +150,42 @@ fn fed(key: u64, visual: &Arc<str>, x: f32) -> WorldFedObject {
     key: WorldObjectKey::new(key),
     pick: key as u32,
     visual: Arc::clone(visual),
+    pose: None,
     transform: Mat4::from_translation(Vec3::new(x, 0.0, 0.0)),
     group: Some(PROP),
   }
+}
+
+#[test]
+fn stands_one_visual_posed_by_two_cycles_as_two_models_and_by_one_as_one() {
+  let Shown { mut world, viewport } = show(TestLevelSource {
+    visuals: vec![String::from("dog")],
+    ..TestLevelSource::default()
+  });
+  let feed: Arc<TestObjectFeed> = Arc::new(TestObjectFeed::default());
+  let dog: Arc<str> = Arc::from("dog");
+  let stand: Option<Arc<str>> = Some(Arc::from("stand_idle_0"));
+
+  world.set_object_feed(viewport, Arc::clone(&feed) as Arc<dyn WorldObjectFeed>);
+  feed.set(
+    1,
+    vec![
+      WorldFedObject {
+        pose: stand.clone(),
+        ..fed(1, &dog, 0.0)
+      },
+      WorldFedObject {
+        pose: stand,
+        ..fed(2, &dog, 2.0)
+      },
+      fed(3, &dog, 4.0),
+    ],
+  );
+
+  let stood: Stood = Stood::count(&advance_until_done(&mut world));
+
+  assert_eq!(stood.models, 2, "the dog standing and the dog by its own idle");
+  assert_eq!(stood.added, 3);
 }
 
 #[test]

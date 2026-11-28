@@ -34,6 +34,7 @@ use crate::load::game_load_stage::GameLoadStage;
 use crate::look::game_creature_looks::GameCreatureLooks;
 use crate::look::game_object_look::GameObjectLook;
 use crate::look::game_object_looks::GameObjectLooks;
+use crate::look::game_rest_poses::GameRestPoses;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
@@ -244,7 +245,8 @@ impl GameSession {
       clock.factor
     );
 
-    let spawn_looks: GameObjectLooks = GameObjectLooks::of_spawn(&spawn.placed, &objects, &configs);
+    let poses: GameRestPoses = GameRestPoses::new();
+    let spawn_looks: GameObjectLooks = GameObjectLooks::of_spawn(&spawn.placed, &objects, &configs, &poses);
     let data: AlifeData = Self::read_alife_data(&configs, spawn);
     // Every hook point the game's systems declare, each holding its system's own behaviour until a script replaces it.
     let mut hooks: HookRegistry = HookRegistry::default();
@@ -298,8 +300,13 @@ impl GameSession {
     Self::log_issues("Start", report.issues.iter());
 
     // Built once the start squads exist, as their members' looks come from their sections and characters.
-    let creature_looks: Vec<GameObjectLook> =
-      GameCreatureLooks::list(&objects, configs.get_system().get_ltx(), &characters, &spawn_looks);
+    let creature_looks: Vec<GameObjectLook> = GameCreatureLooks::list(
+      &objects,
+      configs.get_system().get_ltx(),
+      &characters,
+      &spawn_looks,
+      &poses,
+    );
     let looks: GameObjectLooks = spawn_looks.extended(creature_looks);
 
     log::info!(

@@ -115,6 +115,7 @@ impl WorldObjectFeed for GameObjectFeed {
         key: WorldObjectKey::new(pose.id.get_raw()),
         pick: pose.id.get_index(),
         visual: Arc::clone(&look.visual),
+        pose: look.pose.clone(),
         transform: Self::get_transform(pose, look),
         group: look.group,
       })

@@ -175,7 +175,7 @@ fn lists_each_scene_object_found_by_its_place_its_reference_and_where_it_stands(
 fn compiles_a_shared_library_object_once_and_lights_every_object_standing_as_it() {
   let (_, _, drawn) = show(&write_tables("scene_render/models", Vec::new()));
   let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals).expect("the models read");
+  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
 
   assert!(models.failures.is_empty(), "{:?}", models.failures);
   assert_eq!(
@@ -226,7 +226,7 @@ fn draws_an_occluder_as_the_editor_does_its_faces_one_translucent_fill_of_its_co
 
   let (_, _, drawn) = show(&source);
   let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals).expect("the models read");
+  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
   let textures = |name: &str| -> Vec<(Vec<String>, XraySurfaceDraw)> {
     let model: &RenderSpawnModel = models
       .models
@@ -318,7 +318,7 @@ fn draws_the_faces_a_player_never_sees_as_a_model_of_each_kind_by_their_compiler
 
   let (_, _, drawn) = show(&source);
   let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals).expect("the models read");
+  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
   let triangles = |name: &str| -> Option<u32> {
     let model: &RenderSpawnModel = models.models.iter().find(|model| model.name == name)?;
 
@@ -382,10 +382,10 @@ fn compiles_only_the_kinds_of_an_object_a_batch_asks_for() {
   let (_, _, drawn) = show(&source);
   let names = |models: &RenderSpawnModels| -> Vec<String> { models.models.iter().map(|it| it.name.clone()).collect() };
   let first: RenderSpawnModels = drawn
-    .read_spawn_models(&[String::from("trees\\tree")])
+    .read_spawn_models(&[String::from("trees\\tree")], None)
     .expect("the models read");
   let second: RenderSpawnModels = drawn
-    .read_spawn_models(&[collision_model("trees\\tree"), editor_model("trees\\tree")])
+    .read_spawn_models(&[collision_model("trees\\tree"), editor_model("trees\\tree")], None)
     .expect("the models read");
 
   assert_eq!(names(&first), ["trees\\tree"]);
@@ -413,7 +413,7 @@ fn reports_by_scene_object_what_is_missing_or_unreadable_and_leaves_out_by_refer
 
   let (assets, opened, drawn) = show(&source);
   let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals).expect("the models read");
+  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
   let described: Arc<SceneDrawDescription> =
     Arc::clone(&SceneDrawPart::get(&opened, &assets.search(&opened.objects_roots).unwrap()).description);
 

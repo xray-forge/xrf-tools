@@ -73,14 +73,16 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(RenderLevelHelpers::default())
   }
 
-  /// A batch of the visuals [`WorldLevelSource::read_spawn`] named, posed, and how the level lights the objects
-  /// standing as them, called from loader threads; a visual that cannot be read is left out, and reported by the
-  /// application.
+  /// A batch of the visuals [`WorldLevelSource::read_spawn`] or a feed named, posed, and how the level lights the
+  /// objects standing as them, called from loader threads; a visual that cannot be read is left out, and reported by
+  /// the application. Each is posed by the first frame of the cycle `pose` names, which a feed gives a creature by its
+  /// kind; none, as for every spawned object, poses it by its `idle` cycle. A visual without the cycle stands in its
+  /// bind pose.
   ///
   /// # Errors
   ///
   /// Returns an error when none of them can be read for a reason they share.
-  fn read_spawn_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels>;
+  fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels>;
 
   /// The level's grass, its slots planted onto its collision form and its models dressed, called from a loader thread
   /// as the level opens and again for a next source that reloads it; none for a level without a detail library.

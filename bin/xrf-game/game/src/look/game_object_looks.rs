@@ -6,10 +6,11 @@ use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_level_source::{LevelSpawnCategory, LevelSpawnRelease};
 use xrf_ltx::Ltx;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{AlifeObject, SpawnPlacedObjects};
+use xrf_spawn::{AlifeClass, AlifeObject, SpawnPlacedObjects};
 
 use crate::host::game_configs::GameConfigs;
 use crate::look::game_object_look::GameObjectLook;
+use crate::look::game_rest_poses::GameRestPoses;
 use crate::look::spawn_id_index::SpawnIdIndex;
 
 /// How every object that can stand drawn looks, by id: presentation's own table, read at a new game from the spawn's
@@ -47,8 +48,13 @@ impl GameObjectLooks {
   /// The looks of the registry's objects placed by the spawn, each found by the spawn id its record keeps (an object
   /// created during play is found by none), by the level viewer's rules: what each is drawn as and in which category,
   /// marked released where the configs' new-game releases name it, and an artefact marked hidden until detected where
-  /// its section in `system.ltx` says so.
-  pub(crate) fn of_spawn(placed: &SpawnPlacedObjects, objects: &ObjectRegistry, configs: &GameConfigs) -> Self {
+  /// its section in `system.ltx` says so. A creature rests in its class's cycle from `poses`.
+  pub(crate) fn of_spawn(
+    placed: &SpawnPlacedObjects,
+    objects: &ObjectRegistry,
+    configs: &GameConfigs,
+    poses: &GameRestPoses,
+  ) -> Self {
     let released: HashMap<String, LevelSpawnRelease> = configs.read_new_game_releases();
     let sections: &Ltx = configs.get_system().get_ltx();
     let packets: SpawnIdIndex<&AlifeObject> =
@@ -75,6 +81,7 @@ impl GameObjectLooks {
         Some(GameObjectLook {
           id,
           visual: Arc::clone(visuals.entry(visual).or_insert_with(|| Arc::from(visual))),
+          pose: poses.get(&AlifeClass::from_cls_id(&record.class)),
           group: Some(category.get_group(object, LevelSpawnRelease::find(&released, object), Some(sections))),
           offset: Vec3::ZERO,
         })

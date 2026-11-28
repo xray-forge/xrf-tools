@@ -365,7 +365,7 @@ impl WorldLevelSource for LevelRenderSource {
     )))
   }
 
-  fn read_spawn_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels> {
+  fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels> {
     let level: &SessionSnapshot<SelectedLevel> = &self.level;
     let search: XraySearch = self.search()?;
     let mut failures: Vec<RenderLoadFailure> = Vec::new();
@@ -373,20 +373,22 @@ impl WorldLevelSource for LevelRenderSource {
     let read: Vec<NamedSpawnVisual<'_>> = LevelSpawnVisualsPart::with_reader(level, &search, |visuals| {
       names
         .iter()
-        .filter_map(|name| match visuals.get(name) {
-          Ok(visual) => Some(NamedSpawnVisual {
-            name: name.as_str(),
-            visual,
-          }),
-          Err(error) => {
-            failures.push(RenderLoadFailure {
-              name: name.clone(),
-              reason: error.to_string(),
-            });
+        .filter_map(
+          |name| match pose.map_or_else(|| visuals.get(name), |pose| visuals.get_posed(name, pose)) {
+            Ok(visual) => Some(NamedSpawnVisual {
+              name: name.as_str(),
+              visual,
+            }),
+            Err(error) => {
+              failures.push(RenderLoadFailure {
+                name: name.clone(),
+                reason: error.to_string(),
+              });
 
-            None
-          }
-        })
+              None
+            }
+          },
+        )
         .collect()
     });
     let hemi = LevelHemiPart::get(level, &search)

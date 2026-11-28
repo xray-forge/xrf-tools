@@ -261,7 +261,8 @@ impl WorldLevelSource for TextureRenderSource {
     })
   }
 
-  fn read_spawn_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels> {
+  /// The surface's one body under each name, which no cycle poses.
+  fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
     let (meshes, surfaces): (Vec<VisualMesh>, Vec<XraySurfaceDescriptor>) = self.build_meshes().into_iter().unzip();
 
     Ok(RenderSpawnModels {

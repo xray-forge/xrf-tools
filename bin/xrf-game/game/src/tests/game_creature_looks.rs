@@ -10,11 +10,12 @@ use xrf_game_objects::{ObjectCharacter, ObjectId, ObjectRecord, ObjectRegistry, 
 use xrf_ltx::Ltx;
 use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
-use xrf_spawn::ClsId;
+use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::look::game_creature_looks::GameCreatureLooks;
 use crate::look::game_object_look::GameObjectLook;
 use crate::look::game_object_looks::GameObjectLooks;
+use crate::look::game_rest_poses::GameRestPoses;
 
 /// The sections the creatures below are built from.
 const SECTIONS: &str = "[dog_weak]\nvisual = monsters\\dog\\dog_red.ogf\n\n[stalker_novice]\nvisual = \
@@ -71,6 +72,7 @@ fn list(objects: &ObjectRegistry, sections: &Ltx) -> GameObjectLooks {
     sections,
     &characters(),
     &GameObjectLooks::default(),
+    &GameRestPoses::new(),
   ))
 }
 
@@ -119,10 +121,16 @@ fn stands_a_created_monster_as_its_sections_visual_and_a_stalker_as_its_characte
 
   assert_eq!(&*look.visual, "monsters\\dog\\dog_red");
   assert_eq!(look.group, None);
-  // Its character's visual, never its section's template.
+  // A monster of any class rests in the stand idle every monster class plays.
+  assert_eq!(look.pose.as_deref(), Some(GameRestPoses::MONSTER));
+  // Its character's visual, never its section's template, resting as a stalker standing unarmed.
   assert_eq!(
     looks.get(stalker).map(|look| &*look.visual),
     Some("actors\\stalker_neutral\\stalker_neutral_1")
+  );
+  assert_eq!(
+    looks.get(stalker).and_then(|look| look.pose.as_deref()),
+    Some(GameRestPoses::STALKER)
   );
   assert!(looks.get(faceless).is_none());
   assert!(looks.get(unpicked).is_none());
@@ -147,15 +155,45 @@ fn gives_a_spawned_trader_its_characters_visual_in_its_packets_look() {
   let spawned: GameObjectLooks = GameObjectLooks::new([GameObjectLook {
     id: placed,
     visual: Arc::from("actors\\stalker_hero\\stalker_hero_1"),
+    pose: Some(Arc::from(GameRestPoses::STALKER)),
     group: Some(group),
     offset: Vec3::ZERO,
   }]);
-  let creature: Vec<GameObjectLook> = GameCreatureLooks::list(&objects, &sections, &characters(), &spawned);
+  let creature: Vec<GameObjectLook> =
+    GameCreatureLooks::list(&objects, &sections, &characters(), &spawned, &GameRestPoses::new());
   let looks: GameObjectLooks = spawned.extended(creature);
   let look: &GameObjectLook = looks.get(placed).expect("its look");
 
   assert_eq!(&*look.visual, "actors\\stalker_neutral\\stalker_neutral_1");
   assert_eq!(look.group, Some(group));
+  assert_eq!(look.pose.as_deref(), Some(GameRestPoses::STALKER));
+}
+
+#[test]
+fn rests_each_kind_of_creature_in_its_classs_cycle_and_anything_else_in_its_own_idle() {
+  let poses: GameRestPoses = GameRestPoses::new();
+
+  assert_eq!(
+    poses.get(&AlifeClass::SeStalker).as_deref(),
+    Some("norm_torso_0_idle_0")
+  );
+  assert_eq!(
+    poses.get(&AlifeClass::ClearSkySeStalker).as_deref(),
+    Some("norm_torso_0_idle_0")
+  );
+  assert_eq!(poses.get(&AlifeClass::SeMonster).as_deref(), Some("stand_idle_0"));
+  assert_eq!(
+    poses.get(&AlifeClass::ClearSkySeMonster).as_deref(),
+    Some("stand_idle_0")
+  );
+  // A trader sits at its counter, and a prop or a lamp plays its own `idle`.
+  assert_eq!(poses.get(&AlifeClass::CseAlifeTrader), None);
+  assert_eq!(poses.get(&AlifeClass::CseAlifeObjectHangingLamp), None);
+  // One `Arc` a cycle, so every creature of a class names its pose by the same one.
+  assert!(Arc::ptr_eq(
+    &poses.get(&AlifeClass::SeMonster).expect("a cycle"),
+    &poses.get(&AlifeClass::ClearSkySeMonster).expect("a cycle")
+  ));
 }
 
 /// A registry holding a squad of `count` created dogs, and a lone created dog in no squad; answers the members and the
@@ -235,6 +273,7 @@ fn gives_no_look_to_another_object_of_the_same_slot() {
   let look = |id: ObjectId| GameObjectLook {
     id,
     visual: Arc::clone(&visual),
+    pose: None,
     group: None,
     offset: Vec3::ZERO,
   };

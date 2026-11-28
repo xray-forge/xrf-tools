@@ -2,6 +2,7 @@
 //! and dressed, the per-session cache, and its reader.
 
 mod spawn_visual;
+pub(crate) mod spawn_visual_key;
 mod spawn_visual_reader;
 mod spawn_visuals;
 

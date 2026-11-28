@@ -10,11 +10,12 @@ use crate::level::loading::loader_flight::LoaderFlight;
 use crate::level::streaming::objects::models::asked_visual::AskedVisual;
 use crate::level::streaming::objects::models::model_batch::ModelBatch;
 use crate::level::streaming::objects::models::model_load::ModelLoad;
+use crate::level::streaming::objects::models::model_name::ModelName;
 
-/// Reads the visuals a scene's objects stand as on the loader threads, by name, in batches side by side in the order
-/// asked, no more than the pool's width of them running or queued at once (`LoaderFlight`), each model packed for the
-/// render thread; the next batches start as the render thread takes models, once a frame. Dropped, it lets go of the
-/// batches not started yet.
+/// Reads the visuals a scene's objects stand as on the loader threads, by name and pose, in batches side by side in the
+/// order asked, each batch of one pose, no more than the pool's width of them running or queued at once
+/// (`LoaderFlight`), each model packed for the render thread; the next batches start as the render thread takes models,
+/// once a frame. Dropped, it lets go of the batches not started yet.
 pub(crate) struct ModelReader {
   source: Arc<dyn WorldLevelSource>,
   workers: RenderWorkers,
@@ -68,8 +69,8 @@ impl ModelReader {
     self.detail = detail;
   }
 
-  /// Reads one more visual, after those asked before; the caller asks each once.
-  pub(crate) fn ask(&mut self, name: Arc<str>) {
+  /// Reads one more visual in its pose, after those asked before; the caller asks each once.
+  pub(crate) fn ask(&mut self, name: ModelName) {
     self.asked.push_back(AskedVisual {
       name,
       color: self.count as u16,
@@ -112,7 +113,14 @@ impl ModelReader {
     while !self.asked.is_empty()
       && let Some(finished) = self.flight.start()
     {
-      let count: usize = Self::VISUALS_PER_BATCH.min(self.asked.len());
+      // A batch is read in one pose, so it takes the asks of the first one's pose that follow it.
+      let pose: Option<Arc<str>> = self.asked.front().and_then(|visual| visual.name.pose.clone());
+      let count: usize = self
+        .asked
+        .iter()
+        .take(Self::VISUALS_PER_BATCH)
+        .take_while(|visual| visual.name.pose == pose)
+        .count();
       let batch: Vec<AskedVisual> = self.asked.drain(..count).collect();
       let (source, sender, detail) = (Arc::clone(&self.source), self.sender.clone(), self.detail);
       let (sent, is_cancelled, failures) = (
@@ -123,9 +131,9 @@ impl ModelReader {
 
       self.workers.spawn(move || {
         if !is_cancelled.load(Ordering::Acquire) {
-          let names: Vec<String> = batch.iter().map(|visual| visual.name.to_string()).collect();
+          let names: Vec<String> = batch.iter().map(|visual| visual.name.visual.to_string()).collect();
 
-          match source.read_spawn_models(&names) {
+          match source.read_spawn_models(&names, pose.as_deref()) {
             Ok(mut models) => {
               failures
                 .lock()
@@ -136,11 +144,11 @@ impl ModelReader {
                 .models
                 .into_iter()
                 .filter_map(|model| {
-                  let visual: &AskedVisual = batch.iter().find(|visual| *visual.name == *model.name)?;
+                  let visual: &AskedVisual = batch.iter().find(|visual| *visual.name.visual == *model.name)?;
 
                   Some(ModelLoad {
                     model: StaticModel::pack_at(&model.package, &model.surfaces, visual.color, detail),
-                    name: Arc::clone(&visual.name),
+                    name: visual.name.clone(),
                     skeleton: model.skeleton,
                   })
                 })
