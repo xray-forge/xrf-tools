@@ -32,6 +32,21 @@ the renderer's own `RenderLayer` types, which the renderer's layer pass draws at
   after its level, a line entered after `>`, no target), made only then. `take_copied` hands the game what to put on
   the clipboard after a build; a paste is noted (`take_paste_asked`), the game reads the clipboard only then and hands
   its text to `paste`, which the field with the keyboard takes.
+- Panels are windows over the game (`DeveloperPanels`), each a `DeveloperPanel` named by a `DeveloperPanelKind`; the
+  game hands over which are open (`set_open`), fills each one's model, and takes back those a close button shut
+  (`take_closed`). They are placed first down the window's right edge, kept below the drawer while it is open, and
+  scroll where taller than the room left; they take the mouse only while the drawer is open, as the layer does. Each
+  has the drawer's dark translucent fill and monospace text. A panel's text field keeps the keyboard a click gave it:
+  the console's line takes the keyboard back only while no field outside the drawer holds it, as egui says, and egui
+  lets a field's go once it is no longer drawn.
+- The graphics panel (`DeveloperGraphicsPanel`) draws a `DeveloperGraphics` the game fills: the recent frame times
+  (`DeveloperFrameStrip`, a bar a frame with the median and p99 drawn across), and the latest `RenderFrameReport` read
+  into tables (`DeveloperGraphicsTables`, each a `DeveloperTable`: monospace lines, every `DeveloperTableColumn`
+  declared text, lined up on the left, or numbers, on the right), in sections a header opens or shuts:
+  frame times and phases open, then encode groups, the passes' GPU time with a switch that times them, sizes, counts,
+  memory, the render graph, and the settings, each a text field. What it asks of the settings, a value entered or
+  the switch, is kept for the game to take (`take_asked`, a `DeveloperGraphicsAsk`), which sets it as the console
+  does. The model names no egui type.
 - While the game's level loads, `build` takes a `DeveloperLoading` (a title, progress from 0 to 1, a detail line) and
   draws it over the whole window in the readouts' place, the drawer still opening over it; the picture given by
   `set_loading_picture` (`DeveloperPicture`, decoded RGBA) shows above the bar and is freed once a frame is built with

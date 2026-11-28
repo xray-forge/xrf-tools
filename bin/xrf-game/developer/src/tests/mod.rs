@@ -1,5 +1,10 @@
+mod developer_console;
+mod developer_graphics;
+mod developer_graphics_panel;
+mod developer_graphics_tables;
 mod developer_layer;
 mod developer_log;
 mod developer_log_view;
 mod developer_paint;
 mod developer_panels;
+mod developer_table;

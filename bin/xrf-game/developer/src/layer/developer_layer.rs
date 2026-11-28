@@ -402,10 +402,12 @@ impl DeveloperLayer {
     }
   }
 
-  /// Leaves the console's keyboard with its line once the drawer is shut.
+  /// Leaves the console's keyboard with its line once the drawer is shut, taken from any panel's field that had it,
+  /// which lets go of what was typed there.
   fn close_console_if_closed(&mut self) {
     if !self.is_open {
       self.console.close();
+      self.context.memory_mut(egui::Memory::stop_text_input);
     }
   }
 

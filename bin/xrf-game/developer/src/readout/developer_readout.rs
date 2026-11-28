@@ -63,7 +63,8 @@ impl DeveloperReadout {
     })
   }
 
-  fn get_antialiasing_name(antialiasing: RenderAntialiasing) -> &'static str {
+  /// What smooths a frame, as the readout and the graphics panel name it.
+  pub(crate) fn get_antialiasing_name(antialiasing: RenderAntialiasing) -> &'static str {
     match antialiasing {
       RenderAntialiasing::None => "No AA",
       RenderAntialiasing::Fxaa => "FXAA",

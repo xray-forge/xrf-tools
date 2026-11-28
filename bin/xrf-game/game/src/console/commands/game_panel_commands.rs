@@ -55,7 +55,7 @@ impl GamePanelCommands {
       .collect()
   }
 
-  /// `kind` as the console names it with whether it is open, as `panel frame open`.
+  /// `kind` as the console names it with whether it is open, as `panel graphics open`.
   fn describe(panels: &GamePanels, kind: DeveloperPanelKind) -> String {
     format!(
       "panel {} {}",

@@ -1,0 +1,145 @@
+use std::sync::{Arc, Mutex};
+
+use xrf_game_console::{ConsoleAnswer, ConsoleReply};
+use xrf_game_developer::{DeveloperGraphics, DeveloperGraphicsAsk, DeveloperSetting};
+use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_renderer::RenderFrameReport;
+
+use crate::console::game_console::GameConsole;
+use crate::developer::game_graphics_panel::GameGraphicsPanel;
+use crate::developer::game_panels::GamePanels;
+use crate::render::game_frame_times::GameFrameTimes;
+
+/// The value `graphics` shows for the setting at `path`, none where it shows no such setting.
+fn find_value<'a>(graphics: &'a DeveloperGraphics, path: &str) -> Option<&'a str> {
+  graphics
+    .get_settings()
+    .iter()
+    .find(|setting| setting.path == path)
+    .map(|setting| setting.value.as_str())
+}
+
+#[test]
+fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
+  let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
+  let mut graphics: DeveloperGraphics = DeveloperGraphics::default();
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let report: Arc<RenderFrameReport> = Arc::new(RenderFrameReport {
+    cpu_time: 4.0,
+    ..RenderFrameReport::default()
+  });
+
+  frame_times.lock().expect("the times").push(&[16.0, 17.0, 40.0]);
+  panel.fill(&mut graphics, &store, &frame_times, Some(&report));
+
+  assert_eq!(graphics.get_strip().times, [16.0, 17.0, 40.0]);
+  assert_eq!(graphics.get_strip().median, 17.0);
+  assert!(graphics.get_strip().summary.starts_with("3 frames over 0.1 s"));
+  assert_eq!(graphics.get_report().map(|report| report.cpu_time), Some(4.0));
+  assert!(!graphics.is_gpu_timed());
+  assert_eq!(find_value(&graphics, "render.is_gpu_timed"), Some("false"));
+  assert_eq!(find_value(&graphics, "render.texture_lod"), Some("0"));
+  assert!(
+    graphics.get_settings().iter().all(|setting| {
+      ["render.", "view.", "upscaling."]
+        .iter()
+        .any(|group| setting.path.starts_with(group))
+    }),
+    "no window or input setting"
+  );
+  assert!(
+    graphics
+      .get_settings()
+      .is_sorted_by(|left, right| left.path <= right.path)
+  );
+}
+
+#[test]
+fn lists_the_settings_again_only_once_the_store_changed() {
+  let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
+  let mut graphics: DeveloperGraphics = DeveloperGraphics::default();
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+
+  panel.fill(&mut graphics, &store, &frame_times, None);
+  graphics.set_settings(Vec::new());
+  panel.fill(&mut graphics, &store, &frame_times, None);
+
+  assert!(
+    graphics.get_settings().is_empty(),
+    "unchanged settings are not listed again"
+  );
+
+  store.set("render.is_gpu_timed", "true").expect("the setting takes it");
+  panel.fill(&mut graphics, &store, &frame_times, None);
+
+  assert!(graphics.is_gpu_timed());
+  assert_eq!(find_value(&graphics, "render.is_gpu_timed"), Some("true"));
+}
+
+#[test]
+fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
+  let mut graphics: DeveloperGraphics = DeveloperGraphics::default();
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut panels: GamePanels = GamePanels::default();
+  let mut console: GameConsole = GameConsole::default();
+
+  graphics.ask(DeveloperGraphicsAsk::GpuTimed { is_timed: true });
+  graphics.ask(DeveloperGraphicsAsk::Setting(DeveloperSetting {
+    path: String::from("render.texture_lod"),
+    value: String::from("2"),
+  }));
+  graphics.ask(DeveloperGraphicsAsk::Setting(DeveloperSetting {
+    path: String::from("render.texture_lod"),
+    value: String::from("sharp"),
+  }));
+
+  let lines: Vec<String> = GameGraphicsPanel::take_lines(&mut graphics);
+
+  assert_eq!(
+    lines,
+    [
+      "render.is_gpu_timed true",
+      "render.texture_lod 2",
+      "render.texture_lod sharp"
+    ]
+  );
+
+  let answers: Vec<ConsoleAnswer> = lines
+    .iter()
+    .map(|line| match console.execute(&mut store, &mut panels, None, line) {
+      ConsoleReply::Now(answer) => answer,
+      ConsoleReply::Later(_) => panic!("'{line}' answered later"),
+    })
+    .collect();
+
+  assert!(!answers[0].is_failed && !answers[1].is_failed);
+  assert!(answers[2].is_failed, "a value the setting does not take is refused");
+  assert!(store.get().render.is_gpu_timed);
+  assert_eq!(store.get().render.texture_lod, 2);
+  assert!(GameGraphicsPanel::take_lines(&mut graphics).is_empty(), "taken once");
+}
+
+#[test]
+fn carries_a_value_holding_spaces_to_the_setting_whole() {
+  let mut graphics: DeveloperGraphics = DeveloperGraphics::default();
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut panels: GamePanels = GamePanels::default();
+  let mut console: GameConsole = GameConsole::default();
+
+  graphics.ask(DeveloperGraphicsAsk::Setting(DeveloperSetting {
+    path: String::from("input.bindings.forward"),
+    value: String::from("Left Shift"),
+  }));
+
+  for line in GameGraphicsPanel::take_lines(&mut graphics) {
+    let ConsoleReply::Now(answer) = console.execute(&mut store, &mut panels, None, &line) else {
+      panic!("'{line}' answered later");
+    };
+
+    assert!(!answer.is_failed, "{answer:?}");
+  }
+
+  assert_eq!(store.get().input.bindings.forward.as_deref(), Some("Left Shift"));
+}

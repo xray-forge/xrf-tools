@@ -98,7 +98,13 @@ lends each layer in turn, so no layer holds another:
   console line that reads the game, is answered by its id in a later frame, polled and never waited on
   (`GameControlWait`); what is unanswered as play ends is answered as failed. A failure is answered as its reason
   alone, as the bridge names it an error itself.
-- `GameDeveloper`: the console's drawer, the log's records in it, the frame and camera readouts, and the load's view.
+- `GameDeveloper`: the console's drawer, the log's records in it, the frame and camera readouts, the developer panels
+  held open, and the load's view. The console's `panel` lists the panels, `panel <name>` opens or shuts one and
+  `panel <name> on|off` sets it; the open set (`GamePanels`) lives in the context, lent to each console line, and is
+  forgotten at exit. The only panel so far is `graphics` (`GameGraphicsPanel` fills it while open): the recent frame
+  times, the frame report's phases, passes, sizes, counts, memory and render graph, and the render, view and upscaling
+  settings, an edit or its switch for timing passes on the GPU run as the console line that sets it, answered in the
+  drawer.
 - `GamePlayerLayer`: the game itself. The mouse turns the look, the keys bound become the loop's movement commands (the
   player held while loading), and each frame the loop is checked for still stepping and what its steps told is played.
   A refused command of the player's (`GameLayerContext::send_player`) is let go unsaid: a replay refuses them all while

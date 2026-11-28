@@ -486,25 +486,25 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
 fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
 
-  assert_eq!(played.run("panel").lines, vec!["panel frame shut - Frame times"]);
-  assert_eq!(played.run("panel frame").lines, vec!["panel frame open"]);
-  assert!(played.panels.is_open(DeveloperPanelKind::Frame));
-  assert_eq!(played.run("panel FRAME").lines, vec!["panel frame shut"]);
-  assert_eq!(played.run("panel frame on").lines, vec!["panel frame open"]);
-  assert_eq!(played.run("panel frame on").lines, vec!["panel frame open"]);
-  assert_eq!(played.run("panel frame off").lines, vec!["panel frame shut"]);
+  assert_eq!(played.run("panel").lines, vec!["panel graphics shut - Graphics"]);
+  assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
+  assert!(played.panels.is_open(DeveloperPanelKind::Graphics));
+  assert_eq!(played.run("panel GRAPHICS").lines, vec!["panel graphics shut"]);
+  assert_eq!(played.run("panel graphics on").lines, vec!["panel graphics open"]);
+  assert_eq!(played.run("panel graphics on").lines, vec!["panel graphics open"]);
+  assert_eq!(played.run("panel graphics off").lines, vec!["panel graphics shut"]);
   assert_eq!(
-    played.run("panel audio"),
-    ConsoleAnswer::fail("No panel is named 'audio': open one of frame")
+    played.run("panel frame"),
+    ConsoleAnswer::fail("No panel is named 'frame': open one of graphics")
   );
-  assert!(played.run("panel frame maybe").is_failed);
-  assert!(!played.panels.is_open(DeveloperPanelKind::Frame));
+  assert!(played.run("panel graphics maybe").is_failed);
+  assert!(!played.panels.is_open(DeveloperPanelKind::Graphics));
 
   // A close button shuts it as play hands back what it shut.
-  played.run("panel frame on");
-  played.panels.close([DeveloperPanelKind::Frame]);
+  played.run("panel graphics on");
+  played.panels.close([DeveloperPanelKind::Graphics]);
 
-  assert_eq!(played.run("panel").lines, vec!["panel frame shut - Frame times"]);
+  assert_eq!(played.run("panel").lines, vec!["panel graphics shut - Graphics"]);
 }
 
 #[test]

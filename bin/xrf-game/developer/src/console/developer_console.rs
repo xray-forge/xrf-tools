@@ -85,10 +85,26 @@ impl DeveloperConsole {
     self.browsed = None;
   }
 
+  /// The id of the field typed into, so the keyboard is known to be its own.
+  fn get_line_id() -> egui::Id {
+    egui::Id::unique("developer_console_line")
+  }
+
+  /// Whether a field outside the drawer, a panel's, has the keyboard, as egui holds it: only a text field takes the
+  /// keyboard on a click, and egui lets it go once the field is no longer drawn, so the line takes it back then.
+  fn is_typing_elsewhere(ui: &egui::Ui) -> bool {
+    ui.memory(|memory| {
+      memory
+        .focused()
+        .is_some_and(|id| id != Self::get_line_id() && id != DeveloperLogView::get_filter_id())
+    })
+  }
+
   /// Draws it into `ui`: the filter's row, its log's rows in a scroll held to the bottom, then the field typed into,
   /// which a press of Enter submits, and under it the suggestions.
   pub(crate) fn show(&mut self, ui: &mut egui::Ui) {
     let field_height: f32 = ui.spacing().interact_size.y + ui.spacing().item_spacing.y * 2.0;
+    let is_typing_elsewhere: bool = Self::is_typing_elsewhere(ui);
 
     // The filter's keys go first, so neither field types them.
     self.log_view.take_keys(&mut self.log, ui);
@@ -96,9 +112,10 @@ impl DeveloperConsole {
     DeveloperLogView::show_rows(&self.log, ui, ui.available_height() - field_height);
 
     // Taken before the field sees them: Tab would move the focus away, and the arrows are the popup's or the history's;
-    // left alone while the filter's text field has the keyboard.
+    // left alone while the filter's text field or a panel's has the keyboard.
+    let is_line_typed: bool = !self.log_view.is_filtering() && !is_typing_elsewhere;
     let [is_tab, is_up, is_down]: [bool; 3] = [egui::Key::Tab, egui::Key::ArrowUp, egui::Key::ArrowDown]
-      .map(|key| !self.log_view.is_filtering() && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, key)));
+      .map(|key| is_line_typed && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, key)));
 
     if is_tab {
       match self.picked {
@@ -122,6 +139,7 @@ impl DeveloperConsole {
 
     let field = ui.add(
       egui::TextEdit::singleline(&mut self.input)
+        .id(Self::get_line_id())
         .font(egui::TextStyle::Monospace)
         .desired_width(f32::INFINITY),
     );
@@ -148,7 +166,7 @@ impl DeveloperConsole {
       self.log_view.stop_filtering();
     }
 
-    if !self.log_view.is_filtering() {
+    if !self.log_view.is_filtering() && !is_typing_elsewhere {
       field.request_focus();
     }
 

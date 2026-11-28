@@ -24,6 +24,11 @@ impl DeveloperLogView {
     self.is_filtering
   }
 
+  /// The id of the filter's text field, so the drawer knows the keyboard there is its own.
+  pub(crate) fn get_filter_id() -> egui::Id {
+    egui::Id::unique("developer_console_filter")
+  }
+
   /// Gives the keyboard back to the line being typed.
   pub(crate) fn stop_filtering(&mut self) {
     self.is_filtering = false;
@@ -79,6 +84,7 @@ impl DeveloperLogView {
       let mut text: String = filter.text.clone();
       let field = ui.add(
         egui::TextEdit::singleline(&mut text)
+          .id(Self::get_filter_id())
           .font(egui::TextStyle::Monospace)
           .hint_text("text or target")
           .desired_width(320.0),

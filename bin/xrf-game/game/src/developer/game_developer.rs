@@ -1,12 +1,12 @@
-use std::sync::{Arc, PoisonError};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use log::Level;
 use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleChoice, ConsoleCompletion};
 use xrf_game_developer::{
-  DeveloperEntry, DeveloperEntryKind, DeveloperFrame, DeveloperFrameStrip, DeveloperLayer, DeveloperPanelKind,
-  DeveloperPanels, DeveloperReadout, DeveloperSuggestion, DeveloperView,
+  DeveloperEntry, DeveloperEntryKind, DeveloperFrame, DeveloperLayer, DeveloperPanelKind, DeveloperPanels,
+  DeveloperReadout, DeveloperSuggestion, DeveloperView,
 };
 use xrf_game_loop::LoopFrame;
 use xrf_game_movement::{MovementCamera, MovementHeading};
@@ -17,18 +17,18 @@ use xrf_renderer::RenderFrameReport;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_shown::GameConsoleShown;
+use crate::developer::game_graphics_panel::GameGraphicsPanel;
 use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
-use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::run::game_running::GameRunning;
 use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
 
 /// The developer layer as the game runs it, over every other layer: the console's drawer, which takes the keyboard and
 /// the mouse while open and runs its lines through the game's console, the log's records shown in it, the frame's
-/// readout with the loop's tick and the camera, and the load's view while one runs. It is built about 30 times a
-/// second, sooner once it took input.
+/// readout with the loop's tick and the camera, the panels held open, and the load's view while one runs. It is built
+/// about 30 times a second, sooner once it took input.
 pub(crate) struct GameDeveloper {
   layer: DeveloperLayer,
   /// The log's records the console shows, taken as they come.
@@ -37,8 +37,10 @@ pub(crate) struct GameDeveloper {
   sent: Option<Instant>,
   /// Whether the layer took input since it was last sent.
   is_changed: bool,
-  /// The latest frame report the renderer sent, shown until the next.
-  frame_report: Option<Box<RenderFrameReport>>,
+  /// The latest frame report the renderer sent, shown until the next by the readout and the graphics panel alike.
+  frame_report: Option<Arc<RenderFrameReport>>,
+  /// What fills the graphics panel while it is open.
+  graphics: GameGraphicsPanel,
 }
 
 impl GameDeveloper {
@@ -52,9 +54,6 @@ impl GameDeveloper {
   /// the mouse moving over it cannot build it at every event.
   const INPUT_PERIOD: Duration = Duration::from_millis(8);
 
-  /// How far back the frame panel's strip reaches, as `frame_times` does unless given another span.
-  const FRAME_SPAN: Duration = Duration::from_secs(5);
-
   /// The layer with its console closed, showing `log`'s records.
   pub(crate) fn new(log: Arc<LogTail>) -> Self {
     Self {
@@ -63,6 +62,7 @@ impl GameDeveloper {
       sent: None,
       is_changed: false,
       frame_report: None,
+      graphics: GameGraphicsPanel::default(),
     }
   }
 
@@ -151,31 +151,31 @@ impl GameDeveloper {
     }
   }
 
-  /// Has the layer show the panels the game holds open, each filled from what it reads: the frame panel from the view's
-  /// recent frame times, under the lock the render thread takes once a report, sorted after it.
+  /// Has the layer show the panels the game holds open, each filled only while open from what is already published:
+  /// the graphics panel from the view's recent frame times, the latest frame report and the settings store.
   fn show_panels(&mut self, context: &GameLayerContext<'_>) {
     let panels: &mut DeveloperPanels = self.layer.get_panels_mut();
 
     panels.set_open(context.panels.get_open().clone());
 
-    if panels.is_open(DeveloperPanelKind::Frame) {
-      let times: Vec<f32> = context
-        .view
-        .get_frame_times()
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .read(Self::FRAME_SPAN);
-      let strip: DeveloperFrameStrip =
-        GameFrameTimesSummary::of(times.clone()).map_or_else(DeveloperFrameStrip::default, |summary| {
-          DeveloperFrameStrip {
-            times,
-            median: summary.median,
-            p99: summary.p99,
-            summary: summary.describe(),
-          }
-        });
+    if panels.is_open(DeveloperPanelKind::Graphics) {
+      self.graphics.fill(
+        panels.get_graphics_mut().get_graphics_mut(),
+        &context.settings,
+        context.view.get_frame_times(),
+        self.frame_report.as_ref(),
+      );
+    }
+  }
 
-      panels.get_frame_mut().set_strip(strip);
+  /// Runs what the panels asked of the settings in the build as console lines the drawer entered, so each answer or
+  /// refusal shows in the drawer, open while a panel is clicked.
+  fn run_panel_asks(&mut self, context: &mut GameLayerContext<'_>) {
+    let lines: Vec<String> =
+      GameGraphicsPanel::take_lines(self.layer.get_panels_mut().get_graphics_mut().get_graphics_mut());
+
+    for line in lines {
+      context.run_console(&line, GameConsoleAsker::Drawer);
     }
   }
 
@@ -282,7 +282,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     self.is_changed = false;
 
     if let Some(report) = context.view.take_frame_report() {
-      self.frame_report = Some(report);
+      self.frame_report = Some(Arc::from(report));
     }
 
     let latest: Option<Arc<LoopFrame<GameFrame>>> = context.flow.get_running().and_then(GameRunning::get_latest);
@@ -323,6 +323,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
 
     // A window's close button shut these in the build.
     context.panels.close(self.layer.get_panels_mut().take_closed());
+    self.run_panel_asks(context);
     context.view.draw_layer(frame);
 
     if let Some(text) = self.layer.take_copied() {

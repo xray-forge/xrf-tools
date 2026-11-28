@@ -6,6 +6,7 @@ mod game_directories;
 mod game_flow;
 mod game_footsteps;
 mod game_frame_times;
+mod game_graphics_panel;
 #[cfg(feature = "mcp")]
 mod game_input_steps;
 mod game_layers;
