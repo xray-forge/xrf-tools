@@ -205,7 +205,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     }
 
     if let Some(is_tools) = self.layer.take_tools_asked() {
-      context.run_console(if is_tools { "tools on" } else { "tools off" }, GameConsoleAsker::Tools);
+      context.run_console(if is_tools { "tools on" } else { "tools off" }, GameConsoleAsker::Key);
     }
 
     self.layer.set_tools(context.panels.is_tools());

@@ -14,10 +14,17 @@ pub(crate) struct GameConsoleShown {
 }
 
 impl GameConsoleShown {
-  /// Its toast at `now` where the developer's tools ran it: its answer's first line, or the line itself where the answer
-  /// has none; none for a line the drawer or an agent entered, whose answers the drawer and the agent have.
+  /// Its toast at `now` where the developer's tools ran it, or a tools' key ran it and it failed: its answer's first
+  /// line, or the line itself where the answer has none; none for a line the drawer or an agent entered, whose answers
+  /// the drawer and the agent have.
   pub(crate) fn create_toast(&self, now: Instant) -> Option<DeveloperToast> {
-    (self.asker == GameConsoleAsker::Tools).then(|| DeveloperToast {
+    let is_toasted: bool = match self.asker {
+      GameConsoleAsker::Tools => true,
+      GameConsoleAsker::Key => self.answer.is_failed,
+      GameConsoleAsker::Drawer | GameConsoleAsker::Agent => false,
+    };
+
+    is_toasted.then(|| DeveloperToast {
       line: self.answer.lines.first().unwrap_or(&self.text).clone(),
       is_failed: self.answer.is_failed,
       at: now,

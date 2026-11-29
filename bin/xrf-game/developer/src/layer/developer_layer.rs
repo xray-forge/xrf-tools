@@ -269,10 +269,10 @@ impl DeveloperLayer {
 
   /// Builds one frame of `build`, laid out from the top (`DeveloperRoom`): the bar's strip while tools mode is on, the
   /// drawer under it while open, then in the room left the frame lines in its top left corner and the camera lines in
-  /// the window's bottom right, as xrf-app lays its viewport's readouts out, the panels lent, each a window, and the
-  /// last toast at the room's bottom while the drawer is shut; or, while the level loads, the load's view over the whole
-  /// window in their place. While the drawer is open or tools mode is on and no load shows, a left click on the view is
-  /// kept for `take_view_click`.
+  /// the window's bottom right, as xrf-app lays its viewport's readouts out, the panels lent, each a window, between the
+  /// two readouts, and the last toast at the room's bottom while the drawer is shut; or, while the level loads, the
+  /// load's view over the whole window in their place. While the drawer is open or tools mode is on and no load shows,
+  /// a left click on the view is kept for `take_view_click`.
   pub fn build(&mut self, build: DeveloperBuild<'_>) -> DeveloperFrame {
     let DeveloperBuild {
       view,
@@ -367,22 +367,27 @@ impl DeveloperLayer {
         return;
       }
 
-      panels.show(ui.ctx(), room.free, &mut views);
-
-      Self::show_block(
+      room.frame = Self::show_block(
         ui,
         "developer_frame",
         egui::Align2::LEFT_TOP,
         egui::vec2(8.0, room.free.top() + 8.0),
         frame,
       );
-      Self::show_block(
+      room.camera = Self::show_block(
         ui,
         "developer_camera",
         egui::Align2::RIGHT_BOTTOM,
         egui::vec2(-8.0, -8.0),
         camera,
       );
+      let top: f32 = room.frame.map_or(room.free.top(), |frame| frame.bottom());
+      // A window too short for both readouts leaves the panels no height, never a room turned upside down.
+      let bottom: f32 = room.camera.map_or(room.free.bottom(), |camera| camera.top()).max(top);
+
+      room.panels = egui::Rect::from_x_y_ranges(room.free.x_range(), top..=bottom);
+
+      panels.show(ui.ctx(), room.panels, &mut views);
 
       // Kept only while the drawer is shut (`toast`), whose log shows every answer while it is open.
       if let Some(toast) = toast {
@@ -594,14 +599,20 @@ impl DeveloperLayer {
       });
   }
 
-  /// A block of `lines` held to a corner of the window by `anchor`, `offset` in from it, over a dark backing; none
-  /// without lines.
-  fn show_block(ui: &mut egui::Ui, name: &str, anchor: egui::Align2, offset: egui::Vec2, lines: &[String]) {
+  /// A block of `lines` held to a corner of the window by `anchor`, `offset` in from it, over a dark backing, and where
+  /// it stands; none without lines.
+  fn show_block(
+    ui: &mut egui::Ui,
+    name: &str,
+    anchor: egui::Align2,
+    offset: egui::Vec2,
+    lines: &[String],
+  ) -> Option<egui::Rect> {
     if lines.is_empty() {
-      return;
+      return None;
     }
 
-    egui::Area::new(egui::Id::unique(name))
+    let shown: egui::InnerResponse<()> = egui::Area::new(egui::Id::unique(name))
       .anchor(anchor, offset)
       .fade_in(false)
       .show(ui.ctx(), |ui| {
@@ -622,5 +633,7 @@ impl DeveloperLayer {
             }
           });
       });
+
+    Some(shown.response.rect)
   }
 }

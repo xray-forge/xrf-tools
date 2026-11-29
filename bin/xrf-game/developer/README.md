@@ -10,8 +10,9 @@ The layer uses egui's core alone, with no integration crate. The game feeds it t
 the main thread; `DeveloperLayer::build` takes a `DeveloperBuild` (the view, the readouts, the panels lent open, the
 bar, the load's view) and returns a `DeveloperFrame`, egui's tessellated meshes and texture changes in the renderer's
 own `RenderLayer` types, which the renderer's layer pass draws at the end of the window's pass. Each build lays its
-parts out from the top once (`DeveloperRoom`, `get_room`): the bar's strip, the drawer, and the room left, which the
-panels, the readouts, the toast and a click on the view take.
+parts out from the top once (`DeveloperRoom`, `get_room`): the bar's strip, the drawer, the room left, which the toast
+and a click on the view take, the two readouts in its corners, and the panels' room between them, as wide as the room
+and from under the frame readout to over the camera readout, so the panels give way in height and never cover either.
 
 - The console key (the key left of 1, scancode 53) opens and closes the console; F10 (scancode 67) asks tools mode
   switched (`take_tools_asked`), which the game sets (`set_tools`). While either is on the layer takes the keyboard and
@@ -24,8 +25,9 @@ panels, the readouts, the toast and a click on the view take.
   (`take_asked`) and closes the menu, as a click outside it does; leaving tools mode closes a menu open in it. Its
   buttons take no keyboard. The model names no egui type.
 - A toast (`DeveloperToast`: the line, whether it failed, when it came, shown 4 s; no egui type) shows the answer of a
-  line the game's tools ran at the middle of the room's bottom while the drawer is shut, a failure in the style's error
-  colour; the next replaces it, opening the drawer lets it go, and a build past its time drops it.
+  line the game's tools ran (the tools key's own line only where it failed) at the middle of the room's bottom while
+  the drawer is shut, a failure in the style's error colour; the next replaces it, opening the drawer lets it go, and a
+  build past its time drops it.
 - The drawer runs nothing itself: a line entered is handed to the game (`DeveloperConsole::take_entered`), which runs
   it through `xrf-game-console` and pushes back entries (`DeveloperEntry`, of a `DeveloperEntryKind`: a log record
   with its level and target, the line echoed, its answer, or its failure). Its `DeveloperLog` keeps the last 5,000 in
@@ -50,7 +52,7 @@ panels, the readouts, the toast and a click on the view take.
 - Panels are windows over the game (`DeveloperPanels`), each a `DeveloperPanel` named by a `DeveloperPanelKind`; the
   game owns each panel's view, fills its model, lends the open ones to each build (`DeveloperBuild::panels`), and takes
   back those a close button shut (`take_closed`). They are laid out again each build in the room the layer leaves
-  them, below the bar and the drawer: a row from its right edge in the order they were opened
+  them, below the bar and the drawer and between the readouts: a row from its right edge in the order they were opened
   (`DeveloperPanelRow`), each held by its top right corner and the next left of it by its real width, so a panel that
   widens pushes those left of it and none covers another; one shut leaves the row, which closes up, and one opened
   again joins it at its left end. No panel sets its width: each is as wide as its content has been since it opened,

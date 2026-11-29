@@ -117,10 +117,11 @@ fn draws_a_lent_panel_and_what_its_open_sections_show_and_nothing_once_no_longer
 /// The room panels are drawn in, as below a drawer.
 const FREE: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 200.0), egui::pos2(1600.0, 900.0));
 
-/// A panel of a kind that is only as wide as it is told, so a test widens it at will.
+/// A panel of a kind that is only as wide and as tall as it is told, so a test sizes it at will.
 struct SizedPanel {
   kind: DeveloperPanelKind,
   width: f32,
+  height: f32,
 }
 
 impl DeveloperPanel for SizedPanel {
@@ -130,6 +131,7 @@ impl DeveloperPanel for SizedPanel {
 
   fn show(&mut self, ui: &mut egui::Ui) {
     ui.set_min_width(self.width);
+    ui.set_min_height(self.height);
     ui.label(self.kind.get_title());
   }
 }
@@ -149,7 +151,11 @@ impl Room {
       windows: DeveloperPanels::default(),
       views: DeveloperPanelKind::ALL
         .into_iter()
-        .map(|kind| SizedPanel { kind, width: 300.0 })
+        .map(|kind| SizedPanel {
+          kind,
+          width: 300.0,
+          height: 0.0,
+        })
         .collect(),
       free,
     }
@@ -221,7 +227,7 @@ impl Room {
 }
 
 /// Asserts `rects`, in the row's order, stand from the room's right edge leftwards, the margin between each, at one
-/// top, inside the room, none covering another.
+/// top, inside the room, top to bottom too, none covering another.
 fn assert_row(free: egui::Rect, rects: &[egui::Rect]) {
   assert!(
     (rects[0].right() - (free.right() - 8.0)).abs() < 1.0,
@@ -242,6 +248,10 @@ fn assert_row(free: egui::Rect, rects: &[egui::Rect]) {
   for (index, rect) in rects.iter().enumerate() {
     assert!(rect.left() >= free.left() - 0.5, "{rect:?} inside {free:?}");
     assert!(
+      rect.top() >= free.top() - 0.5 && rect.bottom() <= free.bottom() + 0.5,
+      "{rect:?} inside {free:?} top to bottom"
+    );
+    assert!(
       rects[index + 1..].iter().all(|other| !other.intersects(*rect)),
       "{rect:?} covers another of {rects:?}"
     );
@@ -255,6 +265,34 @@ fn lays_one_to_four_panels_in_a_row_from_the_right_edge_covering_none() {
     let open: &[DeveloperPanelKind] = &DeveloperPanelKind::ALL[..count];
 
     assert_row(FREE, &room.place(open));
+  }
+}
+
+#[test]
+fn holds_one_to_four_tall_panels_to_the_rooms_height_wide_or_narrow() {
+  // The room between the readouts, in a wide window and a narrow one.
+  let narrow: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 260.0), egui::pos2(900.0, 820.0));
+
+  for free in [FREE, narrow] {
+    for count in 1..=DeveloperPanelKind::ALL.len() {
+      let mut room: Room = Room::new(free);
+      let open: &[DeveloperPanelKind] = &DeveloperPanelKind::ALL[..count];
+
+      for view in &mut room.views {
+        view.width = 620.0;
+        view.height = 2000.0;
+      }
+
+      let mut row: Vec<egui::Rect> = room.place(open);
+
+      row.sort_by(|left, right| right.right().total_cmp(&left.right()));
+
+      assert_row(free, &row);
+      assert!(
+        row.iter().all(|rect| rect.height() > free.height() - 40.0),
+        "as tall as the room lets: {row:?} in {free:?}"
+      );
+    }
   }
 }
 

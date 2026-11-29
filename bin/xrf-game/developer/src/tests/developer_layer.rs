@@ -511,6 +511,56 @@ fn lays_the_bar_the_drawer_and_the_room_out_from_the_top() {
 }
 
 #[test]
+fn lays_the_panels_room_between_the_readouts() {
+  let frame: [String; 2] = [String::from("60 fps"), String::from("Tick 1")];
+  let camera: [String; 3] = [
+    String::from("Position 1 2 3"),
+    String::from("Direction 0 0 1"),
+    String::from("Level zaton"),
+  ];
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+  let build = |layer: &mut DeveloperLayer| -> DeveloperRoom {
+    // egui sizes a new area on its first pass, where it stands from the next.
+    for _ in 0..2 {
+      layer.build(DeveloperBuild {
+        frame: &frame,
+        camera: &camera,
+        ..DeveloperBuild::over(VIEW)
+      });
+    }
+
+    layer.get_room()
+  };
+
+  draw(&mut layer);
+
+  let room: DeveloperRoom = layer.get_room();
+
+  assert_eq!((room.frame, room.camera), (None, None));
+  assert_eq!(room.panels, room.free, "no readout, no room taken");
+
+  for (is_tools, is_open) in [(false, false), (true, false), (true, true)] {
+    layer.set_tools(is_tools);
+
+    if is_open {
+      layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
+    }
+
+    let room: DeveloperRoom = build(&mut layer);
+    let top: egui::Rect = room.frame.expect("the frame readout");
+    let bottom: egui::Rect = room.camera.expect("the camera readout");
+
+    assert!(
+      room.free.contains_rect(top) && room.free.contains_rect(bottom),
+      "{room:?}"
+    );
+    assert_eq!(room.panels.top(), top.bottom(), "under the frame readout: {room:?}");
+    assert_eq!(room.panels.bottom(), bottom.top(), "over the camera readout: {room:?}");
+    assert_eq!(room.panels.x_range(), room.free.x_range(), "the room's full width");
+  }
+}
+
+#[test]
 fn keeps_a_click_on_the_view_in_tools_mode_with_the_drawer_shut() {
   let mut layer: DeveloperLayer = DeveloperLayer::default();
 

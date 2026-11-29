@@ -564,6 +564,21 @@ fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
     "the line itself where the answer says nothing"
   );
   assert_eq!(
+    shown(
+      GameConsoleAsker::Key,
+      ConsoleAnswer::succeed(vec![String::from("tools on")])
+    )
+    .create_toast(now),
+    None,
+    "the tools' key's own line: the bar showing or going says it"
+  );
+  assert!(
+    shown(GameConsoleAsker::Key, ConsoleAnswer::fail("no"))
+      .create_toast(now)
+      .is_some_and(|toast| toast.is_failed),
+    "unless it failed"
+  );
+  assert_eq!(
     shown(GameConsoleAsker::Drawer, ConsoleAnswer::fail("no")).create_toast(now),
     None
   );
