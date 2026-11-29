@@ -10,6 +10,7 @@ use xrf_error::XrfResult;
 use crate::clock::loop_clock::LoopClock;
 use crate::feed::loop_events::LoopEvents;
 use crate::feed::loop_feed::LoopFeed;
+use crate::feed::loop_pace::LoopPace;
 use crate::feed::loop_status::LoopStatus;
 use crate::loop_stepper::LoopStepper;
 use crate::record::loop_command_log::LoopCommandLog;
@@ -17,7 +18,11 @@ use crate::record::loop_session::LoopSession;
 use crate::record::loop_witness::LoopWitness;
 use crate::state::loop_state::LoopState;
 use crate::thread::loop_control::LoopControl;
+use crate::thread::loop_holds::LoopHolds;
+use crate::thread::loop_pause_reason::LoopPauseReason;
 use crate::thread::loop_refusal::LoopRefusal;
+use crate::thread::loop_step::LoopStep;
+use crate::thread::loop_step_taken::LoopStepTaken;
 
 /// Ticks the thread may fall behind its clock, a quarter of a second at the default rate, before the clock gives up
 /// that time rather than stepping through it all at once.
@@ -28,9 +33,10 @@ const PAUSED_WAIT: Duration = Duration::from_millis(10);
 
 /// The game loop: the game state stepped on its own thread at its clock's rate. It sleeps to each tick's instant,
 /// takes what the game asked of the loop and the commands that arrived, steps, publishes the frame and queues the
-/// step's events. It may be paused, and read between two ticks paused or not. A step's fault stops it, once logged, its
-/// status saying why. Its session may replay a recorded one's commands at the ticks that took them, and be watched by
-/// a witness as it steps. Dropping it stops the thread and waits for it.
+/// step's events. It may be held still by named holds and stepped a number of ticks under them, its pace published
+/// beside its frames, and read between two ticks held or not. A step's fault stops it, once logged, its status saying
+/// why. Its session may replay a recorded one's commands at the ticks that took them, be watched by a witness as it
+/// steps, and start held. Dropping it stops the thread and waits for it.
 pub struct GameLoop<S: LoopState> {
   sender: Sender<S::Command>,
   control: Sender<LoopControl<S>>,
@@ -50,13 +56,24 @@ impl<S: LoopState> GameLoop<S> {
   ///
   /// Returns why the thread cannot be started.
   pub fn start(stepper: LoopStepper<S>, clock: LoopClock, session: LoopSession<S>) -> XrfResult<Self> {
-    let LoopSession { replay, witness, waker } = session;
+    let LoopSession {
+      replay,
+      witness,
+      waker,
+      paused_by,
+    } = session;
     let replay_end: Option<u64> = replay.as_ref().map(LoopCommandLog::get_end);
     let (sender, receiver) = mpsc::channel::<S::Command>();
     let (control, controls) = mpsc::channel::<LoopControl<S>>();
     let feed: Arc<LoopFeed<S::Frame>> = Arc::new(LoopFeed::default());
     let events: Arc<LoopEvents<S::Event>> = Arc::new(LoopEvents::default());
     let is_stopping: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let mut holds: LoopHolds = LoopHolds::default();
+
+    if let Some(reason) = paused_by {
+      holds.hold(reason);
+      log::info!("Game loop starts held at tick {} by {reason}", stepper.get_time().tick);
+    }
 
     feed.publish(clock.get_instant(stepper.get_time().tick), stepper.get_frame());
 
@@ -67,17 +84,19 @@ impl<S: LoopState> GameLoop<S> {
         waker,
       };
       let is_stopping: Arc<AtomicBool> = Arc::clone(&is_stopping);
+      let thread: LoopThread<S> = LoopThread {
+        stepper,
+        clock,
+        holds,
+        step: None,
+        replay,
+        witness,
+      };
 
-      move || {
-        LoopThread {
-          stepper,
-          clock,
-          is_paused: false,
-          replay,
-          witness,
-        }
-        .run(&receiver, &controls, &outlets, &is_stopping);
-      }
+      // Before the thread starts, so the pace a held session starts in is read from the loop's first moment.
+      outlets.feed.set_pace(thread.find_pace());
+
+      move || thread.run(&receiver, &controls, &outlets, &is_stopping)
     })?;
 
     match replay_end {
@@ -139,14 +158,37 @@ impl<S: LoopState> GameLoop<S> {
     &self.events
   }
 
-  /// Stops stepping before the next tick, until resumed; commands sent meanwhile wait for it.
-  pub fn pause(&self) {
-    self.send_control(LoopControl::Pause);
+  /// Holds the loop still for `reason` before its next tick, until that hold is let go; commands sent meanwhile wait
+  /// for the next tick it takes. A step running goes on under it. Its pace once taken is answered on the receiver, and
+  /// published before; none comes once the thread stopped.
+  pub fn pause(&self, reason: LoopPauseReason) -> Receiver<LoopPace> {
+    let (reply, answer) = mpsc::channel::<LoopPace>();
+
+    self.send_control(LoopControl::Pause { reason, reply });
+
+    answer
   }
 
-  /// Steps again from now, the time paused given up rather than stepped through.
-  pub fn resume(&self) {
-    self.send_control(LoopControl::Resume);
+  /// Lets go the hold for `reason`, and the step it asked, where one runs; once no hold stands the loop ticks again a
+  /// tick after now, the time held given up rather than stepped through. Its pace once taken is answered as `pause`'s.
+  pub fn resume(&self, reason: LoopPauseReason) -> Receiver<LoopPace> {
+    let (reply, answer) = mpsc::channel::<LoopPace>();
+
+    self.send_control(LoopControl::Resume { reason, reply });
+
+    answer
+  }
+
+  /// Ticks `ticks` ticks, at least one, at the loop's rate under every hold standing, counted from the tick that takes
+  /// it, then holds the loop still for `reason`, which holds it from the start; a step asked while one runs replaces
+  /// it. A held loop's first tick falls due a tick after the step is taken. How it was taken is answered on the
+  /// receiver, its pace published before.
+  pub fn step(&self, reason: LoopPauseReason, ticks: u64) -> Receiver<LoopStepTaken> {
+    let (reply, answer) = mpsc::channel::<LoopStepTaken>();
+
+    self.send_control(LoopControl::Step { reason, ticks, reply });
+
+    answer
   }
 
   /// Reads the state with `read` between two ticks, paused or not, its answer on the receiver, and wakes the session's
@@ -221,7 +263,10 @@ impl<S: LoopState> Drop for LoopEnding<'_, S> {
 struct LoopThread<S: LoopState> {
   stepper: LoopStepper<S>,
   clock: LoopClock,
-  is_paused: bool,
+  /// The named holds standing; the loop ticks only while none does, or while a step runs.
+  holds: LoopHolds,
+  /// The step running under the holds, none while none does.
+  step: Option<LoopStep>,
   /// The recorded session being stepped again, until its end.
   replay: Option<LoopCommandLog<S::Command>>,
   witness: Option<Box<dyn LoopWitness<S>>>,
@@ -242,7 +287,7 @@ impl<S: LoopState> LoopThread<S> {
     let mut commands: Vec<S::Command> = Vec::new();
 
     while !is_stopping.load(Ordering::Acquire) {
-      if self.is_paused {
+      if self.is_held() {
         match controls.recv_timeout(PAUSED_WAIT) {
           Ok(control) => self.take(control, outlets),
           Err(RecvTimeoutError::Timeout) => {}
@@ -265,7 +310,7 @@ impl<S: LoopState> LoopThread<S> {
         self.take(control, outlets);
       }
 
-      if self.is_paused {
+      if self.is_held() {
         continue;
       }
 
@@ -296,6 +341,17 @@ impl<S: LoopState> LoopThread<S> {
       outlets
         .feed
         .publish(self.clock.get_instant(tick), self.stepper.get_frame());
+
+      // The step's last frame is published before its pace says it holds still there.
+      if let Some(step) = self.step
+        && tick >= step.until
+      {
+        self.step = None;
+        self.holds.hold(step.reason);
+        log::info!("Game loop paused at tick {tick} by {}, its step done", step.reason);
+        outlets.feed.set_pace(self.find_pace());
+      }
+
       outlets.wake();
 
       if let Some(witness) = &mut self.witness {
@@ -332,32 +388,90 @@ impl<S: LoopState> LoopThread<S> {
     commands.extend(receiver.try_iter());
   }
 
-  /// Takes one of the game's asks of the loop; a snapshot's reader is woken once its answer is sent, as a paused loop
-  /// publishes no frame that would wake it.
+  /// Whether the loop stands still: a hold stands and no step runs under it.
+  fn is_held(&self) -> bool {
+    !self.holds.is_empty() && self.step.is_none()
+  }
+
+  /// How the loop moves now, as the feed publishes it.
+  fn find_pace(&self) -> LoopPace {
+    match self.step {
+      Some(step) => LoopPace::Stepping {
+        until: step.until,
+        holds: self.holds.list(),
+      },
+      None if self.holds.is_empty() => LoopPace::Running,
+      None => LoopPace::Paused {
+        tick: self.stepper.get_time().tick,
+        holds: self.holds.list(),
+      },
+    }
+  }
+
+  /// Takes one of the game's asks of the loop. A change of pace is published before it is answered, and its asker woken
+  /// once it is, as a held loop publishes no frame that would wake it; so is a snapshot's reader.
   fn take(&mut self, control: LoopControl<S>, outlets: &LoopOutlets<S>) {
+    let tick: u64 = self.stepper.get_time().tick;
+
     match control {
-      LoopControl::Pause => {
-        if !self.is_paused {
-          log::info!("Game loop paused at tick {}", self.stepper.get_time().tick);
+      LoopControl::Pause { reason, reply } => {
+        let was_held: bool = self.is_held();
+
+        if self.holds.hold(reason) {
+          match self.step {
+            None if !was_held => log::info!("Game loop paused at tick {tick} by {reason}"),
+            _ => log::info!("Game loop held at tick {tick} by {reason} too"),
+          }
         }
 
-        self.is_paused = true;
-      }
-      LoopControl::Resume => {
-        if self.is_paused {
-          let tick: u64 = self.stepper.get_time().tick;
+        let pace: LoopPace = self.find_pace();
 
+        outlets.feed.set_pace(pace.clone());
+        // An asker that stopped waiting needs no answer.
+        let _ = reply.send(pace);
+      }
+      LoopControl::Resume { reason, reply } => {
+        let was_held: bool = self.is_held();
+
+        if self.holds.release(reason) {
+          log::info!("Game loop let go by {reason} at tick {tick}");
+        }
+
+        // Letting go the hold a step was asked by ends the step too: its asker wants the loop to move on its own.
+        if self.step.is_some_and(|step| step.reason == reason) {
+          self.step = None;
+        }
+
+        if was_held && !self.is_held() {
           log::info!("Game loop resumed at tick {tick}");
           // The next tick falls due a step from now, as though the pause never was.
           self.clock.slip(tick, Instant::now());
         }
 
-        self.is_paused = false;
+        let pace: LoopPace = self.find_pace();
+
+        outlets.feed.set_pace(pace.clone());
+        let _ = reply.send(pace);
       }
-      LoopControl::Snapshot(read) => {
-        read(&self.stepper);
-        outlets.wake();
+      LoopControl::Step { reason, ticks, reply } => {
+        let was_held: bool = self.is_held();
+        let until: u64 = tick.saturating_add(ticks.max(1));
+
+        self.holds.hold(reason);
+        self.step = Some(LoopStep { until, reason });
+
+        if was_held {
+          // The step's first tick falls due a tick from now, the time held given up.
+          self.clock.slip(tick, Instant::now());
+        }
+
+        log::info!("Game loop steps from tick {tick} to {until}, asked by {reason}");
+        outlets.feed.set_pace(self.find_pace());
+        let _ = reply.send(LoopStepTaken { from: tick, until });
       }
+      LoopControl::Snapshot(read) => read(&self.stepper),
     }
+
+    outlets.wake();
   }
 }

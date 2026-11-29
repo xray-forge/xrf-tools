@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use xrf_audio::{AudioServer, AudioVolumes};
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopRefusal, LoopStatus, LoopStepper};
+use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopPace, LoopRefusal, LoopStatus, LoopStepper};
 use xrf_game_movement::{MovementCommand, MovementEvent, MovementHeading};
 use xrf_game_platform::PlatformEvent;
 use xrf_game_settings::{GameInputSettings, GameSettings};
@@ -128,6 +128,11 @@ impl GameRunning {
     self.game_loop.get_feed().get_latest()
   }
 
+  /// How the loop moves: ticking, held still, or stepping.
+  pub(crate) fn get_pace(&self) -> LoopPace {
+    self.game_loop.get_feed().get_pace()
+  }
+
   /// Where the session being replayed faces the player, for the look to follow; none once the replay ended, and for
   /// a game that replays nothing, whose look is the player's own.
   pub(crate) fn get_replayed_heading(&self) -> Option<MovementHeading> {
@@ -192,6 +197,8 @@ impl GameRunning {
     }
   }
 
+  // todo: pause the level's emitters while the game loop is paused, as X-Ray's pause_emitters does: footsteps stop with
+  // the ticks, but ambient, weather sound and music play on through a pause.
   /// Plays what the loop's steps told since last taken, in order: each footstep's sound queued for the level's sound.
   /// An object switching shows nothing yet, as nothing draws the objects.
   pub(crate) fn play_events(&mut self) {

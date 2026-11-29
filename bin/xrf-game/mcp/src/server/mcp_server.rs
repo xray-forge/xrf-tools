@@ -30,8 +30,10 @@ impl McpServer {
   const INSTRUCTIONS: &'static str = "Tools for the native XRF game (xrf-tools' xrf-game), a separate program from the \
     C++ game the xrf-engine-game server drives. Build it with `cargo build --profile dev-optimized -p xrf-game -p \
     xrf-game-mcp` in xrf-tools, then call game_start with a tree's root and a level. Call game_errors after each step \
-    of a check, passing its mark as `after`, and read game_log after a failure: both read the log from disk. A game \
-    that dies is said so by the next tool, with its exit and its last errors; game_start then starts a new one.";
+    of a check, passing its mark as `after`, and read game_log after a failure: both read the log from disk. Wait for \
+    a tick, game time or a log line with game_wait rather than sleeping, passing the console line that should meet it \
+    as its `console`; `pause` and `step` in game_console hold the game still and step it. A game that dies is said so \
+    by the next tool, with its exit and its last errors; game_start then starts a new one.";
 
   pub fn new(bridge: GameBridge) -> Self {
     Self { bridge }

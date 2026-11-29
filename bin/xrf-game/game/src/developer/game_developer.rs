@@ -9,7 +9,7 @@ use xrf_game_developer::{
   DeveloperBuild, DeveloperEntry, DeveloperEntryKind, DeveloperFrame, DeveloperLayer, DeveloperPanelKind,
   DeveloperReadout, DeveloperSuggestion, DeveloperView,
 };
-use xrf_game_loop::LoopFrame;
+use xrf_game_loop::{LoopFrame, LoopPace};
 use xrf_game_movement::{MovementCamera, MovementHeading};
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
@@ -29,9 +29,9 @@ use crate::time::game_clock::GameClock;
 
 /// The developer layer as the game runs it, over every other layer: tools mode's bar strip, the console's drawer, which
 /// runs its lines through the game's console and shows the log's records, the toast of a tools' line while the drawer
-/// is shut, the frame's readout with the loop's tick and the camera, the panels held open, and the load's view while
-/// one runs. While the drawer is open or tools mode is on (`GamePanels`) it has the keyboard and the mouse. It is built
-/// about 30 times a second, input or none, so a toast goes in its time; sooner once it took input.
+/// is shut, the frame's readout with the loop's tick and pace and the camera, the panels held open, and the load's view
+/// while one runs. While the drawer is open or tools mode is on (`GamePanels`) it has the keyboard and the mouse. It is
+/// built about 30 times a second, input or none, so a toast goes in its time; sooner once it took input.
 pub(crate) struct GameDeveloper {
   layer: DeveloperLayer,
   /// The log's records the console shows, taken as they come.
@@ -163,6 +163,16 @@ impl GameDeveloper {
     }
   }
 
+  /// The readout's line of the latest `tick` and how the loop moves, by `pace`: `Tick 4210`, `Tick 4210 · paused` or
+  /// `Tick 4203 · stepping to 4210`.
+  pub(crate) fn get_tick_line(tick: u64, pace: Option<&LoopPace>) -> String {
+    match pace {
+      Some(LoopPace::Paused { .. }) => format!("Tick {tick} · paused"),
+      Some(LoopPace::Stepping { until, .. }) => format!("Tick {tick} · stepping to {until}"),
+      Some(LoopPace::Running) | None => format!("Tick {tick}"),
+    }
+  }
+
   /// Where `camera` stands and which way it faces, as xrf-app's camera readout writes them: the engine's axes, then the
   /// heading and pitch in degrees.
   fn get_camera_lines(camera: MovementCamera) -> Vec<String> {
@@ -181,9 +191,10 @@ impl GameDeveloper {
 }
 
 impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
-  /// The console and tools keys always, and keys, text and the mouse while the drawer is open or tools mode is on;
-  /// opening the first of them seizes the keyboard and the mouse, shutting the last gives them back. The tools key and
-  /// Escape set tools mode through the console's `tools`, so it has one home.
+  /// The console, tools and pause keys always, and keys, text and the mouse while the drawer is open or tools mode is
+  /// on; opening the first of them seizes the keyboard and the mouse, shutting the last gives them back. The tools key
+  /// and Escape set tools mode through the console's `tools`, and the pause key switches the pause through `pause`, so
+  /// each has one home.
   fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputFate {
     let was_holding: bool = self.layer.is_holding();
 
@@ -202,6 +213,10 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
 
     if let Some(is_tools) = self.layer.take_tools_asked() {
       context.run_console(if is_tools { "tools on" } else { "tools off" }, GameConsoleAsker::Key);
+    }
+
+    if self.layer.take_pause_asked() {
+      context.run_console("pause", GameConsoleAsker::Key);
     }
 
     self.layer.set_tools(context.panels.is_tools());
@@ -298,13 +313,13 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       ..GamePanelLent::of(context, now)
     };
     let latest: Option<Arc<LoopFrame<GameFrame>>> = context.flow.get_running().and_then(GameRunning::get_latest);
+    let pace: Option<LoopPace> = context.flow.get_running().map(GameRunning::get_pace);
     let mut lines: Vec<String> = DeveloperReadout::get_lines(lent.frame_report.as_deref());
 
-    lines.push(
-      latest
-        .as_deref()
-        .map_or_else(|| String::from("Starting"), |frame| format!("Tick {}", frame.tick)),
-    );
+    lines.push(latest.as_deref().map_or_else(
+      || String::from("Starting"),
+      |frame| Self::get_tick_line(frame.tick, pace.as_ref()),
+    ));
 
     // The day the latest tick stands at and the cycle presentation asked, as `09:00 · w_clear1`.
     if let Some(frame) = latest.as_deref() {
@@ -329,7 +344,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
 
     // The bar is filled only while tools mode shows it.
     if self.layer.is_tools() {
-      self.bar.fill(open);
+      self.bar.fill(open, pace.as_ref());
     }
 
     let frame: DeveloperFrame = self.layer.build(DeveloperBuild {

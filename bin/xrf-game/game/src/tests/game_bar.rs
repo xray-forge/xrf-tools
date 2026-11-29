@@ -2,17 +2,24 @@ use std::collections::BTreeSet;
 
 use xrf_game_console::ConsoleReply;
 use xrf_game_developer::{DeveloperMenu, DeveloperMenuItem, DeveloperPanelKind};
+use xrf_game_loop::{LoopPace, LoopPauseReason};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 
 use crate::console::game_console::GameConsole;
 use crate::developer::game_bar::GameBar;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panels::GamePanels;
+use crate::state::game_pause_reason::GamePauseReason;
 use crate::tests::fixtures::console;
 
-/// The bar's menus filled for `open`.
+/// The bar's menus filled for `open`, no game running.
 fn fill(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>) -> Vec<DeveloperMenu> {
-  bar.fill(open);
+  fill_paced(bar, open, None)
+}
+
+/// The bar's menus filled for `open` and a running game's `pace`.
+fn fill_paced(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>, pace: Option<&LoopPace>) -> Vec<DeveloperMenu> {
+  bar.fill(open, pace);
   bar.lend_bar().get_menus().to_vec()
 }
 
@@ -38,7 +45,7 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
 
   assert_eq!(
     menus.iter().map(|menu| menu.title.as_str()).collect::<Vec<_>>(),
-    ["General", "Panels"]
+    ["General", "Panels", "Time"]
   );
   assert_eq!(get_lines(&menus[0]), ["save", "quit"]);
   assert!(get_checked(&menus[0]).is_empty());
@@ -66,6 +73,42 @@ fn marks_again_once_the_open_panels_change() {
   let menus: Vec<DeveloperMenu> = fill(&mut bar, &BTreeSet::from([DeveloperPanelKind::Graphics]));
 
   assert_eq!(get_checked(&menus[1]), ["Graphics"]);
+}
+
+#[test]
+fn offers_the_pause_marked_while_the_developer_holds_the_game_and_steps_under_it() {
+  let mut bar: GameBar = GameBar::default();
+  let open: BTreeSet<DeveloperPanelKind> = BTreeSet::new();
+  let menus: Vec<DeveloperMenu> = fill_paced(&mut bar, &open, Some(&LoopPace::Running));
+
+  assert_eq!(menus[2].title, "Time");
+  assert_eq!(get_lines(&menus[2]), ["pause on", "step 1", "step 10", "step 100"]);
+  assert!(get_checked(&menus[2]).is_empty());
+
+  // Made again once the developer's pause holds, stepping or still, a click then letting it go.
+  for pace in [
+    LoopPace::Paused {
+      tick: 4210,
+      holds: vec![GamePauseReason::DEVELOPER],
+    },
+    LoopPace::Stepping {
+      until: 4220,
+      holds: vec![GamePauseReason::DEVELOPER],
+    },
+  ] {
+    let menus: Vec<DeveloperMenu> = fill_paced(&mut bar, &open, Some(&pace));
+
+    assert_eq!(get_checked(&menus[2]), ["Pause"]);
+    assert_eq!(get_lines(&menus[2])[0], "pause off");
+  }
+
+  // Another's hold is not the developer's pause to let go.
+  let menu: LoopPace = LoopPace::Paused {
+    tick: 4210,
+    holds: vec![LoopPauseReason::new("menu")],
+  };
+
+  assert_eq!(get_lines(&fill_paced(&mut bar, &open, Some(&menu))[2])[0], "pause on");
 }
 
 #[test]

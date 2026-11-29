@@ -167,6 +167,7 @@ fn runs_the_day_forward_across_midnight_between_frames() {
     camera: MovementCamera::default(),
     velocity: Vec3::ZERO,
     time_of_day,
+    elapsed: 0,
     time_factor: 10.0,
     poses: Vec::new(),
   };

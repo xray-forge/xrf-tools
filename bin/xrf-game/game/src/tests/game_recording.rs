@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use xrf_game_loop::{LoopCommandLog, LoopSession, LoopStepper, LoopWitness};
+use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopPace, LoopSession, LoopStepper, LoopWitness};
 use xrf_game_movement::{
   Movement, MovementAction, MovementCommand, MovementEvent, MovementHeading, MovementInput, MovementInputKind,
   MovementMode,
@@ -18,6 +18,7 @@ use crate::record::game_replay_check::GameReplayCheck;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
+use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{player_id, walking_state};
@@ -25,6 +26,9 @@ use crate::time::game_time_command::GameTimeCommand;
 
 /// How many ticks the recorded walk lasts.
 const TICKS: u64 = 1_500;
+
+/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+const WAIT: Duration = Duration::from_secs(10);
 
 fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
   MovementCommand::Input(MovementInput {
@@ -359,6 +363,85 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
 
   std::fs::remove_file(&timed).expect("the recording is removed");
   std::fs::remove_file(&plain).expect("the recording is removed");
+}
+
+/// Steps `game_loop` `ticks` ticks under the developer's pause and waits until it stands still at their end.
+fn step_paused(game_loop: &GameLoop<GameState>, ticks: u64) {
+  let until: u64 = game_loop
+    .step(GamePauseReason::DEVELOPER, ticks)
+    .recv_timeout(WAIT)
+    .expect("the loop takes the step")
+    .until;
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while game_loop.get_feed().get_pace()
+    != (LoopPace::Paused {
+      tick: until,
+      holds: vec![GamePauseReason::DEVELOPER],
+    })
+  {
+    assert!(Instant::now() < deadline, "the step never ended at tick {until}");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+}
+
+/// The tripwire through a pause: the walk recorded by the loop's own thread started paused, each command sent while it
+/// stood still and the ticks between stepped, comes to the digests of the walk stepped straight, and its file replays
+/// to every one of them. Neither the pause nor a step is in the file.
+#[test]
+fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked_straight() {
+  let file: PathBuf = recording_file("stepped");
+  let straight: Walked = walk();
+
+  {
+    // Paced fast, as the pace is the loop's and no step reads it.
+    let clock: LoopClock = LoopClock::new(Instant::now(), 1_000);
+    let game_loop: GameLoop<GameState> = GameLoop::start(
+      stepper(),
+      clock,
+      LoopSession {
+        witness: Some(Box::new(
+          GameRecorder::create(&file, &header()).expect("the recording starts"),
+        )),
+        paused_by: Some(GamePauseReason::DEVELOPER),
+        ..LoopSession::default()
+      },
+    )
+    .expect("the loop starts");
+    let mut at: u64 = 0;
+
+    for tick in (0..TICKS).filter(|tick| !walk_at(*tick).is_empty()) {
+      if tick > at {
+        step_paused(&game_loop, tick - at);
+        at = tick;
+      }
+
+      for command in commands_at(tick) {
+        game_loop.send(command).expect("a paused loop takes a command");
+      }
+    }
+
+    step_paused(&game_loop, TICKS - at);
+    // Dropped, the loop stops and its recorder writes where the session ended.
+  }
+
+  let recorded: Lines = read_lines(&file);
+  let straight_digests: Vec<String> = straight.digests.iter().map(ToString::to_string).collect();
+
+  assert_eq!(recorded.log.get_end(), TICKS);
+  assert_eq!(
+    recorded.digests.values().cloned().collect::<Vec<String>>(),
+    straight_digests
+  );
+
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
+
+  step_through(recorded.log, &mut check);
+
+  assert_eq!(check.get_parted_at(), None);
+  assert_eq!(check.count_matched(), straight_digests.len());
+
+  std::fs::remove_file(&file).expect("the recording is removed");
 }
 
 #[test]

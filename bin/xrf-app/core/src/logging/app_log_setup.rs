@@ -34,6 +34,7 @@ impl AppLogSetup {
       directories: AppDirectories::for_identifier(identifier).get_logs_directories(),
       levels: Arc::clone(&levels),
       tail: None,
+      watches: None,
     };
 
     match setup.install() {

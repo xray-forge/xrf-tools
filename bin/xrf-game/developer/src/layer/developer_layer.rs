@@ -36,6 +36,8 @@ pub struct DeveloperLayer {
   is_tools: bool,
   /// Tools mode as its key or Escape asked it since the last take, for the game to set.
   tools_asked: Option<bool>,
+  /// Whether the pause key asked the game's pause switched since the last take.
+  is_pause_asked: bool,
   /// The last answer of a line the bar or a panel ran, shown for a while while the drawer is shut.
   toast: Option<DeveloperToast>,
   /// Where the last build laid its parts out.
@@ -69,6 +71,7 @@ impl Default for DeveloperLayer {
       is_open: false,
       is_tools: false,
       tools_asked: None,
+      is_pause_asked: false,
       toast: None,
       room: DeveloperRoom::default(),
       started: Instant::now(),
@@ -114,6 +117,11 @@ impl DeveloperLayer {
     self.tools_asked.take()
   }
 
+  /// Whether the pause key asked since the last take that the game's pause be switched, as `pause` switches it.
+  pub fn take_pause_asked(&mut self) -> bool {
+    std::mem::take(&mut self.is_pause_asked)
+  }
+
   /// Shows `toast` from the next build for its time, replacing any shown; none while the drawer is open, whose log shows
   /// the answer.
   pub fn toast(&mut self, toast: DeveloperToast) {
@@ -148,10 +156,10 @@ impl DeveloperLayer {
     ));
   }
 
-  /// Takes a platform event in `view`, answering whether the layer kept it from the game: the console key and the tools
-  /// key always, and keys, text and the mouse while the drawer is open or tools mode is on, so none reaches the game
-  /// then; Escape shuts the drawer, else asks tools mode off. Modifier keys are followed either way, so one held as
-  /// the console opens still counts.
+  /// Takes a platform event in `view`, answering whether the layer kept it from the game: the console, tools and pause
+  /// keys always, and keys, text and the mouse while the drawer is open or tools mode is on, so none reaches the game
+  /// then; Escape shuts the drawer, else asks tools mode off, else is passed on for the game to pause by. Modifier keys
+  /// are followed either way, so one held as the console opens still counts.
   pub fn take(&mut self, event: &PlatformEvent, view: DeveloperView) -> bool {
     self.follow_modifiers(&event.kind);
 
@@ -175,6 +183,17 @@ impl DeveloperLayer {
       } => {
         if *is_down && !*is_repeat {
           self.tools_asked = Some(!self.is_tools);
+        }
+
+        true
+      }
+      PlatformEventKind::Key {
+        scancode: DeveloperKeys::PAUSE,
+        is_down,
+        is_repeat,
+      } => {
+        if *is_down && !*is_repeat {
+          self.is_pause_asked = true;
         }
 
         true

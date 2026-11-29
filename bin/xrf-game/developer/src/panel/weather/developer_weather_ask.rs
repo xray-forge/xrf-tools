@@ -9,4 +9,8 @@ pub enum DeveloperWeatherAsk {
   TimeOfDay(String),
   /// Run the day at this many game seconds a second.
   TimeFactor(f32),
+  /// Hold the game's ticks still, or let them run again for false.
+  Pause(bool),
+  /// Run the game this many ticks, then hold it still.
+  Step(u64),
 }

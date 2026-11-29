@@ -28,9 +28,16 @@ session checks (`src/tests/loop_stepper.rs`).
 `GameLoop::start` steps a `LoopStepper` by a `LoopClock`: tick `k` stands at `anchor + k × step`, 100 ticks a second
 by default (X-Ray's physics step). It sleeps to each tick's instant with `thread::sleep` rather than a timed receive,
 whose wait on Windows is coarser, takes the commands waiting, steps, publishes the frame and queues the step's events.
-Behind its clock by more than 25 ticks, the clock gives that time up rather than stepping through it at once. `pause`
-stops it stepping before the next tick (commands wait meanwhile) and `resume` steps again from a step after now, the
-time paused given up; `snapshot` reads the state between two ticks, paused or not, its answer on a channel of its own:
+Behind its clock by more than 25 ticks, the clock gives that time up rather than stepping through it at once.
+
+The loop is held still by named holds (`LoopPauseReason`, which the game names): `pause(reason)` holds it before its
+next tick (commands wait for the next tick it takes), `resume(reason)` lets that hold go, and once none stands it ticks
+again a tick after now, the time held given up. A set, not a count: a hold let go twice lets go nothing more, and
+another's hold stands. `step(reason, ticks)` ticks that many ticks at the loop's rate under every hold, counted from
+the tick that takes it, then holds for `reason`; letting that reason go ends the step. Each answers on a channel once
+taken (the pace, or `LoopStepTaken`), the pace published first. `LoopSession::paused_by` starts the loop held at its
+first tick, so a replay can be stepped through. `snapshot` reads the state between two ticks, held or not, its answer
+on a channel of its own:
 a query, as the control endpoint's status, a console read, a level change or a save reads it. The session's waker is
 woken once each answer is sent, so its reader takes it without waiting for a frame (a paused loop publishes none); a
 stopped loop drops the read, and its channel says no answer will come. Dropping the loop stops its thread and waits
@@ -54,7 +61,8 @@ ended at. `GameLoop::start` takes a `LoopSession`, which by default is live and 
   before it, as it answers a snapshot, and as it stops, so whoever presents the loop rests between its own work
   rather than looking for them.
 
-Pausing and snapshots change no tick, so neither is logged.
+Holds, steps and snapshots move no state, so none is logged: a command sent while held is logged at the tick that
+takes it, and a session paused and stepped replays to the same values as one ticked straight.
 
 ## What presentation reads
 
@@ -63,7 +71,8 @@ Pausing and snapshots change no tick, so neither is logged.
   stepped. `read(now)` answers both frames and how far between them `now` stands, one tick behind the latest
   (`LoopRead`), and presentation blends what it draws of them (`LoopBlend` for a value); the lock is held only to clone
   two handles. The feed also carries `LoopStatus`: running, faulted (the tick and the fault, a panic among them) or
-  stopped.
+  stopped; and `LoopPace`: running, paused at a tick with the holds standing, or stepping to a tick. Nobody keeps a
+  copy of the pace; `is_paused` says whether what is drawn is the latest tick's, carried nowhere.
 - `LoopEvents` queues what the steps told, each `LoopEvent` stamped with its tick, in order, never dropped or merged
   however rarely presentation takes them, unlike the frames, which it samples.
 

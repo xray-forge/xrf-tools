@@ -12,8 +12,9 @@ use crate::panel::table::developer_table_view::DeveloperTableView;
 use crate::panel::weather::developer_weather::DeveloperWeather;
 use crate::panel::weather::developer_weather_ask::DeveloperWeatherAsk;
 
-/// The weather and time panel: where the day and the weather stand, then in sections a header opens or shuts, the
-/// weather's cycle and effect to pick, the time of day and the time factor to set, and the mix the weather shows now.
+/// The weather and time panel: where the day, the game's ticks and the weather stand, then in sections a header opens
+/// or shuts, the weather's cycle and effect to pick, the game's pause and steps, the time of day and the time factor
+/// to set, and the mix the weather shows now.
 /// Each control asks what the console sets; one that cannot be used now is drawn disabled under the reason why. It draws
 /// a `DeveloperWeather` the game fills, and holds only what is being picked or typed: whether a cycle cuts over, the
 /// time typed, the factor dragged.
@@ -50,6 +51,9 @@ impl DeveloperWeatherPanel {
 
   /// The time factors a button sets: real time, Call of Pripyat's own, and two faster to watch a day pass.
   const FACTORS: [f32; 4] = [1.0, 10.0, 100.0, 1000.0];
+
+  /// The steps a button runs, in ticks: one, a tenth of a second and a second at the game's 100 ticks a second.
+  const STEPS: [u64; 3] = [1, 10, 100];
 
   /// The time factors the drag reaches, as OpenXRay's weather editor drags them; another is the console's.
   const FACTOR_RANGE: std::ops::RangeInclusive<f32> = 1.0..=1000.0;
@@ -209,6 +213,27 @@ impl DeveloperWeatherPanel {
       });
     });
   }
+
+  /// Pause, or Resume while the game is paused, beside the steps, each pausing the game where it ends; usable while a
+  /// replay plays, as neither changes the game's state.
+  fn show_pace(&self, ui: &mut egui::Ui, asked: &mut Vec<DeveloperWeatherAsk>) {
+    let weather: &DeveloperWeather = &self.weather;
+
+    Self::show_reason(ui, weather.pace_unavailable.as_ref());
+    ui.add_enabled_ui(weather.pace_unavailable.is_none(), |ui| {
+      ui.horizontal_wrapped(|ui| {
+        if ui.button(if weather.is_paused { "Resume" } else { "Pause" }).clicked() {
+          asked.push(DeveloperWeatherAsk::Pause(!weather.is_paused));
+        }
+
+        for ticks in Self::STEPS {
+          if ui.button(format!("Step {ticks}")).clicked() {
+            asked.push(DeveloperWeatherAsk::Step(ticks));
+          }
+        }
+      });
+    });
+  }
 }
 
 impl DeveloperPanel for DeveloperWeatherPanel {
@@ -229,6 +254,7 @@ impl DeveloperPanel for DeveloperWeatherPanel {
     });
     DeveloperSection::show(ui, "Weather", true, |ui| self.show_weather(ui, &mut asked));
     DeveloperSection::show(ui, "Time", true, |ui| {
+      self.show_pace(ui, &mut asked);
       self.show_time(ui, editing.as_ref(), &mut asked);
       self.show_factor(ui, dragged.as_ref(), &mut asked);
     });

@@ -26,6 +26,7 @@ fn request() -> GameLoadRequest {
     game: GameLoadSource::New { seed: 7 },
     mode: MovementMode::Fly,
     recording: None,
+    is_paused: false,
   }
 }
 

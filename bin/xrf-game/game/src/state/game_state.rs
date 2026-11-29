@@ -102,6 +102,7 @@ impl LoopState for GameState {
       camera: *self.movement.get_camera(),
       velocity: self.movement.get_velocity(),
       time_of_day: self.progress.time.get_time_of_day(),
+      elapsed: self.progress.time.get_elapsed(),
       time_factor: self.progress.time.get_clock().factor,
       poses: objects
         .get_online()

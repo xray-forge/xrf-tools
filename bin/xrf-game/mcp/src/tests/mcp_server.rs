@@ -57,6 +57,7 @@ fn lists_its_tools_game_read_and_game_errors_among_them_and_answers_a_notificati
       "game_pose",
       "game_input",
       "game_console",
+      "game_wait",
       "game_capture",
       "game_log",
       "game_errors",
@@ -112,4 +113,57 @@ fn fails_a_call_as_a_tool_result_and_an_unknown_method_or_tool_as_an_error() {
     -32_601
   );
   assert_eq!(answer(&mut server, "{oops")["error"]["code"], -32_700);
+}
+
+/// The text of a `game_wait` called with `arguments`, which must fail.
+fn refuse_wait(server: &mut McpServer, arguments: &str) -> String {
+  let line: String = format!(
+    r#"{{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{{"name":"game_wait","arguments":{arguments}}}}}"#
+  );
+  let answered: Value = answer(server, &line);
+
+  assert_eq!(answered["result"]["isError"], true, "{arguments}");
+
+  answered["result"]["content"][0]["text"]
+    .as_str()
+    .unwrap_or_default()
+    .to_owned()
+}
+
+#[test]
+fn refuses_a_wait_naming_no_goal_or_two_or_out_of_bounds_before_a_game_is_asked() {
+  let mut server: McpServer = server();
+  let long: String = "x".repeat(201);
+
+  for (arguments, refusal) in [
+    (
+      "{}",
+      "name exactly one of 'tick', 'ticks', 'game_seconds' or 'log' to wait for, not 0",
+    ),
+    (r#"{"tick":5,"log":"paused"}"#, "not 2"),
+    (r#"{"tick":-1}"#, "'tick' must be a whole number at or above 0"),
+    (r#"{"ticks":1.5}"#, "'ticks' must be a whole number at or above 0"),
+    (r#"{"game_seconds":-3}"#, "-3 is no span of game seconds"),
+    (r#"{"log":""}"#, "a log wait needs a text to look for"),
+    (&format!(r#"{{"log":"{long}"}}"#), "201 characters long, past the 200"),
+    (
+      r#"{"ticks":10,"timeout_ms":120001}"#,
+      "longer than the 120000 ms one may last",
+    ),
+    (
+      r#"{"ticks":10,"timeout_ms":18446744073709551615}"#,
+      "longer than the 120000 ms one may last",
+    ),
+    (
+      r#"{"ticks":10,"timeout_ms":1e30}"#,
+      "'timeout_ms' must be a whole number",
+    ),
+  ] {
+    let text: String = refuse_wait(&mut server, arguments);
+
+    assert!(text.contains(refusal), "{arguments}: {text}");
+  }
+
+  // A goal in bounds reaches the bridge, which has no game to ask.
+  assert!(refuse_wait(&mut server, r#"{"ticks":10,"timeout_ms":120000}"#).contains("no game runs"));
 }

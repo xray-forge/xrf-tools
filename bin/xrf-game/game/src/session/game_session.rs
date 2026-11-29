@@ -46,6 +46,7 @@ use crate::session::game_start::GameStart;
 use crate::sound::game_footsteps::GameFootsteps;
 use crate::sound::game_sound::GameSound;
 use crate::state::game_level_state::GameLevelState;
+use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::time::game_time::GameTime;
@@ -166,16 +167,21 @@ impl GameSession {
   }
 
   /// The loop session `request` asks for: one recorded to its file, one stepping its recording again with each digest
-  /// checked, or a live one nothing watches.
+  /// checked, or a live one nothing watches; held by the developer's pause from its start where the request starts
+  /// paused.
   fn open_loop_session(request: &GameLoadRequest) -> XrfResult<LoopSession<GameState>> {
-    Ok(match &request.recording {
+    let session: LoopSession<GameState> = match &request.recording {
       None => LoopSession::default(),
       Some(GameRecordingRequest::Record(file)) => LoopSession {
-        replay: None,
         witness: Some(Box::new(GameRecorder::create(file, &GameRecordingHeader::of(request))?)),
-        waker: None,
+        ..LoopSession::default()
       },
       Some(GameRecordingRequest::Replay(file)) => GameReplay::read(file)?.into_session(),
+    };
+
+    Ok(LoopSession {
+      paused_by: request.is_paused.then_some(GamePauseReason::DEVELOPER),
+      ..session
     })
   }
 

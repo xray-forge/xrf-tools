@@ -16,6 +16,8 @@ use crate::arguments::game_arguments::GameArguments;
 use crate::console::game_console::GameConsole;
 #[cfg(feature = "mcp")]
 use crate::control::game_control::GameControl;
+#[cfg(feature = "mcp")]
+use crate::control::game_wait_log::GameWaitLog;
 use crate::developer::game_developer::GameDeveloper;
 use crate::directories::game_directories::GameDirectories;
 use crate::input::game_window_input::GameWindowInput;
@@ -66,7 +68,15 @@ impl GameRun {
     let waker: PlatformWaker = PlatformWaker::default();
     let flow: GameFlow = GameFlow::launch(&request, Arc::clone(&pool), Arc::clone(&progress), waker.to_waker())?;
     #[cfg(feature = "mcp")]
-    let control: Option<GameControl> = Self::start_control(arguments, &request.level, directories, waker.to_waker())?;
+    let control: Option<GameControl> = Self::start_control(
+      arguments,
+      &request.level,
+      directories,
+      GameWaitLog {
+        watches: Arc::clone(&log.watches),
+        waker: waker.to_waker(),
+      },
+    )?;
 
     progress.begin(GameLoadStage::Renderer);
 
@@ -82,7 +92,7 @@ impl GameRun {
       }
 
       layers.push(GameDeveloper::new(log.tail));
-      layers.push(GamePlayerLayer);
+      layers.push(GamePlayerLayer::default());
 
       let mut play: GamePlay<'_> = GamePlay::new(
         GameLayerContext::new(
@@ -133,15 +143,16 @@ impl GameRun {
   }
 
   /// The control endpoint `arguments` ask for: on standard input for the bridge's child (`--mcp`), listening for a
-  /// bridge to attach to a game started by hand (`--listen`), or none. Its reader wakes the main thread through `waker`
-  /// as each request arrives.
+  /// bridge to attach to a game started by hand (`--listen`), or none. Its reader wakes the main thread through `log`'s
+  /// waker as each request arrives, and its waits watch `log`.
   #[cfg(feature = "mcp")]
   fn start_control(
     arguments: &GameArguments,
     level_name: &str,
     directories: &GameDirectories,
-    waker: Waker,
+    log: GameWaitLog,
   ) -> XrfResult<Option<GameControl>> {
+    let waker: Waker = log.waker.clone();
     let endpoint: GameEndpoint = if arguments.mcp {
       GameEndpoint::start(waker)?
     } else if arguments.listen {
@@ -158,6 +169,7 @@ impl GameRun {
       endpoint,
       level_name,
       directories.get_captures_directory(),
+      log,
     )))
   }
 }

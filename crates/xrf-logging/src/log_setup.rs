@@ -13,6 +13,7 @@ use crate::log_sink::LogSink;
 use crate::panic::log_panic::LogPanic;
 use crate::tail::log_tail::LogTail;
 use crate::tail::log_tee::LogTee;
+use crate::tail::log_watches::LogWatches;
 
 /// How a process starts logging: its logger, writing to the console and to this run's log file, panics included.
 pub struct LogSetup {
@@ -27,6 +28,9 @@ pub struct LogSetup {
   /// Where the application's own viewer takes the records it shows, beside the console and the file; none for one
   /// that shows none.
   pub tail: Option<Arc<LogTail>>,
+  /// The watches the application arms to wait for a record, shown every record the levels pass; none for one that
+  /// waits for none.
+  pub watches: Option<Arc<LogWatches>>,
 }
 
 impl LogSetup {
@@ -45,18 +49,19 @@ impl LogSetup {
       directories,
       levels,
       tail,
+      watches,
     } = self;
 
     match LogRun::open(application, &directories) {
       Ok(run) => match run.log.file.try_clone() {
         Ok(file) => {
-          Self::start(levels, Some(file), tail);
+          Self::start(levels, Some(file), tail, watches);
           log::info!("{application} {version} logging to '{}'", run.log.path.display());
 
           Some(run)
         }
         Err(error) => {
-          Self::start(levels, None, tail);
+          Self::start(levels, None, tail, watches);
           log::warn!(
             "{application} {version} logging to the console alone, '{}' not writable: {error}",
             run.log.path.display()
@@ -66,7 +71,7 @@ impl LogSetup {
         }
       },
       Err(refusals) => {
-        Self::start(levels, None, tail);
+        Self::start(levels, None, tail, watches);
         log::warn!("{application} {version} logging to the console alone, no log file opening: {refusals}");
 
         None
@@ -75,8 +80,8 @@ impl LogSetup {
   }
 
   /// Installs the process's logger, deciding by `levels`, writing to the console and to `file` where the run has one,
-  /// each record also kept by `tail` where there is one, and has it log panics.
-  fn start(levels: Arc<LogLevels>, file: Option<File>, tail: Option<Arc<LogTail>>) {
+  /// each record also kept by `tail` and shown `watches` where there are, and has it log panics.
+  fn start(levels: Arc<LogLevels>, file: Option<File>, tail: Option<Arc<LogTail>>, watches: Option<Arc<LogWatches>>) {
     let mut builder: Builder = env_logger::builder();
 
     LogLayout::configure(&mut builder);
@@ -89,6 +94,7 @@ impl LogSetup {
       logger,
       levels: Arc::clone(&levels),
       tail,
+      watches,
     }));
 
     if let Err(error) = installed {

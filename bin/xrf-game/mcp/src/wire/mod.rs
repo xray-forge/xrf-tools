@@ -6,3 +6,5 @@ pub(crate) mod game_read_subject;
 pub(crate) mod game_request;
 pub(crate) mod game_request_kind;
 pub(crate) mod game_response;
+pub(crate) mod game_wait_request;
+pub(crate) mod game_wait_until;

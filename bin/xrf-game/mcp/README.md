@@ -23,7 +23,17 @@ Each line is one JSON object (`wire`):
 
 - A request (`GameRequest`): an id and its `kind`, with the kind's arguments beside them:
   `{"id":"3","kind":"pose","position":[1,2,3],"target":[1,2,4]}`. Kinds (`GameRequestKind`): `read`, `pose`,
-  `input`, `console` (a line run as the drawer runs it), `capture`, `quit`.
+  `input`, `console` (a line run as the drawer runs it), `wait`, `capture`, `quit`.
+- `wait` (`GameWaitRequest`) waits for one goal, named by its `goal` (`GameWaitUntil`), its arguments beside it:
+  `tick` (`tick`), `ticks` (`ticks` past the latest frame), `game_seconds` (`seconds` past the latest frame's game
+  time) or `log` (`text` a record's message or target holds, as written, logged after the game took the request,
+  200 characters at most): `{"id":"9","kind":"wait","goal":"ticks","ticks":10,"timeout_ms":5000,"console":"step 10"}`.
+  The game answers its own `timeout_ms` (30,000 unless given, 120,000 at most) as a failure naming the tick it stood
+  at, fails a tick or time goal at once where the loop is paused short of it or stopped, and answers a goal met with
+  `met`, `tick`, `timeOfDay`, `pace`, the record met as `line` and the `console` line's answer. Its `console` line is
+  run once the wait is armed, so a wait and the line that meets it go in one request. A log wait sees only records
+  the logger takes at its levels standing, and never a console line's own echo (`xrf_game::console::line`), its own
+  line's or another's: only what the game logs otherwise meets it.
 - `read` answers as JSON what a developer panel shows, by its subject's `what` (`GameReadSubject`), its arguments
   beside it: `{"id":"7","kind":"read","what":"alife","rows":50}`. `status` (level, tick, time, factor, camera,
   A-Life's counts, whether a replay plays); `alife` (`rows` of online objects and squads nearest the player);
@@ -65,7 +75,10 @@ its local data; a file whose recorded process no longer runs the game is said to
 crashed, and left in place; the game attached to is checked by a status read), `game_detach` (leaves an attached
 game running; quits a started one), `game_read` (the `read` request, its arguments the subject; arguments that do not
 read as one are refused before the game is asked), `game_pose`, `game_input`, `game_console` (a line run in the
-game's console as typed into its drawer, answered with its lines, a refused line an error), `game_capture`, `game_log`,
+game's console as typed into its drawer, answered with its lines, a refused line an error), `game_wait` (the `wait`
+request: exactly one of `tick`, `ticks`, `game_seconds` or `log`, with `timeout_ms` and `console`, refused before
+the game is asked where they name none, two, or a value out of bounds; the bridge waits the timeout and its 30 s
+answer wait for that request alone), `game_capture`, `game_log`,
 `game_errors` and `game_quit`. `game_log` and `game_errors` read the newest `xrf-game.*.log` from disk (`GameLogs`), so
 a game that hung or crashed still has its log read, a record at a time (`xrf-logging`'s `LogRecords`), whole with its
 further lines. `game_log` answers the newest records within `lines` (100, held to 2,000), at a least `level`, holding

@@ -29,3 +29,5 @@ pub use crate::read::log_records::LogRecords;
 pub use crate::tail::log_entry::LogEntry;
 pub use crate::tail::log_tail::LogTail;
 pub use crate::tail::log_taken::LogTaken;
+pub use crate::tail::log_watch::LogWatch;
+pub use crate::tail::log_watches::LogWatches;

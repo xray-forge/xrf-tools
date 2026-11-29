@@ -14,8 +14,8 @@ use crate::session::game_recording_request::GameRecordingRequest;
 
 impl GameArguments {
   /// The load the command line asks for: its tree and level, a new game keyed by its seed or by one made now, how the
-  /// player moves, and the recording the session is written to; or, for a replay, its tree and what the recording's
-  /// header says the session opened.
+  /// player moves, the recording the session is written to, and whether it starts paused; or, for a replay, its tree,
+  /// what the recording's header says the session opened, and whether it starts paused.
   ///
   /// # Errors
   ///
@@ -38,6 +38,7 @@ impl GameArguments {
         game: GameLoadSource::New { seed: header.seed },
         mode: header.mode,
         recording: Some(GameRecordingRequest::Replay(file.clone())),
+        is_paused: self.paused,
       });
     }
 
@@ -59,6 +60,7 @@ impl GameArguments {
         GameModeArgument::Walk => MovementMode::Walk,
       },
       recording: self.record.clone().map(GameRecordingRequest::Record),
+      is_paused: self.paused,
     })
   }
 

@@ -17,4 +17,6 @@ pub struct GameLoadRequest {
   pub mode: MovementMode,
   /// The recording the session is written to or stepped from; none for a session played and not kept.
   pub recording: Option<GameRecordingRequest>,
+  /// Whether the game's loop starts held by the developer's pause, still at its first tick until let go or stepped.
+  pub is_paused: bool,
 }

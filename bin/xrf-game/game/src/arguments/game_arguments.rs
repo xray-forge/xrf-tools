@@ -42,6 +42,10 @@ pub struct GameArguments {
   /// whether the state followed the recording's digests; then plays on. The level, seed and mode are the recording's.
   #[arg(long, value_name = "FILE")]
   pub replay: Option<PathBuf>,
+  /// Starts the game paused at its first tick, drawing on, until `pause off` or Escape lets it run or `step` runs it a
+  /// number of ticks: with `--replay`, a recording is stepped through from its start.
+  #[arg(long)]
+  pub paused: bool,
   /// Ignores the window's keyboard, mouse and gamepads, so only the control endpoint's input plays: a run an agent
   /// drives holds its pose whatever reaches the focused window. The window's close and resize still work.
   #[arg(long)]

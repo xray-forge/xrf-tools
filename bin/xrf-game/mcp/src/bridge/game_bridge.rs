@@ -17,6 +17,7 @@ use crate::wire::game_attach::GameAttach;
 use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_response::GameResponse;
+use crate::wire::game_wait_request::GameWaitRequest;
 
 /// What the bridge does for each of its tools: starts the game beside it as its child, or attaches to one started by
 /// hand with `--listen`, and asks it; or reads its log from disk, which answers whether a game runs or not.
@@ -32,7 +33,8 @@ impl GameBridge {
   /// How long a start waits for the level: a first run compiles the renderer's shaders.
   const READY_WAIT: Duration = Duration::from_secs(300);
 
-  /// How long a request waits for its answer; a capture waits for the next frame.
+  /// How long a request waits for its answer; a capture waits for the next frame, and a wait this beside its own
+  /// timeout.
   const ANSWER_WAIT: Duration = Duration::from_secs(30);
 
   /// How long a game whose output closed is given to exit before it is said to hang: one that panicked unwinds and
@@ -186,6 +188,29 @@ impl GameBridge {
   /// that exited, or whose output or connection closed, is said to be gone, a child with its exit code, and its log's
   /// panics and last errors are carried; it is let go, so the next `start` needs no quit.
   pub fn ask(&mut self, kind: GameRequestKind) -> XrfResult<String> {
+    self.ask_within(kind, Self::ANSWER_WAIT)
+  }
+
+  /// Asks the game driven to wait as `request` asks; the bridge waits the request's timeout and its usual answer wait
+  /// beside it, for this request alone, as the game answers its own timeout.
+  ///
+  /// # Errors
+  ///
+  /// Returns why it was not met, in the game's words (its timeout with where the loop stood, a loop paused short of
+  /// the goal, stopped or still opening), or a goal or timeout refused before anything is sent, or why the game did
+  /// not answer, as `ask`.
+  pub fn wait(&mut self, request: GameWaitRequest) -> XrfResult<String> {
+    if let Some(reason) = request.check() {
+      return Err(XrfError::new_invalid_error(reason));
+    }
+
+    let within: Duration = request.get_timeout() + Self::ANSWER_WAIT;
+
+    self.ask_within(GameRequestKind::Wait(request), within)
+  }
+
+  /// Asks the game driven, waiting up to `within` for its answer (`ask`).
+  fn ask_within(&mut self, kind: GameRequestKind, within: Duration) -> XrfResult<String> {
     let game: &mut GameLink = self.game.as_mut().ok_or_else(|| {
       XrfError::new_invalid_error("no game runs; start one with game_start or attach with game_attach")
     })?;
@@ -194,7 +219,7 @@ impl GameBridge {
       return Err(self.describe_gone_link("since the last request"));
     }
 
-    let response: GameResponse = match game.get_channel_mut().request(kind, Self::ANSWER_WAIT) {
+    let response: GameResponse = match game.get_channel_mut().request(kind, within) {
       Ok(response) => response,
       Err(error) if Self::is_gone(&error) => return Err(self.describe_gone_link("while answering the request")),
       Err(error) => return Err(error),

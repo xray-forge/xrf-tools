@@ -4,6 +4,7 @@ use xrf_error::XrfResult;
 use xrf_game_platform::{Platform, PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
 
+use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
@@ -13,7 +14,7 @@ use crate::run::game_startup::GameStartup;
 /// The main thread from the window's opening to the game's end, as a chain of presentation layers over what they
 /// share. Each frame it waits for the platform's events until a layer's next work is due or another thread wakes it
 /// (the loop, the load, the control endpoint's reader, the renderer), offers each event down the
-/// chain (what no layer keeps is the window's own: its close, its resize, the quit key), moves the flow on (a load's
+/// chain (what no layer keeps is the window's own: its close, its resize, the pause key), moves the flow on (a load's
 /// view while it runs, then the game played), takes the console's answers that came, and moves every layer after it,
 /// and has them draw, until the player, a console line or an agent quits, or the loop stops stepping.
 pub(crate) struct GamePlay<'a> {
@@ -28,8 +29,9 @@ pub(crate) struct GamePlay<'a> {
 }
 
 impl<'a> GamePlay<'a> {
-  /// The key that quits until the game has a menu: Escape's place.
-  const QUIT_KEY: PlatformScancode = PlatformScancode(41);
+  /// The key that pauses and resumes the game where no layer kept it: Escape's place, after the developer layer took
+  /// it to shut the drawer or leave tools mode, and after the player's layer, which a camera of its own will take it in.
+  const PAUSE_KEY: PlatformScancode = PlatformScancode(41);
 
   /// How often the main thread looks whether the hidden window may show: the frames it waits to see drawn wake nobody,
   /// as one comes many times a second for the whole run and only the first few matter.
@@ -156,8 +158,8 @@ impl<'a> GamePlay<'a> {
   }
 
   /// Takes one platform event: the window's own first (its close ends play, its resize fits the view), then down the
-  /// chain, the cursor handed over as a layer seizes the keyboard and the mouse or gives them back; the quit key ends
-  /// play where no layer kept it.
+  /// chain, the cursor handed over as a layer seizes the keyboard and the mouse or gives them back; the pause key, where
+  /// no layer kept it and a game runs, switches the developer's pause as the console's `pause` does, a key's line.
   fn take_event(&mut self, event: &PlatformEvent) {
     match &event.kind {
       PlatformEventKind::Quit => return self.context.quit(),
@@ -174,17 +176,20 @@ impl<'a> GamePlay<'a> {
       GameCursor::of_seized(is_seized).hand(self.context.window);
     }
 
-    if !is_kept
-      && matches!(
-        event.kind,
-        PlatformEventKind::Key {
-          scancode: Self::QUIT_KEY,
-          is_down: true,
-          ..
-        }
-      )
-    {
-      self.context.quit();
+    if !is_kept && self.context.flow.get_running().is_some() && Self::is_pause_key(&event.kind) {
+      self.context.run_console("pause", GameConsoleAsker::Key);
     }
+  }
+
+  /// Whether `kind` presses the pause key, its repeats aside, so a key held down switches the pause once.
+  pub(crate) fn is_pause_key(kind: &PlatformEventKind) -> bool {
+    matches!(
+      kind,
+      PlatformEventKind::Key {
+        scancode: Self::PAUSE_KEY,
+        is_down: true,
+        is_repeat: false,
+      }
+    )
   }
 }

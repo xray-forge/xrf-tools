@@ -1,9 +1,9 @@
 use crate::panel::table::developer_table::DeveloperTable;
 use crate::panel::weather::developer_weather_ask::DeveloperWeatherAsk;
 
-/// What the weather and time panel shows, as the game fills it, and what it asked: where the day and the weather stand,
-/// the mix the weather shows, the cycles and effects to pick from, and why the weather or the time cannot be set now
-/// where they cannot. Plain data, no egui type.
+/// What the weather and time panel shows, as the game fills it, and what it asked: where the day, the game's ticks and
+/// the weather stand, the mix the weather shows, the cycles and effects to pick from, whether the game is paused, and
+/// why the weather, the time or the pace cannot be set now where they cannot. Plain data, no egui type.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DeveloperWeather {
   /// Where the day and the weather stand, a line each.
@@ -28,6 +28,10 @@ pub struct DeveloperWeather {
   pub weather_unavailable: Option<String>,
   /// Why the time cannot be set now, none where it can.
   pub time_unavailable: Option<String>,
+  /// Whether the developer's pause holds the game's ticks, so its button lets it go.
+  pub is_paused: bool,
+  /// Why the game cannot be paused or stepped now, none where it can.
+  pub pace_unavailable: Option<String>,
   asked: Vec<DeveloperWeatherAsk>,
 }
 

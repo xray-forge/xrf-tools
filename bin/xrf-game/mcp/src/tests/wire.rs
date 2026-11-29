@@ -8,6 +8,8 @@ use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_response::GameResponse;
+use crate::wire::game_wait_request::GameWaitRequest;
+use crate::wire::game_wait_until::GameWaitUntil;
 
 #[test]
 fn reads_a_request_line_with_its_kinds_arguments_beside_its_id() {
@@ -106,6 +108,62 @@ fn writes_a_read_with_its_subject_beside_its_kind() {
   .expect("it serializes");
 
   assert_eq!(line, r#"{"id":"9","kind":"read","what":"alife","rows":10}"#);
+}
+
+#[test]
+fn reads_a_wait_of_each_goal() {
+  let wait = |line: &str| GameRequest::parse(line).map(|request| request.kind);
+
+  let request = |until: GameWaitUntil| GameWaitRequest {
+    until,
+    timeout_ms: None,
+    console: None,
+  };
+
+  assert_eq!(
+    wait(r#"{"id":"1","kind":"wait","goal":"tick","tick":4210}"#),
+    Some(GameRequestKind::Wait(request(GameWaitUntil::Tick { tick: 4210 })))
+  );
+  assert_eq!(
+    wait(r#"{"id":"2","kind":"wait","goal":"ticks","ticks":10,"timeout_ms":5000,"console":"step 10"}"#),
+    Some(GameRequestKind::Wait(GameWaitRequest {
+      until: GameWaitUntil::Ticks { ticks: 10 },
+      timeout_ms: Some(5000),
+      console: Some(String::from("step 10")),
+    }))
+  );
+  assert_eq!(
+    wait(r#"{"id":"3","kind":"wait","goal":"game_seconds","seconds":90.5}"#),
+    Some(GameRequestKind::Wait(request(GameWaitUntil::GameSeconds {
+      seconds: 90.5
+    })))
+  );
+  assert_eq!(
+    wait(r#"{"id":"4","kind":"wait","goal":"log","text":"Game loop paused"}"#),
+    Some(GameRequestKind::Wait(request(GameWaitUntil::Log {
+      text: String::from("Game loop paused")
+    })))
+  );
+  assert_eq!(wait(r#"{"id":"5","kind":"wait","goal":"dawn"}"#), None);
+  assert_eq!(
+    wait(r#"{"id":"6","kind":"wait","goal":"tick"}"#),
+    None,
+    "a tick wait needs its tick"
+  );
+
+  let line: String = serde_json::to_string(&GameRequest {
+    id: String::from("7"),
+    kind: GameRequestKind::Wait(GameWaitRequest {
+      timeout_ms: Some(30_000),
+      ..request(GameWaitUntil::Ticks { ticks: 3 })
+    }),
+  })
+  .expect("it serializes");
+
+  assert_eq!(
+    line,
+    r#"{"id":"7","kind":"wait","goal":"ticks","ticks":3,"timeout_ms":30000}"#
+  );
 }
 
 #[test]

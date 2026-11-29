@@ -136,6 +136,7 @@ fn panics_with_the_logger_installed() {
     directories: vec![PathBuf::from(directory)],
     levels: Arc::new(LogLevels::new(LogFilter::from_directives("info"))),
     tail: None,
+    watches: None,
   }
   .install()
   .expect("the log opens");

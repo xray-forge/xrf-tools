@@ -482,6 +482,32 @@ fn asks_tools_mode_by_its_key_and_escape_shuts_the_drawer_before_leaving_tools_m
   layer.set_tools(false);
 
   assert!(!layer.take(&close(), VIEW), "then Escape is the game's");
+  assert_eq!(layer.take_tools_asked(), None);
+}
+
+#[test]
+fn asks_the_pause_switched_by_its_key_whatever_holds_the_keyboard() {
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+  let pause = |is_down: bool, is_repeat: bool| create_key(DeveloperKeys::PAUSE, is_down, is_repeat);
+
+  assert!(layer.take(&pause(true, false), VIEW), "kept from the game");
+  assert!(layer.take_pause_asked());
+  assert!(!layer.take_pause_asked(), "taken once");
+  assert!(layer.take(&pause(true, true), VIEW));
+  assert!(layer.take(&pause(false, false), VIEW));
+  assert!(!layer.take_pause_asked(), "a repeat and a release ask nothing");
+
+  // With the drawer open, and in tools mode, the key asks the same and types nothing.
+  layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
+
+  assert!(layer.take(&pause(true, false), VIEW));
+  assert!(layer.take_pause_asked());
+
+  layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
+  layer.set_tools(true);
+
+  assert!(layer.take(&pause(true, false), VIEW));
+  assert!(layer.take_pause_asked());
 }
 
 #[test]

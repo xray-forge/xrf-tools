@@ -6,7 +6,7 @@ under its own name.
 
 ## Starting
 
-`LogSetup { application, version, directories, levels, tail }.install()` installs the process's logger once, before
+`LogSetup { application, version, directories, levels, tail, watches }.install()` installs the process's logger once, before
 anything logs, and answers the run (`LogRun`), none where no directory took its log. `levels` (`LogLevels`, made from
 a `LogFilter`) decide which records pass: the start's rules until a level is set (`set`, for every target or the
 targets a name starts, `None` taking it back), then a filter rebuilt with the changes laid over the start's, which each
@@ -20,7 +20,12 @@ keeps the records it passes, at its level or above, as entries (`LogEntry`: leve
 own viewer takes (`take`, a `LogTaken`), as the game's console does; it holds a bounded number not yet taken, the
 oldest let go first and counted in the take's `dropped`. Its level may change as the application runs (`set_level`),
 so a viewer asks for debug records only while it shows them; the logger's own filter still decides what reaches it.
-The desktop app installs none. `LogFilter::from_environment()` reads
+The desktop app installs none. `LogWatches` given as `watches` are shown every record the levels pass: a `LogWatch`
+armed on them (`arm(text, left_out, waker)`) keeps the first record logged from then whose message or target holds
+its text, as written, leaving out every record of the target `left_out` names exactly, and wakes its waker, outside
+the lock; dropped, it is disarmed. While none is armed a record costs one
+atomic read. The game's control endpoint waits for a log line through one; the app arms none.
+`LogFilter::from_environment()` reads
 `RUST_LOG`, else the build's default level (debug in a debug build, info in a release one) with naga and wgpu held to
 warnings, whose debug lines run to millions a shader compile and stall the render thread; a host reading its own
 records apart from the logger, as the app's UI log does, filters them by the same `LogFilter`.

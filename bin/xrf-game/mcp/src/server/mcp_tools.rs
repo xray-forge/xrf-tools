@@ -6,6 +6,8 @@ use crate::bridge::game_log_query::GameLogQuery;
 use crate::wire::game_input::GameInput;
 use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request_kind::GameRequestKind;
+use crate::wire::game_wait_request::GameWaitRequest;
+use crate::wire::game_wait_until::GameWaitUntil;
 
 /// The bridge's tools: their names, what an agent reads of each, the arguments they take, and the bridge call each
 /// makes.
@@ -163,6 +165,41 @@ impl McpTools {
         }
       },
       {
+        "name": "game_wait",
+        "description": "Wait in the game for exactly one goal: `tick` (the loop's latest frame at that tick), `ticks` \
+          (that many past the latest as the game takes the request), `game_seconds` (that much game time past the \
+          latest frame's) or `log` (a record whose message or target holds the text, case and all, logged after the \
+          game took the request). Answers `met`, the tick, time of day and pace it stood at, and the record met. A \
+          tick or time goal fails at once while the game is paused short of it (`pause`; a `step` that ends short \
+          fails as it ends) or its loop stopped, and every goal fails at `timeout_ms` naming the tick it stood at. A \
+          log wait sees only the records the logger takes at the levels standing (`log_level`), and never a console \
+          line's own echo (`xrf_game::console::line`), its own `console` line's or another's: only what the game logs \
+          otherwise meets it. The bridge takes one request at a time, so pass `console` to run a line once the wait \
+          is armed, as `game_console` runs it (`step 10` with `ticks` 10, `pause` with `log` `Game loop paused`); \
+          its answer comes with the wait's.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "tick": { "type": "integer", "minimum": 0, "description": "The tick the loop's latest frame reaches" },
+            "ticks": { "type": "integer", "minimum": 0, "description": "Ticks past the latest frame" },
+            "game_seconds": { "type": "number", "minimum": 0, "description": "Game seconds past the latest frame" },
+            "log": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": GameWaitUntil::LONGEST_TEXT,
+              "description": "Text a record's message or target holds, as written"
+            },
+            "timeout_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": GameWaitRequest::MOST_TIMEOUT_MS,
+              "description": "How long the game waits, 30000 unless given, 120000 at most"
+            },
+            "console": { "type": "string", "description": "A console line run once the wait is armed" }
+          }
+        }
+      },
+      {
         "name": "game_capture",
         "description": "Read the window's next frame back to a PNG file and answer its path.",
         "inputSchema": { "type": "object", "properties": {} }
@@ -233,6 +270,7 @@ impl McpTools {
       "game_input" => Self::read_inputs(arguments).and_then(|inputs| bridge.ask(GameRequestKind::Input { inputs })),
       "game_console" => Self::read_text(arguments, "line")
         .and_then(|line| bridge.ask(GameRequestKind::Console { line: line.to_owned() })),
+      "game_wait" => Self::wait(bridge, arguments),
       "game_capture" => bridge.ask(GameRequestKind::Capture),
       "game_log" => GameLogQuery::of(arguments).and_then(|query| bridge.read_log(&query)),
       "game_errors" => GameLogQuery::read_mark(arguments).and_then(|after| bridge.read_errors(after.as_ref())),
@@ -253,6 +291,60 @@ impl McpTools {
       Self::read_text(arguments, "level")?,
       &extra,
     )
+  }
+
+  /// Waits for the one goal `game_wait`'s arguments name, within their timeout, running their console line once armed;
+  /// refused before anything is sent where they name no goal or more than one, or a value of the wrong kind.
+  fn wait(bridge: &mut GameBridge, arguments: &Value) -> XrfResult<String> {
+    let invalid = |what: &str| XrfError::new_invalid_error(format!("'{what}' must be a whole number at or above 0"));
+    let mut goals: Vec<GameWaitUntil> = Vec::new();
+
+    if let Some(tick) = arguments.get("tick") {
+      goals.push(GameWaitUntil::Tick {
+        tick: tick.as_u64().ok_or_else(|| invalid("tick"))?,
+      });
+    }
+
+    if let Some(ticks) = arguments.get("ticks") {
+      goals.push(GameWaitUntil::Ticks {
+        ticks: ticks.as_u64().ok_or_else(|| invalid("ticks"))?,
+      });
+    }
+
+    if let Some(seconds) = arguments.get("game_seconds") {
+      goals.push(GameWaitUntil::GameSeconds {
+        seconds: seconds
+          .as_f64()
+          .ok_or_else(|| XrfError::new_invalid_error("'game_seconds' must be a number"))?,
+      });
+    }
+
+    if arguments.get("log").is_some() {
+      goals.push(GameWaitUntil::Log {
+        text: Self::read_text(arguments, "log")?.to_owned(),
+      });
+    }
+
+    let timeout_ms: Option<u64> = match arguments.get("timeout_ms") {
+      Some(timeout) => Some(timeout.as_u64().ok_or_else(|| invalid("timeout_ms"))?),
+      None => None,
+    };
+    let console: Option<String> = match arguments.get("console") {
+      Some(_) => Some(Self::read_text(arguments, "console")?.to_owned()),
+      None => None,
+    };
+    let [until] = <[GameWaitUntil; 1]>::try_from(goals).map_err(|goals| {
+      XrfError::new_invalid_error(format!(
+        "name exactly one of 'tick', 'ticks', 'game_seconds' or 'log' to wait for, not {}",
+        goals.len()
+      ))
+    })?;
+
+    bridge.wait(GameWaitRequest {
+      until,
+      timeout_ms,
+      console,
+    })
   }
 
   /// What `game_read`'s arguments ask to read, refused before anything is sent where they do not read as a subject.

@@ -5,3 +5,4 @@ mod log_panic;
 mod log_records;
 mod log_run;
 mod log_tail;
+mod log_watches;

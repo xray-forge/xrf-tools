@@ -172,6 +172,8 @@ impl WeatherPlayer {
     }
   }
 
+  // todo: hold thunder, fades, rain, wind and particles while the game loop is paused: a held fed clock stops the
+  // day's time alone, and these run on their own instants.
   /// Follows the host's clock, or runs its own again for none. A step forward runs the clock on as its own would,
   /// effects with it; a step back, or forward past [`LONGEST_FOLLOW`], is a seek.
   pub(crate) fn follow_clock(&mut self, clock: Option<WorldFedClock>) {

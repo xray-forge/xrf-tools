@@ -2,16 +2,19 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::feed::loop_frame::LoopFrame;
+use crate::feed::loop_pace::LoopPace;
 use crate::feed::loop_read::LoopRead;
 use crate::feed::loop_status::LoopStatus;
 use crate::feed::published_frame::PublishedFrame;
 
 /// What the simulation publishes for presentation to sample: the last two frames, shared rather than copied, so a frame
-/// may hold tables of any size, and whether the loop still steps. A lock is held only to clone two handles.
+/// may hold tables of any size, whether the loop still steps, and its pace (running, held still, stepping). A lock is
+/// held only to clone two handles.
 #[derive(Debug)]
 pub struct LoopFeed<F> {
   frames: Mutex<[Option<PublishedFrame<F>>; 2]>,
   status: Mutex<LoopStatus>,
+  pace: Mutex<LoopPace>,
 }
 
 impl<F> Default for LoopFeed<F> {
@@ -19,6 +22,7 @@ impl<F> Default for LoopFeed<F> {
     Self {
       frames: Mutex::new([None, None]),
       status: Mutex::new(LoopStatus::Running),
+      pace: Mutex::new(LoopPace::Running),
     }
   }
 }
@@ -74,6 +78,22 @@ impl<F> LoopFeed<F> {
   /// Whether the loop still steps.
   pub fn get_status(&self) -> LoopStatus {
     self.status.lock().unwrap_or_else(PoisonError::into_inner).clone()
+  }
+
+  /// How the loop moves, as it last published it.
+  pub fn get_pace(&self) -> LoopPace {
+    self.pace.lock().unwrap_or_else(PoisonError::into_inner).clone()
+  }
+
+  /// Whether the loop stands still at a tick, with no step running: what is drawn then is the latest tick's, carried
+  /// nowhere.
+  pub fn is_paused(&self) -> bool {
+    self.pace.lock().unwrap_or_else(PoisonError::into_inner).is_paused()
+  }
+
+  /// Publishes how the loop moves from now.
+  pub(crate) fn set_pace(&self, pace: LoopPace) {
+    *self.pace.lock().unwrap_or_else(PoisonError::into_inner) = pace;
   }
 
   /// Notes that the loop no longer steps, unless a fault was noted first, which stands.

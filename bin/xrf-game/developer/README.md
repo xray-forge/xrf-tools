@@ -18,7 +18,8 @@ and from under the frame readout to over the camera readout, so the panels give 
   switched (`take_tools_asked`), which the game sets (`set_tools`). While either is on the layer takes the keyboard and
   mouse from the game, every key, text and mouse event, and the game frees the cursor and accepts text; with the drawer
   shut no field is drawn but a panel's, so typing reaches nothing else. Escape shuts the drawer, else asks tools mode
-  off.
+  off, else is left to the game, which pauses by it. Pause/Break (scancode 72) is always kept and asks the game's pause
+  switched (`take_pause_asked`), whatever holds the keyboard.
 - Tools mode's bar (`DeveloperBar`, drawn by `DeveloperBarView` with egui's `MenuBar`) is a strip across the top,
   shown only in tools mode: `DeveloperMenu`s of `DeveloperMenuItem`s, each a label, the console line a click asks,
   shown on the right as its hint, and a painted check where it is marked. A click keeps the line for the game to take
@@ -76,8 +77,8 @@ and from under the frame readout to over the camera readout, so the panels give 
   the switch, is kept for the game to take (`take_asked`, a `DeveloperGraphicsAsk`), which sets it as the console
   does. The model names no egui type.
 - The weather and time panel (`DeveloperWeatherPanel`) draws a `DeveloperWeather` the game fills: where the day and
-  the weather stand, the offered cycles and the effects in combo lists (a cut checkbox, a Stop button), the time of
-  day as a field and preset buttons, the next keyframe, the time factor as a drag value sent once the drag ends and
+  the weather stand, the offered cycles and the effects in combo lists (a cut checkbox, a Stop button), Pause (Resume
+  while paused) and Step 1, 10 and 100, the time of day as a field and preset buttons, the next keyframe, the time factor as a drag value sent once the drag ends and
   preset buttons, and the weather's mix as a table; a control that cannot be used now is drawn disabled under its
   reason. What it asks is kept for the game (`take_asked`, a `DeveloperWeatherAsk`), which sets it as the console
   does. A panel's one-line field (`DeveloperField`, shared with the graphics panel's settings) keeps the text typed

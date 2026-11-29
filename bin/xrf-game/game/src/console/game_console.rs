@@ -8,6 +8,7 @@ use crate::console::commands::game_alife_commands::GameAlifeCommands;
 use crate::console::commands::game_log_commands::GameLogCommands;
 use crate::console::commands::game_movement_commands::GameMovementCommands;
 use crate::console::commands::game_music_commands::GameMusicCommands;
+use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::commands::game_render_commands::GameRenderCommands;
@@ -45,6 +46,7 @@ impl GameConsole {
     GameMovementCommands::register(&mut registry);
     GameAlifeCommands::register(&mut registry);
     GameTimeCommands::register(&mut registry);
+    GamePaceCommands::register(&mut registry);
     GameRenderCommands::register(&mut registry);
     GamePanelCommands::register(&mut registry);
     GameWeatherCommands::register(&mut registry);

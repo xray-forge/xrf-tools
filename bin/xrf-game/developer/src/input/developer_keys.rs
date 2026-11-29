@@ -13,6 +13,9 @@ impl DeveloperKeys {
   /// The key that turns tools mode on and off: F10, as OpenXRay's editor key (`kEDITOR`).
   pub(crate) const TOOLS: PlatformScancode = PlatformScancode(67);
 
+  /// The key that pauses and resumes the game: Pause/Break, as X-Ray's `kPAUSE` default.
+  pub(crate) const PAUSE: PlatformScancode = PlatformScancode(72);
+
   /// The modifier a scancode holds down, either side's key alike; Control is also egui's command key off macOS.
   pub(crate) fn get_modifier(scancode: PlatformScancode) -> Option<egui::Modifiers> {
     Some(match scancode.0 {

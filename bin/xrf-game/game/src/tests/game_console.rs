@@ -1,12 +1,13 @@
 use std::fs;
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard, mpsc};
+use std::sync::{Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::{Duration, Instant};
 
+use log::{LevelFilter, Log, Metadata, Record};
 use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
 use xrf_game_developer::{DeveloperPanelKind, DeveloperToast};
-use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
-use xrf_game_movement::MovementCamera;
+use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopPace, LoopPauseReason, LoopSession, LoopStepper};
+use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_math::glam::Vec3;
@@ -26,6 +27,7 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
+use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, STALKERS, StillView, console, state};
 use crate::weather::game_weather::GameWeather;
@@ -268,6 +270,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "music_list",
       "noclip",
       "panel",
+      "pause",
       "quit",
       "save",
       "sensitivity",
@@ -275,6 +278,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "set_weather",
       "set_weather_fx",
       "status",
+      "step",
       "tools",
       "weather",
       "weather_list",
@@ -338,24 +342,10 @@ fn answers_a_read_while_the_loop_is_paused() {
   let mut played: Played = Played::running(LoopSession::default());
   let game: &GameLoop<GameState> = played.game.as_ref().expect("a game runs");
 
-  game.pause();
-
-  // Paused once two reads 30 ms apart stand at one tick.
-  let deadline: Instant = Instant::now() + WAIT;
-  let mut last: u64 = played.read_tick();
-
-  loop {
-    std::thread::sleep(Duration::from_millis(30));
-
-    let now: u64 = played.read_tick();
-
-    if now == last {
-      break;
-    }
-
-    assert!(Instant::now() < deadline, "the loop never paused");
-    last = now;
-  }
+  game
+    .pause(GamePauseReason::DEVELOPER)
+    .recv_timeout(WAIT)
+    .expect("the loop takes the pause");
 
   assert!(!wait_answer(&mut played.ask("status")).is_failed);
 }
@@ -757,4 +747,234 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
       ),
     ]
   );
+}
+
+/// The log's records as `target: message`, kept for a test to read by a logger the process installs once.
+struct KeptLog(Mutex<Vec<String>>);
+
+impl KeptLog {
+  /// Installs the logger where none is yet, letting debug records through, answering it.
+  fn install() -> &'static Self {
+    // Another test may have installed it first; either way it is this one.
+    let _ = log::set_logger(&KEPT_LOG);
+    log::set_max_level(LevelFilter::Debug);
+
+    &KEPT_LOG
+  }
+
+  /// The kept records holding `part`.
+  fn find(&self, part: &str) -> Vec<String> {
+    self
+      .0
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .iter()
+      .filter(|record| record.contains(part))
+      .cloned()
+      .collect()
+  }
+}
+
+impl Log for KeptLog {
+  fn enabled(&self, _: &Metadata<'_>) -> bool {
+    true
+  }
+
+  fn log(&self, record: &Record<'_>) {
+    self
+      .0
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .push(format!("{}: {}", record.target(), record.args()));
+  }
+
+  fn flush(&self) {}
+}
+
+static KEPT_LOG: KeptLog = KeptLog(Mutex::new(Vec::new()));
+
+#[test]
+fn logs_each_line_run_once_with_who_ran_it_and_not_its_answer() {
+  let log: &KeptLog = KeptLog::install();
+  let mut flights: GameConsoleFlights = GameConsoleFlights::default();
+  let answer = || ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("an answer kept unlogged")]));
+
+  flights.begin("pause on 4f1c", answer(), GameConsoleAsker::Key);
+  flights.begin("step 7 4f1c", answer(), GameConsoleAsker::Agent);
+  flights.begin("tools on 4f1c", answer(), GameConsoleAsker::Tools);
+  flights.begin(
+    &format!("panel {} 4f1c", "x".repeat(2_000)),
+    answer(),
+    GameConsoleAsker::Drawer,
+  );
+
+  let logged: Vec<String> = log.find("4f1c");
+
+  assert_eq!(
+    logged[..3],
+    [
+      "xrf_game::console::line: Console line from a key: pause on 4f1c",
+      "xrf_game::console::line: Console line from the bridge: step 7 4f1c",
+      "xrf_game::console::line: Console line from the tools: tools on 4f1c",
+    ]
+  );
+  assert!(log.find("an answer kept unlogged").is_empty());
+
+  // A long line is logged cut to its first thousand characters, its tail and the mark beyond them dropped.
+  assert_eq!(logged.len(), 3);
+  assert_eq!(
+    log
+      .find("Console line from the drawer: panel xxx")
+      .first()
+      .map(String::len),
+    Some("xrf_game::console::line: Console line from the drawer: panel ".len() + 994 + " ...".len())
+  );
+}
+
+/// The running loop's published pace.
+fn read_pace(played: &Played) -> LoopPace {
+  played.game.as_ref().expect("a game runs").get_feed().get_pace()
+}
+
+/// Waits until the running loop's published pace says it stands still, answering the tick it stands at.
+fn wait_still(played: &Played) -> u64 {
+  let deadline: Instant = Instant::now() + WAIT;
+
+  loop {
+    if let LoopPace::Paused { tick, .. } = read_pace(played) {
+      return tick;
+    }
+
+    assert!(Instant::now() < deadline, "the loop never stood still");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+}
+
+#[test]
+fn pause_switches_the_developer_hold() {
+  let mut stopped: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(
+    stopped.run("pause"),
+    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+  );
+
+  let mut played: Played = Played::running(LoopSession::default());
+  let paused: ConsoleAnswer = wait_answer(&mut played.ask("pause"));
+  let tick: u64 = played.read_tick();
+
+  assert_eq!(paused.lines, [format!("Paused at tick {tick}")]);
+  assert!(read_pace(&played).is_held_by(GamePauseReason::DEVELOPER));
+  assert_eq!(wait_answer(&mut played.ask("pause")).lines, ["Running"]);
+  assert!(read_pace(&played).is_running());
+
+  for _ in 0..2 {
+    assert!(wait_answer(&mut played.ask("pause ON")).lines[0].starts_with("Paused at tick "));
+  }
+
+  assert_eq!(wait_answer(&mut played.ask("pause off")).lines, ["Running"]);
+  assert!(played.run("pause maybe").is_failed);
+  assert!(read_pace(&played).is_running(), "a refusal changes nothing");
+}
+
+#[test]
+fn step_answers_the_tick_it_pauses_at() {
+  let mut played: Played = Played::running(LoopSession::default());
+
+  wait_answer(&mut played.ask("pause on"));
+
+  let from: u64 = wait_still(&played);
+
+  assert_eq!(
+    wait_answer(&mut played.ask("step 10")).lines,
+    [format!("Steps 10 ticks from tick {from}, pausing at {}", from + 10)]
+  );
+  assert_eq!(wait_still(&played), from + 10);
+  assert_eq!(
+    wait_answer(&mut played.ask("step")).lines,
+    [format!(
+      "Steps 1 tick from tick {}, pausing at {}",
+      from + 10,
+      from + 11
+    )]
+  );
+  assert_eq!(wait_still(&played), from + 11);
+
+  // Counts it does not take are refused before the loop is asked anything, however large.
+  for line in [
+    "step 0",
+    "step 360001",
+    "step 999999999999",
+    "step 99999999999999999999999999",
+    "step -3",
+    "step fast",
+  ] {
+    let refused: ConsoleAnswer = played.run(line);
+
+    assert_eq!(
+      refused.lines,
+      [format!(
+        "'{}' is no count of ticks: give a whole number from 1 to 360000",
+        &line[5..]
+      )]
+    );
+    assert!(refused.is_failed);
+  }
+
+  assert_eq!(wait_still(&played), from + 11);
+}
+
+#[test]
+fn pause_off_names_who_still_holds() {
+  let mut played: Played = Played::running(LoopSession::default());
+
+  played
+    .game
+    .as_ref()
+    .expect("a game runs")
+    .pause(LoopPauseReason::new("menu"))
+    .recv_timeout(WAIT)
+    .expect("the loop takes the hold");
+  wait_answer(&mut played.ask("pause on"));
+
+  assert_eq!(
+    wait_answer(&mut played.ask("pause off")).lines,
+    ["Still paused by: menu"]
+  );
+  assert!(read_pace(&played).is_paused());
+}
+
+#[test]
+fn a_command_sent_while_paused_says_when_it_is_taken() {
+  let mut played: Played = Played::running(LoopSession::default());
+
+  wait_answer(&mut played.ask("pause on"));
+
+  let tick: u64 = wait_still(&played);
+
+  assert_eq!(
+    played.run("noclip").lines,
+    ["Movement switched", "Taken once the game steps again"]
+  );
+
+  let mode = |played: &Played| {
+    played
+      .game
+      .as_ref()
+      .expect("a game runs")
+      .snapshot(|stepper| stepper.get_state().movement.get_mode())
+      .recv_timeout(WAIT)
+      .expect("the loop answers")
+  };
+
+  assert_eq!(mode(&played), MovementMode::Fly, "waiting for the tick that takes it");
+
+  wait_answer(&mut played.ask("step 1"));
+
+  assert_eq!(wait_still(&played), tick + 1);
+  assert_eq!(mode(&played), MovementMode::Walk, "taken by the step's tick");
+
+  wait_answer(&mut played.ask("pause off"));
+
+  assert_eq!(played.run("noclip").lines, ["Movement switched"]);
 }

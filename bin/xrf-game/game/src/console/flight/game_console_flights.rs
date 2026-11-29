@@ -26,9 +26,20 @@ pub(crate) struct GameConsoleFlights {
 }
 
 impl GameConsoleFlights {
-  /// Keeps the line `text`, which `asker` entered and `reply` answers, answering its ticket; what is answered by now is
-  /// settled at once.
+  /// The target each line run is logged under, at debug, so a log read between two marks tells what was typed.
+  pub(crate) const LINE_TARGET: &'static str = "xrf_game::console::line";
+
+  /// The most characters of a line the log keeps; the rest is cut, the line run whole.
+  const LONGEST_LOGGED: usize = 1_000;
+
+  /// Keeps the line `text`, which `asker` entered and `reply` answers, answering its ticket, and logs it once as run,
+  /// with who ran it; what is answered by now is settled at once.
   pub(crate) fn begin(&mut self, text: &str, reply: ConsoleReply, asker: GameConsoleAsker) -> GameConsoleTicket {
+    let logged: String = text.chars().take(Self::LONGEST_LOGGED).collect();
+    let cut: &str = if logged.len() < text.len() { " ..." } else { "" };
+
+    log::debug!(target: Self::LINE_TARGET, "Console line from {}: {logged}{cut}", asker.get_name());
+
     let ticket: GameConsoleTicket = GameConsoleTicket(self.next);
 
     self.next += 1;

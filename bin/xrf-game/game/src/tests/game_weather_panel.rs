@@ -5,7 +5,7 @@ use xrf_engine_target::XrayEngine;
 use xrf_environment::{EnvironmentSection, WeatherDescriptor, WeatherKeyframe};
 use xrf_game_console::ConsoleReply;
 use xrf_game_developer::{DeveloperWeather, DeveloperWeatherAsk};
-use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
+use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepper};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_world::{WorldWeatherEffectReport, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
@@ -16,6 +16,7 @@ use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panels::GamePanels;
 use crate::developer::game_weather_panel::GameWeatherPanel;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{StillView, console, state};
 use crate::weather::game_weather::GameWeather;
@@ -125,7 +126,34 @@ fn says_no_game_runs_and_sets_nothing_without_one() {
   assert_eq!(shown.now, ["No game runs yet: the level is still opening"]);
   assert_eq!(shown.weather_unavailable.as_deref(), reason);
   assert_eq!(shown.time_unavailable.as_deref(), reason);
+  assert_eq!(shown.pace_unavailable.as_deref(), reason);
+  assert!(!shown.is_paused);
   assert!(shown.cycles.is_empty() && shown.mix.is_empty());
+}
+
+#[test]
+fn shows_the_pace_and_offers_resume_while_the_developer_holds_the_game() {
+  let game: GameLoop<GameState> = start_loop();
+  let weather: GameWeather = create_weather();
+  let mut panel: GameWeatherPanel = GameWeatherPanel::default();
+  let running: DeveloperWeather = fill(&mut panel, Some((&game, &weather)), &ReportingView);
+
+  assert_eq!(running.now[1], "Game running");
+  assert!(!running.is_paused);
+  assert_eq!(running.pace_unavailable, None);
+
+  let tick: u64 = match game
+    .pause(GamePauseReason::DEVELOPER)
+    .recv_timeout(WAIT)
+    .expect("the loop takes the pause")
+  {
+    LoopPace::Paused { tick, .. } => tick,
+    pace => panic!("a pause left the loop {pace}"),
+  };
+  let paused: DeveloperWeather = fill(&mut panel, Some((&game, &weather)), &ReportingView);
+
+  assert_eq!(paused.now[1], format!("Game paused at tick {tick} by developer"));
+  assert!(paused.is_paused);
 }
 
 #[test]
@@ -152,12 +180,13 @@ fn shows_the_day_the_offered_cycles_the_one_asked_and_the_report_with_its_mix() 
   assert_eq!(shown.weather_unavailable, None);
   assert_eq!(shown.time_unavailable, None);
   assert!(shown.now[0].contains(" game time at "), "{:?}", shown.now);
-  assert_eq!(shown.now[1], "Cycle w_rain1");
+  assert_eq!(shown.now[1], "Game running");
+  assert_eq!(shown.now[2], "Cycle w_rain1");
   assert_eq!(
-    shown.now[2],
+    shown.now[3],
     "At 09:30, between the keyframes of 09:00 and 10:00, 50 % of the way"
   );
-  assert_eq!(shown.now[3], "Effect fx_rain playing, 30 s left");
+  assert_eq!(shown.now[4], "Effect fx_rain playing, 30 s left");
   assert!(shown.mix.format_lines()[0].starts_with("value"));
   assert!(
     shown
@@ -186,6 +215,9 @@ fn makes_each_ask_the_console_line_that_sets_it() {
   weather.ask(DeveloperWeatherAsk::TimeOfDay(String::from("21:00")));
   weather.ask(DeveloperWeatherAsk::TimeFactor(10.0));
   weather.ask(DeveloperWeatherAsk::TimeFactor(37.5));
+  weather.ask(DeveloperWeatherAsk::Pause(true));
+  weather.ask(DeveloperWeatherAsk::Pause(false));
+  weather.ask(DeveloperWeatherAsk::Step(10));
 
   let lines: Vec<String> = panel
     .take_asks()
@@ -202,7 +234,10 @@ fn makes_each_ask_the_console_line_that_sets_it() {
       "set_weather_fx",
       "game_time 21:00",
       "al_time_factor 10",
-      "al_time_factor 37.5"
+      "al_time_factor 37.5",
+      "pause on",
+      "pause off",
+      "step 10"
     ]
   );
   assert!(panel.take_asks().is_empty(), "taken once");

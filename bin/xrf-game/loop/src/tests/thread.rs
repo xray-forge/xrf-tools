@@ -5,6 +5,7 @@ use std::task::{Wake, Waker};
 use std::time::{Duration, Instant};
 
 use crate::clock::loop_clock::LoopClock;
+use crate::feed::loop_pace::LoopPace;
 use crate::feed::loop_status::LoopStatus;
 use crate::loop_stepper::LoopStepper;
 use crate::record::loop_command_log::LoopCommandLog;
@@ -12,10 +13,16 @@ use crate::record::loop_session::LoopSession;
 use crate::record::loop_witness::LoopWitness;
 use crate::tests::test_state::{TestCommand, TestFrame, TestState};
 use crate::thread::game_loop::GameLoop;
+use crate::thread::loop_pause_reason::LoopPauseReason;
 use crate::thread::loop_refusal::LoopRefusal;
+use crate::thread::loop_step_taken::LoopStepTaken;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
+
+/// The holds the tests take, as two askers would name theirs.
+const DEVELOPER: LoopPauseReason = LoopPauseReason::new("developer");
+const MENU: LoopPauseReason = LoopPauseReason::new("menu");
 
 fn start() -> GameLoop<TestState> {
   start_session(LoopSession::default())
@@ -62,13 +69,14 @@ struct Watched {
 }
 
 impl Watched {
-  /// Starts a watched session, live or replaying `replay`.
-  fn start(replay: Option<LoopCommandLog<TestCommand>>) -> Self {
+  /// Starts a watched session, live or replaying `replay`, held by `paused_by` where it names a hold.
+  fn start(replay: Option<LoopCommandLog<TestCommand>>, paused_by: Option<LoopPauseReason>) -> Self {
     let witnessed: Arc<Mutex<Witnessed>> = Arc::new(Mutex::new(Witnessed::default()));
     let thread: GameLoop<TestState> = start_session(LoopSession {
       replay,
       witness: Some(Box::new(TestWitness(Arc::clone(&witnessed)))),
       waker: None,
+      paused_by,
     });
 
     Self { thread, witnessed }
@@ -81,6 +89,25 @@ impl Watched {
   fn read(&self) -> Witnessed {
     self.witnessed.lock().expect("the witness's lock").clone()
   }
+}
+
+/// A live session of three commands over a dozen ticks, as its witness saw it once stopped.
+fn record() -> Witnessed {
+  let watched: Watched = Watched::start(None, None);
+
+  watched.send(TestCommand::Add(2.0));
+  wait_past(&watched.thread, 3);
+  watched.send(TestCommand::SetSpeed(1.5));
+  wait_past(&watched.thread, 8);
+  watched.send(TestCommand::Add(-4.0));
+  wait_past(&watched.thread, 12);
+
+  // Stopped, the session is whole: nothing more is witnessed.
+  drop(watched.thread);
+
+  let witnessed: Witnessed = watched.witnessed.lock().expect("the witness's lock").clone();
+
+  witnessed
 }
 
 /// The tick the loop stands at, read between two of its ticks.
@@ -100,23 +127,41 @@ fn wait_past(thread: &GameLoop<TestState>, tick: u64) {
   }
 }
 
-/// Waits until a pause was taken, answering the tick it stands at: the pause is taken at the next tick's start, and
-/// from then the tick stands.
-fn wait_paused(thread: &GameLoop<TestState>) -> u64 {
+/// Holds the loop for `reason`, answering the pace it answered once it took the hold.
+fn pause(thread: &GameLoop<TestState>, reason: LoopPauseReason) -> LoopPace {
+  thread
+    .pause(reason)
+    .recv_timeout(WAIT)
+    .expect("the loop answers a pause")
+}
+
+/// Holds the loop for `reason`, answering the tick it stands still at.
+fn pause_at(thread: &GameLoop<TestState>, reason: LoopPauseReason) -> u64 {
+  match pause(thread, reason) {
+    LoopPace::Paused { tick, .. } => tick,
+    pace => panic!("a pause left the loop {pace}"),
+  }
+}
+
+/// Steps the loop `ticks` ticks for `reason`, answering how it was taken.
+fn step(thread: &GameLoop<TestState>, reason: LoopPauseReason, ticks: u64) -> LoopStepTaken {
+  thread
+    .step(reason, ticks)
+    .recv_timeout(WAIT)
+    .expect("the loop answers a step")
+}
+
+/// Waits until the loop's published pace says it stands still, answering the tick it stands at.
+fn wait_still(thread: &GameLoop<TestState>) -> u64 {
   let deadline: Instant = Instant::now() + WAIT;
-  let mut last: u64 = read_tick(thread);
 
   loop {
-    std::thread::sleep(Duration::from_millis(30));
-
-    let now: u64 = read_tick(thread);
-
-    if now == last {
-      return now;
+    if let LoopPace::Paused { tick, .. } = thread.get_feed().get_pace() {
+      return tick;
     }
 
-    assert!(Instant::now() < deadline, "the loop never paused");
-    last = now;
+    assert!(Instant::now() < deadline, "the loop never stood still");
+    std::thread::sleep(Duration::from_millis(1));
   }
 }
 
@@ -169,9 +214,8 @@ fn wakes_its_reader_once_a_snapshot_is_answered_while_paused() {
     ..LoopSession::default()
   });
 
-  thread.pause();
-  wait_paused(&thread);
-  // The last wake of the reads that waited for the pause lands by then.
+  pause(&thread, DEVELOPER);
+  // The pause's own wake, sent after its answer, lands by then.
   std::thread::sleep(Duration::from_millis(30));
 
   let before: u64 = wakes.0.load(Ordering::Acquire);
@@ -298,9 +342,8 @@ fn holds_its_ticks_and_commands_while_paused_and_answers_snapshots_meanwhile() {
   let thread: GameLoop<TestState> = start();
 
   wait_past(&thread, 2);
-  thread.pause();
 
-  let paused: u64 = wait_paused(&thread);
+  let paused: u64 = pause_at(&thread, DEVELOPER);
 
   thread
     .send(TestCommand::Add(3.0))
@@ -315,7 +358,7 @@ fn holds_its_ticks_and_commands_while_paused_and_answers_snapshots_meanwhile() {
   assert_eq!(read_tick(&thread), paused);
   assert_eq!(value, 0.0, "a command waits for the loop to step again");
 
-  thread.resume();
+  thread.resume(DEVELOPER);
   wait_past(&thread, paused);
 
   let value: f32 = thread
@@ -331,29 +374,13 @@ fn holds_its_ticks_and_commands_while_paused_and_answers_snapshots_meanwhile() {
 
 #[test]
 fn replays_a_witnessed_session_to_the_same_values_then_takes_live_commands() {
-  let recorded: Witnessed = {
-    let watched: Watched = Watched::start(None);
-
-    watched.send(TestCommand::Add(2.0));
-    wait_past(&watched.thread, 3);
-    watched.send(TestCommand::SetSpeed(1.5));
-    wait_past(&watched.thread, 8);
-    watched.send(TestCommand::Add(-4.0));
-    wait_past(&watched.thread, 12);
-
-    // Stopped, the session is whole: nothing more is witnessed.
-    drop(watched.thread);
-
-    let witnessed: Witnessed = watched.witnessed.lock().expect("the witness's lock").clone();
-
-    witnessed
-  };
+  let recorded: Witnessed = record();
   let end: u64 = recorded.log.get_end();
 
   assert_eq!(recorded.log.len(), 3);
   assert_eq!(recorded.values.len() as u64, end);
 
-  let watched: Watched = Watched::start(Some(recorded.log.clone()));
+  let watched: Watched = Watched::start(Some(recorded.log.clone()), None);
 
   assert_eq!(watched.thread.get_replay_end(), Some(end));
   assert!(watched.thread.is_replaying());
@@ -379,4 +406,156 @@ fn replays_a_witnessed_session_to_the_same_values_then_takes_live_commands() {
     assert!(Instant::now() < deadline, "the loop never took a live command");
     std::thread::sleep(Duration::from_millis(1));
   }
+}
+
+#[test]
+fn steps_the_asked_ticks_at_its_rate_then_pauses_again() {
+  let thread: GameLoop<TestState> = start();
+
+  wait_past(&thread, 2);
+
+  let paused: u64 = pause_at(&thread, DEVELOPER);
+  let started: Instant = Instant::now();
+  let taken: LoopStepTaken = step(&thread, DEVELOPER, 10);
+
+  assert_eq!(
+    taken,
+    LoopStepTaken {
+      from: paused,
+      until: paused + 10
+    }
+  );
+
+  let still: u64 = wait_still(&thread);
+
+  // Ten ticks at 100 a second, each falling due a tick after the last, the first a tick after the step was taken.
+  assert_eq!(still, paused + 10);
+  assert!(
+    started.elapsed() >= Duration::from_millis(90),
+    "{:?}",
+    started.elapsed()
+  );
+  assert_eq!(read_tick(&thread), still, "held still again once the step is done");
+  assert_eq!(
+    thread.get_feed().get_pace(),
+    LoopPace::Paused {
+      tick: still,
+      holds: vec![DEVELOPER]
+    }
+  );
+}
+
+#[test]
+fn ticks_only_once_every_named_hold_is_let_go() {
+  let thread: GameLoop<TestState> = start();
+
+  wait_past(&thread, 2);
+
+  let paused: u64 = pause_at(&thread, DEVELOPER);
+
+  assert_eq!(
+    pause(&thread, MENU),
+    LoopPace::Paused {
+      tick: paused,
+      holds: vec![DEVELOPER, MENU]
+    }
+  );
+
+  // Letting go one hold, twice, leaves the other standing.
+  for _ in 0..2 {
+    let pace: LoopPace = thread
+      .resume(DEVELOPER)
+      .recv_timeout(WAIT)
+      .expect("the loop answers a resume");
+
+    assert_eq!(
+      pace,
+      LoopPace::Paused {
+        tick: paused,
+        holds: vec![MENU]
+      }
+    );
+  }
+
+  assert_eq!(read_tick(&thread), paused);
+
+  let pace: LoopPace = thread
+    .resume(MENU)
+    .recv_timeout(WAIT)
+    .expect("the loop answers a resume");
+
+  assert_eq!(pace, LoopPace::Running);
+  wait_past(&thread, paused);
+}
+
+#[test]
+fn publishes_its_pace_before_answering_a_step() {
+  let thread: GameLoop<TestState> = start();
+
+  wait_past(&thread, 1);
+
+  let taken: LoopStepTaken = step(&thread, DEVELOPER, 50);
+
+  assert_eq!(
+    thread.get_feed().get_pace(),
+    LoopPace::Stepping {
+      until: taken.until,
+      holds: vec![DEVELOPER]
+    }
+  );
+  assert_eq!(wait_still(&thread), taken.until);
+}
+
+#[test]
+fn steps_a_replay_tick_by_tick_to_the_same_values() {
+  let recorded: Witnessed = record();
+  let end: u64 = recorded.log.get_end();
+  let watched: Watched = Watched::start(Some(recorded.log.clone()), Some(DEVELOPER));
+
+  for tick in 1..=end {
+    assert_eq!(step(&watched.thread, DEVELOPER, 1).until, tick);
+    assert_eq!(wait_still(&watched.thread), tick);
+  }
+
+  let replayed: Witnessed = watched.read();
+
+  assert_eq!(replayed.values, recorded.values);
+  assert_eq!(replayed.log, recorded.log);
+}
+
+#[test]
+fn starts_held_when_its_session_says_paused() {
+  let thread: GameLoop<TestState> = start_session(LoopSession {
+    paused_by: Some(DEVELOPER),
+    ..LoopSession::default()
+  });
+
+  assert_eq!(
+    thread.get_feed().get_pace(),
+    LoopPace::Paused {
+      tick: 0,
+      holds: vec![DEVELOPER]
+    }
+  );
+  assert_eq!(read_tick(&thread), 0);
+
+  thread.resume(DEVELOPER);
+  wait_past(&thread, 0);
+}
+
+#[test]
+fn letting_go_the_hold_a_step_was_asked_by_ends_the_step_and_runs() {
+  let thread: GameLoop<TestState> = start();
+
+  wait_past(&thread, 1);
+
+  let taken: LoopStepTaken = step(&thread, DEVELOPER, 1_000);
+  let pace: LoopPace = thread
+    .resume(DEVELOPER)
+    .recv_timeout(WAIT)
+    .expect("the loop answers a resume");
+
+  assert_eq!(pace, LoopPace::Running);
+  wait_past(&thread, taken.from + 2);
+  assert!(thread.get_feed().get_pace().is_running());
 }

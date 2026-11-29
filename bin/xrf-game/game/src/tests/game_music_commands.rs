@@ -218,7 +218,7 @@ fn plays_a_track_while_a_replay_lets_live_commands_go_and_sends_the_loop_nothing
   let mut played: Played = Played::new(Some(LoopSession {
     replay: Some(log),
     witness: Some(Box::new(CommandCount(Arc::clone(&seen)))),
-    waker: None,
+    ..LoopSession::default()
   }));
 
   assert!(

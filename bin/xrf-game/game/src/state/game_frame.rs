@@ -15,6 +15,8 @@ pub struct GameFrame {
   pub velocity: Vec3,
   /// Game seconds since midnight.
   pub time_of_day: f32,
+  /// Game milliseconds since the game began, which never wrap as the day does.
+  pub elapsed: u64,
   /// Game seconds a simulated second.
   pub time_factor: f32,
   /// Every online object, by id.

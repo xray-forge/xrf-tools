@@ -29,6 +29,7 @@ mod game_music_commands;
 mod game_object_feed;
 mod game_panel_read;
 mod game_panel_sources;
+mod game_play;
 mod game_recording;
 mod game_sound_read;
 #[cfg(feature = "mcp")]
@@ -36,6 +37,7 @@ mod game_sound_reading;
 mod game_state;
 mod game_state_digest;
 mod game_time;
+mod game_view_feed;
 mod game_weather;
 mod game_weather_panel;
 mod game_window_input;

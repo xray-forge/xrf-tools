@@ -24,6 +24,8 @@ cargo run --profile dev-optimized -p xrf-game -- --root C:\Games\anomaly --level
   one setting for this run, over the settings file, never written back.
 - `--record <file>` records the session to that file; `--replay <file>` steps a recorded session again on the same
   tree, taking the level, seed and mode from the recording ([Recording and replaying](#recording-and-replaying)).
+- `--paused` starts the game paused at its first tick, drawing on, until `pause off` or Escape lets it run or `step`
+  runs it some ticks; with `--replay` a recording is stepped through from its start.
 - `--mcp` turns the control endpoint on: requests on standard input, answers on standard output, as the MCP bridge
   ([xrf-game-mcp](../mcp/README.md)) starts the game. Its input ending quits the game. Built only with the `mcp`
   feature (on by default); without `--mcp` the game reads no input.
@@ -39,7 +41,24 @@ its `configs\default_controls.ltx` (`GameControls`: `bind` and `bind_sec` lines,
 Ctrl sinks in flight, Left Shift walks (flies faster), X toggles sprinting; N switches between walking and flight, as
 an engine's noclip does. The player's own bindings (`input.bindings`, `input.bindings_secondary`, set by the console's
 `bind` and `bind_sec`) are laid over them (`GameBindings`), and the settings file keeps only those. The window's close
-quits, and Escape does where neither the console's drawer nor tools mode (F10) is open, as Escape shuts those first.
+quits. Escape pauses and resumes the game where neither the console's drawer nor tools mode (F10) is open, as Escape
+shuts those first; Pause/Break pauses and resumes it whatever holds the keyboard.
+
+## Pausing and stepping
+
+The loop is held still by named holds (`xrf-game-loop`), the game naming its own (`GamePauseReason::DEVELOPER`). The
+console's `pause [on|off]` (no argument switches it) holds and lets go the developer's; `step [ticks]` (1 unless given,
+360,000 at most) runs that many ticks at the tick rate, paused or running before, then pauses (`GameConsolePace`).
+Escape (where no layer kept it, in play's fallthrough after the player's layer), the Pause key (the developer layer's,
+read before the bindings as F10 is), the bar's Time menu and the weather panel's Pause and Step run those lines. While
+paused nothing ticks: no A-Life, physics or game time; the view stands at the latest tick, carried nowhere, the look
+turns not, and the fed day holds at rate 0 (`GameViewFeed`). Drawing, the panels and the console carry on, and so does
+sound (thunder, fades, rain, wind, particles, the level's emitters, music). The player's layer keeps the keys and the
+mouse and sends the loop nothing while it is paused or stepping, and lets every held key go as the pause begins. A lost
+focus never pauses. A command sent while paused waits for the tick that takes it, the console answering
+`Taken once the game steps again` and the bridge's `pose` saying so in its `taken`. Neither a pause nor a step is
+recorded; nothing of either is in `GameState` or a digest. The frame readout shows `Tick 4210 · paused` or
+`Tick 4203 · stepping to 4210`.
 
 ## The run
 
@@ -102,7 +121,12 @@ lends each layer in turn, so no layer holds another:
 - `GameControl`, with `--mcp` or `--listen`: the control endpoint. It feeds the input an agent plays to every layer as
   the window's own, and once a frame answers its requests: `ready` once the renderer reports the level ready, then
   `read`, `pose` (a camera command to the loop, the look faced with it; refused while a replay lets live commands
-  go), `console`, `capture` (the window's next frame to `appdata/xrf-game/captures/`) and `quit`. A `read`
+  go), `console`, `wait`, `capture` (the window's next frame to `appdata/xrf-game/captures/`) and `quit`. A `wait`
+  (`GameWait`) waits for a tick, ticks or game seconds from the latest frame, or a log record holding a text, logged
+  after it was taken (a `LogWatch` armed on the logger's `LogWatches`, which wakes the main thread, leaving out the
+  console lines' own echo, so only what the game logs otherwise meets it), within its own
+  timeout; it fails at once where the loop is paused short of a tick or time goal, or stopped, and runs its `console`
+  line once armed. A `read`
   (`GameControlRead`) answers as JSON what a developer panel shows, through the panel's own read from what a build
   lends the panels (`GamePanelLent`): the status, A-Life and an object through the loop's `GameRead`s, the frame from
   the view's latest report and frame times, the weather through `GameWeatherShown`, the sound through a `GameSoundRead`
@@ -127,8 +151,9 @@ lends each layer in turn, so no layer holds another:
   and the 50 online objects and squads nearest the player, read from the loop four times a second at most, one read
   in flight (`GamePanelRead`), with how long ago the shown answer came. `weather` (`GameWeatherPanel`): the day and
   the weather as the latest frame, the weather presentation asked and the view's report stand, the report's mix, and
-  controls for the offered cycle (cut or fading), the effect, the time of day and the time factor, each run as the
-  console line that sets it; the time's drawn disabled while no game runs or a replay plays, which says why.
+  controls for the offered cycle (cut or fading), the effect, the pause and steps of 1, 10 and 100 ticks, the time of
+  day and the time factor, each run as the console line that sets it; the time's drawn disabled while no game runs or
+  a replay plays, which says why, and the pace's while no game runs.
   `inspector` (`GameInspectorPanel`): one object as the registry holds it (`GameInspectRead`, `read/inspect/`: its
   record, relations, schedule and concern tables), read again four times a second while open; the console's
   `inspect <id>` shows one there, opening the panel (`GamePanels::inspect`), and so does a row clicked in the A-Life
@@ -142,11 +167,14 @@ lends each layer in turn, so no layer holds another:
   as `audio.volumes.<name> <value>`; the listener, the voices loudest first, the music with the level's tracks to pick
   (run as `set_music <track>|auto`) and the ambient's channels, the mixer with its refusals and the gains the audio says
   it plays at, and the acoustics. Tools mode's bar (`GameBar`), filled only while tools mode is
-  on: General (Save settings, Quit) and Panels (every panel, the open ones checked); each item clicked runs its console
-  line (`save`, `quit`, `panel <name> on|off`) as the tools' own (`GameConsoleAsker::Tools`), echoed in the drawer and
-  toasted while it is shut, as every panel's line is.
+  on: General (Save settings, Quit), Panels (every panel, the open ones checked) and Time (Pause, checked while the
+  developer's pause holds, and Step 1, 10 and 100); each item clicked runs its console line (`save`, `quit`,
+  `panel <name> on|off`, `pause on|off`, `step <ticks>`) as the tools' own (`GameConsoleAsker::Tools`), echoed in the
+  drawer and toasted while it is shut, as every panel's line is. Every console line run is logged at debug under
+  `xrf_game::console::line` with who ran it (the drawer, the tools, a key, the bridge), not its answer.
 - `GamePlayerLayer`: the game itself. The mouse turns the look, the keys bound become the loop's movement commands (the
-  player held while loading), and each frame the loop is checked for still stepping and what its steps told is played.
+  player held while loading, and sent nothing while the loop is paused or stepping), and each frame the loop is
+  checked for still stepping and what its steps told is played.
   A refused command of the player's (`GameLayerContext::send_player`) is let go unsaid: a replay refuses them all while
   the look follows it, and a stopped loop ends play at the layer's next check.
 
@@ -161,8 +189,8 @@ is taken within 0.1 ms of arriving. It then offers each event down the chain unt
 (`GameInputFate`); moves the flow and then every layer on, from the top; and has them draw, from the bottom. A layer
 that seizes the keyboard and the mouse, as the console does opening, makes the layers under it let go of what they
 hold and frees the cursor (`GameCursor`) until it yields them. What no layer keeps is the window's own: its close, its
-resize, and Escape, which quits until a menu takes it. A new layer, a HUD or a menu, is its type and a `push` where
-`GameRun` builds the chain.
+resize, and Escape, which pauses and resumes a running game. A new layer, a HUD or a menu, is its type and a `push`
+where `GameRun` builds the chain.
 
 The context owns the settings store (`xrf-game-settings`' `GameSettingsStore`) outright and lends it to the console
 (`GameConsole`) a line at a time, with the running game's loop, whichever layer enters the line, the drawer or the
@@ -202,7 +230,9 @@ player it moves.
 their ticks with live input let go and the view facing where the session faced, and compares the state with each
 recorded digest (`GameReplayCheck`). The log says how it went: `The replay followed its recording to its end at tick
 N: all M state digests matched`, or an error naming the tick of the first digest that differed. From the recording's
-end the game takes input again, so a replay can be played on from.
+end the game takes input again, so a replay can be played on from. With `--paused` it starts held at its first tick
+and is stepped through with `step`; pauses and steps are never recorded, and a command sent during a pause is recorded
+at the tick that took it.
 
 A recording is a debugging aid, not a save: one of another format version is refused, and a build whose steps changed
 parts from an older recording at the first digest. A level change is not recorded yet; a recording ends at one.
@@ -213,8 +243,8 @@ parts from an older recording at the first digest. A level change is not recorde
   local data directory (`com.xrf.game`): `settings.ltx`, and `cache/` with the renderer's pipeline cache
   (`GameDirectories`).
 - Its logs are `xrf-game.<UTC start>.<process>.log` in the `appdata/logs/` it shares with the desktop app, through
-  [xrf-logging](../../../crates/xrf-logging/README.md) (`GameLogSetup`, answering a `GameLog`: the console's tail and
-  the logger's levels). The console's `log_level [target] [level|default]` shows and sets the level while the game
+  [xrf-logging](../../../crates/xrf-logging/README.md) (`GameLogSetup`, answering a `GameLog`: the console's tail, the
+  logger's levels and the watches the bridge's waits arm). The console's `log_level [target] [level|default]` shows and sets the level while the game
   runs, for every target or a target prefix, from `RUST_LOG`'s start; it decides what reaches the file and the drawer,
   apart from the drawer's own filter, and is neither sent to the loop nor recorded.
 

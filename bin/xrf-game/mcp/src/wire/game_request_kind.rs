@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::wire::game_input::GameInput;
 use crate::wire::game_read_subject::GameReadSubject;
+use crate::wire::game_wait_request::GameWaitRequest;
 
 /// What a request asks of the game, named by its line's `kind`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -18,6 +19,9 @@ pub enum GameRequestKind {
   Input { inputs: Vec<GameInput> },
   /// Runs `line` in the game's console, as typed into its drawer, answered with the console's lines.
   Console { line: String },
+  /// Waits for its goal, the request's `goal` and arguments, `timeout_ms` and `console` beside the kind, answered once
+  /// met or failed: at its timeout, or at once where the loop stands still short of a tick or time goal, or stopped.
+  Wait(GameWaitRequest),
   /// Reads the window's next frame back and writes it to a PNG file, answered with its path.
   Capture,
   /// Quits the game as its close button does.

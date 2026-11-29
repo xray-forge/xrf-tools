@@ -283,6 +283,61 @@ fn draws_the_time_disabled_under_its_reason_while_it_cannot_be_set() {
 }
 
 #[test]
+fn asks_a_pause_its_resume_and_each_step() {
+  let mut drawn: Drawn = Drawn::new(create_weather());
+
+  drawn.click("Pause");
+  drawn.click("Step 1");
+  drawn.click("Step 10");
+  drawn.click("Step 100");
+
+  assert_eq!(
+    drawn.take_asked(),
+    [
+      DeveloperWeatherAsk::Pause(true),
+      DeveloperWeatherAsk::Step(1),
+      DeveloperWeatherAsk::Step(10),
+      DeveloperWeatherAsk::Step(100)
+    ]
+  );
+
+  drawn.panel.get_weather_mut().is_paused = true;
+  drawn.run(Vec::new());
+
+  assert!(!drawn.has_text("Pause"), "the button lets the pause go while it holds");
+
+  drawn.click("Resume");
+
+  assert_eq!(drawn.take_asked(), [DeveloperWeatherAsk::Pause(false)]);
+}
+
+#[test]
+fn draws_the_pace_disabled_under_its_reason_while_no_game_runs_and_live_while_a_replay_plays() {
+  let reason: &str = "No game runs yet: the level is still opening";
+  let mut weather: DeveloperWeather = create_weather();
+
+  weather.pace_unavailable = Some(String::from(reason));
+
+  let mut drawn: Drawn = Drawn::new(weather);
+
+  drawn.click("Pause");
+  drawn.click("Step 10");
+
+  assert!(drawn.take_asked().is_empty());
+
+  // A replay sets the time, not the pace: the time's reason leaves the pace usable.
+  let mut weather: DeveloperWeather = create_weather();
+
+  weather.time_unavailable = Some(String::from("A replay plays: the recording sets the time"));
+
+  let mut drawn: Drawn = Drawn::new(weather);
+
+  drawn.click("Step 10");
+
+  assert_eq!(drawn.take_asked(), [DeveloperWeatherAsk::Step(10)]);
+}
+
+#[test]
 fn draws_the_weather_disabled_under_its_reason_while_no_game_runs() {
   let reason: &str = "No game runs yet: the level is still opening";
   let mut weather: DeveloperWeather = create_weather();

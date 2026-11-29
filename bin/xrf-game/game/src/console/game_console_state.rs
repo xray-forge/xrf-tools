@@ -9,6 +9,7 @@ use xrf_game_settings::{GameSettingEntry, GameSettingsStore};
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_music::GameConsoleMusic;
+use crate::console::lent::game_console_pace::GameConsolePace;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panels::GamePanels;
 use crate::input::game_action::GameAction;
@@ -49,16 +50,28 @@ impl GameConsoleState<'_> {
     ConsoleReply::Later(ConsolePending::new(report, Q::describe))
   }
 
-  /// Sends `command` to the running game's loop, answering `done` where the loop takes it, and why not where it does
-  /// not: no game runs yet, or the loop's refusal (`GameLoop::send`: a replay lets live commands go, or it stopped).
+  /// Sends `command` to the running game's loop, answering `done` where the loop takes it, and that the tick taking it
+  /// waits for the game to step again where it is paused; why not where it does not: no game runs yet, or the loop's
+  /// refusal (`GameLoop::send`: a replay lets live commands go, or it stopped).
   pub(crate) fn send(&self, command: GameCommand, done: &str) -> ConsoleAnswer {
     let Some(game) = self.get_loop() else {
       return ConsoleAnswer::fail(Self::NO_GAME);
     };
 
     match game.send(command) {
+      Ok(()) if game.get_feed().is_paused() => {
+        ConsoleAnswer::succeed(vec![String::from(done), String::from(GameConsolePace::TAKEN_LATER)])
+      }
       Ok(()) => ConsoleAnswer::succeed(vec![String::from(done)]),
       Err(refusal) => ConsoleAnswer::fail(format!("Not taken: {refusal}")),
+    }
+  }
+
+  /// Runs `act` on the running game's pace, answering what it answers; where no game runs yet, that none does.
+  pub(crate) fn with_pace(&self, act: impl FnOnce(&GameConsolePace<'_>) -> ConsoleReply) -> ConsoleReply {
+    match self.get_loop() {
+      Some(game_loop) => act(&GameConsolePace { game_loop }),
+      None => ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME)),
     }
   }
 

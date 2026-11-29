@@ -20,3 +20,5 @@ pub use crate::wire::game_read_subject::GameReadSubject;
 pub use crate::wire::game_request::GameRequest;
 pub use crate::wire::game_request_kind::GameRequestKind;
 pub use crate::wire::game_response::GameResponse;
+pub use crate::wire::game_wait_request::GameWaitRequest;
+pub use crate::wire::game_wait_until::GameWaitUntil;
