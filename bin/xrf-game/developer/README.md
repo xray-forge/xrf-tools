@@ -57,8 +57,8 @@ and from under the frame readout to over the camera readout, so the panels give 
   widens pushes those left of it and none covers another; one shut leaves the row, which closes up, and one opened
   again joins it at its left end. No panel sets its width: each is as wide as its content has been since it opened,
   measured from the width its content took rather than the room its scroll was offered, never narrower until shut,
-  and starts afresh when opened again; a window whose width changes in a build is painted where its new width puts
-  it, though egui lays it out from where its last width did. A row wider than the room holds only its widest
+  and starts afresh when opened again; a build in which a window's width changes is laid out again, as egui lays
+  it out from where its last width put it. A row wider than the room holds only its widest
   panels to an equal share of what the narrower leave, and those scroll sideways. A panel dragged by its title floats
   where it was dropped until shut. They scroll where taller than the room; they take the mouse only while the drawer
   is open or tools mode is on, as the layer does. Each

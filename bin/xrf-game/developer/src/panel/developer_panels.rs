@@ -33,6 +33,11 @@ impl DeveloperPanels {
   /// How far a docked window may stand from where it was put before it counts as dragged away.
   const DRAGGED: f32 = 1.0;
 
+  /// The most passes of a build the context drawing the panels must let egui run: a window whose width changed asks
+  /// for another, and a panel opening measures itself in the first, which can cap its neighbours in the second and
+  /// correct their overshoot in the third, each a width change of its own.
+  pub(crate) const PASSES: std::num::NonZeroUsize = std::num::NonZeroUsize::new(4).unwrap();
+
   /// The panels a close button shut since the last take, for the game to let go of.
   pub fn take_closed(&mut self) -> Vec<DeveloperPanelKind> {
     std::mem::take(&mut self.closed)
@@ -186,13 +191,10 @@ impl DeveloperPanels {
     let rect: egui::Rect = shown.response.rect;
 
     // egui lays a window's content out from the left edge its last width put it at and only then takes its new width,
-    // so a window standing by its right edge that changed width would be painted that much off its place, over a
-    // neighbour; its painting is moved to where its width now puts it. One egui has not sized yet paints nothing.
-    if let Some(before) = before {
-      context.transform_layer_shapes(
-        shown.response.layer_id,
-        egui::emath::TSTransform::from_translation(egui::vec2(before - rect.width(), 0.0)),
-      );
+    // so a window standing by its right edge that changed width is painted off its place, over a neighbour or cut;
+    // one egui has not sized yet paints nothing. Built again, each stands where its width now puts it.
+    if before.is_none_or(|before| (before - rect.width()).abs() > 0.5) {
+      context.request_discard("a developer panel's window changed width");
     }
 
     if let Some(output) = shown.inner {

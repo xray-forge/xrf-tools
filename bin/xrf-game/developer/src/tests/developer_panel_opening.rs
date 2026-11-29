@@ -20,7 +20,11 @@ const SCALE: f32 = 1.5;
 struct Opening {
   context: egui::Context,
   windows: DeveloperPanels,
-  panels: Vec<Box<dyn DeveloperPanel>>,
+  graphics: DeveloperGraphicsPanel,
+  alife: DeveloperAlifePanel,
+  weather: DeveloperWeatherPanel,
+  inspector: DeveloperInspectorPanel,
+  audio: DeveloperAudioPanel,
   /// The texts the last build painted and where.
   texts: Vec<(String, egui::Rect)>,
   /// The open panels in the row's order: as they were opened, those opened in one build in their kinds' order.
@@ -45,16 +49,19 @@ impl Opening {
       summary: String::from("142 frames over 5.0 s: median 34.7 ms, p99 56.0 ms, worst 57.3 ms (29 fps)"),
     });
 
+    let context: egui::Context = egui::Context::default();
+
+    // As the layer's context lets them.
+    context.options_mut(|options| options.max_passes = DeveloperPanels::PASSES);
+
     Self {
-      context: egui::Context::default(),
+      context,
       windows: DeveloperPanels::default(),
-      panels: vec![
-        Box::new(graphics),
-        Box::new(alife),
-        Box::new(DeveloperWeatherPanel::default()),
-        Box::new(DeveloperInspectorPanel::default()),
-        Box::new(audio),
-      ],
+      graphics,
+      alife,
+      weather: DeveloperWeatherPanel::default(),
+      inspector: DeveloperInspectorPanel::default(),
+      audio,
       texts: Vec::new(),
       row: Vec::new(),
       faults: Vec::new(),
@@ -100,13 +107,17 @@ impl Opening {
     let Self {
       context,
       windows,
-      panels,
+      graphics,
+      alife,
+      weather,
+      inspector,
+      audio,
       ..
     } = self;
-    let mut lent: Vec<&mut dyn DeveloperPanel> = panels
-      .iter_mut()
+    let all: [&mut dyn DeveloperPanel; 5] = [graphics, alife, weather, inspector, audio];
+    let mut lent: Vec<&mut dyn DeveloperPanel> = all
+      .into_iter()
       .filter(|panel| open.contains(&panel.get_kind()))
-      .map(|panel| panel.as_mut() as &mut dyn DeveloperPanel)
       .collect();
     let mut input: egui::RawInput = egui::RawInput {
       screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)),
@@ -129,7 +140,8 @@ impl Opening {
 
     output.textures_delta.clear();
 
-    // The panels' window fills, where each window was painted; egui paints nothing of a window it is still sizing.
+    // The panels' window fills, where each window was painted, as far as its clip lets it show; egui paints nothing of
+    // a window it is still sizing.
     let fill: egui::Color32 = egui::Color32::from_black_alpha(220);
     let mut frames: Vec<egui::Rect> = Vec::new();
 
@@ -141,7 +153,7 @@ impl Opening {
           text.galley.text().to_owned(),
           text.galley.rect.translate(text.pos.to_vec2()),
         )),
-        egui::Shape::Rect(rect) if rect.fill == fill => frames.push(rect.rect),
+        egui::Shape::Rect(rect) if rect.fill == fill => frames.push(rect.rect.intersect(clipped.clip_rect)),
         _ => {}
       }
     }
@@ -174,6 +186,17 @@ impl Opening {
     }
 
     for (index, (kind, rect)) in shown.iter().enumerate() {
+      // Painted standing by the right edge egui's record of the window gives it, where the row put it.
+      let placed: Option<egui::Rect> = self
+        .context
+        .memory(|memory| memory.area_rect(self.windows.get_window_id(*kind)));
+
+      if placed.is_some_and(|placed| (placed.right() - rect.right()).abs() > 1.0) {
+        self.faults.push(format!(
+          "build {build}: {kind:?} painted at {rect:?}, placed at {placed:?}"
+        ));
+      }
+
       for (other, over) in &shown[index + 1..] {
         if rect.shrink(0.5).intersects(*over) {
           self
@@ -253,6 +276,22 @@ fn keeps_the_row_on_every_build_while_panels_open_in_one_build() {
 
   opening.hold(&[Audio, Graphics, Alife, Weather, Inspector], BUILDS);
   opening.assert_clean();
+}
+
+#[test]
+fn keeps_the_row_on_every_build_while_a_panel_widens_as_its_first_read_comes() {
+  use DeveloperPanelKind::{Alife, Audio};
+
+  // Alone, and beside another, its tables coming a few builds after it opens, as the game's first read does.
+  for open in [&[Alife][..], &[Audio, Alife][..]] {
+    let mut opening: Opening = Opening::new();
+
+    opening.alife = DeveloperAlifePanel::default();
+    opening.hold(open, 3);
+    *opening.alife.get_alife_mut() = create_alife();
+    opening.hold(open, BUILDS);
+    opening.assert_clean();
+  }
 }
 
 #[test]

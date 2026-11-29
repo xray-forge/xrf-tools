@@ -58,6 +58,7 @@ impl Default for DeveloperLayer {
 
     // A tool's interface: it shows what changed at once, with no fades or slides to wait through.
     context.all_styles_mut(|style| style.animation_time = 0.0);
+    context.options_mut(|options| options.max_passes = DeveloperPanels::PASSES);
 
     Self {
       context,
