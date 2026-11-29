@@ -1,10 +1,11 @@
+use serde::Serialize;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 
 /// Objects named beside the one inspected, as what it holds or a squad's members: the first few, in the registry's
 /// order, and how many there are, so a read copies a bounded list however many an object holds.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub(crate) struct GameInspectRelatives {
   pub listed: Vec<GameInspectRelative>,
   pub count: usize,

@@ -37,8 +37,8 @@ pub struct GameView {
   load: Arc<Mutex<Option<RenderLoadReport>>>,
   /// How many frames of the view the renderer drew.
   drawn: Arc<AtomicU64>,
-  /// The latest frame report not yet taken.
-  frame: Arc<Mutex<Option<Box<RenderFrameReport>>>>,
+  /// The latest frame report, shared with every reader until the next replaces it.
+  frame: Arc<Mutex<Option<Arc<RenderFrameReport>>>>,
   /// The recent frame times, as the reports carried them.
   frame_times: Arc<Mutex<GameFrameTimes>>,
   /// Whether a layer was sent to draw over the view yet.
@@ -99,9 +99,9 @@ impl GameView {
     *self.load.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
-  /// The frame report the renderer sent since the last taken, none where it sent none.
-  pub fn take_frame_report(&self) -> Option<Box<RenderFrameReport>> {
-    self.frame.lock().unwrap_or_else(PoisonError::into_inner).take()
+  /// The latest frame report the renderer sent, the same to every reader until the next comes; none before the first.
+  pub fn get_frame_report(&self) -> Option<Arc<RenderFrameReport>> {
+    self.frame.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }
 
   /// The recent frame times the renderer reported, held under a lock its thread takes once a report.

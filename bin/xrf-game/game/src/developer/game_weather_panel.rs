@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use xrf_game_developer::{
   DeveloperPanel, DeveloperTable, DeveloperTableColumn, DeveloperWeather, DeveloperWeatherAsk, DeveloperWeatherPanel,
 };
@@ -14,6 +12,7 @@ use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_report_text::GameWeatherReportText;
+use crate::weather::game_weather_shown::GameWeatherShown;
 
 /// The game's side of the weather and time panel: what it fills the panel with while it is open (the latest frame's day,
 /// the weather presentation asked with the level's cycles and the game's effects, and the view's latest weather report
@@ -73,7 +72,7 @@ impl GameWeatherPanel {
 
     match report {
       Some(report) => lines.extend(GameWeatherReportText::describe(report)),
-      None => lines.push(String::from("Not reported yet: the world is still reading the cycle")),
+      None => lines.push(String::from(GameWeatherShown::UNREPORTED)),
     }
 
     lines
@@ -142,10 +141,7 @@ impl GamePanelSource for GameWeatherPanel {
   /// changed), the view's report read once, and why the weather or the time cannot be set now: neither while no game
   /// runs, the time while a replay plays.
   fn fill(&mut self, lent: &GamePanelLent<'_>) {
-    let frame: Option<Arc<LoopFrame<GameFrame>>> =
-      lent.game_loop.and_then(|game_loop| game_loop.get_feed().get_latest());
-    // Read only with a game running, as the view reports none without one.
-    let report: Option<WorldWeatherReport> = lent.weather.and_then(|_| lent.weather_view.get_weather_report());
+    let GameWeatherShown { frame, report } = GameWeatherShown::read(lent);
     let view: &mut DeveloperWeather = self.view.get_weather_mut();
 
     if self.shown.as_ref() != lent.weather {

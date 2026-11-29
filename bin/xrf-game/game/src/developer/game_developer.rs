@@ -14,7 +14,6 @@ use xrf_game_movement::{MovementCamera, MovementHeading};
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
 use xrf_math::glam::Vec3;
-use xrf_renderer::RenderFrameReport;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_shown::GameConsoleShown;
@@ -41,8 +40,6 @@ pub(crate) struct GameDeveloper {
   sent: Option<Instant>,
   /// Whether the layer took input since it was last sent.
   is_changed: bool,
-  /// The latest frame report the renderer sent, shown until the next by the readout and the panels alike.
-  frame_report: Option<Arc<RenderFrameReport>>,
   /// What fills each panel while it is open, and owns its view.
   sources: GamePanelSources,
   /// What fills the bar while tools mode is on, and owns it.
@@ -67,7 +64,6 @@ impl GameDeveloper {
       log,
       sent: None,
       is_changed: false,
-      frame_report: None,
       sources: GamePanelSources::default(),
       bar: GameBar::default(),
     }
@@ -293,12 +289,16 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     self.sent = Some(now);
     self.is_changed = false;
 
-    if let Some(report) = context.view.take_frame_report() {
-      self.frame_report = Some(Arc::from(report));
-    }
-
+    // Each panel the game holds open is filled from what the build lends, the view's latest frame report among it,
+    // which the readout shows too. A click on the view the last build saw is lent once, to a panel that picks while
+    // open, else let go.
+    let open: &BTreeSet<DeveloperPanelKind> = context.panels.get_open();
+    let lent: GamePanelLent<'_> = GamePanelLent {
+      click: self.layer.take_view_click(),
+      ..GamePanelLent::of(context, now)
+    };
     let latest: Option<Arc<LoopFrame<GameFrame>>> = context.flow.get_running().and_then(GameRunning::get_latest);
-    let mut lines: Vec<String> = DeveloperReadout::get_lines(self.frame_report.as_deref());
+    let mut lines: Vec<String> = DeveloperReadout::get_lines(lent.frame_report.as_deref());
 
     lines.push(
       latest
@@ -324,14 +324,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       .as_deref()
       .map_or_else(Vec::new, |frame| Self::get_camera_lines(frame.state.camera));
 
-    // Each panel the game holds open filled, never waiting, and lent to the build; each shut one let go of. A click on
-    // the view the last build saw is lent once, to a panel that picks while open, else let go.
-    let open: &BTreeSet<DeveloperPanelKind> = context.panels.get_open();
-    let lent: GamePanelLent<'_> = GamePanelLent {
-      click: self.layer.take_view_click(),
-      ..GamePanelLent::of(context, self.frame_report.as_ref(), now)
-    };
-
+    // Each open panel filled, never waiting, and lent to the build; each shut one let go of.
     self.sources.fill(open, &lent);
 
     // The bar is filled only while tools mode shows it.

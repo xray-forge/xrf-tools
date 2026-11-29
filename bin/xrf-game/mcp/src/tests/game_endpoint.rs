@@ -5,6 +5,7 @@ use std::task::{Wake, Waker};
 
 use crate::endpoint::game_endpoint::GameEndpoint;
 use crate::endpoint::game_endpoint_inbox::GameEndpointInbox;
+use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
 
@@ -30,8 +31,9 @@ fn reads_each_request_skips_what_is_none_and_quits_when_its_input_ends_waking_th
     sender,
     waker: Waker::from(Arc::clone(&wakes)),
   };
-  let input: Cursor<&str> =
-    Cursor::new("{\"id\":\"1\",\"kind\":\"status\"}\nnonsense\n\n{\"id\":\"2\",\"kind\":\"capture\"}\n");
+  let input: Cursor<&str> = Cursor::new(
+    "{\"id\":\"1\",\"kind\":\"read\",\"what\":\"status\"}\nnonsense\n\n{\"id\":\"2\",\"kind\":\"capture\"}\n",
+  );
 
   GameEndpoint::read_requests(input, &inbox);
 
@@ -42,7 +44,9 @@ fn reads_each_request_skips_what_is_none_and_quits_when_its_input_ends_waking_th
     vec![
       GameRequest {
         id: String::from("1"),
-        kind: GameRequestKind::Status,
+        kind: GameRequestKind::Read {
+          subject: GameReadSubject::Status,
+        },
       },
       GameRequest {
         id: String::from("2"),
@@ -70,7 +74,7 @@ fn stops_reading_and_wakes_nobody_once_the_game_takes_no_more_requests() {
   drop(receiver);
 
   assert!(!GameEndpoint::forward_requests(
-    Cursor::new("{\"id\":\"1\",\"kind\":\"status\"}\n"),
+    Cursor::new("{\"id\":\"1\",\"kind\":\"capture\"}\n"),
     &inbox
   ));
   assert_eq!(wakes.0.load(Ordering::Acquire), 0);

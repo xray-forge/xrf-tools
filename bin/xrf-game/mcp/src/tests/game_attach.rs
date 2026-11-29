@@ -2,6 +2,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::sync::mpsc;
 use std::task::Waker;
 use std::time::{Duration, Instant};
 use std::{fs, thread};
@@ -14,6 +15,7 @@ use crate::bridge::game_logs::GameLogs;
 use crate::bridge::game_process::GameProcess;
 use crate::endpoint::game_endpoint::GameEndpoint;
 use crate::wire::game_attach::GameAttach;
+use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_response::GameResponse;
@@ -27,13 +29,15 @@ fn create_directory(name: &str) -> PathBuf {
   directory
 }
 
-/// Answers `endpoint`'s first `count` requests as the game would, a status with its level, waiting for them until
+/// Answers `endpoint`'s first `count` requests as the game would, a status read with its level, waiting for them until
 /// `until`; the endpoint dropped after, as the game exiting drops it.
 fn serve(endpoint: GameEndpoint, mut count: usize, until: Instant) {
   while count > 0 && Instant::now() < until {
     if let Some(GameRequest { id, kind }) = endpoint.take_request() {
       let response: GameResponse = match kind {
-        GameRequestKind::Status => GameResponse::succeed(&id, json!({ "level": "zaton" })),
+        GameRequestKind::Read {
+          subject: GameReadSubject::Status,
+        } => GameResponse::succeed(&id, json!({ "level": "zaton" })),
         _ => GameResponse::fail(&id, String::from("not in this test")),
       };
 
@@ -45,13 +49,18 @@ fn serve(endpoint: GameEndpoint, mut count: usize, until: Instant) {
   }
 }
 
-/// Attaches as `attach` says, asks for the status and leaves, answering whether the game answered.
+/// Attaches as `attach` says, reads the status and leaves, answering whether the game answered.
 fn attach_once(attach: GameAttach) -> bool {
   let mut bridge: GameAttached = GameAttached::connect(attach).expect("attached");
   let response: GameResponse = bridge
     .channel
     // Past the token wait a silent connection before it may hold the listener for.
-    .request(GameRequestKind::Status, Duration::from_secs(10))
+    .request(
+      GameRequestKind::Read {
+        subject: GameReadSubject::Status,
+      },
+      Duration::from_secs(10),
+    )
     .expect("answered");
 
   bridge.leave();
@@ -93,6 +102,53 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
   drop(silent);
 
   assert!(!file.exists(), "the attach file goes with the endpoint");
+
+  let _ = fs::remove_dir_all(&directory);
+}
+
+#[test]
+fn checks_the_game_it_attaches_to_by_reading_its_status() {
+  let directory: PathBuf = create_directory("check");
+  let endpoint: GameEndpoint = GameEndpoint::listen(&directory, "zaton", Waker::noop().clone()).expect("listening");
+  let file: PathBuf = directory.join(GameAttach::FILE_NAME);
+  let (asked, kinds) = mpsc::channel::<GameRequestKind>();
+  // The endpoint is handed back once it answered the first request, kept until the bridge has left.
+  let server = thread::spawn(move || {
+    let until: Instant = Instant::now() + Duration::from_secs(20);
+
+    while Instant::now() < until {
+      if let Some(GameRequest { id, kind }) = endpoint.take_request() {
+        endpoint.answer(&GameResponse::succeed(&id, json!({ "level": "zaton" })));
+        let _ = asked.send(kind);
+
+        break;
+      }
+
+      thread::sleep(Duration::from_millis(5));
+    }
+
+    endpoint
+  });
+  // The bridge asks whether the file's process runs the game by its image: this test executable stands in for it.
+  let mut bridge: GameBridge = GameBridge::new(
+    std::env::current_exe().expect("this executable"),
+    GameLogs::new(Vec::new()),
+    vec![file],
+  );
+  let attached: String = bridge.attach().expect("attached");
+
+  assert!(
+    attached.starts_with("Attached to the game showing 'zaton'"),
+    "{attached}"
+  );
+  assert_eq!(
+    kinds.recv_timeout(Duration::from_secs(20)).ok(),
+    Some(GameRequestKind::Read {
+      subject: GameReadSubject::Status,
+    })
+  );
+  bridge.detach().expect("detached");
+  drop(server.join().expect("served"));
 
   let _ = fs::remove_dir_all(&directory);
 }

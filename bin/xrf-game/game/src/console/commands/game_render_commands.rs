@@ -14,7 +14,7 @@ pub(crate) struct GameRenderCommands;
 
 impl GameRenderCommands {
   /// How far back `frame_times` reads where it is given no span.
-  const SPAN: Duration = Duration::from_secs(5);
+  pub(crate) const SPAN: Duration = Duration::from_secs(5);
 
   /// Puts the render's commands into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
@@ -42,7 +42,7 @@ impl GameRenderCommands {
     };
     let seconds: f32 = text.parse().ok()?;
 
-    (seconds > 0.0 && seconds <= GameFrameTimes::KEPT.as_secs_f32()).then(|| Duration::from_secs_f32(seconds))
+    GameFrameTimes::check_span(seconds)
   }
 
   /// What the frames of the last `span` held in `frame_times` come to, or that none was drawn in it.

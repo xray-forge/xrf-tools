@@ -14,6 +14,12 @@ impl GameFrameTimes {
   /// How much of the past it holds, the oldest frames let go first.
   pub(crate) const KEPT: Duration = Duration::from_secs(10);
 
+  /// The span of `seconds` to read, none for one not above 0 or past what is kept: whoever asks for the frames gives
+  /// the seconds, so none is read over more than it holds.
+  pub(crate) fn check_span(seconds: f32) -> Option<Duration> {
+    (seconds > 0.0 && seconds <= Self::KEPT.as_secs_f32()).then(|| Duration::from_secs_f32(seconds))
+  }
+
   /// Adds a report's `times` at the end, letting go of the oldest past `KEPT`.
   pub(crate) fn push(&mut self, times: &[f32]) {
     let kept: f32 = Self::KEPT.as_secs_f32() * 1000.0;

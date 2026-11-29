@@ -9,3 +9,8 @@ pub(crate) struct GameAlifeReport {
   pub status: AlifeStatus,
   pub lists: Option<GameAlifeLists>,
 }
+
+impl GameAlifeReport {
+  /// Why the lists are none where the registry holds no record of the player.
+  pub(crate) const NO_PLAYER: &'static str = "No list: the registry holds no record of the player to measure from";
+}

@@ -1,12 +1,18 @@
+use serde::Serialize;
+
 /// What a run of frame times comes to, in milliseconds: how many frames over how long, the middle one, the one 99 in a
 /// hundred are no slower than, and the slowest.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub(crate) struct GameFrameTimesSummary {
   pub frames: usize,
   /// The milliseconds the frames cover, summed.
+  #[serde(rename = "spanMs")]
   pub span: f32,
+  #[serde(rename = "medianMs")]
   pub median: f32,
+  #[serde(rename = "p99Ms")]
   pub p99: f32,
+  #[serde(rename = "worstMs")]
   pub worst: f32,
 }
 

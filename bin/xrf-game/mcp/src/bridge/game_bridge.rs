@@ -11,6 +11,7 @@ use crate::bridge::game_link::GameLink;
 use crate::bridge::game_logs::GameLogs;
 use crate::bridge::game_process::GameProcess;
 use crate::wire::game_attach::GameAttach;
+use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_response::GameResponse;
 
@@ -126,7 +127,12 @@ impl GameBridge {
       ))
     })?;
 
-    game.channel.request(GameRequestKind::Status, Self::ANSWER_WAIT)?;
+    game.channel.request(
+      GameRequestKind::Read {
+        subject: GameReadSubject::Status,
+      },
+      Self::ANSWER_WAIT,
+    )?;
 
     let answer: String = format!(
       "Attached to the game showing '{}' (process {})",

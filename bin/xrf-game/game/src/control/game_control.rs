@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, TryRecvError};
+use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use image::{ImageFormat, RgbaImage};
@@ -17,25 +17,30 @@ use xrf_utils::StagedFile;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
+use crate::control::game_control_read::GameControlRead;
 use crate::control::game_control_wait::GameControlWait;
 use crate::control::game_input_steps::GameInputSteps;
+use crate::control::game_read_reply::GameReadReply;
 use crate::control::scheduled_input::ScheduledInput;
 use crate::control::waiting_answer::WaitingAnswer;
+use crate::developer::game_panel_lent::GamePanelLent;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::run::game_running::GameRunning;
 use crate::state::game_command::GameCommand;
-use crate::state::game_status::GameStatus;
 
-/// The game's answers to the control endpoint, as the topmost presentation layer: where it stands, the camera stood
-/// where asked, input played as the window would deliver it (fed to every layer with the window's own), a console line
-/// run as the drawer runs it, the window's frame written to a file, and a quit. Requests are taken once a frame on the
-/// main thread; one whose answer the loop reads (a status, a console line asking the game) is answered by its id in a
-/// later frame, polled, never waited on. A request still unanswered as play ends is answered as failed.
+/// The game's answers to the control endpoint, as the topmost presentation layer: what a developer panel shows, read as
+/// JSON, the camera stood where asked, input played as the window would deliver it (fed to every layer with the
+/// window's own), a console line run as the drawer runs it, the window's frame written to a file, and a quit. Requests
+/// are taken once a frame on the main thread; one whose answer the loop reads (a read of the loop, a console line
+/// asking the game) is answered by its id in a later frame, polled, never waited on. A request still unanswered as play
+/// ends is answered as failed.
 pub(crate) struct GameControl {
   endpoint: GameEndpoint,
   level: String,
   captures: Option<PathBuf>,
+  /// What reads what the panels show, with its own sound read.
+  read: GameControlRead,
   /// Whether the bridge was told the level stood ready.
   is_announced: bool,
   /// Input played and not yet delivered, in the order it falls due.
@@ -58,7 +63,7 @@ impl GameControl {
   const ENDED: &'static str = "the game ended before it answered";
 
   /// What a request needing the running game is answered with while it opens.
-  const OPENING: &'static str = "the game is still opening; no loop runs yet";
+  const OPENING: &'static str = GameControlRead::OPENING;
 
   /// Answers `endpoint`'s requests for the game showing `level`, writing captures to `captures`.
   pub(crate) fn new(endpoint: GameEndpoint, level: &str, captures: Option<PathBuf>) -> Self {
@@ -66,6 +71,7 @@ impl GameControl {
       endpoint,
       level: level.to_owned(),
       captures,
+      read: GameControlRead::default(),
       is_announced: false,
       inputs: VecDeque::new(),
       waiting: VecDeque::new(),
@@ -110,13 +116,15 @@ impl GameControl {
 
           self.waits.push(GameControlWait::Console { id, ticket });
         }
-        GameRequestKind::Status => match context.flow.get_running() {
-          Some(running) => self.waits.push(GameControlWait::Status {
-            id,
-            status: running.get_loop().snapshot(GameStatus::read),
-          }),
-          None => self.endpoint.answer(&GameResponse::fail(&id, Self::OPENING)),
-        },
+        GameRequestKind::Read { subject } => {
+          let lent: GamePanelLent<'_> = GamePanelLent::of(context, Instant::now());
+
+          match self.read.read(subject, &lent, &self.level) {
+            GameReadReply::Now(Ok(result)) => self.endpoint.answer(&GameResponse::succeed(&id, result)),
+            GameReadReply::Now(Err(reason)) => self.endpoint.answer(&GameResponse::fail(&id, reason)),
+            GameReadReply::Later(pending) => self.waits.push(GameControlWait::Read { id, pending }),
+          }
+        }
         GameRequestKind::Pose { position, target } => {
           self.endpoint.answer(&match Self::pose(context, position, target) {
             Ok(result) => GameResponse::succeed(&id, result),
@@ -140,9 +148,8 @@ impl GameControl {
   /// Answers each waiting request whose answer came, by its id, keeping the rest.
   fn answer_waits(&mut self, context: &mut GameLayerContext<'_>) {
     let endpoint: &GameEndpoint = &self.endpoint;
-    let level: &str = &self.level;
 
-    self.waits.retain(|wait| match Self::try_answer(wait, context, level) {
+    self.waits.retain_mut(|wait| match Self::try_answer(wait, context) {
       Some(response) => {
         endpoint.answer(&response);
 
@@ -153,8 +160,8 @@ impl GameControl {
   }
 
   /// The answer to `wait` once it came, none while it is awaited: a console line's in the console's own words, a
-  /// refused one as an error as the drawer shows it; a status as the bridge reads it, about `level`.
-  fn try_answer(wait: &GameControlWait, context: &mut GameLayerContext<'_>, level: &str) -> Option<GameResponse> {
+  /// refused one as an error as the drawer shows it; a read's JSON, or why the loop did not answer it.
+  fn try_answer(wait: &mut GameControlWait, context: &mut GameLayerContext<'_>) -> Option<GameResponse> {
     match wait {
       GameControlWait::Console { id, ticket } => {
         let answer: ConsoleAnswer = context.take_console_answer(*ticket)?;
@@ -165,11 +172,10 @@ impl GameControl {
           GameResponse::succeed(id, json!({ "lines": answer.lines }))
         })
       }
-      GameControlWait::Status { id, status } => match status.try_recv() {
-        Ok(status) => Some(GameResponse::succeed(id, Self::describe(level, &status))),
-        Err(TryRecvError::Empty) => None,
-        Err(TryRecvError::Disconnected) => Some(GameResponse::fail(id, "the game loop did not answer its status")),
-      },
+      GameControlWait::Read { id, pending } => Some(match pending.try_take()? {
+        Ok(result) => GameResponse::succeed(id, result),
+        Err(reason) => GameResponse::fail(id, reason),
+      }),
     }
   }
 
@@ -218,25 +224,6 @@ impl GameControl {
         json!({ "delivered": answer.events }),
       ));
     }
-  }
-
-  /// Where the game showing `level` stands, as `status` read it between two of the loop's ticks.
-  fn describe(level: &str, status: &GameStatus) -> Value {
-    let camera: MovementCamera = status.camera;
-
-    json!({
-      "level": level,
-      "tick": status.tick,
-      "timeOfDay": status.format_time_of_day(),
-      "objects": status.alife.objects,
-      "online": status.alife.online,
-      "squads": status.alife.squads,
-      "members": status.alife.members,
-      "camera": {
-        "position": camera.position.to_array(),
-        "forward": camera.get_forward().to_array(),
-      },
-    })
   }
 
   /// Waits for the frame `answer` brings and writes it to a PNG file in `captures`, the captures folder, answering its

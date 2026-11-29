@@ -1,13 +1,17 @@
 use serde::{Deserialize, Serialize};
 
 use crate::wire::game_input::GameInput;
+use crate::wire::game_read_subject::GameReadSubject;
 
 /// What a request asks of the game, named by its line's `kind`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum GameRequestKind {
-  /// Where the game stands: its level, tick, game time and camera.
-  Status,
+  /// Reads what a developer panel shows, as JSON, its subject's `what` and arguments beside the kind.
+  Read {
+    #[serde(flatten)]
+    subject: GameReadSubject,
+  },
   /// Stands the camera at `position` looking at `target`, in the engine's space.
   Pose { position: [f32; 3], target: [f32; 3] },
   /// Plays `inputs` into the game in order, after any played before; answered once the last is delivered.

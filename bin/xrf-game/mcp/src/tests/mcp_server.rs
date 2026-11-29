@@ -37,7 +37,7 @@ fn introduces_itself_in_the_version_asked_else_its_latest() {
 }
 
 #[test]
-fn lists_its_tools_and_answers_a_notification_with_nothing() {
+fn lists_its_tools_game_read_among_them_and_answers_a_notification_with_nothing() {
   let mut server: McpServer = server();
   let listed: Value = answer(&mut server, r#"{"jsonrpc":"2.0","id":"a","method":"tools/list"}"#);
   let names: Vec<&str> = listed["result"]["tools"]
@@ -53,7 +53,7 @@ fn lists_its_tools_and_answers_a_notification_with_nothing() {
       "game_start",
       "game_attach",
       "game_detach",
-      "game_status",
+      "game_read",
       "game_pose",
       "game_input",
       "game_console",
@@ -74,7 +74,11 @@ fn fails_a_call_as_a_tool_result_and_an_unknown_method_or_tool_as_an_error() {
   let mut server: McpServer = server();
   let status: Value = answer(
     &mut server,
-    r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"game_status"}}"#,
+    r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"game_read","arguments":{"what":"status"}}}"#,
+  );
+  let unknown: Value = answer(
+    &mut server,
+    r#"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"game_read","arguments":{"what":"dreams"}}}"#,
   );
   let pose: Value = answer(
     &mut server,
@@ -86,6 +90,13 @@ fn fails_a_call_as_a_tool_result_and_an_unknown_method_or_tool_as_an_error() {
     status["result"]["content"][0]["text"]
       .as_str()
       .is_some_and(|text| text.contains("no game runs"))
+  );
+  assert_eq!(unknown["result"]["isError"], true);
+  assert!(
+    unknown["result"]["content"][0]["text"]
+      .as_str()
+      .is_some_and(|text| text.contains("do not read as a subject")),
+    "refused before a game is asked"
   );
   assert_eq!(pose["result"]["isError"], true);
   assert_eq!(

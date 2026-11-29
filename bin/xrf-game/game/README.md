@@ -78,7 +78,7 @@ stepping the session's state.
 What the loop publishes (`GameFrame`) is the player's camera and velocity, the game's day and every online object's
 pose, in id order; what happens once is an event (`GameEvent`: the player's steps, played in order by
 `GameFootsteps`, and the objects A-Life switches, which nothing shows yet), queued in order; what a tool asks is read
-from the state between ticks (the control endpoint's status, the console's reads). The look is presentation's (plan
+from the state between ticks (the control endpoint's reads, the console's). The look is presentation's (plan
 decision 26, `GameLook`): the mouse turns it on the main thread at once, the world's view reads it at each render
 frame's start (`GameViewFeed`), its position the latest tick's carried forward by its velocity, and the loop is sent
 the heading whole once a frame it changed (`MovementCommand::Face`). A look reaches the view in 5.7 ms at the median,
@@ -101,9 +101,14 @@ lends each layer in turn, so no layer holds another:
 
 - `GameControl`, with `--mcp` or `--listen`: the control endpoint. It feeds the input an agent plays to every layer as
   the window's own, and once a frame answers its requests: `ready` once the renderer reports the level ready, then
-  `status`, `pose` (a camera command to the loop, the look faced with it; refused while a replay lets live commands
-  go), `console`, `capture` (the window's next frame to `appdata/xrf-game/captures/`) and `quit`. A status, and a
-  console line that reads the game, is answered by its id in a later frame, polled and never waited on
+  `read`, `pose` (a camera command to the loop, the look faced with it; refused while a replay lets live commands
+  go), `console`, `capture` (the window's next frame to `appdata/xrf-game/captures/`) and `quit`. A `read`
+  (`GameControlRead`) answers as JSON what a developer panel shows, through the panel's own read from what a build
+  lends the panels (`GamePanelLent`): the status, A-Life and an object through the loop's `GameRead`s, the frame from
+  the view's latest report and frame times, the weather through `GameWeatherShown`, the sound through a `GameSoundRead`
+  of its own, made at most four times a second, a read within the period answered by the last with its age. Each
+  report's JSON is its own `Serialize` where its fields already read so, else a view named `...Reading`. A read of the
+  loop, and a console line that reads the game, is answered by its id in a later frame, polled and never waited on
   (`GameControlWait`); what is unanswered as play ends is answered as failed. A failure is answered as its reason
   alone, as the bridge names it an error itself.
 - `GameDeveloper`: tools mode's bar, the console's drawer, the log's records in it, the frame and camera readouts, the

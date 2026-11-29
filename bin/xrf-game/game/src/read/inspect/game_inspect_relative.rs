@@ -1,9 +1,14 @@
+use serde::Serialize;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
+
+use crate::read::game_id_number::GameIdNumber;
 
 /// An object named beside the one inspected, as what holds it, what it holds, its squad, a member or its smart terrain:
 /// its id, its name and whether it is online.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct GameInspectRelative {
+  #[serde(serialize_with = "GameIdNumber::serialize")]
   pub id: ObjectId,
   pub name: String,
   pub is_online: bool,

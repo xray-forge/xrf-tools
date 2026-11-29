@@ -1,4 +1,6 @@
 pub(crate) mod game_bundle;
+#[cfg(feature = "mcp")]
+pub(crate) mod game_frame_reading;
 pub(crate) mod game_frame_times;
 pub(crate) mod game_frame_times_summary;
 pub(crate) mod game_pick_view;

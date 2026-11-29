@@ -1,4 +1,3 @@
-use std::cmp::Ordering;
 use std::time::Duration;
 
 use xrf_audio::{AudioBus, AudioGains, AudioVolumes};
@@ -44,16 +43,13 @@ impl GameAudioPanel {
   const PERIOD: Duration = Duration::from_millis(250);
 
   /// How many voices the table lists at most, the quieter left out.
-  const VOICES: usize = 50;
+  pub(crate) const VOICES: usize = 50;
 
   /// Why nothing shows while no game runs.
   const NO_GAME: &'static str = GameConsoleState::NO_GAME;
 
   /// The settings group the volumes are set in, a volume's path its name under it.
   const VOLUMES: &'static str = "audio.volumes";
-
-  /// Why nothing shows while the view shows no level.
-  const NO_LEVEL: &'static str = "No level shown: nothing is heard";
 
   pub(crate) fn get_view_mut(&mut self) -> &mut DeveloperAudioPanel {
     &mut self.view
@@ -64,13 +60,15 @@ impl GameAudioPanel {
   fn show_heard(audio: &mut DeveloperAudio, heard: &GameSoundHeard) {
     let report: Option<&WorldSoundReport> = heard.report.as_ref();
 
-    audio.absent = report.is_none().then(|| String::from(Self::NO_LEVEL));
+    let unlisted: usize = heard.count_unlisted(Self::VOICES);
+
+    audio.absent = report.is_none().then(|| String::from(GameSoundHeard::NO_LEVEL));
     audio.unheard = heard.unheard.clone();
     audio.listener = report.map_or_else(Vec::new, Self::create_listener);
-    audio.voices = report.map_or_else(DeveloperTable::default, |report| Self::create_voices(&report.voices));
-    audio.unlisted = report
-      .filter(|report| report.voices.len() > Self::VOICES)
-      .map(|report| format!("{} quieter voices not listed", report.voices.len() - Self::VOICES));
+    audio.voices = report.map_or_else(DeveloperTable::default, |_| {
+      Self::create_voices(&heard.list_voices(Self::VOICES))
+    });
+    audio.unlisted = (unlisted > 0).then(|| format!("{unlisted} quieter voices not listed"));
     audio.music = report.map_or_else(Vec::new, |report| {
       Self::create_music(report.music.as_ref(), report.ambient.as_deref())
     });
@@ -131,9 +129,8 @@ impl GameAudioPanel {
     ]
   }
 
-  /// The voices a row each, the loudest first, those the audio has not heard yet after, equals nearest first, then by
-  /// id; at most [`Self::VOICES`].
-  fn create_voices(voices: &[WorldSoundVoiceReport]) -> DeveloperTable {
+  /// The voices a row each, in the order listed (`GameSoundHeard::list_voices`).
+  fn create_voices(voices: &[&WorldSoundVoiceReport]) -> DeveloperTable {
     let mut table: DeveloperTable = DeveloperTable::new(vec![
       DeveloperTableColumn::text("sound"),
       DeveloperTableColumn::text("kind"),
@@ -145,11 +142,8 @@ impl GameAudioPanel {
       DeveloperTableColumn::text("voice"),
       DeveloperTableColumn::text("read"),
     ]);
-    let mut sorted: Vec<&WorldSoundVoiceReport> = voices.iter().collect();
 
-    sorted.sort_by(|left, right| Self::compare_voices(left, right));
-
-    for voice in sorted.into_iter().take(Self::VOICES) {
+    for voice in voices {
       let fraction = |value: Option<f32>| value.map_or_else(|| String::from("-"), |value| format!("{value:.2}"));
 
       table.push(vec![
@@ -175,18 +169,6 @@ impl GameAudioPanel {
     }
 
     table
-  }
-
-  /// The louder first, one the audio has not heard after one it has; equals the nearer first, a 2D sound at the
-  /// listener nearest; then by id, so the rows hold still between reads.
-  fn compare_voices(left: &WorldSoundVoiceReport, right: &WorldSoundVoiceReport) -> Ordering {
-    let gain = |voice: &WorldSoundVoiceReport| voice.gain.unwrap_or(f32::NEG_INFINITY);
-    let distance = |voice: &WorldSoundVoiceReport| voice.distance.unwrap_or(0.0);
-
-    gain(right)
-      .total_cmp(&gain(left))
-      .then_with(|| distance(left).total_cmp(&distance(right)))
-      .then_with(|| left.id.cmp(&right.id))
   }
 
   /// Where the music stands, then which ambient plays.

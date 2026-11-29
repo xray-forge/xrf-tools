@@ -22,8 +22,16 @@ The native game's control endpoint, for agents to drive, debug and view the game
 Each line is one JSON object (`wire`):
 
 - A request (`GameRequest`): an id and its `kind`, with the kind's arguments beside them:
-  `{"id":"3","kind":"pose","position":[1,2,3],"target":[1,2,4]}`. Kinds (`GameRequestKind`): `status`, `pose`,
+  `{"id":"3","kind":"pose","position":[1,2,3],"target":[1,2,4]}`. Kinds (`GameRequestKind`): `read`, `pose`,
   `input`, `console` (a line run as the drawer runs it), `capture`, `quit`.
+- `read` answers as JSON what a developer panel shows, by its subject's `what` (`GameReadSubject`), its arguments
+  beside it: `{"id":"7","kind":"read","what":"alife","rows":50}`. `status` (level, tick, time, factor, camera,
+  A-Life's counts, whether a replay plays); `alife` (`rows` of online objects and squads nearest the player);
+  `object` (`object_id`, apart from the request's own `id`); `frame` (`sections`, `GameFrameSection`, all but `groups`
+  and `graph` unless given, and the frame times summed over `seconds`); `weather`; `sound` (`voices`). Counts left out
+  take the panel's own (50); the game holds counts to 200 and refuses a span past what it keeps (10 s) or an id past 53
+  bits. Answers are camelCase with units in field names (`distanceM`, `untilUpdateMs`, `headingDeg`), positions in
+  engine space, ids as the plain number `inspect` takes.
 - `input` carries steps (`GameInput`, each named by its `type`): `press`, `down` and `up` a key by SDL's scancode name
   (`W`, `Grave`, `Return`, `Left Shift`), `text`, `move`, `click`, `mouse_down` and `mouse_up` a button, `drag`,
   `wheel`, and `wait`. The game delivers them to its play loop as the window's own events, after any played before,
@@ -54,12 +62,13 @@ Rules:
 `game_start` (a tree's `root` and a `level`, more arguments optional; waits until the game says it is ready),
 `game_attach` (a game started by hand with `--listen`, found by its `attach.json` beside the game's executable or in
 its local data; a file whose recorded process no longer runs the game is said to be left over from a game that
-crashed, and left in place), `game_detach` (leaves an attached game running; quits a started one), `game_status`,
-`game_pose`, `game_input`, `game_console` (a line run in the game's console as typed into its drawer, answered with its
-lines, a refused line an error), `game_capture`, `game_log` and `game_quit`. `game_log` reads the
-newest `xrf-game.*.log` from disk (`GameLogs`), so a game that hung or crashed still has its log read. The input ending
-quits a game still running. It answers `initialize`, `ping`, `tools/list` and `tools/call` as the engine's own server does
-(`xrf-engine/cli/mcp/McpStdioServer.ts`), with no async runtime.
+crashed, and left in place; the game attached to is checked by a status read), `game_detach` (leaves an attached
+game running; quits a started one), `game_read` (the `read` request, its arguments the subject; arguments that do not
+read as one are refused before the game is asked), `game_pose`, `game_input`, `game_console` (a line run in the
+game's console as typed into its drawer, answered with its lines, a refused line an error), `game_capture`, `game_log`
+and `game_quit`. `game_log` reads the newest `xrf-game.*.log` from disk (`GameLogs`), so a game that hung or crashed
+still has its log read. The input ending quits a game still running. It answers `initialize`, `ping`, `tools/list` and
+`tools/call` as the engine's own server does (`xrf-engine/cli/mcp/McpStdioServer.ts`), with no async runtime.
 
 ## Checks
 

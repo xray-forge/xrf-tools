@@ -28,7 +28,7 @@ fn find_value<'a>(graphics: &'a DeveloperGraphics, path: &str) -> Option<&'a str
 fn lend<'a>(
   store: &'a GameSettingsStore,
   frame_times: &'a Mutex<GameFrameTimes>,
-  report: Option<&'a Arc<RenderFrameReport>>,
+  report: Option<Arc<RenderFrameReport>>,
 ) -> GamePanelLent<'a> {
   GamePanelLent {
     settings: store,
@@ -68,7 +68,7 @@ fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
   });
 
   frame_times.lock().expect("the times").push(&[16.0, 17.0, 40.0]);
-  panel.fill(&lend(&store, &frame_times, Some(&report)));
+  panel.fill(&lend(&store, &frame_times, Some(report)));
 
   let graphics: &mut DeveloperGraphics = panel.get_view_mut().get_graphics_mut();
 

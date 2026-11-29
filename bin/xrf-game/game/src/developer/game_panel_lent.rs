@@ -19,9 +19,9 @@ use crate::weather::game_weather_view::GameWeatherView;
 
 /// What every panel source may read as it fills its panel, lent for one build: the layer context's settings store, its
 /// view's recent frame times and weather report, where a click picks and where the level's sound is reported, its
-/// flow's running loop, weather and audio, and the object asked to inspect, with the developer layer's latest frame
-/// report and click on the view and the build's clock. Each source takes what it needs and none waits on any of it
-/// longer than a short lock or the audio's answer.
+/// flow's running loop, weather and audio, the object asked to inspect and the view's latest frame report, with the
+/// developer layer's click on the view and the build's clock. Each source takes what it needs and none waits on any of
+/// it longer than a short lock or the audio's answer.
 pub(crate) struct GamePanelLent<'a> {
   pub settings: &'a GameSettingsStore,
   /// The ring the render thread extends under its lock once a report.
@@ -38,8 +38,8 @@ pub(crate) struct GamePanelLent<'a> {
   pub weather: Option<&'a GameWeather>,
   /// The audio the running game's level plays through; none while no game runs.
   pub audio: Option<&'a dyn GameSoundServer>,
-  /// The latest frame report the renderer sent, none before the first.
-  pub frame_report: Option<&'a Arc<RenderFrameReport>>,
+  /// The latest frame report the renderer sent, shared with every other reader; none before the first.
+  pub frame_report: Option<Arc<RenderFrameReport>>,
   /// The last left click on the view through the open drawer since the last build, none where none came.
   pub click: Option<DeveloperViewClick>,
   /// The object the console or a panel last asked to inspect, none before the first.
@@ -48,12 +48,8 @@ pub(crate) struct GamePanelLent<'a> {
 }
 
 impl<'a> GamePanelLent<'a> {
-  /// What `context` lends the panels, beside the developer layer's `frame_report`, at `now`; no click.
-  pub(crate) fn of(
-    context: &'a GameLayerContext<'_>,
-    frame_report: Option<&'a Arc<RenderFrameReport>>,
-    now: Instant,
-  ) -> Self {
+  /// What `context` lends the panels at `now`, its view's latest frame report among it; no click.
+  pub(crate) fn of(context: &'a GameLayerContext<'_>, now: Instant) -> Self {
     let running: Option<&'a GameRunning> = context.flow.get_running();
 
     Self {
@@ -65,7 +61,7 @@ impl<'a> GamePanelLent<'a> {
       game_loop: running.map(GameRunning::get_loop),
       weather: running.map(GameRunning::get_weather),
       audio: running.map(|running| running.get_audio() as &dyn GameSoundServer),
-      frame_report,
+      frame_report: context.view.get_frame_report(),
       click: None,
       inspected: context.panels.get_inspected(),
       now,

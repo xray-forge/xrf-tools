@@ -37,9 +37,6 @@ impl GameAlifePanel {
   /// How long after one read the next may be asked: four times a second.
   const PERIOD: Duration = Duration::from_millis(250);
 
-  /// Why the lists are empty where the registry holds no record of the player.
-  const NO_PLAYER: &'static str = "No list: the registry holds no record of the player to measure from";
-
   pub(crate) fn get_view_mut(&mut self) -> &mut DeveloperAlifePanel {
     &mut self.view
   }
@@ -52,7 +49,7 @@ impl GameAlifePanel {
 
     alife.status = status.describe_state();
     alife.update = status.describe_update();
-    alife.unmeasured = report.lists.is_none().then(|| String::from(Self::NO_PLAYER));
+    alife.unmeasured = report.lists.is_none().then(|| String::from(GameAlifeReport::NO_PLAYER));
     alife.objects = Self::create_objects(&lists.objects);
     alife.squads = Self::create_squads(&lists.squads);
   }

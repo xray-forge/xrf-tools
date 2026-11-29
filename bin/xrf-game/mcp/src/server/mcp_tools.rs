@@ -3,6 +3,7 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::bridge::game_bridge::GameBridge;
 use crate::wire::game_input::GameInput;
+use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request_kind::GameRequestKind;
 
 /// The bridge's tools: their names, what an agent reads of each, the arguments they take, and the bridge call each
@@ -45,10 +46,51 @@ impl McpTools {
         "inputSchema": { "type": "object", "properties": {} }
       },
       {
-        "name": "game_status",
-        "description": "Where the running game stands: its level, tick, time of day, A-Life's counts (objects, those \
-          online, squads and their members) and the camera (engine space).",
-        "inputSchema": { "type": "object", "properties": {} }
+        "name": "game_read",
+        "description": "Read, as JSON, what a developer panel shows: `status` (level, tick, time of day and factor, \
+          camera, A-Life's counts, whether a replay plays), `alife` (status, last update, the online objects and \
+          squads nearest the player), `object` (one record by id, as `inspect` takes it), `frame` (the frame times \
+          summed, the frame report's sections), `weather` (cycle, effect, offered lists, the view's report and its \
+          mix) or `sound` (heard or why not, listener, voices loudest first, music, mixer, acoustics). Positions in \
+          engine space, units in field names; reads of the loop answer at its next tick. Works with no panel open.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "what": { "type": "string", "enum": ["status", "alife", "object", "frame", "weather", "sound"] },
+            "rows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200,
+              "description": "alife: rows of online objects and of squads, 50 unless given, 200 at most"
+            },
+            "object_id": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "object: the object's id, as an alife row gives it and `inspect` takes it"
+            },
+            "sections": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["times", "phases", "groups", "passes", "sizes", "counts", "memory", "graph"]
+              },
+              "description": "frame: the sections answered, all but groups and graph unless given"
+            },
+            "seconds": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10,
+              "description": "frame: how far back the frame times are summed, 5 unless given, 10 at most"
+            },
+            "voices": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200,
+              "description": "sound: voices listed, the loudest first, 50 unless given, 200 at most"
+            }
+          },
+          "required": ["what"]
+        }
       },
       {
         "name": "game_pose",
@@ -151,7 +193,7 @@ impl McpTools {
       "game_start" => Self::start(bridge, arguments),
       "game_attach" => bridge.attach(),
       "game_detach" => bridge.detach(),
-      "game_status" => bridge.ask(GameRequestKind::Status),
+      "game_read" => Self::read_subject(arguments).and_then(|subject| bridge.ask(GameRequestKind::Read { subject })),
       "game_pose" => Self::read_point(arguments, "position").and_then(|position| {
         let target: [f32; 3] = Self::read_point(arguments, "target")?;
 
@@ -185,6 +227,15 @@ impl McpTools {
       Self::read_text(arguments, "level")?,
       &extra,
     )
+  }
+
+  /// What `game_read`'s arguments ask to read, refused before anything is sent where they do not read as a subject.
+  fn read_subject(arguments: &Value) -> XrfResult<GameReadSubject> {
+    serde_json::from_value(arguments.clone()).map_err(|error| {
+      XrfError::new_invalid_error(format!(
+        "'what' and its arguments do not read as a subject to read: {error}"
+      ))
+    })
   }
 
   fn read_inputs(arguments: &Value) -> XrfResult<Vec<GameInput>> {

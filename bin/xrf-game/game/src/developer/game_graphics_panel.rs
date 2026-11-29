@@ -79,7 +79,7 @@ impl GamePanelSource for GameGraphicsPanel {
     let graphics: &mut DeveloperGraphics = self.view.get_graphics_mut();
 
     graphics.set_strip(Self::create_strip(times));
-    graphics.set_report(lent.frame_report.cloned());
+    graphics.set_report(lent.frame_report.clone());
 
     if self.shown.as_ref() != Some(store.get()) {
       graphics.set_settings(Self::list_settings(store));

@@ -2,7 +2,11 @@ pub(crate) mod game_footsteps;
 pub(crate) mod game_last_step;
 pub(crate) mod game_music_report_text;
 pub(crate) mod game_sound;
+#[cfg(feature = "mcp")]
+pub(crate) mod game_sound_gains;
 pub(crate) mod game_sound_heard;
 pub(crate) mod game_sound_read;
+#[cfg(feature = "mcp")]
+pub(crate) mod game_sound_reading;
 pub(crate) mod game_sound_server;
 pub(crate) mod game_sound_view;

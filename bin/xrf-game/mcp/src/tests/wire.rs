@@ -2,7 +2,9 @@ use serde_json::json;
 
 use crate::bridge::game_line::GameLine;
 use crate::wire::game_event::GameEvent;
+use crate::wire::game_frame_section::GameFrameSection;
 use crate::wire::game_input::GameInput;
+use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_response::GameResponse;
@@ -20,10 +22,6 @@ fn reads_a_request_line_with_its_kinds_arguments_beside_its_id() {
     })
   );
   assert_eq!(
-    GameRequest::parse(r#"{"id":"4","kind":"status"}"#).map(|request| request.kind),
-    Some(GameRequestKind::Status)
-  );
-  assert_eq!(
     GameRequest::parse(r#"{"id":"8","kind":"console","line":"list shadows"}"#).map(|request| request.kind),
     Some(GameRequestKind::Console {
       line: String::from("list shadows"),
@@ -31,6 +29,83 @@ fn reads_a_request_line_with_its_kinds_arguments_beside_its_id() {
   );
   assert_eq!(GameRequest::parse(r#"{"id":"5","kind":"dance"}"#), None);
   assert_eq!(GameRequest::parse("not json"), None);
+}
+
+/// The subject a read line asks for, none for a line that is no read.
+fn parse_subject(line: &str) -> Option<GameReadSubject> {
+  match GameRequest::parse(line)?.kind {
+    GameRequestKind::Read { subject } => Some(subject),
+    _ => None,
+  }
+}
+
+#[test]
+fn parses_each_read_subject_with_its_arguments() {
+  assert_eq!(
+    parse_subject(r#"{"id":"1","kind":"read","what":"status"}"#),
+    Some(GameReadSubject::Status)
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"2","kind":"read","what":"alife"}"#),
+    Some(GameReadSubject::Alife { rows: None })
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"3","kind":"read","what":"alife","rows":120}"#),
+    Some(GameReadSubject::Alife { rows: Some(120) })
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"4","kind":"read","what":"object","object_id":13321}"#),
+    Some(GameReadSubject::Object { object_id: 13_321 })
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"5","kind":"read","what":"frame","sections":["graph","times"],"seconds":2.5}"#),
+    Some(GameReadSubject::Frame {
+      sections: Some(vec![GameFrameSection::Graph, GameFrameSection::Times]),
+      seconds: Some(2.5),
+    })
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"6","kind":"read","what":"weather"}"#),
+    Some(GameReadSubject::Weather)
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"7","kind":"read","what":"sound","voices":18446744073709551615}"#),
+    Some(GameReadSubject::Sound { voices: Some(u64::MAX) }),
+    "a count past the bound reaches the game, which holds it to its bound"
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"8","kind":"read","what":"object"}"#),
+    None,
+    "an object read needs its id"
+  );
+}
+
+#[test]
+fn refuses_a_read_of_an_unknown_subject() {
+  assert_eq!(GameRequest::parse(r#"{"id":"1","kind":"read","what":"dreams"}"#), None);
+  assert_eq!(GameRequest::parse(r#"{"id":"2","kind":"read"}"#), None);
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"3","kind":"status"}"#),
+    None,
+    "the read took its place"
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"4","kind":"read","what":"frame","sections":["shadows"]}"#),
+    None
+  );
+}
+
+#[test]
+fn writes_a_read_with_its_subject_beside_its_kind() {
+  let line: String = serde_json::to_string(&GameRequest {
+    id: String::from("9"),
+    kind: GameRequestKind::Read {
+      subject: GameReadSubject::Alife { rows: Some(10) },
+    },
+  })
+  .expect("it serializes");
+
+  assert_eq!(line, r#"{"id":"9","kind":"read","what":"alife","rows":10}"#);
 }
 
 #[test]
