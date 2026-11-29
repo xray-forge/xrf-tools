@@ -2,6 +2,7 @@
 //! the console is made, as each system registers its hook points at a game's start.
 
 pub(crate) mod game_alife_commands;
+pub(crate) mod game_log_commands;
 pub(crate) mod game_movement_commands;
 pub(crate) mod game_music_commands;
 pub(crate) mod game_panel_commands;

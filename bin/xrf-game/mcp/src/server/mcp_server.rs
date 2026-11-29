@@ -29,8 +29,9 @@ impl McpServer {
   /// How an agent uses the tools, shown beside them.
   const INSTRUCTIONS: &'static str = "Tools for the native XRF game (xrf-tools' xrf-game), a separate program from the \
     C++ game the xrf-engine-game server drives. Build it with `cargo build --profile dev-optimized -p xrf-game -p \
-    xrf-game-mcp` in xrf-tools, then call game_start with a tree's root and a level. Read game_log after a failure: \
-    it reads the log from disk.";
+    xrf-game-mcp` in xrf-tools, then call game_start with a tree's root and a level. Call game_errors after each step \
+    of a check, passing its mark as `after`, and read game_log after a failure: both read the log from disk. A game \
+    that dies is said so by the next tool, with its exit and its last errors; game_start then starts a new one.";
 
   pub fn new(bridge: GameBridge) -> Self {
     Self { bridge }

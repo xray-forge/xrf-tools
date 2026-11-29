@@ -1,8 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use env_logger::{Builder, Logger};
-use log::{Level, Log, Metadata};
+use env_filter::Filter;
+use log::{Level, Metadata};
 use xrf_logging::LogFilter;
 use xrf_test_utils::GeneratedResources;
 
@@ -208,11 +208,8 @@ fn answers_the_level_the_backends_logger_writes_some_named_scope_at() {
   ];
 
   for (filters, scopes) in cases {
-    let mut builder: Builder = Builder::new();
-
-    LogFilter::from_directives(filters).configure(&mut builder);
-
-    let logger: Logger = builder.build();
+    // The process's logger starts with this filter (`LogLevels`).
+    let backend: Filter = LogFilter::from_directives(filters).build_filter();
     let targets: Vec<String> = [String::from(UiLog::TARGET), format!("{}::unnamed", UiLog::TARGET)]
       .into_iter()
       .chain(scopes.iter().map(|scope| format!("{}::{scope}", UiLog::TARGET)))
@@ -222,7 +219,7 @@ fn answers_the_level_the_backends_logger_writes_some_named_scope_at() {
       .find(|level| {
         targets
           .iter()
-          .any(|target| logger.enabled(&Metadata::builder().level(*level).target(target).build()))
+          .any(|target| backend.enabled(&Metadata::builder().level(*level).target(target).build()))
       });
 
     assert_eq!(

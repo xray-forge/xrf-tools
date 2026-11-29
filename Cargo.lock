@@ -8162,7 +8162,6 @@ version = "0.1.0"
 dependencies = [
  "bytes",
  "env_filter",
- "env_logger",
  "getrandom 0.4.3",
  "http-body-util",
  "hyper",
@@ -8989,6 +8988,7 @@ dependencies = [
  "windows",
  "xrf-directories",
  "xrf-error",
+ "xrf-logging",
 ]
 
 [[package]]

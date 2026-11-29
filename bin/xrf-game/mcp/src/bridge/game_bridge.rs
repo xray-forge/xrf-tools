@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -8,6 +9,8 @@ use xrf_error::{XrfError, XrfResult};
 use crate::bridge::game_attached::GameAttached;
 use crate::bridge::game_child::GameChild;
 use crate::bridge::game_link::GameLink;
+use crate::bridge::game_log_mark::GameLogMark;
+use crate::bridge::game_log_query::GameLogQuery;
 use crate::bridge::game_logs::GameLogs;
 use crate::bridge::game_process::GameProcess;
 use crate::wire::game_attach::GameAttach;
@@ -31,6 +34,10 @@ impl GameBridge {
 
   /// How long a request waits for its answer; a capture waits for the next frame.
   const ANSWER_WAIT: Duration = Duration::from_secs(30);
+
+  /// How long a game whose output closed is given to exit before it is said to hang: one that panicked unwinds and
+  /// writes its log first.
+  const EXIT_WAIT: Duration = Duration::from_secs(5);
 
   /// The game's local data identifier and the folder it keeps its own files in under `appdata`, as the game names them.
   const IDENTIFIER: &'static str = "com.xrf.game";
@@ -82,12 +89,22 @@ impl GameBridge {
 
     all.extend_from_slice(arguments);
 
+    // A game that exited unseen is let go before its successor starts.
+    self.game = None;
+
     let mut game: GameChild = GameChild::start(&self.executable, &all)?;
-    let shown: String = game.channel.wait_ready(Self::READY_WAIT)?;
 
-    self.game = Some(GameLink::Child(game));
+    match game.channel.wait_ready(Self::READY_WAIT) {
+      Ok(shown) => {
+        self.game = Some(GameLink::Child(game));
 
-    Ok(format!("The game shows '{shown}'"))
+        Ok(format!("The game shows '{shown}'"))
+      }
+      Err(error) if Self::is_gone(&error) => {
+        Err(self.describe_gone(GameLink::Child(game), "before it showed the level"))
+      }
+      Err(error) => Err(error),
+    }
   }
 
   /// Attaches to the game started by hand with `--listen`, read from the first attach file found, and confirms it
@@ -165,16 +182,23 @@ impl GameBridge {
   ///
   /// # Errors
   ///
-  /// Returns why it could not answer: no game is driven, it did not answer in time, or it failed the request.
+  /// Returns why it could not answer: no game is driven, it did not answer in time, or it failed the request. A game
+  /// that exited, or whose output or connection closed, is said to be gone, a child with its exit code, and its log's
+  /// panics and last errors are carried; it is let go, so the next `start` needs no quit.
   pub fn ask(&mut self, kind: GameRequestKind) -> XrfResult<String> {
-    let none = || XrfError::new_invalid_error("no game runs; start one with game_start or attach with game_attach");
-    let game: &mut GameLink = self.game.as_mut().ok_or_else(none)?;
+    let game: &mut GameLink = self.game.as_mut().ok_or_else(|| {
+      XrfError::new_invalid_error("no game runs; start one with game_start or attach with game_attach")
+    })?;
 
     if !game.is_running() {
-      return Err(none());
+      return Err(self.describe_gone_link("since the last request"));
     }
 
-    let response: GameResponse = game.get_channel_mut().request(kind, Self::ANSWER_WAIT)?;
+    let response: GameResponse = match game.get_channel_mut().request(kind, Self::ANSWER_WAIT) {
+      Ok(response) => response,
+      Err(error) if Self::is_gone(&error) => return Err(self.describe_gone_link("while answering the request")),
+      Err(error) => return Err(error),
+    };
 
     match (response.ok, response.result) {
       (true, Some(result)) => Ok(serde_json::to_string_pretty(&result).unwrap_or_else(|_| result.to_string())),
@@ -184,13 +208,22 @@ impl GameBridge {
     }
   }
 
-  /// The last `lines` lines of the game's newest log.
+  /// The records of the game's newest log `query` asks for (`GameLogs::read`).
   ///
   /// # Errors
   ///
   /// Returns why no log can be read.
-  pub fn read_log(&self, lines: usize) -> XrfResult<String> {
-    self.logs.read_tail(lines)
+  pub(crate) fn read_log(&self, query: &GameLogQuery) -> XrfResult<String> {
+    self.logs.read(query)
+  }
+
+  /// The warnings and errors of the game's newest log, since it started or after `after` (`GameLogs::read_errors`).
+  ///
+  /// # Errors
+  ///
+  /// Returns why no log can be read.
+  pub(crate) fn read_errors(&self, after: Option<&GameLogMark>) -> XrfResult<String> {
+    self.logs.read_errors(after)
   }
 
   /// Quits the game driven: a child is closed and waited for; an attached game is asked to quit, as its close button
@@ -209,6 +242,50 @@ impl GameBridge {
       }
       None => Ok(String::from("No game runs")),
     }
+  }
+
+  /// Whether `error`, a request's or a start's, says the game is gone: its input or output, or its connection, closed.
+  fn is_gone(error: &XrfError) -> bool {
+    matches!(
+      error,
+      XrfError::Io {
+        kind: ErrorKind::BrokenPipe | ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted,
+        ..
+      }
+    )
+  }
+
+  /// Lets the game driven go as gone `when`, answering how (`describe_gone`).
+  fn describe_gone_link(&mut self, when: &str) -> XrfError {
+    match self.game.take() {
+      Some(game) => self.describe_gone(game, when),
+      None => XrfError::new_unexpected_error(format!("The game is gone {when}")),
+    }
+  }
+
+  /// What a game gone `when` left: a child's exit, waited for a little as one whose output closed is exiting, or an
+  /// attached game's closed connection, then its log's panics and last errors. The game is dropped after: a child that
+  /// has not exited is stopped.
+  fn describe_gone(&self, game: GameLink, when: &str) -> XrfError {
+    let (gone, process): (String, u32) = match game {
+      GameLink::Child(mut child) => {
+        let gone: String = match child.wait_exit(Self::EXIT_WAIT) {
+          Some(exit) => format!("The game exited with {exit} {when}"),
+          None => format!(
+            "The game closed its output {when} and had not exited {:?} later; it is stopped",
+            Self::EXIT_WAIT
+          ),
+        };
+
+        (gone, child.get_process())
+      }
+      GameLink::Attached(attached) => (
+        format!("The attached game is gone {when}: its connection closed"),
+        attached.attach.process,
+      ),
+    };
+
+    XrfError::new_unexpected_error(format!("{gone}. {}", self.logs.describe_end(Some(process))))
   }
 
   /// Refuses a second game while one is driven.

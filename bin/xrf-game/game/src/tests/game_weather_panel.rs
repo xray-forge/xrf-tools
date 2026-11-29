@@ -17,7 +17,7 @@ use crate::developer::game_panels::GamePanels;
 use crate::developer::game_weather_panel::GameWeatherPanel;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{StillView, state};
+use crate::tests::fixtures::{StillView, console, state};
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
@@ -213,7 +213,7 @@ fn has_the_console_refuse_the_time_with_no_game_as_it_refuses_a_typed_line() {
   let mut panel: GameWeatherPanel = GameWeatherPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut panels: GamePanels = GamePanels::default();
-  let mut console: GameConsole = GameConsole::default();
+  let mut console: GameConsole = console();
 
   panel
     .get_view_mut()

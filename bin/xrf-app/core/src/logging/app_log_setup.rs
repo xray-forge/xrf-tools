@@ -1,6 +1,7 @@
 use std::io;
+use std::sync::Arc;
 
-use xrf_logging::{LogFile, LogFilter, LogRun, LogSetup};
+use xrf_logging::{LogFile, LogFilter, LogLevels, LogRun, LogSetup};
 
 use crate::directories::AppDirectories;
 use crate::logging::ui::UiLog;
@@ -25,16 +26,18 @@ impl AppLogSetup {
   ///
   /// Where the process already has a logger: call it once, before anything logs, so nothing logged early is lost.
   pub fn install(identifier: &str, version: &str) -> UiLog {
-    let filter: LogFilter = LogFilter::from_environment();
+    // Nothing in the application sets a level while it runs, so the logger alone holds them.
+    let levels: Arc<LogLevels> = Arc::new(LogLevels::new(LogFilter::from_environment()));
     let setup: LogSetup = LogSetup {
       application: Self::LOG_NAME,
       version: String::from(version),
       directories: AppDirectories::for_identifier(identifier).get_logs_directories(),
+      levels: Arc::clone(&levels),
       tail: None,
     };
 
-    match setup.install(&filter) {
-      Some(run) => Self::open_ui_log(&run, version, &filter),
+    match setup.install() {
+      Some(run) => Self::open_ui_log(&run, version, levels.get_rules()),
       None => UiLog::closed(),
     }
   }

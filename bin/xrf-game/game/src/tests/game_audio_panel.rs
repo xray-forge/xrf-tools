@@ -21,7 +21,7 @@ use crate::developer::game_panels::GamePanels;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
-use crate::tests::fixtures::{StillView, silent_audio};
+use crate::tests::fixtures::{StillView, console, silent_audio};
 
 /// A view showing scene 1 playing what `voices` lists, at 09:30 game time, with a track, a channel, a refusal and the
 /// audio's side as it was last joined.
@@ -272,7 +272,7 @@ fn makes_each_volume_let_go_the_console_line_that_sets_it_and_the_console_takes_
   let mut panel: GameAudioPanel = GameAudioPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut panels: GamePanels = GamePanels::default();
-  let mut console: GameConsole = GameConsole::default();
+  let mut console: GameConsole = console();
 
   for (name, value) in [("music", 0.25), ("master", 0.333)] {
     panel.get_view_mut().get_audio_mut().ask(DeveloperAudioAsk::Volume {

@@ -1,7 +1,13 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
+use log::{Level, Record};
+use serde_json::{Value, json};
+use xrf_logging::{LogLayout, LogTimestamp};
+
+use crate::bridge::game_log_mark::GameLogMark;
+use crate::bridge::game_log_query::GameLogQuery;
 use crate::bridge::game_logs::GameLogs;
 
 fn directory(name: &str) -> PathBuf {
@@ -13,14 +19,60 @@ fn directory(name: &str) -> PathBuf {
   directory
 }
 
-#[test]
-fn reads_the_tail_of_the_newest_game_log_and_no_other_log() {
-  let logs: PathBuf = directory("tail");
-  let older: PathBuf = logs.join("xrf-game.2026-11-27T01-00-00Z.1.log");
-  let newer: PathBuf = logs.join("xrf-game.2026-11-27T02-00-00Z.2.log");
+/// The line the game's logger writes for a record of `level` by `target` saying `text`, `second` seconds into a day.
+fn line(second: u64, level: Level, target: &str, text: &str) -> String {
+  LogLayout::format_line(
+    &Record::builder()
+      .level(level)
+      .target(target)
+      .args(format_args!("{text}"))
+      .build(),
+    &LogTimestamp::of_unix_millis(1_795_910_400_000 + second * 1_000),
+  )
+}
 
-  fs::write(&older, "old\n").expect("written");
-  fs::write(&newer, "one\ntwo\nthree\n").expect("written");
+fn query(arguments: Value) -> GameLogQuery {
+  GameLogQuery::of(&arguments).expect("the arguments read")
+}
+
+/// The mark an answer gives.
+fn find_mark(answer: &str) -> GameLogMark {
+  let text: &str = answer
+    .lines()
+    .find_map(|line| line.strip_prefix("Mark: "))
+    .expect("a mark");
+
+  GameLogMark::parse(text).expect("a mark reads")
+}
+
+/// A log of four records, the second an error of three lines.
+fn write_log(logs: &Path, name: &str) -> PathBuf {
+  let path: PathBuf = logs.join(name);
+  let text: String = [
+    line(1, Level::Info, "xrf_game::run", "the game starts"),
+    line(
+      2,
+      Level::Error,
+      "xrf_world::weather",
+      "no cycle\nreason: missing\nkept the last",
+    ),
+    line(3, Level::Debug, "xrf_game::console", "ran status"),
+    line(4, Level::Warn, "xrf_audio", "a voice is dropped"),
+  ]
+  .concat();
+
+  fs::write(&path, text).expect("written");
+
+  path
+}
+
+#[test]
+fn reads_the_newest_game_log_and_no_other_log() {
+  let logs: PathBuf = directory("newest");
+  let older: PathBuf = logs.join("xrf-game.2026-11-27T01-00-00Z.1.log");
+  let newer: PathBuf = write_log(&logs, "xrf-game.2026-11-27T02-00-00Z.2.log");
+
+  fs::write(&older, line(0, Level::Info, "old", "old")).expect("written");
   fs::write(logs.join("xrf-app.2026-11-27T03-00-00Z.3.log"), "the app's\n").expect("written");
   fs::File::options()
     .write(true)
@@ -28,18 +80,122 @@ fn reads_the_tail_of_the_newest_game_log_and_no_other_log() {
     .and_then(|file| file.set_modified(SystemTime::now() - Duration::from_secs(60)))
     .expect("dated");
 
-  let tail: String = GameLogs::new(vec![logs.clone()]).read_tail(2).expect("a log reads");
+  let answer: String = GameLogs::new(vec![logs.clone()])
+    .read(&query(json!({ "lines": 2 })))
+    .expect("a log reads");
 
-  assert_eq!(tail, format!("{}\ntwo\nthree", newer.display()));
+  assert!(
+    answer.starts_with(&format!("Log: {}\nMark: ", newer.display())),
+    "{answer}"
+  );
+  assert!(answer.contains("2 earlier records left out"), "{answer}");
+  assert!(answer.ends_with("] ran status\n[2026-11-29T00:00:04.000Z WARN  xrf_audio] a voice is dropped"));
 
   let _ = fs::remove_dir_all(&logs);
+}
+
+#[test]
+fn keeps_or_drops_a_record_whole_by_its_level_and_by_text_in_any_of_its_lines() {
+  let logs: PathBuf = directory("filters");
+
+  write_log(&logs, "xrf-game.2026-11-27T02-00-00Z.2.log");
+
+  let reads: GameLogs = GameLogs::new(vec![logs.clone()]);
+  let warnings: String = reads.read(&query(json!({ "level": "warn" }))).expect("read");
+  let matched: String = reads.read(&query(json!({ "match": "MISSING" }))).expect("read");
+
+  assert!(warnings.contains("no cycle\n    reason: missing\n    kept the last\n[") && warnings.contains("a voice"));
+  assert!(!warnings.contains("ran status") && !warnings.contains("the game starts"));
+  assert!(
+    matched.ends_with("] no cycle\n    reason: missing\n    kept the last"),
+    "a further line's text keeps the whole record: {matched}"
+  );
+  assert!(
+    reads
+      .read(&query(json!({ "match": "nothing logs this" })))
+      .expect("read")
+      .ends_with("No record matches")
+  );
+
+  let _ = fs::remove_dir_all(&logs);
+}
+
+#[test]
+fn answers_only_the_records_after_a_mark_and_says_when_the_log_is_another_file() {
+  let logs: PathBuf = directory("mark");
+  let path: PathBuf = write_log(&logs, "xrf-game.2026-11-27T02-00-00Z.2.log");
+  let reads: GameLogs = GameLogs::new(vec![logs.clone()]);
+  let mark: GameLogMark = find_mark(&reads.read(&query(json!({}))).expect("read"));
+
+  fs::write(
+    &path,
+    [
+      fs::read_to_string(&path).expect("read"),
+      line(9, Level::Info, "xrf_game", "later"),
+    ]
+    .concat(),
+  )
+  .expect("appended");
+
+  let after: String = reads.read(&query(json!({ "after": mark.to_string() }))).expect("read");
+
+  assert!(
+    after.ends_with("\n[2026-11-29T00:00:09.000Z INFO  xrf_game] later"),
+    "{after}"
+  );
+  assert_eq!(
+    after.lines().count(),
+    3,
+    "the path, the mark and the one later record: {after}"
+  );
+  assert!(find_mark(&after).offset > mark.offset);
+
+  let errors: String = reads.read_errors(Some(&find_mark(&after))).expect("read");
+
+  assert!(errors.ends_with("No error or warning"), "{errors}");
+
+  // A new game writes a new log, newer than the mark's.
+  let new_game: PathBuf = write_log(&logs, "xrf-game.2026-11-27T05-00-00Z.7.log");
+
+  fs::File::options()
+    .write(true)
+    .open(&path)
+    .and_then(|file| file.set_modified(SystemTime::now() - Duration::from_secs(60)))
+    .expect("dated");
+
+  let other: String = reads.read(&query(json!({ "after": mark.to_string() }))).expect("read");
+
+  assert!(other.starts_with(&format!("Log: {}", new_game.display())));
+  assert!(other.contains("The log is another file now, a new game's"), "{other}");
+  assert!(other.contains("the game starts"), "read from its top: {other}");
+
+  let _ = fs::remove_dir_all(&logs);
+}
+
+#[test]
+fn holds_a_huge_count_of_lines_and_refuses_a_long_match_or_a_mark_it_never_gave() {
+  assert_eq!(query(json!({ "lines": u64::MAX })).lines, GameLogQuery::MOST_LINES);
+  assert_eq!(query(json!({ "lines": 0 })).lines, 1);
+  assert!(GameLogQuery::of(&json!({ "match": "x".repeat(GameLogQuery::LONGEST_MATCH + 1) })).is_err());
+  assert!(GameLogQuery::of(&json!({ "level": "off" })).is_err());
+  assert!(GameLogQuery::of(&json!({ "lines": "many" })).is_err());
+
+  for mark in [
+    "no mark",
+    "xrf-game.a.log@-1",
+    "..\\secrets\\xrf-game.a.log@0",
+    "xrf-app.a.log@0",
+    &format!("xrf-game.{}.log@0", "a".repeat(GameLogMark::LONGEST)),
+  ] {
+    assert!(GameLogQuery::of(&json!({ "after": mark })).is_err(), "{mark}");
+  }
 }
 
 #[test]
 fn says_when_the_game_wrote_no_log() {
   let logs: PathBuf = directory("none");
 
-  assert!(GameLogs::new(vec![logs.clone()]).read_tail(10).is_err());
+  assert!(GameLogs::new(vec![logs.clone()]).read(&query(json!({}))).is_err());
 
   let _ = fs::remove_dir_all(&logs);
 }

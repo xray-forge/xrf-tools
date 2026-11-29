@@ -65,9 +65,17 @@ its local data; a file whose recorded process no longer runs the game is said to
 crashed, and left in place; the game attached to is checked by a status read), `game_detach` (leaves an attached
 game running; quits a started one), `game_read` (the `read` request, its arguments the subject; arguments that do not
 read as one are refused before the game is asked), `game_pose`, `game_input`, `game_console` (a line run in the
-game's console as typed into its drawer, answered with its lines, a refused line an error), `game_capture`, `game_log`
-and `game_quit`. `game_log` reads the newest `xrf-game.*.log` from disk (`GameLogs`), so a game that hung or crashed
-still has its log read. The input ending quits a game still running. It answers `initialize`, `ping`, `tools/list` and
+game's console as typed into its drawer, answered with its lines, a refused line an error), `game_capture`, `game_log`,
+`game_errors` and `game_quit`. `game_log` and `game_errors` read the newest `xrf-game.*.log` from disk (`GameLogs`), so
+a game that hung or crashed still has its log read, a record at a time (`xrf-logging`'s `LogRecords`), whole with its
+further lines. `game_log` answers the newest records within `lines` (100, held to 2,000), at a least `level`, holding
+a `match` text (200 characters at most); `game_errors` the warnings and errors since the game started, each panic
+first and whole, the rest grouped by level, target and message with a count and the first and last stamp, errors
+first, 40 groups shown. Both start with the log's path and a `Mark:` (`<file>@<place>`), which passed back as
+`after` answers only what was logged since, or says the log is a new game's and reads it from its top. A game that
+exits, or whose output or connection closes, is answered as gone by the next tool, a child with its exit code, with
+its own log's panics and last errors, and is let go, so `game_start` starts the next. The input ending quits a game
+still running. It answers `initialize`, `ping`, `tools/list` and
 `tools/call` as the engine's own server does (`xrf-engine/cli/mcp/McpStdioServer.ts`), with no async runtime.
 
 ## Checks

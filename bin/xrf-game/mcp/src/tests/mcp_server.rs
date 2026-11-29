@@ -37,7 +37,7 @@ fn introduces_itself_in_the_version_asked_else_its_latest() {
 }
 
 #[test]
-fn lists_its_tools_game_read_among_them_and_answers_a_notification_with_nothing() {
+fn lists_its_tools_game_read_and_game_errors_among_them_and_answers_a_notification_with_nothing() {
   let mut server: McpServer = server();
   let listed: Value = answer(&mut server, r#"{"jsonrpc":"2.0","id":"a","method":"tools/list"}"#);
   let names: Vec<&str> = listed["result"]["tools"]
@@ -59,6 +59,7 @@ fn lists_its_tools_game_read_among_them_and_answers_a_notification_with_nothing(
       "game_console",
       "game_capture",
       "game_log",
+      "game_errors",
       "game_quit"
     ]
   );

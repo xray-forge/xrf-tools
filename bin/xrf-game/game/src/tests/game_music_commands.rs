@@ -18,7 +18,7 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{StillView, state};
+use crate::tests::fixtures::{StillView, console, state};
 use crate::weather::game_weather::GameWeather;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
@@ -95,7 +95,7 @@ impl Played {
 
     Self {
       store: GameSettingsStore::new(GameSettings::default(), Vec::new()),
-      console: GameConsole::default(),
+      console: console(),
       panels: GamePanels::default(),
       game,
       weather: GameWeather::default(),

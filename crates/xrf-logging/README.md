@@ -6,8 +6,16 @@ under its own name.
 
 ## Starting
 
-`LogSetup { application, version, directories, tail }.install(&filter)` installs the process's logger once, before
-anything logs, and answers the run (`LogRun`), none where no directory took its log. A `LogTail` given as `tail` also
+`LogSetup { application, version, directories, levels, tail }.install()` installs the process's logger once, before
+anything logs, and answers the run (`LogRun`), none where no directory took its log. `levels` (`LogLevels`, made from
+a `LogFilter`) decide which records pass: the start's rules until a level is set (`set`, for every target or the
+targets a name starts, `None` taking it back), then a filter rebuilt with the changes laid over the start's, which each
+logging thread keeps with its generation, so a record costs one atomic read and takes no lock. The game's console sets
+them (`log_level`); the app holds them unchanged. A panic is logged before the default hook as `LogPanic`: its thread,
+place and message and a backtrace (`LogBacktrace`, captured whatever `RUST_BACKTRACE` says, std's frames handling the
+panic and starting the thread cut and counted), its frames the record's further lines. Capturing resolves symbols,
+tens to hundreds of milliseconds, on a panic alone. `LogRecords` reads a log file back as its records, each its first
+line and every further line, from any place in it, in bounded memory. A `LogTail` given as `tail` also
 keeps the records it passes, at its level or above, as entries (`LogEntry`: level, target, message) an application's
 own viewer takes (`take`, a `LogTaken`), as the game's console does; it holds a bounded number not yet taken, the
 oldest let go first and counted in the take's `dropped`. Its level may change as the application runs (`set_level`),

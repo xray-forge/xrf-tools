@@ -1,7 +1,11 @@
+use std::sync::Arc;
+
 use xrf_game_console::{ConsoleCompletion, ConsoleRegistry, ConsoleReply};
 use xrf_game_settings::GameSettingsStore;
+use xrf_logging::LogLevels;
 
 use crate::console::commands::game_alife_commands::GameAlifeCommands;
+use crate::console::commands::game_log_commands::GameLogCommands;
 use crate::console::commands::game_movement_commands::GameMovementCommands;
 use crate::console::commands::game_music_commands::GameMusicCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
@@ -30,9 +34,10 @@ pub(crate) struct GameConsole {
   effects: Vec<GameConsoleEffect>,
 }
 
-impl Default for GameConsole {
-  /// The console with the game's own commands, each system's put in by its registrar.
-  fn default() -> Self {
+impl GameConsole {
+  /// The console with the game's own commands, each system's put in by its registrar, the log's commands setting
+  /// `log_levels`, the process logger's.
+  pub(crate) fn new(log_levels: Arc<LogLevels>) -> Self {
     let mut registry: ConsoleRegistry<GameConsoleFamily> = ConsoleRegistry::default();
 
     GamePlayCommands::register(&mut registry);
@@ -44,15 +49,14 @@ impl Default for GameConsole {
     GamePanelCommands::register(&mut registry);
     GameWeatherCommands::register(&mut registry);
     GameMusicCommands::register(&mut registry);
+    GameLogCommands::register(&mut registry, log_levels);
 
     Self {
       registry,
       effects: Vec::new(),
     }
   }
-}
 
-impl GameConsole {
   /// Runs the line `text` against `settings`, the open `panels` and `game`, what it is lent of the running game, none
   /// while it opens; a line that reads the game answers later.
   pub(crate) fn execute(

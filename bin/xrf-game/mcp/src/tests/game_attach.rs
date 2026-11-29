@@ -1,4 +1,4 @@
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
@@ -88,7 +88,15 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
   stranger
     .set_read_timeout(Some(Duration::from_secs(5)))
     .expect("a timeout");
-  assert_eq!(BufReader::new(&stranger).read_line(&mut closed).ok(), Some(0));
+
+  // Turned away is the connection closed with nothing answered: its end, or a reset where the endpoint let go with
+  // the stranger's second line still unread.
+  let is_turned_away: bool = match BufReader::new(&stranger).read_line(&mut closed) {
+    Ok(read) => read == 0,
+    Err(error) => matches!(error.kind(), ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted),
+  };
+
+  assert!(is_turned_away, "answered {closed:?}");
   assert!(endpoint.take_request().is_none());
 
   // A silent connection is let go once its token wait runs out, holding nobody up.

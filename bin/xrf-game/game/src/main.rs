@@ -1,12 +1,11 @@
 #![doc = include_str!("../README.md")]
 
 use std::process::ExitCode;
-use std::sync::Arc;
 
 use clap::Parser;
-use xrf_game::{GameArguments, GameDirectories, GameLogSetup, GameRun};
+use xrf_game::{GameArguments, GameDirectories, GameLog, GameLogSetup, GameRun};
 use xrf_game_settings::GameSettings;
-use xrf_logging::{LogTail, ProcessStart};
+use xrf_logging::ProcessStart;
 
 fn main() -> ExitCode {
   ProcessStart::stamp();
@@ -14,7 +13,7 @@ fn main() -> ExitCode {
   let arguments: GameArguments = GameArguments::parse();
   let directories: GameDirectories = GameDirectories::for_game();
 
-  let log: Arc<LogTail> = GameLogSetup::install(&directories, env!("CARGO_PKG_VERSION"));
+  let log: GameLog = GameLogSetup::install(&directories, env!("CARGO_PKG_VERSION"));
 
   let settings: GameSettings = GameSettings::load(&directories.get_settings_files(), arguments.preset, &arguments.sets);
 

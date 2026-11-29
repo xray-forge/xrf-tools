@@ -8,6 +8,7 @@ use crate::console::game_console::GameConsole;
 use crate::developer::game_bar::GameBar;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panels::GamePanels;
+use crate::tests::fixtures::console;
 
 /// The bar's menus filled for `open`.
 fn fill(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>) -> Vec<DeveloperMenu> {
@@ -72,7 +73,7 @@ fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
   let mut bar: GameBar = GameBar::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut panels: GamePanels = GamePanels::default();
-  let mut console: GameConsole = GameConsole::default();
+  let mut console: GameConsole = console();
   let menus: Vec<DeveloperMenu> = fill(&mut bar, &BTreeSet::new());
   let alife: &DeveloperMenuItem = &menus[1].items[1];
 

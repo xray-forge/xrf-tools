@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::bridge::game_channel::GameChannel;
+use crate::bridge::game_exit::GameExit;
 
 /// A game the bridge started as its child, the line protocol over its standard input and output. Its standard error is
 /// not piped: its log file holds every record. Dropped, it closes the game's input, which quits it, and kills it only
@@ -57,6 +58,25 @@ impl GameChild {
   /// Whether the game still runs.
   pub(crate) fn is_running(&mut self) -> bool {
     matches!(self.child.try_wait(), Ok(None))
+  }
+
+  /// The game's process id, which its log's name ends with.
+  pub(crate) fn get_process(&self) -> u32 {
+    self.child.id()
+  }
+
+  /// How the game exited, waiting up to `within` for it to: a game whose output closed is exiting. None where it still
+  /// runs then.
+  pub(crate) fn wait_exit(&mut self, within: Duration) -> Option<GameExit> {
+    let deadline: Instant = Instant::now() + within;
+
+    loop {
+      match self.child.try_wait() {
+        Ok(Some(status)) => return Some(GameExit::of(status)),
+        Ok(None) if Instant::now() < deadline => thread::sleep(Self::EXIT_POLL),
+        _ => return None,
+      }
+    }
   }
 
   /// Quits the game: closes its input, which it reads as a quit, and waits for it to exit, killing it where it does not.

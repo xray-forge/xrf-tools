@@ -2,6 +2,7 @@ use serde_json::{Value, json};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::bridge::game_bridge::GameBridge;
+use crate::bridge::game_log_query::GameLogQuery;
 use crate::wire::game_input::GameInput;
 use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request_kind::GameRequestKind;
@@ -11,9 +12,6 @@ use crate::wire::game_request_kind::GameRequestKind;
 pub(crate) struct McpTools;
 
 impl McpTools {
-  /// Lines of the log `game_log` answers unless told otherwise.
-  const LOG_LINES: usize = 100;
-
   /// Every tool as `tools/list` answers it.
   pub(crate) fn list() -> Value {
     let point = |what: &str| json!({ "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "description": what });
@@ -171,11 +169,44 @@ impl McpTools {
       },
       {
         "name": "game_log",
-        "description": "The last lines of the game's newest log, read from disk: works while no game runs, or after one \
-          crashed.",
+        "description": "The newest records of the game's newest log, read from disk: works while no game runs, or \
+          after one crashed. A record is its first line and its indented further lines, kept or dropped whole. The \
+          answer starts with the log's path and a `Mark:`; pass that mark as `after` to read only what was logged \
+          since, which also says when the log is a new game's file.",
         "inputSchema": {
           "type": "object",
-          "properties": { "lines": { "type": "integer", "minimum": 1, "description": "How many lines, 100 unless given" } }
+          "properties": {
+            "lines": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": GameLogQuery::MOST_LINES,
+              "description": "Lines the records may take, 100 unless given, 2000 at most; the newest record is whole"
+            },
+            "level": {
+              "type": "string",
+              "enum": ["error", "warn", "info", "debug", "trace"],
+              "description": "The least level shown, every level unless given"
+            },
+            "match": {
+              "type": "string",
+              "maxLength": GameLogQuery::LONGEST_MATCH,
+              "description": "Text a record's message or target holds, case aside"
+            },
+            "after": { "type": "string", "description": "A mark an earlier game_log or game_errors answered" }
+          }
+        }
+      },
+      {
+        "name": "game_errors",
+        "description": "The warnings and errors of the game's newest log since the game started, read from disk: each \
+          panic first and whole with its backtrace, then the rest grouped by level, target and identical message \
+          with a count and the first and last time, errors first, 40 groups at most. Call it after each step of a \
+          check to learn whether anything went wrong; pass its `Mark:` as `after` to see only what came since.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "after": { "type": "string", "description": "A mark an earlier game_log or game_errors answered" }
+          }
         }
       },
       {
@@ -203,13 +234,8 @@ impl McpTools {
       "game_console" => Self::read_text(arguments, "line")
         .and_then(|line| bridge.ask(GameRequestKind::Console { line: line.to_owned() })),
       "game_capture" => bridge.ask(GameRequestKind::Capture),
-      "game_log" => bridge.read_log(
-        arguments
-          .get("lines")
-          .and_then(Value::as_u64)
-          .and_then(|lines| usize::try_from(lines).ok())
-          .unwrap_or(Self::LOG_LINES),
-      ),
+      "game_log" => GameLogQuery::of(arguments).and_then(|query| bridge.read_log(&query)),
+      "game_errors" => GameLogQuery::read_mark(arguments).and_then(|after| bridge.read_errors(after.as_ref())),
       "game_quit" => bridge.quit(),
       _ => return None,
     })

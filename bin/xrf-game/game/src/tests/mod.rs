@@ -24,6 +24,7 @@ mod game_inspect_read;
 mod game_inspector_panel;
 mod game_layers;
 mod game_loading;
+mod game_log_commands;
 mod game_music_commands;
 mod game_object_feed;
 mod game_panel_read;

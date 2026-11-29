@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
@@ -8,6 +9,7 @@ use xrf_game_movement::{Movement, MovementCamera, MovementMode, MovementModes, W
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformFace, LevelCformGeometry};
+use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
@@ -15,6 +17,7 @@ use xrf_renderer::RenderPick;
 use xrf_spawn::ClsId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
+use crate::console::game_console::GameConsole;
 use crate::render::game_pick_view::GamePickView;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_level_state::GameLevelState;
@@ -57,6 +60,11 @@ impl GameSoundView for StillView {
   fn play_music(&self, _: &WorldMusicCommand) -> bool {
     false
   }
+}
+
+/// The game's console, its log commands setting levels started from the default rules and installed nowhere.
+pub(crate) fn console() -> GameConsole {
+  GameConsole::new(Arc::new(LogLevels::new(LogFilter::without_directives())))
 }
 
 /// An audio server playing to no device, its control thread answering as the game's does.

@@ -27,7 +27,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, STALKERS, StillView, state};
+use crate::tests::fixtures::{LEVEL, STALKERS, StillView, console, state};
 use crate::weather::game_weather::GameWeather;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
@@ -49,7 +49,7 @@ impl Played {
   fn new(settings: GameSettings, files: Vec<PathBuf>) -> Self {
     Self {
       store: GameSettingsStore::new(settings, files),
-      console: GameConsole::default(),
+      console: console(),
       game: None,
       weather: GameWeather::default(),
       frame_times: Mutex::new(GameFrameTimes::default()),
@@ -263,6 +263,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "frame_times",
       "game_time",
       "inspect",
+      "log_level",
       "music",
       "music_list",
       "noclip",

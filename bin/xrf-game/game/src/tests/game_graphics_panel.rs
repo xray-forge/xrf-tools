@@ -13,7 +13,7 @@ use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panels::GamePanels;
 use crate::render::game_frame_times::GameFrameTimes;
-use crate::tests::fixtures::StillView;
+use crate::tests::fixtures::{StillView, console};
 
 /// The value `graphics` shows for the setting at `path`, none where it shows no such setting.
 fn find_value<'a>(graphics: &'a DeveloperGraphics, path: &str) -> Option<&'a str> {
@@ -123,7 +123,7 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut panels: GamePanels = GamePanels::default();
-  let mut console: GameConsole = GameConsole::default();
+  let mut console: GameConsole = console();
   let graphics: &mut DeveloperGraphics = panel.get_view_mut().get_graphics_mut();
 
   graphics.ask(DeveloperGraphicsAsk::GpuTimed { is_timed: true });
@@ -167,7 +167,7 @@ fn carries_a_value_holding_spaces_to_the_setting_whole() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut panels: GamePanels = GamePanels::default();
-  let mut console: GameConsole = GameConsole::default();
+  let mut console: GameConsole = console();
 
   panel
     .get_view_mut()

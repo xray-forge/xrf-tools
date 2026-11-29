@@ -21,6 +21,7 @@ serde_json = { workspace = true }
 uuid = { workspace = true, features = ["v4"] }
 xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
+xrf-logging = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_Threading"] }

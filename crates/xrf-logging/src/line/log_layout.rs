@@ -11,6 +11,10 @@ impl LogLayout {
   /// What starts each further line of a record, as env_logger's default format indents it.
   const CONTINUATION: &'static str = "\n    ";
 
+  /// The indent [`Self::CONTINUATION`] starts each further line with, which tells a record's further line from the
+  /// first line of the next.
+  pub(crate) const INDENT: &'static str = "    ";
+
   /// Lays `logger`'s records out in env_logger's default format with millisecond stamps, so records a burst writes
   /// within one second stay ordered by their stamps.
   pub fn configure(logger: &mut Builder) {

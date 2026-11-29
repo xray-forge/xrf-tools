@@ -11,9 +11,9 @@ use xrf_game_mcp::GameEndpoint;
 use xrf_game_platform::PlatformWaker;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_job::ExecutionRequest;
-use xrf_logging::LogTail;
 
 use crate::arguments::game_arguments::GameArguments;
+use crate::console::game_console::GameConsole;
 #[cfg(feature = "mcp")]
 use crate::control::game_control::GameControl;
 use crate::developer::game_developer::GameDeveloper;
@@ -24,6 +24,7 @@ use crate::layer::game_layers::GameLayers;
 use crate::layer::game_player_layer::GamePlayerLayer;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::logging::game_log::GameLog;
 use crate::run::game_flow::GameFlow;
 use crate::run::game_play::GamePlay;
 use crate::run::game_shell::GameShell;
@@ -37,7 +38,8 @@ use crate::session::game_load_request::GameLoadRequest;
 pub struct GameRun;
 
 impl GameRun {
-  /// Plays the level `arguments` name until the player or an agent quits, its console showing `log`'s records.
+  /// Plays the level `arguments` name until the player or an agent quits, its console showing `log`'s records and
+  /// setting its levels.
   ///
   /// # Errors
   ///
@@ -47,7 +49,7 @@ impl GameRun {
     arguments: &GameArguments,
     settings: &GameSettings,
     directories: &GameDirectories,
-    log: Arc<LogTail>,
+    log: GameLog,
   ) -> XrfResult<()> {
     if cfg!(not(feature = "mcp")) && (arguments.mcp || arguments.listen) {
       return Err(XrfError::new_not_implemented_error(
@@ -79,7 +81,7 @@ impl GameRun {
         layers.push(control);
       }
 
-      layers.push(GameDeveloper::new(log));
+      layers.push(GameDeveloper::new(log.tail));
       layers.push(GamePlayerLayer);
 
       let mut play: GamePlay<'_> = GamePlay::new(
@@ -89,6 +91,7 @@ impl GameRun {
           // Play owns the run's settings; the console and, through it, the bridge borrow them a line at a time.
           GameSettingsStore::new(settings.clone(), directories.get_settings_files()),
           flow,
+          GameConsole::new(log.levels),
         ),
         layers,
         Self::get_window_input(arguments),

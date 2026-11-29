@@ -35,12 +35,14 @@ pub(crate) struct GameLayerContext<'a> {
 }
 
 impl<'a> GameLayerContext<'a> {
-  /// The context of a run in `window`, drawn in `view`, playing with `settings`, its game the one `flow` loads.
+  /// The context of a run in `window`, drawn in `view`, playing with `settings`, its game the one `flow` loads, its
+  /// lines run through `console`.
   pub(crate) fn new(
     window: &'a mut PlatformWindow,
     view: &'a GameView,
     settings: GameSettingsStore,
     flow: GameFlow,
+    console: GameConsole,
   ) -> Self {
     Self {
       window,
@@ -48,7 +50,7 @@ impl<'a> GameLayerContext<'a> {
       settings,
       flow,
       panels: GamePanels::default(),
-      console: GameConsole::default(),
+      console,
       console_flights: GameConsoleFlights::default(),
       is_quitting: false,
     }

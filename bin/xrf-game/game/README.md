@@ -213,7 +213,10 @@ parts from an older recording at the first digest. A level change is not recorde
   local data directory (`com.xrf.game`): `settings.ltx`, and `cache/` with the renderer's pipeline cache
   (`GameDirectories`).
 - Its logs are `xrf-game.<UTC start>.<process>.log` in the `appdata/logs/` it shares with the desktop app, through
-  [xrf-logging](../../../crates/xrf-logging/README.md) (`GameLogSetup`).
+  [xrf-logging](../../../crates/xrf-logging/README.md) (`GameLogSetup`, answering a `GameLog`: the console's tail and
+  the logger's levels). The console's `log_level [target] [level|default]` shows and sets the level while the game
+  runs, for every target or a target prefix, from `RUST_LOG`'s start; it decides what reaches the file and the drawer,
+  apart from the drawer's own filter, and is neither sent to the loop nor recorded.
 
 ## Checks
 
