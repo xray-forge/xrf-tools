@@ -12,6 +12,7 @@ use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panel_sources::GamePanelSources;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::tests::fixtures::StillView;
 
 /// A source that writes what it is asked to do into a shared journal, and asks one console line once.
 struct JournalSource {
@@ -75,7 +76,9 @@ fn fill(sources: &mut GamePanelSources, open: &BTreeSet<DeveloperPanelKind>) {
     &GamePanelLent {
       settings: &store,
       frame_times: &frame_times,
+      weather_view: &StillView,
       game_loop: None,
+      weather: None,
       frame_report: None,
       now: Instant::now(),
     },

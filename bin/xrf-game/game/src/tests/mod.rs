@@ -22,5 +22,6 @@ mod game_state;
 mod game_state_digest;
 mod game_time;
 mod game_weather;
+mod game_weather_panel;
 mod game_window_input;
 mod spawn_id_index;

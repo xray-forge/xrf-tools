@@ -108,7 +108,11 @@ lends each layer in turn, so no layer holds another:
   and upscaling settings, an edit or its switch for timing passes on the GPU run as the console line that sets it,
   answered in the drawer. `alife` (`GameAlifePanel`): where A-Life stands, its last update with the tick it ran at,
   and the 50 online objects and squads nearest the player, read from the loop four times a second at most, one read
-  in flight (`GamePanelRead`), with how long ago the shown answer came. The drawer's bar (`GameBar`), filled only
+  in flight (`GamePanelRead`), with how long ago the shown answer came. `weather` (`GameWeatherPanel`): the day and
+  the weather as the latest frame, the weather presentation asked and the view's report stand, the report's mix, and
+  controls for the offered cycle (cut or fading), the effect, the time of day and the time factor, each run as the
+  console line that sets it; the time's drawn disabled while no game runs or a replay plays, which says why. The
+  drawer's bar (`GameBar`), filled only
   while the drawer is open: General (Save settings, Quit) and Panels (every panel, the open ones checked); each item
   clicked runs its console line (`save`, `quit`, `panel <name> on|off`) as the drawer's own, echoed in the drawer.
 - `GamePlayerLayer`: the game itself. The mouse turns the look, the keys bound become the loop's movement commands (the

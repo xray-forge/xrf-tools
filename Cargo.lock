@@ -8875,6 +8875,7 @@ dependencies = [
  "xrf-directories",
  "xrf-dltx",
  "xrf-engine-target",
+ "xrf-environment",
  "xrf-error",
  "xrf-game-alife",
  "xrf-game-config",

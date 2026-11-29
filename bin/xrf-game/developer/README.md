@@ -57,6 +57,13 @@ the renderer's own `RenderLayer` types, which the renderer's layer pass draws at
   memory, the render graph, and the settings, each a text field. What it asks of the settings, a value entered or
   the switch, is kept for the game to take (`take_asked`, a `DeveloperGraphicsAsk`), which sets it as the console
   does. The model names no egui type.
+- The weather and time panel (`DeveloperWeatherPanel`) draws a `DeveloperWeather` the game fills: where the day and
+  the weather stand, the offered cycles and the effects in combo lists (a cut checkbox, a Stop button), the time of
+  day as a field and preset buttons, the next keyframe, the time factor as a drag value sent once the drag ends and
+  preset buttons, and the weather's mix as a table; a control that cannot be used now is drawn disabled under its
+  reason. What it asks is kept for the game (`take_asked`, a `DeveloperWeatherAsk`), which sets it as the console
+  does. A panel's one-line field (`DeveloperField`, shared with the graphics panel's settings) keeps the text typed
+  only while it has the keyboard and answers the value Enter entered.
 - The A-Life panel (`DeveloperAlifePanel`) draws a `DeveloperAlife` the game fills from its read of the loop: how fresh
   it is, then where A-Life stands and the online objects nearest the player open, what its last update did and the
   squads near the player shut, the lists `DeveloperTable`s.

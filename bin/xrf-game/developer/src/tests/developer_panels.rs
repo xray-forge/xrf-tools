@@ -11,6 +11,7 @@ use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_panels::DeveloperPanels;
 use crate::panel::graphics::developer_frame_strip::DeveloperFrameStrip;
 use crate::panel::graphics::developer_graphics_panel::DeveloperGraphicsPanel;
+use crate::panel::weather::developer_weather_panel::DeveloperWeatherPanel;
 
 const VIEW: DeveloperView = DeveloperView {
   width: 1280,
@@ -23,12 +24,18 @@ const VIEW: DeveloperView = DeveloperView {
 fn names_each_panel_as_the_console_opens_it() {
   assert_eq!(
     DeveloperPanelKind::ALL,
-    [DeveloperPanelKind::Graphics, DeveloperPanelKind::Alife]
+    [
+      DeveloperPanelKind::Graphics,
+      DeveloperPanelKind::Alife,
+      DeveloperPanelKind::Weather
+    ]
   );
   assert_eq!(DeveloperPanelKind::Graphics.get_name(), "graphics");
   assert_eq!(DeveloperPanelKind::Graphics.get_title(), "Graphics");
   assert_eq!(DeveloperPanelKind::Alife.get_name(), "alife");
   assert_eq!(DeveloperPanelKind::Alife.get_title(), "A-Life");
+  assert_eq!(DeveloperPanelKind::Weather.get_name(), "weather");
+  assert_eq!(DeveloperPanelKind::Weather.get_title(), "Weather and time");
   assert_eq!(
     DeveloperPanelKind::of_name("Graphics"),
     Some(DeveloperPanelKind::Graphics)
@@ -114,6 +121,7 @@ const FREE: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 200.0), egui::
 struct Views {
   graphics: DeveloperGraphicsPanel,
   alife: DeveloperAlifePanel,
+  weather: DeveloperWeatherPanel,
 }
 
 impl Views {
@@ -121,12 +129,14 @@ impl Views {
   fn lend(&mut self, kinds: &[DeveloperPanelKind]) -> Vec<&mut dyn DeveloperPanel> {
     let mut graphics: Option<&mut dyn DeveloperPanel> = Some(&mut self.graphics);
     let mut alife: Option<&mut dyn DeveloperPanel> = Some(&mut self.alife);
+    let mut weather: Option<&mut dyn DeveloperPanel> = Some(&mut self.weather);
 
     kinds
       .iter()
       .filter_map(|kind| match kind {
         DeveloperPanelKind::Graphics => graphics.take(),
         DeveloperPanelKind::Alife => alife.take(),
+        DeveloperPanelKind::Weather => weather.take(),
       })
       .collect()
   }

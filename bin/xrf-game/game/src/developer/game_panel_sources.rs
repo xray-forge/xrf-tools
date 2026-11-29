@@ -7,6 +7,7 @@ use crate::developer::game_graphics_panel::GameGraphicsPanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
+use crate::developer::game_weather_panel::GameWeatherPanel;
 
 /// The game's side of every developer panel, a source for each kind: each open one filled and its view lent to the
 /// build, each shut one let go of, and what any asked handed over, none named but where it is registered.
@@ -20,6 +21,7 @@ impl Default for GamePanelSources {
     Self::of(vec![
       Box::new(GameGraphicsPanel::default()),
       Box::new(GameAlifePanel::default()),
+      Box::new(GameWeatherPanel::default()),
     ])
   }
 }

@@ -40,4 +40,7 @@ pub use crate::panel::graphics::developer_graphics_tables::DeveloperGraphicsTabl
 pub use crate::panel::graphics::developer_setting::DeveloperSetting;
 pub use crate::panel::table::developer_table::DeveloperTable;
 pub use crate::panel::table::developer_table_column::DeveloperTableColumn;
+pub use crate::panel::weather::developer_weather::DeveloperWeather;
+pub use crate::panel::weather::developer_weather_ask::DeveloperWeatherAsk;
+pub use crate::panel::weather::developer_weather_panel::DeveloperWeatherPanel;
 pub use crate::readout::developer_readout::DeveloperReadout;

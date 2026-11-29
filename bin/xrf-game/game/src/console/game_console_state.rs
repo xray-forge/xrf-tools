@@ -33,8 +33,9 @@ impl GameConsoleState<'_> {
   /// The settings group the window opens by, which it reads only as it opens.
   const WINDOW_GROUP: &'static str = "window.";
 
-  /// What a line asking the game answers while none runs.
-  const NO_GAME: &'static str = "No game runs yet: the level is still opening";
+  /// What a line asking the game answers while none runs, and what a panel says of a control the console would refuse
+  /// so.
+  pub(crate) const NO_GAME: &'static str = "No game runs yet: the level is still opening";
 
   /// Asks the running game `read`, answered once the loop read it at its next tick's start, which wakes the main
   /// thread; at once where no game runs yet.

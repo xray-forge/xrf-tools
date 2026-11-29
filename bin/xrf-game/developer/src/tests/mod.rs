@@ -11,3 +11,4 @@ mod developer_log_view;
 mod developer_paint;
 mod developer_panels;
 mod developer_table;
+mod developer_weather_panel;

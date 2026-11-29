@@ -70,5 +70,8 @@ xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
 
+[dev-dependencies]
+xrf-environment = { workspace = true }
+
 [lints]
 workspace = true

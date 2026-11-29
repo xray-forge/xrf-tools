@@ -1,5 +1,7 @@
 use xrf_renderer::RenderFrameReport;
 
+use crate::panel::developer_draft::DeveloperDraft;
+use crate::panel::developer_field::DeveloperField;
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_section::DeveloperSection;
@@ -17,9 +19,9 @@ use crate::panel::table::developer_table_view::DeveloperTableView;
 #[derive(Debug, Default)]
 pub struct DeveloperGraphicsPanel {
   graphics: DeveloperGraphics,
-  /// The setting whose field had the keyboard in the last build and the text typed into it; none once no field drawn
-  /// had it, its section shut or its setting gone included.
-  editing: Option<DeveloperSetting>,
+  /// The text typed into the field that had the keyboard in the last build, by its setting's path; none once no field
+  /// drawn had it, its section shut or its setting gone included.
+  editing: Option<DeveloperDraft>,
 }
 
 impl DeveloperGraphicsPanel {
@@ -76,10 +78,9 @@ impl DeveloperGraphicsPanel {
     });
   }
 
-  /// Each setting a row, its path and a field holding its value, or the text `editing` kept for it; a field with the
-  /// keyboard keeps its text until Enter sets it or the keyboard leaves it, which lets it go. A value is asked as
-  /// typed but for its outer spaces, and an empty one not at all, as the console's line takes them.
-  fn show_settings(&mut self, ui: &mut egui::Ui, editing: Option<&DeveloperSetting>) {
+  /// Each setting a row, its path and its field (`DeveloperField`), keyed by its path: a value entered is asked as the
+  /// console's line takes it.
+  fn show_settings(&mut self, ui: &mut egui::Ui, editing: Option<&DeveloperDraft>) {
     let mut asked: Vec<DeveloperSetting> = Vec::new();
 
     egui::ScrollArea::vertical()
@@ -91,32 +92,18 @@ impl DeveloperGraphicsPanel {
           .spacing(egui::vec2(16.0, 2.0))
           .show(ui, |ui| {
             for setting in self.graphics.get_settings() {
-              let mut text: String = editing
-                .filter(|editing| editing.path == setting.path)
-                .map_or_else(|| setting.value.clone(), |editing| editing.value.clone());
-
               ui.label(&setting.path);
 
-              let field = ui.add(
-                egui::TextEdit::singleline(&mut text)
-                  .font(egui::TextStyle::Monospace)
-                  .desired_width(Self::VALUE_WIDTH),
-              );
+              let field: DeveloperField<'_> = DeveloperField {
+                key: &setting.path,
+                value: &setting.value,
+                width: Self::VALUE_WIDTH,
+              };
 
-              if field.lost_focus() {
-                let value: &str = text.trim();
-
-                if ui.input(|input| input.key_pressed(egui::Key::Enter)) && !value.is_empty() && value != setting.value
-                {
-                  asked.push(DeveloperSetting {
-                    path: setting.path.clone(),
-                    value: String::from(value),
-                  });
-                }
-              } else if field.has_focus() {
-                self.editing = Some(DeveloperSetting {
+              if let Some(value) = field.show(ui, editing, &mut self.editing) {
+                asked.push(DeveloperSetting {
                   path: setting.path.clone(),
-                  value: text,
+                  value,
                 });
               }
 
@@ -139,7 +126,7 @@ impl DeveloperPanel for DeveloperGraphicsPanel {
   fn show(&mut self, ui: &mut egui::Ui) {
     // Kept only by a field drawn with the keyboard in this build, so a draft never outlives its field: shut away or gone,
     // it is drawn again from the store's value.
-    let editing: Option<DeveloperSetting> = self.editing.take();
+    let editing: Option<DeveloperDraft> = self.editing.take();
 
     ui.set_min_width(Self::WIDTH);
 

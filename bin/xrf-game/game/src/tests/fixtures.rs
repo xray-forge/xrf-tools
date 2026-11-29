@@ -7,12 +7,27 @@ use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_spawn::ClsId;
+use xrf_world::{WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
+use crate::weather::game_weather_view::GameWeatherView;
+
+/// A view that plays no weather and reports none, for what asks nothing of it.
+pub(crate) struct StillView;
+
+impl GameWeatherView for StillView {
+  fn play_weather(&self, _: WorldWeatherPlay, _: WorldWeatherTransition) {}
+
+  fn play_weather_effect(&self, _: Option<&str>) {}
+
+  fn get_weather_report(&self) -> Option<WorldWeatherReport> {
+    None
+  }
+}
 
 /// The level the tests' objects stand on.
 pub(crate) const LEVEL: u8 = 108;

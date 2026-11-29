@@ -7,3 +7,4 @@ pub(crate) mod game_panel_lent;
 pub(crate) mod game_panel_source;
 pub(crate) mod game_panel_sources;
 pub(crate) mod game_panels;
+pub(crate) mod game_weather_panel;

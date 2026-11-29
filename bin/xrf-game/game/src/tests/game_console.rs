@@ -10,7 +10,6 @@ use xrf_game_movement::MovementCamera;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
-use xrf_world::{WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_flights::GameConsoleFlights;
@@ -26,25 +25,11 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, STALKERS, state};
+use crate::tests::fixtures::{LEVEL, STALKERS, StillView, state};
 use crate::weather::game_weather::GameWeather;
-use crate::weather::game_weather_view::GameWeatherView;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
-
-/// A view that plays no weather and reports none, for lines that ask nothing of it.
-struct StillView;
-
-impl GameWeatherView for StillView {
-  fn play_weather(&self, _: WorldWeatherPlay, _: WorldWeatherTransition) {}
-
-  fn play_weather_effect(&self, _: Option<&str>) {}
-
-  fn get_weather_report(&self) -> Option<WorldWeatherReport> {
-    None
-  }
-}
 
 /// The console and the store it is lent for each line, as play holds them, and the game's loop where one runs with the
 /// weather lent beside it.
@@ -492,7 +477,11 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
 
   assert_eq!(
     played.run("panel").lines,
-    vec!["panel graphics shut - Graphics", "panel alife shut - A-Life"]
+    vec![
+      "panel graphics shut - Graphics",
+      "panel alife shut - A-Life",
+      "panel weather shut - Weather and time"
+    ]
   );
   assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
   assert!(played.panels.is_open(DeveloperPanelKind::Graphics));
@@ -502,7 +491,7 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   assert_eq!(played.run("panel graphics off").lines, vec!["panel graphics shut"]);
   assert_eq!(
     played.run("panel frame"),
-    ConsoleAnswer::fail("No panel is named 'frame': open one of graphics, alife")
+    ConsoleAnswer::fail("No panel is named 'frame': open one of graphics, alife, weather")
   );
   assert!(played.run("panel graphics maybe").is_failed);
   assert!(!played.panels.is_open(DeveloperPanelKind::Graphics));
@@ -518,7 +507,11 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
 
   assert_eq!(
     played.run("panel").lines,
-    vec!["panel graphics shut - Graphics", "panel alife open - A-Life"]
+    vec![
+      "panel graphics shut - Graphics",
+      "panel alife open - A-Life",
+      "panel weather shut - Weather and time"
+    ]
   );
 }
 

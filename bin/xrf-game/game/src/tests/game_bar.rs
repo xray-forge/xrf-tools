@@ -43,7 +43,11 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
   assert!(get_checked(&menus[0]).is_empty());
   assert_eq!(menus[1].items.len(), DeveloperPanelKind::ALL.len());
   assert_eq!(get_checked(&menus[1]), ["A-Life"]);
-  assert_eq!(get_lines(&menus[1]), ["panel graphics on", "panel alife off"]);
+  assert_eq!(
+    get_lines(&menus[1]),
+    ["panel graphics on", "panel alife off", "panel weather on"],
+    "the weather panel listed through its kind alone"
+  );
 }
 
 #[test]

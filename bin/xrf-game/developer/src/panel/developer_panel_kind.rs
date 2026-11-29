@@ -7,17 +7,21 @@ pub enum DeveloperPanelKind {
   /// Where A-Life stands: its counts and distances, its last update, and the online objects and squads nearest the
   /// player.
   Alife,
+  /// Where the day and the weather stand, and the controls that set the cycle, the effect, the time of day and the time
+  /// factor.
+  Weather,
 }
 
 impl DeveloperPanelKind {
   /// Every panel, in the order they are listed and first placed.
-  pub const ALL: [Self; 2] = [Self::Graphics, Self::Alife];
+  pub const ALL: [Self; 3] = [Self::Graphics, Self::Alife, Self::Weather];
 
   /// The name the console opens it by.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Graphics => "graphics",
       Self::Alife => "alife",
+      Self::Weather => "weather",
     }
   }
 
@@ -26,6 +30,7 @@ impl DeveloperPanelKind {
     match self {
       Self::Graphics => "Graphics",
       Self::Alife => "A-Life",
+      Self::Weather => "Weather and time",
     }
   }
 

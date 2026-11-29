@@ -1,9 +1,9 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_world::{WorldWeatherReport, WorldWeatherTransition};
 
-use crate::time::game_clock::GameClock;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
+use crate::weather::game_weather_report_text::GameWeatherReportText;
 use crate::weather::game_weather_view::GameWeatherView;
 
 /// The running game's weather as a console line is lent it, with the view it plays in: what the weather commands show
@@ -32,7 +32,7 @@ impl GameConsoleWeather<'_> {
     let report: Option<WorldWeatherReport> = self.view.get_weather_report();
 
     match &report {
-      Some(report) => lines.extend(Self::describe_report(report)),
+      Some(report) => lines.extend(GameWeatherReportText::describe(report)),
       None => lines.push(String::from("Not reported yet: the world is still reading the cycle")),
     }
 
@@ -130,26 +130,5 @@ impl GameConsoleWeather<'_> {
     self.weather.play_effect(self.view, Some(name));
 
     ConsoleAnswer::succeed(vec![format!("Weather effect {name} playing")])
-  }
-
-  /// The lines a report is shown as: the time of day the weather stands at, the keyframes it blends between and how
-  /// far, and the effect the world plays.
-  fn describe_report(report: &WorldWeatherReport) -> Vec<String> {
-    let mut lines: Vec<String> = vec![format!(
-      "At {}, between the keyframes of {} and {}, {:.0} % of the way",
-      GameClock::format_time_of_day(report.time),
-      GameClock::format_time_of_day(report.between[0]),
-      GameClock::format_time_of_day(report.between[1]),
-      report.weight * 100.0
-    )];
-
-    if let Some(effect) = &report.effect {
-      lines.push(format!(
-        "Effect {} playing, {:.0} s left",
-        effect.name, effect.remaining
-      ));
-    }
-
-    lines
   }
 }
