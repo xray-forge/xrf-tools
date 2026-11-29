@@ -117,6 +117,10 @@ impl DeveloperPanels {
       .and_then(|dock| dock.cap)
       .map(|cap| (cap - last.excess).max(0.0));
     let is_held: bool = held.is_some_and(|held| last.widest > held);
+    // The width egui laid the window out at last, none for a window it has not sized yet.
+    let before: Option<f32> = egui::AreaState::load(context, id)
+      .and_then(|state| state.size)
+      .map(|size| size.x);
     let mut window = egui::Window::new(egui::RichText::new(kind.get_title()).monospace())
       .id(id)
       .open(&mut is_open)
@@ -181,9 +185,27 @@ impl DeveloperPanels {
     let shown = shown?;
     let rect: egui::Rect = shown.response.rect;
 
+    // egui lays a window's content out from the left edge its last width put it at and only then takes its new width,
+    // so a window standing by its right edge that changed width would be painted that much off its place, over a
+    // neighbour; its painting is moved to where its width now puts it. One egui has not sized yet paints nothing.
+    if let Some(before) = before {
+      context.transform_layer_shapes(
+        shown.response.layer_id,
+        egui::emath::TSTransform::from_translation(egui::vec2(before - rect.width(), 0.0)),
+      );
+    }
+
     if let Some(output) = shown.inner {
-      // Never narrower than it came out: its title holds a window wider than short content.
-      let natural: f32 = (rect.width() - output.inner_rect.width() + output.content_size.x).max(rect.width());
+      // The window less the width its scroll took, plus its whole content's. egui answers the room the scroll was
+      // offered, not the width it took: one that does not scroll sideways follows its content past that room, as in a
+      // new window's first build, and one that does takes no more than that room. Counted as frame, that overflow
+      // would be kept as the window's width until shut.
+      let viewport: f32 = if is_held {
+        output.inner_rect.width().min(output.content_size.x)
+      } else {
+        output.content_size.x
+      };
+      let natural: f32 = rect.width() - viewport + output.content_size.x;
 
       self.widths.insert(
         kind,
