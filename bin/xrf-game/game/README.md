@@ -124,9 +124,10 @@ lends each layer in turn, so no layer holds another:
   through the same line, the level or nothing said so. `audio` (`GameAudioPanel`): what the level shown plays and how
   it is heard, read in place at most four times a second while open (`GameSoundRead`): the world's report under one
   short lock (`GameSoundView`, `World::report_sound`) joined by `LevelSoundReport::join` with the running game's audio
-  server's description of its scene (`AudioServer::describe_scene`, answered by the audio's control thread within the
-  tick it is in, never the device), each under 0.2 ms on Zaton; the listener, the voices loudest first, the music and
-  the ambient's channels, the mixer and its refusals, and the acoustics. Tools mode's bar (`GameBar`), filled only while tools mode is
+  server's description of its scene (`GameSoundServer::describe_scene`, answered by the audio's control thread within
+  the tick it is in, never the device), each under 0.2 ms on Zaton; the volumes from the settings, each let go of run
+  as `audio.volumes.<name> <value>`; the listener, the voices loudest first, the music and the ambient's channels, the
+  mixer with its refusals and the gains the audio says it plays at, and the acoustics. Tools mode's bar (`GameBar`), filled only while tools mode is
   on: General (Save settings, Quit) and Panels (every panel, the open ones checked); each item clicked runs its console
   line (`save`, `quit`, `panel <name> on|off`) as the tools' own (`GameConsoleAsker::Tools`), echoed in the drawer and
   toasted while it is shut, as every panel's line is.
@@ -158,8 +159,9 @@ thread. The context keeps each line until it
 is answered (`GameConsoleFlights`): the drawer shows lines in the order entered, each echoed with its answer, and an
 agent is handed its own answer as it comes. `GamePlay` applies what
 changed once a frame, by group: the view's groups to the renderer, the input group to the running game, which owns
-its keys (its tree's controls with the player's bindings over them) and binds them again; the run saves what changed
-as it quits.
+its keys (its tree's controls with the player's bindings over them) and binds them again, and the audio group's volumes
+to the running game's mixer (`GameRunning::set_volumes`), which a game also takes as it starts, so a volume set while
+none runs plays from its first sound; the run saves what changed as it quits.
 
 The game's one-off sounds, the player's footsteps, reach the level's sound over a channel opened as the level is
 shown (`xrf-world`'s `WorldSoundCues`): the main thread reads a sound's file the first time it is played and queues

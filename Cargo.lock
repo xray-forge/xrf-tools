@@ -9033,6 +9033,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "xrf-audio",
  "xrf-error",
  "xrf-ltx",
  "xrf-renderer",

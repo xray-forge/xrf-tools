@@ -8,6 +8,8 @@ use crate::acoustics::distance_curve::DistanceCurve;
 use crate::acoustics::listener_space::ListenerSpace;
 use crate::acoustics::scene::source_acoustics::SourceAcoustics;
 use crate::control::engine::audio_engine_settings::AudioEngineSettings;
+use crate::control::server::audio_gains::AudioGains;
+use crate::control::server::audio_volumes::AudioVolumes;
 use crate::output::offline::offline_session::OfflineSession;
 use crate::scene::host::audio_asset_source::AudioAssetSource;
 use crate::scene::render::bank::banked_sound::BankedSound;
@@ -222,6 +224,42 @@ fn plays_an_emitter_where_the_scene_hears_it() {
   assert_eq!(report.real_voices, 1);
   assert!(report.emitters[0].is_real && report.emitters[0].gain > 0.4);
   assert!(rms_left(&heard[heard.len() / 2..]) > 0.05);
+}
+
+// Full gains as the mixer starts; a bus turned down is reported so and plays quieter.
+#[test]
+fn reports_the_gains_the_mixer_was_last_handed() {
+  let (mut session, mut inbox) = session();
+
+  assert!(
+    inbox
+      .send(frame(
+        Duration::ZERO,
+        AudioSceneRules::Vanilla,
+        vec![emitter(1, "ambient\\tone")]
+      ))
+      .is_ok()
+  );
+
+  let full: Vec<f32> = session.render(RATE as usize / 2);
+
+  assert_eq!(report(&session).gains, AudioGains::default());
+
+  let quiet: AudioGains = AudioVolumes {
+    ambience: 0.25,
+    ..AudioVolumes::default()
+  }
+  .get_gains();
+
+  session.set_gains(quiet);
+
+  let turned: Vec<f32> = session.render(RATE as usize / 2);
+
+  assert_eq!(report(&session).gains, quiet);
+  assert!(
+    rms_left(&turned[turned.len() / 2..]) < rms_left(&full[full.len() / 2..]) * 0.5,
+    "the ambience bus plays at a quarter"
+  );
 }
 
 // From 0.9 s into its second-long sound, one played once is over a tenth of a second in.

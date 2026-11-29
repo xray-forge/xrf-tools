@@ -24,6 +24,7 @@ pub use crate::control::engine::audio_engine_parts::AudioEngineParts;
 pub use crate::control::engine::audio_engine_settings::AudioEngineSettings;
 pub use crate::control::server::audio_gains::AudioGains;
 pub use crate::control::server::audio_server::AudioServer;
+pub use crate::control::server::audio_volumes::AudioVolumes;
 pub use crate::control::server::events::audio_event::AudioEvent;
 pub use crate::control::server::events::audio_event_sink::AudioEventSink;
 pub use crate::control::transport::audio_transport::AudioTransport;

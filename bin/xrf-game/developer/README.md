@@ -88,10 +88,14 @@ and from under the frame readout to over the camera readout, so the panels give 
 - The inspector (`DeveloperInspectorPanel`) draws a `DeveloperInspector` the game fills: how fresh its read is, what
   the last pick met, why no object shows or that the one shown is gone, and the object's lines in sections (Object,
   Place, Relations, Schedule, Concerns).
-- The audio panel (`DeveloperAudioPanel`) draws a `DeveloperAudio` the game fills from its read of the level's sound:
-  how fresh it is, why nothing shows or why the audio's side is missing, then whether and where the level is heard and
-  its voices (a `DeveloperTable`, the loudest first) open, the music with the ambient's channels, the mixer with what it
-  refused, and the acoustics shut. Reasons and long lines wrap, so none sets the panel's width. It asks nothing.
+- The audio panel (`DeveloperAudioPanel`) draws a `DeveloperAudio` the game fills: the volumes (`DeveloperVolume`,
+  each a drag value from 0 to 1, drawn whether a game runs or not), then from its read of the level's sound how fresh
+  it is, why nothing shows or why the audio's side is missing, whether and where the level is heard and its voices (a
+  `DeveloperTable`, the loudest first) open, the music with the ambient's channels, the mixer with what it refused and
+  its gains, and the acoustics shut. Reasons and long lines wrap, so none sets the panel's width. A volume let go of is
+  kept for the game (`take_asked`, a `DeveloperAudioAsk`), which sets it as the console does. A panel's drag value
+  (`DeveloperDrag`, shared with the weather panel's time factor) holds what it is dragged or typed to only while held
+  and answers the value once let go, by the drag ending or the typing entered.
 - While the drawer is open or tools mode is on and no load shows, a left click on the room the bar and the drawer
   leave, where no panel, readout or menu stands, is the view's: one click-sensing widget lies under every window and popup, so egui's own hit test gives a
   click on any of those to them. A click while a menu or a combo list is open only closes it. The last such click is

@@ -1,8 +1,10 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use xrf_audio::AudioServer;
-use xrf_game_developer::{DeveloperAnswerAge, DeveloperAudio};
+use xrf_audio::{AudioAcousticsReport, AudioEmitterReport, AudioSceneReport, AudioServer, AudioVolumes};
+use xrf_error::XrfResult;
+use xrf_game_console::ConsoleReply;
+use xrf_game_developer::{DeveloperAnswerAge, DeveloperAudio, DeveloperAudioAsk};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer::RenderSceneId;
 use xrf_world::{
@@ -10,10 +12,14 @@ use xrf_world::{
   WorldSoundRefusal, WorldSoundReport, WorldSoundVoiceReport,
 };
 
+use crate::console::game_console::GameConsole;
 use crate::developer::game_audio_panel::GameAudioPanel;
+use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
+use crate::developer::game_panels::GamePanels;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::tests::fixtures::{StillView, silent_audio};
 
@@ -95,14 +101,67 @@ fn voice(
   }
 }
 
-/// What the panel shows once filled at `now` from `view`, with `audio` the running game's or none.
+/// An audio that hears scene 1, the music at a quarter, and says so of its mixer; it hears voice 1 at 0.9 with no wall
+/// in its way.
+struct HearingServer;
+
+impl GameSoundServer for HearingServer {
+  fn describe_scene(&self, scene: u32) -> XrfResult<Option<AudioSceneReport>> {
+    Ok((scene == 1).then(|| {
+      AudioSceneReport {
+        emitters: vec![AudioEmitterReport {
+          id: 1,
+          gain: 0.9,
+          occlusion: 1.0,
+          transmission: [1.0; 3],
+          reverb_send: 0.0,
+          is_binaural: false,
+          is_real: true,
+          is_loading: false,
+          restarts: 0,
+        }],
+        real_voices: 2,
+        targets: 1024,
+        mixer_load: 0.034,
+        acoustics: AudioAcousticsReport {
+          failure: None,
+          triangles: Some(120_000),
+          geometry_failure: None,
+          reverb_times: [1.2, 0.9, 0.5],
+          build_ms: 812.5,
+          direct_ms: 0.25,
+          reflections_ms: 1.5,
+        },
+        gains: AudioVolumes {
+          music: 0.25,
+          ..AudioVolumes::default()
+        }
+        .get_gains(),
+        ..AudioSceneReport::default()
+      }
+    }))
+  }
+}
+
+/// What the panel shows once filled at `now` from `view`, with `audio` the running game's or none, at default settings.
 fn fill(
   panel: &mut GameAudioPanel,
   view: &dyn GameSoundView,
-  audio: Option<&AudioServer>,
+  audio: Option<&dyn GameSoundServer>,
   now: Instant,
 ) -> DeveloperAudio {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  fill_with(panel, view, audio, now, GameSettings::default())
+}
+
+/// What the panel shows once filled as `fill` fills it, with `settings`.
+fn fill_with(
+  panel: &mut GameAudioPanel,
+  view: &dyn GameSoundView,
+  audio: Option<&dyn GameSoundServer>,
+  now: Instant,
+  settings: GameSettings,
+) -> DeveloperAudio {
+  let store: GameSettingsStore = GameSettingsStore::new(settings, Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&GamePanelLent {
@@ -124,16 +183,69 @@ fn fill(
 }
 
 #[test]
-fn says_no_game_runs_and_reads_nothing() {
-  let shown: DeveloperAudio = fill(&mut GameAudioPanel::default(), &StillView, None, Instant::now());
+fn says_no_game_runs_and_reads_nothing_but_shows_the_volumes_to_set() {
+  let settings: GameSettings = GameSettings::default()
+    .with_setting("audio.volumes.music", "0.5")
+    .expect("a volume");
+  let shown: DeveloperAudio = fill_with(
+    &mut GameAudioPanel::default(),
+    &StillView,
+    None,
+    Instant::now(),
+    settings,
+  );
+  let volumes: Vec<(&str, f32)> = shown
+    .volumes
+    .iter()
+    .map(|volume| (volume.name.as_str(), volume.value))
+    .collect();
 
   assert_eq!(
-    shown,
-    DeveloperAudio {
-      absent: Some(String::from("No game runs yet: the level is still opening")),
-      ..DeveloperAudio::default()
-    }
+    shown.absent.as_deref(),
+    Some("No game runs yet: the level is still opening")
   );
+  assert_eq!(shown.answer, None, "no read to age");
+  assert!(shown.listener.is_empty() && shown.voices.is_empty());
+  assert_eq!(
+    volumes,
+    [("master", 1.0), ("music", 0.5), ("ambience", 1.0), ("world", 1.0)],
+    "as the settings hold them, the previews bus left out"
+  );
+}
+
+#[test]
+fn makes_each_volume_let_go_the_console_line_that_sets_it_and_the_console_takes_it_without_a_game() {
+  let mut panel: GameAudioPanel = GameAudioPanel::default();
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut panels: GamePanels = GamePanels::default();
+  let mut console: GameConsole = GameConsole::default();
+
+  for (name, value) in [("music", 0.25), ("master", 0.333)] {
+    panel.get_view_mut().get_audio_mut().ask(DeveloperAudioAsk::Volume {
+      name: String::from(name),
+      value,
+    });
+  }
+
+  let lines: Vec<String> = panel
+    .take_asks()
+    .into_iter()
+    .map(|GamePanelAsk::Console(line)| line)
+    .collect();
+
+  assert_eq!(lines, ["audio.volumes.music 0.25", "audio.volumes.master 0.33"]);
+  assert!(panel.take_asks().is_empty(), "taken once");
+
+  for line in &lines {
+    let ConsoleReply::Now(answer) = console.execute(&mut store, &mut panels, None, line) else {
+      panic!("'{line}' answered later");
+    };
+
+    assert!(!answer.is_failed, "{answer:?}");
+  }
+
+  assert!((store.get().audio.volumes.music - 0.25).abs() < 1e-6);
+  assert!((store.get().audio.volumes.master - 0.33).abs() < 1e-6);
 }
 
 #[test]
@@ -175,15 +287,17 @@ fn lists_the_voices_loudest_first_those_not_heard_after_with_every_section_made(
   let shown: DeveloperAudio = fill(
     &mut GameAudioPanel::default(),
     &view,
-    Some(&silent_audio()),
+    Some(&HearingServer),
     Instant::now(),
   );
+  let rows: Vec<Vec<&str>> = shown
+    .voices
+    .get_rows()
+    .iter()
+    .map(|row| row.iter().map(String::as_str).collect())
+    .collect();
 
-  assert_eq!(
-    shown.unheard.as_deref(),
-    Some("The audio has not taken scene 1 yet"),
-    "the silent server opened no scene"
-  );
+  assert_eq!(shown.unheard, None, "the audio heard the scene");
   assert_eq!(
     shown.listener,
     [
@@ -192,14 +306,55 @@ fn lists_the_voices_loudest_first_those_not_heard_after_with_every_section_made(
       "Game time 09:30 the schedules read"
     ]
   );
+  assert!(shown.voices.format_lines()[0].starts_with("sound "));
   assert_eq!(
-    shown.voices.format_lines(),
+    rows,
     [
-      "sound                kind      category     m  gain  occl  through         voice    read",
-      "material\\dirt\\step1  footstep  world      1.5  0.80  0.75  0.50 0.25 0.12  real",
-      "ambient\\wind         channel   ambience    2d  0.20  0.75  0.50 0.25 0.12  real",
-      "anomaly\\buzz         anomaly   world     40.0  0.05  0.75  0.50 0.25 0.12  virtual",
-      "ambient\\new          static    ambience  10.0     -     -  -               -        loading",
+      // Joined: the audio hears it at 0.9, louder than the world's own report said, with no wall in its way.
+      vec![
+        "ambient\\wind",
+        "channel",
+        "ambience",
+        "2d",
+        "0.90",
+        "1.00",
+        "1.00 1.00 1.00",
+        "real",
+        ""
+      ],
+      vec![
+        "material\\dirt\\step1",
+        "footstep",
+        "world",
+        "1.5",
+        "0.80",
+        "0.75",
+        "0.50 0.25 0.12",
+        "real",
+        ""
+      ],
+      vec![
+        "anomaly\\buzz",
+        "anomaly",
+        "world",
+        "40.0",
+        "0.05",
+        "0.75",
+        "0.50 0.25 0.12",
+        "virtual",
+        ""
+      ],
+      vec![
+        "ambient\\new",
+        "static",
+        "ambience",
+        "10.0",
+        "-",
+        "-",
+        "-",
+        "-",
+        "loading"
+      ],
     ]
   );
   assert_eq!(shown.unlisted, None);
@@ -219,7 +374,8 @@ fn lists_the_voices_loudest_first_those_not_heard_after_with_every_section_made(
     shown.mixer,
     [
       "Real voices 2 of 1024 targets",
-      "Mixer load 3.4% of the device's period"
+      "Mixer load 3.4% of the device's period",
+      "Gains master 1.00, music 0.25, ambience 1.00, world 1.00, previews 1.00"
     ]
   );
   assert_eq!(shown.refused, ["ambient\\gone (static): the file is missing"]);

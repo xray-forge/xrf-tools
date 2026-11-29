@@ -1,7 +1,6 @@
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use xrf_audio::AudioServer;
 use xrf_game_developer::DeveloperViewClick;
 use xrf_game_loop::GameLoop;
 use xrf_game_objects::ObjectId;
@@ -12,6 +11,7 @@ use crate::layer::game_layer_context::GameLayerContext;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::run::game_running::GameRunning;
+use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_state::GameState;
 use crate::weather::game_weather::GameWeather;
@@ -36,8 +36,8 @@ pub(crate) struct GamePanelLent<'a> {
   pub game_loop: Option<&'a GameLoop<GameState>>,
   /// The running game's weather, as presentation last asked it; none while no game runs.
   pub weather: Option<&'a GameWeather>,
-  /// The audio server the running game's level plays through; none while no game runs.
-  pub audio: Option<&'a AudioServer>,
+  /// The audio the running game's level plays through; none while no game runs.
+  pub audio: Option<&'a dyn GameSoundServer>,
   /// The latest frame report the renderer sent, none before the first.
   pub frame_report: Option<&'a Arc<RenderFrameReport>>,
   /// The last left click on the view through the open drawer since the last build, none where none came.
@@ -64,7 +64,7 @@ impl<'a> GamePanelLent<'a> {
       sound_view: context.view,
       game_loop: running.map(GameRunning::get_loop),
       weather: running.map(GameRunning::get_weather),
-      audio: running.map(GameRunning::get_audio),
+      audio: running.map(|running| running.get_audio() as &dyn GameSoundServer),
       frame_report,
       click: None,
       inspected: context.panels.get_inspected(),

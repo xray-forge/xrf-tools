@@ -1,7 +1,9 @@
 use std::time::Duration;
 
 use crate::panel::audio::developer_audio::DeveloperAudio;
+use crate::panel::audio::developer_audio_ask::DeveloperAudioAsk;
 use crate::panel::audio::developer_audio_panel::DeveloperAudioPanel;
+use crate::panel::audio::developer_volume::DeveloperVolume;
 use crate::panel::developer_answer_age::DeveloperAnswerAge;
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::table::developer_table::DeveloperTable;
@@ -87,21 +89,30 @@ fn create_audio() -> DeveloperAudio {
   voices.push(vec![String::from("ambient\\wind1"), String::from("0.50")]);
   channels.push(vec![String::from("zaton_day"), String::from("3.0")]);
 
-  DeveloperAudio {
-    answer: Some(DeveloperAnswerAge::Answered {
-      age: Duration::from_millis(100),
-    }),
-    absent: None,
-    unheard: Some(String::from("The audio has not taken scene 1 yet")),
-    listener: vec![String::from("Heard from this view")],
-    voices,
-    unlisted: Some(String::from("3 quieter voices not listed")),
-    music: vec![String::from("Track zaton_1 at 0:12 of 3:00")],
-    channels,
-    mixer: vec![String::from("Real voices 1 of 1024 targets")],
-    refused: vec![String::from("missing\\sound: not found")],
-    acoustics: vec![String::from("The acoustics run")],
-  }
+  let mut audio: DeveloperAudio = DeveloperAudio::default();
+
+  audio.answer = Some(DeveloperAnswerAge::Answered {
+    age: Duration::from_millis(100),
+  });
+  audio.unheard = Some(String::from("The audio has not taken scene 1 yet"));
+  audio.listener = vec![String::from("Heard from this view")];
+  audio.voices = voices;
+  audio.unlisted = Some(String::from("3 quieter voices not listed"));
+  audio.music = vec![String::from("Track zaton_1 at 0:12 of 3:00")];
+  audio.channels = channels;
+  audio.mixer = vec![String::from("Real voices 1 of 1024 targets")];
+  audio.refused = vec![String::from("missing\\sound: not found")];
+  audio.acoustics = vec![String::from("The acoustics run")];
+  audio
+}
+
+/// Nothing heard, as with no game: only the volumes, and why nothing else shows.
+fn create_absent(volumes: Vec<DeveloperVolume>) -> DeveloperAudio {
+  let mut audio: DeveloperAudio = DeveloperAudio::default();
+
+  audio.volumes = volumes;
+  audio.absent = Some(String::from("No game runs yet: the level is still opening"));
+  audio
 }
 
 fn has(painted: &[String], text: &str) -> bool {
@@ -164,10 +175,11 @@ fn shows_a_shut_section_once_its_header_is_clicked() {
 #[test]
 fn wraps_a_long_refusal_at_the_width_the_short_lines_and_tables_take() {
   let reason: String = "the file cannot be decoded ".repeat(12);
-  let mut panel: DeveloperAudioPanel = create_panel(DeveloperAudio {
-    refused: vec![format!("missing\\sound: {reason}")],
-    ..create_audio()
-  });
+  let mut audio: DeveloperAudio = create_audio();
+
+  audio.refused = vec![format!("missing\\sound: {reason}")];
+
+  let mut panel: DeveloperAudioPanel = create_panel(audio);
   let context: egui::Context = egui::Context::default();
 
   click(&mut panel, &context, "Mixer");
@@ -196,14 +208,72 @@ fn wraps_a_long_refusal_at_the_width_the_short_lines_and_tables_take() {
 }
 
 #[test]
-fn says_why_nothing_shows_and_no_section_while_no_level_is_heard() {
-  let painted: Vec<String> = paint_texts(
-    &mut create_panel(DeveloperAudio {
-      absent: Some(String::from("No game runs yet: the level is still opening")),
-      ..DeveloperAudio::default()
-    }),
-    &egui::Context::default(),
+fn asks_a_volume_once_its_drag_ends_and_shows_the_settings_value_after() {
+  let mut panel: DeveloperAudioPanel = create_panel(create_absent(vec![
+    DeveloperVolume {
+      name: String::from("master"),
+      value: 1.0,
+    },
+    DeveloperVolume {
+      name: String::from("music"),
+      value: 0.5,
+    },
+  ]));
+  let context: egui::Context = egui::Context::default();
+
+  context.all_styles_mut(|style| style.animation_time = 0.0);
+
+  let painted: Vec<(String, egui::Rect)> = paint(&mut panel, &context, Vec::new());
+  let at: egui::Pos2 = painted
+    .iter()
+    .find(|(text, _)| text.starts_with("0.5"))
+    .map(|(_, rect)| rect.center())
+    .unwrap_or_else(|| panic!("the music volume is drawn: {painted:?}"));
+  let button = |pos: egui::Pos2, pressed: bool| egui::Event::PointerButton {
+    pos,
+    button: egui::PointerButton::Primary,
+    pressed,
+    modifiers: egui::Modifiers::NONE,
+  };
+
+  assert!(
+    painted.iter().any(|(text, _)| text == "music "),
+    "the names in one column: {painted:?}"
   );
+
+  paint(
+    &mut panel,
+    &context,
+    vec![egui::Event::PointerMoved(at), button(at, true)],
+  );
+
+  for step in 1..=4 {
+    paint(
+      &mut panel,
+      &context,
+      vec![egui::Event::PointerMoved(at + egui::vec2(10.0 * step as f32, 0.0))],
+    );
+  }
+
+  assert!(
+    panel.get_audio_mut().take_asked().is_empty(),
+    "nothing is asked during the drag"
+  );
+
+  paint(&mut panel, &context, vec![button(at + egui::vec2(40.0, 0.0), false)]);
+
+  let asked: Vec<DeveloperAudioAsk> = panel.get_audio_mut().take_asked();
+
+  assert_eq!(asked.len(), 1, "one ask once the drag ends: {asked:?}");
+  assert!(
+    matches!(&asked[0], DeveloperAudioAsk::Volume { name, value } if name == "music" && *value > 0.5),
+    "{asked:?}"
+  );
+}
+
+#[test]
+fn says_why_nothing_shows_and_no_section_while_no_level_is_heard() {
+  let painted: Vec<String> = paint_texts(&mut create_panel(create_absent(Vec::new())), &egui::Context::default());
 
   assert!(has(&painted, "No game runs yet"));
   assert!(!has(&painted, "Listener"), "{painted:?}");

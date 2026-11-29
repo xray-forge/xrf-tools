@@ -77,6 +77,22 @@ export type AudioTransportState = {
 };
 
 /**
+ * How loud each category plays under the master, each from 0 (silent) to 1 (as recorded), linear as a media element's
+ * volume is: what a host keeps between runs and turns into the mixer's gains.
+ */
+export type AudioVolumes = {
+  master: number | null;
+  /** A level's music tracks. */
+  music: number | null;
+  /** Static sounds, the weather's ambient channels, rain, thunder and ambient effects. */
+  ambience: number | null;
+  /** Sounds at the world's objects: anomalies and campfires. */
+  world: number | null;
+  /** Sounds a tool previews, such as an archived sound. */
+  previews: number | null;
+};
+
+/**
  * A sound's waveform: the loudest sample of each equal stretch of its frames, over every channel, and how long it
  * plays.
  */

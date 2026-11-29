@@ -1,8 +1,10 @@
 use std::cmp::Ordering;
 use std::time::Duration;
 
+use xrf_audio::{AudioBus, AudioGains, AudioVolumes};
 use xrf_game_developer::{
-  DeveloperAnswerAge, DeveloperAudio, DeveloperAudioPanel, DeveloperPanel, DeveloperTable, DeveloperTableColumn,
+  DeveloperAnswerAge, DeveloperAudio, DeveloperAudioAsk, DeveloperAudioPanel, DeveloperPanel, DeveloperTable,
+  DeveloperTableColumn, DeveloperVolume,
 };
 use xrf_world::{
   WorldSoundAcousticsReport, WorldSoundCategory, WorldSoundChannelReport, WorldSoundKind, WorldSoundMusicReport,
@@ -10,15 +12,17 @@ use xrf_world::{
 };
 
 use crate::console::game_console_state::GameConsoleState;
+use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_read::GameSoundRead;
 use crate::time::game_clock::GameClock;
 
-/// The game's side of the audio panel: its read of the level's sound, made four times a second at most and only while
-/// the panel is open, and the panel's lines and tables made from each: whether and where the level is heard, the
-/// voices loudest first, the music and the ambient's channels, the mixer and what it refused, and the acoustics.
+/// The game's side of the audio panel: the volumes as the settings hold them, each set as the console sets it; its read
+/// of the level's sound, made four times a second at most and only while the panel is open, and the panel's lines and
+/// tables made from each: whether and where the level is heard, the voices loudest first, the music and the ambient's
+/// channels, the mixer with what it refused and its gains, and the acoustics.
 pub(crate) struct GameAudioPanel {
   view: DeveloperAudioPanel,
   read: GameSoundRead,
@@ -43,6 +47,9 @@ impl GameAudioPanel {
   /// Why nothing shows while no game runs.
   const NO_GAME: &'static str = GameConsoleState::NO_GAME;
 
+  /// The settings group the volumes are set in, a volume's path its name under it.
+  const VOLUMES: &'static str = "audio.volumes";
+
   /// Why nothing shows while the view shows no level.
   const NO_LEVEL: &'static str = "No level shown: nothing is heard";
 
@@ -50,31 +57,48 @@ impl GameAudioPanel {
     &mut self.view
   }
 
-  /// Shows what `heard` found in `audio`: the report's lines and tables, or why there are none.
+  /// Shows what `heard` found in `audio`: the report's lines and tables, or why there are none. The volumes and what
+  /// the panel asked are not the read's, and stay.
   fn show_heard(audio: &mut DeveloperAudio, heard: &GameSoundHeard) {
-    let Some(report) = &heard.report else {
-      *audio = DeveloperAudio {
-        absent: Some(String::from(Self::NO_LEVEL)),
-        ..DeveloperAudio::default()
-      };
+    let report: Option<&WorldSoundReport> = heard.report.as_ref();
 
-      return;
-    };
+    audio.absent = report.is_none().then(|| String::from(Self::NO_LEVEL));
+    audio.unheard = heard.unheard.clone();
+    audio.listener = report.map_or_else(Vec::new, Self::create_listener);
+    audio.voices = report.map_or_else(DeveloperTable::default, |report| Self::create_voices(&report.voices));
+    audio.unlisted = report
+      .filter(|report| report.voices.len() > Self::VOICES)
+      .map(|report| format!("{} quieter voices not listed", report.voices.len() - Self::VOICES));
+    audio.music = report.map_or_else(Vec::new, |report| {
+      Self::create_music(report.music.as_ref(), report.ambient.as_deref())
+    });
+    audio.channels = report.map_or_else(DeveloperTable::default, |report| {
+      Self::create_channels(&report.channels)
+    });
+    audio.mixer = report.map_or_else(Vec::new, |report| Self::create_mixer(report, heard.gains));
+    audio.refused = report.map_or_else(Vec::new, |report| {
+      report.refused.iter().map(Self::describe_refusal).collect()
+    });
+    audio.acoustics = report
+      .and_then(|report| report.acoustics.as_ref())
+      .map_or_else(Vec::new, Self::create_acoustics);
+  }
 
-    // How fresh the read is, `fill` sets each build after this.
-    *audio = DeveloperAudio {
-      unheard: heard.unheard.clone(),
-      listener: Self::create_listener(report),
-      voices: Self::create_voices(&report.voices),
-      unlisted: (report.voices.len() > Self::VOICES)
-        .then(|| format!("{} quieter voices not listed", report.voices.len() - Self::VOICES)),
-      music: Self::create_music(report.music.as_ref(), report.ambient.as_deref()),
-      channels: Self::create_channels(&report.channels),
-      mixer: Self::create_mixer(report),
-      refused: report.refused.iter().map(Self::describe_refusal).collect(),
-      acoustics: report.acoustics.as_ref().map_or_else(Vec::new, Self::create_acoustics),
-      ..DeveloperAudio::default()
-    };
+  /// The master and each category the game plays, as the settings hold them; the previews bus is a tool's, which the
+  /// game plays nothing on.
+  fn create_volumes(volumes: &AudioVolumes) -> Vec<DeveloperVolume> {
+    [
+      ("master", volumes.master),
+      ("music", volumes.music),
+      ("ambience", volumes.ambience),
+      ("world", volumes.world),
+    ]
+    .into_iter()
+    .map(|(name, value)| DeveloperVolume {
+      name: String::from(name),
+      value,
+    })
+    .collect()
   }
 
   /// Whether the level is heard, where from, and the game time its schedules read.
@@ -200,17 +224,32 @@ impl GameAudioPanel {
     table
   }
 
-  /// The real voices against the engine's targets and the mixer's load, as the audio last told them; nothing before it
-  /// did.
-  fn create_mixer(report: &WorldSoundReport) -> Vec<String> {
-    let Some(load) = report.mixer_load else {
+  /// The real voices against the engine's targets, the mixer's load and the gains it plays at, as the audio last told
+  /// them; nothing before it did.
+  fn create_mixer(report: &WorldSoundReport, gains: Option<AudioGains>) -> Vec<String> {
+    let (Some(load), Some(gains)) = (report.mixer_load, gains) else {
       return Vec::new();
     };
+    let buses: Vec<String> = AudioBus::ALL
+      .into_iter()
+      .map(|bus| format!("{} {:.2}", Self::name_bus(bus), gains.get_bus(bus)))
+      .collect();
 
     vec![
       format!("Real voices {} of {} targets", report.real_voices, report.targets),
       format!("Mixer load {:.1}% of the device's period", load * 100.0),
+      format!("Gains master {:.2}, {}", gains.master, buses.join(", ")),
     ]
+  }
+
+  /// A bus of the mixer, as the gains line names it, the settings' name for its volume.
+  fn name_bus(bus: AudioBus) -> &'static str {
+    match bus {
+      AudioBus::Music => "music",
+      AudioBus::Ambience => "ambience",
+      AudioBus::World => "world",
+      AudioBus::Previews => "previews",
+    }
   }
 
   /// A sound that could not play, what would have played it where known, and why.
@@ -286,15 +325,18 @@ impl GamePanelSource for GameAudioPanel {
     self.get_view_mut()
   }
 
-  /// Fills the panel at the lent clock: reads the level's sound and how the running game's audio hears it once due,
-  /// shows each read as it is made, and tells how fresh what it shows is; nothing is read while no game runs.
+  /// Fills the panel at the lent clock: the volumes from the settings, whether a game runs or not; then reads the
+  /// level's sound and how the running game's audio hears it once due, shows each read as it is made, and tells how
+  /// fresh what it shows is; nothing is read while no game runs.
   fn fill(&mut self, lent: &GamePanelLent<'_>) {
     let audio: &mut DeveloperAudio = self.view.get_audio_mut();
+
+    audio.volumes = Self::create_volumes(&lent.settings.get().audio.volumes);
+
     let Some(server) = lent.audio else {
-      *audio = DeveloperAudio {
-        absent: Some(String::from(Self::NO_GAME)),
-        ..DeveloperAudio::default()
-      };
+      Self::show_heard(audio, &GameSoundHeard::default());
+      audio.absent = Some(String::from(Self::NO_GAME));
+      audio.answer = None;
 
       return;
     };
@@ -307,5 +349,20 @@ impl GamePanelSource for GameAudioPanel {
       .read
       .get_age(lent.now)
       .map(|age| DeveloperAnswerAge::Answered { age });
+  }
+
+  /// Each volume let go of as the console line that sets it, refused or held to its bounds as the console's are.
+  fn take_asks(&mut self) -> Vec<GamePanelAsk> {
+    self
+      .view
+      .get_audio_mut()
+      .take_asked()
+      .into_iter()
+      .map(|ask| match ask {
+        DeveloperAudioAsk::Volume { name, value } => {
+          GamePanelAsk::Console(format!("{}.{name} {value:.2}", Self::VOLUMES))
+        }
+      })
+      .collect()
   }
 }

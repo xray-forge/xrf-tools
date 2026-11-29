@@ -16,7 +16,7 @@ impl GameSettings {
   }
 
   /// Holds every setting the renderer bounds to the bounds it holds them to as it takes them, so the settings read as
-  /// they are drawn with. The window's settings are not the renderer's and stay as they are.
+  /// they are drawn with, and the sensitivity and the volumes to theirs. The window's settings stay as they are.
   pub fn hold_to_bounds(&mut self) {
     let mut options: RenderViewOptions = self.get_view_options();
 
@@ -25,5 +25,6 @@ impl GameSettings {
     self.view = options.features;
     self.upscaling = options.output.upscaling;
     self.input.hold_to_bounds();
+    self.audio.hold_to_bounds();
   }
 }

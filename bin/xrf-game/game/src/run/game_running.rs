@@ -1,12 +1,12 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use xrf_audio::AudioServer;
+use xrf_audio::{AudioServer, AudioVolumes};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopRefusal, LoopStatus, LoopStepper};
 use xrf_game_movement::{MovementCommand, MovementEvent, MovementHeading};
 use xrf_game_platform::PlatformEvent;
-use xrf_game_settings::GameInputSettings;
+use xrf_game_settings::{GameInputSettings, GameSettings};
 use xrf_world::{WorldFedCamera, WorldSoundCues};
 
 use crate::console::lent::game_console_game::GameConsoleGame;
@@ -46,7 +46,8 @@ pub(crate) struct GameRunning {
 
 impl GameRunning {
   /// Starts the loop over `session`'s state, from now, and shows its level in `view`, the player's view facing where
-  /// `look` faces, which starts where the state's player does; its keys bound with `input`'s over the tree's.
+  /// `look` faces, which starts where the state's player does; its keys bound with the input `settings` lay over the
+  /// tree's, its sound at their volumes, set before the level is first heard.
   ///
   /// # Errors
   ///
@@ -55,7 +56,7 @@ impl GameRunning {
     session: GameSession,
     view: &GameView,
     look: &Arc<GameLook>,
-    input: &GameInputSettings,
+    settings: &GameSettings,
   ) -> XrfResult<Self> {
     let GameSession {
       host,
@@ -90,20 +91,30 @@ impl GameRunning {
     // has read the level's weather.
     weather.start(view);
 
-    Ok(Self {
+    let running: Self = Self {
       game_loop,
       weather,
       footsteps,
       cues,
-      bindings: GameBindings::new(&controls, input),
+      bindings: GameBindings::new(&controls, &settings.input),
       controls,
       host,
-    })
+    };
+
+    // Nothing of the level is heard until it stands ready, seconds after it is shown.
+    running.set_volumes(&settings.audio.volumes);
+
+    Ok(running)
   }
 
   /// The movement command a platform event asks for by the keys bound, none for one no binding reads.
   pub(crate) fn read_input(&self, event: &PlatformEvent) -> Option<MovementCommand> {
     self.bindings.read(event)
+  }
+
+  /// Plays the level's sound at `volumes` from the audio's next block: as the game starts, and as they change.
+  pub(crate) fn set_volumes(&self, volumes: &AudioVolumes) {
+    self.get_audio().set_gains(volumes.get_gains());
   }
 
   /// Binds the keys again with `input`'s over the tree's controls, as the player's bindings changed.

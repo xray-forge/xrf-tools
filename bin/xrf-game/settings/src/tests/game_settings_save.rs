@@ -79,3 +79,24 @@ fn saves_changes_over_the_files_own_settings_and_reads_them_back() {
 
   let _ = fs::remove_dir_all(file.parent().expect("a folder"));
 }
+
+#[test]
+fn saves_a_volume_and_reads_it_back_under_a_runs_own_argument() {
+  let file: PathBuf = create_file("volumes");
+
+  GameSettings::save_changes(std::slice::from_ref(&file), &[change("audio.volumes.music", "0.5")]).expect("saved");
+
+  let read: GameSettings = GameSettings::load(
+    std::slice::from_ref(&file),
+    None,
+    &[String::from("audio.volumes.world=3")],
+  );
+  let text: String = fs::read_to_string(&file).expect("written");
+
+  assert!(text.contains("[audio.volumes]"), "{text}");
+  assert!((read.audio.volumes.music - 0.5).abs() < 1e-6);
+  assert!((read.audio.volumes.world - 1.0).abs() < 1e-6, "held to full");
+  assert!((read.audio.volumes.master - 1.0).abs() < 1e-6);
+
+  let _ = fs::remove_dir_all(file.parent().expect("a folder"));
+}

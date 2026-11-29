@@ -12,6 +12,8 @@ pub enum GameSettingsGroup {
   Window,
   /// How the player's input reads (`input.`): the mouse's sensitivity and the bindings.
   Input,
+  /// How loud the game plays (`audio.`): the volumes.
+  Audio,
 }
 
 impl GameSettingsGroup {
@@ -23,6 +25,7 @@ impl GameSettingsGroup {
       "upscaling" => Some(Self::Upscaling),
       "window" => Some(Self::Window),
       "input" => Some(Self::Input),
+      "audio" => Some(Self::Audio),
       _ => None,
     }
   }

@@ -11,4 +11,4 @@ mod tests;
 
 pub use focus::AudioFocus;
 pub use preview::{PreviewEvents, PreviewTransports};
-pub use settings::{AudioSettings, AudioSettingsStore, AudioVolumes};
+pub use settings::{AudioSettings, AudioSettingsStore};

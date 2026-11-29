@@ -86,7 +86,7 @@ impl<'a> GamePlay<'a> {
       self
         .context
         .flow
-        .advance(self.context.view, &self.context.settings.get().input)?;
+        .advance(self.context.view, self.context.settings.get())?;
       self.context.settle_console();
       self.layers.update(&mut self.context)?;
       self.settle_input(platform.get_time());
@@ -115,7 +115,8 @@ impl<'a> GamePlay<'a> {
   }
 
   /// Applies what changed in the settings since the last frame, by group: the view draws with its groups' from this
-  /// frame, the running game binds its keys again with the input group's; the window's wait for the next start.
+  /// frame, the running game binds its keys again with the input group's and plays at the audio group's volumes; the
+  /// window's wait for the next start. A game that starts later takes them as it starts.
   fn apply_settings(&mut self) {
     let changes: GameSettingsChanges = self.context.settings.take_changes();
 
@@ -131,6 +132,12 @@ impl<'a> GamePlay<'a> {
       && let Some(running) = self.context.flow.get_running_mut()
     {
       running.rebind(&self.context.settings.get().input);
+    }
+
+    if changes.has(GameSettingsGroup::Audio)
+      && let Some(running) = self.context.flow.get_running()
+    {
+      running.set_volumes(&self.context.settings.get().audio.volumes);
     }
   }
 

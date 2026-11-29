@@ -1,4 +1,6 @@
 use crate::panel::developer_draft::DeveloperDraft;
+use crate::panel::developer_drag::DeveloperDrag;
+use crate::panel::developer_dragged::DeveloperDragged;
 use crate::panel::developer_field::DeveloperField;
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
@@ -20,7 +22,7 @@ pub struct DeveloperWeatherPanel {
   /// The time typed into its field while it had the keyboard in the last build.
   editing: Option<DeveloperDraft>,
   /// The time factor while it is dragged or typed, none otherwise, so it shows the game's between.
-  factor: Option<f32>,
+  dragged: Option<DeveloperDragged>,
 }
 
 impl DeveloperWeatherPanel {
@@ -48,6 +50,9 @@ impl DeveloperWeatherPanel {
 
   /// What names the time's field among the panel's.
   const TIME_KEY: &'static str = "time_of_day";
+
+  /// What names the time factor's drag value among the panel's.
+  const FACTOR_KEY: &'static str = "time_factor";
 
   /// What the panel shows, for the game to fill and to take what it asked.
   pub fn get_weather_mut(&mut self) -> &mut DeveloperWeather {
@@ -125,9 +130,7 @@ impl DeveloperWeatherPanel {
     });
   }
 
-  /// The time of day to type, forward only, and the buttons moving to a preset or to the next keyframe; the time factor
-  /// to drag or type, sent once the drag ends or the typing is entered, and its preset buttons beside the factor the
-  /// day runs at.
+  /// The time of day to type, forward only, and the buttons moving to a preset or to the next keyframe.
   fn show_time(&mut self, ui: &mut egui::Ui, editing: Option<&DeveloperDraft>, asked: &mut Vec<DeveloperWeatherAsk>) {
     let weather: &DeveloperWeather = &self.weather;
 
@@ -163,25 +166,32 @@ impl DeveloperWeatherPanel {
           asked.push(DeveloperWeatherAsk::TimeOfDay(next.clone()));
         }
       });
+    });
+  }
+
+  /// The time factor to drag or type, sent once the drag ends or the typing is entered, and its preset buttons beside
+  /// the factor the day runs at; usable as the time of day is.
+  fn show_factor(
+    &mut self,
+    ui: &mut egui::Ui,
+    dragged: Option<&DeveloperDragged>,
+    asked: &mut Vec<DeveloperWeatherAsk>,
+  ) {
+    let weather: &DeveloperWeather = &self.weather;
+
+    ui.add_enabled_ui(weather.time_unavailable.is_none(), |ui| {
       ui.horizontal(|ui| {
         ui.label("time factor");
 
-        let mut factor: f32 = self.factor.or(weather.time_factor).unwrap_or(1.0);
-        let drag = ui.add(egui::DragValue::new(&mut factor).range(Self::FACTOR_RANGE).speed(1.0));
+        let drag: DeveloperDrag<'_> = DeveloperDrag {
+          key: Self::FACTOR_KEY,
+          value: weather.time_factor.unwrap_or(1.0),
+          range: Self::FACTOR_RANGE,
+          speed: 1.0,
+        };
 
-        if drag.drag_stopped() || drag.lost_focus() {
-          self.factor = None;
-
-          if weather
-            .time_factor
-            .is_none_or(|current| (current - factor).abs() > f32::EPSILON)
-          {
-            asked.push(DeveloperWeatherAsk::TimeFactor(factor));
-          }
-        } else if drag.dragged() || drag.has_focus() {
-          self.factor = Some(factor);
-        } else {
-          self.factor = None;
+        if let Some(factor) = drag.show(ui, dragged, &mut self.dragged) {
+          asked.push(DeveloperWeatherAsk::TimeFactor(factor));
         }
 
         for preset in Self::FACTORS {
@@ -206,8 +216,9 @@ impl DeveloperPanel for DeveloperWeatherPanel {
   }
 
   fn show(&mut self, ui: &mut egui::Ui) {
-    // Kept only by the field drawn with the keyboard in this build, as the graphics panel's settings keep theirs.
+    // Kept only by the field or drag value held in this build, as the graphics panel's settings keep theirs.
     let editing: Option<DeveloperDraft> = self.editing.take();
+    let dragged: Option<DeveloperDragged> = self.dragged.take();
     let mut asked: Vec<DeveloperWeatherAsk> = Vec::new();
 
     DeveloperSection::show(ui, "Now", true, |ui| {
@@ -218,6 +229,7 @@ impl DeveloperPanel for DeveloperWeatherPanel {
     DeveloperSection::show(ui, "Weather", true, |ui| self.show_weather(ui, &mut asked));
     DeveloperSection::show(ui, "Time", true, |ui| {
       self.show_time(ui, editing.as_ref(), &mut asked);
+      self.show_factor(ui, dragged.as_ref(), &mut asked);
     });
     DeveloperSection::show(ui, "Mix", false, |ui| {
       DeveloperTableView::show(ui, &self.weather.mix, "No weather reported yet");

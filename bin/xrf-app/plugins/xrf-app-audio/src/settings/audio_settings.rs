@@ -1,8 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_app_core::preferences::PreferenceKey;
-use xrf_audio::{AudioBus, AudioGains, AudioOutputChoice, AudioSpatialization};
-
-use crate::settings::audio_volumes::AudioVolumes;
+use xrf_audio::{AudioGains, AudioOutputChoice, AudioSpatialization, AudioVolumes};
 
 /// How the application plays sound, kept by the backend between runs so it holds before any page loads; stored
 /// settings that no longer read fall back to the defaults.
@@ -38,7 +36,7 @@ impl AudioSettings {
 
     AudioGains {
       master: if is_muted { 0.0 } else { self.volumes.master },
-      buses: AudioBus::ALL.map(|bus| self.volumes.get_bus(bus)),
+      ..self.volumes.get_gains()
     }
   }
 }

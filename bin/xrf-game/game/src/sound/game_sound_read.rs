@@ -1,10 +1,10 @@
 use std::time::{Duration, Instant};
 
-use xrf_audio::AudioServer;
 use xrf_level_source::LevelSoundReport;
 use xrf_world::WorldSceneSound;
 
 use crate::sound::game_sound_heard::GameSoundHeard;
+use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 
 /// A developer panel's read of the level's sound, on the calling thread at most once a period: the world's report,
@@ -33,7 +33,7 @@ impl GameSoundRead {
 
   /// Reads `view`'s level and how `audio` hears it at `now`, where the period passed since the last read, answering
   /// whether it read.
-  pub(crate) fn read_if_due(&mut self, view: &dyn GameSoundView, audio: &AudioServer, now: Instant) -> bool {
+  pub(crate) fn read_if_due(&mut self, view: &dyn GameSoundView, audio: &dyn GameSoundServer, now: Instant) -> bool {
     if self
       .read
       .is_some_and(|read| now.saturating_duration_since(read) < self.period)
@@ -58,22 +58,25 @@ impl GameSoundRead {
   }
 
   /// What `view`'s level plays as the world schedules it, joined with how `audio` hears its scene.
-  fn hear(view: &dyn GameSoundView, audio: &AudioServer) -> GameSoundHeard {
+  fn hear(view: &dyn GameSoundView, audio: &dyn GameSoundServer) -> GameSoundHeard {
     let Some(WorldSceneSound { scene, report }) = view.report_sound() else {
       return GameSoundHeard::default();
     };
 
     match audio.describe_scene(scene.0) {
       Ok(Some(heard)) => GameSoundHeard {
+        gains: Some(heard.gains),
         report: Some(LevelSoundReport::join(report, heard)),
         unheard: None,
       },
       Ok(None) => GameSoundHeard {
         report: Some(report),
+        gains: None,
         unheard: Some(format!("The audio has not taken scene {} yet", scene.0)),
       },
       Err(error) => GameSoundHeard {
         report: Some(report),
+        gains: None,
         unheard: Some(format!("The audio did not answer: {error}")),
       },
     }

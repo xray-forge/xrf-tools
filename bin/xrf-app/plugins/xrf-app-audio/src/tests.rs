@@ -2,12 +2,12 @@ use std::sync::Arc;
 
 use xrf_audio::{
   AudioBus, AudioEngineParts, AudioEngineSettings, AudioOutputChoice, AudioServer, AudioSpatialization,
-  AudioTransportPlayback,
+  AudioTransportPlayback, AudioVolumes,
 };
 
 use crate::focus::AudioFocus;
 use crate::preview::{PreviewEvents, PreviewTransports};
-use crate::settings::{AudioSettings, AudioVolumes};
+use crate::settings::AudioSettings;
 
 // The server plays to nothing: no device opens in a test.
 fn transports() -> PreviewTransports {

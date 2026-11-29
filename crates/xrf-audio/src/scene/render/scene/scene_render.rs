@@ -13,6 +13,7 @@ use crate::acoustics::scene::simulation_pace::SimulationPace;
 use crate::acoustics::scene::source_acoustics::SourceAcoustics;
 use crate::control::audio_play::AudioPlay;
 use crate::control::engine::audio_engine::AudioEngine;
+use crate::control::server::audio_gains::AudioGains;
 use crate::decode::stream::sound_stream_start::SoundStreamStart;
 use crate::decode::stream::stream_control::StreamControl;
 use crate::scene::host::audio_scene_geometry::AudioSceneGeometry;
@@ -342,6 +343,7 @@ impl SceneRender {
       real_voices: self.real_voices,
       targets: self.rules.get_targets() as u32,
       mixer_load: 0.0,
+      gains: AudioGains::default(),
       acoustics: self.acoustics.report(),
     }
   }

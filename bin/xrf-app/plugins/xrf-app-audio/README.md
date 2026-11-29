@@ -9,7 +9,7 @@ domain plays its own sounds through these units, as the archives plugin opens an
 
 - `focus/`: `AudioFocus`, the windows that have the focus; it sets the server's gains from the settings' volumes,
   silencing the master in the background when the settings say so.
-- `settings/`: `AudioSettings` (device, `AudioVolumes`, background mute, and the gains they make) and
+- `settings/`: `AudioSettings` (device, `xrf-audio`'s `AudioVolumes`, background mute, and the gains they make) and
   `AudioSettingsStore`, which keeps them in the backend's preferences under `audio.settings`, so they apply before any
   page loads.
 - `preview/`: `PreviewTransports`, the previews open on the server's Previews bus by `xrf_audio::AudioTransportId`, each

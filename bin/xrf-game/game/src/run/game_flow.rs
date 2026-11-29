@@ -4,7 +4,7 @@ use std::task::Waker;
 use rayon::ThreadPool;
 use xrf_error::XrfResult;
 use xrf_game_developer::{DeveloperLoading, DeveloperPicture};
-use xrf_game_settings::GameInputSettings;
+use xrf_game_settings::GameSettings;
 
 use crate::input::game_look::GameLook;
 use crate::load::game_load_progress::GameLoadProgress;
@@ -99,13 +99,13 @@ impl GameFlow {
   }
 
   /// Moves the load on a frame: what the opening told taken (its picture kept for the loading view, its game started
-  /// and shown in `view`, its keys bound with `input`'s), the renderer's stages followed and the load's view kept to
-  /// draw; once every stage ended, the game is played.
+  /// and shown in `view` with the run's `settings` as they stand: its keys bound, its volumes set), the renderer's
+  /// stages followed and the load's view kept to draw; once every stage ended, the game is played.
   ///
   /// # Errors
   ///
   /// Returns why the game did not open, or its loop did not start.
-  pub(crate) fn advance(&mut self, view: &GameView, input: &GameInputSettings) -> XrfResult<()> {
+  pub(crate) fn advance(&mut self, view: &GameView, settings: &GameSettings) -> XrfResult<()> {
     let opened: Vec<GameOpened> = self.opening.as_ref().map(GameOpening::take).unwrap_or_default();
 
     for event in opened {
@@ -117,7 +117,7 @@ impl GameFlow {
           // The loop wakes the main thread to each frame it publishes, rather than be looked at.
           session.loop_session.waker = Some(self.waker.clone());
           self.opening = None;
-          self.running = Some(GameRunning::start(session, view, &self.look, input)?);
+          self.running = Some(GameRunning::start(session, view, &self.look, settings)?);
         }
       }
     }

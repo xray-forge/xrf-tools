@@ -53,5 +53,33 @@ fn groups_a_path_by_its_first_part() {
     GameSettingsGroup::of_path("upscaling.mode"),
     Some(GameSettingsGroup::Upscaling)
   );
+  assert_eq!(
+    GameSettingsGroup::of_path("audio.volumes.music"),
+    Some(GameSettingsGroup::Audio)
+  );
   assert_eq!(GameSettingsGroup::of_path("sound.volume"), None);
+}
+
+#[test]
+fn holds_each_volume_between_silent_and_full_as_an_audio_change() {
+  let mut store: GameSettingsStore = GameSettingsStore::new(GamePreset::High.get_settings(), Vec::new());
+  let mut set = |path: &str, value: &str| store.set(path, value).map(|entry| entry.value);
+
+  assert_eq!(set("audio.volumes.music", "0.25"), Ok(String::from("0.25")));
+  assert_eq!(set("audio.volumes.world", "2"), Ok(String::from("1.0")));
+  assert_eq!(set("audio.volumes.master", "-0.5"), Ok(String::from("0.0")));
+  assert!(set("audio.volumes.ambience", "loud").is_err());
+  assert!(store.get().audio.volumes.music.eq(&0.25));
+  assert!(
+    store.get().audio.volumes.ambience.eq(&1.0),
+    "a refused value leaves it full"
+  );
+  assert!(store.take_changes().has(GameSettingsGroup::Audio));
+}
+
+#[test]
+fn starts_every_volume_full_as_the_mixer_does() {
+  let settings = GamePreset::High.get_settings();
+
+  assert_eq!(settings.audio.volumes.get_gains(), xrf_audio::AudioGains::default());
 }

@@ -9,6 +9,7 @@ use crate::acoustics::scene::simulation_pace::SimulationPace;
 use crate::control::engine::audio_engine_parts::AudioEngineParts;
 use crate::control::engine::audio_engine_settings::AudioEngineSettings;
 use crate::control::server::audio_control::AudioControl;
+use crate::control::server::audio_gains::AudioGains;
 use crate::control::server::control_request::ControlRequest;
 use crate::control::server::control_runtime::ControlRuntime;
 use crate::control::server::events::audio_event::AudioEvent;
@@ -106,6 +107,11 @@ impl OfflineSession {
   /// Places sounds for headphones or speakers from the next tick.
   pub fn set_spatialization(&mut self, spatialization: AudioSpatialization) {
     let _ = self.control.handle(ControlRequest::SetSpatialization(spatialization));
+  }
+
+  /// Moves the master and bus gains to `gains`.
+  pub fn set_gains(&mut self, gains: AudioGains) {
+    let _ = self.control.handle(ControlRequest::SetGains(gains));
   }
 
   pub fn get_output_rate(&self) -> u32 {

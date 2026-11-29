@@ -37,6 +37,8 @@ pub(crate) struct AudioControl {
   position_interval: Duration,
   /// Whether placed sounds are heard for headphones or speakers.
   spatialization: AudioSpatialization,
+  /// The gains the mixer was last handed whole, as it starts before any is set.
+  gains: AudioGains,
   /// How long passes between two ticks at most, and how the scenes' acoustics keep up.
   tick: Duration,
   pace: SimulationPace,
@@ -79,6 +81,7 @@ impl AudioControl {
       events,
       position_interval,
       spatialization: AudioSpatialization::default(),
+      gains: AudioGains::default(),
       tick,
       pace,
     }
@@ -171,6 +174,7 @@ impl AudioControl {
 
     Some(AudioSceneReport {
       mixer_load: self.engine.get_meter().get_load(),
+      gains: self.gains,
       ..open.get_render().report()
     })
   }
@@ -233,8 +237,9 @@ impl AudioControl {
       refusal = refusal.or(self.engine.set_bus_gain(bus, gains.get_bus(bus)).err());
     }
 
-    if let Some(refusal) = refusal {
-      log::warn!("Audio gains not applied: {refusal}");
+    match refusal {
+      Some(refusal) => log::warn!("Audio gains not applied: {refusal}"),
+      None => self.gains = gains,
     }
   }
 

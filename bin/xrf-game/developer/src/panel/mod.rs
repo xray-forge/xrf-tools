@@ -2,6 +2,8 @@ pub(crate) mod alife;
 pub(crate) mod audio;
 pub(crate) mod developer_answer_age;
 pub(crate) mod developer_draft;
+pub(crate) mod developer_drag;
+pub(crate) mod developer_dragged;
 pub(crate) mod developer_field;
 pub(crate) mod developer_panel;
 pub(crate) mod developer_panel_dock;

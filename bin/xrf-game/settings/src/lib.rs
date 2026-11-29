@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod game_audio_settings;
 pub(crate) mod game_binding_settings;
 pub(crate) mod game_input_settings;
 pub(crate) mod game_preset;
@@ -19,6 +20,7 @@ pub(crate) mod game_window_settings;
 #[cfg(test)]
 mod tests;
 
+pub use crate::game_audio_settings::GameAudioSettings;
 pub use crate::game_binding_settings::GameBindingSettings;
 pub use crate::game_input_settings::GameInputSettings;
 pub use crate::game_preset::GamePreset;

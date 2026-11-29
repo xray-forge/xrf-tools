@@ -1,23 +1,72 @@
 use crate::panel::audio::developer_audio::DeveloperAudio;
+use crate::panel::audio::developer_audio_ask::DeveloperAudioAsk;
 use crate::panel::developer_answer_age::DeveloperAnswerAge;
+use crate::panel::developer_drag::DeveloperDrag;
+use crate::panel::developer_dragged::DeveloperDragged;
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_section::DeveloperSection;
 use crate::panel::table::developer_table_view::DeveloperTableView;
 
-/// The audio panel: how fresh its read is and why nothing, or only the world's side, shows, then in sections a header
-/// opens or shuts, whether the level is heard and the voices it plays open at first, the music and the ambient's
-/// channels, the mixer with what it refused, and the acoustics. It draws a `DeveloperAudio` the game fills and holds
-/// nothing of its own.
+/// The audio panel: the volumes to drag, then how fresh its read is and why nothing, or only the world's side, shows,
+/// then in sections a header opens or shuts, whether the level is heard and the voices it plays open at first, the
+/// music and the ambient's channels, the mixer with what it refused and the gains it plays at, and the acoustics. It
+/// draws a `DeveloperAudio` the game fills and holds only the volume being dragged or typed.
 #[derive(Debug, Default)]
 pub struct DeveloperAudioPanel {
   audio: DeveloperAudio,
+  /// The volume dragged or typed in the last build, none otherwise, so it shows the settings' between.
+  dragged: Option<DeveloperDragged>,
 }
 
 impl DeveloperAudioPanel {
+  /// From silent to full, as the settings hold a volume.
+  const VOLUME_RANGE: std::ops::RangeInclusive<f32> = 0.0..=1.0;
+
+  /// A hundredth of the range for every two points dragged.
+  const VOLUME_SPEED: f64 = 0.005;
+
   /// What the panel shows, for the game to fill.
   pub fn get_audio_mut(&mut self) -> &mut DeveloperAudio {
     &mut self.audio
+  }
+
+  /// Each volume as a drag value from silent to full under its name, its value asked once let go, as the settings take
+  /// it.
+  fn show_volumes(
+    &mut self,
+    ui: &mut egui::Ui,
+    dragged: Option<&DeveloperDragged>,
+    asked: &mut Vec<DeveloperAudioAsk>,
+  ) {
+    // The names in one column, as wide as the longest.
+    let width: usize = self
+      .audio
+      .volumes
+      .iter()
+      .map(|volume| volume.name.chars().count())
+      .max()
+      .unwrap_or(0);
+
+    for volume in &self.audio.volumes {
+      ui.horizontal(|ui| {
+        ui.label(format!("{:<width$}", volume.name));
+
+        let drag: DeveloperDrag<'_> = DeveloperDrag {
+          key: &volume.name,
+          value: volume.value,
+          range: Self::VOLUME_RANGE,
+          speed: Self::VOLUME_SPEED,
+        };
+
+        if let Some(value) = drag.show(ui, dragged, &mut self.dragged) {
+          asked.push(DeveloperAudioAsk::Volume {
+            name: volume.name.clone(),
+            value,
+          });
+        }
+      });
+    }
   }
 
   /// `lines` a label each, as wide as each is.
@@ -67,6 +116,18 @@ impl DeveloperPanel for DeveloperAudioPanel {
   }
 
   fn show(&mut self, ui: &mut egui::Ui) {
+    // Kept only by the drag value held in this build.
+    let dragged: Option<DeveloperDragged> = self.dragged.take();
+    let mut asked: Vec<DeveloperAudioAsk> = Vec::new();
+
+    DeveloperSection::show(ui, "Volumes", true, |ui| {
+      self.show_volumes(ui, dragged.as_ref(), &mut asked);
+    });
+
+    for ask in asked {
+      self.audio.ask(ask);
+    }
+
     let audio: &DeveloperAudio = &self.audio;
     let weak: egui::Color32 = ui.visuals().weak_text_color();
 
@@ -74,7 +135,7 @@ impl DeveloperPanel for DeveloperAudioPanel {
       ui.label(egui::RichText::new(answer).color(weak));
     }
 
-    // Short and the panel's only line then, so it sets the width as a title would.
+    // Short, and the only line under the volumes then, so it never sets the width alone.
     if let Some(absent) = &audio.absent {
       ui.add(egui::Label::new(egui::RichText::new(absent).color(ui.visuals().warn_fg_color)).extend());
 

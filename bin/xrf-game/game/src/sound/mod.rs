@@ -3,4 +3,5 @@ pub(crate) mod game_last_step;
 pub(crate) mod game_sound;
 pub(crate) mod game_sound_heard;
 pub(crate) mod game_sound_read;
+pub(crate) mod game_sound_server;
 pub(crate) mod game_sound_view;
