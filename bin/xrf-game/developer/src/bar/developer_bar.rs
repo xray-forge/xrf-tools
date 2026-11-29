@@ -1,7 +1,7 @@
 use crate::bar::developer_menu::DeveloperMenu;
 
-/// The bar along the top of the console's drawer: its menus, which the game fills, and the console lines their items
-/// asked, which the game takes to run as the drawer's own. It names no egui type; `DeveloperBarView` draws it.
+/// The bar, tools mode's strip across the top of the window: its menus, which the game fills, and the console lines
+/// their items asked, which the game takes to run. It names no egui type; `DeveloperBarView` draws it.
 #[derive(Debug, Default)]
 pub struct DeveloperBar {
   menus: Vec<DeveloperMenu>,

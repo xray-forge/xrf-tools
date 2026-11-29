@@ -10,6 +10,8 @@ use crate::layer::developer_build::DeveloperBuild;
 use crate::layer::developer_frame::DeveloperFrame;
 use crate::layer::developer_loading::DeveloperLoading;
 use crate::layer::developer_picture::DeveloperPicture;
+use crate::layer::developer_room::DeveloperRoom;
+use crate::layer::developer_toast::DeveloperToast;
 use crate::layer::developer_view::DeveloperView;
 use crate::layer::developer_view_click::DeveloperViewClick;
 use crate::paint::developer_paint::DeveloperPaint;
@@ -18,9 +20,9 @@ use crate::panel::developer_panels::DeveloperPanels;
 /// The developer layer: an egui interface over the game, built on the main thread from the platform's events and sent
 /// to the renderer's layer pass as meshes, egui's core alone through a first-party pass. It shows the frame's readout
 /// in the top left corner and the camera's in the bottom right always, the panels the game lends it open
-/// (`DeveloperPanels`), and the console as a drawer from the top while it is open; open, it takes the keyboard and
-/// mouse, for the drawer and the panels alike, and keeps a left click on the view between them for the game to pick
-/// by.
+/// (`DeveloperPanels`), the bar as a strip across the top while tools mode is on, and the console as a drawer below it
+/// while open. While either is on it takes the keyboard and the mouse, for the bar, the drawer and the panels alike, and
+/// keeps a left click on the view between them for the game to pick by.
 pub struct DeveloperLayer {
   context: egui::Context,
   /// Input egui has not been given yet, in the order it came.
@@ -30,6 +32,14 @@ pub struct DeveloperLayer {
   console: DeveloperConsole,
   panels: DeveloperPanels,
   is_open: bool,
+  /// Whether tools mode is on, as the game holds it.
+  is_tools: bool,
+  /// Tools mode as its key or Escape asked it since the last take, for the game to set.
+  tools_asked: Option<bool>,
+  /// The last answer of a line the bar or a panel ran, shown for a while while the drawer is shut.
+  toast: Option<DeveloperToast>,
+  /// Where the last build laid its parts out.
+  room: DeveloperRoom,
   started: Instant,
   /// The picture the loading view shows, let go once loading ends.
   loading_picture: Option<egui::TextureHandle>,
@@ -56,6 +66,10 @@ impl Default for DeveloperLayer {
       console: DeveloperConsole::default(),
       panels: DeveloperPanels::default(),
       is_open: false,
+      is_tools: false,
+      tools_asked: None,
+      toast: None,
+      room: DeveloperRoom::default(),
       started: Instant::now(),
       loading_picture: None,
       is_copy_asked: false,
@@ -70,9 +84,46 @@ impl DeveloperLayer {
   /// The share of the window's height the console's drawer opens to.
   const CONSOLE_SHARE: f32 = 0.4;
 
-  /// Whether the console is open, taking the keyboard and mouse.
+  /// Whether the console is open.
   pub fn is_open(&self) -> bool {
     self.is_open
+  }
+
+  /// Whether tools mode is on, as the game last set it.
+  pub fn is_tools(&self) -> bool {
+    self.is_tools
+  }
+
+  /// Whether the layer holds the keyboard and the mouse: while the drawer is open or tools mode is on.
+  pub fn is_holding(&self) -> bool {
+    self.is_open || self.is_tools
+  }
+
+  /// Sets tools mode as the game holds it; turned off with the drawer shut, any panel field lets the keyboard go.
+  pub fn set_tools(&mut self, is_tools: bool) {
+    self.is_tools = is_tools;
+
+    if !self.is_holding() {
+      self.context.memory_mut(egui::Memory::stop_text_input);
+    }
+  }
+
+  /// What tools mode its key or Escape asked since the last take, for the game to set as `tools on|off` sets it.
+  pub fn take_tools_asked(&mut self) -> Option<bool> {
+    self.tools_asked.take()
+  }
+
+  /// Shows `toast` from the next build for its time, replacing any shown; none while the drawer is open, whose log shows
+  /// the answer.
+  pub fn toast(&mut self, toast: DeveloperToast) {
+    if !self.is_open {
+      self.toast = Some(toast);
+    }
+  }
+
+  /// Where the last build laid its parts out.
+  pub fn get_room(&self) -> DeveloperRoom {
+    self.room
   }
 
   pub fn get_console_mut(&mut self) -> &mut DeveloperConsole {
@@ -96,9 +147,10 @@ impl DeveloperLayer {
     ));
   }
 
-  /// Takes a platform event in `view`, answering whether the layer kept it from the game: the console key always, and
-  /// keys, text and the mouse while the console is open, Escape closing it. Modifier keys are followed either way, so
-  /// one held as the console opens still counts.
+  /// Takes a platform event in `view`, answering whether the layer kept it from the game: the console key and the tools
+  /// key always, and keys, text and the mouse while the drawer is open or tools mode is on, so none reaches the game
+  /// then; Escape shuts the drawer, else asks tools mode off. Modifier keys are followed either way, so one held as
+  /// the console opens still counts.
   pub fn take(&mut self, event: &PlatformEvent, view: DeveloperView) -> bool {
     self.follow_modifiers(&event.kind);
 
@@ -115,14 +167,29 @@ impl DeveloperLayer {
 
         true
       }
-      _ if !self.is_open => false,
+      PlatformEventKind::Key {
+        scancode: DeveloperKeys::TOOLS,
+        is_down,
+        is_repeat,
+      } => {
+        if *is_down && !*is_repeat {
+          self.tools_asked = Some(!self.is_tools);
+        }
+
+        true
+      }
+      _ if !self.is_holding() => false,
       PlatformEventKind::Key {
         scancode: DeveloperKeys::CLOSE,
         is_down: true,
         ..
       } => {
-        self.is_open = false;
-        self.close_console_if_closed();
+        if self.is_open {
+          self.is_open = false;
+          self.close_console_if_closed();
+        } else {
+          self.tools_asked = Some(false);
+        }
 
         true
       }
@@ -200,10 +267,12 @@ impl DeveloperLayer {
     }
   }
 
-  /// Builds one frame of `build`: the frame lines in the top left corner and the camera lines in the bottom right, as
-  /// xrf-app lays its viewport's readouts out, and the panels lent, each a window; or, while the level loads, the load's
-  /// view over the whole window in their place. The console's drawer opens over either. While the drawer is open and no
-  /// load shows, a left click on the view between them is kept for `take_view_click`.
+  /// Builds one frame of `build`, laid out from the top (`DeveloperRoom`): the bar's strip while tools mode is on, the
+  /// drawer under it while open, then in the room left the frame lines in its top left corner and the camera lines in
+  /// the window's bottom right, as xrf-app lays its viewport's readouts out, the panels lent, each a window, and the
+  /// last toast at the room's bottom while the drawer is shut; or, while the level loads, the load's view over the whole
+  /// window in their place. While the drawer is open or tools mode is on and no load shows, a left click on the view is
+  /// kept for `take_view_click`.
   pub fn build(&mut self, build: DeveloperBuild<'_>) -> DeveloperFrame {
     let DeveloperBuild {
       view,
@@ -242,59 +311,69 @@ impl DeveloperLayer {
       self.loading_picture = None;
     }
 
+    // Gone in its time: the game builds the layer on a clock, input or none.
+    if self.toast.as_ref().is_some_and(|toast| !toast.is_shown(Instant::now())) {
+      self.toast = None;
+    }
+
     let is_open: bool = self.is_open;
+    let is_tools: bool = self.is_tools;
     // A click that closes a menu or a list is the popup's, not the view's: egui closes a popup on the click outside it
     // and hands the click on to what lies under it.
     let is_popup_open: bool = egui::Popup::is_any_open(&self.context);
     let console: &mut DeveloperConsole = &mut self.console;
     let panels: &mut DeveloperPanels = &mut self.panels;
     let picture: Option<&egui::TextureHandle> = self.loading_picture.as_ref();
+    let toast: Option<&DeveloperToast> = self.toast.as_ref();
     let mut view_click: Option<egui::Pos2> = None;
+    let mut room: DeveloperRoom = DeveloperRoom::default();
     let output: egui::FullOutput = self.context.run_ui(input, |ui| {
       let height: f32 = ui.ctx().content_rect().height();
+      let fill: egui::Color32 = egui::Color32::from_black_alpha(220);
 
-      // Painted first, so the drawer opens over it.
+      // Painted first, so the bar and the drawer show over it.
       if let Some(loading) = loading {
         Self::show_loading(ui, loading, picture);
       }
 
-      // A drawer at the top, full width, as X-Ray's, id Tech's and Unreal's consoles open, shown whole at once at a
-      // fixed height: a panel sized from its content would shrink by its margin every frame. Closing it is the console
-      // key's or Escape's. The bar is its top row, its height taken from the log's rows; drawn only while the drawer is
-      // open, and closing the drawer closes a menu open in it, as egui lets go of a popup not shown.
-      let drawer: Option<egui::Rect> = is_open.then(|| {
-        egui::Panel::top("developer_console")
-          .exact_size(height * Self::CONSOLE_SHARE)
-          .frame(
-            egui::Frame::new()
-              .fill(egui::Color32::from_black_alpha(220))
-              .inner_margin(8.0),
-          )
+      // The bar is tools mode's own strip across the top; leaving tools mode closes a menu open in it, as egui lets go
+      // of a popup not shown.
+      room.bar = is_tools.then(|| {
+        egui::Panel::top("developer_bar")
+          .frame(egui::Frame::new().fill(fill).inner_margin(4.0))
           .show(ui, |ui| {
             if let Some(bar) = bar.as_deref_mut() {
               DeveloperBarView::show(ui, bar);
             }
-
-            console.show(ui);
           })
           .response
           .rect
       });
-      // The frame block keeps its corner, dropped below the drawer while it is open.
-      let top: f32 = drawer.map_or(0.0, |rect| rect.bottom());
+      // A drawer under the bar, full width, as X-Ray's, id Tech's and Unreal's consoles open, shown whole at once at a
+      // fixed height: a panel sized from its content would shrink by its margin every frame. Closing it is the console
+      // key's or Escape's.
+      room.drawer = is_open.then(|| {
+        egui::Panel::top("developer_console")
+          .exact_size(height * Self::CONSOLE_SHARE)
+          .frame(egui::Frame::new().fill(fill).inner_margin(8.0))
+          .show(ui, |ui| console.show(ui))
+          .response
+          .rect
+      });
+      // What the bar and the drawer leave, the one room everything below them takes.
+      room.free = ui.available_rect_before_wrap();
 
       if loading.is_some() {
         return;
       }
 
-      // Below the drawer while it is open, so neither hides the other.
-      panels.show(ui.ctx(), ui.ctx().content_rect().with_min_y(top), &mut views);
+      panels.show(ui.ctx(), room.free, &mut views);
 
       Self::show_block(
         ui,
         "developer_frame",
         egui::Align2::LEFT_TOP,
-        egui::vec2(8.0, top + 8.0),
+        egui::vec2(8.0, room.free.top() + 8.0),
         frame,
       );
       Self::show_block(
@@ -305,11 +384,17 @@ impl DeveloperLayer {
         camera,
       );
 
-      if is_open && !is_popup_open {
-        view_click = Self::find_view_click(ui);
+      // Kept only while the drawer is shut (`toast`), whose log shows every answer while it is open.
+      if let Some(toast) = toast {
+        Self::show_toast(ui, room.free, toast);
+      }
+
+      if (is_open || is_tools) && !is_popup_open {
+        view_click = Self::find_view_click(ui, room.free);
       }
     });
 
+    self.room = room;
     self.view_click = view_click
       .map(|at| DeveloperViewClick { x: at.x, y: at.y })
       .or(self.view_click);
@@ -419,15 +504,11 @@ impl DeveloperLayer {
     self.view_click.take()
   }
 
-  /// Where a left click landed on the room `ui` has left once the drawer took its share: the view, as egui tells it from
-  /// the layer by its own hit test. The room is one widget under every window, readout and popup, so a click on any of
+  /// Where a left click landed on `free`, the room the bar and the drawer leave: the view, as egui tells it from the
+  /// layer by its own hit test. The room is one widget under every window, readout and popup, so a click on any of
   /// those is theirs, never the view's.
-  fn find_view_click(ui: &mut egui::Ui) -> Option<egui::Pos2> {
-    let response: egui::Response = ui.interact(
-      ui.available_rect_before_wrap(),
-      egui::Id::unique("developer_view"),
-      egui::Sense::click(),
-    );
+  fn find_view_click(ui: &mut egui::Ui, free: egui::Rect) -> Option<egui::Pos2> {
+    let response: egui::Response = ui.interact(free, egui::Id::unique("developer_view"), egui::Sense::click());
 
     response
       .clicked_by(egui::PointerButton::Primary)
@@ -453,9 +534,11 @@ impl DeveloperLayer {
   }
 
   /// Leaves the console's keyboard with its line once the drawer is shut, taken from any panel's field that had it,
-  /// which lets go of what was typed there.
+  /// which lets go of what was typed there; opened, the drawer's log shows what a toast would.
   fn close_console_if_closed(&mut self) {
-    if !self.is_open {
+    if self.is_open {
+      self.toast = None;
+    } else {
       self.console.close();
       self.context.memory_mut(egui::Memory::stop_text_input);
     }
@@ -483,6 +566,32 @@ impl DeveloperLayer {
       .iter()
       .filter_map(|scancode| DeveloperKeys::get_modifier(*scancode))
       .fold(egui::Modifiers::NONE, |modifiers, modifier| modifiers | modifier)
+  }
+
+  /// `toast` at the middle of the bottom of `free`, over the panels, in monospace on a dark backing, a failure in the
+  /// style's error colour; clicks pass through it to what lies under.
+  fn show_toast(ui: &mut egui::Ui, free: egui::Rect, toast: &DeveloperToast) {
+    let color: egui::Color32 = if toast.is_failed {
+      ui.visuals().error_fg_color
+    } else {
+      egui::Color32::from_gray(220)
+    };
+
+    egui::Area::new(egui::Id::unique("developer_toast"))
+      .order(egui::Order::Foreground)
+      .pivot(egui::Align2::CENTER_BOTTOM)
+      .fixed_pos(egui::pos2(free.center().x, free.bottom() - 8.0))
+      .interactable(false)
+      .fade_in(false)
+      .show(ui.ctx(), |ui| {
+        egui::Frame::new()
+          .fill(egui::Color32::from_black_alpha(220))
+          .inner_margin(8.0)
+          .corner_radius(3.0)
+          .show(ui, |ui| {
+            ui.add(egui::Label::new(egui::RichText::new(&toast.line).monospace().color(color)).extend());
+          });
+      });
   }
 
   /// A block of `lines` held to a corner of the window by `anchor`, `offset` in from it, over a dark backing; none

@@ -7,8 +7,11 @@ impl DeveloperKeys {
   /// The key that opens and closes the console: the one left of `1`, as X-Ray's console key.
   pub(crate) const CONSOLE: PlatformScancode = PlatformScancode::GRAVE;
 
-  /// The key that closes the open console, as it does X-Ray's.
+  /// The key that closes the open console, as it does X-Ray's, else leaves tools mode.
   pub(crate) const CLOSE: PlatformScancode = PlatformScancode(41);
+
+  /// The key that turns tools mode on and off: F10, as OpenXRay's editor key (`kEDITOR`).
+  pub(crate) const TOOLS: PlatformScancode = PlatformScancode(67);
 
   /// The modifier a scancode holds down, either side's key alike; Control is also egui's command key off macOS.
   pub(crate) fn get_modifier(scancode: PlatformScancode) -> Option<egui::Modifiers> {

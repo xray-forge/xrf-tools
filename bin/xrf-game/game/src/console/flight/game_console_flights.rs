@@ -69,6 +69,7 @@ impl GameConsoleFlights {
       if let ConsoleReply::Now(answer) = flight.reply {
         self.shown.push(GameConsoleShown {
           text: flight.text,
+          asker: flight.asker,
           answer,
         });
       }

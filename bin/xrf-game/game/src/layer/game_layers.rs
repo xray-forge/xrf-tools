@@ -53,25 +53,44 @@ impl<C> GameLayers<C> {
   /// that seized the keyboard and the mouse let go of what they hold, once for each time it took them.
   pub(crate) fn take_event(&mut self, event: &PlatformEvent, context: &mut C) -> bool {
     for index in 0..self.entries.len() {
-      let entry: &mut GameLayerEntry<C> = &mut self.entries[index];
+      let fate: GameInputFate = self.entries[index].layer.take_event(event, context);
 
-      match entry.layer.take_event(event, context) {
-        GameInputFate::Passed => continue,
-        GameInputFate::Kept => {}
-        GameInputFate::Seized => {
-          if !std::mem::replace(&mut entry.is_holding, true) {
-            for under in &mut self.entries[index + 1..] {
-              under.layer.release_input(event.at, context);
-            }
-          }
-        }
-        GameInputFate::Yielded => entry.is_holding = false,
+      if fate == GameInputFate::Passed {
+        continue;
       }
+
+      self.hold(index, fate, event.at, context);
 
       return true;
     }
 
     false
+  }
+
+  /// Asks each layer from the top whether it took or gave back the keyboard and the mouse for a reason no event brought,
+  /// at `at` on the platform's clock, the layers under one that took them letting go as `take_event` makes them.
+  pub(crate) fn settle_input(&mut self, at: Duration, context: &mut C) {
+    for index in 0..self.entries.len() {
+      let fate: GameInputFate = self.entries[index].layer.settle_input(context);
+
+      self.hold(index, fate, at, context);
+    }
+  }
+
+  /// Keeps what the layer at `index` answered of the keyboard and the mouse: a real seize makes the layers under it let
+  /// go, once for each time it took them.
+  fn hold(&mut self, index: usize, fate: GameInputFate, at: Duration, context: &mut C) {
+    match fate {
+      GameInputFate::Passed | GameInputFate::Kept => {}
+      GameInputFate::Seized => {
+        if !std::mem::replace(&mut self.entries[index].is_holding, true) {
+          for under in &mut self.entries[index + 1..] {
+            under.layer.release_input(at, context);
+          }
+        }
+      }
+      GameInputFate::Yielded => self.entries[index].is_holding = false,
+    }
   }
 
   /// Moves every layer on a frame, from the top.

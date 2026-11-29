@@ -3,14 +3,15 @@ use std::collections::BTreeSet;
 use xrf_game_developer::DeveloperPanelKind;
 use xrf_game_objects::ObjectId;
 
-/// Which of the developer layer's panels the game holds open, and which object the inspector shows: set by the
-/// console's `panel` and `inspect` commands, lent to each line as the settings are, and let go of as a window's close
-/// button shuts one. Forgotten at exit.
+/// Which of the developer layer's panels the game holds open, which object the inspector shows, and whether tools mode
+/// is on: set by the console's `panel`, `inspect` and `tools` commands, lent to each line as the settings are, and let
+/// go of as a window's close button shuts one. Forgotten at exit.
 #[derive(Debug, Default)]
 pub(crate) struct GamePanels {
   open: BTreeSet<DeveloperPanelKind>,
   /// The object last asked to inspect, none before the first.
   inspected: Option<ObjectId>,
+  is_tools: bool,
 }
 
 impl GamePanels {
@@ -42,6 +43,16 @@ impl GamePanels {
   /// The object the inspector shows, none before the first inspected; kept while the inspector is shut.
   pub(crate) fn get_inspected(&self) -> Option<ObjectId> {
     self.inspected
+  }
+
+  /// Whether tools mode is on: the bar's strip shows, and the layer has the keyboard and the mouse.
+  pub(crate) fn is_tools(&self) -> bool {
+    self.is_tools
+  }
+
+  /// Turns tools mode on or off.
+  pub(crate) fn set_tools(&mut self, is_tools: bool) {
+    self.is_tools = is_tools;
   }
 
   /// Shows object `id` in the inspector, opening it.

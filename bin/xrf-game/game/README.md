@@ -33,8 +33,8 @@ its `configs\default_controls.ltx` (`GameControls`: `bind` and `bind_sec` lines,
 `GameKeyNames`), Call of Pripyat's where the tree has none: W, S, A and D move, Space jumps (rises in flight), Left
 Ctrl sinks in flight, Left Shift walks (flies faster), X toggles sprinting; N switches between walking and flight, as
 an engine's noclip does. The player's own bindings (`input.bindings`, `input.bindings_secondary`, set by the console's
-`bind` and `bind_sec`) are laid over them (`GameBindings`), and the settings file keeps only those. Escape or the
-window's close quits.
+`bind` and `bind_sec`) are laid over them (`GameBindings`), and the settings file keeps only those. The window's close
+quits, and Escape does where neither the console's drawer nor tools mode (F10) is open, as Escape shuts those first.
 
 ## The run
 
@@ -98,8 +98,12 @@ lends each layer in turn, so no layer holds another:
   console line that reads the game, is answered by its id in a later frame, polled and never waited on
   (`GameControlWait`); what is unanswered as play ends is answered as failed. A failure is answered as its reason
   alone, as the bridge names it an error itself.
-- `GameDeveloper`: the console's drawer, the log's records in it, the frame and camera readouts, the developer panels
-  held open, and the load's view. The console's `panel` lists the panels, `panel <name>` opens or shuts one and
+- `GameDeveloper`: tools mode's bar, the console's drawer, the log's records in it, the frame and camera readouts, the
+  developer panels held open, a toast of a tools' line answered while the drawer is shut, and the load's view. Tools
+  mode is on and off by the console's `tools [on|off]`, which F10 and Escape run too, kept with the open set
+  (`GamePanels::is_tools`); while it is on or the drawer is open the layer has the keyboard and the mouse, the player's
+  layer released once, and a line switching it with no event is followed by the chain's `settle_input`. The console's
+  `panel` lists the panels, `panel <name>` opens or shuts one and
   `panel <name> on|off` sets it; the open set (`GamePanels`) lives in the context, lent to each console line, and is
   forgotten at exit. Each panel has its own source (`GamePanelSource`, registered once in `GamePanelSources`), which
   owns its view, fills it only while open from what the build lends (`GamePanelLent`), lets go of its reads while shut,
@@ -115,11 +119,12 @@ lends each layer in turn, so no layer holds another:
   `inspector` (`GameInspectorPanel`): one object as the registry holds it (`GameInspectRead`, `read/inspect/`: its
   record, relations, schedule and concern tables), read again four times a second while open; the console's
   `inspect <id>` shows one there, opening the panel (`GamePanels::inspect`), and so does a row clicked in the A-Life
-  panel, run as that line; while it is open a left click on the view through the open drawer is picked
-  (`GamePickView`, `RenderCommand::Pick`), a drawn object's slot read to the id standing in it and inspected through
-  the same line, the level or nothing said so. The drawer's bar (`GameBar`), filled only
-  while the drawer is open: General (Save settings, Quit) and Panels (every panel, the open ones checked); each item
-  clicked runs its console line (`save`, `quit`, `panel <name> on|off`) as the drawer's own, echoed in the drawer.
+  panel, run as that line; while it is open a left click on the view in tools mode or through the open drawer is
+  picked (`GamePickView`, `RenderCommand::Pick`), a drawn object's slot read to the id standing in it and inspected
+  through the same line, the level or nothing said so. Tools mode's bar (`GameBar`), filled only while tools mode is
+  on: General (Save settings, Quit) and Panels (every panel, the open ones checked); each item clicked runs its console
+  line (`save`, `quit`, `panel <name> on|off`) as the tools' own (`GameConsoleAsker::Tools`), echoed in the drawer and
+  toasted while it is shut, as every panel's line is.
 - `GamePlayerLayer`: the game itself. The mouse turns the look, the keys bound become the loop's movement commands (the
   player held while loading), and each frame the loop is checked for still stepping and what its steps told is played.
   A refused command of the player's (`GameLayerContext::send_player`) is let go unsaid: a replay refuses them all while

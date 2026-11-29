@@ -1,7 +1,8 @@
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use log::Level;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
+use xrf_renderer::RenderLayerVertex;
 
 use crate::bar::developer_bar::DeveloperBar;
 use crate::bar::developer_menu::DeveloperMenu;
@@ -13,6 +14,8 @@ use crate::layer::developer_build::DeveloperBuild;
 use crate::layer::developer_frame::DeveloperFrame;
 use crate::layer::developer_layer::DeveloperLayer;
 use crate::layer::developer_loading::DeveloperLoading;
+use crate::layer::developer_room::DeveloperRoom;
+use crate::layer::developer_toast::DeveloperToast;
 use crate::layer::developer_view::DeveloperView;
 use crate::layer::developer_view_click::DeveloperViewClick;
 use crate::panel::alife::developer_alife_panel::DeveloperAlifePanel;
@@ -346,8 +349,10 @@ fn keeps_no_click_while_the_drawer_is_shut_or_a_load_shows() {
 
 #[test]
 fn keeps_no_click_that_closes_a_menu() {
-  let mut layer: DeveloperLayer = create_open_drawer();
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
   let mut bar: DeveloperBar = DeveloperBar::default();
+
+  layer.set_tools(true);
 
   bar.set_menus(vec![DeveloperMenu {
     title: String::from("General"),
@@ -363,8 +368,8 @@ fn keeps_no_click_that_closes_a_menu() {
 
   build(&mut layer);
   build(&mut layer);
-  // The bar's menu button, in the drawer's top left corner, inside its margin.
-  click(&mut layer, 20.0, 18.0);
+  // The bar's menu button, in the strip's top left corner, inside its margin.
+  click(&mut layer, 20.0, 12.0);
   build(&mut layer);
   click(&mut layer, 640.0, 600.0);
   build(&mut layer);
@@ -377,6 +382,187 @@ fn keeps_no_click_that_closes_a_menu() {
   build(&mut layer);
 
   assert_eq!(layer.take_view_click(), Some(DeveloperViewClick { x: 640.0, y: 600.0 }));
+}
+
+/// Every vertex `layer` draws over the view alone, built twice, as egui lays a new area out unseen in its first frame.
+fn draw(layer: &mut DeveloperLayer) -> Vec<RenderLayerVertex> {
+  layer.build(DeveloperBuild::over(VIEW));
+  layer
+    .build(DeveloperBuild::over(VIEW))
+    .layer
+    .meshes
+    .into_iter()
+    .flat_map(|mesh| mesh.vertices)
+    .collect()
+}
+
+fn create_text(text: &str) -> PlatformEvent {
+  PlatformEvent {
+    at: Duration::ZERO,
+    kind: PlatformEventKind::Text {
+      text: String::from(text),
+    },
+  }
+}
+
+#[test]
+fn holds_the_keyboard_and_the_mouse_while_the_drawer_is_open_or_tools_mode_is_on() {
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+  let forward = || create_key(PlatformScancode(26), true, false);
+
+  assert!(!layer.is_holding());
+  assert!(!layer.take(&forward(), VIEW), "neither on: the game's");
+
+  layer.set_tools(true);
+
+  assert!(layer.is_holding() && !layer.is_open());
+  assert!(
+    layer.take(&forward(), VIEW),
+    "tools mode keeps a movement key from the game"
+  );
+  assert!(layer.take(&create_move(), VIEW));
+
+  layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
+  layer.set_tools(false);
+
+  assert!(layer.is_holding(), "the drawer alone still holds");
+  assert!(layer.take(&forward(), VIEW));
+
+  layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
+
+  assert!(!layer.is_holding());
+  assert!(!layer.take(&forward(), VIEW), "both off: the game's again");
+}
+
+#[test]
+fn types_nowhere_in_tools_mode_with_the_drawer_shut() {
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+
+  layer.set_tools(true);
+  draw(&mut layer);
+
+  assert!(layer.take(&create_text("w"), VIEW), "kept from the game");
+
+  draw(&mut layer);
+  layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
+  draw(&mut layer);
+
+  assert_eq!(
+    layer.get_console_mut().take_typed(),
+    None,
+    "nothing reached the console's line"
+  );
+}
+
+#[test]
+fn asks_tools_mode_by_its_key_and_escape_shuts_the_drawer_before_leaving_tools_mode() {
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+  let close = || create_key(DeveloperKeys::CLOSE, true, false);
+
+  assert!(layer.take(&create_key(DeveloperKeys::TOOLS, true, false), VIEW));
+  assert_eq!(layer.take_tools_asked(), Some(true));
+  assert!(!layer.is_tools(), "the game sets it, as `tools on` does");
+  assert!(layer.take(&create_key(DeveloperKeys::TOOLS, true, true), VIEW));
+  assert_eq!(layer.take_tools_asked(), None, "a repeat asks nothing");
+
+  layer.set_tools(true);
+  layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
+
+  assert!(layer.take(&close(), VIEW));
+  assert!(!layer.is_open());
+  assert_eq!(layer.take_tools_asked(), None, "the drawer shuts first");
+  assert!(layer.take(&close(), VIEW));
+  assert_eq!(layer.take_tools_asked(), Some(false), "then tools mode is asked off");
+  assert!(layer.take(&create_key(DeveloperKeys::TOOLS, true, false), VIEW));
+  assert_eq!(layer.take_tools_asked(), Some(false), "its key switches it off too");
+
+  layer.set_tools(false);
+
+  assert!(!layer.take(&close(), VIEW), "then Escape is the game's");
+}
+
+#[test]
+fn lays_the_bar_the_drawer_and_the_room_out_from_the_top() {
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+
+  layer.set_tools(true);
+  draw(&mut layer);
+
+  let room: DeveloperRoom = layer.get_room();
+  let strip: egui::Rect = room.bar.expect("the bar's strip");
+
+  assert_eq!(strip.top(), 0.0);
+  assert_eq!(room.drawer, None);
+  assert_eq!(room.free.top(), strip.bottom(), "the room starts under the strip");
+  assert_eq!(room.free.bottom(), VIEW.height as f32);
+
+  layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
+  draw(&mut layer);
+
+  let room: DeveloperRoom = layer.get_room();
+  let drawer: egui::Rect = room.drawer.expect("the drawer");
+
+  assert_eq!(drawer.top(), strip.bottom(), "the drawer opens under the strip");
+  assert!(
+    (drawer.height() - VIEW.height as f32 * 0.4).abs() <= 2.0,
+    "its share of the window: {drawer:?}"
+  );
+  assert_eq!(room.free.top(), drawer.bottom(), "the room starts under both");
+}
+
+#[test]
+fn keeps_a_click_on_the_view_in_tools_mode_with_the_drawer_shut() {
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+
+  layer.set_tools(true);
+  draw(&mut layer);
+  click(&mut layer, 640.0, 600.0);
+  layer.build(DeveloperBuild::over(VIEW));
+
+  assert_eq!(layer.take_view_click(), Some(DeveloperViewClick { x: 640.0, y: 600.0 }));
+}
+
+#[test]
+fn shows_a_toast_while_the_drawer_is_shut_a_failure_in_the_error_colour_until_its_time() {
+  let error: [u8; 4] = egui::Visuals::dark().error_fg_color.to_array();
+  let is_error = |vertices: &[RenderLayerVertex]| vertices.iter().any(|vertex| vertex.color == error);
+  let toast = |is_failed: bool, at: Instant| DeveloperToast {
+    line: String::from("render.texture_lod = 2"),
+    is_failed,
+    at,
+  };
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+  let plain: usize = draw(&mut layer).len();
+
+  layer.toast(toast(false, Instant::now()));
+
+  let shown: Vec<RenderLayerVertex> = draw(&mut layer);
+
+  assert!(shown.len() > plain, "{} over {plain}", shown.len());
+  assert!(!is_error(&shown));
+
+  layer.toast(toast(true, Instant::now()));
+
+  assert!(is_error(&draw(&mut layer)), "a failure in the error colour");
+
+  // Past its time it is gone, by the build alone.
+  let old: Instant = Instant::now()
+    .checked_sub(DeveloperToast::LIFE + Duration::from_secs(1))
+    .expect("a clock this far on");
+
+  layer.toast(toast(false, old));
+
+  assert_eq!(draw(&mut layer).len(), plain);
+
+  // None while the drawer shows the answer in its log; opening it lets a toast shown go.
+  layer.toast(toast(true, Instant::now()));
+  layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
+
+  assert!(!is_error(&draw(&mut layer)));
+
+  layer.toast(toast(true, Instant::now()));
+
+  assert!(!is_error(&draw(&mut layer)), "none is taken while it is open");
 }
 
 #[test]

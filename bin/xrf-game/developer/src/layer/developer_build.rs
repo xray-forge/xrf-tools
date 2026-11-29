@@ -5,7 +5,7 @@ use crate::panel::developer_panel::DeveloperPanel;
 
 /// What one build of the developer layer draws over `view`: the `frame` lines in the top left corner and the `camera`
 /// lines in the bottom right, the `panels` the game holds open, each a window, or `loading` over the whole window in
-/// their place while the level loads; and the `bar` atop the console's drawer while it is open.
+/// their place while the level loads; and the `bar` as a strip across the top while tools mode is on.
 pub struct DeveloperBuild<'a> {
   pub view: DeveloperView,
   pub frame: &'a [String],
@@ -13,7 +13,7 @@ pub struct DeveloperBuild<'a> {
   pub loading: Option<&'a DeveloperLoading>,
   /// The open panels' views, lent for the build: the game owns each, and fills it before.
   pub panels: Vec<&'a mut dyn DeveloperPanel>,
-  /// The drawer's bar, lent for the build: the game owns it, and fills it before while the drawer is open.
+  /// The bar, lent for the build: the game owns it, and fills it before while tools mode is on.
   pub bar: Option<&'a mut DeveloperBar>,
 }
 

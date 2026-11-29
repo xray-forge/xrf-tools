@@ -89,6 +89,7 @@ impl<'a> GamePlay<'a> {
         .advance(self.context.view, &self.context.settings.get().input)?;
       self.context.settle_console();
       self.layers.update(&mut self.context)?;
+      self.settle_input(platform.get_time());
       self.layers.draw(&mut self.context);
 
       if self.context.is_quitting() {
@@ -130,6 +131,20 @@ impl<'a> GamePlay<'a> {
       && let Some(running) = self.context.flow.get_running_mut()
     {
       running.rebind(&self.context.settings.get().input);
+    }
+  }
+
+  /// Has the layers settle who holds the keyboard and the mouse after they moved on, at `at` on the platform's clock, as
+  /// a console line switching a mode changes it with no event; the cursor is handed over as it changes.
+  fn settle_input(&mut self, at: Duration) {
+    let was_seized: bool = self.layers.is_seized();
+
+    self.layers.settle_input(at, &mut self.context);
+
+    let is_seized: bool = self.layers.is_seized();
+
+    if is_seized != was_seized {
+      GameCursor::of_seized(is_seized).hand(self.context.window);
     }
   }
 

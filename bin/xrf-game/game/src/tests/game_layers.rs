@@ -24,6 +24,8 @@ struct TellingLayer {
   fed: Option<PlatformScancode>,
   due: Option<Instant>,
   is_failing: bool,
+  /// What it answers when the chain settles who holds input, once.
+  settled: Option<GameInputFate>,
 }
 
 impl TellingLayer {
@@ -34,6 +36,7 @@ impl TellingLayer {
       fed: None,
       due: None,
       is_failing: false,
+      settled: None,
     }
   }
 
@@ -76,6 +79,10 @@ impl GameLayer<Told> for TellingLayer {
 
   fn release_input(&mut self, _: Duration, told: &mut Told) {
     told.push(format!("{} released", self.name));
+  }
+
+  fn settle_input(&mut self, _: &mut Told) -> GameInputFate {
+    self.settled.take().unwrap_or(GameInputFate::Passed)
   }
 
   fn update(&mut self, told: &mut Told) -> XrfResult<()> {
@@ -216,6 +223,27 @@ fn stays_seized_while_one_of_two_holding_layers_still_holds() {
 
   assert!(layers.take_event(&key(MENU_CLOSE), &mut told));
   assert!(!layers.is_seized());
+}
+
+#[test]
+fn a_layer_taking_input_with_no_event_makes_those_under_it_let_go_once() {
+  let mut layers: GameLayers<Told> = GameLayers::default();
+  let mut told: Told = Vec::new();
+
+  layers.push(TellingLayer {
+    settled: Some(GameInputFate::Seized),
+    ..TellingLayer::new("developer")
+  });
+  layers.push(TellingLayer::new("player"));
+  layers.settle_input(Duration::from_millis(5), &mut told);
+
+  assert!(layers.is_seized());
+  assert_eq!(told, ["player released"]);
+
+  // Asked again with nothing changed, nothing is let go twice.
+  layers.settle_input(Duration::from_millis(6), &mut told);
+
+  assert_eq!(told, ["player released"]);
 }
 
 #[test]

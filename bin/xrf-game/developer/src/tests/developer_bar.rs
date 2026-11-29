@@ -246,7 +246,7 @@ fn count_vertices(layer: &mut DeveloperLayer, bar: &mut DeveloperBar) -> usize {
 }
 
 #[test]
-fn builds_nothing_for_the_bar_while_the_drawer_is_shut() {
+fn builds_the_bar_in_tools_mode_alone_not_with_the_drawer_alone() {
   let mut layer: DeveloperLayer = DeveloperLayer::default();
   let mut bar: DeveloperBar = create_bar(&[]);
   let mut empty: DeveloperBar = DeveloperBar::default();
@@ -258,25 +258,37 @@ fn builds_nothing_for_the_bar_while_the_drawer_is_shut() {
 
   layer.take(&create_key(DeveloperKeys::CONSOLE, true), VIEW);
 
+  assert!(
+    count_vertices(&mut layer, &mut bar).abs_diff(count_vertices(&mut layer, &mut empty)) <= CURSOR,
+    "the drawer alone shows no bar"
+  );
+
+  layer.take(&create_key(DeveloperKeys::CLOSE, true), VIEW);
+  layer.set_tools(true);
+
   assert!(count_vertices(&mut layer, &mut bar) > count_vertices(&mut layer, &mut empty));
+  assert!(
+    layer.get_room().bar.is_some_and(|strip| strip.top() == 0.0),
+    "a strip at the top"
+  );
 }
 
 #[test]
-fn escape_closes_the_drawer_with_a_menu_open_and_the_menu_with_it() {
+fn escape_leaves_tools_mode_with_a_menu_open_and_the_menu_with_it() {
   let mut layer: DeveloperLayer = DeveloperLayer::default();
   let mut bar: DeveloperBar = create_bar(&[]);
 
-  layer.take(&create_key(DeveloperKeys::CONSOLE, true), VIEW);
+  layer.set_tools(true);
 
   let open: usize = count_vertices(&mut layer, &mut bar);
-  // The bar's first menu button, in the drawer's top left corner, inside its margin.
+  // The bar's first menu button, in the strip's top left corner, inside its margin.
   let menu = |is_down: bool| PlatformEvent {
     at: Duration::ZERO,
     kind: PlatformEventKind::MouseButton {
       button: PlatformMouseButton::Left,
       is_down,
       x: 20.0,
-      y: 18.0,
+      y: 12.0,
     },
   };
 
@@ -285,13 +297,18 @@ fn escape_closes_the_drawer_with_a_menu_open_and_the_menu_with_it() {
 
   let with_menu: usize = count_vertices(&mut layer, &mut bar);
 
-  assert!(with_menu > open + CURSOR, "the menu opened over the drawer");
+  assert!(with_menu > open, "the menu opened under the strip");
   assert!(layer.take(&create_key(DeveloperKeys::CLOSE, true), VIEW));
-  assert!(!layer.is_open(), "a menu open keeps no key from the layer");
+  assert_eq!(
+    layer.take_tools_asked(),
+    Some(false),
+    "a menu open keeps no key from the layer"
+  );
 
+  // The game turns it off as asked, and on again later: no menu shows.
+  layer.set_tools(false);
   count_vertices(&mut layer, &mut bar);
-  layer.take(&create_key(DeveloperKeys::CONSOLE, true), VIEW);
-  // Off the menu's button, which would show it hovered.
+  layer.set_tools(true);
   layer.take(
     &PlatformEvent {
       at: Duration::ZERO,
@@ -307,10 +324,7 @@ fn escape_closes_the_drawer_with_a_menu_open_and_the_menu_with_it() {
 
   let reopened: usize = count_vertices(&mut layer, &mut bar);
 
-  assert!(
-    reopened.abs_diff(open) <= CURSOR,
-    "opened again, no menu shows: {reopened} against {open}"
-  );
+  assert_eq!(reopened, open, "on again, no menu shows");
 }
 
 /// The vertices the line's blinking cursor adds or takes between two builds.

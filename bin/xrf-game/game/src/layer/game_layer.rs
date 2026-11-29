@@ -21,6 +21,12 @@ pub(crate) trait GameLayer<C> {
   /// Lets go of the input it holds, at `at` on the platform's clock: a layer over it seized the keyboard and the mouse.
   fn release_input(&mut self, _at: Duration, _context: &mut C) {}
 
+  /// Answers whether it took or gave back the keyboard and the mouse for a reason no event brought, as a console line
+  /// switching a mode does; `Passed` where nothing changed. Asked once a frame after every layer moved on.
+  fn settle_input(&mut self, _context: &mut C) -> GameInputFate {
+    GameInputFate::Passed
+  }
+
   /// Moves the layer on a frame, after the frame's events.
   ///
   /// # Errors

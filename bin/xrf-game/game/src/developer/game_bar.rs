@@ -4,10 +4,10 @@ use xrf_game_developer::{DeveloperBar, DeveloperMenu, DeveloperMenuItem, Develop
 
 use crate::developer::game_panel_ask::GamePanelAsk;
 
-/// The game's side of the drawer's bar: it owns the bar, fills its menus while the drawer is open, made again only once
-/// the panels held open change, and hands each item clicked over as the console line it shows, run as the drawer's
-/// own. Its menus, left to right: General, saving the settings and quitting; and Panels, every panel, the open ones
-/// marked, a click opening one shut and shutting one open.
+/// The game's side of tools mode's bar: it owns the bar, fills its menus while tools mode is on, made again only once
+/// the panels held open change, and hands each item clicked over as the console line it shows, run as the tools' own.
+/// Its menus, left to right: General, saving the settings and quitting; and Panels, every panel, the open ones marked,
+/// a click opening one shut and shutting one open.
 #[derive(Debug, Default)]
 pub(crate) struct GameBar {
   bar: DeveloperBar,

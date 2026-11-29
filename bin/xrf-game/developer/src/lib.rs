@@ -25,6 +25,8 @@ pub use crate::layer::developer_frame::DeveloperFrame;
 pub use crate::layer::developer_layer::DeveloperLayer;
 pub use crate::layer::developer_loading::DeveloperLoading;
 pub use crate::layer::developer_picture::DeveloperPicture;
+pub use crate::layer::developer_room::DeveloperRoom;
+pub use crate::layer::developer_toast::DeveloperToast;
 pub use crate::layer::developer_view::DeveloperView;
 pub use crate::layer::developer_view_click::DeveloperViewClick;
 pub use crate::panel::alife::developer_alife::DeveloperAlife;

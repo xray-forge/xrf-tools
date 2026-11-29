@@ -48,8 +48,8 @@ impl GameInspectorPanel {
   const PERIOD: Duration = Duration::from_millis(250);
 
   /// What the panel says before anything is inspected.
-  const NOTHING: &'static str = "Nothing inspected: with the console open, click an object on the view or a row of the A-Life panel, or enter \
-     inspect <id>";
+  const NOTHING: &'static str = "Nothing inspected: in tools mode (F10) or with the console open, click an object on the view or a row of \
+     the A-Life panel, or enter inspect <id>";
 
   pub(crate) fn get_view_mut(&mut self) -> &mut DeveloperInspectorPanel {
     &mut self.view

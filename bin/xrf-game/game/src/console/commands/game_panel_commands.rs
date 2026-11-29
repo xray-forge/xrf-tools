@@ -10,12 +10,26 @@ use crate::developer::game_panels::GamePanels;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
-/// The console's commands for the developer layer's panels: which there are, opening or shutting one, and the object
-/// the inspector shows. Presentation, so `panel` works whether a game runs or not and during a replay; `inspect` reads
-/// the running game, a replay's too.
+/// The console's commands for the developer layer's panels: which there are, opening or shutting one, tools mode, and
+/// the object the inspector shows. Presentation, so `panel` and `tools` work whether a game runs or not and during a
+/// replay; `inspect` reads the running game, a replay's too.
 pub(crate) struct GamePanelCommands;
 
 impl GamePanelCommands {
+  /// Turns tools mode on or off as `line` says, or switches it for none, answering what it is now.
+  fn run_tools(panels: &mut GamePanels, line: &str) -> ConsoleAnswer {
+    let is_tools: bool = match line.trim().to_ascii_lowercase().as_str() {
+      "" => !panels.is_tools(),
+      "on" => true,
+      "off" => false,
+      other => return ConsoleAnswer::fail(format!("'{other}' is neither on nor off")),
+    };
+
+    panels.set_tools(is_tools);
+
+    ConsoleAnswer::succeed(vec![format!("tools {}", if is_tools { "on" } else { "off" })])
+  }
+
   /// Puts the panels' commands into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
@@ -29,6 +43,14 @@ impl GamePanelCommands {
       "<id>",
       "shows an object of the running game in the inspector panel, opening it, and says who it is",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::inspect(state, argument.unwrap_or_default()),
+    ));
+    registry.register(ConsoleCommand::new(
+      "tools",
+      "[on|off]",
+      "switches tools mode, the bar and the panels taking the mouse, on or off as given; F10 switches it too",
+      |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+        Self::run_tools(state.panels, argument.unwrap_or_default())
+      },
     ));
   }
 

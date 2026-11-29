@@ -4,7 +4,7 @@ use std::sync::{Mutex, MutexGuard, mpsc};
 use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
-use xrf_game_developer::DeveloperPanelKind;
+use xrf_game_developer::{DeveloperPanelKind, DeveloperToast};
 use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::ObjectId;
@@ -269,6 +269,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "set_weather",
       "set_weather_fx",
       "status",
+      "tools",
       "weather",
       "weather_list",
       "<variable>"
@@ -520,6 +521,59 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
 }
 
 #[test]
+fn switches_tools_mode_on_and_off_whether_a_game_runs_or_not() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert!(!played.panels.is_tools());
+  assert_eq!(played.run("tools").lines, ["tools on"]);
+  assert!(played.panels.is_tools());
+  assert_eq!(played.run("tools ON").lines, ["tools on"]);
+  assert_eq!(played.run("tools off").lines, ["tools off"]);
+  assert!(!played.panels.is_tools());
+  assert_eq!(played.run("tools").lines, ["tools on"]);
+  assert!(played.run("tools maybe").is_failed);
+  assert!(played.panels.is_tools(), "a refusal changes nothing");
+}
+
+#[test]
+fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
+  let now: Instant = Instant::now();
+  let shown = |asker: GameConsoleAsker, answer: ConsoleAnswer| GameConsoleShown {
+    text: String::from("render.texture_lod 9"),
+    asker,
+    answer,
+  };
+  let refused: GameConsoleShown = shown(
+    GameConsoleAsker::Tools,
+    ConsoleAnswer::fail("render.texture_lod left as it is: at most 4"),
+  );
+
+  assert_eq!(
+    refused.create_toast(now),
+    Some(DeveloperToast {
+      line: String::from("render.texture_lod left as it is: at most 4"),
+      is_failed: true,
+      at: now,
+    })
+  );
+  assert_eq!(
+    shown(GameConsoleAsker::Tools, ConsoleAnswer::succeed(Vec::new()))
+      .create_toast(now)
+      .map(|toast| toast.line),
+    Some(String::from("render.texture_lod 9")),
+    "the line itself where the answer says nothing"
+  );
+  assert_eq!(
+    shown(GameConsoleAsker::Drawer, ConsoleAnswer::fail("no")).create_toast(now),
+    None
+  );
+  assert_eq!(
+    shown(GameConsoleAsker::Agent, ConsoleAnswer::fail("no")).create_toast(now),
+    None
+  );
+}
+
+#[test]
 fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
 
@@ -653,17 +707,30 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
   drop(slow);
   flights.settle();
 
-  let shown = |text: &str, answer: ConsoleAnswer| GameConsoleShown {
+  let shown = |text: &str, asker: GameConsoleAsker, answer: ConsoleAnswer| GameConsoleShown {
     text: String::from(text),
+    asker,
     answer,
   };
 
   assert_eq!(
     flights.take_shown(),
     vec![
-      shown("slow", ConsoleAnswer::fail(ConsolePending::LOST)),
-      shown("quick", ConsoleAnswer::succeed(vec![String::from("at once")])),
-      shown("agent", ConsoleAnswer::succeed(vec![String::from("9 came")])),
+      shown(
+        "slow",
+        GameConsoleAsker::Drawer,
+        ConsoleAnswer::fail(ConsolePending::LOST)
+      ),
+      shown(
+        "quick",
+        GameConsoleAsker::Agent,
+        ConsoleAnswer::succeed(vec![String::from("at once")])
+      ),
+      shown(
+        "agent",
+        GameConsoleAsker::Agent,
+        ConsoleAnswer::succeed(vec![String::from("9 came")])
+      ),
     ]
   );
 }

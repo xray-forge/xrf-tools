@@ -28,10 +28,11 @@ use crate::run::game_running::GameRunning;
 use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
 
-/// The developer layer as the game runs it, over every other layer: the console's drawer, which takes the keyboard and
-/// the mouse while open and runs its lines through the game's console, the bar atop it, the log's records shown in it,
-/// the frame's readout with the loop's tick and the camera, the panels held open, and the load's view while one runs.
-/// It is built about 30 times a second, sooner once it took input.
+/// The developer layer as the game runs it, over every other layer: tools mode's bar strip, the console's drawer, which
+/// runs its lines through the game's console and shows the log's records, the toast of a tools' line while the drawer
+/// is shut, the frame's readout with the loop's tick and the camera, the panels held open, and the load's view while
+/// one runs. While the drawer is open or tools mode is on (`GamePanels`) it has the keyboard and the mouse. It is built
+/// about 30 times a second, input or none, so a toast goes in its time; sooner once it took input.
 pub(crate) struct GameDeveloper {
   layer: DeveloperLayer,
   /// The log's records the console shows, taken as they come.
@@ -44,7 +45,7 @@ pub(crate) struct GameDeveloper {
   frame_report: Option<Arc<RenderFrameReport>>,
   /// What fills each panel while it is open, and owns its view.
   sources: GamePanelSources,
-  /// What fills the drawer's bar while the drawer is open, and owns it.
+  /// What fills the bar while tools mode is on, and owns it.
   bar: GameBar,
 }
 
@@ -96,7 +97,7 @@ impl GameDeveloper {
 
   /// A console line answered as the drawer shows it: the line echoed, then each of its answer's lines, failed or not.
   fn create_line_entries(shown: GameConsoleShown) -> impl Iterator<Item = DeveloperEntry> {
-    let GameConsoleShown { text, answer } = shown;
+    let GameConsoleShown { text, answer, .. } = shown;
     let kind: DeveloperEntryKind = if answer.is_failed {
       DeveloperEntryKind::Failure
     } else {
@@ -134,6 +135,15 @@ impl GameDeveloper {
           text: message,
         }),
     )
+  }
+
+  /// What a change of whether the layer holds the keyboard and the mouse, from `was` to `is`, tells the chain.
+  fn find_fate(was: bool, is: bool) -> GameInputFate {
+    match (was, is) {
+      (false, true) => GameInputFate::Seized,
+      (true, false) => GameInputFate::Yielded,
+      _ => GameInputFate::Kept,
+    }
   }
 
   /// How long after the layer was sent it is built again.
@@ -175,10 +185,11 @@ impl GameDeveloper {
 }
 
 impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
-  /// The console key always, and keys, text and the mouse while the console is open; opening it seizes the keyboard and
-  /// the mouse, closing it gives them back.
+  /// The console and tools keys always, and keys, text and the mouse while the drawer is open or tools mode is on;
+  /// opening the first of them seizes the keyboard and the mouse, shutting the last gives them back. The tools key and
+  /// Escape set tools mode through the console's `tools`, so it has one home.
   fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputFate {
-    let was_open: bool = self.layer.is_open();
+    let was_holding: bool = self.layer.is_holding();
 
     if !self.layer.take(event, Self::read_view(context.window)) {
       return GameInputFate::Passed;
@@ -193,10 +204,30 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       self.layer.paste(text);
     }
 
-    match (was_open, self.layer.is_open()) {
-      (false, true) => GameInputFate::Seized,
-      (true, false) => GameInputFate::Yielded,
-      _ => GameInputFate::Kept,
+    if let Some(is_tools) = self.layer.take_tools_asked() {
+      context.run_console(if is_tools { "tools on" } else { "tools off" }, GameConsoleAsker::Tools);
+    }
+
+    self.layer.set_tools(context.panels.is_tools());
+
+    Self::find_fate(was_holding, self.layer.is_holding())
+  }
+
+  /// Follows tools mode as a console line set it with no event, the drawer's or an agent's, seizing or giving back the
+  /// keyboard and the mouse as it turns.
+  fn settle_input(&mut self, context: &mut GameLayerContext<'_>) -> GameInputFate {
+    let was_holding: bool = self.layer.is_holding();
+
+    if self.layer.is_tools() == context.panels.is_tools() {
+      return GameInputFate::Passed;
+    }
+
+    self.layer.set_tools(context.panels.is_tools());
+    self.is_changed = true;
+
+    match Self::find_fate(was_holding, self.layer.is_holding()) {
+      GameInputFate::Kept => GameInputFate::Passed,
+      fate => fate,
     }
   }
 
@@ -241,12 +272,15 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     self
       .log
       .set_level(self.layer.get_console_mut().get_log().get_filter().get_kept_level());
-    self.push_entries(
-      context
-        .take_console_lines()
-        .into_iter()
-        .flat_map(Self::create_line_entries),
-    );
+    let shown: Vec<GameConsoleShown> = context.take_console_lines();
+
+    // The last tools' line answered shows as a toast, which the layer keeps only while the drawer is shut.
+    if let Some(toast) = shown.iter().rev().find_map(|shown| shown.create_toast(Instant::now())) {
+      self.layer.toast(toast);
+      self.is_changed = true;
+    }
+
+    self.push_entries(shown.into_iter().flat_map(Self::create_line_entries));
     self.push_entries(Self::create_log_entries(self.log.take()));
 
     let now: Instant = Instant::now();
@@ -300,8 +334,8 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
 
     self.sources.fill(open, &lent);
 
-    // The drawer's bar is filled only while the drawer shows it.
-    if self.layer.is_open() {
+    // The bar is filled only while tools mode shows it.
+    if self.layer.is_tools() {
       self.bar.fill(open);
     }
 
@@ -315,7 +349,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     });
 
     // A window's close button shut these in the build; what the panels and the bar asked in it runs after, its answers
-    // shown in the drawer.
+    // shown in the drawer and toasted while it is shut.
     context.panels.close(self.layer.get_panels_mut().take_closed());
 
     for ask in self.sources.take_asks().into_iter().chain(self.bar.take_asks()) {

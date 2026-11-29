@@ -1,22 +1,31 @@
 # xrf-game-developer
 
 The game's developer layer: an [egui](https://github.com/emilk/egui) interface drawn over the game in development
-builds. It shows a readout in the window's bottom right corner always (the frame rate and time, the drawn size and its
-antialiasing, what scales the scene where it renders at another size, and the game's tick), and the console as a
-drawer from the top while it is open, as X-Ray's, id Tech's and Unreal's consoles open.
+builds. It shows the frame's readout in the top left corner and the camera's in the bottom right always (the frame
+rate and time, the drawn size and its antialiasing, what scales the scene where it renders at another size, and the
+game's tick), tools mode's bar as a strip across the top, and the console as a drawer under it while it is open, as
+X-Ray's, id Tech's and Unreal's consoles open.
 
 The layer uses egui's core alone, with no integration crate. The game feeds it the platform's events and builds it on
 the main thread; `DeveloperLayer::build` takes a `DeveloperBuild` (the view, the readouts, the panels lent open, the
-drawer's bar, the load's view) and returns a `DeveloperFrame`, egui's tessellated meshes and texture changes in
-the renderer's own `RenderLayer` types, which the renderer's layer pass draws at the end of the window's pass.
+bar, the load's view) and returns a `DeveloperFrame`, egui's tessellated meshes and texture changes in the renderer's
+own `RenderLayer` types, which the renderer's layer pass draws at the end of the window's pass. Each build lays its
+parts out from the top once (`DeveloperRoom`, `get_room`): the bar's strip, the drawer, and the room left, which the
+panels, the readouts, the toast and a click on the view take.
 
-- The console key (the key left of 1, scancode 53) opens and closes the console. Open, the layer takes the keyboard
-  and mouse from the game, and the game frees the cursor and accepts text.
-- The drawer's top row is a menu bar (`DeveloperBar`, drawn by `DeveloperBarView` with egui's `MenuBar`), shown only
-  while the drawer is open: `DeveloperMenu`s of `DeveloperMenuItem`s, each a label, the console line a click asks,
+- The console key (the key left of 1, scancode 53) opens and closes the console; F10 (scancode 67) asks tools mode
+  switched (`take_tools_asked`), which the game sets (`set_tools`). While either is on the layer takes the keyboard and
+  mouse from the game, every key, text and mouse event, and the game frees the cursor and accepts text; with the drawer
+  shut no field is drawn but a panel's, so typing reaches nothing else. Escape shuts the drawer, else asks tools mode
+  off.
+- Tools mode's bar (`DeveloperBar`, drawn by `DeveloperBarView` with egui's `MenuBar`) is a strip across the top,
+  shown only in tools mode: `DeveloperMenu`s of `DeveloperMenuItem`s, each a label, the console line a click asks,
   shown on the right as its hint, and a painted check where it is marked. A click keeps the line for the game to take
-  (`take_asked`) and closes the menu, as a click outside it does; closing the drawer closes a menu open in it. Its
-  buttons take no keyboard, so the console's line keeps it. The model names no egui type.
+  (`take_asked`) and closes the menu, as a click outside it does; leaving tools mode closes a menu open in it. Its
+  buttons take no keyboard. The model names no egui type.
+- A toast (`DeveloperToast`: the line, whether it failed, when it came, shown 4 s; no egui type) shows the answer of a
+  line the game's tools ran at the middle of the room's bottom while the drawer is shut, a failure in the style's error
+  colour; the next replaces it, opening the drawer lets it go, and a build past its time drops it.
 - The drawer runs nothing itself: a line entered is handed to the game (`DeveloperConsole::take_entered`), which runs
   it through `xrf-game-console` and pushes back entries (`DeveloperEntry`, of a `DeveloperEntryKind`: a log record
   with its level and target, the line echoed, its answer, or its failure). Its `DeveloperLog` keeps the last 5,000 in
@@ -41,13 +50,14 @@ the renderer's own `RenderLayer` types, which the renderer's layer pass draws at
 - Panels are windows over the game (`DeveloperPanels`), each a `DeveloperPanel` named by a `DeveloperPanelKind`; the
   game owns each panel's view, fills its model, lends the open ones to each build (`DeveloperBuild::panels`), and takes
   back those a close button shut (`take_closed`). They are laid out again each build in the room the layer leaves
-  them, below the drawer while it is open: a row from its right edge in the order they were opened
+  them, below the bar and the drawer: a row from its right edge in the order they were opened
   (`DeveloperPanelRow`), each held by its top right corner and the next left of it by its real width, so a panel that
   widens pushes those left of it and none covers another; one shut leaves the row, which closes up, and one opened
   again joins it at its left end. No panel sets its width: each is as wide as its content has been since it opened,
   never narrower until shut, and starts afresh when opened again. A row wider than the room holds only its widest
-  panels to an equal share of what the narrower leave, and those scroll sideways. A panel dragged by its title floats where it was dropped until shut. They
-  scroll where taller than the room; they take the mouse only while the drawer is open, as the layer does. Each
+  panels to an equal share of what the narrower leave, and those scroll sideways. A panel dragged by its title floats
+  where it was dropped until shut. They scroll where taller than the room; they take the mouse only while the drawer
+  is open or tools mode is on, as the layer does. Each
   has the drawer's dark translucent fill and monospace text, set for every window so no panel asks for it, and its
   sections under headers that open and shut them (`DeveloperSection`). A panel showing a read of the running game says
   how fresh it is (`DeveloperAnswerAge`). A panel's text field keeps the keyboard a click gave it:
@@ -76,13 +86,13 @@ the renderer's own `RenderLayer` types, which the renderer's layer pass draws at
 - The inspector (`DeveloperInspectorPanel`) draws a `DeveloperInspector` the game fills: how fresh its read is, what
   the last pick met, why no object shows or that the one shown is gone, and the object's lines in sections (Object,
   Place, Relations, Schedule, Concerns).
-- While the drawer is open and no load shows, a left click on the room it leaves, where no panel, readout or menu
-  stands, is the view's: one click-sensing widget lies under every window and popup, so egui's own hit test gives a
+- While the drawer is open or tools mode is on and no load shows, a left click on the room the bar and the drawer
+  leave, where no panel, readout or menu stands, is the view's: one click-sensing widget lies under every window and popup, so egui's own hit test gives a
   click on any of those to them. A click while a menu or a combo list is open only closes it. The last such click is
   kept, in points (`DeveloperViewClick`), for the game to pick by (`take_view_click`).
 - While the game's level loads, `build` takes a `DeveloperLoading` (a title, progress from 0 to 1, a detail line) and
-  draws it over the whole window in the readouts' place, the drawer still opening over it; the picture given by
-  `set_loading_picture` (`DeveloperPicture`, decoded RGBA) shows above the bar and is freed once a frame is built with
+  draws it over the whole window in the readouts' place, the bar and the drawer still showing over it; the picture
+  given by `set_loading_picture` (`DeveloperPicture`, decoded RGBA) shows above the progress bar and is freed once a frame is built with
   no loading view. It stands in until the game has its own interface.
 - Mouse positions arrive in the window's coordinates and are turned into egui's points with the window's pixel density
   and scale.
