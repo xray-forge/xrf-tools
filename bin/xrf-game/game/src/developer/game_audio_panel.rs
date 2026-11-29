@@ -12,9 +12,11 @@ use xrf_world::{
 };
 
 use crate::console::game_console_state::GameConsoleState;
+use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
+use crate::sound::game_music_report_text::GameMusicReportText;
 use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_read::GameSoundRead;
 use crate::time::game_clock::GameClock;
@@ -72,6 +74,16 @@ impl GameAudioPanel {
     audio.music = report.map_or_else(Vec::new, |report| {
       Self::create_music(report.music.as_ref(), report.ambient.as_deref())
     });
+    let music: Option<&WorldSoundMusicReport> = report.and_then(|report| report.music.as_ref());
+
+    audio.tracks = music.map_or_else(Vec::new, |music| music.tracks.clone());
+    audio.chosen = music.and_then(|music| music.chosen.clone());
+    // The console's own reasons, as `set_music` refuses then.
+    audio.music_unavailable = match (report, music) {
+      (None, _) => Some(String::from(GameConsoleMusic::NO_LEVEL)),
+      (Some(_), None) => Some(String::from(GameConsoleMusic::NOT_READ)),
+      (Some(_), Some(_)) => None,
+    };
     audio.channels = report.map_or_else(DeveloperTable::default, |report| {
       Self::create_channels(&report.channels)
     });
@@ -179,25 +191,10 @@ impl GameAudioPanel {
 
   /// Where the music stands, then which ambient plays.
   fn create_music(music: Option<&WorldSoundMusicReport>, ambient: Option<&str>) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-
-    match music {
-      None => lines.push(String::from("No music: the level schedules none")),
-      Some(music) => {
-        lines.push(match &music.track {
-          Some(track) => format!(
-            "Track {track} at {} of {}",
-            Self::format_minutes(music.position),
-            Self::format_minutes(music.length)
-          ),
-          None => format!("Between tracks: the next picked in {:.0} s", music.wait.as_secs_f32()),
-        });
-        lines.push(music.chosen.as_ref().map_or_else(
-          || format!("Picked by the schedule from {} tracks", music.tracks.len()),
-          |chosen| format!("Chosen by hand: {chosen}, of {} tracks", music.tracks.len()),
-        ));
-      }
-    }
+    let mut lines: Vec<String> = music.map_or_else(
+      || vec![String::from(GameMusicReportText::NO_MUSIC)],
+      GameMusicReportText::describe,
+    );
 
     lines.push(ambient.map_or_else(
       || String::from("No ambient: the weather names none"),
@@ -289,12 +286,6 @@ impl GameAudioPanel {
   }
 
   /// `length` as a clock shows it, `m:ss`.
-  fn format_minutes(length: Duration) -> String {
-    let seconds: u64 = length.as_secs();
-
-    format!("{}:{:02}", seconds / 60, seconds % 60)
-  }
-
   /// What plays a sound, as the table names it.
   fn name_kind(kind: WorldSoundKind) -> &'static str {
     match kind {
@@ -336,6 +327,7 @@ impl GamePanelSource for GameAudioPanel {
     let Some(server) = lent.audio else {
       Self::show_heard(audio, &GameSoundHeard::default());
       audio.absent = Some(String::from(Self::NO_GAME));
+      audio.music_unavailable = Some(String::from(Self::NO_GAME));
       audio.answer = None;
 
       return;
@@ -362,6 +354,10 @@ impl GamePanelSource for GameAudioPanel {
         DeveloperAudioAsk::Volume { name, value } => {
           GamePanelAsk::Console(format!("{}.{name} {value:.2}", Self::VOLUMES))
         }
+        DeveloperAudioAsk::Track(track) => GamePanelAsk::Console(format!(
+          "set_music {}",
+          track.as_deref().unwrap_or(GameConsoleMusic::AUTO)
+        )),
       })
       .collect()
   }

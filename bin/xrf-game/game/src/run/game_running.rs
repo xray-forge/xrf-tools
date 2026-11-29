@@ -10,6 +10,7 @@ use xrf_game_settings::{GameInputSettings, GameSettings};
 use xrf_world::{WorldFedCamera, WorldSoundCues};
 
 use crate::console::lent::game_console_game::GameConsoleGame;
+use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::host::game_host::GameHost;
 use crate::input::game_bindings::GameBindings;
@@ -162,8 +163,8 @@ impl GameRunning {
     &self.weather
   }
 
-  /// What a console line is lent of the running game: its loop, its weather with `view`, where it plays, and `view`'s
-  /// recent frame times.
+  /// What a console line is lent of the running game: its loop, its weather with `view`, where it plays, the level's
+  /// music through `view`, and `view`'s recent frame times.
   pub(crate) fn lend_console<'a>(&'a mut self, view: &'a GameView) -> GameConsoleGame<'a> {
     GameConsoleGame {
       game_loop: &self.game_loop,
@@ -171,6 +172,7 @@ impl GameRunning {
         weather: &mut self.weather,
         view,
       },
+      music: GameConsoleMusic { view },
       frame_times: view.get_frame_times(),
     }
   }

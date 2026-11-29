@@ -13,7 +13,7 @@ use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_renderer::RenderPick;
 use xrf_spawn::ClsId;
-use xrf_world::{WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
+use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::render::game_pick_view::GamePickView;
 use crate::sound::game_sound_view::GameSoundView;
@@ -52,6 +52,10 @@ impl GamePickView for StillView {
 impl GameSoundView for StillView {
   fn report_sound(&self) -> Option<WorldSceneSound> {
     None
+  }
+
+  fn play_music(&self, _: &WorldMusicCommand) -> bool {
+    false
   }
 }
 

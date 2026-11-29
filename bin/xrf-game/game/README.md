@@ -85,7 +85,10 @@ environment with the level (`GameLevel`, `LevelEnvironmentPart`), the running ga
 (`GameWeatherNames`: the cycles the level offers, every cycle and effect) and what it last asked (`GameWeather`), and
 plays the level's first offered cycle as the level is shown, which the fed day then runs. The view plays a cycle or an
 effect under one short lock of the world and keeps the world's latest weather report from its sink
-(`GameWeatherView`); the console's `weather`, `weather_list`, `set_weather` and `set_weather_fx` act through it.
+(`GameWeatherView`); the console's `weather`, `weather_list`, `set_weather` and `set_weather_fx` act through it. The
+level's music is presentation's too, the world's schedule: `music`, `music_list` and `set_music <track>|auto` read and
+steer it through the view (`GameSoundView`, `World::command_music`) under one short lock, taken during a replay and
+never recorded.
 
 The main thread plays through a chain of presentation layers (`GameLayers`, each a `GameLayer`), topmost first, over
 what they share (`GameLayerContext`: the window, the view, the settings, the console, the flow), which play owns and
@@ -126,8 +129,9 @@ lends each layer in turn, so no layer holds another:
   short lock (`GameSoundView`, `World::report_sound`) joined by `LevelSoundReport::join` with the running game's audio
   server's description of its scene (`GameSoundServer::describe_scene`, answered by the audio's control thread within
   the tick it is in, never the device), each under 0.2 ms on Zaton; the volumes from the settings, each let go of run
-  as `audio.volumes.<name> <value>`; the listener, the voices loudest first, the music and the ambient's channels, the
-  mixer with its refusals and the gains the audio says it plays at, and the acoustics. Tools mode's bar (`GameBar`), filled only while tools mode is
+  as `audio.volumes.<name> <value>`; the listener, the voices loudest first, the music with the level's tracks to pick
+  (run as `set_music <track>|auto`) and the ambient's channels, the mixer with its refusals and the gains the audio says
+  it plays at, and the acoustics. Tools mode's bar (`GameBar`), filled only while tools mode is
   on: General (Save settings, Quit) and Panels (every panel, the open ones checked); each item clicked runs its console
   line (`save`, `quit`, `panel <name> on|off`) as the tools' own (`GameConsoleAsker::Tools`), echoed in the drawer and
   toasted while it is shut, as every panel's line is.

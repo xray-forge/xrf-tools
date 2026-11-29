@@ -79,7 +79,9 @@ and from under the frame readout to over the camera readout, so the panels give 
   preset buttons, and the weather's mix as a table; a control that cannot be used now is drawn disabled under its
   reason. What it asks is kept for the game (`take_asked`, a `DeveloperWeatherAsk`), which sets it as the console
   does. A panel's one-line field (`DeveloperField`, shared with the graphics panel's settings) keeps the text typed
-  only while it has the keyboard and answers the value Enter entered.
+  only while it has the keyboard and answers the value Enter entered. A panel's list (`DeveloperCombo`, shared with the
+  audio panel's tracks) shows the name picked or its empty word, offered first as a choice of its own or only shown
+  (`DeveloperComboEmpty`), its popup in monospace, and answers what was clicked (`DeveloperComboPick`).
 - The A-Life panel (`DeveloperAlifePanel`) draws a `DeveloperAlife` the game fills from its read of the loop: how fresh
   it is, then where A-Life stands and the online objects nearest the player open, what its last update did and the
   squads near the player shut, the lists `DeveloperTable`s. A row of either list clicked is kept for the game to take
@@ -91,9 +93,11 @@ and from under the frame readout to over the camera readout, so the panels give 
 - The audio panel (`DeveloperAudioPanel`) draws a `DeveloperAudio` the game fills: the volumes (`DeveloperVolume`,
   each a drag value from 0 to 1, drawn whether a game runs or not), then from its read of the level's sound how fresh
   it is, why nothing shows or why the audio's side is missing, whether and where the level is heard and its voices (a
-  `DeveloperTable`, the loudest first) open, the music with the ambient's channels, the mixer with what it refused and
-  its gains, and the acoustics shut. Reasons and long lines wrap, so none sets the panel's width. A volume let go of is
-  kept for the game (`take_asked`, a `DeveloperAudioAsk`), which sets it as the console does. A panel's drag value
+  `DeveloperTable`, the loudest first) open, the music with a list of the level's tracks (the one picked by hand, else
+  "auto", the schedule's pick; disabled under the reason where none can be picked) and the ambient's channels, the mixer
+  with what it refused and its gains, and the acoustics shut. Reasons and long lines wrap, so none sets the panel's
+  width. A volume let go of, or a track picked, is kept for the game (`take_asked`, a `DeveloperAudioAsk`), which sets
+  it as the console does. A panel's drag value
   (`DeveloperDrag`, shared with the weather panel's time factor) holds what it is dragged or typed to only while held
   and answers the value once let go, by the drag ending or the typing entered.
 - While the drawer is open or tools mode is on and no load shows, a left click on the room the bar and the drawer

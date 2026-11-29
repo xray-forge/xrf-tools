@@ -8,8 +8,8 @@ use xrf_game_developer::{DeveloperAnswerAge, DeveloperAudio, DeveloperAudioAsk};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer::RenderSceneId;
 use xrf_world::{
-  WorldSceneSound, WorldSoundAcousticsReport, WorldSoundChannelReport, WorldSoundKind, WorldSoundMusicReport,
-  WorldSoundRefusal, WorldSoundReport, WorldSoundVoiceReport,
+  WorldMusicCommand, WorldSceneSound, WorldSoundAcousticsReport, WorldSoundChannelReport, WorldSoundKind,
+  WorldSoundMusicReport, WorldSoundRefusal, WorldSoundReport, WorldSoundVoiceReport,
 };
 
 use crate::console::game_console::GameConsole;
@@ -70,6 +70,10 @@ impl GameSoundView for PlayingView {
         }),
       },
     })
+  }
+
+  fn play_music(&self, _: &WorldMusicCommand) -> bool {
+    true
   }
 }
 
@@ -211,6 +215,56 @@ fn says_no_game_runs_and_reads_nothing_but_shows_the_volumes_to_set() {
     [("master", 1.0), ("music", 0.5), ("ambience", 1.0), ("world", 1.0)],
     "as the settings hold them, the previews bus left out"
   );
+  assert!(shown.tracks.is_empty());
+  assert_eq!(
+    shown.music_unavailable.as_deref(),
+    Some("No game runs yet: the level is still opening"),
+    "the track list drawn disabled under the console's own reason"
+  );
+}
+
+#[test]
+fn offers_the_levels_tracks_from_the_report_and_says_why_none_can_be_picked_without_a_level() {
+  let view: PlayingView = PlayingView { voices: Vec::new() };
+  let shown: DeveloperAudio = fill(
+    &mut GameAudioPanel::default(),
+    &view,
+    Some(&HearingServer),
+    Instant::now(),
+  );
+
+  assert_eq!(shown.tracks, ["zaton_1", "zaton_2"]);
+  assert_eq!(shown.chosen, None, "the schedule picks");
+  assert_eq!(shown.music_unavailable, None);
+
+  let level: DeveloperAudio = fill(
+    &mut GameAudioPanel::default(),
+    &StillView,
+    Some(&HearingServer),
+    Instant::now(),
+  );
+
+  assert_eq!(
+    level.music_unavailable.as_deref(),
+    Some("No level shown: no music plays")
+  );
+}
+
+#[test]
+fn makes_a_track_picked_and_auto_the_console_lines_that_set_them() {
+  let mut panel: GameAudioPanel = GameAudioPanel::default();
+  let audio = panel.get_view_mut().get_audio_mut();
+
+  audio.ask(DeveloperAudioAsk::Track(Some(String::from("zaton_2"))));
+  audio.ask(DeveloperAudioAsk::Track(None));
+
+  let lines: Vec<String> = panel
+    .take_asks()
+    .into_iter()
+    .map(|GamePanelAsk::Console(line)| line)
+    .collect();
+
+  assert_eq!(lines, ["set_music zaton_2", "set_music auto"]);
 }
 
 #[test]

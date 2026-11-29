@@ -15,8 +15,8 @@ use xrf_renderer::{
 };
 use xrf_renderer_host::DiskCacheStore;
 use xrf_world::{
-  World, WorldLevelSource, WorldObjectFeed, WorldSceneSound, WorldSoundCues, WorldViewFeed, WorldWeatherPlay,
-  WorldWeatherReport, WorldWeatherTransition,
+  World, WorldLevelSource, WorldMusicCommand, WorldObjectFeed, WorldSceneSound, WorldSoundCues, WorldViewFeed,
+  WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
 };
 
 use crate::render::game_bundle::GameBundle;
@@ -270,6 +270,11 @@ impl GameSoundView for GameView {
   /// Copied under one short lock, as the world schedules it: a few dozen microseconds at a walking pose.
   fn report_sound(&self) -> Option<WorldSceneSound> {
     self.lock_world().report_sound(Self::VIEWPORT)
+  }
+
+  /// Asks the world under one short lock; a track asked plays from the level's next sound frame.
+  fn play_music(&self, command: &WorldMusicCommand) -> bool {
+    self.lock_world().command_music(Self::VIEWPORT, command)
   }
 }
 

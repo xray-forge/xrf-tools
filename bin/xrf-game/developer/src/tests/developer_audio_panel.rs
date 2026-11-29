@@ -49,10 +49,12 @@ fn paint_texts(panel: &mut DeveloperAudioPanel, context: &egui::Context) -> Vec<
     .collect()
 }
 
-/// Clicks the text `title` a build of `panel` paints, over the two builds a click takes.
+/// Clicks the text `title` a build of `panel` paints, the last painted where several are (a popup's over its button),
+/// over the two builds a click takes.
 fn click(panel: &mut DeveloperAudioPanel, context: &egui::Context, title: &str) {
   let at: egui::Pos2 = paint(panel, context, Vec::new())
     .into_iter()
+    .rev()
     .find(|(text, _)| text == title)
     .map(|(_, rect)| rect.center())
     .expect("the title is painted");
@@ -269,6 +271,53 @@ fn asks_a_volume_once_its_drag_ends_and_shows_the_settings_value_after() {
     matches!(&asked[0], DeveloperAudioAsk::Volume { name, value } if name == "music" && *value > 0.5),
     "{asked:?}"
   );
+}
+
+/// The level's sound with two tracks to pick from, the schedule picking, or none to pick for `unavailable`'s reason.
+fn create_music(unavailable: Option<&str>) -> DeveloperAudio {
+  let mut audio: DeveloperAudio = create_audio();
+
+  audio.tracks = vec![String::from("zaton_1"), String::from("zaton_2")];
+  audio.music_unavailable = unavailable.map(String::from);
+  audio
+}
+
+#[test]
+fn asks_a_track_picked_from_its_list_and_auto_for_the_schedule() {
+  let mut panel: DeveloperAudioPanel = create_panel(create_music(None));
+  let context: egui::Context = egui::Context::default();
+
+  context.all_styles_mut(|style| style.animation_time = 0.0);
+  click(&mut panel, &context, "Music and ambient");
+  click(&mut panel, &context, "auto");
+  click(&mut panel, &context, "zaton_2");
+
+  assert_eq!(
+    panel.get_audio_mut().take_asked(),
+    [DeveloperAudioAsk::Track(Some(String::from("zaton_2")))]
+  );
+
+  panel.get_audio_mut().chosen = Some(String::from("zaton_2"));
+  click(&mut panel, &context, "zaton_2");
+  click(&mut panel, &context, "auto");
+
+  assert_eq!(panel.get_audio_mut().take_asked(), [DeveloperAudioAsk::Track(None)]);
+}
+
+#[test]
+fn draws_the_track_list_disabled_under_the_reason_while_none_can_be_picked() {
+  let mut panel: DeveloperAudioPanel = create_panel(create_music(Some("No game runs yet: the level is still opening")));
+  let context: egui::Context = egui::Context::default();
+
+  context.all_styles_mut(|style| style.animation_time = 0.0);
+  click(&mut panel, &context, "Music and ambient");
+  click(&mut panel, &context, "auto");
+
+  let painted: Vec<String> = paint_texts(&mut panel, &context);
+
+  assert!(has(&painted, "No game runs yet"), "{painted:?}");
+  assert!(!has(&painted, "zaton_2"), "the list does not open: {painted:?}");
+  assert!(panel.get_audio_mut().take_asked().is_empty());
 }
 
 #[test]

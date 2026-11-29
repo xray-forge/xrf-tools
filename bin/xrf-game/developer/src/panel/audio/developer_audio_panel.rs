@@ -1,6 +1,9 @@
 use crate::panel::audio::developer_audio::DeveloperAudio;
 use crate::panel::audio::developer_audio_ask::DeveloperAudioAsk;
 use crate::panel::developer_answer_age::DeveloperAnswerAge;
+use crate::panel::developer_combo::DeveloperCombo;
+use crate::panel::developer_combo_empty::DeveloperComboEmpty;
+use crate::panel::developer_combo_pick::DeveloperComboPick;
 use crate::panel::developer_drag::DeveloperDrag;
 use crate::panel::developer_dragged::DeveloperDragged;
 use crate::panel::developer_panel::DeveloperPanel;
@@ -25,6 +28,9 @@ impl DeveloperAudioPanel {
 
   /// A hundredth of the range for every two points dragged.
   const VOLUME_SPEED: f64 = 0.005;
+
+  /// The track list's empty choice: the level's schedule picks, as the console's `set_music auto`.
+  const AUTO: &'static str = "auto";
 
   /// What the panel shows, for the game to fill.
   pub fn get_audio_mut(&mut self) -> &mut DeveloperAudio {
@@ -108,38 +114,26 @@ impl DeveloperAudioPanel {
 
     glyph * widest as f32
   }
-}
 
-impl DeveloperPanel for DeveloperAudioPanel {
-  fn get_kind(&self) -> DeveloperPanelKind {
-    DeveloperPanelKind::Audio
-  }
-
-  fn show(&mut self, ui: &mut egui::Ui) {
-    // Kept only by the drag value held in this build.
-    let dragged: Option<DeveloperDragged> = self.dragged.take();
-    let mut asked: Vec<DeveloperAudioAsk> = Vec::new();
-
-    DeveloperSection::show(ui, "Volumes", true, |ui| {
-      self.show_volumes(ui, dragged.as_ref(), &mut asked);
-    });
-
-    for ask in asked {
-      self.audio.ask(ask);
-    }
-
+  /// What the game's read of the level's sound shows, under the volumes, answering the track picked where one was.
+  fn show_read(&self, ui: &mut egui::Ui) -> Option<DeveloperAudioAsk> {
     let audio: &DeveloperAudio = &self.audio;
     let weak: egui::Color32 = ui.visuals().weak_text_color();
+    let mut picked: Option<DeveloperAudioAsk> = None;
 
     if let Some(answer) = audio.answer.map(DeveloperAnswerAge::describe) {
       ui.label(egui::RichText::new(answer).color(weak));
     }
 
-    // Short, and the only line under the volumes then, so it never sets the width alone.
+    // Short, and the only line under the volumes then, so it never sets the width alone; the track's list still shows,
+    // drawn disabled under why.
     if let Some(absent) = &audio.absent {
       ui.add(egui::Label::new(egui::RichText::new(absent).color(ui.visuals().warn_fg_color)).extend());
+      DeveloperSection::show(ui, "Music and ambient", false, |ui| {
+        picked = Self::show_track(ui, audio);
+      });
 
-      return;
+      return picked;
     }
 
     let width: f32 = Self::measure_width(ui, audio);
@@ -156,6 +150,7 @@ impl DeveloperPanel for DeveloperAudioPanel {
       }
     });
     DeveloperSection::show(ui, "Music and ambient", false, |ui| {
+      picked = Self::show_track(ui, audio);
       Self::show_lines(ui, &audio.music);
       DeveloperTableView::show(ui, &audio.channels, "No channel plays");
     });
@@ -175,5 +170,72 @@ impl DeveloperPanel for DeveloperAudioPanel {
         Self::show_wrapped(ui, &audio.acoustics, text, width);
       }
     });
+
+    picked
+  }
+
+  /// The level's tracks in a list, the one picked by hand shown, else "auto", the schedule's own pick, offered first;
+  /// drawn disabled under the reason where none can be picked now. Answers what was clicked.
+  fn show_track(ui: &mut egui::Ui, audio: &DeveloperAudio) -> Option<DeveloperAudioAsk> {
+    if let Some(reason) = &audio.music_unavailable {
+      ui.label(egui::RichText::new(reason).color(ui.visuals().weak_text_color()));
+    }
+
+    let font: egui::FontId = egui::TextStyle::Monospace.resolve(ui.style());
+    let glyph: f32 = ui.ctx().fonts_mut(|fonts| fonts.glyph_width(&font, ' '));
+    let longest: usize = audio
+      .tracks
+      .iter()
+      .map(|track| track.chars().count())
+      .chain([Self::AUTO.len()])
+      .max()
+      .unwrap_or(0);
+    // As wide as its longest name and the list's arrow, so no name is cut.
+    let width: f32 = glyph * longest as f32 + ui.spacing().icon_width + ui.spacing().button_padding.x * 2.0;
+
+    ui.add_enabled_ui(audio.music_unavailable.is_none(), |ui| {
+      ui.horizontal(|ui| {
+        ui.label("track");
+
+        let list: DeveloperCombo<'_> = DeveloperCombo {
+          key: "developer_audio_track",
+          names: &audio.tracks,
+          picked: audio.chosen.as_ref(),
+          empty: DeveloperComboEmpty::Offered(Self::AUTO),
+          width,
+        };
+
+        list.show(ui).map(|pick| {
+          DeveloperAudioAsk::Track(match pick {
+            DeveloperComboPick::Name(name) => Some(name),
+            DeveloperComboPick::Empty => None,
+          })
+        })
+      })
+      .inner
+    })
+    .inner
+  }
+}
+
+impl DeveloperPanel for DeveloperAudioPanel {
+  fn get_kind(&self) -> DeveloperPanelKind {
+    DeveloperPanelKind::Audio
+  }
+
+  fn show(&mut self, ui: &mut egui::Ui) {
+    // Kept only by the drag value held in this build.
+    let dragged: Option<DeveloperDragged> = self.dragged.take();
+    let mut asked: Vec<DeveloperAudioAsk> = Vec::new();
+
+    DeveloperSection::show(ui, "Volumes", true, |ui| {
+      self.show_volumes(ui, dragged.as_ref(), &mut asked);
+    });
+
+    asked.extend(self.show_read(ui));
+
+    for ask in asked {
+      self.audio.ask(ask);
+    }
   }
 }

@@ -19,6 +19,7 @@ use crate::console::flight::game_console_ticket::GameConsoleTicket;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::lent::game_console_game::GameConsoleGame;
+use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panels::GamePanels;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -78,6 +79,7 @@ impl Played {
         weather,
         view: &StillView,
       },
+      music: GameConsoleMusic { view: &StillView },
       frame_times,
     });
 
@@ -261,11 +263,14 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "frame_times",
       "game_time",
       "inspect",
+      "music",
+      "music_list",
       "noclip",
       "panel",
       "quit",
       "save",
       "sensitivity",
+      "set_music",
       "set_weather",
       "set_weather_fx",
       "status",
@@ -364,6 +369,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
       weather: &mut played.weather,
       view: &StillView,
     },
+    music: GameConsoleMusic { view: &StillView },
     frame_times: &played.frame_times,
   };
   let mut reply: ConsoleReply = played

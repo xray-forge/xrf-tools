@@ -1,3 +1,6 @@
+use crate::panel::developer_combo::DeveloperCombo;
+use crate::panel::developer_combo_empty::DeveloperComboEmpty;
+use crate::panel::developer_combo_pick::DeveloperComboPick;
 use crate::panel::developer_draft::DeveloperDraft;
 use crate::panel::developer_drag::DeveloperDrag;
 use crate::panel::developer_dragged::DeveloperDragged;
@@ -28,6 +31,9 @@ pub struct DeveloperWeatherPanel {
 impl DeveloperWeatherPanel {
   /// The width of the cycle's and the effect's lists, in points.
   const LIST_WIDTH: f32 = 240.0;
+
+  /// What a list shows while nothing is picked; the effect's is stopped by its button, not picked.
+  const NONE: &'static str = "none";
 
   /// The width of the time's field, in points: `hh:mm` and room to type.
   const TIME_WIDTH: f32 = 64.0;
@@ -68,25 +74,20 @@ impl DeveloperWeatherPanel {
     }
   }
 
-  /// A list of `names` under `id`, `picked` shown as chosen, answering the name clicked.
-  fn show_list(ui: &mut egui::Ui, id: &str, names: &[String], picked: Option<&String>) -> Option<String> {
-    let mut clicked: Option<String> = None;
+  /// A list of `names` under `key`, `picked` shown as chosen and "none" while nothing is, answering the name clicked.
+  fn show_list(ui: &mut egui::Ui, key: &str, names: &[String], picked: Option<&String>) -> Option<String> {
+    let list: DeveloperCombo<'_> = DeveloperCombo {
+      key,
+      names,
+      picked,
+      empty: DeveloperComboEmpty::Shown(Self::NONE),
+      width: Self::LIST_WIDTH,
+    };
 
-    egui::ComboBox::from_id_salt(id)
-      .selected_text(egui::RichText::new(picked.map_or("none", String::as_str)).monospace())
-      .width(Self::LIST_WIDTH)
-      .show_ui(ui, |ui| {
-        // The list is a popup of its own, which the window's monospace does not reach.
-        ui.style_mut().override_text_style = Some(egui::TextStyle::Monospace);
-
-        for name in names {
-          if ui.selectable_label(picked == Some(name), name).clicked() {
-            clicked = Some(name.clone());
-          }
-        }
-      });
-
-    clicked
+    match list.show(ui) {
+      Some(DeveloperComboPick::Name(name)) => Some(name),
+      Some(DeveloperComboPick::Empty) | None => None,
+    }
   }
 
   /// The cycle the level offers to pick, the one asked shown, beside whether it cuts over; the effect to pick, beside a

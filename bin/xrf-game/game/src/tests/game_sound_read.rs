@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_audio::AudioServer;
 use xrf_renderer::RenderSceneId;
-use xrf_world::{WorldSceneSound, WorldSoundReport};
+use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundReport};
 
 use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_read::GameSoundRead;
@@ -27,6 +27,10 @@ impl GameSoundView for CountingView {
         ..WorldSoundReport::default()
       },
     })
+  }
+
+  fn play_music(&self, _: &WorldMusicCommand) -> bool {
+    false
   }
 }
 

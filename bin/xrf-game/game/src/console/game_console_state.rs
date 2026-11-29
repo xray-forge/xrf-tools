@@ -8,6 +8,7 @@ use xrf_game_settings::{GameSettingEntry, GameSettingsStore};
 
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::lent::game_console_game::GameConsoleGame;
+use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panels::GamePanels;
 use crate::input::game_action::GameAction;
@@ -68,6 +69,14 @@ impl GameConsoleState<'_> {
   ) -> ConsoleAnswer {
     match self.game.as_mut() {
       Some(game) => act(&mut game.weather),
+      None => ConsoleAnswer::fail(Self::NO_GAME),
+    }
+  }
+
+  /// Runs `act` on the running game's level music, answering what it answers; where no game runs yet, that none does.
+  pub(crate) fn with_music(&self, act: impl FnOnce(&GameConsoleMusic<'_>) -> ConsoleAnswer) -> ConsoleAnswer {
+    match self.game.as_ref() {
+      Some(game) => act(&game.music),
       None => ConsoleAnswer::fail(Self::NO_GAME),
     }
   }

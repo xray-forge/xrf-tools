@@ -3,6 +3,7 @@ use xrf_game_settings::GameSettingsStore;
 
 use crate::console::commands::game_alife_commands::GameAlifeCommands;
 use crate::console::commands::game_movement_commands::GameMovementCommands;
+use crate::console::commands::game_music_commands::GameMusicCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::commands::game_render_commands::GameRenderCommands;
@@ -41,6 +42,7 @@ impl Default for GameConsole {
     GameRenderCommands::register(&mut registry);
     GamePanelCommands::register(&mut registry);
     GameWeatherCommands::register(&mut registry);
+    GameMusicCommands::register(&mut registry);
 
     Self {
       registry,
