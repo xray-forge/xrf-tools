@@ -6,6 +6,7 @@ use xrf_logging::LogLevels;
 
 use crate::console::commands::game_alife_commands::GameAlifeCommands;
 use crate::console::commands::game_camera_commands::GameCameraCommands;
+use crate::console::commands::game_input_commands::GameInputCommands;
 use crate::console::commands::game_log_commands::GameLogCommands;
 use crate::console::commands::game_movement_commands::GameMovementCommands;
 use crate::console::commands::game_music_commands::GameMusicCommands;
@@ -21,12 +22,13 @@ use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::developer::game_panels::GamePanels;
+use crate::input::game_window_input::GameWindowInput;
 
 /// The game's console: its commands, and what the lines run since play last took them ask of play. Its variables are
-/// the settings store's, which play owns and lends it for each line with the panels it holds open and what it lends of
-/// the running game, its loop and its weather (`execute(&mut store, &mut panels, game, line)`); a setting a line sets
-/// is set there, and play applies it as it applies any change. The developer layer's drawer and the bridge enter
-/// lines alike.
+/// the settings store's, which play owns and lends it for each line with the panels it holds open, the window's input
+/// and what it lends of the running game, its loop and its weather (`execute(&mut store, &mut panels, &mut input,
+/// game, line)`); a setting a line sets is set there, and play applies it as it applies any change. The developer
+/// layer's drawer and the bridge enter lines alike.
 ///
 /// Its commands are registered in its registry (`ConsoleRegistry::register`), the hook point where a script will add a
 /// command or override one; the game's own are put there by one registrar a system (`console/commands/`), as each
@@ -46,6 +48,7 @@ impl GameConsole {
     GameSettingsCommands::register(&mut registry);
     GameMovementCommands::register(&mut registry);
     GameCameraCommands::register(&mut registry);
+    GameInputCommands::register(&mut registry);
     GameAlifeCommands::register(&mut registry);
     GameTimeCommands::register(&mut registry);
     GamePaceCommands::register(&mut registry);
@@ -61,12 +64,13 @@ impl GameConsole {
     }
   }
 
-  /// Runs the line `text` against `settings`, the open `panels` and `game`, what it is lent of the running game, none
-  /// while it opens; a line that reads the game answers later.
+  /// Runs the line `text` against `settings`, the open `panels`, the window's input and `game`, what it is lent of the
+  /// running game, none while it opens; a line that reads the game answers later.
   pub(crate) fn execute(
     &mut self,
     settings: &mut GameSettingsStore,
     panels: &mut GamePanels,
+    window_input: &mut GameWindowInput,
     game: Option<GameConsoleGame<'_>>,
     text: &str,
   ) -> ConsoleReply {
@@ -74,6 +78,7 @@ impl GameConsole {
       &mut GameConsoleState {
         settings,
         panels,
+        window_input,
         effects: &mut self.effects,
         game,
       },
@@ -87,12 +92,14 @@ impl GameConsole {
     &mut self,
     settings: &mut GameSettingsStore,
     panels: &mut GamePanels,
+    window_input: &mut GameWindowInput,
     line: &str,
   ) -> ConsoleCompletion {
     self.registry.complete(
       &GameConsoleState {
         settings,
         panels,
+        window_input,
         effects: &mut self.effects,
         game: None,
       },

@@ -67,6 +67,15 @@ impl<C> GameLayers<C> {
     false
   }
 
+  /// Has every layer let go of what it holds, at `at` on the platform's clock, as the layers under a seize do: the
+  /// window's input stopped playing, so the releases of what it held will never arrive. Who holds the keyboard and the
+  /// mouse is left as it was.
+  pub(crate) fn release_input(&mut self, at: Duration, context: &mut C) {
+    for entry in &mut self.entries {
+      entry.layer.release_input(at, context);
+    }
+  }
+
   /// Asks each layer from the top whether it took or gave back the keyboard and the mouse for a reason no event brought,
   /// at `at` on the platform's clock, the layers under one that took them letting go as `take_event` makes them.
   pub(crate) fn settle_input(&mut self, at: Duration, context: &mut C) {

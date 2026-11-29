@@ -86,6 +86,7 @@ fn fill(sources: &mut GamePanelSources, open: &BTreeSet<DeveloperPanelKind>) {
       click: None,
       inspected: None,
       viewpoint: &ACTOR_VIEW,
+      is_window_input: true,
       now: Instant::now(),
     },
   );

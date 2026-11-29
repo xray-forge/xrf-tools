@@ -590,6 +590,119 @@ fn lays_the_panels_room_between_the_readouts() {
 }
 
 #[test]
+fn stands_a_notice_beside_the_frame_readout_clear_of_the_readouts_and_the_panels_room_while_one_is_given() {
+  let warn: [u8; 4] = egui::Visuals::dark().warn_fg_color.to_array();
+  let frame: [String; 4] = [
+    String::from("60 fps · 16.6 ms"),
+    String::from("3840×2160 · TAA"),
+    String::from("Tick 1"),
+    String::from("09:00 · w_clear1"),
+  ];
+  let camera: [String; 2] = [String::from("x 1.0 y 2.0 z 3.0"), String::from("h 0.0° p 0.0°")];
+  let notice: &str = "Window input is off: this window's keyboard and mouse play nothing. The agent driving the game \
+    gives them back with the console's window_input on; closing the window quits the game.";
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+  let build = |layer: &mut DeveloperLayer, view: DeveloperView, notice: Option<&str>| -> Vec<RenderLayerVertex> {
+    // egui sizes a new area on its first pass, where it stands from the next.
+    layer.build(DeveloperBuild {
+      frame: &frame,
+      camera: &camera,
+      notice,
+      ..DeveloperBuild::over(view)
+    });
+    layer
+      .build(DeveloperBuild {
+        frame: &frame,
+        camera: &camera,
+        notice,
+        ..DeveloperBuild::over(view)
+      })
+      .layer
+      .meshes
+      .into_iter()
+      .flat_map(|mesh| mesh.vertices)
+      .collect()
+  };
+  let narrow: DeveloperView = DeveloperView {
+    width: 640,
+    height: 720,
+    ..VIEW
+  };
+
+  for view in [VIEW, narrow] {
+    for (is_tools, is_open) in [(false, false), (true, false), (true, true)] {
+      layer.set_tools(is_tools);
+
+      if is_open != layer.is_open() {
+        layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), view);
+      }
+
+      let vertices: Vec<RenderLayerVertex> = build(&mut layer, view, Some(notice));
+      let room: DeveloperRoom = layer.get_room();
+      let shown: egui::Rect = room.notice.expect("the notice");
+      let top: egui::Rect = room.frame.expect("the frame readout");
+      let bottom: egui::Rect = room.camera.expect("the camera readout");
+
+      assert!(
+        vertices.iter().any(|vertex| vertex.color == warn),
+        "in the warning colour"
+      );
+      assert!(
+        room.free.contains_rect(shown),
+        "inside the room, under the bar and the drawer: {room:?}"
+      );
+      assert!(shown.left() >= top.right(), "beside the frame readout: {room:?}");
+      assert!(!shown.intersects(bottom), "clear of the camera readout: {room:?}");
+      assert!(
+        room.panels.top() >= shown.bottom(),
+        "the panels' room starts under it: {room:?}"
+      );
+      assert!(
+        room.panels.top() >= top.bottom(),
+        "and under the frame readout: {room:?}"
+      );
+      assert_eq!(room.panels.bottom(), bottom.top(), "over the camera readout: {room:?}");
+    }
+
+    // Gone with the game's word for it: the room is laid out as before.
+    let vertices: Vec<RenderLayerVertex> = build(&mut layer, view, None);
+    let room: DeveloperRoom = layer.get_room();
+
+    assert_eq!(room.notice, None);
+    assert!(
+      !vertices.iter().any(|vertex| vertex.color == warn),
+      "nothing in the warning colour"
+    );
+    assert_eq!(room.panels.top(), room.frame.expect("the frame readout").bottom());
+  }
+}
+
+#[test]
+fn stands_the_notice_over_the_load_view() {
+  let loading: DeveloperLoading = DeveloperLoading {
+    title: String::from("Loading zaton"),
+    detail: String::from("Reading the level"),
+    progress: 0.5,
+  };
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+
+  for _ in 0..2 {
+    layer.build(DeveloperBuild {
+      loading: Some(&loading),
+      notice: Some("Window input is off"),
+      ..DeveloperBuild::over(VIEW)
+    });
+  }
+
+  let room: DeveloperRoom = layer.get_room();
+
+  assert!(
+    room.notice.is_some_and(|notice| room.free.contains_rect(notice)),
+    "{room:?}"
+  );
+}
+
+#[test]
 fn a_move_naming_no_place_leaves_the_pointer_where_it_was() {
   let mut layer: DeveloperLayer = DeveloperLayer::default();
   let mut bar: DeveloperBar = DeveloperBar::default();

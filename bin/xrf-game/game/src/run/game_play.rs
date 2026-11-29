@@ -4,8 +4,8 @@ use xrf_error::XrfResult;
 use xrf_game_platform::{Platform, PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
 
+use crate::console::commands::game_input_commands::GameInputCommands;
 use crate::console::flight::game_console_asker::GameConsoleAsker;
-use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::run::game_cursor::GameCursor;
@@ -24,8 +24,8 @@ pub(crate) struct GamePlay<'a> {
   layers: GameLayers<GameLayerContext<'a>>,
   /// How the hidden window first shows.
   startup: GameStartup,
-  /// Whether the window's own input plays, or only what the layers feed.
-  window_input: GameWindowInput,
+  /// Whom the cursor was last handed to.
+  cursor: GameCursor,
 }
 
 impl<'a> GamePlay<'a> {
@@ -37,17 +37,15 @@ impl<'a> GamePlay<'a> {
   /// as one comes many times a second for the whole run and only the first few matter.
   const HIDDEN_WAIT: Duration = Duration::from_millis(4);
 
-  /// Play of `layers` over `context`, the window still hidden, its own input taken as `window_input` says.
-  pub(crate) fn new(
-    context: GameLayerContext<'a>,
-    layers: GameLayers<GameLayerContext<'a>>,
-    window_input: GameWindowInput,
-  ) -> Self {
+  /// Play of `layers` over `context`, the window still hidden.
+  pub(crate) fn new(context: GameLayerContext<'a>, layers: GameLayers<GameLayerContext<'a>>) -> Self {
+    let cursor: GameCursor = GameCursor::of(layers.is_seized(), context.window_input.is_playing());
+
     Self {
       context,
       layers,
       startup: GameStartup::new(),
-      window_input,
+      cursor,
     }
   }
 
@@ -66,15 +64,18 @@ impl<'a> GamePlay<'a> {
 
     loop {
       self.apply_settings();
-      self.startup.show_when_covered(
-        self.context.window,
-        self.context.view,
-        GameCursor::of_seized(self.layers.is_seized()),
-      );
+      self
+        .startup
+        .show_when_covered(self.context.window, self.context.view, self.cursor);
       events.clear();
       platform.wait(self.get_wait(), &mut events);
-      // Before the layers feed theirs, which play either way.
-      self.window_input.filter(&mut events);
+      // Before the layers feed theirs, which play either way, so an agent's played input never takes the window back.
+      if self.context.window_input.filter(&mut events) {
+        self
+          .context
+          .run_console(GameInputCommands::ON, GameConsoleAsker::Takeover);
+      }
+
       self.layers.feed(platform.get_time(), &mut events);
 
       for event in &events {
@@ -144,16 +145,26 @@ impl<'a> GamePlay<'a> {
   }
 
   /// Has the layers settle who holds the keyboard and the mouse after they moved on, at `at` on the platform's clock, as
-  /// a console line switching a mode changes it with no event; the cursor is handed over as it changes.
+  /// a console line switching a mode changes it with no event: every layer lets go of what it holds where a line
+  /// turned the window's input off, since the releases of keys held then will never arrive; the cursor is handed over
+  /// as it changes.
   fn settle_input(&mut self, at: Duration) {
-    let was_seized: bool = self.layers.is_seized();
+    if self.context.window_input.take_release() {
+      self.layers.release_input(at, &mut self.context);
+    }
 
     self.layers.settle_input(at, &mut self.context);
+    self.hand_cursor();
+  }
 
-    let is_seized: bool = self.layers.is_seized();
+  /// Hands the cursor to whom it is for now, where that changed: nobody while the window's input plays nothing, so it
+  /// is free to leave or close the window by; else a layer holding the keyboard and the mouse, or the view.
+  fn hand_cursor(&mut self) {
+    let cursor: GameCursor = GameCursor::of(self.layers.is_seized(), self.context.window_input.is_playing());
 
-    if is_seized != was_seized {
-      GameCursor::of_seized(is_seized).hand(self.context.window);
+    if cursor != self.cursor {
+      self.cursor = cursor;
+      cursor.hand(self.context.window);
     }
   }
 
@@ -167,14 +178,9 @@ impl<'a> GamePlay<'a> {
       _ => {}
     }
 
-    let was_seized: bool = self.layers.is_seized();
     let is_kept: bool = self.layers.take_event(event, &mut self.context);
 
-    let is_seized: bool = self.layers.is_seized();
-
-    if is_seized != was_seized {
-      GameCursor::of_seized(is_seized).hand(self.context.window);
-    }
+    self.hand_cursor();
 
     if !is_kept && self.context.flow.get_running().is_some() && Self::is_pause_key(&event.kind) {
       self.context.run_console("pause", GameConsoleAsker::Key);

@@ -29,7 +29,12 @@ impl McpServer {
   /// How an agent uses the tools, shown beside them.
   const INSTRUCTIONS: &'static str = "Tools for the native XRF game (xrf-tools' xrf-game), a separate program from the \
     C++ game the xrf-engine-game server drives. Build it with `cargo build --profile dev-optimized -p xrf-game -p \
-    xrf-game-mcp` in xrf-tools, then call game_start with a tree's root and a level. Call game_errors after each step \
+    xrf-game-mcp` in xrf-tools, then call game_start with a tree's root and a level. For testing, checking, measuring \
+    and captures pass game_start `window_input` `off`, so input reaching the focused window cannot move the player; \
+    leave it on when the user asked for help in a game they play or will test after your setup, and hand the \
+    keyboard and mouse back with game_console `window_input on` once a scene is set. A person at the machine can take \
+    them back with Ctrl+Shift+F10, so a pose may move after that: game_read `status` tells whether window input \
+    plays (`windowInput`). Call game_errors after each step \
     of a check, passing its mark as `after`, and read game_log after a failure: both read the log from disk. Wait for \
     a tick, game time or a log line with game_wait rather than sleeping, passing the console line that should meet it \
     as its `console`; `pause` and `step` in game_console hold the game still and step it. To frame a view without \

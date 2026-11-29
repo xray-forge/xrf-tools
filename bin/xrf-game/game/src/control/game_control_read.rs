@@ -75,12 +75,18 @@ impl GameControlRead {
       GameReadSubject::Status => {
         let level: String = level.to_owned();
         let is_replaying: bool = lent.game_loop.is_some_and(GameLoop::is_replaying);
-        // What the view follows is presentation's: sampled here on the main thread as the read is taken.
+        // What the view follows and whether the window's input plays are presentation's: sampled here on the main
+        // thread as the read is taken.
         let followed: GameFollowed = lent.viewpoint.get_followed();
         let now: Instant = lent.now;
+        let is_window_input: bool = lent.is_window_input;
 
         Self::ask(lent, GameStatusRead, move |status| {
-          Self::encode(&GameStatusReading::of(&status, &level, is_replaying).with_view(&followed, now))
+          Self::encode(
+            &GameStatusReading::of(&status, &level, is_replaying)
+              .with_view(&followed, now)
+              .with_window_input(is_window_input),
+          )
         })
       }
       GameReadSubject::Alife { rows } => Self::ask(

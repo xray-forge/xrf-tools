@@ -247,6 +247,27 @@ fn a_layer_taking_input_with_no_event_makes_those_under_it_let_go_once() {
 }
 
 #[test]
+fn every_layer_lets_go_of_what_it_holds_as_the_windows_input_goes_off_holding_or_not() {
+  let mut layers: GameLayers<Told> = layers();
+  let mut told: Told = Vec::new();
+
+  layers.release_input(Duration::from_millis(5), &mut told);
+
+  assert_eq!(told, ["console released", "hud released", "player released"]);
+  assert!(
+    !layers.is_seized(),
+    "who holds the keyboard and the mouse is left as it was"
+  );
+
+  assert!(layers.take_event(&key(OPEN), &mut told));
+  told.clear();
+  layers.release_input(Duration::from_millis(6), &mut told);
+
+  assert_eq!(told, ["console released", "hud released", "player released"]);
+  assert!(layers.is_seized(), "the console holds them still");
+}
+
+#[test]
 fn updates_from_the_top_and_draws_from_the_bottom() {
   let mut layers: GameLayers<Told> = layers();
   let mut told: Told = Vec::new();

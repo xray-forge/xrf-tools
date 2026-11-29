@@ -12,6 +12,7 @@ use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panels::GamePanels;
+use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::{ACTOR_VIEW, StillView, console};
 
@@ -43,6 +44,7 @@ fn lend<'a>(
     click: None,
     inspected: None,
     viewpoint: &ACTOR_VIEW,
+    is_window_input: true,
     now: Instant::now(),
   }
 }
@@ -150,10 +152,12 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
 
   let answers: Vec<ConsoleAnswer> = lines
     .iter()
-    .map(|line| match console.execute(&mut store, &mut panels, None, line) {
-      ConsoleReply::Now(answer) => answer,
-      ConsoleReply::Later(_) => panic!("'{line}' answered later"),
-    })
+    .map(
+      |line| match console.execute(&mut store, &mut panels, &mut GameWindowInput::default(), None, line) {
+        ConsoleReply::Now(answer) => answer,
+        ConsoleReply::Later(_) => panic!("'{line}' answered later"),
+      },
+    )
     .collect();
 
   assert!(!answers[0].is_failed && !answers[1].is_failed);
@@ -179,7 +183,9 @@ fn carries_a_value_holding_spaces_to_the_setting_whole() {
     }));
 
   for line in take_lines(&mut panel) {
-    let ConsoleReply::Now(answer) = console.execute(&mut store, &mut panels, None, &line) else {
+    let ConsoleReply::Now(answer) =
+      console.execute(&mut store, &mut panels, &mut GameWindowInput::default(), None, &line)
+    else {
       panic!("'{line}' answered later");
     };
 

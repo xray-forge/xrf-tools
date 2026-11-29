@@ -15,6 +15,7 @@ use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panels::GamePanels;
 use crate::developer::game_weather_panel::GameWeatherPanel;
+use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
@@ -93,6 +94,7 @@ fn fill(
     click: None,
     inspected: None,
     viewpoint: &ACTOR_VIEW,
+    is_window_input: true,
     now: Instant::now(),
   });
 
@@ -257,7 +259,9 @@ fn has_the_console_refuse_the_time_with_no_game_as_it_refuses_a_typed_line() {
     .ask(DeveloperWeatherAsk::TimeOfDay(String::from("21:00")));
 
   for GamePanelAsk::Console(line) in panel.take_asks() {
-    let ConsoleReply::Now(answer) = console.execute(&mut store, &mut panels, None, &line) else {
+    let ConsoleReply::Now(answer) =
+      console.execute(&mut store, &mut panels, &mut GameWindowInput::default(), None, &line)
+    else {
       panic!("'{line}' answered later");
     };
 

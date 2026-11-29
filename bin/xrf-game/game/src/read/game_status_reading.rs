@@ -10,8 +10,8 @@ use crate::view::game_followed::GameFollowed;
 
 /// Where the game stands, as an agent reads it from one status read, the read the console's `status` says as lines:
 /// the level, the tick, the time of day as a clock shows it and in game seconds since midnight, the time factor, the
-/// actor's camera, what the view follows and the free camera while one flies, where A-Life stands, and whether a
-/// replay plays.
+/// actor's camera, what the view follows and the free camera while one flies, where A-Life stands, whether a replay
+/// plays, and whether the window's own input plays.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatusReading<'a> {
@@ -30,11 +30,18 @@ pub(crate) struct GameStatusReading<'a> {
   pub alife: GameAlifeStatusReading,
   /// Whether a recorded session replays, letting live commands go.
   pub is_replaying: bool,
+  /// Whether the window's own keyboard and mouse play: `on`, or `off` while only the control endpoint's input does.
+  pub window_input: &'static str,
 }
 
 impl<'a> GameStatusReading<'a> {
+  /// How the window's input is read while it plays, and while it plays nothing, as `game_start` and the console's
+  /// `window_input` name it.
+  const ON: &'static str = "on";
+  const OFF: &'static str = "off";
+
   /// The reading of `status` in the game showing `level`, replaying a session or not by `is_replaying`, the view
-  /// following the actor.
+  /// following the actor and the window's input playing.
   pub(crate) fn of(status: &GameStatus, level: &'a str, is_replaying: bool) -> Self {
     Self {
       level,
@@ -47,6 +54,15 @@ impl<'a> GameStatusReading<'a> {
       free_camera: None,
       alife: GameAlifeStatusReading::of(&status.alife),
       is_replaying,
+      window_input: Self::ON,
+    }
+  }
+
+  /// This reading with the window's own input playing or not by `is_window_input`.
+  pub(crate) fn with_window_input(self, is_window_input: bool) -> Self {
+    Self {
+      window_input: if is_window_input { Self::ON } else { Self::OFF },
+      ..self
     }
   }
 

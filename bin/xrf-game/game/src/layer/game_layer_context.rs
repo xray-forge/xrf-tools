@@ -11,13 +11,15 @@ use crate::console::flight::game_console_ticket::GameConsoleTicket;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::developer::game_panels::GamePanels;
+use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_view::GameView;
 use crate::run::game_flow::GameFlow;
 use crate::state::game_command::GameCommand;
 
 /// What every presentation layer acts on beside its own state: the window and the view drawn in it, the run's settings,
-/// the flow (the load running, the game played, the player's look), the developer panels held open, and the console
-/// every layer runs its lines through. Play owns it and lends it to each layer in turn, so no layer holds another.
+/// the flow (the load running, the game played, the player's look), the developer panels held open, whether the
+/// window's own input plays, and the console every layer runs its lines through. Play owns it and lends it to each
+/// layer in turn, so no layer holds another.
 pub(crate) struct GameLayerContext<'a> {
   pub window: &'a mut PlatformWindow,
   pub view: &'a GameView,
@@ -27,6 +29,9 @@ pub(crate) struct GameLayerContext<'a> {
   pub flow: GameFlow,
   /// The developer layer's panels held open: lent to the console for each line, drawn by the developer layer.
   pub panels: GamePanels,
+  /// Whether the window's own input plays: lent to the console for each line, read by play where it takes the
+  /// window's events, shown by the developer layer while off.
+  pub window_input: GameWindowInput,
   console: GameConsole,
   /// The lines run through the console, kept until each is answered and shown in the order they were entered.
   console_flights: GameConsoleFlights,
@@ -35,13 +40,14 @@ pub(crate) struct GameLayerContext<'a> {
 }
 
 impl<'a> GameLayerContext<'a> {
-  /// The context of a run in `window`, drawn in `view`, playing with `settings`, its game the one `flow` loads, its
-  /// lines run through `console`.
+  /// The context of a run in `window`, drawn in `view`, playing with `settings`, its game the one `flow` loads, the
+  /// window's own input as `window_input` starts it, its lines run through `console`.
   pub(crate) fn new(
     window: &'a mut PlatformWindow,
     view: &'a GameView,
     settings: GameSettingsStore,
     flow: GameFlow,
+    window_input: GameWindowInput,
     console: GameConsole,
   ) -> Self {
     Self {
@@ -50,6 +56,7 @@ impl<'a> GameLayerContext<'a> {
       settings,
       flow,
       panels: GamePanels::default(),
+      window_input,
       console,
       console_flights: GameConsoleFlights::default(),
       is_quitting: false,
@@ -64,6 +71,7 @@ impl<'a> GameLayerContext<'a> {
     let reply: ConsoleReply = self.console.execute(
       &mut self.settings,
       &mut self.panels,
+      &mut self.window_input,
       self.flow.get_running_mut().map(|running| running.lend_console(view)),
       text,
     );
@@ -92,7 +100,9 @@ impl<'a> GameLayerContext<'a> {
   /// What the console line `text` may become, as Tab completes it: the line completed, and its choices with their
   /// hints.
   pub(crate) fn complete_console(&mut self, text: &str) -> ConsoleCompletion {
-    self.console.complete(&mut self.settings, &mut self.panels, text)
+    self
+      .console
+      .complete(&mut self.settings, &mut self.panels, &mut self.window_input, text)
   }
 
   /// The console lines answered since the last take, each with its answer, in the order entered.

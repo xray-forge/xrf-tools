@@ -43,9 +43,10 @@ Each line is one JSON object (`wire`):
 - `read` answers as JSON what a developer panel shows, by its subject's `what` (`GameReadSubject`), its arguments
   beside it: `{"id":"7","kind":"read","what":"alife","rows":50}`. `status` (level, tick, time, factor, the actor's
   `camera`, the `view` followed, `actor` or `free`, and `freeCamera` with its `speedMPerS` while one flies, A-Life's
-  counts, whether a replay plays); `alife` (`rows` of online objects and squads nearest the player);
-  `object` (`object_id`, apart from the request's own `id`); `frame` (`sections`, `GameFrameSection`, all but `groups`
-  and `graph` unless given, and the frame times summed over `seconds`); `weather`; `sound` (`voices`). Counts left out
+  counts, whether a replay plays, and `windowInput`, `on` or `off`); `alife` (`rows` of online objects and squads
+  nearest the player); `object` (`object_id`, apart from the request's own `id`); `frame` (`sections`,
+  `GameFrameSection`, all but `groups` and `graph` unless given, and the frame times summed over `seconds`);
+  `weather`; `sound` (`voices`). Counts left out
   take the panel's own (50); the game holds counts to 200 and refuses a span past what it keeps (10 s) or an id past 53
   bits. Answers are camelCase with units in field names (`distanceM`, `untilUpdateMs`, `headingDeg`), positions in
   engine space, ids as the plain number `inspect` takes.
@@ -76,7 +77,18 @@ Rules:
 
 ## The bridge's tools
 
-`game_start` (a tree's `root` and a `level`, more arguments optional; waits until the game says it is ready),
+`game_start` (`GameLaunch`: a field for each option of the game's command line, so there is one way to say each:
+`root`, `level`, `mode` `fly` or `walk`, `seed`, `replay` and `record` files, `paused`, `preset`, `set` (a list of
+`path=value`) and `window_input` `on` or `off`; unset, each is the game's default, flying, a seed from the clock,
+running and the window's input on. There is no free argument list: a field the tool has not, `arguments` among them,
+is refused naming those it has. Values past their bounds (paths to 1,024 characters, names to 128, a seed to 2^53 - 1,
+64 settings of 512 characters each) and what the game would refuse or ignore (`replay` with `record`, or with
+`level`, `mode` or `seed`, which a replay takes from its recording; a `set` entry that is not `path=value`; no level
+and no replay) are refused before a process starts. The game is started with an argument list, each option one
+`--name=value` word, never through a shell. It waits until the game says it is ready. Its text and the server's
+instructions teach an agent to pass `window_input` `off` for tests, checks, measurements and captures, and to leave it
+on, or hand it back with `game_console "window_input on"`, where the user plays the game; a person at the machine
+takes it back with Ctrl+Shift+F10, so a pose may move after that, and `game_read` `status` tells it as `windowInput`),
 `game_attach` (a game started by hand with `--listen`, found by its `attach.json` beside the game's executable or in
 its local data; a file whose recorded process no longer runs the game is said to be left over from a game that
 crashed, and left in place; the game attached to is checked by a status read), `game_detach` (leaves an attached

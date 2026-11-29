@@ -21,7 +21,8 @@ use crate::weather::game_weather_view::GameWeatherView;
 /// What every panel source may read as it fills its panel, lent for one build: the layer context's settings store, its
 /// view's recent frame times and weather report, where a click picks and where the level's sound is reported, its
 /// flow's running loop, weather and audio and what its view follows, the object asked to inspect and the view's latest
-/// frame report, with the developer layer's click on the view and the build's clock. Each source takes what it needs
+/// frame report, whether the window's own input plays, with the developer layer's click on the view and the build's
+/// clock. Each source takes what it needs
 /// and none waits on any of it longer than a short lock or the audio's answer.
 pub(crate) struct GamePanelLent<'a> {
   pub settings: &'a GameSettingsStore,
@@ -47,6 +48,8 @@ pub(crate) struct GamePanelLent<'a> {
   pub inspected: Option<ObjectId>,
   /// What the view follows, which says where the camera the view is drawn through stands.
   pub viewpoint: &'a GameViewpoint,
+  /// Whether the window's own keyboard and mouse play.
+  pub is_window_input: bool,
   pub now: Instant,
 }
 
@@ -68,6 +71,7 @@ impl<'a> GamePanelLent<'a> {
       click: None,
       inspected: context.panels.get_inspected(),
       viewpoint: context.flow.get_viewpoint(),
+      is_window_input: context.window_input.is_playing(),
       now,
     }
   }

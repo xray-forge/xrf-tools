@@ -26,6 +26,7 @@ use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panels::GamePanels;
+use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
@@ -48,6 +49,7 @@ struct Played {
   weather: GameWeather,
   frame_times: Mutex<GameFrameTimes>,
   panels: GamePanels,
+  window_input: GameWindowInput,
   viewpoint: GameViewpoint,
 }
 
@@ -61,6 +63,7 @@ impl Played {
       weather: GameWeather::default(),
       frame_times: Mutex::new(GameFrameTimes::default()),
       panels: GamePanels::default(),
+      window_input: GameWindowInput::default(),
       viewpoint: GameViewpoint::default(),
     }
   }
@@ -93,7 +96,9 @@ impl Played {
       viewpoint,
     });
 
-    self.console.execute(&mut self.store, &mut self.panels, game, line)
+    self
+      .console
+      .execute(&mut self.store, &mut self.panels, &mut self.window_input, game, line)
   }
 
   /// Runs `line`, which answers at once.
@@ -176,7 +181,12 @@ fn completes_a_name_from_the_settings_lent_to_it() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
   let line: String = played
     .console
-    .complete(&mut played.store, &mut played.panels, "input.sens")
+    .complete(
+      &mut played.store,
+      &mut played.panels,
+      &mut played.window_input,
+      "input.sens",
+    )
     .line;
 
   assert_eq!(line, "input.sensitivity ");
@@ -291,6 +301,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "tools",
       "weather",
       "weather_list",
+      "window_input",
       "<variable>"
     ]
   );
@@ -314,7 +325,7 @@ fn lists_and_completes_the_commands_that_answer_later_as_any_other() {
   assert_eq!(
     played
       .console
-      .complete(&mut played.store, &mut played.panels, "alife")
+      .complete(&mut played.store, &mut played.panels, &mut played.window_input, "alife")
       .line,
     "alife_status "
   );
@@ -373,9 +384,13 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
     frame_times: &played.frame_times,
     viewpoint: &played.viewpoint,
   };
-  let mut reply: ConsoleReply = played
-    .console
-    .execute(&mut played.store, &mut played.panels, Some(lent), "status");
+  let mut reply: ConsoleReply = played.console.execute(
+    &mut played.store,
+    &mut played.panels,
+    &mut played.window_input,
+    Some(lent),
+    "status",
+  );
 
   // Stopped before or after the read was taken, the reply ends: answered, or answered that none came.
   drop(game);
@@ -1099,4 +1114,75 @@ fn free_camera_flies_during_a_replay_which_refuses_live_commands() {
   assert!(played.run("noclip").is_failed, "a live command is let go");
   assert!(!played.run("free_camera on").is_failed);
   assert!(played.viewpoint.is_free());
+}
+
+#[test]
+fn window_input_shows_alone_and_switches_on_and_off_whether_a_game_runs_or_not() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(
+    played.run("window_input").lines,
+    ["window_input on", "The window's keyboard and mouse play"]
+  );
+  assert!(played.window_input.is_playing(), "shown, not switched");
+  assert_eq!(
+    played.run("window_input OFF").lines,
+    [
+      "window_input off",
+      "The window's keyboard and mouse play nothing: only the control endpoint's input does"
+    ]
+  );
+  assert!(!played.window_input.is_playing());
+  assert!(
+    played.window_input.take_release(),
+    "play is asked to let go of what is held"
+  );
+  assert_eq!(played.run("window_input").lines[0], "window_input off");
+  assert_eq!(played.run("window_input off").lines[2], "It stood so already");
+  assert!(!played.window_input.take_release(), "nothing more to let go");
+  assert!(played.run("window_input maybe").is_failed);
+  assert!(!played.window_input.is_playing(), "a refusal changes nothing");
+  assert_eq!(played.run("window_input on").lines[0], "window_input on");
+  assert!(played.window_input.is_playing());
+}
+
+#[test]
+fn window_input_switches_while_paused_and_during_a_replay_sending_the_loop_nothing() {
+  let taken: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+  let mut played: Played = Played::running(LoopSession {
+    witness: Some(Box::new(CountingWitness {
+      taken: Arc::clone(&taken),
+    })),
+    ..LoopSession::default()
+  });
+
+  wait_frame(&played);
+
+  assert!(!played.run("window_input off").is_failed, "running");
+
+  wait_answer(&mut played.ask("pause on"));
+
+  let tick: u64 = wait_still(&played);
+
+  assert!(!played.run("window_input on").is_failed, "a pause refuses it not");
+  assert!(!played.run("window_input off").is_failed);
+  wait_answer(&mut played.ask("step 10"));
+  assert_eq!(wait_still(&played), tick + 10);
+  assert!(!played.window_input.is_playing());
+  assert_eq!(taken.load(Ordering::SeqCst), 0, "no tick took a command from a switch");
+
+  let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
+
+  log.end_at(100_000);
+
+  let mut replaying: Played = Played::running(LoopSession {
+    replay: Some(log),
+    ..LoopSession::default()
+  });
+
+  wait_frame(&replaying);
+
+  assert!(replaying.run("noclip").is_failed, "a live command is let go");
+  assert!(!replaying.run("window_input off").is_failed);
+  assert!(!replaying.window_input.is_playing());
 }

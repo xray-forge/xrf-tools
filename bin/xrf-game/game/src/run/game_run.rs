@@ -101,10 +101,10 @@ impl GameRun {
           // Play owns the run's settings; the console and, through it, the bridge borrow them a line at a time.
           GameSettingsStore::new(settings.clone(), directories.get_settings_files()),
           flow,
+          Self::get_window_input(arguments),
           GameConsole::new(log.levels),
         ),
         layers,
-        Self::get_window_input(arguments),
       );
       let played: XrfResult<()> = play.run(&mut shell.platform);
 
@@ -120,15 +120,15 @@ impl GameRun {
     played
   }
 
-  /// Whether `arguments` let the window's own input play, saying so once where they do not.
+  /// The window's own input as `arguments` start it, said once where it plays nothing.
   fn get_window_input(arguments: &GameArguments) -> GameWindowInput {
-    if !arguments.no_window_input {
-      return GameWindowInput::Taken;
+    let window_input: GameWindowInput = GameWindowInput::of_argument(arguments.window_input);
+
+    if !window_input.is_playing() {
+      log::info!("The window's keyboard, mouse and gamepads are ignored: only the control endpoint's input plays");
     }
 
-    log::info!("The window's keyboard, mouse and gamepads are ignored: only the control endpoint's input plays");
-
-    GameWindowInput::Ignored
+    window_input
   }
 
   /// Saves the settings changed since the last save, logging what it did; nothing where none changed.

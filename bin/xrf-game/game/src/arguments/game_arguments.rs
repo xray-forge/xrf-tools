@@ -4,6 +4,7 @@ use clap::Parser;
 use xrf_game_settings::GamePreset;
 
 use crate::arguments::game_mode_argument::GameModeArgument;
+use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 
 /// What the game is started with: the game tree and level to play, how the player moves, and the settings for this run
 /// over its settings file.
@@ -46,10 +47,11 @@ pub struct GameArguments {
   /// number of ticks: with `--replay`, a recording is stepped through from its start.
   #[arg(long)]
   pub paused: bool,
-  /// Ignores the window's keyboard, mouse and gamepads, so only the control endpoint's input plays: a run an agent
-  /// drives holds its pose whatever reaches the focused window. The window's close and resize still work.
-  #[arg(long)]
-  pub no_window_input: bool,
+  /// Whether the window's keyboard, mouse and gamepads play from the start: `off` leaves only the control endpoint's
+  /// input playing, so a run an agent drives holds its pose whatever reaches the focused window, until the console's
+  /// `window_input on` gives them back. The window's close and resize work either way.
+  #[arg(long, value_enum, value_name = "ON|OFF", default_value_t)]
+  pub window_input: GameWindowInputArgument,
   /// One setting for this run, its dotted path and value, as `view.shadows.resolution=4096`; repeated for several,
   /// applied over the settings file in order and never written back.
   #[arg(long = "set", value_name = "PATH=VALUE")]

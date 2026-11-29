@@ -3,6 +3,7 @@
 
 pub(crate) mod game_alife_commands;
 pub(crate) mod game_camera_commands;
+pub(crate) mod game_input_commands;
 pub(crate) mod game_log_commands;
 pub(crate) mod game_movement_commands;
 pub(crate) mod game_music_commands;

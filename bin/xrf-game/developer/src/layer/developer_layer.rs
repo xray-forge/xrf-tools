@@ -20,9 +20,10 @@ use crate::panel::developer_panels::DeveloperPanels;
 /// The developer layer: an egui interface over the game, built on the main thread from the platform's events and sent
 /// to the renderer's layer pass as meshes, egui's core alone through a first-party pass. It shows the frame's readout
 /// in the top left corner and the camera's in the bottom right always, the panels the game lends it open
-/// (`DeveloperPanels`), the bar as a strip across the top while tools mode is on, and the console as a drawer below it
-/// while open. While either is on it takes the keyboard and the mouse, for the bar, the drawer and the panels alike, and
-/// keeps a left click on the view between them for the game to pick by.
+/// (`DeveloperPanels`), a notice the game gives standing in the top right corner while it gives one, the bar as a strip
+/// across the top while tools mode is on, and the console as a drawer below it while open. While either is on it takes
+/// the keyboard and the mouse, for the bar, the drawer and the panels alike, and keeps a left click on the view between
+/// them for the game to pick by.
 pub struct DeveloperLayer {
   context: egui::Context,
   /// Input egui has not been given yet, in the order it came.
@@ -292,10 +293,11 @@ impl DeveloperLayer {
 
   /// Builds one frame of `build`, laid out from the top (`DeveloperRoom`): the bar's strip while tools mode is on, the
   /// drawer under it while open, then in the room left the frame lines in its top left corner and the camera lines in
-  /// the window's bottom right, as xrf-app lays its viewport's readouts out, the panels lent, each a window, between the
-  /// two readouts, and the last toast at the room's bottom while the drawer is shut; or, while the level loads, the
-  /// load's view over the whole window in their place. While the drawer is open or tools mode is on and no load shows,
-  /// a left click on the view is kept for `take_view_click`.
+  /// the window's bottom right, as xrf-app lays its viewport's readouts out, the notice in the room's top right beside
+  /// the frame lines, the panels lent, each a window, under both and over the camera lines, and the last toast at the
+  /// room's bottom while the drawer is shut; or, while the level loads, the load's view over the whole window in their
+  /// place, the notice over it. While the drawer is open or tools mode is on and no load shows, a left click on the
+  /// view is kept for `take_view_click`.
   pub fn build(&mut self, build: DeveloperBuild<'_>) -> DeveloperFrame {
     let DeveloperBuild {
       view,
@@ -304,6 +306,7 @@ impl DeveloperLayer {
       loading,
       panels: mut views,
       mut bar,
+      notice,
     } = build;
     let scale: f32 = view.get_scale();
     let mut input: egui::RawInput = egui::RawInput {
@@ -386,7 +389,10 @@ impl DeveloperLayer {
       // What the bar and the drawer leave, the one room everything below them takes.
       room.free = ui.available_rect_before_wrap();
 
+      // Over the load's view too: whoever sits at the machine is told from the start.
       if loading.is_some() {
+        room.notice = notice.map(|notice| Self::show_notice(ui, room.free, None, notice));
+
         return;
       }
 
@@ -404,7 +410,13 @@ impl DeveloperLayer {
         egui::vec2(-8.0, -8.0),
         camera,
       );
-      let top: f32 = room.frame.map_or(room.free.top(), |frame| frame.bottom());
+      room.notice = notice.map(|notice| Self::show_notice(ui, room.free, room.frame, notice));
+      // The panels start under the lower of the frame readout and the notice, so they cover neither.
+      let top: f32 = [room.frame, room.notice]
+        .into_iter()
+        .flatten()
+        .map(|shown| shown.bottom())
+        .fold(room.free.top(), f32::max);
       // A window too short for both readouts leaves the panels no height, never a room turned upside down.
       let bottom: f32 = room.camera.map_or(room.free.bottom(), |camera| camera.top()).max(top);
 
@@ -620,6 +632,35 @@ impl DeveloperLayer {
             ui.add(egui::Label::new(egui::RichText::new(&toast.line).monospace().color(color)).extend());
           });
       });
+  }
+
+  /// `notice` in the top right corner of `free`, wrapped to the width `frame`, the frame readout where it shows, leaves
+  /// beside it, in monospace in the style's warning colour on a dark backing, and where it stands. It shows over a
+  /// floating panel, so it is never hidden while it holds, and clicks pass through it to what lies under.
+  fn show_notice(ui: &mut egui::Ui, free: egui::Rect, frame: Option<egui::Rect>, notice: &str) -> egui::Rect {
+    let left: f32 = frame.map_or(free.left(), |frame| frame.right()) + 8.0;
+    // The whole notice's, its backing's margin within it.
+    let width: f32 = (free.right() - 8.0 - left).max(0.0);
+    let color: egui::Color32 = ui.visuals().warn_fg_color;
+
+    egui::Area::new(egui::Id::unique("developer_notice"))
+      .order(egui::Order::Foreground)
+      .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-8.0, free.top() + 8.0))
+      .interactable(false)
+      .fade_in(false)
+      .show(ui.ctx(), |ui| {
+        ui.set_max_width(width);
+
+        egui::Frame::new()
+          .fill(egui::Color32::from_black_alpha(220))
+          .inner_margin(6.0)
+          .corner_radius(3.0)
+          .show(ui, |ui| {
+            ui.add(egui::Label::new(egui::RichText::new(notice).monospace().color(color)).wrap());
+          });
+      })
+      .response
+      .rect
   }
 
   /// A block of `lines` held to a corner of the window by `anchor`, `offset` in from it, over a dark backing, and where

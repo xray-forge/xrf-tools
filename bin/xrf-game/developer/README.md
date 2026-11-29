@@ -11,8 +11,9 @@ the main thread; `DeveloperLayer::build` takes a `DeveloperBuild` (the view, the
 bar, the load's view) and returns a `DeveloperFrame`, egui's tessellated meshes and texture changes in the renderer's
 own `RenderLayer` types, which the renderer's layer pass draws at the end of the window's pass. Each build lays its
 parts out from the top once (`DeveloperRoom`, `get_room`): the bar's strip, the drawer, the room left, which the toast
-and a click on the view take, the two readouts in its corners, and the panels' room between them, as wide as the room
-and from under the frame readout to over the camera readout, so the panels give way in height and never cover either.
+and a click on the view take, the two readouts in its corners, a notice beside the frame readout while the game gives
+one, and the panels' room between them, as wide as the room and from under the frame readout and the notice to over
+the camera readout, so the panels give way in height and never cover any of them.
 
 - The console key (the key left of 1, scancode 53) opens and closes the console; F10 (scancode 67) asks tools mode
   switched (`take_tools_asked`), which the game sets (`set_tools`). While either is on the layer takes the keyboard and
@@ -29,6 +30,11 @@ and from under the frame readout to over the camera readout, so the panels give 
   line the game's tools ran (the tools key's own line only where it failed) at the middle of the room's bottom while
   the drawer is shut, a failure in the style's error colour; the next replaces it, opening the drawer lets it go, and a
   build past its time drops it.
+- A notice (`DeveloperBuild::notice`, text the game gives, as that the window's input plays nothing) stands for as
+  long as the game gives it, in the room's top right corner beside the frame readout, wrapped to the width that leaves,
+  in the style's warning colour over the panels' windows, clicks passing through; the panels' room starts under the
+  lower of it and the frame readout, so the row never covers it (`DeveloperRoom::notice`). It shows over the load's
+  view too. A toast is never a notice: it goes in its time.
 - The drawer runs nothing itself: a line entered is handed to the game (`DeveloperConsole::take_entered`), which runs
   it through `xrf-game-console` and pushes back entries (`DeveloperEntry`, of a `DeveloperEntryKind`: a log record
   with its level and target, the line echoed, its answer, or its failure). Its `DeveloperLog` keeps the last 5,000 in

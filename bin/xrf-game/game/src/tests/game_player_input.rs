@@ -123,6 +123,27 @@ fn sends_the_loop_nothing_while_flying_from_standing() {
 }
 
 #[test]
+fn a_release_lets_go_of_the_keys_the_actor_holds_and_sends_nothing_while_it_stands() {
+  let mut player: Player = Player::new();
+  let release_at = |player: &mut Player| {
+    player
+      .act(|input, situation, acts| input.release(Duration::from_secs(1), situation, acts))
+      .1
+  };
+
+  assert!(release_at(&mut player).is_empty(), "standing, nothing to let go");
+
+  player.take(key("W", true));
+
+  assert_eq!(
+    release_at(&mut player),
+    [release()],
+    "the held key let go, as the window's input goes off"
+  );
+  assert!(release_at(&mut player).is_empty(), "let go once");
+}
+
+#[test]
 fn releases_the_keys_held_as_the_flight_begins_and_nothing_after() {
   let mut player: Player = Player::new();
   let (_, pressed): (GameInputFate, Vec<GamePlayerAct>) = player.take(key("W", true));

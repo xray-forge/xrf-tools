@@ -10,6 +10,7 @@ use xrf_logging::{LogLayout, LogPanic, LogTimestamp};
 
 use crate::bridge::game_bridge::GameBridge;
 use crate::bridge::game_exit::GameExit;
+use crate::bridge::game_launch::GameLaunch;
 use crate::bridge::game_logs::GameLogs;
 use crate::wire::game_attach::GameAttach;
 use crate::wire::game_request::GameRequest;
@@ -147,7 +148,7 @@ fn a_game_that_exits_before_it_is_ready_is_said_to_by_its_exit_code_and_a_new_st
 
   for _ in 0..2 {
     let gone: String = bridge
-      .start("no-root", "no-level", &[])
+      .start(&GameLaunch::new("no-root", "no-level"))
       .expect_err("it exits")
       .to_string();
 

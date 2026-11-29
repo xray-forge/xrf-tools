@@ -34,6 +34,7 @@ fn fill(panel: &mut GameAlifePanel, game_loop: Option<&GameLoop<GameState>>) {
     click: None,
     inspected: None,
     viewpoint: &ACTOR_VIEW,
+    is_window_input: true,
     now: Instant::now(),
   });
 }

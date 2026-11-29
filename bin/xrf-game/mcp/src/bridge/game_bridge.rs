@@ -8,6 +8,7 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::bridge::game_attached::GameAttached;
 use crate::bridge::game_child::GameChild;
+use crate::bridge::game_launch::GameLaunch;
 use crate::bridge::game_link::GameLink;
 use crate::bridge::game_log_mark::GameLogMark;
 use crate::bridge::game_log_query::GameLogQuery;
@@ -74,27 +75,23 @@ impl GameBridge {
     Self::new(executable, GameLogs::locate(), attach_files)
   }
 
-  /// Starts the game on `level` of the tree at `root`, with `arguments` after them, and waits until it shows it.
+  /// Starts the game as `launch` asks and waits until it shows its level.
   ///
   /// # Errors
   ///
-  /// Returns why it did not come up: one runs already, it cannot start, or it exited first (its log says why).
-  pub fn start(&mut self, root: &str, level: &str, arguments: &[String]) -> XrfResult<String> {
+  /// Returns why it did not come up: `launch` refused before anything starts (`GameLaunch::check`), one runs already,
+  /// it cannot start, or it exited first (its log says why).
+  pub fn start(&mut self, launch: &GameLaunch) -> XrfResult<String> {
+    if let Some(reason) = launch.check() {
+      return Err(XrfError::new_invalid_error(reason));
+    }
+
     self.refuse_second()?;
-
-    let mut all: Vec<String> = vec![
-      String::from("--root"),
-      String::from(root),
-      String::from("--level"),
-      String::from(level),
-    ];
-
-    all.extend_from_slice(arguments);
 
     // A game that exited unseen is let go before its successor starts.
     self.game = None;
 
-    let mut game: GameChild = GameChild::start(&self.executable, &all)?;
+    let mut game: GameChild = GameChild::start(&self.executable, &launch.create_command_line())?;
 
     match game.channel.wait_ready(Self::READY_WAIT) {
       Ok(shown) => {

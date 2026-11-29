@@ -58,6 +58,7 @@ fn lend<'a>(
     click: None,
     inspected: None,
     viewpoint: &ACTOR_VIEW,
+    is_window_input: true,
     now,
   }
 }
@@ -161,6 +162,25 @@ fn answers_the_status_read_with_the_level_tick_and_camera() {
   assert_eq!(status["isReplaying"], false);
   assert_eq!(status["view"], "actor");
   assert!(status["freeCamera"].is_null(), "{status}");
+  assert_eq!(status["windowInput"], "on");
+}
+
+#[test]
+fn tells_in_the_status_read_whether_the_windows_input_plays() {
+  let game: GameLoop<GameState> = start(state());
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let status: Value = answer(GameControlRead::default().read(
+    GameReadSubject::Status,
+    &GamePanelLent {
+      is_window_input: false,
+      ..lend(&store, &frame_times, Some(&game), Instant::now())
+    },
+    "zaton",
+  ))
+  .expect("a status");
+
+  assert_eq!(status["windowInput"], "off");
 }
 
 #[test]

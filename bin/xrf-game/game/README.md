@@ -32,8 +32,10 @@ cargo run --profile dev-optimized -p xrf-game -- --root C:\Games\anomaly --level
 - `--listen` (with the same feature) turns the endpoint on for a game started by hand: it listens on a loopback port
   and writes how to attach, its token and its process, to `attach.json` in its own folder, removed as it exits; the
   bridge's `game_attach` reads it, and a bridge leaving quits nothing. Ignored with `--mcp`.
-- `--no-window-input` ignores the window's keyboard, mouse and gamepads: only the control endpoint's input plays, so a
-  run an agent drives holds its pose whatever reaches the focused window. Closing and resizing the window still work.
+- `--window-input on|off` (`on` unless given, for a game started by hand and one the bridge starts alike) says whether
+  the window's keyboard, mouse and gamepads play from the start: `off` leaves only the control endpoint's input
+  playing, so a run an agent drives holds its pose whatever reaches the focused window
+  ([Window input](#window-input)). Closing and resizing the window work either way.
 
 The cursor is grabbed for mouse look, turned at `input.sensitivity` (0.0025 rad a count). The keys are the tree's own,
 its `configs\default_controls.ltx` (`GameControls`: `bind` and `bind_sec` lines, X-Ray's key names read as SDL's,
@@ -43,6 +45,26 @@ an engine's noclip does. The player's own bindings (`input.bindings`, `input.bin
 `bind` and `bind_sec`) are laid over them (`GameBindings`), and the settings file keeps only those. The window's close
 quits. Escape shuts the console's drawer, else leaves tools mode (F10), else ends a free camera's flight, else pauses
 and resumes the game; Pause/Break pauses and resumes it whatever holds the keyboard.
+
+## Window input
+
+Whether the window's own input plays has one owner for the run (`GameWindowInput`, `input/`, held in the layers'
+context): `--window-input` sets it as play starts, the console's `window_input [on|off]` (`GameInputCommands`; alone
+it shows, never switches) changes it while the game runs, and play reads it in one place, where it drops the window's
+keyboard, mouse, gamepad and focus events before the layers feed theirs (`GameWindowInput::filter`). The drawer, tools
+mode's General menu (Window input, checked while it plays) and the bridge's `game_console` all run that line, so an
+agent that set a scene up hands the keyboard and mouse back without a restart. It is presentation's alone: a switch
+sends the loop nothing, is never recorded, and works paused and during a replay. Turned off, every layer lets go of
+what it holds (the player's layer sends the loop its `ReleaseAll`), as a seize makes the layers under it do, and the
+cursor is left free and takes no text, so whoever sits at the machine can leave or close the window. While it is off
+the developer layer shows a notice standing in the room's top right corner, beside the frame readout and above the
+panels' room (`GameWindowInput::NOTICE`), saying so and how it comes back. With it off nothing at the machine reaches
+the game but the window's close and the takeover chord, Ctrl+Shift+F10 (either Control, either Shift, a repeat
+aside; `GameWindowTakeover`), which the drop reads itself and keeps from every layer, so it never toggles tools mode
+as F10; it runs `window_input on` as its own asker, toasted and logged, and the releases of the keys held for it are
+kept from the game too. A deliberate chord, so stray input during an agent's run takes nothing over; the bridge's
+played input comes in after the drop and cannot press it. While the input plays the chord is nothing of its own. The
+status read tells it as `windowInput`, `on` or `off`.
 
 ## The free camera
 
@@ -190,9 +212,11 @@ lends each layer in turn, so no layer holds another:
   as `audio.volumes.<name> <value>`; the listener, the voices loudest first, the music with the level's tracks to pick
   (run as `set_music <track>|auto`) and the ambient's channels, the mixer with its refusals and the gains the audio says
   it plays at, and the acoustics. Tools mode's bar (`GameBar`), filled only while tools mode is
-  on: General (Save settings, Quit), Panels (every panel, the open ones checked), Time (Pause, checked while the
-  developer's pause holds, and Step 1, 10 and 100) and View (Free camera, checked while it flies); each item clicked
-  runs its console line (`save`, `quit`, `panel <name> on|off`, `pause on|off`, `step <ticks>`, `free_camera on|off`) as the tools' own (`GameConsoleAsker::Tools`), echoed in the
+  on: General (Save settings, Window input, checked while it plays, Quit), Panels (every panel, the open ones
+  checked), Time (Pause, checked while the developer's pause holds, and Step 1, 10 and 100) and View (Free camera,
+  checked while it flies); each item clicked runs its console line (`save`, `window_input on|off`, `quit`,
+  `panel <name> on|off`, `pause on|off`, `step <ticks>`, `free_camera on|off`) as the tools' own
+  (`GameConsoleAsker::Tools`), echoed in the
   drawer and toasted while it is shut, as every panel's line is. Every console line run is logged at debug under
   `xrf_game::console::line` with who ran it (the drawer, the tools, a key, the bridge), not its answer.
 - `GamePlayerLayer`: the game itself, what it makes of input in `GamePlayerInput`. The mouse turns the look, the keys
@@ -212,7 +236,8 @@ first stands ready. So the main thread runs about 130 times a second while a gam
 is taken within 0.1 ms of arriving. It then offers each event down the chain until a layer keeps it
 (`GameInputFate`); moves the flow and then every layer on, from the top; and has them draw, from the bottom. A layer
 that seizes the keyboard and the mouse, as the console does opening, makes the layers under it let go of what they
-hold and frees the cursor (`GameCursor`) until it yields them (a free camera's keys, while one flies). What no layer
+hold and frees the cursor (`GameCursor`) until it yields them (a free camera's keys, while one flies); while the
+window's input plays nothing the cursor is free and nobody's. What no layer
 keeps is the window's own: its close, its resize, and Escape, which pauses and resumes a running game. A new layer, a HUD or a menu, is its type and a `push`
 where `GameRun` builds the chain.
 

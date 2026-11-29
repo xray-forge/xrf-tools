@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::time::Instant;
 
 use xrf_game_console::ConsoleReply;
-use xrf_game_developer::{DeveloperMenu, DeveloperMenuItem, DeveloperPanelKind};
+use xrf_game_developer::{DeveloperMenu, DeveloperPanelKind};
 use xrf_game_loop::{LoopPace, LoopPauseReason};
 use xrf_game_movement::MovementCamera;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
@@ -11,6 +11,7 @@ use crate::console::game_console::GameConsole;
 use crate::developer::game_bar::GameBar;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panels::GamePanels;
+use crate::input::game_window_input::GameWindowInput;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::tests::fixtures::console;
 use crate::view::game_followed::GameFollowed;
@@ -23,7 +24,7 @@ fn fill(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>) -> Vec<Developer
 
 /// The bar's menus filled for `open` and a running game's `pace`, the view following the actor.
 fn fill_paced(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>, pace: Option<&LoopPace>) -> Vec<DeveloperMenu> {
-  bar.fill(open, pace, &GameFollowed::Actor);
+  bar.fill(open, pace, &GameFollowed::Actor, true);
   bar.lend_bar().get_menus().to_vec()
 }
 
@@ -51,8 +52,8 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
     menus.iter().map(|menu| menu.title.as_str()).collect::<Vec<_>>(),
     ["General", "Panels", "Time", "View"]
   );
-  assert_eq!(get_lines(&menus[0]), ["save", "quit"]);
-  assert!(get_checked(&menus[0]).is_empty());
+  assert_eq!(get_lines(&menus[0]), ["save", "window_input off", "quit"]);
+  assert_eq!(get_checked(&menus[0]), ["Window input"]);
   assert_eq!(menus[1].items.len(), DeveloperPanelKind::ALL.len());
   assert_eq!(get_checked(&menus[1]), ["A-Life"]);
   assert_eq!(
@@ -127,7 +128,7 @@ fn marks_the_free_camera_in_the_view_menu_while_it_flies() {
 
   let flight: GameFreeFlight = GameFreeFlight::new(MovementCamera::default(), Instant::now());
 
-  bar.fill(&open, None, &GameFollowed::FreeCamera(flight));
+  bar.fill(&open, None, &GameFollowed::FreeCamera(flight), true);
 
   let flying: Vec<DeveloperMenu> = bar.lend_bar().get_menus().to_vec();
 
@@ -140,28 +141,58 @@ fn marks_the_free_camera_in_the_view_menu_while_it_flies() {
 }
 
 #[test]
+fn checks_the_window_input_in_the_general_menu_while_it_plays() {
+  let mut bar: GameBar = GameBar::default();
+  let open: BTreeSet<DeveloperPanelKind> = BTreeSet::new();
+  let playing: Vec<DeveloperMenu> = fill(&mut bar, &open);
+
+  assert_eq!(playing[0].title, "General");
+  assert_eq!(get_checked(&playing[0]), ["Window input"]);
+  assert_eq!(get_lines(&playing[0])[1], "window_input off");
+
+  bar.fill(&open, None, &GameFollowed::Actor, false);
+
+  let ignored: Vec<DeveloperMenu> = bar.lend_bar().get_menus().to_vec();
+
+  assert!(get_checked(&ignored[0]).is_empty(), "made again as it goes off");
+  assert_eq!(get_lines(&ignored[0])[1], "window_input on");
+}
+
+#[test]
 fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
   let mut bar: GameBar = GameBar::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut panels: GamePanels = GamePanels::default();
+  let mut window_input: GameWindowInput = GameWindowInput::default();
   let mut console: GameConsole = console();
   let menus: Vec<DeveloperMenu> = fill(&mut bar, &BTreeSet::new());
-  let alife: &DeveloperMenuItem = &menus[1].items[1];
 
-  bar.lend_bar().ask(alife.line.clone());
+  bar.lend_bar().ask(menus[1].items[1].line.clone());
+  bar.lend_bar().ask(menus[0].items[1].line.clone());
 
   let asks: Vec<GamePanelAsk> = bar.take_asks();
 
-  assert_eq!(asks, [GamePanelAsk::Console(String::from("panel alife on"))]);
+  assert_eq!(
+    asks,
+    [
+      GamePanelAsk::Console(String::from("panel alife on")),
+      GamePanelAsk::Console(String::from("window_input off"))
+    ]
+  );
   assert!(bar.take_asks().is_empty(), "taken once");
 
-  for GamePanelAsk::Console(line) in asks {
-    let ConsoleReply::Now(answer) = console.execute(&mut store, &mut panels, None, &line) else {
-      panic!("'{line}' answered later");
-    };
+  let answers: Vec<String> = asks
+    .into_iter()
+    .map(|GamePanelAsk::Console(line)| {
+      let ConsoleReply::Now(answer) = console.execute(&mut store, &mut panels, &mut window_input, None, &line) else {
+        panic!("'{line}' answered later");
+      };
 
-    assert_eq!(answer.lines, ["panel alife open"]);
-  }
+      answer.lines[0].clone()
+    })
+    .collect();
 
+  assert_eq!(answers, ["panel alife open", "window_input off"]);
   assert!(panels.is_open(DeveloperPanelKind::Alife));
+  assert!(!window_input.is_playing());
 }

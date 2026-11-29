@@ -18,6 +18,7 @@ use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panels::GamePanels;
+use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
@@ -181,6 +182,7 @@ fn fill_with(
     click: None,
     inspected: None,
     viewpoint: &ACTOR_VIEW,
+    is_window_input: true,
     now,
   });
 
@@ -292,7 +294,9 @@ fn makes_each_volume_let_go_the_console_line_that_sets_it_and_the_console_takes_
   assert!(panel.take_asks().is_empty(), "taken once");
 
   for line in &lines {
-    let ConsoleReply::Now(answer) = console.execute(&mut store, &mut panels, None, line) else {
+    let ConsoleReply::Now(answer) =
+      console.execute(&mut store, &mut panels, &mut GameWindowInput::default(), None, line)
+    else {
       panic!("'{line}' answered later");
     };
 

@@ -14,6 +14,7 @@ use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panels::GamePanels;
+use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_command::GameCommand;
@@ -118,7 +119,13 @@ impl Played {
       viewpoint: &ACTOR_VIEW,
     });
 
-    match self.console.execute(&mut self.store, &mut self.panels, game, line) {
+    match self.console.execute(
+      &mut self.store,
+      &mut self.panels,
+      &mut GameWindowInput::default(),
+      game,
+      line,
+    ) {
       ConsoleReply::Now(answer) => answer,
       ConsoleReply::Later(_) => panic!("'{line}' answered later"),
     }

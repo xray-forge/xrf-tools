@@ -2,6 +2,7 @@ use serde_json::{Value, json};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::bridge::game_bridge::GameBridge;
+use crate::bridge::game_launch::GameLaunch;
 use crate::bridge::game_log_query::GameLogQuery;
 use crate::wire::game_input::GameInput;
 use crate::wire::game_pose_camera::GamePoseCamera;
@@ -22,16 +23,80 @@ impl McpTools {
     json!([
       {
         "name": "game_start",
-        "description": "Start the native game on a level of an X-Ray game tree and wait until it shows it. Fly mode; \
-          a first run compiles shaders for a while. One game at a time.",
+        "description": "Start the native game on a level of an X-Ray game tree and wait until it shows it; a first run \
+          compiles shaders for a while. One game at a time. Unset, each option is the game's default: the camera \
+          flies (`mode` `fly`), a new seed is made from the clock and logged, the game runs, the settings file's \
+          preset and values hold, and the window's keyboard and mouse play. Pass `window_input` `off` when testing, \
+          checking, measuring or capturing: input reaching the focused window has moved the player in earlier runs, \
+          and off only this bridge's input plays. Leave it on when the user asked for help in a game they play or \
+          will test after your setup, or hand it back once the scene is set with game_console `window_input on`. A \
+          person at the machine can take the input back with Ctrl+Shift+F10, after which the pose may move; \
+          game_read `status` tells whether it plays (`windowInput`). \
+          Contradictions (`replay` with `record`, or with `level`, `mode` or `seed`, which a replay takes from its \
+          recording) and values past their bounds are refused before a game starts.",
         "inputSchema": {
           "type": "object",
           "properties": {
-            "root": { "type": "string", "description": "The game tree's root folder: an installation, volumes or gamedata" },
-            "level": { "type": "string", "description": "The level's name, as `zaton`" },
-            "arguments": { "type": "array", "items": { "type": "string" }, "description": "More arguments, as `--set window.mode=windowed`" }
+            "root": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": GameLaunch::LONGEST_PATH,
+              "description": "The game tree's root folder: an installation, volumes or gamedata"
+            },
+            "level": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": GameLaunch::LONGEST_NAME,
+              "description": "The level's name, as `zaton`; needed unless `replay` names a recording"
+            },
+            "mode": {
+              "type": "string",
+              "enum": ["fly", "walk"],
+              "description": "How the player moves: `fly` (the default) or `walk` on foot over the level's collision"
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": GameLaunch::MOST_SEED,
+              "description": "The new game's seed, the same seed starting the same game; from the clock unless given"
+            },
+            "replay": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": GameLaunch::LONGEST_PATH,
+              "description": "A recording to step again on this tree, its level, seed and mode its own"
+            },
+            "record": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": GameLaunch::LONGEST_PATH,
+              "description": "A file to record the session to, made anew"
+            },
+            "paused": {
+              "type": "boolean",
+              "description": "Start held at the first tick, drawing on, until `pause off` or `step`; false unless given"
+            },
+            "preset": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": GameLaunch::LONGEST_NAME,
+              "description": "A preset of the game's own in place of the settings file's, as `high`"
+            },
+            "set": {
+              "type": "array",
+              "maxItems": GameLaunch::MOST_SETS,
+              "items": { "type": "string", "maxLength": GameLaunch::LONGEST_SET },
+              "description": "Settings for this run, each `path=value`, as `window.mode=windowed`; never written back"
+            },
+            "window_input": {
+              "type": "string",
+              "enum": ["on", "off"],
+              "description": "Whether the window's keyboard and mouse play: `on` unless given; `off` for tests, \
+                checks, measurements and captures"
+            }
           },
-          "required": ["root", "level"]
+          "required": ["root"],
+          "additionalProperties": false
         }
       },
       {
@@ -50,7 +115,7 @@ impl McpTools {
         "name": "game_read",
         "description": "Read, as JSON, what a developer panel shows: `status` (level, tick, time of day and factor, \
           the actor's camera, `view` (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether \
-          a replay plays), `alife` (status, last update, the online objects and \
+          a replay plays, `windowInput` `on` or `off`), `alife` (status, last update, the online objects and \
           squads nearest the player), `object` (one record by id, as `inspect` takes it), `frame` (the frame times \
           summed, the frame report's sections), `weather` (cycle, effect, offered lists, the view's report and its \
           mix) or `sound` (heard or why not, listener, voices loudest first, music, mixer, acoustics). Positions in \
@@ -275,7 +340,7 @@ impl McpTools {
   /// Calls the tool named `name` with `arguments`, none for a tool there is none of.
   pub(crate) fn call(bridge: &mut GameBridge, name: &str, arguments: &Value) -> Option<XrfResult<String>> {
     Some(match name {
-      "game_start" => Self::start(bridge, arguments),
+      "game_start" => GameLaunch::of(arguments).and_then(|launch| bridge.start(&launch)),
       "game_attach" => bridge.attach(),
       "game_detach" => bridge.detach(),
       "game_read" => Self::read_subject(arguments).and_then(|subject| bridge.ask(GameRequestKind::Read { subject })),
@@ -299,20 +364,6 @@ impl McpTools {
       "game_quit" => bridge.quit(),
       _ => return None,
     })
-  }
-
-  fn start(bridge: &mut GameBridge, arguments: &Value) -> XrfResult<String> {
-    let extra: Vec<String> = arguments
-      .get("arguments")
-      .and_then(Value::as_array)
-      .map(|items| items.iter().filter_map(Value::as_str).map(String::from).collect())
-      .unwrap_or_default();
-
-    bridge.start(
-      Self::read_text(arguments, "root")?,
-      Self::read_text(arguments, "level")?,
-      &extra,
-    )
   }
 
   /// Waits for the one goal `game_wait`'s arguments name, within their timeout, running their console line once armed;

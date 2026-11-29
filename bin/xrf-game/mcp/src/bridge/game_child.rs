@@ -24,7 +24,8 @@ impl GameChild {
   /// How often a wait for the game's exit looks again.
   const EXIT_POLL: Duration = Duration::from_millis(50);
 
-  /// Starts `executable` with `arguments` and its control endpoint on.
+  /// Starts `executable` with `arguments` and its control endpoint on, each argument handed to the process as one word,
+  /// never through a shell, so no value an agent gave is read as anything but its option's.
   ///
   /// # Errors
   ///

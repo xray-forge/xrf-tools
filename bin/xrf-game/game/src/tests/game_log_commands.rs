@@ -7,6 +7,7 @@ use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::game_console::GameConsole;
 use crate::developer::game_panels::GamePanels;
+use crate::input::game_window_input::GameWindowInput;
 
 /// The console over `levels`, as play holds it with no game running.
 struct Console {
@@ -25,7 +26,13 @@ impl Console {
   }
 
   fn run(&mut self, line: &str) -> ConsoleAnswer {
-    match self.console.execute(&mut self.store, &mut self.panels, None, line) {
+    match self.console.execute(
+      &mut self.store,
+      &mut self.panels,
+      &mut GameWindowInput::default(),
+      None,
+      line,
+    ) {
       ConsoleReply::Now(answer) => answer,
       ConsoleReply::Later(_) => panic!("'{line}' answered later"),
     }

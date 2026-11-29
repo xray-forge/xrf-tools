@@ -63,14 +63,15 @@ impl GamePlayerInput {
     }
   }
 
-  /// Lets go of what is held at `at`, a layer over it having seized the keyboard and the mouse: the free camera's keys
-  /// while one flies, which flies on standing; else the actor's, sent to the loop.
+  /// Lets go of what is held at `at`, a layer over it having seized the keyboard and the mouse or the window's input
+  /// gone off: the free camera's keys while one flies, which flies on standing; else the actor's, sent to the loop only
+  /// where it holds any, so a release while standing sends and records nothing.
   pub(crate) fn release(&mut self, at: Duration, situation: &GamePlayerSituation<'_>, acts: &mut Vec<GamePlayerAct>) {
     if situation.viewpoint.is_free() {
       situation
         .viewpoint
         .press_free(MovementInputKind::ReleaseAll, situation.now);
-    } else {
+    } else if self.held.is_any_held() {
       self.send(Self::create_release(at), acts);
     }
   }

@@ -30,9 +30,10 @@ use crate::view::game_viewpoint::GameViewpoint;
 
 /// The developer layer as the game runs it, over every other layer: tools mode's bar strip, the console's drawer, which
 /// runs its lines through the game's console and shows the log's records, the toast of a tools' line while the drawer
-/// is shut, the frame's readout with the loop's tick and pace and the camera, the panels held open, and the load's view
-/// while one runs. While the drawer is open or tools mode is on (`GamePanels`) it has the keyboard and the mouse. It is
-/// built about 30 times a second, input or none, so a toast goes in its time; sooner once it took input.
+/// is shut, the frame's readout with the loop's tick and pace and the camera, the panels held open, the notice standing
+/// while the window's own input plays nothing, and the load's view while one runs. While the drawer is open or tools
+/// mode is on (`GamePanels`) it has the keyboard and the mouse. It is built about 30 times a second, input or none, so
+/// a toast goes in its time; sooner once it took input.
 pub(crate) struct GameDeveloper {
   layer: DeveloperLayer,
   /// The log's records the console shows, taken as they come.
@@ -368,7 +369,12 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
 
     // The bar is filled only while tools mode shows it.
     if self.layer.is_tools() {
-      self.bar.fill(open, pace.as_ref(), &lent.viewpoint.get_followed());
+      self.bar.fill(
+        open,
+        pace.as_ref(),
+        &lent.viewpoint.get_followed(),
+        lent.is_window_input,
+      );
     }
 
     let frame: DeveloperFrame = self.layer.build(DeveloperBuild {
@@ -378,6 +384,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       loading: context.flow.get_loading_view(),
       panels: self.sources.get_views_mut(open),
       bar: Some(self.bar.lend_bar()),
+      notice: context.window_input.get_notice(),
     });
 
     // A window's close button shut these in the build; what the panels and the bar asked in it runs after, its answers
