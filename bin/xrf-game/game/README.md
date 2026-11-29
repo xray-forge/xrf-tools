@@ -1,9 +1,9 @@
 # xrf-game
 
 The native game binary, at its earliest prototype: it opens a level of an X-Ray game tree in a window and walks the
-actor over it, or flies the player's camera. Its library holds how this program is put together, kept apart from `main` so it is tested:
-arguments, directories, logging, the key bindings, the tree and level it opens, the view it draws, the game's systems
-composed into the loop's state, and the run that ties them. What it draws with is
+actor over it, or flies the player's camera. Its library holds how this program is put together, kept apart from
+`main` so it is tested: arguments, directories, logging, the key bindings, the tree and level it opens, the view it
+draws, the game's systems composed into the loop's state, and the run that ties them. What it draws with is
 [xrf-game-settings](../settings/README.md)'.
 
 ## Running

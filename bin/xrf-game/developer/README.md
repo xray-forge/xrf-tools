@@ -103,13 +103,14 @@ and from under the frame readout to over the camera readout, so the panels give 
   (`DeveloperDrag`, shared with the weather panel's time factor) holds what it is dragged or typed to only while held
   and answers the value once let go, by the drag ending or the typing entered.
 - While the drawer is open or tools mode is on and no load shows, a left click on the room the bar and the drawer
-  leave, where no panel, readout or menu stands, is the view's: one click-sensing widget lies under every window and popup, so egui's own hit test gives a
-  click on any of those to them. A click while a menu or a combo list is open only closes it. The last such click is
-  kept, in points (`DeveloperViewClick`), for the game to pick by (`take_view_click`).
+  leave, where no panel, readout or menu stands, is the view's: one click-sensing widget lies under every window and
+  popup, so egui's own hit test gives a click on any of those to them. A click while a menu or a combo list is open
+  only closes it. The last such click is kept, in points (`DeveloperViewClick`), for the game to pick by
+  (`take_view_click`).
 - While the game's level loads, `build` takes a `DeveloperLoading` (a title, progress from 0 to 1, a detail line) and
   draws it over the whole window in the readouts' place, the bar and the drawer still showing over it; the picture
-  given by `set_loading_picture` (`DeveloperPicture`, decoded RGBA) shows above the progress bar and is freed once a frame is built with
-  no loading view. It stands in until the game has its own interface.
+  given by `set_loading_picture` (`DeveloperPicture`, decoded RGBA) shows above the progress bar and is freed once a
+  frame is built with no loading view. It stands in until the game has its own interface.
 - Mouse positions arrive in the window's coordinates and are turned into egui's points with the window's pixel density
   and scale.
 - Texture changes must reach the renderer before the layer that uses them, and none may be skipped.

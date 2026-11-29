@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_renderer::{RenderFrameReport, RenderMemoryReport, RenderMemorySection, RenderPassCost};
 
 use crate::panel::developer_panel::DeveloperPanel;
+use crate::panel::developer_panels::DeveloperPanels;
 use crate::panel::graphics::developer_graphics_ask::DeveloperGraphicsAsk;
 use crate::panel::graphics::developer_graphics_panel::DeveloperGraphicsPanel;
 use crate::panel::graphics::developer_setting::DeveloperSetting;
@@ -27,6 +28,10 @@ struct Drawn {
   panel: DeveloperGraphicsPanel,
   /// The texts the last frame painted and where.
   texts: Vec<(String, egui::Pos2)>,
+  /// The texts the last frame painted reaching past what clips them.
+  cut: Vec<String>,
+  /// The panels' windows, where the panel is drawn as the layer draws it; none draws it straight on the screen.
+  windows: Option<DeveloperPanels>,
 }
 
 impl Drawn {
@@ -66,6 +71,8 @@ impl Drawn {
       context,
       panel,
       texts: Vec::new(),
+      cut: Vec::new(),
+      windows: None,
     };
 
     drawn.run(Vec::new());
@@ -80,17 +87,31 @@ impl Drawn {
       ..egui::RawInput::default()
     };
     let panel: &mut DeveloperGraphicsPanel = &mut self.panel;
-    let mut output: egui::FullOutput = self.context.run_ui(input, |ui| panel.show(ui));
+    let windows: &mut Option<DeveloperPanels> = &mut self.windows;
+    let mut output: egui::FullOutput = self.context.run_ui(input, |ui| match windows {
+      Some(windows) => windows.show(
+        ui.ctx(),
+        egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN),
+        &mut [panel],
+      ),
+      None => panel.show(ui),
+    });
 
     output.textures_delta.clear();
-    self.texts = output
-      .shapes
-      .into_iter()
-      .filter_map(|clipped| match clipped.shape {
-        egui::Shape::Text(text) => Some((text.galley.text().to_owned(), text.pos)),
-        _ => None,
-      })
-      .collect();
+    self.texts.clear();
+    self.cut.clear();
+
+    for clipped in output.shapes {
+      if let egui::Shape::Text(text) = clipped.shape {
+        let painted: egui::Rect = text.galley.rect.translate(text.pos.to_vec2());
+
+        if painted.right() > clipped.clip_rect.right() + 0.5 {
+          self.cut.push(text.galley.text().to_owned());
+        }
+
+        self.texts.push((text.galley.text().to_owned(), text.pos));
+      }
+    }
   }
 
   /// Whether a field of the panel has the keyboard, as egui holds it after the last frame.
@@ -232,6 +253,36 @@ fn asks_for_a_setting_typed_into_its_field_once_enter_is_pressed() {
       value: String::from("1024"),
     })]
   );
+}
+
+#[test]
+fn shows_the_longest_setting_whole_in_its_field() {
+  let long: &str = "anisotropic, 16 samples at most";
+  let mut drawn: Drawn = Drawn::new();
+
+  // In its window, which offers no more width than its other content took.
+  drawn.windows = Some(DeveloperPanels::default());
+  drawn.panel.get_graphics_mut().set_settings(vec![
+    DeveloperSetting {
+      path: String::from("render.texture_lod"),
+      value: String::from("0"),
+    },
+    DeveloperSetting {
+      path: String::from("render.texture_filtering"),
+      value: String::from(long),
+    },
+  ]);
+
+  // egui lays a new window out over its first builds.
+  for _ in 0..4 {
+    drawn.run(Vec::new());
+  }
+
+  drawn.click("Settings");
+  drawn.run(Vec::new());
+
+  assert!(drawn.has_text(long), "{:?}", drawn.texts);
+  assert!(!drawn.cut.iter().any(|cut| cut == long), "cut: {:?}", drawn.cut);
 }
 
 #[test]

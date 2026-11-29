@@ -24,10 +24,13 @@ impl DeveloperField<'_> {
     let mut text: String = last
       .filter(|draft| draft.key == self.key)
       .map_or_else(|| self.value.to_owned(), |draft| draft.text.clone());
+    // At least its width, as egui narrows a field to the width offered and a window sized to its content offers no
+    // more than the rest took.
     let field = ui.add(
       egui::TextEdit::singleline(&mut text)
         .font(egui::TextStyle::Monospace)
-        .desired_width(self.width),
+        .desired_width(self.width)
+        .min_size(egui::vec2(self.width, 0.0)),
     );
 
     if field.lost_focus() {

@@ -2,6 +2,7 @@ use xrf_renderer::RenderFrameReport;
 
 use crate::panel::developer_draft::DeveloperDraft;
 use crate::panel::developer_field::DeveloperField;
+use crate::panel::developer_monospace::DeveloperMonospace;
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_section::DeveloperSection;
@@ -28,8 +29,8 @@ impl DeveloperGraphicsPanel {
   /// The most of the settings' list shown at once, in points; the rest scrolls.
   const SETTINGS_HEIGHT: f32 = 320.0;
 
-  /// The width of a setting's field, in points.
-  const VALUE_WIDTH: f32 = 160.0;
+  /// How many characters wider than the longest value the settings' fields are, room to type a longer one.
+  const VALUE_ROOM: usize = 4;
 
   /// What a section reading the frame report says before the first.
   const NO_REPORT: &'static str = "No frame reported yet";
@@ -78,6 +79,15 @@ impl DeveloperGraphicsPanel {
   /// console's line takes it.
   fn show_settings(&mut self, ui: &mut egui::Ui, editing: Option<&DeveloperDraft>) {
     let mut asked: Vec<DeveloperSetting> = Vec::new();
+    // Every field as wide as the longest value, so none is cut.
+    let longest: usize = self
+      .graphics
+      .get_settings()
+      .iter()
+      .map(|setting| setting.value.chars().count())
+      .max()
+      .unwrap_or(0);
+    let width: f32 = DeveloperMonospace::measure(ui, longest + Self::VALUE_ROOM);
 
     egui::ScrollArea::vertical()
       .id_salt("developer_graphics_settings")
@@ -93,7 +103,7 @@ impl DeveloperGraphicsPanel {
               let field: DeveloperField<'_> = DeveloperField {
                 key: &setting.path,
                 value: &setting.value,
-                width: Self::VALUE_WIDTH,
+                width,
               };
 
               if let Some(value) = field.show(ui, editing, &mut self.editing) {

@@ -19,7 +19,8 @@ use crate::developer::game_panels::GamePanels;
 /// The game's console: its commands, and what the lines run since play last took them ask of play. Its variables are
 /// the settings store's, which play owns and lends it for each line with the panels it holds open and what it lends of
 /// the running game, its loop and its weather (`execute(&mut store, &mut panels, game, line)`); a setting a line sets
-/// is set there, and play applies it as it applies any change. The developer layer's drawer and the bridge enter lines alike.
+/// is set there, and play applies it as it applies any change. The developer layer's drawer and the bridge enter
+/// lines alike.
 ///
 /// Its commands are registered in its registry (`ConsoleRegistry::register`), the hook point where a script will add a
 /// command or override one; the game's own are put there by one registrar a system (`console/commands/`), as each

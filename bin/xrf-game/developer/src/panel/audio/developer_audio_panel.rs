@@ -6,6 +6,7 @@ use crate::panel::developer_combo_empty::DeveloperComboEmpty;
 use crate::panel::developer_combo_pick::DeveloperComboPick;
 use crate::panel::developer_drag::DeveloperDrag;
 use crate::panel::developer_dragged::DeveloperDragged;
+use crate::panel::developer_monospace::DeveloperMonospace;
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_section::DeveloperSection;
@@ -98,8 +99,6 @@ impl DeveloperAudioPanel {
 
   /// The width the short lines and the tables need in the monospace font, which the long lines wrap at.
   fn measure_width(ui: &egui::Ui, audio: &DeveloperAudio) -> f32 {
-    let font: egui::FontId = egui::TextStyle::Monospace.resolve(ui.style());
-    let glyph: f32 = ui.ctx().fonts_mut(|fonts| fonts.glyph_width(&font, ' '));
     let widest: usize = audio
       .listener
       .iter()
@@ -112,7 +111,7 @@ impl DeveloperAudioPanel {
       .max()
       .unwrap_or(0);
 
-    glyph * widest as f32
+    DeveloperMonospace::measure(ui, widest)
   }
 
   /// What the game's read of the level's sound shows, under the volumes, answering the track picked where one was.
@@ -181,8 +180,6 @@ impl DeveloperAudioPanel {
       ui.label(egui::RichText::new(reason).color(ui.visuals().weak_text_color()));
     }
 
-    let font: egui::FontId = egui::TextStyle::Monospace.resolve(ui.style());
-    let glyph: f32 = ui.ctx().fonts_mut(|fonts| fonts.glyph_width(&font, ' '));
     let longest: usize = audio
       .tracks
       .iter()
@@ -191,7 +188,8 @@ impl DeveloperAudioPanel {
       .max()
       .unwrap_or(0);
     // As wide as its longest name and the list's arrow, so no name is cut.
-    let width: f32 = glyph * longest as f32 + ui.spacing().icon_width + ui.spacing().button_padding.x * 2.0;
+    let width: f32 =
+      DeveloperMonospace::measure(ui, longest) + ui.spacing().icon_width + ui.spacing().button_padding.x * 2.0;
 
     ui.add_enabled_ui(audio.music_unavailable.is_none(), |ui| {
       ui.horizontal(|ui| {
