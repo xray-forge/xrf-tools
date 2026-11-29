@@ -29,8 +29,7 @@ fn delivered() -> Vec<PlatformEvent> {
       text: String::from("w"),
     }),
     event(PlatformEventKind::MouseMoved {
-      x: 10.0,
-      y: 20.0,
+      position: Some((10.0, 20.0)),
       dx: 3.0,
       dy: -1.0,
     }),

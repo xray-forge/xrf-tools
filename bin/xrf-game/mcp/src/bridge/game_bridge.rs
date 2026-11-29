@@ -9,6 +9,7 @@ use crate::bridge::game_attached::GameAttached;
 use crate::bridge::game_child::GameChild;
 use crate::bridge::game_link::GameLink;
 use crate::bridge::game_logs::GameLogs;
+use crate::bridge::game_process::GameProcess;
 use crate::wire::game_attach::GameAttach;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_response::GameResponse;
@@ -89,11 +90,13 @@ impl GameBridge {
   }
 
   /// Attaches to the game started by hand with `--listen`, read from the first attach file found, and confirms it
-  /// answers.
+  /// answers. A file whose process no longer runs the game is one a game that crashed left behind, said as such and
+  /// left in place, and never connected to: its port may be another program's by now.
   ///
   /// # Errors
   ///
-  /// Returns why it cannot attach: one is driven already, no game listens, or it does not answer.
+  /// Returns why it cannot attach: one is driven already, no game listens, the file is left over from a game that no
+  /// longer runs, or it does not answer.
   pub fn attach(&mut self) -> XrfResult<String> {
     self.refuse_second()?;
 
@@ -102,6 +105,20 @@ impl GameBridge {
     })?;
     let attach: GameAttach = serde_json::from_slice(&fs::read(file)?)
       .map_err(|error| XrfError::new_invalid_error(format!("'{}' does not read: {error}", file.display())))?;
+    let image: String = self
+      .executable
+      .file_name()
+      .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+
+    if GameProcess::new(attach.process, &image).is_running() == Some(false) {
+      return Err(XrfError::new_not_found_error(format!(
+        "'{}' is left over from a game that no longer runs (process {}); start one by hand with --listen, or use \
+         game_start",
+        file.display(),
+        attach.process
+      )));
+    }
+
     let mut game: GameAttached = GameAttached::connect(attach).map_err(|error| {
       XrfError::new_not_found_error(format!(
         "the game '{}' names does not answer ({error}); it may have crashed",

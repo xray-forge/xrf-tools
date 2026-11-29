@@ -5,6 +5,8 @@ mod game_audio_panel;
 mod game_bar;
 mod game_bindings;
 mod game_console;
+#[cfg(feature = "mcp")]
+mod game_control;
 mod game_creature_looks;
 mod game_directories;
 mod game_flow;

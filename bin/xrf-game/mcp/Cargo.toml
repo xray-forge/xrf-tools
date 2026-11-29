@@ -22,5 +22,8 @@ uuid = { workspace = true, features = ["v4"] }
 xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
 
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_Threading"] }
+
 [lints]
 workspace = true

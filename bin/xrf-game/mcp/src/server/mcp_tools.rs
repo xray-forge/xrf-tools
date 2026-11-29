@@ -46,7 +46,8 @@ impl McpTools {
       },
       {
         "name": "game_status",
-        "description": "Where the running game stands: its level, tick, time of day and camera (engine space).",
+        "description": "Where the running game stands: its level, tick, time of day, A-Life's counts (objects, those \
+          online, squads and their members) and the camera (engine space).",
         "inputSchema": { "type": "object", "properties": {} }
       },
       {
@@ -63,8 +64,12 @@ impl McpTools {
         "description": "Play keyboard and mouse input into the game, as the window would deliver it, and answer once \
           the last step is delivered. Steps run in order, after any played before: press, down and up a key by SDL's \
           name (`W`, `Grave` opens the console, `Return`, `Escape`, `Space`, `Left Shift`, `Up`); text typed while \
-          the console is open; move (`dx`, `dy` turn the camera); click at `x`, `y`; wheel; wait `ms`. Hold a key \
-          with down, wait, up; wait about 100 ms after opening the console before typing. Waits total at most 20 s.",
+          the console is open; move (`dx`, `dy` turn the camera and leave the pointer where it is; `x`, `y` also \
+          place it); click at `x`, `y`; mouse_down and mouse_up at `x`, `y`; drag from `x`, `y` to `to_x`, `to_y` \
+          over `ms` (300 unless given), which drags a panel by its title or a value field; wheel; wait `ms`. Steps \
+          with no wait between them arrive in one frame: hold a key with down, wait, up, and a button with \
+          mouse_down, wait 50 ms, the moves with waits, mouse_up (a drag waits by itself); wait about 100 ms after \
+          opening the console before typing. Waits and drags total at most 20 s.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -74,15 +79,30 @@ impl McpTools {
               "items": {
                 "type": "object",
                 "properties": {
-                  "type": { "type": "string", "enum": ["press", "down", "up", "text", "move", "click", "wheel", "wait"] },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "press", "down", "up", "text", "move", "click", "mouse_down", "mouse_up", "drag", "wheel", "wait"
+                    ]
+                  },
                   "key": { "type": "string", "description": "SDL's name for the key: press, down, up" },
                   "text": { "type": "string", "description": "What to type: text" },
                   "dx": { "type": "number", "description": "Mouse movement: move" },
                   "dy": { "type": "number", "description": "Mouse movement: move; wheel lines: wheel" },
-                  "x": { "type": "number", "description": "Cursor position in window coordinates: move, click" },
-                  "y": { "type": "number", "description": "Cursor position in window coordinates: move, click" },
-                  "button": { "type": "string", "enum": ["left", "right", "middle"], "description": "click" },
-                  "ms": { "type": "integer", "minimum": 0, "description": "How long: wait" }
+                  "x": {
+                    "type": "number",
+                    "description": "Pointer position in window coordinates: click, mouse_down, mouse_up, a drag's \
+                      start; move with y (without, the pointer stays)"
+                  },
+                  "y": { "type": "number", "description": "Pointer position in window coordinates: as x" },
+                  "to_x": { "type": "number", "description": "Where a drag ends: drag" },
+                  "to_y": { "type": "number", "description": "Where a drag ends: drag" },
+                  "button": {
+                    "type": "string",
+                    "enum": ["left", "right", "middle"],
+                    "description": "click, mouse_down, mouse_up, drag; left unless given"
+                  },
+                  "ms": { "type": "integer", "minimum": 0, "description": "How long: wait; drag, 300 unless given" }
                 },
                 "required": ["type"]
               }

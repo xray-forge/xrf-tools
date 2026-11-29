@@ -43,8 +43,7 @@ fn create_move() -> PlatformEvent {
   PlatformEvent {
     at: Duration::ZERO,
     kind: PlatformEventKind::MouseMoved {
-      x: 10.0,
-      y: 20.0,
+      position: Some((10.0, 20.0)),
       dx: 1.0,
       dy: 1.0,
     },
@@ -241,7 +240,11 @@ fn click_in(layer: &mut DeveloperLayer, view: DeveloperView, x: f32, y: f32) {
   layer.take(
     &PlatformEvent {
       at: Duration::ZERO,
-      kind: PlatformEventKind::MouseMoved { x, y, dx: 0.0, dy: 0.0 },
+      kind: PlatformEventKind::MouseMoved {
+        position: Some((x, y)),
+        dx: 0.0,
+        dy: 0.0,
+      },
     },
     view,
   );
@@ -558,6 +561,63 @@ fn lays_the_panels_room_between_the_readouts() {
     assert_eq!(room.panels.bottom(), bottom.top(), "over the camera readout: {room:?}");
     assert_eq!(room.panels.x_range(), room.free.x_range(), "the room's full width");
   }
+}
+
+#[test]
+fn a_move_naming_no_place_leaves_the_pointer_where_it_was() {
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+  let mut bar: DeveloperBar = DeveloperBar::default();
+
+  layer.set_tools(true);
+  bar.set_menus(vec![DeveloperMenu {
+    title: String::from("General"),
+    items: vec![DeveloperMenuItem::new("Quit", "quit")],
+  }]);
+
+  // Every vertex drawn once the layer took a move to `position`, built twice so egui lays out what it took.
+  let mut move_to = |layer: &mut DeveloperLayer, position: Option<(f32, f32)>| -> Vec<RenderLayerVertex> {
+    layer.take(
+      &PlatformEvent {
+        at: Duration::ZERO,
+        kind: PlatformEventKind::MouseMoved {
+          position,
+          dx: 3.0,
+          dy: -2.0,
+        },
+      },
+      VIEW,
+    );
+    layer.build(DeveloperBuild {
+      bar: Some(&mut bar),
+      ..DeveloperBuild::over(VIEW)
+    });
+    layer
+      .build(DeveloperBuild {
+        bar: Some(&mut bar),
+        ..DeveloperBuild::over(VIEW)
+      })
+      .layer
+      .meshes
+      .into_iter()
+      .flat_map(|mesh| mesh.vertices)
+      .collect()
+  };
+
+  let away: Vec<RenderLayerVertex> = move_to(&mut layer, Some((640.0, 600.0)));
+  // The bar's menu button, in the strip's top left corner, inside its margin.
+  let over: Vec<RenderLayerVertex> = move_to(&mut layer, Some((20.0, 12.0)));
+
+  assert_ne!(over, away, "the pointer over the menu button lights it");
+  assert_eq!(
+    move_to(&mut layer, None),
+    over,
+    "a turn naming no place leaves the pointer over the button, not at the window's corner"
+  );
+  assert_eq!(
+    move_to(&mut layer, Some((640.0, 600.0))),
+    away,
+    "a move naming one places it"
+  );
 }
 
 #[test]

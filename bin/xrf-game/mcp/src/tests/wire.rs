@@ -53,8 +53,8 @@ fn reads_input_steps_by_type_with_optional_fields_defaulted() {
         GameInput::Move {
           dx: 5.0,
           dy: -2.0,
-          x: 0.0,
-          y: 0.0
+          x: None,
+          y: None
         },
         GameInput::Click {
           x: 10.0,
@@ -68,6 +68,72 @@ fn reads_input_steps_by_type_with_optional_fields_defaulted() {
     GameRequest::parse(r#"{"id":"7","kind":"input","inputs":[{"type":"jump"}]}"#),
     None
   );
+}
+
+#[test]
+fn reads_held_buttons_a_drag_and_a_move_that_places_the_pointer() {
+  assert_eq!(
+    GameRequest::parse(
+      r#"{"id":"9","kind":"input","inputs":[{"type":"mouse_down","x":1,"y":2,"button":"right"},
+      {"type":"mouse_up","x":3,"y":4},{"type":"drag","x":10,"y":20,"to_x":30,"to_y":40},
+      {"type":"drag","x":0,"y":0,"to_x":5,"to_y":5,"button":"middle","ms":120},{"type":"move","x":7,"y":8}]}"#
+    )
+    .map(|request| request.kind),
+    Some(GameRequestKind::Input {
+      inputs: vec![
+        GameInput::MouseDown {
+          x: 1.0,
+          y: 2.0,
+          button: Some(String::from("right"))
+        },
+        GameInput::MouseUp {
+          x: 3.0,
+          y: 4.0,
+          button: None
+        },
+        GameInput::Drag {
+          x: 10.0,
+          y: 20.0,
+          to_x: 30.0,
+          to_y: 40.0,
+          button: None,
+          ms: None
+        },
+        GameInput::Drag {
+          x: 0.0,
+          y: 0.0,
+          to_x: 5.0,
+          to_y: 5.0,
+          button: Some(String::from("middle")),
+          ms: Some(120)
+        },
+        GameInput::Move {
+          dx: 0.0,
+          dy: 0.0,
+          x: Some(7.0),
+          y: Some(8.0)
+        },
+      ]
+    })
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"10","kind":"input","inputs":[{"type":"drag","x":1,"y":2}]}"#),
+    None,
+    "a drag needs where it ends"
+  );
+}
+
+#[test]
+fn writes_a_move_naming_no_place_without_one() {
+  let line: String = serde_json::to_string(&GameInput::Move {
+    dx: 5.0,
+    dy: -2.0,
+    x: None,
+    y: None,
+  })
+  .expect("it serializes");
+
+  assert_eq!(line, r#"{"type":"move","dx":5.0,"dy":-2.0}"#);
 }
 
 #[test]

@@ -31,9 +31,10 @@ pub enum PlatformEventKind {
   Text {
     text: String,
   },
+  /// The mouse moved by `dx` and `dy`, the pointer now at `position` (x, y); none where the motion names no place, as
+  /// an agent's turn of the camera, which leaves the pointer where it was rather than at the window's corner.
   MouseMoved {
-    x: f32,
-    y: f32,
+    position: Option<(f32, f32)>,
     dx: f32,
     dy: f32,
   },

@@ -35,7 +35,7 @@ event already taken. `to_waker` gives the standard library's `Waker` for crates 
 | `Shown`, `Focused`          | Minimised or shown again; focus gained or lost                                       |
 | `Key`                       | A physical key as a `PlatformScancode` (SDL's and USB HID's numbers), down, repeat   |
 | `Text`                      | Typed text, while the window accepts it                                              |
-| `MouseMoved`, `MouseButton` | The position in logical units, and the device's own motion                           |
+| `MouseMoved`, `MouseButton` | The position in logical units (none for an agent's motion naming no place), motion   |
 | `MouseWheel`                | Notches, up and right positive, a flipped wheel turned back                          |
 | `Gamepad*`                  | A pad connected or removed, its buttons and axes by SDL's numbers, axes from -1 to 1 |
 

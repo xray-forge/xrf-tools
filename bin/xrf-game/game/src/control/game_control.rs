@@ -1,12 +1,12 @@
 use std::collections::VecDeque;
 use std::io::Cursor;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use image::{ImageFormat, RgbaImage};
 use serde_json::{Value, json};
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_mcp::{GameEndpoint, GameEvent, GameInput, GameRequest, GameRequestKind, GameResponse};
 use xrf_game_movement::{MovementCamera, MovementCommand};
@@ -101,8 +101,8 @@ impl GameControl {
           return;
         }
         GameRequestKind::Input { inputs } => {
-          if let Err(error) = self.schedule(id.clone(), inputs) {
-            self.endpoint.answer(&GameResponse::fail(&id, error.to_string()));
+          if let Err(reason) = self.schedule(id.clone(), inputs) {
+            self.endpoint.answer(&GameResponse::fail(&id, reason));
           }
         }
         GameRequestKind::Console { line } => {
@@ -124,10 +124,12 @@ impl GameControl {
           });
         }
         GameRequestKind::Capture => {
-          self.endpoint.answer(&match self.capture(context.view.capture()) {
-            Ok(result) => GameResponse::succeed(&id, result),
-            Err(error) => GameResponse::fail(&id, error.to_string()),
-          });
+          self
+            .endpoint
+            .answer(&match Self::capture(self.captures.as_deref(), context.view.capture()) {
+              Ok(result) => GameResponse::succeed(&id, result),
+              Err(reason) => GameResponse::fail(&id, reason),
+            });
         }
       }
     }
@@ -187,8 +189,8 @@ impl GameControl {
   }
 
   /// Plays `inputs` once those played before have run out, their waits included, the request `id` answered once its
-  /// own have.
-  fn schedule(&mut self, id: String, inputs: Vec<GameInput>) -> XrfResult<()> {
+  /// own have; or answers why a step cannot be played, the reason alone, which the bridge names as an error itself.
+  fn schedule(&mut self, id: String, inputs: Vec<GameInput>) -> Result<(), String> {
     let now: Instant = Instant::now();
     let mut due: Instant = self.scheduled_until.map_or(now, |until| until.max(now));
     let scheduled: Vec<ScheduledInput> = GameInputSteps::read(inputs, &mut due)?;
@@ -237,15 +239,15 @@ impl GameControl {
     })
   }
 
-  /// Waits for the frame `answer` brings and writes it to a PNG file in the captures folder, answering its path.
-  fn capture(&self, answer: Receiver<XrfResult<RenderCapture>>) -> XrfResult<Value> {
-    let folder: &PathBuf = self
-      .captures
-      .as_ref()
-      .ok_or_else(|| XrfError::new_not_found_error("the game has no folder to write captures to"))?;
+  /// Waits for the frame `answer` brings and writes it to a PNG file in `captures`, the captures folder, answering its
+  /// path, or why it could not as the bridge shows a failure: the reason alone, which the bridge names as an error
+  /// itself.
+  pub(crate) fn capture(captures: Option<&Path>, answer: Receiver<XrfResult<RenderCapture>>) -> Result<Value, String> {
+    let folder: &Path = captures.ok_or("the game has no folder to write captures to")?;
     let capture: RenderCapture = answer
       .recv_timeout(Self::CAPTURE_WAIT)
-      .map_err(|_| XrfError::new_not_found_error("the window drew no frame to capture"))??;
+      .map_err(|_| String::from("the window drew no frame to capture"))?
+      .map_err(|error| format!("the renderer read no frame back: {error}"))?;
     let stamp: u128 = SystemTime::now()
       .duration_since(UNIX_EPOCH)
       .unwrap_or_default()
@@ -253,14 +255,15 @@ impl GameControl {
     let path: PathBuf = folder.join(format!("capture-{stamp}-{}.png", capture.frame));
     let width: u32 = capture.width;
     let height: u32 = capture.height;
-    let image: RgbaImage = RgbaImage::from_raw(width, height, capture.pixels)
-      .ok_or_else(|| XrfError::new_invalid_error("the capture's pixels do not fill its size"))?;
+    let image: RgbaImage =
+      RgbaImage::from_raw(width, height, capture.pixels).ok_or("the capture's pixels do not fill its size")?;
     let mut png: Vec<u8> = Vec::new();
 
     image
       .write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
-      .map_err(|error| XrfError::new_invalid_error(format!("the capture cannot be encoded: {error}")))?;
-    StagedFile::write_creating_directories(&path, &png)?;
+      .map_err(|error| format!("the capture cannot be encoded: {error}"))?;
+    StagedFile::write_creating_directories(&path, &png)
+      .map_err(|error| format!("the capture cannot be written to '{}': {error}", path.display()))?;
 
     Ok(json!({ "path": path.display().to_string(), "width": width, "height": height }))
   }

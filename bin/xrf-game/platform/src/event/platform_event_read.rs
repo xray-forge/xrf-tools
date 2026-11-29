@@ -39,8 +39,7 @@ impl PlatformEvent {
       },
       Event::TextInput { text, .. } => PlatformEventKind::Text { text },
       Event::MouseMotion { x, y, xrel, yrel, .. } => PlatformEventKind::MouseMoved {
-        x,
-        y,
+        position: Some((x, y)),
         dx: xrel,
         dy: yrel,
       },

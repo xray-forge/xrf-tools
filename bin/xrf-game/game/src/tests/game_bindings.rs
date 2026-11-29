@@ -139,8 +139,7 @@ fn leaves_the_mouse_to_the_look_and_reads_losing_focus_as_letting_go() {
   // The mouse turns presentation's look, never a command.
   assert_eq!(
     bindings.read(&event(PlatformEventKind::MouseMoved {
-      x: 10.0,
-      y: 20.0,
+      position: Some((10.0, 20.0)),
       dx: 3.0,
       dy: -2.0,
     })),

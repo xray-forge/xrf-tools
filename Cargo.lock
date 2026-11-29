@@ -8986,6 +8986,7 @@ dependencies = [
  "serde",
  "serde_json",
  "uuid",
+ "windows",
  "xrf-directories",
  "xrf-error",
 ]

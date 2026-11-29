@@ -1,6 +1,7 @@
 use std::io::{BufRead, BufReader, Write};
-use std::net::{Ipv4Addr, TcpStream};
+use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
 use std::task::Waker;
 use std::time::{Duration, Instant};
 use std::{fs, thread};
@@ -8,6 +9,9 @@ use std::{fs, thread};
 use serde_json::json;
 
 use crate::bridge::game_attached::GameAttached;
+use crate::bridge::game_bridge::GameBridge;
+use crate::bridge::game_logs::GameLogs;
+use crate::bridge::game_process::GameProcess;
 use crate::endpoint::game_endpoint::GameEndpoint;
 use crate::wire::game_attach::GameAttach;
 use crate::wire::game_request::GameRequest;
@@ -89,6 +93,81 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
   drop(silent);
 
   assert!(!file.exists(), "the attach file goes with the endpoint");
+
+  let _ = fs::remove_dir_all(&directory);
+}
+
+/// The id of a process that ran and exited: this test executable listing its tests.
+fn find_exited_process() -> u32 {
+  let mut child: Child = Command::new(std::env::current_exe().expect("this executable"))
+    .arg("--list")
+    .stdout(Stdio::null())
+    .stderr(Stdio::null())
+    .spawn()
+    .expect("started");
+  let id: u32 = child.id();
+
+  child.wait().expect("exited");
+
+  id
+}
+
+#[test]
+fn tells_a_process_that_runs_from_one_that_exited() {
+  let image: String = std::env::current_exe()
+    .expect("this executable")
+    .file_name()
+    .expect("a file name")
+    .to_string_lossy()
+    .into_owned();
+
+  assert_eq!(GameProcess::new(std::process::id(), &image).is_running(), Some(true));
+  assert_eq!(
+    GameProcess::new(std::process::id(), "no-such-game.exe").is_running(),
+    Some(false),
+    "an id now running another program is not the game"
+  );
+  assert_eq!(
+    GameProcess::new(find_exited_process(), &image).is_running(),
+    Some(false)
+  );
+}
+
+#[test]
+fn says_an_attach_file_a_game_that_no_longer_runs_left_behind_is_left_over_and_keeps_it() {
+  let directory: PathBuf = create_directory("stale");
+  let file: PathBuf = directory.join(GameAttach::FILE_NAME);
+  // A port nothing listens on any more.
+  let port: u16 = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+    .and_then(|listener| listener.local_addr())
+    .expect("a port")
+    .port();
+  let attach: GameAttach = GameAttach {
+    port,
+    token: String::from("token"),
+    process: find_exited_process(),
+    level: String::from("zaton"),
+  };
+
+  fs::create_dir_all(&directory).expect("the folder");
+  fs::write(&file, serde_json::to_vec(&attach).expect("written")).expect("the attach file");
+
+  let mut bridge: GameBridge = GameBridge::new(
+    PathBuf::from("xrf-game.exe"),
+    GameLogs::new(Vec::new()),
+    vec![file.clone()],
+  );
+  let refusal: String = bridge.attach().expect_err("nothing to attach to").to_string();
+
+  assert!(
+    refusal.contains(&format!(
+      "'{}' is left over from a game that no longer runs (process {})",
+      file.display(),
+      attach.process
+    )),
+    "{refusal}"
+  );
+  assert!(file.is_file(), "the file is left in place");
 
   let _ = fs::remove_dir_all(&directory);
 }

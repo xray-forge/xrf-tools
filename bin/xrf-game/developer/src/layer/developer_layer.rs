@@ -230,8 +230,11 @@ impl DeveloperLayer {
 
         true
       }
-      PlatformEventKind::MouseMoved { x, y, .. } => {
-        self.events.push(egui::Event::PointerMoved(view.to_points(*x, *y)));
+      PlatformEventKind::MouseMoved { position, .. } => {
+        // Motion that names no place leaves egui's pointer where it was.
+        if let Some((x, y)) = position {
+          self.events.push(egui::Event::PointerMoved(view.to_points(*x, *y)));
+        }
 
         true
       }

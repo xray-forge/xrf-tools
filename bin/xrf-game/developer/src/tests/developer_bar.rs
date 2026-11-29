@@ -313,8 +313,7 @@ fn escape_leaves_tools_mode_with_a_menu_open_and_the_menu_with_it() {
     &PlatformEvent {
       at: Duration::ZERO,
       kind: PlatformEventKind::MouseMoved {
-        x: 900.0,
-        y: 600.0,
+        position: Some((900.0, 600.0)),
         dx: 0.0,
         dy: 0.0,
       },

@@ -18,6 +18,8 @@ cargo run --profile dev-optimized -p xrf-game -- --root C:\Games\anomaly --level
 - `--level <name>` names the level by its folder under `levels` (`GameLevel`). The camera starts at the level's start:
   an arrival or the actor's eye under open sky, nearest its centre.
 - `--mode fly` (the default) flies a free camera; `walk` starts on foot, the actor walking the level's collision.
+- `--seed <number>` keys every random draw of the new game, so the same seed starts the same game; without it a new
+  one is made from the clock and logged, so a run can be repeated.
 - `--preset <name>` starts from a preset in place of the settings file's; `--set <path>=<value>`, repeated, changes
   one setting for this run, over the settings file, never written back.
 - `--record <file>` records the session to that file; `--replay <file>` steps a recorded session again on the same
@@ -25,6 +27,9 @@ cargo run --profile dev-optimized -p xrf-game -- --root C:\Games\anomaly --level
 - `--mcp` turns the control endpoint on: requests on standard input, answers on standard output, as the MCP bridge
   ([xrf-game-mcp](../mcp/README.md)) starts the game. Its input ending quits the game. Built only with the `mcp`
   feature (on by default); without `--mcp` the game reads no input.
+- `--listen` (with the same feature) turns the endpoint on for a game started by hand: it listens on a loopback port
+  and writes how to attach, its token and its process, to `attach.json` in its own folder, removed as it exits; the
+  bridge's `game_attach` reads it, and a bridge leaving quits nothing. Ignored with `--mcp`.
 - `--no-window-input` ignores the window's keyboard, mouse and gamepads: only the control endpoint's input plays, so a
   run an agent drives holds its pose whatever reaches the focused window. Closing and resizing the window still work.
 

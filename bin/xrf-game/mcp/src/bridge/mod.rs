@@ -5,3 +5,4 @@ pub(crate) mod game_child;
 pub(crate) mod game_line;
 pub(crate) mod game_link;
 pub(crate) mod game_logs;
+pub(crate) mod game_process;
