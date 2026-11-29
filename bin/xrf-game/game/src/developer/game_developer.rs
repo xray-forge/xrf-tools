@@ -18,6 +18,7 @@ use xrf_renderer::RenderFrameReport;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_shown::GameConsoleShown;
+use crate::developer::game_bar::GameBar;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_sources::GamePanelSources;
 use crate::layer::game_input_fate::GameInputFate;
@@ -28,9 +29,9 @@ use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
 
 /// The developer layer as the game runs it, over every other layer: the console's drawer, which takes the keyboard and
-/// the mouse while open and runs its lines through the game's console, the log's records shown in it, the frame's
-/// readout with the loop's tick and the camera, the panels held open, and the load's view while one runs. It is built
-/// about 30 times a second, sooner once it took input.
+/// the mouse while open and runs its lines through the game's console, the bar atop it, the log's records shown in it,
+/// the frame's readout with the loop's tick and the camera, the panels held open, and the load's view while one runs.
+/// It is built about 30 times a second, sooner once it took input.
 pub(crate) struct GameDeveloper {
   layer: DeveloperLayer,
   /// The log's records the console shows, taken as they come.
@@ -43,6 +44,8 @@ pub(crate) struct GameDeveloper {
   frame_report: Option<Arc<RenderFrameReport>>,
   /// What fills each panel while it is open, and owns its view.
   sources: GamePanelSources,
+  /// What fills the drawer's bar while the drawer is open, and owns it.
+  bar: GameBar,
 }
 
 impl GameDeveloper {
@@ -65,6 +68,7 @@ impl GameDeveloper {
       is_changed: false,
       frame_report: None,
       sources: GamePanelSources::default(),
+      bar: GameBar::default(),
     }
   }
 
@@ -293,19 +297,25 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       .sources
       .fill(open, &GamePanelLent::of(context, self.frame_report.as_ref(), now));
 
+    // The drawer's bar is filled only while the drawer shows it.
+    if self.layer.is_open() {
+      self.bar.fill(open);
+    }
+
     let frame: DeveloperFrame = self.layer.build(DeveloperBuild {
       view: Self::read_view(context.window),
       frame: &lines,
       camera: &camera,
       loading: context.flow.get_loading_view(),
       panels: self.sources.get_views_mut(open),
+      bar: Some(self.bar.lend_bar()),
     });
 
-    // A window's close button shut these in the build; what the panels asked in it runs after, its answers shown in the
-    // drawer.
+    // A window's close button shut these in the build; what the panels and the bar asked in it runs after, its answers
+    // shown in the drawer.
     context.panels.close(self.layer.get_panels_mut().take_closed());
 
-    for ask in self.sources.take_asks() {
+    for ask in self.sources.take_asks().into_iter().chain(self.bar.take_asks()) {
       ask.run(context);
     }
 

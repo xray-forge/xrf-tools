@@ -1,0 +1,85 @@
+use std::collections::BTreeSet;
+
+use xrf_game_console::ConsoleReply;
+use xrf_game_developer::{DeveloperMenu, DeveloperMenuItem, DeveloperPanelKind};
+use xrf_game_settings::{GameSettings, GameSettingsStore};
+
+use crate::console::game_console::GameConsole;
+use crate::developer::game_bar::GameBar;
+use crate::developer::game_panel_ask::GamePanelAsk;
+use crate::developer::game_panels::GamePanels;
+
+/// The bar's menus filled for `open`.
+fn fill(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>) -> Vec<DeveloperMenu> {
+  bar.fill(open);
+  bar.lend_bar().get_menus().to_vec()
+}
+
+/// The labels of `menu`'s items that are marked.
+fn get_checked(menu: &DeveloperMenu) -> Vec<&str> {
+  menu
+    .items
+    .iter()
+    .filter(|item| item.is_checked)
+    .map(|item| item.label.as_str())
+    .collect()
+}
+
+/// The lines of `menu`'s items, in order.
+fn get_lines(menu: &DeveloperMenu) -> Vec<&str> {
+  menu.items.iter().map(|item| item.line.as_str()).collect()
+}
+
+#[test]
+fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
+  let mut bar: GameBar = GameBar::default();
+  let menus: Vec<DeveloperMenu> = fill(&mut bar, &BTreeSet::from([DeveloperPanelKind::Alife]));
+
+  assert_eq!(
+    menus.iter().map(|menu| menu.title.as_str()).collect::<Vec<_>>(),
+    ["General", "Panels"]
+  );
+  assert_eq!(get_lines(&menus[0]), ["save", "quit"]);
+  assert!(get_checked(&menus[0]).is_empty());
+  assert_eq!(menus[1].items.len(), DeveloperPanelKind::ALL.len());
+  assert_eq!(get_checked(&menus[1]), ["A-Life"]);
+  assert_eq!(get_lines(&menus[1]), ["panel graphics on", "panel alife off"]);
+}
+
+#[test]
+fn marks_again_once_the_open_panels_change() {
+  let mut bar: GameBar = GameBar::default();
+
+  fill(&mut bar, &BTreeSet::new());
+
+  let menus: Vec<DeveloperMenu> = fill(&mut bar, &BTreeSet::from([DeveloperPanelKind::Graphics]));
+
+  assert_eq!(get_checked(&menus[1]), ["Graphics"]);
+}
+
+#[test]
+fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
+  let mut bar: GameBar = GameBar::default();
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut panels: GamePanels = GamePanels::default();
+  let mut console: GameConsole = GameConsole::default();
+  let menus: Vec<DeveloperMenu> = fill(&mut bar, &BTreeSet::new());
+  let alife: &DeveloperMenuItem = &menus[1].items[1];
+
+  bar.lend_bar().ask(alife.line.clone());
+
+  let asks: Vec<GamePanelAsk> = bar.take_asks();
+
+  assert_eq!(asks, [GamePanelAsk::Console(String::from("panel alife on"))]);
+  assert!(bar.take_asks().is_empty(), "taken once");
+
+  for GamePanelAsk::Console(line) in asks {
+    let ConsoleReply::Now(answer) = console.execute(&mut store, &mut panels, None, &line) else {
+      panic!("'{line}' answered later");
+    };
+
+    assert_eq!(answer.lines, ["panel alife open"]);
+  }
+
+  assert!(panels.is_open(DeveloperPanelKind::Alife));
+}

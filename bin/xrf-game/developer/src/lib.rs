@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod bar;
 pub(crate) mod console;
 pub(crate) mod input;
 pub(crate) mod layer;
@@ -10,6 +11,9 @@ pub(crate) mod readout;
 #[cfg(test)]
 mod tests;
 
+pub use crate::bar::developer_bar::DeveloperBar;
+pub use crate::bar::developer_menu::DeveloperMenu;
+pub use crate::bar::developer_menu_item::DeveloperMenuItem;
 pub use crate::console::developer_console::DeveloperConsole;
 pub use crate::console::developer_entry::DeveloperEntry;
 pub use crate::console::developer_entry_kind::DeveloperEntryKind;

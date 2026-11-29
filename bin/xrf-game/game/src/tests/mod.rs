@@ -1,6 +1,7 @@
 mod fixtures;
 mod game_alife_panel;
 mod game_alife_read;
+mod game_bar;
 mod game_bindings;
 mod game_console;
 mod game_creature_looks;

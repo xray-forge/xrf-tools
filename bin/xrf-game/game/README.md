@@ -108,7 +108,9 @@ lends each layer in turn, so no layer holds another:
   and upscaling settings, an edit or its switch for timing passes on the GPU run as the console line that sets it,
   answered in the drawer. `alife` (`GameAlifePanel`): where A-Life stands, its last update with the tick it ran at,
   and the 50 online objects and squads nearest the player, read from the loop four times a second at most, one read
-  in flight (`GamePanelRead`), with how long ago the shown answer came.
+  in flight (`GamePanelRead`), with how long ago the shown answer came. The drawer's bar (`GameBar`), filled only
+  while the drawer is open: General (Save settings, Quit) and Panels (every panel, the open ones checked); each item
+  clicked runs its console line (`save`, `quit`, `panel <name> on|off`) as the drawer's own, echoed in the drawer.
 - `GamePlayerLayer`: the game itself. The mouse turns the look, the keys bound become the loop's movement commands (the
   player held while loading), and each frame the loop is checked for still stepping and what its steps told is played.
   A refused command of the player's (`GameLayerContext::send_player`) is let go unsaid: a replay refuses them all while

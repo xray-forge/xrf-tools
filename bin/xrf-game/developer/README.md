@@ -7,11 +7,16 @@ drawer from the top while it is open, as X-Ray's, id Tech's and Unreal's console
 
 The layer uses egui's core alone, with no integration crate. The game feeds it the platform's events and builds it on
 the main thread; `DeveloperLayer::build` takes a `DeveloperBuild` (the view, the readouts, the panels lent open, the
-load's view) and returns a `DeveloperFrame`, egui's tessellated meshes and texture changes in
+drawer's bar, the load's view) and returns a `DeveloperFrame`, egui's tessellated meshes and texture changes in
 the renderer's own `RenderLayer` types, which the renderer's layer pass draws at the end of the window's pass.
 
 - The console key (the key left of 1, scancode 53) opens and closes the console. Open, the layer takes the keyboard
   and mouse from the game, and the game frees the cursor and accepts text.
+- The drawer's top row is a menu bar (`DeveloperBar`, drawn by `DeveloperBarView` with egui's `MenuBar`), shown only
+  while the drawer is open: `DeveloperMenu`s of `DeveloperMenuItem`s, each a label, the console line a click asks,
+  shown on the right as its hint, and a painted check where it is marked. A click keeps the line for the game to take
+  (`take_asked`) and closes the menu, as a click outside it does; closing the drawer closes a menu open in it. Its
+  buttons take no keyboard, so the console's line keeps it. The model names no egui type.
 - The drawer runs nothing itself: a line entered is handed to the game (`DeveloperConsole::take_entered`), which runs
   it through `xrf-game-console` and pushes back entries (`DeveloperEntry`, of a `DeveloperEntryKind`: a log record
   with its level and target, the line echoed, its answer, or its failure). Its `DeveloperLog` keeps the last 5,000 in

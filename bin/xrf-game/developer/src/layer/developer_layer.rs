@@ -3,6 +3,7 @@ use std::time::Instant;
 
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
 
+use crate::bar::developer_bar_view::DeveloperBarView;
 use crate::console::developer_console::DeveloperConsole;
 use crate::input::developer_keys::DeveloperKeys;
 use crate::layer::developer_build::DeveloperBuild;
@@ -204,6 +205,7 @@ impl DeveloperLayer {
       camera,
       loading,
       panels: mut views,
+      mut bar,
     } = build;
     let scale: f32 = view.get_scale();
     let mut input: egui::RawInput = egui::RawInput {
@@ -248,7 +250,8 @@ impl DeveloperLayer {
 
       // A drawer at the top, full width, as X-Ray's, id Tech's and Unreal's consoles open, shown whole at once at a
       // fixed height: a panel sized from its content would shrink by its margin every frame. Closing it is the console
-      // key's or Escape's.
+      // key's or Escape's. The bar is its top row, its height taken from the log's rows; drawn only while the drawer is
+      // open, and closing the drawer closes a menu open in it, as egui lets go of a popup not shown.
       let drawer: Option<egui::Rect> = is_open.then(|| {
         egui::Panel::top("developer_console")
           .exact_size(height * Self::CONSOLE_SHARE)
@@ -257,7 +260,13 @@ impl DeveloperLayer {
               .fill(egui::Color32::from_black_alpha(220))
               .inner_margin(8.0),
           )
-          .show(ui, |ui| console.show(ui))
+          .show(ui, |ui| {
+            if let Some(bar) = bar.as_deref_mut() {
+              DeveloperBarView::show(ui, bar);
+            }
+
+            console.show(ui);
+          })
           .response
           .rect
       });
