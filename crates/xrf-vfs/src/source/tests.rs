@@ -6,9 +6,13 @@ use xrf_test_utils::GeneratedResources;
 
 use crate::source::XrayFileStamp;
 
-/// A file of `contents` under the test's own folder, last modified `modified_ms` after the Unix epoch.
+/// A file of `contents` in a folder of its own, last modified `modified_ms` after the Unix epoch.
+///
+/// Each name gets its own folder because making one clears it, and the tests run in parallel: a shared folder lets
+/// one test remove another's file between its write and its open.
 fn stamp_of(name: &str, contents: &str, modified_ms: u64) -> XrayFileStamp {
-  let directory: PathBuf = GeneratedResources::create_dir("vfs/file_stamp").expect("the folder is made");
+  let directory: PathBuf =
+    GeneratedResources::create_dir(&format!("vfs/file_stamp/{name}")).expect("the folder is made");
   let path: PathBuf = directory.join(name);
 
   fs::write(&path, contents).expect("the file is written");
