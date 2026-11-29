@@ -1,12 +1,14 @@
 use crate::panel::alife::developer_alife::DeveloperAlife;
+use crate::panel::alife::developer_alife_ask::DeveloperAlifeAsk;
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_section::DeveloperSection;
 use crate::panel::table::developer_table_view::DeveloperTableView;
 
 /// The A-Life panel: how fresh its read is, then in sections a header opens or shuts, where A-Life stands and the
-/// online objects nearest the player open at first, what the last update did, and the squads near the player. It draws
-/// a `DeveloperAlife` the game fills and holds nothing of its own.
+/// online objects nearest the player open at first, what the last update did, and the squads near the player. A row of
+/// either list clicked asks to inspect its object. It draws a `DeveloperAlife` the game fills and holds nothing of its
+/// own.
 #[derive(Debug, Default)]
 pub struct DeveloperAlifePanel {
   alife: DeveloperAlife,
@@ -38,6 +40,7 @@ impl DeveloperPanel for DeveloperAlifePanel {
   fn show(&mut self, ui: &mut egui::Ui) {
     let alife: &DeveloperAlife = &self.alife;
     let weak: egui::Color32 = ui.visuals().weak_text_color();
+    let mut asked: Option<DeveloperAlifeAsk> = None;
 
     ui.set_min_width(Self::WIDTH);
     ui.label(egui::RichText::new(alife.answer.describe()).color(weak));
@@ -47,12 +50,18 @@ impl DeveloperPanel for DeveloperAlifePanel {
     DeveloperSection::show(ui, "Online nearest", true, |ui| {
       let empty: &str = alife.unmeasured.as_deref().unwrap_or("No object online but the player");
 
-      DeveloperTableView::show(ui, &alife.objects, empty);
+      asked = DeveloperTableView::show_clickable(ui, &alife.objects, empty).map(DeveloperAlifeAsk::InspectObject);
     });
     DeveloperSection::show(ui, "Squads near", false, |ui| {
       let empty: &str = alife.unmeasured.as_deref().unwrap_or("No squad has a member online");
 
-      DeveloperTableView::show(ui, &alife.squads, empty);
+      asked = DeveloperTableView::show_clickable(ui, &alife.squads, empty)
+        .map(DeveloperAlifeAsk::InspectSquad)
+        .or(asked);
     });
+
+    if let Some(ask) = asked {
+      self.alife.ask(ask);
+    }
   }
 }

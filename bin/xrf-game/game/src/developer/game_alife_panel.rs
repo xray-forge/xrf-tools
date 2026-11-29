@@ -2,9 +2,11 @@ use std::time::{Duration, Instant};
 
 use xrf_game_alife::AlifeStatus;
 use xrf_game_developer::{
-  DeveloperAlife, DeveloperAlifePanel, DeveloperAnswerAge, DeveloperPanel, DeveloperTable, DeveloperTableColumn,
+  DeveloperAlife, DeveloperAlifeAsk, DeveloperAlifePanel, DeveloperAnswerAge, DeveloperPanel, DeveloperTable,
+  DeveloperTableColumn,
 };
 
+use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::read::game_alife_lists::GameAlifeLists;
@@ -15,7 +17,8 @@ use crate::read::game_alife_report::GameAlifeReport;
 use crate::read::game_panel_read::GamePanelRead;
 
 /// The game's side of the A-Life panel: its read of the running game, asked four times a second at most and only
-/// while the panel is open, one in flight, and the panel's lines and tables made from each answer as it comes.
+/// while the panel is open, one in flight, and the panel's lines and tables made from each answer as it comes; a row
+/// clicked inspects its object.
 pub(crate) struct GameAlifePanel {
   view: DeveloperAlifePanel,
   read: GamePanelRead<GameAlifeRead>,
@@ -137,5 +140,22 @@ impl GamePanelSource for GameAlifePanel {
   /// Lets go of the read in flight while the panel is shut, so nothing is asked or taken until it opens again.
   fn shut(&mut self) {
     self.read.let_go();
+  }
+
+  /// Each row clicked as the console line inspecting its object, found in the report the rows were made from.
+  fn take_asks(&mut self) -> Vec<GamePanelAsk> {
+    let asked: Vec<DeveloperAlifeAsk> = self.view.get_alife_mut().take_asked();
+    let Some(lists) = self.read.get_report().and_then(|report| report.lists.as_ref()) else {
+      return Vec::new();
+    };
+
+    asked
+      .into_iter()
+      .filter_map(|ask| match ask {
+        DeveloperAlifeAsk::InspectObject(row) => lists.objects.get(row).map(|object| object.id),
+        DeveloperAlifeAsk::InspectSquad(row) => lists.squads.get(row).map(|squad| squad.id),
+      })
+      .map(|id| GamePanelAsk::Console(format!("inspect {id}")))
+      .collect()
   }
 }

@@ -72,10 +72,16 @@ impl<R: GameRead> GamePanelRead<R> {
       return false;
     }
 
-    self.pending = Some(game_loop.snapshot(move |stepper: &LoopStepper<GameState>| read.read(stepper)));
-    self.asked = Some(now);
+    self.ask(game_loop, read, now);
 
     true
+  }
+
+  /// Asks `game_loop` for `read` at `now` at once, whatever its period says, letting go of the read in flight: what a
+  /// panel asks as what it shows changes, which the read in flight no longer answers.
+  pub(crate) fn ask(&mut self, game_loop: &GameLoop<GameState>, read: R, now: Instant) {
+    self.pending = Some(game_loop.snapshot(move |stepper: &LoopStepper<GameState>| read.read(stepper)));
+    self.asked = Some(now);
   }
 
   /// Lets go of the read in flight, as its panel shuts: an answer polled only once the panel opens again would be

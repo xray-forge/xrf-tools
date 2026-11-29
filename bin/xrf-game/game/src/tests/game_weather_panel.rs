@@ -83,9 +83,12 @@ fn fill(
     settings: &store,
     frame_times: &frame_times,
     weather_view: view,
+    pick_view: &StillView,
     game_loop: game.map(|(game_loop, _)| game_loop),
     weather: game.map(|(_, weather)| weather),
     frame_report: None,
+    click: None,
+    inspected: None,
     now: Instant::now(),
   });
 

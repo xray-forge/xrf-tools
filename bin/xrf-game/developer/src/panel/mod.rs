@@ -7,5 +7,6 @@ pub(crate) mod developer_panel_kind;
 pub(crate) mod developer_panels;
 pub(crate) mod developer_section;
 pub(crate) mod graphics;
+pub(crate) mod inspector;
 pub(crate) mod table;
 pub(crate) mod weather;

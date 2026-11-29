@@ -1,15 +1,22 @@
 use std::time::Duration;
 
 use log::Level;
-use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
+use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
 
+use crate::bar::developer_bar::DeveloperBar;
+use crate::bar::developer_menu::DeveloperMenu;
+use crate::bar::developer_menu_item::DeveloperMenuItem;
 use crate::console::developer_entry::DeveloperEntry;
 use crate::console::developer_entry_kind::DeveloperEntryKind;
 use crate::input::developer_keys::DeveloperKeys;
 use crate::layer::developer_build::DeveloperBuild;
 use crate::layer::developer_frame::DeveloperFrame;
 use crate::layer::developer_layer::DeveloperLayer;
+use crate::layer::developer_loading::DeveloperLoading;
 use crate::layer::developer_view::DeveloperView;
+use crate::layer::developer_view_click::DeveloperViewClick;
+use crate::panel::alife::developer_alife_panel::DeveloperAlifePanel;
+use crate::panel::developer_panel::DeveloperPanel;
 
 const VIEW: DeveloperView = DeveloperView {
   width: 1280,
@@ -208,6 +215,168 @@ fn asks_for_the_clipboard_on_a_paste_only_and_types_what_it_is_handed() {
   layer.build(DeveloperBuild::over(VIEW));
 
   assert_eq!(layer.get_console_mut().take_typed().as_deref(), Some("alife_status"));
+}
+
+/// A left click at `x`, `y` of the window as the bridge clicks: the pointer moved there, pressed and released between
+/// two builds.
+fn click(layer: &mut DeveloperLayer, x: f32, y: f32) {
+  click_in(layer, VIEW, x, y);
+}
+
+/// A left click at `x`, `y` of `view`'s own coordinates, as `click`.
+fn click_in(layer: &mut DeveloperLayer, view: DeveloperView, x: f32, y: f32) {
+  let button = |is_down: bool| PlatformEvent {
+    at: Duration::ZERO,
+    kind: PlatformEventKind::MouseButton {
+      button: PlatformMouseButton::Left,
+      is_down,
+      x,
+      y,
+    },
+  };
+
+  layer.take(
+    &PlatformEvent {
+      at: Duration::ZERO,
+      kind: PlatformEventKind::MouseMoved { x, y, dx: 0.0, dy: 0.0 },
+    },
+    view,
+  );
+  layer.take(&button(true), view);
+  layer.take(&button(false), view);
+}
+
+/// The layer with its drawer open, built until egui has laid out what it draws.
+fn create_open_drawer() -> DeveloperLayer {
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+
+  layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
+  layer.build(DeveloperBuild::over(VIEW));
+  layer.build(DeveloperBuild::over(VIEW));
+
+  layer
+}
+
+#[test]
+fn keeps_a_click_on_the_view_below_the_drawer_in_points_once() {
+  let mut layer: DeveloperLayer = create_open_drawer();
+
+  click(&mut layer, 640.0, 600.0);
+  layer.build(DeveloperBuild::over(VIEW));
+
+  assert_eq!(layer.take_view_click(), Some(DeveloperViewClick { x: 640.0, y: 600.0 }));
+  assert_eq!(layer.take_view_click(), None, "taken once");
+
+  // A window whose own coordinates are half its device pixels reports the click in twice as many points.
+  click_in(
+    &mut layer,
+    DeveloperView {
+      pixel_density: 2.0,
+      ..VIEW
+    },
+    300.0,
+    250.0,
+  );
+  layer.build(DeveloperBuild::over(VIEW));
+
+  assert_eq!(layer.take_view_click(), Some(DeveloperViewClick { x: 600.0, y: 500.0 }));
+}
+
+#[test]
+fn keeps_no_click_on_the_drawer_or_a_panel() {
+  let mut layer: DeveloperLayer = create_open_drawer();
+  let mut alife: DeveloperAlifePanel = DeveloperAlifePanel::default();
+  let mut build = |layer: &mut DeveloperLayer| {
+    layer.build(DeveloperBuild {
+      panels: vec![&mut alife as &mut dyn DeveloperPanel],
+      ..DeveloperBuild::over(VIEW)
+    });
+  };
+
+  build(&mut layer);
+  build(&mut layer);
+
+  // The drawer fills the top 40% of the window, the panel the right of the room below it.
+  click(&mut layer, 640.0, 100.0);
+  build(&mut layer);
+  click(&mut layer, 1100.0, 330.0);
+  build(&mut layer);
+
+  assert_eq!(layer.take_view_click(), None);
+
+  click(&mut layer, 200.0, 600.0);
+  build(&mut layer);
+
+  assert_eq!(
+    layer.take_view_click(),
+    Some(DeveloperViewClick { x: 200.0, y: 600.0 }),
+    "the view left of the panel"
+  );
+}
+
+#[test]
+fn keeps_no_click_while_the_drawer_is_shut_or_a_load_shows() {
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+
+  layer.build(DeveloperBuild::over(VIEW));
+  click(&mut layer, 640.0, 600.0);
+  layer.build(DeveloperBuild::over(VIEW));
+
+  assert_eq!(layer.take_view_click(), None, "shut, the click is the game's");
+
+  let mut layer: DeveloperLayer = create_open_drawer();
+  let loading: DeveloperLoading = DeveloperLoading {
+    title: String::from("Zaton"),
+    progress: 0.5,
+    detail: String::from("sectors"),
+  };
+  let build = |layer: &mut DeveloperLayer| {
+    layer.build(DeveloperBuild {
+      loading: Some(&loading),
+      ..DeveloperBuild::over(VIEW)
+    });
+  };
+
+  build(&mut layer);
+  click(&mut layer, 640.0, 600.0);
+  build(&mut layer);
+
+  assert_eq!(layer.take_view_click(), None, "nothing is picked during a load");
+}
+
+#[test]
+fn keeps_no_click_that_closes_a_menu() {
+  let mut layer: DeveloperLayer = create_open_drawer();
+  let mut bar: DeveloperBar = DeveloperBar::default();
+
+  bar.set_menus(vec![DeveloperMenu {
+    title: String::from("General"),
+    items: vec![DeveloperMenuItem::new("Quit", "quit")],
+  }]);
+
+  let mut build = |layer: &mut DeveloperLayer| {
+    layer.build(DeveloperBuild {
+      bar: Some(&mut bar),
+      ..DeveloperBuild::over(VIEW)
+    });
+  };
+
+  build(&mut layer);
+  build(&mut layer);
+  // The bar's menu button, in the drawer's top left corner, inside its margin.
+  click(&mut layer, 20.0, 18.0);
+  build(&mut layer);
+  click(&mut layer, 640.0, 600.0);
+  build(&mut layer);
+
+  assert_eq!(layer.take_view_click(), None, "the click closed the menu");
+
+  // egui forgets the closed menu a build later, as many builds pass between two clicks of a hand.
+  build(&mut layer);
+  click(&mut layer, 640.0, 600.0);
+  build(&mut layer);
+
+  assert_eq!(layer.take_view_click(), Some(DeveloperViewClick { x: 640.0, y: 600.0 }));
 }
 
 #[test]

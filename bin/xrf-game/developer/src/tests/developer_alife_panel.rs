@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use crate::panel::alife::developer_alife::DeveloperAlife;
+use crate::panel::alife::developer_alife_ask::DeveloperAlifeAsk;
 use crate::panel::alife::developer_alife_panel::DeveloperAlifePanel;
 use crate::panel::developer_answer_age::DeveloperAnswerAge;
 use crate::panel::developer_panel::DeveloperPanel;
@@ -33,16 +34,16 @@ impl Drawn {
 
     objects.push(vec![String::from("12"), String::from("zat_stalker")]);
     squads.push(vec![String::from("900"), String::from("zat_squad")]);
-    *panel.get_alife_mut() = DeveloperAlife {
-      answer: DeveloperAnswerAge::Answered {
-        age: Duration::from_millis(100),
-      },
-      status: vec![String::from("1595 objects, 251 online")],
-      update: vec![String::from("Swept 1595 at tick 27")],
-      unmeasured: None,
-      objects,
-      squads,
+
+    let alife: &mut DeveloperAlife = panel.get_alife_mut();
+
+    alife.answer = DeveloperAnswerAge::Answered {
+      age: Duration::from_millis(100),
     };
+    alife.status = vec![String::from("1595 objects, 251 online")];
+    alife.update = vec![String::from("Swept 1595 at tick 27")];
+    alife.objects = objects;
+    alife.squads = squads;
 
     let context: egui::Context = egui::Context::default();
 
@@ -136,4 +137,38 @@ fn shows_the_last_update_and_the_squads_their_headers_open() {
 
   assert!(drawn.has_text("Swept 1595 at tick 27"));
   assert!(drawn.has_text("900  zat_squad"));
+  assert!(
+    drawn.panel.get_alife_mut().take_asked().is_empty(),
+    "a header asks nothing"
+  );
+}
+
+#[test]
+fn asks_to_inspect_the_object_or_the_squad_of_a_row_clicked() {
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.click("12  zat_stalker");
+
+  assert_eq!(
+    drawn.panel.get_alife_mut().take_asked(),
+    [DeveloperAlifeAsk::InspectObject(0)]
+  );
+  assert!(drawn.panel.get_alife_mut().take_asked().is_empty(), "taken once");
+
+  drawn.click("Squads near");
+  drawn.click("900  zat_squad");
+
+  assert_eq!(
+    drawn.panel.get_alife_mut().take_asked(),
+    [DeveloperAlifeAsk::InspectSquad(0)]
+  );
+}
+
+#[test]
+fn asks_nothing_for_a_click_on_a_tables_header() {
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.click("id  name");
+
+  assert!(drawn.panel.get_alife_mut().take_asked().is_empty());
 }

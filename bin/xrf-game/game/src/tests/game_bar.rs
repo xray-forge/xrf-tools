@@ -45,8 +45,13 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
   assert_eq!(get_checked(&menus[1]), ["A-Life"]);
   assert_eq!(
     get_lines(&menus[1]),
-    ["panel graphics on", "panel alife off", "panel weather on"],
-    "the weather panel listed through its kind alone"
+    [
+      "panel graphics on",
+      "panel alife off",
+      "panel weather on",
+      "panel inspector on"
+    ],
+    "the weather panel and the inspector listed through their kinds alone"
   );
 }
 

@@ -11,6 +11,7 @@ use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_panels::DeveloperPanels;
 use crate::panel::graphics::developer_frame_strip::DeveloperFrameStrip;
 use crate::panel::graphics::developer_graphics_panel::DeveloperGraphicsPanel;
+use crate::panel::inspector::developer_inspector_panel::DeveloperInspectorPanel;
 use crate::panel::weather::developer_weather_panel::DeveloperWeatherPanel;
 
 const VIEW: DeveloperView = DeveloperView {
@@ -27,7 +28,8 @@ fn names_each_panel_as_the_console_opens_it() {
     [
       DeveloperPanelKind::Graphics,
       DeveloperPanelKind::Alife,
-      DeveloperPanelKind::Weather
+      DeveloperPanelKind::Weather,
+      DeveloperPanelKind::Inspector
     ]
   );
   assert_eq!(DeveloperPanelKind::Graphics.get_name(), "graphics");
@@ -36,6 +38,8 @@ fn names_each_panel_as_the_console_opens_it() {
   assert_eq!(DeveloperPanelKind::Alife.get_title(), "A-Life");
   assert_eq!(DeveloperPanelKind::Weather.get_name(), "weather");
   assert_eq!(DeveloperPanelKind::Weather.get_title(), "Weather and time");
+  assert_eq!(DeveloperPanelKind::Inspector.get_name(), "inspector");
+  assert_eq!(DeveloperPanelKind::Inspector.get_title(), "Inspector");
   assert_eq!(
     DeveloperPanelKind::of_name("Graphics"),
     Some(DeveloperPanelKind::Graphics)
@@ -122,6 +126,7 @@ struct Views {
   graphics: DeveloperGraphicsPanel,
   alife: DeveloperAlifePanel,
   weather: DeveloperWeatherPanel,
+  inspector: DeveloperInspectorPanel,
 }
 
 impl Views {
@@ -130,6 +135,7 @@ impl Views {
     let mut graphics: Option<&mut dyn DeveloperPanel> = Some(&mut self.graphics);
     let mut alife: Option<&mut dyn DeveloperPanel> = Some(&mut self.alife);
     let mut weather: Option<&mut dyn DeveloperPanel> = Some(&mut self.weather);
+    let mut inspector: Option<&mut dyn DeveloperPanel> = Some(&mut self.inspector);
 
     kinds
       .iter()
@@ -137,6 +143,7 @@ impl Views {
         DeveloperPanelKind::Graphics => graphics.take(),
         DeveloperPanelKind::Alife => alife.take(),
         DeveloperPanelKind::Weather => weather.take(),
+        DeveloperPanelKind::Inspector => inspector.take(),
       })
       .collect()
   }

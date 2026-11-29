@@ -12,6 +12,8 @@ mod game_frame_times;
 mod game_graphics_panel;
 #[cfg(feature = "mcp")]
 mod game_input_steps;
+mod game_inspect_read;
+mod game_inspector_panel;
 mod game_layers;
 mod game_loading;
 mod game_object_feed;

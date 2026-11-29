@@ -7,6 +7,7 @@ use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
 use xrf_game_developer::DeveloperPanelKind;
 use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
 use xrf_game_movement::MovementCamera;
+use xrf_game_objects::ObjectId;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
@@ -259,6 +260,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "bind_sec",
       "frame_times",
       "game_time",
+      "inspect",
       "noclip",
       "panel",
       "quit",
@@ -480,7 +482,8 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
     vec![
       "panel graphics shut - Graphics",
       "panel alife shut - A-Life",
-      "panel weather shut - Weather and time"
+      "panel weather shut - Weather and time",
+      "panel inspector shut - Inspector"
     ]
   );
   assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
@@ -491,7 +494,7 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   assert_eq!(played.run("panel graphics off").lines, vec!["panel graphics shut"]);
   assert_eq!(
     played.run("panel frame"),
-    ConsoleAnswer::fail("No panel is named 'frame': open one of graphics, alife, weather")
+    ConsoleAnswer::fail("No panel is named 'frame': open one of graphics, alife, weather, inspector")
   );
   assert!(played.run("panel graphics maybe").is_failed);
   assert!(!played.panels.is_open(DeveloperPanelKind::Graphics));
@@ -510,8 +513,43 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
     vec![
       "panel graphics shut - Graphics",
       "panel alife open - A-Life",
-      "panel weather shut - Weather and time"
+      "panel weather shut - Weather and time",
+      "panel inspector shut - Inspector"
     ]
+  );
+}
+
+#[test]
+fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(
+    played.run("inspect 3"),
+    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+  );
+  assert!(
+    !played.panels.is_open(DeveloperPanelKind::Inspector),
+    "nothing to inspect"
+  );
+
+  let mut played: Played = Played::running(LoopSession::default());
+
+  assert!(played.run("inspect").is_failed);
+  assert!(played.run("inspect stalker_3").is_failed);
+  assert_eq!(played.panels.get_inspected(), None);
+
+  let answer: ConsoleAnswer = wait_answer(&mut played.ask("inspect 3"));
+
+  assert_eq!(answer.lines, ["3 stalker_3: stalker, class AI_STL_S"]);
+  assert!(played.panels.is_open(DeveloperPanelKind::Inspector));
+  assert_eq!(played.panels.get_inspected(), Some(ObjectId::of_index(3)));
+
+  let gone: ConsoleAnswer = wait_answer(&mut played.ask("inspect 9999"));
+
+  assert!(gone.is_failed);
+  assert_eq!(
+    gone.lines,
+    ["No object 9999: the registry holds none by that id, or let it go"]
   );
 }
 

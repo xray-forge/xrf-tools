@@ -1,11 +1,12 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use xrf_game_developer::{DeveloperAlife, DeveloperAnswerAge};
+use xrf_game_developer::{DeveloperAlife, DeveloperAlifeAsk, DeveloperAnswerAge};
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 
 use crate::developer::game_alife_panel::GameAlifePanel;
+use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -24,9 +25,12 @@ fn fill(panel: &mut GameAlifePanel, game_loop: Option<&GameLoop<GameState>>) {
     settings: &store,
     frame_times: &frame_times,
     weather_view: &StillView,
+    pick_view: &StillView,
     game_loop,
     weather: None,
     frame_report: None,
+    click: None,
+    inspected: None,
     now: Instant::now(),
   });
 }
@@ -86,4 +90,15 @@ fn shows_the_running_games_answer_as_lines_and_tables_and_its_age() {
   assert!(alife.objects.format_lines()[0].starts_with("id  section  name"));
   assert!(alife.objects.format_lines()[0].ends_with("m  since"));
   assert!(alife.squads.is_empty(), "the field holds no squad");
+
+  // A row clicked asks the console to inspect the object it was made from; a row the lists lack asks nothing.
+  alife.ask(DeveloperAlifeAsk::InspectObject(1));
+  alife.ask(DeveloperAlifeAsk::InspectSquad(0));
+
+  assert_eq!(
+    panel.take_asks(),
+    [GamePanelAsk::Console(String::from("inspect 1"))],
+    "stalker_1, the second nearest"
+  );
+  assert!(panel.take_asks().is_empty(), "taken once");
 }

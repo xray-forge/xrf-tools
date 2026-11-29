@@ -1,4 +1,8 @@
+use std::sync::mpsc::{self, Receiver};
+
+use xrf_error::XrfResult;
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks, AlifeSettings};
+use xrf_game_developer::DeveloperViewClick;
 use xrf_game_movement::{Movement, MovementCamera, MovementMode, MovementModes, WalkMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_gamemtl::GameMtlFile;
@@ -6,9 +10,11 @@ use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
+use xrf_renderer::RenderPick;
 use xrf_spawn::ClsId;
 use xrf_world::{WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
+use crate::render::game_pick_view::GamePickView;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
@@ -16,7 +22,7 @@ use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// A view that plays no weather and reports none, for what asks nothing of it.
+/// A view that plays no weather and reports none, and draws nothing a pick meets, for what asks nothing of it.
 pub(crate) struct StillView;
 
 impl GameWeatherView for StillView {
@@ -26,6 +32,17 @@ impl GameWeatherView for StillView {
 
   fn get_weather_report(&self) -> Option<WorldWeatherReport> {
     None
+  }
+}
+
+impl GamePickView for StillView {
+  fn pick(&self, _: DeveloperViewClick) -> Receiver<XrfResult<RenderPick>> {
+    let (reply, answer) = mpsc::channel();
+
+    // The receiver holds the answer whatever becomes of the sender.
+    let _ = reply.send(Ok(RenderPick { frame: 0, hit: None }));
+
+    answer
   }
 }
 

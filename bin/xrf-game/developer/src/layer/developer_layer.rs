@@ -11,6 +11,7 @@ use crate::layer::developer_frame::DeveloperFrame;
 use crate::layer::developer_loading::DeveloperLoading;
 use crate::layer::developer_picture::DeveloperPicture;
 use crate::layer::developer_view::DeveloperView;
+use crate::layer::developer_view_click::DeveloperViewClick;
 use crate::paint::developer_paint::DeveloperPaint;
 use crate::panel::developer_panels::DeveloperPanels;
 
@@ -18,7 +19,8 @@ use crate::panel::developer_panels::DeveloperPanels;
 /// to the renderer's layer pass as meshes, egui's core alone through a first-party pass. It shows the frame's readout
 /// in the top left corner and the camera's in the bottom right always, the panels the game lends it open
 /// (`DeveloperPanels`), and the console as a drawer from the top while it is open; open, it takes the keyboard and
-/// mouse, for the drawer and the panels alike.
+/// mouse, for the drawer and the panels alike, and keeps a left click on the view between them for the game to pick
+/// by.
 pub struct DeveloperLayer {
   context: egui::Context,
   /// Input egui has not been given yet, in the order it came.
@@ -36,6 +38,8 @@ pub struct DeveloperLayer {
   is_paste_asked: bool,
   /// What the last build put on the clipboard, not yet taken.
   copied: Option<String>,
+  /// The last left click on the view a build saw, not yet taken.
+  view_click: Option<DeveloperViewClick>,
 }
 
 impl Default for DeveloperLayer {
@@ -57,6 +61,7 @@ impl Default for DeveloperLayer {
       is_copy_asked: false,
       is_paste_asked: false,
       copied: None,
+      view_click: None,
     }
   }
 }
@@ -197,7 +202,8 @@ impl DeveloperLayer {
 
   /// Builds one frame of `build`: the frame lines in the top left corner and the camera lines in the bottom right, as
   /// xrf-app lays its viewport's readouts out, and the panels lent, each a window; or, while the level loads, the load's
-  /// view over the whole window in their place. The console's drawer opens over either.
+  /// view over the whole window in their place. The console's drawer opens over either. While the drawer is open and no
+  /// load shows, a left click on the view between them is kept for `take_view_click`.
   pub fn build(&mut self, build: DeveloperBuild<'_>) -> DeveloperFrame {
     let DeveloperBuild {
       view,
@@ -237,9 +243,13 @@ impl DeveloperLayer {
     }
 
     let is_open: bool = self.is_open;
+    // A click that closes a menu or a list is the popup's, not the view's: egui closes a popup on the click outside it
+    // and hands the click on to what lies under it.
+    let is_popup_open: bool = egui::Popup::is_any_open(&self.context);
     let console: &mut DeveloperConsole = &mut self.console;
     let panels: &mut DeveloperPanels = &mut self.panels;
     let picture: Option<&egui::TextureHandle> = self.loading_picture.as_ref();
+    let mut view_click: Option<egui::Pos2> = None;
     let output: egui::FullOutput = self.context.run_ui(input, |ui| {
       let height: f32 = ui.ctx().content_rect().height();
 
@@ -294,8 +304,15 @@ impl DeveloperLayer {
         egui::vec2(-8.0, -8.0),
         camera,
       );
+
+      if is_open && !is_popup_open {
+        view_click = Self::find_view_click(ui);
+      }
     });
 
+    self.view_click = view_click
+      .map(|at| DeveloperViewClick { x: at.x, y: at.y })
+      .or(self.view_click);
     self.take_copy(&output.platform_output.commands);
 
     let pixels_per_point: f32 = output.pixels_per_point;
@@ -394,6 +411,28 @@ impl DeveloperLayer {
   /// copy was asked and no field copied, the console's rows that show (`DeveloperLog::format_shown`).
   pub fn take_copied(&mut self) -> Option<String> {
     self.copied.take()
+  }
+
+  /// The last left click on the view since the last take, for the game to pick what is drawn there; none where every
+  /// click since landed on the layer.
+  pub fn take_view_click(&mut self) -> Option<DeveloperViewClick> {
+    self.view_click.take()
+  }
+
+  /// Where a left click landed on the room `ui` has left once the drawer took its share: the view, as egui tells it from
+  /// the layer by its own hit test. The room is one widget under every window, readout and popup, so a click on any of
+  /// those is theirs, never the view's.
+  fn find_view_click(ui: &mut egui::Ui) -> Option<egui::Pos2> {
+    let response: egui::Response = ui.interact(
+      ui.available_rect_before_wrap(),
+      egui::Id::unique("developer_view"),
+      egui::Sense::click(),
+    );
+
+    response
+      .clicked_by(egui::PointerButton::Primary)
+      .then(|| response.interact_pointer_pos())
+      .flatten()
   }
 
   /// Keeps what a build copied, from egui's `commands`: the last text a field or a selection copied, else, where a copy

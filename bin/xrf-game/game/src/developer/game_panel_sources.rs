@@ -4,6 +4,7 @@ use xrf_game_developer::{DeveloperPanel, DeveloperPanelKind};
 
 use crate::developer::game_alife_panel::GameAlifePanel;
 use crate::developer::game_graphics_panel::GameGraphicsPanel;
+use crate::developer::game_inspector_panel::GameInspectorPanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
@@ -22,6 +23,7 @@ impl Default for GamePanelSources {
       Box::new(GameGraphicsPanel::default()),
       Box::new(GameAlifePanel::default()),
       Box::new(GameWeatherPanel::default()),
+      Box::new(GameInspectorPanel::default()),
     ])
   }
 }

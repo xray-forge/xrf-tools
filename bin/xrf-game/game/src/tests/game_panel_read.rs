@@ -102,6 +102,29 @@ fn keeps_one_read_in_flight_and_asks_the_next_once_its_period_passed() {
 }
 
 #[test]
+fn asks_at_once_when_told_letting_go_of_the_read_in_flight() {
+  let game: GameLoop<GameState> = start(state());
+  let reads: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+  let counted = || CountedRead {
+    reads: Arc::clone(&reads),
+  };
+  let mut read: GamePanelRead<CountedRead> = GamePanelRead::every(PERIOD);
+  let start: Instant = Instant::now();
+
+  assert!(read.ask_if_due(&game, counted(), start));
+
+  read.ask(&game, counted(), start + Duration::from_millis(1));
+  wait_answer(&mut read, start + Duration::from_millis(10));
+
+  // The loop ran both, but only the second's answer is taken: the first was let go before it came.
+  assert_eq!(read.get_report(), Some(&2));
+  assert!(
+    !read.ask_if_due(&game, counted(), start + Duration::from_millis(200)),
+    "the period runs from the read asked at once"
+  );
+}
+
+#[test]
 fn says_a_read_is_lost_once_its_loop_stopped_before_answering() {
   let mut faulting: GameState = state();
 

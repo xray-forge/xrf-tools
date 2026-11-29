@@ -1,14 +1,18 @@
 use std::str::SplitWhitespace;
 
-use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry};
+use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 use xrf_game_developer::DeveloperPanelKind;
+use xrf_game_objects::ObjectId;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::developer::game_panels::GamePanels;
+use crate::read::inspect::game_inspect_read::GameInspectRead;
+use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
-/// The console's commands for the developer layer's panels: which there are, and opening or shutting one. Presentation
-/// alone, so they work whether a game runs or not and during a replay.
+/// The console's commands for the developer layer's panels: which there are, opening or shutting one, and the object
+/// the inspector shows. Presentation, so `panel` works whether a game runs or not and during a replay; `inspect` reads
+/// the running game, a replay's too.
 pub(crate) struct GamePanelCommands;
 
 impl GamePanelCommands {
@@ -20,6 +24,32 @@ impl GamePanelCommands {
       "lists the developer panels; with a name opens or shuts it, on or off as given",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::run(state.panels, argument.unwrap_or_default()),
     ));
+    registry.register(ConsoleCommand::new(
+      "inspect",
+      "<id>",
+      "shows an object of the running game in the inspector panel, opening it, and says who it is",
+      |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::inspect(state, argument.unwrap_or_default()),
+    ));
+  }
+
+  /// Shows the object `line` names by its id in the inspector, opening it, and asks the running game who it is; refused
+  /// for a line naming no id, and while no game runs, as there is nothing to inspect.
+  fn inspect(state: &mut GameConsoleState<'_>, line: &str) -> ConsoleReply {
+    let word: &str = line.trim();
+    let Some(id) = word.parse::<u64>().ok().and_then(ObjectId::of_raw) else {
+      return ConsoleReply::Now(ConsoleAnswer::fail(format!(
+        "'{word}' is no object id: give its number, as the A-Life and inspector panels write it"
+      )));
+    };
+
+    if state.game.is_none() {
+      return ConsoleReply::Now(ConsoleAnswer::fail(GameConsoleState::NO_GAME));
+    }
+
+    state.panels.inspect(id);
+    state.ask(GameInspectRead {
+      target: GameInspectTarget::Id(id),
+    })
   }
 
   /// Lists `panels` where `line` names none; else opens or shuts the one it names as it says, or switches it.

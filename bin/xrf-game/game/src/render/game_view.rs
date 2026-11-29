@@ -6,12 +6,12 @@ use std::time::Duration;
 
 use xrf_cache::AppCache;
 use xrf_error::XrfResult;
-use xrf_game_developer::DeveloperFrame;
+use xrf_game_developer::{DeveloperFrame, DeveloperViewClick};
 use xrf_game_platform::{PlatformSize, PlatformWindow};
 use xrf_game_settings::GameSettings;
 use xrf_renderer::{
-  RenderCapture, RenderCommand, RenderFrameReport, RenderLoadReport, RenderQueue, RenderRect, RenderViewportId,
-  RenderViewportLayout, RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
+  RenderCapture, RenderCommand, RenderFrameReport, RenderLoadReport, RenderPick, RenderQueue, RenderRect,
+  RenderViewportId, RenderViewportLayout, RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
 };
 use xrf_renderer_host::DiskCacheStore;
 use xrf_world::{
@@ -21,6 +21,7 @@ use xrf_world::{
 
 use crate::render::game_bundle::GameBundle;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::render::game_pick_view::GamePickView;
 use crate::render::game_render_sink::GameRenderSink;
 use crate::render::game_world_sink::GameWorldSink;
 use crate::weather::game_weather_view::GameWeatherView;
@@ -244,6 +245,23 @@ impl GameView {
   /// asked, so the main thread waits at most one frame's hold.
   fn lock_world(&self) -> MutexGuard<'_, World> {
     self.world.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+}
+
+impl GamePickView for GameView {
+  /// Passes glass and every other composited surface by, so the object behind a window is the one met.
+  fn pick(&self, at: DeveloperViewClick) -> Receiver<XrfResult<RenderPick>> {
+    let (reply, answer) = mpsc::channel();
+
+    self.queue.send(RenderCommand::Pick {
+      id: Self::VIEWPORT,
+      x: at.x,
+      y: at.y,
+      is_through: true,
+      reply,
+    });
+
+    answer
   }
 }
 

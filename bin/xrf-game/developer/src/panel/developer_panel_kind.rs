@@ -10,11 +10,14 @@ pub enum DeveloperPanelKind {
   /// Where the day and the weather stand, and the controls that set the cycle, the effect, the time of day and the time
   /// factor.
   Weather,
+  /// One object of the game as the registry holds it: picked on the view, or named by a row of the A-Life panel or the
+  /// console's `inspect`.
+  Inspector,
 }
 
 impl DeveloperPanelKind {
   /// Every panel, in the order they are listed and first placed.
-  pub const ALL: [Self; 3] = [Self::Graphics, Self::Alife, Self::Weather];
+  pub const ALL: [Self; 4] = [Self::Graphics, Self::Alife, Self::Weather, Self::Inspector];
 
   /// The name the console opens it by.
   pub fn get_name(self) -> &'static str {
@@ -22,6 +25,7 @@ impl DeveloperPanelKind {
       Self::Graphics => "graphics",
       Self::Alife => "alife",
       Self::Weather => "weather",
+      Self::Inspector => "inspector",
     }
   }
 
@@ -31,6 +35,7 @@ impl DeveloperPanelKind {
       Self::Graphics => "Graphics",
       Self::Alife => "A-Life",
       Self::Weather => "Weather and time",
+      Self::Inspector => "Inspector",
     }
   }
 

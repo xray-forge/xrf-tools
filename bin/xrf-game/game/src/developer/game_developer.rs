@@ -290,12 +290,15 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       .as_deref()
       .map_or_else(Vec::new, |frame| Self::get_camera_lines(frame.state.camera));
 
-    // Each panel the game holds open filled, never waiting, and lent to the build; each shut one let go of.
+    // Each panel the game holds open filled, never waiting, and lent to the build; each shut one let go of. A click on
+    // the view the last build saw is lent once, to a panel that picks while open, else let go.
     let open: &BTreeSet<DeveloperPanelKind> = context.panels.get_open();
+    let lent: GamePanelLent<'_> = GamePanelLent {
+      click: self.layer.take_view_click(),
+      ..GamePanelLent::of(context, self.frame_report.as_ref(), now)
+    };
 
-    self
-      .sources
-      .fill(open, &GamePanelLent::of(context, self.frame_report.as_ref(), now));
+    self.sources.fill(open, &lent);
 
     // The drawer's bar is filled only while the drawer shows it.
     if self.layer.is_open() {

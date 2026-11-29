@@ -34,9 +34,12 @@ fn lend<'a>(
     settings: store,
     frame_times,
     weather_view: &StillView,
+    pick_view: &StillView,
     game_loop: None,
     weather: None,
     frame_report: report,
+    click: None,
+    inspected: None,
     now: Instant::now(),
   }
 }

@@ -111,8 +111,13 @@ lends each layer in turn, so no layer holds another:
   in flight (`GamePanelRead`), with how long ago the shown answer came. `weather` (`GameWeatherPanel`): the day and
   the weather as the latest frame, the weather presentation asked and the view's report stand, the report's mix, and
   controls for the offered cycle (cut or fading), the effect, the time of day and the time factor, each run as the
-  console line that sets it; the time's drawn disabled while no game runs or a replay plays, which says why. The
-  drawer's bar (`GameBar`), filled only
+  console line that sets it; the time's drawn disabled while no game runs or a replay plays, which says why.
+  `inspector` (`GameInspectorPanel`): one object as the registry holds it (`GameInspectRead`, `read/inspect/`: its
+  record, relations, schedule and concern tables), read again four times a second while open; the console's
+  `inspect <id>` shows one there, opening the panel (`GamePanels::inspect`), and so does a row clicked in the A-Life
+  panel, run as that line; while it is open a left click on the view through the open drawer is picked
+  (`GamePickView`, `RenderCommand::Pick`), a drawn object's slot read to the id standing in it and inspected through
+  the same line, the level or nothing said so. The drawer's bar (`GameBar`), filled only
   while the drawer is open: General (Save settings, Quit) and Panels (every panel, the open ones checked); each item
   clicked runs its console line (`save`, `quit`, `panel <name> on|off`) as the drawer's own, echoed in the drawer.
 - `GamePlayerLayer`: the game itself. The mouse turns the look, the keys bound become the loop's movement commands (the
