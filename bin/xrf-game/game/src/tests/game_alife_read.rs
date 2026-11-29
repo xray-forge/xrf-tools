@@ -5,10 +5,10 @@ use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::read::game_alife_lists::GameAlifeLists;
-use crate::read::game_alife_near_squad::GameAlifeNearSquad;
-use crate::read::game_alife_read::GameAlifeRead;
-use crate::read::game_alife_report::GameAlifeReport;
+use crate::read::alife::game_alife_lists::GameAlifeLists;
+use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;
+use crate::read::alife::game_alife_read::GameAlifeRead;
+use crate::read::alife::game_alife_report::GameAlifeReport;
 use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, record, state};

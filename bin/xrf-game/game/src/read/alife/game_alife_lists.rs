@@ -1,5 +1,5 @@
-use crate::read::game_alife_near_object::GameAlifeNearObject;
-use crate::read::game_alife_near_squad::GameAlifeNearSquad;
+use crate::read::alife::game_alife_near_object::GameAlifeNearObject;
+use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;
 
 /// The A-Life read's lists: the online objects and the squads with members online nearest the player, the nearest
 /// first, as many as the read asked.

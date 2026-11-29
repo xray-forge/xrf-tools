@@ -4,11 +4,11 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{IdMap, ObjectGroup, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
-use crate::read::game_alife_lists::GameAlifeLists;
-use crate::read::game_alife_near::GameAlifeNear;
-use crate::read::game_alife_near_object::GameAlifeNearObject;
-use crate::read::game_alife_near_squad::GameAlifeNearSquad;
-use crate::read::game_alife_report::GameAlifeReport;
+use crate::read::alife::game_alife_lists::GameAlifeLists;
+use crate::read::alife::game_alife_near::GameAlifeNear;
+use crate::read::alife::game_alife_near_object::GameAlifeNearObject;
+use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;
+use crate::read::alife::game_alife_report::GameAlifeReport;
 use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
 

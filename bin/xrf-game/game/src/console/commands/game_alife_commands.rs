@@ -2,7 +2,7 @@ use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::game_alife_read::GameAlifeRead;
+use crate::read::alife::game_alife_read::GameAlifeRead;
 
 /// The console's commands for A-Life, each a read of its state between two of the loop's ticks.
 pub(crate) struct GameAlifeCommands;

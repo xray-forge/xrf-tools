@@ -1,9 +1,4 @@
-pub(crate) mod game_alife_lists;
-pub(crate) mod game_alife_near;
-pub(crate) mod game_alife_near_object;
-pub(crate) mod game_alife_near_squad;
-pub(crate) mod game_alife_read;
-pub(crate) mod game_alife_report;
+pub(crate) mod alife;
 pub(crate) mod game_panel_read;
 pub(crate) mod game_read;
 pub(crate) mod game_status_read;

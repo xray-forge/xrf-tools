@@ -9,11 +9,11 @@ use xrf_game_developer::{
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
-use crate::read::game_alife_lists::GameAlifeLists;
-use crate::read::game_alife_near_object::GameAlifeNearObject;
-use crate::read::game_alife_near_squad::GameAlifeNearSquad;
-use crate::read::game_alife_read::GameAlifeRead;
-use crate::read::game_alife_report::GameAlifeReport;
+use crate::read::alife::game_alife_lists::GameAlifeLists;
+use crate::read::alife::game_alife_near_object::GameAlifeNearObject;
+use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;
+use crate::read::alife::game_alife_read::GameAlifeRead;
+use crate::read::alife::game_alife_report::GameAlifeReport;
 use crate::read::game_panel_read::GamePanelRead;
 
 /// The game's side of the A-Life panel: its read of the running game, asked four times a second at most and only
