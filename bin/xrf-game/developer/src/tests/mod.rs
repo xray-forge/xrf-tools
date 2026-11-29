@@ -10,6 +10,7 @@ mod developer_layer;
 mod developer_log;
 mod developer_log_view;
 mod developer_paint;
+mod developer_panel_row;
 mod developer_panels;
 mod developer_table;
 mod developer_weather_panel;

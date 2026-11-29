@@ -1,97 +1,207 @@
+use std::collections::BTreeMap;
+
 use crate::panel::developer_panel::DeveloperPanel;
+use crate::panel::developer_panel_dock::DeveloperPanelDock;
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
+use crate::panel::developer_panel_place::DeveloperPanelPlace;
+use crate::panel::developer_panel_row::DeveloperPanelRow;
+use crate::panel::developer_panel_width::DeveloperPanelWidth;
 
 /// The developer layer's panel windows: each open panel the game lends a build is a window in the layer's one egui
-/// context, the first placed at the window's right edge and each next one left of those open before it, and kept below
-/// the console's drawer, so none hides another; egui keeps where it was moved for the run. A panel taller than the room
-/// below the drawer scrolls. It remembers which a window's close button shut since the game last took them.
+/// context, laid out again each build in a row from the right edge of the room it is given, in the order they were
+/// opened, each held by its top right corner and the next left of it by its real width, so a panel that widens pushes
+/// those left of it further left and none covers another. Each is as wide as its content has been since it opened,
+/// never narrower until shut. Where the row is wider than the room, the panels wider than an equal share of what the
+/// narrower ones leave are held to it and scroll sideways. A panel dragged by its title leaves the row and floats where
+/// it was left until shut; one opened again joins the row at its left end. Each scrolls where taller than its room. It
+/// remembers which a window's close button shut since the game last took them.
 #[derive(Debug, Default)]
 pub struct DeveloperPanels {
   closed: Vec<DeveloperPanelKind>,
+  row: DeveloperPanelRow,
+  /// How wide each open panel's window has been since it opened.
+  widths: BTreeMap<DeveloperPanelKind, DeveloperPanelWidth>,
+  /// How many times each panel was opened, which names its window afresh each time: egui keeps a window's size for
+  /// its id, never narrowing it, so a panel opened again starts from its content.
+  openings: BTreeMap<DeveloperPanelKind, u32>,
 }
 
 impl DeveloperPanels {
-  /// How far in from the window's edges and from each other panels are first placed.
+  /// How far in from the room's edges and from each other panels stand.
   const MARGIN: f32 = 8.0;
+
+  /// How far a docked window may stand from where it was put before it counts as dragged away.
+  const DRAGGED: f32 = 1.0;
 
   /// The panels a close button shut since the last take, for the game to let go of.
   pub fn take_closed(&mut self) -> Vec<DeveloperPanelKind> {
     std::mem::take(&mut self.closed)
   }
 
-  /// The id of `kind`'s window, which egui keeps its place and size under.
-  pub(crate) fn get_window_id(kind: DeveloperPanelKind) -> egui::Id {
-    egui::Id::unique(("developer_panel", kind.get_name()))
+  /// The id of `kind`'s window since it was last opened, which egui keeps its place and size under.
+  pub(crate) fn get_window_id(&self, kind: DeveloperPanelKind) -> egui::Id {
+    let opening: u32 = self.openings.get(&kind).copied().unwrap_or_default();
+
+    egui::Id::unique(("developer_panel", kind.get_name(), opening))
   }
 
-  /// Where a panel first opened is placed, its top right corner: at the right edge of `free`, or left of the leftmost
-  /// of the windows `placed`, the margin between, so it covers none; held inside `free` once the row runs out of room
-  /// on the left, where it then overlaps the leftmost.
-  fn find_first_place(free: egui::Rect, placed: &[egui::Rect]) -> egui::Pos2 {
-    let right: f32 = placed.iter().map(egui::Rect::left).fold(free.right(), f32::min);
-
-    egui::pos2(right - Self::MARGIN, free.top() + Self::MARGIN)
-  }
-
-  /// Draws each of `panels` as a window in `context`, in their kinds' order, kept within `free`: the window's area
-  /// below the drawer.
+  /// Draws each of `panels` as a window in `context` within `free`, the room the layer leaves them: the docked ones in
+  /// a row from its right edge, in the order they were opened, then the floating ones where they were dragged.
   pub(crate) fn show(&mut self, context: &egui::Context, free: egui::Rect, panels: &mut [&mut dyn DeveloperPanel]) {
+    // Panels first lent in one build join the row in their kinds' order.
     panels.sort_by_key(|panel| panel.get_kind());
 
-    // The open panels' windows as egui last laid them out, by their real size: a panel opened after them is placed
-    // left of them. A window egui keeps a place for ignores its first place, so one moved stays where it was moved.
-    let mut placed: Vec<egui::Rect> = panels
-      .iter()
-      .filter_map(|panel| context.memory(|memory| memory.area_rect(Self::get_window_id(panel.get_kind()))))
-      .collect();
+    let open: Vec<DeveloperPanelKind> = panels.iter().map(|panel| panel.get_kind()).collect();
 
-    for panel in panels.iter_mut() {
-      let kind: DeveloperPanelKind = panel.get_kind();
-      let mut is_open: bool = true;
-      let is_new: bool = context
-        .memory(|memory| memory.area_rect(Self::get_window_id(kind)))
-        .is_none();
-      let first: egui::Pos2 = Self::find_first_place(free, &placed);
-      // A window that is not resizable lays its content out in the height it was first given: held to the room below
-      // the drawer, the scroll inside gets that room, and shrinks, the window with it, to content shorter than it.
-      let room: f32 = free.height() - Self::MARGIN * 2.0;
-
-      let shown = egui::Window::new(egui::RichText::new(kind.get_title()).monospace())
-        .id(Self::get_window_id(kind))
-        .open(&mut is_open)
-        .default_pos(first)
-        .pivot(egui::Align2::RIGHT_TOP)
-        .constrain_to(free)
-        .min_height(room)
-        .max_height(room)
-        .resizable(false)
-        .collapsible(false)
-        .fade_in(false)
-        .fade_out(false)
-        .frame(
-          egui::Frame::window(&context.global_style())
-            .fill(egui::Color32::from_black_alpha(220))
-            .shadow(egui::Shadow::NONE),
-        )
-        .show(context, |ui| {
-          // Every panel's text is monospace, its fields' too, so tables line up and no panel has to ask for it.
-          ui.style_mut().override_text_style = Some(egui::TextStyle::Monospace);
-          // A bar of its own beside the content, so it never covers a table's last column.
-          ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
-
-          egui::ScrollArea::vertical()
-            .id_salt(("developer_panel_scroll", kind.get_name()))
-            .show(ui, |ui| panel.show(ui));
-        });
-
-      // Two panels first opened in one build lie side by side too.
-      if is_new && let Some(shown) = shown {
-        placed.push(shown.response.rect);
-      }
-
-      if !is_open {
-        self.closed.push(kind);
+    for kind in &open {
+      if !self.row.get_docked().contains(kind) && !self.row.is_floating(*kind) {
+        *self.openings.entry(*kind).or_default() += 1;
       }
     }
+
+    self.row.follow(&open);
+    self.widths.retain(|kind, _| open.contains(kind));
+
+    let docked: Vec<DeveloperPanelKind> = self.row.get_docked().to_vec();
+    let room: f32 = free.width() - Self::MARGIN * (docked.len() as f32 + 1.0);
+    let widest: Vec<f32> = docked
+      .iter()
+      .map(|kind| self.widths.get(kind).map_or(0.0, |width| width.widest))
+      .collect();
+    let cap: Option<f32> = DeveloperPanelRow::find_cap(&widest, room);
+    let mut right: f32 = free.right() - Self::MARGIN;
+
+    for kind in docked {
+      if let Some(panel) = panels.iter_mut().find(|panel| panel.get_kind() == kind) {
+        let place: DeveloperPanelPlace = DeveloperPanelPlace {
+          free,
+          docked: Some(DeveloperPanelDock {
+            corner: egui::pos2(right, free.top() + Self::MARGIN),
+            cap,
+          }),
+        };
+
+        if let Some(rect) = self.show_window(context, &mut **panel, &place) {
+          right -= rect.width() + Self::MARGIN;
+        }
+      }
+    }
+
+    for panel in panels.iter_mut() {
+      if self.row.is_floating(panel.get_kind()) {
+        self.show_window(context, &mut **panel, &DeveloperPanelPlace { free, docked: None });
+      }
+    }
+  }
+
+  /// Draws `panel`'s window at `place`, answering where egui laid it out; keeps how wide it has been, takes it out of
+  /// the row once dragged, and notes it shut where its close button was clicked.
+  fn show_window(
+    &mut self,
+    context: &egui::Context,
+    panel: &mut dyn DeveloperPanel,
+    place: &DeveloperPanelPlace,
+  ) -> Option<egui::Rect> {
+    let kind: DeveloperPanelKind = panel.get_kind();
+    let id: egui::Id = self.get_window_id(kind);
+    let mut is_open: bool = true;
+    // A window that is not resizable lays its content out in the height it was first given: held to the room, the
+    // scroll inside gets that room, and shrinks, the window with it, to content shorter than it.
+    let height: f32 = place.free.height() - Self::MARGIN * 2.0;
+    let last: DeveloperPanelWidth = self.widths.get(&kind).copied().unwrap_or_default();
+    // A window held narrower than its content still comes out wider by its scroll bar and spacing, as the last build
+    // measured, so it is held that much narrower.
+    let held: Option<f32> = place
+      .docked
+      .as_ref()
+      .and_then(|dock| dock.cap)
+      .map(|cap| (cap - last.excess).max(0.0));
+    let is_held: bool = held.is_some_and(|held| last.widest > held);
+    let mut window = egui::Window::new(egui::RichText::new(kind.get_title()).monospace())
+      .id(id)
+      .open(&mut is_open)
+      .pivot(egui::Align2::RIGHT_TOP)
+      .min_width(held.map_or(last.widest, |held| last.widest.min(held)))
+      .min_height(height)
+      .max_height(height)
+      .resizable(false)
+      .collapsible(false)
+      .fade_in(false)
+      .fade_out(false)
+      .frame(
+        egui::Frame::window(&context.global_style())
+          .fill(egui::Color32::from_black_alpha(220))
+          .shadow(egui::Shadow::NONE),
+      );
+
+    window = match &place.docked {
+      // Put where the row stands it in egui's own record, which a drag by the title moves from; a forced position
+      // would undo the drag, and holding it inside the room would read as one.
+      Some(dock) => {
+        if let Some(mut state) = egui::AreaState::load(context, id) {
+          state.pivot_pos = Some(dock.corner);
+          context.memory_mut(|memory| {
+            memory
+              .areas_mut()
+              .set_state(egui::LayerId::new(egui::Order::Middle, id), state);
+          });
+        }
+
+        window.default_pos(dock.corner).constrain(false)
+      }
+      None => window.constrain_to(place.free),
+    };
+
+    if let Some(held) = held {
+      window = window.max_width(held);
+    }
+
+    let shown = window.show(context, |ui| {
+      // Every panel's text is monospace, its fields' too, so tables line up and no panel has to ask for it.
+      ui.style_mut().override_text_style = Some(egui::TextStyle::Monospace);
+      // A bar of its own beside the content, so it never covers a table's last column.
+      ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
+
+      // Sideways only while held narrower than its content: a window scrolling sideways would not grow with it.
+      let scroll: egui::ScrollArea = if is_held {
+        egui::ScrollArea::both()
+      } else {
+        egui::ScrollArea::vertical()
+      };
+
+      scroll
+        .id_salt(("developer_panel_scroll", kind.get_name()))
+        .show(ui, |ui| panel.show(ui))
+    });
+
+    if !is_open {
+      self.closed.push(kind);
+    }
+
+    let shown = shown?;
+    let rect: egui::Rect = shown.response.rect;
+
+    if let Some(output) = shown.inner {
+      // Never narrower than it came out: its title holds a window wider than short content.
+      let natural: f32 = (rect.width() - output.inner_rect.width() + output.content_size.x).max(rect.width());
+
+      self.widths.insert(
+        kind,
+        DeveloperPanelWidth {
+          widest: natural.max(last.widest),
+          excess: held.map_or(last.excess, |held| (rect.width() - held).max(0.0)),
+        },
+      );
+    }
+
+    if place
+      .docked
+      .as_ref()
+      .is_some_and(|dock| rect.right_top().distance(dock.corner) > Self::DRAGGED)
+    {
+      self.row.float(kind);
+    }
+
+    Some(rect)
   }
 }

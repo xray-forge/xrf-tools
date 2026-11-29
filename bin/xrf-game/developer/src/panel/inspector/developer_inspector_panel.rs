@@ -13,9 +13,6 @@ pub struct DeveloperInspectorPanel {
 }
 
 impl DeveloperInspectorPanel {
-  /// The least width of the panel, in points, as the other panels'.
-  const WIDTH: f32 = 620.0;
-
   /// What the panel shows, for the game to fill.
   pub fn get_inspector_mut(&mut self) -> &mut DeveloperInspector {
     &mut self.inspector
@@ -38,8 +35,6 @@ impl DeveloperPanel for DeveloperInspectorPanel {
     let inspector: &DeveloperInspector = &self.inspector;
     let weak: egui::Color32 = ui.visuals().weak_text_color();
 
-    ui.set_min_width(Self::WIDTH);
-
     for line in [
       inspector.answer.map(DeveloperAnswerAge::describe),
       inspector.picked.clone(),
@@ -47,11 +42,12 @@ impl DeveloperPanel for DeveloperInspectorPanel {
     .into_iter()
     .flatten()
     {
-      ui.label(egui::RichText::new(line).color(weak));
+      ui.add(egui::Label::new(egui::RichText::new(line).color(weak)).extend());
     }
 
+    // Wrapped to the width the panel has, so a long reason never sets that width.
     if let Some(absent) = &inspector.absent {
-      ui.label(egui::RichText::new(absent).color(ui.visuals().warn_fg_color));
+      ui.add(egui::Label::new(egui::RichText::new(absent).color(ui.visuals().warn_fg_color)).wrap());
     }
 
     if inspector.object.is_empty() {

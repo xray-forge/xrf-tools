@@ -39,11 +39,15 @@ the renderer's own `RenderLayer` types, which the renderer's layer pass draws at
   the clipboard after a build; a paste is noted (`take_paste_asked`), the game reads the clipboard only then and hands
   its text to `paste`, which the field with the keyboard takes.
 - Panels are windows over the game (`DeveloperPanels`), each a `DeveloperPanel` named by a `DeveloperPanelKind`; the
-  game owns each panel's view, fills its model, lends the open ones to each build (`DeveloperBuild::panels`), drawn in
-  kind order, and takes back those a close button shut (`take_closed`). The first opened is placed at the window's right edge and each next one left of those open, by
-  their real width, so none covers another (held inside the window once the row runs out of room); they are kept
-  below the drawer while it is open, and
-  scroll where taller than the room left; they take the mouse only while the drawer is open, as the layer does. Each
+  game owns each panel's view, fills its model, lends the open ones to each build (`DeveloperBuild::panels`), and takes
+  back those a close button shut (`take_closed`). They are laid out again each build in the room the layer leaves
+  them, below the drawer while it is open: a row from its right edge in the order they were opened
+  (`DeveloperPanelRow`), each held by its top right corner and the next left of it by its real width, so a panel that
+  widens pushes those left of it and none covers another; one shut leaves the row, which closes up, and one opened
+  again joins it at its left end. No panel sets its width: each is as wide as its content has been since it opened,
+  never narrower until shut, and starts afresh when opened again. A row wider than the room holds only its widest
+  panels to an equal share of what the narrower leave, and those scroll sideways. A panel dragged by its title floats where it was dropped until shut. They
+  scroll where taller than the room; they take the mouse only while the drawer is open, as the layer does. Each
   has the drawer's dark translucent fill and monospace text, set for every window so no panel asks for it, and its
   sections under headers that open and shut them (`DeveloperSection`). A panel showing a read of the running game says
   how fresh it is (`DeveloperAnswerAge`). A panel's text field keeps the keyboard a click gave it:

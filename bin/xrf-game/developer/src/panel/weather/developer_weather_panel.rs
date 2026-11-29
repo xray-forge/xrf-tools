@@ -24,9 +24,6 @@ pub struct DeveloperWeatherPanel {
 }
 
 impl DeveloperWeatherPanel {
-  /// The least width of the panel, in points, as the other panels'.
-  const WIDTH: f32 = 620.0;
-
   /// The width of the cycle's and the effect's lists, in points.
   const LIST_WIDTH: f32 = 240.0;
 
@@ -212,8 +209,6 @@ impl DeveloperPanel for DeveloperWeatherPanel {
     // Kept only by the field drawn with the keyboard in this build, as the graphics panel's settings keep theirs.
     let editing: Option<DeveloperDraft> = self.editing.take();
     let mut asked: Vec<DeveloperWeatherAsk> = Vec::new();
-
-    ui.set_min_width(Self::WIDTH);
 
     DeveloperSection::show(ui, "Now", true, |ui| {
       for line in &self.weather.now {

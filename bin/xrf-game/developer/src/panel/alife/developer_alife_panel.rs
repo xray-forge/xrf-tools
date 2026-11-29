@@ -15,10 +15,6 @@ pub struct DeveloperAlifePanel {
 }
 
 impl DeveloperAlifePanel {
-  /// The least width of the panel, in points: room for an object's section and name beside its numbers from the first
-  /// build, as a window that widens later grows past the screen's edge before it is held back inside it.
-  const WIDTH: f32 = 620.0;
-
   /// What the panel shows, for the game to fill.
   pub fn get_alife_mut(&mut self) -> &mut DeveloperAlife {
     &mut self.alife
@@ -42,7 +38,6 @@ impl DeveloperPanel for DeveloperAlifePanel {
     let weak: egui::Color32 = ui.visuals().weak_text_color();
     let mut asked: Option<DeveloperAlifeAsk> = None;
 
-    ui.set_min_width(Self::WIDTH);
     ui.label(egui::RichText::new(alife.answer.describe()).color(weak));
 
     DeveloperSection::show(ui, "Status", true, |ui| Self::show_lines(ui, &alife.status));

@@ -31,10 +31,6 @@ impl DeveloperGraphicsPanel {
   /// The width of a setting's field, in points.
   const VALUE_WIDTH: f32 = 160.0;
 
-  /// The least width of the panel, in points: room for the settings' paths beside their fields from the first build,
-  /// as a window that widens later grows past the screen's edge before it is held back inside it.
-  const WIDTH: f32 = 620.0;
-
   /// What a section reading the frame report says before the first.
   const NO_REPORT: &'static str = "No frame reported yet";
 
@@ -127,8 +123,6 @@ impl DeveloperPanel for DeveloperGraphicsPanel {
     // Kept only by a field drawn with the keyboard in this build, so a draft never outlives its field: shut away or gone,
     // it is drawn again from the store's value.
     let editing: Option<DeveloperDraft> = self.editing.take();
-
-    ui.set_min_width(Self::WIDTH);
 
     DeveloperSection::show(ui, "Frame times", true, |ui| {
       DeveloperFrameStripView::show(ui, self.graphics.get_strip());
