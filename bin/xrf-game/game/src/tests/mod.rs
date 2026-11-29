@@ -1,6 +1,7 @@
 mod fixtures;
 mod game_alife_panel;
 mod game_alife_read;
+mod game_audio_panel;
 mod game_bar;
 mod game_bindings;
 mod game_console;
@@ -20,6 +21,7 @@ mod game_object_feed;
 mod game_panel_read;
 mod game_panel_sources;
 mod game_recording;
+mod game_sound_read;
 mod game_state;
 mod game_state_digest;
 mod game_time;

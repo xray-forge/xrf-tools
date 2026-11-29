@@ -26,6 +26,8 @@ fn fill(panel: &mut GameAlifePanel, game_loop: Option<&GameLoop<GameState>>) {
     frame_times: &frame_times,
     weather_view: &StillView,
     pick_view: &StillView,
+    sound_view: &StillView,
+    audio: None,
     game_loop,
     weather: None,
     frame_report: None,

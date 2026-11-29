@@ -1,0 +1,262 @@
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use xrf_audio::AudioServer;
+use xrf_game_developer::{DeveloperAnswerAge, DeveloperAudio};
+use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_renderer::RenderSceneId;
+use xrf_world::{
+  WorldSceneSound, WorldSoundAcousticsReport, WorldSoundChannelReport, WorldSoundKind, WorldSoundMusicReport,
+  WorldSoundRefusal, WorldSoundReport, WorldSoundVoiceReport,
+};
+
+use crate::developer::game_audio_panel::GameAudioPanel;
+use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_source::GamePanelSource;
+use crate::render::game_frame_times::GameFrameTimes;
+use crate::sound::game_sound_view::GameSoundView;
+use crate::tests::fixtures::{StillView, silent_audio};
+
+/// A view showing scene 1 playing what `voices` lists, at 09:30 game time, with a track, a channel, a refusal and the
+/// audio's side as it was last joined.
+struct PlayingView {
+  voices: Vec<WorldSoundVoiceReport>,
+}
+
+impl GameSoundView for PlayingView {
+  fn report_sound(&self) -> Option<WorldSceneSound> {
+    Some(WorldSceneSound {
+      scene: RenderSceneId(1),
+      report: WorldSoundReport {
+        is_audible: true,
+        listener: [1.0, 2.0, 3.0],
+        game_time: 9 * 3_600_000 + 30 * 60_000,
+        voices: self.voices.clone(),
+        music: Some(WorldSoundMusicReport {
+          track: Some(String::from("zaton_1")),
+          position: Duration::from_secs(72),
+          length: Duration::from_secs(180),
+          wait: Duration::ZERO,
+          chosen: None,
+          tracks: vec![String::from("zaton_1"), String::from("zaton_2")],
+        }),
+        ambient: Some(String::from("zat_day")),
+        channels: vec![WorldSoundChannelReport {
+          channel: String::from("zat_birds"),
+          wait: Duration::from_millis(2500),
+        }],
+        refused: vec![WorldSoundRefusal {
+          sound: String::from("ambient\\gone"),
+          kind: Some(WorldSoundKind::Static),
+          reason: String::from("the file is missing"),
+        }],
+        real_voices: 2,
+        targets: 1024,
+        mixer_load: Some(0.034),
+        acoustics: Some(WorldSoundAcousticsReport {
+          failure: None,
+          triangles: Some(120_000),
+          geometry_failure: None,
+          reverb_times: [1.2, 0.9, 0.5],
+          build_ms: 812.5,
+          direct_ms: 0.25,
+          reflections_ms: 1.5,
+        }),
+      },
+    })
+  }
+}
+
+/// A voice of `kind` playing `sound` `distance` metres away, heard at `gain` where the audio took it.
+fn voice(
+  id: u64,
+  sound: &str,
+  kind: WorldSoundKind,
+  distance: Option<f32>,
+  gain: Option<f32>,
+) -> WorldSoundVoiceReport {
+  WorldSoundVoiceReport {
+    id,
+    sound: String::from(sound),
+    kind,
+    category: kind.get_category(),
+    object: None,
+    position: [0.0; 3],
+    is_2d: distance.is_none(),
+    distance,
+    gain,
+    occlusion: gain.map(|_| 0.75),
+    transmission: gain.map(|_| [0.5, 0.25, 0.125]),
+    reverb_send: None,
+    is_binaural: false,
+    is_real: gain.is_some_and(|gain| gain > 0.1),
+    is_loading: id == 4,
+    restarts: 0,
+  }
+}
+
+/// What the panel shows once filled at `now` from `view`, with `audio` the running game's or none.
+fn fill(
+  panel: &mut GameAudioPanel,
+  view: &dyn GameSoundView,
+  audio: Option<&AudioServer>,
+  now: Instant,
+) -> DeveloperAudio {
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+
+  panel.fill(&GamePanelLent {
+    settings: &store,
+    frame_times: &frame_times,
+    weather_view: &StillView,
+    pick_view: &StillView,
+    sound_view: view,
+    game_loop: None,
+    weather: None,
+    audio,
+    frame_report: None,
+    click: None,
+    inspected: None,
+    now,
+  });
+
+  panel.get_view_mut().get_audio_mut().clone()
+}
+
+#[test]
+fn says_no_game_runs_and_reads_nothing() {
+  let shown: DeveloperAudio = fill(&mut GameAudioPanel::default(), &StillView, None, Instant::now());
+
+  assert_eq!(
+    shown,
+    DeveloperAudio {
+      absent: Some(String::from("No game runs yet: the level is still opening")),
+      ..DeveloperAudio::default()
+    }
+  );
+}
+
+#[test]
+fn says_no_level_is_shown_with_the_reads_age() {
+  let audio: AudioServer = silent_audio();
+  let mut panel: GameAudioPanel = GameAudioPanel::default();
+  let start: Instant = Instant::now();
+
+  fill(&mut panel, &StillView, Some(&audio), start);
+
+  let shown: DeveloperAudio = fill(&mut panel, &StillView, Some(&audio), start + Duration::from_millis(100));
+
+  assert_eq!(shown.absent.as_deref(), Some("No level shown: nothing is heard"));
+  assert_eq!(
+    shown.answer,
+    Some(DeveloperAnswerAge::Answered {
+      age: Duration::from_millis(100)
+    })
+  );
+  assert!(shown.listener.is_empty());
+}
+
+#[test]
+fn lists_the_voices_loudest_first_those_not_heard_after_with_every_section_made() {
+  let view: PlayingView = PlayingView {
+    voices: vec![
+      voice(1, "ambient\\wind", WorldSoundKind::Channel, None, Some(0.2)),
+      voice(
+        2,
+        "material\\dirt\\step1",
+        WorldSoundKind::Footstep,
+        Some(1.5),
+        Some(0.8),
+      ),
+      voice(3, "anomaly\\buzz", WorldSoundKind::Anomaly, Some(40.0), Some(0.05)),
+      voice(4, "ambient\\new", WorldSoundKind::Static, Some(10.0), None),
+    ],
+  };
+  let shown: DeveloperAudio = fill(
+    &mut GameAudioPanel::default(),
+    &view,
+    Some(&silent_audio()),
+    Instant::now(),
+  );
+
+  assert_eq!(
+    shown.unheard.as_deref(),
+    Some("The audio has not taken scene 1 yet"),
+    "the silent server opened no scene"
+  );
+  assert_eq!(
+    shown.listener,
+    [
+      "Heard from this view",
+      "Listener at x 1.0 y 2.0 z 3.0",
+      "Game time 09:30 the schedules read"
+    ]
+  );
+  assert_eq!(
+    shown.voices.format_lines(),
+    [
+      "sound                kind      category     m  gain  occl  through         voice    read",
+      "material\\dirt\\step1  footstep  world      1.5  0.80  0.75  0.50 0.25 0.12  real",
+      "ambient\\wind         channel   ambience    2d  0.20  0.75  0.50 0.25 0.12  real",
+      "anomaly\\buzz         anomaly   world     40.0  0.05  0.75  0.50 0.25 0.12  virtual",
+      "ambient\\new          static    ambience  10.0     -     -  -               -        loading",
+    ]
+  );
+  assert_eq!(shown.unlisted, None);
+  assert_eq!(
+    shown.music,
+    [
+      "Track zaton_1 at 1:12 of 3:00",
+      "Picked by the schedule from 2 tracks",
+      "Ambient zat_day"
+    ]
+  );
+  assert_eq!(
+    shown.channels.format_lines(),
+    ["channel    next s", "zat_birds     2.5"]
+  );
+  assert_eq!(
+    shown.mixer,
+    [
+      "Real voices 2 of 1024 targets",
+      "Mixer load 3.4% of the device's period"
+    ]
+  );
+  assert_eq!(shown.refused, ["ambient\\gone (static): the file is missing"]);
+  assert_eq!(
+    shown.acoustics,
+    [
+      "The acoustics run",
+      "Walls: 120000 triangles",
+      "Reverb 1.20 0.90 0.50 s below 800 Hz, to 8 kHz and above",
+      "Walls built in 812.5 ms; last direct 0.25 ms, reflections 1.50 ms"
+    ]
+  );
+}
+
+#[test]
+fn lists_the_fifty_loudest_and_counts_the_rest() {
+  let view: PlayingView = PlayingView {
+    voices: (0..60)
+      .map(|id| {
+        voice(
+          id,
+          &format!("sound_{id}"),
+          WorldSoundKind::Static,
+          Some(1.0),
+          Some(id as f32 / 100.0),
+        )
+      })
+      .collect(),
+  };
+  let shown: DeveloperAudio = fill(
+    &mut GameAudioPanel::default(),
+    &view,
+    Some(&silent_audio()),
+    Instant::now(),
+  );
+
+  assert_eq!(shown.voices.get_rows().len(), 50);
+  assert_eq!(shown.voices.get_rows()[0][0], "sound_59", "the loudest first");
+  assert_eq!(shown.unlisted.as_deref(), Some("10 quieter voices not listed"));
+}

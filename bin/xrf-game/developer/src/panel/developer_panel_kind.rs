@@ -13,11 +13,14 @@ pub enum DeveloperPanelKind {
   /// One object of the game as the registry holds it: picked on the view, or named by a row of the A-Life panel or the
   /// console's `inspect`.
   Inspector,
+  /// What the level shown plays and how it is heard: the listener, the voices, the music and the ambient, the mixer and
+  /// the acoustics.
+  Audio,
 }
 
 impl DeveloperPanelKind {
   /// Every panel, in the order they are listed and first placed.
-  pub const ALL: [Self; 4] = [Self::Graphics, Self::Alife, Self::Weather, Self::Inspector];
+  pub const ALL: [Self; 5] = [Self::Graphics, Self::Alife, Self::Weather, Self::Inspector, Self::Audio];
 
   /// The name the console opens it by.
   pub fn get_name(self) -> &'static str {
@@ -26,6 +29,7 @@ impl DeveloperPanelKind {
       Self::Alife => "alife",
       Self::Weather => "weather",
       Self::Inspector => "inspector",
+      Self::Audio => "audio",
     }
   }
 
@@ -36,6 +40,7 @@ impl DeveloperPanelKind {
       Self::Alife => "A-Life",
       Self::Weather => "Weather and time",
       Self::Inspector => "Inspector",
+      Self::Audio => "Audio",
     }
   }
 

@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use xrf_game_developer::{DeveloperPanel, DeveloperPanelKind};
 
 use crate::developer::game_alife_panel::GameAlifePanel;
+use crate::developer::game_audio_panel::GameAudioPanel;
 use crate::developer::game_graphics_panel::GameGraphicsPanel;
 use crate::developer::game_inspector_panel::GameInspectorPanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
@@ -24,6 +25,7 @@ impl Default for GamePanelSources {
       Box::new(GameAlifePanel::default()),
       Box::new(GameWeatherPanel::default()),
       Box::new(GameInspectorPanel::default()),
+      Box::new(GameAudioPanel::default()),
     ])
   }
 }

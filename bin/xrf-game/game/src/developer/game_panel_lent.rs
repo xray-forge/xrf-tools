@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+use xrf_audio::AudioServer;
 use xrf_game_developer::DeveloperViewClick;
 use xrf_game_loop::GameLoop;
 use xrf_game_objects::ObjectId;
@@ -11,14 +12,16 @@ use crate::layer::game_layer_context::GameLayerContext;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::run::game_running::GameRunning;
+use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_state::GameState;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_view::GameWeatherView;
 
 /// What every panel source may read as it fills its panel, lent for one build: the layer context's settings store, its
-/// view's recent frame times and weather report and where a click picks, its flow's running loop and weather, and the
-/// object asked to inspect, with the developer layer's latest frame report and click on the view and the build's clock.
-/// Each source takes what it needs and none waits on any of it.
+/// view's recent frame times and weather report, where a click picks and where the level's sound is reported, its
+/// flow's running loop, weather and audio, and the object asked to inspect, with the developer layer's latest frame
+/// report and click on the view and the build's clock. Each source takes what it needs and none waits on any of it
+/// longer than a short lock or the audio's answer.
 pub(crate) struct GamePanelLent<'a> {
   pub settings: &'a GameSettingsStore,
   /// The ring the render thread extends under its lock once a report.
@@ -27,10 +30,14 @@ pub(crate) struct GamePanelLent<'a> {
   pub weather_view: &'a dyn GameWeatherView,
   /// The view a click on it picks in, asked only by a panel that picks.
   pub pick_view: &'a dyn GamePickView,
+  /// The view whose level's sound is reported, read only by a panel that shows it.
+  pub sound_view: &'a dyn GameSoundView,
   /// The running game's loop, none while no game runs.
   pub game_loop: Option<&'a GameLoop<GameState>>,
   /// The running game's weather, as presentation last asked it; none while no game runs.
   pub weather: Option<&'a GameWeather>,
+  /// The audio server the running game's level plays through; none while no game runs.
+  pub audio: Option<&'a AudioServer>,
   /// The latest frame report the renderer sent, none before the first.
   pub frame_report: Option<&'a Arc<RenderFrameReport>>,
   /// The last left click on the view through the open drawer since the last build, none where none came.
@@ -54,8 +61,10 @@ impl<'a> GamePanelLent<'a> {
       frame_times: context.view.get_frame_times(),
       weather_view: context.view,
       pick_view: context.view,
+      sound_view: context.view,
       game_loop: running.map(GameRunning::get_loop),
       weather: running.map(GameRunning::get_weather),
+      audio: running.map(GameRunning::get_audio),
       frame_report,
       click: None,
       inspected: context.panels.get_inspected(),

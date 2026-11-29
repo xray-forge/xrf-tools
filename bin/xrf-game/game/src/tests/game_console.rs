@@ -484,7 +484,8 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
       "panel graphics shut - Graphics",
       "panel alife shut - A-Life",
       "panel weather shut - Weather and time",
-      "panel inspector shut - Inspector"
+      "panel inspector shut - Inspector",
+      "panel audio shut - Audio"
     ]
   );
   assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
@@ -495,7 +496,7 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   assert_eq!(played.run("panel graphics off").lines, vec!["panel graphics shut"]);
   assert_eq!(
     played.run("panel frame"),
-    ConsoleAnswer::fail("No panel is named 'frame': open one of graphics, alife, weather, inspector")
+    ConsoleAnswer::fail("No panel is named 'frame': open one of graphics, alife, weather, inspector, audio")
   );
   assert!(played.run("panel graphics maybe").is_failed);
   assert!(!played.panels.is_open(DeveloperPanelKind::Graphics));
@@ -515,7 +516,8 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
       "panel graphics shut - Graphics",
       "panel alife open - A-Life",
       "panel weather shut - Weather and time",
-      "panel inspector shut - Inspector"
+      "panel inspector shut - Inspector",
+      "panel audio shut - Audio"
     ]
   );
 }

@@ -35,6 +35,8 @@ fn lend<'a>(
     frame_times,
     weather_view: &StillView,
     pick_view: &StillView,
+    sound_view: &StillView,
+    audio: None,
     game_loop: None,
     weather: None,
     frame_report: report,

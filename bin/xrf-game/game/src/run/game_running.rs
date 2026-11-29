@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xrf_audio::AudioServer;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopRefusal, LoopStatus, LoopStepper};
 use xrf_game_movement::{MovementCommand, MovementEvent, MovementHeading};
@@ -39,10 +40,7 @@ pub(crate) struct GameRunning {
   /// The tree's own controls, which the player's bindings are laid over.
   controls: GameControls,
   bindings: GameBindings,
-  #[expect(
-    dead_code,
-    reason = "kept for the run: the next level the game moves to is opened through it"
-  )]
+  /// Kept for the run: the next level the game moves to is opened through it, and the developer panels read its audio.
   host: GameHost,
 }
 
@@ -141,6 +139,11 @@ impl GameRunning {
   /// The loop stepping the game: read between two of its ticks by the control endpoint and the developer panels.
   pub(crate) fn get_loop(&self) -> &GameLoop<GameState> {
     &self.game_loop
+  }
+
+  /// The audio server the level shown plays through, which the run's host keeps.
+  pub(crate) fn get_audio(&self) -> &AudioServer {
+    &self.host.get_audio().server
   }
 
   /// The weather the level shown plays, as presentation last asked it.

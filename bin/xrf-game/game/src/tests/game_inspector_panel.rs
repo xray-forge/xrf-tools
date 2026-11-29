@@ -64,6 +64,8 @@ impl Lending {
       frame_times: &self.frame_times,
       weather_view: &StillView,
       pick_view,
+      sound_view: &StillView,
+      audio: None,
       game_loop: Some(game_loop),
       weather: None,
       frame_report: None,

@@ -26,7 +26,8 @@ fn names_each_panel_as_the_console_opens_it() {
       DeveloperPanelKind::Graphics,
       DeveloperPanelKind::Alife,
       DeveloperPanelKind::Weather,
-      DeveloperPanelKind::Inspector
+      DeveloperPanelKind::Inspector,
+      DeveloperPanelKind::Audio
     ]
   );
   assert_eq!(DeveloperPanelKind::Graphics.get_name(), "graphics");
@@ -37,13 +38,16 @@ fn names_each_panel_as_the_console_opens_it() {
   assert_eq!(DeveloperPanelKind::Weather.get_title(), "Weather and time");
   assert_eq!(DeveloperPanelKind::Inspector.get_name(), "inspector");
   assert_eq!(DeveloperPanelKind::Inspector.get_title(), "Inspector");
+  assert_eq!(DeveloperPanelKind::Audio.get_name(), "audio");
+  assert_eq!(DeveloperPanelKind::Audio.get_title(), "Audio");
   assert_eq!(
     DeveloperPanelKind::of_name("Graphics"),
     Some(DeveloperPanelKind::Graphics)
   );
   assert_eq!(DeveloperPanelKind::of_name("ALIFE"), Some(DeveloperPanelKind::Alife));
   assert_eq!(DeveloperPanelKind::of_name("frame"), None);
-  assert_eq!(DeveloperPanelKind::of_name("audio"), None);
+  assert_eq!(DeveloperPanelKind::of_name("Audio"), Some(DeveloperPanelKind::Audio));
+  assert_eq!(DeveloperPanelKind::of_name("sound"), None);
 }
 
 /// The vertices of the triangles `layer` builds over the view with `graphics` lent open, or no panel, as many as it
@@ -425,7 +429,12 @@ fn holds_the_widest_panels_to_a_share_of_a_narrow_room_covering_none() {
 
   room.get_view_mut(Weather).width = 100.0;
 
-  let open: [DeveloperPanelKind; 4] = DeveloperPanelKind::ALL;
+  let open: [DeveloperPanelKind; 4] = [
+    DeveloperPanelKind::Graphics,
+    DeveloperPanelKind::Alife,
+    Weather,
+    DeveloperPanelKind::Inspector,
+  ];
 
   let rects: Vec<egui::Rect> = room.place(&open);
   let mut row: Vec<egui::Rect> = rects.clone();

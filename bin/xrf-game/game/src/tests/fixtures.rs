@@ -1,5 +1,6 @@
 use std::sync::mpsc::{self, Receiver};
 
+use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks, AlifeSettings};
 use xrf_game_developer::DeveloperViewClick;
@@ -12,9 +13,10 @@ use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_renderer::RenderPick;
 use xrf_spawn::ClsId;
-use xrf_world::{WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
+use xrf_world::{WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::render::game_pick_view::GamePickView;
+use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
@@ -22,7 +24,8 @@ use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// A view that plays no weather and reports none, and draws nothing a pick meets, for what asks nothing of it.
+/// A view that plays no weather and reports none, draws nothing a pick meets and shows no level to hear, for what asks
+/// nothing of it.
 pub(crate) struct StillView;
 
 impl GameWeatherView for StillView {
@@ -44,6 +47,19 @@ impl GamePickView for StillView {
 
     answer
   }
+}
+
+impl GameSoundView for StillView {
+  fn report_sound(&self) -> Option<WorldSceneSound> {
+    None
+  }
+}
+
+/// An audio server playing to no device, its control thread answering as the game's does.
+pub(crate) fn silent_audio() -> AudioServer {
+  let AudioEngineParts { engine, .. } = AudioEngineParts::new(AudioEngineSettings::default());
+
+  AudioServer::start_on(engine, None, |_: AudioEvent| {}).expect("the audio control starts")
 }
 
 /// The level the tests' objects stand on.

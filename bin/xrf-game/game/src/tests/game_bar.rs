@@ -49,9 +49,10 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
       "panel graphics on",
       "panel alife off",
       "panel weather on",
-      "panel inspector on"
+      "panel inspector on",
+      "panel audio on"
     ],
-    "the weather panel and the inspector listed through their kinds alone"
+    "the weather, inspector and audio panels listed through their kinds alone"
   );
 }
 

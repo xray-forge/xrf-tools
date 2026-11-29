@@ -84,6 +84,8 @@ fn fill(
     frame_times: &frame_times,
     weather_view: view,
     pick_view: &StillView,
+    sound_view: &StillView,
+    audio: None,
     game_loop: game.map(|(game_loop, _)| game_loop),
     weather: game.map(|(_, weather)| weather),
     frame_report: None,

@@ -1,0 +1,31 @@
+use crate::panel::developer_answer_age::DeveloperAnswerAge;
+use crate::panel::table::developer_table::DeveloperTable;
+
+/// What the audio panel shows, as the game fills it from its last read of the level's sound: how fresh the read is, why
+/// nothing shows or why the audio's side is missing, then whether and where the level is heard, the voices, the music
+/// and the ambient's channels, the mixer and what it refused, and the acoustics. Plain data, no egui type.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DeveloperAudio {
+  /// How fresh the read is; none while no game runs.
+  pub answer: Option<DeveloperAnswerAge>,
+  /// Why no sound shows: no game runs, or the view shows no level; none while a level's does.
+  pub absent: Option<String>,
+  /// Why the audio's side (gains, walls, the mixer) is missing from what shows; none where the audio answered.
+  pub unheard: Option<String>,
+  /// Whether the level is heard, where from, and the game time its schedules read, a line each.
+  pub listener: Vec<String>,
+  /// The voices the level plays, a row each, the loudest first.
+  pub voices: DeveloperTable,
+  /// How many voices the table leaves out, none where it lists them all.
+  pub unlisted: Option<String>,
+  /// Where the music stands and which ambient plays, a line each.
+  pub music: Vec<String>,
+  /// The ambient's sound channels and how long until each plays next, a row each.
+  pub channels: DeveloperTable,
+  /// The real voices against the targets and the mixer's load, a line each.
+  pub mixer: Vec<String>,
+  /// What could not play and why, a line each.
+  pub refused: Vec<String>,
+  /// Whether the acoustics run, the walls they trace, the listener's reverb and what they cost, a line each.
+  pub acoustics: Vec<String>,
+}

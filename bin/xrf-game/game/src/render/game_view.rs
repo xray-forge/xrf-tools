@@ -15,8 +15,8 @@ use xrf_renderer::{
 };
 use xrf_renderer_host::DiskCacheStore;
 use xrf_world::{
-  World, WorldLevelSource, WorldObjectFeed, WorldSoundCues, WorldViewFeed, WorldWeatherPlay, WorldWeatherReport,
-  WorldWeatherTransition,
+  World, WorldLevelSource, WorldObjectFeed, WorldSceneSound, WorldSoundCues, WorldViewFeed, WorldWeatherPlay,
+  WorldWeatherReport, WorldWeatherTransition,
 };
 
 use crate::render::game_bundle::GameBundle;
@@ -24,6 +24,7 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::render::game_render_sink::GameRenderSink;
 use crate::render::game_world_sink::GameWorldSink;
+use crate::sound::game_sound_view::GameSoundView;
 use crate::weather::game_weather_view::GameWeatherView;
 
 /// The game's one view of the world: the render queue and the world it draws, and the viewport filling the window.
@@ -262,6 +263,13 @@ impl GamePickView for GameView {
     });
 
     answer
+  }
+}
+
+impl GameSoundView for GameView {
+  /// Copied under one short lock, as the world schedules it: a few dozen microseconds at a walking pose.
+  fn report_sound(&self) -> Option<WorldSceneSound> {
+    self.lock_world().report_sound(Self::VIEWPORT)
   }
 }
 

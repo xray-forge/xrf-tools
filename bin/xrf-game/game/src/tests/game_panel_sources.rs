@@ -78,6 +78,8 @@ fn fill(sources: &mut GamePanelSources, open: &BTreeSet<DeveloperPanelKind>) {
       frame_times: &frame_times,
       weather_view: &StillView,
       pick_view: &StillView,
+      sound_view: &StillView,
+      audio: None,
       game_loop: None,
       weather: None,
       frame_report: None,

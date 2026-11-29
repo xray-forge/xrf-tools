@@ -121,7 +121,12 @@ lends each layer in turn, so no layer holds another:
   `inspect <id>` shows one there, opening the panel (`GamePanels::inspect`), and so does a row clicked in the A-Life
   panel, run as that line; while it is open a left click on the view in tools mode or through the open drawer is
   picked (`GamePickView`, `RenderCommand::Pick`), a drawn object's slot read to the id standing in it and inspected
-  through the same line, the level or nothing said so. Tools mode's bar (`GameBar`), filled only while tools mode is
+  through the same line, the level or nothing said so. `audio` (`GameAudioPanel`): what the level shown plays and how
+  it is heard, read in place at most four times a second while open (`GameSoundRead`): the world's report under one
+  short lock (`GameSoundView`, `World::report_sound`) joined by `LevelSoundReport::join` with the running game's audio
+  server's description of its scene (`AudioServer::describe_scene`, answered by the audio's control thread within the
+  tick it is in, never the device), each under 0.2 ms on Zaton; the listener, the voices loudest first, the music and
+  the ambient's channels, the mixer and its refusals, and the acoustics. Tools mode's bar (`GameBar`), filled only while tools mode is
   on: General (Save settings, Quit) and Panels (every panel, the open ones checked); each item clicked runs its console
   line (`save`, `quit`, `panel <name> on|off`) as the tools' own (`GameConsoleAsker::Tools`), echoed in the drawer and
   toasted while it is shut, as every panel's line is.

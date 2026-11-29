@@ -1,5 +1,6 @@
 mod developer_alife_panel;
 mod developer_answer_age;
+mod developer_audio_panel;
 mod developer_bar;
 mod developer_console;
 mod developer_graphics;
