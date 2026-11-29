@@ -21,6 +21,7 @@ use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_view_feed::GameViewFeed;
 use crate::tests::fixtures::{LEVEL, player_id, state};
+use crate::view::game_viewpoint::GameViewpoint;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
@@ -87,12 +88,13 @@ fn runs_the_games_own_time_by_its_ticks() {
 #[test]
 fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_games_day() {
   let feed: Arc<LoopFeed<GameFrame>> = Arc::new(LoopFeed::default());
-  let look: Arc<GameLook> = Arc::new(GameLook::default());
+  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
+  let look: &GameLook = viewpoint.get_look();
   let lens: WorldFedCamera = WorldFedCamera {
     field_of_view: 75.0,
     ..WorldFedCamera::default()
   };
-  let view: GameViewFeed = GameViewFeed::new(Arc::clone(&feed), Arc::clone(&look), lens);
+  let view: GameViewFeed = GameViewFeed::new(Arc::clone(&feed), Arc::clone(&viewpoint), lens);
   let now: Instant = Instant::now();
 
   // Before the loop's first frame, the lens alone and the viewport's own clock.
@@ -136,7 +138,7 @@ fn carries_the_players_view_forward_from_its_tick_by_how_fast_it_moved() {
   let feed: Arc<LoopFeed<GameFrame>> = Arc::new(LoopFeed::default());
   let view: GameViewFeed = GameViewFeed::new(
     Arc::clone(&feed),
-    Arc::new(GameLook::default()),
+    Arc::new(GameViewpoint::default()),
     WorldFedCamera::default(),
   );
   let mut stepper: LoopStepper<GameState> = stepper();
@@ -166,6 +168,7 @@ fn runs_the_day_forward_across_midnight_between_frames() {
   let frame = |time_of_day: f32| GameFrame {
     camera: MovementCamera::default(),
     velocity: Vec3::ZERO,
+    feet: Vec3::ZERO,
     time_of_day,
     elapsed: 0,
     time_factor: 10.0,

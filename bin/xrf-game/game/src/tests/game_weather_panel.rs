@@ -18,7 +18,7 @@ use crate::developer::game_weather_panel::GameWeatherPanel;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{StillView, console, state};
+use crate::tests::fixtures::{ACTOR_VIEW, StillView, console, state};
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
@@ -92,6 +92,7 @@ fn fill(
     frame_report: None,
     click: None,
     inspected: None,
+    viewpoint: &ACTOR_VIEW,
     now: Instant::now(),
   });
 

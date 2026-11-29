@@ -101,6 +101,37 @@ fn fails_a_call_as_a_tool_result_and_an_unknown_method_or_tool_as_an_error() {
     "refused before a game is asked"
   );
   assert_eq!(pose["result"]["isError"], true);
+
+  let camera: Value = answer(
+    &mut server,
+    concat!(
+      r#"{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"game_pose","#,
+      r#""arguments":{"position":[1,2,3],"target":[1,2,4],"camera":"eyes"}}}"#
+    ),
+  );
+
+  assert!(
+    camera["result"]["content"][0]["text"]
+      .as_str()
+      .is_some_and(|text| text.contains("'camera' must be \"actor\" or \"free\"")),
+    "refused before a game is asked: {camera}"
+  );
+
+  // Past `f32`'s range a coordinate would turn infinite and reach the game as null, a line it cannot read.
+  let huge: Value = answer(
+    &mut server,
+    concat!(
+      r#"{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"game_pose","#,
+      r#""arguments":{"position":[1e39,0,0],"target":[1,2,4],"camera":"free"}}}"#
+    ),
+  );
+
+  assert!(
+    huge["result"]["content"][0]["text"]
+      .as_str()
+      .is_some_and(|text| text.contains("'position' must be three finite numbers")),
+    "refused before a game is asked: {huge}"
+  );
   assert_eq!(
     answer(
       &mut server,

@@ -24,6 +24,12 @@ Each line is one JSON object (`wire`):
 - A request (`GameRequest`): an id and its `kind`, with the kind's arguments beside them:
   `{"id":"3","kind":"pose","position":[1,2,3],"target":[1,2,4]}`. Kinds (`GameRequestKind`): `read`, `pose`,
   `input`, `console` (a line run as the drawer runs it), `wait`, `capture`, `quit`.
+- `pose` takes `camera` (`GamePoseCamera`): `actor`, the default, a recorded command the loop takes (a walking actor
+  moved with it; refused in a replay; while paused, taken once the game steps, said in `taken`), or `free`, which
+  stands the game's free camera there, starting its flight where none flies, taken at once while paused and during a
+  replay and never sent to the loop. The answer names the `camera` stood and the `view` followed; a coordinate that is
+  no finite number within 100 km is refused by the game, and `game_pose` refuses one past `f32`'s range before it is
+  sent, as it would write as JSON's `null`, a line the game cannot read.
 - `wait` (`GameWaitRequest`) waits for one goal, named by its `goal` (`GameWaitUntil`), its arguments beside it:
   `tick` (`tick`), `ticks` (`ticks` past the latest frame), `game_seconds` (`seconds` past the latest frame's game
   time) or `log` (`text` a record's message or target holds, as written, logged after the game took the request,
@@ -35,8 +41,9 @@ Each line is one JSON object (`wire`):
   the logger takes at its levels standing, and never a console line's own echo (`xrf_game::console::line`), its own
   line's or another's: only what the game logs otherwise meets it.
 - `read` answers as JSON what a developer panel shows, by its subject's `what` (`GameReadSubject`), its arguments
-  beside it: `{"id":"7","kind":"read","what":"alife","rows":50}`. `status` (level, tick, time, factor, camera,
-  A-Life's counts, whether a replay plays); `alife` (`rows` of online objects and squads nearest the player);
+  beside it: `{"id":"7","kind":"read","what":"alife","rows":50}`. `status` (level, tick, time, factor, the actor's
+  `camera`, the `view` followed, `actor` or `free`, and `freeCamera` with its `speedMPerS` while one flies, A-Life's
+  counts, whether a replay plays); `alife` (`rows` of online objects and squads nearest the player);
   `object` (`object_id`, apart from the request's own `id`); `frame` (`sections`, `GameFrameSection`, all but `groups`
   and `graph` unless given, and the frame times summed over `seconds`); `weather`; `sound` (`voices`). Counts left out
   take the panel's own (50); the game holds counts to 200 and refuses a span past what it keeps (10 s) or an id past 53
@@ -74,7 +81,8 @@ Rules:
 its local data; a file whose recorded process no longer runs the game is said to be left over from a game that
 crashed, and left in place; the game attached to is checked by a status read), `game_detach` (leaves an attached
 game running; quits a started one), `game_read` (the `read` request, its arguments the subject; arguments that do not
-read as one are refused before the game is asked), `game_pose`, `game_input`, `game_console` (a line run in the
+read as one are refused before the game is asked), `game_pose` (`camera` `actor` or `free`, anything else refused
+before the game is asked), `game_input`, `game_console` (a line run in the
 game's console as typed into its drawer, answered with its lines, a refused line an error), `game_wait` (the `wait`
 request: exactly one of `tick`, `ticks`, `game_seconds` or `log`, with `timeout_ms` and `console`, refused before
 the game is asked where they name none, two, or a value out of bounds; the bridge waits the timeout and its 30 s

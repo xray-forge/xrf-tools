@@ -4,6 +4,7 @@ use crate::bridge::game_line::GameLine;
 use crate::wire::game_event::GameEvent;
 use crate::wire::game_frame_section::GameFrameSection;
 use crate::wire::game_input::GameInput;
+use crate::wire::game_pose_camera::GamePoseCamera;
 use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
@@ -20,8 +21,22 @@ fn reads_a_request_line_with_its_kinds_arguments_beside_its_id() {
       kind: GameRequestKind::Pose {
         position: [1.0, 2.0, 3.0],
         target: [1.0, 2.0, 4.0],
+        camera: GamePoseCamera::Actor,
       },
     })
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"4","kind":"pose","position":[1,2,3],"target":[1,2,4],"camera":"free"}"#)
+      .map(|request| request.kind),
+    Some(GameRequestKind::Pose {
+      position: [1.0, 2.0, 3.0],
+      target: [1.0, 2.0, 4.0],
+      camera: GamePoseCamera::Free,
+    })
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"6","kind":"pose","position":[1,2,3],"target":[1,2,4],"camera":"eyes"}"#),
+    None
   );
   assert_eq!(
     GameRequest::parse(r#"{"id":"8","kind":"console","line":"list shadows"}"#).map(|request| request.kind),

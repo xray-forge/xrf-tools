@@ -7,7 +7,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopPace, LoopRefusal, LoopS
 use xrf_game_movement::{MovementCommand, MovementEvent, MovementHeading};
 use xrf_game_platform::PlatformEvent;
 use xrf_game_settings::{GameInputSettings, GameSettings};
-use xrf_world::{WorldFedCamera, WorldSoundCues};
+use xrf_world::{WorldFedCamera, WorldSoundCue, WorldSoundCues};
 
 use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_music::GameConsoleMusic;
@@ -15,7 +15,6 @@ use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::host::game_host::GameHost;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
-use crate::input::game_look::GameLook;
 use crate::look::game_object_feed::GameObjectFeed;
 use crate::render::game_view::GameView;
 use crate::session::game_session::GameSession;
@@ -25,6 +24,8 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 use crate::state::game_view_feed::GameViewFeed;
+use crate::view::game_followed::GameFollowed;
+use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 
@@ -43,11 +44,13 @@ pub(crate) struct GameRunning {
   bindings: GameBindings,
   /// Kept for the run: the next level the game moves to is opened through it, and the developer panels read its audio.
   host: GameHost,
+  /// What the view follows, which the render thread's feed draws and its footsteps are placed by.
+  viewpoint: Arc<GameViewpoint>,
 }
 
 impl GameRunning {
-  /// Starts the loop over `session`'s state, from now, and shows its level in `view`, the player's view facing where
-  /// `look` faces, which starts where the state's player does; its keys bound with the input `settings` lay over the
+  /// Starts the loop over `session`'s state, from now, and shows its level in `view` through what `viewpoint` follows,
+  /// the actor's look starting where the state's player faces; its keys bound with the input `settings` lay over the
   /// tree's, its sound at their volumes, set before the level is first heard.
   ///
   /// # Errors
@@ -56,7 +59,7 @@ impl GameRunning {
   pub(crate) fn start(
     session: GameSession,
     view: &GameView,
-    look: &Arc<GameLook>,
+    viewpoint: &Arc<GameViewpoint>,
     settings: &GameSettings,
   ) -> XrfResult<Self> {
     let GameSession {
@@ -71,7 +74,7 @@ impl GameRunning {
     } = session;
     let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
-    look.face(state.movement.get_heading());
+    viewpoint.get_look().face(state.movement.get_heading());
 
     let game_loop: GameLoop<GameState> =
       GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, loop_session)?;
@@ -80,7 +83,7 @@ impl GameRunning {
       source,
       Arc::new(GameViewFeed::new(
         Arc::clone(game_loop.get_feed()),
-        Arc::clone(look),
+        Arc::clone(viewpoint),
         WorldFedCamera::default(),
       )),
       Arc::new(GameObjectFeed::new(Arc::clone(game_loop.get_feed()), looks)),
@@ -100,6 +103,7 @@ impl GameRunning {
       bindings: GameBindings::new(&controls, &settings.input),
       controls,
       host,
+      viewpoint: Arc::clone(viewpoint),
     };
 
     // Nothing of the level is heard until it stands ready, seconds after it is shown.
@@ -169,7 +173,7 @@ impl GameRunning {
   }
 
   /// What a console line is lent of the running game: its loop, its weather with `view`, where it plays, the level's
-  /// music through `view`, and `view`'s recent frame times.
+  /// music through `view`, `view`'s recent frame times, and what the view follows.
   pub(crate) fn lend_console<'a>(&'a mut self, view: &'a GameView) -> GameConsoleGame<'a> {
     GameConsoleGame {
       game_loop: &self.game_loop,
@@ -179,6 +183,7 @@ impl GameRunning {
       },
       music: GameConsoleMusic { view },
       frame_times: view.get_frame_times(),
+      viewpoint: &self.viewpoint,
     }
   }
 
@@ -199,13 +204,22 @@ impl GameRunning {
 
   // todo: pause the level's emitters while the game loop is paused, as X-Ray's pause_emitters does: footsteps stop with
   // the ticks, but ambient, weather sound and music play on through a pause.
-  /// Plays what the loop's steps told since last taken, in order: each footstep's sound queued for the level's sound.
-  /// An object switching shows nothing yet, as nothing draws the objects.
+  /// Plays what the loop's steps told since last taken, in order: each footstep's sound queued for the level's sound,
+  /// from the listener while it stands at the actor's eyes, else at the actor's feet in the level. An object switching
+  /// shows nothing yet, as nothing draws the objects.
   pub(crate) fn play_events(&mut self) {
+    let is_actor_heard: bool = self.viewpoint.get_followed() == GameFollowed::Actor;
+
     for told in self.game_loop.get_events().take() {
       match told.event {
         GameEvent::Movement(MovementEvent::Step(step)) => {
-          if let Some(sound) = self.footsteps.hear(&step)
+          let sound: Option<WorldSoundCue> = if is_actor_heard {
+            self.footsteps.hear(&step)
+          } else {
+            self.footsteps.hear_at_feet(&step)
+          };
+
+          if let Some(sound) = sound
             && let Some(cues) = &mut self.cues
           {
             cues.play(sound);

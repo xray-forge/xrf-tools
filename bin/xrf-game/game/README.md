@@ -41,8 +41,30 @@ its `configs\default_controls.ltx` (`GameControls`: `bind` and `bind_sec` lines,
 Ctrl sinks in flight, Left Shift walks (flies faster), X toggles sprinting; N switches between walking and flight, as
 an engine's noclip does. The player's own bindings (`input.bindings`, `input.bindings_secondary`, set by the console's
 `bind` and `bind_sec`) are laid over them (`GameBindings`), and the settings file keeps only those. The window's close
-quits. Escape pauses and resumes the game where neither the console's drawer nor tools mode (F10) is open, as Escape
-shuts those first; Pause/Break pauses and resumes it whatever holds the keyboard.
+quits. Escape shuts the console's drawer, else leaves tools mode (F10), else ends a free camera's flight, else pauses
+and resumes the game; Pause/Break pauses and resumes it whatever holds the keyboard.
+
+## The free camera
+
+What the view follows is presentation's, one value (`GameFollowed`) held by one owner (`GameViewpoint`, `view/`),
+shared like the look: the actor's eyes, or a free camera flying apart from the actor, which stands where it was. A third
+kind, an object by id whose eyes are read from its pose in the frame, is what the shape is for and is not built. The
+render thread's feed (`GameViewFeed`) asks the viewpoint for each frame's camera; the readout, the bridge's status and
+`pose`, and through the drawn camera the sector streaming, the sound's listener and the inspector's pick all follow it.
+A-Life's switch, the actor's record, footsteps (played 3D at the actor's feet while the view is elsewhere) and A-Life's
+nearest objects stay with the actor, so objects beyond its offline distance from the actor are not drawn however far
+the camera flies.
+
+`free_camera [on|off]` (no argument switches; `GameCameraCommands`) starts a flight at the actor's view as the next
+frame would draw it, so nothing jumps, and ends it, the next frame drawing the actor's view afresh from the latest tick
+and the look. It has no key of its own: tools mode's View menu runs the line, Escape ends the flight, and the bridge
+reaches it through `game_console` or `pose` with `camera: "free"`. While it flies the player's layer (`GamePlayerInput`)
+routes the movement bindings to it (`FlyMode`'s rule, `noclip`'s speed to start), the mouse turns it with no roll, the
+wheel doubles or halves its speed from 0.5 to 160 m/s, and the actor is sent nothing: no `Face`, no movement; only the
+keys the actor held as the flight began are let go (`ReleaseAll`), so a flight begun standing sends and records
+nothing. A flight (`GameFreeFlight`) keeps where it stood at its last change and flies a straight line from there, so
+the render thread steps it to each frame's instant without writing, and it flies while the loop is paused or a replay
+plays. The readout shows `Free camera · 10 m/s` over its pose and the actor's eyes under it.
 
 ## Pausing and stepping
 
@@ -94,7 +116,7 @@ of 937 members across its levels (seed 7).
 queue with the game's pipeline cache, its world, the viewport filling the window), and once opened the game loop
 stepping the session's state.
 
-What the loop publishes (`GameFrame`) is the player's camera and velocity, the game's day and every online object's
+What the loop publishes (`GameFrame`) is the player's camera, velocity and feet, the game's day and every online object's
 pose, in id order; what happens once is an event (`GameEvent`: the player's steps, played in order by
 `GameFootsteps`, and the objects A-Life switches, which nothing shows yet), queued in order; what a tool asks is read
 from the state between ticks (the control endpoint's reads, the console's). The look is presentation's (plan
@@ -120,8 +142,9 @@ lends each layer in turn, so no layer holds another:
 
 - `GameControl`, with `--mcp` or `--listen`: the control endpoint. It feeds the input an agent plays to every layer as
   the window's own, and once a frame answers its requests: `ready` once the renderer reports the level ready, then
-  `read`, `pose` (a camera command to the loop, the look faced with it; refused while a replay lets live commands
-  go), `console`, `wait`, `capture` (the window's next frame to `appdata/xrf-game/captures/`) and `quit`. A `wait`
+  `read`, `pose` (`GameControlPose`: the actor's, a camera command to the loop, a walking actor moved with it and the
+  look faced with it, refused while a replay lets live commands go; or with `camera: "free"` the free camera's, taken
+  at once, paused or replaying; a coordinate that is no finite number within 100 km refused), `console`, `wait`, `capture` (the window's next frame to `appdata/xrf-game/captures/`) and `quit`. A `wait`
   (`GameWait`) waits for a tick, ticks or game seconds from the latest frame, or a log record holding a text, logged
   after it was taken (a `LogWatch` armed on the logger's `LogWatches`, which wakes the main thread, leaving out the
   console lines' own echo, so only what the game logs otherwise meets it), within its own
@@ -167,14 +190,15 @@ lends each layer in turn, so no layer holds another:
   as `audio.volumes.<name> <value>`; the listener, the voices loudest first, the music with the level's tracks to pick
   (run as `set_music <track>|auto`) and the ambient's channels, the mixer with its refusals and the gains the audio says
   it plays at, and the acoustics. Tools mode's bar (`GameBar`), filled only while tools mode is
-  on: General (Save settings, Quit), Panels (every panel, the open ones checked) and Time (Pause, checked while the
-  developer's pause holds, and Step 1, 10 and 100); each item clicked runs its console line (`save`, `quit`,
-  `panel <name> on|off`, `pause on|off`, `step <ticks>`) as the tools' own (`GameConsoleAsker::Tools`), echoed in the
+  on: General (Save settings, Quit), Panels (every panel, the open ones checked), Time (Pause, checked while the
+  developer's pause holds, and Step 1, 10 and 100) and View (Free camera, checked while it flies); each item clicked
+  runs its console line (`save`, `quit`, `panel <name> on|off`, `pause on|off`, `step <ticks>`, `free_camera on|off`) as the tools' own (`GameConsoleAsker::Tools`), echoed in the
   drawer and toasted while it is shut, as every panel's line is. Every console line run is logged at debug under
   `xrf_game::console::line` with who ran it (the drawer, the tools, a key, the bridge), not its answer.
-- `GamePlayerLayer`: the game itself. The mouse turns the look, the keys bound become the loop's movement commands (the
-  player held while loading, and sent nothing while the loop is paused or stepping), and each frame the loop is
-  checked for still stepping and what its steps told is played.
+- `GamePlayerLayer`: the game itself, what it makes of input in `GamePlayerInput`. The mouse turns the look, the keys
+  bound become the loop's movement commands (the player held while loading, and sent nothing while the loop is paused
+  or stepping), or while a free camera flies they fly it; each frame the loop is checked for still stepping and what
+  its steps told is played.
   A refused command of the player's (`GameLayerContext::send_player`) is let go unsaid: a replay refuses them all while
   the look follows it, and a stopped loop ends play at the layer's next check.
 
@@ -188,8 +212,8 @@ first stands ready. So the main thread runs about 130 times a second while a gam
 is taken within 0.1 ms of arriving. It then offers each event down the chain until a layer keeps it
 (`GameInputFate`); moves the flow and then every layer on, from the top; and has them draw, from the bottom. A layer
 that seizes the keyboard and the mouse, as the console does opening, makes the layers under it let go of what they
-hold and frees the cursor (`GameCursor`) until it yields them. What no layer keeps is the window's own: its close, its
-resize, and Escape, which pauses and resumes a running game. A new layer, a HUD or a menu, is its type and a `push`
+hold and frees the cursor (`GameCursor`) until it yields them (a free camera's keys, while one flies). What no layer
+keeps is the window's own: its close, its resize, and Escape, which pauses and resumes a running game. A new layer, a HUD or a menu, is its type and a `push`
 where `GameRun` builds the chain.
 
 The context owns the settings store (`xrf-game-settings`' `GameSettingsStore`) outright and lends it to the console

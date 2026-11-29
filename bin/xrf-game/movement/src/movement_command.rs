@@ -12,7 +12,8 @@ pub enum MovementCommand {
   /// Faces the player where presentation turned the view, absolute: movement walks and flies along it, never turning
   /// the view itself.
   Face(MovementHeading),
-  /// Stands the camera where it is told, as the control endpoint's pose does.
+  /// Stands the camera where it is told, as the control endpoint's pose does: a walking actor is moved there too, its
+  /// feet put under the camera by its standing eye height, and falls from there as the physics world lets it.
   SetCamera(MovementCamera),
   /// Walks after flight and flies after walking, as an engine's noclip does.
   ToggleMode,

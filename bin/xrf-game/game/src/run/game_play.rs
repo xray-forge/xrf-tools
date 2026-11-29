@@ -29,9 +29,9 @@ pub(crate) struct GamePlay<'a> {
 }
 
 impl<'a> GamePlay<'a> {
-  /// The key that pauses and resumes the game where no layer kept it: Escape's place, after the developer layer took
-  /// it to shut the drawer or leave tools mode, and after the player's layer, which a camera of its own will take it in.
-  const PAUSE_KEY: PlatformScancode = PlatformScancode(41);
+  /// The key that pauses and resumes the game where no layer kept it: Escape, after the developer layer took it to
+  /// shut the drawer or leave tools mode, and after the player's layer took it to end a free camera's flight.
+  const PAUSE_KEY: PlatformScancode = PlatformScancode::ESCAPE;
 
   /// How often the main thread looks whether the hidden window may show: the frames it waits to see drawn wake nobody,
   /// as one comes many times a second for the whole run and only the first few matter.

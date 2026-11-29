@@ -1,8 +1,10 @@
 use std::collections::BTreeSet;
+use std::time::Instant;
 
 use xrf_game_console::ConsoleReply;
 use xrf_game_developer::{DeveloperMenu, DeveloperMenuItem, DeveloperPanelKind};
 use xrf_game_loop::{LoopPace, LoopPauseReason};
+use xrf_game_movement::MovementCamera;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 
 use crate::console::game_console::GameConsole;
@@ -11,15 +13,17 @@ use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panels::GamePanels;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::tests::fixtures::console;
+use crate::view::game_followed::GameFollowed;
+use crate::view::game_free_flight::GameFreeFlight;
 
 /// The bar's menus filled for `open`, no game running.
 fn fill(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>) -> Vec<DeveloperMenu> {
   fill_paced(bar, open, None)
 }
 
-/// The bar's menus filled for `open` and a running game's `pace`.
+/// The bar's menus filled for `open` and a running game's `pace`, the view following the actor.
 fn fill_paced(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>, pace: Option<&LoopPace>) -> Vec<DeveloperMenu> {
-  bar.fill(open, pace);
+  bar.fill(open, pace, &GameFollowed::Actor);
   bar.lend_bar().get_menus().to_vec()
 }
 
@@ -45,7 +49,7 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
 
   assert_eq!(
     menus.iter().map(|menu| menu.title.as_str()).collect::<Vec<_>>(),
-    ["General", "Panels", "Time"]
+    ["General", "Panels", "Time", "View"]
   );
   assert_eq!(get_lines(&menus[0]), ["save", "quit"]);
   assert!(get_checked(&menus[0]).is_empty());
@@ -109,6 +113,30 @@ fn offers_the_pause_marked_while_the_developer_holds_the_game_and_steps_under_it
   };
 
   assert_eq!(get_lines(&fill_paced(&mut bar, &open, Some(&menu))[2])[0], "pause on");
+}
+
+#[test]
+fn marks_the_free_camera_in_the_view_menu_while_it_flies() {
+  let mut bar: GameBar = GameBar::default();
+  let open: BTreeSet<DeveloperPanelKind> = BTreeSet::new();
+  let following: Vec<DeveloperMenu> = fill(&mut bar, &open);
+
+  assert_eq!(following[3].title, "View");
+  assert_eq!(get_lines(&following[3]), ["free_camera on"]);
+  assert!(get_checked(&following[3]).is_empty());
+
+  let flight: GameFreeFlight = GameFreeFlight::new(MovementCamera::default(), Instant::now());
+
+  bar.fill(&open, None, &GameFollowed::FreeCamera(flight));
+
+  let flying: Vec<DeveloperMenu> = bar.lend_bar().get_menus().to_vec();
+
+  assert_eq!(get_checked(&flying[3]), ["Free camera"]);
+  assert_eq!(get_lines(&flying[3]), ["free_camera off"]);
+  assert!(
+    get_checked(&fill(&mut bar, &open)[3]).is_empty(),
+    "made again as the flight ends"
+  );
 }
 
 #[test]

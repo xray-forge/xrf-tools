@@ -16,6 +16,7 @@ use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_session::GameSession;
+use crate::view::game_viewpoint::GameViewpoint;
 
 /// What the main thread runs between the window's frames: a load while one runs (its view drawn over the window, the
 /// player held, the game opening on a thread of its own and then running under the view while its level streams), and
@@ -25,8 +26,8 @@ pub(crate) struct GameFlow {
   loading: Option<GameLoading>,
   opening: Option<GameOpening>,
   running: Option<GameRunning>,
-  /// Which way the player looks, which presentation turns and the view draws, whichever game runs.
-  look: Arc<GameLook>,
+  /// What the view follows, the actor's look with it, whichever game runs.
+  viewpoint: Arc<GameViewpoint>,
   /// The load's view as it stood when the flow last moved on, none once the load gave way.
   loading_view: Option<DeveloperLoading>,
   /// The load's picture, from its arrival until the layer drawing the loading view takes it.
@@ -52,7 +53,7 @@ impl GameFlow {
       loading: Some(GameLoading::new(&request.level, Arc::clone(&progress))),
       opening: Some(GameOpening::start(request.clone(), pool, progress, waker.clone())?),
       running: None,
-      look: Arc::new(GameLook::default()),
+      viewpoint: Arc::new(GameViewpoint::default()),
       loading_view: None,
       loading_picture: None,
       waker,
@@ -69,15 +70,22 @@ impl GameFlow {
     self.loading_picture.take()
   }
 
+  /// Which way the actor looks.
   pub(crate) fn get_look(&self) -> &Arc<GameLook> {
-    &self.look
+    self.viewpoint.get_look()
   }
 
-  /// While the game replays a recorded session, faces the look where the session faced the player, so the view shows
-  /// what was recorded whatever the mouse does, and the player takes over at the replay's end facing as it left them.
+  /// What the view follows.
+  pub(crate) fn get_viewpoint(&self) -> &Arc<GameViewpoint> {
+    &self.viewpoint
+  }
+
+  /// While the game replays a recorded session, faces the look where the session faced the player, so the actor's view
+  /// shows what was recorded whatever the mouse does, and the player takes over at the replay's end facing as it left
+  /// them. A free camera flies apart from it.
   pub(crate) fn follow_replay(&self) {
     if let Some(heading) = self.running.as_ref().and_then(GameRunning::get_replayed_heading) {
-      self.look.face(heading);
+      self.get_look().face(heading);
     }
   }
 
@@ -117,7 +125,7 @@ impl GameFlow {
           // The loop wakes the main thread to each frame it publishes, rather than be looked at.
           session.loop_session.waker = Some(self.waker.clone());
           self.opening = None;
-          self.running = Some(GameRunning::start(session, view, &self.look, settings)?);
+          self.running = Some(GameRunning::start(session, view, &self.viewpoint, settings)?);
         }
       }
     }

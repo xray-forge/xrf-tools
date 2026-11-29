@@ -1,5 +1,5 @@
-use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, LazyLock};
 
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
@@ -25,7 +25,11 @@ use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
+use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather_view::GameWeatherView;
+
+/// A viewpoint following the actor that no test changes, for what a lend needs and reads nothing of.
+pub(crate) static ACTOR_VIEW: LazyLock<GameViewpoint> = LazyLock::new(GameViewpoint::default);
 
 /// A view that plays no weather and reports none, draws nothing a pick meets and shows no level to hear, for what asks
 /// nothing of it.

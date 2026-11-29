@@ -120,8 +120,8 @@ impl LoopSystem for Movement {
   }
 
   /// Faces the camera where presentation turned it, then moves it: flying lets go of the actor walking left in the
-  /// physics world; walking puts one there where it has none and tells each stride the feet finish. The player's record
-  /// then stands where its feet do.
+  /// physics world; walking puts one there where it has none, or where the camera was stood somewhere since the last
+  /// step, and tells each stride the feet finish. The player's record then stands where its feet do.
   fn step(
     &mut self,
     time: &LoopTime,
@@ -145,6 +145,16 @@ impl LoopSystem for Movement {
         self.modes.fly.step(&mut self.camera, &self.input, time.step);
       }
       MovementMode::Walk => {
+        // The walking step reads the camera back from the actor's feet, so a camera stood elsewhere takes the actor
+        // with it: taken out here and put back under the camera below, with no stride across the gap.
+        if self.is_placed
+          && let Some(actor) = self.walk.actor.take()
+        {
+          physics.remove_actor(actor)?;
+          self.walk = WalkState::default();
+          self.strides = WalkStrides::default();
+        }
+
         self
           .modes
           .walk

@@ -32,7 +32,9 @@ impl McpServer {
     xrf-game-mcp` in xrf-tools, then call game_start with a tree's root and a level. Call game_errors after each step \
     of a check, passing its mark as `after`, and read game_log after a failure: both read the log from disk. Wait for \
     a tick, game time or a log line with game_wait rather than sleeping, passing the console line that should meet it \
-    as its `console`; `pause` and `step` in game_console hold the game still and step it. A game that dies is said so \
+    as its `console`; `pause` and `step` in game_console hold the game still and step it. To frame a view without \
+    moving the actor, pose with `camera` `free` (taken while paused and in a replay) and capture; `free_camera off` \
+    puts the view back on the actor. A game that dies is said so \
     by the next tool, with its exit and its last errors; game_start then starts a new one.";
 
   pub fn new(bridge: GameBridge) -> Self {

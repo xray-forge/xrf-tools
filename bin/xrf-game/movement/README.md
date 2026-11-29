@@ -11,12 +11,16 @@ object registry and where it tells its events.
 - `MovementCommand` is what the system takes between steps: the player's input, already read through their bindings
   (`MovementInput`: an action down or up, or every action let go, stamped with the platform's time); `Face`, the view's
   heading as presentation turned it, absolute (plan decision 26: movement never integrates the mouse); the camera's
-  pose as the control endpoint sets it; and the noclip toggle between flying and walking.
+  pose as the control endpoint sets it (`SetCamera`: a walking actor is taken out of the physics world and put back
+  under the posed camera at its standing eye height, with no stride counted across the gap); and the noclip toggle
+  between flying and walking.
 - `MovementInputState` holds the actions held and whether sprinting is toggled on (`Sprint` presses toggle it, as Call
   of Pripyat's `g_sprint_toggle on` plays it).
 - Each step first faces the camera by the heading given, then moves it. `FlyMode` is a spectator's free camera through
   everything: forward and back fly where it looks, sideways along its right, up and down straight up and down; `speed`
-  metres a second, times `boost` while accel is held, diagonals no faster.
+  metres a second, times `boost` while accel is held, diagonals no faster. Its `step` and
+  `MovementInputState::apply` are public: the game's free camera, presentation's and never the loop's, flies by the
+  same rule from its last change, one step being exact for a straight line.
 - `WalkMode` moves the actor as X-Ray's does, read from the tree's own `[actor]` (`WalkMode::read`, through
   `xrf-game-config`; a key it lacks or cannot read keeps Anomaly's and is an issue), so Call of Pripyat's actor runs at 3.8 m/s and Anomaly's at 2.77: the control
   acceleration is `walk_accel` times the pace's factors (running unless accel is held, the back factors going

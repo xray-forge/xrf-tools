@@ -25,6 +25,7 @@ pub(crate) mod state;
 #[cfg(test)]
 mod tests;
 pub(crate) mod time;
+pub(crate) mod view;
 pub(crate) mod weather;
 
 pub use crate::arguments::game_arguments::GameArguments;
@@ -65,3 +66,6 @@ pub use crate::state::game_view_feed::GameViewFeed;
 pub use crate::time::game_clock::GameClock;
 pub use crate::time::game_time::GameTime;
 pub use crate::time::game_time_command::GameTimeCommand;
+pub use crate::view::game_followed::GameFollowed;
+pub use crate::view::game_free_flight::GameFreeFlight;
+pub use crate::view::game_viewpoint::GameViewpoint;

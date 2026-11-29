@@ -7,6 +7,7 @@ use xrf_audio::AudioSceneReport;
 use xrf_error::XrfResult;
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStatus, LoopStepper};
 use xrf_game_mcp::{GameFrameSection, GameReadSubject};
+use xrf_game_movement::{FlyMode, MovementCamera};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_math::glam::Vec3;
@@ -23,7 +24,8 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, StillView, record, state};
+use crate::tests::fixtures::{ACTOR_VIEW, LEVEL, StillView, record, state};
+use crate::view::game_viewpoint::GameViewpoint;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -55,6 +57,7 @@ fn lend<'a>(
     frame_report: None,
     click: None,
     inspected: None,
+    viewpoint: &ACTOR_VIEW,
     now,
   }
 }
@@ -156,6 +159,42 @@ fn answers_the_status_read_with_the_level_tick_and_camera() {
   assert_eq!(status["alife"]["objects"], 51);
   assert!(status["alife"]["untilUpdateMs"].is_u64());
   assert_eq!(status["isReplaying"], false);
+  assert_eq!(status["view"], "actor");
+  assert!(status["freeCamera"].is_null(), "{status}");
+}
+
+#[test]
+fn reads_both_cameras_in_the_status_while_a_free_camera_flies() {
+  let game: GameLoop<GameState> = start(state());
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let viewpoint: GameViewpoint = GameViewpoint::default();
+  let now: Instant = Instant::now();
+
+  viewpoint.stand_free(
+    MovementCamera::looking_at(Vec3::new(300.0, 80.0, -40.0), Vec3::new(300.0, 80.0, -39.0)),
+    now,
+  );
+
+  let status: Value = answer(GameControlRead::default().read(
+    GameReadSubject::Status,
+    &GamePanelLent {
+      viewpoint: &viewpoint,
+      ..lend(&store, &frame_times, Some(&game), now)
+    },
+    "zaton",
+  ))
+  .expect("a status");
+
+  // The actor stands where the state holds it; the free camera where it was stood, flying at `noclip`'s speed.
+  assert_eq!(status["camera"]["position"], serde_json::json!([0.0, 0.0, 0.0]));
+  assert_eq!(status["view"], "free");
+  assert_eq!(
+    status["freeCamera"]["position"],
+    serde_json::json!([300.0, 80.0, -40.0])
+  );
+  assert_eq!(status["freeCamera"]["forward"], serde_json::json!([0.0, 0.0, 1.0]));
+  assert_eq!(status["freeCamera"]["speedMPerS"], FlyMode::default().speed);
 }
 
 #[test]

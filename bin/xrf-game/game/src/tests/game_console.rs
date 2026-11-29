@@ -1,12 +1,15 @@
 use std::fs;
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard, PoisonError, mpsc};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::{Duration, Instant};
 
 use log::{LevelFilter, Log, Metadata, Record};
 use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
 use xrf_game_developer::{DeveloperPanelKind, DeveloperToast};
-use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopPace, LoopPauseReason, LoopSession, LoopStepper};
+use xrf_game_loop::{
+  GameLoop, LoopClock, LoopCommandLog, LoopPace, LoopPauseReason, LoopSession, LoopStepper, LoopWitness,
+};
 use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
@@ -30,6 +33,7 @@ use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, STALKERS, StillView, console, state};
+use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather::GameWeather;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
@@ -44,6 +48,7 @@ struct Played {
   weather: GameWeather,
   frame_times: Mutex<GameFrameTimes>,
   panels: GamePanels,
+  viewpoint: GameViewpoint,
 }
 
 impl Played {
@@ -56,6 +61,7 @@ impl Played {
       weather: GameWeather::default(),
       frame_times: Mutex::new(GameFrameTimes::default()),
       panels: GamePanels::default(),
+      viewpoint: GameViewpoint::default(),
     }
   }
 
@@ -75,6 +81,7 @@ impl Played {
   fn ask(&mut self, line: &str) -> ConsoleReply {
     let weather: &mut GameWeather = &mut self.weather;
     let frame_times: &Mutex<GameFrameTimes> = &self.frame_times;
+    let viewpoint: &GameViewpoint = &self.viewpoint;
     let game: Option<GameConsoleGame<'_>> = self.game.as_ref().map(|game_loop| GameConsoleGame {
       game_loop,
       weather: GameConsoleWeather {
@@ -83,6 +90,7 @@ impl Played {
       },
       music: GameConsoleMusic { view: &StillView },
       frame_times,
+      viewpoint,
     });
 
     self.console.execute(&mut self.store, &mut self.panels, game, line)
@@ -263,6 +271,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "bind",
       "bind_sec",
       "frame_times",
+      "free_camera",
       "game_time",
       "inspect",
       "log_level",
@@ -362,6 +371,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
     },
     music: GameConsoleMusic { view: &StillView },
     frame_times: &played.frame_times,
+    viewpoint: &played.viewpoint,
   };
   let mut reply: ConsoleReply = played
     .console
@@ -977,4 +987,116 @@ fn a_command_sent_while_paused_says_when_it_is_taken() {
   wait_answer(&mut played.ask("pause off"));
 
   assert_eq!(played.run("noclip").lines, ["Movement switched"]);
+}
+
+/// Waits until the running loop published its first frame, which the actor's view is read from.
+fn wait_frame(played: &Played) {
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while played
+    .game
+    .as_ref()
+    .expect("a game runs")
+    .get_feed()
+    .get_latest()
+    .is_none()
+  {
+    assert!(Instant::now() < deadline, "the loop never published a frame");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+}
+
+#[test]
+fn free_camera_switches_the_flight_from_where_the_actor_view_stands() {
+  let mut stopped: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(
+    stopped.run("free_camera"),
+    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+  );
+
+  let mut played: Played = Played::running(LoopSession::default());
+
+  wait_frame(&played);
+
+  assert_eq!(
+    played.run("free_camera").lines,
+    ["Free camera at x 0.0 y 0.0 z 0.0, 10 m/s; the actor stands where it was"]
+  );
+  assert!(played.viewpoint.is_free());
+  assert_eq!(
+    played
+      .viewpoint
+      .get_free_flight()
+      .map(|flight| flight.get_camera(Instant::now()).position),
+    Some(Vec3::ZERO)
+  );
+  assert_eq!(played.run("free_camera ON").lines, ["The free camera flies already"]);
+  assert_eq!(
+    played.run("free_camera").lines,
+    ["Free camera off: the view follows the actor"]
+  );
+  assert!(!played.viewpoint.is_free());
+  assert_eq!(
+    played.run("free_camera off").lines,
+    ["The view follows the actor already"]
+  );
+  assert!(played.run("free_camera maybe").is_failed);
+  assert!(!played.viewpoint.is_free(), "a refusal changes nothing");
+}
+
+/// Counts the commands each tick takes, as a recording writes them.
+struct CountingWitness {
+  taken: Arc<AtomicUsize>,
+}
+
+impl LoopWitness<GameState> for CountingWitness {
+  fn see_commands(&mut self, _: u64, commands: &[GameCommand]) {
+    self.taken.fetch_add(commands.len(), Ordering::SeqCst);
+  }
+
+  fn see_step(&mut self, _: &LoopStepper<GameState>) {}
+}
+
+#[test]
+fn free_camera_flies_while_paused_sending_the_loop_nothing() {
+  let taken: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+  let mut played: Played = Played::running(LoopSession {
+    witness: Some(Box::new(CountingWitness {
+      taken: Arc::clone(&taken),
+    })),
+    ..LoopSession::default()
+  });
+
+  wait_frame(&played);
+  wait_answer(&mut played.ask("pause on"));
+
+  let tick: u64 = wait_still(&played);
+
+  assert!(!played.run("free_camera on").is_failed, "a pause refuses it not");
+  assert!(played.viewpoint.is_free());
+  // Ticks stepped under the flight take nothing from it, and it flies on.
+  wait_answer(&mut played.ask("step 10"));
+  assert_eq!(wait_still(&played), tick + 10);
+  assert!(played.viewpoint.is_free());
+  assert!(!played.run("free_camera off").is_failed);
+  assert_eq!(taken.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn free_camera_flies_during_a_replay_which_refuses_live_commands() {
+  let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
+
+  log.end_at(100_000);
+
+  let mut played: Played = Played::running(LoopSession {
+    replay: Some(log),
+    ..LoopSession::default()
+  });
+
+  wait_frame(&played);
+
+  assert!(played.run("noclip").is_failed, "a live command is let go");
+  assert!(!played.run("free_camera on").is_failed);
+  assert!(played.viewpoint.is_free());
 }

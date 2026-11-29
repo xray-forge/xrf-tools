@@ -7,6 +7,9 @@ impl PlatformScancode {
   /// The key left of 1, which opens the console.
   pub const GRAVE: Self = Self(53);
 
+  /// Escape, which backs out of what holds the game in turn: the console, tools mode, a free camera, then the pause.
+  pub const ESCAPE: Self = Self(41);
+
   /// The first letter's and the first digit's numbers, A and 1.
   const LETTER_A: u16 = 4;
   const DIGIT_1: u16 = 30;

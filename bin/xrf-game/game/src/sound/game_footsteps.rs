@@ -82,6 +82,16 @@ impl GameFootsteps {
     })
   }
 
+  /// The sound of `step` placed at its feet in the level, as heard while the listener stands elsewhere (a free
+  /// camera's), none on a ground with no step sounds.
+  pub fn hear_at_feet(&mut self, step: &MovementStep) -> Option<WorldSoundCue> {
+    Some(WorldSoundCue {
+      position: step.feet.to_array(),
+      is_2d: false,
+      ..self.hear(step)?
+    })
+  }
+
   /// A step sound on `ground`: any at first or on new ground, then any but the last, as `material_sound::play_next`
   /// draws.
   fn pick(&mut self, ground: u16) -> Option<String> {

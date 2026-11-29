@@ -7,6 +7,7 @@ use xrf_game_loop::{GameLoop, LoopStepper};
 use xrf_game_settings::{GameSettingEntry, GameSettingsStore};
 
 use crate::console::game_console_effect::GameConsoleEffect;
+use crate::console::lent::game_console_camera::GameConsoleCamera;
 use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::console::lent::game_console_pace::GameConsolePace;
@@ -22,8 +23,8 @@ use crate::state::game_state::GameState;
 
 /// What one line of the game's console runs against, borrowed for that line: the settings store play owns, whose
 /// settings are the console's variables; the developer layer's panels the game holds open; where the line's asks of
-/// play go; and what it is lent of the running game (its loop, read between two ticks or sent a command, and its
-/// weather), none while the game opens.
+/// play go; and what it is lent of the running game (its loop, read between two ticks or sent a command, its weather,
+/// and what its view follows), none while the game opens.
 pub(crate) struct GameConsoleState<'a> {
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) panels: &'a mut GamePanels,
@@ -72,6 +73,18 @@ impl GameConsoleState<'_> {
     match self.get_loop() {
       Some(game_loop) => act(&GameConsolePace { game_loop }),
       None => ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME)),
+    }
+  }
+
+  /// Runs `act` on what the running game's view follows, answering what it answers; where no game runs yet, that none
+  /// does.
+  pub(crate) fn with_camera(&self, act: impl FnOnce(&GameConsoleCamera<'_>) -> ConsoleAnswer) -> ConsoleAnswer {
+    match self.game.as_ref() {
+      Some(game) => act(&GameConsoleCamera {
+        viewpoint: game.viewpoint,
+        game_loop: game.game_loop,
+      }),
+      None => ConsoleAnswer::fail(Self::NO_GAME),
     }
   }
 

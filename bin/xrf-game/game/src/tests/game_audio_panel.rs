@@ -21,7 +21,7 @@ use crate::developer::game_panels::GamePanels;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
-use crate::tests::fixtures::{StillView, console, silent_audio};
+use crate::tests::fixtures::{ACTOR_VIEW, StillView, console, silent_audio};
 
 /// A view showing scene 1 playing what `voices` lists, at 09:30 game time, with a track, a channel, a refusal and the
 /// audio's side as it was last joined.
@@ -180,6 +180,7 @@ fn fill_with(
     frame_report: None,
     click: None,
     inspected: None,
+    viewpoint: &ACTOR_VIEW,
     now,
   });
 

@@ -1,4 +1,5 @@
 pub(crate) mod game_control;
+pub(crate) mod game_control_pose;
 pub(crate) mod game_control_read;
 pub(crate) mod game_control_wait;
 pub(crate) mod game_input_steps;

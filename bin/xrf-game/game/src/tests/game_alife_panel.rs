@@ -11,7 +11,7 @@ use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{StillView, state};
+use crate::tests::fixtures::{ACTOR_VIEW, StillView, state};
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -33,6 +33,7 @@ fn fill(panel: &mut GameAlifePanel, game_loop: Option<&GameLoop<GameState>>) {
     frame_report: None,
     click: None,
     inspected: None,
+    viewpoint: &ACTOR_VIEW,
     now: Instant::now(),
   });
 }

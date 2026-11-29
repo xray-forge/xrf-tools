@@ -57,6 +57,7 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
     state: GameFrame {
       camera: MovementCamera::default(),
       velocity: Vec3::ZERO,
+      feet: Vec3::ZERO,
       time_of_day: 0.0,
       elapsed: 0,
       time_factor: 1.0,

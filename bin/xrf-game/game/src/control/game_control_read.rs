@@ -1,6 +1,6 @@
 use std::sync::PoisonError;
 use std::sync::mpsc::Receiver;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -30,6 +30,7 @@ use crate::sound::game_sound_read::GameSoundRead;
 use crate::sound::game_sound_reading::GameSoundReading;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::state::game_state::GameState;
+use crate::view::game_followed::GameFollowed;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_reading::GameWeatherReading;
 use crate::weather::game_weather_shown::GameWeatherShown;
@@ -74,9 +75,12 @@ impl GameControlRead {
       GameReadSubject::Status => {
         let level: String = level.to_owned();
         let is_replaying: bool = lent.game_loop.is_some_and(GameLoop::is_replaying);
+        // What the view follows is presentation's: sampled here on the main thread as the read is taken.
+        let followed: GameFollowed = lent.viewpoint.get_followed();
+        let now: Instant = lent.now;
 
         Self::ask(lent, GameStatusRead, move |status| {
-          Self::encode(&GameStatusReading::of(&status, &level, is_replaying))
+          Self::encode(&GameStatusReading::of(&status, &level, is_replaying).with_view(&followed, now))
         })
       }
       GameReadSubject::Alife { rows } => Self::ask(

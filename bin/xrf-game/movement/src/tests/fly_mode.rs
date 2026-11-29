@@ -63,6 +63,22 @@ fn strafes_along_its_right_and_rises_straight_up_however_it_is_pitched() {
 }
 
 #[test]
+fn flies_one_long_step_as_far_as_many_short_ones() {
+  let input: MovementInputState = holding(&[MovementAction::Forward, MovementAction::Up]);
+  let start: MovementCamera = MovementCamera::looking_at(Vec3::ZERO, Vec3::new(1.0, -1.0, 2.0));
+  let mut long: MovementCamera = start;
+  let mut short: MovementCamera = start;
+
+  fly(&mut long, &input, SECOND);
+
+  for _ in 0..100 {
+    fly(&mut short, &input, Duration::from_millis(10));
+  }
+
+  assert_near(long.position, short.position);
+}
+
+#[test]
 fn flies_a_diagonal_no_faster_than_a_straight_line() {
   let mut camera: MovementCamera = MovementCamera::default();
 

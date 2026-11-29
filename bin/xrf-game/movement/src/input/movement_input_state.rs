@@ -28,7 +28,13 @@ impl MovementInputState {
     self.is_sprinting = false;
   }
 
-  pub(crate) fn apply(&mut self, kind: MovementInputKind) {
+  /// Whether any action is held.
+  pub fn is_any_held(&self) -> bool {
+    self.held.contains(&true)
+  }
+
+  /// Takes `kind`: an action pressed or let go, a sprint press toggling sprinting, or every action let go.
+  pub fn apply(&mut self, kind: MovementInputKind) {
     match kind {
       MovementInputKind::Action {
         action: MovementAction::Sprint,

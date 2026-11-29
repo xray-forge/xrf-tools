@@ -3,14 +3,16 @@ use std::collections::BTreeSet;
 use xrf_game_developer::{DeveloperBar, DeveloperMenu, DeveloperMenuItem, DeveloperPanelKind};
 use xrf_game_loop::LoopPace;
 
+use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::state::game_pause_reason::GamePauseReason;
+use crate::view::game_followed::GameFollowed;
 
 /// The game's side of tools mode's bar: it owns the bar, fills its menus while tools mode is on, made again only once
-/// the panels held open or the developer's pause change, and hands each item clicked over as the console line it shows,
-/// run as the tools' own. Its menus, left to right: General, saving the settings and quitting; Panels, every panel, the
-/// open ones marked, a click opening one shut and shutting one open; and Time, the developer's pause, marked while it
-/// holds, and steps of 1, 10 and 100 ticks.
+/// the panels held open, the developer's pause or what the view follows change, and hands each item clicked over as the
+/// console line it shows, run as the tools' own. Its menus, left to right: General, saving the settings and quitting;
+/// Panels, every panel, the open ones marked, a click opening one shut and shutting one open; Time, the developer's
+/// pause, marked while it holds, and steps of 1, 10 and 100 ticks; and View, the free camera, marked while it flies.
 #[derive(Debug, Default)]
 pub(crate) struct GameBar {
   bar: DeveloperBar,
@@ -18,18 +20,22 @@ pub(crate) struct GameBar {
   shown: Option<BTreeSet<DeveloperPanelKind>>,
   /// Whether the developer's pause held the game when its menus were last made.
   is_paused_shown: bool,
+  /// Whether the view followed the free camera when its menus were last made.
+  is_free_shown: bool,
 }
 
 impl GameBar {
   /// The steps the Time menu offers, in ticks.
   const STEPS: [u64; 3] = [1, 10, 100];
 
-  /// Fills the bar for `open`, the panels the game holds open, and `pace`, how the running game's loop moves, none
-  /// while no game runs; made again only where either changed what it shows since the last fill.
-  pub(crate) fn fill(&mut self, open: &BTreeSet<DeveloperPanelKind>, pace: Option<&LoopPace>) {
+  /// Fills the bar for `open`, the panels the game holds open, `pace`, how the running game's loop moves, none while no
+  /// game runs, and `followed`, what the view follows; made again only where any changed what it shows since the last
+  /// fill.
+  pub(crate) fn fill(&mut self, open: &BTreeSet<DeveloperPanelKind>, pace: Option<&LoopPace>, followed: &GameFollowed) {
     let is_paused: bool = pace.is_some_and(|pace| pace.is_held_by(GamePauseReason::DEVELOPER));
+    let is_free: bool = followed.get_flight().is_some();
 
-    if self.shown.as_ref() == Some(open) && self.is_paused_shown == is_paused {
+    if self.shown.as_ref() == Some(open) && self.is_paused_shown == is_paused && self.is_free_shown == is_free {
       return;
     }
 
@@ -37,9 +43,11 @@ impl GameBar {
       Self::create_general_menu(),
       Self::create_panels_menu(open),
       Self::create_time_menu(is_paused),
+      Self::create_view_menu(is_free),
     ]);
     self.shown = Some(open.clone());
     self.is_paused_shown = is_paused;
+    self.is_free_shown = is_free;
   }
 
   /// The bar, lent to the layer's build.
@@ -99,6 +107,24 @@ impl GameBar {
     DeveloperMenu {
       title: String::from("Time"),
       items,
+    }
+  }
+
+  /// The free camera, marked while `is_free`, a click ending its flight then and starting one otherwise.
+  fn create_view_menu(is_free: bool) -> DeveloperMenu {
+    DeveloperMenu {
+      title: String::from("View"),
+      items: vec![DeveloperMenuItem {
+        is_checked: is_free,
+        ..DeveloperMenuItem::new(
+          "Free camera",
+          if is_free {
+            GameCameraCommands::LEAVE
+          } else {
+            GameCameraCommands::ENTER
+          },
+        )
+      }],
     }
   }
 }

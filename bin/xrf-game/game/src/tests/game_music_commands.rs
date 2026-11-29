@@ -18,7 +18,7 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{StillView, console, state};
+use crate::tests::fixtures::{ACTOR_VIEW, StillView, console, state};
 use crate::weather::game_weather::GameWeather;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
@@ -115,6 +115,7 @@ impl Played {
       },
       music: GameConsoleMusic { view },
       frame_times,
+      viewpoint: &ACTOR_VIEW,
     });
 
     match self.console.execute(&mut self.store, &mut self.panels, game, line) {

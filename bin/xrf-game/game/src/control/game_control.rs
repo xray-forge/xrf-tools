@@ -10,15 +10,13 @@ use xrf_error::XrfResult;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::GameLoop;
 use xrf_game_mcp::{GameEndpoint, GameEvent, GameInput, GameRequest, GameRequestKind, GameResponse, GameWaitRequest};
-use xrf_game_movement::{MovementCamera, MovementCommand};
 use xrf_game_platform::PlatformEvent;
-use xrf_math::glam::Vec3;
 use xrf_renderer::RenderCapture;
 use xrf_utils::StagedFile;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
-use crate::console::lent::game_console_pace::GameConsolePace;
+use crate::control::game_control_pose::GameControlPose;
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_control_wait::GameControlWait;
 use crate::control::game_input_steps::GameInputSteps;
@@ -32,11 +30,10 @@ use crate::developer::game_panel_lent::GamePanelLent;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::run::game_running::GameRunning;
-use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
 /// The game's answers to the control endpoint, as the topmost presentation layer: what a developer panel shows, read as
-/// JSON, the camera stood where asked, input played as the window would deliver it (fed to every layer with the
+/// JSON, the actor's or a free camera stood where asked, input played as the window would deliver it (fed to every layer with the
 /// window's own), a console line run as the drawer runs it, a wait for a tick, game time or a log record, the window's
 /// frame written to a file, and a quit. Requests are taken once a frame on the main thread; one whose answer the loop
 /// reads (a read of the loop, a console line asking the game) or a goal meets (a wait) is answered by its id in a later
@@ -69,9 +66,6 @@ impl GameControl {
 
   /// What a request still unanswered as play ends is answered with.
   const ENDED: &'static str = "the game ended before it answered";
-
-  /// What a request needing the running game is answered with while it opens.
-  const OPENING: &'static str = GameControlRead::OPENING;
 
   /// Answers `endpoint`'s requests for the game showing `level`, writing captures to `captures`, its waits watching
   /// `log`.
@@ -158,8 +152,18 @@ impl GameControl {
             GameReadReply::Later(pending) => self.waits.push(GameControlWait::Read { id, pending }),
           }
         }
-        GameRequestKind::Pose { position, target } => {
-          self.endpoint.answer(&match Self::pose(context, position, target) {
+        GameRequestKind::Pose {
+          position,
+          target,
+          camera,
+        } => {
+          let pose: GameControlPose = GameControlPose {
+            position,
+            target,
+            camera,
+          };
+
+          self.endpoint.answer(&match Self::pose(context, &pose) {
             Ok(result) => GameResponse::succeed(&id, result),
             Err(reason) => GameResponse::fail(&id, reason),
           });
@@ -228,24 +232,13 @@ impl GameControl {
     }
   }
 
-  /// Stands the camera at `position` looking at `target`, answering the pose, and that the tick taking it waits for the
-  /// game to step again where it is paused; or why the loop did not take it as the bridge shows a failure: the reason
-  /// alone, which the bridge names as an error itself.
-  fn pose(context: &GameLayerContext<'_>, position: [f32; 3], target: [f32; 3]) -> Result<Value, String> {
-    let running: &GameRunning = context.flow.get_running().ok_or(Self::OPENING)?;
-    let camera: MovementCamera = MovementCamera::looking_at(Vec3::from(position), Vec3::from(target));
-
-    running
-      .send(GameCommand::Movement(MovementCommand::SetCamera(camera)))
-      .map_err(|refusal| format!("Not taken: {refusal}"))?;
-    // Taken, the look faces the pose's way, as the simulation does with the camera.
-    context.flow.get_look().face(camera.get_heading());
-
-    if running.get_pace().is_paused() {
-      return Ok(json!({ "position": position, "target": target, "taken": GameConsolePace::TAKEN_LATER }));
-    }
-
-    Ok(json!({ "position": position, "target": target }))
+  /// Stands `pose`'s camera in the running game, as `GameControlPose::stand` answers it.
+  fn pose(context: &GameLayerContext<'_>, pose: &GameControlPose) -> Result<Value, String> {
+    pose.stand(
+      context.flow.get_running().map(GameRunning::get_loop),
+      context.flow.get_viewpoint(),
+      Instant::now(),
+    )
   }
 
   /// Plays `inputs` once those played before have run out, their waits included, the request `id` answered once its

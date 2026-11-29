@@ -6,12 +6,15 @@ use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_state::GameState;
+use crate::view::game_viewpoint::GameViewpoint;
 
 /// What a console line is lent of the running game for that line: its loop, read between ticks and sent commands, its
-/// weather and its level's music, presentation's, with the view they play in, and the view's recent frame times.
+/// weather and its level's music, presentation's, with the view they play in, the view's recent frame times, and what
+/// the view follows.
 pub(crate) struct GameConsoleGame<'a> {
   pub game_loop: &'a GameLoop<GameState>,
   pub weather: GameConsoleWeather<'a>,
   pub music: GameConsoleMusic<'a>,
   pub frame_times: &'a Mutex<GameFrameTimes>,
+  pub viewpoint: &'a GameViewpoint,
 }

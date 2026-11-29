@@ -5,6 +5,7 @@ use xrf_game_settings::GameSettingsStore;
 use xrf_logging::LogLevels;
 
 use crate::console::commands::game_alife_commands::GameAlifeCommands;
+use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::console::commands::game_log_commands::GameLogCommands;
 use crate::console::commands::game_movement_commands::GameMovementCommands;
 use crate::console::commands::game_music_commands::GameMusicCommands;
@@ -44,6 +45,7 @@ impl GameConsole {
     GamePlayCommands::register(&mut registry);
     GameSettingsCommands::register(&mut registry);
     GameMovementCommands::register(&mut registry);
+    GameCameraCommands::register(&mut registry);
     GameAlifeCommands::register(&mut registry);
     GameTimeCommands::register(&mut registry);
     GamePaceCommands::register(&mut registry);

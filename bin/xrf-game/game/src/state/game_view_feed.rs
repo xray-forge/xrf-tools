@@ -1,45 +1,34 @@
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use xrf_game_loop::{LoopFeed, LoopRead};
 use xrf_game_movement::MovementCamera;
-use xrf_math::glam::Vec3;
 use xrf_world::{WorldFedCamera, WorldFedClock, WorldFedView, WorldViewFeed};
 
-use crate::input::game_look::GameLook;
 use crate::state::game_frame::GameFrame;
+use crate::view::game_viewpoint::GameViewpoint;
 
-/// The game loop's frames as the world draws them, read at each render frame's start. The player's own view does not
-/// wait a tick: it faces where presentation's look faces now, and stands where the latest tick left it, carried forward
-/// to the frame's instant by how fast it moved. The game's day, which the viewport's weather follows, and what else the
-/// frame draws blend one tick behind. While the loop stands still, the view is the latest tick's, carried nowhere, and
-/// the day holds at it, running at no rate.
+/// The game loop's frames as the world draws them, read at each render frame's start. The camera is whatever the view
+/// follows (`GameViewpoint`): the actor's own view does not wait a tick, facing where presentation's look faces now and
+/// standing where the latest tick left it, carried forward to the frame's instant by how fast it moved; a free camera
+/// stands where its flight reaches by the frame's instant. The game's day, which the viewport's weather follows, and
+/// what else the frame draws blend one tick behind. While the loop stands still, the actor's view is the latest tick's,
+/// carried nowhere, and the day holds at it, running at no rate; a free camera flies on.
 pub struct GameViewFeed {
   feed: Arc<LoopFeed<GameFrame>>,
-  look: Arc<GameLook>,
+  viewpoint: Arc<GameViewpoint>,
   /// The lens the camera is drawn through; its pose is replaced each frame.
   lens: WorldFedCamera,
 }
 
 impl GameViewFeed {
-  /// The furthest the view is carried past its tick: a stalled loop holds the view there rather than drifting on.
-  const MOST_AHEAD: Duration = Duration::from_millis(50);
-
-  pub fn new(feed: Arc<LoopFeed<GameFrame>>, look: Arc<GameLook>, lens: WorldFedCamera) -> Self {
-    Self { feed, look, lens }
+  pub fn new(feed: Arc<LoopFeed<GameFrame>>, viewpoint: Arc<GameViewpoint>, lens: WorldFedCamera) -> Self {
+    Self { feed, viewpoint, lens }
   }
 
-  /// The player's camera at `now`: the latest tick's position carried forward, or not where the loop stands still,
-  /// facing as the look faces.
+  /// The camera the view is drawn through at `now`, as the viewpoint follows it.
   pub fn get_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> MovementCamera {
-    let ahead: Duration = if self.feed.is_paused() {
-      Duration::ZERO
-    } else {
-      now.saturating_duration_since(read.latest_at).min(Self::MOST_AHEAD)
-    };
-    let position: Vec3 = read.latest.state.camera.position + read.latest.state.velocity * ahead.as_secs_f32();
-
-    MovementCamera::facing(position, self.look.get())
+    self.viewpoint.get_camera(&self.feed, read, now)
   }
 
   /// The day as the world follows it at `read`: blended a tick behind and running at the latest tick's factor, or held

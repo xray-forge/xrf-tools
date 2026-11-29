@@ -4,6 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use crate::bridge::game_bridge::GameBridge;
 use crate::bridge::game_log_query::GameLogQuery;
 use crate::wire::game_input::GameInput;
+use crate::wire::game_pose_camera::GamePoseCamera;
 use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_wait_request::GameWaitRequest;
@@ -48,7 +49,8 @@ impl McpTools {
       {
         "name": "game_read",
         "description": "Read, as JSON, what a developer panel shows: `status` (level, tick, time of day and factor, \
-          camera, A-Life's counts, whether a replay plays), `alife` (status, last update, the online objects and \
+          the actor's camera, `view` (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether \
+          a replay plays), `alife` (status, last update, the online objects and \
           squads nearest the player), `object` (one record by id, as `inspect` takes it), `frame` (the frame times \
           summed, the frame report's sections), `weather` (cycle, effect, offered lists, the view's report and its \
           mix) or `sound` (heard or why not, listener, voices loudest first, music, mixer, acoustics). Positions in \
@@ -94,10 +96,25 @@ impl McpTools {
       },
       {
         "name": "game_pose",
-        "description": "Stand the camera at a position looking at a target, both in engine space.",
+        "description": "Stand a camera at a position looking at a target, both in engine space. `actor` (the default) \
+          stands the actor there, a walking one moved with it, as a recorded command the loop takes (refused in a \
+          replay; while paused, taken once the game steps). `free` stands a free camera there, starting its flight \
+          where none flies (as `free_camera on`), the actor left standing: presentation's alone, so it is taken at \
+          once while paused and during a replay, sends the loop nothing and holds for a capture. Streaming, the \
+          sound's listener and a pick follow the free camera; A-Life's switch stays with the actor, so objects \
+          beyond its offline distance from the actor are not drawn. `free_camera off` (or Escape) puts the view back \
+          on the actor.",
         "inputSchema": {
           "type": "object",
-          "properties": { "position": point("Where the camera stands"), "target": point("The point it looks at") },
+          "properties": {
+            "position": point("Where the camera stands"),
+            "target": point("The point it looks at"),
+            "camera": {
+              "type": "string",
+              "enum": ["actor", "free"],
+              "description": "Which camera stands there: the actor's unless given, or a free camera"
+            }
+          },
           "required": ["position", "target"]
         }
       },
@@ -264,8 +281,13 @@ impl McpTools {
       "game_read" => Self::read_subject(arguments).and_then(|subject| bridge.ask(GameRequestKind::Read { subject })),
       "game_pose" => Self::read_point(arguments, "position").and_then(|position| {
         let target: [f32; 3] = Self::read_point(arguments, "target")?;
+        let camera: GamePoseCamera = Self::read_pose_camera(arguments)?;
 
-        bridge.ask(GameRequestKind::Pose { position, target })
+        bridge.ask(GameRequestKind::Pose {
+          position,
+          target,
+          camera,
+        })
       }),
       "game_input" => Self::read_inputs(arguments).and_then(|inputs| bridge.ask(GameRequestKind::Input { inputs })),
       "game_console" => Self::read_text(arguments, "line")
@@ -372,13 +394,24 @@ impl McpTools {
       .ok_or_else(|| XrfError::new_invalid_error(format!("'{name}' must be a string")))
   }
 
+  /// Which camera `game_pose`'s arguments stand, the actor's where they name none; refused before anything is sent
+  /// where they name another.
+  fn read_pose_camera(arguments: &Value) -> XrfResult<GamePoseCamera> {
+    arguments.get("camera").map_or(Ok(GamePoseCamera::Actor), |camera| {
+      serde_json::from_value(camera.clone())
+        .map_err(|_| XrfError::new_invalid_error("'camera' must be \"actor\" or \"free\""))
+    })
+  }
+
   fn read_point(arguments: &Value, name: &str) -> XrfResult<[f32; 3]> {
-    let invalid = || XrfError::new_invalid_error(format!("'{name}' must be three numbers"));
+    let invalid = || XrfError::new_invalid_error(format!("'{name}' must be three finite numbers"));
     let items: &Vec<Value> = arguments.get(name).and_then(Value::as_array).ok_or_else(invalid)?;
+    // A number past `f32`'s range would turn infinite and write as JSON's null, a line the game cannot read.
     let numbers: Vec<f32> = items
       .iter()
       .filter_map(Value::as_f64)
       .map(|number| number as f32)
+      .filter(|number| number.is_finite())
       .collect();
 
     numbers.try_into().map_err(|_| invalid())

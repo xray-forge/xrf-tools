@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::wire::game_input::GameInput;
+use crate::wire::game_pose_camera::GamePoseCamera;
 use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_wait_request::GameWaitRequest;
 
@@ -13,8 +14,13 @@ pub enum GameRequestKind {
     #[serde(flatten)]
     subject: GameReadSubject,
   },
-  /// Stands the camera at `position` looking at `target`, in the engine's space.
-  Pose { position: [f32; 3], target: [f32; 3] },
+  /// Stands `camera`, the actor's unless given, at `position` looking at `target`, in the engine's space.
+  Pose {
+    position: [f32; 3],
+    target: [f32; 3],
+    #[serde(default)]
+    camera: GamePoseCamera,
+  },
   /// Plays `inputs` into the game in order, after any played before; answered once the last is delivered.
   Input { inputs: Vec<GameInput> },
   /// Runs `line` in the game's console, as typed into its drawer, answered with the console's lines.

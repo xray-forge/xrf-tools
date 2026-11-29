@@ -14,14 +14,15 @@ use crate::run::game_running::GameRunning;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_state::GameState;
+use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_view::GameWeatherView;
 
 /// What every panel source may read as it fills its panel, lent for one build: the layer context's settings store, its
 /// view's recent frame times and weather report, where a click picks and where the level's sound is reported, its
-/// flow's running loop, weather and audio, the object asked to inspect and the view's latest frame report, with the
-/// developer layer's click on the view and the build's clock. Each source takes what it needs and none waits on any of
-/// it longer than a short lock or the audio's answer.
+/// flow's running loop, weather and audio and what its view follows, the object asked to inspect and the view's latest
+/// frame report, with the developer layer's click on the view and the build's clock. Each source takes what it needs
+/// and none waits on any of it longer than a short lock or the audio's answer.
 pub(crate) struct GamePanelLent<'a> {
   pub settings: &'a GameSettingsStore,
   /// The ring the render thread extends under its lock once a report.
@@ -44,6 +45,8 @@ pub(crate) struct GamePanelLent<'a> {
   pub click: Option<DeveloperViewClick>,
   /// The object the console or a panel last asked to inspect, none before the first.
   pub inspected: Option<ObjectId>,
+  /// What the view follows, which says where the camera the view is drawn through stands.
+  pub viewpoint: &'a GameViewpoint,
   pub now: Instant,
 }
 
@@ -64,6 +67,7 @@ impl<'a> GamePanelLent<'a> {
       frame_report: context.view.get_frame_report(),
       click: None,
       inspected: context.panels.get_inspected(),
+      viewpoint: context.flow.get_viewpoint(),
       now,
     }
   }

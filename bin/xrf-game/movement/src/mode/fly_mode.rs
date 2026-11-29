@@ -26,8 +26,9 @@ impl Default for FlyMode {
 }
 
 impl FlyMode {
-  /// Flies `camera` where it faces by what is held for `step`.
-  pub(crate) fn step(&self, camera: &mut MovementCamera, input: &MovementInputState, step: Duration) {
+  /// Flies `camera` where it faces by what is held for `step`. Motion with nothing changed is a straight line, so one
+  /// long step flies as far as many short ones: presentation's free camera flies by this rule from its last change.
+  pub fn step(&self, camera: &mut MovementCamera, input: &MovementInputState, step: Duration) {
     let forward: f32 = input.get_axis(MovementAction::Forward, MovementAction::Back);
     let strafe: f32 = input.get_axis(MovementAction::Right, MovementAction::Left);
     let rise: f32 = input.get_axis(MovementAction::Up, MovementAction::Down);

@@ -26,6 +26,7 @@ use crate::layer::game_layer_context::GameLayerContext;
 use crate::run::game_running::GameRunning;
 use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
+use crate::view::game_viewpoint::GameViewpoint;
 
 /// The developer layer as the game runs it, over every other layer: tools mode's bar strip, the console's drawer, which
 /// runs its lines through the game's console and shows the log's records, the toast of a tools' line while the drawer
@@ -173,9 +174,34 @@ impl GameDeveloper {
     }
   }
 
+  /// The camera readout's lines at `now` in the `running` game: the camera the view is drawn through, as `viewpoint`
+  /// follows it; while a free camera flies, its speed over it and where the actor's eyes stand under it. None before
+  /// the loop's first frame.
+  fn get_camera_lines(running: Option<&GameRunning>, viewpoint: &GameViewpoint, now: Instant) -> Vec<String> {
+    let Some(running) = running else {
+      return Vec::new();
+    };
+    let Some(camera): Option<MovementCamera> = viewpoint.read_camera(running.get_loop().get_feed(), now) else {
+      return Vec::new();
+    };
+    let mut lines: Vec<String> = Self::describe_camera(camera);
+
+    if let Some(flight) = viewpoint.get_free_flight() {
+      lines.insert(0, format!("Free camera · {} m/s", flight.get_speed()));
+
+      if let Some(frame) = running.get_latest() {
+        let actor: Vec3 = frame.state.camera.position;
+
+        lines.push(format!("actor x {:.1} y {:.1} z {:.1}", actor.x, actor.y, actor.z));
+      }
+    }
+
+    lines
+  }
+
   /// Where `camera` stands and which way it faces, as xrf-app's camera readout writes them: the engine's axes, then the
   /// heading and pitch in degrees.
-  fn get_camera_lines(camera: MovementCamera) -> Vec<String> {
+  fn describe_camera(camera: MovementCamera) -> Vec<String> {
     let position: Vec3 = camera.position;
     let heading: MovementHeading = camera.get_heading();
 
@@ -335,16 +361,14 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       ));
     }
 
-    let camera: Vec<String> = latest
-      .as_deref()
-      .map_or_else(Vec::new, |frame| Self::get_camera_lines(frame.state.camera));
+    let camera: Vec<String> = Self::get_camera_lines(context.flow.get_running(), lent.viewpoint, now);
 
     // Each open panel filled, never waiting, and lent to the build; each shut one let go of.
     self.sources.fill(open, &lent);
 
     // The bar is filled only while tools mode shows it.
     if self.layer.is_tools() {
-      self.bar.fill(open, pace.as_ref());
+      self.bar.fill(open, pace.as_ref(), &lent.viewpoint.get_followed());
     }
 
     let frame: DeveloperFrame = self.layer.build(DeveloperBuild {

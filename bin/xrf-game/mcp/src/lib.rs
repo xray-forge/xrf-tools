@@ -16,6 +16,7 @@ pub use crate::wire::game_attach::GameAttach;
 pub use crate::wire::game_event::GameEvent;
 pub use crate::wire::game_frame_section::GameFrameSection;
 pub use crate::wire::game_input::GameInput;
+pub use crate::wire::game_pose_camera::GamePoseCamera;
 pub use crate::wire::game_read_subject::GameReadSubject;
 pub use crate::wire::game_request::GameRequest;
 pub use crate::wire::game_request_kind::GameRequestKind;

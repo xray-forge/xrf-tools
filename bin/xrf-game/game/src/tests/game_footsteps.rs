@@ -72,4 +72,18 @@ fn plays_nothing_on_a_ground_with_no_step_sounds() {
   let mut footsteps: GameFootsteps = GameFootsteps::of_materials(&create_materials(), 1.0, 7);
 
   assert!(footsteps.hear(&step(0.0, GLASS, WalkPace::Run)).is_none());
+  assert!(footsteps.hear_at_feet(&step(0.0, GLASS, WalkPace::Run)).is_none());
+}
+
+#[test]
+fn places_steps_at_the_feet_while_the_listener_stands_elsewhere() {
+  let mut footsteps: GameFootsteps = GameFootsteps::of_materials(&create_materials(), 0.21, 7);
+  let heard: WorldSoundCue = footsteps
+    .hear_at_feet(&step(42.0, DIRT, WalkPace::Run))
+    .expect("a step");
+
+  assert!(!heard.is_2d);
+  assert_eq!(heard.position, [42.0, 0.0, 0.0]);
+  assert_eq!(heard.kind, WorldSoundKind::Footstep);
+  assert!((heard.volume - 0.9 * 0.21).abs() < 1e-6);
 }

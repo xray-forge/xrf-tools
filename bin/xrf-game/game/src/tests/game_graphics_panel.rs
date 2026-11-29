@@ -13,7 +13,7 @@ use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panels::GamePanels;
 use crate::render::game_frame_times::GameFrameTimes;
-use crate::tests::fixtures::{StillView, console};
+use crate::tests::fixtures::{ACTOR_VIEW, StillView, console};
 
 /// The value `graphics` shows for the setting at `path`, none where it shows no such setting.
 fn find_value<'a>(graphics: &'a DeveloperGraphics, path: &str) -> Option<&'a str> {
@@ -42,6 +42,7 @@ fn lend<'a>(
     frame_report: report,
     click: None,
     inspected: None,
+    viewpoint: &ACTOR_VIEW,
     now: Instant::now(),
   }
 }

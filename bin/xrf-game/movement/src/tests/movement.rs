@@ -131,6 +131,37 @@ fn stands_the_camera_where_a_command_puts_it_and_keeps_it_through_a_step() {
 }
 
 #[test]
+fn moves_a_walking_actor_where_a_command_stands_the_camera() {
+  let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
+  let mut player: ObjectRecord = player();
+  let mut movement: Movement = Movement::new(
+    MovementCamera::looking_at(Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.0, 2.0, 1.0)),
+    MovementMode::Walk,
+    MovementModes::default(),
+  );
+  let pose: MovementCamera = MovementCamera::looking_at(Vec3::new(300.0, 40.0, -120.0), Vec3::new(301.0, 40.0, -120.0));
+
+  step_once(&mut movement, &mut physics, &mut player);
+  movement.apply(MovementCommand::SetCamera(pose));
+
+  let events: Vec<MovementEvent> = step_once(&mut movement, &mut physics, &mut player);
+
+  // Stood there and falling from there in the empty world: a step's fall is millimetres, not the 300 m crossed.
+  assert!(movement.get_walk().actor.is_some());
+  assert!(movement.get_camera().position.distance(pose.position) < 0.01);
+  assert!(
+    movement
+      .get_camera()
+      .get_forward()
+      .abs_diff_eq(pose.get_forward(), 1e-5)
+  );
+  assert!(player.position.distance(movement.get_feet()) < 1e-5);
+  assert!(player.position.distance(pose.position) < 2.0);
+  assert_eq!(movement.get_velocity(), Vec3::ZERO);
+  assert!(events.is_empty(), "no stride across the gap: {events:?}");
+}
+
+#[test]
 fn enters_another_level_at_its_start_leaving_the_walking_actor_behind() {
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
   let mut player: ObjectRecord = player();

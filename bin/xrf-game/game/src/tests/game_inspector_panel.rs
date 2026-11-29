@@ -16,7 +16,7 @@ use crate::developer::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{StillView, state};
+use crate::tests::fixtures::{ACTOR_VIEW, StillView, state};
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -71,6 +71,7 @@ impl Lending {
       frame_report: None,
       click: None,
       inspected: None,
+      viewpoint: &ACTOR_VIEW,
       now: Instant::now(),
     }
   }
