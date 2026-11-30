@@ -12,10 +12,11 @@ use xrf_game_movement::MovementCamera;
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::GameSettings;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderOverlay, RenderSelection, RenderSelectionTarget};
+use xrf_renderer::{RenderDebugView, RenderOverlay, RenderSelection, RenderSelectionTarget};
 use xrf_spawn::ClsId;
 
 use crate::developer::game_panel_outline::GamePanelOutline;
+use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_colors::GameDrawColors;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::draw::game_draw_lent::GameDrawLent;
@@ -37,6 +38,7 @@ enum Sent {
   Select(Option<RenderSelection>),
   Draw(Vec<RenderOverlay>),
   Volumes(bool),
+  DebugView(RenderDebugView),
 }
 
 /// A view keeping what it was sent, in order.
@@ -63,6 +65,10 @@ impl GameDrawView for KeptView {
 
   fn show_volumes(&self, is_shown: bool, _: &GameSettings) {
     self.sent.borrow_mut().push(Sent::Volumes(is_shown));
+  }
+
+  fn show_debug_view(&self, view: RenderDebugView, _: &GameSettings) {
+    self.sent.borrow_mut().push(Sent::DebugView(view));
   }
 }
 
@@ -107,6 +113,7 @@ fn looks() -> GameObjectLooks {
 fn lend(settings: &GameSettings) -> GameDrawLent<'_> {
   GameDrawLent {
     kinds: &NOTHING_DRAWN,
+    debug_view: GameDebugView::Final,
     outline: None,
     game_loop: None,
     latest: None,
@@ -139,7 +146,7 @@ fn get_overlays(sent: Vec<Sent>) -> Vec<Vec<RenderOverlay>> {
     .into_iter()
     .filter_map(|sent| match sent {
       Sent::Draw(overlays) => Some(overlays),
-      Sent::Select(_) | Sent::Volumes(_) => None,
+      Sent::Select(_) | Sent::Volumes(_) | Sent::DebugView(_) => None,
     })
     .collect()
 }
@@ -383,4 +390,29 @@ fn shows_the_level_volumes_through_the_view_as_the_kind_turns_and_reads_nothing_
   assert_eq!(view.take(), [Sent::Volumes(true)], "shown once, no overlay");
   drawing.update(&view, &lend(&settings));
   assert_eq!(view.take(), [Sent::Volumes(false)]);
+}
+
+#[test]
+fn shows_a_debug_view_through_the_view_once_as_it_is_chosen_and_the_normal_picture_once_as_it_goes() {
+  let view: KeptView = KeptView::default();
+  let mut drawing: GameDrawing = GameDrawing::default();
+  let settings: GameSettings = GameSettings::default();
+  let lend_view = |debug_view: GameDebugView| GameDrawLent {
+    debug_view,
+    ..lend(&settings)
+  };
+
+  drawing.update(&view, &lend_view(GameDebugView::Final));
+  assert_eq!(view.take(), [], "the normal picture asks nothing at start");
+
+  drawing.update(&view, &lend_view(GameDebugView::AiLinks));
+  drawing.update(&view, &lend_view(GameDebugView::AiLinks));
+  assert_eq!(
+    view.take(),
+    [Sent::DebugView(RenderDebugView::AiLinks)],
+    "asked once, no overlay"
+  );
+
+  drawing.update(&view, &lend_view(GameDebugView::Final));
+  assert_eq!(view.take(), [Sent::DebugView(RenderDebugView::Final)]);
 }

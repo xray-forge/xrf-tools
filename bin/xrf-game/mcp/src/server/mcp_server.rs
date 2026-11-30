@@ -47,7 +47,10 @@ impl McpServer {
     puts the view back on the actor, and while the view is elsewhere a cyan post marks where the actor stands. \
     game_console `draw` lists what can be drawn into the view of A-Life and the level (squads, smart terrains, the \
     switch distances, the game graph, volumes) with its colours, `draw <kind> on|off` switches one for a capture, and \
-    game_read `status` names those drawn (`drawn`). A game that dies is said so \
+    game_read `status` names those drawn (`drawn`). `debug_view` lists the renderer's debug views (the AI map's \
+    missing links and covers, albedo, normals, light, overdraw and more) with how their colours read, \
+    `debug_view <view>` shows one in place of the normal picture and `debug_view off` goes back; game_read `status` \
+    names it (`debugView`). A game that dies is said so \
     by the next tool, with its exit and its last errors; game_start then starts a new one.";
 
   pub fn new(bridge: GameBridge) -> Self {

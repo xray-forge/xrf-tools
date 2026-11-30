@@ -21,6 +21,7 @@ use crate::control::game_control_read::GameControlRead;
 use crate::control::game_read_pending::GameReadPending;
 use crate::control::game_read_reply::GameReadReply;
 use crate::developer::game_panel_lent::GamePanelLent;
+use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
@@ -62,6 +63,7 @@ fn lend<'a>(
     viewpoint: &ACTOR_VIEW,
     is_window_input: true,
     drawn: &NOTHING_DRAWN,
+    debug_view: GameDebugView::Final,
     now,
   }
 }
@@ -208,6 +210,27 @@ fn names_in_the_status_read_what_the_tools_draw_into_the_view() {
     read(&BTreeSet::from([GameDrawKind::Switch, GameDrawKind::Squads]))["drawn"],
     serde_json::json!(["squads", "switch"])
   );
+}
+
+#[test]
+fn names_in_the_status_read_the_debug_view_the_view_shows_off_for_the_normal_picture() {
+  let game: GameLoop<GameState> = start(state());
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let read = |debug_view: GameDebugView| -> Value {
+    answer(GameControlRead::default().read(
+      GameReadSubject::Status,
+      &GamePanelLent {
+        debug_view,
+        ..lend(&store, &frame_times, Some(&game), Instant::now())
+      },
+      "zaton",
+    ))
+    .expect("a status")
+  };
+
+  assert_eq!(read(GameDebugView::Final)["debugView"], "off");
+  assert_eq!(read(GameDebugView::AiLinks)["debugView"], "ai_links");
 }
 
 #[test]

@@ -9,6 +9,7 @@ use crate::developer::game_alife_panel::GameAlifePanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
+use crate::draw::game_debug_view::GameDebugView;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_DRAWN, StillView, state};
@@ -36,6 +37,7 @@ fn fill(panel: &mut GameAlifePanel, game_loop: Option<&GameLoop<GameState>>) {
     viewpoint: &ACTOR_VIEW,
     is_window_input: true,
     drawn: &NOTHING_DRAWN,
+    debug_view: GameDebugView::Final,
     now: Instant::now(),
   });
 }

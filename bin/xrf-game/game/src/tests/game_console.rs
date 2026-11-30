@@ -26,6 +26,7 @@ use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panels::GamePanels;
+use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -281,6 +282,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "alife_status",
       "bind",
       "bind_sec",
+      "debug_view",
       "draw",
       "frame_times",
       "free_camera",
@@ -687,6 +689,46 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
       "Drawing: squads, switch"
     ]
   );
+
+  // A debug view in place of the normal picture is said too, and goes as the normal picture comes back.
+  played.run("debug_view ai_links");
+  assert_eq!(
+    played.run("frame_times 1").lines[1..],
+    ["Drawing: squads, switch", "Debug view: ai_links"]
+  );
+  played.run("debug_view off");
+  assert_eq!(played.run("frame_times 1").lines[1..], ["Drawing: squads, switch"]);
+}
+
+#[test]
+fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_not_listed() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+  let listed: Vec<String> = played.run("debug_view").lines;
+
+  assert_eq!(listed.len(), GameDebugView::ALL.len());
+  assert!(listed[0].starts_with("off (shown) - the finished frame"));
+  assert!(listed[1].starts_with(
+    "ai_links - each AI map node over its cell by how many of its four neighbours it lacks: green none, yellow one, \
+     orange two, red three, dark red all four"
+  ));
+  assert!(played.run("debug_view AI_LINKS").lines[0].starts_with("Showing ai_links: "));
+  assert_eq!(played.panels.get_debug_view(), GameDebugView::AiLinks);
+  assert!(played.run("debug_view").lines[1].starts_with("ai_links (shown) - "));
+  assert_eq!(
+    played.run("debug_view wireframe"),
+    ConsoleAnswer::fail(format!(
+      "No debug view is named 'wireframe': show one of {}",
+      GameDebugView::ALL.map(GameDebugView::get_name).join(", ")
+    ))
+  );
+  assert!(played.run("debug_view albedo now").is_failed);
+  assert_eq!(
+    played.panels.get_debug_view(),
+    GameDebugView::AiLinks,
+    "a refused line changes nothing"
+  );
+  played.run("debug_view off");
+  assert_eq!(played.panels.get_debug_view(), GameDebugView::Final);
 }
 
 #[test]

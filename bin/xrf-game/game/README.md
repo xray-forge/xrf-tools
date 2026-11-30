@@ -80,7 +80,8 @@ the camera flies.
 `free_camera [on|off]` (no argument switches; `GameCameraCommands`) starts a flight at the actor's view as the next
 frame would draw it, so nothing jumps, and ends it, the next frame drawing the actor's view afresh from the latest tick
 and the look. It has no key of its own: tools mode's View menu runs the line, Escape ends the flight, and the bridge
-reaches it through `game_console` or `pose` with `camera: "free"`. While it flies the player's layer (`GamePlayerInput`)
+reaches it through `game_console` or `pose` with `camera: "free"`. The View menu lists the free camera first, then
+every `draw` kind from `GameDrawKind::ALL`, then the pictures `debug_view` shows, each group under a line. While it flies the player's layer (`GamePlayerInput`)
 routes the movement bindings to it (`FlyMode`'s rule, `noclip`'s speed to start), the mouse turns it with no roll, the
 wheel doubles or halves its speed from 0.5 to 160 m/s, and the actor is sent nothing: no `Face`, no movement; only the
 keys the actor held as the flight began are let go (`ReleaseAll`), so a flight begun standing sends and records
@@ -112,7 +113,7 @@ each sent only as it changes; nothing reaches the loop or a recording. The inspe
 its slot (`RenderSelectionTarget::Spawn`) from the moment it is asked until a read finds it gone or the panel shuts;
 an object nothing draws (offline, held, no look) is marked instead by an amber disc and a 2 m tick where its read
 placed it. While the view follows anything but the actor, a cyan post 30 m tall and a ring 2 m across stand at the
-actor's feet. The console's `draw [kind] [on|off]` and the bar's Draw menu switch the kinds, all off at start, held
+actor's feet. The console's `draw [kind] [on|off]` and the bar's View menu switch the kinds, all off at start, held
 in `GamePanels` and never saved: `squads` (a point at each squad on the shown level, magenta with a member online,
 dim purple without, a line to its smart terrain fading to blue), `smarts` (a blue 15 m post at each smart terrain),
 `switch` (green and red rings at the online and offline distances round the actor's record, a point at each object
@@ -121,6 +122,14 @@ depth-tested) and `volumes` (the level's smart terrain, restrictor, anomaly and 
 otherwise hides). One `GameDrawRead` snapshot four times a second while a kind is drawn feeds them; `frame_times`
 adds `Drawing: squads, switch` and the status read names them (`drawn`). No labels: the renderer draws no text in the
 world.
+
+The console's `debug_view [view|off]` and the View menu's last group show one of the renderer's debug views in place
+of the normal picture (`GameDebugView`, its list `ALL`, the menu offering the normal picture, the AI map's missing
+links, high and low cover, albedo, normals, light, cascades and overdraw; the rest by the console; FSR's own targets
+left out). It is presentation's, held in `GamePanels` and never saved, sent as the view's `mode.debug_view` with its
+settings; the AI map's views read the map the level already uploaded as it opened, so nothing is read again. While one
+shows, the readout says `Debug view: AI map: missing links`, `frame_times` adds `Debug view: ai_links` and the status
+read names it (`debugView`, `off` for the normal picture).
 
 ## The run
 

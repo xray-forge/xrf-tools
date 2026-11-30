@@ -1,5 +1,5 @@
 /// What the developer's tools can draw into the game's view of what A-Life and the level know, each switched on and
-/// off by the console's `draw` and the tools bar's Draw menu, all off at start, held by presentation and never saved.
+/// off by the console's `draw` and the tools bar's View menu, all off at start, held by presentation and never saved.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum GameDrawKind {
   /// A point at each squad on the shown level and a line to the smart terrain it is assigned to.
@@ -15,7 +15,8 @@ pub(crate) enum GameDrawKind {
 }
 
 impl GameDrawKind {
-  /// Every kind, in the order the console lists them and the Draw menu shows them.
+  /// Every kind, in the order the console lists them and the View menu shows them after the free camera: the one list
+  /// both are built from, so a kind added here is listed and offered with no other change.
   pub(crate) const ALL: [Self; 5] = [Self::Squads, Self::Smarts, Self::Switch, Self::Graph, Self::Volumes];
 
   /// Its name, as `draw` takes it and the status read writes it.
@@ -29,7 +30,7 @@ impl GameDrawKind {
     }
   }
 
-  /// Its title in the Draw menu.
+  /// Its title in the View menu.
   pub(crate) fn get_title(self) -> &'static str {
     match self {
       Self::Squads => "Squads",

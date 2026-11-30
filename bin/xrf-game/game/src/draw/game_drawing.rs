@@ -2,14 +2,15 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_graph::GameGraph;
 use xrf_game_objects::ObjectId;
 use xrf_renderer::{RenderOverlay, RenderSelection, RenderSelectionTarget};
 
+use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_colors::GameDrawColors;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::draw::game_draw_lent::GameDrawLent;
 use crate::draw::game_draw_overlays::GameDrawOverlays;
+use crate::draw::game_drawn_graph::GameDrawnGraph;
 use crate::read::draw::game_draw_read::GameDrawRead;
 use crate::read::draw::game_draw_report::GameDrawReport;
 use crate::read::game_panel_read::GamePanelRead;
@@ -21,7 +22,8 @@ use crate::view::game_viewpoint::GameViewpoint;
 /// when they differ from those last sent: the kinds drawn, built on the main thread from one snapshot read of the state
 /// four times a second while any is drawn (none asked while none is); a mark of the outlined object where nothing
 /// draws it (offline, held, or with no look); and the actor's marker while the view follows anything but the actor.
-/// The level's volumes are the view's own helpers, switched as `volumes` turns. Nothing reaches the loop.
+/// The level's volumes are the view's own helpers, switched as `volumes` turns, and a debug view is the renderer's own,
+/// asked as the picture chosen changes. Nothing reaches the loop.
 pub(crate) struct GameDrawing {
   /// The object last outlined, none while none is.
   selected: Option<ObjectId>,
@@ -35,11 +37,12 @@ pub(crate) struct GameDrawing {
   built: Vec<RenderOverlay>,
   /// The kinds `built` was built for.
   built_for: BTreeSet<GameDrawKind>,
-  /// The game graph's overlays for the level they were built for and the graph they were built from: the graph never
-  /// changes during a game, so they are built once a level.
-  graph: Option<(u8, Arc<GameGraph>, Vec<RenderOverlay>)>,
+  /// The game graph's overlays for the level and graph they were built for, none before the first.
+  graph: Option<GameDrawnGraph>,
   /// Whether the view was last asked to show the level's volumes.
   is_volumes_shown: bool,
+  /// The picture the view was last asked to show.
+  debug_view_shown: GameDebugView,
 }
 
 impl Default for GameDrawing {
@@ -53,6 +56,7 @@ impl Default for GameDrawing {
       built_for: BTreeSet::new(),
       graph: None,
       is_volumes_shown: false,
+      debug_view_shown: GameDebugView::Final,
     }
   }
 }
@@ -61,7 +65,8 @@ impl GameDrawing {
   /// How long after one read the next may be asked: four times a second, as the A-Life panel reads.
   const PERIOD: Duration = Duration::from_millis(250);
 
-  /// Sends `view` what `lent` makes of the outline, the level's volumes and the overlays, each only where it changed
+  /// Sends `view` what `lent` makes of the outline, the level's volumes, the debug view and the overlays, each only
+  /// where it changed
   /// since last sent, and asks the state for the kinds drawn once due.
   pub(crate) fn update(&mut self, view: &dyn GameDrawView, lent: &GameDrawLent<'_>) {
     self.select(view, lent);
@@ -71,6 +76,11 @@ impl GameDrawing {
     if is_volumes != self.is_volumes_shown {
       view.show_volumes(is_volumes, lent.settings);
       self.is_volumes_shown = is_volumes;
+    }
+
+    if lent.debug_view != self.debug_view_shown {
+      view.show_debug_view(lent.debug_view.get_render(), lent.settings);
+      self.debug_view_shown = lent.debug_view;
     }
 
     self.read_kinds(lent);
@@ -155,22 +165,21 @@ impl GameDrawing {
 
   /// The game graph's overlays on the level `report` shows, kept in `built` and built again only for another level or
   /// graph.
-  fn build_graph(
-    built: &mut Option<(u8, Arc<GameGraph>, Vec<RenderOverlay>)>,
-    report: &GameDrawReport,
-  ) -> Vec<RenderOverlay> {
+  fn build_graph(built: &mut Option<GameDrawnGraph>, report: &GameDrawReport) -> Vec<RenderOverlay> {
     let (Some(level), Some(graph)) = (report.level, report.graph.as_ref()) else {
       return Vec::new();
     };
 
     match built {
-      Some((built_level, built_graph, overlays)) if *built_level == level && Arc::ptr_eq(built_graph, graph) => {
-        overlays.clone()
-      }
+      Some(drawn) if drawn.is_of(level, graph) => drawn.overlays.clone(),
       _ => {
         let overlays: Vec<RenderOverlay> = GameDrawOverlays::draw_graph(graph, level);
 
-        *built = Some((level, Arc::clone(graph), overlays.clone()));
+        *built = Some(GameDrawnGraph {
+          level,
+          graph: Arc::clone(graph),
+          overlays: overlays.clone(),
+        });
 
         overlays
       }

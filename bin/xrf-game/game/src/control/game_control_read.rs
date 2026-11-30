@@ -16,6 +16,7 @@ use crate::control::game_read_pending::GameReadPending;
 use crate::control::game_read_reply::GameReadReply;
 use crate::developer::game_audio_panel::GameAudioPanel;
 use crate::developer::game_panel_lent::GamePanelLent;
+use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::alife::game_alife_reading::GameAlifeReading;
@@ -83,13 +84,14 @@ impl GameControlRead {
         let now: Instant = lent.now;
         let is_window_input: bool = lent.is_window_input;
         let drawn: BTreeSet<GameDrawKind> = lent.drawn.clone();
+        let debug_view: GameDebugView = lent.debug_view;
 
         Self::ask(lent, GameStatusRead, move |status| {
           Self::encode(
             &GameStatusReading::of(&status, &level, is_replaying)
               .with_view(&followed, now)
               .with_window_input(is_window_input)
-              .with_drawn(&drawn),
+              .with_drawn(&drawn, debug_view),
           )
         })
       }

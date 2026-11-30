@@ -4,7 +4,8 @@ use crate::bar::developer_bar::DeveloperBar;
 use crate::bar::developer_menu_item::DeveloperMenuItem;
 
 /// Draws a `DeveloperBar` as egui's menu bar: a button a menu, whose popup lists its items, each its label, its console
-/// line as its hint, and a check painted before it where it is marked. A click on an item keeps its line in the bar and
+/// line as its hint, and a check painted before it where it is marked, a line drawn over each item that begins a group
+/// below the first. A click on an item keeps its line in the bar and
 /// closes the menu, as a click outside the menu does.
 pub(crate) struct DeveloperBarView;
 
@@ -20,7 +21,12 @@ impl DeveloperBarView {
     egui::MenuBar::new().ui(ui, |ui| {
       for menu in bar.get_menus() {
         ui.menu_button(egui::RichText::new(&menu.title).monospace(), |ui| {
-          for item in &menu.items {
+          for (index, item) in menu.items.iter().enumerate() {
+            // A group at the menu's top needs no line over it.
+            if item.is_group_start && index > 0 {
+              ui.separator();
+            }
+
             if Self::show_item(ui, item) {
               asked.push(item.line.clone());
             }

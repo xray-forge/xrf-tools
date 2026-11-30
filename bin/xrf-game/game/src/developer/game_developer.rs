@@ -18,8 +18,10 @@ use xrf_math::glam::Vec3;
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::developer::game_bar::GameBar;
+use crate::developer::game_bar_lent::GameBarLent;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_sources::GamePanelSources;
+use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_lent::GameDrawLent;
 use crate::draw::game_drawing::GameDrawing;
 use crate::layer::game_input_fate::GameInputFate;
@@ -369,6 +371,11 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       ));
     }
 
+    // A debug view in place of the normal picture says so, so neither a person nor a capture takes it for play.
+    if lent.debug_view != GameDebugView::Final {
+      lines.push(format!("Debug view: {}", lent.debug_view.get_title()));
+    }
+
     let camera: Vec<String> = Self::get_camera_lines(context.flow.get_running(), lent.viewpoint, now);
 
     // Each open panel filled, never waiting, and lent to the build; each shut one let go of.
@@ -380,6 +387,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       context.view,
       &GameDrawLent {
         kinds: lent.drawn,
+        debug_view: lent.debug_view,
         outline: self.sources.find_outline(),
         game_loop: lent.game_loop,
         latest: latest.as_deref(),
@@ -392,13 +400,14 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
 
     // The bar is filled only while tools mode shows it.
     if self.layer.is_tools() {
-      self.bar.fill(
+      self.bar.fill(&GameBarLent {
         open,
-        lent.drawn,
-        pace.as_ref(),
-        &lent.viewpoint.get_followed(),
-        lent.is_window_input,
-      );
+        drawn: lent.drawn,
+        debug_view: lent.debug_view,
+        pace: pace.as_ref(),
+        followed: &lent.viewpoint.get_followed(),
+        is_window_input: lent.is_window_input,
+      });
     }
 
     let frame: DeveloperFrame = self.layer.build(DeveloperBuild {

@@ -11,9 +11,9 @@ use xrf_game_platform::{PlatformSize, PlatformWindow};
 use xrf_game_settings::GameSettings;
 use xrf_level_source::LevelObjectKind;
 use xrf_renderer::{
-  RenderCapture, RenderCommand, RenderFrameReport, RenderHelperOptions, RenderLoadReport, RenderOverlay, RenderPick,
-  RenderQueue, RenderRect, RenderSelection, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWait,
-  RenderWindowHost, RenderWorkers, RenderWorld,
+  RenderCapture, RenderCommand, RenderDebugView, RenderFrameReport, RenderHelperOptions, RenderLoadReport,
+  RenderOverlay, RenderPick, RenderQueue, RenderRect, RenderSelection, RenderViewOptions, RenderViewportId,
+  RenderViewportLayout, RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
 };
 use xrf_renderer_host::DiskCacheStore;
 use xrf_world::{
@@ -51,6 +51,8 @@ pub struct GameView {
   /// Whether the level's own volumes are drawn, which the developer's tools switch: kept, so settings sent again keep
   /// them.
   is_volumes_shown: AtomicBool,
+  /// The picture the developer's tools show in place of the finished frame: kept, so settings sent again keep it.
+  debug_view: Mutex<RenderDebugView>,
 }
 
 impl GameView {
@@ -96,6 +98,7 @@ impl GameView {
       is_layered: AtomicBool::new(false),
       weather: Arc::new(Mutex::new(None)),
       is_volumes_shown: AtomicBool::new(false),
+      debug_view: Mutex::new(RenderDebugView::Final),
     }
   }
 
@@ -169,9 +172,12 @@ impl GameView {
     self.send_options(settings);
   }
 
-  /// The view's features and upscaling from `settings`, and the level's volumes where the developer's tools show them.
+  /// The view's features and upscaling from `settings`, and the level's volumes and the debug view where the
+  /// developer's tools show them.
   fn send_options(&self, settings: &GameSettings) {
     let mut options: RenderViewOptions = settings.get_view_options();
+
+    options.mode.debug_view = *self.debug_view.lock().unwrap_or_else(PoisonError::into_inner);
 
     if self.is_volumes_shown.load(Ordering::Acquire) {
       options.helpers = RenderHelperOptions {
@@ -313,6 +319,12 @@ impl GameDrawView for GameView {
   /// The level's helpers of those kinds, which the level source already reads and the view otherwise hides.
   fn show_volumes(&self, is_shown: bool, settings: &GameSettings) {
     self.is_volumes_shown.store(is_shown, Ordering::Release);
+    self.send_options(settings);
+  }
+
+  /// The renderer's own debug view, reading what the level already holds on the GPU, the AI map among it.
+  fn show_debug_view(&self, view: RenderDebugView, settings: &GameSettings) {
+    *self.debug_view.lock().unwrap_or_else(PoisonError::into_inner) = view;
     self.send_options(settings);
   }
 }

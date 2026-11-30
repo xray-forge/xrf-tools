@@ -11,6 +11,7 @@ use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panel_sources::GamePanelSources;
+use crate::draw::game_debug_view::GameDebugView;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_DRAWN, StillView};
 
@@ -88,6 +89,7 @@ fn fill(sources: &mut GamePanelSources, open: &BTreeSet<DeveloperPanelKind>) {
       viewpoint: &ACTOR_VIEW,
       is_window_input: true,
       drawn: &NOTHING_DRAWN,
+      debug_view: GameDebugView::Final,
       now: Instant::now(),
     },
   );

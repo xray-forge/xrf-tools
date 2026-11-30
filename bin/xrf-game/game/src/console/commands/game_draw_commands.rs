@@ -5,15 +5,16 @@ use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry};
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::developer::game_panels::GamePanels;
+use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 
-/// The console's command for what the developer's tools draw into the view: presentation's, held with the panels and
-/// never saved, so it works whether a game runs or not, while paused and during a replay, and nothing of it is sent to
-/// the loop or recorded. The tools bar's Draw menu runs it as lines.
+/// The console's commands for what the developer's tools draw into the view and which picture it shows:
+/// presentation's, held with the panels and never saved, so they work whether a game runs or not, while paused and
+/// during a replay, and nothing of them is sent to the loop or recorded. The tools bar's View menu runs them as lines.
 pub(crate) struct GameDrawCommands;
 
 impl GameDrawCommands {
-  /// Puts the drawing's command into `registry`.
+  /// Puts the drawing's commands into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
       "draw",
@@ -22,11 +23,25 @@ impl GameDrawCommands {
        off as given",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::run(state.panels, argument.unwrap_or_default()),
     ));
+    registry.register(ConsoleCommand::new(
+      "debug_view",
+      "[view|off]",
+      "lists the pictures the view can show in place of its normal one, with how their colours read; with a view \
+       shows it, off going back to the normal picture",
+      |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+        Self::run_debug_view(state.panels, argument.unwrap_or_default())
+      },
+    ));
   }
 
   /// The line that draws `kind` where `is_drawn`, and stops drawing it otherwise.
   pub(crate) fn create_line(kind: GameDrawKind, is_drawn: bool) -> String {
     format!("draw {} {}", kind.get_name(), if is_drawn { "on" } else { "off" })
+  }
+
+  /// The line that shows `view`, the normal picture's being `debug_view off`.
+  pub(crate) fn create_debug_view_line(view: GameDebugView) -> String {
+    format!("debug_view {}", view.get_name())
   }
 
   /// Lists every kind where `line` names none; else draws the kind it names or stops, as it says, or switches it;
@@ -58,11 +73,52 @@ impl GameDrawCommands {
     ConsoleAnswer::succeed(vec![Self::describe(panels, kind)])
   }
 
+  /// Lists every picture where `line` names none, the one shown marked; else shows the view it names; refused for a
+  /// name no view has or a word past it.
+  pub(crate) fn run_debug_view(panels: &mut GamePanels, line: &str) -> ConsoleAnswer {
+    let mut words: SplitWhitespace<'_> = line.split_whitespace();
+    let Some(name) = words.next() else {
+      return ConsoleAnswer::succeed(Self::list_debug_views(panels));
+    };
+    let Some(view) = GameDebugView::of_name(name) else {
+      let names: Vec<&str> = GameDebugView::ALL.into_iter().map(GameDebugView::get_name).collect();
+
+      return ConsoleAnswer::fail(format!(
+        "No debug view is named '{name}': show one of {}",
+        names.join(", ")
+      ));
+    };
+
+    if let Some(extra) = words.next() {
+      return ConsoleAnswer::fail(format!("'{extra}' is past what debug_view takes: one view, or off"));
+    }
+
+    panels.set_debug_view(view);
+
+    ConsoleAnswer::succeed(vec![format!("Showing {}: {}", view.get_name(), view.describe())])
+  }
+
   /// Every kind a line: its name, whether it is drawn, and what it draws in which colours.
   fn list(panels: &GamePanels) -> Vec<String> {
     GameDrawKind::ALL
       .into_iter()
       .map(|kind| format!("{} - {}", Self::describe(panels, kind), kind.describe()))
+      .collect()
+  }
+
+  /// Every picture a line: its name, marked `(shown)` where shown, and what it shows in which colours.
+  fn list_debug_views(panels: &GamePanels) -> Vec<String> {
+    GameDebugView::ALL
+      .into_iter()
+      .map(|view| {
+        let shown: &str = if view == panels.get_debug_view() {
+          " (shown)"
+        } else {
+          ""
+        };
+
+        format!("{}{shown} - {}", view.get_name(), view.describe())
+      })
       .collect()
   }
 

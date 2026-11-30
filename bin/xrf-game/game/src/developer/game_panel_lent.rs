@@ -8,6 +8,7 @@ use xrf_game_objects::ObjectId;
 use xrf_game_settings::GameSettingsStore;
 use xrf_renderer::RenderFrameReport;
 
+use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -23,9 +24,9 @@ use crate::weather::game_weather_view::GameWeatherView;
 /// What every panel source may read as it fills its panel, lent for one build: the layer context's settings store, its
 /// view's recent frame times and weather report, where a click picks and where the level's sound is reported, its
 /// flow's running loop, weather and audio and what its view follows, the object asked to inspect and the view's latest
-/// frame report, whether the window's own input plays, what the tools draw into the view, with the developer layer's
-/// click on the view and the build's clock. Each source takes what it needs
-/// and none waits on any of it longer than a short lock or the audio's answer.
+/// frame report, whether the window's own input plays, what the tools draw into the view and which picture it shows,
+/// with the developer layer's click on the view and the build's clock. Each source takes what it needs and none waits
+/// on any of it longer than a short lock or the audio's answer.
 pub(crate) struct GamePanelLent<'a> {
   pub settings: &'a GameSettingsStore,
   /// The ring the render thread extends under its lock once a report.
@@ -54,6 +55,8 @@ pub(crate) struct GamePanelLent<'a> {
   pub is_window_input: bool,
   /// The kinds the tools draw into the view.
   pub drawn: &'a BTreeSet<GameDrawKind>,
+  /// The picture the view shows.
+  pub debug_view: GameDebugView,
   pub now: Instant,
 }
 
@@ -77,6 +80,7 @@ impl<'a> GamePanelLent<'a> {
       viewpoint: context.flow.get_viewpoint(),
       is_window_input: context.window_input.is_playing(),
       drawn: context.panels.get_drawn(),
+      debug_view: context.panels.get_debug_view(),
       now,
     }
   }

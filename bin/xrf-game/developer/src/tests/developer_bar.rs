@@ -189,6 +189,27 @@ fn paints_a_check_before_an_open_panels_item() {
 }
 
 #[test]
+fn draws_a_line_between_groups_of_a_menu_parting_their_items() {
+  let gap = |is_group_start: bool| -> f32 {
+    let mut bar: DeveloperBar = create_bar(&[]);
+    let mut menus: Vec<DeveloperMenu> = bar.get_menus().to_vec();
+
+    menus[GENERAL].items[1].is_group_start = is_group_start;
+    bar.set_menus(menus);
+
+    let mut drawer: Drawer = Drawer::new(bar);
+
+    drawer.open_menu(GENERAL);
+
+    let items: Vec<egui::WidgetRect> = drawer.find_clickable(egui::Order::Foreground);
+
+    items[1].rect.top() - items[0].rect.bottom()
+  };
+
+  assert!(gap(true) > gap(false), "a line's room between save and quit");
+}
+
+#[test]
 fn closes_a_menu_on_a_click_outside_it_asking_nothing() {
   let mut drawer: Drawer = Drawer::new(create_bar(&[]));
 
