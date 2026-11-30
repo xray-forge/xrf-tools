@@ -4,7 +4,7 @@ use std::time::Instant;
 use xrf_audio::{AudioServer, AudioVolumes};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopPace, LoopRefusal, LoopStatus, LoopStepper};
-use xrf_game_movement::{MovementCommand, MovementEvent, MovementHeading};
+use xrf_game_movement::{MovementEvent, MovementHeading};
 use xrf_game_platform::PlatformEvent;
 use xrf_game_settings::{GameInputSettings, GameSettings};
 use xrf_world::{WorldFedCamera, WorldSoundCue, WorldSoundCues};
@@ -13,6 +13,7 @@ use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::host::game_host::GameHost;
+use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
 use crate::look::game_object_feed::GameObjectFeed;
@@ -50,6 +51,10 @@ pub(crate) struct GameRunning {
   /// How each object stands drawn, shared with the world's object feed: what the developer's tools read to tell an
   /// object drawn from one that is not.
   looks: Arc<GameObjectLooks>,
+  /// The level shown, as the load named it: what a screenshot is named and marked by.
+  level: String,
+  /// The seed the game was made with, kept as it starts so presentation reads it without asking the loop.
+  seed: u64,
 }
 
 impl GameRunning {
@@ -75,7 +80,9 @@ impl GameRunning {
       controls,
       looks,
       loop_session,
+      level,
     } = session;
+    let seed: u64 = state.progress.seed;
     let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
     viewpoint.get_look().face(state.movement.get_heading());
@@ -112,6 +119,8 @@ impl GameRunning {
       host,
       viewpoint: Arc::clone(viewpoint),
       looks,
+      level,
+      seed,
     };
 
     // Nothing of the level is heard until it stands ready, seconds after it is shown.
@@ -120,9 +129,19 @@ impl GameRunning {
     Ok(running)
   }
 
-  /// The movement command a platform event asks for by the keys bound, none for one no binding reads.
-  pub(crate) fn read_input(&self, event: &PlatformEvent) -> Option<MovementCommand> {
+  /// What a platform event asks by the keys bound, none for one no binding reads.
+  pub(crate) fn read_input(&self, event: &PlatformEvent) -> Option<GameBindingPress> {
     self.bindings.read(event)
+  }
+
+  /// The level shown, as the load named it.
+  pub(crate) fn get_level(&self) -> &str {
+    &self.level
+  }
+
+  /// The seed the game was made with, which every random draw is keyed by.
+  pub(crate) fn get_seed(&self) -> u64 {
+    self.seed
   }
 
   /// Plays the level's sound at `volumes` from the audio's next block: as the game starts, and as they change.

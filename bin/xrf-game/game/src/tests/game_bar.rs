@@ -105,7 +105,10 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
     ["General", "Panels", "Time", "View"],
     "no menu of its own lists what is drawn"
   );
-  assert_eq!(get_lines(&menus[0]), ["save", "window_input off", "quit"]);
+  assert_eq!(
+    get_lines(&menus[0]),
+    ["save", "window_input off", "screenshot", "screenshot tools", "quit"]
+  );
   assert_eq!(get_checked(&menus[0]), ["Window input"]);
   assert_eq!(menus[1].items.len(), DeveloperPanelKind::ALL.len());
   assert_eq!(get_checked(&menus[1]), ["A-Life"]);
@@ -489,6 +492,42 @@ fn checks_the_window_input_in_the_general_menu_while_it_plays() {
 
   assert!(get_checked(&ignored[0]).is_empty(), "made again as it goes off");
   assert_eq!(get_lines(&ignored[0])[1], "window_input on");
+}
+
+#[test]
+fn the_general_menu_offers_both_screenshots_as_the_console_s_lines() {
+  let mut bar: GameBar = GameBar::default();
+  let menus: Vec<DeveloperMenu> = fill(&mut bar, &BTreeSet::new());
+  let general: &DeveloperMenu = &menus[0];
+  let items: Vec<(&str, &str)> = general
+    .items
+    .iter()
+    .filter(|item| item.label.starts_with("Screenshot"))
+    .map(|item| (item.label.as_str(), item.line.as_str()))
+    .collect();
+
+  assert_eq!(
+    items,
+    [
+      ("Screenshot", "screenshot"),
+      ("Screenshot with tools", "screenshot tools")
+    ]
+  );
+
+  // Clicked with no game running, the console refuses them for that alone.
+  let mut console: GameConsole = console();
+  let mut panels: GamePanels = GamePanels::default();
+
+  for (_, line) in items {
+    bar.lend_bar().ask(String::from(line));
+  }
+
+  for GamePanelAsk::Console(line) in bar.take_asks() {
+    assert_eq!(
+      run(&mut console, &mut panels, &line),
+      "No game runs yet: the level is still opening"
+    );
+  }
 }
 
 #[test]

@@ -20,12 +20,13 @@ default = ["dlss", "mcp"]
 # with FSR instead.
 dlss = ["xrf-renderer/dlss"]
 # The control endpoint agents drive the game through, started only by `--mcp`.
-mcp = ["dep:image", "dep:xrf-game-mcp", "dep:xrf-utils"]
+mcp = ["dep:xrf-game-mcp"]
 
 [dependencies]
 clap = { version = "4.6.6", features = ["derive"] }
-image = { workspace = true, features = ["png"], optional = true }
 log = { workspace = true }
+# Screenshots carry their metadata in a text chunk, which `image`'s encoder does not write.
+png = "0.18.1"
 rayon = "1.12.0"
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -65,13 +66,18 @@ xrf-renderer = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-session = { workspace = true }
 xrf-spawn = { workspace = true }
-xrf-utils = { workspace = true, optional = true }
+xrf-utils = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
-windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_System_ProcessStatus",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+] }
 
 [dev-dependencies]
 xrf-environment = { workspace = true }

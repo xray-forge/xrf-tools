@@ -45,6 +45,7 @@ mod game_play;
 mod game_player_input;
 mod game_readout_lines;
 mod game_recording;
+mod game_screenshot;
 mod game_sound_read;
 #[cfg(feature = "mcp")]
 mod game_sound_reading;

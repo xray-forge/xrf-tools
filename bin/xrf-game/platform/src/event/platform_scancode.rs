@@ -14,6 +14,9 @@ impl PlatformScancode {
   /// F10, which switches tools mode, and with Control and Shift takes the window's input back.
   pub const F10: Self = Self(67);
 
+  /// F12, which takes a screenshot by default, as X-Ray's trees bind it.
+  pub const F12: Self = Self(69);
+
   /// Pause/Break, which switches the developer's pause.
   pub const PAUSE: Self = Self(72);
 

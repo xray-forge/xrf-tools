@@ -17,4 +17,6 @@ pub struct GameBindingSettings {
   pub sprint_toggle: Option<String>,
   /// Switching between walking and flight, the game's own action, which Call of Pripyat binds to nothing.
   pub noclip: Option<String>,
+  /// Taking a screenshot, which X-Ray's trees bind to F12.
+  pub screenshot: Option<String>,
 }

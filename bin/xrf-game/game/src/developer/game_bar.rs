@@ -8,19 +8,21 @@ use crate::console::commands::game_input_commands::GameInputCommands;
 use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
+use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::developer::game_bar_lent::GameBarLent;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::state::game_pause_reason::GamePauseReason;
 
 /// The game's side of tools mode's bar: it owns the bar, fills its menus while tools mode is on from what it is lent,
 /// handing them over only where they differ from the ones it shows, and hands each item clicked over as the console
 /// line it shows, run as the tools' own. Its menus, left to right: General, saving the settings, the window's input,
-/// marked while it plays, and quitting; Panels, every panel, the open ones marked, a click opening one shut and
-/// shutting one open; Time, the developer's pause, marked while it holds the game still, and steps of 1, 10 and 100
+/// marked while it plays, a screenshot clean and one with the tools, and quitting; Panels, every panel, the open ones
+/// marked, a click opening one shut and shutting one open; Time, the developer's pause, marked while it holds the game still, and steps of 1, 10 and 100
 /// ticks; and View, how the view is seen and what is drawn in it, in three groups: the free camera, marked while it
 /// flies; every kind the tools draw into the view, those drawn marked, a click switching one; and the pictures the
 /// view can show, the one shown marked, a click showing one and, on the one shown, going back to the normal picture.
@@ -78,7 +80,7 @@ impl GameBar {
 
   /// Saving the settings as they stand; the window's input, marked while it plays (`is_window_input`), a click leaving
   /// only an agent's input playing then and giving the window its input back otherwise, though with it off no click of
-  /// the window's reaches the bar; and quitting.
+  /// the window's reaches the bar; a screenshot of the world alone and one with the tools; and quitting.
   fn create_general_menu(is_window_input: bool) -> DeveloperMenu {
     DeveloperMenu {
       title: String::from("General"),
@@ -95,6 +97,14 @@ impl GameBar {
             },
           )
         },
+        DeveloperMenuItem::new(
+          "Screenshot",
+          GameScreenshotCommands::create_line(GameScreenshotKind::Clean),
+        ),
+        DeveloperMenuItem::new(
+          "Screenshot with tools",
+          GameScreenshotCommands::create_line(GameScreenshotKind::Tools),
+        ),
         DeveloperMenuItem::new("Quit", GamePlayCommands::QUIT),
       ],
     }

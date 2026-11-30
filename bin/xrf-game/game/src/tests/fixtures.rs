@@ -1,7 +1,9 @@
 use std::collections::BTreeSet;
-use std::sync::mpsc::{self, Receiver};
+use std::fs;
+use std::path::PathBuf;
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, LazyLock, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
@@ -16,15 +18,24 @@ use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
-use xrf_renderer::RenderPick;
+use xrf_renderer::{RenderCapture, RenderPick};
 use xrf_spawn::ClsId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::game_console::GameConsole;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::draw::game_draw_kind::GameDrawKind;
+use crate::read::game_camera_reading::GameCameraReading;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
+use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
+use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
+use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
+use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
+use crate::screenshot::game_screenshot_job::GameScreenshotJob;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
+use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
@@ -201,6 +212,128 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     movement,
     hooks: AlifeHooks::of_defaults().expect("A-Life's hooks"),
   }
+}
+
+/// What a shot of `kind` on `zaton` shows, the game standing at tick 597 and the renderer having reported no frame, as
+/// the context reads it: every field set or, where nothing is known, null.
+pub(crate) fn screenshot_metadata(kind: GameScreenshotKind) -> GameScreenshotMetadata {
+  GameScreenshotMetadata {
+    kind: kind.get_name(),
+    level: Some(String::from("zaton")),
+    taken_at_utc: String::from("2026-11-30T13:03:22.250Z"),
+    game_absent: None,
+    tick: Some(597),
+    time_of_day: Some(String::from("09:00")),
+    time_of_day_s: Some(32_400.0),
+    time_factor: Some(10.0),
+    game_elapsed_ms: Some(5_970),
+    seed: Some(7),
+    is_paused: Some(true),
+    is_replaying: Some(false),
+    weather_cycle: Some(String::from("w_clear1")),
+    view: "free",
+    camera: Some(GameCameraReading::of(&MovementCamera::default())),
+    is_developer_layer_shown: kind.is_tools(),
+    drawn: vec![GameDrawKind::Squads.get_name()],
+    is_drawn_shown: kind.is_tools(),
+    debug_view: "off",
+    drawn_width_px: None,
+    drawn_height_px: None,
+    render_width_px: None,
+    render_height_px: None,
+    antialiasing: None,
+    frame_report_absent: Some("the renderer reported no frame yet"),
+    version: "0.1.0",
+    build_profile: "debug",
+  }
+}
+
+/// A screenshot job of `kind` filed at `place` on `zaton` at 14:03:22 on 30 November 2026, asked now, its frame sent
+/// on the sender answered and its answer on the receiver answered.
+pub(crate) fn screenshot_job(kind: GameScreenshotKind, place: GameScreenshotPlace) -> GameScreenshotJobFixture {
+  let (frame, frame_taken): (Sender<XrfResult<RenderCapture>>, Receiver<XrfResult<RenderCapture>>) = mpsc::channel();
+  let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
+
+  GameScreenshotJobFixture {
+    job: GameScreenshotJob {
+      frame: frame_taken,
+      name: GameScreenshotName {
+        place,
+        time: SCREENSHOT_TIME,
+        level: Some(String::from("zaton")),
+      },
+      metadata: screenshot_metadata(kind),
+      asked: Instant::now(),
+      reply,
+    },
+    frame,
+    answer,
+  }
+}
+
+/// 14:03:22 on 30 November 2026, as the machine's clock shows it.
+pub(crate) const SCREENSHOT_TIME: GameScreenshotTime = GameScreenshotTime {
+  year: 2026,
+  month: 11,
+  day: 30,
+  hour: 14,
+  minute: 3,
+  second: 22,
+};
+
+/// A screenshot job with the ends a test drives it by: where its frame is sent, and where it is answered.
+pub(crate) struct GameScreenshotJobFixture {
+  /// The job, for the writer.
+  pub job: GameScreenshotJob,
+  /// Where the test answers the job's frame, as the renderer would.
+  pub frame: Sender<XrfResult<RenderCapture>>,
+  /// Where the writer answers the job.
+  pub answer: Receiver<GameScreenshotAnswer>,
+}
+
+/// What a console line asked of play as a screenshot: its kind and where it is filed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct GameScreenshotAskedFixture {
+  /// What the picture holds.
+  pub kind: GameScreenshotKind,
+  /// Where it is filed.
+  pub place: GameScreenshotPlace,
+}
+
+/// A screenshot of `kind` the writer saved on `zaton`, 3840 by 2160 pixels.
+pub(crate) fn screenshot_saved(kind: GameScreenshotKind) -> GameScreenshotSaved {
+  GameScreenshotSaved {
+    path: PathBuf::from("screenshots").join("ss_2026-11-30_14-03-22_(zaton).png"),
+    width_px: 3840,
+    height_px: 2160,
+    size_bytes: 14_123_456,
+    metadata: serde_json::to_value(screenshot_metadata(kind)).expect("the metadata as JSON"),
+  }
+}
+
+/// A frame `width` by `height` read back, each pixel's red its column and green its row, as the renderer answers it.
+pub(crate) fn screenshot_frame(width: u32, height: u32) -> RenderCapture {
+  RenderCapture {
+    width,
+    height,
+    pixels: (0..height)
+      .flat_map(|row| (0..width).flat_map(move |column| [column as u8, row as u8, 128, 255]))
+      .collect(),
+    frame: 42,
+  }
+}
+
+/// A folder of its own under the system's temporary one for the test `name`, emptied first.
+pub(crate) fn temporary_folder(name: &str) -> PathBuf {
+  let folder: PathBuf = std::env::temp_dir().join(format!("xrf-game-{name}-{}", std::process::id()));
+  let _ = fs::remove_dir_all(&folder);
+
+  folder
+}
+
+/// Polls `answer` until the writer answers, failing past `wait`.
+pub(crate) fn wait_screenshot(answer: &Receiver<GameScreenshotAnswer>, wait: Duration) -> GameScreenshotAnswer {
+  answer.recv_timeout(wait).expect("the writer answers within its wait")
 }
 
 /// A world holding a floor at `y = 0`, 400 m across, its two faces wound as X-Ray winds them: clockwise from above.

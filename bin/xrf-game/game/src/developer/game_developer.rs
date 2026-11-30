@@ -15,6 +15,7 @@ use xrf_logging::{LogEntry, LogTail, LogTaken};
 
 use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
+use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::developer::game_bar::GameBar;
@@ -25,11 +26,13 @@ use crate::developer::game_readout_lines::GameReadoutLines;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_lent::GameDrawLent;
 use crate::draw::game_drawing::GameDrawing;
+use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::run::game_running::GameRunning;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::state::game_frame::GameFrame;
 use crate::view::game_followed::GameFollowed;
 use crate::view::game_viewpoint::GameViewpoint;
@@ -145,6 +148,21 @@ impl GameDeveloper {
     )
   }
 
+  /// The screenshot `event` asks in `context` by the running game's bindings, none for an event bound otherwise or
+  /// while the drawer is open (`is_drawer_open`), whose line has the keyboard, as X-Ray's console swallows the key:
+  /// one with the developer's tools while tools mode shows them, so a developer with panels open keeps them in the
+  /// picture, else the world alone. Taken here, over every other layer, so it works in tools mode, while paused, while
+  /// a free camera flies and during a replay.
+  fn find_screenshot(
+    event: &PlatformEvent,
+    context: &GameLayerContext<'_>,
+    is_drawer_open: bool,
+  ) -> Option<GameScreenshotKind> {
+    let press: GameBindingPress = context.flow.get_running()?.read_input(event)?;
+
+    GameScreenshotKind::of_key(press, is_drawer_open, context.panels.is_tools())
+  }
+
   /// What a change of whether the layer holds the keyboard and the mouse, from `was` to `is`, tells the chain.
   fn find_fate(was: bool, is: bool) -> GameInputFate {
     match (was, is) {
@@ -191,12 +209,19 @@ impl GameDeveloper {
 }
 
 impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
-  /// The console, tools and pause keys always, and keys, text and the mouse while the drawer is open or tools mode is
-  /// on; opening the first of them seizes the keyboard and the mouse, shutting the last gives them back. The tools key
-  /// and Escape set tools mode through the console's `tools`, and the pause key switches the pause through `pause`, so
-  /// each has one home.
+  /// The screenshot key first, by the player's binding, while the drawer is shut (`find_screenshot`); then the console,
+  /// tools and pause keys always, and keys, text and the mouse while the drawer is open or tools mode is on; opening
+  /// the first of them seizes the keyboard and the mouse, shutting the last gives them back. The screenshot key takes
+  /// its shot through the console's `screenshot`, the tools key and Escape set tools mode through `tools`, and the
+  /// pause key switches the pause through `pause`, so each has one home.
   fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputFate {
     let was_holding: bool = self.layer.is_holding();
+
+    if let Some(kind) = Self::find_screenshot(event, context, self.layer.is_open()) {
+      context.run_console(&GameScreenshotCommands::create_line(kind), GameConsoleAsker::Screenshot);
+
+      return GameInputFate::Kept;
+    }
 
     if !self.layer.take(event, Self::read_view(context.window)) {
       return GameInputFate::Passed;

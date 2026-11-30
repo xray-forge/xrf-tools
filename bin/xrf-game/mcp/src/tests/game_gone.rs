@@ -14,6 +14,7 @@ use crate::bridge::game_launch::GameLaunch;
 use crate::bridge::log::game_logs::GameLogs;
 use crate::tests::fixtures::{create_directory, create_line};
 use crate::wire::game_attach::GameAttach;
+use crate::wire::game_capture_mode::GameCaptureMode;
 use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_response::GameResponse;
@@ -106,7 +107,9 @@ fn an_attached_game_whose_connection_closes_mid_request_is_said_gone_with_its_lo
   assert!(gone.ends_with("] The game cannot run: it panicked"), "{gone}");
   assert!(
     bridge
-      .ask(GameRequestKind::Capture)
+      .ask(GameRequestKind::Capture {
+        mode: GameCaptureMode::default(),
+      })
       .expect_err("let go")
       .to_string()
       .contains("no game runs"),

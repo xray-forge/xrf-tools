@@ -1,5 +1,7 @@
-use xrf_game_movement::MovementAction;
+use xrf_game_movement::{MovementAction, MovementCommand};
 use xrf_game_settings::GameBindingSettings;
+
+use crate::input::game_binding_press::GameBindingPress;
 
 /// An action a key is bound to, by X-Ray's name for it (`default_controls.ltx`, `bind <action> <key>`), as the tree,
 /// the settings file and the console's `bind` name it.
@@ -15,11 +17,13 @@ pub enum GameAction {
   SprintToggle,
   /// Switching between walking and flight, the game's own, which Call of Pripyat binds to nothing.
   Noclip,
+  /// Taking a screenshot, X-Ray's `kSCREENSHOT`, which its trees bind to F12.
+  Screenshot,
 }
 
 impl GameAction {
   /// Every action the game binds.
-  pub const ALL: [Self; 9] = [
+  pub const ALL: [Self; 10] = [
     Self::Forward,
     Self::Back,
     Self::StrafeLeft,
@@ -29,6 +33,7 @@ impl GameAction {
     Self::Accel,
     Self::SprintToggle,
     Self::Noclip,
+    Self::Screenshot,
   ];
 
   /// Its X-Ray name.
@@ -43,6 +48,7 @@ impl GameAction {
       Self::Accel => "accel",
       Self::SprintToggle => "sprint_toggle",
       Self::Noclip => "noclip",
+      Self::Screenshot => "screenshot",
     }
   }
 
@@ -62,7 +68,16 @@ impl GameAction {
       Self::Crouch => Some(MovementAction::Down),
       Self::Accel => Some(MovementAction::Accel),
       Self::SprintToggle => Some(MovementAction::Sprint),
-      Self::Noclip => None,
+      Self::Noclip | Self::Screenshot => None,
+    }
+  }
+
+  /// What it asks once as its key goes down, none for one that drives a movement while held.
+  pub(crate) fn get_press(self) -> Option<GameBindingPress> {
+    match self {
+      Self::Noclip => Some(GameBindingPress::Movement(MovementCommand::ToggleMode)),
+      Self::Screenshot => Some(GameBindingPress::Screenshot),
+      _ => None,
     }
   }
 
@@ -78,6 +93,7 @@ impl GameAction {
       Self::Accel => bindings.accel.as_deref(),
       Self::SprintToggle => bindings.sprint_toggle.as_deref(),
       Self::Noclip => bindings.noclip.as_deref(),
+      Self::Screenshot => bindings.screenshot.as_deref(),
     }
   }
 }

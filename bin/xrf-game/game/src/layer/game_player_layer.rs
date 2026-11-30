@@ -6,6 +6,7 @@ use xrf_game_movement::MovementCommand;
 use xrf_game_platform::PlatformEvent;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
+use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
@@ -74,7 +75,12 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
       return GameInputFate::Passed;
     }
 
-    let command: Option<MovementCommand> = context.flow.get_running().and_then(|running| running.read_input(event));
+    // The screenshot key is the developer layer's, which takes it before this layer whatever holds the input.
+    let command: Option<MovementCommand> = context
+      .flow
+      .get_running()
+      .and_then(|running| running.read_input(event))
+      .and_then(GameBindingPress::into_movement);
 
     self.with_situation(context, |input, situation, acts| {
       input.take(event, command, situation, acts)

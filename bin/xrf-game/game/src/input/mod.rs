@@ -1,4 +1,5 @@
 pub(crate) mod game_action;
+pub(crate) mod game_binding_press;
 pub(crate) mod game_bindings;
 pub(crate) mod game_controls;
 pub(crate) mod game_key_names;

@@ -6,6 +6,7 @@ use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformPointer, Platf
 use xrf_game_settings::{GameInputSettings, GameSettings};
 
 use crate::input::game_action::GameAction;
+use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
 use crate::input::game_key_names::GameKeyNames;
@@ -24,9 +25,15 @@ fn key(scancode: u16, is_down: bool, is_repeat: bool) -> PlatformEvent {
   })
 }
 
-fn movement(kind: MovementInputKind) -> Option<MovementCommand> {
-  Some(MovementCommand::Input(MovementInput { at: AT, kind }))
+fn movement(kind: MovementInputKind) -> Option<GameBindingPress> {
+  Some(GameBindingPress::Movement(MovementCommand::Input(MovementInput {
+    at: AT,
+    kind,
+  })))
 }
+
+/// Switching the movement's mode, as the noclip key asks it.
+const TOGGLE: Option<GameBindingPress> = Some(GameBindingPress::Movement(MovementCommand::ToggleMode));
 
 #[test]
 fn reads_a_bound_key_by_its_place_and_skips_its_repeats() {
@@ -47,17 +54,45 @@ fn reads_a_bound_key_by_its_place_and_skips_its_repeats() {
     })
   );
   assert_eq!(bindings.read(&key(26, true, true)), None);
-  // F12 is bound to nothing.
-  assert_eq!(bindings.read(&key(69, true, false)), None);
+  // F11 is bound to nothing.
+  assert_eq!(bindings.read(&key(68, true, false)), None);
 }
 
 #[test]
 fn reads_the_noclip_key_as_a_mode_toggle_on_its_press_alone() {
   let bindings: GameBindings = GameBindings::default();
 
-  assert_eq!(bindings.read(&key(17, true, false)), Some(MovementCommand::ToggleMode));
+  assert_eq!(bindings.read(&key(17, true, false)), TOGGLE);
   assert_eq!(bindings.read(&key(17, true, true)), None);
   assert_eq!(bindings.read(&key(17, false, false)), None);
+}
+
+#[test]
+fn screenshot_reads_the_trees_f12_and_rebinds() {
+  let screenshot: Option<GameBindingPress> = Some(GameBindingPress::Screenshot);
+  let mut issues: ConfigIssues = ConfigIssues::default();
+  // Anomaly's own line.
+  let controls: GameControls = GameControls::read("bind screenshot kF12\n", &mut issues);
+  let tree: GameBindings = GameBindings::new(&controls, &GameInputSettings::default());
+
+  assert!(issues.iter().next().is_none());
+  assert_eq!(tree.read(&key(69, true, false)), screenshot, "pressed, once");
+  assert_eq!(tree.read(&key(69, true, true)), None, "a repeat is no shot");
+  assert_eq!(tree.read(&key(69, false, false)), None, "let go, nothing");
+  assert_eq!(
+    GameBindings::default().read(&key(69, true, false)),
+    screenshot,
+    "Call of Pripyat's own binds it too"
+  );
+
+  let mut input: GameInputSettings = GameInputSettings::default();
+
+  input.bindings.screenshot = Some(String::from("F11"));
+
+  let rebound: GameBindings = GameBindings::new(&controls, &input);
+
+  assert_eq!(rebound.read(&key(68, true, false)), screenshot);
+  assert_eq!(rebound.read(&key(69, true, false)), None, "F12 let go once rebound");
 }
 
 #[test]
@@ -90,7 +125,7 @@ fn reads_the_trees_controls_and_lays_the_players_bindings_over_them() {
   assert_eq!(bindings.read(&key(44, true, false)), pressed(MovementAction::Up));
   // Actions the tree leaves unbound stay so, an unknown name keeps the tree's; noclip keeps the game's N.
   assert_eq!(bindings.read(&key(224, true, false)), None);
-  assert_eq!(bindings.read(&key(17, true, false)), Some(MovementCommand::ToggleMode));
+  assert_eq!(bindings.read(&key(17, true, false)), TOGGLE);
   // A mouse button is no key the game binds yet: an issue, the action unbound.
   assert_eq!(
     issues.iter().map(ToString::to_string).collect::<Vec<_>>(),

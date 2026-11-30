@@ -6,12 +6,10 @@ use std::time::{Duration, Instant};
 
 use log::{Level, Record};
 use serde_json::Value;
-use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepTaken, LoopStepper};
-use xrf_game_mcp::GameWaitUntil;
+use xrf_game_mcp::{GameCaptureMode, GameResponse, GameWaitUntil};
 use xrf_logging::LogWatches;
-use xrf_renderer::RenderCapture;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_flights::GameConsoleFlights;
@@ -21,29 +19,109 @@ use crate::control::game_control_read::GameControlRead;
 use crate::control::game_wait::GameWait;
 use crate::control::game_wait_goal::GameWaitGoal;
 use crate::control::game_wait_log::GameWaitLog;
+use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
+use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
+use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::state;
+use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_frame, screenshot_job, state, temporary_folder};
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
+/// Polls the capture `id` on `answer` until it is answered, as play polls it each frame.
+fn poll_capture(answer: &Receiver<GameScreenshotAnswer>) -> GameResponse {
+  let deadline: Instant = Instant::now() + WAIT;
+
+  loop {
+    if let Some(response) = GameControl::try_capture("1", answer) {
+      return response;
+    }
+
+    assert!(Instant::now() < deadline, "the capture never answered");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+}
+
 #[test]
-fn fails_a_capture_by_its_reason_alone() {
-  let folder: PathBuf = std::env::temp_dir();
-  let (sender, answer): (Sender<XrfResult<RenderCapture>>, Receiver<XrfResult<RenderCapture>>) = mpsc::channel();
-  let (_, unanswered): (Sender<XrfResult<RenderCapture>>, Receiver<XrfResult<RenderCapture>>) = mpsc::channel();
+fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings_rules() {
+  let folder: PathBuf = temporary_folder("control-capture");
+  let writer: GameScreenshotWriter = GameScreenshotWriter::start(
+    GameScreenshotFolders {
+      screenshots: None,
+      captures: Some(folder.clone()),
+    },
+    Waker::noop().clone(),
+  )
+  .expect("the writer's thread starts");
+  let kind: GameScreenshotKind = GameControl::get_capture_kind(GameCaptureMode::default());
+  let GameScreenshotJobFixture { job, frame, answer } = screenshot_job(kind, GameScreenshotPlace::Captures);
 
-  // The renderer gone before it drew a frame.
-  drop(sender);
+  writer.write(job);
 
+  assert_eq!(kind, GameScreenshotKind::Tools, "the presented frame unless asked");
   assert_eq!(
-    GameControl::capture(Some(folder.as_path()), answer).err(),
-    Some(String::from("the window drew no frame to capture"))
+    GameControl::try_capture("1", &answer),
+    None,
+    "unanswered while the frame is not drawn"
+  );
+  assert!(!folder.exists(), "nothing written yet");
+
+  frame.send(Ok(screenshot_frame(4, 3))).expect("the writer waits for it");
+
+  let response: Value = serde_json::to_value(poll_capture(&answer)).expect("JSON");
+  let result: &Value = &response["result"];
+  let path: PathBuf = PathBuf::from(result["path"].as_str().expect("a path"));
+
+  assert!(path.is_file(), "written once answered: {response}");
+  assert!(path.starts_with(&folder) && path.ends_with("capture_2026-11-30_14-03-22_(zaton).png"));
+  assert_eq!(result["widthPx"], 4);
+  assert_eq!(result["heightPx"], 3);
+  assert_eq!(result["sizeBytes"], std::fs::metadata(&path).expect("the file").len());
+  assert_eq!(result["metadata"]["kind"], "tools");
+  assert_eq!(result["metadata"]["isDeveloperLayerShown"], true);
+  // Nothing omitted: a value not known is present and null, and its absence named.
+  assert!(result["metadata"]["drawnWidthPx"].is_null());
+  assert!(
+    result["metadata"]
+      .as_object()
+      .is_some_and(|metadata| metadata.contains_key("drawnWidthPx")),
+    "{response}"
   );
   assert_eq!(
-    GameControl::capture(None, unanswered).err(),
-    Some(String::from("the game has no folder to write captures to"))
+    result["metadata"]["frameReportAbsent"],
+    "the renderer reported no frame yet"
+  );
+  assert_eq!(
+    GameControl::get_capture_kind(GameCaptureMode::Clean),
+    GameScreenshotKind::Clean
+  );
+
+  drop(writer);
+  let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn fails_a_capture_by_its_reason_alone() {
+  let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
+
+  reply
+    .send(Err(String::from("the window drew no frame to take in 10 s")))
+    .expect("sent");
+
+  assert_eq!(
+    serde_json::to_value(poll_capture(&answer)).expect("JSON")["error"],
+    "the window drew no frame to take in 10 s"
+  );
+
+  // The writer gone before it answered.
+  drop(reply);
+
+  assert_eq!(
+    serde_json::to_value(poll_capture(&answer)).expect("JSON")["error"],
+    "the screenshot writer stopped before it answered"
   );
 }
 

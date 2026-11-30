@@ -43,8 +43,9 @@ cargo run --profile dev-optimized -p xrf-game -- --root C:\Games\anomaly --level
 The cursor is grabbed for mouse look, turned at `input.sensitivity` (0.0025 rad a count). The keys are the tree's own,
 its `configs\default_controls.ltx` (`GameControls`: `bind` and `bind_sec` lines, X-Ray's key names read as SDL's,
 `GameKeyNames`), Call of Pripyat's where the tree has none: W, S, A and D move, Space jumps (rises in flight), Left
-Ctrl sinks in flight, Left Shift walks (flies faster), X toggles sprinting; N switches between walking and flight, as
-an engine's noclip does. The player's own bindings (`input.bindings`, `input.bindings_secondary`, set by the console's
+Ctrl sinks in flight, Left Shift walks (flies faster), X toggles sprinting, F12 takes a screenshot (`bind screenshot
+kF12`, X-Ray's `kSCREENSHOT`); N switches between walking and flight, as an engine's noclip does. The player's own
+bindings (`input.bindings`, `input.bindings_secondary`, set by the console's
 `bind` and `bind_sec`) are laid over them (`GameBindings`), and the settings file keeps only those. The window's close
 quits. Escape shuts the console's drawer, else leaves tools mode (F10), else ends a free camera's flight, else pauses
 and resumes a running game; Pause/Break pauses and resumes a running game whatever holds the keyboard. Every key the
@@ -143,6 +144,29 @@ settings; the AI map's views read the map the level already uploaded as it opene
 shows, the readout says `Debug view: AI map: missing links`, `frame_times` adds `Debug view: ai_links` and the status
 read names it (`debugView`, `off` for the normal picture).
 
+## Screenshots
+
+The console's `screenshot [clean|tools]` (`GameScreenshotCommands`, X-Ray's name), the screenshot key (the
+`screenshot` action, F12 from the tree's `bind screenshot kF12`, rebound by `input.bindings.screenshot`), the bar's
+General menu (Screenshot, Screenshot with tools) and the bridge's `capture` take one. `clean`, the bare command's, is
+the world alone: the renderer's own `RenderCommand::Screenshot` draws the view's finished frame again whole, with no
+overlay (the `draw` kinds, the actor's marker), no outline of the inspected object, no helper (the volumes) and no
+layer (the readouts, panels, bar, toast and notice); a debug view shows, as it is the picture itself. `tools` is the
+frame the window presents (`RenderCommand::Capture`). The key takes a `tools` shot while tools mode is on, a `clean`
+one otherwise, and nothing while the drawer is open; the developer layer reads it before any other key, so it works
+paused, from a free camera and in a replay. While the level opens the console answers that no game runs.
+
+The line asks play (`GameConsoleEffect::Screenshot`), which reads what the shot shows on the main thread
+(`GameScreenshotMetadata`), asks the renderer for the frame and hands both to `GameScreenshotWriter`, one named thread
+(`xrf-screenshots`) that waits for the frame (10 s from the ask), encodes the PNG and writes it, so neither the console
+nor the bridge holds the main thread; at most eight shots wait in it, the next refused with its reason. The file,
+`ss_<date>_<time>_(<level>).png` in local time under `appdata/xrf-game/screenshots/` (the bridge's are
+`capture_...` under `captures/`), is staged in a hidden sibling and linked under the first name no file holds, `-2`
+and on for a second shot in the same second, so nothing is replaced and no part-written file stands under a name. The
+PNG carries the metadata as JSON in one `iTXt` chunk under the keyword `xrf-game`, by the readings' rules, and is
+tagged sRGB. The line answers once the file is written, and a key's line is toasted even when it succeeds; the writer
+logs each under `xrf_game::screenshot`. A shot sends the loop nothing and is never recorded.
+
 ## The run
 
 What the game holds lives as long as one of three things. The host, for the whole run: the shell (`GameShell`: the
@@ -218,12 +242,14 @@ lends each layer in turn, so no layer holds another:
   requests not yet answered and their console lines' answers, and the next bridge starts from nothing held. `pose`
   (`GameControlPose`: the actor's, a camera command to the loop, a walking actor moved with it, refused while a replay
   lets live commands go; or with `camera: "free"` the free camera's, taken at once, paused or replaying), `console`,
-  `wait`, `capture` (the window's next frame to `appdata/xrf-game/captures/`) and `quit`. A `wait` (`GameWait`) waits
+  `wait`, `capture` (a [screenshot](#screenshots) of `mode` `tools`, the presented frame, unless `clean` is asked,
+  filed in `appdata/xrf-game/captures/`, answered once the writer wrote it: `path`, `widthPx`, `heightPx`,
+  `sizeBytes`, `metadata`) and `quit`. A `wait` (`GameWait`) waits
   for a tick, ticks or game seconds from the latest frame, or a log record holding a text, logged after it was taken
   (a `LogWatch` armed on the logger's `LogWatches`, leaving out the console lines' own echo), within its own timeout;
   it fails at once where the loop is paused short of a tick or time goal (the pace read before the frame, as it is
   published after it), or stopped; a goal met before its `console` line answered is held until it does. A console
-  line or a read of the loop waits at most 35 s, past the bridge's 30 s, then fails by its reason. A `read`
+  line, a read of the loop or a capture waits at most 35 s, past the bridge's 30 s, then fails by its reason. A `read`
   (`GameControlRead`) answers as JSON what a developer panel shows, through the panel's own read from what a build
   lends the panels (`GamePanelLent`, which lends only what panels read): the status, A-Life and an object through the
   loop's `GameRead`s, the frame from the view's latest report and frame times, the weather through
@@ -276,15 +302,18 @@ lends each layer in turn, so no layer holds another:
   as `audio.volumes.<name> <value>`; the listener, the voices loudest first, the music with the level's tracks to pick
   (run as `set_music <track>|auto`) and the ambient's channels, the mixer with its refusals and the gains the audio says
   it plays at, and the acoustics. Tools mode's bar (`GameBar`), its menus made each fill while tools mode is on and
-  handed over only where they differ: General (Save settings, Window input, checked while it plays, Quit), Panels
+  handed over only where they differ: General (Save settings, Window input, checked while it plays, Screenshot,
+  Screenshot with tools, Quit), Panels
   (every panel, the open ones checked), Time (Pause, checked while the developer's pause holds the game still, and Step
   1, 10 and 100) and View (Free camera, checked while it flies, every `draw` kind, every offered debug view); each item
-  clicked runs its console line (`save`, `window_input on|off`, `quit`, `panel <name> on|off`, `pause on|off`,
+  clicked runs its console line (`save`, `window_input on|off`, `screenshot`, `screenshot tools`, `quit`,
+  `panel <name> on|off`, `pause on|off`,
   `step <ticks>`, `free_camera on|off`, `draw <kind> on|off`, `debug_view <view>|off`) as the tools' own
   (`GameConsoleAsker::Tools`), echoed in the drawer and toasted while it is shut, as every panel's line is. Each line
   anything but the drawer runs is built by its command's own module (`create_*_line`, or a constant for a fixed line),
   and one test runs every built line through the console. Every console line run is logged at debug under
-  `xrf_game::console::line` with who ran it (the drawer, the tools, a key, the bridge), not its answer.
+  `xrf_game::console::line` with who ran it (the drawer, the tools, a key, the screenshot key, the bridge), not its
+  answer. The screenshot key is read here, before any other key, by the player's binding, while the drawer is shut.
 - `GamePlayerLayer`: the game itself, what it makes of input in `GamePlayerInput`. The mouse turns the look, the keys
   bound become the loop's movement commands (the player held while loading, and sent nothing while the loop is paused
   or stepping), or while a free camera flies they fly it; each frame the loop is checked for still stepping and what
@@ -358,8 +387,8 @@ level change is not recorded yet; a recording ends at one.
 ## Files
 
 - Its own files sit under `appdata/xrf-game/` beside the executable when that directory accepts files, else in its
-  local data directory (`com.xrf.game`): `settings.ltx`, and `cache/` with the renderer's pipeline cache
-  (`GameDirectories`).
+  local data directory (`com.xrf.game`): `settings.ltx`, `cache/` with the renderer's pipeline cache, `screenshots/`
+  with the player's screenshots and `captures/` with the bridge's (`GameDirectories`).
 - Its logs are `xrf-game.<UTC start>.<process>.log` in the `appdata/logs/` it shares with the desktop app, through
   [xrf-logging](../../../crates/xrf-logging/README.md) (`GameLogSetup`, answering a `GameLog`: the console's tail, the
   logger's levels and the watches the bridge's waits arm). The console's `log_level [target] [level|default]` shows

@@ -1,4 +1,5 @@
 pub(crate) mod game_attach;
+pub(crate) mod game_capture_mode;
 pub(crate) mod game_event;
 pub(crate) mod game_frame_section;
 pub(crate) mod game_input;

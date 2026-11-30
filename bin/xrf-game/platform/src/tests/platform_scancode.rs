@@ -27,6 +27,7 @@ fn names_each_key_the_game_reads_as_sdl_names_it() {
   for (name, key) in [
     ("Escape", PlatformScancode::ESCAPE),
     ("F10", PlatformScancode::F10),
+    ("F12", PlatformScancode::F12),
     ("Pause", PlatformScancode::PAUSE),
     ("Left Ctrl", PlatformScancode::LEFT_CONTROL),
     ("Right Ctrl", PlatformScancode::RIGHT_CONTROL),

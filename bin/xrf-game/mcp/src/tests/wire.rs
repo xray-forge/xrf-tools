@@ -3,6 +3,7 @@ use std::time::Duration;
 use serde_json::json;
 
 use crate::bridge::game_line::GameLine;
+use crate::wire::game_capture_mode::GameCaptureMode;
 use crate::wire::game_event::GameEvent;
 use crate::wire::game_frame_section::GameFrameSection;
 use crate::wire::game_input::GameInput;
@@ -442,11 +443,35 @@ fn writes_a_move_naming_no_place_without_one() {
 fn writes_a_request_as_one_flat_object() {
   let line: String = serde_json::to_string(&GameRequest {
     id: String::from("1"),
-    kind: GameRequestKind::Capture,
+    kind: GameRequestKind::Capture {
+      mode: GameCaptureMode::Clean,
+    },
   })
   .expect("it serializes");
 
-  assert_eq!(line, r#"{"id":"1","kind":"capture"}"#);
+  assert_eq!(line, r#"{"id":"1","kind":"capture","mode":"clean"}"#);
+}
+
+#[test]
+fn a_capture_defaults_to_tools_and_reads_its_mode() {
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"1","kind":"capture"}"#).map(|request| request.kind),
+    Some(GameRequestKind::Capture {
+      mode: GameCaptureMode::Tools
+    }),
+    "the presented frame, how an agent reads a panel"
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"1","kind":"capture","mode":"clean"}"#).map(|request| request.kind),
+    Some(GameRequestKind::Capture {
+      mode: GameCaptureMode::Clean
+    })
+  );
+  assert_eq!(
+    GameRequest::parse(r#"{"id":"1","kind":"capture","mode":"jpeg"}"#),
+    None,
+    "no mode but the two"
+  );
 }
 
 #[test]

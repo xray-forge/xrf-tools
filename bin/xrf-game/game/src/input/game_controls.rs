@@ -17,7 +17,8 @@ pub struct GameControls {
 
 impl Default for GameControls {
   /// Call of Pripyat's own: W and S as `forward` and `back`, A and D as `lstrafe` and `rstrafe`, Space as `jump`,
-  /// Left Ctrl as `crouch`, Left Shift as `accel`, X as `sprint_toggle`; and N for the game's `noclip`.
+  /// Left Ctrl as `crouch`, Left Shift as `accel`, X as `sprint_toggle`, F12 as `screenshot`; and N for the game's
+  /// `noclip`.
   fn default() -> Self {
     Self {
       primary: BTreeMap::from([
@@ -29,6 +30,7 @@ impl Default for GameControls {
         (GameAction::Crouch, PlatformScancode::LEFT_CONTROL),
         (GameAction::Accel, PlatformScancode::LEFT_SHIFT),
         (GameAction::SprintToggle, PlatformScancode::X),
+        (GameAction::Screenshot, PlatformScancode::F12),
         (GameAction::Noclip, Self::NOCLIP),
       ]),
       secondary: BTreeMap::new(),

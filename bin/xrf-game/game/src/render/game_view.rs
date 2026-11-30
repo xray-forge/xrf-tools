@@ -12,8 +12,8 @@ use xrf_game_settings::GameSettings;
 use xrf_level_source::LevelObjectKind;
 use xrf_renderer::{
   RenderCapture, RenderCommand, RenderDebugView, RenderFrameReport, RenderHelperOptions, RenderLoadReport,
-  RenderOverlay, RenderPick, RenderQueue, RenderRect, RenderSelection, RenderViewOptions, RenderViewportId,
-  RenderViewportLayout, RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
+  RenderOverlay, RenderPick, RenderQueue, RenderRect, RenderScreenshot, RenderSelection, RenderViewOptions,
+  RenderViewportId, RenderViewportLayout, RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
 };
 use xrf_renderer_host::DiskCacheStore;
 use xrf_world::{
@@ -222,6 +222,23 @@ impl GameView {
 
     self.queue.send(RenderCommand::Capture {
       id: Self::VIEWPORT,
+      reply,
+    });
+
+    answer
+  }
+
+  /// Asks for the view's next finished frame drawn again whole as the renderer's own screenshot draws it, answered on
+  /// the receiver: the world and the debug view shown, with no overlay, no outline of the selection, no helper and no
+  /// layer; none comes while the view draws no scene, and the renderer answers why where it has none to draw.
+  pub fn screenshot(&self) -> Receiver<XrfResult<RenderCapture>> {
+    // todo: keep the HUD layer in a clean shot once the game draws one: the renderer's screenshot draws no layer, and
+    //  the view takes one layer a viewport, which the developer layer holds.
+    let (reply, answer) = mpsc::channel();
+
+    self.queue.send(RenderCommand::Screenshot {
+      id: Self::VIEWPORT,
+      screenshot: RenderScreenshot::default(),
       reply,
     });
 

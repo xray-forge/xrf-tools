@@ -329,8 +329,30 @@ impl McpTools {
       },
       {
         "name": "game_capture",
-        "description": "Read the window's next frame back to a PNG file and answer its path.",
-        "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+        "description": "Write the view's next frame to a PNG file in the game's captures folder and answer once the \
+          file is written, so it can be read next: `path`, the picture's `widthPx` and `heightPx`, the file's \
+          `sizeBytes`, and the `metadata` the PNG carries in its `xrf-game` text chunk (the kind, level, tick, time \
+          of day, seed, whether paused or replaying, what the view follows and the camera it was drawn through, \
+          the weather cycle, what is drawn and the debug view, the drawn and render sizes, the antialiasing, the \
+          version). `mode` `tools` (the default) is the frame the window presents, the developer's readouts, \
+          panels, bar and what `draw` draws included: how a panel is read. `clean` is the world alone, drawn again \
+          by the renderer's screenshot with no developer layer, no `draw` overlay, no volumes, no outline of the \
+          inspected object and no actor marker; a `debug_view` shows in both. Written off the game's main thread; \
+          a frame not drawn within 10 s, or eight shots still being written, is refused with its reason. Taken \
+          while paused, from a free camera and in a replay; while the level loads a `tools` capture takes the \
+          loading view.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": ["tools", "clean"],
+              "description": "What the picture holds: `tools` (the default), the presented frame; `clean`, the \
+                world alone"
+            }
+          },
+          "additionalProperties": false
+        }
       },
       {
         "name": "game_log",
@@ -408,7 +430,7 @@ impl McpTools {
       "game_input" => Self::read_request("input", arguments).and_then(|kind| bridge.ask(kind)),
       "game_console" => Self::read_request("console", arguments).and_then(|kind| bridge.ask(kind)),
       "game_wait" => Self::read_wait(arguments).and_then(|request| bridge.wait(request)),
-      "game_capture" => bridge.ask(GameRequestKind::Capture),
+      "game_capture" => Self::read_request("capture", arguments).and_then(|kind| bridge.ask(kind)),
       "game_log" => GameLogQuery::of(arguments)
         .map_err(GameFailure::refused)
         .and_then(|query| bridge.read_log(&query)),

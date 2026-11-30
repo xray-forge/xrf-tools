@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use crate::endpoint::game_endpoint::GameEndpoint;
 use crate::endpoint::game_endpoint_inbox::GameEndpointInbox;
 use crate::endpoint::game_endpoint_message::GameEndpointMessage;
+use crate::wire::game_capture_mode::GameCaptureMode;
 use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
@@ -54,7 +55,9 @@ fn reads_each_request_skips_what_is_none_and_says_its_input_ended_waking_the_gam
       }),
       GameEndpointMessage::Request(GameRequest {
         id: String::from("2"),
-        kind: GameRequestKind::Capture,
+        kind: GameRequestKind::Capture {
+          mode: GameCaptureMode::Tools,
+        },
       }),
       GameEndpointMessage::Ended,
     ]

@@ -30,6 +30,8 @@ use crate::logging::game_log::GameLog;
 use crate::run::game_flow::GameFlow;
 use crate::run::game_play::GamePlay;
 use crate::run::game_shell::GameShell;
+use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
+use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::session::game_load_request::GameLoadRequest;
 
 /// One run of the game: the load its arguments ask for started on a thread of its own, then the shell (the window and
@@ -78,6 +80,9 @@ impl GameRun {
       },
     )?;
 
+    let screenshots: GameScreenshotWriter =
+      GameScreenshotWriter::start(GameScreenshotFolders::of(directories), waker.to_waker())?;
+
     progress.begin(GameLoadStage::Renderer);
 
     let mut shell: GameShell = GameShell::start(&request.level, settings, directories, &pool, &waker)?;
@@ -103,6 +108,8 @@ impl GameRun {
           flow,
           Self::get_window_input(arguments),
           GameConsole::new(log.levels),
+          // Ends with play, before the shell stops the renderer its jobs wait on.
+          screenshots,
         ),
         layers,
       );
@@ -165,11 +172,6 @@ impl GameRun {
       return Ok(None);
     };
 
-    Ok(Some(GameControl::new(
-      endpoint,
-      level_name,
-      directories.get_captures_directory(),
-      log,
-    )))
+    Ok(Some(GameControl::new(endpoint, level_name, log)))
   }
 }

@@ -18,6 +18,7 @@ pub use crate::endpoint::game_endpoint::GameEndpoint;
 pub use crate::endpoint::game_endpoint_message::GameEndpointMessage;
 pub use crate::server::mcp_server::McpServer;
 pub use crate::wire::game_attach::GameAttach;
+pub use crate::wire::game_capture_mode::GameCaptureMode;
 pub use crate::wire::game_event::GameEvent;
 pub use crate::wire::game_frame_section::GameFrameSection;
 pub use crate::wire::game_input::GameInput;

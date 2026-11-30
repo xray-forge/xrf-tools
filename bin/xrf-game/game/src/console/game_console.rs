@@ -15,6 +15,7 @@ use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::commands::game_render_commands::GameRenderCommands;
+use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::commands::game_time_commands::GameTimeCommands;
 use crate::console::commands::game_weather_commands::GameWeatherCommands;
@@ -54,6 +55,7 @@ impl GameConsole {
     GameTimeCommands::register(&mut registry);
     GamePaceCommands::register(&mut registry);
     GameRenderCommands::register(&mut registry);
+    GameScreenshotCommands::register(&mut registry);
     GamePanelCommands::register(&mut registry);
     GameDrawCommands::register(&mut registry);
     GameWeatherCommands::register(&mut registry);

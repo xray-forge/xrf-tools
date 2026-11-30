@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::wire::game_capture_mode::GameCaptureMode;
 use crate::wire::game_input::GameInput;
 use crate::wire::game_pose_camera::GamePoseCamera;
 use crate::wire::game_read_subject::GameReadSubject;
@@ -46,8 +47,13 @@ pub enum GameRequestKind {
   /// Waits for its goal, the request's `goal` and arguments, `timeout_ms` and `console` beside the kind, answered once
   /// met or failed: at its timeout, or at once where the loop stands still short of a tick or time goal, or stopped.
   Wait(GameWaitRequest),
-  /// Reads the window's next frame back and writes it to a PNG file, answered with its path.
-  Capture,
+  /// Writes the view's next frame to a PNG file in the game's captures folder, as `mode` asks it, the presented frame
+  /// unless given; answered once the file is written, with its path, its size and the metadata it carries.
+  Capture {
+    /// What the picture holds.
+    #[serde(default)]
+    mode: GameCaptureMode,
+  },
   /// Quits the game as its close button does.
   Quit,
 }
@@ -66,7 +72,7 @@ impl GameRequestKind {
       Self::Pose { position, target, .. } => Self::check_pose(position, target),
       Self::Input { inputs } => Self::check_inputs(inputs),
       Self::Wait(request) => request.check(),
-      Self::Console { .. } | Self::Capture | Self::Quit => None,
+      Self::Console { .. } | Self::Capture { .. } | Self::Quit => None,
     }
   }
 

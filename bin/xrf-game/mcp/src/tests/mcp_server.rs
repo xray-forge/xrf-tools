@@ -10,6 +10,7 @@ use crate::bridge::game_launch_window_input::GameLaunchWindowInput;
 use crate::bridge::log::game_logs::GameLogs;
 use crate::server::mcp_server::McpServer;
 use crate::server::mcp_tools::McpTools;
+use crate::wire::game_capture_mode::GameCaptureMode;
 use crate::wire::game_frame_section::GameFrameSection;
 use crate::wire::game_input::GameInput;
 use crate::wire::game_pose_camera::GamePoseCamera;
@@ -111,6 +112,8 @@ fn fails_a_call_as_a_tool_result_and_an_unknown_method_or_tool_as_an_error() {
   assert!(refuse(&mut server, "game_read", r#"{"what":"status"}"#).contains("no game runs"));
   assert!(refuse(&mut server, "game_read", r#"{"what":"dreams"}"#).contains("unknown variant `dreams`"));
   assert!(refuse(&mut server, "game_pose", r#"{"position":[1,2]}"#).contains("the arguments do not read"));
+  assert!(refuse(&mut server, "game_capture", r#"{"mode":"jpeg"}"#).contains("unknown variant `jpeg`"));
+  assert!(refuse(&mut server, "game_capture", r#"{"mode":"clean"}"#).contains("no game runs"));
   assert_eq!(
     answer(
       &mut server,
@@ -213,12 +216,17 @@ fn refuses_an_argument_a_tools_schema_does_not_name_naming_those_it_does() {
     (
       "game_capture",
       r#"{"path":"a.png"}"#,
-      "game_capture takes no argument path; it takes none",
+      "game_capture takes no argument path; it takes mode",
     ),
     (
       "game_errors",
       r#"{"since":"x"}"#,
       "game_errors takes no argument since; it takes after",
+    ),
+    (
+      "game_quit",
+      r#"{"now":true}"#,
+      "game_quit takes no argument now; it takes none",
     ),
   ] {
     let text: String = refuse(&mut server, name, arguments);
@@ -386,7 +394,11 @@ fn find_enum(tool: &str, path: &str) -> Vec<String> {
 
 #[test]
 fn lists_in_each_schema_enum_exactly_the_names_its_wire_type_reads() {
-  let pairs: [(Vec<String>, Vec<String>); 6] = [
+  let pairs: [(Vec<String>, Vec<String>); 7] = [
+    (
+      find_enum("game_capture", "/properties/mode/enum"),
+      list_variants::<GameCaptureMode>(|name| json!(name)),
+    ),
     (
       find_enum("game_read", "/properties/what/enum"),
       list_variants::<GameReadSubject>(|name| json!({ "what": name })),

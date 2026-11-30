@@ -1,6 +1,5 @@
 pub(crate) mod alife;
 pub(crate) mod draw;
-#[cfg(feature = "mcp")]
 pub(crate) mod game_camera_reading;
 #[cfg(feature = "mcp")]
 pub(crate) mod game_free_camera_reading;

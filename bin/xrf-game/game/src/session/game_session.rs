@@ -71,6 +71,8 @@ pub struct GameSession {
   /// Where the loop over the state takes its commands and who watches it step: live and unwatched, unless the
   /// request records the session or replays one. Whom it wakes is set by whoever starts the loop.
   pub loop_session: LoopSession<GameState>,
+  /// The level's name, as the request names it.
+  pub level: String,
 }
 
 impl GameSession {
@@ -163,6 +165,7 @@ impl GameSession {
       controls: start.controls,
       looks: Arc::new(start.looks),
       loop_session,
+      level: level_name.to_owned(),
     })
   }
 

@@ -1,19 +1,15 @@
-use std::io::Cursor;
-use std::path::{Path, PathBuf};
-use std::sync::mpsc::Receiver;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
+use std::time::{Duration, Instant};
 
-use image::{ImageFormat, RgbaImage};
 use serde_json::{Value, json};
 use xrf_error::XrfResult;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::GameLoop;
 use xrf_game_mcp::{
-  GameEndpoint, GameEndpointMessage, GameEvent, GameRequest, GameRequestKind, GameResponse, GameWaitRequest,
+  GameCaptureMode, GameEndpoint, GameEndpointMessage, GameEvent, GameRequest, GameRequestKind, GameResponse,
+  GameWaitRequest,
 };
 use xrf_game_platform::PlatformEvent;
-use xrf_renderer::RenderCapture;
-use xrf_utils::StagedFile;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
@@ -30,19 +26,23 @@ use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::read::game_status_shown::GameStatusShown;
 use crate::run::game_running::GameRunning;
+use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
+use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
+use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::state::game_state::GameState;
 
 /// The game's answers to the control endpoint, as the topmost presentation layer: what a developer panel shows, read
 /// as JSON, the actor's or a free camera stood where asked, input played as the window would deliver it (fed to every
 /// layer with the window's own), a console line run as the drawer runs it, a wait for a tick, game time or a log
-/// record, the window's frame written to a file, and a quit. A request still unanswered as play ends is answered as
-/// failed.
+/// record, a capture handed to the screenshot writer and answered once its file is written, never waited on here, and a
+/// quit. A request still unanswered as play ends is answered as failed.
 ///
 /// Each frame settles in one order, a rule the bridge's answers rely on:
 /// 1. the level ready is announced, once;
 /// 2. input requests whose input has run out are answered (`GameControlInput`);
-/// 3. requests waiting on the loop, the console or a goal are answered where their answer came or their deadline
-///    passed;
+/// 3. requests waiting on the loop, the console, the screenshot writer or a goal are answered where their answer came
+///    or their deadline passed;
 /// 4. every message waiting is taken in the order it came: a request is checked (`GameRequestKind::check`), then done
 ///    or kept until its answer comes; a bridge leaving drops all it asked and lets go of what its input holds; the
 ///    starting bridge's input ending, or a quit, ends play and leaves the messages after it;
@@ -52,8 +52,6 @@ pub(crate) struct GameControl {
   endpoint: GameEndpoint,
   /// The level shown, as the ready event names it.
   level: String,
-  /// Where captures are written, none where the game has no folder for them.
-  captures: Option<PathBuf>,
   /// What reads what the panels show, with its own sound read.
   read: GameControlRead,
   /// Whether the bridge was told the level stood ready.
@@ -67,8 +65,8 @@ pub(crate) struct GameControl {
 }
 
 impl GameControl {
-  /// How long a capture waits for the next frame: a minimised window draws none.
-  const CAPTURE_WAIT: Duration = Duration::from_secs(10);
+  /// What a capture whose writer stopped before it answered is answered with.
+  const WRITER_GONE: &'static str = "the screenshot writer stopped before it answered";
 
   /// How long a console line or a read of the loop is held for its answer: past the bridge's wait for it, by when
   /// nobody waits for it any more.
@@ -77,13 +75,11 @@ impl GameControl {
   /// What a request still unanswered as play ends is answered with.
   const ENDED: &'static str = "the game ended before it answered";
 
-  /// Answers `endpoint`'s requests for the game showing `level`, writing captures to `captures`, its waits watching
-  /// `log`.
-  pub(crate) fn new(endpoint: GameEndpoint, level: &str, captures: Option<PathBuf>, log: GameWaitLog) -> Self {
+  /// Answers `endpoint`'s requests for the game showing `level`, its waits watching `log`.
+  pub(crate) fn new(endpoint: GameEndpoint, level: &str, log: GameWaitLog) -> Self {
     Self {
       endpoint,
       level: level.to_owned(),
-      captures,
       read: GameControlRead::default(),
       is_announced: false,
       input: GameControlInput::default(),
@@ -187,17 +183,31 @@ impl GameControl {
           Err(reason) => GameResponse::fail(&id, reason),
         });
       }
-      GameRequestKind::Capture => {
-        self
-          .endpoint
-          .answer(&match Self::capture(self.captures.as_deref(), context.view.capture()) {
-            Ok(result) => GameResponse::succeed(&id, result),
-            Err(reason) => GameResponse::fail(&id, reason),
-          });
+      GameRequestKind::Capture { mode } => {
+        let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
+
+        context.take_screenshot(GameScreenshotAsk {
+          kind: Self::get_capture_kind(mode),
+          place: GameScreenshotPlace::Captures,
+          reply,
+        });
+        self.waits.push(GameControlWait::Capture {
+          id,
+          answer,
+          deadline: now + Self::ANSWER_DEADLINE,
+        });
       }
     }
 
     false
+  }
+
+  /// The screenshot a capture's `mode` takes.
+  pub(crate) fn get_capture_kind(mode: GameCaptureMode) -> GameScreenshotKind {
+    match mode {
+      GameCaptureMode::Tools => GameScreenshotKind::Tools,
+      GameCaptureMode::Clean => GameScreenshotKind::Clean,
+    }
   }
 
   /// Takes the wait `request` asks, its goal armed before its console line runs, so what the line logs or steps can
@@ -270,6 +280,9 @@ impl GameControl {
         Some(Err(reason)) => Some(GameResponse::fail(id, reason)),
         None => (now >= *deadline).then(|| GameResponse::fail(id, Self::describe_unanswered("the game loop"))),
       },
+      GameControlWait::Capture { id, answer, deadline } => Self::try_capture(id, answer).or_else(|| {
+        (now >= *deadline).then(|| GameResponse::fail(id, Self::describe_unanswered("the screenshot writer")))
+      }),
       GameControlWait::Wait(wait) => {
         if let Some(ticket) = wait.console
           && let Some(answer) = context.take_console_answer(ticket)
@@ -305,32 +318,18 @@ impl GameControl {
     )
   }
 
-  /// Waits for the frame `answer` brings and writes it to a PNG file in `captures`, the captures folder, answering its
-  /// path, or why it could not, the reason alone, which the bridge says the game refused.
-  pub(crate) fn capture(captures: Option<&Path>, answer: Receiver<XrfResult<RenderCapture>>) -> Result<Value, String> {
-    let folder: &Path = captures.ok_or("the game has no folder to write captures to")?;
-    let capture: RenderCapture = answer
-      .recv_timeout(Self::CAPTURE_WAIT)
-      .map_err(|_| String::from("the window drew no frame to capture"))?
-      .map_err(|error| format!("the renderer read no frame back: {error}"))?;
-    let stamp: u128 = SystemTime::now()
-      .duration_since(UNIX_EPOCH)
-      .unwrap_or_default()
-      .as_millis();
-    let path: PathBuf = folder.join(format!("capture-{stamp}-{}.png", capture.frame));
-    let width: u32 = capture.width;
-    let height: u32 = capture.height;
-    let image: RgbaImage =
-      RgbaImage::from_raw(width, height, capture.pixels).ok_or("the capture's pixels do not fill its size")?;
-    let mut png: Vec<u8> = Vec::new();
-
-    image
-      .write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
-      .map_err(|error| format!("the capture cannot be encoded: {error}"))?;
-    StagedFile::write_creating_directories(&path, &png)
-      .map_err(|error| format!("the capture cannot be written to '{}': {error}", path.display()))?;
-
-    Ok(json!({ "path": path.display().to_string(), "widthPx": width, "heightPx": height }))
+  /// The answer to the capture `id` once the writer answered on `answer`, none while it writes: the file written, as
+  /// its path, sizes and metadata, or why none was, the reason alone, which the bridge says the game refused.
+  pub(crate) fn try_capture(id: &str, answer: &Receiver<GameScreenshotAnswer>) -> Option<GameResponse> {
+    match answer.try_recv() {
+      Ok(Ok(saved)) => Some(match serde_json::to_value(&saved) {
+        Ok(result) => GameResponse::succeed(id, result),
+        Err(error) => GameResponse::fail(id, format!("the capture's answer cannot be written: {error}")),
+      }),
+      Ok(Err(reason)) => Some(GameResponse::fail(id, reason)),
+      Err(TryRecvError::Empty) => None,
+      Err(TryRecvError::Disconnected) => Some(GameResponse::fail(id, Self::WRITER_GONE)),
+    }
   }
 }
 

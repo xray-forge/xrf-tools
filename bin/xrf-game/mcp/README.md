@@ -90,13 +90,16 @@ Rules:
   connection ending is a leave, never a quit.
 - Each side skips a line it cannot read.
 - The game's standard error is not piped: its log file holds every record.
-- A capture is answered as the path of the PNG the game wrote and its `widthPx` and `heightPx`.
+- A capture takes `mode` (`GameCaptureMode`): `tools`, the presented frame, unless `clean` is asked, the world alone.
+  It is answered once the PNG is written, off the game's main thread, as its `path`, the picture's `widthPx` and
+  `heightPx`, the file's `sizeBytes` and the `metadata` its `xrf-game` text chunk holds.
 
 ## The bridge's tools
 
 **Arguments.** Every tool refuses an argument its schema does not name, naming those it takes, and every schema says
 `additionalProperties: false`; a test holds each schema's enum lists against the names its wire type reads. `game_read`,
-`game_pose`, `game_input` and `game_console` read their arguments as the wire's own request of that kind, so the bridge
+`game_pose`, `game_input`, `game_console` and `game_capture` read their arguments as the wire's own request of that
+kind, so the bridge
 and the game hold them to the one check.
 
 **Failures** (`GameFailure`) say who failed once, in their first words, with no second prefix: `The bridge refused: `
@@ -124,7 +127,8 @@ started one), `game_read`, `game_pose`, `game_input`, `game_console` (a line run
 its drawer, answered with its lines, a refused line the game's refusal), `game_wait` (the `wait` request: exactly one
 of `tick`, `ticks`, `game_seconds` or `log`, with `timeout_ms` and `console`, refused before the game is asked where
 they name none, two, or a value out of bounds; the bridge waits the timeout and its 30 s answer wait for that request
-alone), `game_capture`, `game_log`, `game_errors` and `game_quit`.
+alone), `game_capture` (`mode` `tools` unless `clean`; answered once the file is written), `game_log`, `game_errors`
+and `game_quit`.
 
 **The logs.** `game_log` and `game_errors` read a game's `xrf-game.*.log` from disk (`GameLogs`, `bridge/log/`), so a
 game that hung or crashed still has its log read, a record at a time (`xrf-logging`'s `LogRecords`), whole with its

@@ -5,6 +5,7 @@ use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_game_settings::{GameBindingSettings, GameInputSettings};
 
 use crate::input::game_action::GameAction;
+use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_controls::GameControls;
 use crate::input::game_key_names::GameKeyNames;
 
@@ -50,9 +51,10 @@ impl GameBindings {
       .or_else(|| GameKeyNames::to_sdl(name).and_then(|sdl| PlatformScancode::from_name(&sdl)))
   }
 
-  /// The movement command an event asks for, none for an event no binding reads. A key's repeats are not presses;
-  /// losing focus lets every action go, since its releases will never arrive.
-  pub fn read(&self, event: &PlatformEvent) -> Option<MovementCommand> {
+  /// What an event asks by the keys bound, none for an event no binding reads: a movement held or let go, or what an
+  /// action that acts once asks as its key goes down (switching the movement's mode, a screenshot). A key's repeats
+  /// are not presses; losing focus lets every action go, since its releases will never arrive.
+  pub(crate) fn read(&self, event: &PlatformEvent) -> Option<GameBindingPress> {
     let kind: MovementInputKind = match &event.kind {
       PlatformEventKind::Key {
         scancode,
@@ -66,15 +68,18 @@ impl GameBindings {
             action: movement,
             is_pressed: *is_down,
           },
-          // Switching the mode acts once, as pressed.
-          None => return is_down.then_some(MovementCommand::ToggleMode),
+          None if *is_down => return action.get_press(),
+          None => return None,
         }
       }
       PlatformEventKind::Focused { is_focused: false } => MovementInputKind::ReleaseAll,
       _ => return None,
     };
 
-    Some(MovementCommand::Input(MovementInput { at: event.at, kind }))
+    Some(GameBindingPress::Movement(MovementCommand::Input(MovementInput {
+      at: event.at,
+      kind,
+    })))
   }
 
   /// The key the player bound `action` to in `bindings`, none where they bound none or, logged, one the platform does

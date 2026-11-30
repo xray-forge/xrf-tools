@@ -50,7 +50,9 @@ impl McpServer {
     game_read `status` names those drawn (`drawn`). `debug_view` lists the renderer's debug views (the AI map's \
     missing links and covers, albedo, normals, light, overdraw and more) with how their colours read, \
     `debug_view <view>` shows one in place of the normal picture and `debug_view off` goes back; game_read `status` \
-    names it (`debugView`). A game that dies is said so \
+    names it (`debugView`). game_capture answers once its PNG is written, so read the file next: `mode` `tools` \
+    (the default) is the frame the window shows, panels and overlays included; `clean` the world alone, a debug view \
+    still shown; its answer carries the metadata the PNG holds. A game that dies is said so \
     by the next tool, with its exit and its last errors; game_start then starts a new one. A failed call starts with \
     `The bridge refused:` (an argument, a bound, no game) or `The game refused:` (the game's own answer), or says the \
     game is gone or did not answer. Every tool refuses an argument it does not list and a value past its bound. \

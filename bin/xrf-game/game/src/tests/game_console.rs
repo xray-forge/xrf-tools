@@ -23,6 +23,7 @@ use crate::console::commands::game_music_commands::GameMusicCommands;
 use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
+use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::commands::game_time_commands::GameTimeCommands;
 use crate::console::commands::game_weather_commands::GameWeatherCommands;
@@ -41,12 +42,18 @@ use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
+use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
+use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, STALKERS, StillView, console, player_id, state};
+use crate::tests::fixtures::{
+  GameScreenshotAskedFixture, LEVEL, STALKERS, StillView, console, player_id, screenshot_saved, state,
+};
 use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
@@ -113,6 +120,27 @@ impl Played {
     self
       .console
       .execute(&mut self.store, &mut self.panels, &mut self.window_input, game, line)
+  }
+
+  /// Answers every screenshot the lines run since the last take asked of play as `answer` says, as the writer would,
+  /// answering which kinds were asked and where they were filed.
+  fn answer_screenshots(
+    &mut self,
+    answer: impl Fn(GameScreenshotKind) -> GameScreenshotAnswer,
+  ) -> Vec<GameScreenshotAskedFixture> {
+    self
+      .console
+      .take_effects()
+      .into_iter()
+      .filter_map(|effect| match effect {
+        GameConsoleEffect::Screenshot(GameScreenshotAsk { kind, place, reply }) => {
+          reply.send(answer(kind)).expect("the line awaits it");
+
+          Some(GameScreenshotAskedFixture { kind, place })
+        }
+        GameConsoleEffect::Quit => None,
+      })
+      .collect()
   }
 
   /// Runs `line`, which answers at once.
@@ -272,7 +300,10 @@ fn quits_as_an_effect_and_says_a_game_command_is_not_taken_while_no_game_runs() 
 
   played.run("quit");
 
-  assert_eq!(played.console.take_effects(), vec![GameConsoleEffect::Quit]);
+  assert!(matches!(
+    played.console.take_effects().as_slice(),
+    [GameConsoleEffect::Quit]
+  ));
 }
 
 #[test]
@@ -308,6 +339,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "pause",
       "quit",
       "save",
+      "screenshot",
       "sensitivity",
       "set_music",
       "set_weather",
@@ -617,6 +649,16 @@ fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
       .create_toast(now)
       .is_some_and(|toast| toast.is_failed),
     "unless it failed"
+  );
+  assert_eq!(
+    shown(
+      GameConsoleAsker::Screenshot,
+      ConsoleAnswer::succeed(screenshot_saved(GameScreenshotKind::Clean).describe())
+    )
+    .create_toast(now)
+    .map(|toast| toast.line),
+    Some(String::from("Screenshot saved: ss_2026-11-30_14-03-22_(zaton).png")),
+    "the screenshot key's saved picture shows nowhere else"
   );
   assert_eq!(
     shown(GameConsoleAsker::Drawer, ConsoleAnswer::fail("no")).create_toast(now),
@@ -1113,6 +1155,7 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
   }
 
   lines.extend(GameDebugView::ALL.map(GameDrawCommands::create_debug_view_line));
+  lines.extend(GameScreenshotKind::ALL.map(GameScreenshotCommands::create_line));
   lines.extend(
     [
       GameCameraCommands::ENTER,
@@ -1138,7 +1181,12 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
   let unread: [&str; 2] = [GameConsoleMusic::NO_LEVEL, GameConsoleMusic::NOT_READ];
 
   for line in lines {
-    let answer: ConsoleAnswer = wait_answer(&mut played.ask(&line));
+    let mut reply: ConsoleReply = played.ask(&line);
+
+    // A screenshot's line answers once the writer saved it, as it does here.
+    played.answer_screenshots(|kind| Ok(screenshot_saved(kind)));
+
+    let answer: ConsoleAnswer = wait_answer(&mut reply);
 
     assert!(
       !answer.is_failed || unread.contains(&answer.lines[0].as_str()),
@@ -1384,4 +1432,123 @@ fn window_input_switches_while_paused_and_during_a_replay_sending_the_loop_nothi
   assert!(replaying.run("noclip").is_failed, "a live command is let go");
   assert!(!replaying.run("window_input off").is_failed);
   assert!(!replaying.window_input.is_playing());
+}
+
+#[test]
+fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
+  let mut played: Played = Played::running(LoopSession::default());
+  let asked = |kind: GameScreenshotKind| {
+    vec![GameScreenshotAskedFixture {
+      kind,
+      place: GameScreenshotPlace::Screenshots,
+    }]
+  };
+
+  for (line, kind) in [
+    ("screenshot", GameScreenshotKind::Clean),
+    ("screenshot clean", GameScreenshotKind::Clean),
+    ("screenshot  tools ", GameScreenshotKind::Tools),
+  ] {
+    let mut reply: ConsoleReply = played.ask(line);
+
+    assert!(reply.try_answer().is_none(), "'{line}' answers once saved");
+    assert_eq!(
+      played.answer_screenshots(|kind| Ok(screenshot_saved(kind))),
+      asked(kind),
+      "{line}"
+    );
+    assert_eq!(
+      wait_answer(&mut reply).lines,
+      [
+        String::from("Screenshot saved: ss_2026-11-30_14-03-22_(zaton).png"),
+        format!(
+          "In {}: 3840 x 2160 px, 14123456 bytes",
+          std::path::Path::new("screenshots").display()
+        )
+      ]
+    );
+  }
+
+  let mut failed: ConsoleReply = played.ask("screenshot");
+
+  played.answer_screenshots(|_| Err(String::from("the window drew no frame to take in 10 s")));
+
+  assert_eq!(
+    wait_answer(&mut failed),
+    ConsoleAnswer::fail("No screenshot was saved: the window drew no frame to take in 10 s")
+  );
+
+  for (line, refusal) in [
+    ("screenshot jpg", "No screenshot is named 'jpg': take clean or tools"),
+    (
+      "screenshot TOOLS",
+      "No screenshot is named 'TOOLS': take clean or tools",
+    ),
+    (
+      "screenshot clean tools",
+      "'tools' is past what screenshot takes: clean or tools",
+    ),
+  ] {
+    assert_eq!(played.run(line), ConsoleAnswer::fail(refusal));
+  }
+
+  assert!(
+    played.answer_screenshots(|kind| Ok(screenshot_saved(kind))).is_empty(),
+    "a refused line asks play nothing"
+  );
+}
+
+#[test]
+fn screenshot_while_the_level_opens_says_no_game_runs() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(
+    played.run("screenshot"),
+    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+  );
+  assert!(played.answer_screenshots(|kind| Ok(screenshot_saved(kind))).is_empty());
+}
+
+#[test]
+fn a_screenshot_sends_the_loop_nothing_running_paused_or_replaying() {
+  let taken: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+  let mut played: Played = Played::running(LoopSession {
+    witness: Some(Box::new(CountingWitness {
+      taken: Arc::clone(&taken),
+    })),
+    ..LoopSession::default()
+  });
+
+  wait_frame(&played);
+
+  let shoot = |played: &mut Played| {
+    let mut reply: ConsoleReply = played.ask("screenshot tools");
+
+    played.answer_screenshots(|kind| Ok(screenshot_saved(kind)));
+
+    assert!(!wait_answer(&mut reply).is_failed);
+  };
+
+  shoot(&mut played);
+  wait_answer(&mut played.ask("pause on"));
+
+  let tick: u64 = wait_still(&played);
+
+  shoot(&mut played);
+  wait_answer(&mut played.ask("step 10"));
+  assert_eq!(wait_still(&played), tick + 10);
+  assert_eq!(taken.load(Ordering::SeqCst), 0, "no tick took a command from a shot");
+
+  let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
+
+  log.end_at(100_000);
+
+  let mut replaying: Played = Played::running(LoopSession {
+    replay: Some(log),
+    ..LoopSession::default()
+  });
+
+  wait_frame(&replaying);
+  assert!(replaying.run("noclip").is_failed, "a live command is let go");
+  shoot(&mut replaying);
 }

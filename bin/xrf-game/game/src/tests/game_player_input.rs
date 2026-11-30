@@ -6,6 +6,7 @@ use xrf_game_movement::{
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_math::glam::Vec3;
 
+use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_player_act::GamePlayerAct;
@@ -87,7 +88,7 @@ impl Player {
       at: Duration::from_secs(1),
       kind,
     };
-    let command: Option<MovementCommand> = self.bindings.read(&event);
+    let command: Option<MovementCommand> = self.bindings.read(&event).and_then(GameBindingPress::into_movement);
 
     self.act(|input, situation, acts| input.take(&event, command, situation, acts))
   }

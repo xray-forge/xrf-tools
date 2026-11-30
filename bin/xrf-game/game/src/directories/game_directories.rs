@@ -22,8 +22,11 @@ impl GameDirectories {
   /// The folder within the game's own data its caches are kept in, the renderer's pipeline cache among them.
   pub const CACHE_DIRECTORY: &'static str = "cache";
 
-  /// The folder within the game's own data captures are written to.
+  /// The folder within the game's own data the bridge's captures are written to.
   pub const CAPTURES_DIRECTORY: &'static str = "captures";
+
+  /// The folder within the game's own data the player's screenshots are written to, apart from the captures.
+  pub const SCREENSHOTS_DIRECTORY: &'static str = "screenshots";
 
   /// The game's directories, its local data directory the system's own for its identifier.
   pub fn for_game() -> Self {
@@ -71,6 +74,16 @@ impl GameDirectories {
       .into_iter()
       .next()
       .map(|directory| directory.join(Self::CAPTURES_DIRECTORY))
+  }
+
+  /// Where the player's screenshots are written, in the game's best own directory beside the captures; none where it
+  /// has none.
+  pub fn get_screenshots_directory(&self) -> Option<PathBuf> {
+    self
+      .get_own_directories()
+      .into_iter()
+      .next()
+      .map(|directory| directory.join(Self::SCREENSHOTS_DIRECTORY))
   }
 
   /// Where a game listening for a bridge writes how to attach to it: its best own directory, none where it has none.

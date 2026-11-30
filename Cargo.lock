@@ -8861,8 +8861,8 @@ name = "xrf-game"
 version = "0.1.0"
 dependencies = [
  "clap",
- "image",
  "log",
+ "png",
  "rayon",
  "serde",
  "serde_json",
