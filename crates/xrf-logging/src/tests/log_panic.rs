@@ -1,10 +1,9 @@
 use std::fs::{self, File};
 use std::io::BufReader;
-use std::panic;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 use std::sync::Arc;
-use std::thread;
+use std::{panic, thread};
 
 use crate::levels::log_levels::LogLevels;
 use crate::log_filter::LogFilter;

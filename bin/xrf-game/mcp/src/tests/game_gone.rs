@@ -1,8 +1,7 @@
-use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::thread;
+use std::{fs, thread};
 
 use log::Level;
 use serde_json::json;

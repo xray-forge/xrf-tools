@@ -1,6 +1,5 @@
-use std::fmt;
 use std::panic::PanicHookInfo;
-use std::thread;
+use std::{fmt, thread};
 
 use crate::panic::log_backtrace::LogBacktrace;
 
