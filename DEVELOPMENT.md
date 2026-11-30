@@ -54,7 +54,7 @@ so it never rebuilds what `dev-app` built. The IDE run configuration `tauri: dev
 | `build-app`         | Builds the desktop application in debug mode, without DLSS.                                                                    |
 | `build-app-release` | Builds the desktop application in release mode, with DLSS, from cleared resources. Sets `XRF_BUILD_KIND=optimized` unless set. |
 | `package-app`       | Builds the release application and packs it into `target/package/<PACKAGE_NAME>.zip`.                                          |
-| `fetch-sdks`        | Fetches the pinned DLSS SDK, Vulkan headers, libclang, DXC and Steam Audio into `.sdks/`.                                      |
+| `fetch-sdks`        | Fetches the pinned DLSS SDK, Vulkan headers, libclang, DXC, Steam Audio, SDL and Jolt into `.sdks/`.                           |
 
 `package-app` names the archive `xrf-app-windows-x64` unless `PACKAGE_NAME` is set. `fetch-sdks` skips anything
 already at its pinned version, so repeated runs fetch nothing.
@@ -115,7 +115,8 @@ acoustics:
 - Its bindings need libclang: `.cargo/config.toml` points `LIBCLANG_PATH` at `.sdks/libclang`, the fetched one on
   Windows and a link to the system's elsewhere (Xcode's command line tools, libclang-dev or LLVM).
 - The library loads when the audio starts, so where it is missing or broken sound plays dry and the Sound panel says
-  why. On Windows every binary delay-loads `phonon.dll` (`.cargo/config.toml`); on macOS it is linked weakly.
+  why. On Windows every binary delay-loads `phonon.dll` (`.cargo/config.toml`); on macOS the application and the game
+  link it weakly, each from its own build script.
   `tauri.windows.conf.json` and `tauri.macos.conf.json` copy it and its notices into `resources/audio/steam-audio/`; a
   development build loads it from `.sdks/steam-audio`.
 - `xrf-audio` builds without it when its `steam-audio` feature is off, playing dry; Linux CI tests it that way.
@@ -124,13 +125,20 @@ The native game's window and input come from SDL 3 (zlib licence, through the `s
 SDL itself builds, so no C compiler is involved. On Windows, `cargo make fetch-sdks` places the pinned 3.4.20 release
 in `.sdks/sdl3` (`SDL3.dll`, `SDL3.lib` and SDL's `LICENSE.txt`), and `.cargo/config.toml` points `SDL3_LIB_DIR`
 there, which `xrf-game-platform`'s build script adds to the linker's search path. Every binary delay-loads `SDL3.dll`,
-and the platform loads it by its path when it starts: beside the executable, else from `.sdks/sdl3`. Nothing is fetched
-on other platforms, where the game does not run yet, so the Linux CI job leaves the `xrf-game` crates out.
+and the platform loads it by its path when it starts: beside the executable, else from `.sdks/sdl3`. Elsewhere SDL is
+the system's, found through pkg-config: on macOS `brew install sdl3`, whose release should be the pinned one. Nothing
+is fetched on Linux, so its CI job leaves the `xrf-game` crates out.
+
+The game's physics is Jolt, through `oxijolt`, linked from the static libraries its release builds: `cargo make
+fetch-sdks` places them in `.sdks/jolt` on Windows and on Apple silicon, where `.cargo/config.toml` points
+`JOLTC_LIB_DIR`. An Intel Mac and Linux have none fetched.
 
 ### DLSS
 
 The desktop app upscales with NVIDIA DLSS when built with the `dlss` feature (`cargo build -p xrf-app --features dlss`),
-on an RTX GPU, with either graphics API. `dev-app` and `build-app` build without it and need none of the setup below.
+on an RTX GPU, with either graphics API. NVIDIA ships the SDK for x86-64 Windows and Linux alone: on any other target,
+macOS among them, the feature builds as though it were off. `dev-app` and `build-app` build without it and need none of
+the setup below.
 `build-app-release`, `dev-app-optimized`, `dev-app-profiling`, `lint` and `test` build with it.
 
 - `cargo make fetch-sdks` checks the DLSS SDK and Vulkan's C headers out into `.sdks/`, each pinned to a commit, only
