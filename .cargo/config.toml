@@ -23,13 +23,15 @@ rustflags = [
   "-Clink-arg=/IGNORE:4199",
 ]
 
-# On macOS it is linked weakly, found beside the executable in the application's resources or in the checkout's
-# `.sdks` for a development build.
+# On macOS it is found beside the executable in the application's resources, or in the checkout's `.sdks` for a
+# development build and, a directory deeper, for a test or an example. Linking it weakly is each binary's own build
+# script's: these flags reach every link, a dependency's build script too, and a weak library must still be found at
+# link time, which only a link depending on Steam Audio can.
 [target.'cfg(target_os = "macos")']
 rustflags = [
-  "-Clink-arg=-Wl,-weak-lphonon",
   "-Clink-arg=-Wl,-rpath,@executable_path/../Resources/resources/audio/steam-audio",
   "-Clink-arg=-Wl,-rpath,@executable_path/../../.sdks/steam-audio",
+  "-Clink-arg=-Wl,-rpath,@executable_path/../../../.sdks/steam-audio",
 ]
 
 # The SDKs `cargo make fetch-sdks` places; any set in the environment wins. bindgen loads libclang from

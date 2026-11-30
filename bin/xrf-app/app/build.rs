@@ -68,6 +68,7 @@ fn main() {
   println!("cargo:rerun-if-changed=icons");
 
   keep_delay_loads();
+  link_steam_audio_weakly();
   link_dlss_runtime();
   add_dlss_resources();
 
@@ -118,6 +119,15 @@ fn keep_delay_loads() {
   }
 
   println!("cargo:rustc-link-arg-bins=/IGNORE:4199");
+}
+
+/// On macOS Steam Audio's library is linked weakly, so the app starts without it and plays dry. The flag is given here
+/// rather than to every link of the workspace, as the linker must find even a weak library, and only a link depending
+/// on Steam Audio carries its search path.
+fn link_steam_audio_weakly() {
+  if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+    println!("cargo:rustc-link-arg=-Wl,-weak-lphonon");
+  }
 }
 
 /// Tauri links the C runtime's vcruntime statically, and NGX's library imports `wcsstr` from the DLL one: the linker
