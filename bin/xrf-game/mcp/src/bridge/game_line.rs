@@ -4,7 +4,9 @@ use crate::wire::game_response::GameResponse;
 /// One line the game wrote on its standard output: an answer, or a line it sent unasked.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum GameLine {
+  /// An answer to a request, by its id.
   Response(GameResponse),
+  /// A line sent unasked.
   Event(GameEvent),
 }
 

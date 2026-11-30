@@ -9,7 +9,9 @@ use crate::console::flight::game_console_flights::GameConsoleFlights;
 /// waker each one wakes as it meets its record, so a wait is answered without waiting for a frame.
 #[derive(Clone, Debug)]
 pub(crate) struct GameWaitLog {
+  /// The watches on the process's logger.
   pub watches: Arc<LogWatches>,
+  /// What each watch wakes as it meets its record.
   pub waker: Waker,
 }
 

@@ -4,14 +4,18 @@ use serde::Serialize;
 /// hundred are no slower than, and the slowest.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub(crate) struct GameFrameTimesSummary {
+  /// How many frames.
   pub frames: usize,
   /// The milliseconds the frames cover, summed.
   #[serde(rename = "spanMs")]
   pub span: f32,
+  /// The middle frame's time.
   #[serde(rename = "medianMs")]
   pub median: f32,
+  /// The time 99 frames in a hundred are no slower than.
   #[serde(rename = "p99Ms")]
   pub p99: f32,
+  /// The slowest frame's time.
   #[serde(rename = "worstMs")]
   pub worst: f32,
 }

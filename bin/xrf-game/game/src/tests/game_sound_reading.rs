@@ -57,7 +57,11 @@ fn lists_the_voices_the_audio_panel_lists_in_its_order() {
   assert_eq!(ids, listed, "the reading lists what the panel lists");
   assert_eq!(reading["unlistedVoices"], 1);
   assert_eq!(reading["ageMs"], 120);
-  assert!(reading.get("absent").is_none());
+  assert_eq!(
+    reading["reportAbsent"],
+    Value::Null,
+    "present, null while a report is read"
+  );
 }
 
 #[test]
@@ -65,7 +69,7 @@ fn says_nothing_is_heard_where_no_level_is_shown() {
   let reading: Value =
     serde_json::to_value(GameSoundReading::of(&GameSoundHeard::default(), Duration::ZERO, 50)).expect("JSON");
 
-  assert_eq!(reading["absent"], "No level shown: nothing is heard");
+  assert_eq!(reading["reportAbsent"], "No level shown: nothing is heard");
   assert_eq!(reading["report"], Value::Null);
   assert_eq!(reading["unlistedVoices"], 0);
 }

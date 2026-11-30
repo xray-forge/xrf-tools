@@ -1,3 +1,4 @@
+mod fixtures;
 mod game_attach;
 mod game_endpoint;
 mod game_errors;

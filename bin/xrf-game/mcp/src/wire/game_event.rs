@@ -5,5 +5,8 @@ use serde::{Deserialize, Serialize};
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum GameEvent {
   /// The level is shown and the game takes requests.
-  Ready { level: String },
+  Ready {
+    /// The level shown.
+    level: String,
+  },
 }

@@ -5,25 +5,25 @@ use crate::read::alife::game_alife_report::GameAlifeReport;
 use crate::read::alife::game_alife_status_reading::GameAlifeStatusReading;
 
 /// What the A-Life panel shows, as an agent reads it from one A-Life read's report: where A-Life stands, and the online
-/// objects and squads nearest the player as the panel lists them, or why there are none.
+/// objects and squads nearest the player as the panel lists them, empty with the reason where none could be measured.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct GameAlifeReading<'a> {
+pub(crate) struct GameAlifeReading {
+  /// Where A-Life stands.
   pub status: GameAlifeStatusReading,
-  /// The lists, none where the registry holds no record of the player to measure from.
-  pub lists: Option<&'a GameAlifeLists>,
-  /// Why the lists are none, none where they were read.
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub unmeasured: Option<&'static str>,
+  /// The lists, empty where the registry holds no record of the player to measure from.
+  pub lists: GameAlifeLists,
+  /// Why the lists are empty for want of a player, null where they were measured.
+  pub lists_absent: Option<&'static str>,
 }
 
-impl<'a> GameAlifeReading<'a> {
+impl GameAlifeReading {
   /// The reading of `report`.
-  pub(crate) fn of(report: &'a GameAlifeReport) -> Self {
+  pub(crate) fn of(report: &GameAlifeReport) -> Self {
     Self {
       status: GameAlifeStatusReading::of(&report.status),
-      lists: report.lists.as_ref(),
-      unmeasured: report.lists.is_none().then_some(GameAlifeReport::NO_PLAYER),
+      lists: report.lists.clone().unwrap_or_default(),
+      lists_absent: report.lists.is_none().then_some(GameAlifeReport::NO_PLAYER),
     }
   }
 }

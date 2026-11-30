@@ -13,7 +13,9 @@ use crate::bridge::game_exit::GameExit;
 /// not piped: its log file holds every record. Dropped, it closes the game's input, which quits it, and kills it only
 /// where it does not quit in time.
 pub(crate) struct GameChild {
+  /// The game's process.
   child: Child,
+  /// The line protocol over its standard streams.
   pub(crate) channel: GameChannel,
 }
 
@@ -80,15 +82,17 @@ impl GameChild {
     }
   }
 
-  /// Quits the game: closes its input, which it reads as a quit, and waits for it to exit, killing it where it does not.
+  /// Quits the game: closes its input, which it reads as a quit, and waits for it to exit, killing it where it does
+  /// not.
   ///
   /// # Errors
   ///
   /// Returns why its exit could not be waited for.
-  pub(crate) fn quit(mut self) -> XrfResult<ExitStatus> {
-    self.close_and_wait()
+  pub(crate) fn quit(mut self) -> XrfResult<GameExit> {
+    self.close_and_wait().map(GameExit::of)
   }
 
+  /// Closes the game's input and waits [`Self::EXIT_WAIT`] for it to exit, killing it where it does not.
   fn close_and_wait(&mut self) -> XrfResult<ExitStatus> {
     self.channel.close_input();
 

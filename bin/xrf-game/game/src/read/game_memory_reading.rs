@@ -5,14 +5,18 @@ use crate::memory::game_process_memory::GameProcessMemory;
 
 /// What the readout's memory line says, as an agent reads it in the status: the bytes the process has committed of its
 /// own memory, what it holds of the GPU's own memory and what the system lets it hold there, as the driver tells both,
-/// and what the renderer's allocator holds. Each is none where it was not read, or before the first frame report for
+/// and what the renderer's allocator holds. Each is null where it was not read, or before the first frame report for
 /// the GPU's.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameMemoryReading {
+  /// The process's private commit.
   pub committed_bytes: Option<u64>,
+  /// What the process holds of the GPU's own memory.
   pub gpu_used_bytes: Option<u64>,
+  /// What the system lets the process hold there.
   pub gpu_budget_bytes: Option<u64>,
+  /// What the renderer's allocator holds.
   pub renderer_allocated_bytes: Option<u64>,
 }
 

@@ -15,11 +15,13 @@ use crate::time::game_clock::GameClock;
 
 /// A wait the control endpoint took, answered once its goal is met or cannot be: polled each frame and whenever the
 /// loop or the log's watch wakes the main thread, never waited on. A tick or time goal fails at once where the loop
-/// stands still short of it or stopped; every goal fails at its own timeout, naming where the loop stood.
+/// stands still short of it or stopped; every goal fails at its own timeout, naming where the loop stood. A goal met
+/// before the console line run with it answered is held until that answer is heard, so a met wait always carries it.
 #[derive(Debug)]
 pub(crate) struct GameWait {
   /// The request's id, which its answer carries.
   pub id: String,
+  /// What it waits for.
   pub goal: GameWaitGoal,
   /// How long it was given, as its failure names it.
   pub timeout: Duration,
@@ -29,6 +31,10 @@ pub(crate) struct GameWait {
   pub console: Option<GameConsoleTicket>,
   /// The answer's lines of the console line run with it, once heard.
   pub console_lines: Option<Vec<String>>,
+  /// Whether its goal was met, held while its console line is unheard.
+  is_met: bool,
+  /// The record a log goal met, kept until the wait is answered.
+  entry: Option<LogEntry>,
 }
 
 impl GameWait {
@@ -41,6 +47,8 @@ impl GameWait {
       deadline: now + timeout,
       console: None,
       console_lines: None,
+      is_met: false,
+      entry: None,
     }
   }
 
@@ -59,16 +67,26 @@ impl GameWait {
   }
 
   /// Its answer at `now` against `game_loop`, the running game's, none while no game runs: met (the tick, time of day
-  /// and pace the loop stood at, and the record met); failed (the loop stopped or faulted, or stands still short of a
-  /// tick or time goal once the console line run with it answered, or the timeout passed); or none while it waits.
-  pub(crate) fn check(&self, game_loop: Option<&GameLoop<GameState>>, now: Instant) -> Option<Result<Value, String>> {
-    let latest: Option<Arc<LoopFrame<GameFrame>>> = game_loop.and_then(|game_loop| game_loop.get_feed().get_latest());
+  /// and pace the loop stood at, the record met and the console line's answer), once the console line run with it
+  /// answered; failed (the loop stopped or faulted, or stands still short of a tick or time goal once the console line
+  /// answered, or the timeout passed); or none while it waits.
+  pub(crate) fn check(
+    &mut self,
+    game_loop: Option<&GameLoop<GameState>>,
+    now: Instant,
+  ) -> Option<Result<Value, String>> {
+    // The pace is published after the frame it stands at, so a pace read before the latest frame is never newer than
+    // it: a still pace read so has no later frame still to come.
     let pace: Option<LoopPace> = game_loop.map(|game_loop| game_loop.get_feed().get_pace());
+    let latest: Option<Arc<LoopFrame<GameFrame>>> = game_loop.and_then(|game_loop| game_loop.get_feed().get_latest());
 
     match &self.goal {
       GameWaitGoal::Log(watch) => {
-        if let Some(entry) = watch.take_met() {
-          return Some(Ok(self.describe_met(latest.as_deref(), pace.as_ref(), Some(entry))));
+        if !self.is_met
+          && let Some(entry) = watch.take_met()
+        {
+          self.is_met = true;
+          self.entry = Some(entry);
         }
       }
       goal => {
@@ -84,13 +102,12 @@ impl GameWait {
           LoopStatus::Stopped => return Some(Err(String::from("Not met: the game loop stopped"))),
         }
 
-        if latest.as_deref().is_some_and(|frame| goal.is_reached(frame)) {
-          return Some(Ok(self.describe_met(latest.as_deref(), pace.as_ref(), None)));
-        }
+        self.is_met |= latest.as_deref().is_some_and(|frame| goal.is_reached(frame));
 
-        // Published after the frame it stands at, so a pace read now that is still has no later frame to come; unless
-        // the console line run with it is unanswered, as a step it runs is published only by the time it answers.
-        if self.console.is_none()
+        // Unless the console line run with it is unanswered, as a step it runs is published only by the time it
+        // answers.
+        if !self.is_met
+          && self.console.is_none()
           && let Some(LoopPace::Paused { tick, .. }) = &pace
         {
           return Some(Err(format!(
@@ -101,17 +118,16 @@ impl GameWait {
       }
     }
 
+    if self.is_met && self.console.is_none() {
+      return Some(Ok(self.describe_met(latest.as_deref(), pace.as_ref())));
+    }
+
     (now >= self.deadline).then(|| Err(self.describe_timeout(latest.as_deref(), pace.as_ref())))
   }
 
-  /// The answer of a goal met at `frame`, the latest, with the loop at `pace`, the log's `entry` where it met one, and
-  /// the console line's answer where one came.
-  fn describe_met(
-    &self,
-    frame: Option<&LoopFrame<GameFrame>>,
-    pace: Option<&LoopPace>,
-    entry: Option<LogEntry>,
-  ) -> Value {
+  /// The answer of a goal met at `frame`, the latest, with the loop at `pace`, the log's record where it met one, and
+  /// the console line's answer where one was run.
+  fn describe_met(&mut self, frame: Option<&LoopFrame<GameFrame>>, pace: Option<&LoopPace>) -> Value {
     let mut met: Map<String, Value> = Map::new();
 
     met.insert(String::from("met"), Value::Bool(true));
@@ -121,27 +137,27 @@ impl GameWait {
       json!(frame.map(|frame| GameClock::format_time_of_day(frame.state.time_of_day))),
     );
     met.insert(String::from("pace"), json!(pace.map(ToString::to_string)));
-
-    if let Some(LogEntry { level, target, message }) = entry {
-      met.insert(
-        String::from("line"),
-        json!({ "level": level.as_str(), "target": target, "message": message }),
-      );
-    }
-
-    if let Some(lines) = &self.console_lines {
-      met.insert(String::from("console"), json!(lines));
-    }
+    met.insert(
+      String::from("line"),
+      json!(self.entry.take().map(|LogEntry { level, target, message }| {
+        json!({ "level": level.as_str(), "target": target, "message": message })
+      })),
+    );
+    met.insert(String::from("console"), json!(self.console_lines));
 
     Value::Object(met)
   }
 
-  /// Why it failed at its timeout: where the loop stood, at `frame` and `pace`, or that none runs yet.
+  /// Why it failed at its timeout: its goal met but its console line unheard, or where the loop stood, at `frame` and
+  /// `pace`, or that none runs yet.
   fn describe_timeout(&self, frame: Option<&LoopFrame<GameFrame>>, pace: Option<&LoopPace>) -> String {
     let waited: f64 = self.timeout.as_secs_f64();
 
-    match (frame, pace) {
-      (Some(frame), Some(pace)) => format!("Not met in {waited} s: the loop stands at tick {}, {pace}", frame.tick),
+    match (self.is_met, frame, pace) {
+      (true, ..) => format!("Met, but its console line gave no answer in {waited} s"),
+      (false, Some(frame), Some(pace)) => {
+        format!("Not met in {waited} s: the loop stands at tick {}, {pace}", frame.tick)
+      }
       _ => format!("Not met in {waited} s: no game loop runs yet"),
     }
   }

@@ -6,6 +6,8 @@ use crate::control::game_read_pending::GameReadPending;
 /// it refuses; or later, once the loop read what it asked at its next tick.
 #[derive(Debug)]
 pub(crate) enum GameReadReply {
+  /// Answered at once: the JSON, or why not.
   Now(Result<Value, String>),
+  /// Answered once the loop replies.
   Later(GameReadPending),
 }

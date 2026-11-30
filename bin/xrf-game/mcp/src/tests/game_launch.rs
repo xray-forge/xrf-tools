@@ -6,7 +6,7 @@ use crate::bridge::game_bridge::GameBridge;
 use crate::bridge::game_launch::GameLaunch;
 use crate::bridge::game_launch_mode::GameLaunchMode;
 use crate::bridge::game_launch_window_input::GameLaunchWindowInput;
-use crate::bridge::game_logs::GameLogs;
+use crate::bridge::log::game_logs::GameLogs;
 
 /// `arguments` read as a start, which must read.
 fn launch(arguments: Value) -> GameLaunch {
@@ -17,7 +17,7 @@ fn launch(arguments: Value) -> GameLaunch {
 fn refuse(arguments: Value) -> String {
   match GameLaunch::of(&arguments) {
     Ok(launch) => launch.check().unwrap_or_else(|| panic!("{arguments} is taken")),
-    Err(error) => error.to_string(),
+    Err(error) => error,
   }
 }
 

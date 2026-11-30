@@ -5,9 +5,13 @@ use xrf_logging::LogRecord;
 /// The newest records kept within a count of lines, each whole: a record that would take the kept past the count lets
 /// the oldest go, counted, though the newest record is always kept however many lines it takes.
 pub(crate) struct GameLogTail {
+  /// The lines the kept records may take.
   most_lines: usize,
+  /// The records kept, oldest first.
   records: VecDeque<LogRecord>,
+  /// The lines the kept records take.
   lines: usize,
+  /// Records let go for newer ones.
   left_out: usize,
 }
 

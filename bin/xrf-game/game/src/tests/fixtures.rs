@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 use std::sync::mpsc::{self, Receiver};
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, Mutex};
+use std::time::Instant;
 
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
@@ -8,6 +9,7 @@ use xrf_game_alife::{Alife, AlifeData, AlifeHooks, AlifeSettings};
 use xrf_game_developer::DeveloperViewClick;
 use xrf_game_movement::{Movement, MovementCamera, MovementMode, MovementModes, WalkMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_settings::GameSettingsStore;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_logging::{LogFilter, LogLevels};
@@ -19,7 +21,9 @@ use xrf_spawn::ClsId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::game_console::GameConsole;
+use crate::developer::game_panel_lent::GamePanelLent;
 use crate::draw::game_draw_kind::GameDrawKind;
+use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_level_state::GameLevelState;
@@ -68,6 +72,29 @@ impl GameSoundView for StillView {
 
   fn play_music(&self, _: &WorldMusicCommand) -> bool {
     false
+  }
+}
+
+/// What a build lends the panels with no game running, the views still, no click, nothing inspected and no memory read,
+/// over `settings` and `frame_times`, at the instant it is made: what a test spreads its own fields over.
+pub(crate) fn create_lent<'a>(
+  settings: &'a GameSettingsStore,
+  frame_times: &'a Mutex<GameFrameTimes>,
+) -> GamePanelLent<'a> {
+  GamePanelLent {
+    settings,
+    frame_times,
+    weather_view: &StillView,
+    pick_view: &StillView,
+    sound_view: &StillView,
+    game_loop: None,
+    weather: None,
+    audio: None,
+    frame_report: None,
+    click: None,
+    inspected: None,
+    process_memory: None,
+    now: Instant::now(),
   }
 }
 

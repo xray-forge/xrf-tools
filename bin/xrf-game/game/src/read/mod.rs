@@ -12,6 +12,8 @@ pub(crate) mod game_read;
 pub(crate) mod game_status_read;
 #[cfg(feature = "mcp")]
 pub(crate) mod game_status_reading;
+#[cfg(feature = "mcp")]
+pub(crate) mod game_status_shown;
 pub(crate) mod game_time_factor_read;
 pub(crate) mod game_time_of_day_read;
 pub(crate) mod inspect;

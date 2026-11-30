@@ -379,11 +379,14 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     }
 
     // A debug view in place of the normal picture says so, so neither a person nor a capture takes it for play.
-    if lent.debug_view != GameDebugView::Final {
-      lines.push(format!("Debug view: {}", lent.debug_view.get_title()));
+    let debug_view: GameDebugView = context.panels.get_debug_view();
+    let viewpoint: &GameViewpoint = context.flow.get_viewpoint();
+
+    if debug_view != GameDebugView::Final {
+      lines.push(format!("Debug view: {}", debug_view.get_title()));
     }
 
-    let camera: Vec<String> = Self::get_camera_lines(context.flow.get_running(), lent.viewpoint, now);
+    let camera: Vec<String> = Self::get_camera_lines(context.flow.get_running(), viewpoint, now);
 
     // Each open panel filled, never waiting, and lent to the build; each shut one let go of.
     self.sources.fill(open, &lent);
@@ -393,13 +396,13 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     self.drawing.update(
       context.view,
       &GameDrawLent {
-        kinds: lent.drawn,
-        debug_view: lent.debug_view,
+        kinds: context.panels.get_drawn(),
+        debug_view,
         outline: self.sources.find_outline(),
         game_loop: lent.game_loop,
         latest: latest.as_deref(),
         looks: context.flow.get_running().map(GameRunning::get_looks),
-        is_actor_followed: lent.viewpoint.get_followed() == GameFollowed::Actor,
+        is_actor_followed: viewpoint.get_followed() == GameFollowed::Actor,
         settings: context.settings.get(),
         now,
       },
@@ -409,11 +412,11 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     if self.layer.is_tools() {
       self.bar.fill(&GameBarLent {
         open,
-        drawn: lent.drawn,
-        debug_view: lent.debug_view,
+        drawn: context.panels.get_drawn(),
+        debug_view,
         pace: pace.as_ref(),
-        followed: &lent.viewpoint.get_followed(),
-        is_window_input: lent.is_window_input,
+        followed: &viewpoint.get_followed(),
+        is_window_input: context.window_input.is_playing(),
       });
     }
 

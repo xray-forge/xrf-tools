@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use serde_json::Value;
+use serde_json::{Map, Value, json};
 use xrf_audio::AudioSceneReport;
 use xrf_error::XrfResult;
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStatus, LoopStepper};
@@ -24,11 +24,14 @@ use crate::developer::game_panel_lent::GamePanelLent;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::memory::game_process_memory::GameProcessMemory;
+use crate::read::game_memory_reading::GameMemoryReading;
+use crate::read::game_status_shown::GameStatusShown;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{ACTOR_VIEW, LEVEL, NOTHING_DRAWN, StillView, record, state};
+use crate::tests::fixtures::{LEVEL, create_lent, record, state};
+use crate::view::game_followed::GameFollowed;
 use crate::view::game_viewpoint::GameViewpoint;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
@@ -41,32 +44,41 @@ fn start(state: GameState) -> GameLoop<GameState> {
   GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, LoopSession::default()).expect("the loop starts")
 }
 
-/// What a build lends with `store` and `frame_times`, `game_loop` running or none, no audio, no level heard and no
-/// frame reported, at `now`.
-fn lend<'a>(
-  store: &'a GameSettingsStore,
-  frame_times: &'a Mutex<GameFrameTimes>,
-  game_loop: Option<&'a GameLoop<GameState>>,
-  now: Instant,
-) -> GamePanelLent<'a> {
-  GamePanelLent {
-    settings: store,
-    frame_times,
-    weather_view: &StillView,
-    pick_view: &StillView,
-    sound_view: &StillView,
-    game_loop,
-    weather: None,
-    audio: None,
-    frame_report: None,
-    click: None,
-    inspected: None,
-    viewpoint: &ACTOR_VIEW,
-    is_window_input: true,
-    drawn: &NOTHING_DRAWN,
-    debug_view: GameDebugView::Final,
-    process_memory: None,
-    now,
+/// What presentation shows with the view on the actor, the window's input playing, nothing drawn, the normal picture
+/// and no memory read.
+fn show_nothing() -> GameStatusShown {
+  GameStatusShown::of(
+    &GameFollowed::Actor,
+    Instant::now(),
+    true,
+    &BTreeSet::new(),
+    GameDebugView::Final,
+    GameMemoryReading::default(),
+  )
+}
+
+/// What the settings and frame times a read's lend borrows hold.
+struct Lending {
+  /// The settings.
+  store: GameSettingsStore,
+  /// The frame times.
+  frame_times: Mutex<GameFrameTimes>,
+}
+
+impl Lending {
+  fn new() -> Self {
+    Self {
+      store: GameSettingsStore::new(GameSettings::default(), Vec::new()),
+      frame_times: Mutex::new(GameFrameTimes::default()),
+    }
+  }
+
+  /// What a build lends with `game_loop` running or none.
+  fn lend<'a>(&'a self, game_loop: Option<&'a GameLoop<GameState>>) -> GamePanelLent<'a> {
+    GamePanelLent {
+      game_loop,
+      ..create_lent(&self.store, &self.frame_times)
+    }
   }
 }
 
@@ -88,8 +100,17 @@ fn answer(reply: GameReadReply) -> Result<Value, String> {
   }
 }
 
+/// The status read of `game` with `shown`.
+fn read_status(game: &GameLoop<GameState>, shown: &GameStatusShown) -> Value {
+  let lending: Lending = Lending::new();
+
+  answer(GameControlRead::default().read(GameReadSubject::Status, &lending.lend(Some(game)), shown, "zaton"))
+    .expect("a status")
+}
+
 /// A view showing scene 1, heard, playing `voices`.
 struct PlayingView {
+  /// The voices it plays.
   voices: Vec<WorldSoundVoiceReport>,
 }
 
@@ -113,6 +134,7 @@ impl GameSoundView for PlayingView {
 /// An audio that has not taken any scene, counting how often it is asked.
 #[derive(Default)]
 struct CountingServer {
+  /// How often it was asked.
   asked: Cell<u32>,
 }
 
@@ -146,23 +168,80 @@ fn voice(id: u64) -> WorldSoundVoiceReport {
   }
 }
 
+/// The names of `value`'s fields, an object's.
+fn list_keys(value: &Value) -> Vec<String> {
+  value
+    .as_object()
+    .map(|object| object.keys().cloned().collect())
+    .unwrap_or_default()
+}
+
+/// Every number-holding field among `object`'s and its nested objects', by its name, an array of numbers counted once.
+fn collect_number_names(object: &Map<String, Value>, names: &mut Vec<String>) {
+  for (name, value) in object {
+    match value {
+      Value::Number(_) => names.push(name.clone()),
+      Value::Array(items) if items.iter().all(Value::is_number) && !items.is_empty() => names.push(name.clone()),
+      Value::Object(inner) => collect_number_names(inner, names),
+      Value::Array(items) => {
+        for item in items.iter().filter_map(Value::as_object) {
+          collect_number_names(item, names);
+        }
+      }
+      _ => {}
+    }
+  }
+}
+
+/// The number-holding fields of `reading` whose name names no unit and is no count or id.
+fn find_unitless(reading: &Value) -> Vec<String> {
+  const UNITS: [&str; 7] = ["Ms", "M", "S", "Deg", "Bytes", "Px", "PerS"];
+  const COUNTS_AND_IDS: [&str; 22] = [
+    "tick",
+    "id",
+    "slot",
+    "generation",
+    "objects",
+    "online",
+    "squads",
+    "members",
+    "switchSwept",
+    "switchWentOnline",
+    "switchWentOffline",
+    "scheduleUpdated",
+    "count",
+    "storyId",
+    "spawnId",
+    "level",
+    "gameVertex",
+    "levelVertex",
+    "rank",
+    "reputation",
+    "rounds",
+    "forward",
+  ];
+  let mut names: Vec<String> = Vec::new();
+
+  collect_number_names(reading.as_object().expect("an object"), &mut names);
+  names.retain(|name| {
+    let is_unit: bool = UNITS.iter().any(|unit| name.ends_with(unit));
+    let is_counted: bool = COUNTS_AND_IDS.contains(&name.as_str()) || name.ends_with("Tick");
+
+    !is_unit && !is_counted
+  });
+  names
+}
+
 #[test]
 fn answers_the_status_read_with_the_level_tick_and_camera() {
   let game: GameLoop<GameState> = start(state());
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-  let status: Value = answer(GameControlRead::default().read(
-    GameReadSubject::Status,
-    &lend(&store, &frame_times, Some(&game), Instant::now()),
-    "zaton",
-  ))
-  .expect("a status");
+  let status: Value = read_status(&game, &show_nothing());
 
   assert_eq!(status["level"], "zaton");
   assert!(status["tick"].is_u64());
   assert_eq!(status["timeOfDay"].as_str().map(str::len), Some(5), "{status}");
-  assert_eq!(status["camera"]["position"], serde_json::json!([0.0, 0.0, 0.0]));
-  assert_eq!(status["camera"]["forward"], serde_json::json!([0.0, 0.0, 1.0]));
+  assert_eq!(status["camera"]["positionM"], json!([0.0, 0.0, 0.0]));
+  assert_eq!(status["camera"]["forward"], json!([0.0, 0.0, 1.0]));
   assert_eq!(status["camera"]["headingDeg"], 0.0);
   assert_eq!(status["alife"]["objects"], 51);
   assert!(status["alife"]["untilUpdateMs"].is_u64());
@@ -173,74 +252,51 @@ fn answers_the_status_read_with_the_level_tick_and_camera() {
 }
 
 #[test]
-fn tells_in_the_status_read_whether_the_windows_input_plays() {
+fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
   let game: GameLoop<GameState> = start(state());
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-  let status: Value = answer(GameControlRead::default().read(
-    GameReadSubject::Status,
-    &GamePanelLent {
-      is_window_input: false,
-      ..lend(&store, &frame_times, Some(&game), Instant::now())
-    },
-    "zaton",
-  ))
-  .expect("a status");
+  let viewpoint: GameViewpoint = GameViewpoint::default();
+  let now: Instant = Instant::now();
 
-  assert_eq!(status["windowInput"], "off");
-}
-
-#[test]
-fn names_in_the_status_read_what_the_tools_draw_into_the_view() {
-  let game: GameLoop<GameState> = start(state());
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-  let read = |drawn: &BTreeSet<GameDrawKind>| -> Value {
-    answer(GameControlRead::default().read(
-      GameReadSubject::Status,
-      &GamePanelLent {
-        drawn,
-        ..lend(&store, &frame_times, Some(&game), Instant::now())
-      },
-      "zaton",
-    ))
-    .expect("a status")
-  };
-
-  assert_eq!(read(&BTreeSet::new())["drawn"], serde_json::json!([]));
-  assert_eq!(
-    read(&BTreeSet::from([GameDrawKind::Switch, GameDrawKind::Squads]))["drawn"],
-    serde_json::json!(["squads", "switch"])
+  viewpoint.stand_free(
+    MovementCamera::looking_at(Vec3::new(300.0, 80.0, -40.0), Vec3::new(300.0, 80.0, -39.0)),
+    now,
   );
-}
 
-#[test]
-fn names_in_the_status_read_the_debug_view_the_view_shows_off_for_the_normal_picture() {
-  let game: GameLoop<GameState> = start(state());
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-  let read = |debug_view: GameDebugView| -> Value {
-    answer(GameControlRead::default().read(
-      GameReadSubject::Status,
-      &GamePanelLent {
-        debug_view,
-        ..lend(&store, &frame_times, Some(&game), Instant::now())
+  let status: Value = read_status(
+    &game,
+    &GameStatusShown::of(
+      &viewpoint.get_followed(),
+      now,
+      false,
+      &BTreeSet::from([GameDrawKind::Switch, GameDrawKind::Squads]),
+      GameDebugView::AiLinks,
+      GameMemoryReading {
+        committed_bytes: Some(1_800_000_000),
+        ..GameMemoryReading::default()
       },
-      "zaton",
-    ))
-    .expect("a status")
-  };
+    ),
+  );
 
-  assert_eq!(read(GameDebugView::Final)["debugView"], "off");
-  assert_eq!(read(GameDebugView::AiLinks)["debugView"], "ai_links");
+  // The actor stands where the state holds it; the free camera where it was stood, flying at `noclip`'s speed.
+  assert_eq!(status["camera"]["positionM"], json!([0.0, 0.0, 0.0]));
+  assert_eq!(status["view"], "free");
+  assert_eq!(status["freeCamera"]["positionM"], json!([300.0, 80.0, -40.0]));
+  assert_eq!(status["freeCamera"]["forward"], json!([0.0, 0.0, 1.0]));
+  assert_eq!(status["freeCamera"]["speedMPerS"], FlyMode::default().speed);
+  assert_eq!(status["windowInput"], "off");
+  assert_eq!(status["drawn"], json!(["squads", "switch"]));
+  assert_eq!(status["debugView"], "ai_links");
+  assert_eq!(status["memory"]["committedBytes"], 1_800_000_000_u64);
+
+  let nothing: Value = read_status(&game, &show_nothing());
+
+  assert_eq!(nothing["drawn"], json!([]));
+  assert_eq!(nothing["debugView"], "off");
 }
 
 #[test]
-fn tells_in_the_status_read_the_memory_the_readout_shows_in_bytes() {
-  let game: GameLoop<GameState> = start(state());
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-  let report: Arc<RenderFrameReport> = Arc::new(RenderFrameReport {
+fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
+  let report: RenderFrameReport = RenderFrameReport {
     memory: RenderMemoryReport {
       used: Some(3_000_000_000),
       budget: Some(15_000_000_000),
@@ -248,29 +304,17 @@ fn tells_in_the_status_read_the_memory_the_readout_shows_in_bytes() {
       ..RenderMemoryReport::default()
     },
     ..RenderFrameReport::default()
-  });
-  let read = |process_memory: Option<GameProcessMemory>, frame_report: Option<Arc<RenderFrameReport>>| -> Value {
-    answer(GameControlRead::default().read(
-      GameReadSubject::Status,
-      &GamePanelLent {
-        frame_report,
-        process_memory,
-        ..lend(&store, &frame_times, Some(&game), Instant::now())
-      },
-      "zaton",
-    ))
-    .expect("a status")
   };
-  let status: Value = read(
-    Some(GameProcessMemory {
-      committed: 1_800_000_000,
-    }),
-    Some(Arc::clone(&report)),
-  );
 
   assert_eq!(
-    status["memory"],
-    serde_json::json!({
+    serde_json::to_value(GameMemoryReading::of(
+      Some(GameProcessMemory {
+        committed: 1_800_000_000
+      }),
+      Some(&report)
+    ))
+    .expect("written"),
+    json!({
       "committedBytes": 1_800_000_000_u64,
       "gpuUsedBytes": 3_000_000_000_u64,
       "gpuBudgetBytes": 15_000_000_000_u64,
@@ -278,8 +322,8 @@ fn tells_in_the_status_read_the_memory_the_readout_shows_in_bytes() {
     })
   );
   assert_eq!(
-    read(None, None)["memory"],
-    serde_json::json!({
+    serde_json::to_value(GameMemoryReading::of(None, None)).expect("written"),
+    json!({
       "committedBytes": null,
       "gpuUsedBytes": null,
       "gpuBudgetBytes": null,
@@ -290,41 +334,7 @@ fn tells_in_the_status_read_the_memory_the_readout_shows_in_bytes() {
 }
 
 #[test]
-fn reads_both_cameras_in_the_status_while_a_free_camera_flies() {
-  let game: GameLoop<GameState> = start(state());
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-  let viewpoint: GameViewpoint = GameViewpoint::default();
-  let now: Instant = Instant::now();
-
-  viewpoint.stand_free(
-    MovementCamera::looking_at(Vec3::new(300.0, 80.0, -40.0), Vec3::new(300.0, 80.0, -39.0)),
-    now,
-  );
-
-  let status: Value = answer(GameControlRead::default().read(
-    GameReadSubject::Status,
-    &GamePanelLent {
-      viewpoint: &viewpoint,
-      ..lend(&store, &frame_times, Some(&game), now)
-    },
-    "zaton",
-  ))
-  .expect("a status");
-
-  // The actor stands where the state holds it; the free camera where it was stood, flying at `noclip`'s speed.
-  assert_eq!(status["camera"]["position"], serde_json::json!([0.0, 0.0, 0.0]));
-  assert_eq!(status["view"], "free");
-  assert_eq!(
-    status["freeCamera"]["position"],
-    serde_json::json!([300.0, 80.0, -40.0])
-  );
-  assert_eq!(status["freeCamera"]["forward"], serde_json::json!([0.0, 0.0, 1.0]));
-  assert_eq!(status["freeCamera"]["speedMPerS"], FlyMode::default().speed);
-}
-
-#[test]
-fn answers_an_alife_read_with_as_many_rows_as_asked_up_to_the_bound() {
+fn answers_an_alife_read_with_as_many_rows_as_asked() {
   let mut crowded: GameState = state();
   let objects: &mut ObjectRegistry = &mut crowded.progress.objects;
 
@@ -344,13 +354,13 @@ fn answers_an_alife_read_with_as_many_rows_as_asked_up_to_the_bound() {
   }
 
   let game: GameLoop<GameState> = start(crowded);
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let lending: Lending = Lending::new();
   let mut read: GameControlRead = GameControlRead::default();
   let mut alife = |rows: Option<u64>| {
     answer(read.read(
       GameReadSubject::Alife { rows },
-      &lend(&store, &frame_times, Some(&game), Instant::now()),
+      &lending.lend(Some(&game)),
+      &show_nothing(),
       "zaton",
     ))
     .expect("an A-Life reading")
@@ -368,22 +378,22 @@ fn answers_an_alife_read_with_as_many_rows_as_asked_up_to_the_bound() {
   assert_eq!(count(&alife(Some(3))), Some(3));
   assert_eq!(count(&alife(None)), Some(50), "the panel's rows unless given");
   assert_eq!(
-    count(&alife(Some(u64::MAX))),
-    Some(GameControlRead::MOST_ROWS),
-    "held to the bound however many are asked"
+    count(&alife(Some(GameReadSubject::MOST_ROWS))),
+    Some(200),
+    "the bound itself is read"
   );
 }
 
 #[test]
 fn answers_an_object_read_with_why_there_is_none() {
   let game: GameLoop<GameState> = start(state());
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let lending: Lending = Lending::new();
   let mut read: GameControlRead = GameControlRead::default();
   let mut object = |object_id: u64| {
     answer(read.read(
       GameReadSubject::Object { object_id },
-      &lend(&store, &frame_times, Some(&game), Instant::now()),
+      &lending.lend(Some(&game)),
+      &show_nothing(),
       "zaton",
     ))
   };
@@ -391,40 +401,25 @@ fn answers_an_object_read_with_why_there_is_none() {
 
   assert_eq!(found["id"], 1);
   assert_eq!(found["name"], "stalker_1");
-  assert_eq!(found["position"], serde_json::json!([0.0, 0.0, 20.0]));
+  assert_eq!(found["positionM"], json!([0.0, 0.0, 20.0]));
   assert_eq!(found["switching"], "byDistance");
   assert_eq!(
     object(9_999).err().as_deref(),
     Some("No object 9999: the registry holds none by that id, or let it go")
   );
+  assert_eq!(
+    ObjectId::of_raw(GameReadSubject::MOST_OBJECT_ID + 1),
+    None,
+    "the wire's bound is the id's"
+  );
 }
 
 #[test]
-fn refuses_an_object_id_past_53_bits_before_asking_the_loop() {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-  let game: GameLoop<GameState> = start(state());
-  let reply: GameReadReply = GameControlRead::default().read(
-    GameReadSubject::Object { object_id: u64::MAX },
-    &lend(&store, &frame_times, Some(&game), Instant::now()),
-    "zaton",
-  );
-
-  assert!(
-    matches!(&reply, GameReadReply::Now(Err(reason)) if reason.starts_with("18446744073709551615 is no object id")),
-    "{reply:?}"
-  );
-  assert_eq!(ObjectId::of_raw(u64::MAX), None);
-}
-
-#[test]
-fn fails_a_loop_read_while_no_game_runs() {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+fn fails_a_read_of_what_no_running_game_holds() {
+  let lending: Lending = Lending::new();
   let mut read: GameControlRead = GameControlRead::default();
-  let mut fail = |subject: GameReadSubject| {
-    answer(read.read(subject, &lend(&store, &frame_times, None, Instant::now()), "zaton")).err()
-  };
+  let mut fail =
+    |subject: GameReadSubject| answer(read.read(subject, &lending.lend(None), &show_nothing(), "zaton")).err();
 
   for subject in [
     GameReadSubject::Status,
@@ -441,14 +436,6 @@ fn fails_a_loop_read_while_no_game_runs() {
   assert_eq!(
     fail(GameReadSubject::Sound { voices: None }).as_deref(),
     Some(GameConsoleState::NO_GAME)
-  );
-  assert_eq!(
-    fail(GameReadSubject::Frame {
-      sections: None,
-      seconds: None
-    })
-    .as_deref(),
-    Some("no frame reported yet")
   );
 }
 
@@ -467,13 +454,13 @@ fn fails_a_loop_read_whose_loop_stopped_before_answering() {
     std::thread::sleep(Duration::from_millis(1));
   }
 
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let lending: Lending = Lending::new();
 
   assert_eq!(
     answer(GameControlRead::default().read(
       GameReadSubject::Status,
-      &lend(&store, &frame_times, Some(&game), Instant::now()),
+      &lending.lend(Some(&game)),
+      &show_nothing(),
       "zaton",
     ))
     .err()
@@ -484,8 +471,7 @@ fn fails_a_loop_read_whose_loop_stopped_before_answering() {
 
 #[test]
 fn answers_two_sound_reads_within_the_period_with_one_audio_request() {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let lending: Lending = Lending::new();
   let view: PlayingView = PlayingView { voices: vec![voice(1)] };
   let server: CountingServer = CountingServer::default();
   let mut read: GameControlRead = GameControlRead::default();
@@ -496,8 +482,10 @@ fn answers_two_sound_reads_within_the_period_with_one_audio_request() {
       &GamePanelLent {
         sound_view: &view,
         audio: Some(&server),
-        ..lend(&store, &frame_times, None, at)
+        now: at,
+        ..lending.lend(None)
       },
+      &show_nothing(),
       "zaton",
     ))
     .expect("a sound reading")
@@ -508,35 +496,34 @@ fn answers_two_sound_reads_within_the_period_with_one_audio_request() {
   let again: Value = sound(start + Duration::from_millis(100));
 
   assert_eq!(again["ageMs"], 100, "the last read, with its age");
-  assert_eq!(again["unheard"], "The audio has not taken scene 1 yet");
+  assert_eq!(again["audioAbsent"], "The audio has not taken scene 1 yet");
   assert_eq!(server.asked.get(), 1, "the audio is asked once within the period");
   assert_eq!(sound(start + Duration::from_millis(250))["ageMs"], 0);
   assert_eq!(server.asked.get(), 2);
 }
 
 #[test]
-fn lists_at_most_two_hundred_voices_however_many_are_asked() {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+fn lists_the_voices_asked_the_loudest_first() {
+  let lending: Lending = Lending::new();
   let view: PlayingView = PlayingView {
     voices: (0..250).map(voice).collect(),
   };
   let server: CountingServer = CountingServer::default();
   let reading: Value = answer(GameControlRead::default().read(
-    GameReadSubject::Sound { voices: Some(u64::MAX) },
+    GameReadSubject::Sound {
+      voices: Some(GameReadSubject::MOST_ROWS),
+    },
     &GamePanelLent {
       sound_view: &view,
       audio: Some(&server),
-      ..lend(&store, &frame_times, None, Instant::now())
+      ..lending.lend(None)
     },
+    &show_nothing(),
     "zaton",
   ))
   .expect("a sound reading");
 
-  assert_eq!(
-    reading["report"]["voices"].as_array().map(Vec::len),
-    Some(GameControlRead::MOST_ROWS)
-  );
+  assert_eq!(reading["report"]["voices"].as_array().map(Vec::len), Some(200));
   assert_eq!(
     reading["report"]["voices"][0]["sound"], "sound_249",
     "the loudest first"
@@ -544,105 +531,201 @@ fn lists_at_most_two_hundred_voices_however_many_are_asked() {
   assert_eq!(reading["unlistedVoices"], 50);
 }
 
+/// The frame read of `report` and `process`'s memory, its `sections` and `seconds` asked.
+fn read_frame(
+  report: Option<RenderFrameReport>,
+  process: Option<GameProcessMemory>,
+  sections: Option<Vec<GameFrameSection>>,
+  seconds: Option<f32>,
+) -> Value {
+  let lending: Lending = Lending::new();
+
+  if let Some(report) = &report {
+    lending.frame_times.lock().expect("the times").push(&report.frame_times);
+  }
+
+  answer(GameControlRead::default().read(
+    GameReadSubject::Frame { sections, seconds },
+    &GamePanelLent {
+      frame_report: report.map(Arc::new),
+      process_memory: process,
+      ..lending.lend(None)
+    },
+    &show_nothing(),
+    "zaton",
+  ))
+  .expect("a frame reading")
+}
+
 #[test]
-fn answers_a_frame_read_with_the_summary_and_the_sections_asked() {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-  let report: Arc<RenderFrameReport> = Arc::new(RenderFrameReport {
+fn answers_a_frame_read_with_the_summary_and_the_sections_asked_the_rest_null() {
+  let report: RenderFrameReport = RenderFrameReport {
     frame_times: vec![16.0, 17.0, 40.0],
     cpu_times: vec![4.0, 4.0, 4.0],
     cpu_time: 4.0,
     width: 3840,
     adapter: String::from("a GPU"),
     ..RenderFrameReport::default()
-  });
-
-  frame_times.lock().expect("the times").push(&report.frame_times);
-
-  let mut read: GameControlRead = GameControlRead::default();
-  let mut frame = |sections: Option<Vec<GameFrameSection>>, seconds: Option<f32>| {
-    answer(read.read(
-      GameReadSubject::Frame { sections, seconds },
-      &GamePanelLent {
-        frame_report: Some(Arc::clone(&report)),
-        ..lend(&store, &frame_times, None, Instant::now())
-      },
-      "zaton",
-    ))
   };
-  let shown: Value = frame(None, None).expect("a frame reading");
+  let shown: Value = read_frame(Some(report.clone()), None, None, None);
 
+  assert_eq!(
+    shown["sections"],
+    json!(["times", "phases", "passes", "sizes", "counts", "memory"])
+  );
   assert_eq!(shown["frameTimes"]["frames"], 3);
   assert_eq!(shown["frameTimes"]["medianMs"], 17.0);
   assert_eq!(shown["cpuTimeMs"], 4.0);
-  assert_eq!(shown["width"], 3840);
+  assert_eq!(shown["widthPx"], 3840);
   assert_eq!(shown["adapter"], "a GPU");
+  assert_eq!(shown["gpuTimeAbsent"], "the GPU does not time frames here");
   assert!(shown.get("cpuTimes").is_none(), "no per-frame list");
-  assert!(shown.get("groups").is_none() && shown.get("graph").is_none(), "{shown}");
+  assert!(shown["groups"].is_null() && shown["graph"].is_null(), "{shown}");
+  assert!(
+    shown["graphAbsent"].is_null(),
+    "the graph not asked has no reason: {shown}"
+  );
 
-  let asked: Value = frame(Some(vec![GameFrameSection::Groups]), Some(1.0)).expect("a frame reading");
+  let asked: Value = read_frame(Some(report), None, Some(vec![GameFrameSection::Groups]), Some(1.0));
 
   assert!(asked["groups"].is_array());
+  assert!(asked["frameTimes"].is_null() && asked["widthPx"].is_null(), "{asked}");
+}
+
+#[test]
+fn keeps_the_frame_times_for_the_longest_span_a_read_may_ask() {
+  assert!(Duration::from_secs_f32(GameReadSubject::MOST_SECONDS) <= GameFrameTimes::KEPT);
+}
+
+#[test]
+fn answers_a_frame_read_before_any_frame_with_every_field_null_and_why() {
+  let none: Value = read_frame(None, None, None, None);
+
+  assert_eq!(none["reportAbsent"], "no frame reported yet");
   assert!(
-    asked.get("frameTimes").is_none() && asked.get("width").is_none(),
-    "{asked}"
+    none["framesPerSecond"].is_null() && none["frameTimes"].is_null(),
+    "{none}"
   );
 }
 
 #[test]
 fn answers_the_frame_reads_memory_section_with_the_processs_commit_in_bytes() {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-  let mut read: GameControlRead = GameControlRead::default();
-  let mut frame = |sections: Vec<GameFrameSection>| {
-    answer(read.read(
-      GameReadSubject::Frame {
-        sections: Some(sections),
-        seconds: None,
-      },
-      &GamePanelLent {
-        frame_report: Some(Arc::new(RenderFrameReport::default())),
-        process_memory: Some(GameProcessMemory { committed: 4_096 }),
-        ..lend(&store, &frame_times, None, Instant::now())
-      },
-      "zaton",
-    ))
-    .expect("a frame reading")
+  let committed = |sections: Vec<GameFrameSection>| {
+    read_frame(
+      Some(RenderFrameReport::default()),
+      Some(GameProcessMemory { committed: 4_096 }),
+      Some(sections),
+      None,
+    )["processCommittedBytes"]
+      .clone()
   };
 
-  assert_eq!(frame(vec![GameFrameSection::Memory])["processCommittedBytes"], 4_096);
-  assert!(
-    frame(vec![GameFrameSection::Groups])
-      .get("processCommittedBytes")
-      .is_none()
+  assert_eq!(committed(vec![GameFrameSection::Memory]), 4_096);
+  assert!(committed(vec![GameFrameSection::Groups]).is_null());
+}
+
+#[test]
+fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
+  let graphed: RenderFrameReport = RenderFrameReport {
+    gpu_time: Some(5.0),
+    frame_times: vec![16.0],
+    ..RenderFrameReport::default()
+  };
+  let every: Vec<GameFrameSection> = vec![
+    GameFrameSection::Times,
+    GameFrameSection::Phases,
+    GameFrameSection::Groups,
+    GameFrameSection::Passes,
+    GameFrameSection::Sizes,
+    GameFrameSection::Counts,
+    GameFrameSection::Memory,
+    GameFrameSection::Graph,
+  ];
+
+  // The same fields whether every value is known or none is, and whatever was asked.
+  assert_eq!(
+    list_keys(&read_frame(
+      Some(graphed),
+      Some(GameProcessMemory { committed: 1 }),
+      Some(every),
+      None
+    )),
+    list_keys(&read_frame(None, None, Some(Vec::new()), None))
+  );
+
+  let game: GameLoop<GameState> = start(state());
+  let viewpoint: GameViewpoint = GameViewpoint::default();
+
+  viewpoint.stand_free(MovementCamera::looking_at(Vec3::ZERO, Vec3::Z), Instant::now());
+
+  let flying: GameStatusShown = GameStatusShown::of(
+    &viewpoint.get_followed(),
+    Instant::now(),
+    true,
+    &BTreeSet::new(),
+    GameDebugView::Final,
+    GameMemoryReading::default(),
+  );
+
+  assert_eq!(
+    list_keys(&read_status(&game, &flying)),
+    list_keys(&read_status(&game, &show_nothing()))
+  );
+
+  let lending: Lending = Lending::new();
+  let server: CountingServer = CountingServer::default();
+  let heard: PlayingView = PlayingView { voices: vec![voice(1)] };
+  let sound = |view: &dyn GameSoundView| {
+    answer(GameControlRead::default().read(
+      GameReadSubject::Sound { voices: None },
+      &GamePanelLent {
+        sound_view: view,
+        audio: Some(&server),
+        ..lending.lend(None)
+      },
+      &show_nothing(),
+      "zaton",
+    ))
+    .expect("a sound reading")
+  };
+
+  assert_eq!(
+    list_keys(&sound(&heard)),
+    list_keys(&sound(&crate::tests::fixtures::StillView))
   );
 }
 
 #[test]
-fn refuses_a_frame_read_over_more_seconds_than_are_kept() {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-  let mut read: GameControlRead = GameControlRead::default();
+fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
+  let game: GameLoop<GameState> = start(state());
+  let lending: Lending = Lending::new();
+  let viewpoint: GameViewpoint = GameViewpoint::default();
 
-  for seconds in [1.0e30, f32::MAX, 10.5, 0.0, -1.0] {
-    let refused: Option<String> = answer(read.read(
-      GameReadSubject::Frame {
-        sections: None,
-        seconds: Some(seconds),
-      },
-      &GamePanelLent {
-        frame_report: Some(Arc::new(RenderFrameReport::default())),
-        ..lend(&store, &frame_times, None, Instant::now())
-      },
-      "zaton",
-    ))
-    .err();
+  viewpoint.stand_free(MovementCamera::looking_at(Vec3::ZERO, Vec3::Z), Instant::now());
 
-    assert!(
-      refused
-        .as_deref()
-        .is_some_and(|reason| reason.ends_with("is no span: give seconds above 0 and at most 10")),
-      "{seconds}: {refused:?}"
-    );
-  }
+  let status: Value = read_status(
+    &game,
+    &GameStatusShown::of(
+      &viewpoint.get_followed(),
+      Instant::now(),
+      true,
+      &BTreeSet::new(),
+      GameDebugView::Final,
+      GameMemoryReading::default(),
+    ),
+  );
+  let object: Value = answer(GameControlRead::default().read(
+    GameReadSubject::Object { object_id: 1 },
+    &lending.lend(Some(&game)),
+    &show_nothing(),
+    "zaton",
+  ))
+  .expect("stalker_1");
+
+  // The time factor is game seconds a real second, a ratio.
+  assert_eq!(find_unitless(&status), ["timeFactor"]);
+  assert!(
+    find_unitless(&object).iter().all(|name| name == "health"),
+    "a creature's health is its record's own scale: {object}"
+  );
 }

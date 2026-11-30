@@ -15,11 +15,10 @@ use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_outline::GamePanelOutline;
 use crate::developer::game_panel_source::GamePanelSource;
-use crate::draw::game_debug_view::GameDebugView;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_DRAWN, StillView, state};
+use crate::tests::fixtures::{StillView, create_lent, state};
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -63,23 +62,9 @@ impl Lending {
   /// What a build lends now with `game_loop` running and `pick_view` drawn, no click and nothing asked to inspect.
   fn lend<'a>(&'a self, game_loop: &'a GameLoop<GameState>, pick_view: &'a dyn GamePickView) -> GamePanelLent<'a> {
     GamePanelLent {
-      settings: &self.store,
-      frame_times: &self.frame_times,
-      weather_view: &StillView,
       pick_view,
-      sound_view: &StillView,
-      audio: None,
       game_loop: Some(game_loop),
-      weather: None,
-      frame_report: None,
-      click: None,
-      inspected: None,
-      viewpoint: &ACTOR_VIEW,
-      is_window_input: true,
-      drawn: &NOTHING_DRAWN,
-      debug_view: GameDebugView::Final,
-      process_memory: None,
-      now: Instant::now(),
+      ..create_lent(&self.store, &self.frame_times)
     }
   }
 }

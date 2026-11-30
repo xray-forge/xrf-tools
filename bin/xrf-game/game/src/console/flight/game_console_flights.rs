@@ -99,4 +99,23 @@ impl GameConsoleFlights {
 
     Some(self.answered.swap_remove(index).answer)
   }
+
+  /// Forgets the agent's line `ticket`, whose answer nobody will take: its answer is dropped if it came, and never kept
+  /// if it comes later, so no answer waits for good. The line is still shown in the drawer in its turn.
+  #[cfg(feature = "mcp")]
+  pub(crate) fn forget_answer(&mut self, ticket: GameConsoleTicket) {
+    self.answered.retain(|answered| answered.ticket != ticket);
+
+    for flight in &mut self.flights {
+      if flight.ticket == ticket {
+        flight.is_handed = true;
+      }
+    }
+  }
+
+  /// How many agents' answers wait to be taken.
+  #[cfg(all(test, feature = "mcp"))]
+  pub(crate) fn count_answered(&self) -> usize {
+    self.answered.len()
+  }
 }

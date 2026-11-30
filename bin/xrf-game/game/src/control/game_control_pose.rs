@@ -16,32 +16,30 @@ use crate::view::game_viewpoint::GameViewpoint;
 /// The bridge's pose: which camera stands where, looking at what, in the engine's space.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameControlPose {
+  /// Where the camera stands, in metres.
   pub position: [f32; 3],
+  /// The point it looks at, in metres.
   pub target: [f32; 3],
+  /// Which camera stands there.
   pub camera: GamePoseCamera,
 }
 
 impl GameControlPose {
-  /// The furthest from the level's origin a pose stands, metres along any axis: well past any level.
-  pub(crate) const MOST_COORDINATE: f32 = 100_000.0;
-
   /// Stands the pose's camera at `now` in the game whose loop is `game_loop`, none while it opens, through `viewpoint`,
   /// answering the pose and what the view follows. The actor's is the loop's command, a walking actor moved with it,
   /// answered with that the tick taking it waits for the game to step again where it is paused, or why the loop did not
   /// take it (a replay lets it go); a free camera's is presentation's, taken at once, paused or replaying, its flight
-  /// started where none flies. A failure is the reason alone, which the bridge names as an error itself; a coordinate
-  /// that is no finite number within [`Self::MOST_COORDINATE`] is refused before anything is stood.
+  /// started where none flies. A failure is the reason alone, which the bridge says the game refused; the pose's
+  /// bounds were checked as the request was taken (`GameRequestKind::check`).
   pub(crate) fn stand(
     &self,
     game_loop: Option<&GameLoop<GameState>>,
     viewpoint: &GameViewpoint,
     now: Instant,
   ) -> Result<Value, String> {
-    self.check()?;
-
     let game_loop: &GameLoop<GameState> = game_loop.ok_or(GameControlRead::OPENING)?;
     let camera: MovementCamera = MovementCamera::looking_at(Vec3::from(self.position), Vec3::from(self.target));
-    let mut answer: Value = json!({ "position": self.position, "target": self.target });
+    let mut answer: Value = json!({ "positionM": self.position, "targetM": self.target, "taken": null });
 
     match self.camera {
       GamePoseCamera::Free => viewpoint.stand_free(camera, now),
@@ -64,23 +62,5 @@ impl GameControlPose {
     answer["view"] = json!(followed.get_name());
 
     Ok(answer)
-  }
-
-  /// Why the pose cannot be stood, none where every coordinate is a finite number within [`Self::MOST_COORDINATE`].
-  fn check(&self) -> Result<(), String> {
-    let is_bounded: bool = self
-      .position
-      .iter()
-      .chain(&self.target)
-      .all(|coordinate| coordinate.is_finite() && coordinate.abs() <= Self::MOST_COORDINATE);
-
-    if is_bounded {
-      return Ok(());
-    }
-
-    Err(format!(
-      "a pose's position and target must be finite numbers of at most {} m either way",
-      Self::MOST_COORDINATE
-    ))
   }
 }

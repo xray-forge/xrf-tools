@@ -13,10 +13,16 @@ use crate::wire::game_response::GameResponse;
 
 /// The line protocol with one game, whatever carries it: requests written to its input a line each, and its lines read
 /// into a channel of answers and events by a thread of its own, the bridge's child's standard streams or an attached
-/// game's socket alike.
+/// game's socket alike. Its request ids carry a prefix new for each channel, so an answer a game sends late to a
+/// request another bridge made before it left is never taken for one of this channel's.
 pub(crate) struct GameChannel {
+  /// Where requests are written, none once closed.
   input: Option<Box<dyn Write + Send>>,
+  /// The game's lines, read by the channel's thread.
   lines: Receiver<GameLine>,
+  /// What every id this channel gives starts with.
+  prefix: String,
+  /// The number the next request's id ends with.
   next_id: u64,
 }
 
@@ -37,8 +43,14 @@ impl GameChannel {
     Ok(Self {
       input: Some(input),
       lines,
+      prefix: uuid::Uuid::new_v4().simple().to_string()[..8].to_owned(),
       next_id: 1,
     })
+  }
+
+  /// The id the next request is given: the channel's prefix and a number.
+  pub(crate) fn get_next_id(&self) -> String {
+    format!("{}-{}", self.prefix, self.next_id)
   }
 
   /// Waits for the game to say it is ready, answering the level it shows.
@@ -63,7 +75,7 @@ impl GameChannel {
   ///
   /// Returns why no answer came: the game's input is closed, its output closed, or `timeout` passed.
   pub(crate) fn request(&mut self, kind: GameRequestKind, timeout: Duration) -> XrfResult<GameResponse> {
-    let id: String = self.next_id.to_string();
+    let id: String = self.get_next_id();
 
     self.next_id += 1;
 
@@ -114,6 +126,7 @@ impl GameChannel {
     }
   }
 
+  /// Hands each line of `output` the bridge can read to `sender`, until the output ends or nobody takes them.
   fn read_lines(output: impl BufRead, sender: &Sender<GameLine>) {
     for line in output.lines().map_while(Result::ok) {
       if let Some(line) = GameLine::parse(&line)

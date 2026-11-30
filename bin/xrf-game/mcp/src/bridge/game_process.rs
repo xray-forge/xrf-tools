@@ -4,7 +4,9 @@ use std::path::Path;
 /// A game's process as its attach file records it: its id, and the name of the executable it should be running, so an
 /// id the system gave to another program since is not taken for the game.
 pub(crate) struct GameProcess {
+  /// The process id.
   id: u32,
+  /// The executable's file name it should be running.
   image: String,
 }
 
@@ -71,11 +73,16 @@ impl GameProcess {
   }
 
   /// Whether the process still runs that executable, read from the link the kernel keeps to it; none where the link
-  /// cannot be read, as for a process another user owns.
+  /// cannot be read, as for a process another user owns. A game whose executable a build replaced since it started
+  /// links to it as `<path> (deleted)`, and is still the game.
   #[cfg(target_os = "linux")]
   pub(crate) fn is_running(&self) -> Option<bool> {
     match std::fs::read_link(format!("/proc/{}/exe", self.id)) {
-      Ok(executable) => Some(self.is_image(&executable)),
+      Ok(executable) => {
+        let link: String = executable.to_string_lossy().into_owned();
+
+        Some(self.is_image(Path::new(link.strip_suffix(" (deleted)").unwrap_or(&link))))
+      }
       Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(false),
       Err(_) => None,
     }

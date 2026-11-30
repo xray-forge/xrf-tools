@@ -7,6 +7,7 @@ use serde_json::Value;
 /// made the agent's JSON where it is taken, on the main thread. Polled, never waited on; once the loop can no longer
 /// reply it answers that the loop did not answer.
 pub(crate) struct GameReadPending {
+  /// Polls the reply once, describing it as it comes.
   take: Box<dyn FnMut() -> Option<Result<Value, String>>>,
 }
 

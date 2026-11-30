@@ -3,22 +3,27 @@ use std::collections::HashMap;
 use log::Level;
 use xrf_logging::{LogPanic, LogRecord};
 
-use crate::bridge::game_error_group::GameErrorGroup;
+use crate::bridge::log::game_error_group::GameErrorGroup;
+use crate::bridge::log::game_error_key::GameErrorKey;
 
 /// The warnings and errors of a log, as `game_errors` answers them: each panic whole, then the rest grouped by level,
 /// target and identical message with a count, errors first, each level's groups in the order they first came. It holds
 /// a bounded number of groups and panics whatever the log holds, counting the rest.
 #[derive(Default)]
 pub(crate) struct GameErrors {
+  /// The groups, in the order they first came.
   groups: Vec<GameErrorGroup>,
-  /// Where each group of a level, target and message lies in `groups`.
-  index: HashMap<(Level, String, String), usize>,
+  /// Where each group lies in `groups`.
+  index: HashMap<GameErrorKey, usize>,
+  /// The panics kept whole.
   panics: Vec<LogRecord>,
   /// Panics past [`Self::MOST_PANICS`], counted.
   panics_left: usize,
   /// Records of groups past [`Self::MOST_TRACKED`], counted.
   untracked: usize,
+  /// Error records seen.
   errors: usize,
+  /// Warning records seen.
   warnings: usize,
 }
 
@@ -50,11 +55,11 @@ impl GameErrors {
       return;
     }
 
-    let key: (Level, String, String) = (
-      record.get_level(),
-      record.get_target().to_owned(),
-      record.get_text().to_owned(),
-    );
+    let key: GameErrorKey = GameErrorKey {
+      level: record.get_level(),
+      target: record.get_target().to_owned(),
+      text: record.get_text().to_owned(),
+    };
 
     if let Some(index) = self.index.get(&key) {
       self.groups[*index].count(&record);
@@ -93,7 +98,8 @@ impl GameErrors {
       .into_iter()
       .flat_map(|level| self.groups.iter().filter(move |group| group.level == level))
       .collect();
-    let (shown, left) = ordered.split_at(ordered.len().min(Self::MOST_SHOWN));
+    let shown: &[&GameErrorGroup] = &ordered[..ordered.len().min(Self::MOST_SHOWN)];
+    let left: &[&GameErrorGroup] = &ordered[shown.len()..];
 
     lines.extend(shown.iter().map(|group| group.describe()));
 

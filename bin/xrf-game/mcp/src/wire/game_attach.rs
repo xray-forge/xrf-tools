@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 /// it is.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct GameAttach {
+  /// The loopback port the game listens on.
   pub port: u16,
   /// This run's token, new each run.
   pub token: String,

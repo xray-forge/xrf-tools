@@ -51,13 +51,19 @@ impl McpServer {
     missing links and covers, albedo, normals, light, overdraw and more) with how their colours read, \
     `debug_view <view>` shows one in place of the normal picture and `debug_view off` goes back; game_read `status` \
     names it (`debugView`). A game that dies is said so \
-    by the next tool, with its exit and its last errors; game_start then starts a new one.";
+    by the next tool, with its exit and its last errors; game_start then starts a new one. A failed call starts with \
+    `The bridge refused:` (an argument, a bound, no game) or `The game refused:` (the game's own answer), or says the \
+    game is gone or did not answer. Every tool refuses an argument it does not list and a value past its bound. \
+    Ending this session detaches from a game attached to, which plays on, and quits one game_start started.";
 
+  /// A server whose tools drive the game through `bridge`.
   pub fn new(bridge: GameBridge) -> Self {
     Self { bridge }
   }
 
-  /// Answers each line of `input` on `output` until the input ends, then quits a game still running.
+  /// Answers each line of `input` on `output` until the input ends, then lets the game driven go as `game_detach`
+  /// does: one attached to plays on, so reconnecting the server or ending the session never quits a game the user
+  /// started by hand, and one the bridge started is quit.
   ///
   /// # Errors
   ///
@@ -76,7 +82,9 @@ impl McpServer {
       }
     }
 
-    self.bridge.quit()?;
+    if let Err(failure) = self.bridge.detach() {
+      log::warn!("The game driven was not let go as the session ended: {failure}");
+    }
 
     Ok(())
   }
@@ -133,14 +141,15 @@ impl McpServer {
     match McpTools::call(&mut self.bridge, name, &arguments) {
       None => Self::fail(id, Self::INVALID_PARAMS, &format!("Unknown tool '{name}'.")),
       Some(result) => {
-        let (text, is_error) = match result {
-          Ok(text) => (text, false),
-          Err(error) => (error.to_string(), true),
-        };
+        let content =
+          |text: String, is_error: bool| json!({ "content": [{ "type": "text", "text": text }], "isError": is_error });
 
         Self::succeed(
           id,
-          json!({ "content": [{ "type": "text", "text": text }], "isError": is_error }),
+          match result {
+            Ok(text) => content(text, false),
+            Err(failure) => content(failure.to_string(), true),
+          },
         )
       }
     }

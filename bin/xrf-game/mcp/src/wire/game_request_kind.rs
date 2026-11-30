@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use serde::{Deserialize, Serialize};
 
 use crate::wire::game_input::GameInput;
@@ -6,25 +8,41 @@ use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_wait_request::GameWaitRequest;
 
 /// What a request asks of the game, named by its line's `kind`.
+///
+/// Every bound a request is held to that needs nothing of the game's state is [`Self::check`]'s, which the bridge runs
+/// before it sends a request and the game runs again as it takes one, so both refuse the same requests in the same
+/// words. A limit always refuses, never holds a value to it, and every number must be finite: a value past `f32`'s
+/// range reads as infinite, which would write as JSON's `null`, a line the game cannot read.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum GameRequestKind {
   /// Reads what a developer panel shows, as JSON, its subject's `what` and arguments beside the kind.
   Read {
+    /// What is read, with its arguments.
     #[serde(flatten)]
     subject: GameReadSubject,
   },
   /// Stands `camera`, the actor's unless given, at `position` looking at `target`, in the engine's space.
   Pose {
+    /// Where the camera stands, in metres.
     position: [f32; 3],
+    /// The point it looks at, in metres.
     target: [f32; 3],
+    /// Which camera stands there.
     #[serde(default)]
     camera: GamePoseCamera,
   },
-  /// Plays `inputs` into the game in order, after any played before; answered once the last is delivered.
-  Input { inputs: Vec<GameInput> },
+  /// Plays `inputs` into the game in order, after any played before; answered once the last has run out, its last
+  /// wait included.
+  Input {
+    /// The steps, in order.
+    inputs: Vec<GameInput>,
+  },
   /// Runs `line` in the game's console, as typed into its drawer, answered with the console's lines.
-  Console { line: String },
+  Console {
+    /// The line, as typed.
+    line: String,
+  },
   /// Waits for its goal, the request's `goal` and arguments, `timeout_ms` and `console` beside the kind, answered once
   /// met or failed: at its timeout, or at once where the loop stands still short of a tick or time goal, or stopped.
   Wait(GameWaitRequest),
@@ -32,4 +50,57 @@ pub enum GameRequestKind {
   Capture,
   /// Quits the game as its close button does.
   Quit,
+}
+
+impl GameRequestKind {
+  /// The furthest from the level's origin a pose stands, metres along any axis: well past any level.
+  pub const MOST_COORDINATE: f32 = 100_000.0;
+
+  /// Why the request cannot be taken, none where it can: a read's count, span or id past its bound
+  /// (`GameReadSubject::check`), a pose's coordinate that is no finite number within [`Self::MOST_COORDINATE`], an
+  /// input step out of bounds (`GameInput::check`) or steps running past [`GameInput::LONGEST`], or a wait's goal or
+  /// timeout out of bounds (`GameWaitRequest::check`).
+  pub fn check(&self) -> Option<String> {
+    match self {
+      Self::Read { subject } => subject.check(),
+      Self::Pose { position, target, .. } => Self::check_pose(position, target),
+      Self::Input { inputs } => Self::check_inputs(inputs),
+      Self::Wait(request) => request.check(),
+      Self::Console { .. } | Self::Capture | Self::Quit => None,
+    }
+  }
+
+  /// Why a pose at `position` looking at `target` cannot be stood, none where every coordinate is a finite number
+  /// within [`Self::MOST_COORDINATE`].
+  fn check_pose(position: &[f32; 3], target: &[f32; 3]) -> Option<String> {
+    let is_bounded: bool = position
+      .iter()
+      .chain(target)
+      .all(|coordinate| coordinate.is_finite() && coordinate.abs() <= Self::MOST_COORDINATE);
+
+    (!is_bounded).then(|| {
+      format!(
+        "a pose's position and target must be finite numbers of at most {} m either way",
+        Self::MOST_COORDINATE
+      )
+    })
+  }
+
+  /// Why `inputs` cannot be played, none where each step can and all of them run out within [`GameInput::LONGEST`].
+  fn check_inputs(inputs: &[GameInput]) -> Option<String> {
+    if let Some(reason) = inputs.iter().find_map(GameInput::check) {
+      return Some(reason);
+    }
+
+    let length: Duration = inputs.iter().fold(Duration::ZERO, |length, input| {
+      length.saturating_add(input.get_length())
+    });
+
+    (length > GameInput::LONGEST).then(|| {
+      format!(
+        "the steps' waits, presses, turns and drags run past {} s",
+        GameInput::LONGEST.as_secs()
+      )
+    })
+  }
 }

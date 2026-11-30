@@ -73,17 +73,21 @@ fn names_distances_in_metres_and_ids_as_inspect_takes_them() {
   assert_eq!(reading["status"]["onlineDistanceM"], 150.0);
   assert_eq!(reading["status"]["switchTick"], 40);
   assert_eq!(reading["status"]["scheduleTick"], Value::Null);
-  assert!(reading.get("unmeasured").is_none());
+  assert_eq!(
+    reading["listsAbsent"],
+    Value::Null,
+    "present, null while the lists are measured"
+  );
 }
 
 #[test]
-fn says_why_there_are_no_lists_where_the_player_has_no_record() {
+fn says_why_the_lists_are_empty_where_the_player_has_no_record() {
   let report: GameAlifeReport = GameAlifeReport {
     status: status(),
     lists: None,
   };
   let reading: Value = serde_json::to_value(GameAlifeReading::of(&report)).expect("JSON");
 
-  assert_eq!(reading["lists"], Value::Null);
-  assert_eq!(reading["unmeasured"], GameAlifeReport::NO_PLAYER);
+  assert_eq!(reading["lists"], serde_json::json!({ "objects": [], "squads": [] }));
+  assert_eq!(reading["listsAbsent"], GameAlifeReport::NO_PLAYER);
 }

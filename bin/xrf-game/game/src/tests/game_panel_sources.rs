@@ -2,7 +2,6 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::Mutex;
-use std::time::Instant;
 
 use xrf_game_developer::{DeveloperAlifePanel, DeveloperGraphicsPanel, DeveloperPanel, DeveloperPanelKind};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
@@ -11,9 +10,8 @@ use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panel_sources::GamePanelSources;
-use crate::draw::game_debug_view::GameDebugView;
 use crate::render::game_frame_times::GameFrameTimes;
-use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_DRAWN, StillView};
+use crate::tests::fixtures::create_lent;
 
 /// A source that writes what it is asked to do into a shared journal, and asks one console line once.
 struct JournalSource {
@@ -72,28 +70,7 @@ fn fill(sources: &mut GamePanelSources, open: &BTreeSet<DeveloperPanelKind>) {
   let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
-  sources.fill(
-    open,
-    &GamePanelLent {
-      settings: &store,
-      frame_times: &frame_times,
-      weather_view: &StillView,
-      pick_view: &StillView,
-      sound_view: &StillView,
-      audio: None,
-      game_loop: None,
-      weather: None,
-      frame_report: None,
-      click: None,
-      inspected: None,
-      viewpoint: &ACTOR_VIEW,
-      is_window_input: true,
-      drawn: &NOTHING_DRAWN,
-      debug_view: GameDebugView::Final,
-      process_memory: None,
-      now: Instant::now(),
-    },
-  );
+  sources.fill(open, &create_lent(&store, &frame_times));
 }
 
 /// The kinds of the views `sources` lends a build with `open`, in the order lent.

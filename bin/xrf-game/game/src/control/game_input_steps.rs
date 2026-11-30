@@ -6,25 +6,15 @@ use xrf_game_platform::{PlatformEventKind, PlatformMouseButton, PlatformScancode
 
 use crate::control::scheduled_input::ScheduledInput;
 
-/// An agent's input steps read into platform events, each due when its waits have passed.
+/// An agent's input steps read into platform events, each due when its waits have passed. The steps' bounds and
+/// lengths are the wire's (`GameInput::check`, `GameInput::get_length`), checked as the request was taken, so every
+/// step read here is within them.
 pub(crate) struct GameInputSteps;
 
 impl GameInputSteps {
-  /// The longest a request's waits may run: under the bridge's wait for its answer.
-  pub(crate) const LONGEST: Duration = Duration::from_secs(20);
-
   /// One tick of the loop at the rate the game runs it: the loop takes the commands that came since its last tick at
   /// each, so movement reads input no finer than this.
   pub(crate) const TICK: Duration = Duration::from_nanos(1_000_000_000 / LoopClock::DEFAULT_TICK_RATE as u64);
-
-  /// How long a press holds its key: four ticks, so a tick falls between its down and its up however each is
-  /// delivered. Either may reach the loop up to a main-thread frame late (about 8 ms at 130 frames a second), and a
-  /// tick that runs long (a recording's digest, up to about 25 ms) takes every command come meanwhile at once; four
-  /// ticks outlast both, and a press of a movement key still moves the actor only a few centimetres.
-  pub(crate) const PRESS: Duration = Self::TICK.saturating_mul(4);
-
-  /// How long a turn takes unless told.
-  pub(crate) const TURN: Duration = Duration::from_millis(300);
 
   /// How far apart a turn's motions fall: a tick, the finest the loop takes a `Face` at, so a walk turns by an equal
   /// angle every tick and its path curves rather than bends. The main thread wakes for each, as it does for every
@@ -33,35 +23,23 @@ impl GameInputSteps {
   /// loop two to a tick, where only the later counts.
   pub(crate) const TURN_STEP: Duration = Self::TICK;
 
-  /// How long a drag takes unless told.
-  pub(crate) const DRAG: Duration = Duration::from_millis(300);
-
-  /// How far apart a drag's events fall: past the developer layer's quickest build after input (8 ms) with room to
-  /// spare, so each lands in a build of its own, where egui takes a press, its moves and its release in one build as no
-  /// drag at all.
-  pub(crate) const DRAG_STEP: Duration = Duration::from_millis(25);
-
   /// The events `inputs` play from `due`, which their waits and drags move on to where the last of them ends, a wait
   /// after the last event included.
   ///
   /// # Errors
   ///
   /// Returns why a step cannot be played, as the bridge shows a failure, the reason alone: a key or button with no such
-  /// name, a count or place out of bounds (`GameInput::check`), a move placing the pointer by one coordinate, or
-  /// waits, presses, turns and drags longer than `LONGEST`.
+  /// name.
   pub(crate) fn read(inputs: Vec<GameInput>, due: &mut Instant) -> Result<Vec<ScheduledInput>, String> {
-    let start: Instant = *due;
     let mut scheduled: Vec<ScheduledInput> = Vec::new();
 
     for input in inputs {
-      if let Some(reason) = input.check() {
-        return Err(reason);
-      }
+      let length: Duration = input.get_length();
 
       match input {
         GameInput::Press { key } => {
           let scancode: PlatformScancode = Self::read_key(&key)?;
-          let up: Instant = Self::check_longest(start, *due, Self::PRESS)?;
+          let up: Instant = *due + length;
 
           Self::push(&mut scheduled, *due, Self::create_key(scancode, true));
           Self::push(&mut scheduled, up, Self::create_key(scancode, false));
@@ -71,21 +49,12 @@ impl GameInputSteps {
         GameInput::Up { key } => Self::push(&mut scheduled, *due, Self::create_key(Self::read_key(&key)?, false)),
         GameInput::Text { text } => Self::push(&mut scheduled, *due, PlatformEventKind::Text { text }),
         GameInput::Move { dx, dy, x, y } => {
-          let position: Option<(f32, f32)> = match (x, y) {
-            (Some(x), Some(y)) => Some((x, y)),
-            (None, None) => None,
-            _ => return Err(String::from("a move places the pointer by both x and y, or by neither")),
-          };
+          // Placed by both coordinates or by neither, as the wire's check holds it.
+          let position: Option<(f32, f32)> = x.zip(y);
 
           Self::push(&mut scheduled, *due, PlatformEventKind::MouseMoved { position, dx, dy });
         }
-        GameInput::Turn { dx, dy, ms } => {
-          let length: Duration = ms.map_or(Self::TURN, Duration::from_millis);
-
-          // Refused before it is laid out: a turn is as many motions as its length holds ticks.
-          Self::check_longest(start, *due, length)?;
-          Self::push_turn(&mut scheduled, due, (dx, dy), length);
-        }
+        GameInput::Turn { dx, dy, .. } => Self::push_turn(&mut scheduled, due, (dx, dy), length),
         GameInput::Click { x, y, button } => {
           let button: PlatformMouseButton = Self::read_button(button.as_deref())?;
 
@@ -111,17 +80,12 @@ impl GameInputSteps {
           ms,
         } => {
           let button: PlatformMouseButton = Self::read_button(button.as_deref())?;
-          let length: Duration = ms.map_or(Self::DRAG, Duration::from_millis);
+          let moving: Duration = ms.map_or(GameInput::DRAG, Duration::from_millis);
 
-          // Refused before it is laid out: a drag is as many events as its length holds steps.
-          Self::check_longest(start, *due, length)?;
-          Self::push_drag(&mut scheduled, due, button, (x, y), (to_x, to_y), length);
-          Self::check_longest(start, *due, Duration::ZERO)?;
+          Self::push_drag(&mut scheduled, due, button, (x, y), (to_x, to_y), moving);
         }
         GameInput::Wheel { dy } => Self::push(&mut scheduled, *due, PlatformEventKind::MouseWheel { dx: 0.0, dy }),
-        GameInput::Wait { ms } => {
-          *due = Self::check_longest(start, *due, Duration::from_millis(ms))?;
-        }
+        GameInput::Wait { .. } => *due += length,
       }
     }
 
@@ -139,10 +103,10 @@ impl GameInputSteps {
     to: (f32, f32),
     length: Duration,
   ) {
-    let moves: u32 = u32::try_from(length.as_millis() / Self::DRAG_STEP.as_millis())
+    let moves: u32 = u32::try_from(length.as_millis() / GameInput::DRAG_STEP.as_millis())
       .unwrap_or(u32::MAX)
       .max(1);
-    let interval: Duration = (length / moves).max(Self::DRAG_STEP);
+    let interval: Duration = (length / moves).max(GameInput::DRAG_STEP);
     let mut at: Instant = *due;
     let mut last: (f32, f32) = from;
 
@@ -155,7 +119,7 @@ impl GameInputSteps {
         dy: 0.0,
       },
     );
-    at += Self::DRAG_STEP;
+    at += GameInput::DRAG_STEP;
     Self::push(scheduled, at, Self::create_button(button, true, from.0, from.1));
 
     for index in 1..=moves {
@@ -175,7 +139,7 @@ impl GameInputSteps {
       last = position;
     }
 
-    at += Self::DRAG_STEP;
+    at += GameInput::DRAG_STEP;
     Self::push(scheduled, at, Self::create_button(button, false, to.0, to.1));
     *due = at;
   }
@@ -220,25 +184,19 @@ impl GameInputSteps {
     *due += length;
   }
 
+  /// Adds `kind` to `scheduled`, falling due at `due`.
   fn push(scheduled: &mut Vec<ScheduledInput>, due: Instant, kind: PlatformEventKind) {
     scheduled.push(ScheduledInput { due, kind });
   }
 
-  /// Where steps running `length` on from `due` end, refused where that is past `LONGEST` from `start`: a length no
-  /// instant can hold is refused as any other too long, never added.
-  fn check_longest(start: Instant, due: Instant, length: Duration) -> Result<Instant, String> {
-    due
-      .checked_add(length)
-      .filter(|end| end.duration_since(start) <= Self::LONGEST)
-      .ok_or_else(|| format!("the waits run past {} s", Self::LONGEST.as_secs()))
-  }
-
+  /// The key SDL names `name`, or why there is none.
   fn read_key(name: &str) -> Result<PlatformScancode, String> {
     PlatformScancode::from_name(name).ok_or_else(|| {
       format!("SDL names no key '{name}'; try `W`, `Grave`, `Return`, `Escape`, `Space`, `Left Shift`, `Up`")
     })
   }
 
+  /// The mouse button `name` names, `left` where none is named, or why there is none.
   fn read_button(name: Option<&str>) -> Result<PlatformMouseButton, String> {
     match name.unwrap_or("left") {
       "left" => Ok(PlatformMouseButton::Left),
@@ -248,6 +206,7 @@ impl GameInputSteps {
     }
   }
 
+  /// `scancode` going down or up, no repeat.
   fn create_key(scancode: PlatformScancode, is_down: bool) -> PlatformEventKind {
     PlatformEventKind::Key {
       scancode,
@@ -256,6 +215,7 @@ impl GameInputSteps {
     }
   }
 
+  /// `button` going down or up at `x`, `y`.
   fn create_button(button: PlatformMouseButton, is_down: bool, x: f32, y: f32) -> PlatformEventKind {
     PlatformEventKind::MouseButton { button, is_down, x, y }
   }

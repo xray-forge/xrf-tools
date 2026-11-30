@@ -1,5 +1,4 @@
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::{DeveloperGraphics, DeveloperGraphicsAsk, DeveloperSetting};
@@ -12,11 +11,10 @@ use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panels::GamePanels;
-use crate::draw::game_debug_view::GameDebugView;
 use crate::input::game_window_input::GameWindowInput;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times::GameFrameTimes;
-use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_DRAWN, StillView, console};
+use crate::tests::fixtures::{console, create_lent};
 
 /// The value `graphics` shows for the setting at `path`, none where it shows no such setting.
 fn find_value<'a>(graphics: &'a DeveloperGraphics, path: &str) -> Option<&'a str> {
@@ -34,23 +32,8 @@ fn lend<'a>(
   report: Option<Arc<RenderFrameReport>>,
 ) -> GamePanelLent<'a> {
   GamePanelLent {
-    settings: store,
-    frame_times,
-    weather_view: &StillView,
-    pick_view: &StillView,
-    sound_view: &StillView,
-    audio: None,
-    game_loop: None,
-    weather: None,
     frame_report: report,
-    click: None,
-    inspected: None,
-    viewpoint: &ACTOR_VIEW,
-    is_window_input: true,
-    drawn: &NOTHING_DRAWN,
-    debug_view: GameDebugView::Final,
-    process_memory: None,
-    now: Instant::now(),
+    ..create_lent(store, frame_times)
   }
 }
 

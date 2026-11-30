@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -8,8 +7,6 @@ use xrf_game_objects::ObjectId;
 use xrf_game_settings::GameSettingsStore;
 use xrf_renderer::RenderFrameReport;
 
-use crate::draw::game_debug_view::GameDebugView;
-use crate::draw::game_draw_kind::GameDrawKind;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -18,17 +15,18 @@ use crate::run::game_running::GameRunning;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_state::GameState;
-use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// What every panel source may read as it fills its panel, lent for one build: the layer context's settings store, its
-/// view's recent frame times and weather report, where a click picks and where the level's sound is reported, its
-/// flow's running loop, weather and audio and what its view follows, the object asked to inspect and the view's latest
-/// frame report, whether the window's own input plays, what the tools draw into the view and which picture it shows,
-/// the process's memory as last read, with the developer layer's click on the view and the build's clock. Each source
-/// takes what it needs and none waits on any of it longer than a short lock or the audio's answer.
+/// What every panel source may read as it fills its panel, and nothing a panel does not read, lent for one build: the
+/// layer context's settings store, its view's recent frame times and weather report, where a click picks and where the
+/// level's sound is reported, its flow's running loop, weather and audio, the object asked to inspect and the view's
+/// latest frame report, the process's memory as last read, with the developer layer's click on the view and the
+/// build's clock. Each source takes what it needs and none waits on any of it longer than a short lock or the audio's
+/// answer. What presentation shows beside the panels (what the view follows, window input, what is drawn) is read from
+/// the layer context by whoever shows it.
 pub(crate) struct GamePanelLent<'a> {
+  /// The run's settings.
   pub settings: &'a GameSettingsStore,
   /// The ring the render thread extends under its lock once a report.
   pub frame_times: &'a Mutex<GameFrameTimes>,
@@ -50,16 +48,9 @@ pub(crate) struct GamePanelLent<'a> {
   pub click: Option<DeveloperViewClick>,
   /// The object the console or a panel last asked to inspect, none before the first.
   pub inspected: Option<ObjectId>,
-  /// What the view follows, which says where the camera the view is drawn through stands.
-  pub viewpoint: &'a GameViewpoint,
-  /// Whether the window's own keyboard and mouse play.
-  pub is_window_input: bool,
-  /// The kinds the tools draw into the view.
-  pub drawn: &'a BTreeSet<GameDrawKind>,
-  /// The picture the view shows.
-  pub debug_view: GameDebugView,
   /// The process's memory as last read, at most a second ago; none where the read failed or before the first.
   pub process_memory: Option<GameProcessMemory>,
+  /// The build's clock.
   pub now: Instant,
 }
 
@@ -80,10 +71,6 @@ impl<'a> GamePanelLent<'a> {
       frame_report: context.view.get_frame_report(),
       click: None,
       inspected: context.panels.get_inspected(),
-      viewpoint: context.flow.get_viewpoint(),
-      is_window_input: context.window_input.is_playing(),
-      drawn: context.panels.get_drawn(),
-      debug_view: context.panels.get_debug_view(),
       process_memory: context.memory.get_last(),
       now,
     }

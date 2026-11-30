@@ -9,10 +9,9 @@ use crate::developer::game_alife_panel::GameAlifePanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
-use crate::draw::game_debug_view::GameDebugView;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_DRAWN, StillView, state};
+use crate::tests::fixtures::{create_lent, state};
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -23,23 +22,8 @@ fn fill(panel: &mut GameAlifePanel, game_loop: Option<&GameLoop<GameState>>) {
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&GamePanelLent {
-    settings: &store,
-    frame_times: &frame_times,
-    weather_view: &StillView,
-    pick_view: &StillView,
-    sound_view: &StillView,
-    audio: None,
     game_loop,
-    weather: None,
-    frame_report: None,
-    click: None,
-    inspected: None,
-    viewpoint: &ACTOR_VIEW,
-    is_window_input: true,
-    drawn: &NOTHING_DRAWN,
-    debug_view: GameDebugView::Final,
-    process_memory: None,
-    now: Instant::now(),
+    ..create_lent(&store, &frame_times)
   });
 }
 

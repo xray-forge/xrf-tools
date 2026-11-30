@@ -9,9 +9,9 @@ use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 
 /// One object as the inspect read copies it from the registry between two ticks: its record, the level it stands on and
-/// since when it is online, its relations (what holds it and what it holds, its squad or its members, its smart terrain),
-/// and its rows of the schedule and the concern tables. It says itself as the lines the inspector and the console show,
-/// so the two cannot drift.
+/// since when it is online, its relations (what holds it and what it holds, its squad or its members, its smart
+/// terrain), and its rows of the schedule and the concern tables. It says itself as the lines the inspector and the
+/// console show, so the two cannot drift.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameInspectObject {
   pub id: ObjectId,

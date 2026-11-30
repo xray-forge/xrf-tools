@@ -24,12 +24,20 @@ const SENSITIVITY: f32 = 0.0025;
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// The steps `inputs` play from `start`, read, and where they end.
-fn read_from(start: Instant, inputs: Vec<GameInput>) -> (Vec<ScheduledInput>, Instant) {
-  let mut due: Instant = start;
-  let scheduled: Vec<ScheduledInput> = GameInputSteps::read(inputs, &mut due).expect("the steps read");
+/// Steps read: their events, and where they end.
+struct ReadSteps {
+  /// The events, in the order they fall due.
+  scheduled: Vec<ScheduledInput>,
+  /// Where the steps end, a last wait included.
+  end: Instant,
+}
 
-  (scheduled, due)
+/// The steps `inputs` play from `start`, read.
+fn read_from(start: Instant, inputs: Vec<GameInput>) -> ReadSteps {
+  let mut end: Instant = start;
+  let scheduled: Vec<ScheduledInput> = GameInputSteps::read(inputs, &mut end).expect("the steps read");
+
+  ReadSteps { scheduled, end }
 }
 
 /// The events of `scheduled` grouped by the instant they fall due, in order: what each frame delivering them takes.
@@ -80,14 +88,9 @@ fn waits_space_the_steps_and_a_last_wait_moves_the_end() {
 }
 
 #[test]
-fn refuses_waits_past_the_longest_and_unknown_buttons_by_the_reason_alone() {
+fn refuses_unknown_buttons_and_keys_by_the_reason_alone() {
   let mut due: Instant = Instant::now();
-  let longest: u64 = u64::try_from(GameInputSteps::LONGEST.as_millis()).expect("it fits");
 
-  assert_eq!(
-    GameInputSteps::read(vec![GameInput::Wait { ms: longest + 1 }], &mut due).err(),
-    Some(String::from("the waits run past 20 s"))
-  );
   assert_eq!(
     GameInputSteps::read(
       vec![GameInput::Click {
@@ -109,46 +112,40 @@ fn refuses_waits_past_the_longest_and_unknown_buttons_by_the_reason_alone() {
     )
     .is_err_and(|reason| reason.starts_with("SDL names no key 'Nope'"))
   );
-  assert!(
-    GameInputSteps::read(
-      vec![GameInput::Drag {
-        x: 0.0,
-        y: 0.0,
-        to_x: 1.0,
-        to_y: 1.0,
-        button: None,
-        ms: Some(longest + 1),
-      }],
-      &mut due,
-    )
-    .is_err(),
-    "a drag's time counts as a wait"
-  );
 }
 
 #[test]
-fn refuses_a_wait_or_a_drag_longer_than_any_instant_holds_without_laying_it_out() {
-  let mut due: Instant = Instant::now();
+fn lays_each_step_out_over_the_length_the_wire_counts_for_it() {
+  for input in [
+    GameInput::Press { key: String::from("W") },
+    GameInput::Wait { ms: 70 },
+    GameInput::Turn {
+      dx: 5.0,
+      dy: 0.0,
+      ms: Some(90),
+    },
+    GameInput::Drag {
+      x: 0.0,
+      y: 0.0,
+      to_x: 1.0,
+      to_y: 1.0,
+      button: None,
+      ms: Some(120),
+    },
+    GameInput::Drag {
+      x: 0.0,
+      y: 0.0,
+      to_x: 1.0,
+      to_y: 1.0,
+      button: None,
+      ms: Some(3),
+    },
+  ] {
+    let start: Instant = Instant::now();
+    let read: ReadSteps = read_from(start, vec![input.clone()]);
 
-  assert_eq!(
-    GameInputSteps::read(vec![GameInput::Wait { ms: u64::MAX }], &mut due).err(),
-    Some(String::from("the waits run past 20 s"))
-  );
-  assert_eq!(
-    GameInputSteps::read(
-      vec![GameInput::Drag {
-        x: 0.0,
-        y: 0.0,
-        to_x: 1.0,
-        to_y: 1.0,
-        button: None,
-        ms: Some(u64::MAX),
-      }],
-      &mut due,
-    )
-    .err(),
-    Some(String::from("the waits run past 20 s"))
-  );
+    assert_eq!(read.end - start, input.get_length(), "{input:?}");
+  }
 }
 
 #[test]
@@ -276,13 +273,13 @@ fn expands_a_drag_to_a_down_moves_at_distinct_instants_and_an_up_and_plays_what_
   // Every event a step after the one before, so each lands in a frame of its own.
   for pair in drag.windows(2) {
     assert!(
-      pair[1].due - pair[0].due >= GameInputSteps::DRAG_STEP,
+      pair[1].due - pair[0].due >= GameInput::DRAG_STEP,
       "{:?}",
       pair[1].due - pair[0].due
     );
   }
 
-  assert!(up.due - drag[1].due >= GameInputSteps::DRAG, "the drag takes its time");
+  assert!(up.due - drag[1].due >= GameInput::DRAG, "the drag takes its time");
   assert_eq!(text.due, up.due, "what follows comes once it let go");
   assert_eq!(due, up.due);
 }
@@ -318,7 +315,17 @@ fn a_move_names_a_place_only_with_both_coordinates() {
       dy: -1.0,
     }
   );
-  assert!(read(Some(10.0), None, &mut due).is_err());
+  assert!(
+    GameInput::Move {
+      dx: 0.0,
+      dy: 0.0,
+      x: Some(10.0),
+      y: None,
+    }
+    .check()
+    .is_some(),
+    "refused as the request is taken"
+  );
 }
 
 #[test]
@@ -330,7 +337,7 @@ fn spreads_a_turn_over_its_time_in_motions_a_tick_apart_that_sum_exactly_to_the_
     (5.0, 0.0, Some(0)),
   ] {
     let start: Instant = Instant::now();
-    let (scheduled, end): (Vec<ScheduledInput>, Instant) = read_from(
+    let read: ReadSteps = read_from(
       start,
       vec![
         GameInput::Turn { dx, dy, ms },
@@ -339,8 +346,9 @@ fn spreads_a_turn_over_its_time_in_motions_a_tick_apart_that_sum_exactly_to_the_
         },
       ],
     );
-    let length: Duration = ms.map_or(GameInputSteps::TURN, Duration::from_millis);
-    let (text, motions): (&ScheduledInput, &[ScheduledInput]) = scheduled.split_last().expect("events");
+    let end: Instant = read.end;
+    let length: Duration = ms.map_or(GameInput::TURN, Duration::from_millis);
+    let (text, motions): (&ScheduledInput, &[ScheduledInput]) = read.scheduled.split_last().expect("events");
     let mut turned: (f32, f32) = (0.0, 0.0);
 
     for input in motions {
@@ -379,50 +387,9 @@ fn spreads_a_turn_over_its_time_in_motions_a_tick_apart_that_sum_exactly_to_the_
 }
 
 #[test]
-fn refuses_a_turn_or_a_move_past_the_most_counts_or_no_number_and_a_turn_past_the_longest() {
-  let mut due: Instant = Instant::now();
-  let longest: u64 = u64::try_from(GameInputSteps::LONGEST.as_millis()).expect("it fits");
-  let turn = |dx: f32, dy: f32, ms: Option<u64>| GameInput::Turn { dx, dy, ms };
-  let jump = |dx: f32, dy: f32| GameInput::Move {
-    dx,
-    dy,
-    x: None,
-    y: None,
-  };
-
-  for input in [
-    turn(GameInput::MOST_COUNTS * 2.0, 0.0, None),
-    turn(0.0, f32::NEG_INFINITY, None),
-    jump(f32::INFINITY, 0.0),
-    jump(0.0, f32::NAN),
-    jump(-1e30, 0.0),
-  ] {
-    let refused: String = GameInputSteps::read(vec![input.clone()], &mut due).expect_err("refused");
-
-    assert!(refused.starts_with("a mouse count of "), "{input:?}: {refused}");
-  }
-
-  for ms in [longest + 1, u64::MAX] {
-    assert_eq!(
-      GameInputSteps::read(vec![turn(10.0, 0.0, Some(ms))], &mut due).err(),
-      Some(String::from("the waits run past 20 s")),
-      "a turn's time counts as a wait, refused before it is laid out"
-    );
-  }
-
-  assert!(
-    GameInputSteps::read(
-      vec![turn(-GameInput::MOST_COUNTS, GameInput::MOST_COUNTS, None)],
-      &mut due
-    )
-    .is_ok()
-  );
-}
-
-#[test]
 fn holds_a_pressed_key_past_a_tick_and_plays_what_follows_once_it_is_let_go() {
   let start: Instant = Instant::now();
-  let (scheduled, end): (Vec<ScheduledInput>, Instant) = read_from(
+  let ReadSteps { scheduled, end } = read_from(
     start,
     vec![
       GameInput::Press { key: String::from("W") },
@@ -443,6 +410,10 @@ fn holds_a_pressed_key_past_a_tick_and_plays_what_follows_once_it_is_let_go() {
 
   // Each may be delivered up to a main-thread frame late: two ticks apart and more, a tick still falls between them.
   assert!(scheduled[1].due - scheduled[0].due >= GameInputSteps::TICK * 2);
+  assert!(
+    GameInput::PRESS >= GameInputSteps::TICK * 4,
+    "four of the loop's ticks at its rate"
+  );
   assert_eq!(
     scheduled[2].due, scheduled[1].due,
     "what follows comes once it is let go"
@@ -458,7 +429,7 @@ fn types_a_console_line_by_presses_and_text_as_the_drawer_reads_it() {
     scale: 1.0,
     pixel_density: 1.0,
   };
-  let (scheduled, _): (Vec<ScheduledInput>, Instant) = read_from(
+  let ReadSteps { scheduled, .. } = read_from(
     Instant::now(),
     vec![
       GameInput::Press {
@@ -524,8 +495,13 @@ fn moves_the_walking_actor_by_a_pressed_movement_key() {
   // Long enough for the actor to settle on the floor before the press, and to come to rest after it.
   let settle = |ticks: u64| {
     let until: u64 = latest().tick + ticks;
+    let deadline: Instant = Instant::now() + WAIT;
 
     while latest().tick < until {
+      assert!(
+        Instant::now() < deadline,
+        "the loop stopped stepping short of tick {until}"
+      );
       std::thread::sleep(Duration::from_millis(1));
     }
   };
@@ -533,8 +509,7 @@ fn moves_the_walking_actor_by_a_pressed_movement_key() {
   settle(30);
 
   let before: Vec3 = latest().state.camera.position;
-  let (scheduled, _): (Vec<ScheduledInput>, Instant) =
-    read_from(Instant::now(), vec![GameInput::Press { key: String::from("W") }]);
+  let ReadSteps { scheduled, .. } = read_from(Instant::now(), vec![GameInput::Press { key: String::from("W") }]);
 
   // Each event delivered as the main thread delivers it, once it falls due, to the loop as the player's layer sends it.
   for input in scheduled {
@@ -573,7 +548,7 @@ fn moves_the_walking_actor_by_a_pressed_movement_key() {
 fn turns_the_look_a_motion_a_frame_and_a_free_flight_by_the_whole_turn() {
   let viewpoint: GameViewpoint = GameViewpoint::default();
   let mut input: GamePlayerInput = GamePlayerInput::default();
-  let (scheduled, _): (Vec<ScheduledInput>, Instant) = read_from(
+  let ReadSteps { scheduled, .. } = read_from(
     Instant::now(),
     vec![GameInput::Turn {
       dx: 628.0,

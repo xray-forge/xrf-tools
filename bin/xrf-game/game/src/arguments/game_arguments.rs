@@ -25,9 +25,9 @@ pub struct GameArguments {
   /// reading how from `attach.json` in the game's own folder; a bridge leaving quits nothing. Ignored with `--mcp`.
   #[arg(long)]
   pub listen: bool,
-  /// How the player moves.
-  #[arg(long, value_enum, default_value_t)]
-  pub mode: GameModeArgument,
+  /// How the player moves, flying unless given.
+  #[arg(long, value_enum)]
+  pub mode: Option<GameModeArgument>,
   /// The preset to start from in place of the settings file's.
   #[arg(long)]
   pub preset: Option<GamePreset>,
@@ -37,10 +37,11 @@ pub struct GameArguments {
   pub seed: Option<u64>,
   /// Records the session to this file, made anew: every command with the tick that took it and a digest of the
   /// game's state each simulated second, which `--replay` steps again.
-  #[arg(long, value_name = "FILE", conflicts_with = "replay")]
+  #[arg(long, value_name = "FILE")]
   pub record: Option<PathBuf>,
   /// Steps the session recorded in this file again, on the same tree, taking no input until its end and logging
-  /// whether the state followed the recording's digests; then plays on. The level, seed and mode are the recording's.
+  /// whether the state followed the recording's digests; then plays on. The level, seed and mode are the recording's,
+  /// so naming any of them, or `--record`, beside it is refused, as the bridge's `game_start` refuses it.
   #[arg(long, value_name = "FILE")]
   pub replay: Option<PathBuf>,
   /// Starts the game paused at its first tick, drawing on, until `pause off` or Escape lets it run or `step` runs it a

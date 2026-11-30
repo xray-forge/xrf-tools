@@ -5,13 +5,18 @@ use std::path::{Path, PathBuf};
 use xrf_error::XrfResult;
 use xrf_logging::LogRecords;
 
-use crate::bridge::game_log_mark::GameLogMark;
+use crate::bridge::log::game_log_mark::GameLogMark;
+use crate::bridge::log::game_log_start::GameLogStart;
 
 /// One game log opened for a read: its path, its name, which a mark names it by, and its length as it was opened.
 pub(crate) struct GameLogFile {
+  /// Where it lies.
   path: PathBuf,
+  /// Its file name, as a mark names it.
   name: String,
+  /// The file, opened for reading.
   file: File,
+  /// Its length as it was opened.
   length: u64,
 }
 
@@ -45,27 +50,30 @@ impl GameLogFile {
     self.length
   }
 
-  /// Where a read after `after` starts, and what to say of it: where the mark names this file at a place it holds, that
-  /// place; where it names another file, or a place past this one's end, the top, said so.
-  pub(crate) fn resolve(&self, after: &GameLogMark) -> (u64, Option<String>) {
+  /// Where a read after `after` starts: where the mark names this file at a place it holds, that place; where it names
+  /// another file, or a place past this one's end, the top, said so.
+  pub(crate) fn resolve(&self, after: &GameLogMark) -> GameLogStart {
     if after.file != self.name {
-      return (
-        0,
-        Some(format!(
+      return GameLogStart {
+        offset: 0,
+        note: Some(format!(
           "The log is another file now, a new game's: the mark named '{}'; read from its top",
           after.file
         )),
-      );
+      };
     }
 
     if after.offset > self.length {
-      return (
-        0,
-        Some(String::from("The log is shorter than the mark: read from its top")),
-      );
+      return GameLogStart {
+        offset: 0,
+        note: Some(String::from("The log is shorter than the mark: read from its top")),
+      };
     }
 
-    (after.offset, None)
+    GameLogStart {
+      offset: after.offset,
+      note: None,
+    }
   }
 
   /// The mark of this file at `offset`.

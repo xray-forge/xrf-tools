@@ -4,6 +4,7 @@ use std::process::ExitStatus;
 /// How a game the bridge started exited: its exit code where the system gives one.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct GameExit {
+  /// The exit code, none where a signal ended it.
   pub(crate) code: Option<i32>,
 }
 

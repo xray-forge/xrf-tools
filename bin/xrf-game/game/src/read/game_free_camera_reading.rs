@@ -10,8 +10,10 @@ use crate::view::game_free_flight::GameFreeFlight;
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameFreeCameraReading {
+  /// Where it stands and faces.
   #[serde(flatten)]
   pub camera: GameCameraReading,
+  /// How fast it flies, in metres a second, the boost aside.
   pub speed_m_per_s: f32,
 }
 

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use serde_json::json;
 
 use crate::bridge::game_line::GameLine;
@@ -86,9 +88,10 @@ fn parses_each_read_subject_with_its_arguments() {
     Some(GameReadSubject::Weather)
   );
   assert_eq!(
-    parse_subject(r#"{"id":"7","kind":"read","what":"sound","voices":18446744073709551615}"#),
-    Some(GameReadSubject::Sound { voices: Some(u64::MAX) }),
-    "a count past the bound reaches the game, which holds it to its bound"
+    parse_subject(r#"{"id":"7","kind":"read","what":"sound","voices":18446744073709551615}"#)
+      .and_then(|subject| subject.check()),
+    Some(format!("'voices' {} is past the 200 a read lists", u64::MAX)),
+    "a count past the bound reads, and its check refuses it on either side"
   );
   assert_eq!(
     parse_subject(r#"{"id":"8","kind":"read","what":"object"}"#),
@@ -360,6 +363,66 @@ fn refuses_a_count_past_the_most_or_no_number_and_a_place_that_is_no_number() {
   ] {
     assert_eq!(input.check(), None, "{input:?}");
   }
+}
+
+#[test]
+fn counts_each_steps_length_as_the_game_lays_it_out() {
+  let drag = |ms: Option<u64>| GameInput::Drag {
+    x: 0.0,
+    y: 0.0,
+    to_x: 1.0,
+    to_y: 1.0,
+    button: None,
+    ms,
+  };
+
+  assert_eq!(
+    GameInput::Press { key: String::from("W") }.get_length(),
+    GameInput::PRESS
+  );
+  assert_eq!(GameInput::Wait { ms: 7 }.get_length(), Duration::from_millis(7));
+  assert_eq!(
+    GameInput::Turn {
+      dx: 1.0,
+      dy: 0.0,
+      ms: None
+    }
+    .get_length(),
+    GameInput::TURN
+  );
+  assert_eq!(drag(Some(100)).get_length(), Duration::from_millis(150));
+  assert_eq!(
+    drag(Some(1)).get_length(),
+    GameInput::DRAG_STEP * 3,
+    "a drag shorter than a step still moves a step apart"
+  );
+  assert_eq!(GameInput::Wheel { dy: 1.0 }.get_length(), Duration::ZERO);
+
+  let longest: u64 = u64::try_from(GameInput::LONGEST.as_millis()).expect("it fits");
+  let wait = |ms: u64| GameInput::Wait { ms };
+
+  assert_eq!(
+    GameRequestKind::Input {
+      inputs: vec![wait(longest)]
+    }
+    .check(),
+    None
+  );
+  assert!(
+    GameRequestKind::Input {
+      inputs: vec![wait(longest), wait(1)]
+    }
+    .check()
+    .is_some()
+  );
+  assert!(
+    GameRequestKind::Input {
+      inputs: vec![wait(u64::MAX), wait(u64::MAX)]
+    }
+    .check()
+    .is_some(),
+    "lengths no instant holds are refused, never added past their range"
+  );
 }
 
 #[test]

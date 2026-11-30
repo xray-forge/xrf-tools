@@ -31,7 +31,10 @@ cargo run --profile dev-optimized -p xrf-game -- --root C:\Games\anomaly --level
   feature (on by default); without `--mcp` the game reads no input.
 - `--listen` (with the same feature) turns the endpoint on for a game started by hand: it listens on a loopback port
   and writes how to attach, its token and its process, to `attach.json` in its own folder, removed as it exits; the
-  bridge's `game_attach` reads it, and a bridge leaving quits nothing. Ignored with `--mcp`.
+  bridge's `game_attach` reads it, and a bridge leaving quits nothing: what it asked is dropped and what its input
+  held is let go. Ignored with `--mcp`.
+- `--replay` beside `--level`, `--mode`, `--seed` or `--record` is refused, in the words the bridge's `game_start`
+  refuses the same (`GameArguments::check_replay`, held against `GameLaunch::check` by a test).
 - `--window-input on|off` (`on` unless given, for a game started by hand and one the bridge starts alike) says whether
   the window's keyboard, mouse and gamepads play from the start: `off` leaves only the control endpoint's input
   playing, so a run an agent drives holds its pose whatever reaches the focused window
@@ -193,28 +196,44 @@ The main thread plays through a chain of presentation layers (`GameLayers`, each
 what they share (`GameLayerContext`: the window, the view, the settings, the console, the flow), which play owns and
 lends each layer in turn, so no layer holds another:
 
-- `GameControl`, with `--mcp` or `--listen`: the control endpoint. It feeds the input an agent plays to every layer as
-  the window's own (`GameInputSteps` lays the steps out in time: a `press` holds its key four ticks, 40 ms, so a tick
-  of the loop falls between its down and up however each is delivered, moving a walking actor about 4.4 cm; a `turn`
-  is motions a tick apart summing exactly to its counts, so the look turns a little each frame and a walk curves, as
-  a hand's mouse turns it; a `drag` is a press, moves 25 ms apart and a release), and once a frame answers its
-  requests: `ready` once the renderer reports the level ready, then
-  `read`, `pose` (`GameControlPose`: the actor's, a camera command to the loop, a walking actor moved with it and the
-  look faced with it, refused while a replay lets live commands go; or with `camera: "free"` the free camera's, taken
-  at once, paused or replaying; a coordinate that is no finite number within 100 km refused), `console`, `wait`, `capture` (the window's next frame to `appdata/xrf-game/captures/`) and `quit`. A `wait`
-  (`GameWait`) waits for a tick, ticks or game seconds from the latest frame, or a log record holding a text, logged
-  after it was taken (a `LogWatch` armed on the logger's `LogWatches`, which wakes the main thread, leaving out the
-  console lines' own echo, so only what the game logs otherwise meets it), within its own
-  timeout; it fails at once where the loop is paused short of a tick or time goal, or stopped, and runs its `console`
-  line once armed. A `read`
+- `GameControl`, with `--mcp` or `--listen`: the control endpoint. Each frame it settles in one order, stated on the
+  type: the level's `ready` once, input requests whose input ran out, waiting requests whose answer came or deadline
+  passed, then every endpoint message in order (a request checked by the wire's `GameRequestKind::check` and done or
+  kept; a bridge leaving; the starting bridge's input ending, which quits), then waiting requests again.
+  `GameControlInput` plays the input an agent sends to every layer as the window's own and answers a request once its
+  last step, a trailing wait included, has run out (`GameInputSteps` lays the steps out in time over the lengths the
+  wire counts: a `press` holds its key 40 ms, so a tick of the loop falls between its down and up; a `turn` is motions
+  a tick apart summing exactly to its counts; a `drag` is a press, moves 25 ms apart and a release). It knows what its
+  delivered input holds down, so a bridge leaving lets every key and button go, drops the input not yet delivered, the
+  requests not yet answered and their console lines' answers, and the next bridge starts from nothing held. `pose`
+  (`GameControlPose`: the actor's, a camera command to the loop, a walking actor moved with it, refused while a replay
+  lets live commands go; or with `camera: "free"` the free camera's, taken at once, paused or replaying), `console`,
+  `wait`, `capture` (the window's next frame to `appdata/xrf-game/captures/`) and `quit`. A `wait` (`GameWait`) waits
+  for a tick, ticks or game seconds from the latest frame, or a log record holding a text, logged after it was taken
+  (a `LogWatch` armed on the logger's `LogWatches`, leaving out the console lines' own echo), within its own timeout;
+  it fails at once where the loop is paused short of a tick or time goal (the pace read before the frame, as it is
+  published after it), or stopped; a goal met before its `console` line answered is held until it does. A console
+  line or a read of the loop waits at most 35 s, past the bridge's 30 s, then fails by its reason. A `read`
   (`GameControlRead`) answers as JSON what a developer panel shows, through the panel's own read from what a build
-  lends the panels (`GamePanelLent`): the status, A-Life and an object through the loop's `GameRead`s, the frame from
-  the view's latest report and frame times, the weather through `GameWeatherShown`, the sound through a `GameSoundRead`
-  of its own, made at most four times a second, a read within the period answered by the last with its age. Each
-  report's JSON is its own `Serialize` where its fields already read so, else a view named `...Reading`. A read of the
-  loop, and a console line that reads the game, is answered by its id in a later frame, polled and never waited on
-  (`GameControlWait`); what is unanswered as play ends is answered as failed. A failure is answered as its reason
-  alone, as the bridge names it an error itself.
+  lends the panels (`GamePanelLent`, which lends only what panels read): the status, A-Life and an object through the
+  loop's `GameRead`s, the frame from the view's latest report and frame times, the weather through
+  `GameWeatherShown`, the sound through a `GameSoundRead` of its own, made at most four times a second. The status's
+  presentation half (what the view follows, window input, what is drawn, the debug view, memory) is one
+  `GameStatusShown`, read from the layer context, which owns it for the developer layer and the control alike. What is
+  unanswered as play ends is answered as failed. A failure is answered as its reason alone, which the bridge says the
+  game refused.
+- **What a reading says** (every `...Reading` view, and the answers of `pose`, `wait` and `capture`), one rule held by
+  tests: every field is always present, nothing is omitted; a value not known is `null`; a list is always a list,
+  empty where there is nothing; why something is absent is a string field beside it named for it with `Absent`
+  (`listsAbsent`, `reportAbsent`, `audioAbsent`, `frameTimesAbsent`, `gpuTimeAbsent`, `graphAbsent`), `null` where it
+  is not absent; a frame read names the `sections` it answered, a section not asked null with no reason. Every number
+  the game's own views write names its unit (`positionM`, `headingDeg`, `untilUpdateMs`, `committedBytes`, `widthPx`,
+  `speedMPerS`) or is plainly a count, an id, a tick or a ratio (`timeFactor`). The renderer's and the world's
+  reports a reading carries keep their own names (a frame's `phases` and `passes` milliseconds, its `memory` bytes,
+  the weather report's `time` seconds, the sound report's `gameTime` milliseconds).
+  <!-- todo: name the units of the renderer's and the world's report fields an agent reads, as the game's views do -->
+
+
 - `GameDeveloper`: tools mode's bar, the console's drawer, the log's records in it, the frame and camera readouts, the
   developer panels held open, a toast of a tools' line answered while the drawer is shut, and the load's view. Tools
   mode is on and off by the console's `tools [on|off]`, which F10 and Escape run too, kept with the open set

@@ -4,40 +4,23 @@ use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::thread;
 
-use log::{Level, Record};
+use log::Level;
 use serde_json::json;
-use xrf_logging::{LogLayout, LogPanic, LogTimestamp};
+use xrf_logging::LogPanic;
 
 use crate::bridge::game_bridge::GameBridge;
 use crate::bridge::game_exit::GameExit;
 use crate::bridge::game_launch::GameLaunch;
-use crate::bridge::game_logs::GameLogs;
+use crate::bridge::log::game_logs::GameLogs;
+use crate::tests::fixtures::{create_directory, create_line};
 use crate::wire::game_attach::GameAttach;
 use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_response::GameResponse;
 
-fn directory(name: &str) -> PathBuf {
-  let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-gone-{name}-{}", std::process::id()));
-
-  let _ = fs::remove_dir_all(&directory);
-  fs::create_dir_all(&directory).expect("the directory is made");
-
-  directory
-}
-
 /// Writes a game log for `process` in `logs` ending in a panic and an error after it.
 fn write_log(logs: &Path, process: u32) {
-  let line = |level: Level, target: &str, text: &str| {
-    LogLayout::format_line(
-      &Record::builder()
-        .level(level)
-        .target(target)
-        .args(format_args!("{text}"))
-        .build(),
-      &LogTimestamp::of_unix_millis(1_795_910_400_000),
-    )
-  };
+  let line = |level: Level, target: &str, text: &str| create_line(0, level, target, text);
   let panic: String = format!(
     "{}'main' at src\\console.rs:5:3: the reason\nBacktrace (3 frames of the panic's handling and 2 of the thread's \
      start left out):\n   3: xrf_game::console\n             at src\\console.rs:5",
@@ -78,7 +61,7 @@ fn play_dying_game(listener: TcpListener) {
 
 #[test]
 fn an_attached_game_whose_connection_closes_mid_request_is_said_gone_with_its_logs_panic_and_last_error() {
-  let root: PathBuf = directory("attached");
+  let root: PathBuf = create_directory("gone-attached");
   let logs: PathBuf = root.join("logs");
   let file: PathBuf = root.join(GameAttach::FILE_NAME);
   let listener: TcpListener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("listening");
@@ -135,7 +118,7 @@ fn an_attached_game_whose_connection_closes_mid_request_is_said_gone_with_its_lo
 
 #[test]
 fn a_game_that_exits_before_it_is_ready_is_said_to_by_its_exit_code_and_a_new_start_is_taken() {
-  let logs: PathBuf = directory("child");
+  let logs: PathBuf = create_directory("gone-child");
 
   write_log(&logs, 1);
 

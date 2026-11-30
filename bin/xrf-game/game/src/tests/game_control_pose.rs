@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
-use xrf_game_mcp::GamePoseCamera;
+use xrf_game_mcp::{GamePoseCamera, GameRequestKind};
 use xrf_math::glam::Vec3;
 
 use crate::control::game_control_pose::GameControlPose;
@@ -60,7 +60,8 @@ fn poses_the_free_camera_while_paused_and_during_a_replay() {
 
     assert_eq!(answer["camera"], "free");
     assert_eq!(answer["view"], "free");
-    assert!(answer.get("taken").is_none(), "taken at once: {answer}");
+    assert!(answer["taken"].is_null(), "taken at once: {answer}");
+    assert_eq!(answer["positionM"], serde_json::json!([300.0, 80.0, -40.0]));
     assert_eq!(
       viewpoint
         .get_free_flight()
@@ -102,19 +103,18 @@ fn refuses_the_actor_pose_during_a_replay_but_takes_it_paused_for_the_next_step(
 }
 
 #[test]
-fn refuses_a_pose_that_is_no_finite_place_before_anything_is_stood() {
+fn refuses_on_receipt_a_pose_that_is_no_finite_place_and_one_while_the_game_opens() {
   let viewpoint: GameViewpoint = GameViewpoint::default();
-  let game_loop: GameLoop<GameState> = start(LoopSession::default());
 
+  // The check the game runs as it takes a request, before anything is stood.
   for coordinate in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 1.0e30, -200_000.0] {
     for camera in [GamePoseCamera::Free, GamePoseCamera::Actor] {
-      let refused: Option<String> = GameControlPose {
+      let refused: Option<String> = GameRequestKind::Pose {
         position: [0.0, coordinate, 0.0],
         target: [0.0, 0.0, 1.0],
         camera,
       }
-      .stand(Some(&game_loop), &viewpoint, Instant::now())
-      .err();
+      .check();
 
       assert_eq!(
         refused.as_deref(),
@@ -124,7 +124,6 @@ fn refuses_a_pose_that_is_no_finite_place_before_anything_is_stood() {
     }
   }
 
-  assert!(!viewpoint.is_free(), "nothing stood");
   assert_eq!(
     pose(GamePoseCamera::Free)
       .stand(None, &viewpoint, Instant::now())

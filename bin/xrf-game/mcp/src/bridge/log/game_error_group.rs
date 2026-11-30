@@ -3,12 +3,17 @@ use xrf_logging::LogRecord;
 
 /// Records of one level, target and message, counted, with the stamps of the first and the last.
 pub(crate) struct GameErrorGroup {
+  /// The records' level.
   pub(crate) level: Level,
+  /// What logged them.
   pub(crate) target: String,
   /// The message, cut to [`Self::LONGEST_TEXT`] characters.
   pub(crate) text: String,
+  /// How many records it holds.
   pub(crate) count: usize,
+  /// The first record's stamp.
   pub(crate) first: String,
+  /// The last record's stamp.
   pub(crate) last: String,
 }
 

@@ -8,6 +8,7 @@ use crate::wire::game_wait_until::GameWaitUntil;
 /// it is armed, so what the line logs or steps can meet the goal while the bridge holds its one request line.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GameWaitRequest {
+  /// The goal, named by its `goal`, with its arguments.
   #[serde(flatten)]
   pub until: GameWaitUntil,
   /// How long the game waits, [`Self::DEFAULT_TIMEOUT_MS`] unless given, [`Self::MOST_TIMEOUT_MS`] at most.

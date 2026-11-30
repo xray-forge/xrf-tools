@@ -3,12 +3,16 @@ mod game_alife_panel;
 mod game_alife_read;
 #[cfg(feature = "mcp")]
 mod game_alife_reading;
+#[cfg(feature = "mcp")]
+mod game_arguments;
 mod game_audio_panel;
 mod game_bar;
 mod game_bindings;
 mod game_console;
 #[cfg(feature = "mcp")]
 mod game_control;
+#[cfg(feature = "mcp")]
+mod game_control_input;
 #[cfg(feature = "mcp")]
 mod game_control_pose;
 #[cfg(feature = "mcp")]

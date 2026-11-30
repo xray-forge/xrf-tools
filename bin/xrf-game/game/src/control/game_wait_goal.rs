@@ -13,24 +13,23 @@ use crate::state::game_state::GameState;
 /// reaches, the game time it reaches in milliseconds since the game began, or a record the watch armed then meets.
 #[derive(Debug)]
 pub(crate) enum GameWaitGoal {
+  /// The tick the loop's latest frame reaches.
   Tick(u64),
+  /// The game time the latest frame reaches, in milliseconds since the game began.
   Elapsed(u64),
+  /// A record the watch meets.
   Log(LogWatch),
 }
 
 impl GameWaitGoal {
   /// The goal `until` asks for, taken now: ticks and game seconds counted from `game_loop`'s latest frame, a log text
-  /// watched on `log` from now; or why it cannot be waited for: out of bounds (`GameWaitUntil::check`), or a tick or
-  /// time goal while no loop runs yet.
+  /// watched on `log` from now; or why it cannot be waited for: a tick or time goal while no loop runs yet. Its
+  /// bounds were checked as the request was taken (`GameRequestKind::check`).
   pub(crate) fn of(
     until: GameWaitUntil,
     game_loop: Option<&GameLoop<GameState>>,
     log: &GameWaitLog,
   ) -> Result<Self, String> {
-    if let Some(reason) = until.check() {
-      return Err(reason);
-    }
-
     // A tick or time goal needs the loop; its latest frame, none before the first, is where a relative one counts from.
     let latest = || -> Result<Option<Arc<LoopFrame<GameFrame>>>, String> {
       Ok(game_loop.ok_or(GameControlRead::OPENING)?.get_feed().get_latest())

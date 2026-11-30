@@ -1,13 +1,33 @@
+use std::time::Instant;
+
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
 use crate::control::game_read_pending::GameReadPending;
 use crate::control::game_wait::GameWait;
 
 /// A request the control endpoint answers once what it asked comes, polled each frame and never waited on: a console
-/// line awaiting its answer by its ticket, a read awaiting the loop's, or a wait awaiting its goal.
+/// line awaiting its answer by its ticket, a read awaiting the loop's, or a wait awaiting its goal. Each has a deadline
+/// it fails at by its reason, so a loop that hangs without stopping holds none of them past it.
 #[derive(Debug)]
 pub(crate) enum GameControlWait {
-  Console { id: String, ticket: GameConsoleTicket },
-  Read { id: String, pending: GameReadPending },
+  /// A console line run as the agent's, answered with its lines.
+  Console {
+    /// The request's id.
+    id: String,
+    /// The line's ticket among the console's flights.
+    ticket: GameConsoleTicket,
+    /// When it fails unanswered.
+    deadline: Instant,
+  },
+  /// A read of the loop, answered with its JSON.
+  Read {
+    /// The request's id.
+    id: String,
+    /// The loop's reply, awaited.
+    pending: GameReadPending,
+    /// When it fails unanswered.
+    deadline: Instant,
+  },
+  /// A wait for a goal, with its own timeout.
   Wait(GameWait),
 }
 
@@ -17,6 +37,23 @@ impl GameControlWait {
     match self {
       Self::Console { id, .. } | Self::Read { id, .. } => id,
       Self::Wait(wait) => &wait.id,
+    }
+  }
+
+  /// When it fails unanswered.
+  pub(crate) fn get_deadline(&self) -> Instant {
+    match self {
+      Self::Console { deadline, .. } | Self::Read { deadline, .. } => *deadline,
+      Self::Wait(wait) => wait.deadline,
+    }
+  }
+
+  /// The console line whose answer it still awaits, none where it awaits none.
+  pub(crate) fn get_ticket(&self) -> Option<GameConsoleTicket> {
+    match self {
+      Self::Console { ticket, .. } => Some(*ticket),
+      Self::Wait(wait) => wait.console,
+      Self::Read { .. } => None,
     }
   }
 }

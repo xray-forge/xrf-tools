@@ -6,10 +6,15 @@ use xrf_audio::{AudioBus, AudioGains};
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameSoundGains {
+  /// The master gain, a linear factor.
   pub master: f32,
+  /// The music bus's gain, a linear factor.
   pub music: f32,
+  /// The ambience bus's gain, a linear factor.
   pub ambience: f32,
+  /// The world bus's gain, a linear factor.
   pub world: f32,
+  /// The previews bus's gain, a linear factor.
   pub previews: f32,
 }
 

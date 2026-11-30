@@ -4,7 +4,9 @@ use crate::bridge::game_child::GameChild;
 
 /// The game the bridge drives: one it started as its child, or one started by hand it attached to.
 pub(crate) enum GameLink {
+  /// A game the bridge started, quit as the bridge lets it go.
   Child(GameChild),
+  /// A game started by hand, left running as the bridge lets it go.
   Attached(GameAttached),
 }
 
@@ -17,6 +19,15 @@ impl GameLink {
     }
   }
 
+  /// The game's process id, which its log's name ends with.
+  pub(crate) fn get_process(&self) -> u32 {
+    match self {
+      Self::Child(child) => child.get_process(),
+      Self::Attached(attached) => attached.attach.process,
+    }
+  }
+
+  /// The line protocol with the game.
   pub(crate) fn get_channel_mut(&mut self) -> &mut GameChannel {
     match self {
       Self::Child(child) => &mut child.channel,

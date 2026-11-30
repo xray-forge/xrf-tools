@@ -1,6 +1,5 @@
 use serde::Deserialize;
 use serde_json::Value;
-use xrf_error::{XrfError, XrfResult};
 
 use crate::bridge::game_launch_mode::GameLaunchMode;
 use crate::bridge::game_launch_window_input::GameLaunchWindowInput;
@@ -20,7 +19,9 @@ pub struct GameLaunch {
   pub root: String,
   /// The level's name; none only for a replay, which opens its recording's.
   pub level: Option<String>,
+  /// How the player moves, flying unless given.
   pub mode: Option<GameLaunchMode>,
+  /// The new game's seed, made from the clock unless given.
   pub seed: Option<u64>,
   /// A recording to step again, its level, seed and mode taken from it.
   pub replay: Option<String>,
@@ -29,10 +30,12 @@ pub struct GameLaunch {
   /// Whether the game starts held at its first tick.
   #[serde(default, rename = "paused")]
   pub is_paused: bool,
+  /// A preset of the game's own in place of the settings file's.
   pub preset: Option<String>,
   /// Settings for this run, each `path=value`, applied over the settings file in order.
   #[serde(default, rename = "set")]
   pub sets: Vec<String>,
+  /// Whether the window's own input plays, on unless given.
   pub window_input: Option<GameLaunchWindowInput>,
 }
 
@@ -43,8 +46,10 @@ impl GameLaunch {
   /// The longest a level's or a preset's name may be, in characters.
   pub const LONGEST_NAME: usize = 128;
 
-  /// The most settings one start may set, and the longest each may be, in characters.
+  /// The most settings one start may set.
   pub const MOST_SETS: usize = 64;
+
+  /// The longest one setting may be, in characters.
   pub const LONGEST_SET: usize = 512;
 
   /// The largest seed taken: the largest whole number a JSON client writes exactly, so the seed an agent passes is the
@@ -66,9 +71,8 @@ impl GameLaunch {
   ///
   /// Returns why they do not read as a start: a field of the wrong kind, a value no option takes, a field the tool
   /// has not, or no root.
-  pub fn of(arguments: &Value) -> XrfResult<Self> {
-    serde_json::from_value(arguments.clone())
-      .map_err(|error| XrfError::new_invalid_error(format!("game_start's arguments do not read: {error}")))
+  pub fn of(arguments: &Value) -> Result<Self, String> {
+    serde_json::from_value(arguments.clone()).map_err(|error| format!("game_start's arguments do not read: {error}"))
   }
 
   /// Why the game cannot be started so, none where it can: a value empty or past its bound, a level missing where one

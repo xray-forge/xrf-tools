@@ -15,12 +15,11 @@ use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panels::GamePanels;
 use crate::developer::game_weather_panel::GameWeatherPanel;
-use crate::draw::game_debug_view::GameDebugView;
 use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_DRAWN, StillView, console, state};
+use crate::tests::fixtures::{StillView, console, create_lent, state};
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
@@ -83,23 +82,10 @@ fn fill(
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&GamePanelLent {
-    settings: &store,
-    frame_times: &frame_times,
     weather_view: view,
-    pick_view: &StillView,
-    sound_view: &StillView,
-    audio: None,
     game_loop: game.map(|(game_loop, _)| game_loop),
     weather: game.map(|(_, weather)| weather),
-    frame_report: None,
-    click: None,
-    inspected: None,
-    viewpoint: &ACTOR_VIEW,
-    is_window_input: true,
-    drawn: &NOTHING_DRAWN,
-    debug_view: GameDebugView::Final,
-    process_memory: None,
-    now: Instant::now(),
+    ..create_lent(&store, &frame_times)
   });
 
   panel.get_view_mut().get_weather_mut().clone()

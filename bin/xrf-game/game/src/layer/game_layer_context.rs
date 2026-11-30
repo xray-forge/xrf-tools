@@ -102,6 +102,12 @@ impl<'a> GameLayerContext<'a> {
     self.console_flights.take_answer(ticket)
   }
 
+  /// Forgets the agent's console line `ticket`, whose answer nobody will take (`GameConsoleFlights::forget_answer`).
+  #[cfg(feature = "mcp")]
+  pub(crate) fn forget_console_answer(&mut self, ticket: GameConsoleTicket) {
+    self.console_flights.forget_answer(ticket);
+  }
+
   /// What the console line `text` may become, as Tab completes it: the line completed, and its choices with their
   /// hints.
   pub(crate) fn complete_console(&mut self, text: &str) -> ConsoleCompletion {

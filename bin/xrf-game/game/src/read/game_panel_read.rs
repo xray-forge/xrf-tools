@@ -16,8 +16,9 @@ pub(crate) struct GamePanelRead<R: GameRead> {
   pending: Option<Receiver<R::Report>>,
   /// When the last read was asked, none before the first.
   asked: Option<Instant>,
-  /// The last report that came, and when it came.
+  /// The last report that came.
   report: Option<R::Report>,
+  /// When the last report came.
   answered: Option<Instant>,
   /// Whether the last read asked was never answered: its loop stopped first.
   is_lost: bool,
