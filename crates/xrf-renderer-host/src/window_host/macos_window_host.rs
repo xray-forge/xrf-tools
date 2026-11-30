@@ -56,7 +56,7 @@ impl RendererView {
 /// A webview above it shows the view through the pixels its page leaves transparent, as WebView2 shows the swapchain on
 /// Windows. wgpu makes a Metal surface from a view on the main thread only, and from a layer on any, so the view is made
 /// and placed when a host attaches and the render thread is handed its layer.
-pub struct MacosWindowHost {
+pub(crate) struct MacosWindowHost {
   window: NonZeroIsize,
   view: NonZeroIsize,
   layer: NonZeroIsize,
@@ -69,7 +69,7 @@ impl MacosWindowHost {
   /// # Errors
   ///
   /// Returns an error off the main thread, where AppKit cannot be touched, and for a window with no content view.
-  pub fn attach(window: NonZeroIsize) -> Result<Self, String> {
+  pub(crate) fn attach(window: NonZeroIsize) -> Result<Self, String> {
     let marker: MainThreadMarker =
       MainThreadMarker::new().ok_or_else(|| "A native viewport attaches on the main thread only".to_string())?;
     // SAFETY: the handle names a live `NSWindow`, as `WindowHostBuilder`'s caller promised, read on the main thread,

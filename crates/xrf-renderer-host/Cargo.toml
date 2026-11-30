@@ -32,6 +32,8 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = [
   "NSResponder",
   "NSView",
   "NSWindow",
+  # A window's backing scale is a `CGFloat`.
+  "objc2-core-foundation",
   "objc2-quartz-core",
 ] }
 # Walks a view's subviews.
