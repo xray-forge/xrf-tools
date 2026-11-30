@@ -1,6 +1,8 @@
 use std::time::{Duration, Instant};
 
-use xrf_game_movement::{MovementAction, MovementCamera, MovementCommand, MovementInput, MovementInputKind};
+use xrf_game_movement::{
+  MovementAction, MovementCamera, MovementCommand, MovementInput, MovementInputKind, MovementInputState,
+};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_math::glam::Vec3;
 
@@ -9,18 +11,23 @@ use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_input::GamePlayerInput;
 use crate::layer::game_player_situation::GamePlayerSituation;
+use crate::layer::game_player_taken::GamePlayerTaken;
 use crate::view::game_free_flight::GameFreeFlight;
 use crate::view::game_viewpoint::GameViewpoint;
 
 /// The input settings' radians a mouse count.
 const SENSITIVITY: f32 = 0.0025;
 
-/// The player's input with Call of Pripyat's bindings, offered events as the player's layer offers them.
+/// The player's input with Call of Pripyat's bindings, offered events as the player's layer offers them, its commands
+/// sent to a loop whose latest frame is `taken` and noted as taken into its channel unless `is_refused`.
 struct Player {
   input: GamePlayerInput,
   bindings: GameBindings,
   viewpoint: GameViewpoint,
   is_held: bool,
+  is_replaying: bool,
+  is_refused: bool,
+  taken: GamePlayerTaken,
   now: Instant,
 }
 
@@ -31,11 +38,15 @@ impl Player {
       bindings: GameBindings::default(),
       viewpoint: GameViewpoint::default(),
       is_held: false,
+      is_replaying: false,
+      is_refused: false,
+      taken: GamePlayerTaken::default(),
       now: Instant::now(),
     }
   }
 
-  /// Runs `body` on the input in the player's situation now, answering what it answers and what it asked of play.
+  /// Runs `body` on the input in the player's situation now, answering what it answers and what it asked of play,
+  /// each command it sent noted as the player's layer notes one the loop took.
   fn act<T>(
     &mut self,
     body: impl FnOnce(&mut GamePlayerInput, &GamePlayerSituation<'_>, &mut Vec<GamePlayerAct>) -> T,
@@ -43,13 +54,31 @@ impl Player {
     let situation: GamePlayerSituation<'_> = GamePlayerSituation {
       viewpoint: &self.viewpoint,
       is_held: self.is_held,
+      is_replaying: self.is_replaying,
+      taken: Some(self.taken),
       sensitivity: SENSITIVITY,
       now: self.now,
     };
     let mut acts: Vec<GamePlayerAct> = Vec::new();
     let answer: T = body(&mut self.input, &situation, &mut acts);
 
+    for act in &acts {
+      if let GamePlayerAct::Send(command) = act
+        && !self.is_refused
+      {
+        self.input.note_sent(command, self.taken.tick);
+      }
+    }
+
     (answer, acts)
+  }
+
+  /// Has the loop step `ticks` ticks, its frames holding what the actor holds after them as `held`.
+  fn step(&mut self, ticks: u64, held: MovementInputState) {
+    self.taken = GamePlayerTaken {
+      tick: self.taken.tick + ticks,
+      held,
+    };
   }
 
   /// Offers `kind` at 1 s on the platform's clock, answering its fate and what it asked of play.
@@ -86,9 +115,15 @@ fn mouse(dx: f32, dy: f32) -> PlatformEventKind {
   PlatformEventKind::MouseMoved { position: None, dx, dy }
 }
 
+/// The release of every key the input sends at 1 s, the instant the events offered come at.
 fn release() -> GamePlayerAct {
+  release_at(Duration::from_secs(1))
+}
+
+/// The release of every key the input sends at `at`.
+fn release_at(at: Duration) -> GamePlayerAct {
   GamePlayerAct::Send(MovementCommand::Input(MovementInput {
-    at: Duration::from_secs(1),
+    at,
     kind: MovementInputKind::ReleaseAll,
   }))
 }
@@ -141,6 +176,127 @@ fn a_release_lets_go_of_the_keys_the_actor_holds_and_sends_nothing_while_it_stan
     "the held key let go, as the window's input goes off"
   );
   assert!(release_at(&mut player).is_empty(), "let go once");
+}
+
+#[test]
+fn a_hold_begun_while_the_actor_stands_sends_nothing_and_one_begun_walking_lets_go_once() {
+  let mut player: Player = Player::new();
+
+  // A pause, a step from running or a held start: nothing held, nothing sent.
+  player.is_held = true;
+  assert!(player.update().is_empty(), "standing, nothing to let go");
+  player.is_held = false;
+  assert!(player.update().is_empty());
+
+  player.take(key("W", true));
+  player.is_held = true;
+  assert_eq!(player.update(), [release()], "walking, let go as the hold begins");
+  assert!(player.update().is_empty(), "once");
+}
+
+#[test]
+fn a_lost_focus_lets_go_only_where_the_actor_holds_a_key() {
+  let mut player: Player = Player::new();
+
+  assert!(
+    player
+      .take(PlatformEventKind::Focused { is_focused: false })
+      .1
+      .is_empty(),
+    "standing, nothing to let go"
+  );
+
+  player.take(key("W", true));
+
+  assert_eq!(
+    player.take(PlatformEventKind::Focused { is_focused: false }).1,
+    [release()]
+  );
+  assert!(
+    player
+      .take(PlatformEventKind::Focused { is_focused: false })
+      .1
+      .is_empty(),
+    "once"
+  );
+}
+
+/// What the actor holds with W down.
+fn walking() -> MovementInputState {
+  let mut held: MovementInputState = MovementInputState::default();
+
+  held.apply(MovementInputKind::Action {
+    action: MovementAction::Forward,
+    is_pressed: true,
+  });
+  held
+}
+
+#[test]
+fn lets_go_keys_a_replay_left_down_as_it_ends_and_none_where_it_left_none() {
+  let mut player: Player = Player::new();
+
+  player.is_replaying = true;
+  assert!(player.update().is_empty());
+  player.step(50, walking());
+  player.is_replaying = false;
+  // Stamped when the last event came, none here.
+  assert_eq!(
+    player.update(),
+    [release_at(Duration::ZERO)],
+    "the replay's keys let go at its end"
+  );
+
+  player.is_replaying = true;
+  player.update();
+  player.step(50, MovementInputState::default());
+  player.is_replaying = false;
+  assert!(player.update().is_empty(), "standing at its end, nothing to let go");
+}
+
+#[test]
+fn reads_what_the_loop_took_so_a_refused_press_holds_nothing_and_keys_held_elsewhere_count() {
+  let mut player: Player = Player::new();
+
+  player.is_refused = true;
+  player.take(key("W", true));
+  player.is_refused = false;
+  player.step(5, MovementInputState::default());
+  player.is_held = true;
+  assert!(player.update().is_empty(), "a refused press changed nothing");
+
+  // Keys the loop holds that the input never sent, as a replay's, are let go by a seize all the same.
+  player.is_held = false;
+  player.update();
+  player.step(5, walking());
+
+  let ((), released): ((), Vec<GamePlayerAct>) =
+    player.act(|input, situation, acts| input.release(Duration::from_secs(1), situation, acts));
+
+  assert_eq!(released, [release()]);
+}
+
+#[test]
+fn sends_a_release_once_while_paused_though_the_loop_has_not_taken_it_yet() {
+  let mut player: Player = Player::new();
+
+  player.take(key("W", true));
+  player.step(5, walking());
+  player.is_held = true;
+  assert_eq!(player.update(), [release()]);
+
+  // The loop stands still, its latest frame still walking: the release sent waits for its next tick, so a seize then
+  // sends nothing more.
+  let ((), seized): ((), Vec<GamePlayerAct>) =
+    player.act(|input, situation, acts| input.release(Duration::from_secs(1), situation, acts));
+
+  assert!(seized.is_empty(), "{seized:?}");
+  assert!(
+    player
+      .take(PlatformEventKind::Focused { is_focused: false })
+      .1
+      .is_empty()
+  );
 }
 
 #[test]

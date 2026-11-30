@@ -10,6 +10,7 @@ use crate::event::platform_event_kind::PlatformEventKind;
 use crate::event::platform_gamepad_axis::PlatformGamepadAxis;
 use crate::event::platform_gamepad_button::PlatformGamepadButton;
 use crate::event::platform_mouse_button::PlatformMouseButton;
+use crate::event::platform_pointer::PlatformPointer;
 use crate::event::platform_scancode::PlatformScancode;
 use crate::window::platform_size::PlatformSize;
 
@@ -39,7 +40,7 @@ impl PlatformEvent {
       },
       Event::TextInput { text, .. } => PlatformEventKind::Text { text },
       Event::MouseMotion { x, y, xrel, yrel, .. } => PlatformEventKind::MouseMoved {
-        position: Some((x, y)),
+        position: Some(PlatformPointer { x, y }),
         dx: xrel,
         dy: yrel,
       },

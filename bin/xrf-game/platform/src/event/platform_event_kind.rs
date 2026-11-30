@@ -1,6 +1,7 @@
 use crate::event::platform_gamepad_axis::PlatformGamepadAxis;
 use crate::event::platform_gamepad_button::PlatformGamepadButton;
 use crate::event::platform_mouse_button::PlatformMouseButton;
+use crate::event::platform_pointer::PlatformPointer;
 use crate::event::platform_scancode::PlatformScancode;
 use crate::window::platform_size::PlatformSize;
 
@@ -31,10 +32,10 @@ pub enum PlatformEventKind {
   Text {
     text: String,
   },
-  /// The mouse moved by `dx` and `dy`, the pointer now at `position` (x, y); none where the motion names no place, as
-  /// an agent's turn of the camera, which leaves the pointer where it was rather than at the window's corner.
+  /// The mouse moved by `dx` and `dy`, the pointer now at `position`; none where the motion names no place, as an
+  /// agent's turn of the camera, which leaves the pointer where it was rather than at the window's corner.
   MouseMoved {
-    position: Option<(f32, f32)>,
+    position: Option<PlatformPointer>,
     dx: f32,
     dy: f32,
   },

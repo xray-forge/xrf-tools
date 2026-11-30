@@ -9,10 +9,13 @@ use crate::read::game_status_read::GameStatusRead;
 pub(crate) struct GamePlayCommands;
 
 impl GamePlayCommands {
+  /// The line, a command alone, that quits the game.
+  pub(crate) const QUIT: &'static str = "quit";
+
   /// Puts play's commands into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
-      "quit",
+      Self::QUIT,
       "",
       "quits the game",
       |state: &mut GameConsoleState<'_>, _| {

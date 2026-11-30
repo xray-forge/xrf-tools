@@ -10,17 +10,18 @@ use xrf_game_developer::{
   DeveloperReadout, DeveloperSuggestion, DeveloperView,
 };
 use xrf_game_loop::{LoopFrame, LoopPace};
-use xrf_game_movement::{MovementCamera, MovementHeading};
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
-use xrf_math::glam::Vec3;
 
+use crate::console::commands::game_pace_commands::GamePaceCommands;
+use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::developer::game_bar::GameBar;
 use crate::developer::game_bar_lent::GameBarLent;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_sources::GamePanelSources;
+use crate::developer::game_readout_lines::GameReadoutLines;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_lent::GameDrawLent;
 use crate::draw::game_drawing::GameDrawing;
@@ -30,7 +31,6 @@ use crate::layer::game_layer_context::GameLayerContext;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::run::game_running::GameRunning;
 use crate::state::game_frame::GameFrame;
-use crate::time::game_clock::GameClock;
 use crate::view::game_followed::GameFollowed;
 use crate::view::game_viewpoint::GameViewpoint;
 
@@ -175,55 +175,18 @@ impl GameDeveloper {
     }
   }
 
-  /// The readout's line of the latest `tick` and how the loop moves, by `pace`: `Tick 4210`, `Tick 4210 · paused` or
-  /// `Tick 4203 · stepping to 4210`.
-  pub(crate) fn get_tick_line(tick: u64, pace: Option<&LoopPace>) -> String {
-    match pace {
-      Some(LoopPace::Paused { .. }) => format!("Tick {tick} · paused"),
-      Some(LoopPace::Stepping { until, .. }) => format!("Tick {tick} · stepping to {until}"),
-      Some(LoopPace::Running) | None => format!("Tick {tick}"),
-    }
-  }
-
-  /// The camera readout's lines at `now` in the `running` game: the camera the view is drawn through, as `viewpoint`
-  /// follows it; while a free camera flies, its speed over it and where the actor's eyes stand under it. None before
-  /// the loop's first frame.
-  fn get_camera_lines(running: Option<&GameRunning>, viewpoint: &GameViewpoint, now: Instant) -> Vec<String> {
+  /// The camera readout's lines at `now` in the `running` game (`GameReadoutLines`): the camera the view is drawn
+  /// through, as `viewpoint` follows it; while a free camera flies, its speed and the actor's eyes under it.
+  fn create_camera_lines(running: Option<&GameRunning>, viewpoint: &GameViewpoint, now: Instant) -> Vec<String> {
     let Some(running) = running else {
       return Vec::new();
     };
-    let Some(camera): Option<MovementCamera> = viewpoint.read_camera(running.get_loop().get_feed(), now) else {
-      return Vec::new();
-    };
-    let mut lines: Vec<String> = Self::describe_camera(camera);
 
-    if let Some(flight) = viewpoint.get_free_flight() {
-      lines.insert(0, format!("Free camera · {} m/s", flight.get_speed()));
-
-      if let Some(frame) = running.get_latest() {
-        let actor: Vec3 = frame.state.camera.position;
-
-        lines.push(format!("actor x {:.1} y {:.1} z {:.1}", actor.x, actor.y, actor.z));
-      }
-    }
-
-    lines
-  }
-
-  /// Where `camera` stands and which way it faces, as xrf-app's camera readout writes them: the engine's axes, then the
-  /// heading and pitch in degrees.
-  fn describe_camera(camera: MovementCamera) -> Vec<String> {
-    let position: Vec3 = camera.position;
-    let heading: MovementHeading = camera.get_heading();
-
-    vec![
-      format!("x {:.1} y {:.1} z {:.1}", position.x, position.y, position.z),
-      format!(
-        "h {:.1}° p {:.1}°",
-        heading.yaw.to_degrees(),
-        heading.pitch.to_degrees()
-      ),
-    ]
+    GameReadoutLines::create_camera_lines(
+      viewpoint.read_camera(running.get_loop().get_feed(), now),
+      viewpoint.get_free_flight().as_ref(),
+      running.get_latest().map(|frame| frame.state.camera.position),
+    )
   }
 }
 
@@ -249,11 +212,12 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     }
 
     if let Some(is_tools) = self.layer.take_tools_asked() {
-      context.run_console(if is_tools { "tools on" } else { "tools off" }, GameConsoleAsker::Key);
+      context.run_console(&GamePanelCommands::create_tools_line(is_tools), GameConsoleAsker::Key);
     }
 
-    if self.layer.take_pause_asked() {
-      context.run_console("pause", GameConsoleAsker::Key);
+    // As Escape's fallthrough, only where a game runs: there is nothing to pause before.
+    if self.layer.take_pause_asked() && context.flow.get_running().is_some() {
+      context.run_console(&GamePaceCommands::create_pause_line(None), GameConsoleAsker::Key);
     }
 
     self.layer.set_tools(context.panels.is_tools());
@@ -359,34 +323,20 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       lent.process_memory.map(|memory| memory.committed),
     );
 
-    lines.push(latest.as_deref().map_or_else(
-      || String::from("Starting"),
-      |frame| Self::get_tick_line(frame.tick, pace.as_ref()),
-    ));
-
-    // The day the latest tick stands at and the cycle presentation asked, as `09:00 · w_clear1`.
-    if let Some(frame) = latest.as_deref() {
-      let cycle: &str = context
-        .flow
-        .get_running()
-        .and_then(|running| running.get_weather().get_cycle())
-        .unwrap_or("no weather");
-
-      lines.push(format!(
-        "{} · {cycle}",
-        GameClock::format_time_of_day(frame.state.time_of_day)
-      ));
-    }
-
-    // A debug view in place of the normal picture says so, so neither a person nor a capture takes it for play.
     let debug_view: GameDebugView = context.panels.get_debug_view();
     let viewpoint: &GameViewpoint = context.flow.get_viewpoint();
 
-    if debug_view != GameDebugView::Final {
-      lines.push(format!("Debug view: {}", debug_view.get_title()));
-    }
+    lines.extend(GameReadoutLines::create_frame_lines(
+      latest.as_deref(),
+      pace.as_ref(),
+      context
+        .flow
+        .get_running()
+        .and_then(|running| running.get_weather().get_cycle()),
+      debug_view,
+    ));
 
-    let camera: Vec<String> = Self::get_camera_lines(context.flow.get_running(), viewpoint, now);
+    let camera: Vec<String> = Self::create_camera_lines(context.flow.get_running(), viewpoint, now);
 
     // Each open panel filled, never waiting, and lent to the build; each shut one let go of.
     self.sources.fill(open, &lent);

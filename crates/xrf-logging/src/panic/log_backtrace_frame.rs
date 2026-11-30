@@ -4,6 +4,7 @@
 pub(crate) struct LogBacktraceFrame {
   /// The function names it holds, the frame's own last.
   symbols: Vec<String>,
+  /// Its lines as std wrote them.
   text: String,
 }
 
@@ -35,13 +36,24 @@ impl LogBacktraceFrame {
   /// What std names the frame a thread's own code, or a program's `main`, starts below.
   const START_MARK: &'static str = "__rust_begin_short_backtrace";
 
-  /// What the names of this crate's frames start with: the hook capturing the backtrace.
-  const LOGGER_PREFIX: &'static str = "xrf_logging::";
+  /// What the names of the logger's own frames start with: the hook capturing the backtrace.
+  const LOGGER_PREFIXES: [&'static str; 2] = ["xrf_logging::panic::", "xrf_logging::log_setup::"];
 
-  /// The frame `line` begins, which names `symbol`.
+  /// What std writes for a function it found no name of, as in a build without symbols.
+  const UNKNOWN: &'static str = "<unknown>";
+
+  /// What parts a frame's address from the function's name, where std writes the address (its full format).
+  const ADDRESS_END: &'static str = " - ";
+
+  /// The frame `line` begins, which names `symbol`, written after the frame's address where std writes one.
   pub(crate) fn new(line: &str, symbol: &str) -> Self {
+    let name: &str = symbol
+      .split_once(Self::ADDRESS_END)
+      .filter(|(address, _)| address.trim().starts_with("0x"))
+      .map_or(symbol, |(_, name)| name.trim());
+
     Self {
-      symbols: vec![symbol.to_owned()],
+      symbols: vec![name.to_owned()],
       text: line.to_owned(),
     }
   }
@@ -58,8 +70,16 @@ impl LogBacktraceFrame {
     self.text.push_str(line);
   }
 
+  /// The frame as std wrote it, every line of it.
   pub(crate) fn get_text(&self) -> &str {
     &self.text
+  }
+
+  /// Whether it is the program's own code, named so: a function named by a path that is neither std's nor the
+  /// logger's. A build without symbols names none so: its own frames read `<unknown>` or the nearest name the system
+  /// exports, as `_guard_xfg_dispatch_icall_nop`, while std's, built with symbols, still read as std's.
+  pub(crate) fn is_own(&self) -> bool {
+    self.symbols.iter().any(|symbol| symbol.contains("::")) && !self.is_std() && !self.is_logger()
   }
 
   /// Whether every function the frame holds is std's.
@@ -80,7 +100,7 @@ impl LogBacktraceFrame {
     self
       .symbols
       .iter()
-      .all(|symbol| symbol.starts_with(Self::LOGGER_PREFIX))
+      .all(|symbol| Self::LOGGER_PREFIXES.iter().any(|prefix| symbol.starts_with(prefix)))
   }
 
   /// Whether the frame is the one std starts a thread's code, or `main`, below.
@@ -89,11 +109,16 @@ impl LogBacktraceFrame {
   }
 
   /// Whether the frame is the system's, below a program's own: a name with no path, as `main`, `invoke_main` or
-  /// `RtlUserThreadStart`, or std's.
+  /// `RtlUserThreadStart`, or std's. A frame std found no name of is nobody's known, so never the system's.
   pub(crate) fn is_system(&self) -> bool {
-    self.is_std() || self.symbols.iter().all(|symbol| !symbol.contains("::"))
+    self.is_std()
+      || self
+        .symbols
+        .iter()
+        .all(|symbol| !symbol.contains("::") && symbol != Self::UNKNOWN)
   }
 
+  /// Whether a function it holds names any of `marks`.
   fn has_mark(&self, marks: &[&str]) -> bool {
     self
       .symbols

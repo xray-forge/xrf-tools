@@ -47,7 +47,8 @@ Ctrl sinks in flight, Left Shift walks (flies faster), X toggles sprinting; N sw
 an engine's noclip does. The player's own bindings (`input.bindings`, `input.bindings_secondary`, set by the console's
 `bind` and `bind_sec`) are laid over them (`GameBindings`), and the settings file keeps only those. The window's close
 quits. Escape shuts the console's drawer, else leaves tools mode (F10), else ends a free camera's flight, else pauses
-and resumes the game; Pause/Break pauses and resumes it whatever holds the keyboard.
+and resumes a running game; Pause/Break pauses and resumes a running game whatever holds the keyboard. Every key the
+game reads by itself is named once, on `PlatformScancode`.
 
 ## Window input
 
@@ -58,7 +59,8 @@ keyboard, mouse, gamepad and focus events before the layers feed theirs (`GameWi
 mode's General menu (Window input, checked while it plays) and the bridge's `game_console` all run that line, so an
 agent that set a scene up hands the keyboard and mouse back without a restart. It is presentation's alone: a switch
 sends the loop nothing, is never recorded, and works paused and during a replay. Turned off, every layer lets go of
-what it holds (the player's layer sends the loop its `ReleaseAll`), as a seize makes the layers under it do, and the
+what it holds (the player's layer sends the loop a `ReleaseAll` where the actor holds a key), as a seize makes the
+layers under it do, and the
 cursor is left free and takes no text, so whoever sits at the machine can leave or close the window. While it is off
 the developer layer shows a notice standing in the room's top right corner, beside the frame readout and above the
 panels' room (`GameWindowInput::NOTICE`), saying so and how it comes back. With it off nothing at the machine reaches
@@ -84,25 +86,32 @@ the camera flies.
 frame would draw it, so nothing jumps, and ends it, the next frame drawing the actor's view afresh from the latest tick
 and the look. It has no key of its own: tools mode's View menu runs the line, Escape ends the flight, and the bridge
 reaches it through `game_console` or `pose` with `camera: "free"`. The View menu lists the free camera first, then
-every `draw` kind from `GameDrawKind::ALL`, then the pictures `debug_view` shows, each group under a line. While it flies the player's layer (`GamePlayerInput`)
-routes the movement bindings to it (`FlyMode`'s rule, `noclip`'s speed to start), the mouse turns it with no roll, the
-wheel doubles or halves its speed from 0.5 to 160 m/s, and the actor is sent nothing: no `Face`, no movement; only the
-keys the actor held as the flight began are let go (`ReleaseAll`), so a flight begun standing sends and records
-nothing. A flight (`GameFreeFlight`) keeps where it stood at its last change and flies a straight line from there, so
-the render thread steps it to each frame's instant without writing, and it flies while the loop is paused or a replay
-plays. The readout shows `Free camera · 10 m/s` over its pose and the actor's eyes under it.
+every `draw` kind from `GameDrawKind::ALL` (`draw <kind> on|off`), then the pictures `debug_view` shows
+(`debug_view <view>|off`), each group under a line. While it flies the player's layer (`GamePlayerInput`) routes the
+movement bindings to it (`FlyMode`'s rule, `noclip`'s speed to start), the mouse turns it with no roll, the wheel
+doubles or halves its speed from 0.5 to 160 m/s, and the actor is sent nothing: no `Face`, no movement; only the keys
+the actor held as the flight began are let go (`ReleaseAll`), so a flight begun standing sends and records nothing. A
+flight (`GameFreeFlight`) keeps where it stood at its last change and flies a straight line from there, so the render
+thread steps it to each frame's instant without writing, and it flies while the loop is paused or a replay plays. The readout shows `Free camera · 10 m/s` over its pose and the actor's eyes under it.
 
 ## Pausing and stepping
 
 The loop is held still by named holds (`xrf-game-loop`), the game naming its own (`GamePauseReason::DEVELOPER`). The
-console's `pause [on|off]` (no argument switches it) holds and lets go the developer's; `step [ticks]` (1 unless given,
-360,000 at most) runs that many ticks at the tick rate, paused or running before, then pauses (`GameConsolePace`).
+console's `pause [on|off]` (no argument switches it: a game the developer holds still runs, one running or stepping is
+held, `LoopPace::is_still_by`) holds and lets go the developer's; `step [ticks]` (1 unless given, 360,000 at most) runs
+that many ticks at the tick rate, paused or running before, then pauses (`GameConsolePace`). During a step, a pause
+(`pause`, `pause on`, Escape, the Pause key, the bar, the panel) stops it and holds where it stands, answering
+`Step to tick 4300 stopped: paused at tick 4210`; `pause off` ends it and runs (`Step to tick 4300 ended: running`).
 Escape (where no layer kept it, in play's fallthrough after the player's layer), the Pause key (the developer layer's,
 read before the bindings as F10 is), the bar's Time menu and the weather panel's Pause and Step run those lines. While
 paused nothing ticks: no A-Life, physics or game time; the view stands at the latest tick, the look
 turns not, and the fed day holds at rate 0 (`GameViewFeed`). Drawing, the panels and the console carry on, and so does
 sound (thunder, fades, rain, wind, particles, the level's emitters, music). The player's layer keeps the keys and the
-mouse and sends the loop nothing while it is paused or stepping, and lets every held key go as the pause begins. A lost
+mouse and sends the loop nothing while it is paused or stepping, and lets the actor's keys go as the pause begins
+where it holds any. Every release of the actor's keys (a pause, a step, a held start, a lost focus, a seize, a flight,
+the window's input off, a replay ending) reads one thing, what the actor holds as the loop took it: the latest frame's
+`held` with the inputs sent and not yet taken played over it (`GamePlayerHeld`), so a release while standing sends
+and records nothing and a refused command changes nothing. A lost
 focus never pauses. A command sent while paused waits for the tick that takes it, the console answering
 `Taken once the game steps again` and the bridge's `pose` saying so in its `taken`. Neither a pause nor a step is
 recorded; nothing of either is in `GameState` or a digest. The frame readout shows `Tick 4210 · paused` or
@@ -168,8 +177,9 @@ of 937 members across its levels (seed 7).
 queue with the game's pipeline cache, its world, the viewport filling the window), and once opened the game loop
 stepping the session's state.
 
-What the loop publishes (`GameFrame`) is the player's camera, velocity and feet, the game's day and every online object's
-pose, in id order; what happens once is an event (`GameEvent`: the player's steps, played in order by
+What the loop publishes (`GameFrame`) is the player's camera with the count of times it was stood somewhere, what the
+actor holds as the loop took it, its feet, the game's day and every online object's pose, in id order; a frame is
+never digested. What happens once is an event (`GameEvent`: the player's steps, played in order by
 `GameFootsteps`, and the objects A-Life switches, which nothing shows yet), queued in order; what a tool asks is read
 from the state between ticks (the control endpoint's reads, the console's). The look is presentation's (plan
 decision 26, `GameLook`): the mouse turns it on the main thread at once, the world's view reads it at each render
@@ -179,8 +189,8 @@ turned the view a tick at a time (Zaton, 2026-11-27). The view's position, like 
 between the two latest ticks by where the frame's instant falls between theirs, so a step up, a landing or a wall met
 in one tick is drawn as it happened, never carried past where the actor stands (`GameViewpoint::get_actor_camera`). A
 late tick holds the view at the latest (a stall, nothing guessed past it); a camera stood somewhere between the two
-ticks, which the tick tells by a place changed at no velocity, is drawn there at once, so a pose never sweeps the view
-across the level.
+ticks, which the frames tell by their placement counts differing, is drawn there at once, so a pose never sweeps the
+view across the level.
 
 The weather is presentation's, neither stepped nor recorded nor saved (`weather/`): the load reads the level's
 environment with the level (`GameLevel`, `LevelEnvironmentPart`), the running game keeps its names
@@ -265,20 +275,23 @@ lends each layer in turn, so no layer holds another:
   the tick it is in, never the device), each under 0.2 ms on Zaton; the volumes from the settings, each let go of run
   as `audio.volumes.<name> <value>`; the listener, the voices loudest first, the music with the level's tracks to pick
   (run as `set_music <track>|auto`) and the ambient's channels, the mixer with its refusals and the gains the audio says
-  it plays at, and the acoustics. Tools mode's bar (`GameBar`), filled only while tools mode is
-  on: General (Save settings, Window input, checked while it plays, Quit), Panels (every panel, the open ones
-  checked), Time (Pause, checked while the developer's pause holds, and Step 1, 10 and 100) and View (Free camera,
-  checked while it flies); each item clicked runs its console line (`save`, `window_input on|off`, `quit`,
-  `panel <name> on|off`, `pause on|off`, `step <ticks>`, `free_camera on|off`) as the tools' own
-  (`GameConsoleAsker::Tools`), echoed in the
-  drawer and toasted while it is shut, as every panel's line is. Every console line run is logged at debug under
+  it plays at, and the acoustics. Tools mode's bar (`GameBar`), its menus made each fill while tools mode is on and
+  handed over only where they differ: General (Save settings, Window input, checked while it plays, Quit), Panels
+  (every panel, the open ones checked), Time (Pause, checked while the developer's pause holds the game still, and Step
+  1, 10 and 100) and View (Free camera, checked while it flies, every `draw` kind, every offered debug view); each item
+  clicked runs its console line (`save`, `window_input on|off`, `quit`, `panel <name> on|off`, `pause on|off`,
+  `step <ticks>`, `free_camera on|off`, `draw <kind> on|off`, `debug_view <view>|off`) as the tools' own
+  (`GameConsoleAsker::Tools`), echoed in the drawer and toasted while it is shut, as every panel's line is. Each line
+  anything but the drawer runs is built by its command's own module (`create_*_line`, or a constant for a fixed line),
+  and one test runs every built line through the console. Every console line run is logged at debug under
   `xrf_game::console::line` with who ran it (the drawer, the tools, a key, the bridge), not its answer.
 - `GamePlayerLayer`: the game itself, what it makes of input in `GamePlayerInput`. The mouse turns the look, the keys
   bound become the loop's movement commands (the player held while loading, and sent nothing while the loop is paused
   or stepping), or while a free camera flies they fly it; each frame the loop is checked for still stepping and what
   its steps told is played.
-  A refused command of the player's (`GameLayerContext::send_player`) is let go unsaid: a replay refuses them all while
-  the look follows it, and a stopped loop ends play at the layer's next check.
+  A refused command of the player's (`GameLayerContext::send_player`) is let go unsaid and changes nothing of what the
+  actor holds: a replay refuses them all while the look follows it, and a stopped loop ends play at the layer's next
+  check.
 
 Every sender of a command, the console, the bridge's `pose` and the player, goes through `GameRunning::send`, the loop's
 `GameLoop::send`, which answers why a command is not taken (`LoopRefusal`); none checks the replay itself.
@@ -291,8 +304,8 @@ is taken within 0.1 ms of arriving. It then offers each event down the chain unt
 (`GameInputFate`); moves the flow and then every layer on, from the top; and has them draw, from the bottom. A layer
 that seizes the keyboard and the mouse, as the console does opening, makes the layers under it let go of what they
 hold and frees the cursor (`GameCursor`) until it yields them (a free camera's keys, while one flies); while the
-window's input plays nothing the cursor is free and nobody's. What no layer
-keeps is the window's own: its close, its resize, and Escape, which pauses and resumes a running game. A new layer, a HUD or a menu, is its type and a `push`
+window's input plays nothing the cursor is free and nobody's. What no layer keeps is the window's own: its close, its
+resize, and Escape, which pauses and resumes a running game. A new layer, a HUD or a menu, is its type and a `push`
 where `GameRun` builds the chain.
 
 The context owns the settings store (`xrf-game-settings`' `GameSettingsStore`) outright and lends it to the console
@@ -338,7 +351,9 @@ and is stepped through with `step`; pauses and steps are never recorded, and a c
 at the tick that took it.
 
 A recording is a debugging aid, not a save: one of another format version is refused, and a build whose steps changed
-parts from an older recording at the first digest. A level change is not recorded yet; a recording ends at one.
+parts from an older recording at the first digest. The format is 3: a pose on a walking actor moves it and the
+movement counts its camera's placements, both read by the digests, so format 2 is refused by name, as format 1 is. A
+level change is not recorded yet; a recording ends at one.
 
 ## Files
 
@@ -347,9 +362,10 @@ parts from an older recording at the first digest. A level change is not recorde
   (`GameDirectories`).
 - Its logs are `xrf-game.<UTC start>.<process>.log` in the `appdata/logs/` it shares with the desktop app, through
   [xrf-logging](../../../crates/xrf-logging/README.md) (`GameLogSetup`, answering a `GameLog`: the console's tail, the
-  logger's levels and the watches the bridge's waits arm). The console's `log_level [target] [level|default]` shows and sets the level while the game
-  runs, for every target or a target prefix, from `RUST_LOG`'s start; it decides what reaches the file and the drawer,
-  apart from the drawer's own filter, and is neither sent to the loop nor recorded.
+  logger's levels and the watches the bridge's waits arm). The console's `log_level [target] [level|default]` shows
+  and sets the level while the game runs, for every target or a target prefix, from `RUST_LOG`'s start; it decides
+  what reaches the file and the drawer, apart from the drawer's own filter, and is neither sent to the loop nor
+  recorded.
 
 ## Checks
 

@@ -66,8 +66,7 @@ impl GameDrawing {
   const PERIOD: Duration = Duration::from_millis(250);
 
   /// Sends `view` what `lent` makes of the outline, the level's volumes, the debug view and the overlays, each only
-  /// where it changed
-  /// since last sent, and asks the state for the kinds drawn once due.
+  /// where it changed since last sent, and asks the state for the kinds drawn once due.
   pub(crate) fn update(&mut self, view: &dyn GameDrawView, lent: &GameDrawLent<'_>) {
     self.select(view, lent);
 

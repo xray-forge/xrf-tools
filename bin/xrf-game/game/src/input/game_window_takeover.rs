@@ -21,11 +21,13 @@ pub(crate) struct GameWindowTakeover {
 
 impl GameWindowTakeover {
   /// The chord's key: F10, which the notice names with its modifiers (`GameWindowInput::NOTICE`).
-  const KEY: PlatformScancode = PlatformScancode(67);
+  const KEY: PlatformScancode = PlatformScancode::F10;
 
-  /// Either side's Control, and either side's Shift.
-  const CONTROLS: [PlatformScancode; 2] = [PlatformScancode(224), PlatformScancode(228)];
-  const SHIFTS: [PlatformScancode; 2] = [PlatformScancode(225), PlatformScancode(229)];
+  /// Either side's Control.
+  const CONTROLS: [PlatformScancode; 2] = [PlatformScancode::LEFT_CONTROL, PlatformScancode::RIGHT_CONTROL];
+
+  /// Either side's Shift.
+  const SHIFTS: [PlatformScancode; 2] = [PlatformScancode::LEFT_SHIFT, PlatformScancode::RIGHT_SHIFT];
 
   /// Follows the window's event `kind` as delivered, answering whether the game is to be kept from it: a key of the
   /// chord already taken, pressed again or let go. The modifiers held are followed either way; a lost focus lets them

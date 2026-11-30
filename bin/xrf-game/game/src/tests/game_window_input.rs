@@ -1,7 +1,9 @@
 use std::time::Duration;
 
 use clap::Parser;
-use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode, PlatformSize};
+use xrf_game_platform::{
+  PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode, PlatformSize,
+};
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
@@ -32,7 +34,7 @@ fn delivered() -> Vec<PlatformEvent> {
       text: String::from("w"),
     }),
     event(PlatformEventKind::MouseMoved {
-      position: Some((10.0, 20.0)),
+      position: Some(PlatformPointer { x: 10.0, y: 20.0 }),
       dx: 3.0,
       dy: -1.0,
     }),

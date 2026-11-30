@@ -12,13 +12,13 @@ fn key(name: &str, is_down: bool, is_repeat: bool) -> PlatformEventKind {
 }
 
 #[test]
-fn takes_escape_no_layer_kept_as_the_pause_key_once_however_long_it_is_held() {
-  assert!(GamePlay::is_pause_key(&key("Escape", true, false)));
+fn takes_escape_no_layer_kept_as_the_pause_once_however_long_it_is_held() {
+  assert!(GamePlay::is_escape_pause(&key("Escape", true, false)));
   assert!(
-    !GamePlay::is_pause_key(&key("Escape", true, true)),
+    !GamePlay::is_escape_pause(&key("Escape", true, true)),
     "a repeat switches nothing"
   );
-  assert!(!GamePlay::is_pause_key(&key("Escape", false, false)));
+  assert!(!GamePlay::is_escape_pause(&key("Escape", false, false)));
   // The Pause key is the developer layer's, kept before the game sees it.
-  assert!(!GamePlay::is_pause_key(&key("Pause", true, false)));
+  assert!(!GamePlay::is_escape_pause(&key("Pause", true, false)));
 }

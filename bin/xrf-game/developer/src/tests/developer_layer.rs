@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use log::Level;
-use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
+use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
 use xrf_renderer::RenderLayerVertex;
 
 use crate::bar::developer_bar::DeveloperBar;
@@ -43,7 +43,7 @@ fn create_move() -> PlatformEvent {
   PlatformEvent {
     at: Duration::ZERO,
     kind: PlatformEventKind::MouseMoved {
-      position: Some((10.0, 20.0)),
+      position: Some(PlatformPointer { x: 10.0, y: 20.0 }),
       dx: 1.0,
       dy: 1.0,
     },
@@ -241,7 +241,7 @@ fn click_in(layer: &mut DeveloperLayer, view: DeveloperView, x: f32, y: f32) {
     &PlatformEvent {
       at: Duration::ZERO,
       kind: PlatformEventKind::MouseMoved {
-        position: Some((x, y)),
+        position: Some(PlatformPointer { x, y }),
         dx: 0.0,
         dy: 0.0,
       },
@@ -714,7 +714,7 @@ fn a_move_naming_no_place_leaves_the_pointer_where_it_was() {
   }]);
 
   // Every vertex drawn once the layer took a move to `position`, built twice so egui lays out what it took.
-  let mut move_to = |layer: &mut DeveloperLayer, position: Option<(f32, f32)>| -> Vec<RenderLayerVertex> {
+  let mut move_to = |layer: &mut DeveloperLayer, position: Option<PlatformPointer>| -> Vec<RenderLayerVertex> {
     layer.take(
       &PlatformEvent {
         at: Duration::ZERO,
@@ -742,9 +742,9 @@ fn a_move_naming_no_place_leaves_the_pointer_where_it_was() {
       .collect()
   };
 
-  let away: Vec<RenderLayerVertex> = move_to(&mut layer, Some((640.0, 600.0)));
+  let away: Vec<RenderLayerVertex> = move_to(&mut layer, Some(PlatformPointer { x: 640.0, y: 600.0 }));
   // The bar's menu button, in the strip's top left corner, inside its margin.
-  let over: Vec<RenderLayerVertex> = move_to(&mut layer, Some((20.0, 12.0)));
+  let over: Vec<RenderLayerVertex> = move_to(&mut layer, Some(PlatformPointer { x: 20.0, y: 12.0 }));
 
   assert_ne!(over, away, "the pointer over the menu button lights it");
   assert_eq!(
@@ -753,7 +753,7 @@ fn a_move_naming_no_place_leaves_the_pointer_where_it_was() {
     "a turn naming no place leaves the pointer over the button, not at the window's corner"
   );
   assert_eq!(
-    move_to(&mut layer, Some((640.0, 600.0))),
+    move_to(&mut layer, Some(PlatformPointer { x: 640.0, y: 600.0 })),
     away,
     "a move naming one places it"
   );

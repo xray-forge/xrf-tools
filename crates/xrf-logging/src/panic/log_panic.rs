@@ -20,6 +20,9 @@ impl LogPanic {
 
   /// The panic `info` describes, on the calling thread, its backtrace captured (`LogBacktrace::capture`).
   pub fn capture(info: &PanicHookInfo<'_>) -> Self {
+    // std drops a thread's handle only after its local data, so a panic in a local value's drop still reads the name.
+    // todo: read the name through a call that cannot panic once std has one: code a foreign library runs at a
+    // thread's exit, after std dropped the handle, panics here and the process aborts before the record is written.
     let current: thread::Thread = thread::current();
 
     Self {

@@ -16,7 +16,7 @@ use crate::movement_context::MovementContext;
 
 /// The player's movement: the camera, which way presentation faces it and what the player holds, the mode they move in
 /// and how each mode moves, what walking keeps between steps (its actor in the physics world, its strides), and how
-/// fast the camera went at the last step.
+/// many times the camera was stood somewhere rather than moved there.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Movement {
   camera: MovementCamera,
@@ -26,9 +26,9 @@ pub struct Movement {
   modes: MovementModes,
   walk: WalkState,
   strides: WalkStrides,
-  /// Metres a second the camera moved at over the last step; none after it was stood somewhere.
-  velocity: Vec3,
-  /// Whether the camera was stood somewhere since the last step, which the step's velocity does not count.
+  /// How many times the camera was stood somewhere (a pose, a level entered) since the movement began.
+  placements: u64,
+  /// Whether the camera was stood somewhere since the last step, which the walking step takes its actor along to.
   is_placed: bool,
 }
 
@@ -43,7 +43,7 @@ impl Movement {
       modes,
       walk: WalkState::default(),
       strides: WalkStrides::default(),
-      velocity: Vec3::ZERO,
+      placements: 0,
       is_placed: false,
     }
   }
@@ -73,10 +73,10 @@ impl Movement {
     &self.walk
   }
 
-  /// Metres a second the camera moved at over the last step, none after it was stood somewhere, which tells
-  /// presentation whether the camera moved to its place or was stood there.
-  pub fn get_velocity(&self) -> Vec3 {
-    self.velocity
+  /// How many times the camera was stood somewhere (a pose, a level entered) since the movement began: two frames
+  /// whose counts differ tell presentation the camera was stood at its place between them, not moved there.
+  pub fn get_placements(&self) -> u64 {
+    self.placements
   }
 
   /// What the walking actor stood on and how it moved at the last step; none in flight.
@@ -100,9 +100,11 @@ impl Movement {
     self.strides = WalkStrides::default();
   }
 
+  /// Stands the camera at `camera`, facing as it does, counted as a placement.
   fn stand(&mut self, camera: MovementCamera) {
     self.camera = camera;
     self.heading = camera.get_heading();
+    self.placements += 1;
     self.is_placed = true;
   }
 }
@@ -132,8 +134,6 @@ impl LoopSystem for Movement {
       events,
     }: MovementContext<'_>,
   ) -> XrfResult<()> {
-    let before: Vec3 = self.camera.position;
-
     self.camera = MovementCamera::facing(self.camera.position, self.heading);
 
     match self.mode {
@@ -167,11 +167,7 @@ impl LoopSystem for Movement {
       events.push(MovementEvent::Step(step));
     }
 
-    self.velocity = if std::mem::take(&mut self.is_placed) || time.step.is_zero() {
-      Vec3::ZERO
-    } else {
-      (self.camera.position - before) / time.step.as_secs_f32()
-    };
+    self.is_placed = false;
 
     // todo: write the player's facing into its record, in the spawn's angles, once a save or a system reads it.
     player.position = self.get_feet();

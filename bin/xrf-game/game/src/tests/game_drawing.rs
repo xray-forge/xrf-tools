@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
-use xrf_game_movement::MovementCamera;
+use xrf_game_movement::{MovementCamera, MovementInputState};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::GameSettings;
 use xrf_math::glam::Vec3;
@@ -88,7 +88,8 @@ fn frame() -> LoopFrame<GameFrame> {
     tick: 1,
     state: GameFrame {
       camera: MovementCamera::default(),
-      velocity: Vec3::ZERO,
+      placements: 0,
+      held: MovementInputState::default(),
       feet: FEET,
       time_of_day: 0.0,
       elapsed: 0,

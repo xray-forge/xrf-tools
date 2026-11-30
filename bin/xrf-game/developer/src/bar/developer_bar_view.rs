@@ -5,8 +5,7 @@ use crate::bar::developer_menu_item::DeveloperMenuItem;
 
 /// Draws a `DeveloperBar` as egui's menu bar: a button a menu, whose popup lists its items, each its label, its console
 /// line as its hint, and a check painted before it where it is marked, a line drawn over each item that begins a group
-/// below the first. A click on an item keeps its line in the bar and
-/// closes the menu, as a click outside the menu does.
+/// below the first. A click on an item keeps its line in the bar and closes the menu, as a click outside the menu does.
 pub(crate) struct DeveloperBarView;
 
 impl DeveloperBarView {

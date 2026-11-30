@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_game_config::ConfigIssues;
 use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind};
-use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
+use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformPointer, PlatformScancode};
 use xrf_game_settings::{GameInputSettings, GameSettings};
 
 use crate::input::game_action::GameAction;
@@ -139,7 +139,7 @@ fn leaves_the_mouse_to_the_look_and_reads_losing_focus_as_letting_go() {
   // The mouse turns presentation's look, never a command.
   assert_eq!(
     bindings.read(&event(PlatformEventKind::MouseMoved {
-      position: Some((10.0, 20.0)),
+      position: Some(PlatformPointer { x: 10.0, y: 20.0 }),
       dx: 3.0,
       dy: -2.0,
     })),

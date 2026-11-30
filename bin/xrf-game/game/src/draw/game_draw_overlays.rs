@@ -20,11 +20,16 @@ impl GameDrawOverlays {
   /// How many segments a switch distance's ring is drawn with.
   const SWITCH_RING_SEGMENTS: u16 = 128;
 
-  /// The size of the kinds' discs, device pixels: a squad, a smart terrain's post top, an object switching, a graph
-  /// vertex.
+  /// The size of a squad's disc, device pixels.
   const SQUAD_SIZE: f32 = 10.0;
+
+  /// The size of the disc at a smart terrain's post top, device pixels.
   const SMART_SIZE: f32 = 10.0;
+
+  /// The size of an object switching's disc, device pixels.
   const SWITCHED_SIZE: f32 = 5.0;
+
+  /// The size of a graph vertex's disc, device pixels.
   const GRAPH_SIZE: f32 = 5.0;
 
   /// How tall the actor's post stands over its feet, metres: past the roofs and the trees, so it shows from 100 m.
@@ -42,10 +47,13 @@ impl GameDrawOverlays {
   /// How long the tick over an object nothing draws stands, metres.
   pub(crate) const UNDRAWN_TICK: f32 = 2.0;
 
-  /// The size of a marker's discs, device pixels: the head and the post's top, and the place of an object nothing
-  /// draws.
+  /// The size of the disc at a marker's head, device pixels.
   const HEAD_SIZE: f32 = 18.0;
+
+  /// The size of the disc at a marker's post top, device pixels.
   const TOP_SIZE: f32 = 12.0;
+
+  /// The size of the disc at the place of an object nothing draws, device pixels.
   const UNDRAWN_SIZE: f32 = 16.0;
 
   /// The actor's marker where its `feet` stand: a post from the feet up, a ring round them on the ground, and a disc at

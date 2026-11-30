@@ -4,6 +4,8 @@ use crate::thread::loop_pause_reason::LoopPauseReason;
 /// `reason` again.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct LoopStep {
+  /// The tick it holds still at once published.
   pub until: u64,
+  /// Who asked it, whose hold it ends in, and whose pause or resume ends it early.
   pub reason: LoopPauseReason,
 }

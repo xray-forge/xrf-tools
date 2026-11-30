@@ -4,6 +4,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
+use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
@@ -17,14 +18,14 @@ impl GameDrawCommands {
   /// Puts the drawing's commands into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
-      "draw",
+      Self::DRAW,
       "[kind] [on|off]",
       "lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or \
        off as given",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::run(state.panels, argument.unwrap_or_default()),
     ));
     registry.register(ConsoleCommand::new(
-      "debug_view",
+      Self::DEBUG_VIEW,
       "[view|off]",
       "lists the pictures the view can show in place of its normal one, with how their colours read; with a view \
        shows it, off going back to the normal picture",
@@ -34,14 +35,25 @@ impl GameDrawCommands {
     ));
   }
 
+  /// The drawing's command.
+  pub(crate) const DRAW: &'static str = "draw";
+
+  /// The debug view's command.
+  pub(crate) const DEBUG_VIEW: &'static str = "debug_view";
+
   /// The line that draws `kind` where `is_drawn`, and stops drawing it otherwise.
   pub(crate) fn create_line(kind: GameDrawKind, is_drawn: bool) -> String {
-    format!("draw {} {}", kind.get_name(), if is_drawn { "on" } else { "off" })
+    format!(
+      "{} {} {}",
+      Self::DRAW,
+      kind.get_name(),
+      GameConsoleSwitch::of(is_drawn).get_word()
+    )
   }
 
   /// The line that shows `view`, the normal picture's being `debug_view off`.
   pub(crate) fn create_debug_view_line(view: GameDebugView) -> String {
-    format!("debug_view {}", view.get_name())
+    format!("{} {}", Self::DEBUG_VIEW, view.get_name())
   }
 
   /// Lists every kind where `line` names none; else draws the kind it names or stops, as it says, or switches it;
@@ -57,11 +69,10 @@ impl GameDrawCommands {
         Self::get_names()
       ));
     };
-    let is_drawn: bool = match words.next().map(str::to_ascii_lowercase).as_deref() {
-      None => !panels.get_drawn().contains(&kind),
-      Some("on") => true,
-      Some("off") => false,
-      Some(other) => return ConsoleAnswer::fail(format!("'{other}' is neither on nor off")),
+    let is_drawn: bool = match GameConsoleSwitch::read(words.next().unwrap_or_default()) {
+      Ok(Some(switch)) => switch.is_on(),
+      Ok(None) => !panels.get_drawn().contains(&kind),
+      Err(refusal) => return refusal,
     };
 
     if let Some(extra) = words.next() {

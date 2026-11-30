@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFeed, LoopFrame, LoopRead, LoopSession, LoopStepper};
 use xrf_game_movement::{
   Movement, MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
+  MovementInputState,
 };
 use xrf_game_objects::ObjectRecord;
 use xrf_game_settings::GameInputSettings;
@@ -56,6 +57,36 @@ fn press_forward() -> GameCommand {
       is_pressed: true,
     },
   ))
+}
+
+#[test]
+fn counts_each_camera_stood_in_its_frame_and_carries_what_the_actor_holds_as_the_loop_took_it() {
+  let mut stepper: LoopStepper<GameState> = stepper();
+  let camera: MovementCamera = MovementCamera::looking_at(Vec3::new(1.0, 2.0, 3.0), Vec3::new(1.0, 2.0, 9.0));
+  let before: LoopFrame<GameFrame> = stepper.get_frame();
+
+  stepper
+    .step([
+      GameCommand::Movement(MovementCommand::SetCamera(camera)),
+      press_forward(),
+    ])
+    .expect("a step");
+
+  let stood: LoopFrame<GameFrame> = stepper.get_frame();
+
+  assert_eq!(stood.state.placements, before.state.placements + 1);
+  assert!(
+    !stood.state.is_moved_on_from(&before.state),
+    "stood there, not moved there"
+  );
+  assert!(stood.state.held.is_held(MovementAction::Forward));
+
+  stepper.step([]).expect("a step");
+
+  let moved: LoopFrame<GameFrame> = stepper.get_frame();
+
+  assert!(moved.state.is_moved_on_from(&stood.state), "flown on from there");
+  assert!(moved.state.held.is_held(MovementAction::Forward), "held until let go");
 }
 
 #[test]
@@ -174,7 +205,8 @@ fn draws_the_players_view_between_its_last_two_ticks_by_the_frames_instant() {
 fn runs_the_day_forward_across_midnight_between_frames() {
   let frame = |time_of_day: f32| GameFrame {
     camera: MovementCamera::default(),
-    velocity: Vec3::ZERO,
+    placements: 0,
+    held: MovementInputState::default(),
     feet: Vec3::ZERO,
     time_of_day,
     elapsed: 0,

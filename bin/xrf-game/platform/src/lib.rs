@@ -16,6 +16,7 @@ pub use crate::event::platform_event_kind::PlatformEventKind;
 pub use crate::event::platform_gamepad_axis::PlatformGamepadAxis;
 pub use crate::event::platform_gamepad_button::PlatformGamepadButton;
 pub use crate::event::platform_mouse_button::PlatformMouseButton;
+pub use crate::event::platform_pointer::PlatformPointer;
 pub use crate::event::platform_scancode::PlatformScancode;
 pub use crate::platform::Platform;
 pub use crate::platform_waker::PlatformWaker;

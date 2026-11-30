@@ -15,6 +15,7 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::memory::game_memory_watch::GameMemoryWatch;
 use crate::render::game_view::GameView;
 use crate::run::game_flow::GameFlow;
+use crate::run::game_running::GameRunning;
 use crate::state::game_command::GameCommand;
 
 /// What every presentation layer acts on beside its own state: the window and the view drawn in it, the run's settings,
@@ -121,14 +122,18 @@ impl<'a> GameLayerContext<'a> {
     self.console_flights.take_shown()
   }
 
-  /// Sends the player's own command to the game's loop, letting a refusal go unsaid: the player sends many a second,
-  /// a replay refuses them all until its end while the look follows the replay instead, and a stopped loop ends play
-  /// at the player's layer's next check (`GameRunning::check`). None is sent while the game opens.
-  pub(crate) fn send_player(&self, command: GameCommand) {
-    if let Some(running) = self.flow.get_running() {
-      // Refused only as above, each case shown elsewhere; nothing more to tell.
-      let _ = running.send(command);
-    }
+  /// Sends the player's own command to the game's loop, answering the latest frame's tick read once the loop took it
+  /// into its channel, which bounds the tick that takes it; none where it was not taken. A refusal goes unsaid: the
+  /// player sends many a second, a replay refuses them all until its end while the look follows the replay instead,
+  /// and a stopped loop ends play at the player's layer's next check (`GameRunning::check`). None is sent while the
+  /// game opens.
+  pub(crate) fn send_player(&self, command: GameCommand) -> Option<u64> {
+    let running: &GameRunning = self.flow.get_running()?;
+
+    // Refused only as above, each case shown elsewhere; nothing more to tell.
+    running.send(command).ok()?;
+
+    Some(running.get_latest().map_or(0, |frame| frame.tick))
   }
 
   /// Ends play once the frame is done.

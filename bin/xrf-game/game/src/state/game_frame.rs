@@ -1,19 +1,25 @@
-use xrf_game_movement::MovementCamera;
+use xrf_game_movement::{MovementCamera, MovementInputState};
 use xrf_math::glam::Vec3;
 
 use crate::state::game_pose::GamePose;
 use crate::time::game_clock::GameClock;
 
 /// What presentation samples of the game's state after a tick, shared rather than copied: the player's camera and how
-/// fast it moved over the tick, which tells presentation whether the camera moved there or was stood there, where the
-/// actor's feet stand, which presentation reads apart from the camera while the view follows another, the game's day,
-/// and where every online object stands, in id order so two frames' tables blend in one walk. What happens once is an
-/// event (`GameEvent`); what a tool asks of the state is a query between ticks, never a field here.
+/// many times it was stood somewhere, which tells presentation whether the camera moved to its place over the tick or
+/// was stood there, what the actor holds as the loop took it, where the actor's feet stand, which presentation reads
+/// apart from the camera while the view follows another, the game's day, and where every online object stands, in id
+/// order so two frames' tables blend in one walk. What happens once is an event (`GameEvent`); what a tool asks of the
+/// state is a query between ticks, never a field here. A frame is never digested: it is presentation's copy, and a
+/// recording's digests read the state itself.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameFrame {
+  /// The player's camera after the tick.
   pub camera: MovementCamera,
-  /// Metres a second the camera moved at over the tick; none where it was stood somewhere during it.
-  pub velocity: Vec3,
+  /// How many times the camera was stood somewhere (a pose, a level entered) since the game began; a count that moved
+  /// between two frames says the camera was stood at this frame's place, not moved there.
+  pub placements: u64,
+  /// What the actor holds after the tick, as the loop took it: the keys every release presentation decides on reads.
+  pub held: MovementInputState,
   /// Where the actor's feet stand, in engine space: under the eye while walking, at the camera in flight.
   pub feet: Vec3,
   /// Game seconds since midnight.
@@ -35,9 +41,8 @@ impl GameFrame {
   }
 
   /// Whether this frame's camera reached its place from `previous`'s by moving over the tick between them, so it may be
-  /// drawn anywhere on the way: not where it was stood somewhere since (a pose, a level entered), which the tick tells
-  /// by a place changed at no velocity.
+  /// drawn anywhere on the way: not where it was stood somewhere since (a pose, a level entered).
   pub fn is_moved_on_from(&self, previous: &Self) -> bool {
-    self.velocity != Vec3::ZERO || self.camera.position == previous.camera.position
+    self.placements == previous.placements
   }
 }

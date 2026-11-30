@@ -16,14 +16,23 @@ use crate::state::game_state::GameState;
 /// (none while no game runs), whether the view follows the actor, the settings the view is drawn with, and the build's
 /// clock.
 pub(crate) struct GameDrawLent<'a> {
+  /// The kinds drawn into the view.
   pub kinds: &'a BTreeSet<GameDrawKind>,
+  /// The picture the view shows.
   pub debug_view: GameDebugView,
+  /// The object an open panel outlines, none where no panel outlines one.
   pub outline: Option<GamePanelOutline>,
+  /// The running game's loop, which the drawings read; none while no game runs.
   pub game_loop: Option<&'a GameLoop<GameState>>,
+  /// The loop's latest frame; none before its first or while no game runs.
   pub latest: Option<&'a LoopFrame<GameFrame>>,
+  /// How the running game's objects are drawn; none while no game runs.
   pub looks: Option<&'a GameObjectLooks>,
+  /// Whether the view follows the actor, so its marker is not drawn.
   pub is_actor_followed: bool,
+  /// The settings the view is drawn with.
   pub settings: &'a GameSettings,
+  /// The build's clock.
   pub now: Instant,
 }
 

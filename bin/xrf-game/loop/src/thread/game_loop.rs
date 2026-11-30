@@ -19,6 +19,7 @@ use crate::record::loop_witness::LoopWitness;
 use crate::state::loop_state::LoopState;
 use crate::thread::loop_control::LoopControl;
 use crate::thread::loop_holds::LoopHolds;
+use crate::thread::loop_pace_taken::LoopPaceTaken;
 use crate::thread::loop_pause_reason::LoopPauseReason;
 use crate::thread::loop_refusal::LoopRefusal;
 use crate::thread::loop_step::LoopStep;
@@ -159,10 +160,11 @@ impl<S: LoopState> GameLoop<S> {
   }
 
   /// Holds the loop still for `reason` before its next tick, until that hold is let go; commands sent meanwhile wait
-  /// for the next tick it takes. A step running goes on under it. Its pace once taken is answered on the receiver, and
+  /// for the next tick it takes. A step `reason` asked ends where it stands, as its asker wants the loop still now; a
+  /// step another asked goes on under it. Its pace once taken is answered on the receiver with the step it ended, and
   /// published before; none comes once the thread stopped.
-  pub fn pause(&self, reason: LoopPauseReason) -> Receiver<LoopPace> {
-    let (reply, answer) = mpsc::channel::<LoopPace>();
+  pub fn pause(&self, reason: LoopPauseReason) -> Receiver<LoopPaceTaken> {
+    let (reply, answer) = mpsc::channel::<LoopPaceTaken>();
 
     self.send_control(LoopControl::Pause { reason, reply });
 
@@ -171,8 +173,8 @@ impl<S: LoopState> GameLoop<S> {
 
   /// Lets go the hold for `reason`, and the step it asked, where one runs; once no hold stands the loop ticks again a
   /// tick after now, the time held given up rather than stepped through. Its pace once taken is answered as `pause`'s.
-  pub fn resume(&self, reason: LoopPauseReason) -> Receiver<LoopPace> {
-    let (reply, answer) = mpsc::channel::<LoopPace>();
+  pub fn resume(&self, reason: LoopPauseReason) -> Receiver<LoopPaceTaken> {
+    let (reply, answer) = mpsc::channel::<LoopPaceTaken>();
 
     self.send_control(LoopControl::Resume { reason, reply });
 
@@ -388,6 +390,16 @@ impl<S: LoopState> LoopThread<S> {
     commands.extend(receiver.try_iter());
   }
 
+  /// Ends the step `reason` asked, where one runs, answering the tick it was to run to: a pause or a resume by the
+  /// step's own asker is that asker taking the loop back, held where it stands or running on its own.
+  fn end_step(&mut self, reason: LoopPauseReason) -> Option<u64> {
+    let step: LoopStep = self.step.filter(|step| step.reason == reason)?;
+
+    self.step = None;
+
+    Some(step.until)
+  }
+
   /// Whether the loop stands still: a hold stands and no step runs under it.
   fn is_held(&self) -> bool {
     !self.holds.is_empty() && self.step.is_none()
@@ -416,19 +428,23 @@ impl<S: LoopState> LoopThread<S> {
     match control {
       LoopControl::Pause { reason, reply } => {
         let was_held: bool = self.is_held();
+        let is_new: bool = self.holds.hold(reason);
+        let ended_step: Option<u64> = self.end_step(reason);
 
-        if self.holds.hold(reason) {
-          match self.step {
-            None if !was_held => log::info!("Game loop paused at tick {tick} by {reason}"),
-            _ => log::info!("Game loop held at tick {tick} by {reason} too"),
+        match ended_step {
+          Some(until) => log::info!("Game loop paused at tick {tick} by {reason}, its step to tick {until} stopped"),
+          None if is_new && !was_held && self.step.is_none() => {
+            log::info!("Game loop paused at tick {tick} by {reason}");
           }
+          None if is_new => log::info!("Game loop held at tick {tick} by {reason} too"),
+          None => {}
         }
 
         let pace: LoopPace = self.find_pace();
 
         outlets.feed.set_pace(pace.clone());
         // An asker that stopped waiting needs no answer.
-        let _ = reply.send(pace);
+        let _ = reply.send(LoopPaceTaken { pace, ended_step });
       }
       LoopControl::Resume { reason, reply } => {
         let was_held: bool = self.is_held();
@@ -438,9 +454,7 @@ impl<S: LoopState> LoopThread<S> {
         }
 
         // Letting go the hold a step was asked by ends the step too: its asker wants the loop to move on its own.
-        if self.step.is_some_and(|step| step.reason == reason) {
-          self.step = None;
-        }
+        let ended_step: Option<u64> = self.end_step(reason);
 
         if was_held && !self.is_held() {
           log::info!("Game loop resumed at tick {tick}");
@@ -451,7 +465,7 @@ impl<S: LoopState> LoopThread<S> {
         let pace: LoopPace = self.find_pace();
 
         outlets.feed.set_pace(pace.clone());
-        let _ = reply.send(pace);
+        let _ = reply.send(LoopPaceTaken { pace, ended_step });
       }
       LoopControl::Step { reason, ticks, reply } => {
         let was_held: bool = self.is_held();

@@ -73,6 +73,7 @@ fn pause(game_loop: &GameLoop<GameState>) -> u64 {
     .pause(GamePauseReason::DEVELOPER)
     .recv_timeout(WAIT)
     .expect("the loop takes the pause")
+    .pace
   {
     LoopPace::Paused { tick, .. } => tick,
     pace => panic!("a pause left the loop {pace}"),

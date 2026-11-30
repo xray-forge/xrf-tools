@@ -151,6 +151,27 @@ fn lets_go_of_what_its_input_holds_and_forgets_the_rest_as_a_bridge_leaves() {
 }
 
 #[test]
+fn lets_go_of_nothing_as_a_bridge_holding_nothing_leaves() {
+  let start: Instant = Instant::now();
+  let mut input: GameControlInput = GameControlInput::default();
+
+  input
+    .schedule(
+      String::from("1"),
+      vec![GameInput::Press { key: String::from("W") }],
+      start,
+    )
+    .expect("scheduled");
+  feed(&mut input, start + Duration::from_secs(1));
+  input.leave(start + Duration::from_secs(2));
+
+  assert!(
+    feed(&mut input, start + Duration::from_secs(2)).is_empty(),
+    "a press let go already: no release fed, so the actor is sent none"
+  );
+}
+
+#[test]
 fn hands_every_unanswered_request_back_once_as_play_ends() {
   let start: Instant = Instant::now();
   let mut input: GameControlInput = GameControlInput::default();

@@ -15,7 +15,7 @@ pub(crate) struct GameConsoleWeather<'a> {
 
 impl GameConsoleWeather<'_> {
   /// What `set_weather` takes after a cycle's name to take over at once rather than fade.
-  const CUT: &'static str = "cut";
+  pub(crate) const CUT: &'static str = "cut";
 
   /// What `weather_list` takes to list every cycle the game has.
   const ALL: &'static str = "all";

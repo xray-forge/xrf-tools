@@ -21,14 +21,14 @@ impl Default for GameControls {
   fn default() -> Self {
     Self {
       primary: BTreeMap::from([
-        (GameAction::Forward, PlatformScancode(26)),
-        (GameAction::Back, PlatformScancode(22)),
-        (GameAction::StrafeLeft, PlatformScancode(4)),
-        (GameAction::StrafeRight, PlatformScancode(7)),
-        (GameAction::Jump, PlatformScancode(44)),
-        (GameAction::Crouch, PlatformScancode(224)),
-        (GameAction::Accel, PlatformScancode(225)),
-        (GameAction::SprintToggle, PlatformScancode(27)),
+        (GameAction::Forward, PlatformScancode::W),
+        (GameAction::Back, PlatformScancode::S),
+        (GameAction::StrafeLeft, PlatformScancode::A),
+        (GameAction::StrafeRight, PlatformScancode::D),
+        (GameAction::Jump, PlatformScancode::SPACE),
+        (GameAction::Crouch, PlatformScancode::LEFT_CONTROL),
+        (GameAction::Accel, PlatformScancode::LEFT_SHIFT),
+        (GameAction::SprintToggle, PlatformScancode::X),
         (GameAction::Noclip, Self::NOCLIP),
       ]),
       secondary: BTreeMap::new(),
@@ -41,7 +41,7 @@ impl GameControls {
   pub const FILE: &'static str = "default_controls.ltx";
 
   /// N, the game's key for `noclip` where the tree binds none, as no tree of X-Ray's does.
-  const NOCLIP: PlatformScancode = PlatformScancode(17);
+  const NOCLIP: PlatformScancode = PlatformScancode::N;
 
   /// The controls `text`, the tree's `default_controls.ltx`, binds, as X-Ray's console runs its lines: each `bind`
   /// and `bind_sec` of an action the game binds sets its key; the file's other lines (other actions, `unbindall`,

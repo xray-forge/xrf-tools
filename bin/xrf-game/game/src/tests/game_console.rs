@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use log::{LevelFilter, Log, Metadata, Record};
 use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
-use xrf_game_developer::{DeveloperPanelKind, DeveloperToast};
+use xrf_game_developer::{DeveloperPanelKind, DeveloperToast, DeveloperWeatherPanel};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopPace, LoopPauseReason, LoopSession, LoopStepper, LoopWitness,
 };
@@ -16,12 +16,23 @@ use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSetting
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
+use crate::console::commands::game_camera_commands::GameCameraCommands;
+use crate::console::commands::game_draw_commands::GameDrawCommands;
+use crate::console::commands::game_input_commands::GameInputCommands;
+use crate::console::commands::game_music_commands::GameMusicCommands;
+use crate::console::commands::game_pace_commands::GamePaceCommands;
+use crate::console::commands::game_panel_commands::GamePanelCommands;
+use crate::console::commands::game_play_commands::GamePlayCommands;
+use crate::console::commands::game_settings_commands::GameSettingsCommands;
+use crate::console::commands::game_time_commands::GameTimeCommands;
+use crate::console::commands::game_weather_commands::GameWeatherCommands;
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_flights::GameConsoleFlights;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
+use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
@@ -35,9 +46,10 @@ use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, STALKERS, StillView, console, state};
+use crate::tests::fixtures::{LEVEL, STALKERS, StillView, console, player_id, state};
 use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather::GameWeather;
+use crate::weather::game_weather_names::GameWeatherNames;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -1039,6 +1051,101 @@ fn step_answers_the_tick_it_pauses_at() {
   }
 
   assert_eq!(wait_still(&played), from + 11);
+}
+
+#[test]
+fn pause_during_a_step_stops_it_where_it_stands_and_pause_off_ends_it_running() {
+  let mut played: Played = Played::running(LoopSession::default());
+
+  for line in ["pause", "pause on"] {
+    let until: u64 = played.read_tick() + 100_000;
+
+    wait_answer(&mut played.ask("step 100000"));
+
+    let paused: ConsoleAnswer = wait_answer(&mut played.ask(line));
+    let tick: u64 = wait_still(&played);
+
+    assert!(
+      paused.lines[0].starts_with("Step to tick "),
+      "{line}: {:?}",
+      paused.lines
+    );
+    assert_eq!(
+      paused.lines[0].split(": ").nth(1),
+      Some(format!("paused at tick {tick}").as_str())
+    );
+    assert!(tick < until);
+    std::thread::sleep(Duration::from_millis(30));
+    assert_eq!(played.read_tick(), tick, "{line} held the game where it stood");
+  }
+
+  wait_answer(&mut played.ask("step 100000"));
+
+  let resumed: ConsoleAnswer = wait_answer(&mut played.ask("pause off"));
+
+  assert!(resumed.lines[0].ends_with(" ended: running"), "{:?}", resumed.lines);
+  assert!(read_pace(&played).is_running());
+}
+
+#[test]
+fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_written() {
+  let mut played: Played = Played::running(LoopSession::default());
+
+  played.weather = GameWeather::new(GameWeatherNames {
+    offered: vec![String::from("w_clear1")],
+    cycles: vec![String::from("w_clear1")],
+    effects: vec![String::from("fx_surge_day_3")],
+  });
+  wait_frame(&played);
+
+  let switches: [Option<GameConsoleSwitch>; 3] = [Some(GameConsoleSwitch::On), Some(GameConsoleSwitch::Off), None];
+  let mut lines: Vec<String> = switches
+    .into_iter()
+    .map(GamePaceCommands::create_pause_line)
+    .chain(DeveloperWeatherPanel::STEPS.map(GamePaceCommands::create_step_line))
+    .collect();
+
+  for is_on in [true, false] {
+    lines.extend(DeveloperPanelKind::ALL.map(|kind| GamePanelCommands::create_line(kind, is_on)));
+    lines.extend(GameDrawKind::ALL.map(|kind| GameDrawCommands::create_line(kind, is_on)));
+    lines.push(GamePanelCommands::create_tools_line(is_on));
+    lines.push(GameWeatherCommands::create_weather_line("w_clear1", is_on));
+  }
+
+  lines.extend(GameDebugView::ALL.map(GameDrawCommands::create_debug_view_line));
+  lines.extend(
+    [
+      GameCameraCommands::ENTER,
+      GameCameraCommands::LEAVE,
+      GameInputCommands::OFF,
+      GameInputCommands::ON,
+      GameSettingsCommands::SAVE,
+      GamePlayCommands::QUIT,
+    ]
+    .map(String::from),
+  );
+  lines.extend([
+    GamePanelCommands::create_inspect_line(player_id()),
+    GameWeatherCommands::create_effect_line(Some("fx_surge_day_3")),
+    GameWeatherCommands::create_effect_line(None),
+    GameTimeCommands::create_time_line("09:00"),
+    GameTimeCommands::create_factor_line(10.0),
+    GameMusicCommands::create_set_music_line(Some("zaton_2")),
+    GameMusicCommands::create_set_music_line(None),
+  ]);
+
+  // The music needs a level's sounds the tests do not read: refused for that alone, never for the line.
+  let unread: [&str; 2] = [GameConsoleMusic::NO_LEVEL, GameConsoleMusic::NOT_READ];
+
+  for line in lines {
+    let answer: ConsoleAnswer = wait_answer(&mut played.ask(&line));
+
+    assert!(
+      !answer.is_failed || unread.contains(&answer.lines[0].as_str()),
+      "'{line}' was refused: {:?}",
+      answer.lines
+    );
+  }
 }
 
 #[test]

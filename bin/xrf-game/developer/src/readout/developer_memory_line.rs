@@ -10,9 +10,9 @@ use xrf_renderer::RenderMemoryReport;
 pub(crate) struct DeveloperMemoryLine {
   /// Bytes the process has committed of its own memory, none where they could not be read.
   pub committed: Option<u64>,
-  /// Bytes the process holds of the GPU's own memory, and what the system lets it hold there, as the driver tells;
-  /// none where it tells nothing.
+  /// Bytes the process holds of the GPU's own memory, as the driver tells; none where it tells nothing.
   pub gpu_used: Option<u64>,
+  /// Bytes the system lets the process hold of the GPU's own memory, as the driver tells; none where it tells nothing.
   pub gpu_budget: Option<u64>,
   /// Bytes the renderer's allocator holds for what it made; none where the backend reports none.
   pub renderer: Option<u64>,

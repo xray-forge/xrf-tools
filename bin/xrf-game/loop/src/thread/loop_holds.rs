@@ -5,6 +5,7 @@ use crate::thread::loop_pause_reason::LoopPauseReason;
 /// more, and the pace can say who holds.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct LoopHolds {
+  /// The holds standing, in the order taken.
   reasons: Vec<LoopPauseReason>,
 }
 
@@ -29,6 +30,7 @@ impl LoopHolds {
     self.reasons.len() != count
   }
 
+  /// Whether no hold stands.
   pub(crate) fn is_empty(&self) -> bool {
     self.reasons.is_empty()
   }

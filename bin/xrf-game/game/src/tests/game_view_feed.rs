@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFeed, LoopFrame, LoopRead, LoopSession, LoopStepper};
 use xrf_game_movement::{
   MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
+  MovementInputState,
 };
 use xrf_math::glam::Vec3;
 use xrf_world::{WorldFedCamera, WorldFedClock};
@@ -150,14 +151,14 @@ fn flies_the_free_camera_while_the_loop_is_held() {
 /// The loop's tick, as the game runs it.
 const TICK: Duration = Duration::from_millis(10);
 
-/// The frame of tick `tick` whose camera stands at `position`, its velocity the difference from `before` over a tick,
-/// as movement publishes it.
-fn create_frame(tick: u64, position: Vec3, before: Vec3) -> LoopFrame<GameFrame> {
+/// The frame of tick `tick` whose camera stands at `position`, moved there with no camera stood anywhere before.
+fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
   LoopFrame {
     tick,
     state: GameFrame {
       camera: MovementCamera::facing(position, MovementHeading::default()),
-      velocity: (position - before) / TICK.as_secs_f32(),
+      placements: 0,
+      held: MovementInputState::default(),
       feet: position,
       time_of_day: 0.0,
       elapsed: 0,
@@ -180,10 +181,9 @@ fn draw_at(ticks: &[Vec3], start: Instant, now: Instant) -> Vec3 {
   let feed: LoopFeed<GameFrame> = LoopFeed::default();
 
   for index in [latest - 1, latest] {
-    let before: Vec3 = ticks[index.saturating_sub(1)];
     let tick: u64 = u64::try_from(index).expect("it fits");
 
-    feed.publish(tick_at(start, index), create_frame(tick, ticks[index], before));
+    feed.publish(tick_at(start, index), create_frame(tick, ticks[index]));
   }
 
   let read: LoopRead<GameFrame> = feed.read(now).expect("a frame");
@@ -228,11 +228,8 @@ fn draws_the_actor_view_between_the_two_latest_ticks_by_the_frames_instant_facin
   let viewpoint: GameViewpoint = GameViewpoint::default();
   let look: MovementHeading = MovementHeading { yaw: 1.0, pitch: -0.25 };
 
-  feed.publish(start, create_frame(1, Vec3::ZERO, Vec3::ZERO));
-  feed.publish(
-    tick_at(start, 1),
-    create_frame(2, Vec3::new(0.1, 0.02, 0.0), Vec3::ZERO),
-  );
+  feed.publish(start, create_frame(1, Vec3::ZERO));
+  feed.publish(tick_at(start, 1), create_frame(2, Vec3::new(0.1, 0.02, 0.0)));
   viewpoint.get_look().face(look);
 
   // A quarter of a tick past the latest's instant, a quarter of the way from the earlier tick to it; the look's
@@ -301,12 +298,12 @@ fn draws_a_camera_stood_far_off_there_at_once_without_sweeping_across_the_level(
     viewpoint.get_actor_camera(&feed, &read).position
   };
 
-  feed.publish(start, create_frame(1, walking, walking - Vec3::new(0.028, 0.0, 0.0)));
+  feed.publish(start, create_frame(1, walking));
 
-  // A pose stands the camera elsewhere with no velocity: drawn there from the tick's own instant, never between.
-  let mut stood: LoopFrame<GameFrame> = create_frame(2, posed, posed);
+  // A pose stands the camera elsewhere, counted: drawn there from the tick's own instant, never between.
+  let mut stood: LoopFrame<GameFrame> = create_frame(2, posed);
 
-  stood.state.velocity = Vec3::ZERO;
+  stood.state.placements = 1;
   feed.publish(tick_at(start, 1), stood);
 
   for at in [tick_at(start, 1), tick_at(start, 1) + TICK / 2] {
@@ -315,8 +312,10 @@ fn draws_a_camera_stood_far_off_there_at_once_without_sweeping_across_the_level(
 
   // Walking on from there, drawn between the ticks again.
   let on: Vec3 = posed + Vec3::new(0.028, 0.0, 0.0);
+  let mut walked: LoopFrame<GameFrame> = create_frame(3, on);
 
-  feed.publish(tick_at(start, 2), create_frame(3, on, posed));
+  walked.state.placements = 1;
+  feed.publish(tick_at(start, 2), walked);
   assert_near(draw(tick_at(start, 2) + TICK / 2), posed.lerp(on, 0.5));
 }
 
@@ -335,6 +334,14 @@ fn holds_the_view_and_the_days_rate_still_while_paused() {
     WorldFedCamera::default(),
   );
 
+  let started: Vec3 = game_loop
+    .get_feed()
+    .get_latest()
+    .expect("the frame the loop starts with")
+    .state
+    .camera
+    .position;
+
   game_loop
     .send(GameCommand::Movement(MovementCommand::Input(MovementInput {
       at: Duration::ZERO,
@@ -347,10 +354,11 @@ fn holds_the_view_and_the_days_rate_still_while_paused() {
 
   let deadline: Instant = Instant::now() + WAIT;
 
+  // Moved on two ticks running, so the two latest frames both stand past the start.
   while game_loop
     .get_feed()
-    .get_latest()
-    .is_none_or(|frame: Arc<LoopFrame<GameFrame>>| frame.state.velocity.length() == 0.0)
+    .read(Instant::now())
+    .is_none_or(|read: LoopRead<GameFrame>| read.previous.state.camera.position == started)
   {
     assert!(Instant::now() < deadline, "the player never moved");
     std::thread::sleep(Duration::from_millis(1));

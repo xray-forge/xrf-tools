@@ -139,6 +139,7 @@ fn shows_the_pace_and_offers_resume_while_the_developer_holds_the_game() {
     .pause(GamePauseReason::DEVELOPER)
     .recv_timeout(WAIT)
     .expect("the loop takes the pause")
+    .pace
   {
     LoopPace::Paused { tick, .. } => tick,
     pace => panic!("a pause left the loop {pace}"),

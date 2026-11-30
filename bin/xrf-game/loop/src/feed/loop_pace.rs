@@ -7,8 +7,11 @@ use crate::thread::loop_pause_reason::LoopPauseReason;
 /// read it from the feed each time.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum LoopPace {
+  /// Ticking at its rate, no hold standing.
   Running,
+  /// Held still at `tick` by `holds`, in the order they were taken.
   Paused { tick: u64, holds: Vec<LoopPauseReason> },
+  /// Stepping under `holds` until `until` is published, then held still there.
   Stepping { until: u64, holds: Vec<LoopPauseReason> },
 }
 
@@ -34,6 +37,12 @@ impl LoopPace {
   /// Whether `reason` holds it, stepping or still.
   pub fn is_held_by(&self, reason: LoopPauseReason) -> bool {
     self.get_holds().contains(&reason)
+  }
+
+  /// Whether it stands still held by `reason`: what a switch of `reason`'s pause lets go. Running or stepping, the
+  /// game moves, so a switch holds it where it stands, ending a step `reason` asked.
+  pub fn is_still_by(&self, reason: LoopPauseReason) -> bool {
+    self.is_paused() && self.is_held_by(reason)
   }
 }
 

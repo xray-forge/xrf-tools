@@ -6,6 +6,7 @@ use xrf_game_developer::{
   DeveloperTableColumn,
 };
 
+use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
@@ -152,7 +153,7 @@ impl GamePanelSource for GameAlifePanel {
         DeveloperAlifeAsk::InspectObject(row) => lists.objects.get(row).map(|object| object.id),
         DeveloperAlifeAsk::InspectSquad(row) => lists.squads.get(row).map(|squad| squad.id),
       })
-      .map(|id| GamePanelAsk::Console(format!("inspect {id}")))
+      .map(|id| GamePanelAsk::Console(GamePanelCommands::create_inspect_line(id)))
       .collect()
   }
 }

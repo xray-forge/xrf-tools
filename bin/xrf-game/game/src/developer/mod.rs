@@ -11,4 +11,5 @@ pub(crate) mod game_panel_outline;
 pub(crate) mod game_panel_source;
 pub(crate) mod game_panel_sources;
 pub(crate) mod game_panels;
+pub(crate) mod game_readout_lines;
 pub(crate) mod game_weather_panel;

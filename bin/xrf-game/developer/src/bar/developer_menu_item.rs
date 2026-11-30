@@ -2,9 +2,13 @@
 /// marked, as an open panel is, and whether it begins a group of the menu, drawn with a line above it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DeveloperMenuItem {
+  /// What it says.
   pub label: String,
+  /// The console line a click asks, shown beside it as its hint.
   pub line: String,
+  /// Whether it is marked, as an open panel is.
   pub is_checked: bool,
+  /// Whether it begins a group of the menu, drawn with a line above it.
   pub is_group_start: bool,
 }
 

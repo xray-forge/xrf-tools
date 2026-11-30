@@ -13,6 +13,7 @@ use crate::record::loop_session::LoopSession;
 use crate::record::loop_witness::LoopWitness;
 use crate::tests::test_state::{TestCommand, TestFrame, TestState};
 use crate::thread::game_loop::GameLoop;
+use crate::thread::loop_pace_taken::LoopPaceTaken;
 use crate::thread::loop_pause_reason::LoopPauseReason;
 use crate::thread::loop_refusal::LoopRefusal;
 use crate::thread::loop_step_taken::LoopStepTaken;
@@ -133,6 +134,15 @@ fn pause(thread: &GameLoop<TestState>, reason: LoopPauseReason) -> LoopPace {
     .pause(reason)
     .recv_timeout(WAIT)
     .expect("the loop answers a pause")
+    .pace
+}
+
+/// Lets go the hold for `reason`, answering how the loop took it.
+fn resume(thread: &GameLoop<TestState>, reason: LoopPauseReason) -> LoopPaceTaken {
+  thread
+    .resume(reason)
+    .recv_timeout(WAIT)
+    .expect("the loop answers a resume")
 }
 
 /// Holds the loop for `reason`, answering the tick it stands still at.
@@ -214,24 +224,34 @@ fn wakes_its_reader_once_a_snapshot_is_answered_while_paused() {
     ..LoopSession::default()
   });
 
+  // A snapshot read on the loop's thread counts every wake before its own, which follows its answer: the pause's and
+  // the frames' before it among them, as the thread wakes in order.
+  let count = |thread: &GameLoop<TestState>| -> u64 {
+    let wakes: Arc<CountingWake> = Arc::clone(&wakes);
+
+    thread
+      .snapshot(move |_| wakes.0.load(Ordering::Acquire))
+      .recv_timeout(WAIT)
+      .expect("a paused loop answers a snapshot")
+  };
+  let wait_for = |count: u64| {
+    let deadline: Instant = Instant::now() + WAIT;
+
+    while wakes.0.load(Ordering::Acquire) < count {
+      assert!(Instant::now() < deadline, "an answered snapshot woke nobody");
+      std::thread::sleep(Duration::from_millis(1));
+    }
+  };
+
   pause(&thread, DEVELOPER);
-  // The pause's own wake, sent after its answer, lands by then.
-  std::thread::sleep(Duration::from_millis(30));
 
-  let before: u64 = wakes.0.load(Ordering::Acquire);
-  let tick: u64 = read_tick(&thread);
+  let before: u64 = count(&thread);
 
-  assert_eq!(read_tick(&thread), tick);
+  wait_for(before + 1);
+  assert_eq!(count(&thread), before + 1, "the first answer's wake alone came between");
+  wait_for(before + 2);
 
-  // The wake follows the answer's send, so it may land just after the answer is read: waited for, not counted at once.
-  let deadline: Instant = Instant::now() + WAIT;
-
-  while wakes.0.load(Ordering::Acquire) < before + 2 {
-    assert!(Instant::now() < deadline, "an answered snapshot woke nobody");
-    std::thread::sleep(Duration::from_millis(1));
-  }
-
-  // A paused loop publishes no frame, so the answers' own wakes are the only ones.
+  // A paused loop publishes no frame, so the answers' own wakes are the only ones however long it stands.
   std::thread::sleep(Duration::from_millis(30));
   assert_eq!(wakes.0.load(Ordering::Acquire), before + 2);
 }
@@ -463,28 +483,20 @@ fn ticks_only_once_every_named_hold_is_let_go() {
 
   // Letting go one hold, twice, leaves the other standing.
   for _ in 0..2 {
-    let pace: LoopPace = thread
-      .resume(DEVELOPER)
-      .recv_timeout(WAIT)
-      .expect("the loop answers a resume");
-
     assert_eq!(
-      pace,
-      LoopPace::Paused {
-        tick: paused,
-        holds: vec![MENU]
+      resume(&thread, DEVELOPER),
+      LoopPaceTaken {
+        pace: LoopPace::Paused {
+          tick: paused,
+          holds: vec![MENU]
+        },
+        ended_step: None
       }
     );
   }
 
   assert_eq!(read_tick(&thread), paused);
-
-  let pace: LoopPace = thread
-    .resume(MENU)
-    .recv_timeout(WAIT)
-    .expect("the loop answers a resume");
-
-  assert_eq!(pace, LoopPace::Running);
+  assert_eq!(resume(&thread, MENU).pace, LoopPace::Running);
   wait_past(&thread, paused);
 }
 
@@ -544,18 +556,65 @@ fn starts_held_when_its_session_says_paused() {
 }
 
 #[test]
+fn a_pause_for_the_reason_a_step_was_asked_by_ends_the_step_and_holds_where_it_stands() {
+  let thread: GameLoop<TestState> = start();
+
+  wait_past(&thread, 1);
+
+  let taken: LoopStepTaken = step(&thread, DEVELOPER, 1_000);
+
+  wait_past(&thread, taken.from + 2);
+
+  let paused: LoopPaceTaken = thread
+    .pause(DEVELOPER)
+    .recv_timeout(WAIT)
+    .expect("the loop answers a pause");
+
+  assert_eq!(paused.ended_step, Some(taken.until));
+
+  let LoopPace::Paused { tick: paused, .. } = paused.pace else {
+    panic!("a pause during its own step left the loop {}", paused.pace);
+  };
+
+  assert_eq!(
+    thread.pause(DEVELOPER).recv_timeout(WAIT).map(|taken| taken.ended_step),
+    Ok(None),
+    "the step ended once"
+  );
+  assert!(paused < taken.until, "stopped short of the step's end");
+  assert_eq!(read_tick(&thread), paused);
+  // Only a loop that runs would move on in this time; a held one cannot, however long it is given.
+  std::thread::sleep(Duration::from_millis(30));
+  assert_eq!(read_tick(&thread), paused, "held, not running");
+}
+
+#[test]
+fn a_pause_for_another_reason_leaves_a_step_running_under_it() {
+  let thread: GameLoop<TestState> = start();
+
+  wait_past(&thread, 1);
+
+  let taken: LoopStepTaken = step(&thread, DEVELOPER, 20);
+
+  assert!(matches!(pause(&thread, MENU), LoopPace::Stepping { until, .. } if until == taken.until));
+  assert_eq!(wait_still(&thread), taken.until);
+}
+
+#[test]
 fn letting_go_the_hold_a_step_was_asked_by_ends_the_step_and_runs() {
   let thread: GameLoop<TestState> = start();
 
   wait_past(&thread, 1);
 
   let taken: LoopStepTaken = step(&thread, DEVELOPER, 1_000);
-  let pace: LoopPace = thread
-    .resume(DEVELOPER)
-    .recv_timeout(WAIT)
-    .expect("the loop answers a resume");
 
-  assert_eq!(pace, LoopPace::Running);
+  assert_eq!(
+    resume(&thread, DEVELOPER),
+    LoopPaceTaken {
+      pace: LoopPace::Running,
+      ended_step: Some(taken.until)
+    }
+  );
   wait_past(&thread, taken.from + 2);
   assert!(thread.get_feed().get_pace().is_running());
 }

@@ -1,6 +1,7 @@
 use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
-use xrf_game_loop::{GameLoop, LoopPace, LoopStepTaken};
+use xrf_game_loop::{GameLoop, LoopPace, LoopPaceTaken, LoopStepTaken};
 
+use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 
@@ -8,6 +9,7 @@ use crate::state::game_state::GameState;
 /// steps under it. Neither moves the state, so neither is recorded, and both work during a replay. Each answers once
 /// the loop took it, its pace published before.
 pub(crate) struct GameConsolePace<'a> {
+  /// The running game's loop, which takes the hold and the steps.
   pub game_loop: &'a GameLoop<GameState>,
 }
 
@@ -18,17 +20,18 @@ impl GameConsolePace<'_> {
   /// What a command sent while the game stands still adds to its answer: it waits for the tick that takes it.
   pub(crate) const TAKEN_LATER: &'static str = "Taken once the game steps again";
 
-  /// `pause [on|off]`: holds the game for the developer, lets that hold go, or switches it with no argument.
+  /// `pause [on|off]`: holds the game for the developer where it stands, lets that hold go, or switches it with no
+  /// argument: a game the developer holds still runs again, one running or stepping is held. A step running ends with
+  /// either, held where it stands or running on.
   pub(crate) fn pause(&self, argument: Option<&str>) -> ConsoleReply {
-    let is_held: bool = match argument.unwrap_or_default().trim().to_ascii_lowercase().as_str() {
-      "" => !self
+    let is_held: bool = match GameConsoleSwitch::read(argument.unwrap_or_default()) {
+      Ok(Some(switch)) => switch.is_on(),
+      Ok(None) => !self
         .game_loop
         .get_feed()
         .get_pace()
-        .is_held_by(GamePauseReason::DEVELOPER),
-      "on" => true,
-      "off" => false,
-      other => return ConsoleReply::Now(ConsoleAnswer::fail(format!("'{other}' is neither on nor off"))),
+        .is_still_by(GamePauseReason::DEVELOPER),
+      Err(refusal) => return ConsoleReply::Now(refusal),
     };
 
     if is_held {
@@ -66,24 +69,29 @@ impl GameConsolePace<'_> {
     ))
   }
 
-  /// What a pause answers once taken: where the game stands still, or where the step running stops.
-  fn describe_paused(pace: LoopPace) -> ConsoleAnswer {
-    ConsoleAnswer::succeed(vec![match pace {
-      LoopPace::Paused { tick, .. } => format!("Paused at tick {tick}"),
-      LoopPace::Stepping { until, .. } => format!("Steps on to tick {until}, paused there"),
-      LoopPace::Running => String::from("Running: the pause was not taken"),
+  /// What a pause answers once taken: where the game stands still, after the step it stopped where one ran, as
+  /// `Step to tick 4210 stopped: paused at tick 4105`.
+  fn describe_paused(taken: LoopPaceTaken) -> ConsoleAnswer {
+    ConsoleAnswer::succeed(vec![match (taken.pace, taken.ended_step) {
+      (LoopPace::Paused { tick, .. }, Some(until)) => format!("Step to tick {until} stopped: paused at tick {tick}"),
+      (LoopPace::Paused { tick, .. }, None) => format!("Paused at tick {tick}"),
+      (LoopPace::Stepping { until, .. }, _) => format!("Steps on to tick {until}, paused there"),
+      (LoopPace::Running, _) => String::from("Running: the pause was not taken"),
     }])
   }
 
-  /// What letting the developer's hold go answers once taken: running, or who still holds the game.
-  fn describe_resumed(pace: LoopPace) -> ConsoleAnswer {
-    ConsoleAnswer::succeed(vec![match &pace {
-      LoopPace::Running => String::from("Running"),
-      held => {
-        let names: Vec<&str> = held.get_holds().iter().map(|reason| reason.get_name()).collect();
+  /// What letting the developer's hold go answers once taken: running, or who still holds the game, after the step it
+  /// ended where one ran, as `Step to tick 4210 ended: running`.
+  fn describe_resumed(taken: LoopPaceTaken) -> ConsoleAnswer {
+    let LoopPaceTaken { pace, ended_step } = taken;
+    let names: Vec<&str> = pace.get_holds().iter().map(|reason| reason.get_name()).collect();
+    let names: String = names.join(", ");
 
-        format!("Still paused by: {}", names.join(", "))
-      }
+    ConsoleAnswer::succeed(vec![match (pace.is_running(), ended_step) {
+      (true, None) => String::from("Running"),
+      (false, None) => format!("Still paused by: {names}"),
+      (true, Some(until)) => format!("Step to tick {until} ended: running"),
+      (false, Some(until)) => format!("Step to tick {until} ended: still paused by {names}"),
     }])
   }
 

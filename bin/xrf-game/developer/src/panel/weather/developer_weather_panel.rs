@@ -52,8 +52,9 @@ impl DeveloperWeatherPanel {
   /// The time factors a button sets: real time, Call of Pripyat's own, and two faster to watch a day pass.
   const FACTORS: [f32; 4] = [1.0, 10.0, 100.0, 1000.0];
 
-  /// The steps a button runs, in ticks: one, a tenth of a second and a second at the game's 100 ticks a second.
-  const STEPS: [u64; 3] = [1, 10, 100];
+  /// The steps a button runs, in ticks: one, a tenth of a second and a second at the game's 100 ticks a second. The
+  /// game's bar offers the same in its Time menu.
+  pub const STEPS: [u64; 3] = [1, 10, 100];
 
   /// The time factors the drag reaches, as OpenXRay's weather editor drags them; another is the console's.
   const FACTOR_RANGE: std::ops::RangeInclusive<f32> = 1.0..=1000.0;

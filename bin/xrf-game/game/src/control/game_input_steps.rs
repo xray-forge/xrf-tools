@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use xrf_game_loop::LoopClock;
 use xrf_game_mcp::GameInput;
-use xrf_game_platform::{PlatformEventKind, PlatformMouseButton, PlatformScancode};
+use xrf_game_platform::{PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
 
 use crate::control::scheduled_input::ScheduledInput;
 
@@ -50,7 +50,7 @@ impl GameInputSteps {
         GameInput::Text { text } => Self::push(&mut scheduled, *due, PlatformEventKind::Text { text }),
         GameInput::Move { dx, dy, x, y } => {
           // Placed by both coordinates or by neither, as the wire's check holds it.
-          let position: Option<(f32, f32)> = x.zip(y);
+          let position: Option<PlatformPointer> = x.zip(y).map(|(x, y)| PlatformPointer { x, y });
 
           Self::push(&mut scheduled, *due, PlatformEventKind::MouseMoved { position, dx, dy });
         }
@@ -82,7 +82,14 @@ impl GameInputSteps {
           let button: PlatformMouseButton = Self::read_button(button.as_deref())?;
           let moving: Duration = ms.map_or(GameInput::DRAG, Duration::from_millis);
 
-          Self::push_drag(&mut scheduled, due, button, (x, y), (to_x, to_y), moving);
+          Self::push_drag(
+            &mut scheduled,
+            due,
+            button,
+            PlatformPointer { x, y },
+            PlatformPointer { x: to_x, y: to_y },
+            moving,
+          );
         }
         GameInput::Wheel { dy } => Self::push(&mut scheduled, *due, PlatformEventKind::MouseWheel { dx: 0.0, dy }),
         GameInput::Wait { .. } => *due += length,
@@ -99,8 +106,8 @@ impl GameInputSteps {
     scheduled: &mut Vec<ScheduledInput>,
     due: &mut Instant,
     button: PlatformMouseButton,
-    from: (f32, f32),
-    to: (f32, f32),
+    from: PlatformPointer,
+    to: PlatformPointer,
     length: Duration,
   ) {
     let moves: u32 = u32::try_from(length.as_millis() / GameInput::DRAG_STEP.as_millis())
@@ -108,7 +115,7 @@ impl GameInputSteps {
       .max(1);
     let interval: Duration = (length / moves).max(GameInput::DRAG_STEP);
     let mut at: Instant = *due;
-    let mut last: (f32, f32) = from;
+    let mut last: PlatformPointer = from;
 
     Self::push(
       scheduled,
@@ -120,11 +127,14 @@ impl GameInputSteps {
       },
     );
     at += GameInput::DRAG_STEP;
-    Self::push(scheduled, at, Self::create_button(button, true, from.0, from.1));
+    Self::push(scheduled, at, Self::create_button(button, true, from.x, from.y));
 
     for index in 1..=moves {
       let share: f32 = index as f32 / moves as f32;
-      let position: (f32, f32) = (from.0 + (to.0 - from.0) * share, from.1 + (to.1 - from.1) * share);
+      let position: PlatformPointer = PlatformPointer {
+        x: from.x + (to.x - from.x) * share,
+        y: from.y + (to.y - from.y) * share,
+      };
 
       at += interval;
       Self::push(
@@ -132,15 +142,15 @@ impl GameInputSteps {
         at,
         PlatformEventKind::MouseMoved {
           position: Some(position),
-          dx: position.0 - last.0,
-          dy: position.1 - last.1,
+          dx: position.x - last.x,
+          dy: position.y - last.y,
         },
       );
       last = position;
     }
 
     at += GameInput::DRAG_STEP;
-    Self::push(scheduled, at, Self::create_button(button, false, to.0, to.1));
+    Self::push(scheduled, at, Self::create_button(button, false, to.x, to.y));
     *due = at;
   }
 

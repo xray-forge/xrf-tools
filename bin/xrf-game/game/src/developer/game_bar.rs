@@ -1,76 +1,51 @@
 use std::collections::BTreeSet;
 
-use xrf_game_developer::{DeveloperBar, DeveloperMenu, DeveloperMenuItem, DeveloperPanelKind};
+use xrf_game_developer::{DeveloperBar, DeveloperMenu, DeveloperMenuItem, DeveloperPanelKind, DeveloperWeatherPanel};
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::console::commands::game_draw_commands::GameDrawCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
+use crate::console::commands::game_pace_commands::GamePaceCommands;
+use crate::console::commands::game_panel_commands::GamePanelCommands;
+use crate::console::commands::game_play_commands::GamePlayCommands;
+use crate::console::commands::game_settings_commands::GameSettingsCommands;
+use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::developer::game_bar_lent::GameBarLent;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::state::game_pause_reason::GamePauseReason;
 
-/// The game's side of tools mode's bar: it owns the bar, fills its menus while tools mode is on, made again only once
-/// the panels held open, the developer's pause, what the view follows or the window's input change, and hands each item
-/// clicked over as the console line it shows, run as the tools' own. Its menus, left to right: General, saving the
-/// settings, the window's input, marked while it plays, and quitting; Panels, every panel, the open ones marked, a
-/// click opening one shut and shutting one open; Time, the developer's pause, marked while it holds, and steps of 1, 10
-/// and 100 ticks; and View, how the view is seen and what is drawn in it, in three groups: the free camera, marked
-/// while it flies; every kind the tools draw into the view, those drawn marked, a click switching one; and the
-/// pictures the view can show, the one shown marked, a click showing one and, on the one shown, going back to the
-/// normal picture.
+/// The game's side of tools mode's bar: it owns the bar, fills its menus while tools mode is on from what it is lent,
+/// handing them over only where they differ from the ones it shows, and hands each item clicked over as the console
+/// line it shows, run as the tools' own. Its menus, left to right: General, saving the settings, the window's input,
+/// marked while it plays, and quitting; Panels, every panel, the open ones marked, a click opening one shut and
+/// shutting one open; Time, the developer's pause, marked while it holds the game still, and steps of 1, 10 and 100
+/// ticks; and View, how the view is seen and what is drawn in it, in three groups: the free camera, marked while it
+/// flies; every kind the tools draw into the view, those drawn marked, a click switching one; and the pictures the
+/// view can show, the one shown marked, a click showing one and, on the one shown, going back to the normal picture.
 #[derive(Debug, Default)]
 pub(crate) struct GameBar {
   bar: DeveloperBar,
-  /// The panels held open when its menus were last made, none before the first fill.
-  shown: Option<BTreeSet<DeveloperPanelKind>>,
-  /// Whether the developer's pause held the game when its menus were last made.
-  is_paused_shown: bool,
-  /// Whether the view followed the free camera when its menus were last made.
-  is_free_shown: bool,
-  /// Whether the window's input played when its menus were last made.
-  is_window_input_shown: bool,
-  /// The kinds drawn into the view when its menus were last made.
-  drawn_shown: BTreeSet<GameDrawKind>,
-  /// The picture the view showed when its menus were last made.
-  debug_view_shown: GameDebugView,
 }
 
 impl GameBar {
-  /// The steps the Time menu offers, in ticks.
-  const STEPS: [u64; 3] = [1, 10, 100];
-
-  /// Fills the bar from what `lent` lends; made again only where any of it changed what the bar shows since the last
-  /// fill.
+  /// Fills the bar from what `lent` lends: the menus are made each fill, a few dozen items while tools mode is on, and
+  /// handed to the bar only where they differ, compared whole, so whatever they show refreshes them.
   pub(crate) fn fill(&mut self, lent: &GameBarLent<'_>) {
     let is_paused: bool = lent
       .pace
-      .is_some_and(|pace| pace.is_held_by(GamePauseReason::DEVELOPER));
-    let is_free: bool = lent.followed.get_flight().is_some();
-
-    if self.shown.as_ref() == Some(lent.open)
-      && self.drawn_shown == *lent.drawn
-      && self.debug_view_shown == lent.debug_view
-      && self.is_paused_shown == is_paused
-      && self.is_free_shown == is_free
-      && self.is_window_input_shown == lent.is_window_input
-    {
-      return;
-    }
-
-    self.bar.set_menus(vec![
+      .is_some_and(|pace| pace.is_still_by(GamePauseReason::DEVELOPER));
+    let menus: Vec<DeveloperMenu> = vec![
       Self::create_general_menu(lent.is_window_input),
       Self::create_panels_menu(lent.open),
       Self::create_time_menu(is_paused),
-      Self::create_view_menu(is_free, lent.drawn, lent.debug_view),
-    ]);
-    self.shown = Some(lent.open.clone());
-    self.drawn_shown = lent.drawn.clone();
-    self.debug_view_shown = lent.debug_view;
-    self.is_paused_shown = is_paused;
-    self.is_free_shown = is_free;
-    self.is_window_input_shown = lent.is_window_input;
+      Self::create_view_menu(lent.followed.get_flight().is_some(), lent.drawn, lent.debug_view),
+    ];
+
+    if self.bar.get_menus() != menus.as_slice() {
+      self.bar.set_menus(menus);
+    }
   }
 
   /// The bar, lent to the layer's build.
@@ -91,11 +66,10 @@ impl GameBar {
         .into_iter()
         .map(|kind| {
           let is_open: bool = open.contains(&kind);
-          let state: &str = if is_open { "off" } else { "on" };
 
           DeveloperMenuItem {
             is_checked: is_open,
-            ..DeveloperMenuItem::new(kind.get_title(), format!("panel {} {state}", kind.get_name()))
+            ..DeveloperMenuItem::new(kind.get_title(), GamePanelCommands::create_line(kind, !is_open))
           }
         })
         .collect(),
@@ -109,7 +83,7 @@ impl GameBar {
     DeveloperMenu {
       title: String::from("General"),
       items: vec![
-        DeveloperMenuItem::new("Save settings", "save"),
+        DeveloperMenuItem::new("Save settings", GameSettingsCommands::SAVE),
         DeveloperMenuItem {
           is_checked: is_window_input,
           ..DeveloperMenuItem::new(
@@ -121,23 +95,26 @@ impl GameBar {
             },
           )
         },
-        DeveloperMenuItem::new("Quit", "quit"),
+        DeveloperMenuItem::new("Quit", GamePlayCommands::QUIT),
       ],
     }
   }
 
-  /// The developer's pause, marked while `is_paused`, a click letting it go then and holding the game otherwise; then
-  /// each step, which pauses the game where it ends.
+  /// The developer's pause, marked while `is_paused`, a click letting it go then and holding the game where it stands
+  /// otherwise, a step running stopped; then each step, which pauses the game where it ends.
   fn create_time_menu(is_paused: bool) -> DeveloperMenu {
     let mut items: Vec<DeveloperMenuItem> = vec![DeveloperMenuItem {
       is_checked: is_paused,
-      ..DeveloperMenuItem::new("Pause", if is_paused { "pause off" } else { "pause on" })
+      ..DeveloperMenuItem::new(
+        "Pause",
+        GamePaceCommands::create_pause_line(Some(GameConsoleSwitch::of(!is_paused))),
+      )
     }];
 
     items.extend(
-      Self::STEPS
+      DeveloperWeatherPanel::STEPS
         .into_iter()
-        .map(|ticks| DeveloperMenuItem::new(format!("Step {ticks}"), format!("step {ticks}"))),
+        .map(|ticks| DeveloperMenuItem::new(format!("Step {ticks}"), GamePaceCommands::create_step_line(ticks))),
     );
 
     DeveloperMenu {
@@ -147,11 +124,11 @@ impl GameBar {
   }
 
   /// The free camera, marked while `is_free`, a click ending its flight then and starting one otherwise; then, as a
-  /// group of its own, every
-  /// kind the tools draw into the view, in the order the kinds list themselves, by its title, those in `drawn` marked,
-  /// a click drawing one not drawn and stopping one drawn; then, as a group of its own, every picture the view can
-  /// show that the menu offers, in the order the views list themselves, `shown` marked, a click on another showing it
-  /// and a click on the one shown going back to the normal picture. Each group after the first begins with a line.
+  /// group of its own, every kind the tools draw into the view, in the order the kinds list themselves, by its title,
+  /// those in `drawn` marked, a click drawing one not drawn and stopping one drawn; then, as a group of its own, every
+  /// picture the view can show that the menu offers, in the order the views list themselves, `shown` marked, a click on
+  /// another showing it and a click on the one shown going back to the normal picture. Each group after the first
+  /// begins with a line.
   fn create_view_menu(is_free: bool, drawn: &BTreeSet<GameDrawKind>, shown: GameDebugView) -> DeveloperMenu {
     let mut items: Vec<DeveloperMenuItem> = vec![DeveloperMenuItem {
       is_checked: is_free,

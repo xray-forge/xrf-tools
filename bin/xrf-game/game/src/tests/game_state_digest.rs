@@ -51,6 +51,6 @@ fn leaves_the_ticks_of_alifes_last_sweep_and_schedule_out_of_the_digest() {
   assert_eq!(
     GameStateDigest::of(100, &early),
     GameStateDigest::of(100, &late),
-    "a recording's digests stay as format 2 wrote them"
+    "the reports' ticks move no digest"
   );
 }

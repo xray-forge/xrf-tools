@@ -48,7 +48,7 @@ impl GameDrawKind {
         "a magenta point at each squad, dim purple while none of its members is online, and a line from it to its \
          smart terrain, magenta fading to blue"
       }
-      Self::Smarts => "a blue post 15 m tall at each smart terrain",
+      Self::Smarts => "a tall blue post at each smart terrain",
       Self::Switch => {
         "a green ring at the online distance and a red ring at the offline distance round the actor's record, and a \
          point at each object of the level switching by them: green online, grey offline"

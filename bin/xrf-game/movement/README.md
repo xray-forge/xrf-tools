@@ -38,8 +38,8 @@ object registry and where it tells its events.
 - `Movement::get_footing` reports what the walking actor stands on after each step (`MovementFooting`: its feet, the
   ground's game material, its `WalkPace` and speed). `WalkStrides` counts the feet along the ground every tick and tells
   a `MovementEvent::Step` each stride of the pace (a stand-in for X-Ray's leg animation cycle), which the game plays its
-  footsteps by; `get_velocity` is how fast the camera moved over the step, none after a pose, which presentation
-  carries the view forward by.
+  footsteps by; `get_placements` counts the times the camera was stood somewhere (a pose, a level entered), which
+  presentation tells a camera stood at its place from one moved there by.
 - A step's fault (the physics world refusing the actor) is answered, not logged and stepped through: the loop stops on
   it.
 

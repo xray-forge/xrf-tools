@@ -37,7 +37,7 @@ impl GameLogSetup {
       watches: Some(Arc::clone(&watches)),
     };
 
-    // The logger holds its own handle to the log; the run itself only makes companion files, which the game has none of.
+    // The logger holds its own handle to the log; the run itself only makes companion files, and the game has none.
     let _ = setup.install();
 
     GameLog { tail, levels, watches }

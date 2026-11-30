@@ -4,7 +4,7 @@ use xrf_game_developer::{DeveloperBuild, DeveloperLayer, DeveloperView};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
 use xrf_game_mcp::GameInput;
 use xrf_game_movement::{MovementAction, MovementCamera, MovementCommand, MovementInput, MovementInputKind};
-use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
+use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
 use xrf_math::glam::Vec3;
 
 use crate::control::game_input_steps::GameInputSteps;
@@ -218,7 +218,7 @@ fn expands_a_drag_to_a_down_moves_at_distinct_instants_and_an_up_and_plays_what_
   assert_eq!(
     drag[0].kind,
     PlatformEventKind::MouseMoved {
-      position: Some((100.0, 50.0)),
+      position: Some(PlatformPointer { x: 100.0, y: 50.0 }),
       dx: 0.0,
       dy: 0.0,
     }
@@ -250,7 +250,7 @@ fn expands_a_drag_to_a_down_moves_at_distinct_instants_and_an_up_and_plays_what_
 
   for input in moves {
     let PlatformEventKind::MouseMoved {
-      position: Some((x, y)),
+      position: Some(PlatformPointer { x, y }),
       dx,
       dy,
     } = input.kind
@@ -310,7 +310,7 @@ fn a_move_names_a_place_only_with_both_coordinates() {
   assert_eq!(
     read(Some(10.0), Some(20.0), &mut due).expect("a place").remove(0).kind,
     PlatformEventKind::MouseMoved {
-      position: Some((10.0, 20.0)),
+      position: Some(PlatformPointer { x: 10.0, y: 20.0 }),
       dx: 3.0,
       dy: -1.0,
     }
@@ -537,10 +537,15 @@ fn moves_the_walking_actor_by_a_pressed_movement_key() {
 
   assert!(moved > 0.005, "the press walked the actor forward: {moved} m");
   assert!(moved < 0.2, "a tap, not a walk: {moved} m");
+
+  settle(10);
+
+  let rested: Vec3 = latest().state.camera.position;
+
   assert!(
-    after.state.velocity.length() < 1e-3,
-    "and it came to rest: {}",
-    after.state.velocity
+    rested.distance(after.state.camera.position) < 1e-4,
+    "and it came to rest: {rested} against {}",
+    after.state.camera.position
   );
 }
 
@@ -562,6 +567,8 @@ fn turns_the_look_a_motion_a_frame_and_a_free_flight_by_the_whole_turn() {
     let situation: GamePlayerSituation<'_> = GamePlayerSituation {
       viewpoint: &viewpoint,
       is_held: false,
+      is_replaying: false,
+      taken: None,
       sensitivity: SENSITIVITY,
       now: Instant::now(),
     };

@@ -6,6 +6,7 @@ use xrf_game_objects::ObjectId;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
+use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::developer::game_panels::GamePanels;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
@@ -16,36 +17,64 @@ use crate::read::inspect::game_inspect_target::GameInspectTarget;
 pub(crate) struct GamePanelCommands;
 
 impl GamePanelCommands {
+  /// The panels' command.
+  pub(crate) const PANEL: &'static str = "panel";
+
+  /// The inspector's command.
+  pub(crate) const INSPECT: &'static str = "inspect";
+
+  /// Tools mode's command.
+  pub(crate) const TOOLS: &'static str = "tools";
+
+  /// The line that opens the panel `kind` where `is_open`, and shuts it otherwise.
+  pub(crate) fn create_line(kind: DeveloperPanelKind, is_open: bool) -> String {
+    format!(
+      "{} {} {}",
+      Self::PANEL,
+      kind.get_name(),
+      GameConsoleSwitch::of(is_open).get_word()
+    )
+  }
+
+  /// The line that turns tools mode on where `is_tools`, and off otherwise.
+  pub(crate) fn create_tools_line(is_tools: bool) -> String {
+    format!("{} {}", Self::TOOLS, GameConsoleSwitch::of(is_tools).get_word())
+  }
+
+  /// The line that shows the object `id` in the inspector.
+  pub(crate) fn create_inspect_line(id: ObjectId) -> String {
+    format!("{} {id}", Self::INSPECT)
+  }
+
   /// Turns tools mode on or off as `line` says, or switches it for none, answering what it is now.
   fn run_tools(panels: &mut GamePanels, line: &str) -> ConsoleAnswer {
-    let is_tools: bool = match line.trim().to_ascii_lowercase().as_str() {
-      "" => !panels.is_tools(),
-      "on" => true,
-      "off" => false,
-      other => return ConsoleAnswer::fail(format!("'{other}' is neither on nor off")),
+    let is_tools: bool = match GameConsoleSwitch::read(line) {
+      Ok(Some(switch)) => switch.is_on(),
+      Ok(None) => !panels.is_tools(),
+      Err(refusal) => return refusal,
     };
 
     panels.set_tools(is_tools);
 
-    ConsoleAnswer::succeed(vec![format!("tools {}", if is_tools { "on" } else { "off" })])
+    ConsoleAnswer::succeed(vec![Self::create_tools_line(is_tools)])
   }
 
   /// Puts the panels' commands into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
-      "panel",
+      Self::PANEL,
       "[name] [on|off]",
       "lists the developer panels; with a name opens or shuts it, on or off as given",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::run(state.panels, argument.unwrap_or_default()),
     ));
     registry.register(ConsoleCommand::new(
-      "inspect",
+      Self::INSPECT,
       "<id>",
       "shows an object of the running game in the inspector panel, opening it, and says who it is",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::inspect(state, argument.unwrap_or_default()),
     ));
     registry.register(ConsoleCommand::new(
-      "tools",
+      Self::TOOLS,
       "[on|off]",
       "switches tools mode, the bar and the panels taking the mouse, on or off as given; F10 switches it too",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
@@ -83,11 +112,10 @@ impl GamePanelCommands {
     let Some(kind) = DeveloperPanelKind::of_name(name) else {
       return ConsoleAnswer::fail(format!("No panel is named '{name}': open one of {}", Self::get_names()));
     };
-    let is_open: bool = match words.next().map(str::to_ascii_lowercase).as_deref() {
-      None => !panels.is_open(kind),
-      Some("on") => true,
-      Some("off") => false,
-      Some(other) => return ConsoleAnswer::fail(format!("'{other}' is neither on nor off")),
+    let is_open: bool = match GameConsoleSwitch::read(words.next().unwrap_or_default()) {
+      Ok(Some(switch)) => switch.is_on(),
+      Ok(None) => !panels.is_open(kind),
+      Err(refusal) => return refusal,
     };
 
     if is_open {

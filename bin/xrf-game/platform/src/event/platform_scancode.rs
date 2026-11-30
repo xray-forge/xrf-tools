@@ -1,5 +1,6 @@
 /// A key by its physical place on the keyboard, numbered as SDL and the USB HID usage tables number it, which X-Ray 16
-/// reads input through and OpenXRay's key codes are: `4` is the key where a US layout prints A.
+/// reads input through and OpenXRay's key codes are: `4` is the key where a US layout prints A. Every key the game
+/// reads by itself is named here once; the rest come from SDL or by name (`from_name`).
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct PlatformScancode(pub u16);
 
@@ -9,6 +10,51 @@ impl PlatformScancode {
 
   /// Escape, which backs out of what holds the game in turn: the console, tools mode, a free camera, then the pause.
   pub const ESCAPE: Self = Self(41);
+
+  /// F10, which switches tools mode, and with Control and Shift takes the window's input back.
+  pub const F10: Self = Self(67);
+
+  /// Pause/Break, which switches the developer's pause.
+  pub const PAUSE: Self = Self(72);
+
+  /// The left Control, which crouches by default.
+  pub const LEFT_CONTROL: Self = Self(224);
+
+  /// The right Control.
+  pub const RIGHT_CONTROL: Self = Self(228);
+
+  /// The left Shift, which walks slowly by default.
+  pub const LEFT_SHIFT: Self = Self(225);
+
+  /// The right Shift.
+  pub const RIGHT_SHIFT: Self = Self(229);
+
+  /// The left Alt.
+  pub const LEFT_ALT: Self = Self(226);
+
+  /// The right Alt.
+  pub const RIGHT_ALT: Self = Self(230);
+
+  /// W, which walks forward by default.
+  pub const W: Self = Self(26);
+
+  /// A, which strafes left by default.
+  pub const A: Self = Self(4);
+
+  /// S, which walks back by default.
+  pub const S: Self = Self(22);
+
+  /// D, which strafes right by default.
+  pub const D: Self = Self(7);
+
+  /// X, which switches sprinting by default.
+  pub const X: Self = Self(27);
+
+  /// N, which switches flying by default.
+  pub const N: Self = Self(17);
+
+  /// The space bar, which jumps by default.
+  pub const SPACE: Self = Self(44);
 
   /// The first letter's and the first digit's numbers, A and 1.
   const LETTER_A: u16 = 4;

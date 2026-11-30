@@ -9,6 +9,7 @@ use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderLevelHit, RenderPick};
 
+use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::game_console_state::GameConsoleState;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
@@ -61,8 +62,8 @@ impl GameInspectorPanel {
   const PERIOD: Duration = Duration::from_millis(250);
 
   /// What the panel says before anything is inspected.
-  const NOTHING: &'static str = "Nothing inspected: in tools mode (F10) or with the console open, click an object on the view or a row of \
-     the A-Life panel, or enter inspect <id>";
+  const NOTHING: &'static str = "Nothing inspected: in tools mode (F10) or with the console open, click an object on \
+     the view or a row of the A-Life panel, or enter inspect <id>";
 
   pub(crate) fn get_view_mut(&mut self) -> &mut DeveloperInspectorPanel {
     &mut self.view
@@ -177,7 +178,9 @@ impl GameInspectorPanel {
         self.shown = Some(object.id);
         self.place = Some(object.record.position);
         self.is_gone = false;
-        self.asks.push(GamePanelAsk::Console(format!("inspect {}", object.id)));
+        self
+          .asks
+          .push(GamePanelAsk::Console(GamePanelCommands::create_inspect_line(object.id)));
       }
       (GameInspectTarget::Slot(_), None) => inspector.picked = Some(report.describe_absent()),
       (GameInspectTarget::Id(id), object) if self.shown == Some(id) => {

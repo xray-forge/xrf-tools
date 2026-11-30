@@ -11,9 +11,11 @@ use crate::view::game_followed::GameFollowed;
 use crate::view::game_free_flight::GameFreeFlight;
 
 /// The one owner of what the view follows (`GameFollowed`), presentation's and shared like the look: the main thread
-/// changes it (a console line, the player's layer while a free camera flies, the bridge's pose), and the render thread's
-/// feed asks it for each frame's camera. Whatever needs where the camera is (what streams, the listener, a pick, the
-/// readout, the bridge) reads it here, never the actor's camera by name; who the player controls stays the loop's.
+/// changes it (a console line, the player's layer while a free camera flies, the bridge's pose), and the render
+/// thread's feed asks it for each frame's camera. Whatever needs where the camera is (what streams, the listener, a
+/// pick, the readout, the bridge) reads it here, never the actor's camera by name; who the player controls stays the
+/// loop's. The actor's camera is drawn between the two latest ticks unless the camera was stood at its place between
+/// them, which the frames' placement counts tell.
 #[derive(Debug, Default)]
 pub struct GameViewpoint {
   /// Which way the actor looks, which presentation turns and the actor's view faces.

@@ -123,6 +123,48 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
 }
 
 #[test]
+fn makes_its_menus_again_whenever_anything_they_show_changes_and_back() {
+  let actor: GameFollowed = GameFollowed::Actor;
+  let flying: GameFollowed = GameFollowed::FreeCamera(GameFreeFlight::new(MovementCamera::default(), Instant::now()));
+  let open: BTreeSet<DeveloperPanelKind> = BTreeSet::from([DeveloperPanelKind::Audio]);
+  let drawn: BTreeSet<GameDrawKind> = BTreeSet::from([GameDrawKind::Graph]);
+  let still: LoopPace = LoopPace::Paused {
+    tick: 10,
+    holds: vec![GamePauseReason::DEVELOPER],
+  };
+  let base: GameBarLent<'_> = lend_nothing(&actor);
+  let changes: [GameBarLent<'_>; 6] = [
+    GameBarLent { open: &open, ..base },
+    GameBarLent { drawn: &drawn, ..base },
+    GameBarLent {
+      debug_view: GameDebugView::AiLinks,
+      ..base
+    },
+    GameBarLent {
+      pace: Some(&still),
+      ..base
+    },
+    GameBarLent {
+      followed: &flying,
+      ..base
+    },
+    GameBarLent {
+      is_window_input: false,
+      ..base
+    },
+  ];
+  let mut bar: GameBar = GameBar::default();
+  let shown: Vec<DeveloperMenu> = fill_lent(&mut bar, &base);
+
+  // Each thing the bar is lent shows in it, so a fill after any change hands it new menus, and one after the change
+  // is undone hands the first back: nothing cached apart from the menus themselves can go stale.
+  for (index, changed) in changes.iter().enumerate() {
+    assert_ne!(fill_lent(&mut bar, changed), shown, "change {index}");
+    assert_eq!(fill_lent(&mut bar, &base), shown, "change {index} undone");
+  }
+}
+
+#[test]
 fn marks_again_once_the_open_panels_change() {
   let mut bar: GameBar = GameBar::default();
 
@@ -143,22 +185,31 @@ fn offers_the_pause_marked_while_the_developer_holds_the_game_and_steps_under_it
   assert_eq!(get_lines(&menus[2]), ["pause on", "step 1", "step 10", "step 100"]);
   assert!(get_checked(&menus[2]).is_empty());
 
-  // Made again once the developer's pause holds, stepping or still, a click then letting it go.
-  for pace in [
-    LoopPace::Paused {
+  // Made again once the developer's pause holds the game still, a click then letting it go.
+  let still: Vec<DeveloperMenu> = fill_paced(
+    &mut bar,
+    &open,
+    Some(&LoopPace::Paused {
       tick: 4210,
       holds: vec![GamePauseReason::DEVELOPER],
-    },
-    LoopPace::Stepping {
+    }),
+  );
+
+  assert_eq!(get_checked(&still[2]), ["Pause"]);
+  assert_eq!(get_lines(&still[2])[0], "pause off");
+
+  // Stepping, the game moves: a click stops the step where it stands, as Escape does.
+  let stepping: Vec<DeveloperMenu> = fill_paced(
+    &mut bar,
+    &open,
+    Some(&LoopPace::Stepping {
       until: 4220,
       holds: vec![GamePauseReason::DEVELOPER],
-    },
-  ] {
-    let menus: Vec<DeveloperMenu> = fill_paced(&mut bar, &open, Some(&pace));
+    }),
+  );
 
-    assert_eq!(get_checked(&menus[2]), ["Pause"]);
-    assert_eq!(get_lines(&menus[2])[0], "pause off");
-  }
+  assert!(get_checked(&stepping[2]).is_empty());
+  assert_eq!(get_lines(&stepping[2])[0], "pause on");
 
   // Another's hold is not the developer's pause to let go.
   let menu: LoopPace = LoopPace::Paused {

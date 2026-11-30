@@ -47,19 +47,74 @@ fn reads_each_record_whole_its_further_lines_included_as_the_logger_wrote_it() {
 }
 
 #[test]
-fn skips_to_the_next_record_from_within_one_and_leaves_an_unended_last_line() {
+fn skips_to_the_next_record_from_within_one_and_shows_an_unended_last_line_left_for_a_later_read() {
   let first: String = line(Level::Error, "xrf_game", format_args!("a\nb\nc"));
   let second: String = line(Level::Info, "xrf_game", format_args!("d"));
   let log: String = format!("{first}{second}[2025-11-24T16:00:00.000Z INFO  xrf_game] half");
   let (records, end) = read(&log, first.find('b').expect("a further line"));
 
-  assert_eq!(records.len(), 1, "the record cut into is left out");
+  assert_eq!(records.len(), 2, "the record cut into is left out");
   assert_eq!(records[0].get_text(), "d");
+  assert_eq!(records[1].get_text(), "half [line not ended yet]");
   assert_eq!(
     end,
     (first.len() + second.len()) as u64,
     "the unended line is left for a later read"
   );
+
+  let (again, _) = read(&format!("{log} and whole\n"), end as usize);
+
+  assert_eq!(again.len(), 1);
+  assert_eq!(again[0].get_text(), "half and whole", "read again whole once ended");
+}
+
+#[test]
+fn shows_an_unended_further_line_with_its_record_left_for_a_later_read() {
+  let first: String = line(Level::Error, "xrf_game", format_args!("a"));
+  let log: String = format!("{first}    torn");
+  let (records, end) = read(&log, 0);
+
+  assert_eq!(records.len(), 1);
+  assert_eq!(records[0].get_text(), "a\ntorn [line not ended yet]");
+  assert_eq!(end, 0, "the record is read again whole later");
+}
+
+#[test]
+fn tells_a_head_whose_target_has_a_space_and_a_further_line_written_like_a_head() {
+  let spaced: String = line(Level::Warn, "xrf game", format_args!("spaced"));
+  let quoted: String = line(
+    Level::Info,
+    "xrf_game",
+    format_args!("quoted\n[2025-11-24T16:00:00.000Z ERROR xrf_game] not a record"),
+  );
+  let empty: String = line(Level::Info, "", format_args!("no target"));
+  let (records, _) = read(&format!("{spaced}{quoted}{empty}"), 0);
+
+  assert_eq!(records.len(), 3, "{records:?}");
+  assert_eq!(records[0].get_target(), "xrf game");
+  assert_eq!(records[0].get_text(), "spaced");
+  assert_eq!(
+    records[1].get_text(),
+    "quoted\n[2025-11-24T16:00:00.000Z ERROR xrf_game] not a record"
+  );
+  assert_eq!(records[2].get_target(), "");
+  assert_eq!(records[2].get_text(), "no target");
+}
+
+#[test]
+fn reads_a_line_of_bytes_that_are_no_text_in_its_place() {
+  let first: String = line(Level::Info, "xrf_game", format_args!("before"));
+  let second: String = line(Level::Info, "xrf_game", format_args!("after"));
+  let mut log: Vec<u8> = first.into_bytes();
+
+  log.extend_from_slice(b"    \xff\xfe broken\n");
+  log.extend_from_slice(second.as_bytes());
+
+  let records: Vec<LogRecord> = LogRecords::new(Cursor::new(log.as_slice()), 0).collect();
+
+  assert_eq!(records.len(), 2);
+  assert_eq!(records[0].get_text(), "before\n\u{fffd}\u{fffd} broken");
+  assert_eq!(records[1].get_text(), "after");
 }
 
 #[test]

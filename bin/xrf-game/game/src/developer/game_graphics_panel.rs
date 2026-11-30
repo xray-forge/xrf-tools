@@ -13,9 +13,9 @@ use crate::developer::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 
 /// The game's side of the graphics panel: what it fills the panel with while it is open (the view's recent frame times
-/// as its strip, the latest frame report with the process's memory, and the settings the panel edits as the store holds them), and the console
-/// lines its asks become, so a setting changed in the panel is set as the console sets it, held to the same bounds and
-/// refused the same way, the answer shown in the drawer.
+/// as its strip, the latest frame report with the process's memory, and the settings the panel edits as the store
+/// holds them), and the console lines its asks become, so a setting changed in the panel is set as the console sets
+/// it, held to the same bounds and refused the same way, the answer shown in the drawer.
 #[derive(Debug, Default)]
 pub(crate) struct GameGraphicsPanel {
   view: DeveloperGraphicsPanel,
@@ -68,7 +68,8 @@ impl GamePanelSource for GameGraphicsPanel {
   }
 
   /// Fills the panel: the strip from the lent frame times, copied under their lock and sorted after; the latest frame
-  /// report and the process's memory as last read; and the settings of the lent store, listed again only where they changed since the last fill.
+  /// report and the process's memory as last read; and the settings of the lent store, listed again only where they
+  /// changed since the last fill.
   fn fill(&mut self, lent: &GamePanelLent<'_>) {
     let store: &GameSettingsStore = lent.settings;
     let times: Vec<f32> = lent

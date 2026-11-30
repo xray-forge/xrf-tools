@@ -8,10 +8,13 @@ use crate::console::game_console_state::GameConsoleState;
 pub(crate) struct GameSettingsCommands;
 
 impl GameSettingsCommands {
+  /// The line, a command alone, that saves the settings changed.
+  pub(crate) const SAVE: &'static str = "save";
+
   /// Puts the settings' commands into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
-      "save",
+      Self::SAVE,
       "",
       "saves the settings changed here to the settings file",
       |state: &mut GameConsoleState<'_>, _| state.save(),

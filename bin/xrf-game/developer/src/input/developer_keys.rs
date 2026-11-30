@@ -8,20 +8,22 @@ impl DeveloperKeys {
   pub(crate) const CONSOLE: PlatformScancode = PlatformScancode::GRAVE;
 
   /// The key that closes the open console, as it does X-Ray's, else leaves tools mode.
-  pub(crate) const CLOSE: PlatformScancode = PlatformScancode(41);
+  pub(crate) const CLOSE: PlatformScancode = PlatformScancode::ESCAPE;
 
   /// The key that turns tools mode on and off: F10, as OpenXRay's editor key (`kEDITOR`).
-  pub(crate) const TOOLS: PlatformScancode = PlatformScancode(67);
+  pub(crate) const TOOLS: PlatformScancode = PlatformScancode::F10;
 
   /// The key that pauses and resumes the game: Pause/Break, as X-Ray's `kPAUSE` default.
-  pub(crate) const PAUSE: PlatformScancode = PlatformScancode(72);
+  pub(crate) const PAUSE: PlatformScancode = PlatformScancode::PAUSE;
 
   /// The modifier a scancode holds down, either side's key alike; Control is also egui's command key off macOS.
   pub(crate) fn get_modifier(scancode: PlatformScancode) -> Option<egui::Modifiers> {
-    Some(match scancode.0 {
-      224 | 228 => egui::Modifiers::CTRL | egui::Modifiers::COMMAND,
-      225 | 229 => egui::Modifiers::SHIFT,
-      226 | 230 => egui::Modifiers::ALT,
+    Some(match scancode {
+      PlatformScancode::LEFT_CONTROL | PlatformScancode::RIGHT_CONTROL => {
+        egui::Modifiers::CTRL | egui::Modifiers::COMMAND
+      }
+      PlatformScancode::LEFT_SHIFT | PlatformScancode::RIGHT_SHIFT => egui::Modifiers::SHIFT,
+      PlatformScancode::LEFT_ALT | PlatformScancode::RIGHT_ALT => egui::Modifiers::ALT,
       _ => return None,
     })
   }

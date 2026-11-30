@@ -6,4 +6,5 @@ pub(crate) mod platform_event_read;
 pub(crate) mod platform_gamepad_axis;
 pub(crate) mod platform_gamepad_button;
 pub(crate) mod platform_mouse_button;
+pub(crate) mod platform_pointer;
 pub(crate) mod platform_scancode;

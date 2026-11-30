@@ -10,6 +10,7 @@ use xrf_world::{
   WorldSoundRefusal, WorldSoundReport, WorldSoundVoiceReport,
 };
 
+use crate::console::commands::game_music_commands::GameMusicCommands;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::developer::game_panel_ask::GamePanelAsk;
@@ -336,10 +337,9 @@ impl GamePanelSource for GameAudioPanel {
         DeveloperAudioAsk::Volume { name, value } => {
           GamePanelAsk::Console(format!("{}.{name} {value:.2}", Self::VOLUMES))
         }
-        DeveloperAudioAsk::Track(track) => GamePanelAsk::Console(format!(
-          "set_music {}",
-          track.as_deref().unwrap_or(GameConsoleMusic::AUTO)
-        )),
+        DeveloperAudioAsk::Track(track) => {
+          GamePanelAsk::Console(GameMusicCommands::create_set_music_line(track.as_deref()))
+        }
       })
       .collect()
   }

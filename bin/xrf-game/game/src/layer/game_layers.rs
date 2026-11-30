@@ -76,8 +76,9 @@ impl<C> GameLayers<C> {
     }
   }
 
-  /// Asks each layer from the top whether it took or gave back the keyboard and the mouse for a reason no event brought,
-  /// at `at` on the platform's clock, the layers under one that took them letting go as `take_event` makes them.
+  /// Asks each layer from the top whether it took or gave back the keyboard and the mouse for a reason no event
+  /// brought, at `at` on the platform's clock, the layers under one that took them letting go as `take_event` makes
+  /// them.
   pub(crate) fn settle_input(&mut self, at: Duration, context: &mut C) {
     for index in 0..self.entries.len() {
       let fate: GameInputFate = self.entries[index].layer.settle_input(context);

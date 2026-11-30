@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_loop::{LoopFeed, LoopFrame, LoopState, LoopTime};
-use xrf_game_movement::MovementCamera;
+use xrf_game_movement::{MovementCamera, MovementInputState};
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
@@ -56,7 +56,8 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
     tick,
     state: GameFrame {
       camera: MovementCamera::default(),
-      velocity: Vec3::ZERO,
+      placements: 0,
+      held: MovementInputState::default(),
       feet: Vec3::ZERO,
       time_of_day: 0.0,
       elapsed: 0,

@@ -12,10 +12,26 @@ use crate::time::game_time_command::GameTimeCommand;
 pub(crate) struct GameTimeCommands;
 
 impl GameTimeCommands {
+  /// The time factor's command, X-Ray's name for it.
+  pub(crate) const TIME_FACTOR: &'static str = "al_time_factor";
+
+  /// The time of day's command.
+  pub(crate) const GAME_TIME: &'static str = "game_time";
+
+  /// The line that sets the time factor to `factor` game seconds a second.
+  pub(crate) fn create_factor_line(factor: f32) -> String {
+    format!("{} {factor}", Self::TIME_FACTOR)
+  }
+
+  /// The line that moves the game's time forward to `time`, written `hh:mm`.
+  pub(crate) fn create_time_line(time: &str) -> String {
+    format!("{} {time}", Self::GAME_TIME)
+  }
+
   /// Puts the time's commands into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
-      "al_time_factor",
+      Self::TIME_FACTOR,
       "[factor]",
       "shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| match argument {
@@ -24,7 +40,7 @@ impl GameTimeCommands {
       },
     ));
     registry.register(ConsoleCommand::new(
-      "game_time",
+      Self::GAME_TIME,
       "[hh:mm]",
       "shows the time of day, or moves the game's time forward to the next hh:mm, never back",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| match argument {

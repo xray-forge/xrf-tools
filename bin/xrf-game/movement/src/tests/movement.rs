@@ -104,7 +104,7 @@ fn faces_where_presentation_turned_it_and_flies_along_it() {
       .position
       .abs_diff_eq(Vec3::new(0.1, 0.0, 0.0), 1e-5)
   );
-  assert!(movement.get_velocity().abs_diff_eq(Vec3::new(10.0, 0.0, 0.0), 1e-3));
+  assert_eq!(movement.get_placements(), 0, "flown there, not stood there");
   assert_eq!(movement.get_heading(), heading);
 }
 
@@ -124,8 +124,10 @@ fn stands_the_camera_where_a_command_puts_it_and_keeps_it_through_a_step() {
       .get_forward()
       .abs_diff_eq(camera.get_forward(), 1e-5)
   );
-  // A camera stood somewhere did not move there: no velocity to carry it on by.
-  assert_eq!(movement.get_velocity(), Vec3::ZERO);
+  // A camera stood somewhere did not move there: counted, once however many steps follow.
+  assert_eq!(movement.get_placements(), 1);
+  step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut player);
+  assert_eq!(movement.get_placements(), 1);
   // In flight the player is where the camera is.
   assert!(player.position.abs_diff_eq(camera.position, 1e-5));
 }
@@ -157,7 +159,7 @@ fn moves_a_walking_actor_where_a_command_stands_the_camera() {
   );
   assert!(player.position.distance(movement.get_feet()) < 1e-5);
   assert!(player.position.distance(pose.position) < 2.0);
-  assert_eq!(movement.get_velocity(), Vec3::ZERO);
+  assert_eq!(movement.get_placements(), 1);
   assert!(events.is_empty(), "no stride across the gap: {events:?}");
 }
 

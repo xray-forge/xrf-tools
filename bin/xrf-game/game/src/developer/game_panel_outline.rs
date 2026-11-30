@@ -5,6 +5,8 @@ use xrf_math::glam::Vec3;
 /// none before the first read came.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GamePanelOutline {
+  /// The object outlined.
   pub id: ObjectId,
+  /// Where its last read placed it, in the engine's space; none before the first read came.
   pub position: Option<Vec3>,
 }
