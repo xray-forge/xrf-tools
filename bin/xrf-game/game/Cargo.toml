@@ -21,6 +21,10 @@ default = ["dlss", "mcp"]
 dlss = ["xrf-renderer/dlss"]
 # The control endpoint agents drive the game through, started only by `--mcp`.
 mcp = ["dep:xrf-game-mcp"]
+# Every crate's zones, the renderer's GPU zones and frame marks for a Tracy capture; built with the `tracy` profile.
+tracy = ["xrf-profiler/tracy"]
+# Every allocation in the capture too, with its call stack: for finding what holds memory, never for timing.
+tracy-memory = ["tracy", "xrf-profiler/tracy-memory"]
 
 [dependencies]
 clap = { version = "4.6.6", features = ["derive"] }
@@ -61,6 +65,7 @@ xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
+xrf-profiler = { workspace = true }
 xrf-random = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-host = { workspace = true }

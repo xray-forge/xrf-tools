@@ -109,10 +109,21 @@ impl GameSession {
     let mut physics: Option<XrfResult<PhysicsWorld>> = None;
 
     pool.scope(|scope| {
-      scope.spawn(|_| level = Some(progress.run(GameLoadStage::Level, || GameLevel::open(&tree, level_name, pool))));
-      scope.spawn(|_| start = Some(progress.run(GameLoadStage::Game, || Self::read_start(&tree, level_name, seed))));
+      scope.spawn(|_| {
+        level = Some(progress.run(GameLoadStage::Level, || {
+          xrf_profiler::scope!("load level");
+          GameLevel::open(&tree, level_name, pool)
+        }));
+      });
+      scope.spawn(|_| {
+        start = Some(progress.run(GameLoadStage::Game, || {
+          xrf_profiler::scope!("load new game");
+          Self::read_start(&tree, level_name, seed)
+        }));
+      });
       scope.spawn(|_| {
         physics = Some(progress.run(GameLoadStage::Physics, || {
+          xrf_profiler::scope!("load physics");
           Self::read_physics(&tree, level_name, &materials)
         }));
       });
@@ -122,8 +133,12 @@ impl GameSession {
     let level: GameLevel = level.ok_or_else(unread)??;
     let start: GameStart = start.ok_or_else(unread)??;
     let physics: PhysicsWorld = physics.ok_or_else(unread)??;
-    let audio: LevelAudio = GameSound::start()?;
+    let audio: LevelAudio = {
+      xrf_profiler::scope!("load audio");
+      GameSound::start()?
+    };
     let source: Arc<dyn WorldLevelSource> = Arc::new(pool.install(|| {
+      xrf_profiler::scope!("load level source");
       LevelRenderSource::new(
         Arc::clone(level.get_snapshot()),
         Arc::clone(tree.get_host()),

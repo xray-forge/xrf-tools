@@ -8899,6 +8899,7 @@ dependencies = [
  "xrf-ltx-project",
  "xrf-math",
  "xrf-physics",
+ "xrf-profiler",
  "xrf-random",
  "xrf-renderer",
  "xrf-renderer-host",
@@ -8923,6 +8924,7 @@ dependencies = [
  "xrf-game-objects",
  "xrf-game-simulation",
  "xrf-math",
+ "xrf-profiler",
  "xrf-spawn",
 ]
 
@@ -8976,6 +8978,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "xrf-error",
+ "xrf-profiler",
 ]
 
 [[package]]

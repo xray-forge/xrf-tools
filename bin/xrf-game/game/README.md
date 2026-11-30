@@ -57,6 +57,33 @@ quits. Escape shuts the console's drawer, else leaves tools mode (F10), else end
 and resumes a running game; Pause/Break pauses and resumes a running game whatever holds the keyboard. Every key the
 game reads by itself is named once, on `PlatformScancode`.
 
+## Profiling
+
+The `tracy` feature makes every scope in the game a zone of a Tracy capture, through
+[xrf-profiler](../../../crates/xrf-profiler/README.md), as the CLI and the desktop app do; `tracy-memory` adds every
+allocation with its call stack, for what holds memory, never for timing. Both build on the `tracy` profile (release
+code with line tables, in `target/tracy`):
+
+```powershell
+cargo make build-game-tracy
+cargo make run-game-tracy --root <tree> --level <level>
+cargo make run-game-tracy-memory --root <tree> --level <level>
+```
+
+Each task takes the game's own arguments as `run-game` does; connect Tracy 0.14's profiler, then run. Switching
+between the two features rebuilds the game in that one folder. The threads keep their own names (`xrf-game-loop`,
+`xrf-game-open`, the renderer's and the pool's). The scopes are coarse, none per object:
+
+- the loop's thread: `loop tick` (a tick's work, its sleep left out), `loop step` (its commands and systems),
+  `movement`, `physics step`, `alife` with `alife switch`, `alife schedule` and `alife hooks` on an
+  update's tick, `game frame` (the frame published), `loop witness` and `state digest` while recording or replaying;
+- the main thread: `main iteration` with `main wait`, `main events`, `main flow`, `main console`, `main layers update`
+  (the player's `main feed read` within it) and `main draw`, which holds the developer layer's `developer build`,
+  `developer panels` and `developer layer build`;
+- the load: `load tree`, `load level`, `load new game`, `load physics`, `load audio` and `load level source`.
+
+A build without the feature holds none of them: the scopes compile to nothing.
+
 ## The console
 
 Grave opens the console's drawer. A line is a command and what follows it, or a setting's dotted path alone to show it

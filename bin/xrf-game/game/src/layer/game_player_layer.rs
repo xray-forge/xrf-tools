@@ -96,6 +96,7 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
     self.with_situation(context, |input, situation, acts| input.update(situation, acts));
 
     if let Some(running) = context.flow.get_running_mut() {
+      xrf_profiler::scope!("main feed read");
       running.check()?;
       running.play_events();
     }

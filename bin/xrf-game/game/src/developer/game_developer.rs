@@ -327,6 +327,8 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       return;
     }
 
+    xrf_profiler::scope!("developer build");
+
     self.sent = Some(now);
     self.is_changed = false;
 
@@ -364,7 +366,10 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     let camera: Vec<String> = Self::create_camera_lines(context.flow.get_running(), viewpoint, now);
 
     // Each open panel filled, never waiting, and lent to the build; each shut one let go of.
-    self.sources.fill(open, &lent);
+    {
+      xrf_profiler::scope!("developer panels");
+      self.sources.fill(open, &lent);
+    }
 
     // What the tools draw into the view, what the panels outline and the actor's marker among it, sent only as it
     // changes.
@@ -395,15 +400,19 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       });
     }
 
-    let frame: DeveloperFrame = self.layer.build(DeveloperBuild {
-      view: Self::read_view(context.window),
-      frame: &lines,
-      camera: &camera,
-      loading: context.flow.get_loading_view(),
-      panels: self.sources.get_views_mut(open),
-      bar: Some(self.bar.lend_bar()),
-      notice: context.window_input.get_notice(),
-    });
+    let frame: DeveloperFrame = {
+      xrf_profiler::scope!("developer layer build");
+
+      self.layer.build(DeveloperBuild {
+        view: Self::read_view(context.window),
+        frame: &lines,
+        camera: &camera,
+        loading: context.flow.get_loading_view(),
+        panels: self.sources.get_views_mut(open),
+        bar: Some(self.bar.lend_bar()),
+        notice: context.window_input.get_notice(),
+      })
+    };
 
     // A window's close button shut these in the build; what the panels and the bar asked in it runs after, its answers
     // shown in the drawer and toasted while it is shut.

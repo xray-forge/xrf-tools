@@ -65,37 +65,50 @@ impl LoopState for GameState {
       .ok_or_else(|| XrfError::new_unexpected_error(format!("the game holds no record of its player {player}")))?;
     let mut movement_events: Vec<MovementEvent> = Vec::new();
 
-    self.movement.step(
-      time,
-      MovementContext {
-        physics: &mut self.level.physics,
-        player: record,
-        events: &mut movement_events,
-      },
-    )?;
+    {
+      xrf_profiler::scope!("movement");
+      self.movement.step(
+        time,
+        MovementContext {
+          physics: &mut self.level.physics,
+          player: record,
+          events: &mut movement_events,
+        },
+      )?;
+    }
     events.extend(movement_events.into_iter().map(GameEvent::Movement));
-    self.level.physics.step(time.step.as_secs_f32())?;
+
+    {
+      xrf_profiler::scope!("physics step");
+      self.level.physics.step(time.step.as_secs_f32())?;
+    }
+
     game_time.advance(time.step);
 
     let actor: Vec3 = record.position;
     let mut alife_events: Vec<AlifeEvent> = Vec::new();
 
-    alife.step(
-      time,
-      AlifeContext {
-        objects,
-        hooks: &self.hooks,
-        level: self.level.graph_level,
-        actor,
-        events: &mut alife_events,
-      },
-    )?;
+    {
+      xrf_profiler::scope!("alife");
+      alife.step(
+        time,
+        AlifeContext {
+          objects,
+          hooks: &self.hooks,
+          level: self.level.graph_level,
+          actor,
+          events: &mut alife_events,
+        },
+      )?;
+    }
     events.extend(alife_events.into_iter().map(GameEvent::Alife));
 
     Ok(())
   }
 
   fn get_frame(&self) -> GameFrame {
+    xrf_profiler::scope!("game frame");
+
     let objects: &ObjectRegistry = &self.progress.objects;
 
     GameFrame {

@@ -22,6 +22,8 @@ impl GameStateDigest {
 
   /// The digest of `state` as it stands at `tick`.
   pub fn of(tick: u64, state: &GameState) -> Self {
+    xrf_profiler::scope!("state digest");
+
     let GameProgress {
       seed,
       time,

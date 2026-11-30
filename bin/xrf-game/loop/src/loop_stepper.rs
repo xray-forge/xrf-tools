@@ -38,6 +38,8 @@ impl<S: LoopState> LoopStepper<S> {
   ///
   /// Returns the fault the step met; the tick then stands where it was.
   pub fn step(&mut self, commands: impl IntoIterator<Item = S::Command>) -> XrfResult<Vec<S::Event>> {
+    xrf_profiler::scope!("loop step");
+
     let mut events: Vec<S::Event> = Vec::new();
 
     for command in commands {

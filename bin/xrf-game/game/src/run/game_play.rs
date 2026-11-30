@@ -65,37 +65,65 @@ impl<'a> GamePlay<'a> {
     let mut events: Vec<PlatformEvent> = Vec::new();
 
     loop {
+      xrf_profiler::scope!("main iteration");
+
       self.apply_settings();
       self
         .startup
         .show_when_covered(self.context.window, self.context.view, self.cursor);
       events.clear();
-      platform.wait(self.get_wait(), &mut events);
-      // Before the layers feed theirs, which play either way, so an agent's played input never takes the window back.
-      if self.context.window_input.filter(&mut events) {
-        self
-          .context
-          .run_console(GameInputCommands::ON, GameConsoleAsker::Takeover);
+
+      {
+        xrf_profiler::scope!("main wait");
+        platform.wait(self.get_wait(), &mut events);
       }
 
-      self.layers.feed(platform.get_time(), &mut events);
+      {
+        xrf_profiler::scope!("main events");
 
-      for event in &events {
-        self.take_event(event);
+        // Before the layers feed theirs, which play either way, so an agent's played input never takes the window
+        // back.
+        if self.context.window_input.filter(&mut events) {
+          self
+            .context
+            .run_console(GameInputCommands::ON, GameConsoleAsker::Takeover);
+        }
+
+        self.layers.feed(platform.get_time(), &mut events);
+
+        for event in &events {
+          self.take_event(event);
+        }
       }
 
       if self.context.is_quitting() {
         return Ok(());
       }
 
-      self
-        .context
-        .flow
-        .advance(self.context.view, self.context.settings.get())?;
-      self.context.settle_console();
-      self.layers.update(&mut self.context)?;
+      {
+        xrf_profiler::scope!("main flow");
+        self
+          .context
+          .flow
+          .advance(self.context.view, self.context.settings.get())?;
+      }
+
+      {
+        xrf_profiler::scope!("main console");
+        self.context.settle_console();
+      }
+
+      {
+        xrf_profiler::scope!("main layers update");
+        self.layers.update(&mut self.context)?;
+      }
+
       self.settle_input(platform.get_time());
-      self.layers.draw(&mut self.context);
+
+      {
+        xrf_profiler::scope!("main draw");
+        self.layers.draw(&mut self.context);
+      }
 
       if self.context.is_quitting() {
         return Ok(());

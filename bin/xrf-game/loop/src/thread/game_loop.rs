@@ -316,6 +316,9 @@ impl<S: LoopState> LoopThread<S> {
         continue;
       }
 
+      // The tick's work from its commands to its witness, the sleep before it left out.
+      xrf_profiler::scope!("loop tick");
+
       let from: u64 = self.stepper.get_time().tick;
 
       self.gather(from, receiver, &mut commands);
@@ -357,6 +360,7 @@ impl<S: LoopState> LoopThread<S> {
       outlets.wake();
 
       if let Some(witness) = &mut self.witness {
+        xrf_profiler::scope!("loop witness");
         witness.see_step(&self.stepper);
       }
 

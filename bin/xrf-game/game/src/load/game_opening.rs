@@ -80,7 +80,10 @@ impl GameOpening {
   /// Opens what `request` asks and tells each thing opened through `tell`, the session last.
   fn open(request: &GameLoadRequest, pool: &ThreadPool, progress: &GameLoadProgress, tell: &dyn Fn(GameOpened)) {
     let session: XrfResult<GameSession> = progress
-      .run(GameLoadStage::Tree, || GameTree::mount(&request.tree))
+      .run(GameLoadStage::Tree, || {
+        xrf_profiler::scope!("load tree");
+        GameTree::mount(&request.tree)
+      })
       .and_then(|tree| {
         log::info!(
           "Game tree {} mounted, engine {:?}",

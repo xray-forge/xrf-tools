@@ -201,6 +201,15 @@ dependencies = ["fetch-sdks"]
 command = "cargo"
 args = ["build", "--profile", "dev-optimized", "--locked", "-p", "xrf-game", "-p", "xrf-game-mcp"]
 
+[tasks.build-game-tracy]
+description = """\
+  Build the native game for a Tracy capture: the tracy profile (release code with line tables, into target/tracy) \
+  with the tracy feature, every crate's scopes a zone."""
+category = "Build"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["build", "--profile", "tracy", "--locked", "-p", "xrf-game", "--features", "tracy"]
+
 [tasks.package-cli]
 description = "Build the release CLI and pack it with its licence notices into target/package/xrf-cli-<os>-x64 (.zip on Windows, .tar.gz on Linux)."
 category = "Build"
@@ -284,6 +293,25 @@ category = "Development"
 dependencies = ["fetch-sdks"]
 command = "cargo"
 args = ["run", "--profile", "dev-optimized", "--locked", "-p", "xrf-game", "--", "${@}"]
+
+[tasks.run-game-tracy]
+description = """\
+  Run the native game for a Tracy capture, built as build-game-tracy builds it; connect Tracy, then run. Arguments \
+  after the task's name are the game's own, as run-game takes them."""
+category = "Development"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["run", "--profile", "tracy", "--locked", "-p", "xrf-game", "--features", "tracy", "--", "${@}"]
+
+[tasks.run-game-tracy-memory]
+description = """\
+  Run the native game for a Tracy capture with every allocation in it and its call stack, for what holds memory, \
+  never for timing: run-game-tracy with the tracy-memory feature, which rebuilds the game in target/tracy. \
+  Arguments after the task's name are the game's own."""
+category = "Development"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["run", "--profile", "tracy", "--locked", "-p", "xrf-game", "--features", "tracy-memory", "--", "${@}"]
 
 [tasks.serve-backend]
 description = "Run the desktop backend without the UI dev server, with full debug information for a debugger."

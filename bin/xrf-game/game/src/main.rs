@@ -8,6 +8,8 @@ use xrf_game_settings::GameSettings;
 use xrf_logging::ProcessStart;
 
 fn main() -> ExitCode {
+  xrf_profiler::start();
+
   ProcessStart::stamp();
 
   let arguments: GameArguments = GameArguments::parse();

@@ -115,28 +115,40 @@ impl LoopSystem for Alife {
     let mut told: EventBuffer<AlifeEvent> = EventBuffer::default();
 
     // While the actor is on no level the graph holds, the switch rests and offline life goes on.
-    self.last_switch = match context.level {
-      Some(level) => AlifeSwitch::sweep(
-        context.objects,
-        context.hooks,
-        &mut told,
-        level,
-        context.actor,
-        &self.settings,
-        time.tick,
-      )?,
-      None => AlifeSwitchReport::default(),
+    self.last_switch = {
+      xrf_profiler::scope!("alife switch");
+
+      match context.level {
+        Some(level) => AlifeSwitch::sweep(
+          context.objects,
+          context.hooks,
+          &mut told,
+          level,
+          context.actor,
+          &self.settings,
+          time.tick,
+        )?,
+        None => AlifeSwitchReport::default(),
+      }
     };
-    self.last_schedule = self.schedule.update(
-      context.objects,
-      usize::try_from(self.settings.objects_per_update).unwrap_or(usize::MAX),
-      time.tick,
-    );
+    self.last_schedule = {
+      xrf_profiler::scope!("alife schedule");
+
+      self.schedule.update(
+        context.objects,
+        usize::try_from(self.settings.objects_per_update).unwrap_or(usize::MAX),
+        time.tick,
+      )
+    };
 
     // Told once the update's writes are done, in id order: to the event hook, then out to the game.
-    for event in told.drain() {
-      on_switched(context.objects, &event);
-      context.events.push(event);
+    {
+      xrf_profiler::scope!("alife hooks");
+
+      for event in told.drain() {
+        on_switched(context.objects, &event);
+        context.events.push(event);
+      }
     }
 
     let switch: AlifeSwitchReport = self.last_switch;
