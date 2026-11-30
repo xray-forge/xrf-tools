@@ -40,6 +40,15 @@ struct XrayArchiveIndex {
   outside: Vec<XrayOutsideEntries>,
 }
 
+/// What an index keys each archived file by.
+enum IndexKey<'a> {
+  /// Its logical path under one installation's gamedata, as a mount answers for it: a file registered elsewhere has
+  /// none.
+  Logical(&'a XrayDataRoot),
+  /// Its name in the project, which every file has, as a report about the volumes themselves addresses it.
+  Name,
+}
+
 /// Where the engine puts one archived file, seen from the gamedata directory.
 enum EntryPlace {
   /// Under it, at this engine identity.
@@ -99,12 +108,10 @@ impl XrayArchiveSource {
     Ok(source)
   }
 
-  /// Every engine path a volume set answers with more than one copy, and every copy it cannot reach, as an installation
-  /// keeping its gamedata at `gamedata` sees it.
-  // todo: Report overrides and collisions among entries registered outside gamedata, which the engine still registers
-  // and this answer has no logical path to name.
+  /// Every engine path a volume set answers with more than one copy, and every copy it cannot reach, each named as the
+  /// project names it: files registered outside gamedata included, behind `$fs_root$\`.
   pub fn describe_overrides_of(project: &ArchiveProject) -> (Vec<XrayShadowingEntry>, Vec<XrayPathCollision>) {
-    let index: XrayArchiveIndex = Self::index(project, &XrayDataRoot::default());
+    let index: XrayArchiveIndex = Self::index(project, &IndexKey::Name);
     let mut overrides: Vec<XrayShadowingEntry> = Vec::new();
 
     // `shadowed` is already ordered by engine path, so the copies of one path arrive together and in precedence order.
@@ -144,7 +151,7 @@ impl XrayArchiveSource {
       collisions,
       shadowed,
       outside,
-    } = Self::index(&project, data_root);
+    } = Self::index(&project, &IndexKey::Logical(data_root));
 
     Self {
       label,
@@ -158,13 +165,13 @@ impl XrayArchiveSource {
 
   /// Folds authored names to engine identities, ranking every copy of one identity and classifying what lost.
   // todo: Header order is dropped by the reader, so the within-volume rule is an approximation.
-  fn index(project: &ArchiveProject, data_root: &XrayDataRoot) -> XrayArchiveIndex {
+  fn index(project: &ArchiveProject, key: &IndexKey<'_>) -> XrayArchiveIndex {
     let mut entries: BTreeMap<String, IndexedEntry> = BTreeMap::new();
     // Losers only, so an uncontested identity - which is nearly all of them - allocates nothing here at all.
     let mut losers: Vec<(String, &ArchiveFileDescriptor)> = Vec::new();
     // Keyed by volume so the report reads in merge order; empty for nearly every set.
     let mut outside: BTreeMap<u32, XrayOutsideEntries> = BTreeMap::new();
-    let mut place = |descriptor: &ArchiveFileDescriptor| match Self::find_place(project, data_root, descriptor) {
+    let mut place = |descriptor: &ArchiveFileDescriptor| match Self::find_place(project, key, descriptor) {
       EntryPlace::Logical(identity) => Some(identity),
       EntryPlace::Outside(registered) => {
         let volume: &mut XrayOutsideEntries = outside.entry(descriptor.volume).or_insert_with(|| XrayOutsideEntries {
@@ -297,26 +304,36 @@ impl XrayArchiveSource {
     (collisions, shadowed)
   }
 
-  /// Where the engine registers one entry, as its volume's entry point and its authored name place it, seen from the
-  /// gamedata directory.
-  fn find_place(project: &ArchiveProject, data_root: &XrayDataRoot, descriptor: &ArchiveFileDescriptor) -> EntryPlace {
-    let Ok(volume) = project.get_volume_of(descriptor) else {
-      return EntryPlace::Unnamed;
-    };
+  /// Where the engine registers one entry, as its volume's entry point and its authored name place it, keyed as `key`
+  /// asks.
+  fn find_place(project: &ArchiveProject, key: &IndexKey<'_>, descriptor: &ArchiveFileDescriptor) -> EntryPlace {
+    match key {
+      IndexKey::Name => match XrayLogicalPath::normalize(&descriptor.name) {
+        Ok(name) => EntryPlace::Logical(name),
+        Err(error) => Self::skip(descriptor, &error),
+      },
+      IndexKey::Logical(data_root) => {
+        let registered: String = match project
+          .get_volume_of(descriptor)
+          .and_then(|volume| XrayLogicalPath::normalize(&volume.join_registered_path(&descriptor.authored_name)))
+        {
+          Ok(registered) => registered,
+          Err(error) => return Self::skip(descriptor, &error),
+        };
 
-    let registered: String = match XrayLogicalPath::normalize(&volume.join_registered_path(&descriptor.authored_name)) {
-      Ok(registered) => registered,
-      Err(error) => {
-        log::warn!("Skipping archive entry '{}': {error}", descriptor.name);
-
-        return EntryPlace::Unnamed;
+        match data_root.find_logical_path(&registered) {
+          Some(identity) => EntryPlace::Logical(identity.to_string()),
+          None => EntryPlace::Outside(registered),
+        }
       }
-    };
-
-    match data_root.find_logical_path(&registered) {
-      Some(identity) => EntryPlace::Logical(identity.to_string()),
-      None => EntryPlace::Outside(registered),
     }
+  }
+
+  /// An entry no path can name, logged where it is left out.
+  fn skip(descriptor: &ArchiveFileDescriptor, error: &XrfError) -> EntryPlace {
+    log::warn!("Skipping archive entry '{}': {error}", descriptor.name);
+
+    EntryPlace::Unnamed
   }
 
   /// The volume one copy sits in, which is what a person needs to act on it.

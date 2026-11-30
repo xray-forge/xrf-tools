@@ -14,9 +14,9 @@ use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveReader};
 
 /// One volume set at a path the caller names, merged into a single name table.
 ///
-/// Entries merge by where the engine mounts them, which is their volume's entry point and their authored name: two
+/// Entries merge by where the engine registers them, which is their volume's entry point and their authored name: two
 /// volumes holding `common.ltx` under different entry points hold two files, and both stay in the table, each named
-/// behind the part of its entry point the set does not share.
+/// where it registers ([`ArchiveDescriptor::join_entry_name`]).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -67,34 +67,22 @@ impl ArchiveProject {
     }
 
     let volumes: Vec<PathBuf> = ArchiveVolumeDiscovery::discover(path, depth)?;
-    // Every volume is read before any is merged: an entry is named by the part of its volume's mount the others do not
-    // share, which only the whole set can tell.
-    let mut tables: Vec<HashMap<Arc<str>, ArchiveFileDescriptor>> = Vec::with_capacity(volumes.len());
     let mut archives: Vec<ArchiveDescriptor> = Vec::with_capacity(volumes.len());
 
-    for volume in &volumes {
+    for (index, volume) in volumes.iter().enumerate() {
       log::info!("Reading archive file: {}", format_path(volume));
 
-      let (descriptor, entries) = ArchiveReader::from_path(volume)?.read_archive()?;
-
-      archives.push(descriptor);
-      tables.push(entries);
-    }
-
-    let shared_mount: usize = Self::count_shared_mount_directories(&archives);
-
-    for (index, (archive, entries)) in archives.iter().zip(tables).enumerate() {
       // A set of more than `u32::MAX` volumes cannot be described by the format, and a silent narrowing here would
       // attribute entries to the wrong file rather than refusing the set.
       let index: u32 = narrow_format_size(index, "archive volume count")?;
-      let prefix: String = archive.to_mount_prefix_below(shared_mount);
+      let (archive, entries) = ArchiveReader::from_path(volume)?.read_archive()?;
 
-      // Volumes merge in order, so a later one overwrites an entry an earlier one mounted at the same place. The
+      // Volumes merge in order, so a later one overwrites an entry an earlier one registers at the same place. The
       // displaced entry is kept rather than dropped: it is the copy a patch volume replaced, and nothing downstream can
       // reconstruct it once the table has folded. Attributing each entry here is the only point that knows both the
       // entry and which volume of the set it arrived from.
       for entry in entries.into_values() {
-        let entry: ArchiveFileDescriptor = entry.in_volume(index).under(&prefix);
+        let entry: ArchiveFileDescriptor = entry.in_volume(index).named_in(&archive);
 
         // A displaced directory row is not a hidden copy of anything: every volume records the directories it
         // contains, so keeping those would retain one per shared directory per volume and say nothing.
@@ -104,6 +92,8 @@ impl ArchiveProject {
           shadowed.push(displaced);
         }
       }
+
+      archives.push(archive);
     }
 
     if archives.is_empty() {
@@ -174,24 +164,6 @@ impl ArchiveProject {
   /// Directory records of the merged name table, which name a folder rather than hold bytes.
   pub fn count_directories(&self) -> usize {
     self.files.len() - self.count_files()
-  }
-
-  /// How many leading directories every volume's mount shares, compared without case as the engine's paths are.
-  fn count_shared_mount_directories(archives: &[ArchiveDescriptor]) -> usize {
-    let Some((first, rest)) = archives.split_first() else {
-      return 0;
-    };
-
-    rest
-      .iter()
-      .fold(first.list_mount_directories().count(), |shared, archive| {
-        first
-          .list_mount_directories()
-          .zip(archive.list_mount_directories())
-          .take(shared)
-          .take_while(|(left, right)| left.eq_ignore_ascii_case(right))
-          .count()
-      })
   }
 
   /// The deepest directory every volume sits under.

@@ -46,11 +46,13 @@ Volumes merge in path order. When two volumes mount the same entry at the same p
 directory named `patches` has no special priority here. To apply the archive-directory declaration order from
 `fsgame.ltx`, open the installation through `xrf-vfs`.
 
-An entry's `name` is its authored name as stored, except when the set's volumes mount at different entry points. The
-engine registers each entry under its volume's entry point, so `common.ltx` in a volume mounted at
-`$fs_root$\gamedata\configs\` and in another mounted at `$fs_root$\gamedata\scripts\` are two files. The project then
-prefixes each name with the entry-point directories the volumes do not share: `configs\common.ltx` and
-`scripts\common.ltx`. `entry.authored_name` always keeps the name as the volume records it.
+An entry's `name` is where the engine registers it, which is its volume's entry point joined with its authored name.
+Below gamedata, where nearly every entry registers, the name is the path there: a volume mounted at
+`$fs_root$\gamedata\` names its entries as authored, and `common.ltx` in a volume mounted at
+`$fs_root$\gamedata\configs\` is `configs\common.ltx`. Anywhere else the name is the registered path behind
+`$fs_root$\`, such as `$fs_root$\levels\l01_escape\level`, which no path below gamedata can spell. A name depends on
+nothing but its own volume, so it is the same in whatever set the volume is read. `entry.authored_name` always keeps
+the name as the volume records it.
 
 Entry names are decoded from Windows-1251. Reads by name use an exact lookup: they do not fold case, replace
 separators, or add a volume's unpack root. Use a name from `project.files` when its spelling is unknown; use `xrf-vfs`
@@ -80,8 +82,9 @@ Each volume records where it unpacks to:
   volume with no metadata chunk. It is an unpack root, not a prefix to pass to `read_file_bytes`.
 - `ArchiveDescriptor::mount_root` is where the engine registers the volume under `$fs_root$`: the same directories, or
   `gamedata` for a volume without metadata, which `output_root_path` cannot tell apart from `$fs_root$\`.
-  `join_registered_path` gives one entry's place there, which is what decides whether a `$game_data$` lookup reaches
-  it: a volume mounted at `$fs_root$\` can hold `gamedata\configs\system.ltx` beside `bin\xrcore.dll`.
+  `join_registered_path` gives one entry's place there and `join_entry_name` the name the project lists it under; a
+  volume mounted at `$fs_root$\` can hold `gamedata\configs\system.ltx` (named `configs\system.ltx`) beside
+  `bin\xrcore.dll` (named `$fs_root$\bin\xrcore.dll`).
 - `ArchiveMetadata::read_header` reads the metadata as the engine's INI loader does: `;` and `//` comments outside
   quotes are dropped, a section name ends at its first `]` and ignores case, and a value loses all whitespace outside
   quotes. A metadata chunk without an `entry_point` fails the open.

@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
@@ -32,6 +33,13 @@ pub struct ArchiveDescriptor {
 }
 
 impl ArchiveDescriptor {
+  /// The directory under `$fs_root$` the engine keeps its gamedata in unless an installation declares another, and where
+  /// a volume without metadata registers its entries.
+  pub const GAMEDATA_DIRECTORY: &'static str = "gamedata";
+
+  /// The alias an entry name registered outside [`Self::GAMEDATA_DIRECTORY`] begins with.
+  pub const FS_ROOT_ALIAS: &'static str = "$fs_root$";
+
   /// Whether a path names an archive volume by its extension alone, matching `.db*` and `.xdb*` without case.
   pub fn is_volume_path(path: impl AsRef<Path>) -> bool {
     get_path_extension(path.as_ref()).is_some_and(|extension| {
@@ -41,25 +49,43 @@ impl ArchiveDescriptor {
     })
   }
 
-  /// The directories of [`Self::mount_root`], outermost first.
-  pub fn list_mount_directories(&self) -> impl Iterator<Item = &str> {
-    self.mount_root.split('\\').filter(|directory| !directory.is_empty())
-  }
-
-  /// The directories of [`Self::mount_root`] after its first `outer`, each ending in a separator: the prefix that puts
-  /// an authored name where this volume mounts it, seen from that outer directory.
-  pub fn to_mount_prefix_below(&self, outer: usize) -> String {
-    self
-      .list_mount_directories()
-      .skip(outer)
-      .map(|directory| format!("{directory}\\"))
-      .collect()
-  }
-
   /// Where the engine registers one of this volume's entries, relative to `$fs_root$`: the mount root, then the name as
   /// authored (`fs_entry_point + header.name`, `CLocatorAPI::ProcessArchive`).
   pub fn join_registered_path(&self, authored_name: &str) -> String {
-    self.to_mount_prefix_below(0) + authored_name
+    let mut registered: String = String::with_capacity(self.mount_root.len() + 1 + authored_name.len());
+
+    for directory in self.mount_root.split('\\').filter(|directory| !directory.is_empty()) {
+      registered.push_str(directory);
+      registered.push('\\');
+    }
+
+    registered.push_str(authored_name);
+
+    registered
+  }
+
+  /// The name an archive project lists one of this volume's entries under, which is where the engine registers it: the
+  /// path below [`Self::GAMEDATA_DIRECTORY`] where it registers there, as nearly every entry does, and otherwise its
+  /// registered path behind [`Self::FS_ROOT_ALIAS`], which no path below gamedata can spell.
+  ///
+  /// Decided per entry and by no other volume, so a name never changes with the set its volume is read in, and a volume
+  /// mounted at `$fs_root$\` itself can hold `gamedata\configs\system.ltx` beside `bin\xrcore.dll`.
+  ///
+  /// Borrowed for a volume mounted at gamedata itself, which is nearly every volume: opening a set names every entry,
+  /// and those names are already the authored ones.
+  pub fn join_entry_name<'a>(&self, authored_name: &'a str) -> Cow<'a, str> {
+    if self.mount_root.eq_ignore_ascii_case(Self::GAMEDATA_DIRECTORY) {
+      return Cow::Borrowed(authored_name);
+    }
+
+    let registered: String = self.join_registered_path(authored_name);
+
+    Cow::Owned(match registered.split_once(['\\', '/']) {
+      Some((first, below)) if first.eq_ignore_ascii_case(Self::GAMEDATA_DIRECTORY) && !below.is_empty() => {
+        below.to_string()
+      }
+      _ => format!("{}\\{registered}", Self::FS_ROOT_ALIAS),
+    })
   }
 
   /// Bytes this volume's entries occupy once unpacked.
@@ -122,6 +148,45 @@ mod tests {
       "gamedata\\configs\\system.ltx"
     );
     assert_eq!(volume.join_registered_path("bin\\xrcore.dll"), "bin\\xrcore.dll");
+  }
+
+  #[test]
+  fn names_an_entry_registered_in_gamedata_by_its_path_there() {
+    assert_eq!(
+      mounted_at("gamedata").join_entry_name("configs\\system.ltx"),
+      "configs\\system.ltx"
+    );
+    assert_eq!(
+      mounted_at("Gamedata\\configs").join_entry_name("system.ltx"),
+      "configs\\system.ltx"
+    );
+    assert_eq!(
+      mounted_at("").join_entry_name("gamedata\\configs\\system.ltx"),
+      "configs\\system.ltx",
+      "an fs_root volume naming a gamedata path registers inside it"
+    );
+    assert_eq!(
+      mounted_at("gamedata").join_entry_name("configs\\"),
+      "configs\\",
+      "a directory row too"
+    );
+  }
+
+  #[test]
+  fn names_an_entry_registered_outside_gamedata_behind_the_fs_root() {
+    assert_eq!(
+      mounted_at("levels").join_entry_name("l01_escape\\level"),
+      "$fs_root$\\levels\\l01_escape\\level"
+    );
+    assert_eq!(
+      mounted_at("").join_entry_name("bin\\xrcore.dll"),
+      "$fs_root$\\bin\\xrcore.dll"
+    );
+    assert_eq!(
+      mounted_at("").join_entry_name("gamedata\\"),
+      "$fs_root$\\gamedata\\",
+      "the gamedata directory's own row is no path below it"
+    );
   }
 
   #[test]

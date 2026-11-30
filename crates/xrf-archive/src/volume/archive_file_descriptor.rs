@@ -1,6 +1,9 @@
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use serde::Serialize;
+
+use crate::volume::ArchiveDescriptor;
 
 /// One entry of a volume's name table: where its payload sits and how to verify it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -15,8 +18,9 @@ pub struct ArchiveFileDescriptor {
   pub crc: u32,
   /// Whether the entry names a directory rather than a file with bytes.
   pub is_directory: bool,
-  /// Entry name within its project: the authored name behind the part of its volume's entry point the project's other
-  /// volumes do not share. A set mounted at one directory, as nearly every set is, names each entry as authored.
+  /// Entry name within its project, which is where the engine registers it
+  /// ([`crate::ArchiveDescriptor::join_entry_name`]): its path below gamedata, as nearly every entry's is, or its path
+  /// behind `$fs_root$\` elsewhere. A volume mounted at gamedata itself names each entry as authored.
   #[cfg_attr(feature = "typescript-bindings", specta(type = String))]
   pub name: Arc<str>,
   /// Byte offset of the payload inside its volume.
@@ -51,11 +55,11 @@ impl ArchiveFileDescriptor {
     self
   }
 
-  /// The same entry, named within its project behind `prefix`: the directories, each ending in a separator, its
-  /// volume mounts at below the one the project's volumes share.
-  pub fn under(mut self, prefix: &str) -> Self {
-    if !prefix.is_empty() {
-      self.name = format!("{prefix}{}", self.authored_name).into();
+  /// The same entry, named where `volume`, the volume holding it, registers it.
+  pub fn named_in(mut self, volume: &ArchiveDescriptor) -> Self {
+    // Shared with the authored name where the volume mounts at gamedata itself, which is nearly every entry.
+    if let Cow::Owned(name) = volume.join_entry_name(&self.authored_name) {
+      self.name = name.into();
     }
 
     self
@@ -80,7 +84,10 @@ impl ArchiveFileDescriptor {
 
 #[cfg(test)]
 mod tests {
+  use std::path::PathBuf;
+
   use super::ArchiveFileDescriptor;
+  use crate::volume::ArchiveDescriptor;
 
   #[test]
   fn records_the_payload_crc32_as_xr_compress_does() {
@@ -97,16 +104,29 @@ mod tests {
     assert_eq!(descriptor.in_volume(3).volume, 3);
   }
 
+  fn mounted_at(mount_root: &str) -> ArchiveDescriptor {
+    ArchiveDescriptor {
+      created_at: None,
+      modified_at: None,
+      entries: 0,
+      output_root_path: PathBuf::new(),
+      mount_root: String::from(mount_root),
+      path: PathBuf::from("a.db0"),
+      size_compressed: 0,
+      size_real: 0,
+    }
+  }
+
   #[test]
-  fn an_entry_under_a_prefix_keeps_its_authored_name() {
+  fn an_entry_named_in_its_volume_keeps_its_authored_name() {
     let descriptor: ArchiveFileDescriptor =
-      ArchiveFileDescriptor::new(0, "common.ltx".into(), 0, 0, 0).under("configs\\");
+      ArchiveFileDescriptor::new(0, "common.ltx".into(), 0, 0, 0).named_in(&mounted_at("gamedata\\configs"));
 
     assert_eq!(&*descriptor.name, "configs\\common.ltx");
     assert_eq!(&*descriptor.authored_name, "common.ltx");
     assert_eq!(
       &*ArchiveFileDescriptor::new(0, "common.ltx".into(), 0, 0, 0)
-        .under("")
+        .named_in(&mounted_at("gamedata"))
         .name,
       "common.ltx"
     );

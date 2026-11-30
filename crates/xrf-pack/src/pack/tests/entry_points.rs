@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use xrf_archive::ArchiveProject;
 use xrf_test_utils::GeneratedResources;
-use xrf_vfs::{XrayMountMode, XrayOutsideEntries, XrayRoots, XraySearch, XraySearchStep, XrayVfs};
+use xrf_vfs::{XrayArchiveSource, XrayMountMode, XrayOutsideEntries, XrayRoots, XraySearch, XraySearchStep, XrayVfs};
 
 use crate::pack::config::{ArchivePackHeader, ArchivePackHeaderEntry};
 use crate::pack::tests::fixtures::{empty_destination, mount, open, pack_volume, read, read_mounted};
@@ -111,8 +111,9 @@ fn a_volume_mounted_below_gamedata_is_found_at_its_engine_path() {
 
   let project: ArchiveProject = open(&destination);
 
-  // Alone, the volume's whole entry point is shared by the set, so the project names its entry as authored.
-  assert_eq!(read(&project, "common.ltx"), CONFIGS);
+  // Named where it registers, alone in its set or not: the name never depends on the volumes beside it.
+  assert_eq!(read(&project, "configs\\common.ltx"), CONFIGS);
+  assert_eq!(&*project.files["configs\\common.ltx"].authored_name, "common.ltx");
   assert_eq!(
     read_mounted(&destination, "configs\\common.ltx").as_deref(),
     Some(CONFIGS)
@@ -133,8 +134,36 @@ fn a_volume_mounted_outside_gamedata_is_reported_rather_than_mounted() {
   // The engine registers it at `$fs_root$\levels\configs\system.ltx`, which no `$game_data$` lookup reaches.
   assert_eq!(read_mounted(&destination, "configs\\system.ltx"), None);
   assert_eq!(
+    read(&open(&destination), "$fs_root$\\levels\\configs\\system.ltx"),
+    CONFIGS,
+    "the project names it where the engine registers it"
+  );
+  assert_eq!(
     mount(&destination, XrayMountMode::Volumes).list_outside_entries(),
     vec![outside(volume, 1, &["levels"])]
+  );
+}
+
+#[test]
+fn a_patch_outside_gamedata_is_reported_as_an_override_of_its_engine_path() {
+  let scope: &str = "outside_patch";
+  let destination: PathBuf = empty_destination(&format!("entry_points/{scope}"));
+
+  pack_at(scope, "a", "$fs_root$\\levels\\", &[("l01\\level.ltx", CONFIGS)]);
+  pack_at(scope, "b", "$fs_root$\\levels\\", &[("l01\\level.ltx", SCRIPTS)]);
+
+  let project: ArchiveProject = open(&destination);
+  let (overrides, collisions) = XrayArchiveSource::describe_overrides_of(&project);
+
+  assert_eq!(read(&project, "$fs_root$\\levels\\l01\\level.ltx"), SCRIPTS);
+  assert!(collisions.is_empty());
+  assert_eq!(
+    overrides
+      .iter()
+      .map(|entry| (entry.get_logical_path(), entry.shadowed.len()))
+      .collect::<Vec<(&str, usize)>>(),
+    vec![("$fs_root$\\levels\\l01\\level.ltx", 1)],
+    "the engine registers both copies, so the patch hides one though no gamedata lookup reaches either"
   );
 }
 
