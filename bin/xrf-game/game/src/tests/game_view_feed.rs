@@ -2,7 +2,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_loop::{GameLoop, LoopClock, LoopFeed, LoopFrame, LoopRead, LoopSession, LoopStepper};
-use xrf_game_movement::{MovementAction, MovementCamera, MovementCommand, MovementInput, MovementInputKind};
+use xrf_game_movement::{
+  MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
+};
 use xrf_math::glam::Vec3;
 use xrf_world::{WorldFedCamera, WorldFedClock};
 
@@ -146,6 +148,115 @@ fn flies_the_free_camera_while_the_loop_is_held() {
 
   assert_near(second - first, Vec3::new(0.0, 5.0, 0.0));
   assert_eq!(read(&game_loop).latest.tick, paused.latest.tick);
+}
+
+/// The loop's tick, as the game runs it.
+const TICK: Duration = Duration::from_millis(10);
+
+/// The frame of tick `tick` whose camera stands at `position`, its velocity the difference from `before` over a tick,
+/// as movement publishes it.
+fn create_frame(tick: u64, position: Vec3, before: Vec3) -> LoopFrame<GameFrame> {
+  LoopFrame {
+    tick,
+    state: GameFrame {
+      camera: MovementCamera::facing(position, MovementHeading::default()),
+      velocity: (position - before) / TICK.as_secs_f32(),
+      feet: position,
+      time_of_day: 0.0,
+      elapsed: 0,
+      time_factor: 1.0,
+      poses: Vec::new(),
+    },
+  }
+}
+
+/// Where the actor's view is drawn at `now` from `ticks`, the camera's place at each tick from `start` on, every tick
+/// published on time: the latest at or before `now` and the one before it, as the feed holds them.
+fn draw_at(ticks: &[Vec3], start: Instant, now: Instant) -> Vec3 {
+  let ticks_past: u128 = now.saturating_duration_since(start).as_nanos() / TICK.as_nanos();
+  let latest: usize = usize::try_from(ticks_past).expect("it fits").clamp(1, ticks.len() - 1);
+  let feed: LoopFeed<GameFrame> = LoopFeed::default();
+
+  for index in [latest - 1, latest] {
+    let before: Vec3 = ticks[index.saturating_sub(1)];
+    let tick: u64 = u64::try_from(index).expect("it fits");
+
+    feed.publish(
+      start + TICK * u32::try_from(index).expect("it fits"),
+      create_frame(tick, ticks[index], before),
+    );
+  }
+
+  let read: LoopRead<GameFrame> = feed.read(now).expect("a frame");
+
+  GameViewpoint::default().get_actor_camera(&feed, &read, now).position
+}
+
+/// Where the camera stands at `now` between `ticks` from `start` on, as the ticks move it.
+fn stand_at(ticks: &[Vec3], start: Instant, now: Instant) -> Vec3 {
+  let ticks_past: f32 = now.saturating_duration_since(start).as_secs_f32() / TICK.as_secs_f32();
+  let index: usize = (ticks_past.floor() as usize).min(ticks.len() - 2);
+
+  ticks[index].lerp(ticks[index + 1], ticks_past - index as f32)
+}
+
+#[test]
+fn draws_a_steady_walk_where_the_actor_stands_at_each_frame_without_delay() {
+  let start: Instant = Instant::now();
+  // A run at 2.8 m/s along `+x`, rising gently: 2.8 cm and 0.4 mm a tick.
+  let ticks: Vec<Vec3> = (0..40_u8)
+    .map(|index| Vec3::new(0.028, 0.000_4, 0.0) * f32::from(index))
+    .collect();
+
+  // Frames at 60 and 144 a second, the first after the second tick.
+  for period in [Duration::from_secs(1) / 60, Duration::from_secs(1) / 144] {
+    let mut now: Instant = start + TICK * 2 + Duration::from_micros(300);
+
+    while now < start + TICK * 38 {
+      let drawn: Vec3 = draw_at(&ticks, start, now);
+
+      assert!(
+        drawn.abs_diff_eq(stand_at(&ticks, start, now), 5e-4),
+        "{drawn} at {:?}",
+        now - start
+      );
+      now += period;
+    }
+  }
+}
+
+#[test]
+fn carries_a_one_tick_step_up_past_the_next_ticks_height_until_that_tick_comes() {
+  let start: Instant = Instant::now();
+  // A run along `+x` that steps up 5 cm in one tick, the fifth, and runs on level.
+  let ticks: Vec<Vec3> = (0..10_u8)
+    .map(|index| Vec3::new(0.028 * f32::from(index), if index >= 5 { 0.05 } else { 0.0 }, 0.0))
+    .collect();
+  let height_at = |offset: Duration| draw_at(&ticks, start, start + offset).y;
+
+  // Just before the sixth tick the step's own speed has carried the view 4.5 cm over the level the actor stands at:
+  // what the view does today, which a view drawn between the last two ticks would not.
+  assert!(height_at(TICK * 5 + Duration::from_millis(9)) > 0.05 + 0.04);
+  assert!(
+    (height_at(TICK * 6) - 0.05).abs() < 1e-5,
+    "back down once the next tick comes"
+  );
+}
+
+#[test]
+fn carries_the_view_no_further_than_the_most_ahead_past_a_late_tick() {
+  let start: Instant = Instant::now();
+  let ticks: [Vec3; 2] = [Vec3::ZERO, Vec3::new(0.028, 0.0, 0.0)];
+  let at_tick: Instant = start + TICK;
+
+  // At 2.8 m/s, carried 50 ms at most: 14 cm, however late the next tick.
+  for late in [
+    Duration::from_millis(50),
+    Duration::from_millis(80),
+    Duration::from_secs(1),
+  ] {
+    assert!(draw_at(&ticks, start, at_tick + late).abs_diff_eq(Vec3::new(0.028 + 0.14, 0.0, 0.0), 1e-4));
+  }
 }
 
 #[test]

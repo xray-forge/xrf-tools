@@ -132,6 +132,48 @@ fn fails_a_call_as_a_tool_result_and_an_unknown_method_or_tool_as_an_error() {
       .is_some_and(|text| text.contains("'position' must be three finite numbers")),
     "refused before a game is asked: {huge}"
   );
+
+  // A count past `f32`'s range would turn infinite and reach the game as null; one past the bound turns no look.
+  for (arguments, refusal) in [
+    (
+      r#"{"inputs":[{"type":"turn","dx":1e39}]}"#,
+      "a mouse count of inf is past",
+    ),
+    (
+      r#"{"inputs":[{"type":"move","dy":-200000}]}"#,
+      "a mouse count of -200000 is past",
+    ),
+  ] {
+    let refused: Value = answer(
+      &mut server,
+      &format!(
+        r#"{{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{{"name":"game_input","arguments":{arguments}}}}}"#
+      ),
+    );
+
+    assert!(
+      refused["result"]["content"][0]["text"]
+        .as_str()
+        .is_some_and(|text| text.contains(refusal)),
+      "refused before a game is asked: {refused}"
+    );
+  }
+
+  // A turn in bounds reaches the bridge, which has no game to ask.
+  let turned: Value = answer(
+    &mut server,
+    concat!(
+      r#"{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"game_input","#,
+      r#""arguments":{"inputs":[{"type":"turn","dx":628,"ms":1000}]}}}"#
+    ),
+  );
+
+  assert!(
+    turned["result"]["content"][0]["text"]
+      .as_str()
+      .is_some_and(|text| text.contains("no game runs")),
+    "{turned}"
+  );
   assert_eq!(
     answer(
       &mut server,

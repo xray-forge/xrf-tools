@@ -143,7 +143,9 @@ pose, in id order; what happens once is an event (`GameEvent`: the player's step
 `GameFootsteps`, and the objects A-Life switches, which nothing shows yet), queued in order; what a tool asks is read
 from the state between ticks (the control endpoint's reads, the console's). The look is presentation's (plan
 decision 26, `GameLook`): the mouse turns it on the main thread at once, the world's view reads it at each render
-frame's start (`GameViewFeed`), its position the latest tick's carried forward by its velocity, and the loop is sent
+frame's start (`GameViewFeed`), its position the latest tick's carried forward by its velocity (within 1 mm of where
+the actor stands on a steady walk; a step up, a landing or a wall met in one tick is carried up to its own speed times
+a tick past it, 7 cm stepping about Zaton's ship, until the next tick), and the loop is sent
 the heading whole once a frame it changed (`MovementCommand::Face`). A look reaches the view in 5.7 ms at the median,
 11 at p90, against 12 and 19 when the loop turned the view a tick at a time and the view blended a tick behind
 (Zaton, 2026-11-27). The day blends a tick behind.
@@ -163,7 +165,11 @@ what they share (`GameLayerContext`: the window, the view, the settings, the con
 lends each layer in turn, so no layer holds another:
 
 - `GameControl`, with `--mcp` or `--listen`: the control endpoint. It feeds the input an agent plays to every layer as
-  the window's own, and once a frame answers its requests: `ready` once the renderer reports the level ready, then
+  the window's own (`GameInputSteps` lays the steps out in time: a `press` holds its key four ticks, 40 ms, so a tick
+  of the loop falls between its down and up however each is delivered, moving a walking actor about 4.4 cm; a `turn`
+  is motions a tick apart summing exactly to its counts, so the look turns a little each frame and a walk curves, as
+  a hand's mouse turns it; a `drag` is a press, moves 25 ms apart and a release), and once a frame answers its
+  requests: `ready` once the renderer reports the level ready, then
   `read`, `pose` (`GameControlPose`: the actor's, a camera command to the loop, a walking actor moved with it and the
   look faced with it, refused while a replay lets live commands go; or with `camera: "free"` the free camera's, taken
   at once, paused or replaying; a coordinate that is no finite number within 100 km refused), `console`, `wait`, `capture` (the window's next frame to `appdata/xrf-game/captures/`) and `quit`. A `wait`

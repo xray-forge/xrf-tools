@@ -37,7 +37,12 @@ impl McpServer {
     plays (`windowInput`). Call game_errors after each step \
     of a check, passing its mark as `after`, and read game_log after a failure: both read the log from disk. Wait for \
     a tick, game time or a log line with game_wait rather than sleeping, passing the console line that should meet it \
-    as its `console`; `pause` and `step` in game_console hold the game still and step it. To frame a view without \
+    as its `console`; `pause` and `step` in game_console hold the game still and step it. To walk, hold the key \
+    through game_input (`down` `W`, `wait`, `up` `W`): a `press` is a tap of a few centimetres. Steer with `turn`, \
+    which spreads its counts over its time as a hand does, before walking or while the key is held; a `move` turns \
+    its whole count in one frame, a jump of the view that bends the path, so keep it for one jump of the look or for \
+    placing the pointer. A game_pose on a walking actor moves it at once and stops it, a key still held walking it \
+    on from standing. To frame a view without \
     moving the actor, pose with `camera` `free` (taken while paused and in a replay) and capture; `free_camera off` \
     puts the view back on the actor. A game that dies is said so \
     by the next tool, with its exit and its last errors; game_start then starts a new one.";

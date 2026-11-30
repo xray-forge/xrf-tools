@@ -188,12 +188,19 @@ impl McpTools {
         "description": "Play keyboard and mouse input into the game, as the window would deliver it, and answer once \
           the last step is delivered. Steps run in order, after any played before: press, down and up a key by SDL's \
           name (`W`, `Grave` opens the console, `Return`, `Escape`, `Space`, `Left Shift`, `Up`); text typed while \
-          the console is open; move (`dx`, `dy` turn the camera and leave the pointer where it is; `x`, `y` also \
-          place it); click at `x`, `y`; mouse_down and mouse_up at `x`, `y`; drag from `x`, `y` to `to_x`, `to_y` \
-          over `ms` (300 unless given), which drags a panel by its title or a value field; wheel; wait `ms`. Steps \
-          with no wait between them arrive in one frame: hold a key with down, wait, up, and a button with \
-          mouse_down, wait 50 ms, the moves with waits, mouse_up (a drag waits by itself); wait about 100 ms after \
-          opening the console before typing. Waits and drags total at most 20 s.",
+          the console is open; turn (`dx`, `dy` mouse counts over `ms`, 300 unless given, a motion each tick); move \
+          (`dx`, `dy` in one event; `x`, `y` also place the pointer); click at `x`, `y`; mouse_down and mouse_up at \
+          `x`, `y`; drag from `x`, `y` to `to_x`, `to_y` over `ms` (300 unless given), which drags a panel by its \
+          title or a value field; wheel; wait `ms`. To walk, hold the key: down `W`, wait the time, up `W` (the \
+          actor runs about 2.8 m/s); a press is a tap, held 40 ms, which moves the actor about 4 cm. To steer, turn, \
+          before walking or while the key is held: a count is 0.0025 rad at the default sensitivity, so `dx` 628 \
+          turns 90 degrees right, `dy` positive looks down. A move turns the whole count in one frame, a jump of the \
+          view that bends a walk: use it for one jump of the look or to place the pointer. A game_pose on a walking \
+          actor moves it at once and stops it, a key still held walking it on from standing. The free camera turns \
+          the same way while it flies. Steps with no \
+          wait between them arrive in one frame: hold a button with mouse_down, wait 50 ms, the moves with waits, \
+          mouse_up (a drag waits by itself); wait about 100 ms after opening the console before typing. Waits, \
+          presses, turns and drags total at most 20 s; a count past 100000 is refused.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -206,13 +213,22 @@ impl McpTools {
                   "type": {
                     "type": "string",
                     "enum": [
-                      "press", "down", "up", "text", "move", "click", "mouse_down", "mouse_up", "drag", "wheel", "wait"
+                      "press", "down", "up", "text", "turn", "move", "click", "mouse_down", "mouse_up", "drag", "wheel",
+                      "wait"
                     ]
                   },
                   "key": { "type": "string", "description": "SDL's name for the key: press, down, up" },
                   "text": { "type": "string", "description": "What to type: text" },
-                  "dx": { "type": "number", "description": "Mouse movement: move" },
-                  "dy": { "type": "number", "description": "Mouse movement: move; wheel lines: wheel" },
+                  "dx": {
+                    "type": "number",
+                    "minimum": -GameInput::MOST_COUNTS,
+                    "maximum": GameInput::MOST_COUNTS,
+                    "description": "Mouse counts, right for more: turn, move"
+                  },
+                  "dy": {
+                    "type": "number",
+                    "description": "Mouse counts, down for more: turn, move, within dx's bounds; wheel lines: wheel"
+                  },
                   "x": {
                     "type": "number",
                     "description": "Pointer position in window coordinates: click, mouse_down, mouse_up, a drag's \
@@ -226,7 +242,11 @@ impl McpTools {
                     "enum": ["left", "right", "middle"],
                     "description": "click, mouse_down, mouse_up, drag; left unless given"
                   },
-                  "ms": { "type": "integer", "minimum": 0, "description": "How long: wait; drag, 300 unless given" }
+                  "ms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How long: wait; turn and drag, 300 unless given"
+                  }
                 },
                 "required": ["type"]
               }
@@ -429,13 +449,19 @@ impl McpTools {
     })
   }
 
+  /// The steps `game_input`'s arguments play, refused before anything is sent where they do not read as steps or one
+  /// cannot be played (`GameInput::check`).
   fn read_inputs(arguments: &Value) -> XrfResult<Vec<GameInput>> {
     let inputs: &Value = arguments
       .get("inputs")
       .ok_or_else(|| XrfError::new_invalid_error("'inputs' must be a list of steps"))?;
+    let inputs: Vec<GameInput> = serde_json::from_value(inputs.clone())
+      .map_err(|error| XrfError::new_invalid_error(format!("'inputs' is not a list of steps: {error}")))?;
 
-    serde_json::from_value(inputs.clone())
-      .map_err(|error| XrfError::new_invalid_error(format!("'inputs' is not a list of steps: {error}")))
+    match inputs.iter().find_map(GameInput::check) {
+      Some(reason) => Err(XrfError::new_invalid_error(reason)),
+      None => Ok(inputs),
+    }
   }
 
   fn read_text<'a>(arguments: &'a Value, name: &str) -> XrfResult<&'a str> {

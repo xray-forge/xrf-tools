@@ -272,6 +272,97 @@ fn reads_held_buttons_a_drag_and_a_move_that_places_the_pointer() {
 }
 
 #[test]
+fn reads_a_turn_with_its_time_defaulted_and_writes_it_back_without_one() {
+  assert_eq!(
+    GameRequest::parse(
+      r#"{"id":"11","kind":"input","inputs":[{"type":"turn","dx":628},{"type":"turn","dy":-40,"ms":1000}]}"#
+    )
+    .map(|request| request.kind),
+    Some(GameRequestKind::Input {
+      inputs: vec![
+        GameInput::Turn {
+          dx: 628.0,
+          dy: 0.0,
+          ms: None
+        },
+        GameInput::Turn {
+          dx: 0.0,
+          dy: -40.0,
+          ms: Some(1000)
+        },
+      ]
+    })
+  );
+
+  let line: String = serde_json::to_string(&GameInput::Turn {
+    dx: 5.0,
+    dy: 0.0,
+    ms: None,
+  })
+  .expect("it serializes");
+
+  assert_eq!(line, r#"{"type":"turn","dx":5.0,"dy":0.0}"#);
+}
+
+#[test]
+fn refuses_a_count_past_the_most_or_no_number_and_a_place_that_is_no_number() {
+  let turn = |dx: f32, dy: f32| GameInput::Turn { dx, dy, ms: None };
+  let jump = |dx: f32, dy: f32| GameInput::Move {
+    dx,
+    dy,
+    x: None,
+    y: None,
+  };
+
+  for input in [
+    turn(GameInput::MOST_COUNTS + 1.0, 0.0),
+    turn(0.0, -f32::INFINITY),
+    jump(f32::NAN, 0.0),
+    jump(0.0, -GameInput::MOST_COUNTS * 10.0),
+  ] {
+    assert!(
+      input
+        .check()
+        .is_some_and(|reason| reason.starts_with("a mouse count of ")),
+      "{input:?}"
+    );
+  }
+
+  for input in [
+    GameInput::Move {
+      dx: 0.0,
+      dy: 0.0,
+      x: Some(f32::INFINITY),
+      y: Some(0.0),
+    },
+    GameInput::Click {
+      x: 1.0,
+      y: f32::NAN,
+      button: None,
+    },
+    GameInput::Drag {
+      x: 0.0,
+      y: 0.0,
+      to_x: f32::INFINITY,
+      to_y: 0.0,
+      button: None,
+      ms: None,
+    },
+    GameInput::Wheel { dy: f32::NAN },
+  ] {
+    assert!(input.check().is_some(), "{input:?}");
+  }
+
+  for input in [
+    turn(GameInput::MOST_COUNTS, -GameInput::MOST_COUNTS),
+    jump(-628.0, 40.0),
+    GameInput::Press { key: String::from("W") },
+  ] {
+    assert_eq!(input.check(), None, "{input:?}");
+  }
+}
+
+#[test]
 fn writes_a_move_naming_no_place_without_one() {
   let line: String = serde_json::to_string(&GameInput::Move {
     dx: 5.0,

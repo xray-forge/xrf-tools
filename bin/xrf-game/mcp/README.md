@@ -51,12 +51,24 @@ Each line is one JSON object (`wire`):
   bits. Answers are camelCase with units in field names (`distanceM`, `untilUpdateMs`, `headingDeg`), positions in
   engine space, ids as the plain number `inspect` takes.
 - `input` carries steps (`GameInput`, each named by its `type`): `press`, `down` and `up` a key by SDL's scancode name
-  (`W`, `Grave`, `Return`, `Left Shift`), `text`, `move`, `click`, `mouse_down` and `mouse_up` a button, `drag`,
-  `wheel`, and `wait`. The game delivers them to its play loop as the window's own events, after any played before,
-  and answers once the last has run out, its last wait included. Waits and drags total 20 s at most, under the
-  bridge's 30 s wait for an answer.
-  - A `move` turns by `dx` and `dy`; with `x` and `y` (both or neither) it also places the pointer, and without them
-    leaves it where it was, so a camera turn never sends the developer layer's pointer to the window's corner.
+  (`W`, `Grave`, `Return`, `Left Shift`), `text`, `turn`, `move`, `click`, `mouse_down` and `mouse_up` a button,
+  `drag`, `wheel`, and `wait`. The game delivers them to its play loop as the window's own events, after any played
+  before, and answers once the last has run out, its last wait included. Waits, presses, turns and drags total 20 s
+  at most, under the bridge's 30 s wait for an answer. `GameInput::check` refuses, in the bridge and again in the
+  game, a mouse count past 100,000 either way or no finite number (one past `f32`'s range would write as `null`)
+  and a place or wheel's lines that are no finite number.
+  - How an agent walks and turns: `down` `W`, `wait`, `up` `W` walks (the actor runs about 2.8 m/s); `press` is a
+    tap, its key held four of the loop's ticks (40 ms) so a tick takes it down, which moves the actor about 4.4 cm,
+    the steps after it coming once it is let go. `turn` steers, before a walk or while its key is held: `dx`, `dy`
+    in mouse counts (0.0025 rad each at the default sensitivity: 628 is a quarter turn right) over `ms`, 300 unless
+    given, laid out by the game as motions a tick (10 ms) apart, the first at once, the last taking what the others
+    left so they sum to the turn exactly, none placing the pointer; the steps after it come once it ends. A walk
+    turned so curves by about 0.9° a tick over 1 s, where one `move` of the same counts turns the view in one frame
+    and bends the path. It turns a free camera the same way while one flies. A `game_pose` on a walking actor moves it
+    at once and stops it, a key still held walking it on from standing.
+  - A `move` turns by `dx` and `dy` in one event, a jump of the look: for one jump or to place the pointer. With `x`
+    and `y` (both or neither) it also places the pointer, and without them leaves it where it was, so a camera turn
+    never sends the developer layer's pointer to the window's corner.
   - Steps with no wait between them fall due together and arrive in one frame, where egui reads a press and a release
     as no drag: a caller holding a button with `mouse_down` and `mouse_up` puts a wait of about 50 ms before the
     first move and after the last.

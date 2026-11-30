@@ -60,6 +60,9 @@ impl GameViewpoint {
     feed.read(now).map(|read| self.get_actor_camera(feed, &read, now))
   }
 
+  // todo: stop carrying a one-tick change of the actor's motion past where it stands: a step up, a landing or a wall
+  // met in one tick is drawn up to its own speed times a tick past it (several centimetres) and pulled back at the
+  // next tick. Drawing between the last two ticks removes it, at the cost of a tick's delay in the view's position.
   /// The actor's eyes at `now`, `read` from `feed`: the latest tick's position carried forward by its velocity, or not
   /// where the loop stands still, facing as the look faces.
   pub fn get_actor_camera(
