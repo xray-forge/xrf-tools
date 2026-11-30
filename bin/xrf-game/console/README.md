@@ -14,10 +14,16 @@ types.
   included, overrides it, which it logs once. `execute(context, line)` runs a line
   (`ConsoleLine`: a name, then what follows it): a command by its name; a variable's name alone shows it, with a value
   sets it; `help` lists the commands and `list [part]` the variables. An unknown name fails, suggesting variables
-  whose name holds it. `complete(context, line)` gives what a line may become (`ConsoleCompletion`): the name typed
-  completed as far as every name it may still be shares, a space after one that is whole, as Tab completes it, and the
-  choices left (`ConsoleChoice`), each to its next dot with a hint, as a suggestion list shows them: `view.s` offers
-  `view.shadows.` (16 variables), `view.sun_shafts.` and `view.sun_tint` (= 0.0).
+  whose name holds it. `help <name>` says how a command is written with the values each of its words takes, a
+  variable's value with what the context knows of it (`ConsoleContext::describe_variable`), or a group's count, and
+  refuses a name that is none, offering the three nearest by edit distance. `complete(context, line)` gives what a line
+  may become (`ConsoleCompletion`): the name typed completed as far as every name it may still be shares, a space after
+  one that is whole, as Tab completes it, and the choices left (`ConsoleChoice`, with the line taking it makes), each to
+  its next dot with a hint, as a suggestion list shows them: `view.s` offers `view.shadows.` (16 variables),
+  `view.sun_shafts.` and `view.sun_tint` (= 0.0). Past the name a word completes by the same rule from the values of
+  the command's argument in that place (`ConsoleArgument`, a name and its `ConsoleValue`s, added to a command by
+  `with_argument` from the list it parses the word by), and `help`'s word from the names again, so help, completion
+  and the command take one list.
 - `ConsoleContext` is what the context gives the registry: its variables (`ConsoleVariable`, a name and a value as
   text) and how one is set. The game's variables are its settings, by their dotted paths.
 - `ConsoleAnswer` is what a line answers: the lines shown, and whether it failed, which the bridge reports as an error.

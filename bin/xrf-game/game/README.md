@@ -9,8 +9,14 @@ draws, the game's systems composed into the loop's state, and the run that ties 
 ## Running
 
 ```powershell
-cargo run --profile dev-optimized -p xrf-game -- --root C:\Games\anomaly --level zaton
+cargo make build-game
+cargo make run-game --root C:\Games\anomaly --level zaton
 ```
+
+`build-game` builds the game and its MCP bridge (`dev-optimized`, into `target/dev-optimized`). `run-game` runs the
+game with that profile; every argument after the task's name is the game's own, the tree and the level among them, so
+the task names no folder and no level of its own (`cargo make run-game --root <tree> --level zaton --mode walk --seed 7
+--listen`, or `--root <tree> --replay <file>`).
 
 - `--root <path>` names the game tree: an installation with its archives (Anomaly), a folder of volumes, or loose
   `gamedata`, mounted and its engine detected as the tools do (`GameTree`). Without `--level` the game lists the
@@ -50,6 +56,20 @@ bindings (`input.bindings`, `input.bindings_secondary`, set by the console's
 quits. Escape shuts the console's drawer, else leaves tools mode (F10), else ends a free camera's flight, else pauses
 and resumes a running game; Pause/Break pauses and resumes a running game whatever holds the keyboard. Every key the
 game reads by itself is named once, on `PlatformScancode`.
+
+## The console
+
+Grave opens the console's drawer. A line is a command and what follows it, or a setting's dotted path alone to show it
+and with a value to set it, as X-Ray's console takes them ([xrf-game-console](../console/README.md)); the bridge's
+`game_console` runs the same lines. `help` lists every command; `help <command>` says how one is written and lists the
+values each of its words takes (`help draw`: `kind: squads, smarts, switch, graph, volumes`, `switch: on, off`);
+`help <setting>` shows its value and what it takes, a flag, a number and the bounds it is held to, or one word of a
+list (`GameSettingDescription`, asked of the settings themselves); a name that is neither is refused with the nearest
+names. Tab completes a command's or a setting's name, and past the name a word from the same list its `help` shows
+(`draw s` offers `squads`, `smarts`, `switch`), the line taken as far as the choices agree, the choices listed under
+it. Each list is declared once on its command from the list it parses the word by (`GameDrawKind::ALL`,
+`GameDebugView::ALL`, `DeveloperPanelKind::ALL`, `GameScreenshotKind::ALL`, `GameConsoleSwitch::ALL`), and a test runs
+every line completion offers through the console.
 
 ## Window input
 
@@ -164,8 +184,10 @@ nor the bridge holds the main thread; at most eight shots wait in it, the next r
 `capture_...` under `captures/`), is staged in a hidden sibling and linked under the first name no file holds, `-2`
 and on for a second shot in the same second, so nothing is replaced and no part-written file stands under a name. The
 PNG carries the metadata as JSON in one `iTXt` chunk under the keyword `xrf-game`, by the readings' rules, and is
-tagged sRGB. The line answers once the file is written, and a key's line is toasted even when it succeeds; the writer
-logs each under `xrf_game::screenshot`. A shot sends the loop nothing and is never recorded.
+tagged sRGB. It is lossless either way: a player's screenshot, kept, at the `png` crate's balanced level (13.7 MB of a
+4K frame of Zaton in 1.7 s), a capture, read once by an agent waiting on it, at its fast level (17.3 MB in 44 ms;
+`GameScreenshotPlace::get_compression`). The line answers once the file is written, and a key's line is toasted
+even when it succeeds; the writer logs each under `xrf_game::screenshot`. A shot sends the loop nothing and is never recorded.
 
 ## The run
 
@@ -236,8 +258,7 @@ lends each layer in turn, so no layer holds another:
   kept; a bridge leaving; the starting bridge's input ending, which quits), then waiting requests again.
   `GameControlInput` plays the input an agent sends to every layer as the window's own and answers a request once its
   last step, a trailing wait included, has run out (`GameInputSteps` lays the steps out in time over the lengths the
-  wire counts: a `press` holds its key 40 ms, so a tick of the loop falls between its down and up; a `turn` is motions
-  a tick apart summing exactly to its counts; a `drag` is a press, moves 25 ms apart and a release). It knows what its
+  wire counts, as [xrf-game-mcp](../mcp/README.md) describes each). It knows what its
   delivered input holds down, so a bridge leaving lets every key and button go, drops the input not yet delivered, the
   requests not yet answered and their console lines' answers, and the next bridge starts from nothing held. `pose`
   (`GameControlPose`: the actor's, a camera command to the loop, a walking actor moved with it, refused while a replay
@@ -268,7 +289,6 @@ lends each layer in turn, so no layer holds another:
   reports a reading carries keep their own names (a frame's `phases` and `passes` milliseconds, its `memory` bytes,
   the weather report's `time` seconds, the sound report's `gameTime` milliseconds).
   <!-- todo: name the units of the renderer's and the world's report fields an agent reads, as the game's views do -->
-
 
 - `GameDeveloper`: tools mode's bar, the console's drawer, the log's records in it, the frame and camera readouts, the
   developer panels held open, a toast of a tools' line answered while the drawer is shut, and the load's view. Tools
@@ -398,5 +418,6 @@ level change is not recorded yet; a recording ends at one.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game` from the repository root. Opening a level, drawing it and shutting down are
-checked by running the game on a tree.
+Run `cargo test --locked -p xrf-game` from the repository root, or `cargo make check-game` for every game crate's tests
+and Clippy with and without the `mcp` feature. Opening a level, drawing it and shutting down are checked by running the
+game on a tree.

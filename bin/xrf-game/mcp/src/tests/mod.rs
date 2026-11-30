@@ -1,5 +1,6 @@
 mod fixtures;
 mod game_attach;
+mod game_bridge_build;
 mod game_endpoint;
 mod game_errors;
 mod game_gone;

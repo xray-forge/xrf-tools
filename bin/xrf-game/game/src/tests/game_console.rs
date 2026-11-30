@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::{Duration, Instant};
 
 use log::{LevelFilter, Log, Metadata, Record};
-use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
+use xrf_game_console::{ConsoleAnswer, ConsoleChoice, ConsoleCompletion, ConsolePending, ConsoleReply};
 use xrf_game_developer::{DeveloperPanelKind, DeveloperToast, DeveloperWeatherPanel};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopPace, LoopPauseReason, LoopSession, LoopStepper, LoopWitness,
@@ -141,6 +141,13 @@ impl Played {
         GameConsoleEffect::Quit => None,
       })
       .collect()
+  }
+
+  /// What `line` completes to, as Tab completes it in the drawer.
+  fn complete(&mut self, line: &str) -> ConsoleCompletion {
+    self
+      .console
+      .complete(&mut self.store, &mut self.panels, &mut self.window_input, line)
   }
 
   /// Runs `line`, which answers at once.
@@ -1194,6 +1201,76 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
       answer.lines
     );
   }
+}
+
+#[test]
+fn takes_every_value_completion_offers_past_a_commands_name() {
+  let mut played: Played = Played::running(LoopSession::default());
+
+  wait_frame(&played);
+
+  // Every command, as completion offers the names each letter starts.
+  let names: Vec<String> = ('a'..='z')
+    .flat_map(|letter| played.complete(&letter.to_string()).choices)
+    .filter(|choice| !choice.is_group())
+    .map(|choice| choice.name)
+    .collect();
+  let mut lines: Vec<String> = Vec::new();
+
+  for name in names {
+    let mut pending: Vec<String> = vec![format!("{name} ")];
+
+    // Each line completion offers, word by word, to the last word a list gives.
+    while let Some(line) = pending.pop() {
+      let choices: Vec<ConsoleChoice> = played.complete(&line).choices;
+
+      if choices.is_empty() {
+        lines.extend((line.trim() != name).then_some(line));
+      } else {
+        pending.extend(choices.into_iter().map(|choice| choice.line));
+      }
+    }
+  }
+
+  // draw's 5 kinds by 2, debug_view's 30, panel's 5 by 2, screenshot's 2 and 4 switches' 2 each.
+  assert_eq!(lines.len(), 10 + 30 + 10 + 2 + 4 * 2, "{lines:?}");
+
+  for line in lines {
+    let mut reply: ConsoleReply = played.ask(&line);
+
+    played.answer_screenshots(|kind| Ok(screenshot_saved(kind)));
+
+    let answer: ConsoleAnswer = wait_answer(&mut reply);
+
+    assert!(!answer.is_failed, "'{line}' was refused: {:?}", answer.lines);
+  }
+}
+
+#[test]
+fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_it_takes() {
+  let mut played: Played = Played::new(GamePreset::High.get_settings(), Vec::new());
+  let draw: ConsoleAnswer = played.run("help draw");
+
+  assert!(draw.lines[0].starts_with("draw [kind] [on|off] - lists what the view can draw"));
+  assert_eq!(
+    draw.lines[1..],
+    ["kind: squads, smarts, switch, graph, volumes", "switch: on, off"]
+  );
+  assert!(
+    played.run("help debug_view").lines[1].starts_with("view: off, ai_links, ai_high_cover, ai_low_cover, albedo,")
+  );
+
+  let texture_lod: ConsoleAnswer = played.run("help render.texture_lod");
+
+  assert_eq!(texture_lod.lines[1..], ["a whole number, held to 4 at most"]);
+  assert_eq!(
+    played.run("help window.mode").lines[1..],
+    [
+      "one of windowed, fullscreen",
+      "The window takes it the next time the game starts"
+    ]
+  );
+  assert!(played.run("help nosuch").is_failed);
 }
 
 #[test]

@@ -1,4 +1,5 @@
 use crate::console::developer_console::DeveloperConsole;
+use crate::console::developer_suggestion::DeveloperSuggestion;
 
 /// The id of a field of a panel's own, drawn beside the console.
 fn get_field_id() -> egui::Id {
@@ -16,6 +17,23 @@ fn run(context: &egui::Context, console: &mut DeveloperConsole, mut add_beside: 
   output.textures_delta.clear();
 }
 
+/// Runs one frame of `console` in `context` with `key` pressed.
+fn press(context: &egui::Context, console: &mut DeveloperConsole, key: egui::Key) {
+  let input: egui::RawInput = egui::RawInput {
+    events: vec![egui::Event::Key {
+      key,
+      physical_key: None,
+      pressed: true,
+      repeat: false,
+      modifiers: egui::Modifiers::NONE,
+    }],
+    ..egui::RawInput::default()
+  };
+  let mut output: egui::FullOutput = context.run_ui(input, |ui| console.show(ui));
+
+  output.textures_delta.clear();
+}
+
 /// Draws the panel's field.
 fn add_field(ui: &mut egui::Ui) {
   let mut text: String = String::from("2048");
@@ -26,6 +44,25 @@ fn add_field(ui: &mut egui::Ui) {
 /// Whether the panel's field has the keyboard.
 fn has_field_keyboard(context: &egui::Context) -> bool {
   context.memory(|memory| memory.has_focus(get_field_id()))
+}
+
+#[test]
+fn takes_the_line_a_picked_suggestion_makes_past_the_words_typed_before_it() {
+  let context: egui::Context = egui::Context::default();
+  let mut console: DeveloperConsole = DeveloperConsole::default();
+  let suggestion = |text: &str| DeveloperSuggestion {
+    text: String::from(text),
+    hint: String::new(),
+    line: format!("draw {text} "),
+  };
+
+  run(&context, &mut console, |_| {});
+  console.suggest(vec![suggestion("smarts"), suggestion("squads")]);
+  press(&context, &mut console, egui::Key::ArrowDown);
+  press(&context, &mut console, egui::Key::ArrowDown);
+  press(&context, &mut console, egui::Key::Tab);
+
+  assert_eq!(console.take_typed().as_deref(), Some("draw squads "));
 }
 
 #[test]

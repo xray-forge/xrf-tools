@@ -9,6 +9,7 @@ pub(crate) mod wire;
 mod tests;
 
 pub use crate::bridge::game_bridge::GameBridge;
+pub use crate::bridge::game_bridge_build::GameBridgeBuild;
 pub use crate::bridge::game_failure::GameFailure;
 pub use crate::bridge::game_launch::GameLaunch;
 pub use crate::bridge::game_launch_mode::GameLaunchMode;

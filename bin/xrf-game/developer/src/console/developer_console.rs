@@ -245,19 +245,15 @@ impl DeveloperConsole {
     });
   }
 
-  /// Puts the suggestion at `index` in the field: a space after a whole name, so its value follows, none after a group,
-  /// so the next Tab or keystroke goes on into it.
+  /// Puts the line the suggestion at `index` makes in the field: what was typed before its word, then the word, with a
+  /// space after a whole word so what follows is typed next, none after a group, so the next Tab or keystroke goes on
+  /// into it.
   fn take_suggestion(&mut self, index: usize) {
     let Some(suggestion) = self.suggestions.get(index) else {
       return;
     };
-    let line: String = if suggestion.text.ends_with('.') {
-      suggestion.text.clone()
-    } else {
-      format!("{} ", suggestion.text)
-    };
 
-    self.complete(line);
+    self.complete(suggestion.line.clone());
   }
 
   /// Replaces the field's text with `line`, the cursor at its end, and tells the game it changed.

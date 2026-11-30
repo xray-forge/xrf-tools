@@ -1,5 +1,6 @@
 pub(crate) mod game_attached;
 pub(crate) mod game_bridge;
+pub(crate) mod game_bridge_build;
 pub(crate) mod game_channel;
 pub(crate) mod game_child;
 pub(crate) mod game_exit;

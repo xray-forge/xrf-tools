@@ -76,6 +76,102 @@ description = "Run every check that CI runs. Use it before pushing."
 category = "Verification"
 dependencies = ["check-format", "lint", "test", "test-derive", "test-doc", "verify-ui"]
 
+[tasks.test-game]
+description = "Run the tests of the native game's crates (bin/xrf-game), their READMEs' examples included."
+category = "Verification"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = [
+  "test",
+  "--locked",
+  "-p",
+  "xrf-game",
+  "-p",
+  "xrf-game-alife",
+  "-p",
+  "xrf-game-config",
+  "-p",
+  "xrf-game-console",
+  "-p",
+  "xrf-game-developer",
+  "-p",
+  "xrf-game-graph",
+  "-p",
+  "xrf-game-hooks",
+  "-p",
+  "xrf-game-loop",
+  "-p",
+  "xrf-game-mcp",
+  "-p",
+  "xrf-game-movement",
+  "-p",
+  "xrf-game-objects",
+  "-p",
+  "xrf-game-platform",
+  "-p",
+  "xrf-game-settings",
+  "-p",
+  "xrf-game-simulation",
+]
+
+[tasks.lint-game]
+description = "Run Clippy on the native game's crates and their tests. Warnings fail the task."
+category = "Verification"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = [
+  "clippy",
+  "--locked",
+  "--all-targets",
+  "-p",
+  "xrf-game",
+  "-p",
+  "xrf-game-alife",
+  "-p",
+  "xrf-game-config",
+  "-p",
+  "xrf-game-console",
+  "-p",
+  "xrf-game-developer",
+  "-p",
+  "xrf-game-graph",
+  "-p",
+  "xrf-game-hooks",
+  "-p",
+  "xrf-game-loop",
+  "-p",
+  "xrf-game-mcp",
+  "-p",
+  "xrf-game-movement",
+  "-p",
+  "xrf-game-objects",
+  "-p",
+  "xrf-game-platform",
+  "-p",
+  "xrf-game-settings",
+  "-p",
+  "xrf-game-simulation",
+  "--",
+  "-D",
+  "warnings",
+]
+
+[tasks.lint-game-without-mcp]
+description = """\
+  Run Clippy on the game and its tests without its default features, the control endpoint among them. Warnings \
+  fail the task."""
+category = "Verification"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["clippy", "--locked", "--all-targets", "-p", "xrf-game", "--no-default-features", "--", "-D", "warnings"]
+
+[tasks.check-game]
+description = """\
+  Run the native game's own checks: its crates' tests and Clippy, with and without the control endpoint, so a \
+  change to the game learns it broke without waiting on verify, which still runs before pushing."""
+category = "Verification"
+dependencies = ["test-game", "lint-game", "lint-game-without-mcp"]
+
 # Builds.
 
 [tasks.fetch-sdks]
@@ -95,6 +191,15 @@ description = "Build the CLI in release mode."
 category = "Build"
 command = "cargo"
 args = ["build", "-p", "xrf-cli", "--release", "--locked"]
+
+[tasks.build-game]
+description = """\
+  Build the native game and its MCP bridge with the dev-optimized profile into target/dev-optimized, where the \
+  bridge is registered from. Agent sessions run copies of the bridge, so it builds while they run."""
+category = "Build"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["build", "--profile", "dev-optimized", "--locked", "-p", "xrf-game", "-p", "xrf-game-mcp"]
 
 [tasks.package-cli]
 description = "Build the release CLI and pack it with its licence notices into target/package/xrf-cli-<os>-x64 (.zip on Windows, .tar.gz on Linux)."
@@ -169,6 +274,16 @@ dependencies = ["fetch-sdks", "install-ui"]
 cwd = "bin/xrf-app/app"
 command = "node"
 args = ["${NODE_TAURI}", "dev", "--features", "dlss", "--config", "tauri.dlss.conf.json", "--", "--profile", "profiling"]
+
+[tasks.run-game]
+description = """\
+  Run the native game with the dev-optimized profile. Arguments after the task's name are the game's own, the game \
+  tree and its level among them: cargo make run-game --root <game tree> --level <level>. With only --root it lists \
+  the tree's levels."""
+category = "Development"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["run", "--profile", "dev-optimized", "--locked", "-p", "xrf-game", "--", "${@}"]
 
 [tasks.serve-backend]
 description = "Run the desktop backend without the UI dev server, with full debug information for a debugger."

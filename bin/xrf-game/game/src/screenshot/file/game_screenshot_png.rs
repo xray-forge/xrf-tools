@@ -1,7 +1,7 @@
 #[cfg(test)]
 use std::io::Cursor;
 
-use png::{BitDepth, ColorType, Encoder, SrgbRenderingIntent, Writer};
+use png::{BitDepth, ColorType, Compression, Encoder, SrgbRenderingIntent, Writer};
 #[cfg(test)]
 use png::{Decoder, Reader};
 use serde_json::Value;
@@ -15,12 +15,18 @@ impl GameScreenshotPng {
   /// The keyword the metadata's text chunk is written under.
   pub(crate) const KEYWORD: &'static str = "xrf-game";
 
-  /// `pixels`, `width` by `height` RGBA, encoded with `metadata`'s JSON in its text chunk.
+  /// `pixels`, `width` by `height` RGBA, encoded at `compression` with `metadata`'s JSON in its text chunk.
   ///
   /// # Errors
   ///
   /// Returns why it cannot be encoded: pixels that do not fill the size, or the encoder's own failure.
-  pub(crate) fn encode(pixels: &[u8], width: u32, height: u32, metadata: &Value) -> Result<Vec<u8>, String> {
+  pub(crate) fn encode(
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    metadata: &Value,
+    compression: Compression,
+  ) -> Result<Vec<u8>, String> {
     let expected: u64 = u64::from(width) * u64::from(height) * 4;
 
     if pixels.len() as u64 != expected {
@@ -36,6 +42,7 @@ impl GameScreenshotPng {
     encoder.set_color(ColorType::Rgba);
     encoder.set_depth(BitDepth::Eight);
     encoder.set_source_srgb(SrgbRenderingIntent::Perceptual);
+    encoder.set_compression(compression);
     encoder
       .add_itxt_chunk(String::from(Self::KEYWORD), metadata.to_string())
       .map_err(|error| format!("the metadata cannot be written: {error}"))?;

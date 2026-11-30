@@ -24,14 +24,17 @@ impl GameInputCommands {
 
   /// Puts the window input's commands into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
-    registry.register(ConsoleCommand::new(
-      Self::WINDOW_INPUT,
-      "[on|off]",
-      "shows whether the window's keyboard and mouse play; off leaves only an agent's input, on gives them back",
-      |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
-        Self::run(state.window_input, argument.unwrap_or_default())
-      },
-    ));
+    registry.register(
+      ConsoleCommand::new(
+        Self::WINDOW_INPUT,
+        "[on|off]",
+        "shows whether the window's keyboard and mouse play; off leaves only an agent's input, on gives them back",
+        |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+          Self::run(state.window_input, argument.unwrap_or_default())
+        },
+      )
+      .with_argument(GameConsoleSwitch::create_argument()),
+    );
   }
 
   /// Shows whether `window_input` plays where `line` says nothing, else lets it play or not as it says, answering

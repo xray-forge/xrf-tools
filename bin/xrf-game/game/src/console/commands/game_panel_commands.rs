@@ -1,6 +1,6 @@
 use std::str::SplitWhitespace;
 
-use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
+use xrf_game_console::{ConsoleAnswer, ConsoleArgument, ConsoleCommand, ConsoleRegistry, ConsoleReply, ConsoleValue};
 use xrf_game_developer::DeveloperPanelKind;
 use xrf_game_objects::ObjectId;
 
@@ -61,26 +61,38 @@ impl GamePanelCommands {
 
   /// Puts the panels' commands into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
-    registry.register(ConsoleCommand::new(
-      Self::PANEL,
-      "[name] [on|off]",
-      "lists the developer panels; with a name opens or shuts it, on or off as given",
-      |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::run(state.panels, argument.unwrap_or_default()),
-    ));
+    registry.register(
+      ConsoleCommand::new(
+        Self::PANEL,
+        "[name] [on|off]",
+        "lists the developer panels; with a name opens or shuts it, on or off as given",
+        |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+          Self::run(state.panels, argument.unwrap_or_default())
+        },
+      )
+      .with_argument(ConsoleArgument::new(
+        "name",
+        DeveloperPanelKind::ALL.map(|kind| ConsoleValue::new(kind.get_name(), kind.get_title())),
+      ))
+      .with_argument(GameConsoleSwitch::create_argument()),
+    );
     registry.register(ConsoleCommand::new(
       Self::INSPECT,
       "<id>",
       "shows an object of the running game in the inspector panel, opening it, and says who it is",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::inspect(state, argument.unwrap_or_default()),
     ));
-    registry.register(ConsoleCommand::new(
-      Self::TOOLS,
-      "[on|off]",
-      "switches tools mode, the bar and the panels taking the mouse, on or off as given; F10 switches it too",
-      |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
-        Self::run_tools(state.panels, argument.unwrap_or_default())
-      },
-    ));
+    registry.register(
+      ConsoleCommand::new(
+        Self::TOOLS,
+        "[on|off]",
+        "switches tools mode, the bar and the panels taking the mouse, on or off as given; F10 switches it too",
+        |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+          Self::run_tools(state.panels, argument.unwrap_or_default())
+        },
+      )
+      .with_argument(GameConsoleSwitch::create_argument()),
+    );
   }
 
   /// Shows the object `line` names by its id in the inspector, opening it, and asks the running game who it is; refused

@@ -24,6 +24,14 @@ impl GameScreenshotKind {
     }
   }
 
+  /// What it holds, as completion hints it.
+  pub(crate) fn describe(self) -> &'static str {
+    match self {
+      Self::Clean => "the world alone",
+      Self::Tools => "the frame as the window shows it, the tools in it",
+    }
+  }
+
   /// The kind named `name`, none for a name no kind has.
   pub(crate) fn of_name(name: &str) -> Option<Self> {
     Self::ALL.into_iter().find(|kind| kind.get_name() == name)

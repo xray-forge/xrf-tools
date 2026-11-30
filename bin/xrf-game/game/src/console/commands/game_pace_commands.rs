@@ -31,13 +31,16 @@ impl GamePaceCommands {
 
   /// Puts the pace's commands into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
-    registry.register(ConsoleCommand::new(
-      Self::PAUSE,
-      "[on|off]",
-      "pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step \
-       running stopped where it stands",
-      |state: &mut GameConsoleState<'_>, argument: Option<&str>| state.with_pace(|pace| pace.pause(argument)),
-    ));
+    registry.register(
+      ConsoleCommand::new(
+        Self::PAUSE,
+        "[on|off]",
+        "pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step \
+         running stopped where it stands",
+        |state: &mut GameConsoleState<'_>, argument: Option<&str>| state.with_pace(|pace| pace.pause(argument)),
+      )
+      .with_argument(GameConsoleSwitch::create_argument()),
+    );
     registry.register(ConsoleCommand::new(
       Self::STEP,
       "[ticks]",

@@ -100,7 +100,7 @@ impl GameSettings {
   }
 
   /// A name as the settings file writes it: `shadowRadius` as `shadow_radius`.
-  fn format_snake_case(name: &str) -> String {
+  pub(crate) fn format_snake_case(name: &str) -> String {
     let mut formatted: String = String::with_capacity(name.len() + 4);
 
     for character in name.chars() {

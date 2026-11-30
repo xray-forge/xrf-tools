@@ -7,6 +7,7 @@ use xrf_directories::DataDirectories;
 use xrf_error::XrfError;
 
 use crate::bridge::game_attached::GameAttached;
+use crate::bridge::game_bridge_build::GameBridgeBuild;
 use crate::bridge::game_child::GameChild;
 use crate::bridge::game_failure::GameFailure;
 use crate::bridge::game_gone::GameGone;
@@ -35,6 +36,8 @@ pub struct GameBridge {
   attach_files: Vec<PathBuf>,
   /// The game driven, none while none is.
   game: Option<GameLink>,
+  /// Which build of the bridge runs, against the one built beside it; none where it is not known.
+  build: Option<GameBridgeBuild>,
 }
 
 impl GameBridge {
@@ -55,11 +58,21 @@ impl GameBridge {
       logs,
       attach_files,
       game: None,
+      build: None,
     }
   }
 
+  /// The bridge telling, as a game starts or is attached to, where a build newer than `build`'s running one stands.
+  #[must_use]
+  pub fn with_build(mut self, build: Option<GameBridgeBuild>) -> Self {
+    self.build = build;
+
+    self
+  }
+
   /// A bridge over the game built beside it, its logs and its attach file where the game writes them: its own folder
-  /// beside the executable both sit beside, else its local data directory.
+  /// beside the executable both sit beside, else its local data directory; it tells of a newer build of itself beside
+  /// it (`GameBridgeBuild`).
   pub fn locate() -> Self {
     let executable: PathBuf = std::env::current_exe()
       .ok()
@@ -74,7 +87,15 @@ impl GameBridge {
       .map(|directory| directory.join(GameAttach::FILE_NAME))
       .collect();
 
-    Self::new(executable, GameLogs::locate(), attach_files)
+    Self::new(executable, GameLogs::locate(), attach_files).with_build(GameBridgeBuild::locate())
+  }
+
+  /// `answer` with what the session is told of a newer build of the bridge, where one stands.
+  fn tell_newer(&self, answer: String) -> String {
+    match self.build.as_ref().and_then(GameBridgeBuild::describe_newer) {
+      Some(newer) => format!("{answer}\n{newer}"),
+      None => answer,
+    }
   }
 
   /// Starts the game as `launch` asks and waits until it shows its level, up to [`Self::READY_WAIT`].
@@ -100,7 +121,7 @@ impl GameBridge {
       Ok(shown) => {
         self.game = Some(GameLink::Child(game));
 
-        Ok(format!("The game shows '{shown}'"))
+        Ok(self.tell_newer(format!("The game shows '{shown}'")))
       }
       Err(error) if Self::is_gone(&error) => {
         Err(self.describe_gone(GameLink::Child(game), "before it showed the level"))
@@ -170,7 +191,7 @@ impl GameBridge {
 
     self.game = Some(GameLink::Attached(game));
 
-    Ok(answer)
+    Ok(self.tell_newer(answer))
   }
 
   /// Leaves the game attached to, which plays on, its pending answers dropped and its held input let go by the game;

@@ -47,7 +47,13 @@ impl GameScreenshotJob {
       .map_err(|error| format!("the renderer read no frame back: {error}"))?;
     let metadata: Value = serde_json::to_value(&self.metadata)
       .map_err(|error| format!("the screenshot's metadata cannot be written: {error}"))?;
-    let png: Vec<u8> = GameScreenshotPng::encode(&capture.pixels, capture.width, capture.height, &metadata)?;
+    let png: Vec<u8> = GameScreenshotPng::encode(
+      &capture.pixels,
+      capture.width,
+      capture.height,
+      &metadata,
+      self.name.place.get_compression(),
+    )?;
     let path: PathBuf = self
       .name
       .write(folder, &png)

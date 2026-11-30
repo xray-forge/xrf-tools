@@ -46,8 +46,9 @@ the camera readout, so the panels give way in height and never cover any of them
   and back, Control and F gives the filter's text field the keyboard and back (Enter also gives it back), each also
   by a click. Rows take the style's own colours: errors and failures its error colour, warnings its warning colour,
   debug weak, a line entered strong.
-  As a line is typed the game is told (`take_typed`) and answers with suggestions (`DeveloperSuggestion`: the text and
-  a hint), listed in a popup under the field, twelve at a time. Up and Down pick among them, and walk through the last
+  As a line is typed the game is told (`take_typed`) and answers with suggestions (`DeveloperSuggestion`: the word, a
+  hint, and the line taking it makes, so a value past a command's name keeps the words before it), listed in a popup
+  under the field, twelve at a time. Up and Down pick among them, and walk through the last
   100 lines entered while none show or a recalled line shows; Tab takes the one picked, or hands the line to the game
   to complete as far as it can (`take_completing`, answered by `complete`), the cursor left at the end.
 - Copy and paste, as an integration of egui gives them: Control and C, X and V are egui's copy, cut and paste. A copy

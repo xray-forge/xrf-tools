@@ -21,6 +21,28 @@ The native game's control endpoint, for agents to drive, debug and view the game
   over either (`GameChannel`). It is its own executable, never a subcommand of the game's, so an agent session holding
   it open never keeps `xrf-game.exe` from being built again.
 
+## Registering the bridge
+
+Build the game and the bridge with `cargo make build-game` (the `dev-optimized` profile, into `target/dev-optimized`),
+then register the bridge with an agent as an MCP server over standard streams, named `xrf-game`. A standalone entry
+runs the built executable itself, as in a project's `.mcp.json` for Claude Code:
+
+```json
+{
+  "mcpServers": {
+    "xrf-game": { "command": "C:/path/to/xrf-tools/target/dev-optimized/xrf-game-mcp.exe", "args": [] }
+  }
+}
+```
+
+What that costs: Windows refuses to overwrite an executable a process runs, and every connected session runs the
+bridge, so `cargo make build-game` fails on the bridge until each session's server is stopped. A launcher that copies
+the built bridge to a name of its own in the same folder and runs the copy, its standard streams handed over untouched,
+removes the cost: the bridge finds the game, its logs and its attach file beside whichever copy runs, as beside the
+built one. A copy keeps the built file's modified time, and while a newer build stands beside it as `xrf-game-mcp.exe`,
+`game_start` and `game_attach` end their answer by saying so (`GameBridgeBuild`): a session runs the build it started
+with until its server is reconnected.
+
 ## The line protocol
 
 Each line is one JSON object (`wire`):
@@ -124,11 +146,12 @@ the game's executable or in its local data; a file whose recorded process no lon
 over from a game that crashed, and left in place; the game attached to is checked by a status read), `game_detach`
 (leaves an attached game running, which drops what this bridge asked and lets go of what its input held; quits a
 started one), `game_read`, `game_pose`, `game_input`, `game_console` (a line run in the game's console as typed into
-its drawer, answered with its lines, a refused line the game's refusal), `game_wait` (the `wait` request: exactly one
-of `tick`, `ticks`, `game_seconds` or `log`, with `timeout_ms` and `console`, refused before the game is asked where
-they name none, two, or a value out of bounds; the bridge waits the timeout and its 30 s answer wait for that request
-alone), `game_capture` (`mode` `tools` unless `clean`; answered once the file is written), `game_log`, `game_errors`
-and `game_quit`.
+its drawer, answered with its lines, a refused line the game's refusal; `help draw` says how a command is written and
+the values each of its words takes, `help <setting>` what a setting takes and its bounds), `game_wait` (the `wait`
+request: exactly one of `tick`, `ticks`, `game_seconds` or `log`, with `timeout_ms` and `console`, refused before the
+game is asked where they name none, two, or a value out of bounds; the bridge waits the timeout and its 30 s answer
+wait for that request alone), `game_capture` (`mode` `tools` unless `clean`; answered once the file is written, a
+lossless PNG at the `png` crate's fast level, about 16 MB at 4K), `game_log`, `game_errors` and `game_quit`.
 
 **The logs.** `game_log` and `game_errors` read a game's `xrf-game.*.log` from disk (`GameLogs`, `bridge/log/`), so a
 game that hung or crashed still has its log read, a record at a time (`xrf-logging`'s `LogRecords`), whole with its
@@ -150,4 +173,4 @@ answers `initialize`, `ping`, `tools/list` and `tools/call` as the engine's own 
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-mcp` from the repository root.
+Run `cargo test --locked -p xrf-game-mcp` from the repository root, or `cargo make check-game` for every game crate.

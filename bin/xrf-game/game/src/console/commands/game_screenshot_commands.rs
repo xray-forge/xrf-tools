@@ -1,7 +1,9 @@
 use std::str::SplitWhitespace;
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsolePending, ConsoleRegistry, ConsoleReply};
+use xrf_game_console::{
+  ConsoleAnswer, ConsoleArgument, ConsoleCommand, ConsolePending, ConsoleRegistry, ConsoleReply, ConsoleValue,
+};
 
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
@@ -22,13 +24,19 @@ impl GameScreenshotCommands {
 
   /// Puts the screenshot's command into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
-    registry.register(ConsoleCommand::new(
-      Self::SCREENSHOT,
-      "[clean|tools]",
-      "saves a screenshot to the screenshots folder: clean (the default) the world alone, tools the frame as the \
-       window shows it, the developer's tools and what they draw included",
-      |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::run(state, argument.unwrap_or_default()),
-    ));
+    registry.register(
+      ConsoleCommand::new(
+        Self::SCREENSHOT,
+        "[clean|tools]",
+        "saves a screenshot to the screenshots folder: clean (the default) the world alone, tools the frame as the \
+         window shows it, the developer's tools and what they draw included",
+        |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::run(state, argument.unwrap_or_default()),
+      )
+      .with_argument(ConsoleArgument::new(
+        "kind",
+        GameScreenshotKind::ALL.map(|kind| ConsoleValue::new(kind.get_name(), kind.describe())),
+      )),
+    );
   }
 
   /// The line that takes a screenshot of `kind`, the clean one's being the bare command.

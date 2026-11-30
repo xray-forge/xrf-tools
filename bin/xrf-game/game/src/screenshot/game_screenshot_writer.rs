@@ -9,8 +9,9 @@ use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_job::GameScreenshotJob;
 
 /// The one thread every screenshot is written on, the console's, the key's, the bar's and the bridge's alike, so
-/// neither waiting for the frame nor encoding a 4K picture (about two seconds) holds the main thread. It takes jobs
-/// in the order asked, at most [`Self::MOST_PENDING`] not yet answered, a full 4K frame each held in memory: one past
+/// neither waiting for the frame nor encoding a 4K picture (about two seconds for a player's, tens of milliseconds for
+/// a capture: `GameScreenshotPlace::get_compression`) holds the main thread. It takes jobs in the order asked, at most
+/// [`Self::MOST_PENDING`] not yet answered, a full 4K frame each held in memory: one past
 /// that is refused with its reason, never queued. Each job is answered on its own reply, with the main thread woken to
 /// take the answer, and logged. Dropped with the game, it lets the jobs whose frame never came go with a reason, writes
 /// those whose frame came, and ends before the game does; no job leaves a part-written file

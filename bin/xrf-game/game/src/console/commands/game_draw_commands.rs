@@ -1,6 +1,6 @@
 use std::str::SplitWhitespace;
 
-use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry};
+use xrf_game_console::{ConsoleAnswer, ConsoleArgument, ConsoleCommand, ConsoleRegistry, ConsoleValue};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -17,22 +17,37 @@ pub(crate) struct GameDrawCommands;
 impl GameDrawCommands {
   /// Puts the drawing's commands into `registry`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
-    registry.register(ConsoleCommand::new(
-      Self::DRAW,
-      "[kind] [on|off]",
-      "lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or \
-       off as given",
-      |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::run(state.panels, argument.unwrap_or_default()),
-    ));
-    registry.register(ConsoleCommand::new(
-      Self::DEBUG_VIEW,
-      "[view|off]",
-      "lists the pictures the view can show in place of its normal one, with how their colours read; with a view \
-       shows it, off going back to the normal picture",
-      |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
-        Self::run_debug_view(state.panels, argument.unwrap_or_default())
-      },
-    ));
+    registry.register(
+      ConsoleCommand::new(
+        Self::DRAW,
+        "[kind] [on|off]",
+        "lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or \
+         off as given",
+        |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+          Self::run(state.panels, argument.unwrap_or_default())
+        },
+      )
+      .with_argument(ConsoleArgument::new(
+        "kind",
+        GameDrawKind::ALL.map(|kind| ConsoleValue::new(kind.get_name(), kind.get_title())),
+      ))
+      .with_argument(GameConsoleSwitch::create_argument()),
+    );
+    registry.register(
+      ConsoleCommand::new(
+        Self::DEBUG_VIEW,
+        "[view|off]",
+        "lists the pictures the view can show in place of its normal one, with how their colours read; with a view \
+         shows it, off going back to the normal picture",
+        |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+          Self::run_debug_view(state.panels, argument.unwrap_or_default())
+        },
+      )
+      .with_argument(ConsoleArgument::new(
+        "view",
+        GameDebugView::ALL.map(|view| ConsoleValue::new(view.get_name(), view.get_title())),
+      )),
+    );
   }
 
   /// The drawing's command.

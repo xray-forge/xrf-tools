@@ -8,4 +8,10 @@ pub trait ConsoleContext {
 
   /// Sets the variable `name` to `value`, answering what it now holds or why it does not take the value.
   fn set_variable(&mut self, name: &str, value: &str) -> ConsoleAnswer;
+
+  /// What `help <variable>` says of the variable `name` past its value: what kind of value it takes and the bounds it
+  /// is held to, where the context knows them; none where it knows nothing more, so `help` shows its value alone.
+  fn describe_variable(&self, _name: &str) -> Option<Vec<String>> {
+    None
+  }
 }

@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use log::{LevelFilter, Log, Metadata, Record};
 
 use crate::console_answer::ConsoleAnswer;
+use crate::console_argument::ConsoleArgument;
 use crate::console_choice::ConsoleChoice;
 use crate::console_command::ConsoleCommand;
 use crate::console_completion::ConsoleCompletion;
@@ -14,6 +15,7 @@ use crate::console_line::ConsoleLine;
 use crate::console_pending::ConsolePending;
 use crate::console_registry::ConsoleRegistry;
 use crate::console_reply::ConsoleReply;
+use crate::console_value::ConsoleValue;
 use crate::console_variable::ConsoleVariable;
 
 /// The log's messages, kept for a test to read by a logger the process installs once.
@@ -94,6 +96,10 @@ impl ConsoleContext for Counter {
 
     ConsoleAnswer::succeed(vec![format!("{name} = {number}")])
   }
+
+  fn describe_variable(&self, name: &str) -> Option<Vec<String>> {
+    (name == "view.shadows.resolution").then(|| vec![String::from("a whole number, held from 256 to 4096")])
+  }
 }
 
 /// The counter owns its variables, so it is its own family.
@@ -127,6 +133,28 @@ fn create_registry() -> ConsoleRegistry<Counter> {
         }))
       },
     ))
+    .with(
+      ConsoleCommand::new(
+        "shade",
+        "<kind> [on|off]",
+        "shades the view",
+        |_: &mut Counter, argument: Option<&str>| {
+          ConsoleAnswer::succeed(vec![format!("shaded {}", argument.unwrap_or_default())])
+        },
+      )
+      .with_argument(ConsoleArgument::new(
+        "kind",
+        [
+          ConsoleValue::new("soft", "Soft edges"),
+          ConsoleValue::new("sharp", "Sharp edges"),
+          ConsoleValue::new("smooth", "Smoothed"),
+        ],
+      ))
+      .with_argument(ConsoleArgument::new(
+        "switch",
+        [ConsoleValue::new("on", ""), ConsoleValue::new("off", "")],
+      )),
+    )
 }
 
 /// Runs `text`, which every line but `later` answers at once.
@@ -272,16 +300,17 @@ fn completes_a_name_as_far_as_it_is_shared_then_a_group_at_a_time() {
   let registry: ConsoleRegistry<Counter> = create_registry();
   let counter: Counter = Counter::default();
   let complete = |line: &str| registry.complete(&counter, line);
-  let choice = |name: &str, hint: &str| ConsoleChoice {
+  let choice = |name: &str, hint: &str, line: &str| ConsoleChoice {
     name: String::from(name),
     hint: String::from(hint),
+    line: String::from(line),
   };
 
   assert_eq!(
     complete("bu"),
     ConsoleCompletion {
       line: String::from("bump "),
-      choices: vec![choice("bump", "[times] - counts up")],
+      choices: vec![choice("bump", "[times] - counts up", "bump ")],
     }
   );
   assert_eq!(
@@ -289,13 +318,20 @@ fn completes_a_name_as_far_as_it_is_shared_then_a_group_at_a_time() {
     ConsoleCompletion {
       line: String::from("view.shadows."),
       choices: vec![
-        choice("view.shadows.resolution", "= 0"),
-        choice("view.shadows.steps", "= 0")
+        choice("view.shadows.resolution", "= 0", "view.shadows.resolution "),
+        choice("view.shadows.steps", "= 0", "view.shadows.steps ")
       ],
     }
   );
   assert_eq!(complete("view.shadows.r").line, "view.shadows.resolution ");
-  assert_eq!(complete("li").choices, vec![choice("list", "[part] - the variables")]);
+  assert_eq!(
+    complete("li").choices,
+    vec![choice(
+      "list",
+      "[part] - the variables, those whose name holds part",
+      "list "
+    )]
+  );
   assert!(complete("").choices.is_empty());
   assert_eq!(
     complete("zzz"),
@@ -330,4 +366,147 @@ fn lists_variables_and_commands_and_suggests_for_an_unknown_name() {
     vec!["Unknown command or variable 'shadows'; did you mean view.shadows.resolution, view.shadows.steps?"]
   );
   assert_eq!(run(&registry, &mut counter, ""), ConsoleAnswer::default());
+}
+
+#[test]
+fn helps_with_one_command_listing_the_values_its_words_take() {
+  let registry: ConsoleRegistry<Counter> = create_registry();
+  let mut counter: Counter = Counter::default();
+
+  assert_eq!(
+    run(&registry, &mut counter, "help shade"),
+    ConsoleAnswer::succeed(vec![
+      String::from("shade <kind> [on|off] - shades the view"),
+      String::from("kind: soft, sharp, smooth"),
+      String::from("switch: on, off"),
+    ])
+  );
+  assert_eq!(
+    run(&registry, &mut counter, "help bump").lines,
+    vec!["bump [times] - counts up"]
+  );
+  assert_eq!(
+    run(&registry, &mut counter, "help help").lines,
+    vec!["help [name] - the commands; with a command's or a variable's name, what it takes"]
+  );
+  assert!(
+    run(&registry, &mut counter, "help")
+      .lines
+      .contains(&String::from("shade <kind> [on|off] - shades the view"))
+  );
+}
+
+#[test]
+fn helps_with_a_variable_by_its_value_and_what_the_context_knows_of_it() {
+  let registry: ConsoleRegistry<Counter> = create_registry();
+  let mut counter: Counter = Counter {
+    resolution: 2048,
+    ..Counter::default()
+  };
+
+  assert_eq!(
+    run(&registry, &mut counter, "help view.shadows.resolution").lines,
+    vec![
+      "view.shadows.resolution = 2048",
+      "a whole number, held from 256 to 4096"
+    ]
+  );
+  assert_eq!(
+    run(&registry, &mut counter, "help view.shadows.steps").lines,
+    vec!["view.shadows.steps = 0"]
+  );
+  assert_eq!(
+    run(&registry, &mut counter, "help view.shadows").lines,
+    vec!["view.shadows. is a group of 2 variables; `list view.shadows.` lists them"]
+  );
+}
+
+#[test]
+fn refuses_help_for_a_name_that_is_none_offering_the_nearest_and_a_second_word() {
+  let registry: ConsoleRegistry<Counter> = create_registry();
+  let mut counter: Counter = Counter::default();
+  let unknown: ConsoleAnswer = run(&registry, &mut counter, "help shdae");
+
+  assert!(unknown.is_failed);
+  assert_eq!(
+    unknown.lines,
+    vec!["No command or variable is named 'shdae'; the nearest are shade, help, bump"]
+  );
+
+  let extra: ConsoleAnswer = run(&registry, &mut counter, "help shade kind");
+
+  assert!(extra.is_failed);
+  assert_eq!(
+    extra.lines,
+    vec!["'kind' is past what help takes: one command or variable"]
+  );
+}
+
+#[test]
+fn completes_a_word_past_the_name_from_the_list_its_place_takes() {
+  let registry: ConsoleRegistry<Counter> = create_registry();
+  let counter: Counter = Counter::default();
+  let complete = |line: &str| registry.complete(&counter, line);
+  let names = |completion: &ConsoleCompletion| -> Vec<String> {
+    completion.choices.iter().map(|choice| choice.name.clone()).collect()
+  };
+
+  let started: ConsoleCompletion = complete("shade s");
+
+  assert_eq!(started.line, "shade s");
+  assert_eq!(names(&started), ["soft", "sharp", "smooth"]);
+  assert_eq!(
+    started.choices[1],
+    ConsoleChoice {
+      name: String::from("sharp"),
+      hint: String::from("Sharp edges"),
+      line: String::from("shade sharp "),
+    }
+  );
+  assert_eq!(complete("shade sh").line, "shade sharp ");
+  assert_eq!(complete("shade SM").line, "shade smooth ");
+  assert_eq!(names(&complete("shade ")), ["soft", "sharp", "smooth"]);
+  assert_eq!(complete("shade sharp o").line, "shade sharp o");
+  assert_eq!(names(&complete("shade sharp o")), ["on", "off"]);
+  assert_eq!(complete("shade  sharp  of").line, "shade  sharp  off ");
+  // Past its last listed word, or a word no value starts, the line stays as it is.
+  assert_eq!(complete("shade sharp on ").choices, Vec::new());
+  assert_eq!(
+    complete("shade z"),
+    ConsoleCompletion {
+      line: String::from("shade z"),
+      choices: Vec::new(),
+    }
+  );
+  assert_eq!(complete("bump 3").choices, Vec::new());
+}
+
+#[test]
+fn completes_the_name_help_takes_as_a_first_word_completes() {
+  let registry: ConsoleRegistry<Counter> = create_registry();
+  let counter: Counter = Counter::default();
+
+  assert_eq!(registry.complete(&counter, "help sh").line, "help shade ");
+  assert_eq!(registry.complete(&counter, "help v").line, "help view.shadows.");
+  assert_eq!(
+    registry.complete(&counter, "help view.shadows.").choices[0].line,
+    "help view.shadows.resolution "
+  );
+  assert!(registry.complete(&counter, "help shade s").choices.is_empty());
+}
+
+#[test]
+fn every_value_completion_offers_is_one_the_command_takes() {
+  let registry: ConsoleRegistry<Counter> = create_registry();
+  let mut counter: Counter = Counter::default();
+
+  for kind in registry.complete(&counter, "shade ").choices {
+    for switch in registry.complete(&counter, &kind.line).choices {
+      assert!(
+        !run(&registry, &mut counter, &switch.line).is_failed,
+        "'{}' was refused",
+        switch.line
+      );
+    }
+  }
 }

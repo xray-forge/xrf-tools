@@ -117,6 +117,24 @@ fn stacks_frames_as_layers_leaving_out_one_unlike_the_first() {
 }
 
 #[test]
+fn warns_once_a_sequence_of_the_frames_it_leaves_out_naming_the_first_few() {
+  let left_out: Vec<String> = ["b", "c", "d", "e", "f"]
+    .map(|name| format!("'{name}' (2 by 2 Rgba8Unorm in 2 levels)"))
+    .into();
+
+  assert_eq!(
+    DecodedSequence::describe_left_out("anim", Some(&frame(4, 3, 1)), 8, &left_out),
+    "Texture sequence 'anim' leaves out 5 of the 8 frames read, unlike its first frame (4 by 4 Rgba8Unorm in 3 \
+     levels): 'b' (2 by 2 Rgba8Unorm in 2 levels), 'c' (2 by 2 Rgba8Unorm in 2 levels), 'd' (2 by 2 Rgba8Unorm in 2 \
+     levels) and 2 more"
+  );
+  assert_eq!(
+    DecodedSequence::describe_left_out("anim", None, 1, &[String::from("'a' (not a flat texture)")]),
+    "Texture sequence 'anim' leaves out 1 of the 1 frames read: 'a' (not a flat texture)"
+  );
+}
+
+#[test]
 fn stacks_nothing_from_no_frames() {
   let timing: TextureSequenceTiming = TextureSequenceTiming {
     frame_ms: 50,

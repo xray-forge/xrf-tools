@@ -4,7 +4,7 @@ use std::sync::mpsc::Receiver;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsolePending, ConsoleReply, ConsoleVariable};
 use xrf_game_loop::{GameLoop, LoopStepper};
-use xrf_game_settings::{GameSettingEntry, GameSettingsStore};
+use xrf_game_settings::{GameSettingDescription, GameSettingEntry, GameSettingsStore};
 
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::lent::game_console_camera::GameConsoleCamera;
@@ -37,6 +37,9 @@ pub(crate) struct GameConsoleState<'a> {
 impl GameConsoleState<'_> {
   /// The settings group the window opens by, which it reads only as it opens.
   const WINDOW_GROUP: &'static str = "window.";
+
+  /// What a window setting says of when it is taken.
+  const WINDOW_NEXT_START: &'static str = "The window takes it the next time the game starts";
 
   /// What a line asking the game answers while none runs, and what a panel says of a control the console would refuse
   /// so.
@@ -219,9 +222,21 @@ impl ConsoleContext for GameConsoleState<'_> {
     let mut lines: Vec<String> = vec![format!("{} = {}", entry.path, entry.value)];
 
     if name.starts_with(Self::WINDOW_GROUP) {
-      lines.push(String::from("The window takes it the next time the game starts"));
+      lines.push(String::from(Self::WINDOW_NEXT_START));
     }
 
     ConsoleAnswer::succeed(lines)
+  }
+
+  /// What the setting at the path `name` takes as the store's settings hold it (`GameSettingDescription`): its kind,
+  /// its words or the bounds a value is held to, and for the window's when it is taken.
+  fn describe_variable(&self, name: &str) -> Option<Vec<String>> {
+    let mut lines: Vec<String> = GameSettingDescription::of(self.settings.get(), name)?.get_lines();
+
+    if name.starts_with(Self::WINDOW_GROUP) {
+      lines.push(String::from(Self::WINDOW_NEXT_START));
+    }
+
+    Some(lines)
   }
 }

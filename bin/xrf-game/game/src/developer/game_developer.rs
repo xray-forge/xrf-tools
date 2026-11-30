@@ -287,7 +287,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       self.suggest(
         choices
           .into_iter()
-          .map(|ConsoleChoice { name, hint }| DeveloperSuggestion { text: name, hint })
+          .map(|ConsoleChoice { name, hint, line }| DeveloperSuggestion { text: name, hint, line })
           .collect(),
       );
     }
