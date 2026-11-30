@@ -10,6 +10,7 @@ use xrf_error::XrfResult;
 use crate::clock::loop_clock::LoopClock;
 use crate::feed::loop_events::LoopEvents;
 use crate::feed::loop_feed::LoopFeed;
+use crate::feed::loop_frame::LoopFrame;
 use crate::feed::loop_pace::LoopPace;
 use crate::feed::loop_status::LoopStatus;
 use crate::loop_stepper::LoopStepper;
@@ -24,6 +25,9 @@ use crate::thread::loop_pause_reason::LoopPauseReason;
 use crate::thread::loop_refusal::LoopRefusal;
 use crate::thread::loop_step::LoopStep;
 use crate::thread::loop_step_taken::LoopStepTaken;
+use crate::timing::loop_spans::LoopSpans;
+use crate::timing::loop_tick_times::LoopTickTimes;
+use crate::timing::loop_timing_window::LoopTimingWindow;
 
 /// Ticks the thread may fall behind its clock, a quarter of a second at the default rate, before the clock gives up
 /// that time rather than stepping through it all at once.
@@ -70,6 +74,7 @@ impl<S: LoopState> GameLoop<S> {
     let events: Arc<LoopEvents<S::Event>> = Arc::new(LoopEvents::default());
     let is_stopping: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let mut holds: LoopHolds = LoopHolds::default();
+    let window: LoopTimingWindow = LoopTimingWindow::new(S::SPANS, clock.get_step());
 
     if let Some(reason) = paused_by {
       holds.hold(reason);
@@ -77,6 +82,8 @@ impl<S: LoopState> GameLoop<S> {
     }
 
     feed.publish(clock.get_instant(stepper.get_time().tick), stepper.get_frame());
+    // Every span named from the start, before any is timed.
+    feed.set_timings(window.get_timings());
 
     let handle: JoinHandle<()> = thread::Builder::new().name(String::from("xrf-game-loop")).spawn({
       let outlets: LoopOutlets<S> = LoopOutlets {
@@ -92,6 +99,8 @@ impl<S: LoopState> GameLoop<S> {
         step: None,
         replay,
         witness,
+        times: LoopTickTimes::new(S::SPANS.len()),
+        window,
       };
 
       // Before the thread starts, so the pace a held session starts in is read from the loop's first moment.
@@ -272,6 +281,10 @@ struct LoopThread<S: LoopState> {
   /// The recorded session being stepped again, until its end.
   replay: Option<LoopCommandLog<S::Command>>,
   witness: Option<Box<dyn LoopWitness<S>>>,
+  /// The tick being timed, written over every tick.
+  times: LoopTickTimes,
+  /// What the ticks' times come to, published every tick beside the pace.
+  window: LoopTimingWindow,
 }
 
 impl<S: LoopState> LoopThread<S> {
@@ -319,6 +332,11 @@ impl<S: LoopState> LoopThread<S> {
       // The tick's work from its commands to its witness, the sleep before it left out.
       xrf_profiler::scope!("loop tick");
 
+      // Read only into the tick's times, which nothing the state steps by ever reads.
+      let started: Instant = Instant::now();
+
+      self.times.lateness = started.saturating_duration_since(due);
+
       let from: u64 = self.stepper.get_time().tick;
 
       self.gather(from, receiver, &mut commands);
@@ -327,7 +345,14 @@ impl<S: LoopState> LoopThread<S> {
         witness.see_commands(from, &commands);
       }
 
-      match self.stepper.step(commands.drain(..)) {
+      let stepping: Instant = Instant::now();
+      let stepped: XrfResult<Vec<S::Event>> = self
+        .stepper
+        .step_timed(commands.drain(..), LoopSpans::timed(&mut self.times.spans));
+
+      self.times.step = stepping.elapsed();
+
+      match stepped {
         Ok(events) => outlets.events.push(from, events),
         Err(error) => {
           log::error!("Game loop faulted at tick {from} and steps no further: {error}");
@@ -343,9 +368,12 @@ impl<S: LoopState> LoopThread<S> {
       let tick: u64 = self.stepper.get_time().tick;
 
       ending.tick = tick;
-      outlets
-        .feed
-        .publish(self.clock.get_instant(tick), self.stepper.get_frame());
+
+      let framing: Instant = Instant::now();
+      let frame: LoopFrame<S::Frame> = self.stepper.get_frame();
+
+      self.times.frame = framing.elapsed();
+      outlets.feed.publish(self.clock.get_instant(tick), frame);
 
       // The step's last frame is published before its pace says it holds still there.
       if let Some(step) = self.step
@@ -365,6 +393,11 @@ impl<S: LoopState> LoopThread<S> {
       }
 
       let now: Instant = Instant::now();
+
+      self.times.tick = now.saturating_duration_since(started);
+      self.window.record(&self.times);
+      outlets.feed.set_timings(self.window.get_timings());
+
       let behind: u64 = self.clock.get_tick_at(now).saturating_sub(tick);
 
       if behind > MOST_BEHIND {

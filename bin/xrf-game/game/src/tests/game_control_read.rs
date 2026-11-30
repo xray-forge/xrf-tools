@@ -31,6 +31,7 @@ use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, create_lent, record, state};
+use crate::timing::game_tick_times::GameTickTimes;
 use crate::view::game_followed::GameFollowed;
 use crate::view::game_viewpoint::GameViewpoint;
 
@@ -44,8 +45,8 @@ fn start(state: GameState) -> GameLoop<GameState> {
   GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, LoopSession::default()).expect("the loop starts")
 }
 
-/// What presentation shows with the view on the actor, the window's input playing, nothing drawn, the normal picture
-/// and no memory read.
+/// What presentation shows with the view on the actor, the window's input playing, nothing drawn, the normal picture,
+/// no memory read and no tick times.
 fn show_nothing() -> GameStatusShown {
   GameStatusShown::of(
     &GameFollowed::Actor,
@@ -54,7 +55,26 @@ fn show_nothing() -> GameStatusShown {
     &BTreeSet::new(),
     GameDebugView::Final,
     GameMemoryReading::default(),
+    None,
   )
+}
+
+/// What presentation shows as `show_nothing` does, with `game`'s tick times as it last published them.
+fn show_ticks(game: &GameLoop<GameState>) -> GameStatusShown {
+  GameStatusShown {
+    tick_times: Some(GameTickTimes::read(game)),
+    ..show_nothing()
+  }
+}
+
+/// Waits until `game` ended its first second of ticks, so every tick time is known.
+fn wait_for_a_window(game: &GameLoop<GameState>) {
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while game.get_feed().get_timings().window.is_none() {
+    assert!(Instant::now() < deadline, "no second of ticks ended");
+    std::thread::sleep(Duration::from_millis(20));
+  }
 }
 
 /// What the settings and frame times a read's lend borrows hold.
@@ -195,7 +215,7 @@ fn collect_number_names(object: &Map<String, Value>, names: &mut Vec<String>) {
 
 /// The number-holding fields of `reading` whose name names no unit and is no count or id.
 fn find_unitless(reading: &Value) -> Vec<String> {
-  const UNITS: [&str; 7] = ["Ms", "M", "S", "Deg", "Bytes", "Px", "PerS"];
+  const UNITS: [&str; 8] = ["Us", "Ms", "M", "S", "Deg", "Bytes", "Px", "PerS"];
   const COUNTS_AND_IDS: [&str; 22] = [
     "tick",
     "id",
@@ -225,7 +245,7 @@ fn find_unitless(reading: &Value) -> Vec<String> {
   collect_number_names(reading.as_object().expect("an object"), &mut names);
   names.retain(|name| {
     let is_unit: bool = UNITS.iter().any(|unit| name.ends_with(unit));
-    let is_counted: bool = COUNTS_AND_IDS.contains(&name.as_str()) || name.ends_with("Tick");
+    let is_counted: bool = COUNTS_AND_IDS.contains(&name.as_str()) || name.ends_with("Tick") || name.ends_with("Ticks");
 
     !is_unit && !is_counted
   });
@@ -274,6 +294,7 @@ fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
         committed_bytes: Some(1_800_000_000),
         ..GameMemoryReading::default()
       },
+      None,
     ),
   );
 
@@ -292,6 +313,39 @@ fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
 
   assert_eq!(nothing["drawn"], json!([]));
   assert_eq!(nothing["debugView"], "off");
+}
+
+#[test]
+fn answers_the_status_read_with_the_loops_tick_times_by_span_in_microseconds() {
+  let game: GameLoop<GameState> = start(state());
+
+  wait_for_a_window(&game);
+
+  let status: Value = read_status(&game, &show_ticks(&game));
+  let ticks: &Value = &status["loop"];
+  let names: Vec<&str> = ticks["spans"]
+    .as_array()
+    .expect("the spans")
+    .iter()
+    .filter_map(|span| span["name"].as_str())
+    .collect();
+
+  assert_eq!(names, ["tick", "step", "movement", "physics step", "alife", "frame"]);
+  assert_eq!(ticks["windowTicks"], 100, "a second at the default rate");
+  assert_eq!(ticks["tickLengthUs"], 10_000.0);
+  assert!(ticks["lateTicks"].is_u64(), "{ticks}");
+  assert_eq!(ticks["lateness"]["name"], "lateness");
+
+  for span in ticks["spans"]
+    .as_array()
+    .expect("the spans")
+    .iter()
+    .chain([&ticks["lateness"]])
+  {
+    for figure in ["lastUs", "meanUs", "worstUs"] {
+      assert!(span[figure].is_number(), "{figure} of {span}");
+    }
+  }
 }
 
 #[test]
@@ -665,11 +719,31 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
     &BTreeSet::new(),
     GameDebugView::Final,
     GameMemoryReading::default(),
+    None,
   );
 
   assert_eq!(
     list_keys(&read_status(&game, &flying)),
     list_keys(&read_status(&game, &show_nothing()))
+  );
+
+  // The loop's tick times hold the same fields before a tick is timed and once a second of them ran.
+  let unread: Value = read_status(&game, &show_nothing());
+
+  wait_for_a_window(&game);
+
+  let ticked: Value = read_status(&game, &show_ticks(&game));
+
+  assert_eq!(list_keys(&unread["loop"]), list_keys(&ticked["loop"]));
+  assert_eq!(
+    list_keys(&unread["loop"]["lateness"]),
+    list_keys(&ticked["loop"]["lateness"])
+  );
+  assert_eq!(unread["loop"]["spans"], json!([]), "a list is present though empty");
+  assert!(unread["loop"]["windowTicks"].is_null() && unread["loop"]["lateTicks"].is_null());
+  assert_eq!(
+    list_keys(&ticked["loop"]["spans"][0]),
+    list_keys(&ticked["loop"]["lateness"])
   );
 
   let lending: Lending = Lending::new();
@@ -703,6 +777,8 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
 
   viewpoint.stand_free(MovementCamera::looking_at(Vec3::ZERO, Vec3::Z), Instant::now());
 
+  wait_for_a_window(&game);
+
   let status: Value = read_status(
     &game,
     &GameStatusShown::of(
@@ -712,6 +788,7 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
       &BTreeSet::new(),
       GameDebugView::Final,
       GameMemoryReading::default(),
+      Some(GameTickTimes::read(&game)),
     ),
   );
   let object: Value = answer(GameControlRead::default().read(

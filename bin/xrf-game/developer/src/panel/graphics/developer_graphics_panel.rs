@@ -14,9 +14,9 @@ use crate::panel::graphics::developer_setting::DeveloperSetting;
 use crate::panel::table::developer_table_view::DeveloperTableView;
 
 /// The graphics panel: what the frames cost and what draws them, in sections a header opens or shuts, the recent frame
-/// times and the phases open at first; the passes' GPU time behind a switch that times them; and the render, view and
-/// upscaling settings, each edited as text and set as the console sets it once Enter is pressed. It draws a
-/// `DeveloperGraphics` the game fills, and holds only the setting being typed into.
+/// times and the phases open at first; the game loop's tick times by span; the passes' GPU time behind a switch that
+/// times them; and the render, view and upscaling settings, each edited as text and set as the console sets it once
+/// Enter is pressed. It draws a `DeveloperGraphics` the game fills, and holds only the setting being typed into.
 #[derive(Debug, Default)]
 pub struct DeveloperGraphicsPanel {
   graphics: DeveloperGraphics,
@@ -141,6 +141,9 @@ impl DeveloperPanel for DeveloperGraphicsPanel {
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {
         DeveloperTableView::show(ui, &tables.get_phases(), Self::NO_REPORT);
       });
+    });
+    DeveloperSection::show(ui, "Loop ticks", false, |ui| {
+      DeveloperTableView::show(ui, self.graphics.get_ticks(), "No game loop runs yet");
     });
     DeveloperSection::show(ui, "Encode groups", false, |ui| {
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {

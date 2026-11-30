@@ -12,7 +12,8 @@ session checks (`src/tests/loop_stepper.rs`).
 
 - `LoopState` is the composition root: the whole state as the game puts its systems together, whose `Command` is every
   change from outside (the player, the console, an agent). It routes each command to its system, steps its systems in
-  its order, tells its `Event`s, and publishes a `Frame` presentation reads.
+  its order, tells its `Event`s, publishes a `Frame` presentation reads, and names the spans of its step it times
+  (`SPANS`, [what presentation reads](#what-presentation-reads)).
 - `LoopSystem` is one part of the state and its rules (movement, A-Life). It owns its state and reaches nothing else by
   itself: what it needs of the rest (the registry's tables, another system's values, where it tells its events, the
   hook registry) is its `Context`, which the root hands it each step (`()` for none). Dependencies are injected as typed
@@ -75,6 +76,17 @@ takes it, and a session paused and stepped replays to the same values as one tic
   copy of the pace; `is_paused` says whether what is drawn is the latest tick's, carried nowhere.
 - `LoopEvents` queues what the steps told, each `LoopEvent` stamped with its tick, in order, never dropped or merged
   however rarely presentation takes them, unlike the frames, which it samples.
+- The feed also carries `LoopTimings`, what the ticks cost (`get_timings`), published every tick beside the pace and
+  never in a frame: the whole tick (the sleep left out), the state's step, each span the state names, and the frame's
+  assembly, each a `LoopTiming` with its latest time and its mean and worst over the last window of a second's ticks
+  (whole windows one after another, not a sliding one); how late each tick's work began after its due instant; and
+  how many ticks of the window began more than a tick late. The state names its spans (`LoopState::SPANS`, each a
+  `LoopSpan` at its own index) so the loop knows none of its systems, and times each through the `LoopSpans` its
+  step is handed (`spans.time(span)`, timed until dropped), which only the loop's thread fills from the clock:
+  `LoopStepper::step` times nothing and reads no clock, `step_timed` times into the times it is given. The state
+  never reads a time back, so a state stepped timed comes to the state stepped untimed, and nothing timed is
+  recorded or digested. A tick reads the clock eleven times beyond its sleep (its start, the step's two ends, two for
+  each span, the frame's two ends) and copies a few spans under the feed's lock, allocating nothing.
 
 ## Checks
 

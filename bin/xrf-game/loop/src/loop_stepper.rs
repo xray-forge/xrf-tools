@@ -5,6 +5,7 @@ use xrf_error::XrfResult;
 use crate::clock::loop_time::LoopTime;
 use crate::feed::loop_frame::LoopFrame;
 use crate::state::loop_state::LoopState;
+use crate::timing::loop_spans::LoopSpans;
 
 /// The game's state and the fixed step that moves it: a pure function of its state and the commands a tick takes,
 /// with no clock of its own, so a test steps it as the thread does.
@@ -32,12 +33,25 @@ impl<S: LoopState> LoopStepper<S> {
   }
 
   /// Takes the commands that arrived since the last tick, in the order they arrived, and moves the state on a step,
-  /// answering what the step told presentation.
+  /// answering what the step told presentation; its spans are not timed.
   ///
   /// # Errors
   ///
   /// Returns the fault the step met; the tick then stands where it was.
   pub fn step(&mut self, commands: impl IntoIterator<Item = S::Command>) -> XrfResult<Vec<S::Event>> {
+    self.step_timed(commands, LoopSpans::untimed())
+  }
+
+  /// Steps as `step` does, the state's spans timed through `spans`; the state comes to the same however they are.
+  ///
+  /// # Errors
+  ///
+  /// Returns the fault the step met; the tick then stands where it was.
+  pub fn step_timed(
+    &mut self,
+    commands: impl IntoIterator<Item = S::Command>,
+    mut spans: LoopSpans<'_>,
+  ) -> XrfResult<Vec<S::Event>> {
     xrf_profiler::scope!("loop step");
 
     let mut events: Vec<S::Event> = Vec::new();
@@ -46,7 +60,7 @@ impl<S: LoopState> LoopStepper<S> {
       self.state.apply(command);
     }
 
-    self.state.step(&self.time, &mut events)?;
+    self.state.step(&self.time, &mut events, &mut spans)?;
     self.time = self.time.next();
 
     Ok(events)

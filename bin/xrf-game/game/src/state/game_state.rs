@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_hooks::HookRegistry;
-use xrf_game_loop::{LoopState, LoopSystem, LoopTime};
+use xrf_game_loop::{LoopSpan, LoopSpans, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{Movement, MovementContext, MovementEvent};
 use xrf_game_objects::{ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
@@ -27,10 +27,23 @@ pub struct GameState {
   pub hooks: HookRegistry,
 }
 
+impl GameState {
+  /// The player's movement in a step, as the loop's readouts name it.
+  pub(crate) const MOVEMENT: LoopSpan = LoopSpan::new(0, "movement");
+
+  /// The level's physics world stepped.
+  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(1, "physics step");
+
+  /// A-Life's switch, schedule and hooks.
+  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(2, "alife");
+}
+
 impl LoopState for GameState {
   type Command = GameCommand;
   type Frame = GameFrame;
   type Event = GameEvent;
+
+  const SPANS: &'static [LoopSpan] = &[Self::MOVEMENT, Self::PHYSICS, Self::ALIFE];
 
   fn apply(&mut self, command: GameCommand) {
     match command {
@@ -50,8 +63,9 @@ impl LoopState for GameState {
 
   /// Movement first, walking the player in the level's physics world and writing its record, then the world's bodies,
   /// then the game's time, then A-Life, which weighs where the player stands after this tick's move. What each system
-  /// tells goes to `events`, routed as the game's, A-Life's once its own hooks heard it.
-  fn step(&mut self, time: &LoopTime, events: &mut Vec<GameEvent>) -> XrfResult<()> {
+  /// tells goes to `events`, routed as the game's, A-Life's once its own hooks heard it. Each system is timed as its
+  /// span through `spans`, which no system is handed.
+  fn step(&mut self, time: &LoopTime, events: &mut Vec<GameEvent>, spans: &mut LoopSpans<'_>) -> XrfResult<()> {
     let GameProgress {
       objects,
       alife,
@@ -67,6 +81,8 @@ impl LoopState for GameState {
 
     {
       xrf_profiler::scope!("movement");
+      let _timed = spans.time(Self::MOVEMENT);
+
       self.movement.step(
         time,
         MovementContext {
@@ -80,6 +96,8 @@ impl LoopState for GameState {
 
     {
       xrf_profiler::scope!("physics step");
+      let _timed = spans.time(Self::PHYSICS);
+
       self.level.physics.step(time.step.as_secs_f32())?;
     }
 
@@ -90,6 +108,8 @@ impl LoopState for GameState {
 
     {
       xrf_profiler::scope!("alife");
+      let _timed = spans.time(Self::ALIFE);
+
       alife.step(
         time,
         AlifeContext {

@@ -41,6 +41,7 @@ use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
+use crate::record::game_state_digest::GameStateDigest;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
@@ -353,6 +354,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "set_weather_fx",
       "status",
       "step",
+      "tick_times",
       "tools",
       "weather",
       "weather_list",
@@ -759,6 +761,92 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
   );
   played.run("debug_view off");
   assert_eq!(played.run("frame_times 1").lines[1..], ["Drawing: squads, switch"]);
+}
+
+#[test]
+fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
+  let mut idle: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(
+    idle.run("tick_times"),
+    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+  );
+
+  // Held from its start: every span named, no figure known.
+  let mut held: Played = Played::running(LoopSession {
+    paused_by: Some(GamePauseReason::DEVELOPER),
+    ..LoopSession::default()
+  });
+
+  assert_eq!(
+    held.run("tick_times").lines,
+    [
+      "span          last ms  mean ms  worst ms",
+      "tick                -        -         -",
+      "step                -        -         -",
+      "movement            -        -         -",
+      "physics step        -        -         -",
+      "alife               -        -         -",
+      "frame               -        -         -",
+      "lateness            -        -         -",
+      "No second of ticks has run yet: means, worsts and late ticks come once one has",
+    ]
+  );
+
+  // Running, once a second of ticks ran: a figure in every cell, and what the window covered.
+  let mut played: Played = Played::running(LoopSession::default());
+  let deadline: Instant = Instant::now() + WAIT;
+  let game: &GameLoop<GameState> = played.game.as_ref().expect("a game runs");
+
+  while game.get_feed().get_timings().window.is_none() {
+    assert!(Instant::now() < deadline, "no second of ticks ended");
+    std::thread::sleep(Duration::from_millis(20));
+  }
+
+  let answer: ConsoleAnswer = played.run("tick_times");
+
+  assert!(!answer.is_failed);
+  assert_eq!(answer.lines.len(), 9, "{:?}", answer.lines);
+  assert!(
+    answer.lines[1..8].iter().all(|line| !line.contains(" -")),
+    "{:?}",
+    answer.lines
+  );
+  assert!(
+    answer.lines[8].starts_with("Over the last 100 ticks, ")
+      && answer.lines[8].ends_with(" began more than a tick (10.0 ms) late"),
+    "{}",
+    answer.lines[8]
+  );
+}
+
+/// A read of the loop's tick times, by the console or the status, moves no tick and changes nothing the state's digest
+/// covers.
+#[test]
+fn reads_the_tick_times_without_moving_the_state() {
+  let mut played: Played = Played::running(LoopSession {
+    paused_by: Some(GamePauseReason::DEVELOPER),
+    ..LoopSession::default()
+  });
+  let digest = |played: &Played| {
+    played
+      .game
+      .as_ref()
+      .expect("a game runs")
+      .snapshot(|stepper| GameStateDigest::of(stepper.get_time().tick, stepper.get_state()))
+      .recv_timeout(WAIT)
+      .expect("the loop answers")
+  };
+  let before: GameStateDigest = digest(&played);
+  let tick: u64 = played.read_tick();
+
+  for _ in 0..3 {
+    assert!(!played.run("tick_times").is_failed);
+    assert!(!wait_answer(&mut played.ask("status")).is_failed);
+  }
+
+  assert_eq!(played.read_tick(), tick);
+  assert_eq!(digest(&played), before);
 }
 
 #[test]

@@ -165,6 +165,20 @@ focus never pauses. A command sent while paused waits for the tick that takes it
 recorded; nothing of either is in `GameState` or a digest. The frame readout shows `Tick 4210 · paused` or
 `Tick 4203 · stepping to 4210`.
 
+## What the ticks cost
+
+The loop times every tick it runs and publishes the figures beside its pace (`LoopFeed::get_timings`,
+[xrf-game-loop](../loop/README.md)): the whole tick with its sleep left out, the step, each system `GameState` names
+as a span (`GameState::SPANS`: `movement`, `physics step`, `alife`, the names of their profiler scopes), and the
+frame's assembly, each with its latest time and its mean and worst over the last second of ticks; how late a tick's
+work began after its due time, and how many of the second's ticks began more than a tick late. The state only hands
+the spans on, so nothing timed reaches `GameState`, a recording or a digest
+(`src/tests/game_recording.rs` walks to the same digests timed and untimed). One read of the feed, `GameTickTimes`
+(`timing/`), makes everything shown of it: the frame readout's line under the game's own
+(`Loop  0.42 ms · worst  1.30 ms · late  0.90 ms`, then `· 2 late` while any tick was late), the graphics panel's
+Loop ticks table, the console's `tick_times` (that table as lines, then
+`Over the last 100 ticks, 0 began more than a tick (10.0 ms) late`), and the status reading's `loop`.
+
 ## Drawing in the view
 
 What the developer's tools draw into the view goes through one sender, `GameDrawing` (`draw/`), from each build of
@@ -302,7 +316,8 @@ lends each layer in turn, so no layer holds another:
   lends the panels (`GamePanelLent`, which lends only what panels read): the status, A-Life and an object through the
   loop's `GameRead`s, the frame from the view's latest report and frame times, the weather through
   `GameWeatherShown`, the sound through a `GameSoundRead` of its own, made at most four times a second. The status's
-  presentation half (what the view follows, window input, what is drawn, the debug view, memory) is one
+  presentation half (what the view follows, window input, what is drawn, the debug view, memory, the loop's tick
+  times as `loop`, in microseconds) is one
   `GameStatusShown`, read from the layer context, which owns it for the developer layer and the control alike. What is
   unanswered as play ends is answered as failed. A failure is answered as its reason alone, which the bridge says the
   game refused.
@@ -311,8 +326,8 @@ lends each layer in turn, so no layer holds another:
   empty where there is nothing; why something is absent is a string field beside it named for it with `Absent`
   (`listsAbsent`, `reportAbsent`, `audioAbsent`, `frameTimesAbsent`, `gpuTimeAbsent`, `graphAbsent`), `null` where it
   is not absent; a frame read names the `sections` it answered, a section not asked null with no reason. Every number
-  the game's own views write names its unit (`positionM`, `headingDeg`, `untilUpdateMs`, `committedBytes`, `widthPx`,
-  `speedMPerS`) or is plainly a count, an id, a tick or a ratio (`timeFactor`). The renderer's and the world's
+  the game's own views write names its unit (`positionM`, `headingDeg`, `untilUpdateMs`, `worstUs`, `committedBytes`,
+  `widthPx`, `speedMPerS`) or is plainly a count, an id, a tick or ticks, or a ratio (`timeFactor`). The renderer's and the world's
   reports a reading carries keep their own names (a frame's `phases` and `passes` milliseconds, its `memory` bytes,
   the weather report's `time` seconds, the sound report's `gameTime` milliseconds).
   <!-- todo: name the units of the renderer's and the world's report fields an agent reads, as the game's views do -->
@@ -327,7 +342,8 @@ lends each layer in turn, so no layer holds another:
   forgotten at exit. Each panel has its own source (`GamePanelSource`, registered once in `GamePanelSources`), which
   owns its view, fills it only while open from what the build lends (`GamePanelLent`), lets go of its reads while shut,
   and hands over what the panel asked (`GamePanelAsk`). `graphics` (`GameGraphicsPanel`): the
-  recent frame times, the frame report's phases, passes, sizes, counts, memory and render graph, and the render, view
+  recent frame times, the loop's tick times (`GameTickTimes`' table), the frame report's phases, passes, sizes,
+  counts, memory and render graph, and the render, view
   and upscaling settings, an edit or its switch for timing passes on the GPU run as the console line that sets it,
   answered in the drawer. `alife` (`GameAlifePanel`): where A-Life stands, its last update with the tick it ran at,
   and the 50 online objects and squads nearest the player, read from the loop four times a second at most, one read

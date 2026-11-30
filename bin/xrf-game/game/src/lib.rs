@@ -28,6 +28,7 @@ pub(crate) mod state;
 #[cfg(test)]
 mod tests;
 pub(crate) mod time;
+pub(crate) mod timing;
 pub(crate) mod view;
 pub(crate) mod weather;
 

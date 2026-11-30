@@ -5,17 +5,20 @@ use xrf_renderer::RenderFrameReport;
 use crate::panel::graphics::developer_frame_strip::DeveloperFrameStrip;
 use crate::panel::graphics::developer_graphics_ask::DeveloperGraphicsAsk;
 use crate::panel::graphics::developer_setting::DeveloperSetting;
+use crate::panel::table::developer_table::DeveloperTable;
 
 /// What the graphics panel shows, as the game fills it: the recent frame times as a strip, the latest frame report the
 /// renderer sent, which its tables are read from (`DeveloperGraphicsTables`), with the bytes the process has committed
-/// of its own memory as the readout shows them, and the render, view and upscaling settings as the game's store holds
-/// them, with whether the passes are timed on the GPU. What the panel asks of the settings is kept for the game to take
-/// (`take_asked`). It names no egui type, so it is tested without one.
+/// of its own memory as the readout shows them, the game loop's tick times as the game tabulates them, and the render,
+/// view and upscaling settings as the game's store holds them, with whether the passes are timed on the GPU. What the
+/// panel asks of the settings is kept for the game to take (`take_asked`). It names no egui type, so it is tested
+/// without one.
 #[derive(Debug, Default)]
 pub struct DeveloperGraphics {
   strip: DeveloperFrameStrip,
   report: Option<Arc<RenderFrameReport>>,
   committed: Option<u64>,
+  ticks: DeveloperTable,
   settings: Vec<DeveloperSetting>,
   is_gpu_timed: bool,
   asked: Vec<DeveloperGraphicsAsk>,
@@ -49,6 +52,16 @@ impl DeveloperGraphics {
   /// Shows `committed` bytes from the next build, as the readout shows them.
   pub fn set_committed(&mut self, committed: Option<u64>) {
     self.committed = committed;
+  }
+
+  /// What the game loop's ticks cost by span, as the game tabulates it; no rows while no game runs.
+  pub fn get_ticks(&self) -> &DeveloperTable {
+    &self.ticks
+  }
+
+  /// Shows `ticks` from the next build.
+  pub fn set_ticks(&mut self, ticks: DeveloperTable) {
+    self.ticks = ticks;
   }
 
   /// The settings shown, in path order.

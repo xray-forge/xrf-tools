@@ -6,13 +6,14 @@ use crate::read::game_free_camera_reading::GameFreeCameraReading;
 use crate::read::game_memory_reading::GameMemoryReading;
 use crate::read::game_status_shown::GameStatusShown;
 use crate::state::game_status::GameStatus;
+use crate::timing::game_tick_times_reading::GameTickTimesReading;
 
 /// Where the game stands, as an agent reads it from one status read, the read the console's `status` says as lines:
 /// the level, the tick, the time of day as a clock shows it and in game seconds since midnight, the time factor, the
 /// actor's camera, what the view follows and the free camera while one flies, where A-Life stands, whether a replay
 /// plays, whether the window's own input plays, what the developer's tools draw into the view and which picture it
-/// shows, and the memory the readout shows. Assembled in one place from the loop's status and what presentation shows
-/// (`GameStatusShown`).
+/// shows, and the memory and the loop's tick times the readout shows. Assembled in one place from the loop's status
+/// and what presentation shows (`GameStatusShown`).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatusReading<'a> {
@@ -46,6 +47,10 @@ pub(crate) struct GameStatusReading<'a> {
   pub debug_view: &'static str,
   /// The process's and the GPU's memory in bytes, as the readout shows them as the read was taken.
   pub memory: GameMemoryReading,
+  /// What the loop's ticks cost by span in microseconds, and how late they began, as the readout shows it as the read
+  /// was taken.
+  #[serde(rename = "loop")]
+  pub tick_times: GameTickTimesReading,
 }
 
 impl<'a> GameStatusReading<'a> {
@@ -73,6 +78,7 @@ impl<'a> GameStatusReading<'a> {
       drawn: shown.drawn.clone(),
       debug_view: shown.debug_view,
       memory: shown.memory,
+      tick_times: GameTickTimesReading::of(shown.tick_times.as_ref()),
     }
   }
 }

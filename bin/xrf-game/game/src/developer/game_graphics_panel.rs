@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_game_developer::{
   DeveloperFrameStrip, DeveloperGraphics, DeveloperGraphicsAsk, DeveloperGraphicsPanel, DeveloperPanel,
-  DeveloperSetting,
+  DeveloperSetting, DeveloperTable,
 };
 use xrf_game_settings::{GameSettingEntry, GameSettings, GameSettingsGroup, GameSettingsStore};
 
@@ -11,11 +11,12 @@ use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
+use crate::timing::game_tick_times::GameTickTimes;
 
 /// The game's side of the graphics panel: what it fills the panel with while it is open (the view's recent frame times
-/// as its strip, the latest frame report with the process's memory, and the settings the panel edits as the store
-/// holds them), and the console lines its asks become, so a setting changed in the panel is set as the console sets
-/// it, held to the same bounds and refused the same way, the answer shown in the drawer.
+/// as its strip, the latest frame report with the process's memory, the loop's tick times, and the settings the panel
+/// edits as the store holds them), and the console lines its asks become, so a setting changed in the panel is set as
+/// the console sets it, held to the same bounds and refused the same way, the answer shown in the drawer.
 #[derive(Debug, Default)]
 pub(crate) struct GameGraphicsPanel {
   view: DeveloperGraphicsPanel,
@@ -68,8 +69,8 @@ impl GamePanelSource for GameGraphicsPanel {
   }
 
   /// Fills the panel: the strip from the lent frame times, copied under their lock and sorted after; the latest frame
-  /// report and the process's memory as last read; and the settings of the lent store, listed again only where they
-  /// changed since the last fill.
+  /// report and the process's memory as last read; the lent loop's tick times as it last published them; and the
+  /// settings of the lent store, listed again only where they changed since the last fill.
   fn fill(&mut self, lent: &GamePanelLent<'_>) {
     let store: &GameSettingsStore = lent.settings;
     let times: Vec<f32> = lent
@@ -82,6 +83,9 @@ impl GamePanelSource for GameGraphicsPanel {
     graphics.set_strip(Self::create_strip(times));
     graphics.set_report(lent.frame_report.clone());
     graphics.set_committed(lent.process_memory.map(|memory| memory.committed));
+    graphics.set_ticks(lent.game_loop.map_or_else(DeveloperTable::default, |game_loop| {
+      GameTickTimes::read(game_loop).create_table()
+    }));
 
     if self.shown.as_ref() != Some(store.get()) {
       graphics.set_settings(Self::list_settings(store));

@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_loop::{LoopFeed, LoopFrame, LoopState, LoopTime};
+use xrf_game_loop::{LoopFeed, LoopFrame, LoopSpans, LoopState, LoopTime};
 use xrf_game_movement::{MovementCamera, MovementInputState};
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
@@ -233,6 +233,7 @@ fn frames_each_online_object_with_what_holds_it() {
         step: Duration::from_millis(10),
       },
       &mut Vec::<GameEvent>::new(),
+      &mut LoopSpans::untimed(),
     )
     .expect("a step");
 

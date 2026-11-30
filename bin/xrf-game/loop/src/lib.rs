@@ -6,6 +6,7 @@ pub(crate) mod loop_stepper;
 pub(crate) mod record;
 pub(crate) mod state;
 pub(crate) mod thread;
+pub(crate) mod timing;
 
 #[cfg(test)]
 mod tests;
@@ -32,3 +33,8 @@ pub use crate::thread::loop_pace_taken::LoopPaceTaken;
 pub use crate::thread::loop_pause_reason::LoopPauseReason;
 pub use crate::thread::loop_refusal::LoopRefusal;
 pub use crate::thread::loop_step_taken::LoopStepTaken;
+pub use crate::timing::loop_span::LoopSpan;
+pub use crate::timing::loop_span_timed::LoopSpanTimed;
+pub use crate::timing::loop_spans::LoopSpans;
+pub use crate::timing::loop_timing::LoopTiming;
+pub use crate::timing::loop_timings::LoopTimings;

@@ -6,12 +6,15 @@ use crate::draw::game_draw_kind::GameDrawKind;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::read::game_free_camera_reading::GameFreeCameraReading;
 use crate::read::game_memory_reading::GameMemoryReading;
+use crate::run::game_running::GameRunning;
+use crate::timing::game_tick_times::GameTickTimes;
 use crate::view::game_followed::GameFollowed;
 
 /// What presentation shows as a status read is taken, read on the main thread from the layer context, which owns it
 /// for the developer layer and the control endpoint alike: what the view follows and the free camera where one flies,
 /// whether the window's own input plays, what the tools draw into the view and which picture it shows, and the memory
-/// the readout shows. The status reading's one presentation input, so no part of it is left at a default.
+/// and the loop's tick times the readout shows. The status reading's one presentation input, so no part of it is left
+/// at a default.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameStatusShown {
   /// What the view follows: `actor` or `free`.
@@ -26,6 +29,8 @@ pub(crate) struct GameStatusShown {
   pub debug_view: &'static str,
   /// The process's and the GPU's memory as the readout shows them.
   pub memory: GameMemoryReading,
+  /// What the loop's ticks cost as the readout shows it, none while no game runs.
+  pub tick_times: Option<GameTickTimes>,
 }
 
 impl GameStatusShown {
@@ -38,11 +43,16 @@ impl GameStatusShown {
       context.panels.get_drawn(),
       context.panels.get_debug_view(),
       GameMemoryReading::of(context.memory.get_last(), context.view.get_frame_report().as_deref()),
+      context
+        .flow
+        .get_running()
+        .map(|running: &GameRunning| GameTickTimes::read(running.get_loop())),
     )
   }
 
   /// What is shown with the view following `followed`, a free camera's taken where it stands at `now`, the window's
-  /// input playing by `is_window_input`, the tools drawing `drawn` and the view showing `debug_view`, and `memory`.
+  /// input playing by `is_window_input`, the tools drawing `drawn` and the view showing `debug_view`, `memory`, and the
+  /// loop's `tick_times`.
   pub(crate) fn of(
     followed: &GameFollowed,
     now: Instant,
@@ -50,6 +60,7 @@ impl GameStatusShown {
     drawn: &BTreeSet<GameDrawKind>,
     debug_view: GameDebugView,
     memory: GameMemoryReading,
+    tick_times: Option<GameTickTimes>,
   ) -> Self {
     Self {
       view: followed.get_name(),
@@ -60,6 +71,7 @@ impl GameStatusShown {
       drawn: drawn.iter().map(|kind| kind.get_name()).collect(),
       debug_view: debug_view.get_name(),
       memory,
+      tick_times,
     }
   }
 }

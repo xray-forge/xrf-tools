@@ -21,6 +21,7 @@ use crate::read::game_read::GameRead;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
+use crate::timing::game_tick_times::GameTickTimes;
 
 /// What one line of the game's console runs against, borrowed for that line: the settings store play owns, whose
 /// settings are the console's variables; the developer layer's panels the game holds open; whether the window's own
@@ -117,6 +118,15 @@ impl GameConsoleState<'_> {
   pub(crate) fn with_frame_times(&self, act: impl FnOnce(&Mutex<GameFrameTimes>) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.game.as_ref() {
       Some(game) => act(game.frame_times),
+      None => ConsoleAnswer::fail(Self::NO_GAME),
+    }
+  }
+
+  /// Runs `act` on what the running game's loop last published of its ticks' costs, answering what it answers; where
+  /// no game runs yet, that none does.
+  pub(crate) fn with_tick_times(&self, act: impl FnOnce(&GameTickTimes) -> ConsoleAnswer) -> ConsoleAnswer {
+    match self.get_loop() {
+      Some(game_loop) => act(&GameTickTimes::read(game_loop)),
       None => ConsoleAnswer::fail(Self::NO_GAME),
     }
   }

@@ -3,6 +3,8 @@ use xrf_error::{XrfError, XrfResult};
 use crate::clock::loop_time::LoopTime;
 use crate::state::loop_state::LoopState;
 use crate::state::loop_system::LoopSystem;
+use crate::timing::loop_span::LoopSpan;
+use crate::timing::loop_spans::LoopSpans;
 
 /// A composition root holding a speed and one system, which it hands the speed each step.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -52,11 +54,18 @@ impl LoopSystem for TestCounter {
   }
 }
 
+impl TestState {
+  /// The counter's step, the one span it times.
+  pub(crate) const COUNTER: LoopSpan = LoopSpan::new(0, "counter");
+}
+
 impl LoopState for TestState {
   type Command = TestCommand;
   type Frame = TestFrame;
   /// The value each step left, told every step.
   type Event = f32;
+
+  const SPANS: &'static [LoopSpan] = &[Self::COUNTER];
 
   fn apply(&mut self, command: TestCommand) {
     match command {
@@ -66,8 +75,12 @@ impl LoopState for TestState {
     }
   }
 
-  fn step(&mut self, time: &LoopTime, events: &mut Vec<f32>) -> XrfResult<()> {
-    self.counter.step(time, &self.speed)?;
+  fn step(&mut self, time: &LoopTime, events: &mut Vec<f32>, spans: &mut LoopSpans<'_>) -> XrfResult<()> {
+    {
+      let _timed = spans.time(Self::COUNTER);
+
+      self.counter.step(time, &self.speed)?;
+    }
     events.push(self.counter.value);
 
     Ok(())

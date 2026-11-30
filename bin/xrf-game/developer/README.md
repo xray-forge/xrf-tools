@@ -2,8 +2,8 @@
 
 The game's developer layer: an [egui](https://github.com/emilk/egui) interface drawn over the game in development
 builds. It shows the frame's readout in the top left corner and the camera's in the bottom right always (the frame
-rate and time, the drawn size and its antialiasing, what scales the scene where it renders at another size, and the
-game's tick), tools mode's bar as a strip across the top, and the console as a drawer under it while it is open, as
+rate and time, the drawn size and its antialiasing, what scales the scene where it renders at another size, the
+game's tick and what its ticks cost), tools mode's bar as a strip across the top, and the console as a drawer under it while it is open, as
 X-Ray's, id Tech's and Unreal's consoles open.
 
 The layer uses egui's core alone, with no integration crate. The game feeds it the platform's events and builds it on
@@ -79,10 +79,11 @@ the camera readout, so the panels give way in height and never cover any of them
   (`DeveloperFrameStrip`, a bar a frame with the median and p99 drawn across), and the latest `RenderFrameReport` read
   into tables (`DeveloperGraphicsTables`, each a `DeveloperTable`: monospace lines, every `DeveloperTableColumn`
   declared text, lined up on the left, or numbers, on the right), in sections a header opens or shuts:
-  frame times and phases open, then encode groups, the passes' GPU time with a switch that times them, sizes, counts,
-  memory, the render graph, and the settings, each a text field. What it asks of the settings, a value entered or
-  the switch, is kept for the game to take (`take_asked`, a `DeveloperGraphicsAsk`), which sets it as the console
-  does. The model names no egui type.
+  frame times and phases open, then the game loop's ticks (a `DeveloperTable` the game makes: each span's latest,
+  mean and worst milliseconds and the lateness), encode groups, the passes' GPU time with a switch that times them,
+  sizes, counts, memory, the render graph, and the settings, each a text field. What it asks of the settings, a value
+  entered or the switch, is kept for the game to take (`take_asked`, a `DeveloperGraphicsAsk`), which sets it as the
+  console does. The model names no egui type.
 - The weather and time panel (`DeveloperWeatherPanel`) draws a `DeveloperWeather` the game fills: where the day and
   the weather stand, the offered cycles and the effects in combo lists (a cut checkbox, a Stop button), Pause (Resume
   while paused) and Step 1, 10 and 100, the time of day as a field and preset buttons, the next keyframe, the time factor as a drag value sent once the drag ends and

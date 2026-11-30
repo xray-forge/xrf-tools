@@ -6,6 +6,7 @@ pub(crate) mod game_camera_commands;
 pub(crate) mod game_draw_commands;
 pub(crate) mod game_input_commands;
 pub(crate) mod game_log_commands;
+pub(crate) mod game_loop_commands;
 pub(crate) mod game_movement_commands;
 pub(crate) mod game_music_commands;
 pub(crate) mod game_pace_commands;

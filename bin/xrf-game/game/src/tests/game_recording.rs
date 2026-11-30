@@ -2,7 +2,9 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopPace, LoopSession, LoopStepper, LoopWitness};
+use xrf_game_loop::{
+  GameLoop, LoopClock, LoopCommandLog, LoopPace, LoopSession, LoopSpans, LoopState, LoopStepper, LoopWitness,
+};
 use xrf_game_movement::{
   Movement, MovementAction, MovementCommand, MovementEvent, MovementHeading, MovementInput, MovementInputKind,
   MovementMode,
@@ -206,6 +208,44 @@ fn walks_a_recorded_session_on_the_physics_to_the_same_digests_and_state_every_t
   assert!(player.with_y(0.0).length() > 10.0, "{player}");
   assert!(first.strides > 10, "{} strides", first.strides);
   assert!(first.digests.windows(2).all(|pair| pair[0] != pair[1]));
+}
+
+/// The tripwire timed: the walk stepped with each system's span read from the clock, as the loop's thread steps it,
+/// comes to the digests and state of the walk stepped with no clock read at all, so a time cannot reach what a
+/// recording or a replay compares.
+#[test]
+fn walks_to_the_same_digests_and_state_with_its_spans_timed_as_untimed() {
+  let untimed: Walked = walk();
+  let mut stepper: LoopStepper<GameState> = stepper();
+  let mut times: Vec<Duration> = vec![Duration::ZERO; GameState::SPANS.len()];
+  let mut timed: Vec<Duration> = vec![Duration::ZERO; GameState::SPANS.len()];
+  let mut digests: Vec<GameStateDigest> = Vec::new();
+
+  for tick in 0..TICKS {
+    stepper
+      .step_timed(commands_at(tick), LoopSpans::timed(&mut times))
+      .expect("a step");
+
+    for (total, time) in timed.iter_mut().zip(&times) {
+      *total += *time;
+    }
+
+    if stepper.get_time().tick.is_multiple_of(GameStateDigest::INTERVAL) {
+      digests.push(GameStateDigest::of(stepper.get_time().tick, stepper.get_state()));
+    }
+  }
+
+  assert_eq!(digests, untimed.digests);
+  assert!(stepper.get_state().progress == untimed.progress);
+  assert_eq!(
+    format!("{:?}", stepper.get_state().movement),
+    format!("{:?}", untimed.movement)
+  );
+  // The walk's movement and physics took time worth reading, so the spans were timed, not skipped.
+  assert!(
+    timed[GameState::MOVEMENT.get_index()] > Duration::ZERO && timed[GameState::PHYSICS.get_index()] > Duration::ZERO,
+    "{timed:?}"
+  );
 }
 
 #[test]

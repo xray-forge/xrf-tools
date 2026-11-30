@@ -51,6 +51,7 @@ mod game_sound_read;
 mod game_sound_reading;
 mod game_state;
 mod game_state_digest;
+mod game_tick_times;
 mod game_time;
 mod game_view_feed;
 mod game_weather;
