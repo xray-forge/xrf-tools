@@ -2,6 +2,7 @@
 
 mod archive_constants;
 mod archive_descriptor;
+mod archive_entry_naming;
 mod archive_file_descriptor;
 mod archive_header;
 mod archive_header_cipher;
@@ -14,6 +15,7 @@ pub use archive_constants::{
   DESCRIPTOR_ROW_SIZE_FIELD_SIZE,
 };
 pub use archive_descriptor::ArchiveDescriptor;
+pub(crate) use archive_entry_naming::ArchiveEntryNaming;
 pub use archive_file_descriptor::ArchiveFileDescriptor;
 pub use archive_header_item::ArchiveHeaderItem;
 pub use archive_metadata::ArchiveMetadata;

@@ -10,7 +10,7 @@ use crate::archive_read_policy::ArchiveReadPolicy;
 use crate::archive_read_result::ArchiveReadResult;
 use crate::archive_volume_discovery::ArchiveVolumeDiscovery;
 use crate::payload::{ArchiveOpenVolumes, ArchiveSharedPayload};
-use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveReader};
+use crate::volume::{ArchiveDescriptor, ArchiveEntryNaming, ArchiveFileDescriptor, ArchiveReader};
 
 /// One volume set at a path the caller names, merged into a single name table.
 ///
@@ -76,13 +76,14 @@ impl ArchiveProject {
       // attribute entries to the wrong file rather than refusing the set.
       let index: u32 = narrow_format_size(index, "archive volume count")?;
       let (archive, entries) = ArchiveReader::from_path(volume)?.read_archive()?;
+      let naming: ArchiveEntryNaming = ArchiveEntryNaming::of(&archive);
 
       // Volumes merge in order, so a later one overwrites an entry an earlier one registers at the same place. The
       // displaced entry is kept rather than dropped: it is the copy a patch volume replaced, and nothing downstream can
       // reconstruct it once the table has folded. Attributing each entry here is the only point that knows both the
       // entry and which volume of the set it arrived from.
       for entry in entries.into_values() {
-        let entry: ArchiveFileDescriptor = entry.in_volume(index).named_in(&archive);
+        let entry: ArchiveFileDescriptor = entry.in_volume(index).named_by(&naming);
 
         // A displaced directory row is not a hidden copy of anything: every volume records the directories it
         // contains, so keeping those would retain one per shared directory per volume and say nothing.

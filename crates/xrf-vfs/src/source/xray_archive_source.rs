@@ -13,7 +13,7 @@ use xrf_utils::format_path;
 use crate::asset::{XrayAsset, XrayAssetContainer};
 use crate::path::{XrayCollisionSite, XrayDataRoot, XrayLogicalPath, XrayPathCollision, is_component_prefix};
 use crate::search::{XrayShadowedCopy, XrayShadowingEntry};
-use crate::source::{XrayAssetSource, XrayDeclaredRoot, XrayOutsideEntries, XraySourceKind, label_from_path};
+use crate::source::{XrayAssetSource, XrayOutsideEntries, XraySourceKind, label_from_path};
 
 /// Mounts an archive volume set as a read-only asset source.
 pub struct XrayArchiveSource {
@@ -313,16 +313,31 @@ impl XrayArchiveSource {
         Err(error) => Self::skip(descriptor, &error),
       },
       IndexKey::Logical(data_root) => {
-        let registered: String = match project
-          .get_volume_of(descriptor)
-          .and_then(|volume| XrayLogicalPath::normalize(&volume.join_registered_path(&descriptor.authored_name)))
-        {
-          Ok(registered) => registered,
+        let volume: &ArchiveDescriptor = match project.get_volume_of(descriptor) {
+          Ok(volume) => volume,
           Err(error) => return Self::skip(descriptor, &error),
         };
 
-        match data_root.find_logical_path(&registered) {
-          Some(identity) => EntryPlace::Logical(identity.to_string()),
+        // Nearly every volume mounts at gamedata itself, whose entries' logical paths are their authored names.
+        if data_root.is_mounted_at(&volume.mount_root) {
+          return match XrayLogicalPath::normalize(&descriptor.authored_name) {
+            Ok(identity) => EntryPlace::Logical(identity),
+            Err(error) => Self::skip(descriptor, &error),
+          };
+        }
+
+        let mut registered: String =
+          match XrayLogicalPath::normalize(&volume.join_registered_path(&descriptor.authored_name)) {
+            Ok(registered) => registered,
+            Err(error) => return Self::skip(descriptor, &error),
+          };
+
+        match data_root.find_logical_path(&registered).map(str::len) {
+          Some(length) => {
+            registered.replace_range(..registered.len() - length, "");
+
+            EntryPlace::Logical(registered)
+          }
           None => EntryPlace::Outside(registered),
         }
       }
@@ -443,19 +458,6 @@ impl XrayAssetSource for XrayArchiveSource {
   /// The set's volumes as [`ArchiveProject`] merged them, so the last one is the one that won a shared name.
   fn list_volumes(&self) -> &[ArchiveDescriptor] {
     &self.project.archives
-  }
-
-  /// One per volume of the set, from each `[header] entry_point` the reader already stripped its alias from.
-  fn list_declared_roots(&self) -> Vec<XrayDeclaredRoot> {
-    self
-      .project
-      .archives
-      .iter()
-      .map(|volume| XrayDeclaredRoot {
-        source: volume.path.clone(),
-        root: volume.output_root_path.clone(),
-      })
-      .collect()
   }
 
   /// Answers from the volume's name table, which is where the packer recorded it and where the engine reads it back.
@@ -828,7 +830,7 @@ mod tests {
       &[BASE, PATCH],
       &["data", "gamedata"],
       &[(BASE, "configs\\data.ltx", 10), (PATCH, "configs\\gamedata.ltx", 20)],
-      &XrayDataRoot::of_fsgame(&fsgame).expect("data root resolves"),
+      &XrayDataRoot::of_fsgame(&fsgame),
     );
 
     assert_eq!(source.get_size("configs\\data.ltx"), Some(10));

@@ -7,7 +7,7 @@ use xrf_error::{XrfError, XrfResult};
 use crate::asset::XrayAssetContainer;
 use crate::path::XrayPathCollision;
 use crate::search::XrayShadowedCopy;
-use crate::source::{XrayDeclaredRoot, XrayFileStamp, XrayOutsideEntries, XraySourceKind};
+use crate::source::{XrayFileStamp, XrayOutsideEntries, XraySourceKind};
 
 /// Names a source after the directory or volume set it was opened from, for [`XrayAssetSource::get_label`].
 pub fn label_from_path(path: &Path) -> String {
@@ -114,11 +114,6 @@ pub trait XrayAssetSource: Debug + Send + Sync {
     let _ = path;
 
     None
-  }
-
-  /// Where this source's own metadata says its entries mount, for each container that declares it.
-  fn list_declared_roots(&self) -> Vec<XrayDeclaredRoot> {
-    Vec::new()
   }
 
   /// Files this source holds but cannot reach, because another file already claims their engine identity.

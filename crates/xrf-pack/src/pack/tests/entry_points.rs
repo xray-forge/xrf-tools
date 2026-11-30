@@ -7,7 +7,9 @@ use std::path::PathBuf;
 
 use xrf_archive::ArchiveProject;
 use xrf_test_utils::GeneratedResources;
-use xrf_vfs::{XrayArchiveSource, XrayMountMode, XrayOutsideEntries, XrayRoots, XraySearch, XraySearchStep, XrayVfs};
+use xrf_vfs::{
+  XrayArchiveSource, XrayMountMode, XrayOutsideEntries, XrayRoots, XraySearch, XraySearchPlan, XraySearchStep, XrayVfs,
+};
 
 use crate::pack::config::{ArchivePackHeader, ArchivePackHeaderEntry};
 use crate::pack::tests::fixtures::{empty_destination, mount, open, pack_volume, read, read_mounted};
@@ -247,19 +249,30 @@ fn an_installation_places_gamedata_where_its_fsgame_file_declares() {
 
   // The bare volumes have no installation behind them, so they are seen from the engine's default gamedata: in a
   // snapshot already holding them as the installation sees them, they are opened again rather than reused.
+  let installed: XraySearchPlan = XrayRoots::one(installation, XrayMountMode::Installation)
+    .to_search_plan()
+    .expect("installation plans");
+  let bare: XraySearchPlan = XrayRoots::one(destination, XrayMountMode::Volumes)
+    .to_search_plan()
+    .expect("volumes plan");
   let mut vfs: XrayVfs = XrayVfs::new();
 
-  XrayRoots::one(installation, XrayMountMode::Installation)
-    .to_search_plan()
-    .expect("installation plans")
-    .mount_into(&mut vfs)
-    .expect("installation mounts");
+  installed.mount_into(&mut vfs).expect("installation mounts");
+  bare.mount_into(&mut vfs).expect("volumes mount");
 
-  let steps: Vec<XraySearchStep> = XrayRoots::one(destination, XrayMountMode::Volumes)
-    .to_search_plan()
-    .expect("volumes plan")
-    .mount_into(&mut vfs)
-    .expect("volumes mount");
+  let opened: usize = vfs.get_mounts().len();
+
+  // Asked again in turn, each plan finds what it opened rather than opening it once more.
+  installed.mount_into(&mut vfs).expect("installation mounts again");
+
+  let steps: Vec<XraySearchStep> = bare.mount_into(&mut vfs).expect("volumes mount again");
+
+  assert_eq!(
+    vfs.get_mounts().len(),
+    opened,
+    "nothing opened twice under one data root"
+  );
+
   let bare: XraySearch = XraySearch::new(vfs).with_steps(steps);
 
   assert!(bare.find("configs\\gamedata.ltx").expect("lookup").is_some());

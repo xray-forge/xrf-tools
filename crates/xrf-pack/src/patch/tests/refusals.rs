@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use crate::patch::config::ArchivePatchConfig;
-use crate::patch::tests::fixtures::{BASE_FILES, CONFIG_EDITED, config, create_tree, destination};
+use crate::patch::tests::fixtures::{BASE_FILES, CONFIG_EDITED, config, create_tree, create_volumes_at, destination};
 use crate::patch::{ArchivePatchOptions, ArchivePatcher};
 
 /// The message a refused run produced.
@@ -66,6 +66,29 @@ fn an_empty_root_set_is_refused_before_anything_is_mounted() {
   assert!(
     message.contains("no input was given"),
     "'{message}' names what is missing"
+  );
+}
+
+#[test]
+fn a_volume_registering_at_the_fs_root_is_refused() {
+  // `$fs_root$\` unpacks at the root as a volume without metadata does, yet registers outside gamedata: judged by the
+  // unpack root it passed, and its gamedata entries were compared as though they sat beside the target's.
+  let scope: &str = "patch_fs_root_volume_is_refused";
+  let base: PathBuf = create_volumes_at(
+    scope,
+    "base",
+    Some("$fs_root$\\"),
+    &[("gamedata\\configs\\system.ltx", CONFIG_EDITED)],
+  );
+  let target: PathBuf = create_tree(scope, "target", BASE_FILES);
+  let message: String = refusal(
+    &config(&base, &target, &destination(scope)),
+    ArchivePatchOptions::default(),
+  );
+
+  assert!(
+    message.contains("do not register at '$fs_root$\\gamedata'") && message.contains("registers at '$fs_root$\\'"),
+    "'{message}' names the volume and where it registers"
   );
 }
 

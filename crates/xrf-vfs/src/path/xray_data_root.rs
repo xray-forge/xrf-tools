@@ -1,6 +1,6 @@
 use std::path::{Component, Path};
 
-use xrf_error::XrfResult;
+use xrf_archive::ArchiveDescriptor;
 
 use crate::mount::FsgameFile;
 use crate::path::{is_component_prefix, normalize_base};
@@ -18,27 +18,30 @@ pub(crate) struct XrayDataRoot {
 }
 
 impl XrayDataRoot {
-  /// Where `$game_data$` sits when no fsgame file says otherwise: the engine's own default, and where a volume without
-  /// metadata registers its entries (`CLocatorAPI::LoadArchive`).
-  const DEFAULT_DIRECTORY: &'static str = "gamedata";
-
   /// The data root an installation's fsgame file declares, or the default where it declares no `$game_data$`.
   ///
-  /// # Errors
-  ///
-  /// Returns an error when the declared directory is not a valid X-Ray logical path below `$fs_root$`.
-  pub(crate) fn of_fsgame(fsgame: &FsgameFile) -> XrfResult<Self> {
+  /// One that does not lie below `$fs_root$` once `.` and `..` are resolved, or that no X-Ray path can spell, is outside
+  /// it: no volume registers anything there, and an installation declaring it still mounts its loose gamedata.
+  pub(crate) fn of_fsgame(fsgame: &FsgameFile) -> Self {
     let Some(data) = fsgame.resolve(FsgameFile::DATA_ALIAS) else {
-      return Ok(Self::default());
+      return Self::default();
     };
 
-    let Ok(below) = data.strip_prefix(fsgame.get_root()) else {
-      return Ok(Self { below_fs_root: None });
-    };
+    Self {
+      below_fs_root: data
+        .strip_prefix(fsgame.get_root())
+        .ok()
+        .and_then(Self::resolve_directory),
+    }
+  }
 
-    Ok(Self {
-      below_fs_root: Some(normalize_base(&Self::join_components(below))?),
-    })
+  /// Whether a volume mounted at `mount_root`, a backslash-separated directory under `$fs_root$`, mounts at this root
+  /// itself, so each of its entries' logical path is its authored name.
+  pub(crate) fn is_mounted_at(&self, mount_root: &str) -> bool {
+    self
+      .below_fs_root
+      .as_deref()
+      .is_some_and(|directory| directory.eq_ignore_ascii_case(mount_root.trim_matches('\\')))
   }
 
   /// The logical path of an entry registered at `registered`, a normalized path relative to `$fs_root$`, or `None`
@@ -58,23 +61,40 @@ impl XrayDataRoot {
     Some(registered[directory.len()..].trim_start_matches('\\')).filter(|inner| !inner.is_empty())
   }
 
-  /// A relative host path as backslash-separated components, keeping only the normal ones `strip_prefix` leaves.
-  fn join_components(path: &Path) -> String {
-    path
-      .components()
-      .filter_map(|component| match component {
-        Component::Normal(part) => Some(part.to_string_lossy()),
-        _ => None,
-      })
-      .collect::<Vec<_>>()
-      .join("\\")
+  /// A path relative to `$fs_root$` as a normalized directory, with `.` and `..` resolved lexically as the engine's
+  /// locator joins them; `None` where it climbs above `$fs_root$` or cannot be spelled as an X-Ray path.
+  ///
+  /// Split on both separators as well as by host components: an fsgame addition such as `..\shared\` is one component
+  /// on a host whose separator is `/`.
+  fn resolve_directory(path: &Path) -> Option<String> {
+    let mut directories: Vec<&str> = Vec::new();
+
+    for component in path.components() {
+      let Component::Normal(part) = component else {
+        return None;
+      };
+
+      for piece in part.to_str()?.split(['\\', '/']) {
+        match piece {
+          "" | "." => {}
+          ".." => {
+            directories.pop()?;
+          }
+          directory => directories.push(directory),
+        }
+      }
+    }
+
+    normalize_base(&directories.join("\\")).ok()
   }
 }
 
 impl Default for XrayDataRoot {
+  /// Where `$game_data$` sits when no fsgame file says otherwise: the engine's own default, and where a volume without
+  /// metadata registers its entries (`CLocatorAPI::LoadArchive`).
   fn default() -> Self {
     Self {
-      below_fs_root: Some(String::from(Self::DEFAULT_DIRECTORY)),
+      below_fs_root: Some(String::from(ArchiveDescriptor::GAMEDATA_DIRECTORY)),
     }
   }
 }
@@ -89,7 +109,7 @@ mod tests {
     let fsgame: FsgameFile =
       FsgameFile::parse("/game", &format!("$fs_root$ = false| false|\n{declaration}\n")).expect("fsgame parses");
 
-    XrayDataRoot::of_fsgame(&fsgame).expect("data root resolves")
+    XrayDataRoot::of_fsgame(&fsgame)
   }
 
   #[test]
@@ -125,6 +145,25 @@ mod tests {
     let root: XrayDataRoot = data_root_of("$game_data$ = false| true| $fs_root$");
 
     assert_eq!(root.find_logical_path("bin\\xrcore.dll"), Some("bin\\xrcore.dll"));
+  }
+
+  #[test]
+  fn a_parent_step_is_resolved_rather_than_failing_the_installation() {
+    let inside: XrayDataRoot = data_root_of("$game_data$ = false| true| $fs_root$| shared\\..\\gamedata\\");
+
+    assert_eq!(
+      inside,
+      XrayDataRoot::default(),
+      "a step back into $fs_root$ lands on gamedata"
+    );
+
+    let outside: XrayDataRoot = data_root_of("$game_data$ = false| true| $fs_root$| ..\\shared\\gamedata\\");
+
+    assert_eq!(
+      outside.find_logical_path("gamedata\\configs\\system.ltx"),
+      None,
+      "above $fs_root$, where no volume registers anything"
+    );
   }
 
   #[test]

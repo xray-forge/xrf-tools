@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use xrf_archive::ArchiveProject;
 use xrf_test_utils::GeneratedResources;
 
-use crate::pack::config::ArchivePackConfig;
+use crate::pack::config::{ArchivePackConfig, ArchivePackHeader, ArchivePackHeaderEntry};
 use crate::pack::{ArchivePackResult, ArchivePacker};
 use crate::patch::compare::ArchivePatchChange;
 use crate::patch::config::ArchivePatchConfig;
@@ -43,13 +43,29 @@ pub(crate) fn create_tree(scope: &str, name: &str, files: &[(&str, &[u8])]) -> P
 
 /// Packs a scratch tree and returns the archive directory.
 pub(crate) fn create_volumes(scope: &str, name: &str, files: &[(&str, &[u8])]) -> PathBuf {
+  create_volumes_at(scope, name, None, files)
+}
+
+/// Packs a scratch tree under `entry_point`, or the packer's default where it is `None`, and returns the archive
+/// directory.
+pub(crate) fn create_volumes_at(
+  scope: &str,
+  name: &str,
+  entry_point: Option<&str>,
+  files: &[(&str, &[u8])],
+) -> PathBuf {
   let source: PathBuf = create_tree(scope, &format!("{name}-source"), files);
   let destination: PathBuf = GeneratedResources::path(&format!("{scope}/{name}"));
+  let mut configured: ArchivePackConfig = ArchivePackConfig::new(&source, &destination, name);
+
+  if let Some(entry_point) = entry_point {
+    configured.volume_settings.header =
+      Some(ArchivePackHeader::default().with_overrides(&[ArchivePackHeaderEntry::new("entry_point", entry_point)]));
+  }
 
   let _ = fs::remove_dir_all(&destination);
 
-  let packed: ArchivePackResult =
-    ArchivePacker::pack(&ArchivePackConfig::new(&source, &destination, name)).expect("the fixture packs");
+  let packed: ArchivePackResult = ArchivePacker::pack(&configured).expect("the fixture packs");
 
   assert!(!packed.volumes.is_empty(), "the fixture published a volume set");
 

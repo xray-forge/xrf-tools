@@ -106,7 +106,7 @@ impl XrayMountPlan {
   /// Plans mounts from a parsed fsgame file and the current filesystem contents.
   pub(crate) fn from_fsgame_file(fsgame: &FsgameFile) -> XrfResult<Self> {
     let mut plan: Self = Self {
-      data_root: XrayDataRoot::of_fsgame(fsgame)?,
+      data_root: XrayDataRoot::of_fsgame(fsgame),
       ..Self::new()
     };
 

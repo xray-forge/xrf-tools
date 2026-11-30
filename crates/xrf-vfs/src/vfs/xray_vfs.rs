@@ -43,8 +43,9 @@ pub struct XrayVfs {
   /// Where in `skipped` each planned source that failed to open sits, by its path and then its kind, so a failure is
   /// settled rather than retried and a lookup borrows the path it is asked about.
   failed: HashMap<PathBuf, Vec<(XraySourceKind, usize)>>,
-  /// Paths already mounted from a plan, so a later plan naming the same source reuses it.
-  planned: HashMap<PathBuf, PlannedOpening>,
+  /// Paths already mounted from a plan, each under every data root it was opened for, so a later plan naming the same
+  /// source reuses it.
+  planned: HashMap<PathBuf, Vec<PlannedOpening>>,
   /// The revision of the last change this snapshot holds.
   revision: XrayRevision,
   /// When each loose file and indexed directory last changed, where one did.
@@ -213,10 +214,11 @@ impl XrayVfs {
   pub(crate) fn planned_mount(&self, planned: &XrayPlannedMount) -> Option<XrayMountId> {
     self
       .planned
-      .get(&planned.path)
+      .get(&planned.path)?
+      .iter()
       .filter(|opening| planned.kind != XraySourceKind::Archive || opening.data_root == planned.data_root)
       .map(|opening| opening.id)
-      .filter(|id| {
+      .find(|id| {
         self
           .mounts
           .get(id.0)
@@ -224,15 +226,16 @@ impl XrayVfs {
       })
   }
 
-  /// Remembers which mount a planned source produced.
+  /// Remembers which mount a planned source produced, beside what the same path produced under another data root.
   pub(crate) fn record_planned(&mut self, planned: &XrayPlannedMount, id: XrayMountId) {
-    self.planned.insert(
-      planned.path.clone(),
-      PlannedOpening {
+    self
+      .planned
+      .entry(planned.path.clone())
+      .or_default()
+      .push(PlannedOpening {
         id,
         data_root: planned.data_root.clone(),
-      },
-    );
+      });
   }
 
   /// Records how a plan described one of its mounts, for a report explaining why the mount is searched.

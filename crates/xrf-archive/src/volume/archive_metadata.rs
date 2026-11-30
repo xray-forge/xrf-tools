@@ -1,4 +1,4 @@
-use crate::volume::ArchiveHeaderItem;
+use crate::volume::{ArchiveDescriptor, ArchiveHeaderItem};
 
 /// The `[header]` text a volume's metadata chunk carries, which names where its entries unpack, read with the lexical
 /// rules `CInifile::Load` applies to it.
@@ -69,7 +69,7 @@ impl ArchiveMetadata {
   /// mounts at `gamedata` (`CLocatorAPI::LoadArchive`). Separators are backslashes, with none at either end.
   pub(crate) fn resolve_mount_root(root_path: Option<&str>) -> String {
     root_path.map_or_else(
-      || String::from("gamedata"),
+      || String::from(ArchiveDescriptor::GAMEDATA_DIRECTORY),
       |root| root.replace('/', "\\").trim_matches('\\').to_owned(),
     )
   }

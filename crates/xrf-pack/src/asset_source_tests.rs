@@ -9,9 +9,9 @@ use std::path::PathBuf;
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 use xrf_test_utils::GeneratedResources;
 use xrf_vfs::{
-  XrayArchiveSource, XrayAsset, XrayAssetContainer, XrayAssetSource, XrayAssetType, XrayDeclaredRoot, XrayLookupScope,
-  XrayMountMode, XrayRootProbe, XraySearch, XraySearchPlan, XraySearchStep, XrayShadowedCopy, XrayShadowingEntry,
-  XraySourceKind, XrayVfs,
+  XrayArchiveSource, XrayAsset, XrayAssetContainer, XrayAssetSource, XrayAssetType, XrayLookupScope, XrayMountMode,
+  XrayRootProbe, XraySearch, XraySearchPlan, XraySearchStep, XrayShadowedCopy, XrayShadowingEntry, XraySourceKind,
+  XrayVfs,
 };
 
 use crate::pack::ArchivePacker;
@@ -404,38 +404,4 @@ fn a_checksum_is_read_through_the_mount_that_won() {
     search.read_recorded_crc("configs\\system.ltx").is_none(),
     "the archive's checksum describes a payload no lookup reaches"
   );
-}
-
-#[test]
-fn a_volume_declares_the_root_its_entries_mount_under() {
-  // Nothing applies this, so a consumer whose answer depends on where entries land has to ask. Every shipped release
-  // declares the gamedata root, and a patch is only sound over volumes that do.
-  let source: XrayArchiveSource = mount("declared_roots", &[("configs\\system.ltx", CONFIG)]);
-  let declared: Vec<XrayDeclaredRoot> = source.list_declared_roots();
-
-  assert_eq!(declared.len(), 1, "one per volume of the set");
-  assert_eq!(
-    declared[0].root.to_string_lossy(),
-    "gamedata\\",
-    "the packer's default header, with its alias stripped"
-  );
-  assert_eq!(
-    declared[0].source.file_name().and_then(|name| name.to_str()),
-    Some("packed.db"),
-    "each declaration names the volume that made it"
-  );
-}
-
-#[test]
-fn a_loose_source_declares_no_root() {
-  // A directory mounts where it was mounted and claims nothing, which is why the default is empty rather than a guess.
-  let root: PathBuf =
-    GeneratedResources::create_dir("archive_asset_source/loose_roots/gamedata").expect("source directory");
-
-  fs::create_dir_all(root.join("configs")).expect("source directory");
-  fs::write(root.join("configs").join("system.ltx"), CONFIG).expect("source file");
-
-  for mount in search_root(&root).get_vfs().get_mounts() {
-    assert!(mount.get_source().list_declared_roots().is_empty());
-  }
 }

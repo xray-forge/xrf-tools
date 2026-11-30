@@ -231,8 +231,8 @@ impl ArchiveUnpacker {
     )
   }
 
-  /// Where one archived entry lands, relative to a destination root: its authored name under its own volume's root,
-  /// which already holds the part of the entry point the project's name adds.
+  /// Where one archived entry lands, relative to a destination root: its authored name under its own volume's unpack
+  /// root, the entry point as its header spells it, rather than the name the project lists it under.
   fn build_relative_path(unpack_root: &Path, descriptor: &ArchiveFileDescriptor) -> XrfResult<HostRelativePath> {
     Ok(parse_host_relative(&unpack_root.to_string_lossy())?.join_path(&parse_host_relative(&descriptor.authored_name)?))
   }

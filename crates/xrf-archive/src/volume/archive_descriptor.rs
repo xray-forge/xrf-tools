@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use xrf_extension::get_path_extension;
 
+use crate::volume::ArchiveEntryNaming;
+
 /// One volume of a set: where it is, where it mounts, and what it holds, counted at read time.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
@@ -51,11 +53,14 @@ impl ArchiveDescriptor {
 
   /// Where the engine registers one of this volume's entries, relative to `$fs_root$`: the mount root, then the name as
   /// authored (`fs_entry_point + header.name`, `CLocatorAPI::ProcessArchive`).
+  ///
+  /// The mount root is spelled in lower case, as the engine folds every registered path: two volumes whose entry points
+  /// differ only in case register their entries at one place, and their names have to say so.
   pub fn join_registered_path(&self, authored_name: &str) -> String {
     let mut registered: String = String::with_capacity(self.mount_root.len() + 1 + authored_name.len());
 
     for directory in self.mount_root.split('\\').filter(|directory| !directory.is_empty()) {
-      registered.push_str(directory);
+      registered.extend(directory.chars().flat_map(char::to_lowercase));
       registered.push('\\');
     }
 
@@ -71,21 +76,10 @@ impl ArchiveDescriptor {
   /// Decided per entry and by no other volume, so a name never changes with the set its volume is read in, and a volume
   /// mounted at `$fs_root$\` itself can hold `gamedata\configs\system.ltx` beside `bin\xrcore.dll`.
   ///
-  /// Borrowed for a volume mounted at gamedata itself, which is nearly every volume: opening a set names every entry,
-  /// and those names are already the authored ones.
+  /// Borrowed where the name is the authored one or a tail of it, as for every entry of a volume mounted at gamedata
+  /// itself. A project naming a whole volume decides how once ([`ArchiveEntryNaming`]) rather than per entry.
   pub fn join_entry_name<'a>(&self, authored_name: &'a str) -> Cow<'a, str> {
-    if self.mount_root.eq_ignore_ascii_case(Self::GAMEDATA_DIRECTORY) {
-      return Cow::Borrowed(authored_name);
-    }
-
-    let registered: String = self.join_registered_path(authored_name);
-
-    Cow::Owned(match registered.split_once(['\\', '/']) {
-      Some((first, below)) if first.eq_ignore_ascii_case(Self::GAMEDATA_DIRECTORY) && !below.is_empty() => {
-        below.to_string()
-      }
-      _ => format!("{}\\{registered}", Self::FS_ROOT_ALIAS),
-    })
+    ArchiveEntryNaming::of(self).name(authored_name)
   }
 
   /// Bytes this volume's entries occupy once unpacked.
@@ -159,6 +153,11 @@ mod tests {
     assert_eq!(
       mounted_at("Gamedata\\configs").join_entry_name("system.ltx"),
       "configs\\system.ltx"
+    );
+    assert_eq!(
+      mounted_at("gamedata\\Configs").join_entry_name("System.ltx"),
+      "configs\\System.ltx",
+      "the mount folded as the engine folds it, the authored name as written"
     );
     assert_eq!(
       mounted_at("").join_entry_name("gamedata\\configs\\system.ltx"),

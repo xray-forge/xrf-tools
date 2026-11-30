@@ -22,8 +22,7 @@ pub use search::{
   XraySearchPlan, XraySearchStep, XraySearchedSource, XrayShadowedCopy, XrayShadowingEntry,
 };
 pub use source::{
-  XrayArchiveSource, XrayAssetSource, XrayDeclaredRoot, XrayFileStamp, XrayOutsideEntries, XraySourceKind,
-  label_from_path,
+  XrayArchiveSource, XrayAssetSource, XrayFileStamp, XrayOutsideEntries, XraySourceKind, label_from_path,
 };
 pub use vfs::{
   XrayCachePolicy, XrayCacheStats, XrayReadTrace, XrayReadTraceEntry, XrayReadTraceHotPath, XrayReadTraceSummary,

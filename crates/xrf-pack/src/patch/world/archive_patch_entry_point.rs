@@ -1,42 +1,41 @@
-use std::path::Path;
-
+use xrf_archive::ArchiveDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::format_path;
-use xrf_vfs::{XrayDeclaredRoot, XrayVfs};
+use xrf_vfs::XrayVfs;
 
 use crate::patch::world::ArchivePatchRole;
 
-/// Where a volume set must mount for a patch over it to override anything.
+/// Where a volume set must register for a patch over it to override anything.
 ///
-/// Every archive of every shipped release declares it: all sixty-eight of Anomaly's volumes, and the default the
+/// Every archive of every shipped release registers there: all sixty-eight of Anomaly's volumes, and the default the
 /// engine's own `res/fsgame.ltx` writes. An entry point is per-volume while a patch is one volume set declaring one
-/// entry point, so a side mounting somewhere else would be compared against the wrong file and overridden at the
+/// entry point, so a side registering somewhere else would be compared against the wrong file and overridden at the
 /// wrong path.
 pub(crate) struct ArchivePatchEntryPoint;
 
 impl ArchivePatchEntryPoint {
-  /// The root every side's volumes must declare.
-  const GAMEDATA: &str = "gamedata";
-
-  /// Refuse a mounted world holding a volume that would not sit under the gamedata root.
+  /// Refuse a mounted world holding a volume that does not register its entries at the gamedata root itself.
   ///
-  /// Read from what each volume declares rather than from where it mounted, because `xrf-vfs` applies no entry point
-  /// at all: it keys every entry by the name its header authored, so two volumes claiming different roots merge as
-  /// though they claimed the same one. That is sound for every release anyone ships and silently wrong for anything
-  /// else, which is exactly why the declaration has to be asked for.
+  /// Judged by where each volume registers (`ArchiveDescriptor::mount_root`) rather than by the unpack root its header
+  /// spells: `$fs_root$\` and a volume without metadata both unpack at the root, while only the second registers in
+  /// gamedata.
   ///
   /// Every offender is named. The fix is to repack that volume or leave it out, and neither is possible without
   /// knowing which one it is.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming each volume and the root it claims.
+  /// Returns an invalid error naming each volume and where it registers.
   pub(crate) fn require_gamedata(vfs: &XrayVfs, role: ArchivePatchRole) -> XrfResult {
     let wrong: Vec<String> = vfs
       .get_mounts()
       .iter()
-      .flat_map(|mount| mount.get_source().list_declared_roots())
-      .filter(|declared| !Self::is_gamedata_root(&declared.root))
+      .flat_map(|mount| mount.get_source().list_volumes())
+      .filter(|volume| {
+        !volume
+          .mount_root
+          .eq_ignore_ascii_case(ArchiveDescriptor::GAMEDATA_DIRECTORY)
+      })
       .map(Self::describe)
       .collect();
 
@@ -45,30 +44,21 @@ impl ArchivePatchEntryPoint {
     }
 
     Err(XrfError::new_invalid_error(format!(
-      "{} {role} volume(s) do not mount at '{}': {}. A patch is one volume set declaring one entry point, so entries \
-       mounting elsewhere would be compared against the wrong file and overridden at the wrong path.",
+      "{} {role} volume(s) do not register at '{}\\{}': {}. A patch is one volume set declaring one entry point, so \
+       entries registering elsewhere would be compared against the wrong file and overridden at the wrong path.",
       wrong.len(),
-      Self::GAMEDATA,
+      ArchiveDescriptor::FS_ROOT_ALIAS,
+      ArchiveDescriptor::GAMEDATA_DIRECTORY,
       wrong.join(", ")
     )))
   }
 
-  /// Whether a declared entry point is the gamedata root every shipped release uses.
-  ///
-  /// An empty root is accepted: a volume carrying no metadata chunk mounts at the gamedata root by the loader's own
-  /// default, so it agrees with the rule rather than evading it.
-  fn is_gamedata_root(root: &Path) -> bool {
-    let spelled: String = root.to_string_lossy().replace('/', "\\");
-    let trimmed: &str = spelled.trim_matches('\\');
-
-    trimmed.is_empty() || trimmed.eq_ignore_ascii_case(Self::GAMEDATA)
-  }
-
-  fn describe(declared: XrayDeclaredRoot) -> String {
+  fn describe(volume: &ArchiveDescriptor) -> String {
     format!(
-      "'{}' declares '{}'",
-      format_path(&declared.source),
-      declared.root.display()
+      "'{}' registers at '{}\\{}'",
+      format_path(&volume.path),
+      ArchiveDescriptor::FS_ROOT_ALIAS,
+      volume.mount_root
     )
   }
 }
