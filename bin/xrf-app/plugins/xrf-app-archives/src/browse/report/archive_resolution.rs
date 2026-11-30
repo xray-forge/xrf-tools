@@ -73,7 +73,7 @@ mod tests {
       entries,
       modified_at: None,
       output_root_path: PathBuf::from("gamedata/"),
-      mount_root: String::from("gamedata"),
+      mount_prefix: String::from("gamedata\\"),
       path: PathBuf::from(format!("C:/game/db/{name}")),
       size_compressed: 0,
       size_real: 0,

@@ -87,7 +87,7 @@ fn a_volume_registering_at_the_fs_root_is_refused() {
   );
 
   assert!(
-    message.contains("do not register at '$fs_root$\\gamedata'") && message.contains("registers at '$fs_root$\\'"),
+    message.contains("do not register at '$fs_root$\\gamedata\\'") && message.contains("registers at '$fs_root$\\'"),
     "'{message}' names the volume and where it registers"
   );
 }

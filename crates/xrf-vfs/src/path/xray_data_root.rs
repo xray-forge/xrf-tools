@@ -35,13 +35,18 @@ impl XrayDataRoot {
     }
   }
 
-  /// Whether a volume mounted at `mount_root`, a backslash-separated directory under `$fs_root$`, mounts at this root
-  /// itself, so each of its entries' logical path is its authored name.
-  pub(crate) fn is_mounted_at(&self, mount_root: &str) -> bool {
-    self
-      .below_fs_root
-      .as_deref()
-      .is_some_and(|directory| directory.eq_ignore_ascii_case(mount_root.trim_matches('\\')))
+  /// Whether a volume putting `mount_prefix` before its entry names ([`xrf_archive::ArchiveDescriptor::mount_prefix`])
+  /// registers them at this root itself, so each of its entries' logical path is its authored name.
+  pub(crate) fn is_mounted_at(&self, mount_prefix: &str) -> bool {
+    self.below_fs_root.as_deref().is_some_and(|directory| {
+      if directory.is_empty() {
+        return mount_prefix.is_empty();
+      }
+
+      mount_prefix
+        .strip_suffix('\\')
+        .is_some_and(|mounted| mounted.eq_ignore_ascii_case(directory))
+    })
   }
 
   /// The logical path of an entry registered at `registered`, a normalized path relative to `$fs_root$`, or `None`

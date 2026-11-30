@@ -138,7 +138,7 @@ fn carries_the_header_the_engine_mounts_by() {
   );
   let project: ArchiveProject = open(&destination);
 
-  // The reader takes the mount root out of that header, so reading it back proves the chunk landed.
+  // The reader takes the mount prefix out of that header, so reading it back proves the chunk landed.
   assert_eq!(project.archives[0].output_root_path, Path::new("gamedata\\"));
-  assert_eq!(project.archives[0].mount_root, "gamedata");
+  assert_eq!(project.archives[0].mount_prefix, "gamedata\\");
 }

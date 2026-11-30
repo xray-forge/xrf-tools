@@ -77,7 +77,7 @@ impl ArchiveReader {
         entries: files.len(),
         modified_at: Self::timestamp_millis(metadata.modified().ok()),
         output_root_path: header.output_root_path,
-        mount_root: header.mount_root,
+        mount_prefix: header.mount_prefix,
         path: self.path.clone(),
         size_compressed,
         size_real,
@@ -98,7 +98,7 @@ impl ArchiveReader {
     // The name table is kept as stored until the walk ends: whether it is enciphered depends on whether any chunk
     // carried metadata, wherever that chunk stands.
     let mut descriptors: Option<(Vec<u8>, bool)> = None;
-    let mut root_path: Option<String> = None;
+    let mut entry_point: Option<String> = None;
 
     loop {
       let raw_chunk_id: u32 = match self.file.read_u32() {
@@ -128,7 +128,7 @@ impl ArchiveReader {
         let chunk: Vec<u8> = self.read_chunk(chunk_size, is_compressed)?;
         let metadata: String = decode_bytes_to_string_without_bom_handling(&chunk, Self::header_encoding())?;
 
-        root_path = Some(ArchiveMetadata::find_root_path(&metadata).ok_or_else(|| {
+        entry_point = Some(ArchiveMetadata::find_entry_point(&metadata).ok_or_else(|| {
           XrfError::new_read_error(format!(
             "archive {} has a metadata chunk without an [header] entry_point",
             format_path(&self.path)
@@ -147,11 +147,14 @@ impl ArchiveReader {
       ))
     })?;
     let files: HashMap<Arc<str>, ArchiveFileDescriptor> =
-      self.read_name_table(&stored, is_compressed, root_path.is_some())?;
+      self.read_name_table(&stored, is_compressed, entry_point.is_some())?;
 
     Ok(ArchiveHeader {
-      mount_root: ArchiveMetadata::resolve_mount_root(root_path.as_deref()),
-      output_root_path: root_path.map(PathBuf::from).unwrap_or_default(),
+      output_root_path: entry_point
+        .as_deref()
+        .map(|entry_point| PathBuf::from(ArchiveMetadata::find_root_path(entry_point)))
+        .unwrap_or_default(),
+      mount_prefix: ArchiveMetadata::resolve_mount_prefix(entry_point.as_deref()),
       files,
     })
   }

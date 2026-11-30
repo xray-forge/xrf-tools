@@ -55,23 +55,36 @@ impl ArchiveMetadata {
     items
   }
 
-  /// The `[header] entry_point` of decoded metadata `text` without its leading `$alias$\`, the root alias an unpack
-  /// does not recreate, or `None` when the header names no entry point.
-  pub(crate) fn find_root_path(text: &str) -> Option<String> {
+  /// The `[header] entry_point` of decoded metadata `text` as written, or `None` when the header names no entry point.
+  pub(crate) fn find_entry_point(text: &str) -> Option<String> {
     Self::read_header(text)?
       .into_iter()
       .find(|item| item.key == "entry_point" && !item.value.is_empty())
-      .map(|item| Self::strip_root_alias(&item.value).to_owned())
+      .map(|item| item.value)
   }
 
-  /// The directory under `$fs_root$` the engine registers a volume's entries in, given the entry point
-  /// [`Self::find_root_path`] found: the alias always stands for `$fs_root$` there, and a volume without metadata
-  /// mounts at `gamedata` (`CLocatorAPI::LoadArchive`). Separators are backslashes, with none at either end.
-  pub(crate) fn resolve_mount_root(root_path: Option<&str>) -> String {
-    root_path.map_or_else(
-      || String::from(ArchiveDescriptor::GAMEDATA_DIRECTORY),
-      |root| root.replace('/', "\\").trim_matches('\\').to_owned(),
-    )
+  /// An entry point without its leading `$alias$\`, the root alias an unpack does not recreate.
+  pub(crate) fn find_root_path(entry_point: &str) -> String {
+    Self::strip_root_alias(entry_point).to_owned()
+  }
+
+  /// The text the engine puts before every entry name of a volume under `$fs_root$`, given its entry point or `None`
+  /// for a volume without metadata (`CLocatorAPI::ProcessArchive`).
+  ///
+  /// The `gamedata` literal and a volume without metadata both give `gamedata\`. Any other entry point loses its alias,
+  /// which always stands for `$fs_root$` there, and keeps the rest as written, separators as backslashes: the engine
+  /// concatenates it with each name, so `$fs_root$\gamedata` without a trailing `\` puts `configs\system.ltx` at
+  /// `gamedataconfigs\system.ltx`. Leading separators are dropped, as the tools have always read them.
+  pub(crate) fn resolve_mount_prefix(entry_point: Option<&str>) -> String {
+    match entry_point {
+      Some(entry_point) if !entry_point.eq_ignore_ascii_case(ArchiveDescriptor::GAMEDATA_DIRECTORY) => {
+        Self::strip_root_alias(entry_point)
+          .replace('/', "\\")
+          .trim_start_matches('\\')
+          .to_owned()
+      }
+      _ => format!("{}\\", ArchiveDescriptor::GAMEDATA_DIRECTORY),
+    }
   }
 
   /// A line without its comment: from the first `;`, or from the first `/` when a second follows it. A comment
@@ -105,11 +118,27 @@ impl ArchiveMetadata {
       .collect()
   }
 
-  /// Whether `CLocatorAPI::LoadArchive` can mount an entry point: the `gamedata` literal, without case, or a value
-  /// opening with `$` that holds a `\`. Any other value trips its leading-`$` assertion, and a `$` value with no `\`
-  /// makes it take the whole value as the alias and read past the end of it.
+  /// Whether `CLocatorAPI::LoadArchive` can mount an entry point where its entries can be found: the `gamedata`
+  /// literal, without case, or a value opening with `$` that holds a `\`, its path after the alias ending in a
+  /// separator with one between each directory. Any other value trips its leading-`$` assertion, a `$` value with no
+  /// `\` makes it take the whole value as the alias and read past the end of it, one ending without a separator joins
+  /// its last directory onto every entry name, and a doubled separator registers a path no lookup spells.
   pub fn is_mountable_entry_point(entry_point: &str) -> bool {
-    entry_point.eq_ignore_ascii_case("gamedata") || (entry_point.starts_with('$') && entry_point.contains('\\'))
+    if entry_point.eq_ignore_ascii_case(ArchiveDescriptor::GAMEDATA_DIRECTORY) {
+      return true;
+    }
+
+    if !entry_point.starts_with('$') {
+      return false;
+    }
+
+    let Some((_, path)) = entry_point.split_once('\\') else {
+      return false;
+    };
+
+    let path: String = path.replace('/', "\\");
+
+    (path.is_empty() || path.ends_with('\\')) && !path.starts_with('\\') && !path.contains("\\\\")
   }
 
   /// The entry point without its alias: for a value opening with `$`, everything after its first `\`, since
@@ -130,7 +159,7 @@ mod tests {
   use crate::volume::ArchiveHeaderItem;
 
   fn root_of(text: &str) -> Option<String> {
-    ArchiveMetadata::find_root_path(text)
+    ArchiveMetadata::find_entry_point(text).map(|entry_point| ArchiveMetadata::find_root_path(&entry_point))
   }
 
   #[test]
@@ -218,15 +247,35 @@ mod tests {
   }
 
   #[test]
-  fn a_volume_mounts_under_the_file_system_root_or_at_gamedata_without_metadata() {
+  fn a_volume_registers_under_the_file_system_root_or_at_gamedata_without_metadata() {
+    for (entry_point, prefix) in [
+      (Some("$fs_root$\\gamedata\\configs\\"), "gamedata\\configs\\"),
+      (Some("$game_data$\\levels/"), "levels\\"),
+      (Some("gamedata"), "gamedata\\"),
+      (Some("GameData"), "gamedata\\"),
+      (Some("$fs_root$\\"), ""),
+      (Some("$fs_root$\\\\gamedata\\"), "gamedata\\"),
+      (None, "gamedata\\"),
+    ] {
+      assert_eq!(
+        ArchiveMetadata::resolve_mount_prefix(entry_point),
+        prefix,
+        "{entry_point:?}"
+      );
+    }
+  }
+
+  #[test]
+  fn an_entry_point_without_a_trailing_separator_is_joined_as_the_engine_joins_it() {
+    // `xr_strcat` then `strconcat`: only the `gamedata` literal gains a separator.
     assert_eq!(
-      ArchiveMetadata::resolve_mount_root(Some("gamedata\\configs\\")),
+      ArchiveMetadata::resolve_mount_prefix(Some("$fs_root$\\gamedata")),
+      "gamedata"
+    );
+    assert_eq!(
+      ArchiveMetadata::resolve_mount_prefix(Some("$fs_root$\\gamedata\\configs")),
       "gamedata\\configs"
     );
-    assert_eq!(ArchiveMetadata::resolve_mount_root(Some("levels/")), "levels");
-    assert_eq!(ArchiveMetadata::resolve_mount_root(Some("gamedata")), "gamedata");
-    assert_eq!(ArchiveMetadata::resolve_mount_root(Some("")), "");
-    assert_eq!(ArchiveMetadata::resolve_mount_root(None), "gamedata");
   }
 
   #[test]
@@ -250,7 +299,8 @@ mod tests {
       "gamedata",
       "GameData",
       "$fs_root$\\gamedata\\",
-      "$$\\meshes",
+      "$$\\meshes\\",
+      "$fs_root$\\levels/",
       "$fs_root$\\",
     ] {
       assert!(
@@ -259,7 +309,17 @@ mod tests {
       );
     }
 
-    for entry_point in ["mydata\\", "$game_data$", "\"$fs_root$\\gamedata\\\"", ""] {
+    for entry_point in [
+      "mydata\\",
+      "$game_data$",
+      "\"$fs_root$\\gamedata\\\"",
+      "",
+      "$fs_root$\\gamedata",
+      "$$\\meshes",
+      "$fs_root$\\gamedata\\\\",
+      "$fs_root$\\\\gamedata\\",
+      "$fs_root$\\gamedata\\\\configs\\",
+    ] {
       assert!(
         !ArchiveMetadata::is_mountable_entry_point(entry_point),
         "'{entry_point}'"

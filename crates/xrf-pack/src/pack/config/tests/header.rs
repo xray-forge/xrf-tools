@@ -122,7 +122,7 @@ fn a_required_key_is_found_only_as_spelled() {
 fn an_entry_point_the_loader_asserts_on_is_refused() {
   // `LoadArchive` special-cases the bare `gamedata` literal and otherwise asserts the value opens with an alias, then
   // reads the path after the alias's first `\`, past the end of a value that has none.
-  for entry_point in ["mydata\\", "$game_data$"] {
+  for entry_point in ["mydata\\", "$game_data$", "$fs_root$\\gamedata", "$fs_root$\\levels"] {
     let message: String = refusal(loadable_with(entry("entry_point", entry_point)));
 
     assert!(

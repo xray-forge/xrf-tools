@@ -80,10 +80,12 @@ Each volume records where it unpacks to:
 - `ArchiveDescriptor::output_root_path` is the metadata's `[header] entry_point` without its leading alias: everything
   up to the first `\` is removed, whatever it spells, so `$fs_root$\gamedata\` becomes `gamedata\`. It is empty for a
   volume with no metadata chunk. It is an unpack root, not a prefix to pass to `read_file_bytes`.
-- `ArchiveDescriptor::mount_root` is where the engine registers the volume under `$fs_root$`: the same directories, or
-  `gamedata` for a volume without metadata, which `output_root_path` cannot tell apart from `$fs_root$\`.
-  `join_registered_path` gives one entry's place there and `join_entry_name` the name the project lists it under; a
-  volume mounted at `$fs_root$\` can hold `gamedata\configs\system.ltx` (named `configs\system.ltx`) beside
+- `ArchiveDescriptor::mount_prefix` is what the engine puts before every entry name under `$fs_root$`: the same text as
+  written, or `gamedata\` for the `gamedata` literal and a volume without metadata, which `output_root_path` cannot
+  tell apart from `$fs_root$\`. The engine concatenates it with each name, so `$fs_root$\gamedata` without a trailing
+  `\` registers `configs\system.ltx` at `gamedataconfigs\system.ltx`, outside gamedata, and the packer refuses to write
+  one. `join_registered_path` gives one entry's place there and `join_entry_name` the name the project lists it under;
+  a volume mounted at `$fs_root$\` can hold `gamedata\configs\system.ltx` (named `configs\system.ltx`) beside
   `bin\xrcore.dll` (named `$fs_root$\bin\xrcore.dll`).
 - `ArchiveMetadata::read_header` reads the metadata as the engine's INI loader does: `;` and `//` comments outside
   quotes are dropped, a section name ends at its first `]` and ignores case, and a value loses all whitespace outside

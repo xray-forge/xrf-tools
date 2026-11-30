@@ -101,9 +101,10 @@ impl ArchivePackHeader {
 
     if !ArchiveMetadata::is_mountable_entry_point(&entry_point.value) {
       return Err(XrfError::new_invalid_error(format!(
-        "Archive header entry point '{}' is neither 'gamedata' nor an alias followed by a path, such as \
-         '$fs_root$\\gamedata\\'. 'CLocatorAPI::LoadArchive' asserts on the leading '$' and reads the path after the \
-         alias's first '\\', so the engine stops on load or reads past the value.",
+        "Archive header entry point '{}' is neither 'gamedata' nor an alias followed by a path ending in a separator, \
+         such as '$fs_root$\\gamedata\\'. 'CLocatorAPI::LoadArchive' asserts on the leading '$' and reads the path \
+         after the alias's first '\\', so the engine stops on load or reads past the value, and it joins that path to \
+         every entry name as it stands, so one without a trailing separator runs into the names.",
         entry_point.value
       )));
     }

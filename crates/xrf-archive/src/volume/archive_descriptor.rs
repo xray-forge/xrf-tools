@@ -19,13 +19,14 @@ pub struct ArchiveDescriptor {
   pub entries: usize,
   /// Root the volume unpacks under, from `[header] entry_point` with its alias stripped.
   pub output_root_path: PathBuf,
-  /// Directory under `$fs_root$` the engine registers this volume's entries in, with backslash separators and none at
-  /// either end: the entry point without its alias, which always stands for `$fs_root$` there, or `gamedata` for a
-  /// volume without metadata (`CLocatorAPI::LoadArchive`). Unlike `output_root_path`, it tells those two apart from an
-  /// entry point of `$fs_root$\` itself.
+  /// What the engine puts before every one of this volume's entry names under `$fs_root$`, backslash separated: the
+  /// entry point without its alias, which always stands for `$fs_root$` there, kept as written, or `gamedata\` for the
+  /// `gamedata` literal and a volume without metadata (`ArchiveMetadata::resolve_mount_prefix`). Ends in a separator
+  /// unless the entry point did not, in which case its last directory joins every name. Unlike `output_root_path`, it tells
+  /// a volume without metadata apart from an entry point of `$fs_root$\` itself.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
-  pub mount_root: String,
+  pub mount_prefix: String,
   /// The volume file this descriptor was read from.
   pub path: PathBuf,
   /// Bytes this volume's entries occupy as stored, summed while its name table was read.
@@ -51,19 +52,23 @@ impl ArchiveDescriptor {
     })
   }
 
-  /// Where the engine registers one of this volume's entries, relative to `$fs_root$`: the mount root, then the name as
-  /// authored (`fs_entry_point + header.name`, `CLocatorAPI::ProcessArchive`).
+  /// Whether this volume registers its entries at the gamedata directory itself, as every shipped volume does.
+  pub fn is_mounted_at_gamedata(&self) -> bool {
+    self
+      .mount_prefix
+      .strip_suffix('\\')
+      .is_some_and(|directory| directory.eq_ignore_ascii_case(Self::GAMEDATA_DIRECTORY))
+  }
+
+  /// Where the engine registers one of this volume's entries, relative to `$fs_root$`: the mount prefix, then the name
+  /// as authored, concatenated (`fs_entry_point + header.name`, `CLocatorAPI::ProcessArchive`).
   ///
-  /// The mount root is spelled in lower case, as the engine folds every registered path: two volumes whose entry points
+  /// The prefix is spelled in lower case, as the engine folds every registered path: two volumes whose entry points
   /// differ only in case register their entries at one place, and their names have to say so.
   pub fn join_registered_path(&self, authored_name: &str) -> String {
-    let mut registered: String = String::with_capacity(self.mount_root.len() + 1 + authored_name.len());
+    let mut registered: String = String::with_capacity(self.mount_prefix.len() + authored_name.len());
 
-    for directory in self.mount_root.split('\\').filter(|directory| !directory.is_empty()) {
-      registered.extend(directory.chars().flat_map(char::to_lowercase));
-      registered.push('\\');
-    }
-
+    registered.extend(self.mount_prefix.chars().flat_map(char::to_lowercase));
     registered.push_str(authored_name);
 
     registered
@@ -108,13 +113,13 @@ mod tests {
     assert!(!ArchiveDescriptor::is_volume_path("noextension"));
   }
 
-  fn mounted_at(mount_root: &str) -> ArchiveDescriptor {
+  fn mounted_at(mount_prefix: &str) -> ArchiveDescriptor {
     ArchiveDescriptor {
       created_at: None,
       modified_at: None,
       entries: 0,
       output_root_path: PathBuf::new(),
-      mount_root: String::from(mount_root),
+      mount_prefix: String::from(mount_prefix),
       path: PathBuf::from("a.db0"),
       size_compressed: 0,
       size_real: 0,
@@ -122,15 +127,30 @@ mod tests {
   }
 
   #[test]
-  fn registers_an_entry_under_its_mount_root() {
+  fn registers_an_entry_behind_its_mount_prefix() {
     assert_eq!(
-      mounted_at("gamedata\\configs").join_registered_path("system.ltx"),
+      mounted_at("gamedata\\configs\\").join_registered_path("system.ltx"),
       "gamedata\\configs\\system.ltx"
     );
     assert_eq!(
-      mounted_at("levels").join_registered_path("l01_escape\\level"),
+      mounted_at("Levels\\").join_registered_path("l01_escape\\level"),
       "levels\\l01_escape\\level"
     );
+    assert_eq!(
+      mounted_at("gamedata").join_registered_path("configs\\system.ltx"),
+      "gamedataconfigs\\system.ltx",
+      "an entry point without a trailing separator is concatenated, as the engine concatenates it"
+    );
+  }
+
+  #[test]
+  fn is_mounted_at_gamedata_only_at_the_directory_itself() {
+    assert!(mounted_at("gamedata\\").is_mounted_at_gamedata());
+    assert!(mounted_at("GameData\\").is_mounted_at_gamedata());
+
+    for prefix in ["gamedata", "gamedata\\configs\\", "", "levels\\"] {
+      assert!(!mounted_at(prefix).is_mounted_at_gamedata(), "'{prefix}'");
+    }
   }
 
   #[test]
@@ -147,15 +167,20 @@ mod tests {
   #[test]
   fn names_an_entry_registered_in_gamedata_by_its_path_there() {
     assert_eq!(
-      mounted_at("gamedata").join_entry_name("configs\\system.ltx"),
+      mounted_at("gamedata\\").join_entry_name("configs\\system.ltx"),
       "configs\\system.ltx"
     );
     assert_eq!(
-      mounted_at("Gamedata\\configs").join_entry_name("system.ltx"),
+      mounted_at("Gamedata\\configs\\").join_entry_name("system.ltx"),
       "configs\\system.ltx"
     );
     assert_eq!(
-      mounted_at("gamedata\\Configs").join_entry_name("System.ltx"),
+      mounted_at("gamedata\\configs").join_entry_name("system.ltx"),
+      "configssystem.ltx",
+      "a prefix without a trailing separator joins the name"
+    );
+    assert_eq!(
+      mounted_at("gamedata\\Configs\\").join_entry_name("System.ltx"),
       "configs\\System.ltx",
       "the mount folded as the engine folds it, the authored name as written"
     );
@@ -165,7 +190,7 @@ mod tests {
       "an fs_root volume naming a gamedata path registers inside it"
     );
     assert_eq!(
-      mounted_at("gamedata").join_entry_name("configs\\"),
+      mounted_at("gamedata\\").join_entry_name("configs\\"),
       "configs\\",
       "a directory row too"
     );
@@ -174,8 +199,13 @@ mod tests {
   #[test]
   fn names_an_entry_registered_outside_gamedata_behind_the_fs_root() {
     assert_eq!(
-      mounted_at("levels").join_entry_name("l01_escape\\level"),
+      mounted_at("levels\\").join_entry_name("l01_escape\\level"),
       "$fs_root$\\levels\\l01_escape\\level"
+    );
+    assert_eq!(
+      mounted_at("gamedata").join_entry_name("configs\\system.ltx"),
+      "$fs_root$\\gamedataconfigs\\system.ltx",
+      "`$fs_root$\\gamedata` without a trailing separator registers outside gamedata"
     );
     assert_eq!(
       mounted_at("").join_entry_name("bin\\xrcore.dll"),

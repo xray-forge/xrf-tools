@@ -148,8 +148,8 @@ impl ArchiveUnpacker {
     })
   }
 
-  /// The entries a bulk write takes: every directory record, and for each engine path the one file the engine resolves
-  /// it to.
+  /// The entries a bulk write takes, lowest precedence first: every directory record, and for each engine path the one
+  /// file the engine resolves it to.
   fn resolve_entries(project: &ArchiveProject) -> Vec<&ArchiveFileDescriptor> {
     let mut resolved: Vec<&ArchiveFileDescriptor> = Vec::with_capacity(project.files.len());
     let mut winners: HashMap<String, &ArchiveFileDescriptor> = HashMap::new();
@@ -179,6 +179,11 @@ impl ArchiveUnpacker {
     }
 
     resolved.extend(winners.into_values());
+
+    // Lowest precedence first: two entries can still land in one host file (a volume without metadata beside one at
+    // `$fs_root$\`, which unpack at the same root), and the writer keeps the last, so the copy the engine lets win is
+    // the one written rather than whichever the name table happened to yield last.
+    resolved.sort_by(|first, second| first.get_precedence().cmp(&second.get_precedence()));
 
     resolved
   }

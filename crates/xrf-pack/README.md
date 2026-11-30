@@ -159,8 +159,9 @@ archives.
 Keep it unless you need another: the engine treats a headerless `.db` as an encrypted Shadow of Chernobyl archive.
 
 A header you supply must load, or packing refuses it. It needs a `[header]` section, `auto_load`, and an `entry_point`
-that is `gamedata` or an alias followed by a path, such as `$fs_root$\gamedata\`
-(`ArchiveMetadata::is_mountable_entry_point`); otherwise the engine stops on load or reads past the value.
+that is `gamedata` or an alias followed by a path ending in a separator, such as `$fs_root$\gamedata\`
+(`ArchiveMetadata::is_mountable_entry_point`); otherwise the engine stops on load, reads past the value, or joins the
+path's last directory onto every entry name.
 
 **Size cap.** `max_volume_size` caps each finished volume, counting chunk headers, header text, payloads and the
 descriptor table. Unlike xrCompress's `XRP_TARGET_SIZE`, the next file or the final table cannot push past it.

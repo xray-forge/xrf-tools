@@ -319,7 +319,7 @@ impl XrayArchiveSource {
         };
 
         // Nearly every volume mounts at gamedata itself, whose entries' logical paths are their authored names.
-        if data_root.is_mounted_at(&volume.mount_root) {
+        if data_root.is_mounted_at(&volume.mount_prefix) {
           return match XrayLogicalPath::normalize(&descriptor.authored_name) {
             Ok(identity) => EntryPlace::Logical(identity),
             Err(error) => Self::skip(descriptor, &error),
@@ -530,7 +530,7 @@ mod tests {
           entries: 0,
           modified_at: None,
           output_root_path: PathBuf::from("gamedata"),
-          mount_root: String::from("gamedata"),
+          mount_prefix: String::from("gamedata\\"),
           path: PathBuf::from(*volume),
           size_compressed: 0,
           size_real: 0,
@@ -756,17 +756,17 @@ mod tests {
     assert_eq!(source.list_entries(None).count(), 6);
   }
 
-  /// A set whose volumes mount at `mount_roots`, in the order `volumes` names them.
+  /// A set whose volumes put `mount_prefixes` before their entry names, in the order `volumes` names them.
   fn source_mounted_at(
     volumes: &[&str],
-    mount_roots: &[&str],
+    mount_prefixes: &[&str],
     files: &[(&str, &str, u32)],
     data_root: &XrayDataRoot,
   ) -> XrayArchiveSource {
     let mut project: ArchiveProject = project(volumes, files);
 
-    for (volume, mount_root) in project.archives.iter_mut().zip(mount_roots) {
-      volume.mount_root = String::from(*mount_root);
+    for (volume, mount_prefix) in project.archives.iter_mut().zip(mount_prefixes) {
+      volume.mount_prefix = String::from(*mount_prefix);
     }
 
     XrayArchiveSource::from_project(project, String::from("db"), data_root)
@@ -799,10 +799,31 @@ mod tests {
   }
 
   #[test]
+  fn an_entry_point_without_a_trailing_separator_mounts_nothing_in_gamedata() {
+    // The engine joins `gamedata` and `configs\system.ltx` into `gamedataconfigs\system.ltx`.
+    let source: XrayArchiveSource = source_mounted_at(
+      &[BASE],
+      &["gamedata"],
+      &[(BASE, "configs\\system.ltx", 10)],
+      &XrayDataRoot::default(),
+    );
+
+    assert_eq!(source.get_size("configs\\system.ltx"), None);
+    assert_eq!(
+      source.list_outside(),
+      &[XrayOutsideEntries {
+        volume: PathBuf::from(BASE),
+        count: 1,
+        directories: vec![String::from("gamedataconfigs")],
+      }]
+    );
+  }
+
+  #[test]
   fn a_copy_a_patch_replaced_outside_gamedata_counts_against_its_own_volume() {
     let source: XrayArchiveSource = source_mounted_at(
       &[BASE, PATCH],
-      &["levels", "levels"],
+      &["levels\\", "levels\\"],
       &[(BASE, "l01\\level", 10), (PATCH, "l01\\level", 20)],
       &XrayDataRoot::default(),
     );
@@ -828,7 +849,7 @@ mod tests {
     .expect("fsgame parses");
     let source: XrayArchiveSource = source_mounted_at(
       &[BASE, PATCH],
-      &["data", "gamedata"],
+      &["data\\", "gamedata\\"],
       &[(BASE, "configs\\data.ltx", 10), (PATCH, "configs\\gamedata.ltx", 20)],
       &XrayDataRoot::of_fsgame(&fsgame),
     );
