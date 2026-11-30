@@ -78,6 +78,7 @@ impl Lending {
       is_window_input: true,
       drawn: &NOTHING_DRAWN,
       debug_view: GameDebugView::Final,
+      process_memory: None,
       now: Instant::now(),
     }
   }

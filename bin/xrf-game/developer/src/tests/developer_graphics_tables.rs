@@ -203,10 +203,21 @@ fn reads_memory_in_mebibytes_and_a_dash_where_the_backend_says_nothing() {
   assert_eq!(get_row(&memory, "process used"), ["process used", "1536.0"]);
   assert_eq!(get_row(&memory, "budget"), ["budget", "8192.0"]);
   assert_eq!(get_row(&memory, "gpu total"), ["gpu total", "-"]);
+  assert_eq!(get_row(&memory, "process commit"), ["process commit", "-"]);
   assert_eq!(
     tables.get_memory_sections().get_rows(),
     [["Shadow atlas", "256.0", "3"]]
   );
+}
+
+#[test]
+fn reads_the_processs_commit_first_among_the_memory_where_it_was_read() {
+  let report: RenderFrameReport = create_report();
+  let memory: DeveloperTable = DeveloperGraphicsTables::of(&report)
+    .with_committed(Some(1_843 * 1024 * 1024))
+    .get_memory();
+
+  assert_eq!(memory.get_rows()[0], ["process commit", "1843.0"]);
 }
 
 #[test]

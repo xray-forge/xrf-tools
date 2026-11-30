@@ -15,5 +15,6 @@ mod developer_panel_opening;
 mod developer_panel_row;
 mod developer_panel_width;
 mod developer_panels;
+mod developer_readout;
 mod developer_table;
 mod developer_weather_panel;

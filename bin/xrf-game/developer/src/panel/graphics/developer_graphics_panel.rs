@@ -160,8 +160,10 @@ impl DeveloperPanel for DeveloperGraphicsPanel {
       });
     });
     DeveloperSection::show(ui, "Memory", false, |ui| {
+      let committed: Option<u64> = self.graphics.get_committed();
+
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {
-        DeveloperTableView::show(ui, &tables.get_memory(), Self::NO_REPORT);
+        DeveloperTableView::show(ui, &tables.with_committed(committed).get_memory(), Self::NO_REPORT);
         DeveloperTableView::show(ui, &tables.get_memory_sections(), "No section reported");
       });
     });

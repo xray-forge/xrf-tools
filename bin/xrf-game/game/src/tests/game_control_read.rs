@@ -12,7 +12,7 @@ use xrf_game_movement::{FlyMode, MovementCamera};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderFrameReport, RenderSceneId};
+use xrf_renderer::{RenderFrameReport, RenderMemoryReport, RenderSceneId};
 use xrf_spawn::ClsId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundKind, WorldSoundReport, WorldSoundVoiceReport};
 
@@ -23,6 +23,7 @@ use crate::control::game_read_reply::GameReadReply;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
+use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
@@ -64,6 +65,7 @@ fn lend<'a>(
     is_window_input: true,
     drawn: &NOTHING_DRAWN,
     debug_view: GameDebugView::Final,
+    process_memory: None,
     now,
   }
 }
@@ -231,6 +233,60 @@ fn names_in_the_status_read_the_debug_view_the_view_shows_off_for_the_normal_pic
 
   assert_eq!(read(GameDebugView::Final)["debugView"], "off");
   assert_eq!(read(GameDebugView::AiLinks)["debugView"], "ai_links");
+}
+
+#[test]
+fn tells_in_the_status_read_the_memory_the_readout_shows_in_bytes() {
+  let game: GameLoop<GameState> = start(state());
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let report: Arc<RenderFrameReport> = Arc::new(RenderFrameReport {
+    memory: RenderMemoryReport {
+      used: Some(3_000_000_000),
+      budget: Some(15_000_000_000),
+      allocated: Some(2_500_000_000),
+      ..RenderMemoryReport::default()
+    },
+    ..RenderFrameReport::default()
+  });
+  let read = |process_memory: Option<GameProcessMemory>, frame_report: Option<Arc<RenderFrameReport>>| -> Value {
+    answer(GameControlRead::default().read(
+      GameReadSubject::Status,
+      &GamePanelLent {
+        frame_report,
+        process_memory,
+        ..lend(&store, &frame_times, Some(&game), Instant::now())
+      },
+      "zaton",
+    ))
+    .expect("a status")
+  };
+  let status: Value = read(
+    Some(GameProcessMemory {
+      committed: 1_800_000_000,
+    }),
+    Some(Arc::clone(&report)),
+  );
+
+  assert_eq!(
+    status["memory"],
+    serde_json::json!({
+      "committedBytes": 1_800_000_000_u64,
+      "gpuUsedBytes": 3_000_000_000_u64,
+      "gpuBudgetBytes": 15_000_000_000_u64,
+      "rendererAllocatedBytes": 2_500_000_000_u64,
+    })
+  );
+  assert_eq!(
+    read(None, None)["memory"],
+    serde_json::json!({
+      "committedBytes": null,
+      "gpuUsedBytes": null,
+      "gpuBudgetBytes": null,
+      "rendererAllocatedBytes": null,
+    }),
+    "a figure not read is null, never a zero"
+  );
 }
 
 #[test]
@@ -530,6 +586,35 @@ fn answers_a_frame_read_with_the_summary_and_the_sections_asked() {
   assert!(
     asked.get("frameTimes").is_none() && asked.get("width").is_none(),
     "{asked}"
+  );
+}
+
+#[test]
+fn answers_the_frame_reads_memory_section_with_the_processs_commit_in_bytes() {
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let mut read: GameControlRead = GameControlRead::default();
+  let mut frame = |sections: Vec<GameFrameSection>| {
+    answer(read.read(
+      GameReadSubject::Frame {
+        sections: Some(sections),
+        seconds: None,
+      },
+      &GamePanelLent {
+        frame_report: Some(Arc::new(RenderFrameReport::default())),
+        process_memory: Some(GameProcessMemory { committed: 4_096 }),
+        ..lend(&store, &frame_times, None, Instant::now())
+      },
+      "zaton",
+    ))
+    .expect("a frame reading")
+  };
+
+  assert_eq!(frame(vec![GameFrameSection::Memory])["processCommittedBytes"], 4_096);
+  assert!(
+    frame(vec![GameFrameSection::Groups])
+      .get("processCommittedBytes")
+      .is_none()
   );
 }
 

@@ -8,19 +8,29 @@ use crate::panel::table::developer_table_column::DeveloperTableColumn;
 use crate::readout::developer_readout::DeveloperReadout;
 
 /// The graphics panel's tables, read from one frame report: where the frame's time went, what drew it, what it counted
-/// and what it holds, each a `DeveloperTable` made when asked, so only the sections open make theirs.
+/// and what it holds, with the bytes the process has committed of its own memory beside the GPU's, each a
+/// `DeveloperTable` made when asked, so only the sections open make theirs.
 #[derive(Clone, Copy, Debug)]
 pub struct DeveloperGraphicsTables<'a> {
   report: &'a RenderFrameReport,
+  committed: Option<u64>,
 }
 
 impl<'a> DeveloperGraphicsTables<'a> {
   /// Bytes in a mebibyte, as memory is shown.
   const MEBIBYTE: f64 = 1024.0 * 1024.0;
 
-  /// The tables `report` makes.
+  /// The tables `report` makes, the process's own memory not read.
   pub fn of(report: &'a RenderFrameReport) -> Self {
-    Self { report }
+    Self {
+      report,
+      committed: None,
+    }
+  }
+
+  /// These tables with the process's `committed` bytes of its own memory, none where they could not be read.
+  pub fn with_committed(self, committed: Option<u64>) -> Self {
+    Self { committed, ..self }
   }
 
   /// Where the render thread's time goes a frame, then its own work and the GPU's a frame, mean milliseconds.
@@ -197,13 +207,15 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// What the process holds of the GPU's memory against what it may hold, and what the renderer's allocator holds, in
-  /// mebibytes; a dash where the backend says nothing.
+  /// What the process has committed of its own memory, as the readout shows it, what it holds of the GPU's memory
+  /// against what it may hold, and what the renderer's allocator holds, in mebibytes; a dash where a figure was not read
+  /// or the backend says nothing.
   pub fn get_memory(&self) -> DeveloperTable {
     let mut table: DeveloperTable = Self::create("memory", &["MiB"]);
     let memory: &RenderMemoryReport = &self.report.memory;
 
     for (name, bytes) in [
+      ("process commit", self.committed),
       ("process used", memory.used),
       ("budget", memory.budget),
       ("gpu total", memory.total),

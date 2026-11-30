@@ -11,6 +11,7 @@ use xrf_renderer::RenderFrameReport;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::layer::game_layer_context::GameLayerContext;
+use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::run::game_running::GameRunning;
@@ -25,8 +26,8 @@ use crate::weather::game_weather_view::GameWeatherView;
 /// view's recent frame times and weather report, where a click picks and where the level's sound is reported, its
 /// flow's running loop, weather and audio and what its view follows, the object asked to inspect and the view's latest
 /// frame report, whether the window's own input plays, what the tools draw into the view and which picture it shows,
-/// with the developer layer's click on the view and the build's clock. Each source takes what it needs and none waits
-/// on any of it longer than a short lock or the audio's answer.
+/// the process's memory as last read, with the developer layer's click on the view and the build's clock. Each source
+/// takes what it needs and none waits on any of it longer than a short lock or the audio's answer.
 pub(crate) struct GamePanelLent<'a> {
   pub settings: &'a GameSettingsStore,
   /// The ring the render thread extends under its lock once a report.
@@ -57,6 +58,8 @@ pub(crate) struct GamePanelLent<'a> {
   pub drawn: &'a BTreeSet<GameDrawKind>,
   /// The picture the view shows.
   pub debug_view: GameDebugView,
+  /// The process's memory as last read, at most a second ago; none where the read failed or before the first.
+  pub process_memory: Option<GameProcessMemory>,
   pub now: Instant,
 }
 
@@ -81,6 +84,7 @@ impl<'a> GamePanelLent<'a> {
       is_window_input: context.window_input.is_playing(),
       drawn: context.panels.get_drawn(),
       debug_view: context.panels.get_debug_view(),
+      process_memory: context.memory.get_last(),
       now,
     }
   }

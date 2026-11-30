@@ -27,6 +27,7 @@ use crate::draw::game_drawing::GameDrawing;
 use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
+use crate::memory::game_process_memory::GameProcessMemory;
 use crate::run::game_running::GameRunning;
 use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
@@ -340,6 +341,9 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     self.sent = Some(now);
     self.is_changed = false;
 
+    // The process's memory, read at most once a second whatever the build's rate, for the readout and the panels.
+    context.memory.read_if_due(now, GameProcessMemory::read);
+
     // Each panel the game holds open is filled from what the build lends, the view's latest frame report among it,
     // which the readout shows too. A click on the view the last build saw is lent once, to a panel that picks while
     // open, else let go.
@@ -350,7 +354,10 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     };
     let latest: Option<Arc<LoopFrame<GameFrame>>> = context.flow.get_running().and_then(GameRunning::get_latest);
     let pace: Option<LoopPace> = context.flow.get_running().map(GameRunning::get_pace);
-    let mut lines: Vec<String> = DeveloperReadout::get_lines(lent.frame_report.as_deref());
+    let mut lines: Vec<String> = DeveloperReadout::get_lines(
+      lent.frame_report.as_deref(),
+      lent.process_memory.map(|memory| memory.committed),
+    );
 
     lines.push(latest.as_deref().map_or_else(
       || String::from("Starting"),

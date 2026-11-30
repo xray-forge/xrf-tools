@@ -8866,6 +8866,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "windows",
  "xrf-audio",
  "xrf-cache",
  "xrf-character",

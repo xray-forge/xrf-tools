@@ -20,6 +20,7 @@ use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::alife::game_alife_reading::GameAlifeReading;
+use crate::read::game_memory_reading::GameMemoryReading;
 use crate::read::game_read::GameRead;
 use crate::read::game_status_read::GameStatusRead;
 use crate::read::game_status_reading::GameStatusReading;
@@ -78,20 +79,22 @@ impl GameControlRead {
       GameReadSubject::Status => {
         let level: String = level.to_owned();
         let is_replaying: bool = lent.game_loop.is_some_and(GameLoop::is_replaying);
-        // What the view follows, whether the window's input plays and what the tools draw are presentation's: sampled
-        // here on the main thread as the read is taken.
+        // What the view follows, whether the window's input plays, what the tools draw and the memory the readout shows
+        // are presentation's: sampled here on the main thread as the read is taken.
         let followed: GameFollowed = lent.viewpoint.get_followed();
         let now: Instant = lent.now;
         let is_window_input: bool = lent.is_window_input;
         let drawn: BTreeSet<GameDrawKind> = lent.drawn.clone();
         let debug_view: GameDebugView = lent.debug_view;
+        let memory: GameMemoryReading = GameMemoryReading::of(lent.process_memory, lent.frame_report.as_deref());
 
         Self::ask(lent, GameStatusRead, move |status| {
           Self::encode(
             &GameStatusReading::of(&status, &level, is_replaying)
               .with_view(&followed, now)
               .with_window_input(is_window_input)
-              .with_drawn(&drawn, debug_view),
+              .with_drawn(&drawn, debug_view)
+              .with_memory(memory),
           )
         })
       }
@@ -169,7 +172,7 @@ impl GameControlRead {
       None
     };
 
-    Self::encode(&GameFrameReading::of(report, times, &sections))
+    Self::encode(&GameFrameReading::of(report, times, &sections).with_process_memory(lent.process_memory))
   }
 
   /// The weather as the weather panel shows it; why not while no game runs.

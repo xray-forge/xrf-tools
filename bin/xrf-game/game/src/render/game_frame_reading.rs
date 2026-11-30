@@ -6,6 +6,7 @@ use xrf_renderer::{
   RenderPassCost, RenderStaticReport,
 };
 
+use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 
 /// What the graphics panel shows, as an agent reads it from the latest frame report: how fast the frames came, always,
@@ -74,9 +75,12 @@ pub(crate) struct GameFrameReading<'a> {
   pub drawables: Option<&'a [RenderDrawableReport]>,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub sector_time_ms: Option<f32>,
-  /// `memory`: what the renderer holds of the GPU's memory, in bytes, and by section.
+  /// `memory`: what the renderer holds of the GPU's memory, in bytes, and by section, with the bytes the process has
+  /// committed of its own memory as the readout shows them, none where they could not be read.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub memory: Option<&'a RenderMemoryReport>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub process_committed_bytes: Option<u64>,
   /// `graph`: what the frame graph made of its latest frame, none before its first.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub graph: Option<&'a RenderGraphReport>,
@@ -125,7 +129,18 @@ impl<'a> GameFrameReading<'a> {
       drawables: counts.then_some(report.drawables.as_slice()),
       sector_time_ms: counts.then_some(report.sector_time),
       memory: has(GameFrameSection::Memory).then_some(&report.memory),
+      process_committed_bytes: None,
       graph: report.graph.as_deref().filter(|_| has(GameFrameSection::Graph)),
+    }
+  }
+
+  /// This reading with `process`'s memory as last read, in the memory section where it is asked.
+  pub(crate) fn with_process_memory(self, process: Option<GameProcessMemory>) -> Self {
+    Self {
+      process_committed_bytes: process
+        .filter(|_| self.memory.is_some())
+        .map(|process| process.committed),
+      ..self
     }
   }
 }

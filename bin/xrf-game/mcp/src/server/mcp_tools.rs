@@ -116,8 +116,8 @@ impl McpTools {
         "description": "Read, as JSON, what a developer panel shows: `status` (level, tick, time of day and factor, \
           the actor's camera, `view` (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether \
           a replay plays, `windowInput` `on` or `off`, `drawn`: what `draw` draws into the view, `debugView`: the \
-          picture `debug_view` shows, `off` for the normal one), `alife` (status, \
-          last update, the online objects and \
+          picture `debug_view` shows, `off` for the normal one, `memory`: the readout's bytes, the process's own \
+          commit and the GPU's memory used against its budget), `alife` (status, last update, the online objects and \
           squads nearest the player), `object` (one record by id, as `inspect` takes it), `frame` (the frame times \
           summed, the frame report's sections), `weather` (cycle, effect, offered lists, the view's report and its \
           mix) or `sound` (heard or why not, listener, voices loudest first, music, mixer, acoustics). Positions in \

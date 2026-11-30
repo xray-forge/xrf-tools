@@ -7,13 +7,15 @@ use crate::panel::graphics::developer_graphics_ask::DeveloperGraphicsAsk;
 use crate::panel::graphics::developer_setting::DeveloperSetting;
 
 /// What the graphics panel shows, as the game fills it: the recent frame times as a strip, the latest frame report the
-/// renderer sent, which its tables are read from (`DeveloperGraphicsTables`), and the render, view and upscaling
-/// settings as the game's store holds them, with whether the passes are timed on the GPU. What the panel asks of the
-/// settings is kept for the game to take (`take_asked`). It names no egui type, so it is tested without one.
+/// renderer sent, which its tables are read from (`DeveloperGraphicsTables`), with the bytes the process has committed
+/// of its own memory as the readout shows them, and the render, view and upscaling settings as the game's store holds
+/// them, with whether the passes are timed on the GPU. What the panel asks of the settings is kept for the game to take
+/// (`take_asked`). It names no egui type, so it is tested without one.
 #[derive(Debug, Default)]
 pub struct DeveloperGraphics {
   strip: DeveloperFrameStrip,
   report: Option<Arc<RenderFrameReport>>,
+  committed: Option<u64>,
   settings: Vec<DeveloperSetting>,
   is_gpu_timed: bool,
   asked: Vec<DeveloperGraphicsAsk>,
@@ -37,6 +39,16 @@ impl DeveloperGraphics {
   /// Shows `report` from the next build; shared with the readout, which shows the same report.
   pub fn set_report(&mut self, report: Option<Arc<RenderFrameReport>>) {
     self.report = report;
+  }
+
+  /// The bytes the process has committed of its own memory, none where they could not be read.
+  pub fn get_committed(&self) -> Option<u64> {
+    self.committed
+  }
+
+  /// Shows `committed` bytes from the next build, as the readout shows them.
+  pub fn set_committed(&mut self, committed: Option<u64>) {
+    self.committed = committed;
   }
 
   /// The settings shown, in path order.

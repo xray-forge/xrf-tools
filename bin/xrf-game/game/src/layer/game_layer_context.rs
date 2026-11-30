@@ -12,14 +12,15 @@ use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::developer::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
+use crate::memory::game_memory_watch::GameMemoryWatch;
 use crate::render::game_view::GameView;
 use crate::run::game_flow::GameFlow;
 use crate::state::game_command::GameCommand;
 
 /// What every presentation layer acts on beside its own state: the window and the view drawn in it, the run's settings,
 /// the flow (the load running, the game played, the player's look), the developer panels held open, whether the
-/// window's own input plays, and the console every layer runs its lines through. Play owns it and lends it to each
-/// layer in turn, so no layer holds another.
+/// window's own input plays, the process's memory as last read, and the console every layer runs its lines through.
+/// Play owns it and lends it to each layer in turn, so no layer holds another.
 pub(crate) struct GameLayerContext<'a> {
   pub window: &'a mut PlatformWindow,
   pub view: &'a GameView,
@@ -32,6 +33,9 @@ pub(crate) struct GameLayerContext<'a> {
   /// Whether the window's own input plays: lent to the console for each line, read by play where it takes the
   /// window's events, shown by the developer layer while off.
   pub window_input: GameWindowInput,
+  /// The process's memory: read by the developer layer at most once a second as it builds, lent to the panels and the
+  /// control's reads as last read.
+  pub memory: GameMemoryWatch,
   console: GameConsole,
   /// The lines run through the console, kept until each is answered and shown in the order they were entered.
   console_flights: GameConsoleFlights,
@@ -57,6 +61,7 @@ impl<'a> GameLayerContext<'a> {
       flow,
       panels: GamePanels::default(),
       window_input,
+      memory: GameMemoryWatch::default(),
       console,
       console_flights: GameConsoleFlights::default(),
       is_quitting: false,

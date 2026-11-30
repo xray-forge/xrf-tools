@@ -14,6 +14,7 @@ use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::input::game_window_input::GameWindowInput;
+use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_DRAWN, StillView, console};
 
@@ -48,6 +49,7 @@ fn lend<'a>(
     is_window_input: true,
     drawn: &NOTHING_DRAWN,
     debug_view: GameDebugView::Final,
+    process_memory: None,
     now: Instant::now(),
   }
 }
@@ -98,6 +100,24 @@ fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
       .get_settings()
       .is_sorted_by(|left, right| left.path <= right.path)
   );
+}
+
+#[test]
+fn fills_the_processs_commit_as_last_read_and_none_once_a_read_failed() {
+  let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+
+  panel.fill(&GamePanelLent {
+    process_memory: Some(GameProcessMemory { committed: 1_234 }),
+    ..lend(&store, &frame_times, None)
+  });
+
+  assert_eq!(panel.get_view_mut().get_graphics_mut().get_committed(), Some(1_234));
+
+  panel.fill(&lend(&store, &frame_times, None));
+
+  assert_eq!(panel.get_view_mut().get_graphics_mut().get_committed(), None);
 }
 
 #[test]
