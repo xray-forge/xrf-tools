@@ -1,5 +1,5 @@
 #![cfg_attr(
-  feature = "sdk",
+  xrf_dlss_sdk,
   expect(
     unsafe_code,
     reason = "opens the Vulkan instance and device NGX needs through wgpu-hal"
@@ -8,12 +8,12 @@
 
 use std::path::Path;
 
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 use crate::dlss::Dlss;
 use crate::dlss_task::DlssTask;
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 use crate::ngx::backend::ngx_vulkan_extensions::NgxVulkanExtensions;
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 use crate::ngx::ngx_application::NgxApplication;
 
 /// A wgpu instance which, built with the SDK, starts its devices with DLSS: on Vulkan carrying the instance extensions
@@ -22,19 +22,19 @@ pub struct DlssInstance {
   pub instance: wgpu::Instance,
   /// The application as NGX knows it, where DLSS is asked for: on Vulkan, where NGX was hooked into the instance and
   /// its extensions are there.
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   application: Option<NgxApplication>,
 }
 
 impl DlssInstance {
   /// NVIDIA's PCI vendor identifier, the only vendor whose GPUs NGX starts on.
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   const NVIDIA: u32 = 0x10de;
 
   /// An instance of `descriptor`'s backends, ready for DLSS where `is_upscaled` and the backends are Vulkan or D3D12
   /// alone, loading its runtime library from `runtime` where the application ships one.
   pub fn new(descriptor: wgpu::InstanceDescriptor, is_upscaled: bool, runtime: Option<&Path>) -> Self {
-    #[cfg(feature = "sdk")]
+    #[cfg(xrf_dlss_sdk)]
     if is_upscaled && descriptor.backends == wgpu::Backends::VULKAN {
       match Self::hook(&descriptor, NgxApplication::new(runtime)) {
         Ok(instance) => return instance,
@@ -42,7 +42,7 @@ impl DlssInstance {
       }
     }
 
-    #[cfg(all(feature = "sdk", windows))]
+    #[cfg(all(xrf_dlss_sdk, windows))]
     if is_upscaled && descriptor.backends == wgpu::Backends::DX12 {
       return Self {
         instance: wgpu::Instance::new(descriptor),
@@ -50,12 +50,12 @@ impl DlssInstance {
       };
     }
 
-    #[cfg(not(feature = "sdk"))]
+    #[cfg(not(xrf_dlss_sdk))]
     let _ = (is_upscaled, runtime);
 
     Self {
       instance: wgpu::Instance::new(descriptor),
-      #[cfg(feature = "sdk")]
+      #[cfg(xrf_dlss_sdk)]
       application: None,
     }
   }
@@ -71,7 +71,7 @@ impl DlssInstance {
     adapter: &wgpu::Adapter,
     descriptor: &wgpu::DeviceDescriptor<'_>,
   ) -> Result<(wgpu::Device, wgpu::Queue, DlssTask), wgpu::RequestDeviceError> {
-    #[cfg(feature = "sdk")]
+    #[cfg(xrf_dlss_sdk)]
     if let Some(application) = &self.application
       && adapter.get_info().backend == wgpu::Backend::Dx12
     {
@@ -85,7 +85,7 @@ impl DlssInstance {
       return Ok((device, queue, dlss));
     }
 
-    #[cfg(feature = "sdk")]
+    #[cfg(xrf_dlss_sdk)]
     if let Some(application) = &self.application {
       match Self::open(application, adapter, descriptor) {
         Ok((device, queue, is_supported)) => {
@@ -107,7 +107,7 @@ impl DlssInstance {
   }
 
   /// Starts DLSS on `device` on a thread of its own.
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   fn launch(
     application: &NgxApplication,
     adapter: &wgpu::Adapter,
@@ -119,7 +119,7 @@ impl DlssInstance {
   }
 
   /// A Vulkan instance with NGX's instance extensions, where the loader has them; one without NGX otherwise.
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   fn hook(descriptor: &wgpu::InstanceDescriptor, application: NgxApplication) -> xrf_error::XrfResult<Self> {
     let mut is_supported: xrf_error::XrfResult<bool> = Ok(false);
     // SAFETY: the descriptor is wgpu's own for this instance, and the callback only adds extension names.
@@ -149,7 +149,7 @@ impl DlssInstance {
   }
 
   /// A Vulkan device on `adapter` with NGX's device extensions where the adapter has them, and whether it has.
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   fn open(
     application: &NgxApplication,
     adapter: &wgpu::Adapter,

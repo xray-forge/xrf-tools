@@ -1,10 +1,10 @@
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 use std::sync::{Arc, Mutex};
 
 use xrf_error::XrfResult;
 
 use crate::dlss_quality::DlssQuality;
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 use crate::ngx::{ngx_application::NgxApplication, sdk::ngx_sdk::NgxSdk};
 use crate::reconstruction::dlss_ray_preset::DlssRayPreset;
 use crate::reconstruction::dlss_ray_reconstructor::DlssRayReconstructor;
@@ -14,21 +14,21 @@ use crate::upscaler::dlss_upscaler::DlssUpscaler;
 /// DLSS started on a device: NGX, which each view makes its upscaler or ray reconstructor from.
 #[derive(Clone)]
 pub struct Dlss {
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   sdk: Arc<Mutex<NgxSdk>>,
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   adapter: wgpu::Adapter,
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   device: wgpu::Device,
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   queue: wgpu::Queue,
-  #[cfg(not(feature = "sdk"))]
+  #[cfg(not(xrf_dlss_sdk))]
   never: std::convert::Infallible,
 }
 
 impl Dlss {
   /// Whether the build has DLSS, built against its SDK.
-  pub const IS_BUILT: bool = cfg!(feature = "sdk");
+  pub const IS_BUILT: bool = cfg!(xrf_dlss_sdk);
 
   /// The file name of the runtime library NGX loads super resolution from, which an application ships, ray
   /// reconstruction's beside it.
@@ -40,7 +40,7 @@ impl Dlss {
 
   /// NGX on a device: a Vulkan one opened with its instance and device extensions, or a D3D12 one; none where the GPU
   /// or driver has no DLSS.
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   pub(crate) fn start(
     application: &NgxApplication,
     adapter: &wgpu::Adapter,
@@ -63,7 +63,7 @@ impl Dlss {
 
   /// Whether the GPU and its driver reconstruct rays as well as they upscale.
   pub fn has_ray_reconstruction(&self) -> bool {
-    #[cfg(feature = "sdk")]
+    #[cfg(xrf_dlss_sdk)]
     {
       self
         .sdk
@@ -72,7 +72,7 @@ impl Dlss {
         .has_ray_reconstruction
     }
 
-    #[cfg(not(feature = "sdk"))]
+    #[cfg(not(xrf_dlss_sdk))]
     match self.never {}
   }
 
@@ -87,7 +87,7 @@ impl Dlss {
     output: (u32, u32),
     (quality, preset): (DlssQuality, DlssRayPreset),
   ) -> XrfResult<DlssRayReconstructor> {
-    #[cfg(feature = "sdk")]
+    #[cfg(xrf_dlss_sdk)]
     {
       DlssRayReconstructor::new(
         (&self.sdk, &self.adapter),
@@ -96,7 +96,7 @@ impl Dlss {
       )
     }
 
-    #[cfg(not(feature = "sdk"))]
+    #[cfg(not(xrf_dlss_sdk))]
     {
       let _ = (output, quality, preset);
 
@@ -116,7 +116,7 @@ impl Dlss {
     (quality, preset): (DlssQuality, DlssPreset),
     is_hdr: bool,
   ) -> XrfResult<DlssUpscaler> {
-    #[cfg(feature = "sdk")]
+    #[cfg(xrf_dlss_sdk)]
     {
       DlssUpscaler::new(
         (&self.sdk, &self.adapter),
@@ -125,11 +125,25 @@ impl Dlss {
       )
     }
 
-    #[cfg(not(feature = "sdk"))]
+    #[cfg(not(xrf_dlss_sdk))]
     {
       let _ = (output, quality, preset, is_hdr);
 
       match self.never {}
     }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::Dlss;
+
+  /// The build script alone says a build has DLSS, so one asked for it on a target the SDK ships for and left without
+  /// would build and pass with DLSS silently gone.
+  #[test]
+  fn is_built_where_the_sdk_is_asked_for_and_ships() {
+    let is_shipped: bool = cfg!(all(target_arch = "x86_64", any(windows, target_os = "linux")));
+
+    assert_eq!(Dlss::IS_BUILT, cfg!(feature = "sdk") && is_shipped);
   }
 }

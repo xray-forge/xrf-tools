@@ -27,7 +27,7 @@ pub struct DlssInputs<'a> {
 
 impl DlssInputs<'_> {
   /// The views NGX reads.
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   pub(crate) fn get_read(&self) -> Vec<&wgpu::TextureView> {
     vec![self.color, self.depth, self.motion]
   }

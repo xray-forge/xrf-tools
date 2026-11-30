@@ -15,7 +15,7 @@ pub enum DlssPreset {
   M,
 }
 
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 impl DlssPreset {
   /// The value of NGX's render preset hint.
   pub(crate) fn to_hint(self) -> crate::ngx::bindings::NVSDK_NGX_DLSS_Hint_Render_Preset {

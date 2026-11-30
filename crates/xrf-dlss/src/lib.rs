@@ -4,7 +4,7 @@ mod dlss;
 mod dlss_instance;
 mod dlss_quality;
 mod dlss_task;
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 mod ngx;
 mod reconstruction;
 mod upscaler;

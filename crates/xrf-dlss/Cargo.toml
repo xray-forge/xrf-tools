@@ -9,12 +9,15 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
-ash = { workspace = true, optional = true }
 log = { workspace = true }
 pollster = { workspace = true }
 wgpu = { workspace = true }
 xrf-error = { workspace = true }
 xrf-math = { workspace = true }
+
+# Vulkan's types for NGX, on the targets the build script binds the SDK for.
+[target.'cfg(all(target_arch = "x86_64", any(windows, target_os = "linux")))'.dependencies]
+ash = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]
 windows-core = { version = "0.62.2", optional = true }
@@ -25,7 +28,8 @@ cc = { version = "1.4.5", optional = true }
 
 [features]
 # Builds against NVIDIA's DLSS SDK (`DLSS_SDK`, `VULKAN_SDK` and libclang, as DEVELOPMENT.md sets them up); without it
-# no device has DLSS.
+# no device has DLSS, as none has on a target NVIDIA ships no SDK for, where the build script leaves `xrf_dlss_sdk`
+# unset and the feature changes nothing.
 sdk = ["dep:ash", "dep:bindgen", "dep:cc", "dep:windows-core"]
 
 [lints]

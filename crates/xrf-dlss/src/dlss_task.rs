@@ -26,7 +26,7 @@ impl DlssTask {
   }
 
   /// Runs `start` on a thread of its own; none where no thread starts.
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   pub(crate) fn launch(start: impl FnOnce() -> Option<Dlss> + Send + 'static) -> Self {
     let started: std::io::Result<JoinHandle<Option<Dlss>>> =
       std::thread::Builder::new().name("xrf-dlss".into()).spawn(move || {
@@ -106,7 +106,7 @@ mod tests {
     assert!(starting.get().is_none());
   }
 
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   #[test]
   fn waits_for_the_start_when_asked_and_when_dropped() {
     use std::sync::Arc;

@@ -8,24 +8,24 @@ with an upscaler or a ray reconstructor in place of its own upscaling.
 
 ## The `sdk` feature
 
-Without `sdk`, the crate keeps the same types but no device has DLSS, so code using them compiles everywhere:
+A build has DLSS when `sdk` is on and the target is one NGX's static library ships for: x86-64 Windows or Linux. Any
+other build keeps the same types but no device has DLSS, so code using them compiles everywhere, and a binary that turns
+the feature on builds for every target:
 
 - `DlssInstance` starts plain devices.
 - `request_device` always answers a `DlssTask` with no DLSS.
 - `Dlss`, `DlssUpscaler` and `DlssRayReconstructor` cannot be made.
 - `Dlss::IS_BUILT` says which build this is.
 
-The renderer's `dlss` feature, and through it the app's, turns `sdk` on.
+The renderer's `dlss` feature, and through it the app's and the game's, turns `sdk` on.
 
-Building with `sdk` needs:
+Building with DLSS needs NVIDIA's DLSS SDK (`DLSS_SDK`), the Vulkan headers (`VULKAN_SDK`) and libclang
+(`LIBCLANG_PATH`). `cargo make fetch-sdks` places them under `.sdks/`, where `.cargo/config.toml` points those
+variables, as [DEVELOPMENT.md](../../DEVELOPMENT.md) describes.
 
-- NVIDIA's DLSS SDK (`DLSS_SDK`), the Vulkan headers (`VULKAN_SDK`) and libclang (`LIBCLANG_PATH`).
-  `cargo make fetch-sdks` places them under `.sdks/`, where `.cargo/config.toml` points those variables, as
-  [DEVELOPMENT.md](../../DEVELOPMENT.md) describes.
-- An x86-64 Windows or Linux target, the only ones NGX's static library ships for.
-
-The build script binds NGX's C API with bindgen, compiles its inline helpers, links the static library, and records
-where the SDK's runtime library lies.
+The build script binds NGX's C API with bindgen, compiles its inline helpers, links the static library, records where
+the SDK's runtime library lies, and sets the `xrf_dlss_sdk` cfg the crate's code is gated on. A target gains DLSS in
+that script's table, in the manifest's dependency on `ash`, and in what `cli/sdks/fetch.mjs` checks out for it.
 
 The NGX glue is derived from dlss_wgpu (MIT OR Apache-2.0, `LICENSE-dlss_wgpu-MIT` and `LICENSE-dlss_wgpu-APACHE`).
 

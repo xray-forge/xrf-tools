@@ -13,7 +13,7 @@ pub enum DlssQuality {
   UltraPerformance,
 }
 
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 impl DlssQuality {
   /// NGX's performance quality value.
   pub(crate) fn to_value(self) -> crate::ngx::bindings::NVSDK_NGX_PerfQuality_Value {

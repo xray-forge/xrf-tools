@@ -1,10 +1,10 @@
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 use std::sync::{Arc, Mutex};
 
 use xrf_error::XrfResult;
 
 use crate::dlss_quality::DlssQuality;
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 use crate::ngx::{feature::ngx_super_resolution::NgxSuperResolution, sdk::ngx_sdk::NgxSdk};
 use crate::upscaler::dlss_inputs::DlssInputs;
 use crate::upscaler::dlss_preset::DlssPreset;
@@ -16,11 +16,11 @@ pub struct DlssUpscaler {
   quality: DlssQuality,
   preset: DlssPreset,
   is_hdr: bool,
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   feature: NgxSuperResolution,
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   adapter: wgpu::Adapter,
-  #[cfg(not(feature = "sdk"))]
+  #[cfg(not(xrf_dlss_sdk))]
   never: std::convert::Infallible,
 }
 
@@ -33,12 +33,12 @@ impl DlssUpscaler {
 
   /// The smallest and the largest render size it upscales from.
   pub fn get_render_range(&self) -> ((u32, u32), (u32, u32)) {
-    #[cfg(feature = "sdk")]
+    #[cfg(xrf_dlss_sdk)]
     {
       self.feature.render_range
     }
 
-    #[cfg(not(feature = "sdk"))]
+    #[cfg(not(xrf_dlss_sdk))]
     match self.never {}
   }
 
@@ -49,12 +49,12 @@ impl DlssUpscaler {
   ///
   /// Returns NGX's error where it refuses the inputs.
   pub fn record(&self, encoder: &mut wgpu::CommandEncoder, inputs: &DlssInputs<'_>) -> XrfResult<wgpu::CommandBuffer> {
-    #[cfg(feature = "sdk")]
+    #[cfg(xrf_dlss_sdk)]
     {
       self.feature.record(encoder, &self.adapter, inputs)
     }
 
-    #[cfg(not(feature = "sdk"))]
+    #[cfg(not(xrf_dlss_sdk))]
     {
       let _ = (encoder, inputs);
 
@@ -64,7 +64,7 @@ impl DlssUpscaler {
 
   /// NGX's super resolution for `output` pixels at a quality and preset: reversed depth and motion at the render
   /// size, exposed by NGX itself over colour of linear light.
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   pub(crate) fn new(
     (sdk, adapter): (&Arc<Mutex<NgxSdk>>, &wgpu::Adapter),
     (device, queue): (&wgpu::Device, &wgpu::Queue),

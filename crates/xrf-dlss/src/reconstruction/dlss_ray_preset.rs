@@ -12,7 +12,7 @@ pub enum DlssRayPreset {
   F,
 }
 
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 impl DlssRayPreset {
   /// The value of NGX's ray reconstruction render preset hint.
   pub(crate) fn to_hint(self) -> crate::ngx::bindings::NVSDK_NGX_RayReconstruction_Hint_Render_Preset {

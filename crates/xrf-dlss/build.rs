@@ -1,6 +1,8 @@
-/// Built with the SDK, binds NGX's C API, compiles its inline helpers, links its library, and records where its runtime
-/// library lies, which a build that ships none loads.
+/// Built with the SDK for a target NVIDIA ships it for, binds NGX's C API, compiles its inline helpers, links its
+/// library, records where its runtime library lies, which a build that ships none loads, and sets `xrf_dlss_sdk`, which
+/// the crate's code is gated on: a target with no SDK builds as one without the feature does.
 fn main() {
+  println!("cargo:rustc-check-cfg=cfg(xrf_dlss_sdk)");
   println!("cargo:rerun-if-env-changed=DLSS_SDK");
   println!("cargo:rerun-if-env-changed=VULKAN_SDK");
   println!("cargo:rerun-if-env-changed=LIBCLANG_PATH");
@@ -34,14 +36,8 @@ mod sdk {
   }
 
   pub(crate) fn bind() {
-    let sdk: PathBuf = PathBuf::from(env::var("DLSS_SDK").expect("DLSS_SDK is set; run `cargo make fetch-sdks`"));
-    let vulkan: PathBuf =
-      PathBuf::from(env::var("VULKAN_SDK").expect("VULKAN_SDK is set; run `cargo make fetch-sdks`"));
-    let out: PathBuf = PathBuf::from(env::var("OUT_DIR").expect("Cargo sets OUT_DIR"));
     let os: String = env::var("CARGO_CFG_TARGET_OS").expect("Cargo sets the target OS");
     let arch: String = env::var("CARGO_CFG_TARGET_ARCH").expect("Cargo sets the target architecture");
-    let is_crt_static: bool =
-      env::var("CARGO_CFG_TARGET_FEATURE").is_ok_and(|it| it.split(',').any(|f| f == "crt-static"));
     let platform: Platform = match (os.as_str(), arch.as_str()) {
       ("windows", "x86_64") => Platform {
         libraries: "lib/Windows_x86_64/x64",
@@ -51,8 +47,18 @@ mod sdk {
         libraries: "lib/Linux_x86_64",
         runtime: "lib/Linux_x86_64/rel",
       },
-      _ => panic!("The DLSS SDK has no libraries for {os} on {arch}"),
+      // NVIDIA ships no libraries for the target, macOS among them.
+      _ => return,
     };
+
+    println!("cargo:rustc-cfg=xrf_dlss_sdk");
+
+    let sdk: PathBuf = PathBuf::from(env::var("DLSS_SDK").expect("DLSS_SDK is set; run `cargo make fetch-sdks`"));
+    let vulkan: PathBuf =
+      PathBuf::from(env::var("VULKAN_SDK").expect("VULKAN_SDK is set; run `cargo make fetch-sdks`"));
+    let out: PathBuf = PathBuf::from(env::var("OUT_DIR").expect("Cargo sets OUT_DIR"));
+    let is_crt_static: bool =
+      env::var("CARGO_CFG_TARGET_FEATURE").is_ok_and(|it| it.split(',').any(|f| f == "crt-static"));
     let includes: [PathBuf; 2] = [sdk.join("include"), vulkan.join("include")];
     let wrapper: PathBuf = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("Cargo sets the manifest's directory"))
       .join("src/ngx/wrapper.h");

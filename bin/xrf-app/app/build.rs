@@ -142,12 +142,16 @@ fn link_dlss_runtime() {
   }
 }
 
-/// Built with DLSS, its runtime library joins the renderer's bundle as `tauri.dlss.conf.json` maps it, which
-/// tauri-build copies into the profile's resources: merged here unless the Tauri CLI already merged a configuration.
+/// Built with DLSS for Windows, its runtime libraries join the renderer's bundle as `tauri.dlss.conf.json` maps them,
+/// which tauri-build copies into the profile's resources: merged here unless the Tauri CLI already merged a
+/// configuration. The configuration names Windows' libraries, so no other target takes it: one with no DLSS has none
+/// to ship, and Linux loads them from the SDK.
 fn add_dlss_resources() {
   println!("cargo:rerun-if-changed=tauri.dlss.conf.json");
 
-  if env::var_os("CARGO_FEATURE_DLSS").is_none() || env::var_os("TAURI_CONFIG").is_some() {
+  let is_windows: bool = env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows");
+
+  if !is_windows || env::var_os("CARGO_FEATURE_DLSS").is_none() || env::var_os("TAURI_CONFIG").is_some() {
     return;
   }
 

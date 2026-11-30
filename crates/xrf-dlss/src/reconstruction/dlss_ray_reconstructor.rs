@@ -1,10 +1,10 @@
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 use std::sync::{Arc, Mutex};
 
 use xrf_error::XrfResult;
 
 use crate::dlss_quality::DlssQuality;
-#[cfg(feature = "sdk")]
+#[cfg(xrf_dlss_sdk)]
 use crate::ngx::{feature::ngx_ray_reconstruction::NgxRayReconstruction, sdk::ngx_sdk::NgxSdk};
 use crate::reconstruction::dlss_ray_inputs::DlssRayInputs;
 use crate::reconstruction::dlss_ray_preset::DlssRayPreset;
@@ -15,11 +15,11 @@ pub struct DlssRayReconstructor {
   output: (u32, u32),
   quality: DlssQuality,
   preset: DlssRayPreset,
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   feature: NgxRayReconstruction,
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   adapter: wgpu::Adapter,
-  #[cfg(not(feature = "sdk"))]
+  #[cfg(not(xrf_dlss_sdk))]
   never: std::convert::Infallible,
 }
 
@@ -31,12 +31,12 @@ impl DlssRayReconstructor {
 
   /// The smallest and the largest render size it upscales from.
   pub fn get_render_range(&self) -> ((u32, u32), (u32, u32)) {
-    #[cfg(feature = "sdk")]
+    #[cfg(xrf_dlss_sdk)]
     {
       self.feature.render_range
     }
 
-    #[cfg(not(feature = "sdk"))]
+    #[cfg(not(xrf_dlss_sdk))]
     match self.never {}
   }
 
@@ -51,12 +51,12 @@ impl DlssRayReconstructor {
     encoder: &mut wgpu::CommandEncoder,
     inputs: &DlssRayInputs<'_>,
   ) -> XrfResult<wgpu::CommandBuffer> {
-    #[cfg(feature = "sdk")]
+    #[cfg(xrf_dlss_sdk)]
     {
       self.feature.record(encoder, &self.adapter, inputs)
     }
 
-    #[cfg(not(feature = "sdk"))]
+    #[cfg(not(xrf_dlss_sdk))]
     {
       let _ = (encoder, inputs);
 
@@ -66,7 +66,7 @@ impl DlssRayReconstructor {
 
   /// NGX's ray reconstruction for `output` pixels at a quality and preset: reversed hardware depth and motion at the
   /// render size, over colour of linear light already exposed, as ray reconstruction exposes nothing itself.
-  #[cfg(feature = "sdk")]
+  #[cfg(xrf_dlss_sdk)]
   pub(crate) fn new(
     (sdk, adapter): (&Arc<Mutex<NgxSdk>>, &wgpu::Adapter),
     (device, queue): (&wgpu::Device, &wgpu::Queue),

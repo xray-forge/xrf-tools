@@ -9,6 +9,10 @@ CHECK_FEATURES = "xrf-app/typescript-bindings,xrf-app/dlss,xrf-job/testing"
 # Tauri CLI version pinned by the `bin/xrf-app/ui` lockfile. Desktop tasks run it with Node from `bin/xrf-app/app`,
 # which holds `tauri.conf.json`.
 NODE_TAURI = "../ui/node_modules/@tauri-apps/cli/tauri.js"
+# The Tauri CLI's argument that ships DLSS's runtime libraries with the application, set where those libraries are the
+# ones the configuration names, Windows': a task built with DLSS drops the argument elsewhere, where the feature builds
+# as off or the libraries are loaded from the SDK.
+APP_DLSS_CONFIG = { value = "--config=tauri.dlss.conf.json", condition = { platforms = ["windows"] } }
 
 # Checks.
 
@@ -243,7 +247,7 @@ category = "Build"
 dependencies = ["install-ui", "fetch-sdks", "clear-app-resources"]
 cwd = "bin/xrf-app/app"
 command = "node"
-args = ["${NODE_TAURI}", "build", "--no-bundle", "--features", "dlss", "--config", "tauri.dlss.conf.json"]
+args = ["${NODE_TAURI}", "build", "--no-bundle", "--features", "dlss", "@@remove-empty(APP_DLSS_CONFIG)"]
 
 [tasks.build-app-release.env]
 XRF_BUILD_KIND = { value = "optimized", condition = { env_not_set = ["XRF_BUILD_KIND"] } }
@@ -274,7 +278,7 @@ category = "Development"
 dependencies = ["fetch-sdks", "install-ui"]
 cwd = "bin/xrf-app/app"
 command = "node"
-args = ["${NODE_TAURI}", "dev", "--features", "dlss", "--config", "tauri.dlss.conf.json", "--", "--profile", "dev-optimized"]
+args = ["${NODE_TAURI}", "dev", "--features", "dlss", "@@remove-empty(APP_DLSS_CONFIG)", "--", "--profile", "dev-optimized"]
 
 [tasks.dev-app-profiling]
 description = "Run the desktop application in watch mode with DLSS and the profiling profile (release code with line tables)."
@@ -282,7 +286,7 @@ category = "Development"
 dependencies = ["fetch-sdks", "install-ui"]
 cwd = "bin/xrf-app/app"
 command = "node"
-args = ["${NODE_TAURI}", "dev", "--features", "dlss", "--config", "tauri.dlss.conf.json", "--", "--profile", "profiling"]
+args = ["${NODE_TAURI}", "dev", "--features", "dlss", "@@remove-empty(APP_DLSS_CONFIG)", "--", "--profile", "profiling"]
 
 [tasks.run-game]
 description = """\
