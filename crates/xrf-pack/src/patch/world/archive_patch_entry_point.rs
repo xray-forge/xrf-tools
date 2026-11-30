@@ -1,4 +1,4 @@
-use xrf_archive::ArchiveDescriptor;
+use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor};
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::format_path;
 use xrf_vfs::XrayVfs;
@@ -6,11 +6,6 @@ use xrf_vfs::XrayVfs;
 use crate::patch::world::ArchivePatchRole;
 
 /// Where a volume set must register for a patch over it to override anything.
-///
-/// Every archive of every shipped release registers there: all sixty-eight of Anomaly's volumes, and the default the
-/// engine's own `res/fsgame.ltx` writes. An entry point is per-volume while a patch is one volume set declaring one
-/// entry point, so a side registering somewhere else would be compared against the wrong file and overridden at the
-/// wrong path.
 pub(crate) struct ArchivePatchEntryPoint;
 
 impl ArchivePatchEntryPoint {
@@ -27,11 +22,12 @@ impl ArchivePatchEntryPoint {
   ///
   /// Returns an invalid error naming each volume and where it registers.
   pub(crate) fn require_gamedata(vfs: &XrayVfs, role: ArchivePatchRole) -> XrfResult {
+    let gamedata: ArchiveDataRoot = ArchiveDataRoot::default();
     let wrong: Vec<String> = vfs
       .get_mounts()
       .iter()
       .flat_map(|mount| mount.get_source().list_volumes())
-      .filter(|volume| !volume.is_mounted_at_gamedata())
+      .filter(|volume| !gamedata.is_mounted_at(&volume.mount_prefix))
       .map(Self::describe)
       .collect();
 

@@ -3,13 +3,14 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use xrf_archive::ArchiveDataRoot;
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::format_path;
 
 use crate::asset::{XrayAsset, XrayAssetContainer, XrayAssetRules, XrayAssetType};
 use crate::input::{XrayRevision, XrayRevisions};
 use crate::mount::{XrayMount, XrayMountId, XrayPlannedMount, XraySkippedMount};
-use crate::path::{XrayDataRoot, XrayLogicalPath, normalize, normalize_base};
+use crate::path::{XrayLogicalPath, normalize, normalize_base};
 use crate::search::{
   XrayDirectoryListing, XrayLookupScope, XrayMountSelection, XrayMountedEntry, XrayShadowedCopy, XrayShadowingEntry,
 };
@@ -21,15 +22,11 @@ use crate::vfs::trace::XrayReadTrace;
 #[derive(Clone, Debug)]
 struct PlannedOpening {
   id: XrayMountId,
-  data_root: XrayDataRoot,
+  data_root: ArchiveDataRoot,
 }
 
 /// A VFS snapshot: the engine's view of assets as several mounted sources in priority order, with the revisions of
 /// what they hold and what the snapshot retains after parsing.
-///
-/// Read only through an [`XraySearch`](crate::XraySearch), which names the scopes it searches and records what it
-/// reads; the snapshot itself answers for its mounts, revisions and caches. A snapshot pins its index and revisions,
-/// not the bytes of loose files, which it reads from disk as they are when read.
 #[derive(Debug, Default)]
 pub struct XrayVfs {
   mounts: Vec<XrayMount>,

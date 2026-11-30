@@ -86,10 +86,11 @@ impl ArchiveFileDescriptor {
 
 #[cfg(test)]
 mod tests {
+  use std::path::PathBuf;
   use std::sync::Arc;
 
   use super::ArchiveFileDescriptor;
-  use crate::volume::ArchiveEntryNaming;
+  use crate::volume::{ArchiveDescriptor, ArchiveEntryNaming};
 
   #[test]
   fn records_the_payload_crc32_as_xr_compress_does() {
@@ -106,16 +107,30 @@ mod tests {
     assert_eq!(descriptor.in_volume(3).volume, 3);
   }
 
+  /// How a volume putting `mount_prefix` before its entries names them.
+  fn naming(mount_prefix: &str) -> ArchiveEntryNaming {
+    ArchiveEntryNaming::of(&ArchiveDescriptor {
+      created_at: None,
+      modified_at: None,
+      entries: 0,
+      output_root_path: PathBuf::new(),
+      mount_prefix: String::from(mount_prefix),
+      path: PathBuf::from("a.db0"),
+      size_compressed: 0,
+      size_real: 0,
+    })
+  }
+
   #[test]
   fn an_entry_named_by_its_volume_keeps_its_authored_name() {
-    let descriptor: ArchiveFileDescriptor = ArchiveFileDescriptor::new(0, "common.ltx".into(), 0, 0, 0)
-      .named_by(&ArchiveEntryNaming::Prefixed(String::from("configs\\")));
+    let descriptor: ArchiveFileDescriptor =
+      ArchiveFileDescriptor::new(0, "common.ltx".into(), 0, 0, 0).named_by(&naming("gamedata\\configs\\"));
 
     assert_eq!(&*descriptor.name, "configs\\common.ltx");
     assert_eq!(&*descriptor.authored_name, "common.ltx");
 
     let authored: ArchiveFileDescriptor =
-      ArchiveFileDescriptor::new(0, "common.ltx".into(), 0, 0, 0).named_by(&ArchiveEntryNaming::Authored);
+      ArchiveFileDescriptor::new(0, "common.ltx".into(), 0, 0, 0).named_by(&naming("gamedata\\"));
 
     assert!(
       Arc::ptr_eq(&authored.name, &authored.authored_name),

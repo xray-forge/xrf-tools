@@ -2,12 +2,12 @@ use std::borrow::Cow;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use xrf_archive::{ArchiveDescriptor, ArchiveProject};
+use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveProject};
 use xrf_error::XrfResult;
 use xrf_utils::format_path;
 
 use crate::mount::{FsgameFile, XrayPlannedMount, XrayRootProbe};
-use crate::path::{XrayDataRoot, normalize, normalize_base};
+use crate::path::{normalize, normalize_base};
 use crate::source::XraySourceKind;
 
 /// What listing a declared directory said about the archive volumes it holds directly.
@@ -26,7 +26,7 @@ enum VolumeScan {
 pub(crate) struct XrayMountPlan {
   mounts: Vec<XrayPlannedMount>,
   /// Where the installation behind this plan keeps its gamedata, the default for a path that is not one.
-  data_root: XrayDataRoot,
+  data_root: ArchiveDataRoot,
 }
 
 impl XrayMountPlan {
@@ -106,7 +106,7 @@ impl XrayMountPlan {
   /// Plans mounts from a parsed fsgame file and the current filesystem contents.
   pub(crate) fn from_fsgame_file(fsgame: &FsgameFile) -> XrfResult<Self> {
     let mut plan: Self = Self {
-      data_root: XrayDataRoot::of_fsgame(fsgame),
+      data_root: fsgame.find_data_root(),
       ..Self::new()
     };
 

@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
-use crate::path::XrayDataRoot;
+use xrf_archive::ArchiveDataRoot;
+
 use crate::source::XraySourceKind;
 
 /// One source to mount before it is opened or indexed.
@@ -17,5 +18,5 @@ pub(crate) struct XrayPlannedMount {
   /// Logical prefixes this source omits when indexed.
   pub ignored: Vec<String>,
   /// Where the installation that declared it keeps its gamedata, which decides what of an archive is reachable.
-  pub data_root: XrayDataRoot,
+  pub data_root: ArchiveDataRoot,
 }

@@ -6,12 +6,12 @@ use std::ops::Bound;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use xrf_archive::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
+use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::format_path;
 
 use crate::asset::{XrayAsset, XrayAssetContainer};
-use crate::path::{XrayCollisionSite, XrayDataRoot, XrayLogicalPath, XrayPathCollision, is_component_prefix};
+use crate::path::{XrayCollisionSite, XrayLogicalPath, XrayPathCollision, is_component_prefix};
 use crate::search::{XrayShadowedCopy, XrayShadowingEntry};
 use crate::source::{XrayAssetSource, XrayOutsideEntries, XraySourceKind, label_from_path};
 
@@ -44,7 +44,7 @@ struct XrayArchiveIndex {
 enum IndexKey<'a> {
   /// Its logical path under one installation's gamedata, as a mount answers for it: a file registered elsewhere has
   /// none.
-  Logical(&'a XrayDataRoot),
+  Logical(&'a ArchiveDataRoot),
   /// Its name in the project, which every file has, as a report about the volumes themselves addresses it.
   Name,
 }
@@ -83,11 +83,11 @@ impl XrayArchiveSource {
   ///
   /// Returns an error when the path holds no volume, or a volume cannot be read.
   pub fn read(path: impl AsRef<Path>) -> XrfResult<Self> {
-    Self::read_within(path, &XrayDataRoot::default())
+    Self::read_within(path, &ArchiveDataRoot::default())
   }
 
   /// Opens a volume set, or a single volume, at a path, as an installation keeping its gamedata at `data_root` sees it.
-  pub(crate) fn read_within(path: impl AsRef<Path>, data_root: &XrayDataRoot) -> XrfResult<Self> {
+  pub(crate) fn read_within(path: impl AsRef<Path>, data_root: &ArchiveDataRoot) -> XrfResult<Self> {
     let path: &Path = path.as_ref();
     let source: Self = Self::from_project(ArchiveProject::new_shallow(path)?, label_from_path(path), data_root);
 
@@ -145,7 +145,7 @@ impl XrayArchiveSource {
   }
 
   /// Keys an already-read volume set by engine identity.
-  fn from_project(project: ArchiveProject, label: String, data_root: &XrayDataRoot) -> Self {
+  fn from_project(project: ArchiveProject, label: String, data_root: &ArchiveDataRoot) -> Self {
     let XrayArchiveIndex {
       entries,
       collisions,
@@ -318,27 +318,42 @@ impl XrayArchiveSource {
           Err(error) => return Self::skip(descriptor, &error),
         };
 
-        // Nearly every volume mounts at gamedata itself, whose entries' logical paths are their authored names.
-        if data_root.is_mounted_at(&volume.mount_prefix) {
-          return match XrayLogicalPath::normalize(&descriptor.authored_name) {
-            Ok(identity) => EntryPlace::Logical(identity),
-            Err(error) => Self::skip(descriptor, &error),
+        // Nearly every volume mounts at gamedata itself, whose entries' logical paths are their authored names, unless
+        // a name is one no lookup spells.
+        let identity: XrfResult<String> =
+          if data_root.is_mounted_at(&volume.mount_prefix) && ArchiveDataRoot::is_spelled(&descriptor.authored_name) {
+            XrayLogicalPath::normalize(&descriptor.authored_name)
+          } else {
+            let registered: String = volume.join_registered_path(&descriptor.authored_name);
+
+            match data_root.find_below(&registered) {
+              Some(below) if !below.is_empty() => XrayLogicalPath::normalize(below),
+              // Registered at the gamedata directory itself, or where no lookup spells at all, as a doubled separator
+              // does: not outside gamedata, nowhere.
+              Some(_) => {
+                return Self::skip(
+                  descriptor,
+                  &XrfError::new_asset_error(format!("it registers at the gamedata directory '{registered}' itself")),
+                );
+              }
+              None if !ArchiveDataRoot::is_spelled(&registered) => {
+                return Self::skip(
+                  descriptor,
+                  &XrfError::new_asset_error(format!("it registers at '{registered}', which no lookup spells")),
+                );
+              }
+              None => {
+                return match XrayLogicalPath::normalize(&registered) {
+                  Ok(registered) => EntryPlace::Outside(registered),
+                  Err(error) => Self::skip(descriptor, &error),
+                };
+              }
+            }
           };
-        }
 
-        let mut registered: String =
-          match XrayLogicalPath::normalize(&volume.join_registered_path(&descriptor.authored_name)) {
-            Ok(registered) => registered,
-            Err(error) => return Self::skip(descriptor, &error),
-          };
-
-        match data_root.find_logical_path(&registered).map(str::len) {
-          Some(length) => {
-            registered.replace_range(..registered.len() - length, "");
-
-            EntryPlace::Logical(registered)
-          }
-          None => EntryPlace::Outside(registered),
+        match identity {
+          Ok(identity) => EntryPlace::Logical(identity),
+          Err(error) => Self::skip(descriptor, &error),
         }
       }
     }
@@ -506,12 +521,12 @@ mod tests {
   use std::path::{Path, PathBuf};
   use std::sync::Arc;
 
-  use xrf_archive::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
+  use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
 
   use super::XrayArchiveSource;
   use crate::asset::XrayAssetContainer;
   use crate::mount::FsgameFile;
-  use crate::path::{XrayCollisionSite, XrayDataRoot, XrayPathCollision};
+  use crate::path::{XrayCollisionSite, XrayLogicalPath, XrayPathCollision};
   use crate::search::XrayShadowedCopy;
   use crate::source::{XrayAssetSource, XrayOutsideEntries};
 
@@ -582,7 +597,7 @@ mod tests {
   }
 
   fn source(volumes: &[&str], files: &[(&str, &str, u32)]) -> XrayArchiveSource {
-    XrayArchiveSource::from_project(project(volumes, files), String::from("db"), &XrayDataRoot::default())
+    XrayArchiveSource::from_project(project(volumes, files), String::from("db"), &ArchiveDataRoot::default())
   }
 
   /// Asserts a container names the volume file a copy sits in, rather than the set's root.
@@ -761,7 +776,7 @@ mod tests {
     volumes: &[&str],
     mount_prefixes: &[&str],
     files: &[(&str, &str, u32)],
-    data_root: &XrayDataRoot,
+    data_root: &ArchiveDataRoot,
   ) -> XrayArchiveSource {
     let mut project: ArchiveProject = project(volumes, files);
 
@@ -770,6 +785,84 @@ mod tests {
     }
 
     XrayArchiveSource::from_project(project, String::from("db"), data_root)
+  }
+
+  #[test]
+  fn a_project_lists_every_entry_where_the_vfs_mounts_it() {
+    // The project names an entry against the default gamedata and a mount answers for it through the same root: the
+    // two must agree on every entry, or the explorer lists a file at a path no lookup answers.
+    let prefixes: [&str; 10] = [
+      "gamedata\\",
+      "GameData\\",
+      "gamedata",
+      "gamedata\\configs\\",
+      "gamedata\\configs",
+      "game",
+      "",
+      "levels\\",
+      "gamedata\\\\",
+      "gamedatax\\",
+    ];
+    let names: [&str; 14] = [
+      "configs\\\\system.ltx",
+      "configs\\system.ltx",
+      "data\\configs\\system.ltx",
+      "gamedata\\configs\\system.ltx",
+      "Gamedata\\configs\\system.ltx",
+      "bin\\xrcore.dll",
+      "\\configs\\system.ltx",
+      "system.ltx",
+      "",
+      "configs\\..\\system.ltx",
+      "configs\\a:b.ltx",
+      "bin/xrcore.dll",
+      "gamedata/configs/system.ltx",
+      "Данные\\система.ltx",
+    ];
+
+    for prefix in prefixes {
+      for authored in names {
+        let mut project: ArchiveProject = project(&[BASE], &[]);
+
+        project.archives[0].mount_prefix = String::from(prefix);
+
+        let listed: String = project.archives[0].join_entry_name(authored).into_owned();
+        let mut descriptor: ArchiveFileDescriptor = ArchiveFileDescriptor::new(0, authored.into(), 0, 1, 1);
+
+        descriptor.name = listed.as_str().into();
+        project.files.insert(Arc::clone(&descriptor.name), descriptor);
+
+        let source: XrayArchiveSource =
+          XrayArchiveSource::from_project(project, String::from("db"), &ArchiveDataRoot::default());
+        let mounted: Vec<String> = source.list_entries(None).collect();
+
+        match mounted.as_slice() {
+          [identity] => assert_eq!(
+            XrayLogicalPath::normalize(&listed).ok().as_ref(),
+            Some(identity),
+            "'{prefix}' + '{authored}' is listed as '{listed}'"
+          ),
+          [] => assert!(
+            listed.starts_with(ArchiveDescriptor::FS_ROOT_ALIAS),
+            "'{prefix}' + '{authored}' is listed as '{listed}' and mounted nowhere"
+          ),
+          more => panic!("one entry mounted as {more:?}"),
+        }
+
+        // What no lookup spells lies nowhere, so it is never reported as outside gamedata, where something might.
+        if !source.list_outside().is_empty() {
+          let registered: &str = listed
+            .strip_prefix(ArchiveDescriptor::FS_ROOT_ALIAS)
+            .and_then(|path| path.strip_prefix('\\'))
+            .unwrap_or(&listed);
+
+          assert!(
+            ArchiveDataRoot::is_spelled(registered),
+            "'{prefix}' + '{authored}' registers at '{registered}', which no lookup spells, yet is reported outside"
+          );
+        }
+      }
+    }
   }
 
   #[test]
@@ -783,7 +876,7 @@ mod tests {
         (BASE, "bin\\xrcore.dll", 20),
         (BASE, "levels\\l01_escape\\level", 30),
       ],
-      &XrayDataRoot::default(),
+      &ArchiveDataRoot::default(),
     );
 
     assert_eq!(source.get_size("configs\\system.ltx"), Some(10));
@@ -805,7 +898,7 @@ mod tests {
       &[BASE],
       &["gamedata"],
       &[(BASE, "configs\\system.ltx", 10)],
-      &XrayDataRoot::default(),
+      &ArchiveDataRoot::default(),
     );
 
     assert_eq!(source.get_size("configs\\system.ltx"), None);
@@ -825,7 +918,7 @@ mod tests {
       &[BASE, PATCH],
       &["levels\\", "levels\\"],
       &[(BASE, "l01\\level", 10), (PATCH, "l01\\level", 20)],
-      &XrayDataRoot::default(),
+      &ArchiveDataRoot::default(),
     );
 
     assert_eq!(source.count_entries(), 0);
@@ -851,7 +944,7 @@ mod tests {
       &[BASE, PATCH],
       &["data\\", "gamedata\\"],
       &[(BASE, "configs\\data.ltx", 10), (PATCH, "configs\\gamedata.ltx", 20)],
-      &XrayDataRoot::of_fsgame(&fsgame),
+      &fsgame.find_data_root(),
     );
 
     assert_eq!(source.get_size("configs\\data.ltx"), Some(10));

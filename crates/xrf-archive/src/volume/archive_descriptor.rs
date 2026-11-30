@@ -52,19 +52,8 @@ impl ArchiveDescriptor {
     })
   }
 
-  /// Whether this volume registers its entries at the gamedata directory itself, as every shipped volume does.
-  pub fn is_mounted_at_gamedata(&self) -> bool {
-    self
-      .mount_prefix
-      .strip_suffix('\\')
-      .is_some_and(|directory| directory.eq_ignore_ascii_case(Self::GAMEDATA_DIRECTORY))
-  }
-
   /// Where the engine registers one of this volume's entries, relative to `$fs_root$`: the mount prefix, then the name
   /// as authored, concatenated (`fs_entry_point + header.name`, `CLocatorAPI::ProcessArchive`).
-  ///
-  /// The prefix is spelled in lower case, as the engine folds every registered path: two volumes whose entry points
-  /// differ only in case register their entries at one place, and their names have to say so.
   pub fn join_registered_path(&self, authored_name: &str) -> String {
     let mut registered: String = String::with_capacity(self.mount_prefix.len() + authored_name.len());
 
@@ -77,12 +66,6 @@ impl ArchiveDescriptor {
   /// The name an archive project lists one of this volume's entries under, which is where the engine registers it: the
   /// path below [`Self::GAMEDATA_DIRECTORY`] where it registers there, as nearly every entry does, and otherwise its
   /// registered path behind [`Self::FS_ROOT_ALIAS`], which no path below gamedata can spell.
-  ///
-  /// Decided per entry and by no other volume, so a name never changes with the set its volume is read in, and a volume
-  /// mounted at `$fs_root$\` itself can hold `gamedata\configs\system.ltx` beside `bin\xrcore.dll`.
-  ///
-  /// Borrowed where the name is the authored one or a tail of it, as for every entry of a volume mounted at gamedata
-  /// itself. A project naming a whole volume decides how once ([`ArchiveEntryNaming`]) rather than per entry.
   pub fn join_entry_name<'a>(&self, authored_name: &'a str) -> Cow<'a, str> {
     ArchiveEntryNaming::of(self).name(authored_name)
   }
@@ -141,16 +124,6 @@ mod tests {
       "gamedataconfigs\\system.ltx",
       "an entry point without a trailing separator is concatenated, as the engine concatenates it"
     );
-  }
-
-  #[test]
-  fn is_mounted_at_gamedata_only_at_the_directory_itself() {
-    assert!(mounted_at("gamedata\\").is_mounted_at_gamedata());
-    assert!(mounted_at("GameData\\").is_mounted_at_gamedata());
-
-    for prefix in ["gamedata", "gamedata\\configs\\", "", "levels\\"] {
-      assert!(!mounted_at(prefix).is_mounted_at_gamedata(), "'{prefix}'");
-    }
   }
 
   #[test]

@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use xrf_archive::ArchiveDataRoot;
 use xrf_test_utils::GeneratedResources;
 
 use crate::mount::FsgameFile;
@@ -220,4 +221,54 @@ fn rejects_contents_declaring_nothing() {
     )
     .is_err()
   );
+}
+
+/// Where an installation declaring `declaration` beside `$fs_root$` keeps its gamedata.
+fn data_root_of(declaration: &str) -> ArchiveDataRoot {
+  FsgameFile::parse("/game", &format!("$fs_root$ = false| false|\n{declaration}\n"))
+    .expect("fsgame parses")
+    .find_data_root()
+}
+
+#[test]
+fn places_gamedata_where_it_is_declared() {
+  assert_eq!(
+    data_root_of("$game_data$ = false| true| $fs_root$| Data\\"),
+    ArchiveDataRoot::at("data")
+  );
+  assert_eq!(
+    data_root_of("$game_data$ = false| true| $fs_root$"),
+    ArchiveDataRoot::at(""),
+    "gamedata at the fs root itself"
+  );
+  assert_eq!(
+    data_root_of("$app_data_root$ = false| false| $fs_root$| appdata\\"),
+    ArchiveDataRoot::default(),
+    "the engine's default where nothing declares it"
+  );
+}
+
+#[test]
+fn places_gamedata_outside_where_the_declaration_steps_through_a_parent() {
+  // The engine joins the declaration as text, so archived entries never register under a path holding `..`.
+  for addition in ["shared\\..\\gamedata\\", "..\\shared\\gamedata\\", ".\\gamedata\\"] {
+    assert_eq!(
+      data_root_of(&format!("$game_data$ = false| true| $fs_root$| {addition}")),
+      ArchiveDataRoot::outside(),
+      "'{addition}'"
+    );
+  }
+}
+
+// An absolute root column is one only where `/game` is absolute.
+#[cfg(unix)]
+#[test]
+fn places_gamedata_declared_by_an_absolute_path_differing_only_in_case() {
+  let fsgame: FsgameFile = FsgameFile::parse(
+    "/Game",
+    "$fs_root$ = false| false|\n$game_data$ = false| true| /game/Data/|\n",
+  )
+  .expect("fsgame parses");
+
+  assert_eq!(fsgame.find_data_root(), ArchiveDataRoot::at("data"));
 }

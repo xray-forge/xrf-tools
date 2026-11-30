@@ -1,4 +1,4 @@
-use crate::volume::{ArchiveDescriptor, ArchiveHeaderItem};
+use crate::volume::{ArchiveDataRoot, ArchiveDescriptor, ArchiveHeaderItem};
 
 /// The `[header]` text a volume's metadata chunk carries, which names where its entries unpack, read with the lexical
 /// rules `CInifile::Load` applies to it.
@@ -10,9 +10,6 @@ impl ArchiveMetadata {
 
   /// The `[header]` items of decoded metadata `text` as the engine loads them, a later line replacing an earlier one of
   /// the same key, or `None` when no line opens `[header]`.
-  ///
-  /// Each line loses its comment, and a line opening with `[` names a section up to its first `]`, without case. A
-  /// value with an odd quote, which the engine continues onto the next lines, is read from its own line alone.
   pub fn read_header(text: &str) -> Option<Vec<ArchiveHeaderItem>> {
     let mut items: Option<Vec<ArchiveHeaderItem>> = None;
     let mut is_in_header: bool = false;
@@ -70,18 +67,10 @@ impl ArchiveMetadata {
 
   /// The text the engine puts before every entry name of a volume under `$fs_root$`, given its entry point or `None`
   /// for a volume without metadata (`CLocatorAPI::ProcessArchive`).
-  ///
-  /// The `gamedata` literal and a volume without metadata both give `gamedata\`. Any other entry point loses its alias,
-  /// which always stands for `$fs_root$` there, and keeps the rest as written, separators as backslashes: the engine
-  /// concatenates it with each name, so `$fs_root$\gamedata` without a trailing `\` puts `configs\system.ltx` at
-  /// `gamedataconfigs\system.ltx`. Leading separators are dropped, as the tools have always read them.
   pub(crate) fn resolve_mount_prefix(entry_point: Option<&str>) -> String {
     match entry_point {
       Some(entry_point) if !entry_point.eq_ignore_ascii_case(ArchiveDescriptor::GAMEDATA_DIRECTORY) => {
-        Self::strip_root_alias(entry_point)
-          .replace('/', "\\")
-          .trim_start_matches('\\')
-          .to_owned()
+        Self::strip_root_alias(entry_point).replace('/', "\\")
       }
       _ => format!("{}\\", ArchiveDescriptor::GAMEDATA_DIRECTORY),
     }
@@ -138,7 +127,7 @@ impl ArchiveMetadata {
 
     let path: String = path.replace('/', "\\");
 
-    (path.is_empty() || path.ends_with('\\')) && !path.starts_with('\\') && !path.contains("\\\\")
+    path.is_empty() || (path.ends_with('\\') && ArchiveDataRoot::is_spelled(&path))
   }
 
   /// The entry point without its alias: for a value opening with `$`, everything after its first `\`, since
@@ -254,7 +243,7 @@ mod tests {
       (Some("gamedata"), "gamedata\\"),
       (Some("GameData"), "gamedata\\"),
       (Some("$fs_root$\\"), ""),
-      (Some("$fs_root$\\\\gamedata\\"), "gamedata\\"),
+      (Some("$fs_root$\\\\gamedata\\"), "\\gamedata\\"),
       (None, "gamedata\\"),
     ] {
       assert_eq!(

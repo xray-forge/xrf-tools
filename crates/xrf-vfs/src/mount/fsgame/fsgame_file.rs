@@ -1,15 +1,13 @@
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
+use xrf_archive::ArchiveDataRoot;
 use xrf_error::{XrfError, XrfResult};
 use xrf_utils::{decode_bytes_to_string, format_path, new_windows1251_encoder};
 
 use crate::mount::fsgame::FsgameDeclaration;
 
 /// One installation's declared directory layout, in declaration order.
-///
-/// Declarations remain in file order because the engine registers them in sequence and later registrations override
-/// earlier ones.
 #[derive(Clone, Debug)]
 pub struct FsgameFile {
   root: PathBuf,
@@ -76,8 +74,6 @@ impl FsgameFile {
 
   /// Parses declarations out of file contents.
   ///
-  /// Declaration candidates that fail to parse are logged and skipped.
-  ///
   /// # Errors
   ///
   /// Returns an error when no valid declarations remain.
@@ -118,11 +114,6 @@ impl FsgameFile {
   }
 
   /// Resolves one alias, or returns `None` when its chain is undeclared or cyclic.
-  ///
-  /// A chain ends at `$fs_root$`, the installation directory, or at a root column naming a directory rather than an
-  /// alias, as the SDK's `fs.ltx` declares rawdata (`rawdata\`). The engine's locator takes a relative one against the
-  /// directory holding this file, where it took `$fs_root$` from (`CLocatorAPI::_initialize`). An alias whose chain
-  /// reaches neither is unresolved, as `$app_data_root$` is in an Enhanced Edition file whose engine supplies it.
   pub fn resolve(&self, alias: &str) -> Option<PathBuf> {
     // Bounded by the declaration count, so a cycle terminates instead of recursing forever.
     let mut segments: Vec<&str> = Vec::new();
@@ -155,10 +146,55 @@ impl FsgameFile {
     None
   }
 
+  /// Where this installation keeps its gamedata under `$fs_root$`, or the engine's default where it declares no
+  /// `$game_data$`.
+  pub fn find_data_root(&self) -> ArchiveDataRoot {
+    let Some(data) = self.resolve(Self::DATA_ALIAS) else {
+      return ArchiveDataRoot::default();
+    };
+
+    Self::find_directory_below(&self.root, &data)
+      .map_or_else(ArchiveDataRoot::outside, |directory| ArchiveDataRoot::at(&directory))
+  }
+
+  /// `path` relative to `root`, components compared without case, as backslash-separated directories; `None` where it
+  /// does not lie below `root` or names a `.` or `..`.
+  fn find_directory_below(root: &Path, path: &Path) -> Option<String> {
+    let mut components = path.components();
+
+    for expected in root.components() {
+      let component: Component<'_> = components.next()?;
+
+      if !component
+        .as_os_str()
+        .to_string_lossy()
+        .eq_ignore_ascii_case(&expected.as_os_str().to_string_lossy())
+      {
+        return None;
+      }
+    }
+
+    let mut directories: Vec<&str> = Vec::new();
+
+    for component in components {
+      let Component::Normal(part) = component else {
+        return None;
+      };
+
+      for piece in part.to_str()?.split(['\\', '/']) {
+        match piece {
+          "" => {}
+          "." | ".." => return None,
+          directory => directories.push(directory),
+        }
+      }
+    }
+
+    Some(directories.join("\\"))
+  }
+
   /// The directory a root column names when it spells a path rather than an alias: an absolute one as it is, a relative
   /// one under this file's directory, split on either separator so a Windows-authored file resolves on any host.
-  ///
-  /// A path rooted without a drive, such as `\`, names the root of the drive the locator ran on and stays unresolved.
   fn to_declared_root(&self, root: &str) -> Option<PathBuf> {
     if root.starts_with('$') {
       return None;
