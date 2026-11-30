@@ -21,9 +21,7 @@ impl XrayVfs {
     let mut mounted: Vec<XrayMountId> = Vec::with_capacity(plan.len());
 
     for planned in plan.get_mounts() {
-      if self.planned_mount(&planned.path, planned.kind).is_none()
-        && self.skipped_mount(&planned.path, planned.kind).is_some()
-      {
+      if self.planned_mount(planned).is_none() && self.skipped_mount(&planned.path, planned.kind).is_some() {
         continue;
       }
 
@@ -60,7 +58,7 @@ impl XrayVfs {
     let mut mounted: Vec<XrayMountId> = Vec::with_capacity(plan.len());
 
     for planned in plan.get_mounts() {
-      match self.planned_mount(&planned.path, planned.kind) {
+      match self.planned_mount(planned) {
         Some(id) => mounted.push(id),
         None => {
           self.skipped_mount(&planned.path, planned.kind)?;
@@ -87,7 +85,7 @@ impl XrayVfs {
     plan
       .get_mounts()
       .iter()
-      .filter(|planned| self.planned_mount(&planned.path, planned.kind).is_none())
+      .filter(|planned| self.planned_mount(planned).is_none())
       .filter_map(|planned| self.skipped_mount(&planned.path, planned.kind))
       .cloned()
       .collect()
@@ -96,7 +94,7 @@ impl XrayVfs {
   /// Mounts one planned source, or reuses the mount an earlier plan opened from its path.
   fn mount_planned(&mut self, planned: &XrayPlannedMount) -> XrfResult<XrayMountId> {
     // Checked before constructing the source, because constructing it is what indexes the tree or the name table.
-    if let Some(existing) = self.planned_mount(&planned.path, planned.kind) {
+    if let Some(existing) = self.planned_mount(planned) {
       log::debug!(
         "Reusing mount {existing:?} for already-mounted {} at {}",
         planned.origin,
@@ -107,14 +105,17 @@ impl XrayVfs {
     }
 
     let id: XrayMountId = match planned.kind {
-      XraySourceKind::Archive => self.mount(&planned.base, Box::new(XrayArchiveSource::read(&planned.path)?))?,
+      XraySourceKind::Archive => self.mount(
+        &planned.base,
+        Box::new(XrayArchiveSource::read_within(&planned.path, &planned.data_root)?),
+      )?,
       XraySourceKind::Directory => self.mount(
         &planned.base,
         Box::new(XrayDirectorySource::read_ignoring(&planned.path, &planned.ignored)?),
       )?,
     };
 
-    self.record_planned(planned.path.clone(), id);
+    self.record_planned(planned, id);
 
     Ok(id)
   }

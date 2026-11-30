@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_report::Finding;
-use xrf_vfs::XraySkippedMount;
+use xrf_vfs::{XrayOutsideEntries, XraySkippedMount};
 
 use crate::project::coverage::verify_coverage_result::GamedataCoverageVerificationResult;
 use crate::project::gamedata_check::GamedataCheck;
@@ -19,9 +19,10 @@ use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 /// becomes a verdict, beside the selection rather than inside it — folding it into a content check would let
 /// `--checks ltx` return success over an installation whose whole archive set went unread.
 ///
-/// Reports only sources a plan named and then failed to open. An `fsgame.ltx` alias omitted during planning is not the
-/// same fact: a real installation declares some thirty-five aliases, of which around ten are ever mounted, and the rest
-/// resolve inside the gamedata root already mounted or name writable state that was never an asset source.
+/// Reports sources a plan named and then failed to open, and archived files a volume registers outside the gamedata
+/// directory, which mounted but answer no lookup. An `fsgame.ltx` alias omitted during planning is not the same fact: a
+/// real installation declares some thirty-five aliases, of which around ten are ever mounted, and the rest resolve
+/// inside the gamedata root already mounted or name writable state that was never an asset source.
 pub(crate) struct CoverageVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -39,13 +40,15 @@ impl<'a> GamedataCheck<'a> for CoverageVerifier<'a> {
 
     let started_at: Instant = Instant::now();
     let skipped: &[XraySkippedMount] = self.project.skipped_mounts();
+    let outside: Vec<XrayOutsideEntries> = self.project.outside_entries();
 
     // Findings rather than a count, and reported before any other check, because an unopened source changes how every
     // other check's counts must be read.
     let findings: Vec<Finding> = skipped
       .iter()
-      .take_while(|_| !self.options.job.is_cancelled())
       .map(Self::skipped_mount_finding)
+      .chain(outside.iter().map(Self::outside_entries_finding))
+      .take_while(|_| !self.options.job.is_cancelled())
       .collect();
 
     self.options.job.check_cancelled()?;
@@ -55,6 +58,7 @@ impl<'a> GamedataCheck<'a> for CoverageVerifier<'a> {
     Ok(GamedataCoverageVerificationResult {
       duration,
       skipped_mounts_count: skipped.len(),
+      outside_entries_count: outside.iter().map(|volume| volume.count).sum(),
       findings,
     })
   }
@@ -72,6 +76,19 @@ impl CoverageVerifier<'_> {
       format!(
         "Declared source '{}' could not be opened, so no result covers it: {}",
         skipped.origin, skipped.reason
+      ),
+    )
+  }
+
+  /// Names the volume as the subject, and how many of its files register outside gamedata and under what.
+  fn outside_entries_finding(outside: &XrayOutsideEntries) -> Finding {
+    GamedataFindingFactory::for_asset(
+      GamedataVerificationRule::CoverageOutsideGamedata,
+      &outside.volume,
+      format!(
+        "{} file(s) of this volume register outside gamedata, under {}, so no result covers them",
+        outside.count,
+        outside.directories.join(", ")
       ),
     )
   }

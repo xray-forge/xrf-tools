@@ -8,14 +8,21 @@ use xrf_utils::format_path;
 
 use crate::asset::{XrayAsset, XrayAssetContainer, XrayAssetRules, XrayAssetType};
 use crate::input::{XrayRevision, XrayRevisions};
-use crate::mount::{XrayMount, XrayMountId, XraySkippedMount};
-use crate::path::{XrayLogicalPath, normalize, normalize_base};
+use crate::mount::{XrayMount, XrayMountId, XrayPlannedMount, XraySkippedMount};
+use crate::path::{XrayDataRoot, XrayLogicalPath, normalize, normalize_base};
 use crate::search::{
   XrayDirectoryListing, XrayLookupScope, XrayMountSelection, XrayMountedEntry, XrayShadowedCopy, XrayShadowingEntry,
 };
 use crate::source::{XrayAssetSource, XrayDirectorySource, XrayFileStamp, XraySourceKind};
 use crate::vfs::cache::{XrayAssetCache, XrayCacheKey, XrayCachePolicy, XrayCacheStats};
 use crate::vfs::trace::XrayReadTrace;
+
+/// The mount a planned source produced, and the data root it was opened under.
+#[derive(Clone, Debug)]
+struct PlannedOpening {
+  id: XrayMountId,
+  data_root: XrayDataRoot,
+}
 
 /// A VFS snapshot: the engine's view of assets as several mounted sources in priority order, with the revisions of
 /// what they hold and what the snapshot retains after parsing.
@@ -37,7 +44,7 @@ pub struct XrayVfs {
   /// settled rather than retried and a lookup borrows the path it is asked about.
   failed: HashMap<PathBuf, Vec<(XraySourceKind, usize)>>,
   /// Paths already mounted from a plan, so a later plan naming the same source reuses it.
-  planned: HashMap<PathBuf, XrayMountId>,
+  planned: HashMap<PathBuf, PlannedOpening>,
   /// The revision of the last change this snapshot holds.
   revision: XrayRevision,
   /// When each loose file and indexed directory last changed, where one did.
@@ -200,18 +207,32 @@ impl XrayVfs {
     }
   }
 
-  /// The mount already opened from a planned path, when its kind still matches.
-  pub(crate) fn planned_mount(&self, path: &Path, kind: XraySourceKind) -> Option<XrayMountId> {
+  /// The mount already opened from a planned path, when its kind still matches and, for an archive, it was opened under
+  /// the same data root: the root decides which of an archive's entries the mount answers for, and nothing a loose
+  /// directory indexes.
+  pub(crate) fn planned_mount(&self, planned: &XrayPlannedMount) -> Option<XrayMountId> {
     self
       .planned
-      .get(path)
-      .copied()
-      .filter(|id| self.mounts.get(id.0).is_some_and(|mount| mount.get_kind() == kind))
+      .get(&planned.path)
+      .filter(|opening| planned.kind != XraySourceKind::Archive || opening.data_root == planned.data_root)
+      .map(|opening| opening.id)
+      .filter(|id| {
+        self
+          .mounts
+          .get(id.0)
+          .is_some_and(|mount| mount.get_kind() == planned.kind)
+      })
   }
 
-  /// Remembers which mount a planned path produced.
-  pub(crate) fn record_planned(&mut self, path: PathBuf, id: XrayMountId) {
-    self.planned.insert(path, id);
+  /// Remembers which mount a planned source produced.
+  pub(crate) fn record_planned(&mut self, planned: &XrayPlannedMount, id: XrayMountId) {
+    self.planned.insert(
+      planned.path.clone(),
+      PlannedOpening {
+        id,
+        data_root: planned.data_root.clone(),
+      },
+    );
   }
 
   /// Records how a plan described one of its mounts, for a report explaining why the mount is searched.

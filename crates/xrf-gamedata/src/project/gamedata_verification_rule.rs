@@ -35,6 +35,9 @@ pub enum GamedataVerificationRule {
   CheckExecution,
   #[display("collisions.unreachable")]
   CollisionsUnreachable,
+  /// Archived files the engine registers outside the gamedata directory, which no check reaches.
+  #[display("coverage.outside-gamedata")]
+  CoverageOutsideGamedata,
   #[display("coverage.skipped-mount")]
   CoverageSkippedMount,
   /// A specific character marked both `no_random` and `team_default`, which the engine asserts on loading it.

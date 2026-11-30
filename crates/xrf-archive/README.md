@@ -80,6 +80,8 @@ Each volume records where it unpacks to:
   volume with no metadata chunk. It is an unpack root, not a prefix to pass to `read_file_bytes`.
 - `ArchiveDescriptor::mount_root` is where the engine registers the volume under `$fs_root$`: the same directories, or
   `gamedata` for a volume without metadata, which `output_root_path` cannot tell apart from `$fs_root$\`.
+  `join_registered_path` gives one entry's place there, which is what decides whether a `$game_data$` lookup reaches
+  it: a volume mounted at `$fs_root$\` can hold `gamedata\configs\system.ltx` beside `bin\xrcore.dll`.
 - `ArchiveMetadata::read_header` reads the metadata as the engine's INI loader does: `;` and `//` comments outside
   quotes are dropped, a section name ends at its first `]` and ignores case, and a value loses all whitespace outside
   quotes. A metadata chunk without an `entry_point` fails the open.

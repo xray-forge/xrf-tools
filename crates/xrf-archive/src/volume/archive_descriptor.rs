@@ -56,6 +56,12 @@ impl ArchiveDescriptor {
       .collect()
   }
 
+  /// Where the engine registers one of this volume's entries, relative to `$fs_root$`: the mount root, then the name as
+  /// authored (`fs_entry_point + header.name`, `CLocatorAPI::ProcessArchive`).
+  pub fn join_registered_path(&self, authored_name: &str) -> String {
+    self.to_mount_prefix_below(0) + authored_name
+  }
+
   /// Bytes this volume's entries occupy once unpacked.
   pub fn get_real_size(&self) -> u64 {
     self.size_real
@@ -69,6 +75,8 @@ impl ArchiveDescriptor {
 
 #[cfg(test)]
 mod tests {
+  use std::path::PathBuf;
+
   use super::ArchiveDescriptor;
 
   #[test]
@@ -78,6 +86,42 @@ mod tests {
     assert!(ArchiveDescriptor::is_volume_path("mod.xdb1"));
     assert!(!ArchiveDescriptor::is_volume_path("readme.txt"));
     assert!(!ArchiveDescriptor::is_volume_path("noextension"));
+  }
+
+  fn mounted_at(mount_root: &str) -> ArchiveDescriptor {
+    ArchiveDescriptor {
+      created_at: None,
+      modified_at: None,
+      entries: 0,
+      output_root_path: PathBuf::new(),
+      mount_root: String::from(mount_root),
+      path: PathBuf::from("a.db0"),
+      size_compressed: 0,
+      size_real: 0,
+    }
+  }
+
+  #[test]
+  fn registers_an_entry_under_its_mount_root() {
+    assert_eq!(
+      mounted_at("gamedata\\configs").join_registered_path("system.ltx"),
+      "gamedata\\configs\\system.ltx"
+    );
+    assert_eq!(
+      mounted_at("levels").join_registered_path("l01_escape\\level"),
+      "levels\\l01_escape\\level"
+    );
+  }
+
+  #[test]
+  fn registers_an_entry_of_the_fs_root_as_authored() {
+    let volume: ArchiveDescriptor = mounted_at("");
+
+    assert_eq!(
+      volume.join_registered_path("gamedata\\configs\\system.ltx"),
+      "gamedata\\configs\\system.ltx"
+    );
+    assert_eq!(volume.join_registered_path("bin\\xrcore.dll"), "bin\\xrcore.dll");
   }
 
   #[test]

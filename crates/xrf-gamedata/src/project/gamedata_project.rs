@@ -14,8 +14,8 @@ use xrf_ltx::Ltx;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_utils::format_path;
 use xrf_vfs::{
-  XrayAsset, XrayAssetType, XrayCachePolicy, XrayCacheStats, XrayLogicalPath, XrayMountMode, XrayPathCollision,
-  XrayReadTraceSummary, XrayRoots, XraySearch, XraySearchPlan, XraySkippedMount, XrayVfs,
+  XrayAsset, XrayAssetType, XrayCachePolicy, XrayCacheStats, XrayLogicalPath, XrayMountMode, XrayOutsideEntries,
+  XrayPathCollision, XrayReadTraceSummary, XrayRoots, XraySearch, XraySearchPlan, XraySkippedMount, XrayVfs,
 };
 
 use crate::project::gamedata_project_read_options::GamedataProjectReadOptions;
@@ -245,6 +245,11 @@ impl GamedataProject {
   /// Sources this project's installation declared that could not be opened.
   pub fn skipped_mounts(&self) -> &[XraySkippedMount] {
     self.search.get_vfs().get_skipped_mounts()
+  }
+
+  /// Archived files the engine registers outside the gamedata directory, per volume, which no check reaches.
+  pub fn outside_entries(&self) -> Vec<XrayOutsideEntries> {
+    self.search.list_outside_entries()
   }
 }
 

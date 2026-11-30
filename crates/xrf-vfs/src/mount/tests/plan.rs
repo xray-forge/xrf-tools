@@ -414,6 +414,31 @@ fn a_mounted_plan_names_each_source_by_the_alias_that_declared_it() {
 }
 
 #[test]
+fn a_loose_directory_is_reused_whatever_data_root_planned_it() {
+  // The data root decides what an archive answers for; a loose directory indexes the same tree under either one.
+  let root: PathBuf = install_with(
+    "loose_reuse",
+    "$game_data$ = true | true | $fs_root$ | data\\\n",
+    &["data\\configs\\system.ltx"],
+  );
+
+  let mut vfs: XrayVfs = XrayVfs::new();
+
+  for roots in [
+    XrayRoots::one(root.clone(), XrayMountMode::Installation),
+    XrayRoots::one(root.join("data"), XrayMountMode::Auto),
+  ] {
+    roots
+      .to_search_plan()
+      .expect("roots plan")
+      .mount_into(&mut vfs)
+      .expect("roots mount");
+  }
+
+  assert_eq!(vfs.get_mounts().len(), 1, "one index of the data directory");
+}
+
+#[test]
 fn a_source_that_failed_to_open_is_settled_rather_than_retried() {
   let root: PathBuf = install(
     "settled_failure",

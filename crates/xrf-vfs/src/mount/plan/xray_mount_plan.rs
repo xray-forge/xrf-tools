@@ -7,7 +7,7 @@ use xrf_error::XrfResult;
 use xrf_utils::format_path;
 
 use crate::mount::{FsgameFile, XrayPlannedMount, XrayRootProbe};
-use crate::path::{normalize, normalize_base};
+use crate::path::{XrayDataRoot, normalize, normalize_base};
 use crate::source::XraySourceKind;
 
 /// What listing a declared directory said about the archive volumes it holds directly.
@@ -25,6 +25,8 @@ enum VolumeScan {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct XrayMountPlan {
   mounts: Vec<XrayPlannedMount>,
+  /// Where the installation behind this plan keeps its gamedata, the default for a path that is not one.
+  data_root: XrayDataRoot,
 }
 
 impl XrayMountPlan {
@@ -103,7 +105,10 @@ impl XrayMountPlan {
 
   /// Plans mounts from a parsed fsgame file and the current filesystem contents.
   pub(crate) fn from_fsgame_file(fsgame: &FsgameFile) -> XrfResult<Self> {
-    let mut plan: Self = Self::new();
+    let mut plan: Self = Self {
+      data_root: XrayDataRoot::of_fsgame(fsgame)?,
+      ..Self::new()
+    };
 
     // Reversed: last declared wins, so it must be searched first.
     for declaration in fsgame.get_declarations().iter().rev() {
@@ -190,11 +195,12 @@ impl XrayMountPlan {
     kind: XraySourceKind,
   ) -> XrfResult<Self> {
     self.mounts.push(XrayPlannedMount {
+      path: path.as_ref().to_path_buf(),
       base: normalize_base(base)?,
-      ignored: Vec::new(),
       kind,
       origin: origin.to_string(),
-      path: path.as_ref().to_path_buf(),
+      ignored: Vec::new(),
+      data_root: self.data_root.clone(),
     });
 
     Ok(self)
@@ -229,6 +235,7 @@ impl XrayMountPlan {
   pub(crate) fn of_kind(&self, kind: XraySourceKind) -> Self {
     Self {
       mounts: self.mounts.iter().filter(|mount| mount.kind == kind).cloned().collect(),
+      data_root: self.data_root.clone(),
     }
   }
 
@@ -273,13 +280,15 @@ impl XrayMountPlan {
 
   /// Whether a loose directory is the installation's gamedata root rather than one of its subdirectories.
   fn is_gamedata_root(fsgame: &FsgameFile, path: &Path) -> bool {
-    fsgame.resolve("$game_data$").is_some_and(|gamedata| gamedata == path)
+    fsgame
+      .resolve(FsgameFile::DATA_ALIAS)
+      .is_some_and(|gamedata| gamedata == path)
   }
 
   /// Whether a declared directory is the installation's gamedata root or lies below it.
   fn is_inside_gamedata(fsgame: &FsgameFile, path: &Path) -> bool {
     fsgame
-      .resolve("$game_data$")
+      .resolve(FsgameFile::DATA_ALIAS)
       .is_some_and(|gamedata| path.starts_with(gamedata))
   }
 }

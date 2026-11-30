@@ -9,6 +9,7 @@ use std::path::PathBuf;
 use xrf_test_utils::GeneratedResources;
 
 use crate::project::coverage::coverage_verifier::CoverageVerifier;
+use crate::project::coverage::verify_coverage_result::GamedataCoverageVerificationResult;
 use crate::project::gamedata_check::GamedataCheck;
 use crate::project::gamedata_check_result::GamedataCheckResult;
 use crate::project::gamedata_project::GamedataProject;
@@ -182,6 +183,33 @@ fn marks_a_run_incomplete_whose_selected_check_passed() {
   );
 
   fs::remove_dir_all(root).expect("cleanup");
+}
+
+/// Files registered outside gamedata mounted but answer no lookup, so the run saw less than the volumes hold.
+#[test]
+fn marks_a_run_incomplete_whose_volumes_hold_files_outside_gamedata() {
+  let outside: GamedataCoverageVerificationResult = GamedataCoverageVerificationResult {
+    outside_entries_count: 3,
+    ..Default::default()
+  };
+
+  assert_eq!(outside.get_status(), GamedataVerificationStatus::Incomplete);
+  assert_eq!(
+    outside.get_summary(),
+    "3 archived file(s) register outside gamedata, so no result covers them"
+  );
+
+  let both: GamedataCoverageVerificationResult = GamedataCoverageVerificationResult {
+    skipped_mounts_count: 1,
+    outside_entries_count: 3,
+    ..Default::default()
+  };
+
+  assert_eq!(
+    both.get_summary(),
+    "1 declared source(s) could not be opened and 3 archived file(s) register outside gamedata, so no result covers \
+     them"
+  );
 }
 
 /// An `fsgame.ltx` alias omitted while planning is not the same fact, and must not cost a healthy project its verdict.

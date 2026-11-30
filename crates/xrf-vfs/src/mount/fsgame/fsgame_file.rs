@@ -25,6 +25,9 @@ impl FsgameFile {
   /// Alias for the installation directory that anchors resolved paths.
   pub const ROOT_ALIAS: &'static str = "$fs_root$";
 
+  /// Alias for the gamedata directory, which every logical path is relative to.
+  pub const DATA_ALIAS: &'static str = "$game_data$";
+
   /// The fsgame file a directory declares an installation with, if it holds one.
   pub fn find(directory: impl AsRef<Path>) -> Option<PathBuf> {
     let directory: &Path = directory.as_ref();

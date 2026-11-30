@@ -7,7 +7,7 @@ use xrf_error::{XrfError, XrfResult};
 use crate::asset::XrayAssetContainer;
 use crate::path::XrayPathCollision;
 use crate::search::XrayShadowedCopy;
-use crate::source::{XrayDeclaredRoot, XrayFileStamp, XraySourceKind};
+use crate::source::{XrayDeclaredRoot, XrayFileStamp, XrayOutsideEntries, XraySourceKind};
 
 /// Names a source after the directory or volume set it was opened from, for [`XrayAssetSource::get_label`].
 pub fn label_from_path(path: &Path) -> String {
@@ -128,6 +128,11 @@ pub trait XrayAssetSource: Debug + Send + Sync {
 
   /// Copies this source holds behind the one it answers with, because its own ordering put another in front.
   fn list_shadowed(&self) -> &[XrayShadowedCopy] {
+    &[]
+  }
+
+  /// Files this source holds that the engine registers outside the gamedata directory, per volume.
+  fn list_outside(&self) -> &[XrayOutsideEntries] {
     &[]
   }
 }

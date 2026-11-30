@@ -13,6 +13,7 @@ use crate::search::{
   XrayDirectoryListing, XrayLookupScope, XrayMountedEntry, XrayReadHandle, XrayResolution, XraySearchKey,
   XraySearchStep, XraySearchedSource, XrayShadowedCopy, XrayShadowingEntry,
 };
+use crate::source::XrayOutsideEntries;
 use crate::vfs::XrayVfs;
 
 /// An ordered search across scopes of one VFS snapshot, first hit winning, and the only way to read it: what PhysicsFS
@@ -203,6 +204,16 @@ impl XraySearch {
       .list_sources()
       .into_iter()
       .flat_map(|source| source.mount.get_source().get_collisions().iter().cloned())
+      .collect()
+  }
+
+  /// Files any source this search reaches holds where the engine registers them outside the gamedata directory, per
+  /// volume: held, and reached by no lookup here or in the game.
+  pub fn list_outside_entries(&self) -> Vec<XrayOutsideEntries> {
+    self
+      .list_sources()
+      .into_iter()
+      .flat_map(|source| source.mount.get_source().list_outside().iter().cloned())
       .collect()
   }
 
