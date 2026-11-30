@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-use xrf_game_loop::{LoopFeed, LoopRead};
+use xrf_game_loop::{LoopFeed, LoopFrame, LoopRead};
 use xrf_game_movement::{MovementCamera, MovementInputKind};
 use xrf_math::glam::Vec3;
 
@@ -22,9 +22,6 @@ pub struct GameViewpoint {
 }
 
 impl GameViewpoint {
-  /// The furthest the actor's view is carried past its tick: a stalled loop holds the view there rather than drifting.
-  const MOST_AHEAD: Duration = Duration::from_millis(50);
-
   /// Which way the actor looks.
   pub fn get_look(&self) -> &Arc<GameLook> {
     &self.look
@@ -43,7 +40,7 @@ impl GameViewpoint {
   /// The camera the view is drawn through at `now`, `read` from `feed`: the followed kind's.
   pub fn get_camera(&self, feed: &LoopFeed<GameFrame>, read: &LoopRead<GameFrame>, now: Instant) -> MovementCamera {
     match self.get_followed() {
-      GameFollowed::Actor => self.get_actor_camera(feed, read, now),
+      GameFollowed::Actor => self.get_actor_camera(feed, read),
       GameFollowed::FreeCamera(flight) => flight.get_camera(now),
     }
   }
@@ -57,35 +54,31 @@ impl GameViewpoint {
   /// The actor's eyes at `now`, read from `feed` as the render thread's feed would draw them; none before the loop's
   /// first frame.
   pub fn read_actor_camera(&self, feed: &LoopFeed<GameFrame>, now: Instant) -> Option<MovementCamera> {
-    feed.read(now).map(|read| self.get_actor_camera(feed, &read, now))
+    feed.read(now).map(|read| self.get_actor_camera(feed, &read))
   }
 
-  // todo: stop carrying a one-tick change of the actor's motion past where it stands: a step up, a landing or a wall
-  // met in one tick is drawn up to its own speed times a tick past it (several centimetres) and pulled back at the
-  // next tick. Drawing between the last two ticks removes it, at the cost of a tick's delay in the view's position.
-  /// The actor's eyes at `now`, `read` from `feed`: the latest tick's position carried forward by its velocity, or not
-  /// where the loop stands still, facing as the look faces.
-  pub fn get_actor_camera(
-    &self,
-    feed: &LoopFeed<GameFrame>,
-    read: &LoopRead<GameFrame>,
-    now: Instant,
-  ) -> MovementCamera {
-    let ahead: Duration = if feed.is_paused() {
-      Duration::ZERO
+  /// The actor's eyes as `read` from `feed` stands them, facing as the look faces now, with no delay. The position is
+  /// drawn a tick behind, between the two latest ticks by how far the frame's instant lies between theirs, as the day
+  /// is, so a change of motion within one tick (a step up, a landing, a wall met) is drawn as it happened rather than
+  /// carried past where the actor stands. It holds at the latest tick where the next is late (a stall, nothing guessed
+  /// past it), where the camera was stood somewhere between the two (a pose or a level entered draws there at once,
+  /// never a sweep across the level), and while the loop stands still.
+  pub fn get_actor_camera(&self, feed: &LoopFeed<GameFrame>, read: &LoopRead<GameFrame>) -> MovementCamera {
+    let previous: &GameFrame = &read.previous.state;
+    let latest: &GameFrame = &read.latest.state;
+    let position: Vec3 = if feed.is_paused() || !latest.is_moved_on_from(previous) {
+      latest.camera.position
     } else {
-      now.saturating_duration_since(read.latest_at).min(Self::MOST_AHEAD)
+      previous.camera.position.lerp(latest.camera.position, read.alpha)
     };
-    let position: Vec3 = read.latest.state.camera.position + read.latest.state.velocity * ahead.as_secs_f32();
 
     MovementCamera::facing(position, self.look.get())
   }
 
-  // todo: draw a marker where the actor's feet stand while the view follows another camera, the actor having no model:
-  // the world overlays to come read it here.
-  /// Where the actor's feet stand at the latest tick `read` holds, apart from whichever camera the view follows.
-  pub fn get_actor_feet(read: &LoopRead<GameFrame>) -> Vec3 {
-    read.latest.state.feet
+  /// Where the actor's feet stand at the `latest` tick, apart from whichever camera the view follows: where the
+  /// developer's tools mark the actor, which has no model, while the view follows anything else.
+  pub fn get_actor_feet(latest: &LoopFrame<GameFrame>) -> Vec3 {
+    latest.state.feet
   }
 
   /// The free camera's flight as it last changed, which says where it stands at any instant; none while the view

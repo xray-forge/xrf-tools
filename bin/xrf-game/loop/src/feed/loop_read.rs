@@ -12,7 +12,6 @@ pub struct LoopRead<F> {
   pub latest: Arc<LoopFrame<F>>,
   /// From `0`, the previous frame, to `1`, the latest.
   pub alpha: f32,
-  /// The instant the latest frame's tick stands at, which presentation carries what it draws without delay forward
-  /// from.
+  /// The instant the latest frame's tick stands at.
   pub latest_at: Instant,
 }

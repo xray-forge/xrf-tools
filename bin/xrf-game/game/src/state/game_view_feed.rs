@@ -9,11 +9,11 @@ use crate::state::game_frame::GameFrame;
 use crate::view::game_viewpoint::GameViewpoint;
 
 /// The game loop's frames as the world draws them, read at each render frame's start. The camera is whatever the view
-/// follows (`GameViewpoint`): the actor's own view does not wait a tick, facing where presentation's look faces now and
-/// standing where the latest tick left it, carried forward to the frame's instant by how fast it moved; a free camera
-/// stands where its flight reaches by the frame's instant. The game's day, which the viewport's weather follows, and
-/// what else the frame draws blend one tick behind. While the loop stands still, the actor's view is the latest tick's,
-/// carried nowhere, and the day holds at it, running at no rate; a free camera flies on.
+/// follows (`GameViewpoint`): the actor's own view faces where presentation's look faces now, with no delay, and stands
+/// a tick behind, between the two latest ticks; a free camera stands where its flight reaches by the frame's instant.
+/// The game's day, which the viewport's weather follows, and what else the frame draws blend one tick behind too.
+/// While the loop stands still, the actor's view is the latest tick's and the day holds at it, running at no rate; a
+/// free camera flies on.
 pub struct GameViewFeed {
   feed: Arc<LoopFeed<GameFrame>>,
   viewpoint: Arc<GameViewpoint>,

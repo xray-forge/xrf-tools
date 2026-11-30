@@ -73,7 +73,8 @@ impl Movement {
     &self.walk
   }
 
-  /// Metres a second the camera moved at over the last step, which presentation carries it forward by.
+  /// Metres a second the camera moved at over the last step, none after it was stood somewhere, which tells
+  /// presentation whether the camera moved to its place or was stood there.
   pub fn get_velocity(&self) -> Vec3 {
     self.velocity
   }

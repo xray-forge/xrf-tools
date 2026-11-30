@@ -9,7 +9,7 @@ use crate::view::game_free_flight::GameFreeFlight;
 /// each kind for its camera, and no reader of the camera changes.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum GameFollowed {
-  /// The actor's eyes: the latest tick's camera, carried to the frame's instant, facing the look.
+  /// The actor's eyes: the camera between the two latest ticks at the frame's instant, facing the look.
   #[default]
   Actor,
   /// A free camera flying apart from the actor, which stands where it was.

@@ -134,7 +134,7 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
 }
 
 #[test]
-fn carries_the_players_view_forward_from_its_tick_by_how_fast_it_moved() {
+fn draws_the_players_view_between_its_last_two_ticks_by_the_frames_instant() {
   let feed: Arc<LoopFeed<GameFrame>> = Arc::new(LoopFeed::default());
   let view: GameViewFeed = GameViewFeed::new(
     Arc::clone(&feed),
@@ -143,24 +143,31 @@ fn carries_the_players_view_forward_from_its_tick_by_how_fast_it_moved() {
   );
   let mut stepper: LoopStepper<GameState> = stepper();
   let at: Instant = Instant::now();
+  let tick: Duration = Duration::from_millis(10);
 
-  // Flying forward along `+z` at 10 m/s.
+  // Flying forward along `+z` at 10 m/s: 10 cm a tick.
   stepper.step([press_forward()]).expect("a step");
-  stepper.step([]).expect("a step");
   feed.publish(at, stepper.get_frame());
 
-  let tick: Vec3 = stepper.get_frame().state.camera.position;
-  let read = |after: Duration| -> Vec3 {
-    let read: LoopRead<GameFrame> = feed.read(at + after).expect("a frame");
+  let previous: Vec3 = stepper.get_frame().state.camera.position;
 
-    view.get_camera(&read, at + after).position
+  stepper.step([]).expect("a step");
+  feed.publish(at + tick, stepper.get_frame());
+
+  let latest: Vec3 = stepper.get_frame().state.camera.position;
+  let read = |after: Duration| -> Vec3 {
+    let read: LoopRead<GameFrame> = feed.read(at + tick + after).expect("a frame");
+
+    view.get_camera(&read, at + tick + after).position
   };
 
-  assert_near(read(Duration::ZERO), tick);
-  // 5 ms after its tick, 5 cm further on.
-  assert_near(read(Duration::from_millis(5)), tick + Vec3::new(0.0, 0.0, 0.05));
-  // A stalled loop holds the view 50 ms on rather than drifting away.
-  assert_near(read(Duration::from_secs(1)), tick + Vec3::new(0.0, 0.0, 0.5));
+  assert_near(latest - previous, Vec3::new(0.0, 0.0, 0.1));
+  // At the latest tick's instant, a tick behind it; 5 ms on, halfway between the two.
+  assert_near(read(Duration::ZERO), previous);
+  assert_near(read(Duration::from_millis(5)), previous + Vec3::new(0.0, 0.0, 0.05));
+  // A stalled loop holds the view at the latest tick rather than guessing past it.
+  assert_near(read(Duration::from_millis(10)), latest);
+  assert_near(read(Duration::from_secs(1)), latest);
 }
 
 #[test]
