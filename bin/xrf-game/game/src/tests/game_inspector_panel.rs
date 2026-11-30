@@ -7,16 +7,18 @@ use xrf_game_developer::{DeveloperAnswerAge, DeveloperInspector, DeveloperViewCl
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderLevelHit, RenderPick};
 
 use crate::developer::game_inspector_panel::GameInspectorPanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_outline::GamePanelOutline;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{ACTOR_VIEW, StillView, state};
+use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_DRAWN, StillView, state};
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -73,6 +75,7 @@ impl Lending {
       inspected: None,
       viewpoint: &ACTOR_VIEW,
       is_window_input: true,
+      drawn: &NOTHING_DRAWN,
       now: Instant::now(),
     }
   }
@@ -246,4 +249,63 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
     panel.take_asks().is_empty(),
     "an object followed is not asked of the console again"
   );
+}
+
+#[test]
+fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or_the_panel_shuts() {
+  let standing: GameLoop<GameState> = start(state());
+  let mut released: GameState = state();
+
+  assert!(released.progress.objects.release(ObjectId::of_index(3)));
+
+  let after: GameLoop<GameState> = start(released);
+  let lending: Lending = Lending::new();
+  let mut panel: GameInspectorPanel = GameInspectorPanel::default();
+  let id: ObjectId = ObjectId::of_index(3);
+  let deadline: Instant = Instant::now() + WAIT;
+
+  assert_eq!(panel.get_outline(), None, "nothing shown, nothing outlined");
+
+  // Asked: outlined at once, placed once its read came.
+  panel.fill(&GamePanelLent {
+    inspected: Some(id),
+    ..lending.lend(&standing, &StillView)
+  });
+  assert_eq!(panel.get_outline(), Some(GamePanelOutline { id, position: None }));
+
+  while panel.get_outline().is_some_and(|outline| outline.position.is_none()) {
+    assert!(Instant::now() < deadline, "the object was never read");
+    std::thread::sleep(Duration::from_millis(5));
+    panel.fill(&GamePanelLent {
+      inspected: Some(id),
+      ..lending.lend(&standing, &StillView)
+    });
+  }
+
+  assert_eq!(
+    panel.get_outline(),
+    Some(GamePanelOutline {
+      id,
+      position: Some(Vec3::new(0.0, 0.0, 60.0)),
+    })
+  );
+
+  // Shut: let go of; open again, outlined again.
+  panel.shut();
+  assert_eq!(panel.get_outline(), None);
+  panel.fill(&GamePanelLent {
+    inspected: Some(id),
+    ..lending.lend(&standing, &StillView)
+  });
+  assert!(panel.get_outline().is_some());
+
+  // Gone: let go of.
+  while panel.get_outline().is_some() {
+    assert!(Instant::now() < deadline, "the object was never read gone");
+    std::thread::sleep(Duration::from_millis(5));
+    panel.fill(&GamePanelLent {
+      inspected: Some(id),
+      ..lending.lend(&after, &StillView)
+    });
+  }
 }

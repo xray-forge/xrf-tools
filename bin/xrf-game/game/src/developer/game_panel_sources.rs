@@ -8,6 +8,7 @@ use crate::developer::game_graphics_panel::GameGraphicsPanel;
 use crate::developer::game_inspector_panel::GameInspectorPanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_outline::GamePanelOutline;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_weather_panel::GameWeatherPanel;
 
@@ -59,5 +60,10 @@ impl GamePanelSources {
   /// What every panel asked of the game since the last take, in the order the sources are registered.
   pub(crate) fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     self.sources.iter_mut().flat_map(|source| source.take_asks()).collect()
+  }
+
+  /// The object an open panel outlines in the view, the first registered that outlines one; none where none does.
+  pub(crate) fn find_outline(&self) -> Option<GamePanelOutline> {
+    self.sources.iter().find_map(|source| source.get_outline())
   }
 }

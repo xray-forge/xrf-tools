@@ -8,6 +8,7 @@ pub(crate) mod console;
 pub(crate) mod control;
 pub(crate) mod developer;
 pub(crate) mod directories;
+pub(crate) mod draw;
 pub(crate) mod host;
 pub(crate) mod input;
 pub(crate) mod layer;

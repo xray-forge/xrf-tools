@@ -43,7 +43,8 @@ Each line is one JSON object (`wire`):
 - `read` answers as JSON what a developer panel shows, by its subject's `what` (`GameReadSubject`), its arguments
   beside it: `{"id":"7","kind":"read","what":"alife","rows":50}`. `status` (level, tick, time, factor, the actor's
   `camera`, the `view` followed, `actor` or `free`, and `freeCamera` with its `speedMPerS` while one flies, A-Life's
-  counts, whether a replay plays, and `windowInput`, `on` or `off`); `alife` (`rows` of online objects and squads
+  counts, whether a replay plays, `windowInput`, `on` or `off`, and `drawn`, the kinds the console's `draw` draws
+  into the view, by name); `alife` (`rows` of online objects and squads
   nearest the player); `object` (`object_id`, apart from the request's own `id`); `frame` (`sections`,
   `GameFrameSection`, all but `groups` and `graph` unless given, and the frame times summed over `seconds`);
   `weather`; `sound` (`voices`). Counts left out

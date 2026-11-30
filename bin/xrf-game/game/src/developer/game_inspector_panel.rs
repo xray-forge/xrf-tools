@@ -6,11 +6,13 @@ use xrf_game_developer::{
   DeveloperAnswerAge, DeveloperInspector, DeveloperInspectorPanel, DeveloperPanel, DeveloperViewClick,
 };
 use xrf_game_objects::ObjectId;
+use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderLevelHit, RenderPick};
 
 use crate::console::game_console_state::GameConsoleState;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_outline::GamePanelOutline;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::read::game_panel_read::GamePanelRead;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
@@ -20,7 +22,8 @@ use crate::read::inspect::game_inspect_target::GameInspectTarget;
 /// The game's side of the inspector: the object it shows, followed from what the console or a panel last asked to
 /// inspect and read from the loop four times a second at most while open, one read in flight; and the pick of a click
 /// on the view, its answer polled, never waited on, a drawn object's slot then read to the id standing in it, which is
-/// inspected through the console's `inspect` so the drawer says it and every path ends in one place.
+/// inspected through the console's `inspect` so the drawer says it and every path ends in one place. While open it
+/// outlines the object shown in the view, from the moment it is asked until a read finds it gone (`get_outline`).
 pub(crate) struct GameInspectorPanel {
   view: DeveloperInspectorPanel,
   read: GamePanelRead<GameInspectRead>,
@@ -28,6 +31,13 @@ pub(crate) struct GameInspectorPanel {
   pick: Option<Receiver<XrfResult<RenderPick>>>,
   /// The object shown, none before the first.
   shown: Option<ObjectId>,
+  /// Where the last read of the object shown placed it, none before one came.
+  place: Option<Vec3>,
+  /// Whether a read of the object shown found none: the registry let it go, or never held it.
+  is_gone: bool,
+  /// The object outlined in the view as the panel was last filled: the one shown while it stands, none while the panel
+  /// is shut.
+  outline: Option<GamePanelOutline>,
   asks: Vec<GamePanelAsk>,
 }
 
@@ -38,6 +48,9 @@ impl Default for GameInspectorPanel {
       read: GamePanelRead::every(Self::PERIOD),
       pick: None,
       shown: None,
+      place: None,
+      is_gone: false,
+      outline: None,
       asks: Vec::new(),
     }
   }
@@ -127,6 +140,8 @@ impl GameInspectorPanel {
 
     // What a pick met says nothing of an object asked from elsewhere; a pick's own object is shown before it is asked.
     self.shown = Some(id);
+    self.place = None;
+    self.is_gone = false;
     inspector.picked = None;
     inspector.absent = None;
     Self::show_lines(inspector, None);
@@ -160,10 +175,15 @@ impl GameInspectorPanel {
         inspector.absent = None;
         Self::show_lines(inspector, Some(object));
         self.shown = Some(object.id);
+        self.place = Some(object.record.position);
+        self.is_gone = false;
         self.asks.push(GamePanelAsk::Console(format!("inspect {}", object.id)));
       }
       (GameInspectTarget::Slot(_), None) => inspector.picked = Some(report.describe_absent()),
       (GameInspectTarget::Id(id), object) if self.shown == Some(id) => {
+        self.place = object.as_ref().map(|object| object.record.position);
+        self.is_gone = object.is_none();
+
         if let Some(object) = object {
           inspector.absent = None;
           Self::show_lines(inspector, Some(object));
@@ -236,13 +256,24 @@ impl GamePanelSource for GameInspectorPanel {
     if self.shown.is_none() {
       inspector.absent = Some(String::from(Self::NOTHING));
     }
+
+    self.outline = self.shown.filter(|_| !self.is_gone).map(|id| GamePanelOutline {
+      id,
+      position: self.place,
+    });
   }
 
   /// Lets go of the read and the pick in flight while the panel is shut, so neither is taken as just come once it
-  /// opens again.
+  /// opens again, and of the outline.
   fn shut(&mut self) {
     self.read.let_go();
     self.pick = None;
+    self.outline = None;
+  }
+
+  /// The object shown from the moment it is asked, before its first read places it, until a read finds it gone.
+  fn get_outline(&self) -> Option<GamePanelOutline> {
+    self.outline
   }
 
   /// The object a pick met, as the console line that inspects it.

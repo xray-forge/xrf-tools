@@ -9,9 +9,11 @@ use xrf_error::XrfResult;
 use xrf_game_developer::{DeveloperFrame, DeveloperViewClick};
 use xrf_game_platform::{PlatformSize, PlatformWindow};
 use xrf_game_settings::GameSettings;
+use xrf_level_source::LevelObjectKind;
 use xrf_renderer::{
-  RenderCapture, RenderCommand, RenderFrameReport, RenderLoadReport, RenderPick, RenderQueue, RenderRect,
-  RenderViewportId, RenderViewportLayout, RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
+  RenderCapture, RenderCommand, RenderFrameReport, RenderHelperOptions, RenderLoadReport, RenderOverlay, RenderPick,
+  RenderQueue, RenderRect, RenderSelection, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWait,
+  RenderWindowHost, RenderWorkers, RenderWorld,
 };
 use xrf_renderer_host::DiskCacheStore;
 use xrf_world::{
@@ -20,6 +22,7 @@ use xrf_world::{
 };
 
 use crate::render::game_bundle::GameBundle;
+use crate::render::game_draw_view::GameDrawView;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::render::game_render_sink::GameRenderSink;
@@ -45,11 +48,22 @@ pub struct GameView {
   is_layered: AtomicBool,
   /// The weather report the world last sent of the view, kept by its sink.
   weather: Arc<Mutex<Option<WorldWeatherReport>>>,
+  /// Whether the level's own volumes are drawn, which the developer's tools switch: kept, so settings sent again keep
+  /// them.
+  is_volumes_shown: AtomicBool,
 }
 
 impl GameView {
   /// The viewport that fills the game's window.
   pub const VIEWPORT: RenderViewportId = RenderViewportId(1);
+
+  /// The level object kinds whose helpers are the level's volumes, as bits of `RenderHelperOptions::kinds`.
+  const VOLUME_KINDS: [LevelObjectKind; 4] = [
+    LevelObjectKind::SmartTerrains,
+    LevelObjectKind::Restrictors,
+    LevelObjectKind::Anomalies,
+    LevelObjectKind::LevelChangers,
+  ];
 
   /// How long stopping waits on the render thread at each turn.
   const STOP_WAIT: Duration = Duration::from_secs(5);
@@ -81,6 +95,7 @@ impl GameView {
       frame_times: Arc::new(Mutex::new(GameFrameTimes::default())),
       is_layered: AtomicBool::new(false),
       weather: Arc::new(Mutex::new(None)),
+      is_volumes_shown: AtomicBool::new(false),
     }
   }
 
@@ -154,11 +169,23 @@ impl GameView {
     self.send_options(settings);
   }
 
-  /// The view's features and upscaling from `settings`.
+  /// The view's features and upscaling from `settings`, and the level's volumes where the developer's tools show them.
   fn send_options(&self, settings: &GameSettings) {
+    let mut options: RenderViewOptions = settings.get_view_options();
+
+    if self.is_volumes_shown.load(Ordering::Acquire) {
+      options.helpers = RenderHelperOptions {
+        is_shown: true,
+        kinds: Self::VOLUME_KINDS
+          .into_iter()
+          .fold(0, |kinds, kind| kinds | (1 << kind as u32)),
+        ..RenderHelperOptions::default()
+      };
+    }
+
     self.queue.send(RenderCommand::Options {
       id: Self::VIEWPORT,
-      options: Box::new(settings.get_view_options()),
+      options: Box::new(options),
     });
   }
 
@@ -263,6 +290,30 @@ impl GamePickView for GameView {
     });
 
     answer
+  }
+}
+
+impl GameDrawView for GameView {
+  fn select(&self, selection: Option<RenderSelection>) {
+    self.queue.send(RenderCommand::Selection {
+      id: Self::VIEWPORT,
+      selection,
+    });
+  }
+
+  /// Drawn at once, whichever scene the view shows.
+  fn draw(&self, overlays: Vec<RenderOverlay>) {
+    self.queue.send(RenderCommand::Overlays {
+      id: Self::VIEWPORT,
+      overlays,
+      scene: None,
+    });
+  }
+
+  /// The level's helpers of those kinds, which the level source already reads and the view otherwise hides.
+  fn show_volumes(&self, is_shown: bool, settings: &GameSettings) {
+    self.is_volumes_shown.store(is_shown, Ordering::Release);
+    self.send_options(settings);
   }
 }
 

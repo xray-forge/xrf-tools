@@ -44,7 +44,10 @@ impl McpServer {
     placing the pointer. A game_pose on a walking actor moves it at once and stops it, a key still held walking it \
     on from standing. To frame a view without \
     moving the actor, pose with `camera` `free` (taken while paused and in a replay) and capture; `free_camera off` \
-    puts the view back on the actor. A game that dies is said so \
+    puts the view back on the actor, and while the view is elsewhere a cyan post marks where the actor stands. \
+    game_console `draw` lists what can be drawn into the view of A-Life and the level (squads, smart terrains, the \
+    switch distances, the game graph, volumes) with its colours, `draw <kind> on|off` switches one for a capture, and \
+    game_read `status` names those drawn (`drawn`). A game that dies is said so \
     by the next tool, with its exit and its last errors; game_start then starts a new one.";
 
   pub fn new(bridge: GameBridge) -> Self {

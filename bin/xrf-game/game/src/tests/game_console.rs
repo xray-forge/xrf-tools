@@ -26,6 +26,7 @@ use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panels::GamePanels;
+use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_command::GameCommand;
@@ -280,6 +281,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "alife_status",
       "bind",
       "bind_sec",
+      "draw",
       "frame_times",
       "free_camera",
       "game_time",
@@ -674,6 +676,54 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
   assert!(played.run("frame_times 0").is_failed);
   assert!(played.run("frame_times 11").is_failed);
   assert!(played.run("frame_times fast").is_failed);
+
+  // While the tools draw anything, the reading says what, so a measured run cannot hide a forgotten overlay.
+  played.run("draw switch on");
+  played.run("draw squads on");
+  assert_eq!(
+    played.run("frame_times 1").lines,
+    vec![
+      "48 frames over 1.0 s: median 20.0 ms, p99 50.0 ms, worst 50.0 ms (48 fps)",
+      "Drawing: squads, switch"
+    ]
+  );
+}
+
+#[test]
+fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_not_listed() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+  let listed: Vec<String> = played.run("draw").lines;
+
+  assert_eq!(listed.len(), GameDrawKind::ALL.len());
+  assert!(listed[0].starts_with("draw squads off - a magenta point at each squad"));
+  assert!(
+    listed.iter().all(|line| line.contains(" off - ")),
+    "nothing drawn at start"
+  );
+  assert_eq!(played.run("draw squads").lines, ["draw squads on"]);
+  assert_eq!(played.run("draw SQUADS").lines, ["draw squads off"]);
+  assert_eq!(played.run("draw smarts on").lines, ["draw smarts on"]);
+  assert_eq!(played.run("draw smarts on").lines, ["draw smarts on"]);
+  assert_eq!(played.run("draw graph off").lines, ["draw graph off"]);
+  assert_eq!(
+    played.panels.get_drawn().iter().copied().collect::<Vec<GameDrawKind>>(),
+    [GameDrawKind::Smarts]
+  );
+  assert!(played.run("draw").lines[1].starts_with("draw smarts on - "));
+  assert_eq!(
+    played.run("draw labels"),
+    ConsoleAnswer::fail("Nothing to draw is named 'labels': draw one of squads, smarts, switch, graph, volumes")
+  );
+  assert_eq!(
+    played.run("draw smarts maybe"),
+    ConsoleAnswer::fail("'maybe' is neither on nor off")
+  );
+  assert!(played.run("draw smarts off now").is_failed);
+  assert_eq!(
+    played.panels.get_drawn().iter().copied().collect::<Vec<GameDrawKind>>(),
+    [GameDrawKind::Smarts],
+    "a refused line changes nothing"
+  );
 }
 
 #[test]

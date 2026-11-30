@@ -6,6 +6,7 @@ use xrf_logging::LogLevels;
 
 use crate::console::commands::game_alife_commands::GameAlifeCommands;
 use crate::console::commands::game_camera_commands::GameCameraCommands;
+use crate::console::commands::game_draw_commands::GameDrawCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
 use crate::console::commands::game_log_commands::GameLogCommands;
 use crate::console::commands::game_movement_commands::GameMovementCommands;
@@ -54,6 +55,7 @@ impl GameConsole {
     GamePaceCommands::register(&mut registry);
     GameRenderCommands::register(&mut registry);
     GamePanelCommands::register(&mut registry);
+    GameDrawCommands::register(&mut registry);
     GameWeatherCommands::register(&mut registry);
     GameMusicCommands::register(&mut registry);
     GameLogCommands::register(&mut registry, log_levels);

@@ -21,7 +21,8 @@ impl GameRenderCommands {
     registry.register(ConsoleCommand::new(
       "frame_times",
       "[seconds]",
-      "the frames drawn over the last seconds, 5 unless given and at most 10: their count, median, p99 and worst",
+      "the frames drawn over the last seconds, 5 unless given and at most 10: their count, median, p99 and worst, and \
+       what the tools draw into the view while they draw anything",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
         let Some(span) = Self::read_span(argument) else {
           return ConsoleAnswer::fail(format!(
@@ -29,8 +30,9 @@ impl GameRenderCommands {
             argument.unwrap_or_default().trim()
           ));
         };
+        let drawing: Option<String> = state.panels.describe_drawn();
 
-        state.with_frame_times(|frame_times| Self::describe(frame_times, span))
+        state.with_frame_times(|frame_times| Self::describe(frame_times, span, drawing))
       },
     ));
   }
@@ -45,13 +47,14 @@ impl GameRenderCommands {
     GameFrameTimes::check_span(seconds)
   }
 
-  /// What the frames of the last `span` held in `frame_times` come to, or that none was drawn in it.
-  fn describe(frame_times: &Mutex<GameFrameTimes>, span: Duration) -> ConsoleAnswer {
+  /// What the frames of the last `span` held in `frame_times` come to, then `drawing`, what the tools drew into the
+  /// view, where they drew anything, so a measured run says it; or that none was drawn in it.
+  fn describe(frame_times: &Mutex<GameFrameTimes>, span: Duration, drawing: Option<String>) -> ConsoleAnswer {
     // Copied under the lock the render thread takes, sorted after it is let go.
     let times: Vec<f32> = frame_times.lock().unwrap_or_else(PoisonError::into_inner).read(span);
 
     match GameFrameTimesSummary::of(times) {
-      Some(summary) => ConsoleAnswer::succeed(vec![summary.describe()]),
+      Some(summary) => ConsoleAnswer::succeed(std::iter::once(summary.describe()).chain(drawing).collect()),
       None => ConsoleAnswer::fail(format!(
         "No frame was reported over the last {:.1} s",
         span.as_secs_f32()

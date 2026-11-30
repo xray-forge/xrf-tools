@@ -1,7 +1,9 @@
+use std::collections::BTreeSet;
 use std::time::Instant;
 
 use serde::Serialize;
 
+use crate::draw::game_draw_kind::GameDrawKind;
 use crate::read::alife::game_alife_status_reading::GameAlifeStatusReading;
 use crate::read::game_camera_reading::GameCameraReading;
 use crate::read::game_free_camera_reading::GameFreeCameraReading;
@@ -11,7 +13,7 @@ use crate::view::game_followed::GameFollowed;
 /// Where the game stands, as an agent reads it from one status read, the read the console's `status` says as lines:
 /// the level, the tick, the time of day as a clock shows it and in game seconds since midnight, the time factor, the
 /// actor's camera, what the view follows and the free camera while one flies, where A-Life stands, whether a replay
-/// plays, and whether the window's own input plays.
+/// plays, whether the window's own input plays, and what the developer's tools draw into the view.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatusReading<'a> {
@@ -32,6 +34,9 @@ pub(crate) struct GameStatusReading<'a> {
   pub is_replaying: bool,
   /// Whether the window's own keyboard and mouse play: `on`, or `off` while only the control endpoint's input does.
   pub window_input: &'static str,
+  /// What the developer's tools draw into the view, by the names `draw` takes, so a capture's overlays are known
+  /// without reading the console; empty while nothing is.
+  pub drawn: Vec<&'static str>,
 }
 
 impl<'a> GameStatusReading<'a> {
@@ -55,6 +60,15 @@ impl<'a> GameStatusReading<'a> {
       alife: GameAlifeStatusReading::of(&status.alife),
       is_replaying,
       window_input: Self::ON,
+      drawn: Vec::new(),
+    }
+  }
+
+  /// This reading with the tools drawing `drawn` into the view.
+  pub(crate) fn with_drawn(self, drawn: &BTreeSet<GameDrawKind>) -> Self {
+    Self {
+      drawn: drawn.iter().map(|kind| kind.get_name()).collect(),
+      ..self
     }
   }
 

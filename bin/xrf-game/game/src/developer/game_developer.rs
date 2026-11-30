@@ -20,17 +20,21 @@ use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::developer::game_bar::GameBar;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_sources::GamePanelSources;
+use crate::draw::game_draw_lent::GameDrawLent;
+use crate::draw::game_drawing::GameDrawing;
 use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::run::game_running::GameRunning;
 use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
+use crate::view::game_followed::GameFollowed;
 use crate::view::game_viewpoint::GameViewpoint;
 
 /// The developer layer as the game runs it, over every other layer: tools mode's bar strip, the console's drawer, which
 /// runs its lines through the game's console and shows the log's records, the toast of a tools' line while the drawer
-/// is shut, the frame's readout with the loop's tick and pace and the camera, the panels held open, the notice standing
+/// is shut, the frame's readout with the loop's tick and pace and the camera, the panels held open, what the tools
+/// draw into the view (the outlined object, the actor's marker while the view is elsewhere), the notice standing
 /// while the window's own input plays nothing, and the load's view while one runs. While the drawer is open or tools
 /// mode is on (`GamePanels`) it has the keyboard and the mouse. It is built about 30 times a second, input or none, so
 /// a toast goes in its time; sooner once it took input.
@@ -46,6 +50,8 @@ pub(crate) struct GameDeveloper {
   sources: GamePanelSources,
   /// What fills the bar while tools mode is on, and owns it.
   bar: GameBar,
+  /// What the developer's tools draw into the view, sent from each build.
+  drawing: GameDrawing,
 }
 
 impl GameDeveloper {
@@ -68,6 +74,7 @@ impl GameDeveloper {
       is_changed: false,
       sources: GamePanelSources::default(),
       bar: GameBar::default(),
+      drawing: GameDrawing::default(),
     }
   }
 
@@ -367,10 +374,27 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     // Each open panel filled, never waiting, and lent to the build; each shut one let go of.
     self.sources.fill(open, &lent);
 
+    // What the tools draw into the view, what the panels outline and the actor's marker among it, sent only as it
+    // changes.
+    self.drawing.update(
+      context.view,
+      &GameDrawLent {
+        kinds: lent.drawn,
+        outline: self.sources.find_outline(),
+        game_loop: lent.game_loop,
+        latest: latest.as_deref(),
+        looks: context.flow.get_running().map(GameRunning::get_looks),
+        is_actor_followed: lent.viewpoint.get_followed() == GameFollowed::Actor,
+        settings: context.settings.get(),
+        now,
+      },
+    );
+
     // The bar is filled only while tools mode shows it.
     if self.layer.is_tools() {
       self.bar.fill(
         open,
+        lent.drawn,
         pace.as_ref(),
         &lent.viewpoint.get_followed(),
         lent.is_window_input,

@@ -16,6 +16,7 @@ use crate::host::game_host::GameHost;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
 use crate::look::game_object_feed::GameObjectFeed;
+use crate::look::game_object_looks::GameObjectLooks;
 use crate::render::game_view::GameView;
 use crate::session::game_session::GameSession;
 use crate::sound::game_footsteps::GameFootsteps;
@@ -46,6 +47,9 @@ pub(crate) struct GameRunning {
   host: GameHost,
   /// What the view follows, which the render thread's feed draws and its footsteps are placed by.
   viewpoint: Arc<GameViewpoint>,
+  /// How each object stands drawn, shared with the world's object feed: what the developer's tools read to tell an
+  /// object drawn from one that is not.
+  looks: Arc<GameObjectLooks>,
 }
 
 impl GameRunning {
@@ -86,7 +90,10 @@ impl GameRunning {
         Arc::clone(viewpoint),
         WorldFedCamera::default(),
       )),
-      Arc::new(GameObjectFeed::new(Arc::clone(game_loop.get_feed()), looks)),
+      Arc::new(GameObjectFeed::new(
+        Arc::clone(game_loop.get_feed()),
+        Arc::clone(&looks),
+      )),
     );
     let names: GameWeatherNames = environment.as_deref().map(GameWeatherNames::read).unwrap_or_default();
     let mut weather: GameWeather = GameWeather::new(names);
@@ -104,6 +111,7 @@ impl GameRunning {
       controls,
       host,
       viewpoint: Arc::clone(viewpoint),
+      looks,
     };
 
     // Nothing of the level is heard until it stands ready, seconds after it is shown.
@@ -165,6 +173,11 @@ impl GameRunning {
   /// The audio server the level shown plays through, which the run's host keeps.
   pub(crate) fn get_audio(&self) -> &AudioServer {
     &self.host.get_audio().server
+  }
+
+  /// How each object stands drawn: presentation's table, which the world's object feed draws by.
+  pub(crate) fn get_looks(&self) -> &GameObjectLooks {
+    &self.looks
   }
 
   /// The weather the level shown plays, as presentation last asked it.

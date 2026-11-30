@@ -3,18 +3,47 @@ use std::collections::BTreeSet;
 use xrf_game_developer::DeveloperPanelKind;
 use xrf_game_objects::ObjectId;
 
-/// Which of the developer layer's panels the game holds open, which object the inspector shows, and whether tools mode
-/// is on: set by the console's `panel`, `inspect` and `tools` commands, lent to each line as the settings are, and let
-/// go of as a window's close button shuts one. Forgotten at exit.
+use crate::draw::game_draw_kind::GameDrawKind;
+
+/// Which of the developer layer's panels the game holds open, which object the inspector shows, whether tools mode is
+/// on, and what the tools draw into the view: set by the console's `panel`, `inspect`, `tools` and `draw` commands,
+/// lent to each line as the settings are, and let go of as a window's close button shuts one. Forgotten at exit, so a
+/// drawing forgotten on never reaches the next run.
 #[derive(Debug, Default)]
 pub(crate) struct GamePanels {
   open: BTreeSet<DeveloperPanelKind>,
   /// The object last asked to inspect, none before the first.
   inspected: Option<ObjectId>,
   is_tools: bool,
+  /// The kinds drawn into the view, none at start.
+  drawn: BTreeSet<GameDrawKind>,
 }
 
 impl GamePanels {
+  /// The kinds drawn into the view.
+  pub(crate) fn get_drawn(&self) -> &BTreeSet<GameDrawKind> {
+    &self.drawn
+  }
+
+  /// Draws `kind` into the view, or stops drawing it, by `is_drawn`.
+  pub(crate) fn set_drawn(&mut self, kind: GameDrawKind, is_drawn: bool) {
+    if is_drawn {
+      self.drawn.insert(kind);
+    } else {
+      self.drawn.remove(&kind);
+    }
+  }
+
+  /// What is drawn into the view in one line, as `Drawing: squads, switch`, so a measured run says it; none while
+  /// nothing is.
+  pub(crate) fn describe_drawn(&self) -> Option<String> {
+    (!self.drawn.is_empty()).then(|| {
+      let names: Vec<&str> = self.drawn.iter().map(|kind| kind.get_name()).collect();
+
+      format!("Drawing: {}", names.join(", "))
+    })
+  }
+
   pub(crate) fn get_open(&self) -> &BTreeSet<DeveloperPanelKind> {
     &self.open
   }

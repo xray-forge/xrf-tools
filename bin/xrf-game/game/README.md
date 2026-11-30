@@ -95,7 +95,7 @@ console's `pause [on|off]` (no argument switches it) holds and lets go the devel
 360,000 at most) runs that many ticks at the tick rate, paused or running before, then pauses (`GameConsolePace`).
 Escape (where no layer kept it, in play's fallthrough after the player's layer), the Pause key (the developer layer's,
 read before the bindings as F10 is), the bar's Time menu and the weather panel's Pause and Step run those lines. While
-paused nothing ticks: no A-Life, physics or game time; the view stands at the latest tick, carried nowhere, the look
+paused nothing ticks: no A-Life, physics or game time; the view stands at the latest tick, the look
 turns not, and the fed day holds at rate 0 (`GameViewFeed`). Drawing, the panels and the console carry on, and so does
 sound (thunder, fades, rain, wind, particles, the level's emitters, music). The player's layer keeps the keys and the
 mouse and sends the loop nothing while it is paused or stepping, and lets every held key go as the pause begins. A lost
@@ -103,6 +103,24 @@ focus never pauses. A command sent while paused waits for the tick that takes it
 `Taken once the game steps again` and the bridge's `pose` saying so in its `taken`. Neither a pause nor a step is
 recorded; nothing of either is in `GameState` or a digest. The frame readout shows `Tick 4210 · paused` or
 `Tick 4203 · stepping to 4210`.
+
+## Drawing in the view
+
+What the developer's tools draw into the view goes through one sender, `GameDrawing` (`draw/`), from each build of
+the developer layer, through `GameDrawView` (the renderer's `Selection`, `Overlays` and the view's helper options),
+each sent only as it changes; nothing reaches the loop or a recording. The inspector outlines the object it shows by
+its slot (`RenderSelectionTarget::Spawn`) from the moment it is asked until a read finds it gone or the panel shuts;
+an object nothing draws (offline, held, no look) is marked instead by an amber disc and a 2 m tick where its read
+placed it. While the view follows anything but the actor, a cyan post 30 m tall and a ring 2 m across stand at the
+actor's feet. The console's `draw [kind] [on|off]` and the bar's Draw menu switch the kinds, all off at start, held
+in `GamePanels` and never saved: `squads` (a point at each squad on the shown level, magenta with a member online,
+dim purple without, a line to its smart terrain fading to blue), `smarts` (a blue 15 m post at each smart terrain),
+`switch` (green and red rings at the online and offline distances round the actor's record, a point at each object
+switching by them, green online, grey offline), `graph` (the game graph's vertices and edges on the level, pale grey,
+depth-tested) and `volumes` (the level's smart terrain, restrictor, anomaly and level changer helpers, which the view
+otherwise hides). One `GameDrawRead` snapshot four times a second while a kind is drawn feeds them; `frame_times`
+adds `Drawing: squads, switch` and the status read names them (`drawn`). No labels: the renderer draws no text in the
+world.
 
 ## The run
 
@@ -143,12 +161,14 @@ pose, in id order; what happens once is an event (`GameEvent`: the player's step
 `GameFootsteps`, and the objects A-Life switches, which nothing shows yet), queued in order; what a tool asks is read
 from the state between ticks (the control endpoint's reads, the console's). The look is presentation's (plan
 decision 26, `GameLook`): the mouse turns it on the main thread at once, the world's view reads it at each render
-frame's start (`GameViewFeed`), its position the latest tick's carried forward by its velocity (within 1 mm of where
-the actor stands on a steady walk; a step up, a landing or a wall met in one tick is carried up to its own speed times
-a tick past it, 7 cm stepping about Zaton's ship, until the next tick), and the loop is sent
-the heading whole once a frame it changed (`MovementCommand::Face`). A look reaches the view in 5.7 ms at the median,
-11 at p90, against 12 and 19 when the loop turned the view a tick at a time and the view blended a tick behind
-(Zaton, 2026-11-27). The day blends a tick behind.
+frame's start (`GameViewFeed`), and the loop is sent the heading whole once a frame it changed
+(`MovementCommand::Face`). A look reaches the view in 5.7 ms at the median, 11 at p90, against 12 and 19 when the loop
+turned the view a tick at a time (Zaton, 2026-11-27). The view's position, like the day, is drawn a tick behind,
+between the two latest ticks by where the frame's instant falls between theirs, so a step up, a landing or a wall met
+in one tick is drawn as it happened, never carried past where the actor stands (`GameViewpoint::get_actor_camera`). A
+late tick holds the view at the latest (a stall, nothing guessed past it); a camera stood somewhere between the two
+ticks, which the tick tells by a place changed at no velocity, is drawn there at once, so a pose never sweeps the view
+across the level.
 
 The weather is presentation's, neither stepped nor recorded nor saved (`weather/`): the load reads the level's
 environment with the level (`GameLevel`, `LevelEnvironmentPart`), the running game keeps its names

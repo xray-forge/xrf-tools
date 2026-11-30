@@ -11,6 +11,7 @@ use crate::console::game_console::GameConsole;
 use crate::developer::game_bar::GameBar;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panels::GamePanels;
+use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::tests::fixtures::console;
@@ -24,7 +25,7 @@ fn fill(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>) -> Vec<Developer
 
 /// The bar's menus filled for `open` and a running game's `pace`, the view following the actor.
 fn fill_paced(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>, pace: Option<&LoopPace>) -> Vec<DeveloperMenu> {
-  bar.fill(open, pace, &GameFollowed::Actor, true);
+  bar.fill(open, &BTreeSet::new(), pace, &GameFollowed::Actor, true);
   bar.lend_bar().get_menus().to_vec()
 }
 
@@ -50,7 +51,7 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
 
   assert_eq!(
     menus.iter().map(|menu| menu.title.as_str()).collect::<Vec<_>>(),
-    ["General", "Panels", "Time", "View"]
+    ["General", "Panels", "Draw", "Time", "View"]
   );
   assert_eq!(get_lines(&menus[0]), ["save", "window_input off", "quit"]);
   assert_eq!(get_checked(&menus[0]), ["Window input"]);
@@ -86,9 +87,9 @@ fn offers_the_pause_marked_while_the_developer_holds_the_game_and_steps_under_it
   let open: BTreeSet<DeveloperPanelKind> = BTreeSet::new();
   let menus: Vec<DeveloperMenu> = fill_paced(&mut bar, &open, Some(&LoopPace::Running));
 
-  assert_eq!(menus[2].title, "Time");
-  assert_eq!(get_lines(&menus[2]), ["pause on", "step 1", "step 10", "step 100"]);
-  assert!(get_checked(&menus[2]).is_empty());
+  assert_eq!(menus[3].title, "Time");
+  assert_eq!(get_lines(&menus[3]), ["pause on", "step 1", "step 10", "step 100"]);
+  assert!(get_checked(&menus[3]).is_empty());
 
   // Made again once the developer's pause holds, stepping or still, a click then letting it go.
   for pace in [
@@ -103,8 +104,8 @@ fn offers_the_pause_marked_while_the_developer_holds_the_game_and_steps_under_it
   ] {
     let menus: Vec<DeveloperMenu> = fill_paced(&mut bar, &open, Some(&pace));
 
-    assert_eq!(get_checked(&menus[2]), ["Pause"]);
-    assert_eq!(get_lines(&menus[2])[0], "pause off");
+    assert_eq!(get_checked(&menus[3]), ["Pause"]);
+    assert_eq!(get_lines(&menus[3])[0], "pause off");
   }
 
   // Another's hold is not the developer's pause to let go.
@@ -113,7 +114,7 @@ fn offers_the_pause_marked_while_the_developer_holds_the_game_and_steps_under_it
     holds: vec![LoopPauseReason::new("menu")],
   };
 
-  assert_eq!(get_lines(&fill_paced(&mut bar, &open, Some(&menu))[2])[0], "pause on");
+  assert_eq!(get_lines(&fill_paced(&mut bar, &open, Some(&menu))[3])[0], "pause on");
 }
 
 #[test]
@@ -122,21 +123,53 @@ fn marks_the_free_camera_in_the_view_menu_while_it_flies() {
   let open: BTreeSet<DeveloperPanelKind> = BTreeSet::new();
   let following: Vec<DeveloperMenu> = fill(&mut bar, &open);
 
-  assert_eq!(following[3].title, "View");
-  assert_eq!(get_lines(&following[3]), ["free_camera on"]);
-  assert!(get_checked(&following[3]).is_empty());
+  assert_eq!(following[4].title, "View");
+  assert_eq!(get_lines(&following[4]), ["free_camera on"]);
+  assert!(get_checked(&following[4]).is_empty());
 
   let flight: GameFreeFlight = GameFreeFlight::new(MovementCamera::default(), Instant::now());
 
-  bar.fill(&open, None, &GameFollowed::FreeCamera(flight), true);
+  bar.fill(&open, &BTreeSet::new(), None, &GameFollowed::FreeCamera(flight), true);
 
   let flying: Vec<DeveloperMenu> = bar.lend_bar().get_menus().to_vec();
 
-  assert_eq!(get_checked(&flying[3]), ["Free camera"]);
-  assert_eq!(get_lines(&flying[3]), ["free_camera off"]);
+  assert_eq!(get_checked(&flying[4]), ["Free camera"]);
+  assert_eq!(get_lines(&flying[4]), ["free_camera off"]);
   assert!(
-    get_checked(&fill(&mut bar, &open)[3]).is_empty(),
+    get_checked(&fill(&mut bar, &open)[4]).is_empty(),
     "made again as the flight ends"
+  );
+}
+
+#[test]
+fn checks_the_drawn_kinds_in_the_draw_menu_each_asking_to_switch() {
+  let mut bar: GameBar = GameBar::default();
+  let open: BTreeSet<DeveloperPanelKind> = BTreeSet::new();
+  let nothing: Vec<DeveloperMenu> = fill(&mut bar, &open);
+
+  assert_eq!(nothing[2].title, "Draw");
+  assert!(get_checked(&nothing[2]).is_empty());
+
+  bar.fill(
+    &open,
+    &BTreeSet::from([GameDrawKind::Squads, GameDrawKind::Switch]),
+    None,
+    &GameFollowed::Actor,
+    true,
+  );
+
+  let drawing: Vec<DeveloperMenu> = bar.lend_bar().get_menus().to_vec();
+
+  assert_eq!(get_checked(&drawing[2]), ["Squads", "Switch distances"]);
+  assert_eq!(
+    get_lines(&drawing[2]),
+    [
+      "draw squads off",
+      "draw smarts on",
+      "draw switch off",
+      "draw graph on",
+      "draw volumes on"
+    ]
   );
 }
 
@@ -150,7 +183,7 @@ fn checks_the_window_input_in_the_general_menu_while_it_plays() {
   assert_eq!(get_checked(&playing[0]), ["Window input"]);
   assert_eq!(get_lines(&playing[0])[1], "window_input off");
 
-  bar.fill(&open, None, &GameFollowed::Actor, false);
+  bar.fill(&open, &BTreeSet::new(), None, &GameFollowed::Actor, false);
 
   let ignored: Vec<DeveloperMenu> = bar.lend_bar().get_menus().to_vec();
 

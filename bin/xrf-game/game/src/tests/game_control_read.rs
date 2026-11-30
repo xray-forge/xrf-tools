@@ -1,4 +1,5 @@
 use std::cell::Cell;
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -20,11 +21,12 @@ use crate::control::game_control_read::GameControlRead;
 use crate::control::game_read_pending::GameReadPending;
 use crate::control::game_read_reply::GameReadReply;
 use crate::developer::game_panel_lent::GamePanelLent;
+use crate::draw::game_draw_kind::GameDrawKind;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{ACTOR_VIEW, LEVEL, StillView, record, state};
+use crate::tests::fixtures::{ACTOR_VIEW, LEVEL, NOTHING_DRAWN, StillView, record, state};
 use crate::view::game_viewpoint::GameViewpoint;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
@@ -59,6 +61,7 @@ fn lend<'a>(
     inspected: None,
     viewpoint: &ACTOR_VIEW,
     is_window_input: true,
+    drawn: &NOTHING_DRAWN,
     now,
   }
 }
@@ -181,6 +184,30 @@ fn tells_in_the_status_read_whether_the_windows_input_plays() {
   .expect("a status");
 
   assert_eq!(status["windowInput"], "off");
+}
+
+#[test]
+fn names_in_the_status_read_what_the_tools_draw_into_the_view() {
+  let game: GameLoop<GameState> = start(state());
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let read = |drawn: &BTreeSet<GameDrawKind>| -> Value {
+    answer(GameControlRead::default().read(
+      GameReadSubject::Status,
+      &GamePanelLent {
+        drawn,
+        ..lend(&store, &frame_times, Some(&game), Instant::now())
+      },
+      "zaton",
+    ))
+    .expect("a status")
+  };
+
+  assert_eq!(read(&BTreeSet::new())["drawn"], serde_json::json!([]));
+  assert_eq!(
+    read(&BTreeSet::from([GameDrawKind::Switch, GameDrawKind::Squads]))["drawn"],
+    serde_json::json!(["squads", "switch"])
+  );
 }
 
 #[test]

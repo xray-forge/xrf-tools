@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, LazyLock};
 
@@ -18,6 +19,7 @@ use xrf_spawn::ClsId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::game_console::GameConsole;
+use crate::draw::game_draw_kind::GameDrawKind;
 use crate::render::game_pick_view::GamePickView;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_level_state::GameLevelState;
@@ -30,6 +32,9 @@ use crate::weather::game_weather_view::GameWeatherView;
 
 /// A viewpoint following the actor that no test changes, for what a lend needs and reads nothing of.
 pub(crate) static ACTOR_VIEW: LazyLock<GameViewpoint> = LazyLock::new(GameViewpoint::default);
+
+/// Nothing drawn into the view, for what a lend needs and reads nothing of.
+pub(crate) static NOTHING_DRAWN: BTreeSet<GameDrawKind> = BTreeSet::new();
 
 /// A view that plays no weather and reports none, draws nothing a pick meets and shows no level to hear, for what asks
 /// nothing of it.

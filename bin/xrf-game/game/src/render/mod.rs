@@ -1,4 +1,5 @@
 pub(crate) mod game_bundle;
+pub(crate) mod game_draw_view;
 #[cfg(feature = "mcp")]
 pub(crate) mod game_frame_reading;
 pub(crate) mod game_frame_times;
