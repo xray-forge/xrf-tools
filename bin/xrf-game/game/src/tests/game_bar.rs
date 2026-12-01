@@ -17,7 +17,7 @@ use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
 use crate::state::game_pause_reason::GamePauseReason;
-use crate::tests::fixtures::{NOTHING_DRAWN, console};
+use crate::tests::fixtures::{NOTHING_DRAWN, console, lend_play};
 use crate::view::game_followed::GameFollowed;
 use crate::view::game_free_flight::GameFreeFlight;
 
@@ -88,7 +88,7 @@ fn get_lines(menu: &DeveloperMenu) -> Vec<&str> {
 fn run(console: &mut GameConsole, panels: &mut GamePanels, line: &str) -> String {
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut window_input: GameWindowInput = GameWindowInput::default();
-  let ConsoleReply::Now(answer) = console.execute(&mut store, panels, &mut window_input, None, line) else {
+  let ConsoleReply::Now(answer) = console.execute(lend_play(&mut store, panels, &mut window_input), None, line) else {
     panic!("'{line}' answered later");
   };
 
@@ -556,7 +556,9 @@ fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
   let answers: Vec<String> = asks
     .into_iter()
     .map(|GamePanelAsk::Console(line)| {
-      let ConsoleReply::Now(answer) = console.execute(&mut store, &mut panels, &mut window_input, None, &line) else {
+      let ConsoleReply::Now(answer) =
+        console.execute(lend_play(&mut store, &mut panels, &mut window_input), None, &line)
+      else {
         panic!("'{line}' answered later");
       };
 

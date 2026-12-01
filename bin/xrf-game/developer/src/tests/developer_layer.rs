@@ -11,6 +11,7 @@ use crate::console::developer_entry::DeveloperEntry;
 use crate::console::developer_entry_kind::DeveloperEntryKind;
 use crate::input::developer_keys::DeveloperKeys;
 use crate::layer::developer_build::DeveloperBuild;
+use crate::layer::developer_build_times::DeveloperBuildTimes;
 use crate::layer::developer_frame::DeveloperFrame;
 use crate::layer::developer_layer::DeveloperLayer;
 use crate::layer::developer_loading::DeveloperLoading;
@@ -839,4 +840,26 @@ fn frames_send_the_font_atlas_first_then_meshes() {
       .iter()
       .all(|mesh| mesh.indices.iter().all(|index| (*index as usize) < mesh.vertices.len()))
   );
+}
+
+#[test]
+fn times_each_build_by_its_run_and_its_tessellation_and_nothing_before_the_first() {
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+
+  assert_eq!(layer.get_build_times(), DeveloperBuildTimes::default());
+
+  let readout: [String; 1] = [String::from("Tick 1")];
+  let began: Instant = Instant::now();
+
+  drop(layer.build(DeveloperBuild {
+    frame: &readout,
+    ..DeveloperBuild::over(VIEW)
+  }));
+
+  let took: Duration = began.elapsed();
+  let times: DeveloperBuildTimes = layer.get_build_times();
+
+  // The first build lays the font atlas out, so its run takes some time on any machine.
+  assert!(times.run > Duration::ZERO, "{times:?}");
+  assert!(times.run + times.tessellation <= took, "{times:?} within {took:?}");
 }

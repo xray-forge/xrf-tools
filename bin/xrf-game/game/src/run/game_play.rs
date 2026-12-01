@@ -11,13 +11,16 @@ use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::run::game_cursor::GameCursor;
 use crate::run::game_startup::GameStartup;
+use crate::timing::game_main_lap::GameMainLap;
+use crate::timing::game_main_part::GameMainPart;
 
 /// The main thread from the window's opening to the game's end, as a chain of presentation layers over what they
 /// share. Each frame it waits for the platform's events until a layer's next work is due or another thread wakes it
 /// (the loop, the load, the control endpoint's reader, the renderer), offers each event down the
 /// chain (what no layer keeps is the window's own: its close, its resize, the pause key), moves the flow on (a load's
 /// view while it runs, then the game played), takes the console's answers that came, and moves every layer after it,
-/// and has them draw, until the player, a console line or an agent quits, or the loop stops stepping.
+/// and has them draw, until the player, a console line or an agent quits, or the loop stops stepping. Each iteration's
+/// work, the wait left out, and its parts are timed into the context's `GameMainTimes`.
 pub(crate) struct GamePlay<'a> {
   /// What every layer acts on: the window, the view, the settings, the console, the flow.
   context: GameLayerContext<'a>,
@@ -63,6 +66,8 @@ impl<'a> GamePlay<'a> {
   /// Returns why the game being loaded did not open, or its loop did not start or stopped stepping.
   pub(crate) fn run(&mut self, platform: &mut Platform) -> XrfResult<()> {
     let mut events: Vec<PlatformEvent> = Vec::new();
+    // Always on, as the loop's tick times are: a clock read at each boundary between the iteration's stretches.
+    let mut lap: GameMainLap = GameMainLap::begin(Instant::now());
 
     loop {
       xrf_profiler::scope!("main iteration");
@@ -75,7 +80,11 @@ impl<'a> GamePlay<'a> {
 
       {
         xrf_profiler::scope!("main wait");
-        platform.wait(self.get_wait(), &mut events);
+        let wait: Duration = self.get_wait();
+
+        lap.pass();
+        platform.wait(wait, &mut events);
+        lap.end_wait();
       }
 
       {
@@ -96,6 +105,8 @@ impl<'a> GamePlay<'a> {
         }
       }
 
+      lap.end(GameMainPart::Events);
+
       if self.context.is_quitting() {
         return Ok(());
       }
@@ -108,22 +119,32 @@ impl<'a> GamePlay<'a> {
           .advance(self.context.view, self.context.settings.get())?;
       }
 
+      lap.end(GameMainPart::Flow);
+
       {
         xrf_profiler::scope!("main console");
         self.context.settle_console();
       }
+
+      lap.end(GameMainPart::Console);
 
       {
         xrf_profiler::scope!("main layers update");
         self.layers.update(&mut self.context)?;
       }
 
+      lap.end(GameMainPart::LayersUpdate);
       self.settle_input(platform.get_time());
+      lap.pass();
 
       {
         xrf_profiler::scope!("main draw");
         self.layers.draw(&mut self.context);
       }
+
+      lap.end(GameMainPart::Draw);
+      self.context.main_times.record_iteration(&lap);
+      lap.restart();
 
       if self.context.is_quitting() {
         return Ok(());

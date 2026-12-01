@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper, LoopWitness};
+use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer::RenderSceneId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundMusicReport, WorldSoundReport};
@@ -19,7 +19,7 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{ACTOR_VIEW, StillView, console, state};
+use crate::tests::fixtures::{ACTOR_VIEW, CommandCount, StillView, console, lend_play, state};
 use crate::weather::game_weather::GameWeather;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
@@ -63,17 +63,6 @@ impl GameSoundView for MusicView {
     self.played.borrow_mut().push(command.clone());
     self.music.is_some()
   }
-}
-
-/// Counts the commands each tick takes, as a recording writes them.
-struct CommandCount(Arc<AtomicUsize>);
-
-impl LoopWitness<GameState> for CommandCount {
-  fn see_commands(&mut self, _: u64, commands: &[GameCommand]) {
-    self.0.fetch_add(commands.len(), Ordering::Relaxed);
-  }
-
-  fn see_step(&mut self, _: &LoopStepper<GameState>) {}
 }
 
 /// The console with a game stepped by a loop in `session` running, its music through `view`, or with none running.
@@ -120,9 +109,7 @@ impl Played {
     });
 
     match self.console.execute(
-      &mut self.store,
-      &mut self.panels,
-      &mut GameWindowInput::default(),
+      lend_play(&mut self.store, &mut self.panels, &mut GameWindowInput::default()),
       game,
       line,
     ) {

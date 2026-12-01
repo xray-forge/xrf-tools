@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
@@ -9,6 +10,7 @@ use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks, AlifeSettings};
 use xrf_game_developer::DeveloperViewClick;
+use xrf_game_loop::{LoopStepper, LoopWitness};
 use xrf_game_movement::{Movement, MovementCamera, MovementMode, MovementModes, WalkMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_settings::GameSettingsStore;
@@ -23,8 +25,11 @@ use xrf_spawn::ClsId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::game_console::GameConsole;
+use crate::console::lent::game_console_play::GameConsolePlay;
 use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panels::GamePanels;
 use crate::draw::game_draw_kind::GameDrawKind;
+use crate::input::game_window_input::GameWindowInput;
 use crate::read::game_camera_reading::GameCameraReading;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
@@ -37,19 +42,36 @@ use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 use crate::sound::game_sound_view::GameSoundView;
+use crate::state::game_command::GameCommand;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
+use crate::timing::game_main_times::GameMainTimes;
 use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather_view::GameWeatherView;
+
+/// Counts the commands each tick takes, as a recording writes them, so a test tells that what it ran sent the loop
+/// nothing to record.
+pub(crate) struct CommandCount(pub Arc<AtomicUsize>);
+
+impl LoopWitness<GameState> for CommandCount {
+  fn see_commands(&mut self, _: u64, commands: &[GameCommand]) {
+    self.0.fetch_add(commands.len(), Ordering::Relaxed);
+  }
+
+  fn see_step(&mut self, _: &LoopStepper<GameState>) {}
+}
 
 /// A viewpoint following the actor that no test changes, for what a lend needs and reads nothing of.
 pub(crate) static ACTOR_VIEW: LazyLock<GameViewpoint> = LazyLock::new(GameViewpoint::default);
 
 /// Nothing drawn into the view, for what a lend needs and reads nothing of.
 pub(crate) static NOTHING_DRAWN: BTreeSet<GameDrawKind> = BTreeSet::new();
+
+/// A main thread that timed nothing yet, for what a lend needs.
+pub(crate) static UNTIMED: LazyLock<GameMainTimes> = LazyLock::new(GameMainTimes::default);
 
 /// A view that plays no weather and reports none, draws nothing a pick meets and shows no level to hear, for what asks
 /// nothing of it.
@@ -105,7 +127,22 @@ pub(crate) fn create_lent<'a>(
     click: None,
     inspected: None,
     process_memory: None,
+    main_times: &UNTIMED,
     now: Instant::now(),
+  }
+}
+
+/// What play lends a console line over `settings`, `panels` and `window_input`, the main thread timing nothing yet.
+pub(crate) fn lend_play<'a>(
+  settings: &'a mut GameSettingsStore,
+  panels: &'a mut GamePanels,
+  window_input: &'a mut GameWindowInput,
+) -> GameConsolePlay<'a> {
+  GameConsolePlay {
+    settings,
+    panels,
+    window_input,
+    main_times: &UNTIMED,
   }
 }
 

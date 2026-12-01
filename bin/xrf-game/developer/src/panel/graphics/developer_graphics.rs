@@ -6,19 +6,21 @@ use crate::panel::graphics::developer_frame_strip::DeveloperFrameStrip;
 use crate::panel::graphics::developer_graphics_ask::DeveloperGraphicsAsk;
 use crate::panel::graphics::developer_setting::DeveloperSetting;
 use crate::panel::table::developer_table::DeveloperTable;
+use crate::readout::developer_process_memory::DeveloperProcessMemory;
 
 /// What the graphics panel shows, as the game fills it: the recent frame times as a strip, the latest frame report the
-/// renderer sent, which its tables are read from (`DeveloperGraphicsTables`), with the bytes the process has committed
-/// of its own memory as the readout shows them, the game loop's tick times as the game tabulates them, and the render,
-/// view and upscaling settings as the game's store holds them, with whether the passes are timed on the GPU. What the
-/// panel asks of the settings is kept for the game to take (`take_asked`). It names no egui type, so it is tested
-/// without one.
+/// renderer sent, which its tables are read from (`DeveloperGraphicsTables`), with what the process holds of its own
+/// memory as the readout shows it, the game loop's tick times and the main thread's times as the game tabulates them,
+/// and the render, view and upscaling settings as the game's store holds them, with whether the passes are timed on
+/// the GPU. What the panel asks of the settings is kept for the game to take (`take_asked`). It names no egui type, so
+/// it is tested without one.
 #[derive(Debug, Default)]
 pub struct DeveloperGraphics {
   strip: DeveloperFrameStrip,
   report: Option<Arc<RenderFrameReport>>,
-  committed: Option<u64>,
+  process: DeveloperProcessMemory,
   ticks: DeveloperTable,
+  main: DeveloperTable,
   settings: Vec<DeveloperSetting>,
   is_gpu_timed: bool,
   asked: Vec<DeveloperGraphicsAsk>,
@@ -44,14 +46,14 @@ impl DeveloperGraphics {
     self.report = report;
   }
 
-  /// The bytes the process has committed of its own memory, none where they could not be read.
-  pub fn get_committed(&self) -> Option<u64> {
-    self.committed
+  /// What the process holds of its own memory, each figure none where it could not be read.
+  pub fn get_process_memory(&self) -> DeveloperProcessMemory {
+    self.process
   }
 
-  /// Shows `committed` bytes from the next build, as the readout shows them.
-  pub fn set_committed(&mut self, committed: Option<u64>) {
-    self.committed = committed;
+  /// Shows what `process` holds of its own memory from the next build, as the readout shows it.
+  pub fn set_process_memory(&mut self, process: DeveloperProcessMemory) {
+    self.process = process;
   }
 
   /// What the game loop's ticks cost by span, as the game tabulates it; no rows while no game runs.
@@ -62,6 +64,16 @@ impl DeveloperGraphics {
   /// Shows `ticks` from the next build.
   pub fn set_ticks(&mut self, ticks: DeveloperTable) {
     self.ticks = ticks;
+  }
+
+  /// What the main thread's iterations and the developer layer's builds cost by part, as the game tabulates it.
+  pub fn get_main(&self) -> &DeveloperTable {
+    &self.main
+  }
+
+  /// Shows `main` from the next build.
+  pub fn set_main(&mut self, main: DeveloperTable) {
+    self.main = main;
   }
 
   /// The settings shown, in path order.

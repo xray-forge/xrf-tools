@@ -15,6 +15,7 @@ use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
+use crate::console::lent::game_console_play::GameConsolePlay;
 use crate::developer::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::memory::game_memory_watch::GameMemoryWatch;
@@ -28,11 +29,12 @@ use crate::screenshot::game_screenshot_job::GameScreenshotJob;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::state::game_command::GameCommand;
+use crate::timing::game_main_times::GameMainTimes;
 
 /// What every presentation layer acts on beside its own state: the window and the view drawn in it, the run's settings,
 /// the flow (the load running, the game played, the player's look), the developer panels held open, whether the
-/// window's own input plays, the process's memory as last read, the writer every screenshot is saved by, and the
-/// console every layer runs its lines through.
+/// window's own input plays, the process's memory as last read, what the main thread's work costs, the writer every
+/// screenshot is saved by, and the console every layer runs its lines through.
 /// Play owns it and lends it to each layer in turn, so no layer holds another.
 pub(crate) struct GameLayerContext<'a> {
   pub window: &'a mut PlatformWindow,
@@ -49,6 +51,9 @@ pub(crate) struct GameLayerContext<'a> {
   /// The process's memory: read by the developer layer at most once a second as it builds, lent to the panels and the
   /// control's reads as last read.
   pub memory: GameMemoryWatch,
+  /// What the main thread's iterations and the developer layer's builds cost: recorded by play and by the developer
+  /// layer as they run, lent to the console for each line, read by the readout, the panels and the control's reads.
+  pub main_times: GameMainTimes,
   /// The thread every screenshot is written on, the console's and the bridge's alike, ended with play.
   screenshots: GameScreenshotWriter,
   console: GameConsole,
@@ -79,6 +84,7 @@ impl<'a> GameLayerContext<'a> {
       panels: GamePanels::default(),
       window_input,
       memory: GameMemoryWatch::default(),
+      main_times: GameMainTimes::default(),
       screenshots,
       console,
       console_flights: GameConsoleFlights::default(),
@@ -92,9 +98,12 @@ impl<'a> GameLayerContext<'a> {
   pub(crate) fn run_console(&mut self, text: &str, asker: GameConsoleAsker) -> GameConsoleTicket {
     let view: &GameView = self.view;
     let reply: ConsoleReply = self.console.execute(
-      &mut self.settings,
-      &mut self.panels,
-      &mut self.window_input,
+      GameConsolePlay {
+        settings: &mut self.settings,
+        panels: &mut self.panels,
+        window_input: &mut self.window_input,
+        main_times: &self.main_times,
+      },
       self.flow.get_running_mut().map(|running| running.lend_console(view)),
       text,
     );
@@ -163,9 +172,15 @@ impl<'a> GameLayerContext<'a> {
   /// What the console line `text` may become, as Tab completes it: the line completed, and its choices with their
   /// hints.
   pub(crate) fn complete_console(&mut self, text: &str) -> ConsoleCompletion {
-    self
-      .console
-      .complete(&mut self.settings, &mut self.panels, &mut self.window_input, text)
+    self.console.complete(
+      GameConsolePlay {
+        settings: &mut self.settings,
+        panels: &mut self.panels,
+        window_input: &mut self.window_input,
+        main_times: &self.main_times,
+      },
+      text,
+    )
   }
 
   /// The console lines answered since the last take, each with its answer, in the order entered.

@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Map, Value, json};
 use xrf_audio::AudioSceneReport;
 use xrf_error::XrfResult;
+use xrf_game_developer::DeveloperBuildTimes;
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStatus, LoopStepper};
 use xrf_game_mcp::{GameFrameSection, GameReadSubject};
 use xrf_game_movement::{FlyMode, MovementCamera};
@@ -25,12 +26,17 @@ use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::read::game_memory_reading::GameMemoryReading;
+use crate::read::game_status_measured::GameStatusMeasured;
 use crate::read::game_status_shown::GameStatusShown;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, create_lent, record, state};
+use crate::timing::game_main_lap::GameMainLap;
+use crate::timing::game_main_part::GameMainPart;
+use crate::timing::game_main_times::GameMainTimes;
+use crate::timing::game_main_window::GameMainWindow;
 use crate::timing::game_tick_times::GameTickTimes;
 use crate::view::game_followed::GameFollowed;
 use crate::view::game_viewpoint::GameViewpoint;
@@ -46,7 +52,7 @@ fn start(state: GameState) -> GameLoop<GameState> {
 }
 
 /// What presentation shows with the view on the actor, the window's input playing, nothing drawn, the normal picture,
-/// no memory read and no tick times.
+/// no memory read, no tick times and nothing timed on the main thread.
 fn show_nothing() -> GameStatusShown {
   GameStatusShown::of(
     &GameFollowed::Actor,
@@ -54,17 +60,46 @@ fn show_nothing() -> GameStatusShown {
     true,
     &BTreeSet::new(),
     GameDebugView::Final,
-    GameMemoryReading::default(),
-    None,
+    GameStatusMeasured::default(),
   )
 }
 
 /// What presentation shows as `show_nothing` does, with `game`'s tick times as it last published them.
 fn show_ticks(game: &GameLoop<GameState>) -> GameStatusShown {
   GameStatusShown {
-    tick_times: Some(GameTickTimes::read(game)),
+    measured: GameStatusMeasured {
+      tick_times: Some(GameTickTimes::read(game)),
+      ..GameStatusMeasured::default()
+    },
     ..show_nothing()
   }
+}
+
+/// Main-thread times over a whole window of iterations, with one build: an iteration ended two seconds ago, read no
+/// clock since it began, then one now with its every part.
+fn time_the_main_thread() -> GameMainTimes {
+  let mut times: GameMainTimes = GameMainTimes::default();
+  let long_ago: Instant = Instant::now()
+    .checked_sub(GameMainWindow::LENGTH * 2)
+    .expect("a clock this far on");
+
+  times.record_iteration(&GameMainLap::begin(long_ago));
+
+  let mut lap: GameMainLap = GameMainLap::begin(Instant::now());
+
+  lap.end_wait();
+
+  for part in GameMainPart::ALL {
+    lap.end(part);
+  }
+
+  times.record_iteration(&lap);
+  times.record_build(
+    Instant::now(),
+    Duration::from_micros(40),
+    DeveloperBuildTimes::default(),
+  );
+  times
 }
 
 /// Waits until `game` ended its first second of ticks, so every tick time is known.
@@ -290,11 +325,14 @@ fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
       false,
       &BTreeSet::from([GameDrawKind::Switch, GameDrawKind::Squads]),
       GameDebugView::AiLinks,
-      GameMemoryReading {
-        committed_bytes: Some(1_800_000_000),
-        ..GameMemoryReading::default()
+      GameStatusMeasured {
+        memory: GameMemoryReading {
+          committed_bytes: Some(1_800_000_000),
+          working_set_bytes: Some(1_200_000_000),
+          ..GameMemoryReading::default()
+        },
+        ..GameStatusMeasured::default()
       },
-      None,
     ),
   );
 
@@ -308,6 +346,7 @@ fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
   assert_eq!(status["drawn"], json!(["squads", "switch"]));
   assert_eq!(status["debugView"], "ai_links");
   assert_eq!(status["memory"]["committedBytes"], 1_800_000_000_u64);
+  assert_eq!(status["memory"]["workingSetBytes"], 1_200_000_000_u64);
 
   let nothing: Value = read_status(&game, &show_nothing());
 
@@ -349,6 +388,52 @@ fn answers_the_status_read_with_the_loops_tick_times_by_span_in_microseconds() {
 }
 
 #[test]
+fn answers_the_status_read_with_the_main_threads_times_by_span_in_microseconds_and_how_often_a_second() {
+  let game: GameLoop<GameState> = start(state());
+  let status: Value = read_status(
+    &game,
+    &GameStatusShown {
+      measured: GameStatusMeasured {
+        main_times: time_the_main_thread(),
+        ..GameStatusMeasured::default()
+      },
+      ..show_nothing()
+    },
+  );
+  let main: &Value = &status["main"];
+  let names = |list: &str| -> Vec<String> {
+    main[list]
+      .as_array()
+      .expect("a list")
+      .iter()
+      .filter_map(|span| span["name"].as_str().map(String::from))
+      .collect()
+  };
+
+  assert_eq!(
+    names("spans"),
+    ["iteration", "events", "flow", "console", "layers update", "draw"]
+  );
+  assert_eq!(names("builds"), ["build", "game side", "egui run", "tessellation"]);
+
+  // Two iterations over a window of two seconds or a little more.
+  let wakes: f64 = main["wakesPerS"].as_f64().expect("a rate once a window ended");
+
+  assert!(wakes > 0.9 && wakes <= 1.0, "{wakes}");
+
+  for figure in ["lastUs", "meanUs", "worstUs"] {
+    assert!(main["spans"][0][figure].is_number(), "{figure} of {main}");
+  }
+
+  // One build: its latest known, its mean and rate not before a second of builds.
+  assert_eq!(main["builds"][1]["lastUs"], 40.0, "the game's side as given");
+  assert!(
+    main["builds"][0]["meanUs"].is_null() && main["buildsPerS"].is_null(),
+    "{main}"
+  );
+}
+
+#[test]
 fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
   let report: RenderFrameReport = RenderFrameReport {
     memory: RenderMemoryReport {
@@ -363,13 +448,15 @@ fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
   assert_eq!(
     serde_json::to_value(GameMemoryReading::of(
       Some(GameProcessMemory {
-        committed: 1_800_000_000
+        committed: 1_800_000_000,
+        working_set: Some(1_200_000_000),
       }),
       Some(&report)
     ))
     .expect("written"),
     json!({
       "committedBytes": 1_800_000_000_u64,
+      "workingSetBytes": 1_200_000_000_u64,
       "gpuUsedBytes": 3_000_000_000_u64,
       "gpuBudgetBytes": 15_000_000_000_u64,
       "rendererAllocatedBytes": 2_500_000_000_u64,
@@ -379,11 +466,26 @@ fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
     serde_json::to_value(GameMemoryReading::of(None, None)).expect("written"),
     json!({
       "committedBytes": null,
+      "workingSetBytes": null,
       "gpuUsedBytes": null,
       "gpuBudgetBytes": null,
       "rendererAllocatedBytes": null,
     }),
     "a figure not read is null, never a zero"
+  );
+
+  let committed_alone: Value = serde_json::to_value(GameMemoryReading::of(
+    Some(GameProcessMemory {
+      committed: 1,
+      working_set: None,
+    }),
+    None,
+  ))
+  .expect("written");
+
+  assert!(
+    committed_alone["workingSetBytes"].is_null(),
+    "a working set the system does not tell is null beside the commit: {committed_alone}"
   );
 }
 
@@ -663,19 +765,24 @@ fn answers_a_frame_read_before_any_frame_with_every_field_null_and_why() {
 }
 
 #[test]
-fn answers_the_frame_reads_memory_section_with_the_processs_commit_in_bytes() {
-  let committed = |sections: Vec<GameFrameSection>| {
+fn answers_the_frame_reads_memory_section_with_the_processs_commit_and_working_set_in_bytes() {
+  let read = |sections: Vec<GameFrameSection>| {
     read_frame(
       Some(RenderFrameReport::default()),
-      Some(GameProcessMemory { committed: 4_096 }),
+      Some(GameProcessMemory {
+        committed: 4_096,
+        working_set: Some(2_048),
+      }),
       Some(sections),
       None,
-    )["processCommittedBytes"]
-      .clone()
+    )
   };
+  let memory: Value = read(vec![GameFrameSection::Memory]);
+  let groups: Value = read(vec![GameFrameSection::Groups]);
 
-  assert_eq!(committed(vec![GameFrameSection::Memory]), 4_096);
-  assert!(committed(vec![GameFrameSection::Groups]).is_null());
+  assert_eq!(memory["processCommittedBytes"], 4_096);
+  assert_eq!(memory["processWorkingSetBytes"], 2_048);
+  assert!(groups["processCommittedBytes"].is_null() && groups["processWorkingSetBytes"].is_null());
 }
 
 #[test]
@@ -700,7 +807,10 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
   assert_eq!(
     list_keys(&read_frame(
       Some(graphed),
-      Some(GameProcessMemory { committed: 1 }),
+      Some(GameProcessMemory {
+        committed: 1,
+        working_set: Some(1),
+      }),
       Some(every),
       None
     )),
@@ -718,8 +828,7 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
     true,
     &BTreeSet::new(),
     GameDebugView::Final,
-    GameMemoryReading::default(),
-    None,
+    GameStatusMeasured::default(),
   );
 
   assert_eq!(
@@ -744,6 +853,40 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
   assert_eq!(
     list_keys(&ticked["loop"]["spans"][0]),
     list_keys(&ticked["loop"]["lateness"])
+  );
+
+  // The main thread's times hold the same fields, and list every span, before any is timed and once a second ran.
+  let timed: Value = read_status(
+    &game,
+    &GameStatusShown {
+      measured: GameStatusMeasured {
+        main_times: time_the_main_thread(),
+        ..GameStatusMeasured::default()
+      },
+      ..show_nothing()
+    },
+  );
+
+  assert_eq!(list_keys(&unread["main"]), list_keys(&timed["main"]));
+  assert_eq!(
+    list_keys(&unread["main"]["spans"][0]),
+    list_keys(&timed["main"]["spans"][0])
+  );
+  assert_eq!(
+    unread["main"]["spans"].as_array().map(Vec::len),
+    Some(6),
+    "listed though untimed"
+  );
+  assert_eq!(
+    unread["main"]["builds"].as_array().map(Vec::len),
+    Some(4),
+    "listed though untimed"
+  );
+  assert!(unread["main"]["wakesPerS"].is_null() && unread["main"]["buildsPerS"].is_null());
+  assert!(unread["main"]["spans"][0]["lastUs"].is_null());
+  assert!(
+    unread["memory"]["workingSetBytes"].is_null(),
+    "present and null though not read"
   );
 
   let lending: Lending = Lending::new();
@@ -787,8 +930,15 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
       true,
       &BTreeSet::new(),
       GameDebugView::Final,
-      GameMemoryReading::default(),
-      Some(GameTickTimes::read(&game)),
+      GameStatusMeasured {
+        memory: GameMemoryReading {
+          committed_bytes: Some(2),
+          working_set_bytes: Some(1),
+          ..GameMemoryReading::default()
+        },
+        tick_times: Some(GameTickTimes::read(&game)),
+        main_times: time_the_main_thread(),
+      },
     ),
   );
   let object: Value = answer(GameControlRead::default().read(

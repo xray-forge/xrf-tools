@@ -12,11 +12,12 @@ use crate::panel::graphics::developer_graphics_ask::DeveloperGraphicsAsk;
 use crate::panel::graphics::developer_graphics_tables::DeveloperGraphicsTables;
 use crate::panel::graphics::developer_setting::DeveloperSetting;
 use crate::panel::table::developer_table_view::DeveloperTableView;
+use crate::readout::developer_process_memory::DeveloperProcessMemory;
 
 /// The graphics panel: what the frames cost and what draws them, in sections a header opens or shuts, the recent frame
-/// times and the phases open at first; the game loop's tick times by span; the passes' GPU time behind a switch that
-/// times them; and the render, view and upscaling settings, each edited as text and set as the console sets it once
-/// Enter is pressed. It draws a `DeveloperGraphics` the game fills, and holds only the setting being typed into.
+/// times and the phases open at first; the game loop's tick times by span and the main thread's by part; the passes'
+/// GPU time behind a switch that times them; and the render, view and upscaling settings, each edited as text and set
+/// as the console sets it once Enter is pressed. It draws a `DeveloperGraphics` the game fills, and holds only the setting being typed into.
 #[derive(Debug, Default)]
 pub struct DeveloperGraphicsPanel {
   graphics: DeveloperGraphics,
@@ -145,6 +146,9 @@ impl DeveloperPanel for DeveloperGraphicsPanel {
     DeveloperSection::show(ui, "Loop ticks", false, |ui| {
       DeveloperTableView::show(ui, self.graphics.get_ticks(), "No game loop runs yet");
     });
+    DeveloperSection::show(ui, "Main thread", false, |ui| {
+      DeveloperTableView::show(ui, self.graphics.get_main(), "No iteration timed yet");
+    });
     DeveloperSection::show(ui, "Encode groups", false, |ui| {
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {
         DeveloperTableView::show(ui, &tables.get_groups(), "No encode group reported");
@@ -163,10 +167,10 @@ impl DeveloperPanel for DeveloperGraphicsPanel {
       });
     });
     DeveloperSection::show(ui, "Memory", false, |ui| {
-      let committed: Option<u64> = self.graphics.get_committed();
+      let process: DeveloperProcessMemory = self.graphics.get_process_memory();
 
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {
-        DeveloperTableView::show(ui, &tables.with_committed(committed).get_memory(), Self::NO_REPORT);
+        DeveloperTableView::show(ui, &tables.with_process(process).get_memory(), Self::NO_REPORT);
         DeveloperTableView::show(ui, &tables.get_memory_sections(), "No section reported");
       });
     });

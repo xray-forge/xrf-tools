@@ -3,8 +3,9 @@ use std::time::Duration;
 use serde::Serialize;
 use xrf_game_loop::LoopTiming;
 
-/// One timed part of the loop's tick as an agent reads it, in microseconds: its latest time, and its mean and worst
-/// over the last second of ticks, each null where not known yet.
+/// One timed part of the loop's tick, or of the main thread's iteration or the developer layer's build, as an agent
+/// reads it, in microseconds: its latest time, and its mean and worst over the last second, each null where not known
+/// yet.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameTickSpanReading {

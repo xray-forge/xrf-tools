@@ -12,7 +12,8 @@ use crate::panel::graphics::developer_setting::DeveloperSetting;
 const SCREEN: egui::Vec2 = egui::vec2(1600.0, 4000.0);
 
 /// The sections shut at first, as their headers name them.
-const SHUT_SECTIONS: [&str; 7] = [
+const SHUT_SECTIONS: [&str; 8] = [
+  "Main thread",
   "Encode groups",
   "Passes",
   "Sizes",
@@ -172,7 +173,11 @@ fn opens_with_the_strip_and_the_phases_and_shows_each_section_its_header_opens()
   assert!(drawn.has_text("Pass timing is off"));
   assert!(drawn.has_text("Shadow atlas  256.0      1"));
   assert!(drawn.has_text("view.shadows.resolution"));
-  assert!(drawn.has_text("process used    3072.0"));
+  assert!(drawn.has_text("process used         3072.0"));
+  assert!(
+    drawn.has_text("No iteration timed yet"),
+    "the main thread's table, empty until filled"
+  );
 
   drawn.click("Phases");
 

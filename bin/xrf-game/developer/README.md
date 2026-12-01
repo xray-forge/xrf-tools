@@ -2,14 +2,16 @@
 
 The game's developer layer: an [egui](https://github.com/emilk/egui) interface drawn over the game in development
 builds. It shows the frame's readout in the top left corner and the camera's in the bottom right always (the frame
-rate and time, the drawn size and its antialiasing, what scales the scene where it renders at another size, the
-game's tick and what its ticks cost), tools mode's bar as a strip across the top, and the console as a drawer under it while it is open, as
+rate and time, the process's commit and private working set beside the GPU's memory, the drawn size and its
+antialiasing, what scales the scene where it renders at another size, the game's tick, what its ticks cost and what
+the main thread's work costs), tools mode's bar as a strip across the top, and the console as a drawer under it while it is open, as
 X-Ray's, id Tech's and Unreal's consoles open.
 
 The layer uses egui's core alone, with no integration crate. The game feeds it the platform's events and builds it on
 the main thread; `DeveloperLayer::build` takes a `DeveloperBuild` (the view, the readouts, the panels lent open, the
 bar, the load's view) and returns a `DeveloperFrame`, egui's tessellated meshes and texture changes in the renderer's
-own `RenderLayer` types, which the renderer's layer pass draws at the end of the window's pass. Each build lays its
+own `RenderLayer` types, which the renderer's layer pass draws at the end of the window's pass; what egui's run and the
+tessellation took is kept for the game to read (`get_build_times`, three clock reads a build). Each build lays its
 parts out from the top once (`DeveloperRoom`, `get_room`): the bar's strip, the drawer, the room left, which the toast
 and a click on the view take, the two readouts in its corners, a notice beside the frame readout while the game gives
 one, and the panels' room between them, as wide as the room and from under the frame readout and the notice to over
@@ -80,8 +82,10 @@ the camera readout, so the panels give way in height and never cover any of them
   into tables (`DeveloperGraphicsTables`, each a `DeveloperTable`: monospace lines, every `DeveloperTableColumn`
   declared text, lined up on the left, or numbers, on the right), in sections a header opens or shuts:
   frame times and phases open, then the game loop's ticks (a `DeveloperTable` the game makes: each span's latest,
-  mean and worst milliseconds and the lateness), encode groups, the passes' GPU time with a switch that times them,
-  sizes, counts, memory, the render graph, and the settings, each a text field. What it asks of the settings, a value
+  mean and worst milliseconds and the lateness), the main thread (another the game makes: its iteration and the
+  layer's build by part, with how many of each came a second), encode groups, the passes' GPU time with a switch that
+  times them, sizes, counts, memory (the process's commit and private working set first, a `DeveloperProcessMemory`
+  the game sets), the render graph, and the settings, each a text field. What it asks of the settings, a value
   entered or the switch, is kept for the game to take (`take_asked`, a `DeveloperGraphicsAsk`), which sets it as the
   console does. The model names no egui type.
 - The weather and time panel (`DeveloperWeatherPanel`) draws a `DeveloperWeather` the game fills: where the day and

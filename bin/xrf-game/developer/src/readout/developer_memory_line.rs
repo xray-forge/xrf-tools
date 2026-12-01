@@ -1,15 +1,18 @@
 use xrf_renderer::RenderMemoryReport;
 
-/// The readout's line of memory, as `Commit  1.8 GB · VRAM  3.1 / 15.2 GB`: what the process has committed of its own
-/// memory, the pages charged to it alone whether resident or paged out (Task Manager's "Commit size"), which a leak
-/// grows whatever the system pages; then what the process holds of the GPU's own memory against what the system lets
-/// it hold there, as the driver tells both, else what the renderer's allocator holds, named as the renderer's. Each
-/// figure is in gibibytes to one decimal in a field of fixed width, so the line keeps its width as its digits change;
-/// a figure not read is a dash in its field.
+use crate::readout::developer_process_memory::DeveloperProcessMemory;
+
+/// The readout's line of memory, as `Commit  1.8 GB · WS  1.2 GB · VRAM  3.1 / 15.2 GB`: what the process has committed
+/// of its own memory, the pages charged to it alone whether resident or paged out (Task Manager's "Commit size"), which
+/// a leak grows whatever the system pages, and its private working set, those pages resident now (Task Manager's
+/// "Memory"), which falls as the system pages them out; then what the process holds of the GPU's own memory against
+/// what the system lets it hold there, as the driver tells both, else what the renderer's allocator holds, named as
+/// the renderer's. Each figure is in gibibytes to one decimal in a field of fixed width, so the line keeps its width as
+/// its digits change; a figure not read is a dash in its field.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct DeveloperMemoryLine {
-  /// Bytes the process has committed of its own memory, none where they could not be read.
-  pub committed: Option<u64>,
+  /// Bytes the process has committed of its own memory and holds resident, each none where it could not be read.
+  pub process: DeveloperProcessMemory,
   /// Bytes the process holds of the GPU's own memory, as the driver tells; none where it tells nothing.
   pub gpu_used: Option<u64>,
   /// Bytes the system lets the process hold of the GPU's own memory, as the driver tells; none where it tells nothing.
@@ -28,11 +31,11 @@ impl DeveloperMemoryLine {
   /// What a figure not read shows in place of its number.
   const UNREAD: &'static str = "–";
 
-  /// The line of `committed` bytes of the process's own and of what `memory`, the latest frame report's, holds of the
+  /// The line of what `process` holds of its own memory and of what `memory`, the latest frame report's, holds of the
   /// GPU's.
-  pub(crate) fn of(committed: Option<u64>, memory: &RenderMemoryReport) -> Self {
+  pub(crate) fn of(process: DeveloperProcessMemory, memory: &RenderMemoryReport) -> Self {
     Self {
-      committed,
+      process,
       gpu_used: memory.used,
       gpu_budget: memory.budget,
       renderer: memory.allocated,
@@ -52,7 +55,11 @@ impl DeveloperMemoryLine {
       _ => format!("VRAM {} GB", Self::format(self.gpu_used)),
     };
 
-    format!("Commit {} GB · {gpu}", Self::format(self.committed))
+    format!(
+      "Commit {} GB · WS {} GB · {gpu}",
+      Self::format(self.process.committed),
+      Self::format(self.process.working_set)
+    )
   }
 
   /// `bytes` in gibibytes to one decimal, right-aligned in a field `WIDTH` wide; a dash in it where none was read.

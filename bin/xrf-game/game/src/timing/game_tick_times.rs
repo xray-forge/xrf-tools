@@ -16,7 +16,7 @@ pub(crate) struct GameTickTimes {
 
 impl GameTickTimes {
   /// What a figure not known yet shows in place of its number.
-  const UNREAD: &'static str = "-";
+  pub(crate) const UNREAD: &'static str = "-";
 
   /// The loop's tick times as `game_loop` last published them.
   pub(crate) fn read(game_loop: &GameLoop<GameState>) -> Self {
@@ -96,16 +96,18 @@ impl GameTickTimes {
     lines
   }
 
-  /// `time` in milliseconds to two decimals in a field five wide, as the readout keeps its width; a dash for none.
-  fn format_readout(time: Option<Duration>) -> String {
+  /// `time` in milliseconds to two decimals in a field five wide, as the readout keeps its width; a dash for none. The
+  /// main thread's line words its times so too (`GameMainTimes`).
+  pub(crate) fn format_readout(time: Option<Duration>) -> String {
     match time {
       Some(time) => format!("{:>5.2}", Self::in_milliseconds(time)),
       None => format!("{:>5}", Self::UNREAD),
     }
   }
 
-  /// `time` in milliseconds to three decimals, as a span of a few microseconds still reads; a dash for none.
-  fn format_table(time: Option<Duration>) -> String {
+  /// `time` in milliseconds to three decimals, as a span of a few microseconds still reads; a dash for none. The main
+  /// thread's table words its times so too (`GameMainTimes`).
+  pub(crate) fn format_table(time: Option<Duration>) -> String {
     time.map_or_else(
       || String::from(Self::UNREAD),
       |time| format!("{:.3}", Self::in_milliseconds(time)),

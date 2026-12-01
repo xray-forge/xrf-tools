@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_developer::{DeveloperGraphics, DeveloperGraphicsAsk, DeveloperSetting};
+use xrf_game_developer::{DeveloperGraphics, DeveloperGraphicsAsk, DeveloperProcessMemory, DeveloperSetting};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer::RenderFrameReport;
 
@@ -14,7 +14,8 @@ use crate::developer::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times::GameFrameTimes;
-use crate::tests::fixtures::{console, create_lent};
+use crate::tests::fixtures::{console, create_lent, lend_play};
+use crate::timing::game_main_times::GameMainTimes;
 
 /// The value `graphics` shows for the setting at `path`, none where it shows no such setting.
 fn find_value<'a>(graphics: &'a DeveloperGraphics, path: &str) -> Option<&'a str> {
@@ -86,21 +87,53 @@ fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
 }
 
 #[test]
-fn fills_the_processs_commit_as_last_read_and_none_once_a_read_failed() {
+fn fills_the_processs_commit_and_working_set_as_last_read_and_none_once_a_read_failed() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
   let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&GamePanelLent {
-    process_memory: Some(GameProcessMemory { committed: 1_234 }),
+    process_memory: Some(GameProcessMemory {
+      committed: 1_234,
+      working_set: Some(567),
+    }),
     ..lend(&store, &frame_times, None)
   });
 
-  assert_eq!(panel.get_view_mut().get_graphics_mut().get_committed(), Some(1_234));
+  assert_eq!(
+    panel.get_view_mut().get_graphics_mut().get_process_memory(),
+    DeveloperProcessMemory {
+      committed: Some(1_234),
+      working_set: Some(567),
+    }
+  );
 
   panel.fill(&lend(&store, &frame_times, None));
 
-  assert_eq!(panel.get_view_mut().get_graphics_mut().get_committed(), None);
+  assert_eq!(
+    panel.get_view_mut().get_graphics_mut().get_process_memory(),
+    DeveloperProcessMemory::default()
+  );
+}
+
+#[test]
+fn fills_the_main_threads_table_from_its_times_with_every_part_listed() {
+  let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let times: GameMainTimes = GameMainTimes::default();
+
+  panel.fill(&GamePanelLent {
+    main_times: &times,
+    ..lend(&store, &frame_times, None)
+  });
+
+  assert_eq!(
+    panel.get_view_mut().get_graphics_mut().get_main(),
+    &times.create_table(),
+    "the panel's table is the command's"
+  );
+  assert_eq!(panel.get_view_mut().get_graphics_mut().get_main().get_rows().len(), 10);
 }
 
 #[test]
@@ -158,12 +191,16 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
 
   let answers: Vec<ConsoleAnswer> = lines
     .iter()
-    .map(
-      |line| match console.execute(&mut store, &mut panels, &mut GameWindowInput::default(), None, line) {
+    .map(|line| {
+      match console.execute(
+        lend_play(&mut store, &mut panels, &mut GameWindowInput::default()),
+        None,
+        line,
+      ) {
         ConsoleReply::Now(answer) => answer,
         ConsoleReply::Later(_) => panic!("'{line}' answered later"),
-      },
-    )
+      }
+    })
     .collect();
 
   assert!(!answers[0].is_failed && !answers[1].is_failed);
@@ -189,9 +226,11 @@ fn carries_a_value_holding_spaces_to_the_setting_whole() {
     }));
 
   for line in take_lines(&mut panel) {
-    let ConsoleReply::Now(answer) =
-      console.execute(&mut store, &mut panels, &mut GameWindowInput::default(), None, &line)
-    else {
+    let ConsoleReply::Now(answer) = console.execute(
+      lend_play(&mut store, &mut panels, &mut GameWindowInput::default()),
+      None,
+      &line,
+    ) else {
       panic!("'{line}' answered later");
     };
 

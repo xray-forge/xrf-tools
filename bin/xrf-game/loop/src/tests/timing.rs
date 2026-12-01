@@ -10,6 +10,7 @@ use crate::timing::loop_span::LoopSpan;
 use crate::timing::loop_spans::LoopSpans;
 use crate::timing::loop_tick_times::LoopTickTimes;
 use crate::timing::loop_timing::LoopTiming;
+use crate::timing::loop_timing_sums::LoopTimingSums;
 use crate::timing::loop_timing_window::LoopTimingWindow;
 use crate::timing::loop_timings::LoopTimings;
 
@@ -134,6 +135,43 @@ fn makes_a_window_of_a_seconds_ticks_at_least_one() {
   slow.record(&tick(10, 0));
 
   assert_eq!(slow.get_timings().window, Some(1));
+}
+
+#[test]
+fn sums_timings_over_a_window_its_owner_ends_and_ends_none_with_nothing_recorded() {
+  let mut timings: [LoopTiming; 2] = [LoopTiming::named("whole"), LoopTiming::named("part")];
+  let mut sums: LoopTimingSums = LoopTimingSums::new(timings.len());
+
+  assert_eq!(sums.end(&mut timings), None, "nothing recorded ends nothing");
+  assert_eq!(timings[0], LoopTiming::named("whole"));
+
+  sums.record(&mut timings, [micros(30), micros(10)]);
+  sums.record(&mut timings, [micros(90), micros(20)]);
+  // A record with a time short leaves the timing it skips as it was.
+  sums.record(&mut timings, [micros(60)]);
+
+  assert_eq!(sums.get_count(), 3);
+  assert_eq!(timings[0].last, Some(micros(60)));
+  assert_eq!(timings[1].last, Some(micros(20)));
+  assert_eq!(timings[0].mean, None, "no window ended yet");
+  assert_eq!(sums.end(&mut timings), Some(3));
+  assert_eq!(timings[0].mean, Some(micros(60)));
+  assert_eq!(timings[0].worst, Some(micros(90)));
+  assert_eq!(
+    timings[1].mean,
+    Some(micros(10)),
+    "summed over every record of the window"
+  );
+  assert_eq!(sums.get_count(), 0);
+
+  sums.record(&mut timings, [micros(5), micros(5)]);
+  sums.end(&mut timings);
+
+  assert_eq!(
+    timings[0].worst,
+    Some(micros(5)),
+    "the old window's worst does not stay"
+  );
 }
 
 #[test]

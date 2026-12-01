@@ -22,7 +22,7 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
-use crate::tests::fixtures::{StillView, console, create_lent, silent_audio};
+use crate::tests::fixtures::{StillView, console, create_lent, lend_play, silent_audio};
 
 /// A view showing scene 1 playing what `voices` lists, at 09:30 game time, with a track, a channel, a refusal and the
 /// audio's side as it was last joined.
@@ -284,9 +284,11 @@ fn makes_each_volume_let_go_the_console_line_that_sets_it_and_the_console_takes_
   assert!(panel.take_asks().is_empty(), "taken once");
 
   for line in &lines {
-    let ConsoleReply::Now(answer) =
-      console.execute(&mut store, &mut panels, &mut GameWindowInput::default(), None, line)
-    else {
+    let ConsoleReply::Now(answer) = console.execute(
+      lend_play(&mut store, &mut panels, &mut GameWindowInput::default()),
+      None,
+      line,
+    ) else {
       panic!("'{line}' answered later");
     };
 

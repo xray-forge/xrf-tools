@@ -179,6 +179,23 @@ the spans on, so nothing timed reaches `GameState`, a recording or a digest
 Loop ticks table, the console's `tick_times` (that table as lines, then
 `Over the last 100 ticks, 0 began more than a tick (10.0 ms) late`), and the status reading's `loop`.
 
+## What the main thread costs
+
+The main thread times its own work, always on and kept on that thread alone (`GameMainTimes` in the layer context,
+`timing/`): each iteration's work with the wait for the platform's events left out, and its parts as the profiler
+scopes bound them (`events`, `flow`, `console`, `layers update`, `draw`), a clock read at each boundary between them
+(`GameMainLap`); how many times it woke a second; and each build of the developer layer, split into the game's side
+(its lines, the panels filled, what the tools draw), egui's run and the tessellation into the layer
+(`DeveloperLayer::get_build_times`), with how many builds a second. Each keeps its latest and its mean and worst over a
+window that ends by the clock about every second (`GameMainWindow`, summed by the loop's `LoopTimingSums`), so a rate is
+the window's records over its length. Nothing of it reaches the loop, the state, a recording or a digest. The same
+`GameMainTimes` makes the frame readout's line under the loop's
+(`Main  0.42 ms · worst  1.30 ms · build  0.90 ms ·  128 wakes/s`), the graphics panel's Main thread table, the
+console's `main_times` (that table as lines, with a `per s` column on the iteration's and the build's rows, then what
+the window covers; it answers at once and while the level opens, which is why it is a command of its own beside
+`tick_times`), and the status reading's `main` (`spans` and `builds` each with `lastUs`, `meanUs` and `worstUs`,
+`wakesPerS`, `buildsPerS`; every span listed and every figure `null` before it is known).
+
 ## Drawing in the view
 
 What the developer's tools draw into the view goes through one sender, `GameDrawing` (`draw/`), from each build of
@@ -316,8 +333,8 @@ lends each layer in turn, so no layer holds another:
   lends the panels (`GamePanelLent`, which lends only what panels read): the status, A-Life and an object through the
   loop's `GameRead`s, the frame from the view's latest report and frame times, the weather through
   `GameWeatherShown`, the sound through a `GameSoundRead` of its own, made at most four times a second. The status's
-  presentation half (what the view follows, window input, what is drawn, the debug view, memory, the loop's tick
-  times as `loop`, in microseconds) is one
+  presentation half (what the view follows, window input, what is drawn, the debug view, memory with the commit and
+  the private working set, the loop's tick times as `loop` and the main thread's as `main`, in microseconds) is one
   `GameStatusShown`, read from the layer context, which owns it for the developer layer and the control alike. What is
   unanswered as play ends is answered as failed. A failure is answered as its reason alone, which the bridge says the
   game refused.
@@ -342,8 +359,9 @@ lends each layer in turn, so no layer holds another:
   forgotten at exit. Each panel has its own source (`GamePanelSource`, registered once in `GamePanelSources`), which
   owns its view, fills it only while open from what the build lends (`GamePanelLent`), lets go of its reads while shut,
   and hands over what the panel asked (`GamePanelAsk`). `graphics` (`GameGraphicsPanel`): the
-  recent frame times, the loop's tick times (`GameTickTimes`' table), the frame report's phases, passes, sizes,
-  counts, memory and render graph, and the render, view
+  recent frame times, the loop's tick times (`GameTickTimes`' table), the main thread's (`GameMainTimes`' table), the
+  frame report's phases, passes, sizes, counts, memory (the process's commit and working set first) and render graph,
+  and the render, view
   and upscaling settings, an edit or its switch for timing passes on the GPU run as the console line that sets it,
   answered in the drawer. `alife` (`GameAlifePanel`): where A-Life stands, its last update with the tick it ran at,
   and the 50 online objects and squads nearest the player, read from the loop four times a second at most, one read

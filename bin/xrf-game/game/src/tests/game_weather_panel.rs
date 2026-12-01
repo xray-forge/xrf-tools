@@ -19,7 +19,7 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{StillView, console, create_lent, state};
+use crate::tests::fixtures::{StillView, console, create_lent, lend_play, state};
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
@@ -250,9 +250,11 @@ fn has_the_console_refuse_the_time_with_no_game_as_it_refuses_a_typed_line() {
     .ask(DeveloperWeatherAsk::TimeOfDay(String::from("21:00")));
 
   for GamePanelAsk::Console(line) in panel.take_asks() {
-    let ConsoleReply::Now(answer) =
-      console.execute(&mut store, &mut panels, &mut GameWindowInput::default(), None, &line)
-    else {
+    let ConsoleReply::Now(answer) = console.execute(
+      lend_play(&mut store, &mut panels, &mut GameWindowInput::default()),
+      None,
+      &line,
+    ) else {
       panic!("'{line}' answered later");
     };
 

@@ -37,4 +37,5 @@ pub use crate::timing::loop_span::LoopSpan;
 pub use crate::timing::loop_span_timed::LoopSpanTimed;
 pub use crate::timing::loop_spans::LoopSpans;
 pub use crate::timing::loop_timing::LoopTiming;
+pub use crate::timing::loop_timing_sums::LoopTimingSums;
 pub use crate::timing::loop_timings::LoopTimings;

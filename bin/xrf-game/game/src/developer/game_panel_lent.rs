@@ -15,14 +15,15 @@ use crate::run::game_running::GameRunning;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_state::GameState;
+use crate::timing::game_main_times::GameMainTimes;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_view::GameWeatherView;
 
 /// What every panel source may read as it fills its panel, and nothing a panel does not read, lent for one build: the
 /// layer context's settings store, its view's recent frame times and weather report, where a click picks and where the
 /// level's sound is reported, its flow's running loop, weather and audio, the object asked to inspect and the view's
-/// latest frame report, the process's memory as last read, with the developer layer's click on the view and the
-/// build's clock. Each source takes what it needs and none waits on any of it longer than a short lock or the audio's
+/// latest frame report, the process's memory as last read, what the main thread's work costs, with the developer
+/// layer's click on the view and the build's clock. Each source takes what it needs and none waits on any of it longer than a short lock or the audio's
 /// answer. What presentation shows beside the panels (what the view follows, window input, what is drawn) is read from
 /// the layer context by whoever shows it.
 pub(crate) struct GamePanelLent<'a> {
@@ -50,6 +51,8 @@ pub(crate) struct GamePanelLent<'a> {
   pub inspected: Option<ObjectId>,
   /// The process's memory as last read, at most a second ago; none where the read failed or before the first.
   pub process_memory: Option<GameProcessMemory>,
+  /// What the main thread's iterations and the developer layer's builds cost, as last recorded.
+  pub main_times: &'a GameMainTimes,
   /// The build's clock.
   pub now: Instant,
 }
@@ -72,6 +75,7 @@ impl<'a> GamePanelLent<'a> {
       click: None,
       inspected: context.panels.get_inspected(),
       process_memory: context.memory.get_last(),
+      main_times: &context.main_times,
       now,
     }
   }

@@ -7,6 +7,7 @@ use crate::bar::developer_bar_view::DeveloperBarView;
 use crate::console::developer_console::DeveloperConsole;
 use crate::input::developer_keys::DeveloperKeys;
 use crate::layer::developer_build::DeveloperBuild;
+use crate::layer::developer_build_times::DeveloperBuildTimes;
 use crate::layer::developer_frame::DeveloperFrame;
 use crate::layer::developer_loading::DeveloperLoading;
 use crate::layer::developer_picture::DeveloperPicture;
@@ -53,6 +54,8 @@ pub struct DeveloperLayer {
   copied: Option<String>,
   /// The last left click on the view a build saw, not yet taken.
   view_click: Option<DeveloperViewClick>,
+  /// What the last build took, by its parts.
+  build_times: DeveloperBuildTimes,
 }
 
 impl Default for DeveloperLayer {
@@ -81,6 +84,7 @@ impl Default for DeveloperLayer {
       is_paste_asked: false,
       copied: None,
       view_click: None,
+      build_times: DeveloperBuildTimes::default(),
     }
   }
 }
@@ -88,6 +92,11 @@ impl Default for DeveloperLayer {
 impl DeveloperLayer {
   /// The share of the window's height the console's drawer opens to.
   const CONSOLE_SHARE: f32 = 0.4;
+
+  /// What the last build took: egui's run, then the tessellation and painting into the layer; zero before the first.
+  pub fn get_build_times(&self) -> DeveloperBuildTimes {
+    self.build_times
+  }
 
   /// Whether the console is open.
   pub fn is_open(&self) -> bool {
@@ -301,6 +310,7 @@ impl DeveloperLayer {
   /// place, the notice over it. While the drawer is open or tools mode is on and no load shows, a left click on the
   /// view is kept for `take_view_click`.
   pub fn build(&mut self, build: DeveloperBuild<'_>) -> DeveloperFrame {
+    let began: Instant = Instant::now();
     let DeveloperBuild {
       view,
       frame,
@@ -435,6 +445,7 @@ impl DeveloperLayer {
         view_click = Self::find_view_click(ui, room.free);
       }
     });
+    let ran: Instant = Instant::now();
 
     self.room = room;
     self.view_click = view_click
@@ -444,11 +455,17 @@ impl DeveloperLayer {
 
     let pixels_per_point: f32 = output.pixels_per_point;
     let primitives: Vec<egui::ClippedPrimitive> = self.context.tessellate(output.shapes, pixels_per_point);
-
-    DeveloperFrame {
+    let frame: DeveloperFrame = DeveloperFrame {
       textures: DeveloperPaint::create_textures(output.textures_delta),
       layer: DeveloperPaint::create_layer(primitives, pixels_per_point),
-    }
+    };
+
+    self.build_times = DeveloperBuildTimes {
+      run: ran.saturating_duration_since(began),
+      tessellation: ran.elapsed(),
+    };
+
+    frame
   }
 
   /// Paints `loading` over the whole of `ui`: an opaque backing, `picture` fitted whole above the middle where there is

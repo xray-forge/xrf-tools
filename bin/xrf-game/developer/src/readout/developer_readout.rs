@@ -1,6 +1,7 @@
 use xrf_renderer::{RenderAntialiasing, RenderFrameReport};
 
 use crate::readout::developer_memory_line::DeveloperMemoryLine;
+use crate::readout::developer_process_memory::DeveloperProcessMemory;
 
 /// The renderer's side of the developer readout, its lines read from a frame report as xrf-app's
 /// `RenderFrameReadout` reads them: the frame rate and time, the memory the process and the GPU hold
@@ -9,15 +10,15 @@ use crate::readout::developer_memory_line::DeveloperMemoryLine;
 pub struct DeveloperReadout;
 
 impl DeveloperReadout {
-  /// The lines `report` gives, with the `committed` bytes of the process's own memory, none where they could not be
+  /// The lines `report` gives, with what `process` holds of its own memory, each figure none where it could not be
   /// read; one line saying none has come before the first report.
-  pub fn get_lines(report: Option<&RenderFrameReport>, committed: Option<u64>) -> Vec<String> {
+  pub fn get_lines(report: Option<&RenderFrameReport>, process: DeveloperProcessMemory) -> Vec<String> {
     let Some(report) = report else {
       return vec![String::from("Waiting for a frame")];
     };
     let mut lines: Vec<String> = vec![
       format!("{:.0} fps · {:.1} ms", report.frames_per_second, report.frame_time),
-      DeveloperMemoryLine::of(committed, &report.memory).describe(),
+      DeveloperMemoryLine::of(process, &report.memory).describe(),
       format!(
         "{} × {} · {}",
         report.width,

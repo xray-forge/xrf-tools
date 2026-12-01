@@ -87,6 +87,9 @@ pub(crate) struct GameFrameReading<'a> {
   /// `memory`: the bytes the process has committed of its own memory as the readout shows them, null where they could
   /// not be read.
   pub process_committed_bytes: Option<u64>,
+  /// `memory`: the bytes of the process's own resident now (its private working set) as the readout shows them, null
+  /// where they could not be read.
+  pub process_working_set_bytes: Option<u64>,
   /// `graph`: what the frame graph made of its latest frame.
   pub graph: Option<&'a RenderGraphReport>,
   /// Why the graph is null though asked: the frame graph has drawn no frame yet.
@@ -161,6 +164,7 @@ impl<'a> GameFrameReading<'a> {
       sector_time_ms: counts.map(|report| report.sector_time),
       memory: memory.map(|report| &report.memory),
       process_committed_bytes: memory.and(process).map(|process| process.committed),
+      process_working_set_bytes: memory.and(process).and_then(|process| process.working_set),
       graph: graph.and_then(|report| report.graph.as_deref()),
       graph_absent: graph.filter(|report| report.graph.is_none()).map(|_| Self::NO_GRAPH),
     }

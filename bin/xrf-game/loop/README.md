@@ -86,7 +86,10 @@ takes it, and a session paused and stepped replays to the same values as one tic
   `LoopStepper::step` times nothing and reads no clock, `step_timed` times into the times it is given. The state
   never reads a time back, so a state stepped timed comes to the state stepped untimed, and nothing timed is
   recorded or digested. A tick reads the clock eleven times beyond its sleep (its start, the step's two ends, two for
-  each span, the frame's two ends) and copies a few spans under the feed's lock, allocating nothing.
+  each span, the frame's two ends) and copies a few spans under the feed's lock, allocating nothing. The window's
+  arithmetic is `LoopTimingSums` (each time written as its timing's latest and summed; a window's end, whenever its
+  owner ends it, makes each mean and worst), public so the game's main thread keeps its own times the same way over
+  windows it ends by the clock.
 
 ## Checks
 

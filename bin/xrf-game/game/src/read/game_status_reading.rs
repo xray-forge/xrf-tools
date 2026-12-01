@@ -6,14 +6,15 @@ use crate::read::game_free_camera_reading::GameFreeCameraReading;
 use crate::read::game_memory_reading::GameMemoryReading;
 use crate::read::game_status_shown::GameStatusShown;
 use crate::state::game_status::GameStatus;
+use crate::timing::game_main_times_reading::GameMainTimesReading;
 use crate::timing::game_tick_times_reading::GameTickTimesReading;
 
 /// Where the game stands, as an agent reads it from one status read, the read the console's `status` says as lines:
 /// the level, the tick, the time of day as a clock shows it and in game seconds since midnight, the time factor, the
 /// actor's camera, what the view follows and the free camera while one flies, where A-Life stands, whether a replay
 /// plays, whether the window's own input plays, what the developer's tools draw into the view and which picture it
-/// shows, and the memory and the loop's tick times the readout shows. Assembled in one place from the loop's status
-/// and what presentation shows (`GameStatusShown`).
+/// shows, and the memory, the loop's tick times and the main thread's times the readout shows. Assembled in one place
+/// from the loop's status and what presentation shows (`GameStatusShown`).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatusReading<'a> {
@@ -51,6 +52,9 @@ pub(crate) struct GameStatusReading<'a> {
   /// was taken.
   #[serde(rename = "loop")]
   pub tick_times: GameTickTimesReading,
+  /// What the main thread's iterations and the developer layer's builds cost by span in microseconds, and how often
+  /// each came a second, as the readout shows it as the read was taken.
+  pub main: GameMainTimesReading,
 }
 
 impl<'a> GameStatusReading<'a> {
@@ -77,8 +81,9 @@ impl<'a> GameStatusReading<'a> {
       window_input: if shown.is_window_input { Self::ON } else { Self::OFF },
       drawn: shown.drawn.clone(),
       debug_view: shown.debug_view,
-      memory: shown.memory,
-      tick_times: GameTickTimesReading::of(shown.tick_times.as_ref()),
+      memory: shown.measured.memory,
+      tick_times: GameTickTimesReading::of(shown.measured.tick_times.as_ref()),
+      main: GameMainTimesReading::of(&shown.measured.main_times),
     }
   }
 }

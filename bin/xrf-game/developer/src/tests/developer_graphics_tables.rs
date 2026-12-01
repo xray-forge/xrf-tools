@@ -6,6 +6,7 @@ use xrf_renderer::{
 
 use crate::panel::graphics::developer_graphics_tables::DeveloperGraphicsTables;
 use crate::panel::table::developer_table::DeveloperTable;
+use crate::readout::developer_process_memory::DeveloperProcessMemory;
 
 fn create_pass(name: &str, gpu_time: f32) -> RenderPassCost {
   RenderPassCost {
@@ -211,13 +212,21 @@ fn reads_memory_in_mebibytes_and_a_dash_where_the_backend_says_nothing() {
 }
 
 #[test]
-fn reads_the_processs_commit_first_among_the_memory_where_it_was_read() {
+fn reads_the_processs_commit_and_working_set_first_among_the_memory_where_they_were_read() {
   let report: RenderFrameReport = create_report();
   let memory: DeveloperTable = DeveloperGraphicsTables::of(&report)
-    .with_committed(Some(1_843 * 1024 * 1024))
+    .with_process(DeveloperProcessMemory {
+      committed: Some(1_843 * 1024 * 1024),
+      working_set: Some(1_200 * 1024 * 1024),
+    })
     .get_memory();
 
   assert_eq!(memory.get_rows()[0], ["process commit", "1843.0"]);
+  assert_eq!(memory.get_rows()[1], ["process working set", "1200.0"]);
+
+  let unread: DeveloperTable = DeveloperGraphicsTables::of(&report).get_memory();
+
+  assert_eq!(get_row(&unread, "process working set"), ["process working set", "-"]);
 }
 
 #[test]

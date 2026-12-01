@@ -36,6 +36,7 @@ use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_music::GameConsoleMusic;
+use crate::console::lent::game_console_play::GameConsolePlay;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
@@ -53,8 +54,10 @@ use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{
-  GameScreenshotAskedFixture, LEVEL, STALKERS, StillView, console, player_id, screenshot_saved, state,
+  CommandCount, GameScreenshotAskedFixture, LEVEL, STALKERS, StillView, console, player_id, screenshot_saved, state,
 };
+use crate::timing::game_main_lap::GameMainLap;
+use crate::timing::game_main_times::GameMainTimes;
 use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
@@ -72,6 +75,7 @@ struct Played {
   frame_times: Mutex<GameFrameTimes>,
   panels: GamePanels,
   window_input: GameWindowInput,
+  main_times: GameMainTimes,
   viewpoint: GameViewpoint,
 }
 
@@ -86,6 +90,7 @@ impl Played {
       frame_times: Mutex::new(GameFrameTimes::default()),
       panels: GamePanels::default(),
       window_input: GameWindowInput::default(),
+      main_times: GameMainTimes::default(),
       viewpoint: GameViewpoint::default(),
     }
   }
@@ -118,9 +123,16 @@ impl Played {
       viewpoint,
     });
 
-    self
-      .console
-      .execute(&mut self.store, &mut self.panels, &mut self.window_input, game, line)
+    self.console.execute(
+      GameConsolePlay {
+        settings: &mut self.store,
+        panels: &mut self.panels,
+        window_input: &mut self.window_input,
+        main_times: &self.main_times,
+      },
+      game,
+      line,
+    )
   }
 
   /// Answers every screenshot the lines run since the last take asked of play as `answer` says, as the writer would,
@@ -146,9 +158,15 @@ impl Played {
 
   /// What `line` completes to, as Tab completes it in the drawer.
   fn complete(&mut self, line: &str) -> ConsoleCompletion {
-    self
-      .console
-      .complete(&mut self.store, &mut self.panels, &mut self.window_input, line)
+    self.console.complete(
+      GameConsolePlay {
+        settings: &mut self.store,
+        panels: &mut self.panels,
+        window_input: &mut self.window_input,
+        main_times: &self.main_times,
+      },
+      line,
+    )
   }
 
   /// Runs `line`, which answers at once.
@@ -229,15 +247,7 @@ fn says_a_window_setting_waits_for_the_next_start() {
 #[test]
 fn completes_a_name_from_the_settings_lent_to_it() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
-  let line: String = played
-    .console
-    .complete(
-      &mut played.store,
-      &mut played.panels,
-      &mut played.window_input,
-      "input.sens",
-    )
-    .line;
+  let line: String = played.complete("input.sens").line;
 
   assert_eq!(line, "input.sensitivity ");
 }
@@ -340,6 +350,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "game_time",
       "inspect",
       "log_level",
+      "main_times",
       "music",
       "music_list",
       "noclip",
@@ -379,13 +390,7 @@ fn lists_and_completes_the_commands_that_answer_later_as_any_other() {
       .iter()
       .any(|line| line.starts_with("alife_status - where A-Life stands"))
   );
-  assert_eq!(
-    played
-      .console
-      .complete(&mut played.store, &mut played.panels, &mut played.window_input, "alife")
-      .line,
-    "alife_status "
-  );
+  assert_eq!(played.complete("alife").line, "alife_status ");
 }
 
 #[test]
@@ -442,9 +447,12 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
     viewpoint: &played.viewpoint,
   };
   let mut reply: ConsoleReply = played.console.execute(
-    &mut played.store,
-    &mut played.panels,
-    &mut played.window_input,
+    GameConsolePlay {
+      settings: &mut played.store,
+      panels: &mut played.panels,
+      window_input: &mut played.window_input,
+      main_times: &played.main_times,
+    },
     Some(lent),
     "status",
   );
@@ -820,6 +828,72 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   );
 }
 
+#[test]
+fn answers_the_main_threads_times_at_once_with_no_game_and_with_one() {
+  let untimed: [&str; 12] = [
+    "part           last ms  mean ms  worst ms  per s",
+    "iteration            -        -         -      -",
+    "events               -        -         -",
+    "flow                 -        -         -",
+    "console              -        -         -",
+    "layers update        -        -         -",
+    "draw                 -        -         -",
+    "build                -        -         -      -",
+    "game side            -        -         -",
+    "egui run             -        -         -",
+    "tessellation         -        -         -",
+    "No second has run yet: means, worsts and rates come once one has",
+  ];
+  let mut idle: Played = Played::new(GameSettings::default(), Vec::new());
+
+  // The main thread runs while the level opens, so its times answer with no game.
+  assert_eq!(idle.run("main_times").lines, untimed);
+
+  let mut running: Played = Played::running(LoopSession::default());
+
+  assert_eq!(running.run("main_times").lines, untimed, "a game adds nothing to them");
+
+  // One iteration timed: its latest stands at once, its mean and rate once a second ran.
+  let mut lap: GameMainLap = GameMainLap::begin(Instant::now());
+
+  lap.end_wait();
+  running.main_times.record_iteration(&lap);
+
+  let answer: ConsoleAnswer = running.run("main_times");
+  let cells: Vec<&str> = answer.lines[1].split_whitespace().collect();
+
+  assert!(!answer.is_failed);
+  assert_eq!(cells[0], "iteration");
+  assert!(cells[1].parse::<f64>().is_ok(), "{cells:?}");
+  assert_eq!(cells[2..], ["-", "-", "-"]);
+}
+
+/// What the threads' times are read by is presentation's: a session being recorded takes no command from any of it.
+#[test]
+fn reads_the_threads_times_sending_a_recorded_session_nothing() {
+  let seen: Arc<AtomicUsize> = Arc::default();
+  let mut played: Played = Played::running(LoopSession {
+    witness: Some(Box::new(CommandCount(Arc::clone(&seen)))),
+    ..LoopSession::default()
+  });
+  let tick: u64 = played.read_tick();
+
+  for _ in 0..3 {
+    assert!(!played.run("main_times").is_failed);
+    assert!(!played.run("tick_times").is_failed);
+  }
+
+  let deadline: Instant = Instant::now() + WAIT;
+
+  // Some ticks pass, each seen by the witness a recording writes through.
+  while played.read_tick() < tick + 5 {
+    assert!(Instant::now() < deadline, "the loop never stepped");
+    std::thread::sleep(Duration::from_millis(5));
+  }
+
+  assert_eq!(seen.load(Ordering::Relaxed), 0, "no command reached the loop");
+}
+
 /// A read of the loop's tick times, by the console or the status, moves no tick and changes nothing the state's digest
 /// covers.
 #[test]
@@ -842,6 +916,7 @@ fn reads_the_tick_times_without_moving_the_state() {
 
   for _ in 0..3 {
     assert!(!played.run("tick_times").is_failed);
+    assert!(!played.run("main_times").is_failed);
     assert!(!wait_answer(&mut played.ask("status")).is_failed);
   }
 
