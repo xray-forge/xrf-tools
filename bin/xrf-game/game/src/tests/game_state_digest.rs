@@ -2,13 +2,17 @@ use std::time::Duration;
 
 use xrf_game_alife::{AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_hooks::HookRegistry;
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::{LoopStepper, LoopSystem, LoopTime};
+use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_objects::ObjectRegistry;
 use xrf_math::glam::Vec3;
 
+use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_state_digest::GameStateDigest;
+use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, state};
+use crate::time::game_time_command::GameTimeCommand;
 
 /// The tests' game with its A-Life stepped once at `tick` over an empty registry: its first update, which weighs and
 /// updates nothing, so it differs from another stepped so at another tick only in the ticks its reports carry.
@@ -37,6 +41,69 @@ fn stepped_alife_at(tick: u64) -> GameState {
     .expect("A-Life steps");
 
   game
+}
+
+/// The recording format and the digest of the flight below at its end, pinned together: a change to what the digest
+/// reads or to how a step moves the state parts every recording made before it, so the format goes up with the value.
+const PINNED: (u32, &str) = (3, "661341d50df34186");
+
+/// How many ticks the pinned flight lasts: A-Life updates a few dozen times in it.
+const FLIGHT_TICKS: u64 = 1_000;
+
+/// The command of `action` pressed or let go, as the player's keys send it.
+fn press(action: MovementAction, is_pressed: bool) -> GameCommand {
+  GameCommand::Movement(MovementCommand::Input(MovementInput {
+    at: Duration::ZERO,
+    kind: MovementInputKind::Action { action, is_pressed },
+  }))
+}
+
+/// The commands `tick` of the pinned flight takes: forward along the field from the start, faster and sideways for a
+/// while, the day sped up, a climb and a slide back left. It never turns, so every rotation stays exact on any
+/// machine's maths library, and never walks, as the physics engine is not promised to repeat across machines.
+fn flight_at(tick: u64) -> Vec<GameCommand> {
+  match tick {
+    0 => vec![press(MovementAction::Forward, true)],
+    200 => vec![press(MovementAction::Accel, true), press(MovementAction::Right, true)],
+    350 => vec![press(MovementAction::Accel, false), press(MovementAction::Right, false)],
+    400 => vec![GameCommand::Time(GameTimeCommand::SetFactor { factor: 60.0 })],
+    500 => vec![press(MovementAction::Up, true)],
+    550 => vec![press(MovementAction::Up, false)],
+    700 => vec![press(MovementAction::Left, true)],
+    800 => vec![press(MovementAction::Left, false)],
+    _ => Vec::new(),
+  }
+}
+
+/// The tests' new game in flight, its seed fixed, stepped through the flight with every system run: movement, the
+/// physics world, the game's time and A-Life's switch and schedule. Nothing in it reads a clock, a thread, a path or
+/// a hash map's order, so its digest is the same on every machine and run of a build whose steps are this one's.
+#[test]
+fn pins_the_digest_of_a_fixed_flight_to_the_recording_format() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state());
+
+  stepper.step(flight_at(0)).expect("a step");
+
+  let online: usize = stepper.get_state().progress.objects.get_online().len();
+
+  for tick in 1..FLIGHT_TICKS {
+    stepper.step(flight_at(tick)).expect("a step");
+  }
+
+  let game: &GameState = stepper.get_state();
+
+  // The flight went far enough along the field to bring more of it online, and A-Life's schedule ran late in it.
+  assert!(game.progress.objects.get_online().len() > online);
+  assert!(game.progress.alife.get_last_schedule().tick > Some(FLIGHT_TICKS - 30));
+
+  let digest: String = GameStateDigest::of(stepper.get_time().tick, game).to_string();
+
+  assert_eq!(
+    (GameRecordingHeader::VERSION, digest.as_str()),
+    PINNED,
+    "the state's digest changed, so recordings made before no longer match: bump `GameRecordingHeader::VERSION`, \
+     record again the replays kept to check the game against, then set the new version and digest in `PINNED`"
+  );
 }
 
 #[test]

@@ -448,9 +448,12 @@ tick that took it (`GameRecordedCommand`), a digest of the state every hundred t
 at. Lines reach the disk with each digest, and a recording cut short by a crash ends at its last line.
 
 `GameStateDigest` stands for the state between two ticks: the seed and time, every table of the object registry, what
-A-Life keeps between updates, the level's place on the game graph and the player's movement, hashed (FNV-1a) from the
-state's `Debug` text so a new field is covered without a line of its own. The physics world is covered through the
-player it moves.
+A-Life keeps between updates, the level's place on the game graph and the player's movement, hashed (FNV-1a) from
+their `Debug` text. It names every field of `GameState`, `GameLevelState` and `GameProgress`, so a field added to one
+does not build until the digest takes it or leaves it out with why: the physics world is covered through the player it
+moves, and the hook registry holds functions, not data. A test (`src/tests/game_state_digest.rs`) pins the digest of a
+fixed flight over the tests' game together with the format's version, so a change that moves digests fails until the
+version goes up.
 
 `--replay <file>` opens what the header says on the tree `--root` names (`GameReplay`), steps the recorded commands at
 their ticks with live input let go and the view facing where the session faced, and compares the state with each

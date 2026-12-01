@@ -1,5 +1,6 @@
 use std::fmt::{self, Display, Formatter, Write};
 
+use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 
@@ -9,9 +10,11 @@ use crate::state::game_state::GameState;
 /// what A-Life keeps between updates, the level's place on the game graph and the player's movement. The physics world
 /// is covered through what it moves, the player, as no engine compares one whole.
 ///
-/// It reads the state as its `Debug` text, which names every field of every table, so a field added to the state is
-/// covered without a line here, and hashes that text with FNV-1a, the same on every build. A registry of twenty
-/// thousand objects takes milliseconds this way, so it is taken at an interval, never every tick.
+/// It names every field of the state, the level's and the progress', so a field added to one does not build until it
+/// is digested or left out here with why. It reads each part it takes as its `Debug` text, which names every field
+/// below, and hashes that text with FNV-1a, the same on every build. A registry of twenty thousand objects takes
+/// milliseconds this way, so it is taken at an interval, never every tick. A change to what reaches the hasher moves
+/// every digest, so `GameRecordingHeader::VERSION` goes up with it; a test pins the digest of a fixed state to it.
 // todo: hash the state's saved bytes instead, once the game's state is written to a save.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameStateDigest(u64);
@@ -24,23 +27,34 @@ impl GameStateDigest {
   pub fn of(tick: u64, state: &GameState) -> Self {
     xrf_profiler::scope!("state digest");
 
-    let GameProgress {
-      seed,
-      time,
-      objects,
-      alife,
-      player,
-    } = &state.progress;
+    // Every field is named, so one added to the state does not build until it is digested here or left out with why.
+    let GameState {
+      progress: GameProgress {
+        seed,
+        time,
+        objects,
+        alife,
+        player,
+      },
+      // The physics world is compared through the player it moves: no engine compares or prints one whole.
+      level: GameLevelState {
+        physics: _,
+        graph_level,
+      },
+      movement,
+      // Functions, not data: each point holds its default from the game's start and no step writes one.
+      // todo: digest what a script's hook keeps between calls once scripts replace hooks, as such state steers the
+      //  steps unseen by the digest.
+      hooks: _,
+    } = state;
     let mut hasher: DigestHasher = DigestHasher::default();
 
     // Writing into the hasher never fails.
     let _ = write!(
       hasher,
-      "{tick} {seed} {time:?} {objects:?} {:?} {:?} {player:?} {:?} {:?}",
+      "{tick} {seed} {time:?} {objects:?} {:?} {:?} {player:?} {graph_level:?} {movement:?}",
       alife.get_until_update(),
       alife.get_schedule(),
-      state.level.graph_level,
-      state.movement,
     );
 
     Self(hasher.hash)
