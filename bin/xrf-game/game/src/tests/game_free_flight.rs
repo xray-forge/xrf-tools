@@ -75,7 +75,6 @@ fn halves_and_doubles_its_speed_within_its_bounds() {
   }
 }
 
-#[cfg(feature = "mcp")]
 #[test]
 fn keeps_what_is_held_and_its_speed_when_stood_elsewhere() {
   let start: Instant = Instant::now();

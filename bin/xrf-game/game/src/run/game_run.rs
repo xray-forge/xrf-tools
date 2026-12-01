@@ -1,12 +1,9 @@
-#[cfg(feature = "mcp")]
 use std::path::PathBuf;
 use std::sync::Arc;
-#[cfg(feature = "mcp")]
 use std::task::Waker;
 
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
-#[cfg(feature = "mcp")]
 use xrf_game_mcp::GameEndpoint;
 use xrf_game_platform::PlatformWaker;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
@@ -14,9 +11,7 @@ use xrf_job::ExecutionRequest;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::console::game_console::GameConsole;
-#[cfg(feature = "mcp")]
 use crate::control::game_control::GameControl;
-#[cfg(feature = "mcp")]
 use crate::control::game_wait_log::GameWaitLog;
 use crate::developer::game_developer::GameDeveloper;
 use crate::directories::game_directories::GameDirectories;
@@ -47,20 +42,14 @@ impl GameRun {
   ///
   /// # Errors
   ///
-  /// Returns why the game cannot start: an endpoint not built, no tree or level named, a game that does not open
-  /// (`GameSession::open`), or a window, renderer, loop or endpoint that cannot start.
+  /// Returns why the game cannot start: no tree or level named, a game that does not open (`GameSession::open`), or a
+  /// window, renderer, loop or endpoint that cannot start.
   pub fn run(
     arguments: &GameArguments,
     settings: &GameSettings,
     directories: &GameDirectories,
     log: GameLog,
   ) -> XrfResult<()> {
-    if cfg!(not(feature = "mcp")) && (arguments.mcp || arguments.listen) {
-      return Err(XrfError::new_not_implemented_error(
-        "this build has no control endpoint; build with the mcp feature",
-      ));
-    }
-
     let request: GameLoadRequest = arguments.read_request()?;
     let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
     let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::LAUNCH));
@@ -69,7 +58,6 @@ impl GameRun {
     // Made before the platform it wakes, for the threads that start before it: the load's, the endpoint's reader.
     let waker: PlatformWaker = PlatformWaker::default();
     let flow: GameFlow = GameFlow::launch(&request, Arc::clone(&pool), Arc::clone(&progress), waker.to_waker())?;
-    #[cfg(feature = "mcp")]
     let control: Option<GameControl> = Self::start_control(
       arguments,
       &request.level,
@@ -91,7 +79,6 @@ impl GameRun {
       // The presentation layers, topmost first: input runs down them, and they draw from the bottom up.
       let mut layers: GameLayers<GameLayerContext<'_>> = GameLayers::default();
 
-      #[cfg(feature = "mcp")]
       if let Some(control) = control {
         layers.push(control);
       }
@@ -152,7 +139,6 @@ impl GameRun {
   /// The control endpoint `arguments` ask for: on standard input for the bridge's child (`--mcp`), listening for a
   /// bridge to attach to a game started by hand (`--listen`), or none. Its reader wakes the main thread through `log`'s
   /// waker as each request arrives, and its waits watch `log`.
-  #[cfg(feature = "mcp")]
   fn start_control(
     arguments: &GameArguments,
     level_name: &str,

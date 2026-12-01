@@ -2,9 +2,7 @@ use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
 use xrf_error::XrfResult;
-#[cfg(feature = "mcp")]
-use xrf_game_console::ConsoleAnswer;
-use xrf_game_console::{ConsoleCompletion, ConsoleReply};
+use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
 use xrf_game_settings::GameSettingsStore;
 use xrf_renderer::RenderCapture;
@@ -163,13 +161,11 @@ impl<'a> GameLayerContext<'a> {
   }
 
   /// The answer of the agent's console line `ticket`, once it came; none before.
-  #[cfg(feature = "mcp")]
   pub(crate) fn take_console_answer(&mut self, ticket: GameConsoleTicket) -> Option<ConsoleAnswer> {
     self.console_flights.take_answer(ticket)
   }
 
   /// Forgets the agent's console line `ticket`, whose answer nobody will take (`GameConsoleFlights::forget_answer`).
-  #[cfg(feature = "mcp")]
   pub(crate) fn forget_console_answer(&mut self, ticket: GameConsoleTicket) {
     self.console_flights.forget_answer(ticket);
   }

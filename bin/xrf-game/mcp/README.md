@@ -2,8 +2,7 @@
 
 The native game's control endpoint, for agents to drive, debug and view the game. Two halves over one line protocol:
 
-- **The game's side** (`GameEndpoint`), which the game takes behind its `mcp` feature, started by an argument and
-  never otherwise: a thread reads request lines into a channel the game drains between frames, waking the game through
+- **The game's side** (`GameEndpoint`), built into every game and started by an argument, never otherwise: a thread reads request lines into a channel the game drains between frames, waking the game through
   the `Waker` it was started with as each arrives (`GameEndpointInbox`), and answers go back a line each. What the
   channel carries is a `GameEndpointMessage`: a request, the attached bridge having left, or the starting bridge's
   input having ended.

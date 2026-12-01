@@ -33,9 +33,9 @@ the task names no folder and no level of its own (`cargo make run-game --root <t
 - `--paused` starts the game paused at its first tick, drawing on, until `pause off` or Escape lets it run or `step`
   runs it some ticks; with `--replay` a recording is stepped through from its start.
 - `--mcp` turns the control endpoint on: requests on standard input, answers on standard output, as the MCP bridge
-  ([xrf-game-mcp](../mcp/README.md)) starts the game. Its input ending quits the game. Built only with the `mcp`
-  feature (on by default); without `--mcp` the game reads no input.
-- `--listen` (with the same feature) turns the endpoint on for a game started by hand: it listens on a loopback port
+  ([xrf-game-mcp](../mcp/README.md)) starts the game. Its input ending quits the game. The endpoint is built into
+  every game and started only by `--mcp` or `--listen`; without either the game reads no input and listens on no port.
+- `--listen` turns the endpoint on for a game started by hand: it listens on a loopback port
   and writes how to attach, its token and its process, to `attach.json` in its own folder, removed as it exits; the
   bridge's `game_attach` reads it, and a bridge leaving quits nothing: what it asked is dropped and what its input
   held is let go. Ignored with `--mcp`.
@@ -146,8 +146,8 @@ thread steps it to each frame's instant without writing, and it flies while the 
 stands, or where its outermost holder does, said so) and on the main thread stands the free camera 4 m off it along
 the ground on the side the view stands, 2 m up, looking 1 m over its feet, starting the flight where none flies; an id
 the registry holds none of, or an object on another level than the actor's, is refused. It sends the loop nothing, so it
-works paused and in a replay and is never recorded. `pose <x> <y> <z> [<tx> <ty> <tz>] [free]` (a build with the
-control endpoint) is the bridge's pose as a line, through the same `GameControlPose::stand_camera` and its bounds
+works paused and in a replay and is never recorded. `pose <x> <y> <z> [<tx> <ty> <tz>] [free]` is the bridge's pose
+as a line, through the same `GameControlPose::stand_camera` and its bounds
 (`GameRequestKind::check_pose`, refused in the bridge's words): the actor's a recorded command answered at the tick
 taking it, `free` the free camera's at once; with no target it faces as the view faces.
 
@@ -525,5 +525,5 @@ level change is not recorded yet; a recording ends at one.
 ## Checks
 
 Run `cargo test --locked -p xrf-game` from the repository root, or `cargo make check-game` for every game crate's tests
-and Clippy with and without the `mcp` feature. Opening a level, drawing it and shutting down are checked by running the
+and Clippy. Opening a level, drawing it and shutting down are checked by running the
 game on a tree.

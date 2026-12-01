@@ -160,21 +160,12 @@ args = [
   "warnings",
 ]
 
-[tasks.lint-game-without-mcp]
-description = """\
-  Run Clippy on the game and its tests without its default features, the control endpoint among them. Warnings \
-  fail the task."""
-category = "Verification"
-dependencies = ["fetch-sdks"]
-command = "cargo"
-args = ["clippy", "--locked", "--all-targets", "-p", "xrf-game", "--no-default-features", "--", "-D", "warnings"]
-
 [tasks.check-game]
 description = """\
-  Run the native game's own checks: its crates' tests and Clippy, with and without the control endpoint, so a \
-  change to the game learns it broke without waiting on verify, which still runs before pushing."""
+  Run the native game's own checks: its crates' tests and Clippy, so a change to the game learns it broke without \
+  waiting on verify, which still runs before pushing."""
 category = "Verification"
-dependencies = ["test-game", "lint-game", "lint-game-without-mcp"]
+dependencies = ["test-game", "lint-game"]
 
 # Builds.
 

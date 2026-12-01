@@ -29,7 +29,6 @@ impl GameTickTimes {
   }
 
   /// The figures as the loop published them, which the status reading writes.
-  #[cfg(any(feature = "mcp", test))]
   pub(crate) fn get_timings(&self) -> &LoopTimings {
     &self.timings
   }

@@ -7,10 +7,6 @@ pub(crate) enum GameScreenshotPlace {
   /// The player's screenshots, named after X-Ray's (`ss_...`).
   Screenshots,
   /// The bridge's captures (`capture_...`).
-  #[cfg_attr(
-    all(not(feature = "mcp"), not(test)),
-    expect(dead_code, reason = "only the control endpoint files captures")
-  )]
   Captures,
 }
 

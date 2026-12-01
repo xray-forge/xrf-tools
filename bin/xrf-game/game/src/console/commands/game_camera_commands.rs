@@ -1,16 +1,11 @@
-#[cfg(feature = "mcp")]
 use std::time::Instant;
 
-#[cfg(feature = "mcp")]
-use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
+use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_switch::GameConsoleSwitch;
-#[cfg(feature = "mcp")]
 use crate::control::game_control_pose::GameControlPose;
-#[cfg(feature = "mcp")]
 use crate::control::game_control_stood::GameControlStood;
 
 /// The console's commands for what the view follows and where a camera stands. The free camera's are presentation's,
@@ -29,8 +24,8 @@ impl GameCameraCommands {
   /// The line that ends a free camera's flight, as Escape runs it.
   pub(crate) const LEAVE: &'static str = "free_camera off";
 
-  /// Puts the camera's commands into `registry`: `pose` only where the control endpoint is built, as it stands the
-  /// bridge's pose through the same code, held to the bridge's bounds.
+  /// Puts the camera's commands into `registry`: `pose` stands the bridge's pose through the same code, held to the
+  /// bridge's bounds.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(
       ConsoleCommand::new(
@@ -50,7 +45,6 @@ impl GameCameraCommands {
         state.with_camera(|camera| camera.go_to(argument.unwrap_or_default()))
       },
     ));
-    #[cfg(feature = "mcp")]
     registry.register(ConsoleCommand::new(
       "pose",
       "<x> <y> <z> [<tx> <ty> <tz>] [free]",
@@ -62,7 +56,6 @@ impl GameCameraCommands {
 
   /// Stands the pose `line` names as the bridge's pose stands it (`GameControlPose::stand_camera`): the actor's
   /// answered at the tick that takes it, or at once while paused; a free camera's at once.
-  #[cfg(feature = "mcp")]
   fn pose(state: &GameConsoleState<'_>, line: &str) -> ConsoleReply {
     let pose: GameControlPose = match GameControlPose::read(line) {
       Ok(pose) => pose,

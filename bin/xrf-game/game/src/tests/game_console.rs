@@ -359,12 +359,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
     .iter()
     .filter_map(|line| line.split_once(' ').map(|(name, _)| String::from(name)))
     .collect();
-  // `find` and `pose` are held to the bridge's bounds, so only a build with the control endpoint has them.
-  let bridged: [&str; 2] = if cfg!(feature = "mcp") {
-    ["find", "pose"]
-  } else {
-    ["", ""]
-  };
 
   assert_eq!(
     names,
@@ -377,7 +371,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "bind_sec",
       "debug_view",
       "draw",
-      bridged[0],
+      "find",
       "frame_times",
       "free_camera",
       "game_time",
@@ -390,7 +384,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "noclip",
       "panel",
       "pause",
-      bridged[1],
+      "pose",
       "quit",
       "save",
       "screenshot",
@@ -407,9 +401,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "window_input",
       "<variable>"
     ]
-    .into_iter()
-    .filter(|name| !name.is_empty())
-    .collect::<Vec<&str>>()
   );
 }
 
@@ -626,7 +617,6 @@ fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
   );
 }
 
-#[cfg(feature = "mcp")]
 #[test]
 fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
   let mut played: Played = Played::running(LoopSession::default());

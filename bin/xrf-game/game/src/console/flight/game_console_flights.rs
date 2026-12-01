@@ -116,7 +116,6 @@ impl GameConsoleFlights {
   }
 
   /// The answer of the agent's line `ticket`, once it came; none before, and none after it was taken.
-  #[cfg(any(feature = "mcp", test))]
   pub(crate) fn take_answer(&mut self, ticket: GameConsoleTicket) -> Option<ConsoleAnswer> {
     let index: usize = self.answered.iter().position(|answered| answered.ticket == ticket)?;
 
@@ -125,7 +124,6 @@ impl GameConsoleFlights {
 
   /// Forgets the agent's line `ticket`, whose answer nobody will take: its answer is dropped if it came, and never kept
   /// if it comes later, so no answer waits for good. The line is still shown in the drawer in its turn.
-  #[cfg(feature = "mcp")]
   pub(crate) fn forget_answer(&mut self, ticket: GameConsoleTicket) {
     self.answered.retain(|answered| answered.ticket != ticket);
 
@@ -137,7 +135,7 @@ impl GameConsoleFlights {
   }
 
   /// How many agents' answers wait to be taken.
-  #[cfg(all(test, feature = "mcp"))]
+  #[cfg(test)]
   pub(crate) fn count_answered(&self) -> usize {
     self.answered.len()
   }

@@ -3,8 +3,6 @@ pub(crate) mod game_alife_near;
 pub(crate) mod game_alife_near_object;
 pub(crate) mod game_alife_near_squad;
 pub(crate) mod game_alife_read;
-#[cfg(feature = "mcp")]
 pub(crate) mod game_alife_reading;
 pub(crate) mod game_alife_report;
-#[cfg(feature = "mcp")]
 pub(crate) mod game_alife_status_reading;

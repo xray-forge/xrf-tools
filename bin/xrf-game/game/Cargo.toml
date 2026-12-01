@@ -15,12 +15,10 @@ name = "xrf-game"
 path = "src/main.rs"
 
 [features]
-default = ["dlss", "mcp"]
+default = ["dlss"]
 # NVIDIA DLSS through the renderer, its SDK fetched into `.sdks` by `cargo make fetch-sdks`; a GPU without it resolves
 # with FSR instead.
 dlss = ["xrf-renderer/dlss"]
-# The control endpoint agents drive the game through, started only by `--mcp`.
-mcp = ["dep:xrf-game-mcp"]
 # Every crate's zones, the renderer's GPU zones and frame marks for a Tracy capture; built with the `tracy` profile.
 tracy = ["xrf-profiler/tracy"]
 # Every allocation in the capture too, with its call stack: for finding what holds memory, never for timing.
@@ -51,7 +49,7 @@ xrf-game-developer = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-game-hooks = { workspace = true }
 xrf-game-loop = { workspace = true }
-xrf-game-mcp = { workspace = true, optional = true }
+xrf-game-mcp = { workspace = true }
 xrf-game-movement = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-platform = { workspace = true }

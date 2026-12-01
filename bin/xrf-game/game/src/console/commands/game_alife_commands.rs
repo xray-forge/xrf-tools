@@ -1,24 +1,18 @@
-#[cfg(feature = "mcp")]
 use std::str::SplitWhitespace;
 
-#[cfg(feature = "mcp")]
-use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
-#[cfg(feature = "mcp")]
+use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 use xrf_game_mcp::GameReadSubject;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::alife::game_alife_read::GameAlifeRead;
-#[cfg(feature = "mcp")]
 use crate::read::find::game_find_read::GameFindRead;
 
 /// The console's commands for A-Life and its objects, each a read of its state between two of the loop's ticks.
 pub(crate) struct GameAlifeCommands;
 
 impl GameAlifeCommands {
-  /// Puts A-Life's commands into `registry`: `find` only where the control endpoint is built, as its bounds are the
-  /// bridge's `find` read's, which the line is held to in the same words.
+  /// Puts A-Life's commands into `registry`: `find` is held to the bridge's `find` read's bounds, in the same words.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
       "alife_status",
@@ -26,7 +20,6 @@ impl GameAlifeCommands {
       "where A-Life stands: its objects online and in squads, its distances, its last update",
       |state: &mut GameConsoleState<'_>, _| state.ask(GameAlifeRead::STATUS),
     ));
-    #[cfg(feature = "mcp")]
     registry.register(ConsoleCommand::new(
       "find",
       "<text> [count]",
@@ -39,7 +32,6 @@ impl GameAlifeCommands {
 
   /// Finds what `line` names, one word to look for and a count, as the bridge's `find` read does and held to its
   /// bounds by its own check.
-  #[cfg(feature = "mcp")]
   fn find(state: &GameConsoleState<'_>, line: &str) -> ConsoleReply {
     let mut words: SplitWhitespace<'_> = line.split_whitespace();
     let text: String = words.next().map(str::to_owned).unwrap_or_default();

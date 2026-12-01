@@ -1,21 +1,15 @@
 mod fixtures;
 mod game_alife_panel;
 mod game_alife_read;
-#[cfg(feature = "mcp")]
 mod game_alife_reading;
-#[cfg(feature = "mcp")]
 mod game_arguments;
 mod game_audio_panel;
 mod game_bar;
 mod game_bindings;
 mod game_console;
-#[cfg(feature = "mcp")]
 mod game_control;
-#[cfg(feature = "mcp")]
 mod game_control_input;
-#[cfg(feature = "mcp")]
 mod game_control_pose;
-#[cfg(feature = "mcp")]
 mod game_control_read;
 mod game_creature_looks;
 mod game_debug_view;
@@ -29,7 +23,6 @@ mod game_frame_report;
 mod game_frame_times;
 mod game_free_flight;
 mod game_graphics_panel;
-#[cfg(feature = "mcp")]
 mod game_input_steps;
 mod game_inspect_read;
 mod game_inspector_panel;
@@ -48,7 +41,6 @@ mod game_readout_lines;
 mod game_recording;
 mod game_screenshot;
 mod game_sound_read;
-#[cfg(feature = "mcp")]
 mod game_sound_reading;
 mod game_state;
 mod game_state_digest;

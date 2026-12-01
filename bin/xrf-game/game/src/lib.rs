@@ -4,7 +4,6 @@
 
 pub(crate) mod arguments;
 pub(crate) mod console;
-#[cfg(feature = "mcp")]
 pub(crate) mod control;
 pub(crate) mod developer;
 pub(crate) mod directories;
