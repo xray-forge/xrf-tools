@@ -1,5 +1,5 @@
-use xrf_game_console::ConsoleAnswer;
-use xrf_game_loop::LoopStepper;
+use xrf_game_console::{ConsoleAnswer, Pending};
+use xrf_game_loop::{GameLoop, LoopStepper};
 
 use crate::state::game_state::GameState;
 
@@ -18,4 +18,22 @@ pub(crate) trait GameRead: Send + 'static {
 
   /// The lines `report` is shown as in the console, on the main thread.
   fn describe(report: Self::Report) -> ConsoleAnswer;
+
+  /// Asks `game_loop` for this read between two of its ticks, paused or not (`GameLoop::snapshot`), its report made
+  /// the asker's answer by `map` where it is taken, and `lost` answered once the loop stopped before reading.
+  fn ask<T: 'static>(
+    self,
+    game_loop: &GameLoop<GameState>,
+    map: impl FnOnce(Self::Report) -> T + 'static,
+    lost: &str,
+  ) -> Pending<T>
+  where
+    Self: Sized,
+  {
+    Pending::new(
+      game_loop.snapshot(move |stepper: &LoopStepper<GameState>| self.read(stepper)),
+      map,
+      lost,
+    )
+  }
 }

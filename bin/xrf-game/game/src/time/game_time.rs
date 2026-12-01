@@ -1,7 +1,10 @@
 use std::time::Duration;
 
+use xrf_game_loop::LoopOutcome;
+
 use crate::time::game_clock::GameClock;
 use crate::time::game_time_command::GameTimeCommand;
+use crate::time::game_time_refusal::GameTimeRefusal;
 
 /// The game's own time: what a save keeps and what the game sets (a sleep, a loaded save, a changed time factor), kept
 /// in the game's state rather than in the loop, which counts only ticks. Whole milliseconds of game time since the game
@@ -41,9 +44,13 @@ impl GameTime {
     self.elapsed = self.elapsed.saturating_add(game.round() as u64);
   }
 
-  /// Does what `command` asks of the time: a new factor from now, or a move forward to a time of day.
-  pub fn apply(&mut self, command: GameTimeCommand) {
+  /// Does what `command` asks of the time: a new factor from now, or a move forward to a time of day; a factor that is
+  /// no number above zero is refused, the factor left as it was.
+  pub fn apply(&mut self, command: GameTimeCommand) -> LoopOutcome<GameTimeRefusal> {
     match command {
+      GameTimeCommand::SetFactor { factor } if !(factor.is_finite() && factor > 0.0) => {
+        return LoopOutcome::Refused(GameTimeRefusal::Factor { factor });
+      }
       GameTimeCommand::SetFactor { factor } => self.clock.factor = factor,
       GameTimeCommand::AdvanceTo { time_of_day } => {
         let day: u64 = u64::from(GameClock::DAY_MILLISECONDS);
@@ -53,5 +60,7 @@ impl GameTime {
         self.elapsed = self.elapsed.saturating_add(ahead);
       }
     }
+
+    LoopOutcome::Taken
   }
 }

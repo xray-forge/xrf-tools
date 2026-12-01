@@ -1,9 +1,9 @@
+use std::fmt::Display;
 use std::path::Path;
 use std::sync::Mutex;
-use std::sync::mpsc::Receiver;
 
-use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsolePending, ConsoleReply, ConsoleVariable};
-use xrf_game_loop::{GameLoop, LoopStepper};
+use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleVariable, Pending};
+use xrf_game_loop::{GameLoop, LoopAnswer, LoopOutcome, LoopRefusal};
 use xrf_game_settings::{GameSettingDescription, GameSettingEntry, GameSettingsStore};
 
 use crate::console::game_console_effect::GameConsoleEffect;
@@ -20,6 +20,7 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::read::game_read::GameRead;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_command::GameCommand;
+use crate::state::game_refusal::GameRefusal;
 use crate::state::game_state::GameState;
 use crate::timing::game_main_times::GameMainTimes;
 use crate::timing::game_tick_times::GameTickTimes;
@@ -49,32 +50,54 @@ impl GameConsoleState<'_> {
   /// so.
   pub(crate) const NO_GAME: &'static str = "No game runs yet: the level is still opening";
 
-  /// Asks the running game `read`, answered once the loop read it at its next tick's start, which wakes the main
-  /// thread; at once where no game runs yet.
+  /// Asks the running game `read`, answered once the loop read it between two ticks, which wakes the main thread; at
+  /// once where no game runs yet.
   pub(crate) fn ask<Q: GameRead>(&self, read: Q) -> ConsoleReply {
     let Some(game) = self.get_loop() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
     };
-    let report: Receiver<Q::Report> = game.snapshot(move |stepper: &LoopStepper<GameState>| read.read(stepper));
 
-    ConsoleReply::Later(ConsolePending::new(report, Q::describe))
+    ConsoleReply::Later(read.ask(game, Q::describe, ConsoleReply::LOST))
   }
 
-  /// Sends `command` to the running game's loop, answering `done` where the loop takes it, and that the tick taking it
-  /// waits for the game to step again where it is paused; why not where it does not: no game runs yet, or the loop's
-  /// refusal (`GameLoop::send`: a replay lets live commands go, or it stopped).
-  pub(crate) fn send(&self, command: GameCommand, done: &str) -> ConsoleAnswer {
+  /// Sends `command` to the running game's loop, answering `done` once the tick that takes it took it, or
+  /// `Not taken: <why>` where the state refused it; at once, why not where the loop does not take it: no game runs
+  /// yet, or the loop's refusal (`GameLoop::send`: a replay lets live commands go, or it stopped). While the game is
+  /// paused no tick comes to answer, so it answers `done` at once with that the tick taking it waits for the game to
+  /// step again, a refusal then left to the log as the player's commands leave theirs.
+  pub(crate) fn send(&self, command: GameCommand, done: &str) -> ConsoleReply {
     let Some(game) = self.get_loop() else {
-      return ConsoleAnswer::fail(Self::NO_GAME);
+      return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
     };
 
-    match game.send(command) {
-      Ok(()) if game.get_feed().is_paused() => {
-        ConsoleAnswer::succeed(vec![String::from(done), String::from(GameConsolePace::TAKEN_LATER)])
-      }
-      Ok(()) => ConsoleAnswer::succeed(vec![String::from(done)]),
-      Err(refusal) => ConsoleAnswer::fail(format!("Not taken: {refusal}")),
+    if game.get_feed().is_paused() {
+      return ConsoleReply::Now(match game.send(command) {
+        Ok(()) => ConsoleAnswer::succeed(vec![String::from(done), String::from(GameConsolePace::TAKEN_LATER)]),
+        Err(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
+      });
     }
+
+    match game.send_answered(command) {
+      Ok(answer) => {
+        let done: String = String::from(done);
+
+        ConsoleReply::Later(Pending::new(
+          answer,
+          move |answer: LoopAnswer<GameRefusal>| match answer.outcome {
+            LoopOutcome::Taken => ConsoleAnswer::succeed(vec![done]),
+            LoopOutcome::Refused(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
+          },
+          // The loop stopped before the tick that would have taken it.
+          Self::describe_not_taken(LoopRefusal::Stopped),
+        ))
+      }
+      Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(Self::describe_not_taken(refusal))),
+    }
+  }
+
+  /// How a command the loop or the state did not take is said, for `refusal`.
+  fn describe_not_taken(refusal: impl Display) -> String {
+    format!("Not taken: {refusal}")
   }
 
   /// Runs `act` on the running game's pace, answering what it answers; where no game runs yet, that none does.

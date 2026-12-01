@@ -5,12 +5,12 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::{Duration, Instant};
 
 use log::{LevelFilter, Log, Metadata, Record};
-use xrf_game_console::{ConsoleAnswer, ConsoleChoice, ConsoleCompletion, ConsolePending, ConsoleReply};
+use xrf_game_console::{ConsoleAnswer, ConsoleChoice, ConsoleCompletion, ConsoleReply};
 use xrf_game_developer::{DeveloperPanelKind, DeveloperToast, DeveloperWeatherPanel};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopPace, LoopPauseReason, LoopSession, LoopStepper, LoopWitness,
 };
-use xrf_game_movement::{MovementCamera, MovementMode};
+use xrf_game_movement::{MovementCamera, MovementCommand, MovementMode};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_math::glam::Vec3;
@@ -33,6 +33,7 @@ use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
+use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_music::GameConsoleMusic;
@@ -56,6 +57,7 @@ use crate::state::game_state::GameState;
 use crate::tests::fixtures::{
   CommandCount, GameScreenshotAskedFixture, LEVEL, STALKERS, StillView, console, player_id, screenshot_saved, state,
 };
+use crate::time::game_time_command::GameTimeCommand;
 use crate::timing::game_main_lap::GameMainLap;
 use crate::timing::game_main_times::GameMainTimes;
 use crate::view::game_viewpoint::GameViewpoint;
@@ -177,6 +179,30 @@ impl Played {
     }
   }
 
+  /// Sends `command` to the running game as a console line does, answering `done` once taken, as the console answers.
+  fn send(&mut self, command: GameCommand, done: &str) -> ConsoleReply {
+    let mut effects: Vec<GameConsoleEffect> = Vec::new();
+    let state: GameConsoleState<'_> = GameConsoleState {
+      settings: &mut self.store,
+      panels: &mut self.panels,
+      window_input: &mut self.window_input,
+      main_times: &self.main_times,
+      effects: &mut effects,
+      game: self.game.as_ref().map(|game_loop| GameConsoleGame {
+        game_loop,
+        weather: GameConsoleWeather {
+          weather: &mut self.weather,
+          view: &StillView,
+        },
+        music: GameConsoleMusic { view: &StillView },
+        frame_times: &self.frame_times,
+        viewpoint: &self.viewpoint,
+      }),
+    };
+
+    state.send(command, done)
+  }
+
   /// The running loop's tick, read between two of its ticks.
   fn read_tick(&self) -> u64 {
     self
@@ -194,7 +220,7 @@ fn wait_answer(reply: &mut ConsoleReply) -> ConsoleAnswer {
   let deadline: Instant = Instant::now() + WAIT;
 
   loop {
-    if let Some(answer) = reply.try_answer() {
+    if let Some(answer) = reply.try_answer(Instant::now()) {
       return answer.clone();
     }
 
@@ -463,7 +489,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
   let answer: ConsoleAnswer = wait_answer(&mut reply);
 
   assert!(
-    !answer.is_failed || answer == ConsoleAnswer::fail(ConsolePending::LOST),
+    !answer.is_failed || answer == ConsoleAnswer::fail(ConsoleReply::LOST),
     "{answer:?}"
   );
 }
@@ -517,7 +543,7 @@ fn says_a_movement_command_is_not_taken_while_a_recorded_session_replays() {
   }
 
   assert_eq!(
-    played.run("noclip"),
+    wait_answer(&mut played.ask("noclip")),
     ConsoleAnswer::succeed(vec![String::from("Movement switched")])
   );
 }
@@ -530,17 +556,17 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
     wait_answer(&mut played.ask("al_time_factor")).lines,
     vec!["al_time_factor = 10"]
   );
+  // Each answered once the tick that takes it took it.
   assert_eq!(
-    played.run("al_time_factor 60"),
+    wait_answer(&mut played.ask("al_time_factor 60")),
     ConsoleAnswer::succeed(vec![String::from("al_time_factor = 60")])
   );
   assert_eq!(
-    played.run("game_time 22:00"),
+    wait_answer(&mut played.ask("game_time 22:00")),
     ConsoleAnswer::succeed(vec![String::from("Game time moves forward to 22:00")])
   );
 
-  // Both taken by a later tick than a read may stand between, in the order sent; the day runs on from 22:00 at a minute
-  // a second.
+  // Both taken in the order sent; the day runs on from 22:00 at a minute a second.
   let deadline: Instant = Instant::now() + WAIT;
 
   loop {
@@ -559,6 +585,135 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
   assert!(played.run("al_time_factor 0").is_failed);
   assert!(played.run("al_time_factor fast").is_failed);
   assert!(played.run("game_time 25:00").is_failed);
+}
+
+#[test]
+fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
+  let mut played: Played = Played::running(LoopSession::default());
+  let refused: ConsoleAnswer = wait_answer(&mut played.send(
+    GameCommand::Time(GameTimeCommand::SetFactor { factor: 0.0 }),
+    "al_time_factor = 0",
+  ));
+
+  assert_eq!(
+    refused,
+    ConsoleAnswer::fail("Not taken: a time factor of 0 is no number of game seconds a second above 0")
+  );
+
+  // The factor stands as it was, and one the state takes is answered done.
+  assert_eq!(
+    wait_answer(&mut played.ask("al_time_factor")).lines,
+    vec!["al_time_factor = 10"]
+  );
+  assert_eq!(
+    wait_answer(&mut played.send(
+      GameCommand::Time(GameTimeCommand::SetFactor { factor: 6.0 }),
+      "al_time_factor = 6"
+    )),
+    ConsoleAnswer::succeed(vec![String::from("al_time_factor = 6")])
+  );
+}
+
+#[cfg(feature = "mcp")]
+#[test]
+fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
+  let mut played: Played = Played::running(LoopSession::default());
+  let refused: ConsoleAnswer = wait_answer(&mut played.send(
+    GameCommand::Time(GameTimeCommand::SetFactor { factor: f32::INFINITY }),
+    "al_time_factor = inf",
+  ));
+  let response: serde_json::Value = serde_json::to_value(
+    crate::control::game_control::GameControl::describe_console_answer("7", refused),
+  )
+  .expect("JSON");
+  let error: String = response["error"].as_str().expect("a failure").to_owned();
+
+  assert_eq!(
+    xrf_game_mcp::GameFailure::Game(error).to_string(),
+    "The game refused: Not taken: a time factor of inf is no number of game seconds a second above 0"
+  );
+}
+
+#[test]
+fn answers_a_command_sent_while_paused_at_once_and_one_to_a_stopped_loop_not_taken() {
+  let mut played: Played = Played::running(LoopSession::default());
+
+  wait_answer(&mut played.ask("pause on"));
+  wait_still(&played);
+
+  // No tick comes to answer it while paused, so it is answered as sent, a refusal then left to the log.
+  assert!(matches!(
+    played.send(
+      GameCommand::Time(GameTimeCommand::SetFactor { factor: -1.0 }),
+      "al_time_factor = -1"
+    ),
+    ConsoleReply::Now(ConsoleAnswer { ref lines, is_failed: false })
+      if lines[..] == ["al_time_factor = -1", "Taken once the game steps again"]
+  ));
+
+  wait_answer(&mut played.ask("pause off"));
+
+  // Sent while running, then the loop stopped before a tick took it: the answer says so rather than waiting.
+  let mut reply: ConsoleReply = played.send(GameCommand::Movement(MovementCommand::ToggleMode), "Movement switched");
+
+  drop(played.game.take());
+
+  let answer: ConsoleAnswer = wait_answer(&mut reply);
+
+  assert!(
+    answer == ConsoleAnswer::succeed(vec![String::from("Movement switched")])
+      || answer == ConsoleAnswer::fail("Not taken: the game loop stopped"),
+    "{answer:?}"
+  );
+}
+
+#[test]
+fn answers_a_line_the_game_never_answers_at_its_deadline_and_shows_the_lines_after_it() {
+  let mut flights: GameConsoleFlights = GameConsoleFlights::default();
+  // Kept, so the line's reply can still come: a live loop that hangs.
+  let (_stuck, stuck_reply) = mpsc::channel::<u32>();
+  let now: Instant = Instant::now();
+
+  flights.begin(
+    "status",
+    ConsoleReply::later(stuck_reply, |_| ConsoleAnswer::default()),
+    GameConsoleAsker::Agent,
+    now,
+  );
+  flights.begin(
+    "panel",
+    ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("Panels: none open")])),
+    GameConsoleAsker::Drawer,
+    now,
+  );
+  flights.settle(now + GameConsoleFlights::ANSWER_DEADLINE - Duration::from_millis(1));
+
+  assert!(
+    flights.take_shown().is_empty(),
+    "the quick line waits behind the slow one"
+  );
+
+  flights.settle(now + GameConsoleFlights::ANSWER_DEADLINE);
+
+  let late: ConsoleAnswer = ConsoleAnswer::fail("No answer came in 20 s: the game did not answer the line");
+
+  assert_eq!(
+    flights.take_shown(),
+    vec![
+      GameConsoleShown {
+        text: String::from("status"),
+        asker: GameConsoleAsker::Agent,
+        answer: late.clone(),
+      },
+      GameConsoleShown {
+        text: String::from("panel"),
+        asker: GameConsoleAsker::Drawer,
+        answer: ConsoleAnswer::succeed(vec![String::from("Panels: none open")]),
+      },
+    ]
+  );
+  // An agent hears the same, short of the bridge's own wait.
+  assert_eq!(flights.take_answer(GameConsoleTicket(0)), Some(late));
 }
 
 #[test]
@@ -1023,22 +1178,26 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
   let (slow, slow_reply) = mpsc::channel::<u32>();
   let (agent, agent_reply) = mpsc::channel::<u32>();
   let describe = |number: u32| ConsoleAnswer::succeed(vec![format!("{number} came")]);
+  let now: Instant = Instant::now();
 
   flights.begin(
     "slow",
-    ConsoleReply::Later(ConsolePending::new(slow_reply, describe)),
+    ConsoleReply::later(slow_reply, describe),
     GameConsoleAsker::Drawer,
+    now,
   );
 
   let quick: GameConsoleTicket = flights.begin(
     "quick",
     ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("at once")])),
     GameConsoleAsker::Agent,
+    now,
   );
   let later: GameConsoleTicket = flights.begin(
     "agent",
-    ConsoleReply::Later(ConsolePending::new(agent_reply, describe)),
+    ConsoleReply::later(agent_reply, describe),
     GameConsoleAsker::Agent,
+    now,
   );
 
   // The quick line waits behind the slow one in the drawer, but its agent has its answer already, once.
@@ -1050,7 +1209,7 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
   assert_eq!(flights.take_answer(quick), None);
 
   agent.send(9).expect("awaited");
-  flights.settle();
+  flights.settle(now);
 
   assert_eq!(
     flights.take_answer(later),
@@ -1060,7 +1219,7 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
 
   // A reply that can never come answers so, and lets every line behind it show.
   drop(slow);
-  flights.settle();
+  flights.settle(now);
 
   let shown = |text: &str, asker: GameConsoleAsker, answer: ConsoleAnswer| GameConsoleShown {
     text: String::from(text),
@@ -1074,7 +1233,7 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
       shown(
         "slow",
         GameConsoleAsker::Drawer,
-        ConsoleAnswer::fail(ConsolePending::LOST)
+        ConsoleAnswer::fail(ConsoleReply::LOST)
       ),
       shown(
         "quick",
@@ -1139,14 +1298,16 @@ fn logs_each_line_run_once_with_who_ran_it_and_not_its_answer() {
   let log: &KeptLog = KeptLog::install();
   let mut flights: GameConsoleFlights = GameConsoleFlights::default();
   let answer = || ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("an answer kept unlogged")]));
+  let now: Instant = Instant::now();
 
-  flights.begin("pause on 4f1c", answer(), GameConsoleAsker::Key);
-  flights.begin("step 7 4f1c", answer(), GameConsoleAsker::Agent);
-  flights.begin("tools on 4f1c", answer(), GameConsoleAsker::Tools);
+  flights.begin("pause on 4f1c", answer(), GameConsoleAsker::Key, now);
+  flights.begin("step 7 4f1c", answer(), GameConsoleAsker::Agent, now);
+  flights.begin("tools on 4f1c", answer(), GameConsoleAsker::Tools, now);
   flights.begin(
     &format!("panel {} 4f1c", "x".repeat(2_000)),
     answer(),
     GameConsoleAsker::Drawer,
+    now,
   );
 
   let logged: Vec<String> = log.find("4f1c");
@@ -1488,7 +1649,7 @@ fn a_command_sent_while_paused_says_when_it_is_taken() {
 
   wait_answer(&mut played.ask("pause off"));
 
-  assert_eq!(played.run("noclip").lines, ["Movement switched"]);
+  assert_eq!(wait_answer(&mut played.ask("noclip")).lines, ["Movement switched"]);
 }
 
 /// Waits until the running loop published its first frame, which the actor's view is read from.
@@ -1691,7 +1852,10 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
   ] {
     let mut reply: ConsoleReply = played.ask(line);
 
-    assert!(reply.try_answer().is_none(), "'{line}' answers once saved");
+    assert!(
+      reply.try_answer(Instant::now()).is_none(),
+      "'{line}' answers once saved"
+    );
     assert_eq!(
       played.answer_screenshots(|kind| Ok(screenshot_saved(kind))),
       asked(kind),

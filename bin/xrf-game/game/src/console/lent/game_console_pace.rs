@@ -1,4 +1,4 @@
-use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
+use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopPace, LoopPaceTaken, LoopStepTaken};
 
 use crate::console::game_console_switch::GameConsoleSwitch;
@@ -35,15 +35,12 @@ impl GameConsolePace<'_> {
     };
 
     if is_held {
-      ConsoleReply::Later(ConsolePending::new(
-        self.game_loop.pause(GamePauseReason::DEVELOPER),
-        Self::describe_paused,
-      ))
+      ConsoleReply::later(self.game_loop.pause(GamePauseReason::DEVELOPER), Self::describe_paused)
     } else {
-      ConsoleReply::Later(ConsolePending::new(
+      ConsoleReply::later(
         self.game_loop.resume(GamePauseReason::DEVELOPER),
         Self::describe_resumed,
-      ))
+      )
     }
   }
 
@@ -63,10 +60,10 @@ impl GameConsolePace<'_> {
       )));
     };
 
-    ConsoleReply::Later(ConsolePending::new(
+    ConsoleReply::later(
       self.game_loop.step(GamePauseReason::DEVELOPER, ticks),
       Self::describe_step,
-    ))
+    )
   }
 
   /// What a pause answers once taken: where the game stands still, after the step it stopped where one ran, as

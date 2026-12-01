@@ -1,6 +1,9 @@
+use std::convert::Infallible;
+
 use xrf_error::{XrfError, XrfResult};
 
 use crate::clock::loop_time::LoopTime;
+use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
 use crate::state::loop_system::LoopSystem;
 use crate::timing::loop_span::LoopSpan;
@@ -22,12 +25,13 @@ pub(crate) struct TestCounter {
   pub is_failing: bool,
 }
 
-/// A command to the test state.
+/// A command to the test state; `Refuse` it always refuses, changing nothing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum TestCommand {
   Add(f32),
   SetSpeed(f32),
   Fail,
+  Refuse,
 }
 
 /// The test state's value as published.
@@ -36,10 +40,13 @@ pub(crate) struct TestFrame(pub f32);
 
 impl LoopSystem for TestCounter {
   type Command = f32;
+  type Refusal = Infallible;
   type Context<'a> = &'a f32;
 
-  fn apply(&mut self, value: f32) {
+  fn apply(&mut self, value: f32) -> LoopOutcome<Infallible> {
     self.value += value;
+
+    LoopOutcome::Taken
   }
 
   fn step(&mut self, time: &LoopTime, speed: &f32) -> XrfResult<()> {
@@ -57,6 +64,9 @@ impl LoopSystem for TestCounter {
 impl TestState {
   /// The counter's step, the one span it times.
   pub(crate) const COUNTER: LoopSpan = LoopSpan::new(0, "counter");
+
+  /// Why it refuses `TestCommand::Refuse`.
+  pub(crate) const REFUSAL: &'static str = "the test state refuses this command";
 }
 
 impl LoopState for TestState {
@@ -64,15 +74,19 @@ impl LoopState for TestState {
   type Frame = TestFrame;
   /// The value each step left, told every step.
   type Event = f32;
+  type Refusal = String;
 
   const SPANS: &'static [LoopSpan] = &[Self::COUNTER];
 
-  fn apply(&mut self, command: TestCommand) {
+  fn apply(&mut self, command: TestCommand) -> LoopOutcome<String> {
     match command {
-      TestCommand::Add(value) => self.counter.apply(value),
+      TestCommand::Add(value) => return self.counter.apply(value).map_refusal(|never| match never {}),
       TestCommand::SetSpeed(speed) => self.speed = speed,
       TestCommand::Fail => self.counter.is_failing = true,
+      TestCommand::Refuse => return LoopOutcome::Refused(String::from(Self::REFUSAL)),
     }
+
+    LoopOutcome::Taken
   }
 
   fn step(&mut self, time: &LoopTime, events: &mut Vec<f32>, spans: &mut LoopSpans<'_>) -> XrfResult<()> {

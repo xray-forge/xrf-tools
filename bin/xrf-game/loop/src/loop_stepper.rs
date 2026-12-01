@@ -4,6 +4,7 @@ use xrf_error::XrfResult;
 
 use crate::clock::loop_time::LoopTime;
 use crate::feed::loop_frame::LoopFrame;
+use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
 use crate::timing::loop_spans::LoopSpans;
 
@@ -33,7 +34,8 @@ impl<S: LoopState> LoopStepper<S> {
   }
 
   /// Takes the commands that arrived since the last tick, in the order they arrived, and moves the state on a step,
-  /// answering what the step told presentation; its spans are not timed.
+  /// answering what the step told presentation; what the state made of each command is not answered, and its spans
+  /// are not timed.
   ///
   /// # Errors
   ///
@@ -50,14 +52,29 @@ impl<S: LoopState> LoopStepper<S> {
   pub fn step_timed(
     &mut self,
     commands: impl IntoIterator<Item = S::Command>,
+    spans: LoopSpans<'_>,
+  ) -> XrfResult<Vec<S::Event>> {
+    self.step_answered(commands, spans, drop)
+  }
+
+  /// Steps as `step_timed` does, handing `answer` what the state made of each command, in the order it took them,
+  /// before it steps; a refused command is taken by the tick all the same, its refusal the state's answer.
+  ///
+  /// # Errors
+  ///
+  /// Returns the fault the step met; the tick then stands where it was.
+  pub fn step_answered(
+    &mut self,
+    commands: impl IntoIterator<Item = S::Command>,
     mut spans: LoopSpans<'_>,
+    mut answer: impl FnMut(LoopOutcome<S::Refusal>),
   ) -> XrfResult<Vec<S::Event>> {
     xrf_profiler::scope!("loop step");
 
     let mut events: Vec<S::Event> = Vec::new();
 
     for command in commands {
-      self.state.apply(command);
+      answer(self.state.apply(command));
     }
 
     self.state.step(&self.time, &mut events, &mut spans)?;

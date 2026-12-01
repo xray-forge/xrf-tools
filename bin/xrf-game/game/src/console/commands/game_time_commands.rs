@@ -36,7 +36,7 @@ impl GameTimeCommands {
       "shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| match argument {
         None => state.ask(GameTimeFactorRead),
-        Some(text) => ConsoleReply::Now(Self::set_factor(state, text)),
+        Some(text) => Self::set_factor(state, text),
       },
     ));
     registry.register(ConsoleCommand::new(
@@ -45,22 +45,23 @@ impl GameTimeCommands {
       "shows the time of day, or moves the game's time forward to the next hh:mm, never back",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| match argument {
         None => state.ask(GameTimeOfDayRead),
-        Some(text) => ConsoleReply::Now(Self::advance(state, text)),
+        Some(text) => Self::advance(state, text),
       },
     ));
   }
 
-  /// Sends the factor `text` names, one above zero as X-Ray takes, to the loop.
-  fn set_factor(state: &GameConsoleState<'_>, text: &str) -> ConsoleAnswer {
+  /// Sends the factor `text` names, one above zero as X-Ray takes, to the loop; the time refuses any other too, but a
+  /// line is told before anything is sent.
+  fn set_factor(state: &GameConsoleState<'_>, text: &str) -> ConsoleReply {
     let Some(factor) = text
       .trim()
       .parse::<f32>()
       .ok()
       .filter(|factor| factor.is_finite() && *factor > 0.0)
     else {
-      return ConsoleAnswer::fail(format!(
+      return ConsoleReply::Now(ConsoleAnswer::fail(format!(
         "'{text}' is no factor: give game seconds a second above 0, as 6"
-      ));
+      )));
     };
 
     state.send(
@@ -70,9 +71,11 @@ impl GameTimeCommands {
   }
 
   /// Sends a move forward to the time of day `text` names to the loop.
-  fn advance(state: &GameConsoleState<'_>, text: &str) -> ConsoleAnswer {
+  fn advance(state: &GameConsoleState<'_>, text: &str) -> ConsoleReply {
     let Some(time_of_day) = Self::read_time_of_day(text) else {
-      return ConsoleAnswer::fail(format!("'{text}' is no time of day: give hh:mm, as 22:00"));
+      return ConsoleReply::Now(ConsoleAnswer::fail(format!(
+        "'{text}' is no time of day: give hh:mm, as 22:00"
+      )));
     };
 
     state.send(

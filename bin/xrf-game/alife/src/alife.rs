@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_hooks::EventBuffer;
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_game_objects::ObjectRegistry;
 
 use crate::alife_context::AlifeContext;
@@ -92,9 +92,10 @@ impl Alife {
 impl LoopSystem for Alife {
   /// Nothing from outside steers it yet.
   type Command = Infallible;
+  type Refusal = Infallible;
   type Context<'a> = AlifeContext<'a>;
 
-  fn apply(&mut self, command: Infallible) {
+  fn apply(&mut self, command: Infallible) -> LoopOutcome<Infallible> {
     match command {}
   }
 

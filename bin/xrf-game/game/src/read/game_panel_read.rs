@@ -1,7 +1,8 @@
-use std::sync::mpsc::{Receiver, TryRecvError};
+use std::convert;
 use std::time::{Duration, Instant};
 
-use xrf_game_loop::{GameLoop, LoopStepper};
+use xrf_game_console::Pending;
+use xrf_game_loop::GameLoop;
 
 use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
@@ -13,7 +14,7 @@ pub(crate) struct GamePanelRead<R: GameRead> {
   /// How long after one read is asked the next may be.
   period: Duration,
   /// The answer of the read in flight, none while none is.
-  pending: Option<Receiver<R::Report>>,
+  pending: Option<Pending<R::Report>>,
   /// When the last read was asked, none before the first.
   asked: Option<Instant>,
   /// The last report that came.
@@ -39,22 +40,21 @@ impl<R: GameRead> GamePanelRead<R> {
 
   /// Takes the answer of the read in flight where it came, at `now`, answering whether a new report came.
   pub(crate) fn poll(&mut self, now: Instant) -> bool {
-    let Some(pending) = self.pending.as_ref() else {
+    let Some(answer) = self.pending.as_mut().and_then(|pending| pending.try_take(now)) else {
       return false;
     };
 
-    match pending.try_recv() {
+    self.pending = None;
+
+    match answer {
       Ok(report) => {
-        self.pending = None;
         self.report = Some(report);
         self.answered = Some(now);
         self.is_lost = false;
 
         true
       }
-      Err(TryRecvError::Empty) => false,
-      Err(TryRecvError::Disconnected) => {
-        self.pending = None;
+      Err(_) => {
         self.is_lost = true;
 
         false
@@ -81,7 +81,8 @@ impl<R: GameRead> GamePanelRead<R> {
   /// Asks `game_loop` for `read` at `now` at once, whatever its period says, letting go of the read in flight: what a
   /// panel asks as what it shows changes, which the read in flight no longer answers.
   pub(crate) fn ask(&mut self, game_loop: &GameLoop<GameState>, read: R, now: Instant) {
-    self.pending = Some(game_loop.snapshot(move |stepper: &LoopStepper<GameState>| read.read(stepper)));
+    // The panel says a lost read as its age, not in words.
+    self.pending = Some(read.ask(game_loop, convert::identity, "the game loop stopped before it read"));
     self.asked = Some(now);
   }
 

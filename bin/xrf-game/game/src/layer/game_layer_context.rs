@@ -115,7 +115,7 @@ impl<'a> GameLayerContext<'a> {
       }
     }
 
-    self.console_flights.begin(text, reply, asker)
+    self.console_flights.begin(text, reply, asker, Instant::now())
   }
 
   /// Takes the screenshot `ask` asks of the view as it stands now, answered on its reply once the writer saved it, or
@@ -152,9 +152,9 @@ impl<'a> GameLayerContext<'a> {
   }
 
   /// Polls the console lines still awaiting their answers: an agent's handed over as it comes, the drawer's readied in
-  /// order. Play calls it once a frame, before the layers update.
+  /// order, one past its deadline answered that none came. Play calls it once a frame, before the layers update.
   pub(crate) fn settle_console(&mut self) {
-    self.console_flights.settle();
+    self.console_flights.settle(Instant::now());
   }
 
   /// The answer of the agent's console line `ticket`, once it came; none before.

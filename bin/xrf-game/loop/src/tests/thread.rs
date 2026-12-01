@@ -1,5 +1,5 @@
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
 use std::sync::{Arc, Mutex};
 use std::task::{Wake, Waker};
 use std::time::{Duration, Instant};
@@ -11,8 +11,10 @@ use crate::loop_stepper::LoopStepper;
 use crate::record::loop_command_log::LoopCommandLog;
 use crate::record::loop_session::LoopSession;
 use crate::record::loop_witness::LoopWitness;
+use crate::state::loop_outcome::LoopOutcome;
 use crate::tests::test_state::{TestCommand, TestFrame, TestState};
 use crate::thread::game_loop::GameLoop;
+use crate::thread::loop_answer::LoopAnswer;
 use crate::thread::loop_pace_taken::LoopPaceTaken;
 use crate::thread::loop_pause_reason::LoopPauseReason;
 use crate::thread::loop_refusal::LoopRefusal;
@@ -426,6 +428,114 @@ fn replays_a_witnessed_session_to_the_same_values_then_takes_live_commands() {
     assert!(Instant::now() < deadline, "the loop never took a live command");
     std::thread::sleep(Duration::from_millis(1));
   }
+}
+
+#[test]
+fn answers_a_command_sent_with_a_reply_at_the_tick_that_takes_it_taken_or_refused() {
+  let thread: GameLoop<TestState> = start();
+
+  wait_past(&thread, 1);
+
+  let paused: u64 = pause_at(&thread, DEVELOPER);
+  let added: Receiver<LoopAnswer<String>> = thread
+    .send_answered(TestCommand::Add(2.0))
+    .expect("the thread takes commands while paused");
+
+  // Sent alone, as the player sends, between two answered ones: its outcome goes to nobody, and each answer to its own.
+  thread.send(TestCommand::Add(3.0)).expect("the thread takes commands");
+
+  let refused: Receiver<LoopAnswer<String>> = thread
+    .send_answered(TestCommand::Refuse)
+    .expect("the thread takes commands while paused");
+
+  std::thread::sleep(Duration::from_millis(30));
+  assert_eq!(
+    added.try_recv(),
+    Err(TryRecvError::Empty),
+    "a paused loop takes nothing until it steps"
+  );
+
+  step(&thread, DEVELOPER, 1);
+
+  assert_eq!(
+    added.recv_timeout(WAIT),
+    Ok(LoopAnswer {
+      tick: paused,
+      outcome: LoopOutcome::Taken
+    })
+  );
+  assert_eq!(
+    refused.recv_timeout(WAIT),
+    Ok(LoopAnswer {
+      tick: paused,
+      outcome: LoopOutcome::Refused(String::from(TestState::REFUSAL))
+    })
+  );
+  assert_eq!(
+    wait_still(&thread),
+    paused + 1,
+    "a refused command is taken by the tick all the same"
+  );
+
+  let value: f32 = thread
+    .snapshot(|stepper| stepper.get_state().counter.value)
+    .recv_timeout(WAIT)
+    .expect("a paused loop answers a snapshot");
+
+  assert_eq!(value, 5.0, "the refused command changed nothing");
+}
+
+#[test]
+fn says_an_answer_will_never_come_once_the_loop_stopped_before_taking_its_command() {
+  let thread: GameLoop<TestState> = start_session(LoopSession {
+    paused_by: Some(DEVELOPER),
+    ..LoopSession::default()
+  });
+  let answer: Receiver<LoopAnswer<String>> = thread
+    .send_answered(TestCommand::Add(1.0))
+    .expect("the thread takes commands while paused");
+
+  drop(thread);
+
+  assert_eq!(answer.recv_timeout(WAIT), Err(RecvTimeoutError::Disconnected));
+}
+
+#[test]
+fn replays_a_refused_command_to_the_same_values_answering_nobody_and_refuses_an_answered_one_at_once() {
+  let watched: Watched = Watched::start(None, None);
+
+  watched.send(TestCommand::Add(2.0));
+  wait_past(&watched.thread, 3);
+  watched.send(TestCommand::Refuse);
+  wait_past(&watched.thread, 6);
+  drop(watched.thread);
+
+  let recorded: Witnessed = watched.witnessed.lock().expect("the witness's lock").clone();
+  let end: u64 = recorded.log.get_end();
+
+  // The refused command is the tick's as much as the taken one: kept for the replay to refuse again.
+  assert_eq!(recorded.log.len(), 2, "{:?}", recorded.log);
+
+  let replaying: Watched = Watched::start(Some(recorded.log.clone()), None);
+
+  assert_eq!(
+    replaying.thread.send_answered(TestCommand::Add(100.0)).err(),
+    Some(LoopRefusal::Replaying { end }),
+    "refused as it is sent, with nothing left waiting"
+  );
+  wait_past(&replaying.thread, end);
+  assert_eq!(replaying.read().values[..end as usize], recorded.values[..]);
+
+  // Played on from its end, a command with a reply is answered again.
+  let answer: LoopAnswer<String> = replaying
+    .thread
+    .send_answered(TestCommand::Refuse)
+    .expect("the replay ended")
+    .recv_timeout(WAIT)
+    .expect("answered");
+
+  assert!(answer.tick >= end, "{answer:?}");
+  assert_eq!(answer.outcome, LoopOutcome::Refused(String::from(TestState::REFUSAL)));
 }
 
 #[test]

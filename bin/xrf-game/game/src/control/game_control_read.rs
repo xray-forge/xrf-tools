@@ -1,16 +1,14 @@
 use std::sync::PoisonError;
-use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::Value;
-use xrf_game_loop::{GameLoop, LoopStepper};
+use xrf_game_loop::GameLoop;
 use xrf_game_mcp::{GameFrameSection, GameReadSubject};
 use xrf_game_objects::ObjectId;
 
 use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::console::game_console_state::GameConsoleState;
-use crate::control::game_read_pending::GameReadPending;
 use crate::control::game_read_reply::GameReadReply;
 use crate::developer::game_audio_panel::GameAudioPanel;
 use crate::developer::game_panel_lent::GamePanelLent;
@@ -28,7 +26,6 @@ use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::sound::game_sound_read::GameSoundRead;
 use crate::sound::game_sound_reading::GameSoundReading;
 use crate::sound::game_sound_server::GameSoundServer;
-use crate::state::game_state::GameState;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_reading::GameWeatherReading;
 use crate::weather::game_weather_shown::GameWeatherShown;
@@ -58,6 +55,9 @@ impl Default for GameControlRead {
 impl GameControlRead {
   /// What a read needing the running game's loop answers while the game opens.
   pub(crate) const OPENING: &'static str = "the game is still opening; no loop runs yet";
+
+  /// What a read of the loop answers once its loop stopped before replying.
+  pub(crate) const LOST: &'static str = "the game loop did not answer: it stopped before it read";
 
   /// How long after one sound read the next may be made: four times a second, as the audio panel reads.
   const SOUND_PERIOD: Duration = Duration::from_millis(250);
@@ -106,8 +106,8 @@ impl GameControlRead {
     }
   }
 
-  /// Asks the lent loop `read`, its report made the agent's JSON by `describe` once the loop answers; at once, why
-  /// not, while no loop runs.
+  /// Asks the lent loop `read`, its report made the agent's JSON by `describe` once the loop answers, or
+  /// [`Self::LOST`] once it stopped first; at once, why not, while no loop runs.
   fn ask<Q: GameRead>(
     lent: &GamePanelLent<'_>,
     read: Q,
@@ -116,9 +116,8 @@ impl GameControlRead {
     let Some(game_loop) = lent.game_loop else {
       return GameReadReply::Now(Err(String::from(Self::OPENING)));
     };
-    let reply: Receiver<Q::Report> = game_loop.snapshot(move |stepper: &LoopStepper<GameState>| read.read(stepper));
 
-    GameReadReply::Later(GameReadPending::new(reply, describe))
+    GameReadReply::Later(read.ask(game_loop, describe, Self::LOST))
   }
 
   /// The latest frame report's `sections`, all but the longest unless given, with the frame times summed over the

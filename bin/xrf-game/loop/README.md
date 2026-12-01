@@ -13,7 +13,11 @@ session checks (`src/tests/loop_stepper.rs`).
 - `LoopState` is the composition root: the whole state as the game puts its systems together, whose `Command` is every
   change from outside (the player, the console, an agent). It routes each command to its system, steps its systems in
   its order, tells its `Event`s, publishes a `Frame` presentation reads, and names the spans of its step it times
-  (`SPANS`, [what presentation reads](#what-presentation-reads)).
+  (`SPANS`, [what presentation reads](#what-presentation-reads)). `apply` answers a `LoopOutcome`: `Taken`, or
+  `Refused` with the state's `Refusal`, a reason said to a person in one line, the state left as it was. A system's
+  `apply` answers its own (`LoopSystem::Refusal`, `Infallible` for one that takes every command), which the root says
+  as its own (`LoopOutcome::map_refusal`). A refused command is taken by its tick all the same: a recording keeps it
+  and a replay reaches the same refusal from the same state, so the outcome is never recorded.
 - `LoopSystem` is one part of the state and its rules (movement, A-Life). It owns its state and reaches nothing else by
   itself: what it needs of the rest (the registry's tables, another system's values, where it tells its events, the
   hook registry) is its `Context`, which the root hands it each step (`()` for none). Dependencies are injected as typed
@@ -53,8 +57,12 @@ ended at. `GameLoop::start` takes a `LoopSession`, which by default is live and 
 - `replay`, a log to step again. Until its end each tick takes the log's commands for it and live commands are let
   go; from its end the loop takes live commands, so a replay is played on from where it stopped. `get_replay_end`
   says where that is, and `is_replaying` whether a command sent now is let go. Every live command goes through
-  `GameLoop::send`, which answers why it is not taken (`LoopRefusal`: `Replaying { end }` or `Stopped`), so no sender
-  decides that itself; there is no raw sender to go round it.
+  `GameLoop::send` or `send_answered`, which answer at once why it is not taken (`LoopRefusal`: `Replaying { end }` or
+  `Stopped`), so no sender decides that itself; there is no raw sender to go round it. The channel carries each
+  command with an optional reply: `send_answered` gets one, and the tick that takes the command answers on it after
+  its step (`LoopAnswer`: that tick and the state's `LoopOutcome`), or drops it once the loop stopped first, so its
+  receiver says no answer comes; `send`, the player's, carries none and makes no channel. Each refusal is logged at
+  the tick, heard or not. A replay's commands come from its log and answer nobody.
 - `witness`, a `LoopWitness` called on the loop's thread: the commands each tick is about to take, then the stepper
   as the step left it. It reads and never steers. A recorder is one, and so is a replay's check; the game writes both,
   since only it can serialize its commands and compare its state.

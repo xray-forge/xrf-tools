@@ -1,9 +1,7 @@
 use std::str::SplitWhitespace;
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use xrf_game_console::{
-  ConsoleAnswer, ConsoleArgument, ConsoleCommand, ConsolePending, ConsoleRegistry, ConsoleReply, ConsoleValue,
-};
+use xrf_game_console::{ConsoleAnswer, ConsoleArgument, ConsoleCommand, ConsoleRegistry, ConsoleReply, ConsoleValue};
 
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
@@ -81,7 +79,7 @@ impl GameScreenshotCommands {
       reply,
     }));
 
-    ConsoleReply::Later(ConsolePending::new(answer, Self::describe))
+    ConsoleReply::later(answer, Self::describe)
   }
 
   /// What the console answers a shot's end with: the file saved, or why none was.

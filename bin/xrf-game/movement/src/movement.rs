@@ -1,5 +1,7 @@
+use std::convert::Infallible;
+
 use xrf_error::XrfResult;
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_math::glam::Vec3;
 
 use crate::camera::movement_camera::MovementCamera;
@@ -111,15 +113,19 @@ impl Movement {
 
 impl LoopSystem for Movement {
   type Command = MovementCommand;
+  /// Every movement command is taken.
+  type Refusal = Infallible;
   type Context<'a> = MovementContext<'a>;
 
-  fn apply(&mut self, command: MovementCommand) {
+  fn apply(&mut self, command: MovementCommand) -> LoopOutcome<Infallible> {
     match command {
       MovementCommand::Input(input) => self.input.apply(input.kind),
       MovementCommand::Face(heading) => self.heading = heading,
       MovementCommand::SetCamera(camera) => self.stand(camera),
       MovementCommand::ToggleMode => self.mode = self.mode.toggled(),
     }
+
+    LoopOutcome::Taken
   }
 
   /// Faces the camera where presentation turned it, then moves it: flying lets go of the actor walking left in the

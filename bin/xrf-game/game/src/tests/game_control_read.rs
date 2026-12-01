@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Map, Value, json};
 use xrf_audio::AudioSceneReport;
 use xrf_error::XrfResult;
+use xrf_game_console::Pending;
 use xrf_game_developer::DeveloperBuildTimes;
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStatus, LoopStepper};
 use xrf_game_mcp::{GameFrameSection, GameReadSubject};
@@ -19,7 +20,6 @@ use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundKind, WorldSoundRe
 
 use crate::console::game_console_state::GameConsoleState;
 use crate::control::game_control_read::GameControlRead;
-use crate::control::game_read_pending::GameReadPending;
 use crate::control::game_read_reply::GameReadReply;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::draw::game_debug_view::GameDebugView;
@@ -139,15 +139,15 @@ impl Lending {
 
 /// `reply`'s answer, polled until the loop answers a read asked of it.
 fn answer(reply: GameReadReply) -> Result<Value, String> {
-  let mut pending: GameReadPending = match reply {
+  let mut pending: Pending<Result<Value, String>> = match reply {
     GameReadReply::Now(answer) => return answer,
     GameReadReply::Later(pending) => pending,
   };
   let deadline: Instant = Instant::now() + WAIT;
 
   loop {
-    if let Some(answer) = pending.try_take() {
-      return answer;
+    if let Some(answer) = pending.try_take(Instant::now()) {
+      return answer.and_then(|answer| answer);
     }
 
     assert!(Instant::now() < deadline, "the loop never answered");
@@ -621,7 +621,7 @@ fn fails_a_loop_read_whose_loop_stopped_before_answering() {
     ))
     .err()
     .as_deref(),
-    Some(GameReadPending::LOST)
+    Some(GameControlRead::LOST)
   );
 }
 

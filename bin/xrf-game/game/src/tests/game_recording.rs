@@ -405,6 +405,57 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
   std::fs::remove_file(&plain).expect("the recording is removed");
 }
 
+/// The walk with a time factor the time refuses sent at tick 300.
+fn refused_walk_at(tick: u64) -> Vec<GameCommand> {
+  let mut commands: Vec<GameCommand> = commands_at(tick);
+
+  if tick == 300 {
+    commands.push(GameCommand::Time(GameTimeCommand::SetFactor { factor: 0.0 }));
+  }
+
+  commands
+}
+
+#[test]
+fn records_a_refused_command_and_replays_it_to_the_digests_of_the_walk_without_it() {
+  let refused: PathBuf = recording_file("refused");
+  let plain: PathBuf = recording_file("unrefused");
+
+  record(&refused, refused_walk_at);
+  record_walk(&plain);
+
+  let recorded: Lines = read_lines(&refused);
+  let walked: Lines = read_lines(&plain);
+
+  // The refused command is the tick's as a taken one is, so the file holds it; and it changed nothing.
+  assert_eq!(recorded.log.len(), walked.log.len() + 1);
+  assert!(
+    std::fs::read_to_string(&refused)
+      .expect("the recording reads")
+      .lines()
+      .any(
+        |line| match serde_json::from_str::<GameRecordingLine>(line).expect("a line") {
+          GameRecordingLine::Command {
+            tick,
+            command: GameRecordedCommand::Time(command),
+          } => tick == 300 && command == GameTimeCommand::SetFactor { factor: 0.0 },
+          _ => false,
+        }
+      )
+  );
+  assert_eq!(recorded.digests, walked.digests);
+
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
+
+  step_through(recorded.log, &mut check);
+
+  assert_eq!(check.get_parted_at(), None);
+  assert_eq!(check.count_matched(), recorded.digests.len());
+
+  std::fs::remove_file(&refused).expect("the recording is removed");
+  std::fs::remove_file(&plain).expect("the recording is removed");
+}
+
 /// Steps `game_loop` `ticks` ticks under the developer's pause and waits until it stands still at their end.
 fn step_paused(game_loop: &GameLoop<GameState>, ticks: u64) {
   let until: u64 = game_loop

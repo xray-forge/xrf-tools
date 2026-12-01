@@ -1,4 +1,5 @@
 use std::collections::VecDeque;
+use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 
@@ -12,8 +13,8 @@ use crate::console::flight::game_console_ticket::GameConsoleTicket;
 /// shown, echoed with its answer, once it and every line before it are answered, so a quick line typed after a slow one
 /// waits behind it; an agent's line is also handed its own answer as soon as that comes, whatever waits before it.
 ///
-/// Nothing here waits: `settle` polls each reply once. A reply that can never come answers that it did not, so no line
-/// holds the ones after it for good.
+/// Nothing here waits: `settle` polls each reply once. A reply that can never come, or has not come by its deadline,
+/// answers that it did not, so no line holds the ones after it for good.
 #[derive(Debug, Default)]
 pub(crate) struct GameConsoleFlights {
   flights: VecDeque<GameConsoleFlight>,
@@ -32,15 +33,37 @@ impl GameConsoleFlights {
   /// The most characters of a line the log keeps; the rest is cut, the line run whole.
   const LONGEST_LOGGED: usize = 1_000;
 
-  /// Keeps the line `text`, which `asker` entered and `reply` answers, answering its ticket, and logs it once as run,
-  /// with who ran it; what is answered by now is settled at once.
-  pub(crate) fn begin(&mut self, text: &str, reply: ConsoleReply, asker: GameConsoleAsker) -> GameConsoleTicket {
+  /// How long a line's answer is awaited before the line is answered that none came, so a game that hangs without
+  /// stopping never holds the lines after it for good. Short of the bridge's own wait for an agent's line, so the agent
+  /// hears this answer rather than the bridge giving up.
+  pub(crate) const ANSWER_DEADLINE: Duration = Duration::from_secs(20);
+
+  /// Keeps the line `text`, which `asker` entered at `now` and `reply` answers, answering its ticket, and logs it once
+  /// as run, with who ran it; a reply that comes later is given up at [`Self::ANSWER_DEADLINE`]; what is answered by
+  /// now is settled at once.
+  pub(crate) fn begin(
+    &mut self,
+    text: &str,
+    reply: ConsoleReply,
+    asker: GameConsoleAsker,
+    now: Instant,
+  ) -> GameConsoleTicket {
     let logged: String = text.chars().take(Self::LONGEST_LOGGED).collect();
     let cut: &str = if logged.len() < text.len() { " ..." } else { "" };
 
     log::debug!(target: Self::LINE_TARGET, "Console line from {}: {logged}{cut}", asker.get_name());
 
     let ticket: GameConsoleTicket = GameConsoleTicket(self.next);
+    let reply: ConsoleReply = match reply {
+      ConsoleReply::Later(pending) => ConsoleReply::Later(pending.until(
+        now + Self::ANSWER_DEADLINE,
+        format!(
+          "No answer came in {} s: the game did not answer the line",
+          Self::ANSWER_DEADLINE.as_secs()
+        ),
+      )),
+      answered @ ConsoleReply::Now(_) => answered,
+    };
 
     self.next += 1;
     self.flights.push_back(GameConsoleFlight {
@@ -50,16 +73,16 @@ impl GameConsoleFlights {
       reply,
       is_handed: false,
     });
-    self.settle();
+    self.settle(now);
 
     ticket
   }
 
-  /// Polls every reply still awaited: hands each agent's answer over as it comes, and readies for the drawer the lines
-  /// answered from the first on, each with its answer.
-  pub(crate) fn settle(&mut self) {
+  /// Polls every reply still awaited at `now`: hands each agent's answer over as it comes, and readies for the drawer
+  /// the lines answered from the first on, each with its answer; a reply past its deadline is answered that none came.
+  pub(crate) fn settle(&mut self, now: Instant) {
     for flight in &mut self.flights {
-      let answer: Option<&ConsoleAnswer> = flight.reply.try_answer();
+      let answer: Option<&ConsoleAnswer> = flight.reply.try_answer(now);
 
       if let Some(answer) = answer
         && flight.asker == GameConsoleAsker::Agent

@@ -1,9 +1,12 @@
 use std::time::Duration;
 
+use xrf_game_loop::LoopOutcome;
+
 use crate::console::commands::game_time_commands::GameTimeCommands;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
+use crate::time::game_time_refusal::GameTimeRefusal;
 
 /// Game milliseconds in `hours` hours and `minutes` minutes.
 fn at(hours: u32, minutes: u32) -> u32 {
@@ -21,6 +24,31 @@ fn runs_the_day_at_the_factor_set_from_then_on() {
   // Ten game seconds before the change, sixty after.
   assert_eq!(time.get_elapsed(), 70_000);
   assert_eq!(time.get_clock().factor, 60.0);
+}
+
+#[test]
+fn refuses_a_factor_that_is_no_number_above_zero_leaving_the_day_running() {
+  let mut time: GameTime = GameTime::new(GameClock::default());
+
+  for factor in [0.0, -6.0, f32::NAN, f32::INFINITY] {
+    // Compared by its bits, as a refused NaN is no number equal to itself.
+    assert!(
+      matches!(
+        time.apply(GameTimeCommand::SetFactor { factor }),
+        LoopOutcome::Refused(GameTimeRefusal::Factor { factor: refused }) if refused.to_bits() == factor.to_bits()
+      ),
+      "{factor}"
+    );
+  }
+
+  time.advance(Duration::from_secs(1));
+
+  assert_eq!(time.get_clock().factor, GameClock::default().factor);
+  assert_eq!(time.get_elapsed(), 10_000);
+  assert_eq!(
+    GameTimeRefusal::Factor { factor: 0.0 }.to_string(),
+    "a time factor of 0 is no number of game seconds a second above 0"
+  );
 }
 
 #[test]

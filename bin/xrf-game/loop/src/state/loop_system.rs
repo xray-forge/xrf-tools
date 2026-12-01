@@ -1,6 +1,7 @@
 use xrf_error::XrfResult;
 
 use crate::clock::loop_time::LoopTime;
+use crate::state::loop_outcome::LoopOutcome;
 
 /// One part of the game's state and the rules that move it (movement, the objects, ALife), stepped by the game's state
 /// in a fixed order.
@@ -14,12 +15,15 @@ pub trait LoopSystem {
   /// A change from outside this system takes.
   type Command;
 
+  /// Why it refuses a command, which the game's state says as its own; `Infallible` for a system that takes every one.
+  type Refusal;
+
   /// What the game's state hands it each step: references into state it does not own, `()` for a system that needs
   /// none.
   type Context<'a>;
 
-  /// Takes a change from outside, between two steps.
-  fn apply(&mut self, command: Self::Command);
+  /// Takes a change from outside, between two steps, answering whether it took it; a refused one changes nothing.
+  fn apply(&mut self, command: Self::Command) -> LoopOutcome<Self::Refusal>;
 
   /// Moves on one tick from `time`, with what `context` hands it.
   ///

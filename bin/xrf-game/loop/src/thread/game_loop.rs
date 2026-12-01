@@ -17,12 +17,15 @@ use crate::loop_stepper::LoopStepper;
 use crate::record::loop_command_log::LoopCommandLog;
 use crate::record::loop_session::LoopSession;
 use crate::record::loop_witness::LoopWitness;
+use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
+use crate::thread::loop_answer::LoopAnswer;
 use crate::thread::loop_control::LoopControl;
 use crate::thread::loop_holds::LoopHolds;
 use crate::thread::loop_pace_taken::LoopPaceTaken;
 use crate::thread::loop_pause_reason::LoopPauseReason;
 use crate::thread::loop_refusal::LoopRefusal;
+use crate::thread::loop_sent_command::LoopSentCommand;
 use crate::thread::loop_step::LoopStep;
 use crate::thread::loop_step_taken::LoopStepTaken;
 use crate::timing::loop_spans::LoopSpans;
@@ -43,7 +46,7 @@ const PAUSED_WAIT: Duration = Duration::from_millis(10);
 /// why. Its session may replay a recorded one's commands at the ticks that took them, be watched by a witness as it
 /// steps, and start held. Dropping it stops the thread and waits for it.
 pub struct GameLoop<S: LoopState> {
-  sender: Sender<S::Command>,
+  sender: Sender<LoopSentCommand<S>>,
   control: Sender<LoopControl<S>>,
   feed: Arc<LoopFeed<S::Frame>>,
   events: Arc<LoopEvents<S::Event>>,
@@ -68,7 +71,7 @@ impl<S: LoopState> GameLoop<S> {
       paused_by,
     } = session;
     let replay_end: Option<u64> = replay.as_ref().map(LoopCommandLog::get_end);
-    let (sender, receiver) = mpsc::channel::<S::Command>();
+    let (sender, receiver) = mpsc::channel::<LoopSentCommand<S>>();
     let (control, controls) = mpsc::channel::<LoopControl<S>>();
     let feed: Arc<LoopFeed<S::Frame>> = Arc::new(LoopFeed::default());
     let events: Arc<LoopEvents<S::Event>> = Arc::new(LoopEvents::default());
@@ -143,19 +146,43 @@ impl<S: LoopState> GameLoop<S> {
   }
 
   /// Sends `command` for the next tick to take, answering why it will not where it will not: a replay lets it go until
-  /// its end (`is_replaying`), or the thread stopped. Every live sender goes through here, so none decides that itself.
+  /// its end (`is_replaying`), or the thread stopped. What the state makes of it is not answered. Every live sender
+  /// goes through here or `send_answered`, so none decides that itself.
   ///
   /// # Errors
   ///
   /// Returns why the command is not taken; it is dropped.
   pub fn send(&self, command: S::Command) -> Result<(), LoopRefusal> {
+    self.send_sent(LoopSentCommand { command, reply: None })
+  }
+
+  /// Sends `command` as `send` does, the tick that takes it answering on the receiver with that tick and what the state
+  /// made of it, taken or refused with its reason; none comes once the thread stopped before taking it, and the
+  /// receiver then says it never will. The answer is sent after the tick's step, before its frame is published.
+  ///
+  /// # Errors
+  ///
+  /// Returns why the command is not taken, as `send` does; it is dropped.
+  pub fn send_answered(&self, command: S::Command) -> Result<Receiver<LoopAnswer<S::Refusal>>, LoopRefusal> {
+    let (reply, answer) = mpsc::channel::<LoopAnswer<S::Refusal>>();
+
+    self.send_sent(LoopSentCommand {
+      command,
+      reply: Some(reply),
+    })?;
+
+    Ok(answer)
+  }
+
+  /// Sends `sent` unless a replay lets it go or the thread stopped.
+  fn send_sent(&self, sent: LoopSentCommand<S>) -> Result<(), LoopRefusal> {
     if let Some(end) = self.replay_end
       && self.is_replaying()
     {
       return Err(LoopRefusal::Replaying { end });
     }
 
-    self.sender.send(command).map_err(|_| LoopRefusal::Stopped)
+    self.sender.send(sent).map_err(|_| LoopRefusal::Stopped)
   }
 
   /// The frames it publishes and whether it still steps.
@@ -290,7 +317,7 @@ struct LoopThread<S: LoopState> {
 impl<S: LoopState> LoopThread<S> {
   fn run(
     mut self,
-    receiver: &Receiver<S::Command>,
+    receiver: &Receiver<LoopSentCommand<S>>,
     controls: &Receiver<LoopControl<S>>,
     outlets: &LoopOutlets<S>,
     is_stopping: &AtomicBool,
@@ -299,7 +326,8 @@ impl<S: LoopState> LoopThread<S> {
       outlets,
       tick: self.stepper.get_time().tick,
     };
-    let mut commands: Vec<S::Command> = Vec::new();
+    // Kept across ticks, so a tick allocates nothing for its commands once these have grown.
+    let mut commands: LoopTickCommands<S> = LoopTickCommands::default();
 
     while !is_stopping.load(Ordering::Acquire) {
       if self.is_held() {
@@ -342,15 +370,22 @@ impl<S: LoopState> LoopThread<S> {
       self.gather(from, receiver, &mut commands);
 
       if let Some(witness) = &mut self.witness {
-        witness.see_commands(from, &commands);
+        witness.see_commands(from, &commands.commands);
       }
 
+      let LoopTickCommands {
+        commands: taken,
+        outcomes,
+        ..
+      } = &mut commands;
       let stepping: Instant = Instant::now();
+      let spans: LoopSpans<'_> = LoopSpans::timed(&mut self.times.spans);
       let stepped: XrfResult<Vec<S::Event>> = self
         .stepper
-        .step_timed(commands.drain(..), LoopSpans::timed(&mut self.times.spans));
+        .step_answered(taken.drain(..), spans, |outcome| outcomes.push(outcome));
 
       self.times.step = stepping.elapsed();
+      commands.answer(from);
 
       match stepped {
         Ok(events) => outlets.events.push(from, events),
@@ -409,13 +444,17 @@ impl<S: LoopState> LoopThread<S> {
     log::info!("Game loop stopped at tick {}", self.stepper.get_time().tick);
   }
 
-  /// Gathers the commands `tick` takes into `commands`: the live ones that arrived, or, while a recorded session is
-  /// replayed, the ones its log holds for the tick, the live ones let go.
-  fn gather(&mut self, tick: u64, receiver: &Receiver<S::Command>, commands: &mut Vec<S::Command>) {
+  /// Gathers the commands `tick` takes into `commands`, each beside where it is answered: the live ones that arrived,
+  /// or, while a recorded session is replayed, the ones its log holds for the tick, answered to nobody, the live ones
+  /// let go with their replies, whose receivers then say no answer comes.
+  fn gather(&mut self, tick: u64, receiver: &Receiver<LoopSentCommand<S>>, commands: &mut LoopTickCommands<S>) {
     if let Some(replay) = &mut self.replay {
       if tick < replay.get_end() {
         receiver.try_iter().for_each(drop);
-        commands.extend(replay.take_at(tick));
+
+        for command in replay.take_at(tick) {
+          commands.push(command, None);
+        }
 
         return;
       }
@@ -424,7 +463,9 @@ impl<S: LoopState> LoopThread<S> {
       self.replay = None;
     }
 
-    commands.extend(receiver.try_iter());
+    for LoopSentCommand { command, reply } in receiver.try_iter() {
+      commands.push(command, reply);
+    }
   }
 
   /// Ends the step `reason` asked, where one runs, answering the tick it was to run to: a pause or a resume by the
@@ -524,5 +565,46 @@ impl<S: LoopState> LoopThread<S> {
     }
 
     outlets.wake();
+  }
+}
+
+/// The commands one tick takes, each beside where it is answered (none where its sender does not listen), and what the
+/// state made of each; kept by the thread across ticks and emptied by each.
+struct LoopTickCommands<S: LoopState> {
+  commands: Vec<S::Command>,
+  replies: Vec<Option<Sender<LoopAnswer<S::Refusal>>>>,
+  outcomes: Vec<LoopOutcome<S::Refusal>>,
+}
+
+impl<S: LoopState> Default for LoopTickCommands<S> {
+  fn default() -> Self {
+    Self {
+      commands: Vec::new(),
+      replies: Vec::new(),
+      outcomes: Vec::new(),
+    }
+  }
+}
+
+impl<S: LoopState> LoopTickCommands<S> {
+  /// Adds `command`, answered on `reply` where there is one.
+  fn push(&mut self, command: S::Command, reply: Option<Sender<LoopAnswer<S::Refusal>>>) {
+    self.commands.push(command);
+    self.replies.push(reply);
+  }
+
+  /// Answers each command `tick` took with what the state made of it, in the order taken, where its sender listens,
+  /// and logs each refusal, which no sender may hear; the replies and outcomes are left empty for the next tick.
+  fn answer(&mut self, tick: u64) {
+    for (reply, outcome) in self.replies.drain(..).zip(self.outcomes.drain(..)) {
+      if let LoopOutcome::Refused(refusal) = &outcome {
+        log::info!("Game loop refused a command at tick {tick}: {refusal}");
+      }
+
+      // A sender that stopped listening needs no answer.
+      if let Some(reply) = reply {
+        let _ = reply.send(LoopAnswer { tick, outcome });
+      }
+    }
   }
 }

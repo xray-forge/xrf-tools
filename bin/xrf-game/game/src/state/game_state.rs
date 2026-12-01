@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_hooks::HookRegistry;
-use xrf_game_loop::{LoopSpan, LoopSpans, LoopState, LoopSystem, LoopTime};
+use xrf_game_loop::{LoopOutcome, LoopSpan, LoopSpans, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{Movement, MovementContext, MovementEvent};
 use xrf_game_objects::{ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
@@ -12,6 +12,7 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
+use crate::state::game_refusal::GameRefusal;
 
 /// The game's systems put together, the composition root the game loop steps: each command goes to its system, the
 /// systems step in this order, and each is handed what it needs of the rest from here, as its context, never looking it
@@ -42,13 +43,14 @@ impl LoopState for GameState {
   type Command = GameCommand;
   type Frame = GameFrame;
   type Event = GameEvent;
+  type Refusal = GameRefusal;
 
   const SPANS: &'static [LoopSpan] = &[Self::MOVEMENT, Self::PHYSICS, Self::ALIFE];
 
-  fn apply(&mut self, command: GameCommand) {
+  fn apply(&mut self, command: GameCommand) -> LoopOutcome<GameRefusal> {
     match command {
-      GameCommand::Movement(command) => self.movement.apply(command),
-      GameCommand::Time(command) => self.progress.time.apply(command),
+      GameCommand::Movement(command) => self.movement.apply(command).map_refusal(|never| match never {}),
+      GameCommand::Time(command) => self.progress.time.apply(command).map_refusal(GameRefusal::Time),
       GameCommand::ReplaceLevel(entry) => {
         log::info!(
           "Game moves to graph level {:?}, {} ms of game time in",
@@ -57,6 +59,8 @@ impl LoopState for GameState {
         );
         self.level = entry.level;
         self.movement.enter_level(entry.start);
+
+        LoopOutcome::Taken
       }
     }
   }

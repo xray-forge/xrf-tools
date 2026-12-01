@@ -1,7 +1,8 @@
-use std::sync::mpsc::{Receiver, TryRecvError};
+use std::convert;
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
+use xrf_game_console::Pending;
 use xrf_game_developer::{
   DeveloperAnswerAge, DeveloperInspector, DeveloperInspectorPanel, DeveloperPanel, DeveloperViewClick,
 };
@@ -29,7 +30,7 @@ pub(crate) struct GameInspectorPanel {
   view: DeveloperInspectorPanel,
   read: GamePanelRead<GameInspectRead>,
   /// The answer of the pick in flight, none while none is.
-  pick: Option<Receiver<XrfResult<RenderPick>>>,
+  pick: Option<Pending<XrfResult<RenderPick>>>,
   /// The object shown, none before the first.
   shown: Option<ObjectId>,
   /// Where the last read of the object shown placed it, none before one came.
@@ -79,26 +80,25 @@ impl GameInspectorPanel {
       return;
     }
 
-    self.pick = Some(lent.pick_view.pick(click));
+    self.pick = Some(Pending::new(
+      lent.pick_view.pick(click),
+      convert::identity,
+      "The pick got no answer: the renderer stopped drawing the view",
+    ));
     inspector.picked = Some(format!("Picking at {:.0}, {:.0}", click.x, click.y));
   }
 
   /// Takes the answer of the pick in flight where it came: a drawn object's slot is read to the object standing in it;
   /// the level or nothing is said so.
   fn poll_pick(&mut self, lent: &GamePanelLent<'_>) {
-    let Some(pick) = self.pick.as_ref() else {
+    let Some(answer) = self.pick.as_mut().and_then(|pick| pick.try_take(lent.now)) else {
       return;
-    };
-    let answer: Option<XrfResult<RenderPick>> = match pick.try_recv() {
-      Ok(answer) => Some(answer),
-      Err(TryRecvError::Empty) => return,
-      Err(TryRecvError::Disconnected) => None,
     };
 
     self.pick = None;
 
     let picked: String = match answer {
-      Some(Ok(RenderPick {
+      Ok(Ok(RenderPick {
         hit: Some(RenderLevelHit::Spawn { object, .. }),
         ..
       })) => match lent.game_loop {
@@ -116,16 +116,16 @@ impl GameInspectorPanel {
         None => String::from(GameConsoleState::NO_GAME),
       },
       // The renderer's space is the engine's mirrored through `z`; the engine's axes are what the readouts write.
-      Some(Ok(RenderPick {
+      Ok(Ok(RenderPick {
         hit: Some(RenderLevelHit::Surface { point, .. } | RenderLevelHit::Helper { point, .. }),
         ..
       })) => format!(
         "Picked the level at x {:.1} y {:.1} z {:.1}: no object there",
         point[0], point[1], -point[2]
       ),
-      Some(Ok(RenderPick { hit: None, .. })) => String::from("Picked nothing: nothing is drawn there"),
-      Some(Err(error)) => format!("The pick failed: {error}"),
-      None => String::from("The pick got no answer: the renderer stopped drawing the view"),
+      Ok(Ok(RenderPick { hit: None, .. })) => String::from("Picked nothing: nothing is drawn there"),
+      Ok(Err(error)) => format!("The pick failed: {error}"),
+      Err(lost) => lost,
     };
 
     self.view.get_inspector_mut().picked = Some(picked);

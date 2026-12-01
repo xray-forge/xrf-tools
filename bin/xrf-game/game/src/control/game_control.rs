@@ -1,9 +1,9 @@
-use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use xrf_error::XrfResult;
-use xrf_game_console::ConsoleAnswer;
+use xrf_game_console::{ConsoleAnswer, Pending};
 use xrf_game_loop::GameLoop;
 use xrf_game_mcp::{
   GameCaptureMode, GameEndpoint, GameEndpointMessage, GameEvent, GameRequest, GameRequestKind, GameResponse,
@@ -66,7 +66,7 @@ pub(crate) struct GameControl {
 
 impl GameControl {
   /// What a capture whose writer stopped before it answered is answered with.
-  const WRITER_GONE: &'static str = "the screenshot writer stopped before it answered";
+  pub(crate) const WRITER_GONE: &'static str = "the screenshot writer stopped before it answered";
 
   /// How long a console line or a read of the loop is held for its answer: past the bridge's wait for it, by when
   /// nobody waits for it any more.
@@ -160,10 +160,9 @@ impl GameControl {
         match self.read.read(subject, &lent, &shown, &self.level) {
           GameReadReply::Now(Ok(result)) => self.endpoint.answer(&GameResponse::succeed(&id, result)),
           GameReadReply::Now(Err(reason)) => self.endpoint.answer(&GameResponse::fail(&id, reason)),
-          GameReadReply::Later(pending) => self.waits.push(GameControlWait::Read {
+          GameReadReply::Later(pending) => self.waits.push(GameControlWait::Answer {
             id,
-            pending,
-            deadline: now + Self::ANSWER_DEADLINE,
+            pending: pending.until(now + Self::ANSWER_DEADLINE, Self::describe_unanswered("the game loop")),
           }),
         }
       }
@@ -191,10 +190,12 @@ impl GameControl {
           place: GameScreenshotPlace::Captures,
           reply,
         });
-        self.waits.push(GameControlWait::Capture {
+        self.waits.push(GameControlWait::Answer {
           id,
-          answer,
-          deadline: now + Self::ANSWER_DEADLINE,
+          pending: Self::follow_capture(answer).until(
+            now + Self::ANSWER_DEADLINE,
+            Self::describe_unanswered("the screenshot writer"),
+          ),
         });
       }
     }
@@ -269,20 +270,13 @@ impl GameControl {
   fn try_answer(wait: &mut GameControlWait, context: &mut GameLayerContext<'_>, now: Instant) -> Option<GameResponse> {
     match wait {
       GameControlWait::Console { id, ticket, deadline } => match context.take_console_answer(*ticket) {
-        Some(ConsoleAnswer {
-          is_failed: true, lines, ..
-        }) => Some(GameResponse::fail(id, lines.join("\n"))),
-        Some(answer) => Some(GameResponse::succeed(id, json!({ "lines": answer.lines }))),
+        Some(answer) => Some(Self::describe_console_answer(id, answer)),
         None => (now >= *deadline).then(|| GameResponse::fail(id, Self::describe_unanswered("the console line"))),
       },
-      GameControlWait::Read { id, pending, deadline } => match pending.try_take() {
-        Some(Ok(result)) => Some(GameResponse::succeed(id, result)),
-        Some(Err(reason)) => Some(GameResponse::fail(id, reason)),
-        None => (now >= *deadline).then(|| GameResponse::fail(id, Self::describe_unanswered("the game loop"))),
+      GameControlWait::Answer { id, pending } => match pending.try_take(now)?.and_then(|answer| answer) {
+        Ok(result) => Some(GameResponse::succeed(id, result)),
+        Err(reason) => Some(GameResponse::fail(id, reason)),
       },
-      GameControlWait::Capture { id, answer, deadline } => Self::try_capture(id, answer).or_else(|| {
-        (now >= *deadline).then(|| GameResponse::fail(id, Self::describe_unanswered("the screenshot writer")))
-      }),
       GameControlWait::Wait(wait) => {
         if let Some(ticket) = wait.console
           && let Some(answer) = context.take_console_answer(ticket)
@@ -298,6 +292,18 @@ impl GameControl {
           Err(reason) => GameResponse::fail(&wait.id, reason),
         })
       }
+    }
+  }
+
+  /// The response to the console line `id` that `answer` answered: its lines, or a refused line's lines as the failure,
+  /// as the drawer shows them, which the bridge says the game refused.
+  pub(crate) fn describe_console_answer(id: &str, answer: ConsoleAnswer) -> GameResponse {
+    let ConsoleAnswer { lines, is_failed } = answer;
+
+    if is_failed {
+      GameResponse::fail(id, lines.join("\n"))
+    } else {
+      GameResponse::succeed(id, json!({ "lines": lines }))
     }
   }
 
@@ -318,18 +324,17 @@ impl GameControl {
     )
   }
 
-  /// The answer to the capture `id` once the writer answered on `answer`, none while it writes: the file written, as
-  /// its path, sizes and metadata, or why none was, the reason alone, which the bridge says the game refused.
-  pub(crate) fn try_capture(id: &str, answer: &Receiver<GameScreenshotAnswer>) -> Option<GameResponse> {
-    match answer.try_recv() {
-      Ok(Ok(saved)) => Some(match serde_json::to_value(&saved) {
-        Ok(result) => GameResponse::succeed(id, result),
-        Err(error) => GameResponse::fail(id, format!("the capture's answer cannot be written: {error}")),
-      }),
-      Ok(Err(reason)) => Some(GameResponse::fail(id, reason)),
-      Err(TryRecvError::Empty) => None,
-      Err(TryRecvError::Disconnected) => Some(GameResponse::fail(id, Self::WRITER_GONE)),
-    }
+  /// A capture's answer once the writer answered on `answer`: the file written, as its path, sizes and metadata, or why
+  /// none was, the reason alone, which the bridge says the game refused; [`Self::WRITER_GONE`] once the writer stopped
+  /// first.
+  pub(crate) fn follow_capture(answer: Receiver<GameScreenshotAnswer>) -> Pending<Result<Value, String>> {
+    Pending::new(
+      answer,
+      |answer: GameScreenshotAnswer| {
+        serde_json::to_value(answer?).map_err(|error| format!("the capture's answer cannot be written: {error}"))
+      },
+      Self::WRITER_GONE,
+    )
   }
 }
 
@@ -368,7 +373,7 @@ impl GameLayer<GameLayerContext<'_>> for GameControl {
       .input
       .get_due()
       .into_iter()
-      .chain(self.waits.iter().map(GameControlWait::get_deadline))
+      .chain(self.waits.iter().filter_map(GameControlWait::get_deadline))
       .min()
   }
 }

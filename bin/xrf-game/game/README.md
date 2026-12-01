@@ -160,8 +160,9 @@ where it holds any. Every release of the actor's keys (a pause, a step, a held s
 the window's input off, a replay ending) reads one thing, what the actor holds as the loop took it: the latest frame's
 `held` with the inputs sent and not yet taken played over it (`GamePlayerHeld`), so a release while standing sends
 and records nothing and a refused command changes nothing. A lost
-focus never pauses. A command sent while paused waits for the tick that takes it, the console answering
-`Taken once the game steps again` and the bridge's `pose` saying so in its `taken`. Neither a pause nor a step is
+focus never pauses. A command sent while paused waits for the tick that takes it, the console answering at once
+`Taken once the game steps again` rather than waiting for that tick (a refusal of the state's then only logged), and
+the bridge's `pose` saying so in its `taken`. Neither a pause nor a step is
 recorded; nothing of either is in `GameState` or a digest. The frame readout shows `Tick 4210 · paused` or
 `Tick 4203 · stepping to 4210`.
 
@@ -403,8 +404,10 @@ lends each layer in turn, so no layer holds another:
   actor holds: a replay refuses them all while the look follows it, and a stopped loop ends play at the layer's next
   check.
 
-Every sender of a command, the console, the bridge's `pose` and the player, goes through `GameRunning::send`, the loop's
-`GameLoop::send`, which answers why a command is not taken (`LoopRefusal`); none checks the replay itself.
+Every sender of a command, the console, the bridge's `pose` and the player, goes through the loop's `GameLoop::send`
+(`GameRunning::send`) or `send_answered`, which answer why a command is not taken (`LoopRefusal`); none checks the
+replay itself. The state answers what it made of a command at the tick that takes it (`GameRefusal`, by system: the
+time refuses a factor that is no number above 0), heard only by the console's `send_answered`.
 
 A frame of `GamePlay` waits for the platform's events until a layer's next work is due (`GameLayer::get_due`) or
 another thread wakes it through the platform's waker (`PlatformWaker`): the loop as it publishes each frame and as it
@@ -420,12 +423,16 @@ where `GameRun` builds the chain.
 
 The context owns the settings store (`xrf-game-settings`' `GameSettingsStore`) outright and lends it to the console
 (`GameConsole`) a line at a time, with the running game's loop, whichever layer enters the line, the drawer or the
-bridge. A command that changes the game sends the loop a `GameCommand` and says whether it was taken (not while a
-replay lets live commands go); one that shows it (`status`, `alife_status`) asks the loop for a `GameRead`
-(`read/`, shared with the developer panels), run between two ticks against the shared state and described on the main
-thread. The context keeps each line until it
-is answered (`GameConsoleFlights`): the drawer shows lines in the order entered, each echoed with its answer, and an
-agent is handed its own answer as it comes. `GamePlay` applies what
+bridge. A command that changes the game sends the loop a `GameCommand` and answers once the tick that takes it did:
+its own `done` wording, or `Not taken: <reason>` where the state refused it, as it says the loop's own refusals at
+once (a replay letting live commands go, a stopped loop); while paused it answers at once that the command waits for
+the game to step. One that shows it (`status`, `alife_status`) asks the loop for a `GameRead` (`read/`, shared with
+the developer panels; `GameRead::ask` wraps the loop's snapshot in a `Pending`), run between two ticks against the
+shared state and described on the main thread. The context keeps each line until it is answered
+(`GameConsoleFlights`): the drawer shows lines in the order entered, each echoed with its answer, and an agent is
+handed its own answer as it comes. A line whose answer has not come in 20 s (`GameConsoleFlights::ANSWER_DEADLINE`,
+short of the bridge's 30 s) is answered `No answer came in 20 s: the game did not answer the line`, so a hung loop
+never hides the lines after it. `GamePlay` applies what
 changed once a frame, by group: the view's groups to the renderer, the input group to the running game, which owns
 its keys (its tree's controls with the player's bindings over them) and binds them again, and the audio group's volumes
 to the running game's mixer (`GameRunning::set_volumes`), which a game also takes as it starts, so a volume set while

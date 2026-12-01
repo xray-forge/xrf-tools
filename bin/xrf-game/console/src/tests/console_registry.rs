@@ -1,6 +1,7 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Instant;
 
 use log::{LevelFilter, Log, Metadata, Record};
 
@@ -12,7 +13,6 @@ use crate::console_completion::ConsoleCompletion;
 use crate::console_context::ConsoleContext;
 use crate::console_family::ConsoleFamily;
 use crate::console_line::ConsoleLine;
-use crate::console_pending::ConsolePending;
 use crate::console_registry::ConsoleRegistry;
 use crate::console_reply::ConsoleReply;
 use crate::console_value::ConsoleValue;
@@ -128,9 +128,9 @@ fn create_registry() -> ConsoleRegistry<Counter> {
 
         counter.asked.push(sender);
 
-        ConsoleReply::Later(ConsolePending::new(reply, |number: u32| {
+        ConsoleReply::later(reply, |number: u32| {
           ConsoleAnswer::succeed(vec![format!("{number} came")])
-        }))
+        })
       },
     ))
     .with(
@@ -172,7 +172,9 @@ fn answers_a_command_later_once_replied_to_or_once_nothing_can_reply() {
   let mut first: ConsoleReply = registry.execute(&mut counter, "later");
   let mut second: ConsoleReply = registry.execute(&mut counter, "later");
 
-  assert!(first.try_answer().is_none());
+  let now: Instant = Instant::now();
+
+  assert!(first.try_answer(now).is_none());
 
   let [replied, dropped]: [Sender<u32>; 2] = std::mem::take(&mut counter.asked).try_into().expect("two asks");
 
@@ -180,12 +182,12 @@ fn answers_a_command_later_once_replied_to_or_once_nothing_can_reply() {
   drop(dropped);
 
   assert_eq!(
-    first.try_answer(),
+    first.try_answer(now),
     Some(&ConsoleAnswer::succeed(vec![String::from("5 came")]))
   );
   // Kept once taken, so polling again answers the same.
-  assert_eq!(first.try_answer().map(|answer| answer.lines.len()), Some(1));
-  assert_eq!(second.try_answer(), Some(&ConsoleAnswer::fail(ConsolePending::LOST)));
+  assert_eq!(first.try_answer(now).map(|answer| answer.lines.len()), Some(1));
+  assert_eq!(second.try_answer(now), Some(&ConsoleAnswer::fail(ConsoleReply::LOST)));
   // Listed and completed as any command is.
   assert!(
     run(&registry, &mut counter, "help")

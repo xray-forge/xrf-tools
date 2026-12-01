@@ -1,3 +1,4 @@
+use std::convert;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -6,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use log::{Level, Record};
 use serde_json::Value;
-use xrf_game_console::{ConsoleAnswer, ConsolePending, ConsoleReply};
+use xrf_game_console::{ConsoleAnswer, ConsoleReply, Pending};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepTaken, LoopStepper};
 use xrf_game_mcp::{GameCaptureMode, GameResponse, GameWaitUntil};
 use xrf_logging::LogWatches;
@@ -31,13 +32,18 @@ use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_frame, screens
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Polls the capture `id` on `answer` until it is answered, as play polls it each frame.
-fn poll_capture(answer: &Receiver<GameScreenshotAnswer>) -> GameResponse {
+/// Polls the capture `pending` until it is answered, as play polls it each frame, answering it as the request `1`.
+fn poll_capture(pending: &mut Pending<Result<Value, String>>) -> GameResponse {
   let deadline: Instant = Instant::now() + WAIT;
 
   loop {
-    if let Some(response) = GameControl::try_capture("1", answer) {
-      return response;
+    match pending
+      .try_take(Instant::now())
+      .map(|answer| answer.and_then(|answer| answer))
+    {
+      Some(Ok(result)) => return GameResponse::succeed("1", result),
+      Some(Err(reason)) => return GameResponse::fail("1", reason),
+      None => {}
     }
 
     assert!(Instant::now() < deadline, "the capture never answered");
@@ -58,12 +64,13 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
   .expect("the writer's thread starts");
   let kind: GameScreenshotKind = GameControl::get_capture_kind(GameCaptureMode::default());
   let GameScreenshotJobFixture { job, frame, answer } = screenshot_job(kind, GameScreenshotPlace::Captures);
+  let mut pending: Pending<Result<Value, String>> = GameControl::follow_capture(answer);
 
   writer.write(job);
 
   assert_eq!(kind, GameScreenshotKind::Tools, "the presented frame unless asked");
   assert_eq!(
-    GameControl::try_capture("1", &answer),
+    pending.try_take(Instant::now()),
     None,
     "unanswered while the frame is not drawn"
   );
@@ -71,7 +78,7 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
 
   frame.send(Ok(screenshot_frame(4, 3))).expect("the writer waits for it");
 
-  let response: Value = serde_json::to_value(poll_capture(&answer)).expect("JSON");
+  let response: Value = serde_json::to_value(poll_capture(&mut pending)).expect("JSON");
   let result: &Value = &response["result"];
   let path: PathBuf = PathBuf::from(result["path"].as_str().expect("a path"));
 
@@ -112,15 +119,17 @@ fn fails_a_capture_by_its_reason_alone() {
     .expect("sent");
 
   assert_eq!(
-    serde_json::to_value(poll_capture(&answer)).expect("JSON")["error"],
+    serde_json::to_value(poll_capture(&mut GameControl::follow_capture(answer))).expect("JSON")["error"],
     "the window drew no frame to take in 10 s"
   );
 
   // The writer gone before it answered.
+  let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
+
   drop(reply);
 
   assert_eq!(
-    serde_json::to_value(poll_capture(&answer)).expect("JSON")["error"],
+    serde_json::to_value(poll_capture(&mut GameControl::follow_capture(answer))).expect("JSON")["error"],
     "the screenshot writer stopped before it answered"
   );
 }
@@ -323,16 +332,19 @@ fn holds_a_met_goal_until_its_console_line_answers_so_the_answer_carries_it() {
 #[test]
 fn forgets_an_agents_console_answer_nobody_will_take_whether_it_came_or_not() {
   let mut flights: GameConsoleFlights = GameConsoleFlights::default();
+  let now: Instant = Instant::now();
   let came: GameConsoleTicket = flights.begin(
     "status",
     ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("Tick 4")])),
     GameConsoleAsker::Agent,
+    now,
   );
   let (reply, answer) = mpsc::channel::<ConsoleAnswer>();
   let later: GameConsoleTicket = flights.begin(
     "alife_status",
-    ConsoleReply::Later(ConsolePending::new(answer, |answer| answer)),
+    ConsoleReply::later(answer, convert::identity),
     GameConsoleAsker::Agent,
+    now,
   );
 
   assert_eq!(flights.count_answered(), 1);
@@ -341,7 +353,7 @@ fn forgets_an_agents_console_answer_nobody_will_take_whether_it_came_or_not() {
   reply
     .send(ConsoleAnswer::succeed(vec![String::from("late")]))
     .expect("sent");
-  flights.settle();
+  flights.settle(now);
 
   assert_eq!(flights.count_answered(), 0, "neither answer waits for good");
   assert_eq!(flights.take_answer(later), None);
