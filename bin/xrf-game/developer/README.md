@@ -99,7 +99,8 @@ the camera readout, so the panels give way in height and never cover any of them
   (`DeveloperComboEmpty`), its popup in monospace, and answers what was clicked (`DeveloperComboPick`).
 - The A-Life panel (`DeveloperAlifePanel`) draws a `DeveloperAlife` the game fills from its read of the loop: how fresh
   it is, then where A-Life stands and the online objects nearest the player open, what its last update did and the
-  squads near the player shut, the lists `DeveloperTable`s. A row of either list clicked is kept for the game to take
+  squads near the player and the Events (what A-Life told, the newest first, from the game's history) shut, the lists
+  `DeveloperTable`s. A row of any list clicked is kept for the game to take
   (`take_asked`, a `DeveloperAlifeAsk` naming the list and the row), drawn by `DeveloperTableView::show_clickable`,
   each row backed while hovered.
 - The inspector (`DeveloperInspectorPanel`) draws a `DeveloperInspector` the game fills: how fresh its read is, what

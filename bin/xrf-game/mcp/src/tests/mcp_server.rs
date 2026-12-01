@@ -186,6 +186,14 @@ fn refuses_a_read_count_or_span_past_its_bound_and_never_holds_one() {
       "9007199254740992 is no object id",
     ),
     (r#"{"what":"frame","seconds":0}"#, "0 is no span"),
+    (
+      r#"{"what":"events","rows":201}"#,
+      "'rows' 201 is past the 200 a read lists",
+    ),
+    (
+      r#"{"what":"events","after_tick":9007199254740992}"#,
+      "9007199254740992 is no tick",
+    ),
   ] {
     let text: String = refuse(&mut server, "game_read", arguments);
 

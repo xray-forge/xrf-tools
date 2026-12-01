@@ -4,8 +4,10 @@ use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::game_status_read::GameStatusRead;
+use crate::read::hooks::game_hooks_read::GameHooksRead;
 
-/// The console's commands for play as a whole: quitting, and where the game stands.
+/// The console's commands for play as a whole: quitting, where the game stands, and the hook points its systems act
+/// through.
 pub(crate) struct GamePlayCommands;
 
 impl GamePlayCommands {
@@ -29,6 +31,13 @@ impl GamePlayCommands {
       "",
       "where the game stands: its tick and day, the camera, the objects",
       |state: &mut GameConsoleState<'_>, _| state.ask(GameStatusRead),
+    ));
+    registry.register(ConsoleCommand::new(
+      "hooks",
+      "",
+      "every hook point the game registered, in name order, with its kind (event, guard, modifier, condition, effect) \
+       and whether it holds its default or was replaced",
+      |state: &mut GameConsoleState<'_>, _| state.ask(GameHooksRead),
     ));
   }
 }

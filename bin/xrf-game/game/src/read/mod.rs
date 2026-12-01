@@ -1,5 +1,6 @@
 pub(crate) mod alife;
 pub(crate) mod draw;
+pub(crate) mod events;
 pub(crate) mod find;
 pub(crate) mod game_camera_reading;
 pub(crate) mod game_free_camera_reading;
@@ -13,6 +14,7 @@ pub(crate) mod game_status_reading;
 pub(crate) mod game_status_shown;
 pub(crate) mod game_time_factor_read;
 pub(crate) mod game_time_of_day_read;
+pub(crate) mod hooks;
 pub(crate) mod inspect;
 pub(crate) mod movement;
 pub(crate) mod standing;

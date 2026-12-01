@@ -298,7 +298,10 @@ placement where the camera was stood somewhere since), what the actor holds as t
 day and every online object's pose, in id order, each with its own count of placements (`GamePose::placements`); a
 frame is never digested. `GameState::release` releases an object and hands what the registry let go to every table
 the state keeps by id, naming each of its fields so a table added does not build until it forgets released objects. What happens once is an event (`GameEvent`: the player's steps, played in order by
-`GameFootsteps`, and the objects A-Life switches, which nothing shows yet), queued in order; what a tool asks is read
+`GameFootsteps`, and the objects A-Life switches, kept by the running game in a bounded history: `GameAlifeHistory`,
+`read/events/`, the last 5,000 with the tick that told each and how many it let go since the game began, kept on the
+main thread, never digested or recorded, and read by the A-Life panel's Events, the bridge's `events` read and
+`alife_events [count]`), queued in order; what a tool asks is read
 from the state between ticks (the control endpoint's reads, the console's). The look is presentation's (plan
 decision 26, `GameLook`): the mouse turns it on the main thread at once, the world's view reads it at each render
 frame's start (`GameViewFeed`), and the loop is sent the heading whole once a frame it changed
@@ -347,7 +350,10 @@ lends each layer in turn, so no layer holds another:
   lends the panels (`GamePanelLent`, which lends only what panels read): the status, A-Life, an object and a find
   (`GameFindRead`, `read/find/`, the console's `find <text> [count]` too: the objects on any level, online or not,
   whose name, section, class or story id holds the text, ignoring ASCII case, or whose id it is; those on the actor's
-  level nearest it first, then the rest in id order, bounded with `moreMatched`) through the loop's `GameRead`s, the frame from the view's latest report and frame times, the weather through
+  level nearest it first, then the rest in id order, bounded with `moreMatched`) through the loop's `GameRead`s,
+  A-Life's events from the running game's history at once (`GameAlifeEventsReading`: those after `after_tick`, the
+  newest `rows` first, each `tick`, `objectId`, `kind` and the kind's own fields, with `dropped`, `oldestTick`,
+  `newestTick` and `moreMatched`), the frame from the view's latest report and frame times, the weather through
   `GameWeatherShown`, the sound through a `GameSoundRead` of its own, made at most four times a second. The status's
   presentation half is one `GameStatusShown`, assembled for a status read alone: where the game stands
   (`GameStanding`, below) and what the readout measures (memory with the commit and the private working set, the
@@ -398,7 +404,9 @@ lends each layer in turn, so no layer holds another:
   and upscaling settings, an edit or its switch for timing passes on the GPU run as the console line that sets it,
   answered in the drawer. `alife` (`GameAlifePanel`): where A-Life stands, its last update with the tick it ran at,
   and the 50 online objects and squads nearest the player, read from the loop four times a second at most, one read
-  in flight (`GamePanelRead`), with how long ago the shown answer came. `weather` (`GameWeatherPanel`): the day and
+  in flight (`GamePanelRead`), with how long ago the shown answer came, and, shut at first, the 50 newest events of
+  A-Life's history, made again only once something new was told; a row of any list clicked inspects its object.
+  `weather` (`GameWeatherPanel`): the day and
   the weather as the latest frame, the weather presentation asked and the view's report stand, the report's mix, and
   controls for the offered cycle (cut or fading), the effect, the pause and steps of 1, 10 and 100 ticks, the time of
   day and the time factor, each run as the console line that sets it; the time's drawn disabled while no game runs or
@@ -458,7 +466,8 @@ The context owns the settings store (`xrf-game-settings`' `GameSettingsStore`) o
 bridge. A command that changes the game sends the loop a `GameCommand` and answers once the tick that takes it did:
 its own `done` wording, or `Not taken: <reason>` where the state refused it, as it says the loop's own refusals at
 once (a replay letting live commands go, a stopped loop); while paused it answers at once that the command waits for
-the game to step. One that shows it (`status`, `alife_status`) asks the loop for a `GameRead` (`read/`, shared with
+the game to step. One that shows it (`status`, `alife_status`, `hooks`: every hook point in name order with its kind
+and whether it holds its default) asks the loop for a `GameRead` (`read/`, shared with
 the developer panels; `GameRead::ask` wraps the loop's snapshot in a `Pending`), run between two ticks against the
 shared state and described on the main thread. The context keeps each line until it is answered
 (`GameConsoleFlights`): the drawer shows lines in the order entered, each echoed with its answer, and an agent is

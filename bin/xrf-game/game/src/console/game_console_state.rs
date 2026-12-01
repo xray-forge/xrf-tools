@@ -17,6 +17,7 @@ use crate::input::game_action::GameAction;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_key_names::GameKeyNames;
 use crate::input::game_window_input::GameWindowInput;
+use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_read::GameRead;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_command::GameCommand;
@@ -148,6 +149,15 @@ impl GameConsoleState<'_> {
   pub(crate) fn with_frame_times(&self, act: impl FnOnce(&Mutex<GameFrameTimes>) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.game.as_ref() {
       Some(game) => act(game.frame_times),
+      None => ConsoleAnswer::fail(Self::NO_GAME),
+    }
+  }
+
+  /// Runs `act` on what A-Life told the running game, answering what it answers; where no game runs yet, that none
+  /// does.
+  pub(crate) fn with_alife_history(&self, act: impl FnOnce(&GameAlifeHistory) -> ConsoleAnswer) -> ConsoleAnswer {
+    match self.game.as_ref() {
+      Some(game) => act(game.alife_history),
       None => ConsoleAnswer::fail(Self::NO_GAME),
     }
   }

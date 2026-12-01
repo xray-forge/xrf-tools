@@ -84,8 +84,8 @@ fn shows_the_running_games_answer_as_lines_and_tables_and_its_age() {
   assert!(alife.squads.is_empty(), "the field holds no squad");
 
   // A row clicked asks the console to inspect the object it was made from; a row the lists lack asks nothing.
-  alife.ask(DeveloperAlifeAsk::InspectObject(1));
-  alife.ask(DeveloperAlifeAsk::InspectSquad(0));
+  alife.ask(DeveloperAlifeAsk::Object(1));
+  alife.ask(DeveloperAlifeAsk::Squad(0));
 
   assert_eq!(
     panel.take_asks(),

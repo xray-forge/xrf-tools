@@ -3,7 +3,9 @@
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DeveloperAlifeAsk {
   /// The online object of this row of the nearest objects.
-  InspectObject(usize),
+  Object(usize),
   /// The squad of this row of the squads near.
-  InspectSquad(usize),
+  Squad(usize),
+  /// The object of this row of the events, the newest first.
+  Event(usize),
 }

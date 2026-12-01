@@ -18,6 +18,7 @@ use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
 use crate::look::game_object_feed::GameObjectFeed;
 use crate::look::game_object_looks::GameObjectLooks;
+use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::render::game_view::GameView;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
@@ -33,8 +34,8 @@ use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 
 /// A game the main thread runs: its loop stepping the state, the weather presentation plays on its level, the keys that
-/// drive it (its tree's controls with the player's bindings over them), what its events play (the player's footsteps),
-/// and the host the run keeps for the levels after this one.
+/// drive it (its tree's controls with the player's bindings over them), what its events play (the player's footsteps)
+/// and keep (A-Life's history), and the host the run keeps for the levels after this one.
 pub(crate) struct GameRunning {
   game_loop: GameLoop<GameState>,
   /// The weather the level shown plays: presentation's, not the loop's.
@@ -59,6 +60,8 @@ pub(crate) struct GameRunning {
   /// The recording the session was started to write or to replay, none for a live one: presentation's to say, never
   /// the loop's.
   recording: Option<GameRecordingRequest>,
+  /// What A-Life told, kept from the events played: presentation's, gone with the running game.
+  alife_history: GameAlifeHistory,
 }
 
 impl GameRunning {
@@ -127,6 +130,7 @@ impl GameRunning {
       level,
       seed,
       recording,
+      alife_history: GameAlifeHistory::default(),
     };
 
     // Nothing of the level is heard until it stands ready, seconds after it is shown.
@@ -215,11 +219,17 @@ impl GameRunning {
     &self.weather
   }
 
+  /// What A-Life told since the game began, its last events as play took them.
+  pub(crate) fn get_alife_history(&self) -> &GameAlifeHistory {
+    &self.alife_history
+  }
+
   /// What a console line is lent of the running game: its loop, its weather with `view`, where it plays, the level's
-  /// music through `view`, `view`'s recent frame times, and what the view follows.
+  /// music through `view`, `view`'s recent frame times, what the view follows, and A-Life's history.
   pub(crate) fn lend_console<'a>(&'a mut self, view: &'a GameView) -> GameConsoleGame<'a> {
     GameConsoleGame {
       game_loop: &self.game_loop,
+      alife_history: &self.alife_history,
       weather: GameConsoleWeather {
         weather: &mut self.weather,
         view,
@@ -248,8 +258,9 @@ impl GameRunning {
   // todo: pause the level's emitters while the game loop is paused, as X-Ray's pause_emitters does: footsteps stop with
   // the ticks, but ambient, weather sound and music play on through a pause.
   /// Plays what the loop's steps told since last taken, in order: each footstep's sound queued for the level's sound,
-  /// from the listener while it stands at the actor's eyes, else at the actor's feet in the level. An object switching
-  /// shows nothing yet, as nothing draws the objects.
+  /// from the listener while it stands at the actor's eyes, else at the actor's feet in the level; each of A-Life's
+  /// events kept in its history with the tick that told it. An object switching changes nothing drawn here: the world's
+  /// object feed draws the online objects from the frame's poses.
   pub(crate) fn play_events(&mut self) {
     let is_actor_heard: bool = self.viewpoint.get_followed() == GameFollowed::Actor;
 
@@ -268,7 +279,7 @@ impl GameRunning {
             cues.play(sound);
           }
         }
-        GameEvent::Alife(_) => {}
+        GameEvent::Alife(event) => self.alife_history.keep(told.tick, event),
       }
     }
   }

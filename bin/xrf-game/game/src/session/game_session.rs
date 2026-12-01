@@ -220,6 +220,20 @@ impl GameSession {
     }
   }
 
+  /// Every hook point the game's systems declare, each holding its system's own behaviour until a script replaces it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an invalid error where two systems declare one point.
+  pub(crate) fn create_hooks() -> XrfResult<HookRegistry> {
+    let mut hooks: HookRegistry = HookRegistry::default();
+
+    AlifeHooks::register(&mut hooks)?;
+    CharacterHooks::register(&mut hooks)?;
+
+    Ok(hooks)
+  }
+
   /// What a new game starts with beside the player's movement: the spawn's objects and the simulation's start squads,
   /// the player's record among them, and A-Life by the tree's `[alife]` over the spawn's graph and the simulation's
   /// configs, the game on the level named `level_name`, every draw keyed by `seed`.
@@ -279,12 +293,7 @@ impl GameSession {
     let poses: GameRestPoses = GameRestPoses::new();
     let spawn_looks: GameObjectLooks = GameObjectLooks::of_spawn(&spawn.placed, &objects, &configs, &poses);
     let data: AlifeData = Self::read_alife_data(&configs, spawn);
-    // Every hook point the game's systems declare, each holding its system's own behaviour until a script replaces it.
-    let mut hooks: HookRegistry = HookRegistry::default();
-
-    AlifeHooks::register(&mut hooks)?;
-    CharacterHooks::register(&mut hooks)?;
-
+    let hooks: HookRegistry = Self::create_hooks()?;
     let picker: SimulationCharacters<'_> = SimulationCharacters {
       characters: &characters,
       hooks: &hooks,

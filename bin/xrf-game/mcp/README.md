@@ -76,7 +76,8 @@ Each line is one JSON object (`wire`):
   before the line answered is held until it does, so a met wait always carries it. A log wait sees only records the
   logger takes at its levels standing, and never a console line's own echo (`xrf_game::console::line`).
 - `read` answers as JSON what a developer panel shows, by its subject's `what` (`GameReadSubject`), its arguments
-  beside it: `{"id":"7","kind":"read","what":"alife","rows":50}`: `status`, `alife` (`rows`), `object` (`object_id`,
+  beside it: `{"id":"7","kind":"read","what":"alife","rows":50}`: `status`, `alife` (`rows`), `events` (A-Life's
+  history the game keeps: `after_tick`, at most 53 bits, and `rows`, the newest first), `object` (`object_id`,
   apart from the request's own `id`), `find` (`text`, not blank, 200 characters at most, and `rows`), `frame` (`sections`, `GameFrameSection`, all but `groups` and `graph` unless
   given, and the frame times summed over `seconds`), `weather`, `sound` (`voices`). Counts left out take the panel's
   own (50). What a reading holds and how it says a value is absent is the game's rule

@@ -16,6 +16,17 @@ pub enum GameReadSubject {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     rows: Option<u64>,
   },
+  /// What A-Life told, as presentation keeps its last events: up to `rows` of those told after the tick `after_tick`
+  /// (every one kept unless given), the newest first, with how many more matched and how many the history let go since
+  /// the game began.
+  Events {
+    /// Only events told at a later tick, at most [`Self::MOST_TICK`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    after_tick: Option<u64>,
+    /// Events listed, at most [`Self::MOST_ROWS`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rows: Option<u64>,
+  },
   /// One object of the registry by the id `inspect` takes; named apart from the request's own `id`, which shares its
   /// line.
   Object {
@@ -61,15 +72,22 @@ impl GameReadSubject {
   /// The largest object id: the 53 bits an id holds, the largest whole number a JSON client writes exactly.
   pub const MOST_OBJECT_ID: u64 = (1 << 53) - 1;
 
+  /// The largest tick an events read is asked after: as an id, the largest whole number a JSON client writes exactly.
+  pub const MOST_TICK: u64 = (1 << 53) - 1;
+
   /// The longest text a find looks for, in characters: longer than any name, section or class a level holds.
   pub const MOST_TEXT_CHARS: usize = 200;
 
   /// Why the read cannot be taken, none where it can: a count past [`Self::MOST_ROWS`], a span that is no finite number
-  /// above 0 and at most [`Self::MOST_SECONDS`], an id past [`Self::MOST_OBJECT_ID`], or a find's text that is blank or
-  /// longer than [`Self::MOST_TEXT_CHARS`].
+  /// above 0 and at most [`Self::MOST_SECONDS`], an id past [`Self::MOST_OBJECT_ID`], a tick past [`Self::MOST_TICK`],
+  /// or a find's text that is blank or longer than [`Self::MOST_TEXT_CHARS`].
   pub fn check(&self) -> Option<String> {
     match self {
       Self::Alife { rows: Some(rows) } => Self::check_rows("rows", *rows),
+      Self::Events { after_tick, rows } => after_tick
+        .filter(|tick| *tick > Self::MOST_TICK)
+        .map(|tick| format!("{tick} is no tick: a tick is a number of at most 53 bits, as an events read gives it"))
+        .or_else(|| rows.and_then(|rows| Self::check_rows("rows", rows))),
       Self::Find { text, rows } => {
         Self::check_text(text).or_else(|| rows.and_then(|rows| Self::check_rows("rows", rows)))
       }

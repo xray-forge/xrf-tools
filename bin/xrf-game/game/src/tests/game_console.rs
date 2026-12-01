@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::{Duration, Instant};
 
 use log::{LevelFilter, Log, Metadata, Record};
+use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_console::{ConsoleAnswer, ConsoleChoice, ConsoleCompletion, ConsoleReply};
 use xrf_game_developer::{DeveloperPanelKind, DeveloperToast, DeveloperWeatherPanel};
 use xrf_game_loop::{
@@ -43,6 +44,7 @@ use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
+use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
@@ -79,6 +81,7 @@ struct Played {
   window_input: GameWindowInput,
   main_times: GameMainTimes,
   viewpoint: Arc<GameViewpoint>,
+  alife_history: GameAlifeHistory,
 }
 
 impl Played {
@@ -94,6 +97,7 @@ impl Played {
       window_input: GameWindowInput::default(),
       main_times: GameMainTimes::default(),
       viewpoint: Arc::new(GameViewpoint::default()),
+      alife_history: GameAlifeHistory::default(),
     }
   }
 
@@ -114,8 +118,10 @@ impl Played {
     let weather: &mut GameWeather = &mut self.weather;
     let frame_times: &Mutex<GameFrameTimes> = &self.frame_times;
     let viewpoint: &Arc<GameViewpoint> = &self.viewpoint;
+    let alife_history: &GameAlifeHistory = &self.alife_history;
     let game: Option<GameConsoleGame<'_>> = self.game.as_ref().map(|game_loop| GameConsoleGame {
       game_loop,
+      alife_history,
       weather: GameConsoleWeather {
         weather,
         view: &StillView,
@@ -190,6 +196,7 @@ impl Played {
       effects: &mut effects,
       game: self.game.as_ref().map(|game_loop| GameConsoleGame {
         game_loop,
+        alife_history: &self.alife_history,
         weather: GameConsoleWeather {
           weather: &mut self.weather,
           view: &StillView,
@@ -366,6 +373,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "help",
       "list",
       "al_time_factor",
+      "alife_events",
       "alife_status",
       "bind",
       "bind_sec",
@@ -376,6 +384,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "free_camera",
       "game_time",
       "goto",
+      "hooks",
       "inspect",
       "log_level",
       "main_times",
@@ -419,7 +428,56 @@ fn lists_and_completes_the_commands_that_answer_later_as_any_other() {
       .iter()
       .any(|line| line.starts_with("alife_status - where A-Life stands"))
   );
-  assert_eq!(played.complete("alife").line, "alife_status ");
+  assert_eq!(played.complete("alife_s").line, "alife_status ");
+}
+
+#[test]
+fn says_the_newest_of_alifes_events_as_counted_within_the_reads_bounds() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(
+    played.run("alife_events"),
+    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+  );
+
+  played = Played::running(LoopSession::default());
+
+  assert_eq!(
+    played.run("alife_events"),
+    ConsoleAnswer::succeed(vec![String::from("A-Life told nothing since the game began")])
+  );
+
+  for (tick, index) in [(10, 1), (10, 2), (20, 3)] {
+    played.alife_history.keep(
+      tick,
+      AlifeEvent::Switched {
+        id: ObjectId::of_index(index),
+        direction: AlifeSwitchDirection::Online,
+      },
+    );
+  }
+
+  assert_eq!(
+    played.run("alife_events 2").lines,
+    [
+      "Tick 20: 3 switched online",
+      "Tick 10: 2 switched online",
+      "1 older event is kept: ask for more, as alife_events <count>",
+    ]
+  );
+  assert_eq!(played.run("alife_events").lines.len(), 3, "50 unless counted");
+  assert_eq!(
+    played.run("alife_events 201"),
+    ConsoleAnswer::fail("'rows' 201 is past the 200 a read lists")
+  );
+  assert_eq!(
+    played.run("alife_events many"),
+    ConsoleAnswer::fail("'many' is no count: give a whole number of events")
+  );
+  assert_eq!(
+    played.run("alife_events 2 3"),
+    ConsoleAnswer::fail("'3' is more than alife_events takes: a count alone")
+  );
 }
 
 #[test]
@@ -467,6 +525,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
   let game: GameLoop<GameState> = played.game.take().expect("a game runs");
   let lent: GameConsoleGame<'_> = GameConsoleGame {
     game_loop: &game,
+    alife_history: &played.alife_history,
     weather: GameConsoleWeather {
       weather: &mut played.weather,
       view: &StillView,

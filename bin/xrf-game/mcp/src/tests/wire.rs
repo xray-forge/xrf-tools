@@ -111,6 +111,38 @@ fn parses_each_read_subject_with_its_arguments() {
     None,
     "a find needs its text"
   );
+  assert_eq!(
+    parse_subject(r#"{"id":"11","kind":"read","what":"events"}"#),
+    Some(GameReadSubject::Events {
+      after_tick: None,
+      rows: None,
+    })
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"12","kind":"read","what":"events","after_tick":4210,"rows":20}"#),
+    Some(GameReadSubject::Events {
+      after_tick: Some(4210),
+      rows: Some(20),
+    })
+  );
+}
+
+#[test]
+fn refuses_an_events_read_past_its_tick_or_rows_on_either_side() {
+  let events = |after_tick: Option<u64>, rows: Option<u64>| GameReadSubject::Events { after_tick, rows }.check();
+
+  assert_eq!(events(None, None), None);
+  assert_eq!(events(Some(GameReadSubject::MOST_TICK), Some(200)), None);
+  assert_eq!(
+    events(Some(GameReadSubject::MOST_TICK + 1), None),
+    Some(String::from(
+      "9007199254740992 is no tick: a tick is a number of at most 53 bits, as an events read gives it"
+    ))
+  );
+  assert_eq!(
+    events(Some(0), Some(201)),
+    Some(String::from("'rows' 201 is past the 200 a read lists"))
+  );
 }
 
 #[test]

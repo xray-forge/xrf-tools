@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Map, Value, json};
 use xrf_audio::AudioSceneReport;
 use xrf_error::XrfResult;
+use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_console::Pending;
 use xrf_game_developer::{DeveloperBuildTimes, DeveloperPanelKind};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopPauseReason, LoopSession, LoopStatus, LoopStepper};
@@ -29,6 +30,7 @@ use crate::developer::game_readout_lines::GameReadoutLines;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::memory::game_process_memory::GameProcessMemory;
+use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_memory_reading::GameMemoryReading;
 use crate::read::game_status_measured::GameStatusMeasured;
 use crate::read::game_status_reading::GameStatusReading;
@@ -305,8 +307,9 @@ fn collect_number_names(object: &Map<String, Value>, names: &mut Vec<String>) {
 /// The number-holding fields of `reading` whose name names no unit and is no count or id.
 fn find_unitless(reading: &Value) -> Vec<String> {
   const UNITS: [&str; 8] = ["Us", "Ms", "M", "S", "Deg", "Bytes", "Px", "PerS"];
-  const COUNTS_AND_IDS: [&str; 25] = [
+  const COUNTS_AND_IDS: [&str; 26] = [
     "moreMatched",
+    "dropped",
     "actorLevel",
     "tick",
     "id",
@@ -472,6 +475,10 @@ fn assembles_the_status_reads_presentation_for_a_status_read_alone() {
 
   for subject in [
     GameReadSubject::Alife { rows: Some(1) },
+    GameReadSubject::Events {
+      after_tick: None,
+      rows: None,
+    },
     GameReadSubject::Object { object_id: 1 },
     GameReadSubject::Frame {
       sections: None,
@@ -926,6 +933,14 @@ fn fails_a_read_of_what_no_running_game_holds() {
     fail(GameReadSubject::Sound { voices: None }).as_deref(),
     Some(GameConsoleState::NO_GAME)
   );
+  assert_eq!(
+    fail(GameReadSubject::Events {
+      after_tick: None,
+      rows: None,
+    })
+    .as_deref(),
+    Some(GameConsoleState::NO_GAME)
+  );
 }
 
 #[test]
@@ -1266,6 +1281,46 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
     list_keys(&sound(&heard)),
     list_keys(&sound(&crate::tests::fixtures::StillView))
   );
+
+  let history: GameAlifeHistory = told_history();
+  let untold: GameAlifeHistory = GameAlifeHistory::default();
+  let events = |history: &GameAlifeHistory| {
+    answer(GameControlRead::default().read(
+      GameReadSubject::Events {
+        after_tick: None,
+        rows: None,
+      },
+      &GamePanelLent {
+        alife_history: Some(history),
+        ..lending.lend(None)
+      },
+      never_shown,
+    ))
+    .expect("an events reading")
+  };
+  let told: Value = events(&history);
+  let empty: Value = events(&untold);
+
+  assert_eq!(list_keys(&told), list_keys(&empty));
+  assert!(
+    empty["oldestTick"].is_null() && empty["newestTick"].is_null(),
+    "present and null while nothing was told: {empty}"
+  );
+  assert_eq!(empty["events"], json!([]), "a list is present though empty");
+}
+
+/// A history A-Life told object 4 online at tick 30.
+fn told_history() -> GameAlifeHistory {
+  let mut history: GameAlifeHistory = GameAlifeHistory::default();
+
+  history.keep(
+    30,
+    AlifeEvent::Switched {
+      id: ObjectId::of_index(4),
+      direction: AlifeSwitchDirection::Online,
+    },
+  );
+  history
 }
 
 #[test]
@@ -1314,8 +1369,24 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
   ))
   .expect("the field's stalkers");
 
+  let history: GameAlifeHistory = told_history();
+  let events: Value = answer(GameControlRead::default().read(
+    GameReadSubject::Events {
+      after_tick: None,
+      rows: None,
+    },
+    &GamePanelLent {
+      alife_history: Some(&history),
+      ..lending.lend(None)
+    },
+    never_shown,
+  ))
+  .expect("the history's events");
+
   // The time factor is game seconds a real second, a ratio.
   assert_eq!(find_unitless(&status), ["timeFactor"]);
+  assert!(find_unitless(&events).is_empty(), "{events}");
+  assert_eq!(events["events"][0]["objectId"], 4);
   assert_eq!(status["movement"]["speedMPerS"], 0.0, "{status}");
   assert!(find_unitless(&found).is_empty(), "{found}");
   assert_eq!(found["rows"][0]["distanceM"], 0.0);

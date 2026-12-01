@@ -50,5 +50,6 @@ mod game_view_feed;
 mod game_weather;
 mod game_weather_panel;
 mod game_window_input;
+mod history;
 mod reads;
 mod spawn_id_index;

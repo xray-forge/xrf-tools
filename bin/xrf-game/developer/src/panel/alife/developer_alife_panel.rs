@@ -6,8 +6,8 @@ use crate::panel::developer_section::DeveloperSection;
 use crate::panel::table::developer_table_view::DeveloperTableView;
 
 /// The A-Life panel: how fresh its read is, then in sections a header opens or shuts, where A-Life stands and the
-/// online objects nearest the player open at first, what the last update did, and the squads near the player. A row of
-/// either list clicked asks to inspect its object. It draws a `DeveloperAlife` the game fills and holds nothing of its
+/// online objects nearest the player open at first, what the last update did, the squads near the player, and the
+/// events A-Life told, the newest first. A row of any list clicked asks to inspect its object. It draws a `DeveloperAlife` the game fills and holds nothing of its
 /// own.
 #[derive(Debug, Default)]
 pub struct DeveloperAlifePanel {
@@ -45,13 +45,18 @@ impl DeveloperPanel for DeveloperAlifePanel {
     DeveloperSection::show(ui, "Online nearest", true, |ui| {
       let empty: &str = alife.unmeasured.as_deref().unwrap_or("No object online but the player");
 
-      asked = DeveloperTableView::show_clickable(ui, &alife.objects, empty).map(DeveloperAlifeAsk::InspectObject);
+      asked = DeveloperTableView::show_clickable(ui, &alife.objects, empty).map(DeveloperAlifeAsk::Object);
     });
     DeveloperSection::show(ui, "Squads near", false, |ui| {
       let empty: &str = alife.unmeasured.as_deref().unwrap_or("No squad has a member online");
 
       asked = DeveloperTableView::show_clickable(ui, &alife.squads, empty)
-        .map(DeveloperAlifeAsk::InspectSquad)
+        .map(DeveloperAlifeAsk::Squad)
+        .or(asked);
+    });
+    DeveloperSection::show(ui, "Events", false, |ui| {
+      asked = DeveloperTableView::show_clickable(ui, &alife.events, "A-Life told nothing yet")
+        .map(DeveloperAlifeAsk::Event)
         .or(asked);
     });
 

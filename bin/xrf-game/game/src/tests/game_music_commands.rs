@@ -19,7 +19,7 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{ACTOR_VIEW, CommandCount, StillView, console, lend_play, state};
+use crate::tests::fixtures::{ACTOR_VIEW, CommandCount, NOTHING_TOLD, StillView, console, lend_play, state};
 use crate::weather::game_weather::GameWeather;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
@@ -99,6 +99,7 @@ impl Played {
     let frame_times: &Mutex<GameFrameTimes> = &self.frame_times;
     let game: Option<GameConsoleGame<'_>> = self.game.as_ref().map(|game_loop| GameConsoleGame {
       game_loop,
+      alife_history: &NOTHING_TOLD,
       weather: GameConsoleWeather {
         weather,
         view: &StillView,

@@ -12,3 +12,16 @@ pub enum HookKind {
   /// A condlist effect (`%=name(...)%`), run when its branch is taken.
   Effect,
 }
+
+impl HookKind {
+  /// The kind as a reader names it: `event`, `guard`, `modifier`, `condition` or `effect`.
+  pub fn get_name(self) -> &'static str {
+    match self {
+      Self::Event => "event",
+      Self::Guard => "guard",
+      Self::Modifier => "modifier",
+      Self::Condition => "condition",
+      Self::Effect => "effect",
+    }
+  }
+}

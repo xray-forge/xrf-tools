@@ -37,7 +37,9 @@ Whether an object may go online or offline is asked of the hook registry, never 
 `alife.can_switch_online` (by default, by `ObjectSwitching`) and `alife.can_switch_offline` (by `ObjectSwitching` and
 `ObjectRegistry::may_go_offline`), which a script replaces or wraps by name. Each object that switches, with what goes
 with it, is an `AlifeEvent`, held in an `EventBuffer` and told once the update's writes are done, in id order: to
-`alife.on_switched` (by default nothing), then out through the context to the game.
+`alife.on_switched` (by default nothing), then out through the context to the game, which keeps the last of them with
+the tick that told each, as presentation's alone (the A-Life panel's Events, the bridge's `events` read,
+`alife_events`).
 
 Not carried over: X-Ray builds the whole client object as it switches one online (`Process_spawn`, on the main thread),
 the stall players know from many objects arriving at once. Going online here is a row in the registry's online table,

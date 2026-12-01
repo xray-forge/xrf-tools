@@ -45,7 +45,8 @@ impl StateDigest for GameState {
       progress,
       level,
       movement,
-      // Functions, not data: each point holds its default from the game's start and no step writes one.
+      // Functions, not data: each point holds its default from the game's start and no step writes one; whether a point
+      // was replaced is told to readers alone and steers no step.
       // todo: digest what a script's hook keeps between calls once scripts replace hooks, as such state steers the
       //  steps unseen by the digest.
       hooks: _,

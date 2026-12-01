@@ -13,6 +13,8 @@ use crate::developer::game_audio_panel::GameAudioPanel;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::alife::game_alife_reading::GameAlifeReading;
+use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
+use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::find::game_find_read::GameFindRead;
 use crate::read::game_read::GameRead;
 use crate::read::game_status_read::GameStatusRead;
@@ -34,8 +36,9 @@ use crate::weather::game_weather_shown::GameWeatherShown;
 /// lends the panels, and written as the agent's JSON; the status adds what presentation shows (`GameStatusShown`),
 /// assembled for it alone.
 /// Reads of the loop (the status, A-Life, an object, a find) are asked as the console asks them and answered between two of
-/// its ticks, paused or not; reads of what presentation holds (the frame, the weather, the sound) answer at once. Every
-/// count and span was checked within its bound as the request was taken (`GameReadSubject::check`).
+/// its ticks, paused or not; reads of what presentation holds (A-Life's events, the frame, the weather, the sound)
+/// answer at once. Every count, tick and span was checked within its bound as the request was taken
+/// (`GameReadSubject::check`).
 ///
 /// The sound is read in place, as the audio panel reads it, through a read of the control's own: at most once a period,
 /// a read asked within it answered by the last with its age, so an agent asking in a loop adds at most four of the
@@ -88,6 +91,7 @@ impl GameControlRead {
         },
         |report| Self::encode(&GameAlifeReading::of(&report)),
       ),
+      GameReadSubject::Events { after_tick, rows } => GameReadReply::Now(Self::read_events(lent, after_tick, rows)),
       GameReadSubject::Object { object_id } => match ObjectId::of_raw(object_id) {
         Some(id) => Self::ask(
           lent,
@@ -156,6 +160,18 @@ impl GameControlRead {
       times,
       lent.process_memory,
       &sections,
+    ))
+  }
+
+  /// A-Life's events told after `after_tick`, the newest `rows` of them, the read's own count unless given, as the
+  /// A-Life panel's Events show them; why not while no game runs.
+  fn read_events(lent: &GamePanelLent<'_>, after_tick: Option<u64>, rows: Option<u64>) -> Result<Value, String> {
+    let history: &GameAlifeHistory = lent.alife_history.ok_or(GameConsoleState::NO_GAME)?;
+
+    Self::encode(&GameAlifeEventsReading::of(
+      history,
+      after_tick,
+      Self::count_rows(rows, GameAlifeEventsReading::ROWS),
     ))
   }
 

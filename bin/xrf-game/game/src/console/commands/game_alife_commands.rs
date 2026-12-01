@@ -6,9 +6,11 @@ use xrf_game_mcp::GameReadSubject;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::alife::game_alife_read::GameAlifeRead;
+use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::find::game_find_read::GameFindRead;
 
-/// The console's commands for A-Life and its objects, each a read of its state between two of the loop's ticks.
+/// The console's commands for A-Life and its objects: reads of its state between two of the loop's ticks, and of the
+/// history of what it told, which presentation keeps.
 pub(crate) struct GameAlifeCommands;
 
 impl GameAlifeCommands {
@@ -28,6 +30,41 @@ impl GameAlifeCommands {
        200 at most",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::find(state, argument.unwrap_or_default()),
     ));
+    registry.register(ConsoleCommand::new(
+      "alife_events",
+      "[count]",
+      "what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless \
+       counted, 200 at most, of the last 5000 the game keeps",
+      |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::list_events(state, argument.unwrap_or_default()),
+    ));
+  }
+
+  /// Lists the newest events of A-Life's history, as many as `line` counts, held to the bridge's `events` read's
+  /// bounds by its own check.
+  fn list_events(state: &GameConsoleState<'_>, line: &str) -> ConsoleAnswer {
+    let mut words: SplitWhitespace<'_> = line.split_whitespace();
+    let rows: Option<u64> = match words.next() {
+      None => None,
+      Some(word) => match word.parse::<u64>() {
+        Ok(rows) => Some(rows),
+        Err(_) => return ConsoleAnswer::fail(format!("'{word}' is no count: give a whole number of events")),
+      },
+    };
+
+    if let Some(word) = words.next() {
+      return ConsoleAnswer::fail(format!("'{word}' is more than alife_events takes: a count alone"));
+    }
+
+    if let Some(reason) = (GameReadSubject::Events { after_tick: None, rows }).check() {
+      return ConsoleAnswer::fail(reason);
+    }
+
+    let rows: usize = rows.map_or(GameAlifeEventsReading::ROWS, |rows| {
+      usize::try_from(rows).unwrap_or(usize::MAX)
+    });
+
+    state
+      .with_alife_history(|history| ConsoleAnswer::succeed(GameAlifeEventsReading::of(history, None, rows).describe()))
   }
 
   /// Finds what `line` names, one word to look for and a count, as the bridge's `find` read does and held to its

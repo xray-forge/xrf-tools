@@ -37,6 +37,7 @@ use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
+use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_camera_reading::GameCameraReading;
 use crate::read::standing::game_standing::GameStanding;
 use crate::read::standing::game_standing_game::GameStandingGame;
@@ -86,6 +87,9 @@ pub(crate) static NOTHING_DRAWN: BTreeSet<GameDrawKind> = BTreeSet::new();
 
 /// A main thread that timed nothing yet, for what a lend needs.
 pub(crate) static UNTIMED: LazyLock<GameMainTimes> = LazyLock::new(GameMainTimes::default);
+
+/// A history A-Life told nothing into, for what a lend needs and reads nothing of.
+pub(crate) static NOTHING_TOLD: LazyLock<GameAlifeHistory> = LazyLock::new(GameAlifeHistory::default);
 
 /// A view that plays no weather and reports none, draws nothing a pick meets and shows no level to hear, for what asks
 /// nothing of it.
@@ -138,6 +142,7 @@ pub(crate) fn create_lent<'a>(
     pace: None,
     weather: None,
     audio: None,
+    alife_history: None,
     frame_report: None,
     click: None,
     inspected: None,
@@ -239,6 +244,7 @@ pub(crate) fn run_line(
     lend_play(&mut settings, &mut panels, &mut window_input),
     game_loop.map(|game_loop| GameConsoleGame {
       game_loop,
+      alife_history: &NOTHING_TOLD,
       weather: GameConsoleWeather {
         weather: &mut weather,
         view: &StillView,

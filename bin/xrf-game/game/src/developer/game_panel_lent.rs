@@ -9,6 +9,7 @@ use xrf_renderer::RenderFrameReport;
 
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::memory::game_process_memory::GameProcessMemory;
+use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::run::game_running::GameRunning;
@@ -21,9 +22,9 @@ use crate::weather::game_weather_view::GameWeatherView;
 
 /// What every panel source may read as it fills its panel, and nothing a panel does not read, lent for one build: the
 /// layer context's settings store, its view's recent frame times and weather report, where a click picks and where the
-/// level's sound is reported, its flow's running loop with its pace, weather and audio, the object asked to inspect
-/// and the view's latest frame report, the process's memory as last read, what the main thread's work costs, with the
-/// developer layer's click on the view and the build's clock. Each source takes what it needs and none waits on any of
+/// level's sound is reported, its flow's running loop with its pace, weather, audio and A-Life's history, the object
+/// asked to inspect and the view's latest frame report, the process's memory as last read, what the main thread's work
+/// costs, with the developer layer's click on the view and the build's clock. Each source takes what it needs and none waits on any of
 /// it longer than a short lock or the audio's answer. What presentation shows beside the panels (what the view
 /// follows, window input, what is drawn) is read from the layer context by whoever shows it.
 pub(crate) struct GamePanelLent<'a> {
@@ -46,6 +47,8 @@ pub(crate) struct GamePanelLent<'a> {
   pub weather: Option<&'a GameWeather>,
   /// The audio the running game's level plays through; none while no game runs.
   pub audio: Option<&'a dyn GameSoundServer>,
+  /// What A-Life told the running game, as play kept it; none while no game runs.
+  pub alife_history: Option<&'a GameAlifeHistory>,
   /// The latest frame report the renderer sent, shared with every other reader; none before the first.
   pub frame_report: Option<Arc<RenderFrameReport>>,
   /// The last left click on the view through the open drawer since the last build, none where none came.
@@ -76,6 +79,7 @@ impl<'a> GamePanelLent<'a> {
       pace: None,
       weather: running.map(GameRunning::get_weather),
       audio: running.map(|running| running.get_audio() as &dyn GameSoundServer),
+      alife_history: running.map(GameRunning::get_alife_history),
       frame_report: context.view.get_frame_report(),
       click: None,
       inspected: context.panels.get_inspected(),

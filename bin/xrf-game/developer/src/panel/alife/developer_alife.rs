@@ -3,8 +3,8 @@ use crate::panel::developer_answer_age::DeveloperAnswerAge;
 use crate::panel::table::developer_table::DeveloperTable;
 
 /// What the A-Life panel shows, as the game fills it from its last read: how fresh it is, where A-Life stands, what
-/// its last update did, and the online objects and the squads nearest the player; and what it asked, a row clicked to
-/// inspect. Plain data, no egui type.
+/// its last update did, and the online objects and the squads nearest the player; and from the history the game keeps,
+/// the events A-Life told, the newest first; and what it asked, a row clicked to inspect. Plain data, no egui type.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DeveloperAlife {
   pub answer: DeveloperAnswerAge,
@@ -16,6 +16,8 @@ pub struct DeveloperAlife {
   pub unmeasured: Option<String>,
   pub objects: DeveloperTable,
   pub squads: DeveloperTable,
+  /// The events A-Life told, a row each, the newest first.
+  pub events: DeveloperTable,
   asked: Vec<DeveloperAlifeAsk>,
 }
 

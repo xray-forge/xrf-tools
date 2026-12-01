@@ -32,8 +32,19 @@ impl Drawn {
       DeveloperTableColumn::text("squad"),
     ]);
 
+    let mut events: DeveloperTable = DeveloperTable::new(vec![
+      DeveloperTableColumn::number("tick"),
+      DeveloperTableColumn::number("id"),
+      DeveloperTableColumn::text("event"),
+    ]);
+
     objects.push(vec![String::from("12"), String::from("zat_stalker")]);
     squads.push(vec![String::from("900"), String::from("zat_squad")]);
+    events.push(vec![
+      String::from("4210"),
+      String::from("17"),
+      String::from("switched online"),
+    ]);
 
     let alife: &mut DeveloperAlife = panel.get_alife_mut();
 
@@ -44,6 +55,7 @@ impl Drawn {
     alife.update = vec![String::from("Swept 1595 at tick 27")];
     alife.objects = objects;
     alife.squads = squads;
+    alife.events = events;
 
     let context: egui::Context = egui::Context::default();
 
@@ -113,6 +125,26 @@ fn opens_with_how_fresh_it_is_the_status_and_the_online_objects() {
   assert!(drawn.has_text("12  zat_stalker"));
   assert!(!drawn.has_text("Swept 1595 at tick 27"), "the last update is shut");
   assert!(!drawn.has_text("900  zat_squad"), "the squads are shut");
+  assert!(!drawn.has_text("4210  17  switched online"), "the events are shut");
+}
+
+#[test]
+fn shows_the_events_its_header_opens_asking_to_inspect_the_object_of_a_row_clicked() {
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.click("Events");
+
+  assert!(drawn.has_text("tick  id  event"));
+  assert!(drawn.has_text("4210  17  switched online"));
+
+  drawn.click("4210  17  switched online");
+
+  assert_eq!(drawn.panel.get_alife_mut().take_asked(), [DeveloperAlifeAsk::Event(0)]);
+
+  drawn.panel.get_alife_mut().events = DeveloperTable::new(vec![DeveloperTableColumn::number("tick")]);
+  drawn.run(Vec::new());
+
+  assert!(drawn.has_text("A-Life told nothing yet"));
 }
 
 #[test]
@@ -149,19 +181,13 @@ fn asks_to_inspect_the_object_or_the_squad_of_a_row_clicked() {
 
   drawn.click("12  zat_stalker");
 
-  assert_eq!(
-    drawn.panel.get_alife_mut().take_asked(),
-    [DeveloperAlifeAsk::InspectObject(0)]
-  );
+  assert_eq!(drawn.panel.get_alife_mut().take_asked(), [DeveloperAlifeAsk::Object(0)]);
   assert!(drawn.panel.get_alife_mut().take_asked().is_empty(), "taken once");
 
   drawn.click("Squads near");
   drawn.click("900  zat_squad");
 
-  assert_eq!(
-    drawn.panel.get_alife_mut().take_asked(),
-    [DeveloperAlifeAsk::InspectSquad(0)]
-  );
+  assert_eq!(drawn.panel.get_alife_mut().take_asked(), [DeveloperAlifeAsk::Squad(0)]);
 }
 
 #[test]

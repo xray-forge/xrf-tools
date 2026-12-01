@@ -1,0 +1,98 @@
+use std::sync::Arc;
+use std::time::Duration;
+
+use xrf_game_alife::{AlifeEvent, AlifeHooks, AlifeListener};
+use xrf_game_console::{ConsoleAnswer, ConsoleReply};
+use xrf_game_hooks::{HookKind, HookListing, HookRegistry};
+use xrf_game_loop::{GameLoop, LoopSession, LoopStepper};
+use xrf_game_objects::ObjectRegistry;
+
+use crate::read::game_read::GameRead;
+use crate::read::hooks::game_hooks_read::GameHooksRead;
+use crate::session::game_session::GameSession;
+use crate::state::game_state::GameState;
+use crate::tests::fixtures::{console, run_line, start_loop, state, wait_line};
+use crate::view::game_viewpoint::GameViewpoint;
+
+/// The tests' game with every hook point the game registers at its start.
+fn hooked() -> GameState {
+  GameState {
+    hooks: GameSession::create_hooks().expect("the game's hooks"),
+    ..state()
+  }
+}
+
+/// The words of each line of `answer`: a point's name, kind and whether it holds its default.
+fn split_lines(answer: &ConsoleAnswer) -> Vec<Vec<String>> {
+  answer
+    .lines
+    .iter()
+    .map(|line| line.split_whitespace().map(str::to_owned).collect())
+    .collect()
+}
+
+#[test]
+fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
+  let game: GameLoop<GameState> = start_loop(hooked(), LoopSession::default());
+  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
+  let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console(), Some(&game), &viewpoint, "hooks"));
+  let registered: Vec<HookListing> = GameSession::create_hooks().expect("the game's hooks").list();
+
+  assert!(!answer.is_failed, "{answer:?}");
+  assert_eq!(
+    split_lines(&answer),
+    [
+      ["alife.can_switch_offline", "guard", "default"],
+      ["alife.can_switch_online", "guard", "default"],
+      ["alife.on_switched", "event", "default"],
+      ["simulation.choose_character", "modifier", "default"],
+    ]
+  );
+  assert_eq!(answer.lines.len(), registered.len(), "a line a point");
+  assert!(
+    answer.lines.iter().all(|line| line.len() == answer.lines[0].len()),
+    "in columns as wide as their widest: {:?}",
+    answer.lines
+  );
+}
+
+#[test]
+fn says_a_point_a_script_replaced() {
+  let mut state: GameState = hooked();
+  let wrapped: Arc<AlifeListener> = state
+    .hooks
+    .replace(
+      AlifeHooks::ON_SWITCHED.name,
+      Arc::new(|_: &ObjectRegistry, _: &AlifeEvent| {}) as Arc<AlifeListener>,
+    )
+    .expect("a point to replace");
+
+  drop(wrapped);
+
+  let stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
+  let listed: Vec<HookListing> = GameHooksRead.read(&stepper);
+  let replaced: Vec<&str> = listed
+    .iter()
+    .filter(|listing| !listing.is_default)
+    .map(|listing| listing.name.as_str())
+    .collect();
+
+  assert_eq!(replaced, ["alife.on_switched"]);
+  assert_eq!(listed[2].kind, HookKind::Event);
+  assert_eq!(
+    split_lines(&GameHooksRead::describe(listed))[2],
+    ["alife.on_switched", "event", "replaced"]
+  );
+  assert_eq!(
+    GameHooksRead::describe(HookRegistry::default().list()).lines,
+    ["No hook point is registered"]
+  );
+}
+
+#[test]
+fn answers_no_game_runs_while_the_level_opens() {
+  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
+  let mut reply: ConsoleReply = run_line(&mut console(), None, &viewpoint, "hooks");
+
+  assert!(wait_line(&mut reply).is_failed);
+}

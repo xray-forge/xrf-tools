@@ -6,6 +6,7 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::registry::hook_entry::HookEntry;
 use crate::registry::hook_kind::HookKind;
+use crate::registry::hook_listing::HookListing;
 use crate::registry::hook_point::HookPoint;
 
 /// Every hook point of the game, by name: the one registry through which a system calls its own behaviour where a mod
@@ -56,6 +57,7 @@ impl HookRegistry {
       HookEntry {
         kind,
         function: Arc::new(function),
+        is_replaced: false,
       },
     );
 
@@ -63,7 +65,7 @@ impl HookRegistry {
   }
 
   /// Replaces the entry of the point `name` with `function`, answering the function it held, so the new one may call
-  /// it as it wraps it.
+  /// it as it wraps it; the point no longer lists as holding its default.
   ///
   /// # Errors
   ///
@@ -83,6 +85,7 @@ impl HookRegistry {
       .ok_or_else(|| XrfError::new_invalid_error(format!("Hook '{name}' takes a function of another type")))?;
 
     entry.function = Arc::new(function);
+    entry.is_replaced = true;
 
     Ok(previous)
   }
@@ -113,6 +116,19 @@ impl HookRegistry {
   /// What the point `name` is for, none where no point is named so.
   pub fn get_kind(&self, name: &str) -> Option<HookKind> {
     self.entries.get(name).map(|entry| entry.kind)
+  }
+
+  /// Every point it holds in name order, each with its kind and whether it still holds its default.
+  pub fn list(&self) -> Vec<HookListing> {
+    self
+      .entries
+      .iter()
+      .map(|(name, entry)| HookListing {
+        name: name.clone(),
+        kind: entry.kind,
+        is_default: !entry.is_replaced,
+      })
+      .collect()
   }
 
   /// How many points it holds.

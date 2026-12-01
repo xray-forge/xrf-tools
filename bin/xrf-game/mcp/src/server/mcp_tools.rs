@@ -146,7 +146,12 @@ impl McpTools {
           `flow`, `console`, `layers update`, `draw`) and `builds` (the developer layer's `build`, its `game side`, \
           `egui run`, `tessellation`) each with `lastUs`, `meanUs`, `worstUs` over the last second, and \
           `wakesPerS` and `buildsPerS`), `alife` (status, last update, the online objects and \
-          squads nearest the player), `object` (one record by id, as `inspect` takes it), `find` (the objects whose \
+          squads nearest the player), `events` (A-Life's events the game keeps, the last 5000 at most, as the A-Life \
+          panel's Events and `alife_events` show them: those told after `after_tick` (all unless given), the newest \
+          first, each with its `tick`, `objectId`, `kind` (`switched`, with `direction` `online` or `offline`); \
+          `dropped` how many the history let go since the game began, `oldestTick` and `newestTick` of all it keeps \
+          (null while empty), `moreMatched` past `rows`; poll with `after_tick` the last `newestTick`), `object` \
+          (one record by id, as `inspect` takes it), `find` (the objects whose \
           name, section, class or story id holds `text`, ignoring case, or whose id it is, on any level, online or \
           not: those on the actor's level nearest it first with `distanceM`, then the rest in id order, \
           `moreMatched` past `rows`), `frame` (the frame times \
@@ -160,13 +165,23 @@ impl McpTools {
         "inputSchema": {
           "type": "object",
           "properties": {
-            "what": { "type": "string", "enum": ["status", "alife", "object", "find", "frame", "weather", "sound"] },
+            "what": {
+              "type": "string",
+              "enum": ["status", "alife", "events", "object", "find", "frame", "weather", "sound"]
+            },
             "rows": {
               "type": "integer",
               "minimum": 0,
               "maximum": GameReadSubject::MOST_ROWS,
-              "description": "alife: rows of online objects and of squads; find: objects found; 50 unless given, 200 at \
-                most"
+              "description": "alife: rows of online objects and of squads; events: events listed, the newest first; \
+                find: objects found; 50 unless given, 200 at most"
+            },
+            "after_tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": GameReadSubject::MOST_TICK,
+              "description": "events: only those told at a later tick, as a `newestTick` gave it; every one kept unless \
+                given"
             },
             "object_id": {
               "type": "integer",

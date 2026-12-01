@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use crate::registry::hook_kind::HookKind;
+use crate::registry::hook_listing::HookListing;
 use crate::registry::hook_point::HookPoint;
 use crate::registry::hook_registry::HookRegistry;
 
@@ -55,6 +56,62 @@ fn wraps_the_entry_it_replaces() {
   assert!(guard(4));
   assert!(!guard(5));
   assert!(!guard(12));
+}
+
+#[test]
+fn lists_every_point_in_name_order_with_its_kind_and_whether_it_holds_its_default() {
+  let mut hooks: HookRegistry = registry();
+
+  hooks
+    .register_named(
+      "a.scale",
+      HookKind::Modifier,
+      Arc::new(|value: f32| value) as Arc<Modifier>,
+    )
+    .expect("a new point");
+
+  assert_eq!(
+    hooks.list(),
+    [
+      HookListing {
+        name: String::from("a.scale"),
+        kind: HookKind::Modifier,
+        is_default: true,
+      },
+      HookListing {
+        name: String::from("test.can_enter"),
+        kind: HookKind::Guard,
+        is_default: true,
+      },
+    ]
+  );
+
+  // A replacement wrapping the default replaced it all the same; a refused one changes nothing.
+  let default: Arc<Guard> = hooks
+    .replace("test.can_enter", Arc::new(|_: u32| true) as Arc<Guard>)
+    .expect("a point to replace");
+
+  hooks
+    .replace(
+      "test.can_enter",
+      Arc::new(move |value: u32| default(value)) as Arc<Guard>,
+    )
+    .expect("a point to replace");
+  assert!(hooks.replace("a.scale", Arc::new(|_: u32| true) as Arc<Guard>).is_err());
+
+  let listed: Vec<(String, &str, bool)> = hooks
+    .list()
+    .into_iter()
+    .map(|listing| (listing.name, listing.kind.get_name(), listing.is_default))
+    .collect();
+
+  assert_eq!(
+    listed,
+    [
+      (String::from("a.scale"), "modifier", true),
+      (String::from("test.can_enter"), "guard", false),
+    ]
+  );
 }
 
 #[test]
