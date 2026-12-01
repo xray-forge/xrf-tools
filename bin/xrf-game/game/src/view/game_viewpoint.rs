@@ -104,7 +104,6 @@ impl GameViewpoint {
   }
 
   /// Stands the free camera at `camera` at `now`, the view following it from there, started where none flies.
-  #[cfg(feature = "mcp")]
   pub(crate) fn stand_free(&self, camera: MovementCamera, now: Instant) {
     let mut followed: MutexGuard<'_, GameFollowed> = self.lock();
 

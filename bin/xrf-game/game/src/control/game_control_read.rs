@@ -13,6 +13,7 @@ use crate::developer::game_audio_panel::GameAudioPanel;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::alife::game_alife_reading::GameAlifeReading;
+use crate::read::find::game_find_read::GameFindRead;
 use crate::read::game_read::GameRead;
 use crate::read::game_status_read::GameStatusRead;
 use crate::read::game_status_reading::GameStatusReading;
@@ -32,7 +33,7 @@ use crate::weather::game_weather_shown::GameWeatherShown;
 /// The control endpoint's reads: what each developer panel shows, read through the panel's own read from what a build
 /// lends the panels, and written as the agent's JSON; the status adds what presentation shows (`GameStatusShown`),
 /// assembled for it alone.
-/// Reads of the loop (the status, A-Life, an object) are asked as the console asks them and answered between two of
+/// Reads of the loop (the status, A-Life, an object, a find) are asked as the console asks them and answered between two of
 /// its ticks, paused or not; reads of what presentation holds (the frame, the weather, the sound) answer at once. Every
 /// count and span was checked within its bound as the request was taken (`GameReadSubject::check`).
 ///
@@ -100,6 +101,14 @@ impl GameControlRead {
         ),
         None => GameReadReply::Now(Err(format!("{object_id} is no object id"))),
       },
+      GameReadSubject::Find { text, rows } => Self::ask(
+        lent,
+        GameFindRead {
+          text,
+          rows: Self::count_rows(rows, GameFindRead::ROWS),
+        },
+        |report| Self::encode(&report),
+      ),
       GameReadSubject::Frame { sections, seconds } => GameReadReply::Now(Self::read_frame(lent, sections, seconds)),
       GameReadSubject::Weather => GameReadReply::Now(Self::read_weather(lent)),
       GameReadSubject::Sound { voices } => GameReadReply::Now(self.read_sound(lent, voices)),

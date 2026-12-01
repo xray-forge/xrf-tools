@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
-use xrf_game_movement::{MovementCamera, MovementInputState};
+use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::GameSettings;
 use xrf_math::glam::Vec3;
@@ -92,6 +92,10 @@ fn frame() -> LoopFrame<GameFrame> {
       placements: 0,
       held: MovementInputState::default(),
       feet: FEET,
+      mode: MovementMode::Fly,
+      stance: WalkStance::Standing,
+      pace: None,
+      ground: None,
       time_of_day: 0.0,
       elapsed: 0,
       time_factor: 1.0,

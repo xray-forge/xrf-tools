@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFeed, LoopFrame, LoopRead, LoopSession, LoopStepper};
 use xrf_game_movement::{
   Movement, MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
-  MovementInputState,
+  MovementInputState, MovementMode, WalkStance,
 };
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_settings::GameInputSettings;
@@ -278,6 +278,10 @@ fn runs_the_day_forward_across_midnight_between_frames() {
     placements: 0,
     held: MovementInputState::default(),
     feet: Vec3::ZERO,
+    mode: MovementMode::Fly,
+    stance: WalkStance::Standing,
+    pace: None,
+    ground: None,
     time_of_day,
     elapsed: 0,
     time_factor: 10.0,

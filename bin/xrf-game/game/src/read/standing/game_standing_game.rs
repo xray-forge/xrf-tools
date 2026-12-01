@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Instant;
 
-use xrf_game_loop::{LoopFrame, LoopPace};
+use xrf_game_loop::{LoopFrame, LoopPace, LoopRead};
 
 use crate::run::game_running::GameRunning;
 use crate::session::game_recording_request::GameRecordingRequest;
@@ -24,6 +25,9 @@ pub(crate) struct GameStandingGame {
   /// The loop's latest frame, none before its first: its tick, day and elapsed game time are the latest frame's, which
   /// may stand a tick behind a read of the loop itself.
   pub latest: Option<Arc<LoopFrame<GameFrame>>>,
+  /// The frame the loop published before the latest, read with it, so the two are a tick apart; the latest itself
+  /// while only one was published, none before the first.
+  pub previous: Option<Arc<LoopFrame<GameFrame>>>,
   /// The file the session was started to record to, none unless one was.
   pub record_path: Option<PathBuf>,
   /// The file of the session replayed, none unless one was.
@@ -33,16 +37,19 @@ pub(crate) struct GameStandingGame {
 }
 
 impl GameStandingGame {
-  /// Where `running` stands now.
-  pub(crate) fn read(running: &GameRunning) -> Self {
+  /// Where `running` stands at `now`.
+  pub(crate) fn read(running: &GameRunning, now: Instant) -> Self {
     let recording: Option<&GameRecordingRequest> = running.get_recording();
+    // Both frames under the feed's one lock, so a tick published between two reads cannot part them.
+    let frames: Option<LoopRead<GameFrame>> = running.get_loop().get_feed().read(now);
 
     Self {
       level: running.get_level().to_owned(),
       seed: running.get_seed(),
       pace: running.get_pace(),
       weather_cycle: running.get_weather().get_cycle().map(str::to_owned),
-      latest: running.get_latest(),
+      latest: frames.as_ref().map(|frames| Arc::clone(&frames.latest)),
+      previous: frames.map(|frames| frames.previous),
       record_path: recording.and_then(|recording| match recording {
         GameRecordingRequest::Record(file) => Some(file.clone()),
         GameRecordingRequest::Replay(_) => None,

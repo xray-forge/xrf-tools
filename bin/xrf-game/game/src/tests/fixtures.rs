@@ -9,13 +9,14 @@ use std::time::{Duration, Instant};
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks, AlifeSettings};
+use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::DeveloperViewClick;
-use xrf_game_loop::{LoopFrame, LoopPace, LoopStepper, LoopWitness};
+use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopPace, LoopSession, LoopStepper, LoopWitness};
 use xrf_game_movement::{
   Movement, MovementCamera, MovementInputState, MovementMode, MovementModes, WalkMode, WalkStance,
 };
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
-use xrf_game_settings::GameSettingsStore;
+use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_logging::{LogFilter, LogLevels};
@@ -27,7 +28,10 @@ use xrf_spawn::ClsId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::game_console::GameConsole;
+use crate::console::lent::game_console_game::GameConsoleGame;
+use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::console::lent::game_console_play::GameConsolePlay;
+use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
@@ -59,6 +63,7 @@ use crate::time::game_time::GameTime;
 use crate::timing::game_main_times::GameMainTimes;
 use crate::view::game_followed::GameFollowed;
 use crate::view::game_viewpoint::GameViewpoint;
+use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_view::GameWeatherView;
 
 /// Counts the commands each tick takes, as a recording writes them, so a test tells that what it ran sent the loop
@@ -74,7 +79,7 @@ impl LoopWitness<GameState> for CommandCount {
 }
 
 /// A viewpoint following the actor that no test changes, for what a lend needs and reads nothing of.
-pub(crate) static ACTOR_VIEW: LazyLock<GameViewpoint> = LazyLock::new(GameViewpoint::default);
+pub(crate) static ACTOR_VIEW: LazyLock<Arc<GameViewpoint>> = LazyLock::new(|| Arc::new(GameViewpoint::default()));
 
 /// Nothing drawn into the view, for what a lend needs and reads nothing of.
 pub(crate) static NOTHING_DRAWN: BTreeSet<GameDrawKind> = BTreeSet::new();
@@ -152,6 +157,10 @@ pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       placements: 0,
       held: MovementInputState::default(),
       feet: Vec3::ZERO,
+      mode: MovementMode::Fly,
+      stance: WalkStance::Standing,
+      pace: None,
+      ground: None,
       time_of_day: 9.0 * 3600.0,
       elapsed: tick * 10,
       time_factor: 10.0,
@@ -169,6 +178,7 @@ pub(crate) fn standing_game() -> GameStandingGame {
     pace: LoopPace::Running,
     weather_cycle: Some(String::from("w_clear1")),
     latest: None,
+    previous: None,
     record_path: None,
     replay_path: None,
     is_replaying: false,
@@ -209,6 +219,57 @@ pub(crate) fn lend_play<'a>(
 /// The game's console, its log commands setting levels started from the default rules and installed nowhere.
 pub(crate) fn console() -> GameConsole {
   GameConsole::new(Arc::new(LogLevels::new(LogFilter::without_directives())))
+}
+
+/// Runs `line` in `console` lent default settings, panels and window input, and, where `game_loop` runs, that loop with
+/// a still weather and music and `viewpoint`: for a line that reads nothing else of play.
+pub(crate) fn run_line(
+  console: &mut GameConsole,
+  game_loop: Option<&GameLoop<GameState>>,
+  viewpoint: &Arc<GameViewpoint>,
+  line: &str,
+) -> ConsoleReply {
+  let mut settings: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut panels: GamePanels = GamePanels::default();
+  let mut window_input: GameWindowInput = GameWindowInput::default();
+  let mut weather: GameWeather = GameWeather::default();
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+
+  console.execute(
+    lend_play(&mut settings, &mut panels, &mut window_input),
+    game_loop.map(|game_loop| GameConsoleGame {
+      game_loop,
+      weather: GameConsoleWeather {
+        weather: &mut weather,
+        view: &StillView,
+      },
+      music: GameConsoleMusic { view: &StillView },
+      frame_times: &frame_times,
+      viewpoint,
+    }),
+    line,
+  )
+}
+
+/// Polls `reply` until it is answered, as play polls it each frame, failing past five seconds.
+pub(crate) fn wait_line(reply: &mut ConsoleReply) -> ConsoleAnswer {
+  let deadline: Instant = Instant::now() + Duration::from_secs(5);
+
+  loop {
+    if let Some(answer) = reply.try_answer(Instant::now()) {
+      return answer.clone();
+    }
+
+    assert!(Instant::now() < deadline, "the reply never came");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+}
+
+/// A loop stepping `state` in `session`, ticking at the game's rate from now.
+pub(crate) fn start_loop(state: GameState, session: LoopSession<GameState>) -> GameLoop<GameState> {
+  let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
+
+  GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, session).expect("the loop starts")
 }
 
 /// An audio server playing to no device, its control thread answering as the game's does.

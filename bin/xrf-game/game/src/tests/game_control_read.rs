@@ -31,7 +31,9 @@ use crate::draw::game_draw_kind::GameDrawKind;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::read::game_memory_reading::GameMemoryReading;
 use crate::read::game_status_measured::GameStatusMeasured;
+use crate::read::game_status_reading::GameStatusReading;
 use crate::read::game_status_shown::GameStatusShown;
+use crate::read::movement::game_movement_reading::GameMovementReading;
 use crate::read::standing::game_standing::GameStanding;
 use crate::read::standing::game_standing_game::GameStandingGame;
 use crate::read::standing::game_standing_tools::GameStandingTools;
@@ -303,7 +305,9 @@ fn collect_number_names(object: &Map<String, Value>, names: &mut Vec<String>) {
 /// The number-holding fields of `reading` whose name names no unit and is no count or id.
 fn find_unitless(reading: &Value) -> Vec<String> {
   const UNITS: [&str; 8] = ["Us", "Ms", "M", "S", "Deg", "Bytes", "Px", "PerS"];
-  const COUNTS_AND_IDS: [&str; 23] = [
+  const COUNTS_AND_IDS: [&str; 25] = [
+    "moreMatched",
+    "actorLevel",
     "tick",
     "id",
     "seed",
@@ -1161,6 +1165,23 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
       && unknown["gameElapsedMs"].is_null(),
     "present and null though not known: {unknown}"
   );
+  assert!(
+    unknown["movement"].is_null() && known_status["movementAbsent"].is_null(),
+    "the movement is read from the latest frame alone"
+  );
+  assert_eq!(unknown["movementAbsent"], GameStatusReading::NO_FRAME);
+  assert_eq!(
+    known_status["movement"]["held"],
+    json!([]),
+    "a list is present though empty"
+  );
+  assert!(
+    known_status["movement"]["stance"].is_null()
+      && known_status["movement"]["isOnGround"].is_null()
+      && known_status["movement"]["speedMPerS"].is_null(),
+    "present and null in flight and with one frame: {known_status}"
+  );
+  assert_eq!(known_status["movement"]["speedAbsent"], GameMovementReading::ONE_FRAME);
   assert_eq!(unknown["pace"]["holds"], json!([]), "a list is present though empty");
   assert_eq!(unknown["tools"]["panels"], json!([]), "a list is present though empty");
 
@@ -1257,21 +1278,25 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
 
   wait_for_a_window(&game);
 
-  let status: Value = read_status(
-    &game,
-    &GameStatusShown {
-      measured: GameStatusMeasured {
-        memory: GameMemoryReading {
-          committed_bytes: Some(2),
-          working_set_bytes: Some(1),
-          ..GameMemoryReading::default()
-        },
-        tick_times: Some(GameTickTimes::read(&game)),
-        main_times: time_the_main_thread(),
+  let mut shown: GameStatusShown = GameStatusShown {
+    measured: GameStatusMeasured {
+      memory: GameMemoryReading {
+        committed_bytes: Some(2),
+        working_set_bytes: Some(1),
+        ..GameMemoryReading::default()
       },
-      ..show_everything_known(&viewpoint)
+      tick_times: Some(GameTickTimes::read(&game)),
+      main_times: time_the_main_thread(),
     },
-  );
+    ..show_everything_known(&viewpoint)
+  };
+
+  // Two frames, so the movement's speed is a number.
+  if let Some(standing) = &mut shown.standing.game {
+    standing.previous = Some(Arc::new(latest_frame(4209)));
+  }
+
+  let status: Value = read_status(&game, &shown);
   let object: Value = answer(GameControlRead::default().read(
     GameReadSubject::Object { object_id: 1 },
     &lending.lend(Some(&game)),
@@ -1279,8 +1304,21 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
   ))
   .expect("stalker_1");
 
+  let found: Value = answer(GameControlRead::default().read(
+    GameReadSubject::Find {
+      text: String::from("stalker"),
+      rows: None,
+    },
+    &lending.lend(Some(&game)),
+    never_shown,
+  ))
+  .expect("the field's stalkers");
+
   // The time factor is game seconds a real second, a ratio.
   assert_eq!(find_unitless(&status), ["timeFactor"]);
+  assert_eq!(status["movement"]["speedMPerS"], 0.0, "{status}");
+  assert!(find_unitless(&found).is_empty(), "{found}");
+  assert_eq!(found["rows"][0]["distanceM"], 0.0);
   assert!(
     find_unitless(&object).iter().all(|name| name == "health"),
     "a creature's health is its record's own scale: {object}"

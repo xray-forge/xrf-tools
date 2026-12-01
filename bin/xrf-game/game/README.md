@@ -142,6 +142,15 @@ the actor held as the flight began are let go (`ReleaseAll`), so a flight begun 
 flight (`GameFreeFlight`) keeps where it stood at its last change and flies a straight line from there, so the render
 thread steps it to each frame's instant without writing, and it flies while the loop is paused or a replay plays. The readout shows `Free camera · 10 m/s` over its pose and the actor's eyes under it.
 
+`goto <id>` (`GameConsoleCamera::go_to`) asks the loop where an object is shown (`GameGotoRead`, `read/find/`: where it
+stands, or where its outermost holder does, said so) and on the main thread stands the free camera 4 m off it along
+the ground on the side the view stands, 2 m up, looking 1 m over its feet, starting the flight where none flies; an id
+the registry holds none of, or an object on another level than the actor's, is refused. It sends the loop nothing, so it
+works paused and in a replay and is never recorded. `pose <x> <y> <z> [<tx> <ty> <tz>] [free]` (a build with the
+control endpoint) is the bridge's pose as a line, through the same `GameControlPose::stand_camera` and its bounds
+(`GameRequestKind::check_pose`, refused in the bridge's words): the actor's a recorded command answered at the tick
+taking it, `free` the free camera's at once; with no target it faces as the view faces.
+
 ## Pausing and stepping
 
 The loop is held still by named holds (`xrf-game-loop`), the game naming its own (`GamePauseReason::DEVELOPER`). The
@@ -335,15 +344,20 @@ lends each layer in turn, so no layer holds another:
   published after it), or stopped; a goal met before its `console` line answered is held until it does. A console
   line, a read of the loop or a capture waits at most 35 s, past the bridge's 30 s, then fails by its reason. A `read`
   (`GameControlRead`) answers as JSON what a developer panel shows, through the panel's own read from what a build
-  lends the panels (`GamePanelLent`, which lends only what panels read): the status, A-Life and an object through the
-  loop's `GameRead`s, the frame from the view's latest report and frame times, the weather through
+  lends the panels (`GamePanelLent`, which lends only what panels read): the status, A-Life, an object and a find
+  (`GameFindRead`, `read/find/`, the console's `find <text> [count]` too: the objects on any level, online or not,
+  whose name, section, class or story id holds the text, ignoring ASCII case, or whose id it is; those on the actor's
+  level nearest it first, then the rest in id order, bounded with `moreMatched`) through the loop's `GameRead`s, the frame from the view's latest report and frame times, the weather through
   `GameWeatherShown`, the sound through a `GameSoundRead` of its own, made at most four times a second. The status's
   presentation half is one `GameStatusShown`, assembled for a status read alone: where the game stands
   (`GameStanding`, below) and what the readout measures (memory with the commit and the private working set, the
   loop's tick times as `loop` and the main thread's as `main`, in microseconds). From the standing it names what the
   view follows, window input, what is drawn, the debug view, `isReplaying`, and `pace` (`kind` `running`, `paused` or
   `stepping`, `holds` by name, `untilTick` while stepping), `seed`, `weatherCycle`, `gameElapsedMs`, `tools`
-  (`isOn`, `panels`, `inspectedId`, `isDrawerOpen`) and `recording` (`recordPath`, `replayPath`); the loop's own read
+  (`isOn`, `panels`, `inspectedId`, `isDrawerOpen`), `recording` (`recordPath`, `replayPath`) and `movement`
+  (`GameMovementReading`, from the feed's last two frames: `mode`, `isNoclip`, a walking actor's `stance`, `pace` and
+  `isOnGround`, `speedMPerS` the feet's distance between the two over the ticks between them, `held`; the frame carries
+  the mode, stance, pace and the physics world's ground for it, and is never digested); the loop's own read
   gives its tick, time of day, the actor's camera and A-Life, so its `tick` may stand a tick ahead of the latest
   frame's `gameElapsedMs`. What is unanswered as play ends is answered as failed. A failure is answered as its reason alone, which the bridge says the
   game refused.

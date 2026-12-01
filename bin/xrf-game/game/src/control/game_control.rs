@@ -172,7 +172,7 @@ impl GameControl {
       } => {
         let pose: GameControlPose = GameControlPose {
           position,
-          target,
+          target: Some(target),
           camera,
         };
 

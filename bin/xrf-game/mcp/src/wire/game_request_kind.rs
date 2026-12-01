@@ -69,19 +69,19 @@ impl GameRequestKind {
   pub fn check(&self) -> Option<String> {
     match self {
       Self::Read { subject } => subject.check(),
-      Self::Pose { position, target, .. } => Self::check_pose(position, target),
+      Self::Pose { position, target, .. } => Self::check_pose(position.iter().chain(target)),
       Self::Input { inputs } => Self::check_inputs(inputs),
       Self::Wait(request) => request.check(),
       Self::Console { .. } | Self::Capture { .. } | Self::Quit => None,
     }
   }
 
-  /// Why a pose at `position` looking at `target` cannot be stood, none where every coordinate is a finite number
-  /// within [`Self::MOST_COORDINATE`].
-  fn check_pose(position: &[f32; 3], target: &[f32; 3]) -> Option<String> {
-    let is_bounded: bool = position
-      .iter()
-      .chain(target)
+  /// Why a pose of `coordinates`, its position's and its target's where it has one, cannot be stood, none where every
+  /// coordinate is a finite number within [`Self::MOST_COORDINATE`]: the bound the game's console holds its `pose`
+  /// line to as well, so a line and a request are refused in the same words.
+  pub fn check_pose<'a>(coordinates: impl IntoIterator<Item = &'a f32>) -> Option<String> {
+    let is_bounded: bool = coordinates
+      .into_iter()
       .all(|coordinate| coordinate.is_finite() && coordinate.abs() <= Self::MOST_COORDINATE);
 
     (!is_bounded).then(|| {

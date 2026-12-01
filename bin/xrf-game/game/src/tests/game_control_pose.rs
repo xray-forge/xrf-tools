@@ -38,7 +38,7 @@ fn start_replaying() -> GameLoop<GameState> {
 fn pose(camera: GamePoseCamera) -> GameControlPose {
   GameControlPose {
     position: [300.0, 80.0, -40.0],
-    target: [300.0, 80.0, 0.0],
+    target: Some([300.0, 80.0, 0.0]),
     camera,
   }
 }

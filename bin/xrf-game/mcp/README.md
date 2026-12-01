@@ -58,12 +58,14 @@ Each line is one JSON object (`wire`):
   constants are the schemas' and the game's: read counts 200 (`GameReadSubject::MOST_ROWS`), a frame span above 0 and
   at most 10 s, an object id 53 bits, a pose coordinate 100 km, mouse counts 100,000, a place 100,000 pixels, a wheel
   step 1,000 lines, one request's steps 20 s in all (`GameInput::LONGEST`, under the bridge's 30 s
-  `GameRequest::ANSWER_WAIT`), a wait's timeout 120 s and its log text 200 characters.
+  `GameRequest::ANSWER_WAIT`), a wait's timeout 120 s and its log text 200 characters, a find's text 200 characters
+  and never blank.
 - `pose` takes `camera` (`GamePoseCamera`): `actor`, the default, a recorded command the loop takes (a walking actor
   moved with it; refused in a replay; while paused, taken once the game steps, said in `taken`), or `free`, which
   stands the game's free camera there, starting its flight where none flies, taken at once while paused and during a
   replay and never sent to the loop. The answer names `positionM`, `targetM`, the `camera` stood, the `view` followed
-  and `taken`, null where it was taken at once.
+  and `taken`, null where it was taken at once. The game's console line `pose` stands the same through the same code,
+  held to the same bounds (`GameRequestKind::check_pose`, public for it).
 - `wait` (`GameWaitRequest`) waits for one goal, named by its `goal` (`GameWaitUntil`), its arguments beside it:
   `tick` (`tick`), `ticks` (`ticks` past the latest frame), `game_seconds` (`seconds` past the latest frame's game
   time) or `log` (`text` a record's message or target holds, as written, logged after the game took the request):
@@ -76,7 +78,7 @@ Each line is one JSON object (`wire`):
   logger takes at its levels standing, and never a console line's own echo (`xrf_game::console::line`).
 - `read` answers as JSON what a developer panel shows, by its subject's `what` (`GameReadSubject`), its arguments
   beside it: `{"id":"7","kind":"read","what":"alife","rows":50}`: `status`, `alife` (`rows`), `object` (`object_id`,
-  apart from the request's own `id`), `frame` (`sections`, `GameFrameSection`, all but `groups` and `graph` unless
+  apart from the request's own `id`), `find` (`text`, not blank, 200 characters at most, and `rows`), `frame` (`sections`, `GameFrameSection`, all but `groups` and `graph` unless
   given, and the frame times summed over `seconds`), `weather`, `sound` (`voices`). Counts left out take the panel's
   own (50). What a reading holds and how it says a value is absent is the game's rule
   ([xrf-game](../game/README.md), the control layer).

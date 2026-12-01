@@ -133,7 +133,11 @@ impl McpTools {
           `holds` the names of the holds that pause it (`developer`), `untilTick` the tick a step holds still at, \
           `seed`, `weatherCycle`, `gameElapsedMs` (as of the latest frame), `tools`: `isOn` (tools mode), `panels` \
           open, `inspectedId` the object the open inspector shows, `isDrawerOpen`, `recording`: `recordPath` and \
-          `replayPath`, `memory`: the readout's bytes, the process's own \
+          `replayPath`, `movement`: the player's as of the loop's latest frame, `mode` `walk` or `fly`, `isNoclip`, \
+          `stance` (`standing`, `crouching`, `crouchingLow`) and `pace` (`walk`, `run`, `sprint`, `crouch`) and \
+          `isOnGround` while walking (null in flight), `speedMPerS` the feet's distance between the last two frames \
+          over the ticks between them (null with `speedAbsent` where it cannot be told), `held` the movement actions \
+          the loop holds; null with `movementAbsent` before the first frame, `memory`: the readout's bytes, the process's own \
           commit and private working set and the GPU's memory used against its budget, `loop`: what the loop's \
           ticks cost, `spans` (`tick` with its sleep left out, `step`, each system in it, `frame`) each with its \
           `lastUs`, and its `meanUs` and `worstUs` over the last `windowTicks` (a second), the `lateness` of a \
@@ -142,28 +146,39 @@ impl McpTools {
           `flow`, `console`, `layers update`, `draw`) and `builds` (the developer layer's `build`, its `game side`, \
           `egui run`, `tessellation`) each with `lastUs`, `meanUs`, `worstUs` over the last second, and \
           `wakesPerS` and `buildsPerS`), `alife` (status, last update, the online objects and \
-          squads nearest the player), `object` (one record by id, as `inspect` takes it), `frame` (the frame times \
+          squads nearest the player), `object` (one record by id, as `inspect` takes it), `find` (the objects whose \
+          name, section, class or story id holds `text`, ignoring case, or whose id it is, on any level, online or \
+          not: those on the actor's level nearest it first with `distanceM`, then the rest in id order, \
+          `moreMatched` past `rows`), `frame` (the frame times \
           summed, the frame report's sections), `weather` (cycle, effect, offered lists, the view's report and its \
           mix) or `sound` (heard or why not, listener, voices loudest first, music, mixer, acoustics). Positions in \
           engine space. Every number names its unit or is a count or an id. A value not known is `null` and \
           present, a list is always present, and why something is absent is a named string field beside it: nothing \
-          is left out. Reads of the loop (status, alife, object) answer between two of its ticks, paused or not. \
+          is left out. Reads of the loop (status, alife, object, find) answer between two of its ticks, paused or \
+          not. \
           Works with no panel open. A count or span past its bound is refused.",
         "inputSchema": {
           "type": "object",
           "properties": {
-            "what": { "type": "string", "enum": ["status", "alife", "object", "frame", "weather", "sound"] },
+            "what": { "type": "string", "enum": ["status", "alife", "object", "find", "frame", "weather", "sound"] },
             "rows": {
               "type": "integer",
               "minimum": 0,
               "maximum": GameReadSubject::MOST_ROWS,
-              "description": "alife: rows of online objects and of squads, 50 unless given, 200 at most"
+              "description": "alife: rows of online objects and of squads; find: objects found; 50 unless given, 200 at \
+                most"
             },
             "object_id": {
               "type": "integer",
               "minimum": 0,
               "maximum": GameReadSubject::MOST_OBJECT_ID,
               "description": "object: the object's id, as an alife row gives it and `inspect` takes it"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": GameReadSubject::MOST_TEXT_CHARS,
+              "description": "find: part of a name, section, class or story id, or an id, ignoring case; not blank"
             },
             "sections": {
               "type": "array",
@@ -199,7 +214,9 @@ impl McpTools {
           once while paused and during a replay, sends the loop nothing and holds for a capture. Streaming, the \
           sound's listener and a pick follow the free camera; A-Life's switch stays with the actor, so objects \
           beyond its offline distance from the actor are not drawn. `free_camera off` (or Escape) puts the view back \
-          on the actor.",
+          on the actor. The console's `pose <x> <y> <z> [<tx> <ty> <tz>] [free]` stands the same, held to the same \
+          bounds; its `goto <id>` stands the free camera a few metres off an object of the actor's level, looking at \
+          it, and `find <text>` finds the object's id.",
         "inputSchema": {
           "type": "object",
           "properties": {

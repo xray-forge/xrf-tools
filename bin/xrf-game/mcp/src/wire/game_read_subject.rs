@@ -22,6 +22,16 @@ pub enum GameReadSubject {
     /// The object's id, at most [`Self::MOST_OBJECT_ID`].
     object_id: u64,
   },
+  /// Up to `rows` objects whose name, section, class or story id holds `text`, ignoring case, or whose id it is, on any
+  /// level, online or not: those on the actor's level nearest it first, then the rest in id order, with how many more
+  /// matched.
+  Find {
+    /// What is looked for: at least one character that is not white space, at most [`Self::MOST_TEXT_CHARS`].
+    text: String,
+    /// Rows found, at most [`Self::MOST_ROWS`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rows: Option<u64>,
+  },
   /// The latest frame report's `sections`, the frame times summed over the last `seconds`.
   Frame {
     /// The sections answered, `GameFrameSection::DEFAULT` unless given.
@@ -51,11 +61,18 @@ impl GameReadSubject {
   /// The largest object id: the 53 bits an id holds, the largest whole number a JSON client writes exactly.
   pub const MOST_OBJECT_ID: u64 = (1 << 53) - 1;
 
+  /// The longest text a find looks for, in characters: longer than any name, section or class a level holds.
+  pub const MOST_TEXT_CHARS: usize = 200;
+
   /// Why the read cannot be taken, none where it can: a count past [`Self::MOST_ROWS`], a span that is no finite number
-  /// above 0 and at most [`Self::MOST_SECONDS`], or an id past [`Self::MOST_OBJECT_ID`].
+  /// above 0 and at most [`Self::MOST_SECONDS`], an id past [`Self::MOST_OBJECT_ID`], or a find's text that is blank or
+  /// longer than [`Self::MOST_TEXT_CHARS`].
   pub fn check(&self) -> Option<String> {
     match self {
       Self::Alife { rows: Some(rows) } => Self::check_rows("rows", *rows),
+      Self::Find { text, rows } => {
+        Self::check_text(text).or_else(|| rows.and_then(|rows| Self::check_rows("rows", rows)))
+      }
       Self::Sound { voices: Some(voices) } => Self::check_rows("voices", *voices),
       Self::Object { object_id } if *object_id > Self::MOST_OBJECT_ID => Some(format!(
         "{object_id} is no object id: an id is a number of at most 53 bits, as an alife row gives it"
@@ -68,6 +85,25 @@ impl GameReadSubject {
       )),
       _ => None,
     }
+  }
+
+  /// Why a find cannot look for `text`, none where it holds a character that is not white space and is at most
+  /// [`Self::MOST_TEXT_CHARS`] long.
+  fn check_text(text: &str) -> Option<String> {
+    if text.trim().is_empty() {
+      return Some(String::from(
+        "a find needs a text to look for: part of a name, section, class or story id, or an id",
+      ));
+    }
+
+    let length: usize = text.chars().count();
+
+    (length > Self::MOST_TEXT_CHARS).then(|| {
+      format!(
+        "a find's text of {length} characters is past the {} it looks for",
+        Self::MOST_TEXT_CHARS
+      )
+    })
   }
 
   /// Why `count`, the argument `name`, cannot be read, none within [`Self::MOST_ROWS`].

@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFeed, LoopFrame, LoopRead, LoopSession, LoopStepper};
 use xrf_game_movement::{
   MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
-  MovementInputState,
+  MovementInputState, MovementMode, WalkStance,
 };
 use xrf_math::glam::Vec3;
 use xrf_world::{WorldFedCamera, WorldFedClock};
@@ -160,6 +160,10 @@ fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
       placements: 0,
       held: MovementInputState::default(),
       feet: position,
+      mode: MovementMode::Fly,
+      stance: WalkStance::Standing,
+      pace: None,
+      ground: None,
       time_of_day: 0.0,
       elapsed: 0,
       time_factor: 1.0,

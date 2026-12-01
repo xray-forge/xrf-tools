@@ -99,6 +99,47 @@ fn parses_each_read_subject_with_its_arguments() {
     None,
     "an object read needs its id"
   );
+  assert_eq!(
+    parse_subject(r#"{"id":"9","kind":"read","what":"find","text":"stalker","rows":20}"#),
+    Some(GameReadSubject::Find {
+      text: String::from("stalker"),
+      rows: Some(20),
+    })
+  );
+  assert_eq!(
+    parse_subject(r#"{"id":"10","kind":"read","what":"find"}"#),
+    None,
+    "a find needs its text"
+  );
+}
+
+#[test]
+fn refuses_a_find_of_a_blank_or_overlong_text_or_past_its_rows_on_either_side() {
+  let find = |text: &str, rows: Option<u64>| {
+    GameReadSubject::Find {
+      text: String::from(text),
+      rows,
+    }
+    .check()
+  };
+  let blank: Option<String> = Some(String::from(
+    "a find needs a text to look for: part of a name, section, class or story id, or an id",
+  ));
+
+  assert_eq!(find("", None), blank);
+  assert_eq!(find(" \t ", None), blank);
+  assert_eq!(
+    find(&"a".repeat(201), None),
+    Some(String::from(
+      "a find's text of 201 characters is past the 200 it looks for"
+    ))
+  );
+  assert_eq!(
+    find("stalker", Some(201)),
+    Some(String::from("'rows' 201 is past the 200 a read lists"))
+  );
+  assert_eq!(find("stalker", Some(200)), None);
+  assert_eq!(find(&"ы".repeat(200), None), None, "counted in characters, not bytes");
 }
 
 #[test]

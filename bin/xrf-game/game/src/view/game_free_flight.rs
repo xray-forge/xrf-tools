@@ -83,7 +83,6 @@ impl GameFreeFlight {
   }
 
   /// Stands at `camera` at `now`, holding what it held at the speed it flew.
-  #[cfg(feature = "mcp")]
   pub(crate) fn stand(&mut self, camera: MovementCamera, now: Instant) {
     self.position = camera.position;
     self.heading = camera.get_heading();

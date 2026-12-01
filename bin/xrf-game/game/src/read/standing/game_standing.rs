@@ -32,7 +32,10 @@ impl GameStanding {
   pub(crate) fn read(context: &GameLayerContext<'_>, now: Instant) -> Self {
     Self {
       at: now,
-      game: context.flow.get_running().map(GameStandingGame::read),
+      game: context
+        .flow
+        .get_running()
+        .map(|running| GameStandingGame::read(running, now)),
       view: GameStandingView::read(context, now),
       tools: GameStandingTools::read(&context.panels),
       is_window_input: context.window_input.is_playing(),

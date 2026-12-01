@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use xrf_game_loop::GameLoop;
 
@@ -16,5 +16,6 @@ pub(crate) struct GameConsoleGame<'a> {
   pub weather: GameConsoleWeather<'a>,
   pub music: GameConsoleMusic<'a>,
   pub frame_times: &'a Mutex<GameFrameTimes>,
-  pub viewpoint: &'a GameViewpoint,
+  /// Shared, as a line answered later (`goto`) stands the free camera once the loop answers it.
+  pub viewpoint: &'a Arc<GameViewpoint>,
 }

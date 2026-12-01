@@ -2,7 +2,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopSpans, LoopState, LoopSystem, LoopTime};
-use xrf_game_movement::{Movement, MovementContext, MovementEvent};
+use xrf_game_movement::{Movement, MovementContext, MovementEvent, WalkState};
 use xrf_game_objects::{ObjectRecord, ObjectRegistry, StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 
@@ -153,12 +153,21 @@ impl LoopState for GameState {
     xrf_profiler::scope!("game frame");
 
     let objects: &ObjectRegistry = &self.progress.objects;
+    let walk: &WalkState = self.movement.get_walk();
 
     GameFrame {
       camera: *self.movement.get_camera(),
       placements: objects.get_placements(self.progress.player),
       held: *self.movement.get_input(),
       feet: self.movement.get_feet(),
+      mode: self.movement.get_mode(),
+      stance: walk.stance,
+      pace: walk.footing.map(|footing| footing.pace),
+      // Read, never stepped: a frame is presentation's copy and changes nothing it reads.
+      ground: walk
+        .actor
+        .and_then(|actor| self.level.physics.get_actor(actor).ok())
+        .map(|actor| actor.ground),
       time_of_day: self.progress.time.get_time_of_day(),
       elapsed: self.progress.time.get_elapsed(),
       time_factor: self.progress.time.get_clock().factor,

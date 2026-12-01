@@ -5,6 +5,7 @@ use crate::read::game_camera_reading::GameCameraReading;
 use crate::read::game_free_camera_reading::GameFreeCameraReading;
 use crate::read::game_memory_reading::GameMemoryReading;
 use crate::read::game_status_shown::GameStatusShown;
+use crate::read::movement::game_movement_reading::GameMovementReading;
 use crate::read::standing::game_pace_reading::GamePaceReading;
 use crate::read::standing::game_recording_reading::GameRecordingReading;
 use crate::read::standing::game_standing::GameStanding;
@@ -19,7 +20,7 @@ use crate::timing::game_tick_times_reading::GameTickTimesReading;
 /// actor's camera, what the view follows and the free camera while one flies, where A-Life stands, whether a replay
 /// plays, whether the window's own input plays, what the developer's tools draw into the view and which picture it
 /// shows, how the loop moves, the seed, the weather cycle, the elapsed game time, the developer's tools, the recording,
-/// and the memory, the loop's tick times and the main thread's times the readout shows. Assembled in one place from the
+/// the player's movement as of the loop's last two frames, and the memory, the loop's tick times and the main thread's times the readout shows. Assembled in one place from the
 /// loop's status, which gives the tick, the day, the actor's camera and A-Life, and what presentation shows
 /// (`GameStatusShown`), which gives the rest as the readout and a capture's metadata render it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -66,6 +67,10 @@ pub(crate) struct GameStatusReading<'a> {
   pub tools: GameToolsReading,
   /// The file the session is recorded to or replays.
   pub recording: GameRecordingReading,
+  /// The player's movement as of the loop's latest frame, null before its first.
+  pub movement: Option<GameMovementReading>,
+  /// Why the movement is null, null where it was read.
+  pub movement_absent: Option<&'static str>,
   /// The process's and the GPU's memory in bytes, as the readout shows them as the read was taken.
   pub memory: GameMemoryReading,
   /// What the loop's ticks cost by span in microseconds, and how late they began, as the readout shows it as the read
@@ -84,10 +89,17 @@ impl<'a> GameStatusReading<'a> {
   /// How the window's input is read while it plays nothing.
   const OFF: &'static str = "off";
 
+  /// Why the movement is null before the loop's first frame.
+  pub(crate) const NO_FRAME: &'static str = "the loop published no frame yet";
+
   /// The reading of `status` with what presentation showed, `shown`; none where `shown` stands in no running game.
   pub(crate) fn of(status: &GameStatus, shown: &'a GameStatusShown) -> Option<Self> {
     let standing: &GameStanding = &shown.standing;
     let game: &GameStandingGame = standing.game.as_ref()?;
+    let movement: Option<GameMovementReading> = game
+      .latest
+      .as_deref()
+      .map(|latest| GameMovementReading::of(latest, game.previous.as_deref().unwrap_or(latest)));
 
     Some(Self {
       level: &game.level,
@@ -113,6 +125,8 @@ impl<'a> GameStatusReading<'a> {
       game_elapsed_ms: game.get_elapsed_ms(),
       tools: GameToolsReading::of(&standing.tools),
       recording: GameRecordingReading::of(game),
+      movement_absent: movement.is_none().then_some(Self::NO_FRAME),
+      movement,
       memory: shown.measured.memory,
       tick_times: GameTickTimesReading::of(shown.measured.tick_times.as_ref()),
       main: GameMainTimesReading::of(&shown.measured.main_times),

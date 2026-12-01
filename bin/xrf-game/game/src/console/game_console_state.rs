@@ -108,15 +108,19 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// Runs `act` on what the running game's view follows, answering what it answers; where no game runs yet, that none
-  /// does.
-  pub(crate) fn with_camera(&self, act: impl FnOnce(&GameConsoleCamera<'_>) -> ConsoleAnswer) -> ConsoleAnswer {
+  /// Runs `act` on what the running game's view follows, answering what it answers, at once or later; where no game
+  /// runs yet, that none does.
+  pub(crate) fn with_camera<R: Into<ConsoleReply>>(
+    &self,
+    act: impl FnOnce(&GameConsoleCamera<'_>) -> R,
+  ) -> ConsoleReply {
     match self.game.as_ref() {
       Some(game) => act(&GameConsoleCamera {
         viewpoint: game.viewpoint,
         game_loop: game.game_loop,
-      }),
-      None => ConsoleAnswer::fail(Self::NO_GAME),
+      })
+      .into(),
+      None => ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME)),
     }
   }
 

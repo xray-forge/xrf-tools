@@ -78,7 +78,7 @@ struct Played {
   panels: GamePanels,
   window_input: GameWindowInput,
   main_times: GameMainTimes,
-  viewpoint: GameViewpoint,
+  viewpoint: Arc<GameViewpoint>,
 }
 
 impl Played {
@@ -93,7 +93,7 @@ impl Played {
       panels: GamePanels::default(),
       window_input: GameWindowInput::default(),
       main_times: GameMainTimes::default(),
-      viewpoint: GameViewpoint::default(),
+      viewpoint: Arc::new(GameViewpoint::default()),
     }
   }
 
@@ -113,7 +113,7 @@ impl Played {
   fn ask(&mut self, line: &str) -> ConsoleReply {
     let weather: &mut GameWeather = &mut self.weather;
     let frame_times: &Mutex<GameFrameTimes> = &self.frame_times;
-    let viewpoint: &GameViewpoint = &self.viewpoint;
+    let viewpoint: &Arc<GameViewpoint> = &self.viewpoint;
     let game: Option<GameConsoleGame<'_>> = self.game.as_ref().map(|game_loop| GameConsoleGame {
       game_loop,
       weather: GameConsoleWeather {
@@ -359,10 +359,16 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
     .iter()
     .filter_map(|line| line.split_once(' ').map(|(name, _)| String::from(name)))
     .collect();
+  // `find` and `pose` are held to the bridge's bounds, so only a build with the control endpoint has them.
+  let bridged: [&str; 2] = if cfg!(feature = "mcp") {
+    ["find", "pose"]
+  } else {
+    ["", ""]
+  };
 
   assert_eq!(
     names,
-    vec![
+    [
       "help",
       "list",
       "al_time_factor",
@@ -371,9 +377,11 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "bind_sec",
       "debug_view",
       "draw",
+      bridged[0],
       "frame_times",
       "free_camera",
       "game_time",
+      "goto",
       "inspect",
       "log_level",
       "main_times",
@@ -382,6 +390,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "noclip",
       "panel",
       "pause",
+      bridged[1],
       "quit",
       "save",
       "screenshot",
@@ -398,6 +407,9 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "window_input",
       "<variable>"
     ]
+    .into_iter()
+    .filter(|name| !name.is_empty())
+    .collect::<Vec<&str>>()
   );
 }
 
