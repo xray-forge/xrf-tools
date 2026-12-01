@@ -3,6 +3,7 @@ use xrf_game_movement::{MovementCamera, MovementHeading};
 use xrf_math::glam::Vec3;
 
 use crate::draw::game_debug_view::GameDebugView;
+use crate::read::standing::game_standing::GameStanding;
 use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
 use crate::view::game_free_flight::GameFreeFlight;
@@ -10,7 +11,8 @@ use crate::view::game_free_flight::GameFreeFlight;
 /// The game's lines of the developer layer's readouts, in order: below the renderer's and the memory's, the frame
 /// readout's tick and pace, the day and its cycle, and the debug view shown in place of the normal picture; and the
 /// camera readout's view, with a free camera's speed over it and the actor's place under it. The one place their
-/// wording and order are made.
+/// wording and order are made, each read from where the game stands (`GameStanding`), as the status read and a
+/// capture's metadata read it.
 pub(crate) struct GameReadoutLines;
 
 impl GameReadoutLines {
@@ -20,18 +22,16 @@ impl GameReadoutLines {
   /// What the day's line names while the game asked no weather cycle.
   const NO_WEATHER: &'static str = "no weather";
 
-  /// The frame readout's game lines from the `latest` frame, the loop's `pace`, the `cycle` presentation asked and
-  /// the `debug_view` shown: `Tick 4210 · paused`, `09:00 · w_clear1`, and `Debug view: Albedo` where one is shown,
-  /// so neither a person nor a capture takes it for play. Before the first frame, `Starting` alone.
-  pub(crate) fn create_frame_lines(
-    latest: Option<&LoopFrame<GameFrame>>,
-    pace: Option<&LoopPace>,
-    cycle: Option<&str>,
-    debug_view: GameDebugView,
-  ) -> Vec<String> {
+  /// The frame readout's game lines from `standing`: its latest frame's tick with the loop's pace, the day with the
+  /// cycle presentation asked, and the debug view shown: `Tick 4210 · paused`, `09:00 · w_clear1`, and
+  /// `Debug view: Albedo` where one is shown, so neither a person nor a capture takes it for play. Before the first
+  /// frame, `Starting` alone.
+  pub(crate) fn create_frame_lines(standing: &GameStanding) -> Vec<String> {
+    let cycle: Option<&str> = standing.game.as_ref().and_then(|game| game.weather_cycle.as_deref());
+    let latest: Option<&LoopFrame<GameFrame>> = standing.get_latest();
     let mut lines: Vec<String> = match latest {
       Some(frame) => vec![
-        Self::create_tick_line(frame.tick, pace),
+        Self::create_tick_line(frame.tick, standing.get_pace()),
         format!(
           "{} · {}",
           GameClock::format_time_of_day(frame.state.time_of_day),
@@ -41,8 +41,8 @@ impl GameReadoutLines {
       None => vec![String::from(Self::STARTING)],
     };
 
-    if debug_view != GameDebugView::Final {
-      lines.push(format!("Debug view: {}", debug_view.get_title()));
+    if standing.view.debug_view != GameDebugView::Final {
+      lines.push(format!("Debug view: {}", standing.view.debug_view.get_title()));
     }
 
     lines
@@ -58,17 +58,15 @@ impl GameReadoutLines {
     }
   }
 
-  /// The camera readout's lines: where `camera`, the one the view is drawn through, stands and faces; while a free
-  /// camera's `flight` flies, its speed over them and where the `actor`'s eyes stand under them. None before the
-  /// loop's first frame.
-  pub(crate) fn create_camera_lines(
-    camera: Option<MovementCamera>,
-    flight: Option<&GameFreeFlight>,
-    actor: Option<Vec3>,
-  ) -> Vec<String> {
-    let Some(camera) = camera else {
+  /// The camera readout's lines from `standing`: where the camera the view is drawn through stands and faces; while a
+  /// free camera flies, its speed over them and where the actor's eyes stand in the latest frame under them. None
+  /// before the loop's first frame.
+  pub(crate) fn create_camera_lines(standing: &GameStanding) -> Vec<String> {
+    let Some(camera): Option<MovementCamera> = standing.view.camera else {
       return Vec::new();
     };
+    let flight: Option<&GameFreeFlight> = standing.view.followed.get_flight();
+    let actor: Option<Vec3> = standing.get_latest().map(|latest| latest.state.camera.position);
     let position: Vec3 = camera.position;
     let heading: MovementHeading = camera.get_heading();
     // Adding zero turns a negative zero, as a level heading reads back, into the zero a person expects.

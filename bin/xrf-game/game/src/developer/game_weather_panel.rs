@@ -152,7 +152,7 @@ impl GamePanelSource for GameWeatherPanel {
   /// runs, the time while a replay plays.
   fn fill(&mut self, lent: &GamePanelLent<'_>) {
     let GameWeatherShown { frame, report } = GameWeatherShown::read(lent);
-    let pace: Option<LoopPace> = lent.game_loop.map(|game_loop| game_loop.get_feed().get_pace());
+    let pace: Option<&LoopPace> = lent.pace.as_ref();
     let view: &mut DeveloperWeather = self.view.get_weather_mut();
 
     if self.shown.as_ref() != lent.weather {
@@ -160,10 +160,8 @@ impl GamePanelSource for GameWeatherPanel {
       self.shown = lent.weather.cloned();
     }
 
-    view.now = Self::create_now(frame.as_deref(), pace.as_ref(), lent.weather, report.as_ref());
-    view.is_paused = pace
-      .as_ref()
-      .is_some_and(|pace| pace.is_still_by(GamePauseReason::DEVELOPER));
+    view.now = Self::create_now(frame.as_deref(), pace, lent.weather, report.as_ref());
+    view.is_paused = pace.is_some_and(|pace| pace.is_still_by(GamePauseReason::DEVELOPER));
     view.pace_unavailable = pace.is_none().then(|| String::from(Self::NO_GAME));
     view.mix = report.as_ref().map_or_else(DeveloperTable::default, Self::create_mix);
     view.effect = report

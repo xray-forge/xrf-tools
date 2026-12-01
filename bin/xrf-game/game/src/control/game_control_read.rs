@@ -3,7 +3,6 @@ use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::Value;
-use xrf_game_loop::GameLoop;
 use xrf_game_mcp::{GameFrameSection, GameReadSubject};
 use xrf_game_objects::ObjectId;
 
@@ -31,7 +30,8 @@ use crate::weather::game_weather_reading::GameWeatherReading;
 use crate::weather::game_weather_shown::GameWeatherShown;
 
 /// The control endpoint's reads: what each developer panel shows, read through the panel's own read from what a build
-/// lends the panels, and written as the agent's JSON; the status adds what presentation shows (`GameStatusShown`).
+/// lends the panels, and written as the agent's JSON; the status adds what presentation shows (`GameStatusShown`),
+/// assembled for it alone.
 /// Reads of the loop (the status, A-Life, an object) are asked as the console asks them and answered between two of
 /// its ticks, paused or not; reads of what presentation holds (the frame, the weather, the sound) answer at once. Every
 /// count and span was checked within its bound as the request was taken (`GameReadSubject::check`).
@@ -62,22 +62,22 @@ impl GameControlRead {
   /// How long after one sound read the next may be made: four times a second, as the audio panel reads.
   const SOUND_PERIOD: Duration = Duration::from_millis(250);
 
-  /// Reads `subject` from what `lent` lends and `shown` shows, in the game showing `level`.
+  /// Reads `subject` from what `lent` lends; a status read alone assembles what presentation shows, by `show`, so a
+  /// read of another subject costs nothing of it.
   pub(crate) fn read(
     &mut self,
     subject: GameReadSubject,
     lent: &GamePanelLent<'_>,
-    shown: &GameStatusShown,
-    level: &str,
+    show: impl FnOnce() -> GameStatusShown,
   ) -> GameReadReply {
     match subject {
       GameReadSubject::Status => {
-        let level: String = level.to_owned();
-        let is_replaying: bool = lent.game_loop.is_some_and(GameLoop::is_replaying);
-        let shown: GameStatusShown = shown.clone();
+        let shown: GameStatusShown = show();
 
         Self::ask(lent, GameStatusRead, move |status| {
-          Self::encode(&GameStatusReading::of(&status, &shown, &level, is_replaying))
+          GameStatusReading::of(&status, &shown)
+            .ok_or_else(|| String::from(Self::OPENING))
+            .and_then(|reading| Self::encode(&reading))
         })
       }
       GameReadSubject::Alife { rows } => Self::ask(

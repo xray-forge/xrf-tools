@@ -155,9 +155,8 @@ impl GameControl {
       GameRequestKind::Wait(request) => self.wait(id, request, context),
       GameRequestKind::Read { subject } => {
         let lent: GamePanelLent<'_> = GamePanelLent::of(context, now);
-        let shown: GameStatusShown = GameStatusShown::read(context, now);
 
-        match self.read.read(subject, &lent, &shown, &self.level) {
+        match self.read.read(subject, &lent, || GameStatusShown::read(context, now)) {
           GameReadReply::Now(Ok(result)) => self.endpoint.answer(&GameResponse::succeed(&id, result)),
           GameReadReply::Now(Err(reason)) => self.endpoint.answer(&GameResponse::fail(&id, reason)),
           GameReadReply::Later(pending) => self.waits.push(GameControlWait::Answer {

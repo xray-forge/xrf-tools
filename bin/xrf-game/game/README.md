@@ -236,7 +236,8 @@ one otherwise, and nothing while the drawer is open; the developer layer reads i
 paused, from a free camera and in a replay. While the level opens the console answers that no game runs.
 
 The line asks play (`GameConsoleEffect::Screenshot`), which reads what the shot shows on the main thread
-(`GameScreenshotMetadata`), asks the renderer for the frame and hands both to `GameScreenshotWriter`, one named thread
+(`GameScreenshotMetadata`, rendered from where the game stands, `GameStanding`, with the latest frame's tick, day and
+elapsed time, and no file path), asks the renderer for the frame and hands both to `GameScreenshotWriter`, one named thread
 (`xrf-screenshots`) that waits for the frame (10 s from the ask), encodes the PNG and writes it, so neither the console
 nor the bridge holds the main thread; at most eight shots wait in it, the next refused with its reason. The file,
 `ss_<date>_<time>_(<level>).png` in local time under `appdata/xrf-game/screenshots/` (the bridge's are
@@ -337,10 +338,14 @@ lends each layer in turn, so no layer holds another:
   lends the panels (`GamePanelLent`, which lends only what panels read): the status, A-Life and an object through the
   loop's `GameRead`s, the frame from the view's latest report and frame times, the weather through
   `GameWeatherShown`, the sound through a `GameSoundRead` of its own, made at most four times a second. The status's
-  presentation half (what the view follows, window input, what is drawn, the debug view, memory with the commit and
-  the private working set, the loop's tick times as `loop` and the main thread's as `main`, in microseconds) is one
-  `GameStatusShown`, read from the layer context, which owns it for the developer layer and the control alike. What is
-  unanswered as play ends is answered as failed. A failure is answered as its reason alone, which the bridge says the
+  presentation half is one `GameStatusShown`, assembled for a status read alone: where the game stands
+  (`GameStanding`, below) and what the readout measures (memory with the commit and the private working set, the
+  loop's tick times as `loop` and the main thread's as `main`, in microseconds). From the standing it names what the
+  view follows, window input, what is drawn, the debug view, `isReplaying`, and `pace` (`kind` `running`, `paused` or
+  `stepping`, `holds` by name, `untilTick` while stepping), `seed`, `weatherCycle`, `gameElapsedMs`, `tools`
+  (`isOn`, `panels`, `inspectedId`, `isDrawerOpen`) and `recording` (`recordPath`, `replayPath`); the loop's own read
+  gives its tick, time of day, the actor's camera and A-Life, so its `tick` may stand a tick ahead of the latest
+  frame's `gameElapsedMs`. What is unanswered as play ends is answered as failed. A failure is answered as its reason alone, which the bridge says the
   game refused.
 - **What a reading says** (every `...Reading` view, and the answers of `pose`, `wait` and `capture`), one rule held by
   tests: every field is always present, nothing is omitted; a value not known is `null`; a list is always a list,
@@ -353,6 +358,16 @@ lends each layer in turn, so no layer holds another:
   the weather report's `time` seconds, the sound report's `gameTime` milliseconds).
   <!-- todo: name the units of the renderer's and the world's report fields an agent reads, as the game's views do -->
 
+- **Where the game stands** (`read/standing/`): one `GameStanding`, built on the main thread from the layer context
+  in one place (`GameStanding::read`), holds presentation's side of it: the running game's level, seed, pace (the
+  loop's `LoopPace` as its feed last published it), weather cycle, latest frame, and the file recorded to or replayed
+  with whether the replay still plays (`GameStandingGame`, none while no game runs); what the view follows, the camera
+  it is drawn through, what is drawn and the debug view (`GameStandingView`); tools mode, the open panels, the object
+  the open inspector shows and whether the drawer is open (`GameStandingTools`, the drawer mirrored into `GamePanels`
+  by the developer layer as it turns); and whether the window's input plays. Three renderers read it and nothing
+  else of these facts, so where two name one they name it from the same field: the status read, a capture's metadata,
+  and the developer layer's readout, which builds it once a build and lends its pace to the bar and the panels. It
+  sends the loop nothing and is never recorded.
 - `GameDeveloper`: tools mode's bar, the console's drawer, the log's records in it, the frame and camera readouts, the
   developer panels held open, a toast of a tools' line answered while the drawer is shut, and the load's view. Tools
   mode is on and off by the console's `tools [on|off]`, which F10 and Escape run too, kept with the open set

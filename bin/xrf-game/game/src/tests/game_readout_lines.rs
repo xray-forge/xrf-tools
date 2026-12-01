@@ -1,30 +1,31 @@
+use std::sync::Arc;
 use std::time::Instant;
 
-use xrf_game_loop::{LoopFrame, LoopPace};
-use xrf_game_movement::{MovementCamera, MovementHeading, MovementInputState};
+use xrf_game_loop::LoopPace;
+use xrf_game_movement::{MovementCamera, MovementHeading};
 use xrf_math::glam::Vec3;
 
 use crate::developer::game_readout_lines::GameReadoutLines;
 use crate::draw::game_debug_view::GameDebugView;
-use crate::state::game_frame::GameFrame;
+use crate::read::standing::game_standing::GameStanding;
+use crate::read::standing::game_standing_game::GameStandingGame;
 use crate::state::game_pause_reason::GamePauseReason;
+use crate::tests::fixtures::{latest_frame, standing, standing_game};
+use crate::view::game_followed::GameFollowed;
 use crate::view::game_free_flight::GameFreeFlight;
 
-/// The frame of tick 4210 at nine in the morning.
-fn frame() -> LoopFrame<GameFrame> {
-  LoopFrame {
-    tick: 4210,
-    state: GameFrame {
-      camera: MovementCamera::default(),
-      placements: 0,
-      held: MovementInputState::default(),
-      feet: Vec3::ZERO,
-      time_of_day: 9.0 * 3600.0,
-      elapsed: 0,
-      time_factor: 10.0,
-      poses: Vec::new(),
-    },
-  }
+/// Where the game stands at tick 4210 at nine in the morning, moving by `pace`, with `cycle` asked and `debug_view`
+/// shown.
+fn stand_at_4210(pace: LoopPace, cycle: Option<&str>, debug_view: GameDebugView) -> GameStanding {
+  let mut standing: GameStanding = standing(Some(GameStandingGame {
+    pace,
+    weather_cycle: cycle.map(str::to_owned),
+    latest: Some(Arc::new(latest_frame(4210))),
+    ..standing_game()
+  }));
+
+  standing.view.debug_view = debug_view;
+  standing
 }
 
 #[test]
@@ -35,7 +36,7 @@ fn says_the_tick_and_pace_then_the_day_and_cycle_then_a_debug_view_in_that_order
   };
 
   assert_eq!(
-    GameReadoutLines::create_frame_lines(Some(&frame()), Some(&paused), Some("w_clear1"), GameDebugView::AiLinks),
+    GameReadoutLines::create_frame_lines(&stand_at_4210(paused, Some("w_clear1"), GameDebugView::AiLinks)),
     [
       "Tick 4210 · paused",
       "09:00 · w_clear1",
@@ -43,13 +44,15 @@ fn says_the_tick_and_pace_then_the_day_and_cycle_then_a_debug_view_in_that_order
     ]
   );
   assert_eq!(
-    GameReadoutLines::create_frame_lines(Some(&frame()), Some(&LoopPace::Running), None, GameDebugView::Final),
+    GameReadoutLines::create_frame_lines(&stand_at_4210(LoopPace::Running, None, GameDebugView::Final)),
     ["Tick 4210", "09:00 · no weather"],
     "the normal picture says nothing of itself"
   );
+  assert_eq!(GameReadoutLines::create_frame_lines(&standing(None)), ["Starting"]);
   assert_eq!(
-    GameReadoutLines::create_frame_lines(None, None, None, GameDebugView::Final),
-    ["Starting"]
+    GameReadoutLines::create_frame_lines(&standing(Some(standing_game()))),
+    ["Starting"],
+    "a game before its first frame"
   );
 }
 
@@ -64,25 +67,41 @@ fn says_a_step_running_by_the_tick_it_holds_still_at() {
     GameReadoutLines::create_tick_line(4210, Some(&stepping)),
     "Tick 4210 · stepping to 4300"
   );
+  assert_eq!(
+    GameReadoutLines::create_frame_lines(&stand_at_4210(stepping, None, GameDebugView::Final))[0],
+    "Tick 4210 · stepping to 4300"
+  );
 }
 
 #[test]
 fn says_the_view_and_while_a_free_camera_flies_its_speed_over_it_and_the_actor_under_it() {
   let camera: MovementCamera = MovementCamera::facing(Vec3::new(1.0, 2.0, 3.0), MovementHeading::default());
   let flight: GameFreeFlight = GameFreeFlight::new(camera, Instant::now());
+  let mut on_actor: GameStanding = stand_at_4210(LoopPace::Running, None, GameDebugView::Final);
+
+  on_actor.view.camera = Some(camera);
 
   assert_eq!(
-    GameReadoutLines::create_camera_lines(Some(camera), None, Some(Vec3::ZERO)),
+    GameReadoutLines::create_camera_lines(&on_actor),
     ["x 1.0 y 2.0 z 3.0", "h 0.0° p 0.0°"]
   );
+
+  let mut flying: GameStanding = on_actor;
+
+  flying.view.followed = GameFollowed::FreeCamera(flight);
+
   assert_eq!(
-    GameReadoutLines::create_camera_lines(Some(camera), Some(&flight), Some(Vec3::new(4.0, 5.0, 6.0))),
+    GameReadoutLines::create_camera_lines(&flying),
     [
       "Free camera · 10 m/s",
       "x 1.0 y 2.0 z 3.0",
       "h 0.0° p 0.0°",
-      "actor x 4.0 y 5.0 z 6.0"
-    ]
+      "actor x 0.0 y 0.0 z 0.0"
+    ],
+    "the actor where the latest frame stands it"
   );
-  assert!(GameReadoutLines::create_camera_lines(None, Some(&flight), None).is_empty());
+
+  flying.view.camera = None;
+
+  assert!(GameReadoutLines::create_camera_lines(&flying).is_empty());
 }

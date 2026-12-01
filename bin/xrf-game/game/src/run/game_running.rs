@@ -19,6 +19,7 @@ use crate::input::game_controls::GameControls;
 use crate::look::game_object_feed::GameObjectFeed;
 use crate::look::game_object_looks::GameObjectLooks;
 use crate::render::game_view::GameView;
+use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
 use crate::sound::game_footsteps::GameFootsteps;
 use crate::state::game_command::GameCommand;
@@ -55,6 +56,9 @@ pub(crate) struct GameRunning {
   level: String,
   /// The seed the game was made with, kept as it starts so presentation reads it without asking the loop.
   seed: u64,
+  /// The recording the session was started to write or to replay, none for a live one: presentation's to say, never
+  /// the loop's.
+  recording: Option<GameRecordingRequest>,
 }
 
 impl GameRunning {
@@ -80,6 +84,7 @@ impl GameRunning {
       controls,
       looks,
       loop_session,
+      recording,
       level,
     } = session;
     let seed: u64 = state.progress.seed;
@@ -121,6 +126,7 @@ impl GameRunning {
       looks,
       level,
       seed,
+      recording,
     };
 
     // Nothing of the level is heard until it stands ready, seconds after it is shown.
@@ -142,6 +148,11 @@ impl GameRunning {
   /// The seed the game was made with, which every random draw is keyed by.
   pub(crate) fn get_seed(&self) -> u64 {
     self.seed
+  }
+
+  /// The recording the session was started to write or to replay, none for a live one.
+  pub(crate) fn get_recording(&self) -> Option<&GameRecordingRequest> {
+    self.recording.as_ref()
   }
 
   /// Plays the level's sound at `volumes` from the audio's next block: as the game starts, and as they change.

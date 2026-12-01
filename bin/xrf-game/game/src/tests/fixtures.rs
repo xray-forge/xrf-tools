@@ -10,8 +10,10 @@ use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks, AlifeSettings};
 use xrf_game_developer::DeveloperViewClick;
-use xrf_game_loop::{LoopStepper, LoopWitness};
-use xrf_game_movement::{Movement, MovementCamera, MovementMode, MovementModes, WalkMode, WalkStance};
+use xrf_game_loop::{LoopFrame, LoopPace, LoopStepper, LoopWitness};
+use xrf_game_movement::{
+  Movement, MovementCamera, MovementInputState, MovementMode, MovementModes, WalkMode, WalkStance,
+};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_settings::GameSettingsStore;
 use xrf_gamemtl::GameMtlFile;
@@ -28,9 +30,14 @@ use crate::console::game_console::GameConsole;
 use crate::console::lent::game_console_play::GameConsolePlay;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panels::GamePanels;
+use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
 use crate::read::game_camera_reading::GameCameraReading;
+use crate::read::standing::game_standing::GameStanding;
+use crate::read::standing::game_standing_game::GameStandingGame;
+use crate::read::standing::game_standing_tools::GameStandingTools;
+use crate::read::standing::game_standing_view::GameStandingView;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
@@ -43,12 +50,14 @@ use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_command::GameCommand;
+use crate::state::game_frame::GameFrame;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::timing::game_main_times::GameMainTimes;
+use crate::view::game_followed::GameFollowed;
 use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather_view::GameWeatherView;
 
@@ -121,6 +130,7 @@ pub(crate) fn create_lent<'a>(
     pick_view: &StillView,
     sound_view: &StillView,
     game_loop: None,
+    pace: None,
     weather: None,
     audio: None,
     frame_report: None,
@@ -129,6 +139,56 @@ pub(crate) fn create_lent<'a>(
     process_memory: None,
     main_times: &UNTIMED,
     now: Instant::now(),
+  }
+}
+
+/// The loop's frame of `tick` at nine in the morning, ten game seconds a second, the camera at the origin, ten game
+/// milliseconds a tick since the game began.
+pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
+  LoopFrame {
+    tick,
+    state: GameFrame {
+      camera: MovementCamera::default(),
+      placements: 0,
+      held: MovementInputState::default(),
+      feet: Vec3::ZERO,
+      time_of_day: 9.0 * 3600.0,
+      elapsed: tick * 10,
+      time_factor: 10.0,
+      poses: Vec::new(),
+    },
+  }
+}
+
+/// The running game's side of a standing: `zaton` made with seed 7, running, the cycle `w_clear1` asked, no frame
+/// yet, live and recording nothing.
+pub(crate) fn standing_game() -> GameStandingGame {
+  GameStandingGame {
+    level: String::from("zaton"),
+    seed: 7,
+    pace: LoopPace::Running,
+    weather_cycle: Some(String::from("w_clear1")),
+    latest: None,
+    record_path: None,
+    replay_path: None,
+    is_replaying: false,
+  }
+}
+
+/// Where the game stands with `game` running, or none, now: the view on the actor with no camera drawn yet, nothing
+/// drawn into it, the normal picture, tools mode off with nothing open, and the window's input playing.
+pub(crate) fn standing(game: Option<GameStandingGame>) -> GameStanding {
+  GameStanding {
+    at: Instant::now(),
+    game,
+    view: GameStandingView {
+      followed: GameFollowed::Actor,
+      camera: None,
+      drawn: BTreeSet::new(),
+      debug_view: GameDebugView::Final,
+    },
+    tools: GameStandingTools::default(),
+    is_window_input: true,
   }
 }
 

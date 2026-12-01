@@ -129,7 +129,11 @@ impl McpTools {
         "description": "Read, as JSON, what a developer panel shows: `status` (level, tick, time of day and factor, \
           the actor's camera, `view` (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether \
           a replay plays, `windowInput` `on` or `off`, `drawn`: what `draw` draws into the view, `debugView`: the \
-          picture `debug_view` shows, `off` for the normal one, `memory`: the readout's bytes, the process's own \
+          picture `debug_view` shows, `off` for the normal one, `pace`: `kind` `running`, `paused` or `stepping`, \
+          `holds` the names of the holds that pause it (`developer`), `untilTick` the tick a step holds still at, \
+          `seed`, `weatherCycle`, `gameElapsedMs` (as of the latest frame), `tools`: `isOn` (tools mode), `panels` \
+          open, `inspectedId` the object the open inspector shows, `isDrawerOpen`, `recording`: `recordPath` and \
+          `replayPath`, `memory`: the readout's bytes, the process's own \
           commit and private working set and the GPU's memory used against its budget, `loop`: what the loop's \
           ticks cost, `spans` (`tick` with its sleep left out, `step`, each system in it, `frame`) each with its \
           `lastUs`, and its `meanUs` and `worstUs` over the last `windowTicks` (a second), the `lateness` of a \

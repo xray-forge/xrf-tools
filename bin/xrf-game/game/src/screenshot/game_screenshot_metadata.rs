@@ -1,25 +1,25 @@
-use std::sync::Arc;
-use std::time::{Instant, SystemTime};
+use std::time::SystemTime;
 
 use serde::Serialize;
-use xrf_game_loop::LoopFrame;
+use xrf_game_loop::LoopPace;
 use xrf_logging::LogTimestamp;
 use xrf_renderer::{RenderAntialiasing, RenderFrameReport};
 
 use crate::console::game_console_state::GameConsoleState;
-use crate::layer::game_layer_context::GameLayerContext;
 use crate::read::game_camera_reading::GameCameraReading;
-use crate::run::game_running::GameRunning;
+use crate::read::standing::game_standing::GameStanding;
+use crate::read::standing::game_standing_game::GameStandingGame;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
-use crate::view::game_viewpoint::GameViewpoint;
 
 /// What a screenshot shows and where the game stood as it was asked, written into its file as one JSON text and
 /// answered to the bridge's capture, by the rules every reading holds: camelCase, a value not known `null` and
 /// present, why it is absent a named `...Absent` text beside it, and every number naming its unit or plainly a count,
-/// an id or a tick. Read on the main thread as the shot is asked, never of the loop, so a shot paused, flying or
-/// replaying is marked as it stands. No path and no user name.
+/// an id or a tick. Rendered from where the game stands (`GameStanding`), read on the main thread as the shot is asked,
+/// never of the loop, so a shot paused, flying or replaying is marked as it stands, in the fields the status read and
+/// the readout read too; its tick, day and elapsed time are the loop's latest frame's. No path and no user name, so
+/// the recording's file is left out.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameScreenshotMetadata {
@@ -85,40 +85,32 @@ impl GameScreenshotMetadata {
   /// Why the frame's fields are null.
   const NO_FRAME_REPORT: &'static str = "the renderer reported no frame yet";
 
-  /// What a shot of `kind` asked in `context` at `now` shows and where the game stands.
-  pub(crate) fn read(context: &GameLayerContext<'_>, kind: GameScreenshotKind, now: Instant) -> Self {
-    let running: Option<&GameRunning> = context.flow.get_running();
-    let viewpoint: &GameViewpoint = context.flow.get_viewpoint();
-    let latest: Option<Arc<LoopFrame<GameFrame>>> = running.and_then(GameRunning::get_latest);
-    let frame: Option<&GameFrame> = latest.as_deref().map(|latest| &latest.state);
-    let report: Option<Arc<RenderFrameReport>> = context.view.get_frame_report();
-    let report: Option<&RenderFrameReport> = report.as_deref();
+  /// What a shot of `kind` shows, with the renderer's latest frame `report`, and where the game stands, `standing`, as
+  /// the shot was asked.
+  pub(crate) fn of(standing: &GameStanding, report: Option<&RenderFrameReport>, kind: GameScreenshotKind) -> Self {
+    let game: Option<&GameStandingGame> = standing.game.as_ref();
+    let frame: Option<&GameFrame> = standing.get_latest().map(|latest| &latest.state);
 
     Self {
       kind: kind.get_name(),
-      level: running.map(|running| running.get_level().to_owned()),
+      level: game.map(|game| game.level.clone()),
       taken_at_utc: LogTimestamp::of_system_time(SystemTime::now()).to_string(),
-      game_absent: running.is_none().then_some(GameConsoleState::NO_GAME),
-      tick: latest.as_deref().map(|latest| latest.tick),
+      game_absent: game.is_none().then_some(GameConsoleState::NO_GAME),
+      tick: standing.get_latest().map(|latest| latest.tick),
       time_of_day: frame.map(|frame| GameClock::format_time_of_day(frame.time_of_day)),
       time_of_day_s: frame.map(|frame| frame.time_of_day),
       time_factor: frame.map(|frame| frame.time_factor),
-      game_elapsed_ms: frame.map(|frame| frame.elapsed),
-      seed: running.map(GameRunning::get_seed),
-      is_paused: running.map(|running| running.get_pace().is_paused()),
-      is_replaying: running.map(|running| running.get_loop().is_replaying()),
-      weather_cycle: running
-        .and_then(|running| running.get_weather().get_cycle())
-        .map(str::to_owned),
-      view: viewpoint.get_followed().get_name(),
-      camera: running
-        .and_then(|running| viewpoint.read_camera(running.get_loop().get_feed(), now))
-        .as_ref()
-        .map(GameCameraReading::of),
+      game_elapsed_ms: game.and_then(GameStandingGame::get_elapsed_ms),
+      seed: game.map(|game| game.seed),
+      is_paused: standing.get_pace().map(LoopPace::is_paused),
+      is_replaying: game.map(|game| game.is_replaying),
+      weather_cycle: game.and_then(|game| game.weather_cycle.clone()),
+      view: standing.view.followed.get_name(),
+      camera: standing.view.camera.as_ref().map(GameCameraReading::of),
       is_developer_layer_shown: kind.is_tools(),
-      drawn: context.panels.get_drawn().iter().map(|kind| kind.get_name()).collect(),
+      drawn: standing.view.drawn.iter().map(|kind| kind.get_name()).collect(),
       is_drawn_shown: kind.is_tools(),
-      debug_view: context.panels.get_debug_view().get_name(),
+      debug_view: standing.view.debug_view.get_name(),
       drawn_width_px: report.map(|report| report.width),
       drawn_height_px: report.map(|report| report.height),
       render_width_px: report.map(|report| report.render_width),

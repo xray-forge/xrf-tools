@@ -9,13 +9,17 @@ use crate::draw::game_draw_kind::GameDrawKind;
 /// Which of the developer layer's panels the game holds open, which object the inspector shows, whether tools mode is
 /// on, what the tools draw into the view and which picture it shows: set by the console's `panel`, `inspect`, `tools`,
 /// `draw` and `debug_view` commands, lent to each line as the settings are, and let go of as a window's close button
-/// shuts one. Forgotten at exit, so a drawing or a debug view forgotten on never reaches the next run.
+/// shuts one. Whether the console's drawer is open is the developer layer's own, mirrored here as it turns so every
+/// reader of the layer context sees it. Forgotten at exit, so a drawing or a debug view forgotten on never reaches the
+/// next run.
 #[derive(Debug, Default)]
 pub(crate) struct GamePanels {
   open: BTreeSet<DeveloperPanelKind>,
   /// The object last asked to inspect, none before the first.
   inspected: Option<ObjectId>,
   is_tools: bool,
+  /// Whether the console's drawer is open, as the developer layer last took an event.
+  is_drawer_open: bool,
   /// The kinds drawn into the view, none at start.
   drawn: BTreeSet<GameDrawKind>,
   /// The picture the view shows, the normal one at start.
@@ -104,6 +108,16 @@ impl GamePanels {
   /// Turns tools mode on or off.
   pub(crate) fn set_tools(&mut self, is_tools: bool) {
     self.is_tools = is_tools;
+  }
+
+  /// Whether the console's drawer is open.
+  pub(crate) fn is_drawer_open(&self) -> bool {
+    self.is_drawer_open
+  }
+
+  /// Marks the console's drawer open or shut, as the developer layer turned it.
+  pub(crate) fn set_drawer_open(&mut self, is_drawer_open: bool) {
+    self.is_drawer_open = is_drawer_open;
   }
 
   /// Shows object `id` in the inspector, opening it.

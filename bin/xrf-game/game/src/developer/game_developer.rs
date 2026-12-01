@@ -9,7 +9,6 @@ use xrf_game_developer::{
   DeveloperBuild, DeveloperEntry, DeveloperEntryKind, DeveloperFrame, DeveloperLayer, DeveloperPanelKind,
   DeveloperProcessMemory, DeveloperReadout, DeveloperSuggestion, DeveloperView,
 };
-use xrf_game_loop::{LoopFrame, LoopPace};
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
 
@@ -23,7 +22,6 @@ use crate::developer::game_bar_lent::GameBarLent;
 use crate::developer::game_panel_lent::GamePanelLent;
 use crate::developer::game_panel_sources::GamePanelSources;
 use crate::developer::game_readout_lines::GameReadoutLines;
-use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_lent::GameDrawLent;
 use crate::draw::game_drawing::GameDrawing;
 use crate::input::game_binding_press::GameBindingPress;
@@ -31,12 +29,11 @@ use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::memory::game_process_memory::GameProcessMemory;
+use crate::read::standing::game_standing::GameStanding;
 use crate::run::game_running::GameRunning;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
-use crate::state::game_frame::GameFrame;
 use crate::timing::game_tick_times::GameTickTimes;
 use crate::view::game_followed::GameFollowed;
-use crate::view::game_viewpoint::GameViewpoint;
 
 /// The developer layer as the game runs it, over every other layer: tools mode's bar strip, the console's drawer, which
 /// runs its lines through the game's console and shows the log's records, the toast of a tools' line while the drawer
@@ -194,20 +191,6 @@ impl GameDeveloper {
       pixel_density: window.get_pixel_density(),
     }
   }
-
-  /// The camera readout's lines at `now` in the `running` game (`GameReadoutLines`): the camera the view is drawn
-  /// through, as `viewpoint` follows it; while a free camera flies, its speed and the actor's eyes under it.
-  fn create_camera_lines(running: Option<&GameRunning>, viewpoint: &GameViewpoint, now: Instant) -> Vec<String> {
-    let Some(running) = running else {
-      return Vec::new();
-    };
-
-    GameReadoutLines::create_camera_lines(
-      viewpoint.read_camera(running.get_loop().get_feed(), now),
-      viewpoint.get_free_flight().as_ref(),
-      running.get_latest().map(|frame| frame.state.camera.position),
-    )
-  }
 }
 
 impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
@@ -229,6 +212,8 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       return GameInputFate::Passed;
     }
 
+    // The drawer turns only on an event the layer took; the context mirrors it for whoever reads where the game stands.
+    context.panels.set_drawer_open(self.layer.is_open());
     self.is_changed = true;
 
     // The clipboard is read only for a paste, here on the main thread, as SDL keeps it.
@@ -337,16 +322,18 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     // The process's memory, read at most once a second whatever the build's rate, for the readout and the panels.
     context.memory.read_if_due(now, GameProcessMemory::read);
 
+    // Where the game stands, read once a build: the readout, the bar, the panels' pace and what the tools draw are all
+    // shown from it, as the status read and a capture's metadata render it.
+    let standing: GameStanding = GameStanding::read(context, now);
     // Each panel the game holds open is filled from what the build lends, the view's latest frame report among it,
     // which the readout shows too. A click on the view the last build saw is lent once, to a panel that picks while
     // open, else let go.
-    let open: &BTreeSet<DeveloperPanelKind> = context.panels.get_open();
+    let open: &BTreeSet<DeveloperPanelKind> = &standing.tools.panels;
     let lent: GamePanelLent<'_> = GamePanelLent {
       click: self.layer.take_view_click(),
+      pace: standing.get_pace().cloned(),
       ..GamePanelLent::of(context, now)
     };
-    let latest: Option<Arc<LoopFrame<GameFrame>>> = context.flow.get_running().and_then(GameRunning::get_latest);
-    let pace: Option<LoopPace> = context.flow.get_running().map(GameRunning::get_pace);
     let mut lines: Vec<String> = DeveloperReadout::get_lines(
       lent.frame_report.as_deref(),
       lent
@@ -355,18 +342,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
         .unwrap_or_default(),
     );
 
-    let debug_view: GameDebugView = context.panels.get_debug_view();
-    let viewpoint: &GameViewpoint = context.flow.get_viewpoint();
-
-    lines.extend(GameReadoutLines::create_frame_lines(
-      latest.as_deref(),
-      pace.as_ref(),
-      context
-        .flow
-        .get_running()
-        .and_then(|running| running.get_weather().get_cycle()),
-      debug_view,
-    ));
+    lines.extend(GameReadoutLines::create_frame_lines(&standing));
     // What the loop's ticks cost, under the game's own lines, read from what the loop publishes beside its pace.
     lines.extend(
       lent
@@ -376,7 +352,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     // What the main thread's work costs, under the loop's, kept on this thread; shown while the level opens too.
     lines.push(lent.main_times.create_readout_line());
 
-    let camera: Vec<String> = Self::create_camera_lines(context.flow.get_running(), viewpoint, now);
+    let camera: Vec<String> = GameReadoutLines::create_camera_lines(&standing);
 
     // Each open panel filled, never waiting, and lent to the build; each shut one let go of.
     {
@@ -389,13 +365,13 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     self.drawing.update(
       context.view,
       &GameDrawLent {
-        kinds: context.panels.get_drawn(),
-        debug_view,
+        kinds: &standing.view.drawn,
+        debug_view: standing.view.debug_view,
         outline: self.sources.find_outline(),
         game_loop: lent.game_loop,
-        latest: latest.as_deref(),
+        latest: standing.get_latest(),
         looks: context.flow.get_running().map(GameRunning::get_looks),
-        is_actor_followed: viewpoint.get_followed() == GameFollowed::Actor,
+        is_actor_followed: standing.view.followed == GameFollowed::Actor,
         settings: context.settings.get(),
         now,
       },
@@ -405,11 +381,11 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     if self.layer.is_tools() {
       self.bar.fill(&GameBarLent {
         open,
-        drawn: context.panels.get_drawn(),
-        debug_view,
-        pace: pace.as_ref(),
-        followed: &viewpoint.get_followed(),
-        is_window_input: context.window_input.is_playing(),
+        drawn: &standing.view.drawn,
+        debug_view: standing.view.debug_view,
+        pace: standing.get_pace(),
+        followed: &standing.view.followed,
+        is_window_input: standing.is_window_input,
       });
     }
 
