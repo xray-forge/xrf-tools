@@ -4,7 +4,7 @@ use xrf_game_alife::{AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind};
-use xrf_game_objects::ObjectRegistry;
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
 use crate::record::game_recording_header::GameRecordingHeader;
@@ -45,7 +45,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// The recording format and the digest of the flight below at its end, pinned together: a change to what the digest
 /// reads or to how a step moves the state parts every recording made before it, so the format goes up with the value.
-const PINNED: (u32, &str) = (3, "661341d50df34186");
+const PINNED: (u32, &str) = (4, "940b4da6ea48879a");
 
 /// How many ticks the pinned flight lasts: A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -103,6 +103,44 @@ fn pins_the_digest_of_a_fixed_flight_to_the_recording_format() {
     PINNED,
     "the state's digest changed, so recordings made before no longer match: bump `GameRecordingHeader::VERSION`, \
      record again the replays kept to check the game against, then set the new version and digest in `PINNED`"
+  );
+}
+
+#[test]
+fn comes_to_the_same_digest_on_two_runs_of_the_flight() {
+  let flown = || -> GameStateDigest {
+    let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state());
+
+    for tick in 0..FLIGHT_TICKS {
+      stepper.step(flight_at(tick)).expect("a step");
+    }
+
+    GameStateDigest::of(stepper.get_time().tick, stepper.get_state())
+  };
+
+  assert_eq!(flown(), flown());
+}
+
+#[test]
+fn tells_an_object_placed_from_one_walked_to_the_same_place() {
+  let moved = |write: fn(&mut ObjectRegistry, ObjectId, ObjectPlace) -> bool| -> GameStateDigest {
+    let mut game: GameState = state();
+    let objects: &mut ObjectRegistry = &mut game.progress.objects;
+    let place: ObjectPlace = ObjectPlace {
+      position: Vec3::new(3.0, 0.0, 40.0),
+      ..objects.get_place(ObjectId::of_index(2)).expect("a place")
+    };
+
+    assert!(write(objects, ObjectId::of_index(2), place));
+
+    GameStateDigest::of(0, &game)
+  };
+
+  assert_eq!(moved(ObjectRegistry::walk_to), moved(ObjectRegistry::walk_to));
+  assert_ne!(
+    moved(ObjectRegistry::place_at),
+    moved(ObjectRegistry::walk_to),
+    "the count of placements is state"
   );
 }
 

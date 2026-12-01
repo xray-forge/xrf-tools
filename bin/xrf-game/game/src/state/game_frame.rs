@@ -15,8 +15,9 @@ use crate::time::game_clock::GameClock;
 pub struct GameFrame {
   /// The player's camera after the tick.
   pub camera: MovementCamera,
-  /// How many times the camera was stood somewhere (a pose, a level entered) since the game began; a count that moved
-  /// between two frames says the camera was stood at this frame's place, not moved there.
+  /// How many times the camera was stood somewhere (a pose, a level entered) since the game began, the registry's count
+  /// of the player's placements; a count that moved between two frames says the camera was stood at this frame's
+  /// place, not moved there.
   pub placements: u64,
   /// What the actor holds after the tick, as the loop took it: the keys every release presentation decides on reads.
   pub held: MovementInputState,

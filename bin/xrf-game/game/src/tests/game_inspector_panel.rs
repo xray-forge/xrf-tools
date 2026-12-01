@@ -190,7 +190,7 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
   let standing: GameLoop<GameState> = start(state());
   let mut released: GameState = state();
 
-  assert!(released.progress.objects.release(ObjectId::of_index(3)));
+  assert!(released.release(ObjectId::of_index(3)));
 
   // The same game a moment on, its object 3 let go: a panel asks whichever game's loop it is lent.
   let after: GameLoop<GameState> = start(released);
@@ -244,7 +244,7 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
   let standing: GameLoop<GameState> = start(state());
   let mut released: GameState = state();
 
-  assert!(released.progress.objects.release(ObjectId::of_index(3)));
+  assert!(released.release(ObjectId::of_index(3)));
 
   let after: GameLoop<GameState> = start(released);
   let lending: Lending = Lending::new();

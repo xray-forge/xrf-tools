@@ -65,7 +65,7 @@ impl LoopState for GameState {
     }
   }
 
-  /// Movement first, walking the player in the level's physics world and writing its record, then the world's bodies,
+  /// Movement first, walking the player in the level's physics world and writing its place, then the world's bodies,
   /// then the game's time, then A-Life, which weighs where the player stands after this tick's move. What each system
   /// tells goes to `events`, routed as the game's, A-Life's once its own hooks heard it. Each system is timed as its
   /// span through `spans`, which no system is handed.
@@ -77,10 +77,6 @@ impl LoopState for GameState {
       time: game_time,
       ..
     } = &mut self.progress;
-    let record: &mut ObjectRecord = objects
-      .get_records_mut()
-      .get_mut(*player)
-      .ok_or_else(|| XrfError::new_unexpected_error(format!("the game holds no record of its player {player}")))?;
     let mut movement_events: Vec<MovementEvent> = Vec::new();
 
     {
@@ -91,7 +87,8 @@ impl LoopState for GameState {
         time,
         MovementContext {
           physics: &mut self.level.physics,
-          player: record,
+          objects,
+          player: *player,
           events: &mut movement_events,
         },
       )?;
@@ -107,7 +104,11 @@ impl LoopState for GameState {
 
     game_time.advance(time.step);
 
-    let actor: Vec3 = record.position;
+    let actor: Vec3 = objects
+      .get_records()
+      .get(*player)
+      .ok_or_else(|| XrfError::new_unexpected_error(format!("the game holds no record of its player {player}")))?
+      .position;
     let mut alife_events: Vec<AlifeEvent> = Vec::new();
 
     {
@@ -137,7 +138,7 @@ impl LoopState for GameState {
 
     GameFrame {
       camera: *self.movement.get_camera(),
-      placements: self.movement.get_placements(),
+      placements: objects.get_placements(self.progress.player),
       held: *self.movement.get_input(),
       feet: self.movement.get_feet(),
       time_of_day: self.progress.time.get_time_of_day(),
@@ -154,6 +155,7 @@ impl LoopState for GameState {
             position: record.position,
             direction: record.direction,
             holder: objects.get_parent(id),
+            placements: objects.get_placements(id),
           })
         })
         .collect(),

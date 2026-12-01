@@ -178,12 +178,13 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
 #[test]
 fn resolves_a_slot_to_the_object_standing_in_it_now_and_finds_none_by_an_id_let_go() {
   let (mut state, added) = create_field();
-  let objects: &mut ObjectRegistry = &mut state.progress.objects;
 
   // The ammo box let go, its slot taken by an object created after, a generation on.
-  assert!(objects.release(added.item));
+  assert!(state.release(added.item));
 
-  let created: ObjectId = objects
+  let created: ObjectId = state
+    .progress
+    .objects
     .create(
       record(
         String::from("zat_new"),

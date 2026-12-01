@@ -1,37 +1,23 @@
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnPlacedObjects};
+use xrf_spawn::SpawnPlacedObjects;
 
 use crate::id::object_id::ObjectId;
+use crate::id::object_table::ObjectTable;
 use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_place::ObjectPlace;
-use crate::record::object_record::ObjectRecord;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
-use crate::record::object_switching::ObjectSwitching;
 use crate::record::object_trader::ObjectTrader;
 use crate::registry::object_registry::ObjectRegistry;
+use crate::registry::object_release::ObjectRelease;
+use crate::tests::fixtures::record;
 
 const LEVEL: Option<u8> = Some(108);
 
 fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
-}
-
-pub(crate) fn record() -> ObjectRecord {
-  ObjectRecord {
-    section: String::from("stalker"),
-    name: String::from("stalker_0001"),
-    class: ClsId::AiStlS,
-    position: Vec3::ZERO,
-    direction: Vec3::Z,
-    game_vertex: Some(1),
-    level_vertex: Some(2),
-    story_id: None,
-    spawn_id: 0,
-    switching: ObjectSwitching::ByDistance,
-  }
 }
 
 /// A registry of `count` objects on the level, at ids 0 on.
@@ -92,7 +78,7 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
   assert_eq!(registry.count_on_level(7), 0);
   assert_eq!(registry.get_level_objects(108).collect::<Vec<_>>(), vec![id(0), id(5)]);
 
-  assert!(registry.move_to(
+  assert!(registry.place_at(
     id(0),
     ObjectPlace {
       position: Vec3::X,
@@ -108,15 +94,96 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
     registry.get_records().get(id(0)).map(|record| record.game_vertex),
     Some(Some(40))
   );
-  assert!(!registry.move_to(
-    id(3),
+
+  // A walk across levels is indexed as a placement is.
+  assert!(registry.walk_to(
+    id(5),
     ObjectPlace {
-      position: Vec3::ZERO,
-      level: None,
-      game_vertex: None,
-      level_vertex: None,
+      position: Vec3::Y,
+      level: Some(118),
+      game_vertex: Some(42),
+      level_vertex: Some(43),
     }
   ));
+  assert_eq!(
+    registry.get_level_objects(118).collect::<Vec<_>>(),
+    vec![id(0), id(5), id(9)]
+  );
+  assert_eq!(registry.count_on_level(108), 0);
+
+  let nowhere: ObjectPlace = ObjectPlace {
+    position: Vec3::ZERO,
+    level: None,
+    game_vertex: None,
+    level_vertex: None,
+  };
+
+  assert!(!registry.place_at(id(3), nowhere));
+  assert!(!registry.walk_to(id(3), nowhere));
+  assert_eq!(registry.get_placements(id(3)), 0);
+}
+
+/// Where `registry`'s object `index` stands, moved to `position` on its level and vertices.
+fn moved(registry: &ObjectRegistry, index: u32, position: Vec3) -> ObjectPlace {
+  ObjectPlace {
+    position,
+    ..registry.get_place(id(index)).expect("a place")
+  }
+}
+
+#[test]
+fn counts_a_placement_of_the_object_placed_alone_and_a_walk_nowhere() {
+  let mut registry: ObjectRegistry = registry_of(3);
+
+  assert_eq!(
+    registry.get_place(id(1)),
+    Some(ObjectPlace {
+      position: Vec3::ZERO,
+      level: LEVEL,
+      game_vertex: Some(1),
+      level_vertex: Some(2),
+    })
+  );
+
+  let walked: ObjectPlace = moved(&registry, 1, Vec3::new(0.0, 0.0, 0.1));
+
+  assert!(registry.walk_to(id(1), walked));
+  assert_eq!(registry.get_place(id(1)), Some(walked));
+  assert_eq!(registry.get_placements(id(1)), 0, "walked there, not placed there");
+
+  let placed: ObjectPlace = moved(&registry, 1, Vec3::new(300.0, 4.0, -20.0));
+
+  assert!(registry.place_at(id(1), placed));
+  assert!(registry.place_at(id(1), placed));
+  assert_eq!(registry.get_place(id(1)), Some(placed));
+  assert_eq!(registry.get_placements(id(1)), 2);
+  assert_eq!(registry.get_placements(id(0)), 0);
+  assert_eq!(registry.get_placements(id(2)), 0);
+
+  assert!(registry.walk_to(id(1), moved(&registry, 1, Vec3::ONE)));
+  assert_eq!(registry.get_placements(id(1)), 2);
+}
+
+#[test]
+fn starts_a_created_objects_count_at_none_and_its_first_placement_at_one() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let created: ObjectId = registry.create(record(), LEVEL).expect("an id");
+
+  assert_eq!(registry.get_placements(created), 0);
+  assert!(registry.place_at(created, moved(&registry, 0, Vec3::X)));
+  assert_eq!(registry.get_placements(created), 1);
+}
+
+#[test]
+fn renames_an_object_that_exists() {
+  let mut registry: ObjectRegistry = registry_of(1);
+
+  assert!(registry.set_name(id(0), String::from("stalker_0000")));
+  assert_eq!(
+    registry.get_records().get(id(0)).map(|record| record.name.as_str()),
+    Some("stalker_0000")
+  );
+  assert!(!registry.set_name(id(4), String::from("nobody")));
 }
 
 #[test]
@@ -207,9 +274,13 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   registry.set_creature(id(1), ObjectCreature { health: 1.0 });
   registry.join_group(id(3), id(0));
   registry.bring_online(id(3), 0);
+  registry.place_at(id(1), moved(&registry, 1, Vec3::X));
+  registry.place_at(id(2), moved(&registry, 2, Vec3::X));
 
-  assert!(registry.release(id(0)));
-  assert!(!registry.release(id(0)));
+  let released: ObjectRelease = registry.release(id(0));
+
+  assert_eq!(released.get_ids(), [id(0), id(1)]);
+  assert!(registry.release(id(0)).is_empty());
 
   // Gone from every table and index, and from its squad.
   assert_eq!(registry.get_records().len(), 2);
@@ -218,6 +289,10 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   assert!(registry.get_members().is_empty());
   assert_eq!(registry.get_online().len(), 1);
   assert_eq!(registry.get_level_objects(108).collect::<Vec<_>>(), vec![id(2), id(3)]);
+  assert_eq!(registry.get_parent(id(1)), None);
+  assert!(registry.get_children(id(0)).is_empty());
+  assert_eq!(registry.get_placements(id(1)), 0);
+  assert_eq!(registry.get_placements(id(2)), 1);
 
   let reused: Option<ObjectId> = registry.create(record(), None);
 
@@ -225,7 +300,40 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   assert_eq!(reused, ObjectId::new(0, 1));
   assert!(registry.get_records().get(id(0)).is_none());
   assert_eq!(registry.create(record(), None), ObjectId::new(1, 1));
+  assert_eq!(
+    registry.get_placements(ObjectId::new(1, 1).expect("an id")),
+    0,
+    "a newcomer's count starts anew"
+  );
   assert_eq!(registry.create(record(), None), Some(id(4)));
+}
+
+#[test]
+fn hands_a_table_kept_outside_it_what_a_release_let_go_and_a_stale_id_misses_the_slots_newcomer() {
+  let mut registry: ObjectRegistry = registry_of(4);
+  let mut kept: ObjectTable<&str> = ObjectTable::default();
+
+  registry.set_parent(id(2), Some(id(1)));
+
+  for index in 0..4 {
+    kept.insert(id(index), "kept");
+  }
+
+  kept.forget(&registry.release(id(1)));
+
+  assert_eq!(kept.iter().map(|(id, _)| id).collect::<Vec<_>>(), [id(0), id(3)]);
+
+  // The freed slots go out again a generation on: the old ids find nothing of the newcomers, in the table or the
+  // registry, and a newcomer's own row is its own.
+  let newcomer: ObjectId = registry.create(record(), LEVEL).expect("an id");
+
+  assert_eq!(newcomer, ObjectId::new(1, 1).expect("an id"));
+  kept.insert(newcomer, "newcomer");
+  assert_eq!(kept.get(id(1)), None);
+  assert_eq!(kept.get(newcomer), Some(&"newcomer"));
+  assert!(registry.get_records().get(id(1)).is_none());
+  assert!(kept.remove(id(1)).is_none());
+  assert_eq!(kept.len(), 3);
 }
 
 #[test]
@@ -235,7 +343,7 @@ fn releases_a_squad_and_lets_its_members_go() {
   registry.form_group(id(0), Some(id(2)));
   registry.join_group(id(0), id(1));
 
-  assert!(registry.release(id(0)));
+  assert_eq!(registry.release(id(0)).get_ids(), [id(0)]);
   assert!(registry.get_members().is_empty());
   assert!(registry.get_records().contains(id(1)));
 }
@@ -327,7 +435,7 @@ fn counts_the_characters_picks_give_out_in_order_and_keeps_them_past_a_release()
   assert!(!registry.get_used_characters().contains("novice_a"));
 
   // Released, its row goes and its character stays given out, as X-Ray's registry keeps it.
-  assert!(registry.release(id(0)));
+  assert!(!registry.release(id(0)).is_empty());
   assert!(registry.get_traders().get(id(0)).is_none());
   assert!(registry.get_used_characters().contains("novice_c"));
   assert!(!registry.assign_character(id(0), character("novice_d", 0)));

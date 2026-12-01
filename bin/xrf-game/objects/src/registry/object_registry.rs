@@ -5,6 +5,7 @@ use xrf_spawn::{AlifeObjectInherited, SpawnPlacedObject, SpawnPlacedObjects};
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
 use crate::id::object_ids::ObjectIds;
+use crate::id::object_table::ObjectTable;
 use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
@@ -16,18 +17,20 @@ use crate::record::object_record::ObjectRecord;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
 use crate::record::object_trader::ObjectTrader;
+use crate::registry::object_release::ObjectRelease;
 
 /// The game's objects, X-Ray's object registry as id-keyed tables: the one store systems share. It is data, not a
 /// system: the game's state owns it and hands a system what it reads or writes as that system's context. Beside the
 /// records, every object's, stand the concern tables, each holding rows for the objects it concerns (creatures, ammo,
 /// traders, the schedule, squads and their members), the specific characters picks have given out, the online table
-/// (who is online), and the relations: the level each object stands on and what holds it, with their indexes (each
-/// level's objects, what each object holds). A system needing more of some objects adds a table, never a field to
-/// every record.
+/// (who is online), the placements (how many times each object was placed rather than walked), and the relations: the
+/// level each object stands on and what holds it, with their indexes (each level's objects, what each object holds). A
+/// system needing more of some objects adds a table, never a field to every record.
 ///
 /// Rows are added and taken, and relations changed, only through its methods, which keep every table to the objects
-/// that exist and every index in step with what it indexes; a value already in a row of the records or the schedule
-/// may be changed in place (`get_records_mut`, `get_schedules_mut`), as nothing indexes those values.
+/// that exist and every index and count in step with what it follows. A record's place is written only as a walk
+/// (`walk_to`) or a placement (`place_at`), and its name by `set_name`; a value already in a row of the schedule may be
+/// changed in place (`get_schedules_mut`), as nothing indexes or counts those values.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ObjectRegistry {
   records: IdMap<ObjectRecord>,
@@ -41,7 +44,11 @@ pub struct ObjectRegistry {
   /// a pick by class passes over. A character stays in it when its trader is released, as X-Ray's does; it leaves only
   /// when its trader is given another.
   used_characters: BTreeSet<String>,
-  online: IdMap<ObjectOnline>,
+  /// Who is online: a few thousand of the level's objects at most, so a walk of it, every frame's, visits those alone.
+  online: ObjectTable<ObjectOnline>,
+  /// How many times each object was placed (`place_at`) since it was created or put, a row only for one placed at
+  /// least once: most objects never are, and a walk never touches it.
+  placements: ObjectTable<u64>,
   /// The graph level each object on one stands on.
   levels: IdMap<u8>,
   /// The object holding each held one, as a stalker holds an item.
@@ -235,6 +242,8 @@ impl ObjectRegistry {
 
   /// Creates `record` as a new object on `level`, offline and held by nothing, under the next id: a freed slot a
   /// generation on, else a slot never used (`ObjectIds`). None once every slot is taken or retired, past four billion.
+  /// It starts placed no times: no frame before held it, so nothing could be drawn sweeping to where it stands, and its
+  /// first placement counts one.
   pub fn create(&mut self, record: ObjectRecord, level: Option<u8>) -> Option<ObjectId> {
     let id: ObjectId = self.ids.take()?;
 
@@ -246,15 +255,17 @@ impl ObjectRegistry {
 
   /// Releases object `id` and everything it holds, as X-Ray's `CALifeSimulatorBase::release` releases an object's
   /// children with it: each leaves what holds it and its squad, a released squad's members leave it, and every row of
-  /// theirs goes. Their slots are handed out again a generation on. `false` for an object that does not exist.
-  pub fn release(&mut self, id: ObjectId) -> bool {
+  /// theirs goes. Their slots are handed out again a generation on. Answers what it let go, for every table kept by id
+  /// outside the registry to forget; nothing for an object that does not exist.
+  pub fn release(&mut self, id: ObjectId) -> ObjectRelease {
     if !self.records.contains(id) {
-      return false;
+      return ObjectRelease::default();
     }
 
     self.set_parent(id, None);
 
     let mut pending: Vec<ObjectId> = vec![id];
+    let mut released: Vec<ObjectId> = Vec::new();
 
     while let Some(id) = pending.pop() {
       if let Some(children) = self.children.remove(id) {
@@ -262,34 +273,28 @@ impl ObjectRegistry {
       }
 
       self.leave_group(id);
-
-      if let Some(group) = self.groups.remove(id) {
-        for member in group.members {
-          self.members.remove(member);
-        }
-      }
-
       self.place_on(id, None);
-      self.parents.remove(id);
-      self.records.remove(id);
-      self.creatures.remove(id);
-      self.ammo.remove(id);
-      self.traders.remove(id);
-      self.schedules.remove(id);
-      self.online.remove(id);
-      self.ids.release(id);
+      self.forget(id);
+      released.push(id);
     }
 
-    true
+    ObjectRelease::new(released)
   }
 
   pub fn get_records(&self) -> &IdMap<ObjectRecord> {
     &self.records
   }
 
-  /// The records, their values to change: nothing indexes a record's fields.
-  pub fn get_records_mut(&mut self) -> &mut IdMap<ObjectRecord> {
-    &mut self.records
+  /// Names object `id` `name`, `false` for an object that does not exist: nothing indexes a name, and one created
+  /// takes a name its id gives (`ObjectRecord::name_created`).
+  pub fn set_name(&mut self, id: ObjectId, name: String) -> bool {
+    let Some(record) = self.records.get_mut(id) else {
+      return false;
+    };
+
+    record.name = name;
+
+    true
   }
 
   /// The graph level `id` stands on, none for one on no level or that does not exist.
@@ -307,22 +312,50 @@ impl ObjectRegistry {
     self.on_level.get(&level).map_or(0, BTreeSet::len)
   }
 
-  /// Moves object `id` to `place`, `false` for an object that does not exist.
-  pub fn move_to(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
-    let Some(record) = self.records.get_mut(id) else {
-      return false;
-    };
+  /// Where object `id` stands, none for an object that does not exist: what a write of one part of its place keeps of
+  /// the rest (`ObjectPlace { position, ..place }`).
+  pub fn get_place(&self, id: ObjectId) -> Option<ObjectPlace> {
+    let record: &ObjectRecord = self.records.get(id)?;
 
-    record.position = place.position;
-    record.game_vertex = place.game_vertex;
-    record.level_vertex = place.level_vertex;
-    self.place_on(id, place.level);
+    Some(ObjectPlace {
+      position: record.position,
+      level: self.get_level(id),
+      game_vertex: record.game_vertex,
+      level_vertex: record.level_vertex,
+    })
+  }
+
+  /// Walks object `id` to `place`, on from where it stood over the time since its last write, so presentation may draw
+  /// it anywhere on the way; counted nowhere. `false` for an object that does not exist.
+  pub fn walk_to(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
+    self.write_place(id, place)
+  }
+
+  /// Places object `id` at `place`, with no way between where it stood and there (a spawn, a teleport, a pose, a
+  /// level's start), and counts it: two frames whose counts of an object differ tell presentation it was placed
+  /// between them, to be drawn there at once. `false`, and nothing counted, for an object that does not exist.
+  pub fn place_at(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
+    if !self.write_place(id, place) {
+      return false;
+    }
+
+    match self.placements.get_mut(id) {
+      Some(count) => *count += 1,
+      None => {
+        self.placements.insert(id, 1);
+      }
+    }
 
     true
   }
 
+  /// How many times object `id` was placed since it was created or put, 0 for one never placed or that does not exist.
+  pub fn get_placements(&self, id: ObjectId) -> u64 {
+    self.placements.get(id).copied().unwrap_or(0)
+  }
+
   /// Who is online, by id.
-  pub fn get_online(&self) -> &IdMap<ObjectOnline> {
+  pub fn get_online(&self) -> &ObjectTable<ObjectOnline> {
     &self.online
   }
 
@@ -506,6 +539,64 @@ impl ObjectRegistry {
   /// The objects that go online and offline with `id`: what it holds, and a squad's members.
   fn get_followers(&self, id: ObjectId) -> impl Iterator<Item = ObjectId> + '_ {
     self.get_children(id).iter().chain(self.get_group_members(id)).copied()
+  }
+
+  /// Writes `place` into object `id`'s record and its level, re-indexing it only where its level changed, so a walk
+  /// on one level costs a record's write. `false` for an object that does not exist.
+  fn write_place(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
+    let Some(record) = self.records.get_mut(id) else {
+      return false;
+    };
+
+    record.position = place.position;
+    record.game_vertex = place.game_vertex;
+    record.level_vertex = place.level_vertex;
+
+    if self.get_level(id) != place.level {
+      self.place_on(id, place.level);
+    }
+
+    true
+  }
+
+  /// Takes every row of released object `id` out of the tables. Every table is named, so one added to the registry
+  /// does not build until its release is decided here.
+  fn forget(&mut self, id: ObjectId) {
+    let Self {
+      records,
+      creatures,
+      ammo,
+      schedules,
+      groups,
+      members,
+      traders,
+      // A character stays given out past its trader's release, as X-Ray's registry keeps it.
+      used_characters: _,
+      online,
+      placements,
+      // Taken by `place_on` and by the release's walk over what each object holds, which keep their indexes in step.
+      levels: _,
+      on_level: _,
+      children: _,
+      parents,
+      ids,
+    } = self;
+
+    if let Some(group) = groups.remove(id) {
+      for member in group.members {
+        members.remove(member);
+      }
+    }
+
+    parents.remove(id);
+    records.remove(id);
+    creatures.remove(id);
+    ammo.remove(id);
+    traders.remove(id);
+    schedules.remove(id);
+    online.remove(id);
+    placements.remove(id);
+    ids.release(id);
   }
 
   /// Stands `id` on `level`, or on none, keeping the level index.

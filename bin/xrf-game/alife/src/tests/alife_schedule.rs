@@ -82,7 +82,7 @@ fn passes_over_objects_that_need_no_update_as_it_reaches_them() {
 fn updates_offline_objects_of_every_level() {
   let mut objects: ObjectRegistry = objects(&[6]);
 
-  objects.move_to(
+  objects.place_at(
     id(6),
     ObjectPlace {
       position: Vec3::ZERO,
@@ -103,7 +103,7 @@ fn walks_past_a_released_object_to_its_slots_next_one() {
   assert_eq!(raw(&schedule.take_due(&objects, 2)), vec![1, 2]);
 
   // Object 2 is released and its slot taken by a newcomer a generation on, which the walk reaches in its turn.
-  objects.release(id(2));
+  assert!(!objects.release(id(2)).is_empty());
 
   let newcomer: ObjectId = objects
     .create(object(0.0, ObjectSwitching::ByDistance), None)

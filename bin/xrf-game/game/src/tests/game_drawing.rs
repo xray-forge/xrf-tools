@@ -82,6 +82,7 @@ fn frame() -> LoopFrame<GameFrame> {
     position: Vec3::new(f32::from(u16::try_from(index).expect("it fits")), 0.0, 0.0),
     direction: Vec3::ZERO,
     holder: holder.map(ObjectId::of_index),
+    placements: 0,
   };
 
   LoopFrame {

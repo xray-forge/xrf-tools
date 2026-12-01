@@ -1,7 +1,8 @@
 use std::convert::Infallible;
 
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
+use xrf_game_objects::ObjectPlace;
 use xrf_math::glam::Vec3;
 
 use crate::camera::movement_camera::MovementCamera;
@@ -17,8 +18,9 @@ use crate::movement_command::MovementCommand;
 use crate::movement_context::MovementContext;
 
 /// The player's movement: the camera, which way presentation faces it and what the player holds, the mode they move in
-/// and how each mode moves, what walking keeps between steps (its actor in the physics world, its strides), and how
-/// many times the camera was stood somewhere rather than moved there.
+/// and how each mode moves, and what walking keeps between steps (its actor in the physics world, its strides). How
+/// many times the camera was stood somewhere rather than moved there is the registry's count of the player's
+/// placements, which each step's write of its record keeps.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Movement {
   camera: MovementCamera,
@@ -28,9 +30,8 @@ pub struct Movement {
   modes: MovementModes,
   walk: WalkState,
   strides: WalkStrides,
-  /// How many times the camera was stood somewhere (a pose, a level entered) since the movement began.
-  placements: u64,
-  /// Whether the camera was stood somewhere since the last step, which the walking step takes its actor along to.
+  /// Whether the camera was stood somewhere (a pose, a level entered) since the last step, which the walking step
+  /// takes its actor along to and the step writes the player's record as a placement for.
   is_placed: bool,
 }
 
@@ -45,7 +46,6 @@ impl Movement {
       modes,
       walk: WalkState::default(),
       strides: WalkStrides::default(),
-      placements: 0,
       is_placed: false,
     }
   }
@@ -75,12 +75,6 @@ impl Movement {
     &self.walk
   }
 
-  /// How many times the camera was stood somewhere (a pose, a level entered) since the movement began: two frames
-  /// whose counts differ tell presentation the camera was stood at its place between them, not moved there.
-  pub fn get_placements(&self) -> u64 {
-    self.placements
-  }
-
   /// What the walking actor stood on and how it moved at the last step; none in flight.
   pub fn get_footing(&self) -> Option<MovementFooting> {
     self.walk.footing
@@ -102,11 +96,10 @@ impl Movement {
     self.strides = WalkStrides::default();
   }
 
-  /// Stands the camera at `camera`, facing as it does, counted as a placement.
+  /// Stands the camera at `camera`, facing as it does: the next step places the player there.
   fn stand(&mut self, camera: MovementCamera) {
     self.camera = camera;
     self.heading = camera.get_heading();
-    self.placements += 1;
     self.is_placed = true;
   }
 }
@@ -130,12 +123,14 @@ impl LoopSystem for Movement {
 
   /// Faces the camera where presentation turned it, then moves it: flying lets go of the actor walking left in the
   /// physics world; walking puts one there where it has none, or where the camera was stood somewhere since the last
-  /// step, and tells each stride the feet finish. The player's record then stands where its feet do.
+  /// step, and tells each stride the feet finish. The player's record then stands where its feet do: placed there
+  /// where the camera was stood somewhere since the last step, however many times, else walked there.
   fn step(
     &mut self,
     time: &LoopTime,
     MovementContext {
       physics,
+      objects,
       player,
       events,
     }: MovementContext<'_>,
@@ -173,10 +168,22 @@ impl LoopSystem for Movement {
       events.push(MovementEvent::Step(step));
     }
 
-    self.is_placed = false;
+    let is_placed: bool = std::mem::take(&mut self.is_placed);
+    // Movement follows no graph vertex or level of its own: the player keeps those it stood on.
+    let place: ObjectPlace = objects
+      .get_place(player)
+      .map(|standing| ObjectPlace {
+        position: self.get_feet(),
+        ..standing
+      })
+      .ok_or_else(|| XrfError::new_unexpected_error(format!("the game holds no record of its player {player}")))?;
 
     // todo: write the player's facing into its record, in the spawn's angles, once a save or a system reads it.
-    player.position = self.get_feet();
+    if is_placed {
+      objects.place_at(player, place);
+    } else {
+      objects.walk_to(player, place);
+    }
 
     Ok(())
   }

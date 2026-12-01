@@ -8,5 +8,6 @@ pub(crate) mod game_pose;
 pub(crate) mod game_progress;
 pub(crate) mod game_refusal;
 pub(crate) mod game_state;
+pub(crate) mod game_state_release;
 pub(crate) mod game_status;
 pub(crate) mod game_view_feed;

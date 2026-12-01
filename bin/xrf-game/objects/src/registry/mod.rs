@@ -1,1 +1,2 @@
 pub(crate) mod object_registry;
+pub(crate) mod object_release;

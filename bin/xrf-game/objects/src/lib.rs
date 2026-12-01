@@ -9,6 +9,7 @@ mod tests;
 
 pub use crate::id::id_map::IdMap;
 pub use crate::id::object_id::ObjectId;
+pub use crate::id::object_table::ObjectTable;
 pub use crate::record::object_ammo::ObjectAmmo;
 pub use crate::record::object_character::ObjectCharacter;
 pub use crate::record::object_creature::ObjectCreature;
@@ -22,3 +23,4 @@ pub use crate::record::object_schedule_kind::ObjectScheduleKind;
 pub use crate::record::object_switching::ObjectSwitching;
 pub use crate::record::object_trader::ObjectTrader;
 pub use crate::registry::object_registry::ObjectRegistry;
+pub use crate::registry::object_release::ObjectRelease;

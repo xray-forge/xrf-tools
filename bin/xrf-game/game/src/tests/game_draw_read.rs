@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 
 use xrf_game_loop::LoopStepper;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -79,13 +79,13 @@ fn measures_the_switch_from_the_actor_record_not_the_camera() {
   let actor: Vec3 = Vec3::new(100.0, 2.0, -30.0);
 
   // The camera stays at the origin; the actor's record stands elsewhere, as it does while a free camera flies.
-  state
-    .progress
-    .objects
-    .get_records_mut()
-    .get_mut(player_id())
-    .expect("the actor's record")
-    .position = actor;
+  let objects: &mut ObjectRegistry = &mut state.progress.objects;
+  let place: ObjectPlace = ObjectPlace {
+    position: actor,
+    ..objects.get_place(player_id()).expect("the actor's place")
+  };
+
+  assert!(objects.place_at(player_id(), place));
 
   let report: GameDrawReport = read(state, &[GameDrawKind::Switch]);
   let switch: GameDrawSwitch = report.switch.expect("the switch");

@@ -141,7 +141,7 @@ fn weighs_only_the_current_level_and_what_nothing_holds_which_goes_with_its_hold
     object(10_000.0, ObjectSwitching::ByDistance),
   ]);
 
-  objects.move_to(
+  objects.place_at(
     id(1),
     ObjectPlace {
       position: Vec3::X,

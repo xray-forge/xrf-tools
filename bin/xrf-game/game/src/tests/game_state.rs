@@ -7,7 +7,7 @@ use xrf_game_movement::{
   Movement, MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
   MovementInputState,
 };
-use xrf_game_objects::ObjectRecord;
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_settings::GameInputSettings;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
@@ -87,6 +87,76 @@ fn counts_each_camera_stood_in_its_frame_and_carries_what_the_actor_holds_as_the
 
   assert!(moved.state.is_moved_on_from(&stood.state), "flown on from there");
   assert!(moved.state.held.is_held(MovementAction::Forward), "held until let go");
+}
+
+#[test]
+fn counts_the_players_placements_in_the_registry_and_poses_each_object_with_its_own() {
+  let mut stepper: LoopStepper<GameState> = stepper();
+  let camera: MovementCamera = MovementCamera::looking_at(Vec3::new(1.0, 2.0, 3.0), Vec3::new(1.0, 2.0, 9.0));
+
+  stepper.step([press_forward()]).expect("a step");
+  stepper.step([]).expect("a step");
+
+  // Flown, never stood: walked, so counted nowhere.
+  assert_eq!(stepper.get_state().progress.objects.get_placements(player_id()), 0);
+
+  stepper
+    .step([GameCommand::Movement(MovementCommand::SetCamera(camera))])
+    .expect("a step");
+
+  let frame: LoopFrame<GameFrame> = stepper.get_frame();
+  let objects: &ObjectRegistry = &stepper.get_state().progress.objects;
+
+  assert_eq!(objects.get_placements(player_id()), 1);
+  assert_eq!(frame.state.placements, 1);
+  // Stood there and flown on a step, forward still held: the player's record went with the camera.
+  assert!(objects.get_place(player_id()).is_some_and(|place| {
+    place.position.abs_diff_eq(frame.state.feet, 1e-5) && place.position.distance(camera.position) < 0.2
+  }));
+
+  // An online object placed by another hand is posed with its count, the rest with none.
+  let mut state: GameState = state();
+  let placed: ObjectId = ObjectId::of_index(3);
+  let place: ObjectPlace = ObjectPlace {
+    position: Vec3::new(0.0, 0.0, 70.0),
+    ..state.progress.objects.get_place(placed).expect("a place")
+  };
+
+  assert!(state.progress.objects.place_at(placed, place));
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
+
+  stepper.step([]).expect("a step");
+
+  let counts: Vec<(u32, u64)> = stepper
+    .get_frame()
+    .state
+    .poses
+    .iter()
+    .map(|pose| (pose.id.get_index(), pose.placements))
+    .filter(|(_, placements)| *placements != 0)
+    .collect();
+
+  assert_eq!(counts, [(3, 1)]);
+}
+
+#[test]
+fn releases_an_object_from_every_table_of_the_state() {
+  let mut state: GameState = state();
+  let released: ObjectId = ObjectId::of_index(2);
+  let place: ObjectPlace = state.progress.objects.get_place(released).expect("a place");
+
+  state.progress.objects.bring_online(released, 0);
+  assert!(state.progress.objects.place_at(released, place));
+  assert!(state.release(released));
+  assert!(!state.release(released));
+
+  let objects: &ObjectRegistry = &state.progress.objects;
+
+  assert!(objects.get_records().get(released).is_none());
+  assert!(!objects.is_online(released));
+  assert_eq!(objects.get_placements(released), 0);
+  assert!(!objects.get_level_objects(LEVEL).any(|id| id == released));
 }
 
 #[test]

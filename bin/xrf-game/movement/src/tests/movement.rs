@@ -2,7 +2,7 @@ use std::f32::consts::FRAC_PI_2;
 use std::time::Duration;
 
 use xrf_game_loop::{LoopSystem, LoopTime};
-use xrf_game_objects::ObjectRecord;
+use xrf_game_objects::ObjectRegistry;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
@@ -17,7 +17,7 @@ use crate::mode::movement_modes::MovementModes;
 use crate::movement::Movement;
 use crate::movement_command::MovementCommand;
 use crate::movement_context::MovementContext;
-use crate::tests::fixtures::player;
+use crate::tests::fixtures::{objects, player_id, player_position};
 
 fn input(milliseconds: u64, kind: MovementInputKind) -> MovementCommand {
   MovementCommand::Input(MovementInput {
@@ -58,8 +58,8 @@ fn holds_what_the_player_pressed_until_released() {
   assert!(!movement.get_input().is_held(MovementAction::Accel));
 }
 
-/// Steps `movement` once over `physics`, writing `player` and answering the events it told.
-fn step_once(movement: &mut Movement, physics: &mut PhysicsWorld, player: &mut ObjectRecord) -> Vec<MovementEvent> {
+/// Steps `movement` once over `physics`, writing the player's record in `objects` and answering the events it told.
+fn step_once(movement: &mut Movement, physics: &mut PhysicsWorld, objects: &mut ObjectRegistry) -> Vec<MovementEvent> {
   let mut events: Vec<MovementEvent> = Vec::new();
 
   movement
@@ -67,7 +67,8 @@ fn step_once(movement: &mut Movement, physics: &mut PhysicsWorld, player: &mut O
       &LoopTime::new(Duration::from_millis(10)),
       MovementContext {
         physics,
-        player,
+        objects,
+        player: player_id(),
         events: &mut events,
       },
     )
@@ -80,7 +81,7 @@ fn step_once(movement: &mut Movement, physics: &mut PhysicsWorld, player: &mut O
 fn faces_where_presentation_turned_it_and_flies_along_it() {
   let mut movement: Movement = Movement::default();
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
-  let mut player: ObjectRecord = player();
+  let mut objects: ObjectRegistry = objects();
   let heading: MovementHeading = MovementHeading {
     yaw: FRAC_PI_2,
     pitch: 0.0,
@@ -94,7 +95,7 @@ fn faces_where_presentation_turned_it_and_flies_along_it() {
       is_pressed: true,
     },
   ));
-  step_once(&mut movement, &mut physics, &mut player);
+  step_once(&mut movement, &mut physics, &mut objects);
 
   // A quarter turn faces `+x`, and the step flew 10 cm along it at 10 m/s.
   assert!(movement.get_camera().get_forward().abs_diff_eq(Vec3::X, 1e-5));
@@ -104,7 +105,8 @@ fn faces_where_presentation_turned_it_and_flies_along_it() {
       .position
       .abs_diff_eq(Vec3::new(0.1, 0.0, 0.0), 1e-5)
   );
-  assert_eq!(movement.get_placements(), 0, "flown there, not stood there");
+  assert_eq!(objects.get_placements(player_id()), 0, "flown there, not stood there");
+  assert!(player_position(&objects).abs_diff_eq(Vec3::new(0.1, 0.0, 0.0), 1e-5));
   assert_eq!(movement.get_heading(), heading);
 }
 
@@ -112,10 +114,10 @@ fn faces_where_presentation_turned_it_and_flies_along_it() {
 fn stands_the_camera_where_a_command_puts_it_and_keeps_it_through_a_step() {
   let mut movement: Movement = Movement::default();
   let camera: MovementCamera = MovementCamera::looking_at(Vec3::new(5.0, 1.0, 2.0), Vec3::ZERO);
-  let mut player: ObjectRecord = player();
+  let mut objects: ObjectRegistry = objects();
 
   movement.apply(MovementCommand::SetCamera(camera));
-  step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut player);
+  step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut objects);
 
   assert!(movement.get_camera().position.abs_diff_eq(camera.position, 1e-5));
   assert!(
@@ -124,18 +126,33 @@ fn stands_the_camera_where_a_command_puts_it_and_keeps_it_through_a_step() {
       .get_forward()
       .abs_diff_eq(camera.get_forward(), 1e-5)
   );
-  // A camera stood somewhere did not move there: counted, once however many steps follow.
-  assert_eq!(movement.get_placements(), 1);
-  step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut player);
-  assert_eq!(movement.get_placements(), 1);
+  // A camera stood somewhere did not move there: the player placed, counted once however many steps follow.
+  assert_eq!(objects.get_placements(player_id()), 1);
+  step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut objects);
+  assert_eq!(objects.get_placements(player_id()), 1);
   // In flight the player is where the camera is.
-  assert!(player.position.abs_diff_eq(camera.position, 1e-5));
+  assert!(player_position(&objects).abs_diff_eq(camera.position, 1e-5));
+}
+
+#[test]
+fn places_the_player_once_a_step_however_many_times_the_camera_was_stood() {
+  let mut movement: Movement = Movement::default();
+  let mut objects: ObjectRegistry = objects();
+  let far: MovementCamera = MovementCamera::looking_at(Vec3::new(50.0, 1.0, 2.0), Vec3::ZERO);
+  let near: MovementCamera = MovementCamera::looking_at(Vec3::new(5.0, 1.0, 2.0), Vec3::ZERO);
+
+  movement.apply(MovementCommand::SetCamera(far));
+  movement.apply(MovementCommand::SetCamera(near));
+  step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut objects);
+
+  assert_eq!(objects.get_placements(player_id()), 1);
+  assert!(player_position(&objects).abs_diff_eq(near.position, 1e-5));
 }
 
 #[test]
 fn moves_a_walking_actor_where_a_command_stands_the_camera() {
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
-  let mut player: ObjectRecord = player();
+  let mut objects: ObjectRegistry = objects();
   let mut movement: Movement = Movement::new(
     MovementCamera::looking_at(Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.0, 2.0, 1.0)),
     MovementMode::Walk,
@@ -143,10 +160,10 @@ fn moves_a_walking_actor_where_a_command_stands_the_camera() {
   );
   let pose: MovementCamera = MovementCamera::looking_at(Vec3::new(300.0, 40.0, -120.0), Vec3::new(301.0, 40.0, -120.0));
 
-  step_once(&mut movement, &mut physics, &mut player);
+  step_once(&mut movement, &mut physics, &mut objects);
   movement.apply(MovementCommand::SetCamera(pose));
 
-  let events: Vec<MovementEvent> = step_once(&mut movement, &mut physics, &mut player);
+  let events: Vec<MovementEvent> = step_once(&mut movement, &mut physics, &mut objects);
 
   // Stood there and falling from there in the empty world: a step's fall is millimetres, not the 300 m crossed.
   assert!(movement.get_walk().actor.is_some());
@@ -157,16 +174,16 @@ fn moves_a_walking_actor_where_a_command_stands_the_camera() {
       .get_forward()
       .abs_diff_eq(pose.get_forward(), 1e-5)
   );
-  assert!(player.position.distance(movement.get_feet()) < 1e-5);
-  assert!(player.position.distance(pose.position) < 2.0);
-  assert_eq!(movement.get_placements(), 1);
+  assert!(player_position(&objects).distance(movement.get_feet()) < 1e-5);
+  assert!(player_position(&objects).distance(pose.position) < 2.0);
+  assert_eq!(objects.get_placements(player_id()), 1);
   assert!(events.is_empty(), "no stride across the gap: {events:?}");
 }
 
 #[test]
 fn enters_another_level_at_its_start_leaving_the_walking_actor_behind() {
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
-  let mut player: ObjectRecord = player();
+  let mut objects: ObjectRegistry = objects();
   let mut movement: Movement = Movement::new(
     MovementCamera::looking_at(Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.0, 2.0, 1.0)),
     MovementMode::Walk,
@@ -174,7 +191,7 @@ fn enters_another_level_at_its_start_leaving_the_walking_actor_behind() {
   );
   let start: MovementCamera = MovementCamera::looking_at(Vec3::new(50.0, 3.0, 9.0), Vec3::new(51.0, 3.0, 9.0));
 
-  step_once(&mut movement, &mut physics, &mut player);
+  step_once(&mut movement, &mut physics, &mut objects);
   assert!(movement.get_walk().actor.is_some());
 
   movement.enter_level(start);
@@ -182,4 +199,8 @@ fn enters_another_level_at_its_start_leaving_the_walking_actor_behind() {
   assert_eq!(*movement.get_camera(), start);
   assert!(movement.get_walk().actor.is_none());
   assert_eq!(movement.get_mode(), MovementMode::Walk);
+
+  // The next step places the player at the level's start.
+  step_once(&mut movement, &mut physics, &mut objects);
+  assert_eq!(objects.get_placements(player_id()), 1);
 }

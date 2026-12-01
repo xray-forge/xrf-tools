@@ -154,8 +154,8 @@ impl SimulationStart<'_> {
     if objects.get_group_members(id).is_empty() {
       report.issues.push(format!("Squad [{section}] created no member"));
     } else {
-      // The squad stands where its first member does (`register_member`).
-      objects.move_to(id, self.place_of(place));
+      // The squad stands where its first member does (`register_member`), put there with no way between.
+      objects.place_at(id, self.place_of(place));
     }
 
     report.squads += 1;
@@ -189,9 +189,7 @@ impl SimulationStart<'_> {
       self.find_level(place),
     )?;
 
-    if let Some(record) = objects.get_records_mut().get_mut(id) {
-      record.name = ObjectRecord::name_created(section, id);
-    }
+    objects.set_name(id, ObjectRecord::name_created(section, id));
 
     if let Some(kind) = kind {
       objects.set_schedule(
@@ -262,7 +260,7 @@ impl SimulationStart<'_> {
     self.graph.get_vertex(place.game_vertex).map(|vertex| vertex.level)
   }
 
-  /// Where `place` stands, as the registry places an object.
+  /// Where `place` stands, as the registry places an object (`place_at`).
   fn place_of(&self, place: SimulationPlace) -> ObjectPlace {
     ObjectPlace {
       position: place.position,

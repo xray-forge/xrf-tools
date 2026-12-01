@@ -282,9 +282,12 @@ of 937 members across its levels (seed 7).
 queue with the game's pipeline cache, its world, the viewport filling the window), and once opened the game loop
 stepping the session's state.
 
-What the loop publishes (`GameFrame`) is the player's camera with the count of times it was stood somewhere, what the
-actor holds as the loop took it, its feet, the game's day and every online object's pose, in id order; a frame is
-never digested. What happens once is an event (`GameEvent`: the player's steps, played in order by
+What the loop publishes (`GameFrame`) is the player's camera with the count of times it was stood somewhere (the
+registry's count of the player's placements: movement writes the player's place each step as a walk, or as a
+placement where the camera was stood somewhere since), what the actor holds as the loop took it, its feet, the game's
+day and every online object's pose, in id order, each with its own count of placements (`GamePose::placements`); a
+frame is never digested. `GameState::release` releases an object and hands what the registry let go to every table
+the state keeps by id, naming each of its fields so a table added does not build until it forgets released objects. What happens once is an event (`GameEvent`: the player's steps, played in order by
 `GameFootsteps`, and the objects A-Life switches, which nothing shows yet), queued in order; what a tool asks is read
 from the state between ticks (the control endpoint's reads, the console's). The look is presentation's (plan
 decision 26, `GameLook`): the mouse turns it on the main thread at once, the world's view reads it at each render
@@ -471,8 +474,9 @@ and is stepped through with `step`; pauses and steps are never recorded, and a c
 at the tick that took it.
 
 A recording is a debugging aid, not a save: one of another format version is refused, and a build whose steps changed
-parts from an older recording at the first digest. The format is 3: a pose on a walking actor moves it and the
-movement counts its camera's placements, both read by the digests, so format 2 is refused by name, as format 1 is. A
+parts from an older recording at the first digest. The format is 4: the object registry counts each object's
+placements, the player's among them, where format 3 had movement count its camera's, so format 3 is refused by name,
+as formats 1 and 2 are. A
 level change is not recorded yet; a recording ends at one.
 
 ## Files

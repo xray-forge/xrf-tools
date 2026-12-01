@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_loop::{LoopSystem, LoopTime};
-use xrf_game_objects::ObjectRecord;
+use xrf_game_objects::{ObjectRecord, ObjectRegistry};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
@@ -26,7 +26,7 @@ use crate::mode::walk_strides::WalkStrides;
 use crate::movement::Movement;
 use crate::movement_command::MovementCommand;
 use crate::movement_context::MovementContext;
-use crate::tests::fixtures::player;
+use crate::tests::fixtures::{objects, player_id};
 
 /// A world holding a floor at `y = 0`, 40 m across, its two faces wound as X-Ray winds them: clockwise from above.
 fn floor() -> PhysicsWorld {
@@ -75,7 +75,7 @@ struct Stepped {
 /// Steps `movement` `ticks` ticks, answering the player's record as it ends and every event told.
 fn stepped(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) -> Stepped {
   let time: LoopTime = LoopTime::new(Duration::from_millis(10));
-  let mut player: ObjectRecord = player();
+  let mut objects: ObjectRegistry = objects();
   let mut events: Vec<MovementEvent> = Vec::new();
 
   for _ in 0..ticks {
@@ -84,14 +84,22 @@ fn stepped(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) ->
         &time,
         MovementContext {
           physics: &mut *physics,
-          player: &mut player,
+          objects: &mut objects,
+          player: player_id(),
           events: &mut events,
         },
       )
       .expect("a step");
   }
 
-  Stepped { player, events }
+  Stepped {
+    player: objects
+      .get_records()
+      .get(player_id())
+      .expect("the player's record")
+      .clone(),
+    events,
+  }
 }
 
 /// The standing eye's height over the feet.
