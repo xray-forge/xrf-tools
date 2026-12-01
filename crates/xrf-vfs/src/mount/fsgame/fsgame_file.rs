@@ -1,5 +1,6 @@
+use std::borrow::Cow;
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use xrf_archive::ArchiveDataRoot;
 use xrf_error::{XrfError, XrfResult};
@@ -157,36 +158,28 @@ impl FsgameFile {
       .map_or_else(ArchiveDataRoot::outside, |directory| ArchiveDataRoot::at(&directory))
   }
 
-  /// `path` relative to `root`, components compared without case, as backslash-separated directories; `None` where it
+  /// `path` relative to `root`, directories compared without case, as backslash-separated directories; `None` where it
   /// does not lie below `root` or names a `.` or `..`.
+  ///
+  /// Both are split as text on either separator: `Path::components` drops a `.` inside a path wherever `\` separates,
+  /// while the engine keeps it in the joined text, so no lookup reaches what registers below such a path.
   fn find_directory_below(root: &Path, path: &Path) -> Option<String> {
-    let mut components = path.components();
+    let root: Cow<'_, str> = root.to_string_lossy();
+    let path: Cow<'_, str> = path.to_string_lossy();
+    let mut pieces = path.split(['\\', '/']).filter(|piece| !piece.is_empty());
 
-    for expected in root.components() {
-      let component: Component<'_> = components.next()?;
-
-      if !component
-        .as_os_str()
-        .to_string_lossy()
-        .eq_ignore_ascii_case(&expected.as_os_str().to_string_lossy())
-      {
+    for expected in root.split(['\\', '/']).filter(|piece| !piece.is_empty()) {
+      if !pieces.next()?.eq_ignore_ascii_case(expected) {
         return None;
       }
     }
 
     let mut directories: Vec<&str> = Vec::new();
 
-    for component in components {
-      let Component::Normal(part) = component else {
-        return None;
-      };
-
-      for piece in part.to_str()?.split(['\\', '/']) {
-        match piece {
-          "" => {}
-          "." | ".." => return None,
-          directory => directories.push(directory),
-        }
+    for piece in pieces {
+      match piece {
+        "." | ".." => return None,
+        directory => directories.push(directory),
       }
     }
 

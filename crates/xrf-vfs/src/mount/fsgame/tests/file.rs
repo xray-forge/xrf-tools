@@ -272,3 +272,15 @@ fn places_gamedata_declared_by_an_absolute_path_differing_only_in_case() {
 
   assert_eq!(fsgame.find_data_root(), ArchiveDataRoot::at("data"));
 }
+
+#[cfg(unix)]
+#[test]
+fn places_gamedata_outside_where_an_absolute_declaration_steps_through_the_current_directory() {
+  let fsgame: FsgameFile = FsgameFile::parse(
+    "/game",
+    "$fs_root$ = false| false|\n$game_data$ = false| true| /game/./data/|\n",
+  )
+  .expect("fsgame parses");
+
+  assert_eq!(fsgame.find_data_root(), ArchiveDataRoot::outside());
+}
