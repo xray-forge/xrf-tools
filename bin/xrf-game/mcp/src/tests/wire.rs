@@ -440,6 +440,63 @@ fn refuses_a_count_past_the_most_or_no_number_and_a_place_that_is_no_number() {
 }
 
 #[test]
+fn refuses_a_console_line_typed_text_or_key_name_past_its_length_counted_in_characters() {
+  let console = |line: String| GameRequestKind::Console { line }.check();
+  let wait = |line: String| {
+    GameRequestKind::Wait(GameWaitRequest {
+      until: GameWaitUntil::Ticks { ticks: 1 },
+      timeout_ms: None,
+      console: Some(line),
+    })
+    .check()
+  };
+  let text = |text: String| GameInput::Text { text }.check();
+  let keys = |key: String| {
+    [
+      GameInput::Press { key: key.clone() },
+      GameInput::Down { key: key.clone() },
+      GameInput::Up { key },
+    ]
+    .map(|input| input.check())
+  };
+  let line_past: Option<String> = Some(format!(
+    "a console line of {} characters is past the {} one may be",
+    GameRequestKind::MOST_LINE_CHARS + 1,
+    GameRequestKind::MOST_LINE_CHARS
+  ));
+  let key_past: Option<String> = Some(format!(
+    "a key name of {} characters is past the {} a key's name may be",
+    GameInput::MOST_KEY_CHARS + 1,
+    GameInput::MOST_KEY_CHARS
+  ));
+
+  assert_eq!(console("x".repeat(GameRequestKind::MOST_LINE_CHARS)), None);
+  assert_eq!(console("x".repeat(GameRequestKind::MOST_LINE_CHARS + 1)), line_past);
+  assert_eq!(wait("x".repeat(GameRequestKind::MOST_LINE_CHARS)), None);
+  assert_eq!(wait("x".repeat(GameRequestKind::MOST_LINE_CHARS + 1)), line_past);
+  assert_eq!(text("x".repeat(GameInput::MOST_TEXT_CHARS)), None);
+  assert_eq!(
+    text("x".repeat(GameInput::MOST_TEXT_CHARS + 1)),
+    Some(format!(
+      "a typed text of {} characters is past the {} a text step may type",
+      GameInput::MOST_TEXT_CHARS + 1,
+      GameInput::MOST_TEXT_CHARS
+    ))
+  );
+  assert_eq!(keys("x".repeat(GameInput::MOST_KEY_CHARS)), [None, None, None]);
+  assert_eq!(
+    keys("x".repeat(GameInput::MOST_KEY_CHARS + 1)),
+    [key_past.clone(), key_past.clone(), key_past]
+  );
+
+  // A multi-byte character counts as one, as a find's text counts them.
+  assert_eq!(console("ы".repeat(GameRequestKind::MOST_LINE_CHARS)), None);
+  assert_eq!(wait("ы".repeat(GameRequestKind::MOST_LINE_CHARS)), None);
+  assert_eq!(text("ы".repeat(GameInput::MOST_TEXT_CHARS)), None);
+  assert_eq!(keys("ы".repeat(GameInput::MOST_KEY_CHARS)), [None, None, None]);
+}
+
+#[test]
 fn counts_each_steps_length_as_the_game_lays_it_out() {
   let drag = |ms: Option<u64>| GameInput::Drag {
     x: 0.0,

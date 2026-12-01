@@ -14,6 +14,12 @@ path = "src/lib.rs"
 name = "xrf-game-mcp"
 path = "src/main.rs"
 
+# Plays the game the bridge starts as well as testing it, so it takes the game's own arguments, which no harness does.
+[[test]]
+name = "game_child_dying"
+path = "tests/game_child_dying.rs"
+harness = false
+
 [dependencies]
 log = { workspace = true }
 serde = { workspace = true }

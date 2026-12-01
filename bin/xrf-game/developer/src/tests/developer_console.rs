@@ -29,7 +29,9 @@ fn press(context: &egui::Context, console: &mut DeveloperConsole, key: egui::Key
     }],
     ..egui::RawInput::default()
   };
-  let mut output: egui::FullOutput = context.run_ui(input, |ui| console.show(ui));
+  let mut output: egui::FullOutput = context.run_ui(input, |ui| {
+    console.show(ui);
+  });
 
   output.textures_delta.clear();
 }

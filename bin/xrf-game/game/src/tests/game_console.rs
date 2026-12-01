@@ -43,6 +43,7 @@ use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
+use crate::input::game_action::GameAction;
 use crate::input::game_window_input::GameWindowInput;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::record::game_state_digest::GameStateDigest;
@@ -335,6 +336,37 @@ fn binds_keys_and_sets_the_sensitivity_through_the_store() {
   assert_eq!(played.store.get().input.bindings.forward, None);
   assert!(played.run("bind fly W").is_failed);
   assert!(played.run("bind forward Nowhere").is_failed);
+}
+
+#[test]
+fn helps_with_and_completes_binds_actions_from_every_action_the_game_binds() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+  let names: Vec<&str> = GameAction::ALL.into_iter().map(GameAction::get_name).collect();
+  let listed: String = format!("action: {}", names.join(", "));
+
+  for command in ["bind", "bind_sec"] {
+    let help: ConsoleAnswer = played.run(&format!("help {command}"));
+
+    assert_eq!(help.lines[1..], [listed.as_str()], "help {command}");
+    assert!(help.lines[0].contains("[key|none]"), "{:?}", help.lines);
+
+    let offered: Vec<String> = played
+      .complete(&format!("{command} "))
+      .choices
+      .into_iter()
+      .map(|choice| choice.name)
+      .collect();
+
+    assert_eq!(offered, names, "{command}'s completion");
+  }
+
+  // The help text carries no list of its own, which once left an action out.
+  assert!(!played.run("help bind").lines[0].contains("forward"));
+  assert!(listed.contains("screenshot"));
+  assert_eq!(
+    played.run("bind screenshot").lines,
+    ["input.bindings.screenshot = none"]
+  );
 }
 
 #[test]
@@ -1617,8 +1649,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 5 kinds by 2, debug_view's 30, panel's 5 by 2, screenshot's 2 and 4 switches' 2 each.
-  assert_eq!(lines.len(), 10 + 30 + 10 + 2 + 4 * 2, "{lines:?}");
+  // draw's 5 kinds by 2, debug_view's 30, panel's 5 by 2, screenshot's 2, 4 switches' 2 each, and bind's and
+  // bind_sec's 10 actions each, which show the action's key.
+  assert_eq!(lines.len(), 10 + 30 + 10 + 2 + 4 * 2 + 2 * 10, "{lines:?}");
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);

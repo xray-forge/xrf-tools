@@ -5,8 +5,11 @@ use serde_json::{Value, json};
 
 use crate::bridge::game_bridge::GameBridge;
 use crate::bridge::game_failure::GameFailure;
+use crate::bridge::game_launch::GameLaunch;
 use crate::bridge::game_launch_mode::GameLaunchMode;
 use crate::bridge::game_launch_window_input::GameLaunchWindowInput;
+use crate::bridge::log::game_log_mark::GameLogMark;
+use crate::bridge::log::game_log_query::GameLogQuery;
 use crate::bridge::log::game_logs::GameLogs;
 use crate::server::mcp_server::McpServer;
 use crate::server::mcp_tools::McpTools;
@@ -15,6 +18,9 @@ use crate::wire::game_frame_section::GameFrameSection;
 use crate::wire::game_input::GameInput;
 use crate::wire::game_pose_camera::GamePoseCamera;
 use crate::wire::game_read_subject::GameReadSubject;
+use crate::wire::game_request_kind::GameRequestKind;
+use crate::wire::game_wait_request::GameWaitRequest;
+use crate::wire::game_wait_until::GameWaitUntil;
 
 fn server() -> McpServer {
   McpServer::new(GameBridge::new(
@@ -437,6 +443,390 @@ fn lists_in_each_schema_enum_exactly_the_names_its_wire_type_reads() {
     listed.sort();
     read.sort();
     assert_eq!(listed, read);
+  }
+}
+
+/// The schema of the tool `tool`'s arguments.
+fn find_schema(tool: &str) -> Value {
+  McpTools::list()
+    .as_array()
+    .expect("a list")
+    .iter()
+    .find(|listed| listed["name"] == tool)
+    .expect("the tool is listed")["inputSchema"]
+    .clone()
+}
+
+/// Every number and text property of `schema` at `path`, a JSON pointer, its items' and its items' properties too,
+/// none that lists its values.
+fn list_scalars(schema: &Value, path: &str, scalars: &mut Vec<String>) {
+  if let Some(properties) = schema["properties"].as_object() {
+    for (name, property) in properties {
+      list_scalars(property, &format!("{path}/properties/{name}"), scalars);
+    }
+  }
+
+  if schema.get("items").is_some() {
+    list_scalars(&schema["items"], &format!("{path}/items"), scalars);
+  }
+
+  let is_scalar: bool = ["number", "integer", "string"].contains(&schema["type"].as_str().unwrap_or_default());
+
+  if is_scalar && schema.get("enum").is_none() {
+    scalars.push(path.to_owned());
+  }
+}
+
+#[test]
+fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_constant() {
+  // Each bounded field: its tool, where its schema stands, the keyword stating the bound, and the wire's constant.
+  let bounds: Vec<(&str, &str, &str, f64)> = vec![
+    (
+      "game_start",
+      "/properties/root",
+      "maxLength",
+      GameLaunch::LONGEST_PATH as f64,
+    ),
+    (
+      "game_start",
+      "/properties/level",
+      "maxLength",
+      GameLaunch::LONGEST_NAME as f64,
+    ),
+    (
+      "game_start",
+      "/properties/seed",
+      "maximum",
+      GameLaunch::MOST_SEED as f64,
+    ),
+    (
+      "game_start",
+      "/properties/replay",
+      "maxLength",
+      GameLaunch::LONGEST_PATH as f64,
+    ),
+    (
+      "game_start",
+      "/properties/record",
+      "maxLength",
+      GameLaunch::LONGEST_PATH as f64,
+    ),
+    (
+      "game_start",
+      "/properties/preset",
+      "maxLength",
+      GameLaunch::LONGEST_NAME as f64,
+    ),
+    (
+      "game_start",
+      "/properties/set",
+      "maxItems",
+      GameLaunch::MOST_SETS as f64,
+    ),
+    (
+      "game_start",
+      "/properties/set/items",
+      "maxLength",
+      GameLaunch::LONGEST_SET as f64,
+    ),
+    (
+      "game_read",
+      "/properties/rows",
+      "maximum",
+      GameReadSubject::MOST_ROWS as f64,
+    ),
+    (
+      "game_read",
+      "/properties/after_tick",
+      "maximum",
+      GameReadSubject::MOST_TICK as f64,
+    ),
+    (
+      "game_read",
+      "/properties/object_id",
+      "maximum",
+      GameReadSubject::MOST_OBJECT_ID as f64,
+    ),
+    (
+      "game_read",
+      "/properties/text",
+      "maxLength",
+      GameReadSubject::MOST_TEXT_CHARS as f64,
+    ),
+    (
+      "game_read",
+      "/properties/seconds",
+      "maximum",
+      f64::from(GameReadSubject::MOST_SECONDS),
+    ),
+    (
+      "game_read",
+      "/properties/voices",
+      "maximum",
+      GameReadSubject::MOST_ROWS as f64,
+    ),
+    (
+      "game_pose",
+      "/properties/position/items",
+      "maximum",
+      f64::from(GameRequestKind::MOST_COORDINATE),
+    ),
+    (
+      "game_pose",
+      "/properties/position/items",
+      "minimum",
+      -f64::from(GameRequestKind::MOST_COORDINATE),
+    ),
+    (
+      "game_pose",
+      "/properties/target/items",
+      "maximum",
+      f64::from(GameRequestKind::MOST_COORDINATE),
+    ),
+    (
+      "game_pose",
+      "/properties/target/items",
+      "minimum",
+      -f64::from(GameRequestKind::MOST_COORDINATE),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/dx",
+      "maximum",
+      f64::from(GameInput::MOST_COUNTS),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/dx",
+      "minimum",
+      -f64::from(GameInput::MOST_COUNTS),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/dy",
+      "maximum",
+      f64::from(GameInput::MOST_COUNTS),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/dy",
+      "minimum",
+      -f64::from(GameInput::MOST_COUNTS),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/x",
+      "maximum",
+      f64::from(GameInput::MOST_PLACE),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/x",
+      "minimum",
+      -f64::from(GameInput::MOST_PLACE),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/y",
+      "maximum",
+      f64::from(GameInput::MOST_PLACE),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/y",
+      "minimum",
+      -f64::from(GameInput::MOST_PLACE),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/to_x",
+      "maximum",
+      f64::from(GameInput::MOST_PLACE),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/to_x",
+      "minimum",
+      -f64::from(GameInput::MOST_PLACE),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/to_y",
+      "maximum",
+      f64::from(GameInput::MOST_PLACE),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/to_y",
+      "minimum",
+      -f64::from(GameInput::MOST_PLACE),
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/ms",
+      "maximum",
+      GameInput::LONGEST.as_millis() as f64,
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/key",
+      "maxLength",
+      GameInput::MOST_KEY_CHARS as f64,
+    ),
+    (
+      "game_input",
+      "/properties/inputs/items/properties/text",
+      "maxLength",
+      GameInput::MOST_TEXT_CHARS as f64,
+    ),
+    (
+      "game_console",
+      "/properties/line",
+      "maxLength",
+      GameRequestKind::MOST_LINE_CHARS as f64,
+    ),
+    (
+      "game_wait",
+      "/properties/log",
+      "maxLength",
+      GameWaitUntil::LONGEST_TEXT as f64,
+    ),
+    (
+      "game_wait",
+      "/properties/console",
+      "maxLength",
+      GameRequestKind::MOST_LINE_CHARS as f64,
+    ),
+    (
+      "game_wait",
+      "/properties/timeout_ms",
+      "maximum",
+      GameWaitRequest::MOST_TIMEOUT_MS as f64,
+    ),
+    (
+      "game_log",
+      "/properties/lines",
+      "maximum",
+      GameLogQuery::MOST_LINES as f64,
+    ),
+    (
+      "game_log",
+      "/properties/match",
+      "maxLength",
+      GameLogQuery::LONGEST_MATCH as f64,
+    ),
+    (
+      "game_log",
+      "/properties/after",
+      "maxLength",
+      GameLogMark::LONGEST as f64,
+    ),
+    (
+      "game_errors",
+      "/properties/after",
+      "maxLength",
+      GameLogMark::LONGEST as f64,
+    ),
+  ];
+  // The fields the wire takes at any size: a wait's goal, which the wait's own timeout ends however far it lies.
+  let unbounded: [(&str, &str); 3] = [
+    ("game_wait", "/properties/tick"),
+    ("game_wait", "/properties/ticks"),
+    ("game_wait", "/properties/game_seconds"),
+  ];
+
+  for (tool, path, keyword, constant) in &bounds {
+    let stated: Option<f64> = find_schema(tool)
+      .pointer(&format!("{path}/{keyword}"))
+      .and_then(Value::as_f64);
+
+    assert_eq!(stated, Some(*constant), "{tool} {path} {keyword}");
+  }
+
+  // Every number and text an argument takes is bounded as above, or taken at any size on purpose.
+  for tool in McpTools::list().as_array().expect("a list") {
+    let name: &str = tool["name"].as_str().expect("a name");
+    let mut scalars: Vec<String> = Vec::new();
+
+    list_scalars(&tool["inputSchema"], "", &mut scalars);
+
+    for path in scalars {
+      let is_listed: bool = bounds
+        .iter()
+        .any(|(tool, bounded, keyword, _)| *tool == name && *bounded == path && keyword.starts_with("max"))
+        || unbounded.contains(&(name, path.as_str()));
+
+      assert!(is_listed, "{name} {path} states no bound and is not taken at any size");
+    }
+  }
+
+  // At its bound a value is taken as far as the bridge goes, and one past it refused by the bridge.
+  let mut server: McpServer = server();
+  let input = |step: Value| json!({ "inputs": [step] }).to_string();
+  let probes: Vec<(&str, String, String)> = vec![
+    (
+      "game_input",
+      input(json!({ "type": "move", "dx": 1, "dy": GameInput::MOST_COUNTS })),
+      input(json!({ "type": "move", "dx": 1, "dy": GameInput::MOST_COUNTS + 1.0 })),
+    ),
+    (
+      "game_input",
+      input(json!({ "type": "drag", "x": -GameInput::MOST_PLACE, "y": 0, "to_x": 0, "to_y": GameInput::MOST_PLACE })),
+      input(json!({ "type": "drag", "x": 0, "y": 0, "to_x": GameInput::MOST_PLACE + 1.0, "to_y": 0 })),
+    ),
+    (
+      "game_input",
+      input(json!({ "type": "wait", "ms": GameInput::LONGEST.as_millis() as u64 })),
+      input(json!({ "type": "wait", "ms": GameInput::LONGEST.as_millis() as u64 + 1 })),
+    ),
+    (
+      "game_input",
+      input(json!({ "type": "wheel", "dy": GameInput::MOST_WHEEL_LINES })),
+      input(json!({ "type": "wheel", "dy": GameInput::MOST_WHEEL_LINES + 1.0 })),
+    ),
+    (
+      "game_read",
+      json!({ "what": "events", "after_tick": GameReadSubject::MOST_TICK }).to_string(),
+      json!({ "what": "events", "after_tick": GameReadSubject::MOST_TICK + 1 }).to_string(),
+    ),
+    (
+      "game_read",
+      json!({ "what": "find", "text": "x".repeat(GameReadSubject::MOST_TEXT_CHARS) }).to_string(),
+      json!({ "what": "find", "text": "x".repeat(GameReadSubject::MOST_TEXT_CHARS + 1) }).to_string(),
+    ),
+    (
+      "game_wait",
+      json!({ "log": "x".repeat(GameWaitUntil::LONGEST_TEXT) }).to_string(),
+      json!({ "log": "x".repeat(GameWaitUntil::LONGEST_TEXT + 1) }).to_string(),
+    ),
+    (
+      "game_input",
+      input(json!({ "type": "press", "key": "x".repeat(GameInput::MOST_KEY_CHARS) })),
+      input(json!({ "type": "press", "key": "x".repeat(GameInput::MOST_KEY_CHARS + 1) })),
+    ),
+    (
+      "game_input",
+      input(json!({ "type": "text", "text": "x".repeat(GameInput::MOST_TEXT_CHARS) })),
+      input(json!({ "type": "text", "text": "x".repeat(GameInput::MOST_TEXT_CHARS + 1) })),
+    ),
+    (
+      "game_console",
+      json!({ "line": "x".repeat(GameRequestKind::MOST_LINE_CHARS) }).to_string(),
+      json!({ "line": "x".repeat(GameRequestKind::MOST_LINE_CHARS + 1) }).to_string(),
+    ),
+    (
+      "game_wait",
+      json!({ "ticks": 1, "console": "x".repeat(GameRequestKind::MOST_LINE_CHARS) }).to_string(),
+      json!({ "ticks": 1, "console": "x".repeat(GameRequestKind::MOST_LINE_CHARS + 1) }).to_string(),
+    ),
+  ];
+
+  for (tool, at, past) in probes {
+    assert!(refuse(&mut server, tool, &at).contains("no game runs"), "{tool} {at}");
+    assert!(
+      refuse(&mut server, tool, &past).starts_with(GameFailure::BRIDGE),
+      "{tool} {past}"
+    );
   }
 }
 

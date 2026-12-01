@@ -15,6 +15,9 @@ const BUILDS: usize = 6;
 /// Points to pixels, as a 4K window at 150 %.
 const SCALE: f32 = 1.5;
 
+/// How many moves the bridge's `drag` plays: its 300 ms, a move each 25 ms.
+const DRAG_MOVES: usize = 12;
+
 /// The five real panels, the audio and A-Life ones filled as on Zaton, and the layer's panel windows over a context of
 /// their own in a 4K room.
 struct Opening {
@@ -32,10 +35,17 @@ struct Opening {
   /// What went wrong on each build, with the build's number.
   faults: Vec<String>,
   built: usize,
+  /// Device pixels per point.
+  scale: f32,
 }
 
 impl Opening {
   fn new() -> Self {
+    Self::at_scale(SCALE)
+  }
+
+  /// As `new`, drawn at `scale` device pixels a point.
+  fn at_scale(scale: f32) -> Self {
     let mut audio: DeveloperAudioPanel = DeveloperAudioPanel::default();
     let mut alife: DeveloperAlifePanel = DeveloperAlifePanel::default();
     let mut graphics: DeveloperGraphicsPanel = DeveloperGraphicsPanel::default();
@@ -66,7 +76,46 @@ impl Opening {
       row: Vec::new(),
       faults: Vec::new(),
       built: 0,
+      scale,
     }
+  }
+
+  /// Where the last build painted the text `title`.
+  fn find_text(&self, title: &str) -> egui::Rect {
+    self
+      .texts
+      .iter()
+      .find(|(text, _)| text == title)
+      .map(|(_, rect)| *rect)
+      .unwrap_or_else(|| panic!("'{title}' is painted"))
+  }
+
+  /// Drags `kind`'s window by its title `by` device pixels as the bridge's `drag` plays it, `open` lent throughout:
+  /// the pointer placed, pressed a build later, its moves a build apart, released a build after the last; then holds
+  /// it a few builds. Answers how far the title stands from where the pointer's travel puts it, in device pixels.
+  fn drag_title(&mut self, open: &[DeveloperPanelKind], kind: DeveloperPanelKind, by: egui::Vec2) -> egui::Vec2 {
+    let grabbed: egui::Pos2 = self.find_text(kind.get_title()).center();
+    let travel: egui::Vec2 = by / self.scale;
+    let button = |pos: egui::Pos2, pressed: bool| egui::Event::PointerButton {
+      pos,
+      button: egui::PointerButton::Primary,
+      pressed,
+      modifiers: egui::Modifiers::NONE,
+    };
+
+    self.build(open, vec![egui::Event::PointerMoved(grabbed)]);
+    self.build(open, vec![button(grabbed, true)]);
+
+    for step in 1..=DRAG_MOVES {
+      let share: f32 = step as f32 / DRAG_MOVES as f32;
+
+      self.build(open, vec![egui::Event::PointerMoved(grabbed + travel * share)]);
+    }
+
+    self.build(open, vec![button(grabbed + travel, false)]);
+    self.hold(open, BUILDS);
+
+    (self.find_text(kind.get_title()).center() - (grabbed + travel)) * self.scale
   }
 
   /// Builds `builds` frames with `open` lent, checking the row after each.
@@ -131,7 +180,7 @@ impl Opening {
     input.viewports.insert(
       egui::ViewportId::ROOT,
       egui::ViewportInfo {
-        native_pixels_per_point: Some(SCALE),
+        native_pixels_per_point: Some(self.scale),
         ..egui::ViewportInfo::default()
       },
     );
@@ -292,6 +341,43 @@ fn keeps_the_row_on_every_build_while_a_panel_widens_as_its_first_read_comes() {
     opening.hold(open, BUILDS);
     opening.assert_clean();
   }
+}
+
+#[test]
+fn stands_a_panel_dragged_far_by_its_title_under_where_the_pointer_let_it_go() {
+  use DeveloperPanelKind::{Audio, Graphics};
+
+  // Alone and left of another, as the bridge drags over a thousand pixels, at a scale of one and at 4K's 150 %.
+  // egui's title drag adds each build's motion to a place it rounds to whole pixels, so the title may drift by up to
+  // half a pixel a move; a panel drawn twice in the build it leaves the row stood a whole move ahead.
+  let drift: f32 = DRAG_MOVES as f32 * 0.5;
+  let mut offsets: Vec<String> = Vec::new();
+
+  for scale in [1.0, SCALE] {
+    for open in [&[Audio][..], &[Graphics, Audio][..]] {
+      for by in [
+        egui::vec2(-1148.0, 0.0),
+        egui::vec2(-1148.0, 300.0),
+        egui::vec2(-600.0, 40.0),
+      ] {
+        let mut opening: Opening = Opening::at_scale(scale);
+
+        if open.len() > 1 {
+          opening.hold(&open[..1], BUILDS);
+        }
+
+        opening.hold(open, BUILDS);
+
+        let offset: egui::Vec2 = opening.drag_title(open, Audio, by);
+
+        if offset.x.abs() > drift || offset.y.abs() > drift {
+          offsets.push(format!("scale {scale}, {open:?}, by {by:?}: off by {offset:?}"));
+        }
+      }
+    }
+  }
+
+  assert!(offsets.is_empty(), "{offsets:#?}");
 }
 
 #[test]

@@ -3,6 +3,7 @@ use serde_json::{Map, Value, json};
 use crate::bridge::game_bridge::GameBridge;
 use crate::bridge::game_failure::GameFailure;
 use crate::bridge::game_launch::GameLaunch;
+use crate::bridge::log::game_log_mark::GameLogMark;
 use crate::bridge::log::game_log_query::GameLogQuery;
 use crate::wire::game_input::GameInput;
 use crate::wire::game_read_subject::GameReadSubject;
@@ -30,6 +31,23 @@ impl McpTools {
         "description": what
       })
     };
+    let place = |what: &str| {
+      json!({
+        "type": "number",
+        "minimum": -GameInput::MOST_PLACE,
+        "maximum": GameInput::MOST_PLACE,
+        "description": what
+      })
+    };
+    let mark = || {
+      json!({
+        "type": "string",
+        "maxLength": GameLogMark::LONGEST,
+        "description": "A mark an earlier game_log or game_errors answered"
+      })
+    };
+    // One step alone runs within the bound all of a request's steps share.
+    let longest_ms: u64 = u64::try_from(GameInput::LONGEST.as_millis()).unwrap_or(u64::MAX);
 
     json!([
       {
@@ -282,8 +300,16 @@ impl McpTools {
                       "wait"
                     ]
                   },
-                  "key": { "type": "string", "description": "SDL's name for the key: press, down, up" },
-                  "text": { "type": "string", "description": "What to type: text" },
+                  "key": {
+                    "type": "string",
+                    "maxLength": GameInput::MOST_KEY_CHARS,
+                    "description": "SDL's name for the key: press, down, up"
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": GameInput::MOST_TEXT_CHARS,
+                    "description": "What to type: text"
+                  },
                   "dx": {
                     "type": "number",
                     "minimum": -GameInput::MOST_COUNTS,
@@ -292,16 +318,18 @@ impl McpTools {
                   },
                   "dy": {
                     "type": "number",
-                    "description": "Mouse counts, down for more: turn, move, within dx's bounds; wheel lines: wheel"
+                    "minimum": -GameInput::MOST_COUNTS,
+                    "maximum": GameInput::MOST_COUNTS,
+                    "description": format!(
+                      "Mouse counts, down for more: turn, move; wheel lines, up for more, {} at most either way: wheel",
+                      GameInput::MOST_WHEEL_LINES
+                    )
                   },
-                  "x": {
-                    "type": "number",
-                    "description": "Pointer position in window coordinates: click, mouse_down, mouse_up, a drag's \
-                      start; move with y (without, the pointer stays)"
-                  },
-                  "y": { "type": "number", "description": "Pointer position in window coordinates: as x" },
-                  "to_x": { "type": "number", "description": "Where a drag ends: drag" },
-                  "to_y": { "type": "number", "description": "Where a drag ends: drag" },
+                  "x": place("Pointer position in window coordinates: click, mouse_down, mouse_up, a drag's start; \
+                    move with y (without, the pointer stays)"),
+                  "y": place("Pointer position in window coordinates: as x"),
+                  "to_x": place("Where a drag ends: drag"),
+                  "to_y": place("Where a drag ends: drag"),
                   "button": {
                     "type": "string",
                     "enum": ["left", "right", "middle"],
@@ -310,7 +338,9 @@ impl McpTools {
                   "ms": {
                     "type": "integer",
                     "minimum": 0,
-                    "description": "How long: wait; turn and drag, 300 unless given"
+                    "maximum": longest_ms,
+                    "description": "How long: wait; turn and drag, 300 unless given; the steps' times summed are held \
+                      to the same bound"
                   }
                 },
                 "required": ["type"],
@@ -331,7 +361,13 @@ impl McpTools {
           it, as `view.shadows.resolution 2048`. A refused line is an error.",
         "inputSchema": {
           "type": "object",
-          "properties": { "line": { "type": "string", "description": "The line, as `noclip` or `list shadows`" } },
+          "properties": {
+            "line": {
+              "type": "string",
+              "maxLength": GameRequestKind::MOST_LINE_CHARS,
+              "description": "The line, as `noclip` or `list shadows`"
+            }
+          },
           "required": ["line"],
           "additionalProperties": false
         }
@@ -367,7 +403,11 @@ impl McpTools {
               "maximum": GameWaitRequest::MOST_TIMEOUT_MS,
               "description": "How long the game waits, 30000 unless given, 120000 at most"
             },
-            "console": { "type": "string", "description": "A console line run once the wait is armed" }
+            "console": {
+              "type": "string",
+              "maxLength": GameRequestKind::MOST_LINE_CHARS,
+              "description": "A console line run once the wait is armed"
+            }
           },
           "additionalProperties": false
         }
@@ -425,7 +465,7 @@ impl McpTools {
               "maxLength": GameLogQuery::LONGEST_MATCH,
               "description": "Text a record's message or target holds, case aside"
             },
-            "after": { "type": "string", "description": "A mark an earlier game_log or game_errors answered" }
+            "after": mark()
           },
           "additionalProperties": false
         }
@@ -440,7 +480,7 @@ impl McpTools {
         "inputSchema": {
           "type": "object",
           "properties": {
-            "after": { "type": "string", "description": "A mark an earlier game_log or game_errors answered" }
+            "after": mark()
           },
           "additionalProperties": false
         }

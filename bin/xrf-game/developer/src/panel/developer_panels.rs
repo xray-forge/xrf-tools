@@ -68,6 +68,14 @@ impl DeveloperPanels {
     self.widths.retain(|kind, _| open.contains(kind));
 
     let docked: Vec<DeveloperPanelKind> = self.row.get_docked().to_vec();
+    // Taken before the row is drawn: a panel its drag takes out of the row in this build was drawn there already, and
+    // drawn again a window applies the pointer's motion of the build to its place a second time, leaving it a whole
+    // motion ahead of the pointer from then on.
+    let floating: Vec<DeveloperPanelKind> = open
+      .iter()
+      .copied()
+      .filter(|kind| self.row.is_floating(*kind))
+      .collect();
     let room: f32 = free.width() - Self::MARGIN * (docked.len() as f32 + 1.0);
     let widest: Vec<f32> = docked
       .iter()
@@ -93,7 +101,7 @@ impl DeveloperPanels {
     }
 
     for panel in panels.iter_mut() {
-      if self.row.is_floating(panel.get_kind()) {
+      if floating.contains(&panel.get_kind()) {
         self.show_window(context, &mut **panel, &DeveloperPanelPlace { free, docked: None });
       }
     }
@@ -158,6 +166,8 @@ impl DeveloperPanels {
 
         window.default_pos(dock.corner).constrain(false)
       }
+      // todo: egui's title drag adds each build's pointer motion to a place it then rounds to whole pixels, so a long
+      // drag over many builds leaves the title up to half a pixel a build off the pointer.
       None => window.constrain_to(place.free),
     };
 

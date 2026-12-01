@@ -7,6 +7,9 @@
 pub struct DeveloperRoom {
   pub bar: Option<egui::Rect>,
   pub drawer: Option<egui::Rect>,
+  /// The console's suggestions, a popup over its field while the drawer is open and lists any, inside the drawer's
+  /// height so it never covers the readouts or the panels below it.
+  pub suggestions: Option<egui::Rect>,
   pub free: egui::Rect,
   pub frame: Option<egui::Rect>,
   pub camera: Option<egui::Rect>,
@@ -23,6 +26,7 @@ impl Default for DeveloperRoom {
     Self {
       bar: None,
       drawer: None,
+      suggestions: None,
       free: egui::Rect::NOTHING,
       frame: None,
       camera: None,

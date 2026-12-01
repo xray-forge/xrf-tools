@@ -50,8 +50,9 @@ the camera readout, so the panels give way in height and never cover any of them
   debug weak, a line entered strong.
   As a line is typed the game is told (`take_typed`) and answers with suggestions (`DeveloperSuggestion`: the word, a
   hint, and the line taking it makes, so a value past a command's name keeps the words before it), listed in a popup
-  under the field, twelve at a time. Up and Down pick among them, and walk through the last
-  100 lines entered while none show or a recalled line shows; Tab takes the one picked, or hands the line to the game
+  over the field, on the drawer's log, so it never covers the readouts or the panels below the drawer; twelve at a
+  time, fewer where the window leaves less height over the field. Up and Down pick among them, and walk through the
+  last 100 lines entered while none show or a recalled line shows; Tab takes the one picked, or hands the line to the game
   to complete as far as it can (`take_completing`, answered by `complete`), the cursor left at the end.
 - Copy and paste, as an integration of egui gives them: Control and C, X and V are egui's copy, cut and paste. A copy
   or cut takes a field's selection, or text selected across the labels in view (egui's own); where a copy is asked

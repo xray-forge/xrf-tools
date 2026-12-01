@@ -58,7 +58,9 @@ Each line is one JSON object (`wire`):
   at most 10 s, an object id 53 bits, a pose coordinate 100 km, mouse counts 100,000, a place 100,000 pixels, a wheel
   step 1,000 lines, one request's steps 20 s in all (`GameInput::LONGEST`, under the bridge's 30 s
   `GameRequest::ANSWER_WAIT`), a wait's timeout 120 s and its log text 200 characters, a find's text 200 characters
-  and never blank.
+  and never blank, a console line (a `console` request's or a wait's) 32,768 characters
+  (`GameRequestKind::MOST_LINE_CHARS`), a typed text 32,768 characters (`GameInput::MOST_TEXT_CHARS`) and a key's name
+  64 (`GameInput::MOST_KEY_CHARS`), each counted in characters, not bytes.
 - `pose` takes `camera` (`GamePoseCamera`): `actor`, the default, a recorded command the loop takes (a walking actor
   moved with it; refused in a replay; while paused, taken once the game steps, said in `taken`), or `free`, which
   stands the game's free camera there, starting its flight where none flies, taken at once while paused and during a
@@ -121,7 +123,11 @@ Rules:
 ## The bridge's tools
 
 **Arguments.** Every tool refuses an argument its schema does not name, naming those it takes, and every schema says
-`additionalProperties: false`; a test holds each schema's enum lists against the names its wire type reads. `game_read`,
+`additionalProperties: false`; a test holds each schema's enum lists against the names its wire type reads, and each
+bound the bridge or the wire refuses past against the constant it is taken from (`minimum`, `maximum`, `maxLength`,
+`maxItems`), every other number or text named as taken at any size (a wait's tick, ticks and game seconds, which its
+timeout ends); a wheel's lines share `dy` with mouse counts, so its schema states the
+counts' bound and says the wheel's in words. `game_read`,
 `game_pose`, `game_input`, `game_console` and `game_capture` read their arguments as the wire's own request of that
 kind, so the bridge
 and the game hold them to the one check.
@@ -176,3 +182,5 @@ answers `initialize`, `ping`, `tools/list` and `tools/call` as the engine's own 
 ## Checks
 
 Run `cargo test --locked -p xrf-game-mcp` from the repository root, or `cargo make check-game` for every game crate.
+A child dying while a request is in flight is `tests/game_child_dying.rs`, a test with no harness: the bridge starts
+that test's own executable as its game, with the game's arguments, which no harness takes.

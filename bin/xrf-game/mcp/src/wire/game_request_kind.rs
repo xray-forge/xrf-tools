@@ -41,7 +41,7 @@ pub enum GameRequestKind {
   },
   /// Runs `line` in the game's console, as typed into its drawer, answered with the console's lines.
   Console {
-    /// The line, as typed.
+    /// The line, as typed, at most [`GameRequestKind::MOST_LINE_CHARS`] characters.
     line: String,
   },
   /// Waits for its goal, the request's `goal` and arguments, `timeout_ms` and `console` beside the kind, answered once
@@ -62,18 +62,37 @@ impl GameRequestKind {
   /// The furthest from the level's origin a pose stands, metres along any axis: well past any level.
   pub const MOST_COORDINATE: f32 = 100_000.0;
 
+  /// The longest console line a request may run, in characters: far past any line typed or pasted, while a line no
+  /// one writes is refused before it crosses the bridge as one JSON line.
+  pub const MOST_LINE_CHARS: usize = 32_768;
+
   /// Why the request cannot be taken, none where it can: a read's count, span or id past its bound
   /// (`GameReadSubject::check`), a pose's coordinate that is no finite number within [`Self::MOST_COORDINATE`], an
-  /// input step out of bounds (`GameInput::check`) or steps running past [`GameInput::LONGEST`], or a wait's goal or
-  /// timeout out of bounds (`GameWaitRequest::check`).
+  /// input step out of bounds (`GameInput::check`) or steps running past [`GameInput::LONGEST`], a console line longer
+  /// than [`Self::MOST_LINE_CHARS`], or a wait's goal, timeout or console line out of bounds
+  /// (`GameWaitRequest::check`).
   pub fn check(&self) -> Option<String> {
     match self {
       Self::Read { subject } => subject.check(),
       Self::Pose { position, target, .. } => Self::check_pose(position.iter().chain(target)),
       Self::Input { inputs } => Self::check_inputs(inputs),
+      Self::Console { line } => Self::check_line(line),
       Self::Wait(request) => request.check(),
-      Self::Console { .. } | Self::Capture { .. } | Self::Quit => None,
+      Self::Capture { .. } | Self::Quit => None,
     }
+  }
+
+  /// Why the console line `line` cannot be run, none where it is at most [`Self::MOST_LINE_CHARS`] long: the bound a
+  /// `console` request and a wait's `console` share.
+  pub fn check_line(line: &str) -> Option<String> {
+    let length: usize = line.chars().count();
+
+    (length > Self::MOST_LINE_CHARS).then(|| {
+      format!(
+        "a console line of {length} characters is past the {} one may be",
+        Self::MOST_LINE_CHARS
+      )
+    })
   }
 
   /// Why a pose of `coordinates`, its position's and its target's where it has one, cannot be stood, none where every

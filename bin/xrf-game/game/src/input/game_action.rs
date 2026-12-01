@@ -52,6 +52,22 @@ impl GameAction {
     }
   }
 
+  /// What it does, as completion hints it beside its name.
+  pub fn get_title(self) -> &'static str {
+    match self {
+      Self::Forward => "moves forward",
+      Self::Back => "moves back",
+      Self::StrafeLeft => "steps left",
+      Self::StrafeRight => "steps right",
+      Self::Jump => "jumps, or rises in flight",
+      Self::Crouch => "crouches, or sinks in flight",
+      Self::Accel => "walks while held, or boosts in flight",
+      Self::SprintToggle => "turns sprinting on or off",
+      Self::Noclip => "switches between walking and flight",
+      Self::Screenshot => "takes a screenshot",
+    }
+  }
+
   /// The action X-Ray names `name`, none for one the game does not bind.
   pub fn of_name(name: &str) -> Option<Self> {
     Self::ALL.into_iter().find(|action| action.get_name() == name.trim())

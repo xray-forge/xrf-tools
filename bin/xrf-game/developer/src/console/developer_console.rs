@@ -9,7 +9,7 @@ use crate::console::developer_suggestion::DeveloperSuggestion;
 /// by its view (`DeveloperLogView`), what is typed into it, and the lines entered, which the game takes to run
 /// (`take_entered`) and answers by pushing entries back.
 ///
-/// As a line is typed the game is told (`take_typed`) and answers with suggestions (`suggest`), listed in a popup under
+/// As a line is typed the game is told (`take_typed`) and answers with suggestions (`suggest`), listed in a popup over
 /// the field, each with a hint. Up and Down move through them while they show, and through the lines entered before
 /// while they do not or a line recalled shows; Tab takes the one picked, or asks the game to complete the line as far
 /// as it can (`take_completing`, answered by `complete`).
@@ -40,8 +40,16 @@ impl DeveloperConsole {
   /// How many entered lines Up walks back through.
   pub const HISTORY: usize = 100;
 
-  /// How many suggestions the popup shows at once, scrolled to the one picked.
+  /// How many suggestions the popup shows at once, scrolled to the one picked, where the window leaves the height.
   pub const SHOWN_SUGGESTIONS: usize = 12;
+
+  /// How far the suggestions' popup stands over the field.
+  const GAP: f32 = 4.0;
+
+  /// The popup's margin inside its border, its border's width, and the gap between its rows.
+  const MARGIN: f32 = 6.0;
+  const STROKE: f32 = 1.0;
+  const ROW_GAP: f32 = 2.0;
 
   /// Adds `entry` at the bottom of its log.
   pub fn push(&mut self, entry: DeveloperEntry) {
@@ -68,7 +76,7 @@ impl DeveloperConsole {
     std::mem::take(&mut self.is_typed).then(|| self.input.clone())
   }
 
-  /// Lists `suggestions` under the field, none picked; none hides the popup.
+  /// Lists `suggestions` over the field, none picked; none hides the popup.
   pub fn suggest(&mut self, suggestions: Vec<DeveloperSuggestion>) {
     self.suggestions = suggestions;
     self.picked = None;
@@ -101,8 +109,8 @@ impl DeveloperConsole {
   }
 
   /// Draws it into `ui`: the filter's row, its log's rows in a scroll held to the bottom, then the field typed into,
-  /// which a press of Enter submits, and under it the suggestions.
-  pub(crate) fn show(&mut self, ui: &mut egui::Ui) {
+  /// which a press of Enter submits, and over it the suggestions, answering where their popup stands while it shows.
+  pub(crate) fn show(&mut self, ui: &mut egui::Ui) -> Option<egui::Rect> {
     let field_height: f32 = ui.spacing().interact_size.y + ui.spacing().item_spacing.y * 2.0;
     let is_typing_elsewhere: bool = Self::is_typing_elsewhere(ui);
 
@@ -170,37 +178,48 @@ impl DeveloperConsole {
       field.request_focus();
     }
 
-    if let Some(clicked) = self.show_suggestions(ui.ctx(), field.rect) {
+    let shown: Option<egui::InnerResponse<Option<usize>>> = self.show_suggestions(ui.ctx(), field.rect);
+
+    if let Some(clicked) = shown.as_ref().and_then(|shown| shown.inner) {
       self.take_suggestion(clicked);
     }
+
+    shown.map(|shown| shown.response.rect)
   }
 
-  /// Lists the suggestions in a popup under `field`, a window of them around the one picked, answering the one clicked.
-  fn show_suggestions(&self, context: &egui::Context, field: egui::Rect) -> Option<usize> {
+  /// Lists the suggestions in a popup standing on `field`, a window of them around the one picked, answering the one
+  /// clicked and where the popup stands. Over the field, so it lies on the drawer's log and never reaches below the
+  /// drawer, where the frame readout and the panels stand.
+  fn show_suggestions(&self, context: &egui::Context, field: egui::Rect) -> Option<egui::InnerResponse<Option<usize>>> {
     if self.suggestions.is_empty() {
       return None;
     }
 
-    let start: usize = self
-      .picked
-      .map_or(0, |picked| (picked + 1).saturating_sub(Self::SHOWN_SUGGESTIONS));
-    let end: usize = (start + Self::SHOWN_SUGGESTIONS).min(self.suggestions.len());
+    let shown_count: usize = Self::count_fitting(context, field);
+    let start: usize = self.picked.map_or(0, |picked| (picked + 1).saturating_sub(shown_count));
+    let end: usize = (start + shown_count).min(self.suggestions.len());
+    let id: egui::Id = egui::Id::unique("developer_suggestions");
+    // The height egui laid the popup out at last, none for one it has not sized yet.
+    let before: Option<f32> = egui::AreaState::load(context, id)
+      .and_then(|state| state.size)
+      .map(|size| size.y);
     let mut clicked: Option<usize> = None;
 
-    egui::Area::new(egui::Id::unique("developer_suggestions"))
+    let shown: egui::InnerResponse<()> = egui::Area::new(id)
       .order(egui::Order::Foreground)
-      .fixed_pos(field.left_bottom() + egui::vec2(0.0, 4.0))
+      .pivot(egui::Align2::LEFT_BOTTOM)
+      .fixed_pos(field.left_top() - egui::vec2(0.0, Self::GAP))
       .fade_in(false)
       .show(context, |ui| {
         egui::Frame::new()
           .fill(egui::Color32::from_black_alpha(235))
-          .stroke(egui::Stroke::new(1.0, egui::Color32::from_gray(70)))
-          .inner_margin(6.0)
+          .stroke(egui::Stroke::new(Self::STROKE, egui::Color32::from_gray(70)))
+          .inner_margin(Self::MARGIN)
           .corner_radius(3.0)
           .show(ui, |ui| {
             egui::Grid::new("developer_suggestion_rows")
               .num_columns(2)
-              .spacing(egui::vec2(16.0, 2.0))
+              .spacing(egui::vec2(16.0, Self::ROW_GAP))
               .show(ui, |ui| {
                 for (index, suggestion) in self.suggestions.iter().enumerate().take(end).skip(start) {
                   let name = egui::RichText::new(&suggestion.text).monospace();
@@ -230,7 +249,25 @@ impl DeveloperConsole {
           });
       });
 
-    clicked
+    // egui lays an area out from the top its last height put it at and only then takes its new height, so a popup
+    // standing by its bottom that changed height is painted off its place, over the field or short of it; one egui has
+    // not sized yet paints nothing. Built again, it stands where its height now puts it.
+    if before.is_none_or(|before| (before - shown.response.rect.height()).abs() > 0.5) {
+      context.request_discard("the console's suggestions changed height");
+    }
+
+    Some(egui::InnerResponse::new(clicked, shown.response))
+  }
+
+  /// How many suggestions the popup lists at once: `SHOWN_SUGGESTIONS`, fewer where the window leaves less height over
+  /// `field`, one at least. Held so, egui never pushes a popup taller than that room down over the field and past the
+  /// drawer to keep it on the screen; the line saying how many more there are is counted as a row.
+  fn count_fitting(context: &egui::Context, field: egui::Rect) -> usize {
+    let row: f32 = context.global_style().spacing.interact_size.y + Self::ROW_GAP;
+    let room: f32 = field.top() - Self::GAP - context.content_rect().top() - (Self::MARGIN + Self::STROKE) * 2.0;
+    let rows: usize = (room / row).floor().max(0.0) as usize;
+
+    rows.saturating_sub(1).clamp(1, Self::SHOWN_SUGGESTIONS)
   }
 
   /// Picks the suggestion `step` from the one picked, wrapping round; the first going down from none, the last going

@@ -390,14 +390,17 @@ impl DeveloperLayer {
       // A drawer under the bar, full width, as X-Ray's, id Tech's and Unreal's consoles open, shown whole at once at a
       // fixed height: a panel sized from its content would shrink by its margin every frame. Closing it is the console
       // key's or Escape's.
+      let mut suggestions: Option<egui::Rect> = None;
+
       room.drawer = is_open.then(|| {
         egui::Panel::top("developer_console")
           .exact_size(height * Self::CONSOLE_SHARE)
           .frame(egui::Frame::new().fill(fill).inner_margin(8.0))
-          .show(ui, |ui| console.show(ui))
+          .show(ui, |ui| suggestions = console.show(ui))
           .response
           .rect
       });
+      room.suggestions = suggestions;
       // What the bar and the drawer leave, the one room everything below them takes.
       room.free = ui.available_rect_before_wrap();
 

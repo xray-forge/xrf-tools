@@ -9,6 +9,7 @@ use crate::bar::developer_menu::DeveloperMenu;
 use crate::bar::developer_menu_item::DeveloperMenuItem;
 use crate::console::developer_entry::DeveloperEntry;
 use crate::console::developer_entry_kind::DeveloperEntryKind;
+use crate::console::developer_suggestion::DeveloperSuggestion;
 use crate::input::developer_keys::DeveloperKeys;
 use crate::layer::developer_build::DeveloperBuild;
 use crate::layer::developer_build_times::DeveloperBuildTimes;
@@ -588,6 +589,74 @@ fn lays_the_panels_room_between_the_readouts() {
     assert_eq!(room.panels.bottom(), bottom.top(), "over the camera readout: {room:?}");
     assert_eq!(room.panels.x_range(), room.free.x_range(), "the room's full width");
   }
+}
+
+#[test]
+fn opens_the_consoles_suggestions_over_its_field_inside_the_drawer_clear_of_the_frame_readout() {
+  let frame: [String; 3] = [
+    String::from("60 fps · 16.6 ms"),
+    String::from("3840×2160 · TAA"),
+    String::from("Tick 1"),
+  ];
+  // More than the popup lists at once, as a prefix as short as `r` offers.
+  let suggestions: Vec<DeveloperSuggestion> = (0..40)
+    .map(|index| DeveloperSuggestion {
+      text: format!("render.setting_{index}"),
+      hint: String::from("a whole number"),
+      line: format!("render.setting_{index} "),
+    })
+    .collect();
+  let near_4k: DeveloperView = DeveloperView {
+    width: 3840,
+    height: 2066,
+    scale: 1.5,
+    pixel_density: 1.5,
+  };
+  let short: DeveloperView = DeveloperView {
+    width: 800,
+    height: 400,
+    scale: 1.0,
+    pixel_density: 1.0,
+  };
+
+  for view in [VIEW, near_4k, short] {
+    for is_tools in [false, true] {
+      let mut layer: DeveloperLayer = DeveloperLayer::default();
+
+      layer.set_tools(is_tools);
+      layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), view);
+      layer.get_console_mut().suggest(suggestions.clone());
+
+      // egui sizes a new area on its first pass, where it stands from the next.
+      for _ in 0..3 {
+        layer.build(DeveloperBuild {
+          frame: &frame,
+          ..DeveloperBuild::over(view)
+        });
+      }
+
+      let room: DeveloperRoom = layer.get_room();
+      let popup: egui::Rect = room.suggestions.expect("the suggestions' popup");
+      let drawer: egui::Rect = room.drawer.expect("the drawer");
+      let readout: egui::Rect = room.frame.expect("the frame readout");
+      let case: String = format!("{view:?}, tools {is_tools}: {room:?}");
+
+      assert!(popup.height() > 0.0, "{case}");
+      assert!(!popup.intersects(readout), "clear of the frame readout: {case}");
+      assert!(
+        popup.top() >= drawer.top() && popup.bottom() <= drawer.bottom() - 8.0,
+        "over the field, inside the drawer: {case}"
+      );
+    }
+  }
+
+  // Shut, the drawer lists none.
+  let mut layer: DeveloperLayer = DeveloperLayer::default();
+
+  layer.get_console_mut().suggest(suggestions);
+  layer.build(DeveloperBuild::over(VIEW));
+
+  assert_eq!(layer.get_room().suggestions, None);
 }
 
 #[test]
