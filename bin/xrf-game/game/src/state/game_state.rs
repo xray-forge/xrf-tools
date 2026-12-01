@@ -3,7 +3,7 @@ use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopSpans, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{Movement, MovementContext, MovementEvent};
-use xrf_game_objects::{ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{ObjectRecord, ObjectRegistry, StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 
 use crate::state::game_command::GameCommand;
@@ -37,6 +37,24 @@ impl GameState {
 
   /// A-Life's switch, schedule and hooks.
   pub(crate) const ALIFE: LoopSpan = LoopSpan::new(2, "alife");
+}
+
+impl StateDigest for GameState {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self {
+      progress,
+      level,
+      movement,
+      // Functions, not data: each point holds its default from the game's start and no step writes one.
+      // todo: digest what a script's hook keeps between calls once scripts replace hooks, as such state steers the
+      //  steps unseen by the digest.
+      hooks: _,
+    } = self;
+
+    progress.digest(hasher);
+    level.digest(hasher);
+    movement.digest(hasher);
+  }
 }
 
 impl LoopState for GameState {

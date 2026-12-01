@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_loop::LoopBlend;
+use xrf_game_objects::{StateDigest, StateHasher};
 use xrf_math::glam::{Quat, Vec3};
 
 use crate::camera::movement_heading::MovementHeading;
@@ -54,6 +55,15 @@ impl MovementCamera {
   /// The way it faces, read back from its rotation.
   pub fn get_heading(&self) -> MovementHeading {
     MovementHeading::of(self.get_forward())
+  }
+}
+
+impl StateDigest for MovementCamera {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self { position, rotation } = self;
+
+    position.digest(hasher);
+    rotation.digest(hasher);
   }
 }
 

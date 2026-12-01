@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use xrf_game_loop::LoopOutcome;
+use xrf_game_objects::{StateDigest, StateHasher};
 
 use crate::time::game_clock::GameClock;
 use crate::time::game_time_command::GameTimeCommand;
@@ -14,6 +15,15 @@ pub struct GameTime {
   clock: GameClock,
   /// Game milliseconds since the game began.
   elapsed: u64,
+}
+
+impl StateDigest for GameTime {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self { clock, elapsed } = self;
+
+    clock.digest(hasher);
+    elapsed.digest(hasher);
+  }
 }
 
 impl GameTime {

@@ -26,7 +26,7 @@ impl GameRecordingHeader {
   /// The format this build writes and replays. A recording is a debugging aid, not a save: it holds no promise to
   /// replay on a later build, whose steps may differ. It goes up with every change to a state digest's value: a test in
   /// `tests/game_state_digest.rs` pins the two together.
-  pub const VERSION: u32 = 4;
+  pub const VERSION: u32 = 5;
 
   /// The header of a session `request` opens, stepped at the loop's default rate.
   pub fn of(request: &GameLoadRequest) -> Self {

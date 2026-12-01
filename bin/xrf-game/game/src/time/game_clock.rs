@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use xrf_game_config::ConfigReader;
+use xrf_game_objects::{StateDigest, StateHasher};
 
 /// How the game's day runs: the time of day a new game starts at and how many game seconds pass in a simulated one,
 /// `[alife]`'s `start_time` and `time_factor`.
@@ -19,6 +20,15 @@ impl Default for GameClock {
       start_time: 9.0 * 60.0 * 60.0,
       factor: 10.0,
     }
+  }
+}
+
+impl StateDigest for GameClock {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self { start_time, factor } = self;
+
+    start_time.digest(hasher);
+    factor.digest(hasher);
   }
 }
 

@@ -1,3 +1,5 @@
+use xrf_game_objects::{StateDigest, StateHasher};
+
 use crate::input::movement_action::MovementAction;
 use crate::input::movement_input_kind::MovementInputKind;
 
@@ -6,6 +8,16 @@ use crate::input::movement_input_kind::MovementInputKind;
 pub struct MovementInputState {
   held: [bool; MovementAction::ALL.len()],
   is_sprinting: bool,
+}
+
+impl StateDigest for MovementInputState {
+  /// Whether each action is held, in the order of `MovementAction::ALL`, then whether sprinting is on.
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self { held, is_sprinting } = self;
+
+    held.digest(hasher);
+    is_sprinting.digest(hasher);
+  }
 }
 
 impl MovementInputState {

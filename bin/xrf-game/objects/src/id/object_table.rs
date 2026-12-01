@@ -1,3 +1,5 @@
+use crate::digest::state_digest::StateDigest;
+use crate::digest::state_hasher::StateHasher;
 use crate::id::id_entry::IdEntry;
 use crate::id::object_id::ObjectId;
 use crate::registry::object_release::ObjectRelease;
@@ -18,6 +20,15 @@ pub struct ObjectTable<T> {
 impl<T> Default for ObjectTable<T> {
   fn default() -> Self {
     Self { rows: Vec::new() }
+  }
+}
+
+impl<T: StateDigest> StateDigest for ObjectTable<T> {
+  /// How many rows it holds, then each with its id, in id order.
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self { rows } = self;
+
+    rows.digest(hasher);
   }
 }
 

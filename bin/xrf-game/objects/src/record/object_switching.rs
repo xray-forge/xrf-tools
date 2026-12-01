@@ -1,5 +1,8 @@
 use xrf_spawn::{AlifeClass, AlifeObject};
 
+use crate::digest::state_digest::StateDigest;
+use crate::digest::state_hasher::StateHasher;
+
 /// How an object goes online and offline, as X-Ray decides it (`CSE_ALifeObject::can_switch_online` and
 /// `can_switch_offline`, `xrServerEntities/xrServer_Objects_ALife.cpp`; `CSE_ALifeDynamicObject::try_switch_online` and
 /// `try_switch_offline`, `xrGame/alife_dynamic_object.cpp`).
@@ -17,6 +20,18 @@ pub enum ObjectSwitching {
   Group,
   /// Not an object that switches: a graph point.
   Never,
+}
+
+impl StateDigest for ObjectSwitching {
+  fn digest(&self, hasher: &mut StateHasher) {
+    hasher.write_tag(match self {
+      Self::ByDistance => 0,
+      Self::AlwaysOnline => 1,
+      Self::AlwaysOffline => 2,
+      Self::Group => 3,
+      Self::Never => 4,
+    });
+  }
 }
 
 impl ObjectSwitching {

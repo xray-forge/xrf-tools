@@ -1,3 +1,4 @@
+use xrf_game_objects::{StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 
 use crate::event::movement_step::MovementStep;
@@ -15,6 +16,15 @@ pub struct WalkStrides {
   feet: Option<Vec3>,
   /// How far they went along the ground since the last step.
   walked: f32,
+}
+
+impl StateDigest for WalkStrides {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self { feet, walked } = self;
+
+    feet.digest(hasher);
+    walked.digest(hasher);
+  }
 }
 
 impl WalkStrides {

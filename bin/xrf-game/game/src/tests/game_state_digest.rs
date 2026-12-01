@@ -6,12 +6,17 @@ use xrf_game_loop::{LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_math::glam::Vec3;
+use xrf_physics::PhysicsActorSettings;
 
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
+use crate::state::game_level_state::GameLevelState;
+use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, state};
+use crate::time::game_clock::GameClock;
+use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
 
 /// The tests' game with its A-Life stepped once at `tick` over an empty registry: its first update, which weighs and
@@ -45,7 +50,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// The recording format and the digest of the flight below at its end, pinned together: a change to what the digest
 /// reads or to how a step moves the state parts every recording made before it, so the format goes up with the value.
-const PINNED: (u32, &str) = (4, "940b4da6ea48879a");
+const PINNED: (u32, &str) = (5, "a668f6e1493a4867");
 
 /// How many ticks the pinned flight lasts: A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -142,6 +147,106 @@ fn tells_an_object_placed_from_one_walked_to_the_same_place() {
     moved(ObjectRegistry::walk_to),
     "the count of placements is state"
   );
+}
+
+/// The tests' new game changed by `change`, digested at tick 0.
+fn changed(change: fn(&mut GameState)) -> GameStateDigest {
+  let mut game: GameState = state();
+
+  change(&mut game);
+
+  GameStateDigest::of(0, &game)
+}
+
+/// Each part of the state the steps move, changed alone where a command or a write can, moves the digest; the clock's
+/// start, which no command writes, through a game time begun at another.
+#[test]
+fn moves_with_each_part_of_the_state() {
+  let GameState {
+    progress: _,
+    level: GameLevelState {
+      physics: _,
+      graph_level: _,
+    },
+    movement: _,
+    hooks: _,
+  } = state();
+  let GameProgress {
+    seed: _,
+    time: _,
+    objects: _,
+    alife: _,
+    player: _,
+  } = state().progress;
+  let GameClock {
+    start_time: _,
+    factor: _,
+  } = GameClock::default();
+  let base: GameStateDigest = changed(|_| {});
+  let moves = |name: &str, change: fn(&mut GameState)| {
+    assert_ne!(changed(change), base, "a change of {name} moves no digest");
+  };
+
+  moves("seed", |game| game.progress.seed += 1);
+  moves("elapsed time", |game| {
+    game.progress.time.advance(Duration::from_millis(10));
+  });
+  moves("time factor", |game| {
+    game.progress.time.apply(GameTimeCommand::SetFactor { factor: 2.0 });
+  });
+  moves("clock's start", |game| {
+    game.progress.time = GameTime::new(GameClock {
+      start_time: 0.0,
+      ..*game.progress.time.get_clock()
+    });
+  });
+  moves("objects", |game| {
+    game
+      .progress
+      .objects
+      .set_name(ObjectId::of_index(0), String::from("renamed"));
+  });
+  moves("A-Life", |game| {
+    let hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
+
+    game
+      .progress
+      .alife
+      .step(
+        &LoopTime::new(Duration::from_millis(10)),
+        AlifeContext {
+          objects: &mut ObjectRegistry::default(),
+          hooks: &hooks,
+          level: None,
+          actor: Vec3::ZERO,
+          events: &mut Vec::new(),
+        },
+      )
+      .expect("A-Life steps");
+  });
+  moves("player", |game| game.progress.player = ObjectId::of_index(0));
+  moves("graph level", |game| game.level.graph_level = None);
+  moves("movement", |game| {
+    game.movement.apply(MovementCommand::ToggleMode);
+  });
+}
+
+/// The physics world is compared through the player it moves and the hooks hold functions: neither is digested.
+#[test]
+fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
+  let base: GameStateDigest = changed(|_| {});
+
+  assert_eq!(
+    changed(|game| {
+      game
+        .level
+        .physics
+        .create_actor(&PhysicsActorSettings::default(), Vec3::new(0.0, 50.0, 0.0))
+        .expect("an actor");
+    }),
+    base
+  );
+  assert_eq!(changed(|game| game.hooks = HookRegistry::default()), base);
 }
 
 #[test]

@@ -64,6 +64,18 @@ its last generation is retired. X-Ray's generator (`CID_Generator`) hands out ne
 sixteen-bit ids carry no generation, and still runs out (`Not enough IDs`). `ObjectRecord::name_created` names a
 created object as X-Ray does, its section and its slot padded to four digits.
 
+## Digesting the state
+
+`StateDigest` is how a part of the game's state feeds a `StateHasher` (64-bit FNV-1a over bytes) for the game's state
+digest; it lives here as the lowest crate every state crate already depends on. Each kind of value is written one fixed
+way: integers as little-endian bytes and lengths as a `u64`'s; floats by their bits, so `-0.0` and `0.0` digest apart
+and every NaN as one; text and sequences as their length, then their bytes or items; an `Option` as a tag, then its
+value; an enum as a tag its implementation writes out for each variant, never its declaration order. Only ordered
+sets and maps are digested. Every table and record of the registry implements it by destructuring itself with each
+field named, so a field added does not build until it is digested or left out with why; `IdMap` and `ObjectTable`
+digest their rows in id order, so the same rows digest the same whatever order they came in or slots were left empty.
+A record's class is digested by its configs name (`ClsId::get_class_name`).
+
 ## A new game
 
 `ObjectRegistry::of_spawn` builds a new game's registry from `xrf-spawn`'s `SpawnPlacedObjects`: every readable object

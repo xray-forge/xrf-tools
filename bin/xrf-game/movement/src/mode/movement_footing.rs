@@ -1,3 +1,4 @@
+use xrf_game_objects::{StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 
 use crate::mode::walk_pace::WalkPace;
@@ -12,4 +13,20 @@ pub struct MovementFooting {
   pub pace: WalkPace,
   /// Metres a second along the ground.
   pub speed: f32,
+}
+
+impl StateDigest for MovementFooting {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self {
+      feet,
+      ground_material,
+      pace,
+      speed,
+    } = self;
+
+    feet.digest(hasher);
+    ground_material.digest(hasher);
+    pace.digest(hasher);
+    speed.digest(hasher);
+  }
 }

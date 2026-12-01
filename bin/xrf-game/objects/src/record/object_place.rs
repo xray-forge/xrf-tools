@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec3;
 
-/// Where an object stands, as the registry moves it (`ObjectRegistry::move_to`): its position in the engine's space,
+/// Where an object stands, as the registry writes it (`ObjectRegistry::walk_to`, `place_at`): its position in the engine's space,
 /// the graph level, and its game and level vertices. The level is what the registry indexes objects by.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ObjectPlace {

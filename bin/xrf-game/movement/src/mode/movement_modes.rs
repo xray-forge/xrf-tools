@@ -1,3 +1,5 @@
+use xrf_game_objects::{StateDigest, StateHasher};
+
 use crate::mode::fly_mode::FlyMode;
 use crate::mode::walk_mode::WalkMode;
 
@@ -7,4 +9,13 @@ use crate::mode::walk_mode::WalkMode;
 pub struct MovementModes {
   pub fly: FlyMode,
   pub walk: WalkMode,
+}
+
+impl StateDigest for MovementModes {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self { fly, walk } = self;
+
+    fly.digest(hasher);
+    walk.digest(hasher);
+  }
 }

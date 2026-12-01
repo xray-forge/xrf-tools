@@ -1,6 +1,9 @@
 use std::cmp::Ordering;
 use std::fmt::{self, Display, Formatter};
 
+use crate::digest::state_digest::StateDigest;
+use crate::digest::state_hasher::StateHasher;
+
 /// An object's id: a slot of the registry's tables and the generation of the object in it, every table's key. Opaque
 /// and a plain number to whatever holds it: 53 bits of a `u64`, the slot index in the low 32 and the generation in the
 /// 21 above, so it crosses exactly into a Lua number (a double) and into JSON. The generation lets a freed slot take
@@ -83,6 +86,15 @@ impl Ord for ObjectId {
 impl PartialOrd for ObjectId {
   fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
     Some(self.cmp(other))
+  }
+}
+
+impl StateDigest for ObjectId {
+  /// Its plain number, slot and generation together.
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self(raw) = self;
+
+    raw.digest(hasher);
   }
 }
 

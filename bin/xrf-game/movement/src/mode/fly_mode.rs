@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use xrf_game_objects::{StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 
 use crate::camera::movement_camera::MovementCamera;
@@ -22,6 +23,15 @@ impl Default for FlyMode {
       speed: 10.0,
       boost: 4.0,
     }
+  }
+}
+
+impl StateDigest for FlyMode {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self { speed, boost } = self;
+
+    speed.digest(hasher);
+    boost.digest(hasher);
   }
 }
 

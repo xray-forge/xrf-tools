@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use xrf_game_objects::{StateDigest, StateHasher};
 
 /// Which way the player moves; how each moves is the movement's [`crate::MovementModes`].
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
@@ -9,6 +10,15 @@ pub enum MovementMode {
   Fly,
   /// On foot, on the physics world.
   Walk,
+}
+
+impl StateDigest for MovementMode {
+  fn digest(&self, hasher: &mut StateHasher) {
+    hasher.write_tag(match self {
+      Self::Fly => 0,
+      Self::Walk => 1,
+    });
+  }
 }
 
 impl MovementMode {

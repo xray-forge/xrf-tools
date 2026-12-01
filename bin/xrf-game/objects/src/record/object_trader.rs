@@ -1,5 +1,8 @@
 use xrf_spawn::AlifeClass;
 
+use crate::digest::state_digest::StateDigest;
+use crate::digest::state_hasher::StateHasher;
+
 /// A trader's row in the traders table: who a stalker, a trader or the actor is (`CSE_ALifeTraderAbstract`).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ObjectTrader {
@@ -11,6 +14,22 @@ pub struct ObjectTrader {
   pub rank: Option<i32>,
   /// Its reputation, none until its spawn or its character gives one (`NO_REPUTATION`).
   pub reputation: Option<i32>,
+}
+
+impl StateDigest for ObjectTrader {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self {
+      profile,
+      character,
+      rank,
+      reputation,
+    } = self;
+
+    profile.digest(hasher);
+    character.digest(hasher);
+    rank.digest(hasher);
+    reputation.digest(hasher);
+  }
 }
 
 impl ObjectTrader {

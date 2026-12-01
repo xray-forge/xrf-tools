@@ -1,5 +1,7 @@
 use std::collections::BTreeMap;
 
+use crate::digest::state_digest::StateDigest;
+use crate::digest::state_hasher::StateHasher;
 use crate::id::object_id::ObjectId;
 
 /// Which ids the registry hands out next. A freed slot is taken again before a new one, the lowest first, so the tables
@@ -14,6 +16,15 @@ pub(crate) struct ObjectIds {
   next: u64,
   /// The freed slots, each with the generation it is handed out at next.
   free: BTreeMap<u32, u32>,
+}
+
+impl StateDigest for ObjectIds {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self { next, free } = self;
+
+    next.digest(hasher);
+    free.digest(hasher);
+  }
 }
 
 impl ObjectIds {

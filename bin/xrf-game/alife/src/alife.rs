@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 use xrf_game_hooks::EventBuffer;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
-use xrf_game_objects::ObjectRegistry;
+use xrf_game_objects::{ObjectRegistry, StateDigest, StateHasher};
 
 use crate::alife_context::AlifeContext;
 use crate::alife_data::AlifeData;
@@ -86,6 +86,27 @@ impl Alife {
       last_switch: self.last_switch,
       last_schedule: self.last_schedule,
     }
+  }
+}
+
+impl StateDigest for Alife {
+  /// What it keeps between updates: the time to the next and where the schedule's walk stands.
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self {
+      // Read from the configs at the game's start and never written by a step.
+      settings: _,
+      // Read once from the tree and shared, never written during a game.
+      data: _,
+      until_update,
+      schedule,
+      // What the last update did, told to readers: no step reads it back, and the ticks it carries would part two
+      // states that agree on everything A-Life acts on.
+      last_switch: _,
+      last_schedule: _,
+    } = self;
+
+    until_update.digest(hasher);
+    schedule.digest(hasher);
   }
 }
 

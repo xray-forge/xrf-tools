@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod digest;
 pub(crate) mod id;
 pub(crate) mod record;
 pub(crate) mod registry;
@@ -7,6 +8,8 @@ pub(crate) mod registry;
 #[cfg(test)]
 mod tests;
 
+pub use crate::digest::state_digest::StateDigest;
+pub use crate::digest::state_hasher::StateHasher;
 pub use crate::id::id_map::IdMap;
 pub use crate::id::object_id::ObjectId;
 pub use crate::id::object_table::ObjectTable;

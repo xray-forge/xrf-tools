@@ -1,3 +1,5 @@
+use crate::digest::state_digest::StateDigest;
+use crate::digest::state_hasher::StateHasher;
 use crate::id::id_entry::IdEntry;
 use crate::id::object_id::ObjectId;
 
@@ -18,6 +20,20 @@ impl<T> Default for IdMap<T> {
     Self {
       slots: Vec::new(),
       count: 0,
+    }
+  }
+}
+
+impl<T: StateDigest> StateDigest for IdMap<T> {
+  /// How many rows it holds, then each with its id, in id order: the rows alone, so two tables holding the same rows
+  /// digest the same whatever slots either has left empty, which no read tells apart.
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self { slots, count } = self;
+
+    count.digest(hasher);
+
+    for entry in slots.iter().flatten() {
+      entry.digest(hasher);
     }
   }
 }

@@ -2,7 +2,7 @@ use std::convert::Infallible;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
-use xrf_game_objects::ObjectPlace;
+use xrf_game_objects::{ObjectPlace, StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 
 use crate::camera::movement_camera::MovementCamera;
@@ -101,6 +101,30 @@ impl Movement {
     self.camera = camera;
     self.heading = camera.get_heading();
     self.is_placed = true;
+  }
+}
+
+impl StateDigest for Movement {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self {
+      camera,
+      heading,
+      input,
+      mode,
+      modes,
+      walk,
+      strides,
+      is_placed,
+    } = self;
+
+    camera.digest(hasher);
+    heading.digest(hasher);
+    input.digest(hasher);
+    mode.digest(hasher);
+    modes.digest(hasher);
+    walk.digest(hasher);
+    strides.digest(hasher);
+    is_placed.digest(hasher);
   }
 }
 

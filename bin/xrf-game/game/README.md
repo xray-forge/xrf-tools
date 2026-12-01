@@ -458,10 +458,12 @@ tick that took it (`GameRecordedCommand`), a digest of the state every hundred t
 at. Lines reach the disk with each digest, and a recording cut short by a crash ends at its last line.
 
 `GameStateDigest` stands for the state between two ticks: the seed and time, every table of the object registry, what
-A-Life keeps between updates, the level's place on the game graph and the player's movement, hashed (FNV-1a) from
-their `Debug` text. It names every field of `GameState`, `GameLevelState` and `GameProgress`, so a field added to one
-does not build until the digest takes it or leaves it out with why: the physics world is covered through the player it
-moves, and the hook registry holds functions, not data. A test (`src/tests/game_state_digest.rs`) pins the digest of a
+A-Life keeps between updates, the level's place on the game graph and the player's movement, fed with the tick to
+`xrf-game-objects`' `StateHasher` (FNV-1a over their values' bytes, nothing formatted) through `StateDigest`. Every
+type of the state implements it by naming each of its fields, so a field added anywhere does not build until it is
+digested or left out with why: the physics world is covered through the player it moves (a walking actor by the
+engine's number alone, so the same walk in two worlds digests the same), the hook registry holds functions, not data,
+and A-Life's settings, data and last update's reports are not what its steps keep. A test (`src/tests/game_state_digest.rs`) pins the digest of a
 fixed flight over the tests' game together with the format's version, so a change that moves digests fails until the
 version goes up.
 
@@ -474,9 +476,9 @@ and is stepped through with `step`; pauses and steps are never recorded, and a c
 at the tick that took it.
 
 A recording is a debugging aid, not a save: one of another format version is refused, and a build whose steps changed
-parts from an older recording at the first digest. The format is 4: the object registry counts each object's
-placements, the player's among them, where format 3 had movement count its camera's, so format 3 is refused by name,
-as formats 1 and 2 are. A
+parts from an older recording at the first digest. The format is 5: the digest hashes the state's values rather than
+their `Debug` text, so format 4 is refused by name, as formats 1 to 3 are (format 4 had the object registry count each
+object's placements, where format 3 had movement count its camera's). A
 level change is not recorded yet; a recording ends at one.
 
 ## Files

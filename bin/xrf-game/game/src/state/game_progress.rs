@@ -1,5 +1,5 @@
 use xrf_game_alife::Alife;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectRegistry, StateDigest, StateHasher};
 
 use crate::time::game_time::GameTime;
 
@@ -13,4 +13,22 @@ pub struct GameProgress {
   pub alife: Alife,
   /// The player's object: the registry holds its record for as long as the game runs.
   pub player: ObjectId,
+}
+
+impl StateDigest for GameProgress {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self {
+      seed,
+      time,
+      objects,
+      alife,
+      player,
+    } = self;
+
+    seed.digest(hasher);
+    time.digest(hasher);
+    objects.digest(hasher);
+    alife.digest(hasher);
+    player.digest(hasher);
+  }
 }

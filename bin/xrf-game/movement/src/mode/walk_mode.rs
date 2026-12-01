@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use xrf_error::XrfResult;
+use xrf_game_objects::{StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsActorId, PhysicsActorSettings, PhysicsActorState, PhysicsGround, PhysicsWorld};
 
@@ -74,6 +75,56 @@ impl Default for WalkMode {
       eye_speed: 3.0,
       actor: PhysicsActorSettings::default(),
     }
+  }
+}
+
+impl StateDigest for WalkMode {
+  /// Its own values, then its actor's shape, named here as the physics crate knows nothing of a digest.
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self {
+      walk_accel,
+      run,
+      run_back,
+      walk_back,
+      sprint,
+      crouch,
+      walk_strafe,
+      run_strafe,
+      air_control,
+      jump_speed,
+      crouch_height,
+      low_height,
+      eye_factor,
+      eye_speed,
+      actor:
+        PhysicsActorSettings {
+          height,
+          radius,
+          mass,
+          max_slope_degrees,
+          step_up,
+        },
+    } = self;
+
+    walk_accel.digest(hasher);
+    run.digest(hasher);
+    run_back.digest(hasher);
+    walk_back.digest(hasher);
+    sprint.digest(hasher);
+    crouch.digest(hasher);
+    walk_strafe.digest(hasher);
+    run_strafe.digest(hasher);
+    air_control.digest(hasher);
+    jump_speed.digest(hasher);
+    crouch_height.digest(hasher);
+    low_height.digest(hasher);
+    eye_factor.digest(hasher);
+    eye_speed.digest(hasher);
+    height.digest(hasher);
+    radius.digest(hasher);
+    mass.digest(hasher);
+    max_slope_degrees.digest(hasher);
+    step_up.digest(hasher);
   }
 }
 

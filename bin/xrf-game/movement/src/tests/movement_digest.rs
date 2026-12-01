@@ -1,0 +1,338 @@
+use std::collections::BTreeSet;
+use std::time::Duration;
+
+use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_objects::{ObjectRegistry, StateHasher};
+use xrf_math::glam::{Quat, Vec3};
+use xrf_physics::{PhysicsActorSettings, PhysicsWorld};
+
+use crate::camera::movement_camera::MovementCamera;
+use crate::camera::movement_heading::MovementHeading;
+use crate::input::movement_action::MovementAction;
+use crate::input::movement_input::MovementInput;
+use crate::input::movement_input_kind::MovementInputKind;
+use crate::input::movement_input_state::MovementInputState;
+use crate::mode::fly_mode::FlyMode;
+use crate::mode::movement_footing::MovementFooting;
+use crate::mode::movement_mode::MovementMode;
+use crate::mode::movement_modes::MovementModes;
+use crate::mode::walk_mode::WalkMode;
+use crate::mode::walk_pace::WalkPace;
+use crate::mode::walk_stance::WalkStance;
+use crate::mode::walk_state::WalkState;
+use crate::mode::walk_strides::WalkStrides;
+use crate::movement::Movement;
+use crate::movement_command::MovementCommand;
+use crate::movement_context::MovementContext;
+use crate::tests::fixtures::{DigestChange, assert_each_change_digests_apart, objects, player_id};
+
+fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
+  MovementCommand::Input(MovementInput {
+    at: Duration::ZERO,
+    kind: MovementInputKind::Action { action, is_pressed },
+  })
+}
+
+/// The camera the tests' movement starts at: two metres up, facing `+z`.
+fn start() -> MovementCamera {
+  MovementCamera::looking_at(Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.0, 2.0, 1.0))
+}
+
+/// Ground at a pace, as a walking step leaves it.
+fn footing(x: f32) -> MovementFooting {
+  MovementFooting {
+    feet: Vec3::new(x, 0.0, 0.0),
+    ground_material: Some(1),
+    pace: WalkPace::Run,
+    speed: 4.0,
+  }
+}
+
+/// Walks `movement` `ticks` steps forward in `physics`, over the tests' registry.
+fn walk(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) {
+  let mut objects: ObjectRegistry = objects();
+
+  for _ in 0..ticks {
+    movement
+      .step(
+        &LoopTime::new(Duration::from_millis(10)),
+        MovementContext {
+          physics,
+          objects: &mut objects,
+          player: player_id(),
+          events: &mut Vec::new(),
+        },
+      )
+      .expect("a step");
+  }
+}
+
+#[test]
+fn moves_with_each_field_of_the_camera_and_heading() {
+  let MovementCamera {
+    position: _,
+    rotation: _,
+  } = start();
+  let MovementHeading { yaw: _, pitch: _ } = MovementHeading::default();
+
+  assert_each_change_digests_apart(
+    &start(),
+    &[
+      DigestChange::new("position", |camera| camera.position = Vec3::X),
+      DigestChange::new("rotation", |camera| camera.rotation = Quat::from_rotation_y(1.0)),
+    ],
+  );
+  assert_each_change_digests_apart(
+    &MovementHeading::default(),
+    &[
+      DigestChange::new("yaw", |heading| heading.yaw = 1.0),
+      DigestChange::new("pitch", |heading| heading.pitch = 0.5),
+    ],
+  );
+}
+
+#[test]
+fn moves_with_each_field_of_the_modes() {
+  let FlyMode { speed: _, boost: _ } = FlyMode::default();
+  let MovementModes { fly: _, walk: _ } = MovementModes::default();
+  let WalkMode {
+    walk_accel: _,
+    run: _,
+    run_back: _,
+    walk_back: _,
+    sprint: _,
+    crouch: _,
+    walk_strafe: _,
+    run_strafe: _,
+    air_control: _,
+    jump_speed: _,
+    crouch_height: _,
+    low_height: _,
+    eye_factor: _,
+    eye_speed: _,
+    actor:
+      PhysicsActorSettings {
+        height: _,
+        radius: _,
+        mass: _,
+        max_slope_degrees: _,
+        step_up: _,
+      },
+  } = WalkMode::default();
+
+  assert_each_change_digests_apart(
+    &FlyMode::default(),
+    &[
+      DigestChange::new("speed", |fly| fly.speed = 1.0),
+      DigestChange::new("boost", |fly| fly.boost = 1.0),
+    ],
+  );
+  assert_each_change_digests_apart(
+    &MovementModes::default(),
+    &[
+      DigestChange::new("fly", |modes| modes.fly.speed = 1.0),
+      DigestChange::new("walk", |modes| modes.walk.run = 1.0),
+    ],
+  );
+  assert_each_change_digests_apart(
+    &WalkMode::default(),
+    &[
+      DigestChange::new("walk accel", |walk| walk.walk_accel = 1.0),
+      DigestChange::new("run", |walk| walk.run = 1.0),
+      DigestChange::new("run back", |walk| walk.run_back = 1.0),
+      DigestChange::new("walk back", |walk| walk.walk_back = 1.0),
+      DigestChange::new("sprint", |walk| walk.sprint = 1.0),
+      DigestChange::new("crouch", |walk| walk.crouch = 1.0),
+      DigestChange::new("walk strafe", |walk| walk.walk_strafe = 0.5),
+      DigestChange::new("run strafe", |walk| walk.run_strafe = 0.5),
+      DigestChange::new("air control", |walk| walk.air_control = 1.0),
+      DigestChange::new("jump speed", |walk| walk.jump_speed = 1.0),
+      DigestChange::new("crouch height", |walk| walk.crouch_height = 1.0),
+      DigestChange::new("low height", |walk| walk.low_height = 1.0),
+      DigestChange::new("eye factor", |walk| walk.eye_factor = 1.0),
+      DigestChange::new("eye speed", |walk| walk.eye_speed = 1.0),
+      DigestChange::new("actor height", |walk| walk.actor.height = 1.0),
+      DigestChange::new("actor radius", |walk| walk.actor.radius = 1.0),
+      DigestChange::new("actor mass", |walk| walk.actor.mass = 1.0),
+      DigestChange::new("actor slope", |walk| walk.actor.max_slope_degrees = 1.0),
+      DigestChange::new("actor step up", |walk| walk.actor.step_up = 1.0),
+    ],
+  );
+}
+
+#[test]
+fn moves_with_each_field_of_what_walking_keeps() {
+  let WalkState {
+    actor: _,
+    stance: _,
+    ground_velocity: _,
+    fall: _,
+    eye: _,
+    footing: _,
+  } = WalkState::default();
+  let MovementFooting {
+    feet: _,
+    ground_material: _,
+    pace: _,
+    speed: _,
+  } = footing(0.0);
+
+  assert_each_change_digests_apart(
+    &WalkState::default(),
+    &[
+      DigestChange::new("actor", |walk| {
+        let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
+
+        walk.actor = Some(
+          physics
+            .create_actor(&PhysicsActorSettings::default(), Vec3::ZERO)
+            .expect("an actor"),
+        );
+      }),
+      DigestChange::new("stance", |walk| walk.stance = WalkStance::Crouching),
+      DigestChange::new("ground velocity", |walk| walk.ground_velocity = Vec3::X),
+      DigestChange::new("fall", |walk| walk.fall = -1.0),
+      DigestChange::new("eye", |walk| walk.eye = 1.6),
+      DigestChange::new("footing", |walk| walk.footing = Some(footing(0.0))),
+    ],
+  );
+  assert_each_change_digests_apart(
+    &footing(0.0),
+    &[
+      DigestChange::new("feet", |footing| footing.feet = Vec3::X),
+      DigestChange::new("ground material", |footing| footing.ground_material = None),
+      DigestChange::new("pace", |footing| footing.pace = WalkPace::Walk),
+      DigestChange::new("speed", |footing| footing.speed = 1.0),
+    ],
+  );
+}
+
+/// The strides and the input keep their fields private, so each is changed by what changes it in play.
+#[test]
+fn moves_with_each_field_of_the_strides_and_the_input() {
+  let mut strides: WalkStrides = WalkStrides::default();
+
+  strides.take(Some(&footing(0.3)));
+
+  assert_each_change_digests_apart(
+    &strides,
+    &[
+      DigestChange::new("feet", |strides| {
+        *strides = WalkStrides::default();
+        strides.take(Some(&footing(0.5)));
+      }),
+      // Back and forth to where they stood: the feet are where they were, a stride's way walked.
+      DigestChange::new("walked", |strides| {
+        strides.take(Some(&footing(0.0)));
+        strides.take(Some(&footing(0.3)));
+      }),
+    ],
+  );
+  assert_each_change_digests_apart(
+    &MovementInputState::default(),
+    &[
+      DigestChange::new("held", |input| {
+        input.apply(MovementInputKind::Action {
+          action: MovementAction::Forward,
+          is_pressed: true,
+        });
+      }),
+      // Pressed and let go: nothing held, sprinting on.
+      DigestChange::new("sprinting", |input| {
+        for is_pressed in [true, false] {
+          input.apply(MovementInputKind::Action {
+            action: MovementAction::Sprint,
+            is_pressed,
+          });
+        }
+      }),
+    ],
+  );
+}
+
+#[test]
+fn tells_every_variant_of_a_mode_pace_and_stance_apart() {
+  let modes: BTreeSet<u64> = [MovementMode::Fly, MovementMode::Walk]
+    .iter()
+    .map(StateHasher::hash_of)
+    .collect();
+  let paces: BTreeSet<u64> = [WalkPace::Walk, WalkPace::Run, WalkPace::Sprint, WalkPace::Crouch]
+    .iter()
+    .map(StateHasher::hash_of)
+    .collect();
+  let stances: BTreeSet<u64> = [WalkStance::Standing, WalkStance::Crouching, WalkStance::CrouchingLow]
+    .iter()
+    .map(StateHasher::hash_of)
+    .collect();
+
+  assert_eq!((modes.len(), paces.len(), stances.len()), (2, 4, 3));
+}
+
+/// Movement keeps its fields private: each reaches the digest through a command or a step, the camera and walking
+/// with what moves them.
+#[test]
+fn moves_with_each_field_of_the_movement() {
+  let base: Movement = Movement::new(start(), MovementMode::Fly, MovementModes::default());
+
+  assert_each_change_digests_apart(
+    &base,
+    &[
+      DigestChange::new("camera, with its heading and its placement", |movement| {
+        movement.apply(MovementCommand::SetCamera(MovementCamera::looking_at(
+          Vec3::X,
+          Vec3::ZERO,
+        )));
+      }),
+      DigestChange::new("heading", |movement| {
+        movement.apply(MovementCommand::Face(MovementHeading { yaw: 1.0, pitch: 0.0 }));
+      }),
+      DigestChange::new("input", |movement| {
+        movement.apply(press(MovementAction::Back, true));
+      }),
+      DigestChange::new("mode", |movement| {
+        movement.apply(MovementCommand::ToggleMode);
+      }),
+      // Stood where it stands: only the placement changes.
+      DigestChange::new("placement", |movement| {
+        movement.apply(MovementCommand::SetCamera(start()));
+      }),
+      DigestChange::new("walk and strides, with the camera", |movement| {
+        movement.apply(MovementCommand::ToggleMode);
+        walk(movement, &mut PhysicsWorld::new().expect("a world"), 1);
+        movement.apply(MovementCommand::ToggleMode);
+      }),
+    ],
+  );
+  assert_ne!(
+    StateHasher::hash_of(&base),
+    StateHasher::hash_of(&Movement::new(
+      start(),
+      MovementMode::Fly,
+      MovementModes {
+        fly: FlyMode { speed: 1.0, boost: 1.0 },
+        ..MovementModes::default()
+      }
+    )),
+    "the modes"
+  );
+}
+
+/// A walking actor's id remembers its world, so the same walk in two worlds is never `==`; the digest reads the
+/// engine's number alone and agrees.
+#[test]
+fn digests_the_same_walk_in_two_physics_worlds_alike() {
+  let walked = || -> Movement {
+    let mut movement: Movement = Movement::new(start(), MovementMode::Walk, MovementModes::default());
+
+    movement.apply(press(MovementAction::Forward, true));
+    walk(&mut movement, &mut PhysicsWorld::new().expect("a world"), 30);
+
+    movement
+  };
+  let first: Movement = walked();
+  let second: Movement = walked();
+
+  assert!(first.get_walk().actor.is_some());
+  assert_ne!(first, second);
+  assert_eq!(StateHasher::hash_of(&first), StateHasher::hash_of(&second));
+}

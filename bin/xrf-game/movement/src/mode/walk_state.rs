@@ -1,3 +1,4 @@
+use xrf_game_objects::{StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsActorId;
 
@@ -17,4 +18,25 @@ pub struct WalkState {
   /// How high the eye stands over the feet now, metres, easing to its stance's height.
   pub eye: f32,
   pub footing: Option<MovementFooting>,
+}
+
+impl StateDigest for WalkState {
+  /// The actor by the engine's number for it alone, not its world: the same walk in two worlds digests the same.
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self {
+      actor,
+      stance,
+      ground_velocity,
+      fall,
+      eye,
+      footing,
+    } = self;
+
+    actor.map(PhysicsActorId::get_raw).digest(hasher);
+    stance.digest(hasher);
+    ground_velocity.digest(hasher);
+    fall.digest(hasher);
+    eye.digest(hasher);
+    footing.digest(hasher);
+  }
 }

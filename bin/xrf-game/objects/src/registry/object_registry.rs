@@ -2,6 +2,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use xrf_spawn::{AlifeObjectInherited, SpawnPlacedObject, SpawnPlacedObjects};
 
+use crate::digest::state_digest::StateDigest;
+use crate::digest::state_hasher::StateHasher;
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
 use crate::id::object_ids::ObjectIds;
@@ -58,6 +60,46 @@ pub struct ObjectRegistry {
   /// The objects standing on each level, in id order: the index of `levels`.
   on_level: BTreeMap<u8, BTreeSet<ObjectId>>,
   ids: ObjectIds,
+}
+
+impl StateDigest for ObjectRegistry {
+  /// Every table in id order, the indexes among them: a digest of the tables alone would agree over indexes that
+  /// fell out of step with them.
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self {
+      records,
+      creatures,
+      ammo,
+      schedules,
+      groups,
+      members,
+      traders,
+      used_characters,
+      online,
+      placements,
+      levels,
+      parents,
+      children,
+      on_level,
+      ids,
+    } = self;
+
+    records.digest(hasher);
+    creatures.digest(hasher);
+    ammo.digest(hasher);
+    schedules.digest(hasher);
+    groups.digest(hasher);
+    members.digest(hasher);
+    traders.digest(hasher);
+    used_characters.digest(hasher);
+    online.digest(hasher);
+    placements.digest(hasher);
+    levels.digest(hasher);
+    parents.digest(hasher);
+    children.digest(hasher);
+    on_level.digest(hasher);
+    ids.digest(hasher);
+  }
 }
 
 impl ObjectRegistry {

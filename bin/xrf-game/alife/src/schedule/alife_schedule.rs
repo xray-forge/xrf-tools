@@ -1,4 +1,4 @@
-use xrf_game_objects::{IdMap, ObjectId, ObjectRegistry, ObjectSchedule};
+use xrf_game_objects::{IdMap, ObjectId, ObjectRegistry, ObjectSchedule, StateDigest, StateHasher};
 
 use crate::schedule::alife_schedule_report::AlifeScheduleReport;
 
@@ -26,6 +26,14 @@ impl Default for AlifeSchedule {
     Self {
       next: ObjectId::of_index(0),
     }
+  }
+}
+
+impl StateDigest for AlifeSchedule {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self { next } = self;
+
+    next.digest(hasher);
   }
 }
 

@@ -1,6 +1,8 @@
 use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeObject, ClsId};
 
+use crate::digest::state_digest::StateDigest;
+use crate::digest::state_hasher::StateHasher;
 use crate::id::object_id::ObjectId;
 use crate::record::object_switching::ObjectSwitching;
 
@@ -25,6 +27,36 @@ pub struct ObjectRecord {
   pub spawn_id: u16,
   /// How it goes online and offline.
   pub switching: ObjectSwitching,
+}
+
+impl StateDigest for ObjectRecord {
+  /// Its class by the name the configs spell it (`ClsId::get_class_name`), which `xrf-spawn` keeps however its classes
+  /// are ordered.
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self {
+      section,
+      name,
+      class,
+      position,
+      direction,
+      game_vertex,
+      level_vertex,
+      story_id,
+      spawn_id,
+      switching,
+    } = self;
+
+    section.digest(hasher);
+    name.digest(hasher);
+    class.get_class_name().digest(hasher);
+    position.digest(hasher);
+    direction.digest(hasher);
+    game_vertex.digest(hasher);
+    level_vertex.digest(hasher);
+    story_id.digest(hasher);
+    spawn_id.digest(hasher);
+    switching.digest(hasher);
+  }
 }
 
 impl ObjectRecord {
