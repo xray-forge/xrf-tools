@@ -2,8 +2,7 @@ use std::time::Instant;
 
 use crate::load::game_load_stage::GameLoadStage;
 
-/// Where one stage of a load stands: when it began and ended, and how far along it is between, from 0 to 1, for a stage
-/// that can tell.
+/// Load stage state: begin and end times and an optional fraction from 0 to 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameLoadStageState {
   pub(crate) stage: GameLoadStage,
@@ -13,7 +12,7 @@ pub(crate) struct GameLoadStageState {
 }
 
 impl GameLoadStageState {
-  /// How much of the load it counts for: whole once ended, its fraction while it runs, nothing before.
+  /// Returns its share of the load: 1 once ended, its fraction while running, 0 before.
   pub(crate) fn get_share(&self) -> f32 {
     if self.ended.is_some() {
       1.0

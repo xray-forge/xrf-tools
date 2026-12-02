@@ -14,24 +14,24 @@ use crate::state::game_state::GameState;
 use crate::view::game_followed::GameFollowed;
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// A pose, the bridge's or the console's `pose` line's: which camera stands where, looking at what, in the engine's
-/// space. Both stand it through [`Self::stand_camera`], held to the bridge's bounds (`GameRequestKind::check_pose`).
+/// Pose from the bridge or the console `pose` line: camera, position and target in engine space. Both place it through
+/// [`Self::stand_camera`] within the bridge's bounds (`GameRequestKind::check_pose`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameControlPose {
-  /// Where the camera stands, in metres.
+  /// Camera position in metres.
   pub position: [f32; 3],
-  /// The point it looks at, in metres; none for a line that names none, which faces as the view faces.
+  /// Look target in metres; `None` keeps the view's heading.
   pub target: Option<[f32; 3]>,
-  /// Which camera stands there.
+  /// Camera to place.
   pub camera: GamePoseCamera,
 }
 
 impl GameControlPose {
-  /// The console line's word for the free camera, the bridge's `camera` `free`.
+  /// Console word for the free camera.
   pub(crate) const FREE: &'static str = "free";
 
-  /// The pose a console line's arguments name: `<x> <y> <z> [<tx> <ty> <tz>] [free]`, the actor's unless `free` ends
-  /// it; why not where it names no such pose. Its bounds are checked as it is stood.
+  /// Parses console arguments `<x> <y> <z> [<tx> <ty> <tz>] [free]`, the actor's camera unless `free`; bounds are
+  /// checked when placed.
   pub(crate) fn read(line: &str) -> Result<Self, String> {
     let mut words: Vec<&str> = line.split_whitespace().collect();
     let camera: GamePoseCamera = if words.last().is_some_and(|word| word.eq_ignore_ascii_case(Self::FREE)) {
@@ -68,17 +68,14 @@ impl GameControlPose {
     })
   }
 
-  /// Why the pose cannot be stood, none where every coordinate is within the bridge's bound, in the bridge's words.
+  /// Returns why a coordinate exceeds the bridge's bound, in the bridge's words.
   pub(crate) fn check(&self) -> Option<String> {
     GameRequestKind::check_pose(self.position.iter().chain(self.target.iter().flatten()))
   }
 
-  /// Stands the pose's camera at `now` in the game whose loop is `game_loop`, none while it opens, through `viewpoint`,
-  /// answering the bridge's JSON: the pose and what the view follows. The actor's is the loop's command, a walking
-  /// actor moved with it, answered with that the tick taking it waits for the game to step again where it is paused,
-  /// or why the loop did not take it (a replay lets it go); a free camera's is presentation's, taken at once, paused or
-  /// replaying, its flight started where none flies. A failure is the reason alone, which the bridge says the game
-  /// refused.
+  /// Places the camera at `now` in the game of `game_loop` (`None` while opening) through `viewpoint`, answering the
+  /// bridge's JSON. The actor's pose is a loop command that moves a walking actor, noting a wait while paused or
+  /// failing during a replay; a free camera's is taken at once. A failure is the reason alone.
   pub(crate) fn stand(
     &self,
     game_loop: Option<&GameLoop<GameState>>,
@@ -104,10 +101,8 @@ impl GameControlPose {
     }))
   }
 
-  /// Stands the pose's camera at `now` in the game whose loop is `game_loop`, through `viewpoint`, once it is checked
-  /// within its bounds: a free camera's at once, its flight started where none flies, nothing sent; the actor's handed
-  /// to `send` as the loop's command, the look facing its way once `send` answers it handed over, as the simulation
-  /// faces the camera. Answers the camera stood and what `send` answered, or why not.
+  /// Places the checked camera at `now` through `viewpoint`: a free camera at once, or the actor's pose handed to
+  /// `send`, the look turning once `send` accepts it. Returns the camera placed and `send`'s answer, or why not.
   pub(crate) fn stand_camera<T>(
     &self,
     game_loop: &GameLoop<GameState>,
@@ -142,7 +137,7 @@ impl GameControlPose {
     Ok(GameControlStood { camera, sent })
   }
 
-  /// Which way the view faces at `now`: the camera it is drawn through, else the actor's look before the first frame.
+  /// Returns the view's heading at `now`: its drawn camera, else the actor's look before the first frame.
   fn get_view_heading(game_loop: &GameLoop<GameState>, viewpoint: &GameViewpoint, now: Instant) -> MovementHeading {
     viewpoint
       .read_camera(game_loop.get_feed(), now)

@@ -21,16 +21,14 @@ use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_panel_read::GamePanelRead;
 
-/// The game's side of the A-Life panel: its read of the running game, asked four times a second at most and only
-/// while the panel is open, one in flight, and the panel's lines and tables made from each answer as it comes; the
-/// newest events of A-Life's history the running game keeps, made again only once something new was told; a row
-/// clicked inspects its object.
+/// Game side of the A-Life panel: loop reads at most four times a second while open, one in flight, turned into lines
+/// and tables. Event rows are rebuilt only when the history grows, and a clicked row inspects its object.
 pub(crate) struct GameAlifePanel {
   view: DeveloperAlifePanel,
   read: GamePanelRead<GameAlifeRead>,
-  /// How many events the history had been told as its rows were last made, none while they show no game's.
+  /// History event count when rows were last built; `None` without a game.
   events_told: Option<u64>,
-  /// The object of each event row, in the rows' order.
+  /// Object of each event row, in row order.
   event_objects: Vec<ObjectId>,
 }
 
@@ -46,11 +44,10 @@ impl Default for GameAlifePanel {
 }
 
 impl GameAlifePanel {
-  /// How long after one read the next may be asked: four times a second.
+  /// Minimum gap between reads: four a second.
   const PERIOD: Duration = Duration::from_millis(250);
 
-  /// Makes the event rows again from `history` where it was told something since they were made, or empties them where
-  /// no game runs; else leaves them, so a build with nothing new makes nothing.
+  /// Rebuilds event rows from `history` when it grew, or clears them without a game; otherwise builds nothing.
   fn show_events(&mut self, history: Option<&GameAlifeHistory>) {
     let told: Option<u64> = history.map(GameAlifeHistory::get_told);
 
@@ -67,7 +64,7 @@ impl GameAlifePanel {
     self.events_told = told;
   }
 
-  /// The events told, a row each, in the order given: the newest first.
+  /// Creates one row per event, newest first.
   fn create_events(events: &[GameAlifeEventReading]) -> DeveloperTable {
     let mut table: DeveloperTable = DeveloperTable::new(vec![
       DeveloperTableColumn::number("tick"),
@@ -90,8 +87,8 @@ impl GameAlifePanel {
     &mut self.view
   }
 
-  /// Shows `report` in `alife`: the status and the last update as `AlifeStatus` says them, the console's own lines, and
-  /// the objects and squads as tables, or why there are none where nothing could be measured from the player.
+  /// Shows `report` in `alife`: status and last update as `AlifeStatus` says them, the console's lines, and object and
+  /// squad tables, or why they are empty.
   fn show_report(alife: &mut DeveloperAlife, report: &GameAlifeReport) {
     let status: &AlifeStatus = &report.status;
     let lists: GameAlifeLists = report.lists.clone().unwrap_or_default();
@@ -103,7 +100,7 @@ impl GameAlifePanel {
     alife.squads = Self::create_squads(&lists.squads);
   }
 
-  /// The online objects nearest the player, a row each, the nearest first.
+  /// Creates one row per online object near the player, nearest first.
   fn create_objects(objects: &[GameAlifeNearObject]) -> DeveloperTable {
     let mut table: DeveloperTable = DeveloperTable::new(vec![
       DeveloperTableColumn::number("id"),
@@ -126,7 +123,7 @@ impl GameAlifePanel {
     table
   }
 
-  /// The squads with members online nearest the player, a row each, the nearest first.
+  /// Creates one row per squad with online members near the player, nearest first.
   fn create_squads(squads: &[GameAlifeNearSquad]) -> DeveloperTable {
     let mut table: DeveloperTable = DeveloperTable::new(vec![
       DeveloperTableColumn::number("id"),
@@ -157,8 +154,7 @@ impl GamePanelSource for GameAlifePanel {
     self.get_view_mut()
   }
 
-  /// Fills the panel at the lent clock: takes the answer of the read in flight where it came and shows it, asks the
-  /// lent loop the next read once due, none while no game runs, and tells how fresh what it shows is.
+  /// Fills the panel: shows an arrived read, asks the next when due (not without a game), and shows the data's age.
   fn fill(&mut self, lent: &GamePanelLent<'_>) {
     let now: Instant = lent.now;
 
@@ -186,13 +182,12 @@ impl GamePanelSource for GameAlifePanel {
     };
   }
 
-  /// Lets go of the read in flight while the panel is shut, so nothing is asked or taken until it opens again.
+  /// Drops the read in flight while shut.
   fn shut(&mut self) {
     self.read.let_go();
   }
 
-  /// Each row clicked as the console line inspecting its object, found in the report or the history the rows were made
-  /// from.
+  /// Takes clicked rows as console lines inspecting their objects.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     let asked: Vec<DeveloperAlifeAsk> = self.view.get_alife_mut().take_asked();
     let lists: Option<&GameAlifeLists> = self.read.get_report().and_then(|report| report.lists.as_ref());

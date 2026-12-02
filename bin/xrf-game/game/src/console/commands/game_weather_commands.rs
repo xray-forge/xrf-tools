@@ -4,18 +4,18 @@ use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::lent::game_console_weather::GameConsoleWeather;
 
-/// The console's commands for the weather the level plays, presentation's and neither recorded nor saved: what plays,
-/// what the level offers, and setting a cycle or an effect by X-Ray's script names for it.
+/// Console commands for level weather: what plays, what the level offers, and setting cycles or effects by X-Ray script
+/// names. They belong to presentation and are neither recorded nor saved.
 pub(crate) struct GameWeatherCommands;
 
 impl GameWeatherCommands {
-  /// The command that plays a cycle.
+  /// Command playing a cycle.
   pub(crate) const SET_WEATHER: &'static str = "set_weather";
 
-  /// The command that plays an effect or stops the one playing.
+  /// Command playing or stopping an effect.
   pub(crate) const SET_WEATHER_FX: &'static str = "set_weather_fx";
 
-  /// The line that plays the cycle `name`, cutting over to it where `is_cut`, else fading.
+  /// Creates the line that plays cycle `name`, cutting when `is_cut`, else fading.
   pub(crate) fn create_weather_line(name: &str, is_cut: bool) -> String {
     if is_cut {
       format!("{} {name} {}", Self::SET_WEATHER, GameConsoleWeather::CUT)
@@ -24,7 +24,7 @@ impl GameWeatherCommands {
     }
   }
 
-  /// The line that plays the effect `name`, or stops the one playing for none.
+  /// Creates the line that plays effect `name`, or stops the current one for `None`.
   pub(crate) fn create_effect_line(name: Option<&str>) -> String {
     match name {
       Some(name) => format!("{} {name}", Self::SET_WEATHER_FX),
@@ -32,7 +32,7 @@ impl GameWeatherCommands {
     }
   }
 
-  /// Puts the weather's commands into `registry`.
+  /// Registers weather commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
       "weather",

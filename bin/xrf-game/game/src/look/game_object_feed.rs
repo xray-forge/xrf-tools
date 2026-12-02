@@ -13,27 +13,24 @@ use crate::look::game_object_looks::GameObjectLooks;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_pose::GamePose;
 
-/// The objects A-Life brings online as the world stands them: from the loop's latest frame, each online object that
-/// stands on its own (held ones are drawn with what holds them) and has a look, keyed by its id, picked by its slot.
-///
-/// Its revision is what stands, not the tick: a hash of every drawn object's id and place, worked out once a new tick,
-/// so the world merges only when an object goes online or offline, moves, or is picked up or put down. Objects stand
-/// where the latest tick left them; none moves while online yet, so nothing blends between ticks.
+/// World feed of online A-Life objects from the latest loop frame: each unheld object with a look, keyed by id and
+/// picked by slot. Its revision hashes drawn ids and places once per tick, so the world merges only when objects
+/// switch, move, or are picked up or dropped. Objects stand where the latest tick left them, with no blending.
 pub(crate) struct GameObjectFeed {
   feed: Arc<LoopFeed<GameFrame>>,
   looks: Arc<GameObjectLooks>,
-  /// The tick whose revision was last worked out, `u64::MAX` before any, and that revision. The world reads a feed on
-  /// one thread at a time, the render thread's, so the two are never written apart.
+  /// Tick of the last computed revision (`u64::MAX` before any) and that revision. Only the render thread reads the
+  /// feed, so both are written together.
   seen_tick: AtomicU64,
   seen_revision: AtomicU64,
 }
 
 impl GameObjectFeed {
-  /// FNV-1a's offset basis and prime, over 64 bits.
+  /// FNV-1a 64-bit offset basis and prime.
   const HASH_START: u64 = 0xcbf2_9ce4_8422_2325;
   const HASH_PRIME: u64 = 0x0000_0100_0000_01b3;
 
-  /// A feed of the objects `feed`'s frames hold online, drawn as `looks` says.
+  /// Creates a feed of online objects from `feed`, drawn as `looks` says.
   pub(crate) fn new(feed: Arc<LoopFeed<GameFrame>>, looks: Arc<GameObjectLooks>) -> Self {
     Self {
       feed,
@@ -43,7 +40,7 @@ impl GameObjectFeed {
     }
   }
 
-  /// The look `pose` stands drawn with, none for an object that is held or drawn as nothing.
+  /// Returns the look `pose` is drawn with; `None` when held or drawn as nothing.
   fn get_drawn_look(&self, pose: &GamePose) -> Option<&GameObjectLook> {
     if pose.holder.is_some() {
       return None;
@@ -52,7 +49,7 @@ impl GameObjectFeed {
     self.looks.get(pose.id)
   }
 
-  /// What stands at `latest`'s tick, as a revision: worked out once a tick, the same while nothing drawn changes.
+  /// Returns the revision at `latest`'s tick, computed once per tick and stable while nothing drawn changes.
   fn get_revision(&self, latest: &LoopFrame<GameFrame>) -> u64 {
     if self.seen_tick.load(Ordering::Relaxed) == latest.tick {
       return self.seen_revision.load(Ordering::Relaxed);
@@ -83,8 +80,8 @@ impl GameObjectFeed {
     revision
   }
 
-  /// Where an object is drawn as `pose` places it and `look` sets it off, for display alone:
-  /// `CGameObject::net_Spawn`'s `XFORM`, in renderer space.
+  /// Returns the display transform from `pose` and `look`'s offset: `CGameObject::net_Spawn`'s `XFORM` in renderer
+  /// space.
   fn get_transform(pose: &GamePose, look: &GameObjectLook) -> Mat4 {
     Mat4::from_cols_array(
       &VisualTransform::of_spawn(
@@ -97,7 +94,7 @@ impl GameObjectFeed {
 }
 
 impl WorldObjectFeed for GameObjectFeed {
-  /// Before the loop's first frame, nothing to stand yet.
+  /// Reads nothing before the first loop frame.
   fn read(&self, _: Instant, known: Option<u64>, objects: &mut Vec<WorldFedObject>) -> WorldObjectRead {
     let Some(latest) = self.feed.get_latest() else {
       return WorldObjectRead::Waiting;

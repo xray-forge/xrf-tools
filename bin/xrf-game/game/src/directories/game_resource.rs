@@ -1,16 +1,16 @@
 use std::path::PathBuf;
 
-/// A file or folder the game ships beside its executable, which a development build finds in the checkout instead,
-/// where `cargo make fetch-sdks` or a crate's sources put it.
+/// File or folder shipped beside the executable, found in the checkout in development builds, where `cargo make
+/// fetch-sdks` or crate sources put it.
 pub(crate) struct GameResource {
-  /// Its path beside the executable, as a packaged game places it.
+  /// Path beside a packaged executable.
   pub packaged: &'static str,
-  /// Its absolute path in the checkout.
+  /// Absolute checkout path.
   pub checkout: &'static str,
 }
 
 impl GameResource {
-  /// The first place holding it: beside the executable, then the checkout; none where neither does.
+  /// Returns the first existing location: beside the executable, then the checkout.
   pub(crate) fn locate(&self) -> Option<PathBuf> {
     let beside: Option<PathBuf> = std::env::current_exe()
       .ok()

@@ -32,19 +32,13 @@ use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_reading::GameWeatherReading;
 use crate::weather::game_weather_shown::GameWeatherShown;
 
-/// The control endpoint's reads: what each developer panel shows, read through the panel's own read from what a build
-/// lends the panels, and written as the agent's JSON; the status adds what presentation shows (`GameStatusShown`),
-/// assembled for it alone.
-/// Reads of the loop (the status, A-Life, an object, a find) are asked as the console asks them and answered between two of
-/// its ticks, paused or not; reads of what presentation holds (A-Life's events, the frame, the weather, the sound)
-/// answer at once. Every count, tick and span was checked within its bound as the request was taken
-/// (`GameReadSubject::check`).
-///
-/// The sound is read in place, as the audio panel reads it, through a read of the control's own: at most once a period,
-/// a read asked within it answered by the last with its age, so an agent asking in a loop adds at most four of the
-/// audio's control ticks a second, whether the panel is open or not.
+/// Control endpoint reads: each panel's own read, written as JSON, with status adding what presentation shows
+/// (`GameStatusShown`). Loop reads (status, A-Life, object, find) answer between ticks; presentation reads (events,
+/// frame, weather, sound) answer at once, with bounds already checked (`GameReadSubject::check`). Sound is read at most
+/// once per period, reusing the last read with its age, so looping agents cost at most four audio control ticks a
+/// second.
 pub(crate) struct GameControlRead {
-  /// The control's own sound read.
+  /// Control's own sound read.
   sound: GameSoundRead,
 }
 
@@ -57,17 +51,16 @@ impl Default for GameControlRead {
 }
 
 impl GameControlRead {
-  /// What a read needing the running game's loop answers while the game opens.
+  /// Answer to loop reads while the game opens.
   pub(crate) const OPENING: &'static str = "the game is still opening; no loop runs yet";
 
-  /// What a read of the loop answers once its loop stopped before replying.
+  /// Answer when the loop stopped before replying.
   pub(crate) const LOST: &'static str = "the game loop did not answer: it stopped before it read";
 
-  /// How long after one sound read the next may be made: four times a second, as the audio panel reads.
+  /// Minimum gap between sound reads: four a second, as the audio panel reads.
   const SOUND_PERIOD: Duration = Duration::from_millis(250);
 
-  /// Reads `subject` from what `lent` lends; a status read alone assembles what presentation shows, by `show`, so a
-  /// read of another subject costs nothing of it.
+  /// Reads `subject` from `lent`; only status reads assemble `show`, so other reads skip that cost.
   pub(crate) fn read(
     &mut self,
     subject: GameReadSubject,
@@ -119,8 +112,8 @@ impl GameControlRead {
     }
   }
 
-  /// Asks the lent loop `read`, its report made the agent's JSON by `describe` once the loop answers, or
-  /// [`Self::LOST`] once it stopped first; at once, why not, while no loop runs.
+  /// Asks the loop `read`, formatted by `describe` once answered, or [`Self::LOST`] if it stopped; at once when no loop
+  /// runs.
   fn ask<Q: GameRead>(
     lent: &GamePanelLent<'_>,
     read: Q,
@@ -133,8 +126,8 @@ impl GameControlRead {
     GameReadReply::Later(read.ask(game_loop, describe, Self::LOST))
   }
 
-  /// The latest frame report's `sections`, all but the longest unless given, with the frame times summed over the
-  /// last `seconds`, as `frame_times` sums them; every field null with the reason before a frame was reported.
+  /// Reads the latest frame report's `sections` (all but the longest by default) with frame times summed over
+  /// `seconds`; every field is null with a reason before the first report.
   fn read_frame(
     lent: &GamePanelLent<'_>,
     sections: Option<Vec<GameFrameSection>>,
@@ -163,8 +156,8 @@ impl GameControlRead {
     ))
   }
 
-  /// A-Life's events told after `after_tick`, the newest `rows` of them, the read's own count unless given, as the
-  /// A-Life panel's Events show them; why not while no game runs.
+  /// Reads up to `rows` A-Life events after `after_tick`, newest first, as the panel shows them; fails when no game
+  /// runs.
   fn read_events(lent: &GamePanelLent<'_>, after_tick: Option<u64>, rows: Option<u64>) -> Result<Value, String> {
     let history: &GameAlifeHistory = lent.alife_history.ok_or(GameConsoleState::NO_GAME)?;
 
@@ -175,7 +168,7 @@ impl GameControlRead {
     ))
   }
 
-  /// The weather as the weather panel shows it; why not while no game runs.
+  /// Reads the weather as the weather panel shows it; fails when no game runs.
   fn read_weather(lent: &GamePanelLent<'_>) -> Result<Value, String> {
     let weather: &GameWeather = lent.weather.ok_or(GameConsoleState::NO_GAME)?;
     let shown: GameWeatherShown = GameWeatherShown::read(lent);
@@ -183,8 +176,8 @@ impl GameControlRead {
     Self::encode(&GameWeatherReading::of(&shown, weather))
   }
 
-  /// The level's sound as the audio panel shows it, `voices` listed, the panel's count unless given; read again only
-  /// once its period passed, else the last read with its age; why not while no game runs.
+  /// Reads level sound as the audio panel shows it, listing `voices`, reusing the last read with its age within the
+  /// period; fails when no game runs.
   fn read_sound(&mut self, lent: &GamePanelLent<'_>, voices: Option<u64>) -> Result<Value, String> {
     let voices: usize = Self::count_rows(voices, GameAudioPanel::VOICES);
     let audio: &dyn GameSoundServer = lent.audio.ok_or(GameConsoleState::NO_GAME)?;
@@ -196,12 +189,12 @@ impl GameControlRead {
     Self::encode(&GameSoundReading::of(self.sound.get_heard(), age, voices))
   }
 
-  /// The rows `asked` for, `default` where none were; within the wire's bound, which fits any count.
+  /// Returns the `asked` row count, or `default`; the wire bound fits any count.
   fn count_rows(asked: Option<u64>, default: usize) -> usize {
     asked.map_or(default, |asked| usize::try_from(asked).unwrap_or(usize::MAX))
   }
 
-  /// `reading` as the agent's JSON.
+  /// Encodes `reading` as JSON.
   fn encode(reading: &impl Serialize) -> Result<Value, String> {
     serde_json::to_value(reading).map_err(|error| format!("the read did not write as JSON: {error}"))
   }

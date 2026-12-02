@@ -1,9 +1,9 @@
 use serde::Serialize;
 use xrf_game_alife::AlifeStatus;
 
-/// Where A-Life stands as an agent reads it, from `AlifeStatus`: the registry's counts, the switch distances in metres,
-/// the time to the next update in milliseconds, and what the last update's sweep and schedule did with the tick each
-/// ran at. A view, as A-Life's crate keeps no serde and holds the time left as a `Duration`.
+/// A-Life status as agents read it, from `AlifeStatus`: registry counts, switch distances in metres, time to the next
+/// update in milliseconds, and the last sweep and schedule with their ticks. A serializable view, since A-Life's crate
+/// has no serde.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameAlifeStatusReading {
@@ -14,18 +14,18 @@ pub(crate) struct GameAlifeStatusReading {
   pub online_distance_m: f32,
   pub offline_distance_m: f32,
   pub until_update_ms: u64,
-  /// The tick the switch last swept at, none before its first sweep or while it rests.
+  /// Tick of the last switch sweep; `None` before the first or while resting.
   pub switch_tick: Option<u64>,
   pub switch_swept: usize,
   pub switch_went_online: usize,
   pub switch_went_offline: usize,
-  /// The tick the schedule last updated at, none before its first update.
+  /// Tick of the last schedule update; `None` before the first.
   pub schedule_tick: Option<u64>,
   pub schedule_updated: usize,
 }
 
 impl GameAlifeStatusReading {
-  /// The reading of `status`.
+  /// Creates the reading of `status`.
   pub(crate) fn of(status: &AlifeStatus) -> Self {
     Self {
       objects: status.objects,

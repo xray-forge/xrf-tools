@@ -6,17 +6,14 @@ use xrf_game_platform::PlatformEvent;
 use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
 
-/// The chain of presentation layers over a context `C`, topmost first. Input runs down it: each event is offered to the
-/// layers in order until one keeps it. Each then moves on a frame in the same order, and they draw from the bottom up,
-/// so a layer draws over those under it. A new layer is its type and a `push` where the chain is built.
-///
-/// The chain itself keeps which layers hold the keyboard and the mouse, by what each answered, so a layer that seizes
-/// while it holds them, or yields while it does not, changes nothing.
+/// Presentation layer chain over context `C`, topmost first. Events go down until a layer keeps one, updates run
+/// top-down and drawing bottom-up; adding a layer is a type and a `push`. The chain tracks which layers hold keyboard
+/// and mouse, so redundant seizes or yields change nothing.
 pub(crate) struct GameLayers<C> {
   entries: Vec<GameLayerEntry<C>>,
 }
 
-/// A layer in the chain, and whether it holds the keyboard and the mouse.
+/// Chain layer and whether it holds keyboard and mouse.
 struct GameLayerEntry<C> {
   layer: Box<dyn GameLayer<C>>,
   is_holding: bool,
@@ -29,7 +26,7 @@ impl<C> Default for GameLayers<C> {
 }
 
 impl<C> GameLayers<C> {
-  /// Adds `layer` under those added before.
+  /// Adds `layer` below the existing ones.
   pub(crate) fn push(&mut self, layer: impl GameLayer<C> + 'static) {
     self.entries.push(GameLayerEntry {
       layer: Box::new(layer),
@@ -37,20 +34,20 @@ impl<C> GameLayers<C> {
     });
   }
 
-  /// Whether a layer holds the keyboard and the mouse, so the cursor is free for it rather than turning the view.
+  /// Returns whether a layer holds keyboard and mouse, freeing the cursor instead of turning the view.
   pub(crate) fn is_seized(&self) -> bool {
     self.entries.iter().any(|entry| entry.is_holding)
   }
 
-  /// Appends the input the layers play themselves to `events`, stamped `at` on the platform's clock.
+  /// Appends the layers' own input to `events`, stamped `at`.
   pub(crate) fn feed(&mut self, at: Duration, events: &mut Vec<PlatformEvent>) {
     for entry in &mut self.entries {
       entry.layer.feed(at, events);
     }
   }
 
-  /// Offers `event` to each layer from the top until one keeps it, answering whether one did. The layers under one
-  /// that seized the keyboard and the mouse let go of what they hold, once for each time it took them.
+  /// Offers `event` from the top until a layer keeps it, returning whether one did. A real seize makes the layers below
+  /// release held input.
   pub(crate) fn take_event(&mut self, event: &PlatformEvent, context: &mut C) -> bool {
     for index in 0..self.entries.len() {
       let fate: GameInputFate = self.entries[index].layer.take_event(event, context);
@@ -67,18 +64,16 @@ impl<C> GameLayers<C> {
     false
   }
 
-  /// Has every layer let go of what it holds, at `at` on the platform's clock, as the layers under a seize do: the
-  /// window's input stopped playing, so the releases of what it held will never arrive. Who holds the keyboard and the
-  /// mouse is left as it was.
+  /// Makes every layer release held input at `at`, since window input stopped and its releases will never arrive. Input
+  /// ownership is unchanged.
   pub(crate) fn release_input(&mut self, at: Duration, context: &mut C) {
     for entry in &mut self.entries {
       entry.layer.release_input(at, context);
     }
   }
 
-  /// Asks each layer from the top whether it took or gave back the keyboard and the mouse for a reason no event
-  /// brought, at `at` on the platform's clock, the layers under one that took them letting go as `take_event` makes
-  /// them.
+  /// Asks each layer from the top whether it took or returned input without an event at `at`, releasing the layers
+  /// below a seize as `take_event` does.
   pub(crate) fn settle_input(&mut self, at: Duration, context: &mut C) {
     for index in 0..self.entries.len() {
       let fate: GameInputFate = self.entries[index].layer.settle_input(context);
@@ -87,8 +82,7 @@ impl<C> GameLayers<C> {
     }
   }
 
-  /// Keeps what the layer at `index` answered of the keyboard and the mouse: a real seize makes the layers under it let
-  /// go, once for each time it took them.
+  /// Records layer `index`'s input `fate`; a real seize makes the layers below release.
   fn hold(&mut self, index: usize, fate: GameInputFate, at: Duration, context: &mut C) {
     match fate {
       GameInputFate::Passed | GameInputFate::Kept => {}
@@ -103,11 +97,11 @@ impl<C> GameLayers<C> {
     }
   }
 
-  /// Moves every layer on a frame, from the top.
+  /// Updates every layer from the top.
   ///
   /// # Errors
   ///
-  /// Returns the first layer's reason play cannot go on; the layers under it are not moved.
+  /// Returns the first layer error; layers below it are not updated.
   pub(crate) fn update(&mut self, context: &mut C) -> XrfResult<()> {
     self
       .entries
@@ -115,14 +109,14 @@ impl<C> GameLayers<C> {
       .try_for_each(|entry| entry.layer.update(context))
   }
 
-  /// Draws every layer, from the bottom.
+  /// Draws every layer from the bottom.
   pub(crate) fn draw(&mut self, context: &mut C) {
     for entry in self.entries.iter_mut().rev() {
       entry.layer.draw(context);
     }
   }
 
-  /// When the first of the layers next has work with no event to wake it; none while all only answer events.
+  /// Returns the earliest eventless work time among layers.
   pub(crate) fn get_due(&self) -> Option<Instant> {
     self.entries.iter().filter_map(|entry| entry.layer.get_due()).min()
   }

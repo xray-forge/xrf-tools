@@ -1,21 +1,20 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleArgument, ConsoleValue};
 
-/// The `on|off` word a switch command takes, as `pause`, `free_camera`, `window_input`, `tools`, `panel` and `draw`
-/// read it: one rule for every switch, its refusal said once, and one list (`create_argument`) that `help` and
-/// completion offer.
+/// `on|off` word of switch commands (`pause`, `free_camera`, `window_input`, `tools`, `panel`, `draw`): one parse rule,
+/// one refusal and one argument list (`create_argument`) for `help` and completion.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum GameConsoleSwitch {
-  /// `on`: the thing switched is on, held or shown.
+  /// On, held or shown.
   On,
-  /// `off`: the thing switched is off, let go or hidden.
+  /// Off, released or hidden.
   Off,
 }
 
 impl GameConsoleSwitch {
-  /// Both switches, in the order a list offers them.
+  /// Both switches in list order.
   pub(crate) const ALL: [Self; 2] = [Self::On, Self::Off];
 
-  /// The word a switch command takes, as its `help` lists it and completion offers it: every switch by its word.
+  /// Creates the switch argument for `help` and completion.
   pub(crate) fn create_argument() -> ConsoleArgument {
     ConsoleArgument::new(
       "switch",
@@ -23,7 +22,7 @@ impl GameConsoleSwitch {
     )
   }
 
-  /// What it does, as completion hints it.
+  /// Returns the completion hint.
   fn describe(self) -> &'static str {
     match self {
       Self::On => "switches it on",
@@ -31,16 +30,16 @@ impl GameConsoleSwitch {
     }
   }
 
-  /// The switch for `is_on`.
+  /// Returns the switch for `is_on`.
   pub(crate) fn of(is_on: bool) -> Self {
     if is_on { Self::On } else { Self::Off }
   }
 
-  /// The switch `word` names, any case, trimmed; none for an empty word, as a command given no switch.
+  /// Parses `word`, trimmed and ignoring case; `None` for an empty word.
   ///
   /// # Errors
   ///
-  /// Returns the refusal of a word that is neither `on` nor `off`.
+  /// Returns a refusal when the word is neither `on` nor `off`.
   pub(crate) fn read(word: &str) -> Result<Option<Self>, ConsoleAnswer> {
     let word: String = word.trim().to_ascii_lowercase();
 
@@ -60,7 +59,7 @@ impl GameConsoleSwitch {
     self == Self::On
   }
 
-  /// The word a line writes for it.
+  /// Returns the word a line writes.
   pub(crate) fn get_word(self) -> &'static str {
     match self {
       Self::On => "on",

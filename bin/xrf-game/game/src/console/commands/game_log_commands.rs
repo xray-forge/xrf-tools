@@ -8,18 +8,18 @@ use xrf_logging::{LogLevelChange, LogLevels};
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// The console's commands for the log: its level, shown and set while the game runs, for every target or for the
-/// targets a name starts. Presentation's alone: the loop is sent nothing and nothing is recorded.
+/// Console commands for the log level, shown and set at run time for all targets or a target prefix. They belong to
+/// presentation and are not recorded.
 pub(crate) struct GameLogCommands;
 
 impl GameLogCommands {
-  /// The word that takes a level set here back to the start's rule.
+  /// Word restoring the startup rule.
   const DEFAULT: &'static str = "default";
 
-  /// How long a target's name may be: a module path is a few dozen characters.
+  /// Maximum target name length.
   const LONGEST_TARGET: usize = 128;
 
-  /// Puts the log's commands into `registry`, setting `levels`.
+  /// Registers log commands over `levels`.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>, levels: Arc<LogLevels>) {
     registry.register(ConsoleCommand::new(
       "log_level",
@@ -59,7 +59,7 @@ impl GameLogCommands {
     }
   }
 
-  /// The rules the log started with and the levels set over them.
+  /// Shows the startup rules and the levels set over them.
   fn show(levels: &LogLevels) -> ConsoleAnswer {
     let changes: Vec<LogLevelChange> = levels.list_changes();
     let mut lines: Vec<String> = vec![format!("Started from {}", levels.get_rules().describe())];
@@ -79,7 +79,7 @@ impl GameLogCommands {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// Sets `target`'s level, every target's where none, to `level`; none takes it back.
+  /// Sets the level of `target`, or every target, to `level`; `None` restores it.
   fn set(levels: &LogLevels, target: Option<&str>, level: Option<LevelFilter>) -> ConsoleAnswer {
     if let Err(error) = levels.set(target, level) {
       return ConsoleAnswer::fail(format!("The level is left as it was: {error}"));
@@ -94,7 +94,7 @@ impl GameLogCommands {
     ConsoleAnswer::succeed(vec![line])
   }
 
-  /// The level `word` names, `Some(None)` for `default`; none for a word that names no level.
+  /// Parses a level from `word`, `Some(None)` for `default`; `None` for an unknown word.
   fn read_level(word: &str) -> Option<Option<LevelFilter>> {
     if word.eq_ignore_ascii_case(Self::DEFAULT) {
       return Some(None);
@@ -103,7 +103,7 @@ impl GameLogCommands {
     LevelFilter::from_str(word).ok().map(Some)
   }
 
-  /// `word` as a target's name, or why it is none: a module path's characters, at most `LONGEST_TARGET` of them.
+  /// Parses a target name from `word`: module path characters, at most `LONGEST_TARGET`.
   fn read_target(word: &str) -> Result<&str, String> {
     let is_named: bool = word
       .chars()
@@ -119,7 +119,7 @@ impl GameLogCommands {
     }
   }
 
-  /// How the records at `level` and above read: `at debug and above`, or `nothing` where it is off.
+  /// Describes `level` as `at debug and above`, or `nothing` when off.
   fn describe_level(level: LevelFilter) -> String {
     match level {
       LevelFilter::Off => String::from("nothing"),

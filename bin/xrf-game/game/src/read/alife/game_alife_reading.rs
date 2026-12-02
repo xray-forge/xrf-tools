@@ -4,21 +4,21 @@ use crate::read::alife::game_alife_lists::GameAlifeLists;
 use crate::read::alife::game_alife_report::GameAlifeReport;
 use crate::read::alife::game_alife_status_reading::GameAlifeStatusReading;
 
-/// What the A-Life panel shows, as an agent reads it from one A-Life read's report: where A-Life stands, and the online
-/// objects and squads nearest the player as the panel lists them, empty with the reason where none could be measured.
+/// A-Life panel content as agents read it: status and nearest object and squad lists, empty with a reason when nothing
+/// could be measured.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameAlifeReading {
-  /// Where A-Life stands.
+  /// A-Life status.
   pub status: GameAlifeStatusReading,
-  /// The lists, empty where the registry holds no record of the player to measure from.
+  /// Lists, empty without a player record.
   pub lists: GameAlifeLists,
-  /// Why the lists are empty for want of a player, null where they were measured.
+  /// Reason the lists are empty for want of a player; null when measured.
   pub lists_absent: Option<&'static str>,
 }
 
 impl GameAlifeReading {
-  /// The reading of `report`.
+  /// Creates the reading of `report`.
   pub(crate) fn of(report: &GameAlifeReport) -> Self {
     Self {
       status: GameAlifeStatusReading::of(&report.status),

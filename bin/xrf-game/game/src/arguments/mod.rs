@@ -1,4 +1,4 @@
-//! What the game is started with on its command line.
+//! Game command line.
 
 pub(crate) mod game_arguments;
 pub(crate) mod game_mode_argument;

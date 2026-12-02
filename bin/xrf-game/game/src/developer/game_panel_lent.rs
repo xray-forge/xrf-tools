@@ -20,53 +20,49 @@ use crate::timing::game_main_times::GameMainTimes;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// What every panel source may read as it fills its panel, and nothing a panel does not read, lent for one build: the
-/// layer context's settings store, its view's recent frame times and weather report, where a click picks and where the
-/// level's sound is reported, its flow's running loop with its pace, weather, audio and A-Life's history, the object
-/// asked to inspect and the view's latest frame report, the process's memory as last read, what the main thread's work
-/// costs, with the developer layer's click on the view and the build's clock. Each source takes what it needs and none
-/// waits on any of it longer than a short lock or the audio's answer. What presentation shows beside the panels (what
-/// the view follows, window input, what is drawn) is read from the layer context by whoever shows it.
+/// State lent to panel sources for one build: settings, frame times, weather, pick and sound views, the running loop
+/// with pace, weather, audio and A-Life history, the inspected object, frame report, process memory, main thread times,
+/// the view click and the clock. No source waits longer than a short lock or the audio's answer. Presentation state
+/// outside panels (view target, window input, drawings) is read from the layer context by its own users.
 pub(crate) struct GamePanelLent<'a> {
-  /// The run's settings.
+  /// Run settings.
   pub settings: &'a GameSettingsStore,
-  /// The ring the render thread extends under its lock once a report.
+  /// Frame time ring the render thread extends under its lock per report.
   pub frame_times: &'a Mutex<GameFrameTimes>,
-  /// The view the weather plays in, read for its latest report only by a panel that shows it.
+  /// Weather view, read only by panels showing its report.
   pub weather_view: &'a dyn GameWeatherView,
-  /// The view a click on it picks in, asked only by a panel that picks.
+  /// Pick view, asked only by panels that pick.
   pub pick_view: &'a dyn GamePickView,
-  /// The view whose level's sound is reported, read only by a panel that shows it.
+  /// Sound view, read only by panels showing level sound.
   pub sound_view: &'a dyn GameSoundView,
-  /// The running game's loop, none while no game runs.
+  /// Running game loop; `None` without a game.
   pub game_loop: Option<&'a GameLoop<GameState>>,
-  /// How the running game's loop moves, as the developer layer's build read it into its presentation status
-  /// (`GamePresentationStatus`), so a panel shows the pace the readout and the bar show; none while no game runs, and
-  /// outside a build.
+  /// Loop pace as the build read it into `GamePresentationStatus`, so panels match the readout and bar; `None` without
+  /// a game or outside a build.
   pub pace: Option<LoopPace>,
-  /// The running game's weather, as presentation last asked it; none while no game runs.
+  /// Weather presentation last asked for; `None` without a game.
   pub weather: Option<&'a GameWeather>,
-  /// The audio the running game's level plays through; none while no game runs.
+  /// Level audio; `None` without a game.
   pub audio: Option<&'a dyn GameSoundServer>,
-  /// What A-Life told the running game, as play kept it; none while no game runs.
+  /// A-Life history kept by play; `None` without a game.
   pub alife_history: Option<&'a GameAlifeHistory>,
-  /// The latest frame report the renderer sent, shared with every other reader; none before the first.
+  /// Latest shared frame report; `None` before the first.
   pub frame_report: Option<Arc<RenderFrameReport>>,
-  /// The last left click on the view through the open drawer since the last build, none where none came.
+  /// Last left click on the view since the previous build.
   pub click: Option<DeveloperViewClick>,
-  /// The object the console or a panel last asked to inspect, none before the first.
+  /// Object last asked to inspect; `None` before the first.
   pub inspected: Option<ObjectId>,
-  /// The process's memory as last read, at most a second ago; none where the read failed or before the first.
+  /// Process memory, at most a second old; `None` before the first read or after a failure.
   pub process_memory: Option<GameProcessMemory>,
-  /// What the main thread's iterations and the developer layer's builds cost, as last recorded.
+  /// Main thread iteration and layer build costs as last recorded.
   pub main_times: &'a GameMainTimes,
-  /// The build's clock.
+  /// Build clock.
   pub now: Instant,
 }
 
 impl<'a> GamePanelLent<'a> {
-  /// What `context` lends the panels at `now`, its view's latest frame report among it; no click and no pace, which a
-  /// build lends from its presentation status.
+  /// Creates the lent state from `context` at `now`, including the latest frame report; click and pace come from the
+  /// build's presentation status.
   pub(crate) fn of(context: &'a GameLayerContext<'_>, now: Instant) -> Self {
     let running: Option<&'a GameRunning> = context.flow.get_running();
 

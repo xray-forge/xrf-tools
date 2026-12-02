@@ -11,22 +11,21 @@ use crate::developer::game_panels::GamePanels;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
-/// The console's commands for the developer layer's panels: which there are, opening or shutting one, tools mode, and
-/// the object the inspector shows. Presentation, so `panel` and `tools` work whether a game runs or not and during a
-/// replay; `inspect` reads the running game, a replay's too.
+/// Console commands for developer panels, tools mode and the inspected object. `panel` and `tools` belong to
+/// presentation and work without a game and during replays; `inspect` reads the running game.
 pub(crate) struct GamePanelCommands;
 
 impl GamePanelCommands {
-  /// The panels' command.
+  /// Panel command.
   pub(crate) const PANEL: &'static str = "panel";
 
-  /// The inspector's command.
+  /// Inspector command.
   pub(crate) const INSPECT: &'static str = "inspect";
 
-  /// Tools mode's command.
+  /// Tools mode command.
   pub(crate) const TOOLS: &'static str = "tools";
 
-  /// The line that opens the panel `kind` where `is_open`, and shuts it otherwise.
+  /// Creates the line that opens or shuts panel `kind`.
   pub(crate) fn create_line(kind: DeveloperPanelKind, is_open: bool) -> String {
     format!(
       "{} {} {}",
@@ -36,17 +35,17 @@ impl GamePanelCommands {
     )
   }
 
-  /// The line that turns tools mode on where `is_tools`, and off otherwise.
+  /// Creates the line that turns tools mode on or off.
   pub(crate) fn create_tools_line(is_tools: bool) -> String {
     format!("{} {}", Self::TOOLS, GameConsoleSwitch::of(is_tools).get_word())
   }
 
-  /// The line that shows the object `id` in the inspector.
+  /// Creates the line that inspects object `id`.
   pub(crate) fn create_inspect_line(id: ObjectId) -> String {
     format!("{} {id}", Self::INSPECT)
   }
 
-  /// Turns tools mode on or off as `line` says, or switches it for none, answering what it is now.
+  /// Sets tools mode as `line` says, or switches it, answering the current state.
   fn run_tools(panels: &mut GamePanels, line: &str) -> ConsoleAnswer {
     let is_tools: bool = match GameConsoleSwitch::read(line) {
       Ok(Some(switch)) => switch.is_on(),
@@ -59,7 +58,7 @@ impl GamePanelCommands {
     ConsoleAnswer::succeed(vec![Self::create_tools_line(is_tools)])
   }
 
-  /// Puts the panels' commands into `registry`.
+  /// Registers panel commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(
       ConsoleCommand::new(
@@ -95,8 +94,8 @@ impl GamePanelCommands {
     );
   }
 
-  /// Shows the object `line` names by its id in the inspector, opening it, and asks the running game who it is; refused
-  /// for a line naming no id, and while no game runs, as there is nothing to inspect.
+  /// Opens the inspector on the object id in `line` and asks the running game about it. Refuses a line without an id or
+  /// when no game runs.
   fn inspect(state: &mut GameConsoleState<'_>, line: &str) -> ConsoleReply {
     let word: &str = line.trim();
     let Some(id) = word.parse::<u64>().ok().and_then(ObjectId::of_raw) else {
@@ -115,7 +114,7 @@ impl GamePanelCommands {
     })
   }
 
-  /// Lists `panels` where `line` names none; else opens or shuts the one it names as it says, or switches it.
+  /// Lists panels when `line` names none, else opens, shuts or switches the named one.
   pub(crate) fn run(panels: &mut GamePanels, line: &str) -> ConsoleAnswer {
     let mut words: SplitWhitespace<'_> = line.split_whitespace();
     let Some(name) = words.next() else {
@@ -139,7 +138,7 @@ impl GamePanelCommands {
     ConsoleAnswer::succeed(vec![Self::describe(panels, kind)])
   }
 
-  /// Every panel a line, its name, title and whether it is open.
+  /// Returns one line per panel: name, title and open state.
   fn list(panels: &GamePanels) -> Vec<String> {
     DeveloperPanelKind::ALL
       .into_iter()
@@ -147,7 +146,7 @@ impl GamePanelCommands {
       .collect()
   }
 
-  /// `kind` as the console names it with whether it is open, as `panel graphics open`.
+  /// Describes `kind` with its open state, as `panel graphics open`.
   fn describe(panels: &GamePanels, kind: DeveloperPanelKind) -> String {
     format!(
       "panel {} {}",
@@ -156,7 +155,7 @@ impl GamePanelCommands {
     )
   }
 
-  /// The panels' names, as a refusal lists them.
+  /// Returns the panel names for refusals.
   fn get_names() -> String {
     DeveloperPanelKind::ALL
       .into_iter()

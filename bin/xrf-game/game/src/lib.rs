@@ -1,6 +1,5 @@
-//! The game binary's library: how this program is put together (its arguments, directories and logging, the game's
-//! systems composed into the loop's state, and that state fed to the world), kept apart from `main` so it is tested.
-//! What the game draws with is `xrf-game-settings`'.
+//! Game binary library: arguments, directories, logging, systems composed into loop state, and state fed to the world,
+//! kept apart from `main` for testing. Drawing settings live in `xrf-game-settings`.
 
 pub(crate) mod arguments;
 pub(crate) mod console;

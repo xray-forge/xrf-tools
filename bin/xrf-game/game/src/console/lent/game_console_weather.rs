@@ -6,22 +6,21 @@ use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_report_text::GameWeatherReportText;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// The running game's weather as a console line is lent it, with the view it plays in: what the weather commands show
-/// and set. Presentation's alone: nothing here reaches the loop, is recorded or is saved.
+/// Running game weather lent to a console line, with its view. It belongs to presentation: nothing reaches the loop, is
+/// recorded or saved.
 pub(crate) struct GameConsoleWeather<'a> {
   pub weather: &'a mut GameWeather,
   pub view: &'a dyn GameWeatherView,
 }
 
 impl GameConsoleWeather<'_> {
-  /// What `set_weather` takes after a cycle's name to take over at once rather than fade.
+  /// `set_weather` word for an immediate switch instead of a fade.
   pub(crate) const CUT: &'static str = "cut";
 
-  /// What `weather_list` takes to list every cycle the game has.
+  /// `weather_list` word listing every cycle.
   const ALL: &'static str = "all";
 
-  /// `weather`: the cycle asked, and where the world last reported it standing, which is at most about 100 ms old and
-  /// never waited for.
+  /// Runs `weather`: the requested cycle and the world's last report, at most about 100 ms old.
   pub(crate) fn show(&self) -> ConsoleAnswer {
     let Some(cycle) = self.weather.get_cycle() else {
       return ConsoleAnswer::succeed(vec![String::from(
@@ -46,8 +45,8 @@ impl GameConsoleWeather<'_> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// `weather_list [all]`: the cycles the level offers, the first being the one it starts in, then how many more the
-  /// game has; with `all`, every cycle the game has.
+  /// Runs `weather_list [all]`: the level's cycles, the starting one first, and how many more exist; `all` lists every
+  /// cycle.
   pub(crate) fn list(&self, argument: Option<&str>) -> ConsoleAnswer {
     let names: &GameWeatherNames = self.weather.get_names();
 
@@ -80,8 +79,7 @@ impl GameConsoleWeather<'_> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// `set_weather <cycle> [cut]`: plays a cycle the game has, offered by the level or not, as X-Ray's
-  /// `level.set_weather` does, fading over from what plays unless `cut` takes over at once.
+  /// Runs `set_weather <cycle> [cut]`: plays any cycle, as X-Ray's `level.set_weather` does, fading unless `cut`.
   pub(crate) fn set(&mut self, argument: Option<&str>) -> ConsoleAnswer {
     let line: &str = argument.unwrap_or_default().trim();
     let (name, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
@@ -112,8 +110,7 @@ impl GameConsoleWeather<'_> {
     }])
   }
 
-  /// `set_weather_fx [effect]`: plays a weather effect the game has, as X-Ray's `level.set_weather_fx` does, or stops
-  /// the one playing for none.
+  /// Runs `set_weather_fx [effect]`: plays an effect, as X-Ray's `level.set_weather_fx` does, or stops the current one.
   pub(crate) fn set_effect(&mut self, argument: Option<&str>) -> ConsoleAnswer {
     let name: &str = argument.unwrap_or_default().trim();
 

@@ -6,9 +6,8 @@ use xrf_game_platform::PlatformScancode;
 use crate::input::game_action::GameAction;
 use crate::input::game_key_names::GameKeyNames;
 
-/// The tree's own controls, each action's main key and its second, as its `configs\default_controls.ltx` binds them
-/// (`bind <action> <key>`, `bind_sec <action> <key>`, X-Ray's key names), so a mod's controls apply. The keys the
-/// player bound in its place are the settings' (`GameInputSettings`), laid over these by `GameBindings`.
+/// Tree's own controls from `configs\default_controls.ltx`: main and secondary keys per action (`bind`, `bind_sec`,
+/// X-Ray key names), so mod controls apply. `GameBindings` lays the player's settings (`GameInputSettings`) over them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameControls {
   primary: BTreeMap<GameAction, PlatformScancode>,
@@ -16,9 +15,8 @@ pub struct GameControls {
 }
 
 impl Default for GameControls {
-  /// Call of Pripyat's own: W and S as `forward` and `back`, A and D as `lstrafe` and `rstrafe`, Space as `jump`,
-  /// Left Ctrl as `crouch`, Left Shift as `accel`, X as `sprint_toggle`, F12 as `screenshot`; and N for the game's
-  /// `noclip`.
+  /// Creates Call of Pripyat's controls: W, S, A, D for `forward`, `back`, `lstrafe`, `rstrafe`; Space `jump`; Left
+  /// Ctrl `crouch`; Left Shift `accel`; X `sprint_toggle`; F12 `screenshot`; and N for the game's `noclip`.
   fn default() -> Self {
     Self {
       primary: BTreeMap::from([
@@ -39,16 +37,15 @@ impl Default for GameControls {
 }
 
 impl GameControls {
-  /// The tree's controls, by its path under `configs`.
+  /// Controls file path under `configs`.
   pub const FILE: &'static str = "default_controls.ltx";
 
-  /// N, the game's key for `noclip` where the tree binds none, as no tree of X-Ray's does.
+  /// Default `noclip` key, since no X-Ray tree binds one.
   const NOCLIP: PlatformScancode = PlatformScancode::N;
 
-  /// The controls `text`, the tree's `default_controls.ltx`, binds, as X-Ray's console runs its lines: each `bind`
-  /// and `bind_sec` of an action the game binds sets its key; the file's other lines (other actions, `unbindall`,
-  /// comments) are not the game's to read. A key it names that the game cannot read is an issue in `issues`, and the
-  /// action stays unbound there.
+  /// Reads controls from `default_controls.ltx` `text` as X-Ray's console runs it: `bind` and `bind_sec` of bound
+  /// actions set keys, and other lines are ignored. Unreadable keys become issues in `issues`, leaving the action
+  /// unbound.
   pub fn read(text: &str, issues: &mut ConfigIssues) -> Self {
     let mut controls: Self = Self {
       primary: BTreeMap::new(),
@@ -90,12 +87,12 @@ impl GameControls {
     controls
   }
 
-  /// The main key the tree binds `action` to.
+  /// Returns the tree's main key for `action`.
   pub fn get_primary(&self, action: GameAction) -> Option<PlatformScancode> {
     self.primary.get(&action).copied()
   }
 
-  /// The second key the tree binds `action` to.
+  /// Returns the tree's secondary key for `action`.
   pub fn get_secondary(&self, action: GameAction) -> Option<PlatformScancode> {
     self.secondary.get(&action).copied()
   }

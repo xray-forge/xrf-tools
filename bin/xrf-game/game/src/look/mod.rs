@@ -1,4 +1,4 @@
-//! How the objects A-Life brings online look, and the feed that stands them in the world's scene.
+//! Looks of online A-Life objects and the feed placing them in the world scene.
 
 pub(crate) mod game_creature_looks;
 pub(crate) mod game_object_feed;

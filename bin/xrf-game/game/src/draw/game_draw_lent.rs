@@ -11,34 +11,31 @@ use crate::look::game_object_looks::GameObjectLooks;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 
-/// What the drawing reads as the developer layer builds, lent for one build: the kinds drawn, the picture the view
-/// shows, the object an open panel outlines, the running game's loop, latest frame and how its objects stand drawn
-/// (none while no game runs), whether the view follows the actor, the settings the view is drawn with, and the build's
-/// clock.
+/// State lent to drawing for one build: drawn kinds, debug view, outlined object, running loop, latest frame and object
+/// looks (absent without a game), whether the actor is followed, view settings and the clock.
 pub(crate) struct GameDrawLent<'a> {
-  /// The kinds drawn into the view.
+  /// Drawn kinds.
   pub kinds: &'a BTreeSet<GameDrawKind>,
-  /// The picture the view shows.
+  /// Debug view.
   pub debug_view: GameDebugView,
-  /// The object an open panel outlines, none where no panel outlines one.
+  /// Object an open panel outlines, if any.
   pub outline: Option<GamePanelOutline>,
-  /// The running game's loop, which the drawings read; none while no game runs.
+  /// Running game loop; `None` without a game.
   pub game_loop: Option<&'a GameLoop<GameState>>,
-  /// The loop's latest frame; none before its first or while no game runs.
+  /// Latest loop frame; `None` before the first or without a game.
   pub latest: Option<&'a LoopFrame<GameFrame>>,
-  /// How the running game's objects are drawn; none while no game runs.
+  /// Object looks; `None` without a game.
   pub looks: Option<&'a GameObjectLooks>,
-  /// Whether the view follows the actor, so its marker is not drawn.
+  /// Whether the view follows the actor, hiding its marker.
   pub is_actor_followed: bool,
-  /// The settings the view is drawn with.
+  /// View settings.
   pub settings: &'a GameSettings,
-  /// The build's clock.
+  /// Build clock.
   pub now: Instant,
 }
 
 impl GameDrawLent<'_> {
-  /// Whether the object `outline` names is drawn at the latest tick: online, standing on its own rather than held, and
-  /// with a look; not while no game runs.
+  /// Returns whether the outlined object is drawn at the latest tick: online, not held, and with a look.
   pub(crate) fn is_drawn(&self, outline: &GamePanelOutline) -> bool {
     let (Some(latest), Some(looks)) = (self.latest, self.looks) else {
       return false;

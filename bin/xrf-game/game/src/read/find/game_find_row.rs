@@ -3,38 +3,36 @@ use xrf_game_objects::ObjectId;
 
 use crate::read::game_id_number::GameIdNumber;
 
-/// An object the find read found, as it copies it from the registry: who it is, the graph level it stands on and
-/// whether that is the actor's, whether it is online, where it stands in engine space, and how far from the actor it
-/// stands where on the actor's level.
+/// Found object: identity, graph level and whether it is the actor's, online state, engine-space position, and actor
+/// distance on the actor's level.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameFindRow {
-  /// Its id, as `inspect` and `goto` take it.
+  /// Id, as `inspect` and `goto` take it.
   #[serde(serialize_with = "GameIdNumber::serialize")]
   pub id: ObjectId,
-  /// Its name.
+  /// Name.
   pub name: String,
-  /// Its config section.
+  /// Config section.
   pub section: String,
-  /// Its class, as X-Ray names it.
+  /// X-Ray class name.
   pub class: &'static str,
-  /// Its story id, null where it has none.
+  /// Story id; null when none.
   pub story_id: Option<u32>,
-  /// The graph level it stands on, null where it stands on none.
+  /// Graph level; null when none.
   pub level: Option<u8>,
-  /// Whether it stands on the actor's level.
+  /// Whether it is on the actor's level.
   pub is_on_actor_level: bool,
   /// Whether it is online.
   pub is_online: bool,
-  /// Where it stands, in metres.
+  /// Position in metres.
   pub position_m: [f32; 3],
-  /// How far from the actor it stands, in metres; null for one on another level.
+  /// Distance from the actor in metres; null on another level.
   pub distance_m: Option<f32>,
 }
 
 impl GameFindRow {
-  /// The line it is listed as: its id, name, section and class, then how far off it stands on the actor's level, or
-  /// which level it stands on and where.
+  /// Describes the row: id, name, section and class, then actor distance or its level and position.
   pub(crate) fn describe(&self) -> String {
     let online: &str = if self.is_online { ", online" } else { "" };
     let place: String = match self.distance_m {

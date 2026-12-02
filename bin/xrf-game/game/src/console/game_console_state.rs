@@ -26,11 +26,8 @@ use crate::state::game_state::GameState;
 use crate::timing::game_main_times::GameMainTimes;
 use crate::timing::game_tick_times::GameTickTimes;
 
-/// What one line of the game's console runs against, borrowed for that line: the settings store play owns, whose
-/// settings are the console's variables; the developer layer's panels the game holds open; whether the window's own
-/// input plays; what the main thread's work costs; where the line's asks of play go; and what it is lent of the running
-/// game (its loop, read between two ticks or sent a command, its weather, and what its view follows), none while the
-/// game opens.
+/// State one console line runs against: the settings store (the console's variables), open panels, window input, main
+/// thread times, the effects queue and the lent running game (loop, weather, view), absent while it opens.
 pub(crate) struct GameConsoleState<'a> {
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) panels: &'a mut GamePanels,
@@ -41,18 +38,17 @@ pub(crate) struct GameConsoleState<'a> {
 }
 
 impl GameConsoleState<'_> {
-  /// The settings group the window opens by, which it reads only as it opens.
+  /// Settings group read only when the window opens.
   const WINDOW_GROUP: &'static str = "window.";
 
-  /// What a window setting says of when it is taken.
+  /// Note on when a window setting takes effect.
   const WINDOW_NEXT_START: &'static str = "The window takes it the next time the game starts";
 
-  /// What a line asking the game answers while none runs, and what a panel says of a control the console would refuse
-  /// so.
+  /// Answer to game reads while no game runs, also shown by panels for such controls.
   pub(crate) const NO_GAME: &'static str = "No game runs yet: the level is still opening";
 
-  /// Asks the running game `read`, answered once the loop read it between two ticks, which wakes the main thread; at
-  /// once where no game runs yet.
+  /// Asks the running game `read`, answered once the loop reads it between ticks and wakes the main thread; at once
+  /// when no game runs.
   pub(crate) fn ask<Q: GameRead>(&self, read: Q) -> ConsoleReply {
     let Some(game) = self.get_loop() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
@@ -61,11 +57,9 @@ impl GameConsoleState<'_> {
     ConsoleReply::Later(read.ask(game, Q::describe, ConsoleReply::LOST))
   }
 
-  /// Sends `command` to the running game's loop, answering `done` once the tick that takes it took it, or
-  /// `Not taken: <why>` where the state refused it; at once, why not where the loop does not take it: no game runs
-  /// yet, or the loop's refusal (`GameLoop::send`: a replay lets live commands go, or it stopped). While the game is
-  /// paused no tick comes to answer, so it answers `done` at once with that the tick taking it waits for the game to
-  /// step again, a refusal then left to the log as the player's commands leave theirs.
+  /// Sends `command` to the loop, answering `done` once its tick takes it or `Not taken: <why>` when the state refuses.
+  /// Refused at once with no game or when the loop refuses (`GameLoop::send`: replay or stopped). While paused it
+  /// answers `done` at once with a note, leaving a later refusal to the log.
   pub(crate) fn send(&self, command: GameCommand, done: &str) -> ConsoleReply {
     let Some(game) = self.get_loop() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
@@ -96,12 +90,12 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// How a command the loop or the state did not take is said, for `refusal`.
+  /// Describes a command refusal.
   fn describe_not_taken(refusal: impl Display) -> String {
     format!("Not taken: {refusal}")
   }
 
-  /// Runs `act` on the running game's pace, answering what it answers; where no game runs yet, that none does.
+  /// Runs `act` on the running game's pace, or answers that no game runs.
   pub(crate) fn with_pace(&self, act: impl FnOnce(&GameConsolePace<'_>) -> ConsoleReply) -> ConsoleReply {
     match self.get_loop() {
       Some(game_loop) => act(&GameConsolePace { game_loop }),
@@ -109,8 +103,7 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// Runs `act` on what the running game's view follows, answering what it answers, at once or later; where no game
-  /// runs yet, that none does.
+  /// Runs `act` on what the view follows, answering now or later, or answers that no game runs.
   pub(crate) fn with_camera<R: Into<ConsoleReply>>(
     &self,
     act: impl FnOnce(&GameConsoleCamera<'_>) -> R,
@@ -125,7 +118,7 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// Runs `act` on the running game's weather, answering what it answers; where no game runs yet, that none does.
+  /// Runs `act` on the running game's weather, or answers that no game runs.
   pub(crate) fn with_weather(
     &mut self,
     act: impl FnOnce(&mut GameConsoleWeather<'_>) -> ConsoleAnswer,
@@ -136,7 +129,7 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// Runs `act` on the running game's level music, answering what it answers; where no game runs yet, that none does.
+  /// Runs `act` on the level music, or answers that no game runs.
   pub(crate) fn with_music(&self, act: impl FnOnce(&GameConsoleMusic<'_>) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.game.as_ref() {
       Some(game) => act(&game.music),
@@ -144,8 +137,7 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// Runs `act` on the running view's recent frame times, answering what it answers; where no game runs yet, that none
-  /// does.
+  /// Runs `act` on recent frame times, or answers that no game runs.
   pub(crate) fn with_frame_times(&self, act: impl FnOnce(&Mutex<GameFrameTimes>) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.game.as_ref() {
       Some(game) => act(game.frame_times),
@@ -153,8 +145,7 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// Runs `act` on what A-Life told the running game, answering what it answers; where no game runs yet, that none
-  /// does.
+  /// Runs `act` on the A-Life history, or answers that no game runs.
   pub(crate) fn with_alife_history(&self, act: impl FnOnce(&GameAlifeHistory) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.game.as_ref() {
       Some(game) => act(game.alife_history),
@@ -162,8 +153,7 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// Runs `act` on what the running game's loop last published of its ticks' costs, answering what it answers; where
-  /// no game runs yet, that none does.
+  /// Runs `act` on the loop's last published tick costs, or answers that no game runs.
   pub(crate) fn with_tick_times(&self, act: impl FnOnce(&GameTickTimes) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.get_loop() {
       Some(game_loop) => act(&GameTickTimes::read(game_loop)),
@@ -171,20 +161,20 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// The running game's loop, none while the game opens.
+  /// Returns the running game's loop, `None` while it opens.
   fn get_loop(&self) -> Option<&GameLoop<GameState>> {
     self.game.as_ref().map(|game| game.game_loop)
   }
 
-  /// The settings groups of the keys bound in place of the tree's, main and second.
+  /// Settings group of key bindings overriding the tree's, main and secondary.
   pub(crate) const BINDINGS: &'static str = "input.bindings";
   pub(crate) const BINDINGS_SECONDARY: &'static str = "input.bindings_secondary";
 
-  /// The setting `sensitivity` sets.
+  /// Setting `sensitivity` sets.
   pub(crate) const SENSITIVITY: &'static str = "input.sensitivity";
 
-  /// Binds the action `argument` names to the key it names next, in the bindings group `group`, by SDL's name (an
-  /// X-Ray name read as SDL's), or to none, restoring the tree's; shows the binding where it names no key.
+  /// Binds the action in `argument` to the next key, by SDL name (X-Ray names read as SDL's), in bindings `group`, or
+  /// to none to restore the tree's. Shows the binding when no key is named.
   pub(crate) fn bind(&mut self, group: &str, argument: Option<&str>) -> ConsoleAnswer {
     let line: &str = argument.unwrap_or_default().trim();
     let (name, key) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
@@ -211,7 +201,7 @@ impl GameConsoleState<'_> {
     self.set_or_show(&path, Some(&sdl))
   }
 
-  /// Sets the setting at `path` to `value`, or shows it where there is none.
+  /// Sets the setting at `path` to `value`, or shows it when `None`.
   pub(crate) fn set_or_show(&mut self, path: &str, value: Option<&str>) -> ConsoleAnswer {
     match value.map(str::trim).filter(|value| !value.is_empty()) {
       Some(value) => self.set_variable(path, value),
@@ -231,8 +221,7 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// Saves the settings changed since the last save into the settings file, answering where; nothing to save is said
-  /// so.
+  /// Saves settings changed since the last save to the settings file, answering where, or that nothing changed.
   pub(crate) fn save(&mut self) -> ConsoleAnswer {
     let count: usize = self.settings.count_unsaved();
 
@@ -243,7 +232,7 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// How a save of `count` settings to `file` is said.
+  /// Describes a save of `count` settings to `file`.
   fn describe_saved(count: usize, file: &Path) -> String {
     format!(
       "Saved {count} {} to '{}'",
@@ -263,7 +252,7 @@ impl ConsoleContext for GameConsoleState<'_> {
       .collect()
   }
 
-  /// Sets the setting at the path `name` in the store, answering it as it now reads, held to the renderer's bounds.
+  /// Sets setting `name` within renderer bounds, answering its new value.
   fn set_variable(&mut self, name: &str, value: &str) -> ConsoleAnswer {
     let entry: GameSettingEntry = match self.settings.set(name, value) {
       Ok(entry) => entry,
@@ -278,8 +267,8 @@ impl ConsoleContext for GameConsoleState<'_> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// What the setting at the path `name` takes as the store's settings hold it (`GameSettingDescription`): its kind,
-  /// its words or the bounds a value is held to, and for the window's when it is taken.
+  /// Describes setting `name` (`GameSettingDescription`): kind, words or bounds, and for window settings when they
+  /// apply.
   fn describe_variable(&self, name: &str) -> Option<Vec<String>> {
     let mut lines: Vec<String> = GameSettingDescription::of(self.settings.get(), name)?.get_lines();
 

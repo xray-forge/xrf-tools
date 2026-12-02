@@ -2,25 +2,23 @@ use std::time::{Duration, Instant};
 
 use crate::memory::game_process_memory::GameProcessMemory;
 
-/// The game process's memory as the readout, the graphics panel and the control's reads show it: read at most once a
-/// period on the main thread as the developer layer builds, never a frame, the last read kept for every reader. A read
-/// that fails is kept as none, which the readout shows as a dash, and is logged once a run.
+/// Process memory for the readout, graphics panel and control reads, read at most once a period on the main thread
+/// during developer builds. A failed read is kept as `None`, shown as a dash and logged once per run.
 #[derive(Debug, Default)]
 pub(crate) struct GameMemoryWatch {
-  /// When it was last read, none before the first.
+  /// Last read time; `None` before the first.
   read_at: Option<Instant>,
-  /// What the last read answered, none where it failed or before the first.
+  /// Last read result; `None` after a failure or before the first.
   last: Option<GameProcessMemory>,
-  /// Whether a failed read was logged, so the next is not.
+  /// Whether a failure was already logged.
   is_failure_logged: bool,
 }
 
 impl GameMemoryWatch {
-  /// How long after one read the next may be made.
+  /// Minimum gap between reads.
   pub(crate) const PERIOD: Duration = Duration::from_secs(1);
 
-  /// Reads the process's memory through `read` at `now`, where a period passed since the last read or none was made;
-  /// otherwise keeps the last.
+  /// Reads memory through `read` at `now` when a period passed or none was made; otherwise keeps the last.
   pub(crate) fn read_if_due(&mut self, now: Instant, read: impl FnOnce() -> Result<GameProcessMemory, String>) {
     if self
       .read_at
@@ -44,7 +42,7 @@ impl GameMemoryWatch {
     }
   }
 
-  /// What the last read answered, none where it failed or before the first.
+  /// Returns the last read; `None` after a failure or before the first.
   pub(crate) fn get_last(&self) -> Option<GameProcessMemory> {
     self.last
   }

@@ -13,32 +13,26 @@ use crate::look::game_object_looks::GameObjectLooks;
 use crate::look::game_rest_poses::GameRestPoses;
 use crate::look::game_squad_place::GameSquadPlace;
 
-/// The looks of the creatures the game created during play, from their records' sections and the specific characters
-/// picked for them, not from a spawn packet. A monster stands as its section's `visual` (`CSE_ALifeMonsterAbstract`'s
-/// `set_visual`); a stalker as its character's `visual`, as `set_specific_character` sets it, its section's own being
-/// only its template's. No spawn group holds a creature, so it always stands. Its model is posed by the first frame of
-/// the cycle its class rests in (`GameRestPoses`). A trader the spawn placed keeps its packet's look, its visual its
-/// character's where its character names one, as the same call sets it.
-///
-/// A squad's members are created at one point and stand there until something moves them, so presentation draws them
-/// spread in a ring round it, by each member's place in its squad: for display alone, never in the state.
+/// Looks of creatures created during play, from their sections and specific characters rather than spawn packets.
+/// Monsters use their section's `visual`, stalkers their character's (`set_specific_character`), and spawned traders
+/// keep their packet look with the character's visual; each is posed by its class's rest cycle (`GameRestPoses`). Squad
+/// members created at one point are drawn in a ring around it, for display only.
 pub(crate) struct GameCreatureLooks;
 
 impl GameCreatureLooks {
-  /// The key a creature's section names its model by.
+  /// Section key naming a creature's model.
   const VISUAL_KEY: &'static str = "visual";
 
-  /// The extension a section may spell its visual with, which the model's name does not carry.
+  /// Visual extension sections may include, absent from model names.
   const VISUAL_EXTENSION: &'static str = ".ogf";
 
-  /// Metres between two neighbours of a squad's ring: wider than a stalker's arms held out in the bind pose (about
-  /// 1.8 m) and a dog or a snork's length, so no two members stand in each other.
+  /// Spacing between squad ring neighbours in metres, wider than a bind-pose stalker (about 1.8 m) or a dog, so members
+  /// never overlap.
   pub(crate) const RING_SPACING: f32 = 2.0;
 
-  /// A look for each creature `objects` holds that the game created, one `Arc` a visual, spread round its squad's
-  /// point: a monster by its section in `sections`, a stalker by its character in `characters`; none for one whose
-  /// section or character names no visual. Then each trader the spawn placed whose character names a visual, its look
-  /// in `spawned` with that visual. Each rests in its class's cycle from `poses`.
+  /// Lists looks for game-created creatures in `objects`, one `Arc` per visual, spread around their squad points:
+  /// monsters by `sections`, stalkers by `characters`, skipping those without a visual. Then adds spawned traders whose
+  /// character names a visual, using `spawned`; each rests in its class cycle from `poses`.
   pub(crate) fn list(
     objects: &ObjectRegistry,
     sections: &Ltx,
@@ -84,15 +78,14 @@ impl GameCreatureLooks {
     looks
   }
 
-  /// The visual of the specific character picked for trader `id`, none for an object that is no trader, has no
-  /// character yet, or whose character names none.
+  /// Returns the specific character visual of trader `id`, if it is a trader with a character naming one.
   fn find_character_visual<'a>(objects: &ObjectRegistry, characters: &'a Characters, id: ObjectId) -> Option<&'a str> {
     let character: &str = objects.get_traders().get(id)?.character.as_deref()?;
 
     Self::trim_visual(characters.find_character(character)?.get_visual()?)
   }
 
-  /// Each squad member's place in its squad, the commander first, as the groups table keeps them.
+  /// Returns each squad member's place in its squad, commander first, from the groups table.
   fn find_squad_places(objects: &ObjectRegistry) -> HashMap<ObjectId, GameSquadPlace> {
     let mut places: HashMap<ObjectId, GameSquadPlace> = HashMap::new();
 
@@ -107,8 +100,8 @@ impl GameCreatureLooks {
     places
   }
 
-  /// Where a member at `place` is drawn from its squad's point, in the engine's space: evenly round a ring whose
-  /// neighbours stand [`Self::RING_SPACING`] apart, on the point's own height; nothing for a squad of one.
+  /// Returns the engine-space offset of a member at `place` from its squad point: evenly on a ring with
+  /// [`Self::RING_SPACING`] between neighbours, at the point's height; zero for a squad of one.
   // todo: drop the ring once online AI places a squad's members where they stand.
   pub(crate) fn get_ring_offset(place: &GameSquadPlace) -> Vec3 {
     if place.count < 2 {
@@ -121,7 +114,7 @@ impl GameCreatureLooks {
     Vec3::new(radius * angle.cos(), 0.0, radius * angle.sin())
   }
 
-  /// Whether `record` is a monster, by the server class its engine class makes.
+  /// Returns whether `record` is a monster by its server class.
   fn is_monster(record: &ObjectRecord) -> bool {
     matches!(
       AlifeClass::from_cls_id(&record.class),
@@ -129,13 +122,12 @@ impl GameCreatureLooks {
     )
   }
 
-  /// The model `section` stands as, its extension dropped as the engine's model pool drops it; none where it names
-  /// none.
+  /// Returns `section`'s model name without extension, as the model pool drops it.
   fn find_visual<'a>(sections: &'a Ltx, section: &str) -> Option<&'a str> {
     Self::trim_visual(sections.section(section)?.get(Self::VISUAL_KEY)?)
   }
 
-  /// A visual as written, trimmed and its extension dropped; none where nothing is left.
+  /// Trims `visual` and drops its extension; `None` when empty.
   fn trim_visual(visual: &str) -> Option<&str> {
     let visual: &str = visual.trim();
     let stem: usize = visual.len().saturating_sub(Self::VISUAL_EXTENSION.len());

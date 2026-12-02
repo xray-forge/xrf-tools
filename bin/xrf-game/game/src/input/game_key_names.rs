@@ -1,10 +1,9 @@
-/// X-Ray's key names (`kW`, `kLSHIFT`, `kNUMPAD7`; `xrGame/xr_level_controller.cpp`'s `keyboards`, named for
-/// DirectInput's `DIK_` codes) read as SDL's (`W`, `Left Shift`, `Keypad 7`), which the platform binds keys by.
+/// Converts X-Ray key names (`kW`, `kLSHIFT`, `kNUMPAD7`, from `xrGame/xr_level_controller.cpp`'s `keyboards`) to SDL
+/// names (`W`, `Left Shift`, `Keypad 7`).
 pub struct GameKeyNames;
 
 impl GameKeyNames {
-  /// The SDL name of the key X-Ray names `name`, none for a name that is no key of X-Ray's keyboard (a mouse button,
-  /// a pad's).
+  /// Returns the SDL name of X-Ray key `name`; `None` for non-keyboard names such as mouse or pad buttons.
   pub fn to_sdl(name: &str) -> Option<String> {
     let key: &str = name.trim().strip_prefix('k')?;
 
@@ -28,7 +27,7 @@ impl GameKeyNames {
     (is_letter_or_digit || is_function).then(|| String::from(key))
   }
 
-  /// SDL's name of a key X-Ray names other than SDL with its `k` dropped.
+  /// Returns the SDL name of a key whose X-Ray name differs beyond the dropped `k`.
   fn rename(key: &str) -> Option<&'static str> {
     let sdl: &str = match key {
       "ESCAPE" => "Escape",

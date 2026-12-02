@@ -1,12 +1,11 @@
 use clap::ValueEnum;
 
-/// Whether the window's own keyboard, mouse and gamepads play from the start, as `--window-input` names it.
+/// Whether window input plays from the start, as `--window-input` names it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
 pub enum GameWindowInputArgument {
-  /// The window's input plays, as for anyone sitting at the game.
+  /// Window input plays.
   #[default]
   On,
-  /// Only the control endpoint's input plays, so a run an agent drives holds its pose whatever reaches the focused
-  /// window; the console's `window_input on` gives the window its input back.
+  /// Only control endpoint input plays, so an agent-driven run holds its pose; `window_input on` restores the window.
   Off,
 }

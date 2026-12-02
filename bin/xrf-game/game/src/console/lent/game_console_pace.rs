@@ -5,24 +5,21 @@ use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 
-/// The running game's loop as the pace commands are lent it for a line: the developer's hold put on or let go, and
-/// steps under it. Neither moves the state, so neither is recorded, and both work during a replay. Each answers once
-/// the loop took it, its pace published before.
+/// Loop lent to pace commands: the developer pause and steps. Neither changes state, so neither is recorded and both
+/// work during replays; each answers once the loop takes it.
 pub(crate) struct GameConsolePace<'a> {
-  /// The running game's loop, which takes the hold and the steps.
+  /// Running game loop.
   pub game_loop: &'a GameLoop<GameState>,
 }
 
 impl GameConsolePace<'_> {
-  /// The most ticks one step runs: an hour of the game at 100 ticks a second; a longer one is the game left running.
+  /// Maximum ticks per step: one game hour at 100 ticks per second.
   pub(crate) const MOST_TICKS: u64 = 360_000;
 
-  /// What a command sent while the game stands still adds to its answer: it waits for the tick that takes it.
+  /// Note added to commands sent while paused.
   pub(crate) const TAKEN_LATER: &'static str = "Taken once the game steps again";
 
-  /// `pause [on|off]`: holds the game for the developer where it stands, lets that hold go, or switches it with no
-  /// argument: a game the developer holds still runs again, one running or stepping is held. A step running ends with
-  /// either, held where it stands or running on.
+  /// Runs `pause [on|off]`: holds, releases or switches the developer pause. A running step ends either way.
   pub(crate) fn pause(&self, argument: Option<&str>) -> ConsoleReply {
     let is_held: bool = match GameConsoleSwitch::read(argument.unwrap_or_default()) {
       Ok(Some(switch)) => switch.is_on(),
@@ -44,8 +41,8 @@ impl GameConsolePace<'_> {
     }
   }
 
-  /// `step [ticks]`: runs the game `ticks` ticks, one with none, at its rate, then holds it for the developer, paused
-  /// or running before; refused for a count that is no whole number from 1 to [`Self::MOST_TICKS`].
+  /// Runs `step [ticks]`: runs `ticks` ticks (1 by default) at the normal rate, then pauses. Refuses counts outside 1
+  /// to [`Self::MOST_TICKS`].
   pub(crate) fn step(&self, argument: Option<&str>) -> ConsoleReply {
     let text: &str = argument.unwrap_or_default().trim();
     let ticks: Option<u64> = if text.is_empty() {
@@ -66,8 +63,7 @@ impl GameConsolePace<'_> {
     )
   }
 
-  /// What a pause answers once taken: where the game stands still, after the step it stopped where one ran, as
-  /// `Step to tick 4210 stopped: paused at tick 4105`.
+  /// Describes a taken pause, including a stopped step, as `Step to tick 4210 stopped: paused at tick 4105`.
   fn describe_paused(taken: LoopPaceTaken) -> ConsoleAnswer {
     ConsoleAnswer::succeed(vec![match (taken.pace, taken.ended_step) {
       (LoopPace::Paused { tick, .. }, Some(until)) => format!("Step to tick {until} stopped: paused at tick {tick}"),
@@ -77,8 +73,8 @@ impl GameConsolePace<'_> {
     }])
   }
 
-  /// What letting the developer's hold go answers once taken: running, or who still holds the game, after the step it
-  /// ended where one ran, as `Step to tick 4210 ended: running`.
+  /// Describes a taken resume: running, or who still holds the game, including an ended step, as `Step to tick 4210
+  /// ended: running`.
   fn describe_resumed(taken: LoopPaceTaken) -> ConsoleAnswer {
     let LoopPaceTaken { pace, ended_step } = taken;
     let names: Vec<&str> = pace.get_holds().iter().map(|reason| reason.get_name()).collect();
@@ -92,7 +88,7 @@ impl GameConsolePace<'_> {
     }])
   }
 
-  /// What a step answers once taken: how far it runs and where it pauses.
+  /// Describes a taken step: its end tick and where it pauses.
   fn describe_step(taken: LoopStepTaken) -> ConsoleAnswer {
     let LoopStepTaken { from, until } = taken;
     let ticks: u64 = until - from;

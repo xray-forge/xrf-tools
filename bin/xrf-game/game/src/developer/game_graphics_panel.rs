@@ -13,36 +13,35 @@ use crate::developer::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::timing::game_tick_times::GameTickTimes;
 
-/// The game's side of the graphics panel: what it fills the panel with while it is open (the view's recent frame times
-/// as its strip, the latest frame report with the process's memory, the loop's tick times, the main thread's times, and
-/// the settings the panel edits as the store holds them), and the console lines its asks become, so a setting changed in the panel is set as
-/// the console sets it, held to the same bounds and refused the same way, the answer shown in the drawer.
+/// Game side of the graphics panel: fills it while open with frame times, the frame report and process memory, tick and
+/// main thread times, and editable settings. Its asks become console lines, so settings are bounded and refused as the
+/// console does.
 #[derive(Debug, Default)]
 pub(crate) struct GameGraphicsPanel {
   view: DeveloperGraphicsPanel,
-  /// The settings the panel was last handed, so their list is made again only once they change.
+  /// Settings last handed over, so the list rebuilds only on change.
   shown: Option<GameSettings>,
 }
 
 impl GameGraphicsPanel {
-  /// How far back the strip reaches, as `frame_times` does unless given another span.
+  /// Strip span, matching the `frame_times` default.
   const STRIP_SPAN: Duration = Duration::from_secs(5);
 
-  /// The groups of settings the panel shows: what the frames and the view draw with, and how the view is upscaled.
+  /// Settings groups shown: frame, view and upscaling.
   const GROUPS: [GameSettingsGroup; 3] = [
     GameSettingsGroup::Render,
     GameSettingsGroup::View,
     GameSettingsGroup::Upscaling,
   ];
 
-  /// The setting the panel's switch sets: whether each pass is timed on the GPU.
+  /// Setting of the panel's GPU pass timing switch.
   const GPU_TIMED_PATH: &'static str = "render.is_gpu_timed";
 
   pub(crate) fn get_view_mut(&mut self) -> &mut DeveloperGraphicsPanel {
     &mut self.view
   }
 
-  /// The strip `times` make, oldest first, with their median, p99 and the `frame_times` line; empty for none.
+  /// Creates the strip from `times`, oldest first, with median, p99 and the `frame_times` line.
   fn create_strip(times: Vec<f32>) -> DeveloperFrameStrip {
     GameFrameTimesSummary::of(times.clone()).map_or_else(DeveloperFrameStrip::default, |summary| DeveloperFrameStrip {
       times,
@@ -52,7 +51,7 @@ impl GameGraphicsPanel {
     })
   }
 
-  /// The settings of `store` in the panel's groups, in path order.
+  /// Lists `store` settings in the panel groups, by path.
   fn list_settings(store: &GameSettingsStore) -> Vec<DeveloperSetting> {
     store
       .get_entries()
@@ -68,10 +67,8 @@ impl GamePanelSource for GameGraphicsPanel {
     self.get_view_mut()
   }
 
-  /// Fills the panel: the strip from the lent frame times, copied under their lock and sorted after; the latest frame
-  /// report and the process's memory as last read; the lent loop's tick times as it last published them; the main
-  /// thread's times as last recorded; and the settings of the lent store, listed again only where they changed since
-  /// the last fill.
+  /// Fills the panel: frame times copied under lock and sorted after, the latest report and memory, tick and main
+  /// thread times, and settings relisted only when changed.
   fn fill(&mut self, lent: &GamePanelLent<'_>) {
     let store: &GameSettingsStore = lent.settings;
     let times: Vec<f32> = lent
@@ -101,7 +98,7 @@ impl GamePanelSource for GameGraphicsPanel {
     }
   }
 
-  /// What the panel asked of the settings since the last take, each as the console line that sets it.
+  /// Takes settings asks as console lines.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     self
       .view

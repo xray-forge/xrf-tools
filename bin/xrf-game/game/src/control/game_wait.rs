@@ -13,32 +13,31 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 use crate::time::game_clock::GameClock;
 
-/// A wait the control endpoint took, answered once its goal is met or cannot be: polled each frame and whenever the
-/// loop or the log's watch wakes the main thread, never waited on. A tick or time goal fails at once where the loop
-/// stands still short of it or stopped; every goal fails at its own timeout, naming where the loop stood. A goal met
-/// before the console line run with it answered is held until that answer is heard, so a met wait always carries it.
+/// Wait taken by the control endpoint, polled each frame and on loop or log wakes. Tick and time goals fail at once
+/// when the loop is stopped or stands still short of them; every goal fails at its timeout. A met goal is held until
+/// its console line answers, so a met wait always carries that answer.
 #[derive(Debug)]
 pub(crate) struct GameWait {
-  /// The request's id, which its answer carries.
+  /// Request id.
   pub id: String,
-  /// What it waits for.
+  /// Goal.
   pub goal: GameWaitGoal,
-  /// How long it was given, as its failure names it.
+  /// Timeout, named in the failure.
   pub timeout: Duration,
-  /// When it fails unmet.
+  /// Deadline.
   pub deadline: Instant,
-  /// The console line run once it was armed, until its answer is heard.
+  /// Console line run once armed, until its answer is heard.
   pub console: Option<GameConsoleTicket>,
-  /// The answer's lines of the console line run with it, once heard.
+  /// Console line answer, once heard.
   pub console_lines: Option<Vec<String>>,
-  /// Whether its goal was met, held while its console line is unheard.
+  /// Whether the goal was met, held while the console line is unheard.
   is_met: bool,
-  /// The record a log goal met, kept until the wait is answered.
+  /// Record a log goal met.
   entry: Option<LogEntry>,
 }
 
 impl GameWait {
-  /// A wait for `goal` taken at `now`, failing unmet `timeout` later, with no console line.
+  /// Creates a wait for `goal` taken at `now`, failing after `timeout`, without a console line.
   pub(crate) fn new(id: String, goal: GameWaitGoal, timeout: Duration, now: Instant) -> Self {
     Self {
       id,
@@ -52,8 +51,7 @@ impl GameWait {
     }
   }
 
-  /// Hears the answer of the console line run with it: kept for its own answer, or the reason it fails at once where
-  /// the line was refused, as a refused line can meet nothing.
+  /// Records the console line's answer; returns a failure reason when the line was refused, since it can meet nothing.
   pub(crate) fn hear_console(&mut self, answer: ConsoleAnswer) -> Option<String> {
     self.console = None;
 
@@ -66,10 +64,9 @@ impl GameWait {
     None
   }
 
-  /// Its answer at `now` against `game_loop`, the running game's, none while no game runs: met (the tick, time of day
-  /// and simulation state the loop stood at, the record met and the console line's answer), once the console line run
-  /// with it answered; failed (the loop stopped or faulted, or stands still short of a tick or time goal once the
-  /// console line answered, or the timeout passed); or none while it waits.
+  /// Returns the answer at `now` against `game_loop` (`None` without a game). Met: tick, time of day, simulation state,
+  /// matched record and console answer, once the line answered. Failed: loop stopped or faulted, stands still short of
+  /// a tick or time goal, or timeout; `None` while waiting.
   pub(crate) fn check(
     &mut self,
     game_loop: Option<&GameLoop<GameState>>,
@@ -125,8 +122,7 @@ impl GameWait {
     (now >= self.deadline).then(|| Err(self.describe_timeout(latest.as_deref(), pace.as_ref())))
   }
 
-  /// The answer of a goal met at `frame`, the latest, with the loop at `pace`, the log's record where it met one, and
-  /// the console line's answer where one was run.
+  /// Describes a goal met at the latest `frame` with loop `pace`, plus the matched record and console answer.
   fn describe_met(&mut self, frame: Option<&LoopFrame<GameFrame>>, pace: Option<&LoopPace>) -> Value {
     let mut met: Map<String, Value> = Map::new();
 
@@ -148,8 +144,8 @@ impl GameWait {
     Value::Object(met)
   }
 
-  /// Why it failed at its timeout: its goal met but its console line unheard, or where the loop stood, at `frame` and
-  /// `pace`, or that none runs yet.
+  /// Describes a timeout: goal met but console line unheard, or where the loop stood at `frame` and `pace`, or that
+  /// none runs.
   fn describe_timeout(&self, frame: Option<&LoopFrame<GameFrame>>, pace: Option<&LoopPace>) -> String {
     let waited: f64 = self.timeout.as_secs_f64();
 

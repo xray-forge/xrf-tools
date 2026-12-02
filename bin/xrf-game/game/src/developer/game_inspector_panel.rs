@@ -21,24 +21,22 @@ use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
-/// The game's side of the inspector: the object it shows, followed from what the console or a panel last asked to
-/// inspect and read from the loop four times a second at most while open, one read in flight; and the pick of a click
-/// on the view, its answer polled, never waited on, a drawn object's slot then read to the id standing in it, which is
-/// inspected through the console's `inspect` so the drawer says it and every path ends in one place. While open it
-/// outlines the object shown in the view, from the moment it is asked until a read finds it gone (`get_outline`).
+/// Game side of the inspector: follows the last object asked for, reading it from the loop at most four times a second
+/// while open, one read in flight. A view click is picked asynchronously, and the drawn slot resolved to an object id
+/// is inspected through the console's `inspect`, so every path ends in one place. While open it outlines the object
+/// from the ask until a read finds it gone (`get_outline`).
 pub(crate) struct GameInspectorPanel {
   view: DeveloperInspectorPanel,
   read: GamePanelRead<GameInspectRead>,
-  /// The answer of the pick in flight, none while none is.
+  /// Pick in flight.
   pick: Option<Pending<XrfResult<RenderPick>>>,
-  /// The object shown, none before the first.
+  /// Object shown; `None` before the first.
   shown: Option<ObjectId>,
-  /// Where the last read of the object shown placed it, none before one came.
+  /// Position from the last read; `None` before one came.
   place: Option<Vec3>,
-  /// Whether a read of the object shown found none: the registry let it go, or never held it.
+  /// Whether a read found the object missing from the registry.
   is_gone: bool,
-  /// The object outlined in the view as the panel was last filled: the one shown while it stands, none while the panel
-  /// is shut.
+  /// Object outlined at the last fill; `None` while shut.
   outline: Option<GamePanelOutline>,
   asks: Vec<GamePanelAsk>,
 }
@@ -59,10 +57,10 @@ impl Default for GameInspectorPanel {
 }
 
 impl GameInspectorPanel {
-  /// How long after one read the next may be asked: four times a second.
+  /// Minimum gap between reads: four a second.
   const PERIOD: Duration = Duration::from_millis(250);
 
-  /// What the panel says before anything is inspected.
+  /// Message before anything is inspected.
   const NOTHING: &'static str = "Nothing inspected: in tools mode (F10) or with the console open, click an object on \
      the view or a row of the A-Life panel, or enter inspect <id>";
 
@@ -70,7 +68,7 @@ impl GameInspectorPanel {
     &mut self.view
   }
 
-  /// Asks the lent view what it draws under `click`, where a game runs to resolve what it meets.
+  /// Asks the view what it draws under `click`, when a game runs to resolve it.
   fn pick_at(&mut self, lent: &GamePanelLent<'_>, click: DeveloperViewClick) {
     let inspector: &mut DeveloperInspector = self.view.get_inspector_mut();
 
@@ -88,8 +86,7 @@ impl GameInspectorPanel {
     inspector.picked = Some(format!("Picking at {:.0}, {:.0}", click.x, click.y));
   }
 
-  /// Takes the answer of the pick in flight where it came: a drawn object's slot is read to the object standing in it;
-  /// the level or nothing is said so.
+  /// Takes an arrived pick: a drawn object's slot is resolved to its object; the level or nothing is reported as such.
   fn poll_pick(&mut self, lent: &GamePanelLent<'_>) {
     let Some(answer) = self.pick.as_mut().and_then(|pick| pick.try_take(lent.now)) else {
       return;
@@ -131,8 +128,8 @@ impl GameInspectorPanel {
     self.view.get_inspector_mut().picked = Some(picked);
   }
 
-  /// Follows the object last asked to inspect where it is not the one shown, asking it at once, the last pick's note
-  /// let go.
+  /// Switches to the object last asked for when it differs from the shown one, reading it at once and dropping the pick
+  /// note.
   fn follow(&mut self, lent: &GamePanelLent<'_>) {
     let Some(id) = lent.inspected.filter(|id| self.shown != Some(*id)) else {
       return;
@@ -158,8 +155,8 @@ impl GameInspectorPanel {
     }
   }
 
-  /// Takes the answer of the read in flight where it came: a picked slot's object becomes the one shown and is
-  /// inspected through the console; the object shown is shown again, or said to be gone with its last lines kept.
+  /// Takes an arrived read: a picked slot's object becomes shown and is inspected through the console; the shown object
+  /// is refreshed, or marked gone with its last lines kept.
   fn poll_read(&mut self, now: Instant) {
     if !self.read.poll(now) {
       return;
@@ -200,7 +197,7 @@ impl GameInspectorPanel {
     }
   }
 
-  /// Shows `object`'s lines in `inspector`, each section's, or none.
+  /// Shows `object`'s section lines in `inspector`, or none.
   fn show_lines(inspector: &mut DeveloperInspector, object: Option<&GameInspectObject>) {
     inspector.object = object.map_or_else(Vec::new, GameInspectObject::describe_object);
     inspector.place = object.map_or_else(Vec::new, GameInspectObject::describe_place);
@@ -209,7 +206,7 @@ impl GameInspectorPanel {
     inspector.concerns = object.map_or_else(Vec::new, GameInspectObject::describe_concerns);
   }
 
-  /// How fresh what shows of `shown` is: waiting until a read of it came, lost once the loop stopped before answering.
+  /// Returns the age of `shown`'s data: waiting before the first read, lost once the loop stopped.
   fn find_answer_age(&self, shown: ObjectId, now: Instant) -> DeveloperAnswerAge {
     if self.read.is_lost() {
       return DeveloperAnswerAge::Lost;
@@ -227,9 +224,8 @@ impl GamePanelSource for GameInspectorPanel {
     self.get_view_mut()
   }
 
-  /// Fills the panel at the lent clock: picks at the lent click, takes the pick's answer and the read's where they
-  /// came, follows the object asked to inspect, asks the object shown again once due, none while no game runs, and
-  /// tells how fresh what it shows is.
+  /// Fills the panel: picks at the lent click, takes arrived answers, follows the asked object, reads it again when due
+  /// (not without a game), and shows the data's age.
   fn fill(&mut self, lent: &GamePanelLent<'_>) {
     let now: Instant = lent.now;
 
@@ -266,20 +262,19 @@ impl GamePanelSource for GameInspectorPanel {
     });
   }
 
-  /// Lets go of the read and the pick in flight while the panel is shut, so neither is taken as just come once it
-  /// opens again, and of the outline.
+  /// Drops the read, pick and outline while shut, so stale answers are not taken on reopening.
   fn shut(&mut self) {
     self.read.let_go();
     self.pick = None;
     self.outline = None;
   }
 
-  /// The object shown from the moment it is asked, before its first read places it, until a read finds it gone.
+  /// Returns the outlined object, from the ask until a read finds it gone.
   fn get_outline(&self) -> Option<GamePanelOutline> {
     self.outline
   }
 
-  /// The object a pick met, as the console line that inspects it.
+  /// Takes the picked object as a console line inspecting it.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     std::mem::take(&mut self.asks)
   }

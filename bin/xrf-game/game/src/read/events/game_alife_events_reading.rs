@@ -3,32 +3,31 @@ use serde::Serialize;
 use crate::read::events::game_alife_event_reading::GameAlifeEventReading;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 
-/// A page of A-Life's history: the newest events told after a tick, as many as asked at most, with how many more
-/// matched past them, how many the history let go since the game began, and the ticks of the oldest and newest events
-/// it holds. What the bridge's `events` read writes and the console's `alife_events` says.
+/// Page of A-Life history: up to the requested newest events after a tick, with further matches, events dropped since
+/// start, and the oldest and newest held ticks. Written by the bridge `events` read and said by `alife_events`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameAlifeEventsReading {
-  /// The newest first.
+  /// Events, newest first.
   pub events: Vec<GameAlifeEventReading>,
-  /// How many events the history let go since the game began, to keep within its capacity.
+  /// Events dropped since start to stay within capacity.
   pub dropped: u64,
-  /// The tick of the oldest event the history holds, null while it holds none.
+  /// Oldest held tick; null when empty.
   pub oldest_tick: Option<u64>,
-  /// The tick of the newest event the history holds, null while it holds none.
+  /// Newest held tick; null when empty.
   pub newest_tick: Option<u64>,
-  /// How many more events told after the tick asked are held past the events listed.
+  /// Further matching events beyond those listed.
   pub more_matched: usize,
 }
 
 impl GameAlifeEventsReading {
-  /// How many events a read lists unless asked for more: the panels' 50.
+  /// Default listed events, the panels' 50.
   pub(crate) const ROWS: usize = 50;
 
-  /// What the console says while the history holds no event.
+  /// Console answer while the history is empty.
   pub(crate) const NOTHING_TOLD: &'static str = "A-Life told nothing since the game began";
 
-  /// The newest `rows` events of `history` told after `after_tick`, or of all it holds where none is given.
+  /// Creates a page of the newest `rows` events of `history` after `after_tick`, or of all when `None`.
   pub(crate) fn of(history: &GameAlifeHistory, after_tick: Option<u64>, rows: usize) -> Self {
     // The history holds its events in the order their ticks stepped, so those after the tick are its newest.
     let mut matched = history
@@ -45,8 +44,8 @@ impl GameAlifeEventsReading {
     }
   }
 
-  /// The console's lines: an event a line, the newest first, then how many more matched and how many the history let
-  /// go; or that it holds nothing yet.
+  /// Describes the page as console lines: one per event, newest first, then further and dropped counts, or that nothing
+  /// was told.
   pub(crate) fn describe(&self) -> Vec<String> {
     if self.newest_tick.is_none() {
       return vec![String::from(Self::NOTHING_TOLD)];

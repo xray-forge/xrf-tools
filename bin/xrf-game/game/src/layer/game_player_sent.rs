@@ -1,11 +1,10 @@
 use xrf_game_movement::MovementInputKind;
 
-/// An input the player's layer sent the loop that the loop took into its channel: what it asked, and the latest frame's
-/// tick read once it was sent, which bounds the tick that takes it.
+/// Player input taken into the loop channel, with the latest frame tick at send time, which bounds the taking tick.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct GamePlayerSent {
-  /// The latest frame's tick read once the input was sent.
+  /// Latest frame tick at send time.
   pub tick: u64,
-  /// What it asked.
+  /// Input kind.
   pub kind: MovementInputKind,
 }

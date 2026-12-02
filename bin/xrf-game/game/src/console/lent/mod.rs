@@ -1,4 +1,4 @@
-//! What a console line is lent of play and of the running game for that line.
+//! Play and running game state lent to console lines.
 
 pub(crate) mod game_console_camera;
 pub(crate) mod game_console_game;

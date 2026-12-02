@@ -8,16 +8,15 @@ use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::state::game_state::GameState;
 
-/// The goto read: where object `id` is shown (where it stands, or where its outermost holder does) and on which graph
-/// level, beside the actor's level. The console's `goto` asks it and stands the free camera by its report on the main
-/// thread, so nothing of it reaches the loop.
+/// `goto` read: where object `id` is shown (its own or its outermost holder's place), its graph level and the actor's.
+/// The console places the free camera from it on the main thread, so nothing reaches the loop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameGotoRead {
   pub id: ObjectId,
 }
 
 impl GameGotoRead {
-  /// Object `id` as `objects` shows it, none where it holds no such object.
+  /// Copies object `id` as shown; `None` when unknown.
   fn copy(objects: &ObjectRegistry, id: ObjectId) -> Option<GameGotoObject> {
     let record: &ObjectRecord = objects.get_records().get(id)?;
     let mut shown: ObjectId = id;
@@ -53,7 +52,7 @@ impl GameRead for GameGotoRead {
     }
   }
 
-  /// Where the object is shown, or why it cannot be.
+  /// Describes where the object is shown, or why it cannot be.
   fn describe(report: GameGotoReport) -> ConsoleAnswer {
     match report.find_shown() {
       Ok(object) => ConsoleAnswer::succeed(report.describe_place(object)),

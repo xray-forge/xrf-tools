@@ -6,10 +6,8 @@ use xrf_level_source::LevelAudio;
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_tree::GameTree;
 
-/// What the run reads of its game tree once and keeps for every game and level played on it: the tree mounted, its
-/// configs (`system.ltx` resolved once, every other config read through the same store), its game materials, and the
-/// audio server every shown level plays through. It outlives each game and level, as the window and the renderer
-/// (`GameShell`) do on the main thread.
+/// Tree data read once and kept for every game and level: the mounted tree, configs, game materials and the audio
+/// server. It outlives each game and level, like the window and renderer (`GameShell`).
 pub struct GameHost {
   tree: GameTree,
   configs: Arc<GameConfigs>,
@@ -18,7 +16,7 @@ pub struct GameHost {
 }
 
 impl GameHost {
-  /// The host of `tree`, its `configs` and `materials` read, its levels heard through `audio`.
+  /// Creates the host of `tree` with its `configs`, `materials` and `audio`.
   pub fn new(tree: GameTree, configs: GameConfigs, materials: GameMtlFile, audio: LevelAudio) -> Self {
     Self {
       tree,
@@ -40,7 +38,7 @@ impl GameHost {
     &self.materials
   }
 
-  /// Where a shown level is heard: a clone shares the one server.
+  /// Returns the level audio; clones share one server.
   pub fn get_audio(&self) -> &LevelAudio {
     &self.audio
   }

@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 use xrf_game_objects::ObjectId;
 
-/// An object or squad the A-Life read weighs for its lists: its id and its squared distance from the player.
+/// Object or squad weighed for the lists: id and squared distance from the player.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameAlifeNear {
   pub id: ObjectId,
@@ -10,8 +10,8 @@ pub(crate) struct GameAlifeNear {
 }
 
 impl GameAlifeNear {
-  /// The `rows` nearest of `weighed`, the nearest first, ties by id so the order is the same every read: picked before
-  /// they are sorted, so a read over many online objects sorts only the rows it keeps.
+  /// Keeps the `rows` nearest of `weighed`, nearest first with ties by id; selects before sorting, so only kept rows
+  /// are sorted.
   pub(crate) fn keep_nearest(mut weighed: Vec<Self>, rows: usize) -> Vec<Self> {
     if rows == 0 {
       return Vec::new();
@@ -26,7 +26,7 @@ impl GameAlifeNear {
     weighed
   }
 
-  /// The nearer first, then the lower id.
+  /// Orders by distance, then id.
   fn compare(&self, other: &Self) -> Ordering {
     self
       .squared

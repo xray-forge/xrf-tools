@@ -13,8 +13,7 @@ use xrf_vfs::{XrayRevision, XraySearch};
 
 use crate::host::game_tree::GameTree;
 
-/// A level of the game tree, opened: what the world shows, where the player starts on it, and its environment (the
-/// game's weather configs and which cycles the level offers), none where they do not read.
+/// Opened game tree level: world data, player start and environment (weather configs and offered cycles), if readable.
 pub struct GameLevel {
   snapshot: Arc<SessionSnapshot<SelectedLevel>>,
   start: Option<LevelStart>,
@@ -22,14 +21,14 @@ pub struct GameLevel {
 }
 
 impl GameLevel {
-  /// Metres above the level's origin the camera stands where the level names no start.
+  /// Camera height above the origin in metres when the level names no start.
   const FALLBACK_HEIGHT: f32 = 2.0;
 
-  /// Opens the level `name` of `tree`, reading on `pool` as its reads fan out.
+  /// Opens level `name` of `tree`, fanning reads out on `pool`.
   ///
   /// # Errors
   ///
-  /// Returns why the level cannot be read: the tree names no such level, or its files do not read.
+  /// Returns an error when the level is unknown or its files do not read.
   pub fn open(tree: &GameTree, name: &str, pool: &ThreadPool) -> XrfResult<Self> {
     let levels: Vec<String> = tree.list_levels()?;
 
@@ -79,13 +78,13 @@ impl GameLevel {
     &self.snapshot
   }
 
-  /// The level's environment as the load read it, none where it does not read.
+  /// Returns the environment, if it was read.
   pub fn get_environment(&self) -> Option<&Arc<LevelEnvironment>> {
     self.environment.as_ref()
   }
 
-  /// Where the player's camera starts, in the engine's space: the level's start (an arrival or the actor's eye under
-  /// open sky), else above its origin looking along `+z`.
+  /// Returns the player's start camera in engine space: the level start (an arrival or the actor's eye under open sky),
+  /// else above the origin looking along `+z`.
   pub fn get_start_camera(&self) -> MovementCamera {
     let Some(start) = &self.start else {
       return MovementCamera::looking_at(

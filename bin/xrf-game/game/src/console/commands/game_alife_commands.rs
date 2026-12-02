@@ -9,12 +9,11 @@ use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::find::game_find_read::GameFindRead;
 
-/// The console's commands for A-Life and its objects: reads of its state between two of the loop's ticks, and of the
-/// history of what it told, which presentation keeps.
+/// Console commands for A-Life: state reads between loop ticks and the event history presentation keeps.
 pub(crate) struct GameAlifeCommands;
 
 impl GameAlifeCommands {
-  /// Puts A-Life's commands into `registry`: `find` is held to the bridge's `find` read's bounds, in the same words.
+  /// Registers A-Life commands; `find` uses the bridge `find` read's bounds and wording.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
       "alife_status",
@@ -39,8 +38,7 @@ impl GameAlifeCommands {
     ));
   }
 
-  /// Lists the newest events of A-Life's history, as many as `line` counts, held to the bridge's `events` read's
-  /// bounds by its own check.
+  /// Lists the newest A-Life events, as many as `line` asks, within the bridge `events` read's bounds.
   fn list_events(state: &GameConsoleState<'_>, line: &str) -> ConsoleAnswer {
     let mut words: SplitWhitespace<'_> = line.split_whitespace();
     let rows: Option<u64> = match words.next() {
@@ -67,8 +65,7 @@ impl GameAlifeCommands {
       .with_alife_history(|history| ConsoleAnswer::succeed(GameAlifeEventsReading::of(history, None, rows).describe()))
   }
 
-  /// Finds what `line` names, one word to look for and a count, as the bridge's `find` read does and held to its
-  /// bounds by its own check.
+  /// Finds objects matching `line`'s word, up to its count, as the bridge `find` read does and within its bounds.
   fn find(state: &GameConsoleState<'_>, line: &str) -> ConsoleReply {
     let mut words: SplitWhitespace<'_> = line.split_whitespace();
     let text: String = words.next().map(str::to_owned).unwrap_or_default();

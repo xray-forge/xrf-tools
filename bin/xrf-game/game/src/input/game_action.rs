@@ -3,8 +3,7 @@ use xrf_game_settings::GameBindingSettings;
 
 use crate::input::game_binding_press::GameBindingPress;
 
-/// An action a key is bound to, by X-Ray's name for it (`default_controls.ltx`, `bind <action> <key>`), as the tree,
-/// the settings file and the console's `bind` name it.
+/// Bindable action by its X-Ray name, as `default_controls.ltx`, the settings file and the console's `bind` name it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum GameAction {
   Forward,
@@ -15,14 +14,14 @@ pub enum GameAction {
   Crouch,
   Accel,
   SprintToggle,
-  /// Switching between walking and flight, the game's own, which Call of Pripyat binds to nothing.
+  /// Switch between walking and flight, the game's own, unbound in Call of Pripyat.
   Noclip,
-  /// Taking a screenshot, X-Ray's `kSCREENSHOT`, which its trees bind to F12.
+  /// Screenshot, X-Ray's `kSCREENSHOT`, bound to F12 in its trees.
   Screenshot,
 }
 
 impl GameAction {
-  /// Every action the game binds.
+  /// Every bound action.
   pub const ALL: [Self; 10] = [
     Self::Forward,
     Self::Back,
@@ -36,7 +35,7 @@ impl GameAction {
     Self::Screenshot,
   ];
 
-  /// Its X-Ray name.
+  /// Returns the X-Ray name.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Forward => "forward",
@@ -52,7 +51,7 @@ impl GameAction {
     }
   }
 
-  /// What it does, as completion hints it beside its name.
+  /// Returns the completion hint.
   pub fn get_title(self) -> &'static str {
     match self {
       Self::Forward => "moves forward",
@@ -68,12 +67,12 @@ impl GameAction {
     }
   }
 
-  /// The action X-Ray names `name`, none for one the game does not bind.
+  /// Parses the X-Ray `name` of a bound action.
   pub fn of_name(name: &str) -> Option<Self> {
     Self::ALL.into_iter().find(|action| action.get_name() == name.trim())
   }
 
-  /// The movement it drives while held, none for one that acts once as pressed.
+  /// Returns the movement driven while held, `None` for one-shot actions.
   pub fn get_movement(self) -> Option<MovementAction> {
     match self {
       Self::Forward => Some(MovementAction::Forward),
@@ -88,7 +87,7 @@ impl GameAction {
     }
   }
 
-  /// What it asks once as its key goes down, none for one that drives a movement while held.
+  /// Returns the one-shot ask on key down, `None` for held movements.
   pub(crate) fn get_press(self) -> Option<GameBindingPress> {
     match self {
       Self::Noclip => Some(GameBindingPress::Movement(MovementCommand::ToggleMode)),
@@ -97,7 +96,7 @@ impl GameAction {
     }
   }
 
-  /// The key the player bound it to in `bindings`, by its SDL name, none where the tree's binding stands.
+  /// Returns the player's SDL key name in `bindings`, `None` when the tree's binding stands.
   pub fn get_setting(self, bindings: &GameBindingSettings) -> Option<&str> {
     match self {
       Self::Forward => bindings.forward.as_deref(),

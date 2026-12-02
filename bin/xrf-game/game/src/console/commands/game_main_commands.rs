@@ -3,15 +3,14 @@ use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry};
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// The console's commands for what the main thread's work costs, read from what play keeps of it on the main thread,
-/// so they answer at once, while the level opens too.
+/// Console commands for main thread costs, answered at once from play's own record, also during loading.
 pub(crate) struct GameMainCommands;
 
 impl GameMainCommands {
-  /// The main thread's times' command.
+  /// Main thread times command.
   pub(crate) const MAIN_TIMES: &'static str = "main_times";
 
-  /// Puts the main thread's commands into `registry`.
+  /// Registers main thread commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
       Self::MAIN_TIMES,

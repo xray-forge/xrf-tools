@@ -6,33 +6,30 @@ use xrf_game_objects::ObjectId;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 
-/// Which of the developer layer's panels the game holds open, which object the inspector shows, whether tools mode is
-/// on, what the tools draw into the view and which picture it shows: set by the console's `panel`, `inspect`, `tools`,
-/// `draw` and `debug_view` commands, lent to each line as the settings are, and let go of as a window's close button
-/// shuts one. Whether the console's drawer is open is the developer layer's own, mirrored here as it turns so every
-/// reader of the layer context sees it. Forgotten at exit, so a drawing or a debug view forgotten on never reaches the
-/// next run.
+/// Developer presentation state: open panels, inspected object, tools mode, drawn kinds and debug view, set by `panel`,
+/// `inspect`, `tools`, `draw` and `debug_view` and by close buttons. The drawer's open state is mirrored here for every
+/// layer context reader. Nothing is saved, so a forgotten drawing or debug view never reaches the next run.
 #[derive(Debug, Default)]
 pub(crate) struct GamePanels {
   open: BTreeSet<DeveloperPanelKind>,
-  /// The object last asked to inspect, none before the first.
+  /// Object last asked to inspect; `None` before the first.
   inspected: Option<ObjectId>,
   is_tools: bool,
-  /// Whether the console's drawer is open, as the developer layer last took an event.
+  /// Whether the drawer is open, as the layer last saw it.
   is_drawer_open: bool,
-  /// The kinds drawn into the view, none at start.
+  /// Drawn kinds, none at start.
   drawn: BTreeSet<GameDrawKind>,
-  /// The picture the view shows, the normal one at start.
+  /// Debug view, normal at start.
   debug_view: GameDebugView,
 }
 
 impl GamePanels {
-  /// The kinds drawn into the view.
+  /// Returns the drawn kinds.
   pub(crate) fn get_drawn(&self) -> &BTreeSet<GameDrawKind> {
     &self.drawn
   }
 
-  /// Draws `kind` into the view, or stops drawing it, by `is_drawn`.
+  /// Sets whether `kind` is drawn.
   pub(crate) fn set_drawn(&mut self, kind: GameDrawKind, is_drawn: bool) {
     if is_drawn {
       self.drawn.insert(kind);
@@ -41,19 +38,18 @@ impl GamePanels {
     }
   }
 
-  /// The picture the view shows.
+  /// Returns the debug view.
   pub(crate) fn get_debug_view(&self) -> GameDebugView {
     self.debug_view
   }
 
-  /// Shows `view` in place of the picture shown before.
+  /// Shows `view`.
   pub(crate) fn set_debug_view(&mut self, view: GameDebugView) {
     self.debug_view = view;
   }
 
-  /// What the tools change of the view, a line each, so a measured run says it: what is drawn into it, as `Drawing:
-  /// squads, switch`, and the debug view shown in place of the normal picture, as `Debug view: ai_links`; none while
-  /// the view is drawn as it plays.
+  /// Describes tool changes to the view, so measurements note them: drawings as `Drawing: squads, switch` and the debug
+  /// view as `Debug view: ai_links`. Empty when the view is unchanged.
   pub(crate) fn describe_drawn(&self) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
 
@@ -78,49 +74,49 @@ impl GamePanels {
     self.open.contains(&kind)
   }
 
-  /// Opens `kind`, open already or not.
+  /// Opens `kind`.
   pub(crate) fn open(&mut self, kind: DeveloperPanelKind) {
     self.open.insert(kind);
   }
 
-  /// Shuts `kind`, shut already or not.
+  /// Shuts `kind`.
   pub(crate) fn shut(&mut self, kind: DeveloperPanelKind) {
     self.open.remove(&kind);
   }
 
-  /// Shuts each of `closed`, as their windows' close buttons did.
+  /// Shuts panels in `closed`, as their close buttons did.
   pub(crate) fn close(&mut self, closed: impl IntoIterator<Item = DeveloperPanelKind>) {
     for kind in closed {
       self.shut(kind);
     }
   }
 
-  /// The object the inspector shows, none before the first inspected; kept while the inspector is shut.
+  /// Returns the inspected object, kept while the inspector is shut.
   pub(crate) fn get_inspected(&self) -> Option<ObjectId> {
     self.inspected
   }
 
-  /// Whether tools mode is on: the bar's strip shows, and the layer has the keyboard and the mouse.
+  /// Returns whether tools mode is on: bar shown, input held by the layer.
   pub(crate) fn is_tools(&self) -> bool {
     self.is_tools
   }
 
-  /// Turns tools mode on or off.
+  /// Sets tools mode.
   pub(crate) fn set_tools(&mut self, is_tools: bool) {
     self.is_tools = is_tools;
   }
 
-  /// Whether the console's drawer is open.
+  /// Returns whether the drawer is open.
   pub(crate) fn is_drawer_open(&self) -> bool {
     self.is_drawer_open
   }
 
-  /// Marks the console's drawer open or shut, as the developer layer turned it.
+  /// Records the drawer's open state from the layer.
   pub(crate) fn set_drawer_open(&mut self, is_drawer_open: bool) {
     self.is_drawer_open = is_drawer_open;
   }
 
-  /// Shows object `id` in the inspector, opening it.
+  /// Inspects object `id`, opening the inspector.
   pub(crate) fn inspect(&mut self, id: ObjectId) {
     self.inspected = Some(id);
     self.open(DeveloperPanelKind::Inspector);

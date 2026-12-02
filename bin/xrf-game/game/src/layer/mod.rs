@@ -1,5 +1,5 @@
-//! Presentation as layers over the game: each takes the input the layers over it let through, moves on once a frame
-//! and draws, and the chain (`GameLayers`) runs them in order.
+//! Presentation layers over the game: each takes input passed from above, updates once per frame and draws, run in
+//! order by `GameLayers`.
 
 pub(crate) mod game_input_fate;
 pub(crate) mod game_layer;

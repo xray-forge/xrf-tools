@@ -5,12 +5,11 @@ use serde::Serialize;
 use crate::read::game_camera_reading::GameCameraReading;
 use crate::view::game_free_flight::GameFreeFlight;
 
-/// Where a free camera stands and faces, as an agent reads it, and how fast it flies: its camera as the camera readout
-/// shows it, the boost aside from the speed.
+/// Free camera as agents read it: camera as the readout shows it and flight speed without boost.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameFreeCameraReading {
-  /// Where it stands and faces.
+  /// Position and facing.
   #[serde(flatten)]
   pub camera: GameCameraReading,
   /// How fast it flies, in metres a second, the boost aside.

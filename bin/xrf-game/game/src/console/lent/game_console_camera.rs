@@ -16,28 +16,27 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// What the view follows as the camera commands are lent it for a line, with the running game's loop the actor's view
-/// is read from. Nothing here reaches the loop: the free camera is presentation's, so it is never recorded and works
-/// while the game is paused and during a replay.
+/// View target lent to camera commands, with the loop the actor's view is read from. Nothing reaches the loop: the free
+/// camera belongs to presentation, so it is never recorded and works while paused or replaying.
 pub(crate) struct GameConsoleCamera<'a> {
-  /// What the view follows, which the commands switch; shared, as `goto` stands the free camera once the loop answers.
+  /// View target the commands switch; shared, since `goto` places the free camera once the loop answers.
   pub viewpoint: &'a Arc<GameViewpoint>,
-  /// The running game's loop, the actor's view read from its latest frames.
+  /// Running game loop, source of the actor's view.
   pub game_loop: &'a GameLoop<GameState>,
 }
 
 impl GameConsoleCamera<'_> {
-  /// How far from an object `goto` stands the free camera, metres along the ground.
+  /// Horizontal `goto` distance from the object in metres.
   pub(crate) const GOTO_DISTANCE: f32 = 4.0;
 
-  /// How high over an object's feet `goto` stands the free camera, in metres.
+  /// `goto` camera height above the object's feet in metres.
   pub(crate) const GOTO_HEIGHT: f32 = 2.0;
 
-  /// How high over an object's feet `goto` looks, in metres: a stalker's chest, still above an item on the ground.
+  /// `goto` look height above the object's feet in metres, about chest height.
   pub(crate) const GOTO_LOOK_HEIGHT: f32 = 1.0;
 
-  /// `free_camera [on|off]`: has the view follow a free camera starting where the actor's view stands now, so nothing
-  /// jumps, or the actor again; switches with no argument.
+  /// Runs `free_camera [on|off]`: starts a free camera at the actor's current view, or follows the actor again;
+  /// switches without an argument.
   pub(crate) fn switch(&self, argument: Option<&str>) -> ConsoleAnswer {
     let is_free: bool = match GameConsoleSwitch::read(argument.unwrap_or_default()) {
       Ok(Some(switch)) => switch.is_on(),
@@ -48,9 +47,8 @@ impl GameConsoleCamera<'_> {
     if is_free { self.fly() } else { self.follow_actor() }
   }
 
-  /// `goto <id>`: asks the loop where object `id` is shown, then stands the free camera a few metres off it, looking at
-  /// it, starting the flight where none flies; answered once the loop read it. Refused for a line naming no id, an
-  /// object the registry holds none of, and one shown on another level than the actor's.
+  /// Runs `goto <id>`: asks the loop where object `id` is shown, then places the free camera a few metres off, looking
+  /// at it. Refuses a missing id, an unknown object, or one on another level than the actor's.
   pub(crate) fn go_to(&self, line: &str) -> ConsoleReply {
     let word: &str = line.trim();
     let Some(id) = word.parse::<u64>().ok().and_then(ObjectId::of_raw) else {
@@ -68,9 +66,8 @@ impl GameConsoleCamera<'_> {
     ))
   }
 
-  /// The free camera `goto` stands near an object shown at `target`: `GOTO_DISTANCE` off it along the ground on the
-  /// side the view stands, `from`, or before it along `-z` where the view stands over it or nowhere yet, raised
-  /// `GOTO_HEIGHT`, and looking at it `GOTO_LOOK_HEIGHT` up.
+  /// Returns the `goto` camera for an object at `target`: `GOTO_DISTANCE` off on the side of `from` (or along `-z` when
+  /// `from` is above or absent), `GOTO_HEIGHT` up, looking `GOTO_LOOK_HEIGHT` above its feet.
   pub(crate) fn place_near(target: Vec3, from: Option<Vec3>) -> MovementCamera {
     let away: Vec3 = from
       .and_then(|from| Vec3::new(from.x - target.x, 0.0, from.z - target.z).try_normalize())
@@ -82,8 +79,8 @@ impl GameConsoleCamera<'_> {
     )
   }
 
-  /// Stands the free camera of `viewpoint` near the object `report` found, at `now`, on the side the view drawn from
-  /// `feed` stands; or answers why it cannot.
+  /// Places the free camera of `viewpoint` near the object `report` found, on the side of the view from `feed`, or
+  /// answers why not.
   fn stand_near(
     report: &GameGotoReport,
     viewpoint: &GameViewpoint,
@@ -109,7 +106,7 @@ impl GameConsoleCamera<'_> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// Starts the free camera at the actor's view as the next frame would draw it.
+  /// Starts the free camera at the actor's next-frame view.
   fn fly(&self) -> ConsoleAnswer {
     let now: Instant = Instant::now();
     let Some(camera): Option<MovementCamera> = self.viewpoint.read_actor_camera(self.game_loop.get_feed(), now) else {
@@ -131,7 +128,7 @@ impl GameConsoleCamera<'_> {
     )])
   }
 
-  /// Has the view follow the actor again.
+  /// Follows the actor again.
   fn follow_actor(&self) -> ConsoleAnswer {
     ConsoleAnswer::succeed(vec![String::from(if self.viewpoint.follow_actor() {
       "Free camera off: the view follows the actor"

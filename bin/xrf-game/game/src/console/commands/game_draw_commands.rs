@@ -9,13 +9,12 @@ use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 
-/// The console's commands for what the developer's tools draw into the view and which picture it shows:
-/// presentation's, held with the panels and never saved, so they work whether a game runs or not, while paused and
-/// during a replay, and nothing of them is sent to the loop or recorded. The tools bar's View menu runs them as lines.
+/// Console commands for tool drawings and debug views. They belong to presentation, are never saved, recorded or sent
+/// to the loop, and work without a game, while paused and during replays. The View menu runs them as lines.
 pub(crate) struct GameDrawCommands;
 
 impl GameDrawCommands {
-  /// Puts the drawing's commands into `registry`.
+  /// Registers drawing commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(
       ConsoleCommand::new(
@@ -50,13 +49,13 @@ impl GameDrawCommands {
     );
   }
 
-  /// The drawing's command.
+  /// Drawing command.
   pub(crate) const DRAW: &'static str = "draw";
 
-  /// The debug view's command.
+  /// Debug view command.
   pub(crate) const DEBUG_VIEW: &'static str = "debug_view";
 
-  /// The line that draws `kind` where `is_drawn`, and stops drawing it otherwise.
+  /// Creates the line that switches drawing of `kind` to `is_drawn`.
   pub(crate) fn create_line(kind: GameDrawKind, is_drawn: bool) -> String {
     format!(
       "{} {} {}",
@@ -66,13 +65,13 @@ impl GameDrawCommands {
     )
   }
 
-  /// The line that shows `view`, the normal picture's being `debug_view off`.
+  /// Creates the line that shows `view`; the normal picture is `debug_view off`.
   pub(crate) fn create_debug_view_line(view: GameDebugView) -> String {
     format!("{} {}", Self::DEBUG_VIEW, view.get_name())
   }
 
-  /// Lists every kind where `line` names none; else draws the kind it names or stops, as it says, or switches it;
-  /// refused for a kind not in the list or a state neither on nor off.
+  /// Lists kinds when `line` names none, else sets or switches the named kind. Refuses unknown kinds and states other
+  /// than on or off.
   pub(crate) fn run(panels: &mut GamePanels, line: &str) -> ConsoleAnswer {
     let mut words: SplitWhitespace<'_> = line.split_whitespace();
     let Some(name) = words.next() else {
@@ -99,8 +98,8 @@ impl GameDrawCommands {
     ConsoleAnswer::succeed(vec![Self::describe(panels, kind)])
   }
 
-  /// Lists every picture where `line` names none, the one shown marked; else shows the view it names; refused for a
-  /// name no view has or a word past it.
+  /// Lists views when `line` names none, marking the shown one, else shows the named view. Refuses unknown names and
+  /// extra words.
   pub(crate) fn run_debug_view(panels: &mut GamePanels, line: &str) -> ConsoleAnswer {
     let mut words: SplitWhitespace<'_> = line.split_whitespace();
     let Some(name) = words.next() else {
@@ -124,7 +123,7 @@ impl GameDrawCommands {
     ConsoleAnswer::succeed(vec![format!("Showing {}: {}", view.get_name(), view.describe())])
   }
 
-  /// Every kind a line: its name, whether it is drawn, and what it draws in which colours.
+  /// Returns one line per kind: name, drawn state and colours.
   fn list(panels: &GamePanels) -> Vec<String> {
     GameDrawKind::ALL
       .into_iter()
@@ -132,7 +131,7 @@ impl GameDrawCommands {
       .collect()
   }
 
-  /// Every picture a line: its name, marked `(shown)` where shown, and what it shows in which colours.
+  /// Returns one line per view: name, `(shown)` mark and colours.
   fn list_debug_views(panels: &GamePanels) -> Vec<String> {
     GameDebugView::ALL
       .into_iter()
@@ -148,12 +147,12 @@ impl GameDrawCommands {
       .collect()
   }
 
-  /// `kind` with whether it is drawn, as `draw squads on`.
+  /// Describes `kind` with its drawn state, as `draw squads on`.
   fn describe(panels: &GamePanels, kind: GameDrawKind) -> String {
     Self::create_line(kind, panels.get_drawn().contains(&kind))
   }
 
-  /// The kinds' names, as a refusal lists them.
+  /// Returns the kind names for refusals.
   fn get_names() -> String {
     GameDrawKind::ALL
       .into_iter()

@@ -4,24 +4,24 @@ use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundMusicReport};
 use crate::sound::game_music_report_text::GameMusicReportText;
 use crate::sound::game_sound_view::GameSoundView;
 
-/// The level's music as a console line is lent it, through the view whose world plays it: what the music commands show
-/// and set. Presentation's alone, as the weather is: the world's schedule, which nothing here sends the loop, records or
-/// saves, so a replay leaves it to the player.
+/// Level music lent to a console line through the view's world. It belongs to presentation: nothing is sent to the
+/// loop, recorded or saved.
 pub(crate) struct GameConsoleMusic<'a> {
   pub view: &'a dyn GameSoundView,
 }
 
 impl GameConsoleMusic<'_> {
-  /// What `set_music` takes to hand the music back to the level's schedule.
+  /// `set_music` word restoring the schedule.
   pub(crate) const AUTO: &'static str = "auto";
 
-  /// Why there is no music to show or set while the view shows no level.
+  /// Answer while no level is shown.
   pub(crate) const NO_LEVEL: &'static str = "No level shown: no music plays";
 
-  /// Why there is no music to show or set before the level's sounds are read.
+  /// Answer before the level's sounds are read.
   pub(crate) const NOT_READ: &'static str = "The level's sounds are not read yet";
 
-  /// `music`: the track playing and how far in, or the wait for the next; whether a pick or the schedule chose it.
+  /// Runs `music`: the playing track and position, or the wait for the next, and whether a pick or the schedule chose
+  /// it.
   pub(crate) fn show(&self) -> ConsoleAnswer {
     match self.read() {
       Ok(music) => ConsoleAnswer::succeed(GameMusicReportText::describe(&music)),
@@ -29,7 +29,7 @@ impl GameConsoleMusic<'_> {
     }
   }
 
-  /// `music_list`: every track the level has, by name, sorted.
+  /// Runs `music_list`: the level's tracks, sorted by name.
   pub(crate) fn list(&self) -> ConsoleAnswer {
     match self.read() {
       Ok(music) if music.tracks.is_empty() => ConsoleAnswer::succeed(vec![String::from(GameMusicReportText::NO_MUSIC)]),
@@ -38,8 +38,7 @@ impl GameConsoleMusic<'_> {
     }
   }
 
-  /// `set_music <track>|auto`: plays one of the level's tracks from its start, again each time it ends, until `auto`
-  /// hands the music back to the schedule's own pick.
+  /// Runs `set_music <track>|auto`: repeats a level track from its start until `auto` restores the schedule.
   pub(crate) fn set(&self, argument: Option<&str>) -> ConsoleAnswer {
     let name: &str = argument.unwrap_or_default().trim();
 
@@ -71,7 +70,7 @@ impl GameConsoleMusic<'_> {
     }])
   }
 
-  /// The level's music as the world last scheduled it, or why there is none to read.
+  /// Reads the music as last scheduled, or why it cannot.
   fn read(&self) -> Result<WorldSoundMusicReport, &'static str> {
     let Some(WorldSceneSound { report, .. }) = self.view.report_sound() else {
       return Err(Self::NO_LEVEL);

@@ -6,35 +6,32 @@ use xrf_game_console::Pending;
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
 use crate::control::game_wait::GameWait;
 
-/// A request the control endpoint answers once what it asked comes, polled each frame and never waited on: a console
-/// line awaiting its answer by its ticket, a read awaiting the loop's or a capture awaiting the screenshot writer's, or
-/// a wait awaiting its goal. Each has a deadline it fails at by its reason, so a loop that hangs without stopping holds
-/// none of them past it.
+/// Request awaiting its answer, polled each frame: a console line by ticket, a loop read, a capture, or a goal wait.
+/// Each fails at its deadline, so a hung loop never holds it longer.
 #[derive(Debug)]
 pub(crate) enum GameControlWait {
-  /// A console line run as the agent's, answered with its lines.
+  /// Agent console line, answered with its lines.
   Console {
-    /// The request's id.
+    /// Request id.
     id: String,
-    /// The line's ticket among the console's flights.
+    /// Line ticket among the console flights.
     ticket: GameConsoleTicket,
-    /// When it fails unanswered.
+    /// Deadline.
     deadline: Instant,
   },
-  /// A read of the loop answered with its JSON, or a capture handed to the screenshot writer answered once its file is
-  /// written, so the agent reads the file next; each with its deadline.
+  /// Loop read answered with JSON, or capture answered once its file is written.
   Answer {
-    /// The request's id.
+    /// Request id.
     id: String,
-    /// The JSON, or why there is none, awaited until its deadline.
+    /// Pending JSON or failure reason.
     pending: Pending<Result<Value, String>>,
   },
-  /// A wait for a goal, with its own timeout.
+  /// Goal wait with its own timeout.
   Wait(GameWait),
 }
 
 impl GameControlWait {
-  /// The request's id, which its answer carries.
+  /// Returns the request id.
   pub(crate) fn get_id(&self) -> &str {
     match self {
       Self::Console { id, .. } | Self::Answer { id, .. } => id,
@@ -42,7 +39,7 @@ impl GameControlWait {
     }
   }
 
-  /// When it fails unanswered, none where it waits as long as its answer can come.
+  /// Returns the deadline, `None` when it waits as long as an answer can come.
   pub(crate) fn get_deadline(&self) -> Option<Instant> {
     match self {
       Self::Console { deadline, .. } => Some(*deadline),
@@ -51,7 +48,7 @@ impl GameControlWait {
     }
   }
 
-  /// The console line whose answer it still awaits, none where it awaits none.
+  /// Returns the ticket of the console line still awaited, if any.
   pub(crate) fn get_ticket(&self) -> Option<GameConsoleTicket> {
     match self {
       Self::Console { ticket, .. } => Some(*ticket),

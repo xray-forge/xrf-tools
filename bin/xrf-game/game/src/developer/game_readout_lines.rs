@@ -8,24 +8,20 @@ use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
 use crate::view::game_free_flight::GameFreeFlight;
 
-/// The game's lines of the developer layer's readouts, in order: below the renderer's and the memory's, the frame
-/// readout's tick and pace, the day and its cycle, and the debug view shown in place of the normal picture; and the
-/// camera readout's view, with a free camera's speed over it and the actor's place under it. The one place their
-/// wording and order are made, each read from where the game stands (`GamePresentationStatus`), as the status read and
-/// a capture's metadata read it.
+/// Game lines of the developer readouts: tick and pace, day and cycle, and debug view under the frame readout; camera
+/// view, free camera speed and actor place in the camera readout. Their only source of wording and order, read from
+/// `GamePresentationStatus` as the status read and capture metadata do.
 pub(crate) struct GameReadoutLines;
 
 impl GameReadoutLines {
-  /// What the frame readout says before the loop's first frame.
+  /// Frame readout before the first loop frame.
   const STARTING: &'static str = "Starting";
 
-  /// What the day's line names while the game asked no weather cycle.
+  /// Day line text when no weather cycle was asked for.
   const NO_WEATHER: &'static str = "no weather";
 
-  /// The frame readout's game lines from `status`: its latest frame's tick with the loop's pace, the day with the
-  /// cycle presentation asked, and the debug view shown: `Tick 4210 · paused`, `09:00 · w_clear1`, and
-  /// `Debug view: Albedo` where one is shown, so neither a person nor a capture takes it for play. Before the first
-  /// frame, `Starting` alone.
+  /// Creates frame readout lines from `status`: `Tick 4210 · paused`, `09:00 · w_clear1`, and `Debug view: Albedo` when
+  /// shown, so no one mistakes it for play. Before the first frame, `Starting` alone.
   pub(crate) fn create_frame_lines(status: &GamePresentationStatus) -> Vec<String> {
     let cycle: Option<&str> = status.game.as_ref().and_then(|game| game.weather_cycle.as_deref());
     let latest: Option<&LoopFrame<GameFrame>> = status.get_latest();
@@ -48,8 +44,7 @@ impl GameReadoutLines {
     lines
   }
 
-  /// The line of the latest `tick` and how the loop moves, by `pace`: `Tick 4210`, `Tick 4210 · paused` or
-  /// `Tick 4203 · stepping to 4210`.
+  /// Creates the tick line from `tick` and `pace`: `Tick 4210`, `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
   pub(crate) fn create_tick_line(tick: u64, pace: Option<&LoopPace>) -> String {
     match pace {
       Some(LoopPace::Paused { .. }) => format!("Tick {tick} · paused"),
@@ -58,9 +53,8 @@ impl GameReadoutLines {
     }
   }
 
-  /// The camera readout's lines from `status`: where the camera the view is drawn through stands and faces; while a
-  /// free camera flies, its speed over them and where the actor's eyes stand in the latest frame under them. None
-  /// before the loop's first frame.
+  /// Creates camera readout lines from `status`: the drawn camera's position and facing, plus free camera speed above
+  /// and the actor's eye position below while flying. Empty before the first frame.
   pub(crate) fn create_camera_lines(status: &GamePresentationStatus) -> Vec<String> {
     let Some(camera): Option<MovementCamera> = status.view.camera else {
       return Vec::new();

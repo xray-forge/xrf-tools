@@ -1,21 +1,19 @@
 use xrf_game_developer::DeveloperProcessMemory;
 
-/// What the game's process holds of the machine's memory, as the system counts it: its private commit, the pages
-/// charged to it alone whether resident or paged out (Task Manager's "Commit size"), which a leak grows whatever the
-/// system pages out; and its private working set, those of them resident now (Task Manager's "Memory"), which rises
-/// and falls with paging, so the two side by side tell growth from paging.
+/// Process memory as the system counts it: private commit (Task Manager's "Commit size"), which leaks grow regardless
+/// of paging, and private working set (Task Manager's "Memory"), which follows paging. Side by side they tell growth
+/// from paging.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct GameProcessMemory {
-  /// Bytes committed to the process alone.
+  /// Private committed bytes.
   pub committed: u64,
-  /// Bytes of the process's own resident in memory; none where the system does not tell it.
+  /// Private resident bytes; `None` when the system does not report it.
   pub working_set: Option<u64>,
 }
 
 impl GameProcessMemory {
-  /// The process's memory now, asked of Windows; why not where it will not say. The private working set is asked of
-  /// the counters' second extended form, which older releases of Windows do not know; where it is refused, or the call
-  /// fills only an older form, the commit is read alone.
+  /// Reads the process memory from Windows, or why not. The private working set needs the second extended counters
+  /// form; on older Windows only the commit is read.
   #[cfg(windows)]
   #[expect(unsafe_code, reason = "reads the process's own memory counters through Win32")]
   pub(crate) fn read() -> Result<Self, String> {
@@ -64,7 +62,7 @@ impl GameProcessMemory {
     })
   }
 
-  /// Never read on these systems.
+  /// Not available on these systems.
   #[cfg(not(windows))]
   pub(crate) fn read() -> Result<Self, String> {
     // todo: read the process's private memory on Linux (`/proc/self/status`'s `RssAnon` and `VmSwap`) and macOS

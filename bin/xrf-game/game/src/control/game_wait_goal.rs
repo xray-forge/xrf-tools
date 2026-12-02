@@ -9,22 +9,20 @@ use crate::control::game_wait_log::GameWaitLog;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 
-/// What a wait the control endpoint took waits for, made absolute as it was taken: a tick the loop's latest frame
-/// reaches, the game time it reaches in milliseconds since the game began, or a record the watch armed then meets.
+/// Wait goal made absolute when taken: a tick, game time in milliseconds since start, or a log watch armed then.
 #[derive(Debug)]
 pub(crate) enum GameWaitGoal {
-  /// The tick the loop's latest frame reaches.
+  /// Tick the latest frame reaches.
   Tick(u64),
-  /// The game time the latest frame reaches, in milliseconds since the game began.
+  /// Game time in milliseconds since start the latest frame reaches.
   Elapsed(u64),
-  /// A record the watch meets.
+  /// Log watch.
   Log(LogWatch),
 }
 
 impl GameWaitGoal {
-  /// The goal `until` asks for, taken now: ticks and game seconds counted from `game_loop`'s latest frame, a log text
-  /// watched on `log` from now; or why it cannot be waited for: a tick or time goal while no loop runs yet. Its
-  /// bounds were checked as the request was taken (`GameRequestKind::check`).
+  /// Creates the goal for `until`: ticks and seconds counted from `game_loop`'s latest frame, log text watched on `log`
+  /// from now. Fails for tick or time goals with no loop; bounds were checked by `GameRequestKind::check`.
   pub(crate) fn of(
     until: GameWaitUntil,
     game_loop: Option<&GameLoop<GameState>>,
@@ -52,7 +50,7 @@ impl GameWaitGoal {
     }
   }
 
-  /// Whether `frame`, the loop's latest, meets the goal; a log goal is never met by a frame.
+  /// Returns whether the latest `frame` meets the goal; never for log goals.
   pub(crate) fn is_reached(&self, frame: &LoopFrame<GameFrame>) -> bool {
     match self {
       Self::Tick(tick) => frame.tick >= *tick,
@@ -61,7 +59,7 @@ impl GameWaitGoal {
     }
   }
 
-  /// The goal as a failure names what was short of it: `tick 4210`, `game time 3600.0 s`, or the log's watch.
+  /// Describes the goal for failures: `tick 4210`, `game time 3600.0 s`, or the log watch.
   pub(crate) fn describe(&self) -> String {
     match self {
       Self::Tick(tick) => format!("tick {tick}"),

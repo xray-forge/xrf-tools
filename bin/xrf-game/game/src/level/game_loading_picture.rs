@@ -4,22 +4,21 @@ use xrf_game_developer::DeveloperPicture;
 use xrf_random::{RandomAddress, RandomStream};
 use xrf_vfs::XraySearch;
 
-/// The picture a level's loading view shows, picked as X-Ray picks its loading screen's level logo
-/// (`IGame_Persistent::Level_Set`): one of `intro\intro_<level>_1`, `_2` and on, at random, where the tree has them;
-/// else `intro\intro_<level>`; else `intro\intro_no_start_picture`; else none.
+/// Loading picture picked as X-Ray's `IGame_Persistent::Level_Set` does: a random `intro\intro_<level>_N`, else
+/// `intro\intro_<level>`, else `intro\intro_no_start_picture`, else none.
 pub(crate) struct GameLoadingPicture;
 
 impl GameLoadingPicture {
-  /// Where the pictures are, under the tree's textures.
+  /// Picture path prefix under the tree's textures.
   const DIRECTORY: &'static str = "textures\\intro\\intro_";
 
-  /// The picture X-Ray falls back to for a level that has none.
+  /// X-Ray's fallback picture name.
   const NO_PICTURE: &'static str = "no_start_picture";
 
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("game.loading.picture");
 
-  /// The picture of `level` in `search`, the pick among several keyed by the game's `seed`; none, logged, where the
-  /// tree has none or it does not decode.
+  /// Reads `level`'s picture from `search`, choosing among several by `seed`; `None`, logged, when missing or
+  /// undecodable.
   pub(crate) fn read(search: &XraySearch, level: &str, seed: u64) -> Option<DeveloperPicture> {
     let path: String = Self::pick(search, level, seed)?;
 
@@ -33,7 +32,7 @@ impl GameLoadingPicture {
     }
   }
 
-  /// The picture's path: a numbered one of `level`'s at random, else its own, else the fallback.
+  /// Picks the picture path: a random numbered one, else the level's own, else the fallback.
   fn pick(search: &XraySearch, level: &str, seed: u64) -> Option<String> {
     let numbered = |number: u64| format!("{}{level}_{number}.dds", Self::DIRECTORY);
     let count: u64 = (1..)

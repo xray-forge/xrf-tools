@@ -16,20 +16,19 @@ use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_session::GameSession;
 
-/// A game opening on a thread of its own while the main thread draws the loading view: the tree mounted, its level's
-/// picture sent, then the session opened from the request, its reads on the pool. Dropped before it ends, its thread
-/// finishes alone and what it opened is let go.
+/// Game opening on its own thread while the main thread draws the loading view: mounts the tree, sends the picture,
+/// then opens the session with pool reads. Dropped early, its thread finishes alone and its result is discarded.
 pub(crate) struct GameOpening {
   events: Receiver<GameOpened>,
 }
 
 impl GameOpening {
-  /// Starts opening what `request` asks, reading on `pool`, each stage reported to `progress`, the main thread woken
-  /// through `waker` to each thing it tells.
+  /// Starts opening `request` on `pool`, reporting to `progress` and waking the main thread through `waker` for each
+  /// message.
   ///
   /// # Errors
   ///
-  /// Returns why the thread cannot be started.
+  /// Returns an error when the thread cannot start.
   pub(crate) fn start(
     request: GameLoadRequest,
     pool: Arc<ThreadPool>,
@@ -54,7 +53,7 @@ impl GameOpening {
     Ok(Self { events })
   }
 
-  /// What the opening told since last asked, in order; a thread that ended without its session tells it panicked.
+  /// Takes messages since the last take, in order; a thread that ended without a session reports a panic.
   pub(crate) fn take(&self) -> Vec<GameOpened> {
     let mut opened: Vec<GameOpened> = Vec::new();
 
@@ -77,7 +76,7 @@ impl GameOpening {
     }
   }
 
-  /// Opens what `request` asks and tells each thing opened through `tell`, the session last.
+  /// Opens `request`, sending each result through `tell`, the session last.
   fn open(request: &GameLoadRequest, pool: &ThreadPool, progress: &GameLoadProgress, tell: &dyn Fn(GameOpened)) {
     let session: XrfResult<GameSession> = progress
       .run(GameLoadStage::Tree, || {

@@ -4,20 +4,20 @@ use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::lent::game_console_music::GameConsoleMusic;
 
-/// The console's commands for the level's music, presentation's and neither recorded nor saved, as the weather's are:
-/// what plays, the tracks the level has, and a track picked by hand or the schedule's own pick back.
+/// Console commands for level music: what plays, the level's tracks, and a hand-picked track or the schedule. They
+/// belong to presentation and are neither recorded nor saved.
 pub(crate) struct GameMusicCommands;
 
 impl GameMusicCommands {
-  /// The command that picks a track by hand or hands the music back to the schedule.
+  /// Command picking a track or restoring the schedule.
   pub(crate) const SET_MUSIC: &'static str = "set_music";
 
-  /// The line that plays the track `track` on repeat, or hands the music back to the level's schedule for none.
+  /// Creates the line that repeats `track`, or restores the schedule for `None`.
   pub(crate) fn create_set_music_line(track: Option<&str>) -> String {
     format!("{} {}", Self::SET_MUSIC, track.unwrap_or(GameConsoleMusic::AUTO))
   }
 
-  /// Puts the music's commands into `registry`.
+  /// Registers music commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
       "music",

@@ -26,23 +26,17 @@ use crate::console::game_console_state::GameConsoleState;
 use crate::console::lent::game_console_game::GameConsoleGame;
 use crate::console::lent::game_console_play::GameConsolePlay;
 
-/// The game's console: its commands, and what the lines run since play last took them ask of play. Its variables are
-/// the settings store's, which play owns and lends it for each line with the panels it holds open, the window's input
-/// and the main thread's times (`GameConsolePlay`), and with what it lends of the running game, its loop and its
-/// weather (`execute(play, game, line)`); a setting a line sets is set there, and play applies it as it applies any
-/// change. The developer layer's drawer and the bridge enter lines alike.
-///
-/// Its commands are registered in its registry (`ConsoleRegistry::register`), the hook point where a script will add a
-/// command or override one; the game's own are put there by one registrar a system (`console/commands/`), as each
-/// system registers its hook points.
+/// Game console: commands plus the effects lines ask of play. Variables are the settings store's, which play lends per
+/// line together with panels, window input and main thread times (`GameConsolePlay`) and the running game (`execute`);
+/// the drawer and the bridge enter lines alike. Commands live in a `ConsoleRegistry`, the hook point for scripts,
+/// filled by one registrar per system (`console/commands/`).
 pub(crate) struct GameConsole {
   registry: ConsoleRegistry<GameConsoleFamily>,
   effects: Vec<GameConsoleEffect>,
 }
 
 impl GameConsole {
-  /// The console with the game's own commands, each system's put in by its registrar, the log's commands setting
-  /// `log_levels`, the process logger's.
+  /// Creates the console with the game's commands; log commands set `log_levels`, the process logger's.
   pub(crate) fn new(log_levels: Arc<LogLevels>) -> Self {
     let mut registry: ConsoleRegistry<GameConsoleFamily> = ConsoleRegistry::default();
 
@@ -70,8 +64,8 @@ impl GameConsole {
     }
   }
 
-  /// Runs the line `text` against what `play` lends it and `game`, what it is lent of the running game, none while it
-  /// opens; a line that reads the game answers later.
+  /// Runs line `text` against `play` and the running `game`, `None` while it opens; lines reading the game answer
+  /// later.
   pub(crate) fn execute(
     &mut self,
     play: GameConsolePlay<'_>,
@@ -83,13 +77,12 @@ impl GameConsole {
       .execute(&mut Self::lend(&mut self.effects, play, game), text)
   }
 
-  /// Completes the name `line` starts, as Tab does, the settings' paths `play` lends among the names; names alone, so
-  /// it is lent no game.
+  /// Completes the name `line` starts, as Tab does, including settings paths from `play`; no game is needed.
   pub(crate) fn complete(&mut self, play: GameConsolePlay<'_>, line: &str) -> ConsoleCompletion {
     self.registry.complete(&Self::lend(&mut self.effects, play, None), line)
   }
 
-  /// What one line runs against: what `play` lends it and `game`, its asks of play kept in `effects`.
+  /// Lends one line `play` and `game`, collecting its effects in `effects`.
   fn lend<'a>(
     effects: &'a mut Vec<GameConsoleEffect>,
     play: GameConsolePlay<'a>,
@@ -112,7 +105,7 @@ impl GameConsole {
     }
   }
 
-  /// What the lines run since the last take ask of the game, in order.
+  /// Takes the effects of lines run since the last take, in order.
   pub(crate) fn take_effects(&mut self) -> Vec<GameConsoleEffect> {
     std::mem::take(&mut self.effects)
   }

@@ -17,31 +17,28 @@ use crate::read::game_panel_read::GamePanelRead;
 use crate::render::game_draw_view::GameDrawView;
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// What the developer's tools draw into the game's view, and the one sender of it. The outline of the object an open
-/// panel shows is sent as it changes and cleared as it goes, never again while it stays. The overlays are sent only
-/// when they differ from those last sent: the kinds drawn, built on the main thread from one snapshot read of the state
-/// four times a second while any is drawn (none asked while none is); a mark of the outlined object where nothing
-/// draws it (offline, held, or with no look); and the actor's marker while the view follows anything but the actor.
-/// The level's volumes are the view's own helpers, switched as `volumes` turns, and a debug view is the renderer's own,
-/// asked as the picture chosen changes. Nothing reaches the loop.
+/// Tool drawings and their only sender. The outline is sent on change; overlays are sent only when they differ: drawn
+/// kinds built from a state snapshot read four times a second while any is drawn, a mark for an undrawn outlined
+/// object, and the actor marker while the view follows something else. Level volumes and debug views are the view's and
+/// renderer's own, switched on change; nothing reaches the loop.
 pub(crate) struct GameDrawing {
-  /// The object last outlined, none while none is.
+  /// Object last outlined.
   selected: Option<ObjectId>,
-  /// The overlays last sent, none before the first.
+  /// Overlays last sent.
   sent: Vec<RenderOverlay>,
-  /// The read of what the kinds drawn draw, one in flight at most.
+  /// Drawn kinds read, at most one in flight.
   read: GamePanelRead<GameDrawRead>,
-  /// The kinds the read in flight or last answered was asked for.
+  /// Kinds the current or last read asked for.
   asked: BTreeSet<GameDrawKind>,
-  /// The kinds' overlays as built from the last report for the kinds drawn then; rebuilt only when either changes.
+  /// Kind overlays from the last report, rebuilt when the report or kinds change.
   built: Vec<RenderOverlay>,
-  /// The kinds `built` was built for.
+  /// Kinds `built` was built for.
   built_for: BTreeSet<GameDrawKind>,
-  /// The game graph's overlays for the level and graph they were built for, none before the first.
+  /// Game graph overlays for their level and graph.
   graph: Option<GameDrawnGraph>,
-  /// Whether the view was last asked to show the level's volumes.
+  /// Whether level volumes were last shown.
   is_volumes_shown: bool,
-  /// The picture the view was last asked to show.
+  /// Debug view last asked for.
   debug_view_shown: GameDebugView,
 }
 
@@ -62,11 +59,11 @@ impl Default for GameDrawing {
 }
 
 impl GameDrawing {
-  /// How long after one read the next may be asked: four times a second, as the A-Life panel reads.
+  /// Minimum gap between reads: four a second.
   const PERIOD: Duration = Duration::from_millis(250);
 
-  /// Sends `view` what `lent` makes of the outline, the level's volumes, the debug view and the overlays, each only
-  /// where it changed since last sent, and asks the state for the kinds drawn once due.
+  /// Sends `view` the outline, volumes, debug view and overlays from `lent` where changed, and reads drawn kinds when
+  /// due.
   pub(crate) fn update(&mut self, view: &dyn GameDrawView, lent: &GameDrawLent<'_>) {
     self.select(view, lent);
 
@@ -94,7 +91,7 @@ impl GameDrawing {
     }
   }
 
-  /// Outlines the object `lent` outlines where it is not the one outlined, or clears the outline as it goes.
+  /// Outlines `lent`'s object when it changed, or clears the outline.
   fn select(&mut self, view: &dyn GameDrawView, lent: &GameDrawLent<'_>) {
     let selected: Option<ObjectId> = lent.outline.map(|outline| outline.id);
 
@@ -109,8 +106,8 @@ impl GameDrawing {
     self.selected = selected;
   }
 
-  /// Asks the running game for what the kinds drawn draw, at once as they change, else once due, and builds their
-  /// overlays as an answer comes or the kinds change; lets all of it go while none is drawn or no game runs.
+  /// Reads drawn kinds from the running game, at once on change else when due, building overlays as answers or kind
+  /// changes arrive; releases everything when none are drawn or no game runs.
   fn read_kinds(&mut self, lent: &GameDrawLent<'_>) {
     let kinds: BTreeSet<GameDrawKind> = lent
       .kinds
@@ -142,7 +139,7 @@ impl GameDrawing {
     }
   }
 
-  /// The overlays of `kinds` from the last report, in the order the kinds are listed; none before a report came.
+  /// Builds `kinds` overlays from the last report in list order; empty before a report.
   fn build(&mut self, kinds: &BTreeSet<GameDrawKind>) -> Vec<RenderOverlay> {
     let Some(report) = self.read.get_report() else {
       return Vec::new();
@@ -162,8 +159,7 @@ impl GameDrawing {
     overlays
   }
 
-  /// The game graph's overlays on the level `report` shows, kept in `built` and built again only for another level or
-  /// graph.
+  /// Returns game graph overlays for `report`'s level, cached in `built` until the level or graph changes.
   fn build_graph(built: &mut Option<GameDrawnGraph>, report: &GameDrawReport) -> Vec<RenderOverlay> {
     let (Some(level), Some(graph)) = (report.level, report.graph.as_ref()) else {
       return Vec::new();
@@ -185,8 +181,8 @@ impl GameDrawing {
     }
   }
 
-  /// The marks `lent` asks for: the outlined object's where nothing draws it and a read placed it, then the actor's
-  /// marker while the view follows anything else.
+  /// Creates marks from `lent`: the undrawn outlined object once placed, then the actor marker while the view follows
+  /// something else.
   fn create_marks(lent: &GameDrawLent<'_>) -> Vec<RenderOverlay> {
     let mut overlays: Vec<RenderOverlay> = Vec::new();
 

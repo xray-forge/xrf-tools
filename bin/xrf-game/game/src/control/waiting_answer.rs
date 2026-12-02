@@ -1,12 +1,12 @@
 use std::time::Instant;
 
-/// A request answered once every input it played has run out: its last step, a wait included, ends at `due`.
+/// Request answered once its last step, trailing wait included, ends at `due`.
 #[derive(Clone, Debug)]
 pub(crate) struct WaitingAnswer {
-  /// The request's id.
+  /// Request id.
   pub id: String,
-  /// When its last step ends.
+  /// End of the last step.
   pub due: Instant,
-  /// How many events it played.
+  /// Events played.
   pub events: usize,
 }

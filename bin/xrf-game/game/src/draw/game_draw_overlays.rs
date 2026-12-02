@@ -8,56 +8,54 @@ use crate::draw::game_draw_colors::GameDrawColors;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 
-/// The shapes the developer's tools draw into the game's view, built from places in the engine's space into the
-/// renderer's overlays, mirrored through `z`. All but the game graph are drawn through what stands in front: each
-/// marks something to be found from afar; the graph, dense, is hidden behind the ground as a level's paths are.
+/// Builds tool shapes as renderer overlays from engine-space positions, mirrored through `z`. All but the game graph
+/// draw through occluders so they can be found from afar; the dense graph is depth-tested like level paths.
 pub(crate) struct GameDrawOverlays;
 
 impl GameDrawOverlays {
-  /// How tall a smart terrain's post stands, metres.
+  /// Smart terrain post height in metres.
   pub(crate) const SMART_POST: f32 = 15.0;
 
-  /// How many segments a switch distance's ring is drawn with.
+  /// Switch distance ring segments.
   const SWITCH_RING_SEGMENTS: u16 = 128;
 
-  /// The size of a squad's disc, device pixels.
+  /// Squad disc size in device pixels.
   const SQUAD_SIZE: f32 = 10.0;
 
-  /// The size of the disc at a smart terrain's post top, device pixels.
+  /// Smart terrain post-top disc size in device pixels.
   const SMART_SIZE: f32 = 10.0;
 
-  /// The size of an object switching's disc, device pixels.
+  /// Switching object disc size in device pixels.
   const SWITCHED_SIZE: f32 = 5.0;
 
-  /// The size of a graph vertex's disc, device pixels.
+  /// Graph vertex disc size in device pixels.
   const GRAPH_SIZE: f32 = 5.0;
 
-  /// How tall the actor's post stands over its feet, metres: past the roofs and the trees, so it shows from 100 m.
+  /// Actor post height above the feet in metres, visible over roofs and trees from 100 m.
   pub(crate) const ACTOR_POST: f32 = 30.0;
 
-  /// The radius of the actor's ring on the ground, metres.
+  /// Actor ground ring radius in metres.
   pub(crate) const ACTOR_RING: f32 = 2.0;
 
-  /// How high over the feet the actor's head is marked, metres: a standing eye's height.
+  /// Actor head mark height above the feet in metres, a standing eye height.
   const ACTOR_HEAD: f32 = 1.8;
 
-  /// How many segments the actor's ring is drawn with.
+  /// Actor ring segments.
   const ACTOR_RING_SEGMENTS: u16 = 48;
 
-  /// How long the tick over an object nothing draws stands, metres.
+  /// Undrawn object tick length in metres.
   pub(crate) const UNDRAWN_TICK: f32 = 2.0;
 
-  /// The size of the disc at a marker's head, device pixels.
+  /// Marker head disc size in device pixels.
   const HEAD_SIZE: f32 = 18.0;
 
-  /// The size of the disc at a marker's post top, device pixels.
+  /// Marker post-top disc size in device pixels.
   const TOP_SIZE: f32 = 12.0;
 
-  /// The size of the disc at the place of an object nothing draws, device pixels.
+  /// Undrawn object disc size in device pixels.
   const UNDRAWN_SIZE: f32 = 16.0;
 
-  /// The actor's marker where its `feet` stand: a post from the feet up, a ring round them on the ground, and a disc at
-  /// the head and at the post's top.
+  /// Creates the actor marker at `feet`: a post, a ground ring, and discs at the head and post top.
   pub(crate) fn mark_actor(feet: Vec3) -> Vec<RenderOverlay> {
     let color: [f32; 3] = GameDrawColors::ACTOR;
     let mut segments: Vec<RenderOverlaySegment> = vec![Self::create_segment(
@@ -84,8 +82,8 @@ impl GameDrawOverlays {
     .collect()
   }
 
-  /// The mark of an inspected object nothing draws, standing at `position`: a disc there and a short tick up from it,
-  /// in the selection's colour.
+  /// Creates the mark of an undrawn inspected object at `position`: a disc and a short upward tick in the selection
+  /// colour.
   pub(crate) fn mark_undrawn(position: Vec3) -> Vec<RenderOverlay> {
     let color: [f32; 3] = GameDrawColors::SELECTION;
 
@@ -106,8 +104,8 @@ impl GameDrawOverlays {
     .collect()
   }
 
-  /// The squads: a disc at each, magenta where a member is online and dim purple where none is, and a line from each
-  /// to its smart terrain fading to the smart terrains' blue; drawn through what stands in front.
+  /// Draws squads as discs (magenta with an online member, else dim purple) with lines fading to blue at their smart
+  /// terrains, through occluders.
   pub(crate) fn draw_squads(squads: &[GameDrawSquad]) -> Vec<RenderOverlay> {
     let color = |squad: &GameDrawSquad| {
       if squad.is_online {
@@ -151,7 +149,7 @@ impl GameDrawOverlays {
     overlays
   }
 
-  /// The smart terrains: a post up from each and a disc at its top, drawn through what stands in front.
+  /// Draws smart terrains as posts with top discs, through occluders.
   pub(crate) fn draw_smarts(smarts: &[Vec3]) -> Vec<RenderOverlay> {
     let color: [f32; 3] = GameDrawColors::SMART;
     let up: Vec3 = Vec3::Y * Self::SMART_POST;
@@ -173,9 +171,8 @@ impl GameDrawOverlays {
     overlays
   }
 
-  /// The switch: a ring at the online distance and one at the offline distance round the actor's record, level at its
-  /// height, and a disc at each object switching by them, green online and grey offline; drawn through what stands in
-  /// front, so the rings show from a camera flown anywhere.
+  /// Draws online and offline distance rings around the actor's record at its height, with discs at switching objects
+  /// (green online, grey offline), through occluders so they show from anywhere.
   pub(crate) fn draw_switch(switch: &GameDrawSwitch) -> Vec<RenderOverlay> {
     let mut segments: Vec<RenderOverlaySegment> = Self::create_ring(
       switch.actor,
@@ -206,8 +203,7 @@ impl GameDrawOverlays {
     overlays
   }
 
-  /// The game graph on graph level `level`: a disc at each of its vertices there and a line along each edge joining
-  /// two of them, each edge once; hidden behind what stands in front, as a level's paths are.
+  /// Draws the game graph on graph level `level`: vertex discs and each edge once, depth-tested.
   pub(crate) fn draw_graph(graph: &GameGraph, level: u8) -> Vec<RenderOverlay> {
     let color: [f32; 3] = GameDrawColors::GRAPH;
     let on_level = |id: GameVertexId| graph.get_vertex(id).filter(|vertex| vertex.level == level);
@@ -239,7 +235,7 @@ impl GameDrawOverlays {
     overlays
   }
 
-  /// `segments` as one overlay, depth-tested by `is_depth_tested`; none for none.
+  /// Creates one line overlay from `segments`, depth-tested by `is_depth_tested`; `None` when empty.
   fn create_lines(segments: Vec<RenderOverlaySegment>, is_depth_tested: bool) -> Option<RenderOverlay> {
     (!segments.is_empty()).then_some(RenderOverlay::Lines {
       segments,
@@ -247,7 +243,7 @@ impl GameDrawOverlays {
     })
   }
 
-  /// A segment from `from` to `to` in the engine's space, coloured `from_color` at its start and `to_color` at its end.
+  /// Creates an engine-space segment from `from` to `to`, coloured `from_color` to `to_color`.
   pub(crate) fn create_segment(from: Vec3, to: Vec3, from_color: [f32; 3], to_color: [f32; 3]) -> RenderOverlaySegment {
     RenderOverlaySegment {
       ends: [EngineSpace::mirror(from).to_array(), EngineSpace::mirror(to).to_array()],
@@ -255,7 +251,7 @@ impl GameDrawOverlays {
     }
   }
 
-  /// A level ring of `radius` round `centre` in the engine's space, of `count` segments in `color`.
+  /// Creates a horizontal ring of `radius` around `centre` from `count` segments in `color`.
   pub(crate) fn create_ring(centre: Vec3, radius: f32, color: [f32; 3], count: u16) -> Vec<RenderOverlaySegment> {
     let at = |index: u16| -> Vec3 {
       let angle: f32 = TAU * f32::from(index) / f32::from(count);
@@ -268,14 +264,12 @@ impl GameDrawOverlays {
       .collect()
   }
 
-  /// Discs at `positions` in the engine's space, `size` device pixels across, in `color`, drawn through what stands
-  /// in front; none for none.
+  /// Creates `size`-pixel discs at `positions` in `color`, through occluders; `None` when empty.
   fn create_points(positions: Vec<Vec3>, color: [f32; 3], size: f32) -> Option<RenderOverlay> {
     Self::create_points_tested(positions, color, size, false)
   }
 
-  /// Discs at `positions` in the engine's space, `size` device pixels across, in `color`, hidden behind what stands in
-  /// front by `is_depth_tested`; none for none.
+  /// Creates `size`-pixel discs at `positions` in `color`, depth-tested by `is_depth_tested`; `None` when empty.
   fn create_points_tested(
     positions: Vec<Vec3>,
     color: [f32; 3],

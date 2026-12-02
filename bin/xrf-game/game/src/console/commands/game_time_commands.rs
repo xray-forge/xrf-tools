@@ -7,28 +7,28 @@ use crate::read::game_time_of_day_read::GameTimeOfDayRead;
 use crate::state::game_command::GameCommand;
 use crate::time::game_time_command::GameTimeCommand;
 
-/// The console's commands for the game's time, the game's state: each change a time command sent through the loop, so
-/// it is recorded and replayed, and refused while a replay plays; each alone a read between two ticks.
+/// Console commands for game time. Changes go through the loop, so they are recorded, replayed and refused during
+/// replays; reads happen between ticks.
 pub(crate) struct GameTimeCommands;
 
 impl GameTimeCommands {
-  /// The time factor's command, X-Ray's name for it.
+  /// Time factor command, by its X-Ray name.
   pub(crate) const TIME_FACTOR: &'static str = "al_time_factor";
 
-  /// The time of day's command.
+  /// Time of day command.
   pub(crate) const GAME_TIME: &'static str = "game_time";
 
-  /// The line that sets the time factor to `factor` game seconds a second.
+  /// Creates the line that sets the time factor to `factor` game seconds per second.
   pub(crate) fn create_factor_line(factor: f32) -> String {
     format!("{} {factor}", Self::TIME_FACTOR)
   }
 
-  /// The line that moves the game's time forward to `time`, written `hh:mm`.
+  /// Creates the line that advances game time to `time`, written `hh:mm`.
   pub(crate) fn create_time_line(time: &str) -> String {
     format!("{} {time}", Self::GAME_TIME)
   }
 
-  /// Puts the time's commands into `registry`.
+  /// Registers time commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
       Self::TIME_FACTOR,
@@ -50,8 +50,7 @@ impl GameTimeCommands {
     ));
   }
 
-  /// Sends the factor `text` names, one above zero as X-Ray takes, to the loop; the time refuses any other too, but a
-  /// line is told before anything is sent.
+  /// Sends the factor in `text` to the loop; it must be above zero, as in X-Ray, and is checked before sending.
   fn set_factor(state: &GameConsoleState<'_>, text: &str) -> ConsoleReply {
     let Some(factor) = text
       .trim()
@@ -70,7 +69,7 @@ impl GameTimeCommands {
     )
   }
 
-  /// Sends a move forward to the time of day `text` names to the loop.
+  /// Sends an advance to the time of day in `text` to the loop.
   fn advance(state: &GameConsoleState<'_>, text: &str) -> ConsoleReply {
     let Some(time_of_day) = Self::read_time_of_day(text) else {
       return ConsoleReply::Now(ConsoleAnswer::fail(format!(
@@ -84,7 +83,7 @@ impl GameTimeCommands {
     )
   }
 
-  /// The time of day `text` writes as `hh:mm`, in milliseconds since midnight; none for anything else.
+  /// Parses `hh:mm` from `text` as milliseconds since midnight.
   pub(crate) fn read_time_of_day(text: &str) -> Option<u32> {
     let (hours, minutes) = text.trim().split_once(':')?;
     let hours: u32 = hours.parse().ok().filter(|hours| *hours < 24)?;

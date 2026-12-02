@@ -8,15 +8,14 @@ use crate::console::game_console_state::GameConsoleState;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 
-/// The console's commands for what the view's drawing costs, read from the renderer's reports without waiting on its
-/// thread.
+/// Console commands for drawing costs, read from renderer reports without waiting on its thread.
 pub(crate) struct GameRenderCommands;
 
 impl GameRenderCommands {
-  /// How far back `frame_times` reads where it is given no span.
+  /// Default `frame_times` span.
   pub(crate) const SPAN: Duration = Duration::from_secs(5);
 
-  /// Puts the render's commands into `registry`.
+  /// Registers render commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
       "frame_times",
@@ -37,7 +36,7 @@ impl GameRenderCommands {
     ));
   }
 
-  /// The span `argument` names in seconds, `SPAN` where it names none; none for one not above 0 or past what is kept.
+  /// Parses a span in seconds from `argument`, `SPAN` when absent; `None` when not above 0 or past the kept history.
   pub(crate) fn read_span(argument: Option<&str>) -> Option<Duration> {
     let Some(text) = argument.map(str::trim).filter(|text| !text.is_empty()) else {
       return Some(Self::SPAN);
@@ -47,8 +46,8 @@ impl GameRenderCommands {
     GameFrameTimes::check_span(seconds)
   }
 
-  /// What the frames of the last `span` held in `frame_times` come to, then `drawing`, what the tools drew into the
-  /// view and the debug view it showed, where they changed it, so a measured run says it; or that none was drawn in it.
+  /// Describes the frame times of the last `span`, then any tool `drawing` or debug view that affected them, so a
+  /// measurement says so.
   fn describe(frame_times: &Mutex<GameFrameTimes>, span: Duration, drawing: Vec<String>) -> ConsoleAnswer {
     // Copied under the lock the render thread takes, sorted after it is let go.
     let times: Vec<f32> = frame_times.lock().unwrap_or_else(PoisonError::into_inner).read(span);

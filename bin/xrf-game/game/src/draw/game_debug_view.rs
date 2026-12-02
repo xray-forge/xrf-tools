@@ -1,10 +1,8 @@
 use xrf_renderer::RenderDebugView;
 
-/// Which picture the game's view shows: its normal one, or one of the renderer's debug views of the targets the frame
-/// is built from, the level's AI map among them. One at a time, chosen by the console's `debug_view` and the tools
-/// bar's View menu, the normal picture at start, held by presentation and never saved, so a debug view forgotten on
-/// never reaches the next run. FSR's own targets are left out: the game resolves its frame by its upscaling setting,
-/// and they show nothing readable without FSR.
+/// Picture the view shows: normal, or one renderer debug view including the AI map's. Chosen by `debug_view` and the
+/// View menu, normal at start and never saved. FSR's own targets are left out, since they show nothing readable without
+/// FSR.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum GameDebugView {
   /// The finished frame.
@@ -71,9 +69,8 @@ pub(crate) enum GameDebugView {
 }
 
 impl GameDebugView {
-  /// Every picture, in the order the console lists them and the View menu shows those it offers: the normal picture,
-  /// the AI map's, then the surfaces', the light's and the frame's. The one list both are built from, so a view added
-  /// here is listed, and offered where `is_offered` says, with no other change.
+  /// Every view in console order, which the View menu filters by `is_offered`: normal, AI map, surfaces, light, frame.
+  /// Adding a view here lists it everywhere.
   pub(crate) const ALL: [Self; 30] = [
     Self::Final,
     Self::AiLinks,
@@ -107,7 +104,7 @@ impl GameDebugView {
     Self::Motion,
   ];
 
-  /// Its name, as `debug_view` takes it and the status read writes it; `off` for the normal picture.
+  /// Returns the name `debug_view` takes and the status read writes; `off` for normal.
   pub(crate) fn get_name(self) -> &'static str {
     match self {
       Self::Final => "off",
@@ -143,7 +140,7 @@ impl GameDebugView {
     }
   }
 
-  /// Its title in the View menu and the frame readout.
+  /// Returns the title in the View menu and frame readout.
   pub(crate) fn get_title(self) -> &'static str {
     match self {
       Self::Final => "Normal picture",
@@ -179,7 +176,7 @@ impl GameDebugView {
     }
   }
 
-  /// What it shows and how its colours read, as `debug_view` lists it, after the renderer's own shaders.
+  /// Describes what it shows and its colours, as `debug_view` lists it.
   pub(crate) fn describe(self) -> &'static str {
     match self {
       Self::Final => "the finished frame, every pass applied",
@@ -223,8 +220,8 @@ impl GameDebugView {
     }
   }
 
-  /// Whether the View menu offers it: the normal picture, the AI map's three, and those a level is debugged with
-  /// first; the console's `debug_view` reaches every one.
+  /// Returns whether the View menu offers it: normal, the three AI map views and the most used ones; `debug_view`
+  /// reaches all.
   pub(crate) fn is_offered(self) -> bool {
     matches!(
       self,
@@ -240,7 +237,7 @@ impl GameDebugView {
     )
   }
 
-  /// The renderer's debug view it shows.
+  /// Returns the renderer debug view.
   pub(crate) fn get_render(self) -> RenderDebugView {
     match self {
       Self::Final => RenderDebugView::Final,
@@ -276,7 +273,7 @@ impl GameDebugView {
     }
   }
 
-  /// The view `name` names, case aside; none for a name no view has.
+  /// Parses a view `name`, ignoring case.
   pub(crate) fn of_name(name: &str) -> Option<Self> {
     Self::ALL
       .into_iter()

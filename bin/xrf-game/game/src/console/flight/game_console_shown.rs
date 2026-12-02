@@ -5,7 +5,7 @@ use xrf_game_developer::DeveloperToast;
 
 use crate::console::flight::game_console_asker::GameConsoleAsker;
 
-/// A console line ready for the drawer: what was typed, who entered it, and its answer.
+/// Console line ready for the drawer: text, asker and answer.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameConsoleShown {
   pub text: String,
@@ -14,9 +14,8 @@ pub(crate) struct GameConsoleShown {
 }
 
 impl GameConsoleShown {
-  /// Its toast at `now` where the developer's tools, the screenshot key or the takeover chord ran it, or a tools' key
-  /// ran it and it failed: its answer's first line, or the line itself where the answer has none; none for a line the
-  /// drawer or an agent entered, whose answers the drawer and the agent have.
+  /// Creates the toast at `now` for lines from tools, the screenshot key or the takeover chord, or failed tool key
+  /// lines: the answer's first line, else the line. `None` for drawer and agent lines.
   pub(crate) fn create_toast(&self, now: Instant) -> Option<DeveloperToast> {
     let is_toasted: bool = match self.asker {
       GameConsoleAsker::Tools | GameConsoleAsker::Screenshot | GameConsoleAsker::Takeover => true,

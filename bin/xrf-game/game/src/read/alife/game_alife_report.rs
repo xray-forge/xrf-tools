@@ -2,8 +2,7 @@ use xrf_game_alife::AlifeStatus;
 
 use crate::read::alife::game_alife_lists::GameAlifeLists;
 
-/// What the A-Life read copies: where A-Life stands, and its lists of what is nearest the player; none where the
-/// registry holds no record of the player, so nothing can be measured from it.
+/// A-Life read result: status and nearest lists; lists are `None` without a player record.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameAlifeReport {
   pub status: AlifeStatus,
@@ -11,6 +10,6 @@ pub(crate) struct GameAlifeReport {
 }
 
 impl GameAlifeReport {
-  /// Why the lists are none where the registry holds no record of the player.
+  /// Reason the lists are absent without a player record.
   pub(crate) const NO_PLAYER: &'static str = "No list: the registry holds no record of the player to measure from";
 }

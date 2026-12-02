@@ -13,23 +13,22 @@ use crate::look::game_object_look::GameObjectLook;
 use crate::look::game_rest_poses::GameRestPoses;
 use crate::look::spawn_id_index::SpawnIdIndex;
 
-/// How every object that can stand drawn looks, by id: presentation's own table, read at a new game from the spawn's
-/// packets and, once the start squads exist, from the sections of the creatures it created and the specific characters
-/// picked for its traders, never changed after, so nothing of it reaches the game's state. An object it has no look for
-/// is drawn as nothing.
+/// Presentation's look table by object id, built at a new game from spawn packets and, once start squads exist, from
+/// created creatures' sections and traders' characters. It never changes afterwards and never reaches game state;
+/// objects without a look are drawn as nothing.
 #[derive(Debug, Default)]
 pub struct GameObjectLooks {
-  /// By the id's slot, each look keeping its id.
+  /// Looks by id slot, each keeping its id.
   looks: Vec<Option<GameObjectLook>>,
 }
 
 impl GameObjectLooks {
-  /// A table of `looks`.
+  /// Creates a table of `looks`.
   pub fn new(looks: impl IntoIterator<Item = GameObjectLook>) -> Self {
     Self::default().extended(looks)
   }
 
-  /// The same table with `looks` too, each in place of any its slot held.
+  /// Returns the table with `looks` added, replacing any in their slots.
   #[must_use]
   pub fn extended(mut self, looks: impl IntoIterator<Item = GameObjectLook>) -> Self {
     for look in looks {
@@ -45,10 +44,9 @@ impl GameObjectLooks {
     self
   }
 
-  /// The looks of the registry's objects placed by the spawn, each found by the spawn id its record keeps (an object
-  /// created during play is found by none), by the level viewer's rules: what each is drawn as and in which category,
-  /// marked released where the configs' new-game releases name it, and an artefact marked hidden until detected where
-  /// its section in `system.ltx` says so. A creature rests in its class's cycle from `poses`.
+  /// Creates looks for spawn-placed registry objects, found by their records' spawn ids, by level viewer rules: visual,
+  /// category, release marks from new-game releases, and hidden-until-detected artefacts per `system.ltx`. Creatures
+  /// rest in their class cycle from `poses`.
   pub(crate) fn of_spawn(
     placed: &SpawnPlacedObjects,
     objects: &ObjectRegistry,
@@ -91,7 +89,7 @@ impl GameObjectLooks {
     Self::new(looks)
   }
 
-  /// How `id` looks, none for an object drawn as nothing.
+  /// Returns `id`'s look; `None` when drawn as nothing.
   pub fn get(&self, id: ObjectId) -> Option<&GameObjectLook> {
     self
       .looks
@@ -100,7 +98,7 @@ impl GameObjectLooks {
       .filter(|look| look.id == id)
   }
 
-  /// How many objects it has looks for.
+  /// Returns the number of looks.
   pub fn count(&self) -> usize {
     self.looks.iter().flatten().count()
   }

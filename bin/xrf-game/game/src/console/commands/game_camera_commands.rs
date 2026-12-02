@@ -8,24 +8,22 @@ use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::control::game_control_pose::GameControlPose;
 use crate::control::game_control_stood::GameControlStood;
 
-/// The console's commands for what the view follows and where a camera stands. The free camera's are presentation's,
-/// not the loop's, so none is recorded and each works while the game is paused and during a replay; the actor's `pose`
-/// is the loop's recorded command, answered at its tick. The tools bar's View menu and Escape run `free_camera` as
-/// lines.
+/// Console commands for the view and camera placement. Free camera commands belong to presentation, so they are not
+/// recorded and work while paused or replaying; the actor's `pose` is a recorded loop command. The View menu and Escape
+/// run `free_camera` as lines.
 pub(crate) struct GameCameraCommands;
 
 impl GameCameraCommands {
-  /// The free camera's command.
+  /// Free camera command.
   pub(crate) const FREE_CAMERA: &'static str = "free_camera";
 
-  /// The line that starts a free camera's flight.
+  /// Line starting free camera flight.
   pub(crate) const ENTER: &'static str = "free_camera on";
 
-  /// The line that ends a free camera's flight, as Escape runs it.
+  /// Line ending free camera flight, as Escape runs it.
   pub(crate) const LEAVE: &'static str = "free_camera off";
 
-  /// Puts the camera's commands into `registry`: `pose` stands the bridge's pose through the same code, held to the
-  /// bridge's bounds.
+  /// Registers camera commands; `pose` shares the bridge's pose code and bounds.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(
       ConsoleCommand::new(
@@ -54,8 +52,8 @@ impl GameCameraCommands {
     ));
   }
 
-  /// Stands the pose `line` names as the bridge's pose stands it (`GameControlPose::stand_camera`): the actor's
-  /// answered at the tick that takes it, or at once while paused; a free camera's at once.
+  /// Places the pose `line` names as the bridge does (`GameControlPose::stand_camera`): the actor's answered at its
+  /// tick or at once while paused, a free camera's at once.
   fn pose(state: &GameConsoleState<'_>, line: &str) -> ConsoleReply {
     let pose: GameControlPose = match GameControlPose::read(line) {
       Ok(pose) => pose,

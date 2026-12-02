@@ -15,17 +15,16 @@ use crate::read::draw::game_draw_switch::GameDrawSwitch;
 use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
 
-/// The drawing's read: for each kind drawn, what of the state it draws on the shown level, copied between two ticks
-/// through a snapshot, which moves no tick and is never recorded. Each walk is one of the registry's tables or the
-/// level's objects; the graph is shared, not copied.
+/// Drawing read: per drawn kind, the state it draws on the shown level, copied between ticks through a snapshot that
+/// moves no tick and is never recorded. Each walk covers one registry table or the level's objects; the graph is
+/// shared.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameDrawRead {
   pub kinds: BTreeSet<GameDrawKind>,
 }
 
 impl GameDrawRead {
-  /// The squads standing on `level` with where each smart terrain they are assigned to stands, where it stands on
-  /// `level` too.
+  /// Reads squads on `level` with their assigned smart terrains' positions when also on `level`.
   fn read_squads(objects: &ObjectRegistry, level: u8) -> Vec<GameDrawSquad> {
     let records: &IdMap<ObjectRecord> = objects.get_records();
 
@@ -47,7 +46,7 @@ impl GameDrawRead {
       .collect()
   }
 
-  /// Where each smart terrain standing on `level` stands.
+  /// Reads smart terrain positions on `level`.
   fn read_smarts(objects: &ObjectRegistry, level: u8) -> Vec<Vec3> {
     let records: &IdMap<ObjectRecord> = objects.get_records();
 
@@ -59,8 +58,8 @@ impl GameDrawRead {
       .collect()
   }
 
-  /// The switch round the `player`'s record at `status`'s distances, and where the objects on `level` switching by
-  /// them stand; none where the registry holds no record of the player.
+  /// Reads the switch around `player`'s record at `status`'s distances and the positions of switching objects on
+  /// `level`; `None` without a player record.
   fn read_switch(
     objects: &ObjectRegistry,
     status: &AlifeStatus,
@@ -127,7 +126,7 @@ impl GameRead for GameDrawRead {
     }
   }
 
-  /// How much was read of each kind.
+  /// Describes how much was read per kind.
   fn describe(report: GameDrawReport) -> ConsoleAnswer {
     ConsoleAnswer::succeed(vec![format!(
       "{} squads, {} smart terrains, {} objects switching by distance",

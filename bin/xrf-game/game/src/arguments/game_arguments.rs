@@ -15,69 +15,62 @@ use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
 
-/// What the game is started with: the game tree and level to play, how the player moves, and the settings for this run
-/// over its settings file.
+/// Game command line: game tree, level, movement mode and per-run settings over the settings file.
 #[derive(Clone, Debug, Default, Parser)]
 #[command(name = "xrf-game", version, about = "The XRF game")]
 pub struct GameArguments {
-  /// The X-Ray game tree to play: its root folder, unpacked `gamedata` or packed archives, as the tools mount it.
+  /// X-Ray game tree root: unpacked `gamedata` or packed archives.
   #[arg(long)]
   pub root: Option<PathBuf>,
-  /// The level to open, by its name in the tree (`zaton`); without one the game lists the levels it found and exits.
+  /// Level name (`zaton`); without one the game lists found levels and exits.
   #[arg(long)]
   pub level: Option<String>,
-  /// Takes the control endpoint's requests on standard input and answers on standard output, as the MCP bridge
-  /// (`xrf-game-mcp`) starts the game; its input ending quits the game.
+  /// Serves control endpoint requests over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the
+  /// game; input ending quits.
   #[arg(long)]
   pub mcp: bool,
-  /// Listens on a loopback port for the MCP bridge to attach to this game, started by hand, its `game_attach` tool
-  /// reading how from `attach.json` in the game's own folder; a bridge leaving quits nothing. Ignored with `--mcp`.
+  /// Listens on a loopback port for the MCP bridge's `game_attach`, writing `attach.json` to the game folder; a bridge
+  /// leaving quits nothing. Ignored with `--mcp`.
   #[arg(long)]
   pub listen: bool,
-  /// How the player moves, flying unless given.
+  /// Movement mode, flying by default.
   #[arg(long, value_enum)]
   pub mode: Option<GameModeArgument>,
-  /// The preset to start from in place of the settings file's.
+  /// Preset used in place of the settings file's.
   #[arg(long)]
   pub preset: Option<GamePreset>,
-  /// The new game's seed, every random draw of the simulation keyed by it, so the same seed starts the same game; a
-  /// new one each run without it, logged so a run can be repeated.
+  /// Simulation seed, so the same seed starts the same game; without it a new one is made and logged.
   #[arg(long)]
   pub seed: Option<u64>,
-  /// Records the session to this file, made anew: every command with the tick that took it and a digest of the
-  /// game's state each simulated second, which `--replay` steps again.
+  /// Recording file, created anew: every command with its tick and a state digest each simulated second.
   #[arg(long, value_name = "FILE")]
   pub record: Option<PathBuf>,
-  /// Steps the session recorded in this file again, on the same tree, taking no input until its end and logging
-  /// whether the state followed the recording's digests; then plays on. The level, seed and mode are the recording's,
-  /// so naming any of them, or `--record`, beside it is refused, as the bridge's `game_start` refuses it.
+  /// Recording file to replay on the same tree, ignoring input until its end and logging digest mismatches, then
+  /// playing on. Level, seed and mode come from the recording, so naming them or `--record` is refused.
   #[arg(long, value_name = "FILE")]
   pub replay: Option<PathBuf>,
-  /// Starts the game paused at its first tick, drawing on, until `pause off` or Escape lets it run or `step` runs it a
-  /// number of ticks: with `--replay`, a recording is stepped through from its start.
+  /// Starts paused at the first tick until `pause off`, Escape or `step`; with `--replay`, steps the recording from its
+  /// start.
   #[arg(long)]
   pub paused: bool,
-  /// Whether the window's keyboard, mouse and gamepads play from the start: `off` leaves only the control endpoint's
-  /// input playing, so a run an agent drives holds its pose whatever reaches the focused window, until the console's
-  /// `window_input on` gives them back. The window's close and resize work either way.
+  /// Whether window keyboard, mouse and gamepads play from the start. `off` leaves only control endpoint input, so an
+  /// agent-driven run holds its pose until `window_input on`; close and resize work either way.
   #[arg(long, value_enum, value_name = "ON|OFF", default_value_t)]
   pub window_input: GameWindowInputArgument,
-  /// One setting for this run, its dotted path and value, as `view.shadows.resolution=4096`; repeated for several,
-  /// applied over the settings file in order and never written back.
+  /// Per-run setting as a dotted path and value (`view.shadows.resolution=4096`), repeatable, applied in order and
+  /// never saved.
   #[arg(long = "set", value_name = "PATH=VALUE")]
   pub sets: Vec<String>,
 }
 
 impl GameArguments {
-  /// The load the command line asks for: its tree and level, a new game keyed by its seed or by one made now, how the
-  /// player moves, the recording the session is written to, and whether it starts paused; or, for a replay, its tree,
-  /// what the recording's header says the session opened, and whether it starts paused.
+  /// Returns the requested load: tree, level, seed, mode, recording and pause, or for a replay the tree and the
+  /// recording header's session.
   ///
   /// # Errors
   ///
-  /// Returns why it asks for none: no tree named, no level, then with the levels the tree holds, a replay named with
-  /// what it takes from its recording or with a recording to write (`check_replay`), or a recording to replay whose
-  /// header does not read.
+  /// Returns an error when no tree or level is named (listing the tree's levels), the replay arguments conflict
+  /// (`check_replay`), or the replay header cannot be read.
   pub fn read_request(&self) -> XrfResult<GameLoadRequest> {
     let Some(root) = &self.root else {
       return Err(XrfError::new_invalid_error(
@@ -125,9 +118,8 @@ impl GameArguments {
     })
   }
 
-  /// Why a replay cannot be started so, none where it can or none is asked: one with a recording to write, or naming a
-  /// level, mode or seed, which it takes from its recording. Worded as the bridge's `game_start` refuses the same
-  /// (`GameLaunch::check`), which a test holds.
+  /// Returns why a replay conflicts with `--record`, a level, mode or seed, if it does. Worded as the bridge's
+  /// `GameLaunch::check`, which a test holds.
   pub(crate) fn check_replay(&self) -> Option<String> {
     self.replay.as_ref()?;
 
@@ -149,7 +141,7 @@ impl GameArguments {
     })
   }
 
-  /// A seed for a run that names none: the wall clock's nanoseconds, the one place a new game reads it.
+  /// Creates a seed from wall clock nanoseconds, the only clock read for a new game.
   fn create_seed() -> u64 {
     SystemTime::now()
       .duration_since(UNIX_EPOCH)

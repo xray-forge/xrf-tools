@@ -9,10 +9,9 @@ use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::render::game_view::GameView;
 
-/// One load of a level as play shows it: its progress, shared with whoever does its work, and the loading view over the
-/// level until every stage ended, the player's input held meanwhile. The main thread's flow holds one while a load
-/// runs: the game's launch, and later a new game, a saved game loaded, or the player travelling to another level. The
-/// stages the view alone sees, the renderer's first frame and the level's streaming, are followed here.
+/// One level load as play shows it: shared progress and the loading view over the level until every stage ends, with
+/// player input held. The main thread holds one per load (launch, new game, saved game or level travel) and follows the
+/// view-only stages here: the renderer's first frame and streaming.
 pub(crate) struct GameLoading {
   level: String,
   progress: Arc<GameLoadProgress>,
@@ -20,11 +19,10 @@ pub(crate) struct GameLoading {
 }
 
 impl GameLoading {
-  /// How long the loading view covers the level before it gives way, so a renderer that never settles still leaves a
-  /// level to play.
+  /// Maximum loading view time, so a renderer that never settles still leaves a playable level.
   const WAIT: Duration = Duration::from_secs(60);
 
-  /// The load of `level`, its stages reported to `progress`.
+  /// Creates the load of `level`, reporting to `progress`.
   pub(crate) fn new(level: &str, progress: Arc<GameLoadProgress>) -> Self {
     Self {
       level: level.to_owned(),
@@ -33,8 +31,7 @@ impl GameLoading {
     }
   }
 
-  /// Follows the renderer's stages from `view` and answers the loading view to draw; none once the load is done or its
-  /// wait ran out, logged.
+  /// Follows renderer stages from `view` and returns the loading view; `None`, logged, once done or timed out.
   pub(crate) fn update(&mut self, view: &GameView) -> Option<DeveloperLoading> {
     if view.count_drawn() > 0 {
       self.progress.finish(GameLoadStage::Renderer);
@@ -74,7 +71,7 @@ impl GameLoading {
     Some(self.describe(view.get_load()))
   }
 
-  /// The loading view as the load stands: the whole's progress, and the stages running, the streaming's counts with it.
+  /// Describes the loading view: overall progress and running stages, with streaming counts.
   pub(crate) fn describe(&self, load: Option<RenderLoadReport>) -> DeveloperLoading {
     let running: Vec<String> = self
       .progress
@@ -100,7 +97,7 @@ impl GameLoading {
     }
   }
 
-  /// How far the level's streaming came: sectors and textures together.
+  /// Returns streaming progress over sectors and textures together.
   fn get_streamed(load: &RenderLoadReport) -> f32 {
     let total: u32 = load.sectors_total + load.textures_total;
 

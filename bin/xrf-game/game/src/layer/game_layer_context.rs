@@ -30,41 +30,37 @@ use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::state::game_command::GameCommand;
 use crate::timing::game_main_times::GameMainTimes;
 
-/// What every presentation layer acts on beside its own state: the window and the view drawn in it, the run's settings,
-/// the flow (the load running, the game played, the player's look), the developer panels held open, whether the
-/// window's own input plays, the process's memory as last read, what the main thread's work costs, the writer every
-/// screenshot is saved by, and the console every layer runs its lines through.
-/// Play owns it and lends it to each layer in turn, so no layer holds another.
+/// Shared presentation layer state: window and view, run settings, flow (load, game, look), open panels, window input,
+/// process memory, main thread times, the screenshot writer and the console. Play owns it and lends it to each layer in
+/// turn, so no layer holds another.
 pub(crate) struct GameLayerContext<'a> {
   pub window: &'a mut PlatformWindow,
   pub view: &'a GameView,
-  /// The settings the run plays with: lent to the console for each line, what changed applied by play once a frame.
+  /// Run settings, lent to console lines; play applies changes once per frame.
   pub settings: GameSettingsStore,
-  /// The load running and the game played.
+  /// Running load and played game.
   pub flow: GameFlow,
-  /// The developer layer's panels held open: lent to the console for each line, drawn by the developer layer.
+  /// Open developer panels, lent to console lines and drawn by the developer layer.
   pub panels: GamePanels,
-  /// Whether the window's own input plays: lent to the console for each line, read by play where it takes the
-  /// window's events, shown by the developer layer while off.
+  /// Window input state, lent to console lines, read where play takes window events, and noticed by the developer layer
+  /// while off.
   pub window_input: GameWindowInput,
-  /// The process's memory: read by the developer layer at most once a second as it builds, lent to the panels and the
-  /// control's reads as last read.
+  /// Process memory, read at most once a second by the developer build and lent to panels and control reads.
   pub memory: GameMemoryWatch,
-  /// What the main thread's iterations and the developer layer's builds cost: recorded by play and by the developer
-  /// layer as they run, lent to the console for each line, read by the readout, the panels and the control's reads.
+  /// Main thread iteration and developer build costs, recorded by play and the layer, lent to console lines and read by
+  /// readouts, panels and control reads.
   pub main_times: GameMainTimes,
-  /// The thread every screenshot is written on, the console's and the bridge's alike, ended with play.
+  /// Screenshot writer thread for console and bridge shots, ended with play.
   screenshots: GameScreenshotWriter,
   console: GameConsole,
-  /// The lines run through the console, kept until each is answered and shown in the order they were entered.
+  /// Console lines kept until answered and shown in entry order.
   console_flights: GameConsoleFlights,
-  /// Whether a layer asked the game to quit.
+  /// Whether a layer asked to quit.
   is_quitting: bool,
 }
 
 impl<'a> GameLayerContext<'a> {
-  /// The context of a run in `window`, drawn in `view`, playing with `settings`, its game the one `flow` loads, the
-  /// window's own input as `window_input` starts it, its lines run through `console`, its screenshots written by
+  /// Creates the context for `window` and `view` with `settings`, `flow`, initial `window_input`, `console` and
   /// `screenshots`.
   pub(crate) fn new(
     window: &'a mut PlatformWindow,
@@ -91,9 +87,8 @@ impl<'a> GameLayerContext<'a> {
     }
   }
 
-  /// Runs the console line `text`, which `asker` entered, the drawer or an agent, against the settings and the running
-  /// game: kept until it is answered, at once or once the loop read what it asked, and shown in the order lines were
-  /// entered; what it asks of play applied. An agent takes its answer by the ticket (`take_console_answer`).
+  /// Runs console line `text` from `asker` against settings and the running game, keeping it until answered and showing
+  /// lines in entry order; play effects are applied. Agents take the answer by ticket (`take_console_answer`).
   pub(crate) fn run_console(&mut self, text: &str, asker: GameConsoleAsker) -> GameConsoleTicket {
     let view: &GameView = self.view;
     let reply: ConsoleReply = self.console.execute(
@@ -117,10 +112,9 @@ impl<'a> GameLayerContext<'a> {
     self.console_flights.begin(text, reply, asker, Instant::now())
   }
 
-  /// Takes the screenshot `ask` asks of the view as it stands now, answered on its reply once the writer saved it, or
-  /// at once with why not: the renderer is asked for the frame (`GameView::screenshot` for a clean one, the presented
-  /// frame for one with the tools), what it shows is read, and both are handed to the writer, so the main thread never
-  /// waits for the frame or the file. Nothing is sent to the loop.
+  /// Takes the `ask` screenshot of the current view, answered once the writer saves it or at once with why not. The
+  /// renderer provides the frame (`GameView::screenshot` for clean, the presented frame with tools) and the writer
+  /// saves it, so the main thread never waits; nothing reaches the loop.
   pub(crate) fn take_screenshot(&self, ask: GameScreenshotAsk) {
     let GameScreenshotAsk { kind, place, reply } = ask;
 
@@ -154,24 +148,23 @@ impl<'a> GameLayerContext<'a> {
     });
   }
 
-  /// Polls the console lines still awaiting their answers: an agent's handed over as it comes, the drawer's readied in
-  /// order, one past its deadline answered that none came. Play calls it once a frame, before the layers update.
+  /// Polls pending console lines: hands over agent answers, readies drawer lines in order, and answers expired ones as
+  /// missing. Play calls it once per frame before layer updates.
   pub(crate) fn settle_console(&mut self) {
     self.console_flights.settle(Instant::now());
   }
 
-  /// The answer of the agent's console line `ticket`, once it came; none before.
+  /// Takes the answer of agent line `ticket`, once it came.
   pub(crate) fn take_console_answer(&mut self, ticket: GameConsoleTicket) -> Option<ConsoleAnswer> {
     self.console_flights.take_answer(ticket)
   }
 
-  /// Forgets the agent's console line `ticket`, whose answer nobody will take (`GameConsoleFlights::forget_answer`).
+  /// Forgets agent line `ticket` (`GameConsoleFlights::forget_answer`).
   pub(crate) fn forget_console_answer(&mut self, ticket: GameConsoleTicket) {
     self.console_flights.forget_answer(ticket);
   }
 
-  /// What the console line `text` may become, as Tab completes it: the line completed, and its choices with their
-  /// hints.
+  /// Completes console line `text` as Tab does: the completed line and choices with hints.
   pub(crate) fn complete_console(&mut self, text: &str) -> ConsoleCompletion {
     self.console.complete(
       GameConsolePlay {
@@ -184,16 +177,14 @@ impl<'a> GameLayerContext<'a> {
     )
   }
 
-  /// The console lines answered since the last take, each with its answer, in the order entered.
+  /// Takes lines answered since the last take, in entry order.
   pub(crate) fn take_console_lines(&mut self) -> Vec<GameConsoleShown> {
     self.console_flights.take_shown()
   }
 
-  /// Sends the player's own command to the game's loop, answering the latest frame's tick read once the loop took it
-  /// into its channel, which bounds the tick that takes it; none where it was not taken. A refusal goes unsaid: the
-  /// player sends many a second, a replay refuses them all until its end while the look follows the replay instead,
-  /// and a stopped loop ends play at the player's layer's next check (`GameRunning::check`). None is sent while the
-  /// game opens.
+  /// Sends a player command to the loop, returning the latest frame's tick once the loop channel takes it, which bounds
+  /// the taking tick; `None` when not taken. Refusals are silent, since players send many per second, replays refuse
+  /// them all, and a stopped loop ends play at the next `GameRunning::check`. Nothing is sent while the game opens.
   pub(crate) fn send_player(&self, command: GameCommand) -> Option<u64> {
     let running: &GameRunning = self.flow.get_running()?;
 
@@ -203,7 +194,7 @@ impl<'a> GameLayerContext<'a> {
     Some(running.get_latest().map_or(0, |frame| frame.tick))
   }
 
-  /// Ends play once the frame is done.
+  /// Ends play after the frame.
   pub(crate) fn quit(&mut self) {
     self.is_quitting = true;
   }

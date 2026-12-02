@@ -12,14 +12,14 @@ use crate::developer::game_panel_outline::GamePanelOutline;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_weather_panel::GameWeatherPanel;
 
-/// The game's side of every developer panel, a source for each kind: each open one filled and its view lent to the
-/// build, each shut one let go of, and what any asked handed over, none named but where it is registered.
+/// Game side of every developer panel, one source per kind: fills open ones and lends their views, releases shut ones,
+/// and collects asks.
 pub(crate) struct GamePanelSources {
   sources: Vec<Box<dyn GamePanelSource>>,
 }
 
 impl Default for GamePanelSources {
-  /// A source for each panel the console opens.
+  /// Creates a source for each console panel.
   fn default() -> Self {
     Self::of(vec![
       Box::new(GameGraphicsPanel::default()),
@@ -36,7 +36,7 @@ impl GamePanelSources {
     Self { sources }
   }
 
-  /// Fills each source whose panel is in `open` from `lent`, and shuts each other.
+  /// Fills sources whose panels are in `open` from `lent` and shuts the rest.
   pub(crate) fn fill(&mut self, open: &BTreeSet<DeveloperPanelKind>, lent: &GamePanelLent<'_>) {
     for source in &mut self.sources {
       if open.contains(&source.lend_view().get_kind()) {
@@ -47,7 +47,7 @@ impl GamePanelSources {
     }
   }
 
-  /// The views of the panels in `open`, to lend the layer's build.
+  /// Returns the views of panels in `open` for the build.
   pub(crate) fn get_views_mut(&mut self, open: &BTreeSet<DeveloperPanelKind>) -> Vec<&mut dyn DeveloperPanel> {
     self
       .sources
@@ -57,12 +57,12 @@ impl GamePanelSources {
       .collect()
   }
 
-  /// What every panel asked of the game since the last take, in the order the sources are registered.
+  /// Takes every panel's asks in registration order.
   pub(crate) fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     self.sources.iter_mut().flat_map(|source| source.take_asks()).collect()
   }
 
-  /// The object an open panel outlines in the view, the first registered that outlines one; none where none does.
+  /// Returns the first registered open panel's outline, if any.
   pub(crate) fn find_outline(&self) -> Option<GamePanelOutline> {
     self.sources.iter().find_map(|source| source.get_outline())
   }

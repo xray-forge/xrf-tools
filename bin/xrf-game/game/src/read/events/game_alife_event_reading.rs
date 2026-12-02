@@ -7,13 +7,12 @@ use xrf_game_objects::ObjectId;
 use crate::read::events::game_alife_event_kind_reading::GameAlifeEventKindReading;
 use crate::read::game_id_number::GameIdNumber;
 
-/// One event A-Life told, as every reader of the history shows it: the tick whose step told it, the object it is
-/// about, and its kind with what that carries.
+/// A-Life event as every history reader shows it: tick, object and kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameAlifeEventReading {
   pub tick: u64,
-  /// The object's id, as `inspect` and `find` take it.
+  /// Object id, as `inspect` and `find` take it.
   #[serde(serialize_with = "GameIdNumber::serialize")]
   pub object_id: ObjectId,
   #[serde(flatten)]
@@ -21,7 +20,7 @@ pub(crate) struct GameAlifeEventReading {
 }
 
 impl GameAlifeEventReading {
-  /// `told` as it is read.
+  /// Creates the reading of `told`.
   pub(crate) fn of(told: &LoopEvent<AlifeEvent>) -> Self {
     Self {
       tick: told.tick,
@@ -30,7 +29,7 @@ impl GameAlifeEventReading {
     }
   }
 
-  /// The console's line for it: `Tick 101: 7 switched online`.
+  /// Describes the event as a console line: `Tick 101: 7 switched online`.
   pub(crate) fn describe(&self) -> String {
     format!("Tick {}: {} {}", self.tick, self.object_id, self.kind.describe())
   }

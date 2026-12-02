@@ -4,15 +4,14 @@ use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::input::game_action::GameAction;
 
-/// The console's commands over the settings store, beside its variables: saving what changed, the key bindings and the
-/// mouse's sensitivity by X-Ray's names.
+/// Console commands over the settings store: saving changes, key bindings and mouse sensitivity by X-Ray names.
 pub(crate) struct GameSettingsCommands;
 
 impl GameSettingsCommands {
-  /// The line, a command alone, that saves the settings changed.
+  /// Line saving changed settings.
   pub(crate) const SAVE: &'static str = "save";
 
-  /// Puts the settings' commands into `registry`.
+  /// Registers settings commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
       Self::SAVE,
@@ -48,7 +47,7 @@ impl GameSettingsCommands {
     ));
   }
 
-  /// The action `bind` and `bind_sec` take first, every one the game binds, as their parsing reads them.
+  /// Creates the action argument of `bind` and `bind_sec`, listing every bindable action.
   fn create_action_argument() -> ConsoleArgument {
     ConsoleArgument::new(
       "action",

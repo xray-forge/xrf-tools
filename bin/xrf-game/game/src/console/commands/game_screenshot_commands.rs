@@ -11,16 +11,16 @@ use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 
-/// The console's screenshot, X-Ray's `screenshot`: presentation's, so it is taken while paused, from a free camera and
-/// during a replay, and nothing of it is sent to the loop or recorded. The line asks play for the shot and answers once
-/// the writer saved it, or why it did not; the screenshot key and the tools bar's General menu run it as lines.
+/// Console `screenshot`, as in X-Ray. It belongs to presentation, so it works while paused, from a free camera and
+/// during replays, and is never recorded. It answers once the file is saved; the screenshot key and General menu run it
+/// as lines.
 pub(crate) struct GameScreenshotCommands;
 
 impl GameScreenshotCommands {
-  /// The screenshot's command.
+  /// Screenshot command.
   pub(crate) const SCREENSHOT: &'static str = "screenshot";
 
-  /// Puts the screenshot's command into `registry`.
+  /// Registers the screenshot command.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(
       ConsoleCommand::new(
@@ -37,7 +37,7 @@ impl GameScreenshotCommands {
     );
   }
 
-  /// The line that takes a screenshot of `kind`, the clean one's being the bare command.
+  /// Creates the line that takes a `kind` screenshot; clean is the bare command.
   pub(crate) fn create_line(kind: GameScreenshotKind) -> String {
     match kind {
       GameScreenshotKind::Clean => String::from(Self::SCREENSHOT),
@@ -45,8 +45,8 @@ impl GameScreenshotCommands {
     }
   }
 
-  /// Asks play for the shot `line` names, clean where it names none, answering once it is saved; refused for a kind
-  /// not listed, a word past it, or no game running yet.
+  /// Asks play for the shot `line` names, clean by default, answering once saved. Refuses unknown kinds, extra words,
+  /// or no running game.
   fn run(state: &mut GameConsoleState<'_>, line: &str) -> ConsoleReply {
     let mut words: SplitWhitespace<'_> = line.split_whitespace();
     let kind: GameScreenshotKind = match words.next() {
@@ -82,7 +82,7 @@ impl GameScreenshotCommands {
     ConsoleReply::later(answer, Self::describe)
   }
 
-  /// What the console answers a shot's end with: the file saved, or why none was.
+  /// Describes a finished shot: the saved file or why none was saved.
   fn describe(answer: GameScreenshotAnswer) -> ConsoleAnswer {
     match answer {
       Ok(saved) => ConsoleAnswer::succeed(saved.describe()),

@@ -6,17 +6,16 @@ use xrf_math::glam::Vec3;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 
-/// What the drawing read of the state for the kinds it asked, places in the engine's space; each kind not asked is
-/// left empty.
+/// Drawing read result for the requested kinds, in engine space; unrequested kinds are empty.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GameDrawReport {
-  /// The graph level shown, none for a level the graph holds no vertices on.
+  /// Shown graph level; `None` when the graph has no vertices there.
   pub level: Option<u8>,
   pub squads: Vec<GameDrawSquad>,
-  /// Where each smart terrain on the shown level stands.
+  /// Smart terrain positions on the shown level.
   pub smarts: Vec<Vec3>,
-  /// None where the registry holds no record of the actor, or the switch was not asked.
+  /// Switch; `None` without an actor record or when not requested.
   pub switch: Option<GameDrawSwitch>,
-  /// The whole game graph, shared, never copied: it never changes during a game.
+  /// Whole game graph, shared since it never changes during a game.
   pub graph: Option<Arc<GameGraph>>,
 }

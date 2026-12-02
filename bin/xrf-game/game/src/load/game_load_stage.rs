@@ -1,23 +1,23 @@
-/// A step of loading a level, as the loading view names it and the log times it. A load declares the steps it takes:
-/// the game's first launch starts the renderer, a later load of another level does not.
+/// Level load stage, named by the loading view and timed in the log. Loads declare their stages; only the first launch
+/// starts the renderer.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub(crate) enum GameLoadStage {
-  /// The game tree mounted and its engine found.
+  /// Tree mounted and engine detected.
   Tree,
-  /// What the game starts with: the spawn's objects, the simulation and the player's configs.
+  /// Spawn objects, simulation and player configs.
   Game,
-  /// The level read as the world shows it.
+  /// Level read for the world.
   Level,
-  /// The level's collision built for the physics world.
+  /// Level collision built for physics.
   Physics,
-  /// The renderer started: its device, its passes and DLSS, until it draws.
+  /// Renderer device, passes and DLSS started, until it draws.
   Renderer,
-  /// The level's sectors and textures put on the GPU, until every one is settled.
+  /// Level sectors and textures uploaded until all settle.
   Streaming,
 }
 
 impl GameLoadStage {
-  /// Every stage of the game's first launch, in the order they begin.
+  /// First launch stages in start order.
   pub(crate) const LAUNCH: [Self; 6] = [
     Self::Tree,
     Self::Game,
@@ -27,7 +27,7 @@ impl GameLoadStage {
     Self::Streaming,
   ];
 
-  /// What the loading view says while it runs.
+  /// Returns the loading view title.
   pub(crate) fn get_title(self) -> &'static str {
     match self {
       Self::Tree => "Mounting the game",

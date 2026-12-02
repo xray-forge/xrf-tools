@@ -5,42 +5,41 @@ use xrf_game_platform::PlatformEvent;
 
 use crate::layer::game_input_fate::GameInputFate;
 
-/// One layer of presentation over a context `C` every layer shares (the game's is `GameLayerContext`): what an agent
-/// drives, the developer's console and readouts, a HUD, a menu, the player's own keys. The chain (`GameLayers`) holds
-/// them topmost first and runs each part of a frame through them in order; a layer takes part in what it implements.
+/// Presentation layer over a shared context `C` (`GameLayerContext` for the game): agent control, developer tools, HUD,
+/// menus or player input. `GameLayers` holds them topmost first and runs each frame stage through them; a layer joins
+/// the stages it implements.
 pub(crate) trait GameLayer<C> {
-  /// Appends the input the layer plays itself to `events`, stamped `at` on the platform's clock, for every layer to be
-  /// offered as the window's own.
+  /// Appends input the layer plays itself to `events`, stamped `at` on the platform clock, offered to every layer as
+  /// window input.
   fn feed(&mut self, _at: Duration, _events: &mut Vec<PlatformEvent>) {}
 
-  /// Takes a platform event the layers over it passed, answering what it did with it.
+  /// Takes an event passed by the layers above, returning its fate.
   fn take_event(&mut self, _event: &PlatformEvent, _context: &mut C) -> GameInputFate {
     GameInputFate::Passed
   }
 
-  /// Lets go of the input it holds, at `at` on the platform's clock: a layer over it seized the keyboard and the mouse.
+  /// Releases held input at `at`, after a layer above seized keyboard and mouse.
   fn release_input(&mut self, _at: Duration, _context: &mut C) {}
 
-  /// Answers whether it took or gave back the keyboard and the mouse for a reason no event brought, as a console line
-  /// switching a mode does; `Passed` where nothing changed. Asked once a frame after every layer moved on.
+  /// Returns whether it took or returned keyboard and mouse without an event, as a console line switching a mode does;
+  /// `Passed` when unchanged. Asked once per frame after updates.
   fn settle_input(&mut self, _context: &mut C) -> GameInputFate {
     GameInputFate::Passed
   }
 
-  /// Moves the layer on a frame, after the frame's events.
+  /// Updates the layer for a frame, after its events.
   ///
   /// # Errors
   ///
-  /// Returns why play cannot go on.
+  /// Returns an error when play cannot continue.
   fn update(&mut self, _context: &mut C) -> XrfResult<()> {
     Ok(())
   }
 
-  /// Draws the layer, after every layer moved on; the layers under it drew first.
+  /// Draws the layer after all updates, over the layers below.
   fn draw(&mut self, _context: &mut C) {}
 
-  /// When the layer next has work with no event to wake it, which the main thread's wait ends by; none for a layer
-  /// that only answers events.
+  /// Returns when the layer next has eventless work, ending the main thread's wait; `None` when it only answers events.
   fn get_due(&self) -> Option<Instant> {
     None
   }

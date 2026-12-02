@@ -2,28 +2,23 @@ use std::sync::Arc;
 
 use xrf_spawn::AlifeClass;
 
-/// The cycle each kind of creature rests in, by its class, whose first frame poses it until it animates: what the
-/// engine plays for it standing at ease, one `Arc` a cycle. A class rests in one cycle, so a visual is posed one way.
-///
-/// A stalker rests in `norm_torso_0_idle_0`, the torso cycle `CStalkerAnimationManager` plays standing unarmed in the
-/// normal body state (`stalker_animation_names.cpp`: state `norm_`, `torso_`, weapon `0_`, action `idle_`, variant 0),
-/// which keys every bone, legs standing; the legs' own `norm_idle_0` and the head's `head_idle_0`, which the engine
-/// plays beside it on their partitions, are not composed. A monster rests in `stand_idle_0`, the first variant of the
-/// stand idle every monster class adds (`anim().AddAnim(eAnimStandIdle, "stand_idle_", -1, ...)`). Anything else, a
-/// trader sitting at its counter among them, rests in its visual's own `idle`.
+/// Rest cycle per creature class, whose first frame poses it until it animates, one `Arc` per cycle. Stalkers rest in
+/// `norm_torso_0_idle_0`, the unarmed normal torso idle from `stalker_animation_names.cpp` that keys every bone (leg
+/// and head partitions are not composed); monsters in `stand_idle_0`, the first stand idle every class adds. Everything
+/// else, seated traders included, uses its visual's `idle`.
 pub(crate) struct GameRestPoses {
   stalker: Arc<str>,
   monster: Arc<str>,
 }
 
 impl GameRestPoses {
-  /// A stalker standing unarmed and at ease.
+  /// Unarmed stalker at ease.
   pub(crate) const STALKER: &'static str = "norm_torso_0_idle_0";
 
-  /// A monster standing idle.
+  /// Idle standing monster.
   pub(crate) const MONSTER: &'static str = "stand_idle_0";
 
-  /// Each rest cycle, held once for every look naming it.
+  /// Creates the rest cycles, each shared by every look naming it.
   pub(crate) fn new() -> Self {
     Self {
       stalker: Arc::from(Self::STALKER),
@@ -31,7 +26,7 @@ impl GameRestPoses {
     }
   }
 
-  /// The cycle a creature of `class` rests in, none for a class that rests in its visual's own `idle`.
+  /// Returns the rest cycle of `class`; `None` when it uses its visual's `idle`.
   pub(crate) fn get(&self, class: &AlifeClass) -> Option<Arc<str>> {
     match class {
       AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker => Some(Arc::clone(&self.stalker)),

@@ -1,25 +1,24 @@
-/// What the developer's tools can draw into the game's view of what A-Life and the level know, each switched on and
-/// off by the console's `draw` and the tools bar's View menu, all off at start, held by presentation and never saved.
+/// A-Life and level data tools can draw into the view, switched by `draw` and the View menu, off at start and never
+/// saved.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum GameDrawKind {
-  /// A point at each squad on the shown level and a line to the smart terrain it is assigned to.
+  /// Squad points on the shown level, with lines to their assigned smart terrains.
   Squads,
-  /// A post at each smart terrain on the shown level.
+  /// Smart terrain posts on the shown level.
   Smarts,
-  /// The online and offline distances round the actor's record, and the level's objects that switch by them.
+  /// Online and offline distances around the actor's record and the objects switching by them.
   Switch,
-  /// The game graph's vertices and edges on the shown level.
+  /// Game graph vertices and edges on the shown level.
   Graph,
-  /// The level's smart terrain, restrictor, anomaly and level changer volumes.
+  /// Smart terrain, restrictor, anomaly and level changer volumes.
   Volumes,
 }
 
 impl GameDrawKind {
-  /// Every kind, in the order the console lists them and the View menu shows them after the free camera: the one list
-  /// both are built from, so a kind added here is listed and offered with no other change.
+  /// Every kind in console and View menu order; adding one here lists it everywhere.
   pub(crate) const ALL: [Self; 5] = [Self::Squads, Self::Smarts, Self::Switch, Self::Graph, Self::Volumes];
 
-  /// Its name, as `draw` takes it and the status read writes it.
+  /// Returns the name `draw` takes and the status read writes.
   pub(crate) fn get_name(self) -> &'static str {
     match self {
       Self::Squads => "squads",
@@ -30,7 +29,7 @@ impl GameDrawKind {
     }
   }
 
-  /// Its title in the View menu.
+  /// Returns the View menu title.
   pub(crate) fn get_title(self) -> &'static str {
     match self {
       Self::Squads => "Squads",
@@ -41,7 +40,7 @@ impl GameDrawKind {
     }
   }
 
-  /// What it draws, its colours in words, as `draw` lists it.
+  /// Describes what it draws and its colours, as `draw` lists it.
   pub(crate) fn describe(self) -> &'static str {
     match self {
       Self::Squads => {
@@ -60,7 +59,7 @@ impl GameDrawKind {
     }
   }
 
-  /// The kind `name` names, case aside; none for a name no kind has.
+  /// Parses a kind `name`, ignoring case.
   pub(crate) fn of_name(name: &str) -> Option<Self> {
     Self::ALL
       .into_iter()

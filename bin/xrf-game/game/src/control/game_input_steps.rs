@@ -6,30 +6,24 @@ use xrf_game_platform::{PlatformEventKind, PlatformMouseButton, PlatformPointer,
 
 use crate::control::scheduled_input::ScheduledInput;
 
-/// An agent's input steps read into platform events, each due when its waits have passed. The steps' bounds and
-/// lengths are the wire's (`GameInput::check`, `GameInput::get_length`), checked as the request was taken, so every
-/// step read here is within them.
+/// Converts agent input steps into scheduled platform events. Bounds and lengths are the wire's (`GameInput::check`,
+/// `GameInput::get_length`), already checked.
 pub(crate) struct GameInputSteps;
 
 impl GameInputSteps {
-  /// One tick of the loop at the rate the game runs it: the loop takes the commands that came since its last tick at
-  /// each, so movement reads input no finer than this.
+  /// One loop tick at the default rate; the loop takes commands per tick, so movement input is no finer.
   pub(crate) const TICK: Duration = Duration::from_nanos(1_000_000_000 / LoopClock::DEFAULT_TICK_RATE as u64);
 
-  /// How far apart a turn's motions fall: a tick, the finest the loop takes a `Face` at, so a walk turns by an equal
-  /// angle every tick and its path curves rather than bends. The main thread wakes for each, as it does for every
-  /// tick, so each motion turns the look in a frame of its own; the view, drawn every 7 to 17 ms, faces a motion or
-  /// two newer each frame. Closer motions would turn the view no smoother at 60 frames a second and would reach the
-  /// loop two to a tick, where only the later counts.
+  /// Gap between turn motions: one tick, the finest `Face` rate, so walks curve rather than bend. Each motion lands in
+  /// its own frame; closer motions would not look smoother at 60 FPS and would share a tick, where only the later
+  /// counts.
   pub(crate) const TURN_STEP: Duration = Self::TICK;
 
-  /// The events `inputs` play from `due`, which their waits and drags move on to where the last of them ends, a wait
-  /// after the last event included.
+  /// Schedules `inputs` from `due`, advancing it to where the last step ends, trailing wait included.
   ///
   /// # Errors
   ///
-  /// Returns why a step cannot be played, as the bridge shows a failure, the reason alone: a key or button with no such
-  /// name.
+  /// Returns the reason alone when a key or button name is unknown.
   pub(crate) fn read(inputs: Vec<GameInput>, due: &mut Instant) -> Result<Vec<ScheduledInput>, String> {
     let mut scheduled: Vec<ScheduledInput> = Vec::new();
 
@@ -99,9 +93,8 @@ impl GameInputSteps {
     Ok(scheduled)
   }
 
-  /// A drag with `button` from `from` to `to` over `length`, from `due`, which it moves on to its release: the pointer
-  /// placed at the start, the button pressed a step later, as many moves as `length` holds steps (one at least, never
-  /// closer than a step), each carrying its own motion, and the release a step after the last.
+  /// Schedules a `button` drag from `from` to `to` over `length` from `due`, advancing it to the release: place, press
+  /// a step later, at least one move per step, release a step after the last.
   fn push_drag(
     scheduled: &mut Vec<ScheduledInput>,
     due: &mut Instant,
@@ -154,10 +147,8 @@ impl GameInputSteps {
     *due = at;
   }
 
-  /// A turn by `counts`, the mouse's `dx` and `dy`, over `length` from `due`, which it moves on to where the turn ends:
-  /// as many motions as `length` holds turn steps (one at least, never closer than a step), the first at `due`, each
-  /// its share of the turn, the last what the others left, so the motions sum to the turn asked. None places the
-  /// pointer.
+  /// Schedules a turn by `counts` over `length` from `due`, advancing it to the end: one motion per turn step from
+  /// `due`, the last taking the remainder so they sum exactly. No motion places the pointer.
   fn push_turn(scheduled: &mut Vec<ScheduledInput>, due: &mut Instant, counts: (f32, f32), length: Duration) {
     let motions: u32 = u32::try_from(length.as_millis() / Self::TURN_STEP.as_millis())
       .unwrap_or(u32::MAX)
@@ -194,19 +185,19 @@ impl GameInputSteps {
     *due += length;
   }
 
-  /// Adds `kind` to `scheduled`, falling due at `due`.
+  /// Schedules `kind` at `due`.
   fn push(scheduled: &mut Vec<ScheduledInput>, due: Instant, kind: PlatformEventKind) {
     scheduled.push(ScheduledInput { due, kind });
   }
 
-  /// The key SDL names `name`, or why there is none.
+  /// Parses SDL key `name`, or returns why not.
   fn read_key(name: &str) -> Result<PlatformScancode, String> {
     PlatformScancode::from_name(name).ok_or_else(|| {
       format!("SDL names no key '{name}'; try `W`, `Grave`, `Return`, `Escape`, `Space`, `Left Shift`, `Up`")
     })
   }
 
-  /// The mouse button `name` names, `left` where none is named, or why there is none.
+  /// Parses mouse button `name`, `left` by default, or returns why not.
   fn read_button(name: Option<&str>) -> Result<PlatformMouseButton, String> {
     match name.unwrap_or("left") {
       "left" => Ok(PlatformMouseButton::Left),
@@ -216,7 +207,7 @@ impl GameInputSteps {
     }
   }
 
-  /// `scancode` going down or up, no repeat.
+  /// Creates a non-repeating key event for `scancode`.
   fn create_key(scancode: PlatformScancode, is_down: bool) -> PlatformEventKind {
     PlatformEventKind::Key {
       scancode,
@@ -225,7 +216,7 @@ impl GameInputSteps {
     }
   }
 
-  /// `button` going down or up at `x`, `y`.
+  /// Creates a `button` event at `x`, `y`.
   fn create_button(button: PlatformMouseButton, is_down: bool, x: f32, y: f32) -> PlatformEventKind {
     PlatformEventKind::MouseButton { button, is_down, x, y }
   }

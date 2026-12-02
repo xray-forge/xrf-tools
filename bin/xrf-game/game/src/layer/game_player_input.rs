@@ -9,32 +9,26 @@ use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_held::GamePlayerHeld;
 use crate::layer::game_player_situation::GamePlayerSituation;
 
-/// What the player's layer makes of the input no layer over it kept, apart from the window it comes through. While the
-/// view follows the actor, the mouse turns the look and the keys bound become the loop's movement commands, the look
-/// sent whole once a frame it changed; while the loop is held nothing is sent. While a free camera flies, the mouse
-/// turns it, the keys bound fly it, the wheel sets its speed and Escape ends the flight, held or not, and the actor is
-/// sent nothing.
-///
-/// Every release of the actor's keys it decides on, whichever path asks it (a hold beginning, a flight beginning, a
-/// layer seizing the keyboard, the window's input going off, a lost focus, a replay ending), is sent only where the
-/// actor holds a key as the loop took it (`GamePlayerHeld`), so a release while standing sends and records nothing.
+/// Player layer input handling for events no layer above kept. Following the actor, the mouse turns the look and bound
+/// keys become movement commands, sent nothing while the loop is held; with a free camera, the mouse turns it, keys fly
+/// it, the wheel sets speed and Escape ends the flight. Every actor key release is sent only when the actor holds a key
+/// as the loop took it (`GamePlayerHeld`), so releases while standing send and record nothing.
 #[derive(Debug, Default)]
 pub(crate) struct GamePlayerInput {
-  /// Whether the loop was held when the input last moved on.
+  /// Whether the loop was held at the last update.
   was_held: bool,
-  /// Whether the view followed the free camera when the input last moved on.
+  /// Whether the view followed a free camera at the last update.
   was_free: bool,
-  /// Whether the loop replayed a recording when the input last moved on.
+  /// Whether the loop replayed at the last update.
   was_replaying: bool,
-  /// When the last event offered to it came, on the platform's clock: what a release it sends of its own is stamped.
+  /// Platform time of the last offered event, stamping its own releases.
   last_at: Duration,
-  /// What the actor holds as play knows it, which every release reads.
+  /// Actor input as play knows it.
   held: GamePlayerHeld,
 }
 
 impl GamePlayerInput {
-  /// Takes `event`, which the keys bound read as `command`, none for one they do not read, in `situation`, adding what
-  /// it asks of play to `acts`.
+  /// Takes `event`, read by the bindings as `command`, in `situation`, adding its effects to `acts`.
   pub(crate) fn take(
     &mut self,
     event: &PlatformEvent,
@@ -72,8 +66,8 @@ impl GamePlayerInput {
     GameInputFate::Kept
   }
 
-  /// Lets go of what is held at `at`, a layer over it having seized the keyboard and the mouse or the window's input
-  /// gone off: the free camera's keys while one flies, which flies on standing; else the actor's, where it holds any.
+  /// Releases held input at `at` after a seize or window input going off: the free camera's keys while flying, else the
+  /// actor's when it holds any.
   pub(crate) fn release(&mut self, at: Duration, situation: &GamePlayerSituation<'_>, acts: &mut Vec<GamePlayerAct>) {
     if situation.viewpoint.is_free() {
       situation
@@ -84,10 +78,8 @@ impl GamePlayerInput {
     }
   }
 
-  /// Moves on a frame in `situation`: the actor's keys are let go where a flight, a hold or the end of a replay just
-  /// began, as no release of a key held then reaches the loop (the flight takes them, the hold sends nothing, the
-  /// replay held keys of its own), and the look is sent once it changed while the actor's view is followed and the
-  /// loop runs.
+  /// Updates for a frame in `situation`: releases actor keys when a flight, hold or replay end just began, since their
+  /// releases would not reach the loop. Sends the look when changed while following the actor with the loop running.
   pub(crate) fn update(&mut self, situation: &GamePlayerSituation<'_>, acts: &mut Vec<GamePlayerAct>) {
     let is_free: bool = situation.viewpoint.is_free();
     let is_flight_begun: bool = is_free && !self.was_free;
@@ -112,16 +104,15 @@ impl GamePlayerInput {
     }
   }
 
-  /// Notes `command`, which the loop took into its channel once its latest frame stood at `tick`: what the actor holds
-  /// is read with it until a frame shows it taken.
+  /// Records `command`, taken when the latest frame stood at `tick`, until a frame shows it taken.
   pub(crate) fn note_sent(&mut self, command: &MovementCommand, tick: u64) {
     if let MovementCommand::Input(input) = command {
       self.held.note(input.kind, tick);
     }
   }
 
-  /// Takes `event` while a free camera flies: Escape ends the flight through the console's line, the mouse turns it,
-  /// the wheel scales its speed and the keys bound to movement fly it; a key bound otherwise is kept and does nothing.
+  /// Takes `event` during free flight: Escape ends it through the console line, the mouse turns, the wheel scales speed
+  /// and movement keys fly; other bound keys are kept and ignored.
   fn fly(
     event: &PlatformEvent,
     command: Option<MovementCommand>,
@@ -150,7 +141,7 @@ impl GamePlayerInput {
     GameInputFate::Kept
   }
 
-  /// Sends the loop the command letting every key of the actor go at `at`, where it holds any.
+  /// Sends a release of every actor key at `at`, when it holds any.
   fn release_actor(&mut self, at: Duration, situation: &GamePlayerSituation<'_>, acts: &mut Vec<GamePlayerAct>) {
     if self.held.is_any_held(situation.taken) {
       acts.push(GamePlayerAct::Send(MovementCommand::Input(MovementInput {

@@ -9,38 +9,33 @@ use crate::console::flight::game_console_flight::GameConsoleFlight;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_ticket::GameConsoleTicket;
 
-/// The console lines run and not yet shown, in the order they were entered, each answered at once or later. A line is
-/// shown, echoed with its answer, once it and every line before it are answered, so a quick line typed after a slow one
-/// waits behind it; an agent's line is also handed its own answer as soon as that comes, whatever waits before it.
-///
-/// Nothing here waits: `settle` polls each reply once. A reply that can never come, or has not come by its deadline,
-/// answers that it did not, so no line holds the ones after it for good.
+/// Console lines run but not yet shown, in entry order. A line shows once it and every earlier line are answered; agent
+/// lines also get their answer as soon as it comes. `settle` polls each reply once, and a reply past its deadline is
+/// answered as missing.
 #[derive(Debug, Default)]
 pub(crate) struct GameConsoleFlights {
   flights: VecDeque<GameConsoleFlight>,
-  /// The ticket the next line is given.
+  /// Next ticket.
   next: u64,
-  /// Agents' answers not yet taken.
+  /// Untaken agent answers.
   answered: Vec<GameConsoleAnswered>,
-  /// The lines ready for the drawer with their answers, not yet taken.
+  /// Untaken lines ready for the drawer.
   shown: Vec<GameConsoleShown>,
 }
 
 impl GameConsoleFlights {
-  /// The target each line run is logged under, at debug, so a log read between two marks tells what was typed.
+  /// Log target of run lines, at debug.
   pub(crate) const LINE_TARGET: &'static str = "xrf_game::console::line";
 
-  /// The most characters of a line the log keeps; the rest is cut, the line run whole.
+  /// Maximum logged line length in characters; the line still runs whole.
   const LONGEST_LOGGED: usize = 1_000;
 
-  /// How long a line's answer is awaited before the line is answered that none came, so a game that hangs without
-  /// stopping never holds the lines after it for good. Short of the bridge's own wait for an agent's line, so the agent
-  /// hears this answer rather than the bridge giving up.
+  /// Answer wait before a line is answered as missing, so a hung game never blocks later lines. Shorter than the
+  /// bridge's wait, so agents get this answer.
   pub(crate) const ANSWER_DEADLINE: Duration = Duration::from_secs(20);
 
-  /// Keeps the line `text`, which `asker` entered at `now` and `reply` answers, answering its ticket, and logs it once
-  /// as run, with who ran it; a reply that comes later is given up at [`Self::ANSWER_DEADLINE`]; what is answered by
-  /// now is settled at once.
+  /// Keeps line `text` entered by `asker` at `now` with `reply`, returning its ticket, and logs it once. Late replies
+  /// are given up at [`Self::ANSWER_DEADLINE`]; ready ones settle at once.
   pub(crate) fn begin(
     &mut self,
     text: &str,
@@ -78,8 +73,8 @@ impl GameConsoleFlights {
     ticket
   }
 
-  /// Polls every reply still awaited at `now`: hands each agent's answer over as it comes, and readies for the drawer
-  /// the lines answered from the first on, each with its answer; a reply past its deadline is answered that none came.
+  /// Polls pending replies at `now`, handing over agent answers and readying answered lines in order; expired replies
+  /// are answered as missing.
   pub(crate) fn settle(&mut self, now: Instant) {
     for flight in &mut self.flights {
       let answer: Option<&ConsoleAnswer> = flight.reply.try_answer(now);
@@ -110,20 +105,19 @@ impl GameConsoleFlights {
     }
   }
 
-  /// The lines readied for the drawer since the last take, each with its answer, in the order entered.
+  /// Takes lines readied since the last take, in entry order.
   pub(crate) fn take_shown(&mut self) -> Vec<GameConsoleShown> {
     std::mem::take(&mut self.shown)
   }
 
-  /// The answer of the agent's line `ticket`, once it came; none before, and none after it was taken.
+  /// Takes the answer of agent line `ticket`, once it came.
   pub(crate) fn take_answer(&mut self, ticket: GameConsoleTicket) -> Option<ConsoleAnswer> {
     let index: usize = self.answered.iter().position(|answered| answered.ticket == ticket)?;
 
     Some(self.answered.swap_remove(index).answer)
   }
 
-  /// Forgets the agent's line `ticket`, whose answer nobody will take: its answer is dropped if it came, and never kept
-  /// if it comes later, so no answer waits for good. The line is still shown in the drawer in its turn.
+  /// Forgets agent line `ticket`, dropping its answer now or when it comes. The line still shows in the drawer.
   pub(crate) fn forget_answer(&mut self, ticket: GameConsoleTicket) {
     self.answered.retain(|answered| answered.ticket != ticket);
 
@@ -134,7 +128,7 @@ impl GameConsoleFlights {
     }
   }
 
-  /// How many agents' answers wait to be taken.
+  /// Returns the number of untaken agent answers.
   #[cfg(test)]
   pub(crate) fn count_answered(&self) -> usize {
     self.answered.len()

@@ -3,19 +3,18 @@ use xrf_math::glam::Vec3;
 
 use crate::read::find::game_goto_object::GameGotoObject;
 
-/// What the goto read found: the object asked, the graph level the actor stands on, and the object, none where the
-/// registry holds no object by that id.
+/// `goto` read result: requested id, actor graph level, and the object, `None` when unknown.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameGotoReport {
   pub id: ObjectId,
-  /// The graph level the actor stands on, none where it stands on none.
+  /// Actor graph level; `None` when none.
   pub actor_level: Option<u8>,
   pub object: Option<GameGotoObject>,
 }
 
 impl GameGotoReport {
-  /// The object where the view can be stood at it, or why not: the registry holds no object by the id, or it is shown on
-  /// another level than the actor's, which is the only one the game shows.
+  /// Returns the object when the view can go to it, or why not: unknown id, or shown on a level other than the actor's,
+  /// the only one shown.
   pub(crate) fn find_shown(&self) -> Result<&GameGotoObject, String> {
     let Some(object) = &self.object else {
       return Err(format!(
@@ -37,7 +36,7 @@ impl GameGotoReport {
     Ok(object)
   }
 
-  /// Where the object is shown, in one line, and what holds it where it is held.
+  /// Describes where the object is shown and what holds it.
   pub(crate) fn describe_place(&self, object: &GameGotoObject) -> Vec<String> {
     let position: Vec3 = object.position;
     let mut lines: Vec<String> = vec![format!(
@@ -55,7 +54,7 @@ impl GameGotoReport {
     lines
   }
 
-  /// A graph level as a line names it.
+  /// Describes a graph level for a line.
   fn describe_level(level: Option<u8>) -> String {
     level.map_or_else(|| String::from("no level"), |level| format!("level {level}"))
   }

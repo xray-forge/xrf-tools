@@ -14,40 +14,40 @@ use crate::host::game_player_config::GamePlayerConfig;
 use crate::input::game_controls::GameControls;
 use crate::time::game_clock::GameClock;
 
-/// The tree's configs as the game reads them, kept for the run (plan decision 25): `configs\system.ltx` resolved
-/// once, and any other config resolved on request, both in the tree's dialect, loose or archived alike. Every system
-/// reads them through `xrf-game-config`, and what does not read is collected as issues, never a silent default.
+/// Tree configs kept for the run: `configs\system.ltx` resolved once and other configs on request, in the tree's
+/// dialect, loose or archived. Systems read them through `xrf-game-config`, and failures become issues, never silent
+/// defaults.
 pub struct GameConfigs {
   project: LtxProject,
   system: ConfigFile,
 }
 
 impl GameConfigs {
-  /// The config holding `[alife]`.
+  /// Config holding `[alife]`.
   const ALIFE_FILE: &'static str = "alife.ltx";
 
   const HUD_SOUND_SECTION: &'static str = "hud_sound";
   const STEP_VOLUME_KEY: &'static str = "hud_step_sound_vol_k";
 
-  /// The path `system.ltx` is named by in issues.
+  /// `system.ltx` path used in issues.
   const SYSTEM_FILE: &'static str = "system.ltx";
 
-  /// The folder under `configs` the listed character files are named in.
+  /// Folder under `configs` naming listed character files.
   const CHARACTERS_PREFIX: &'static str = "gameplay";
 
-  /// The configs of `project`, its `system.ltx` resolved now.
+  /// Opens the configs of `project`, resolving `system.ltx`.
   ///
   /// # Errors
   ///
-  /// Returns why `system.ltx` does not resolve.
+  /// Returns an error when `system.ltx` does not resolve.
   pub fn open(project: LtxProject) -> XrfResult<Self> {
     let system: ConfigFile = ConfigFile::of_resolution(Self::SYSTEM_FILE, project.system_ltx()?);
 
     Ok(Self { project, system })
   }
 
-  /// The configs' `[alife]`, a mod's overrides applied as the dialect applies them: A-Life's settings and the game's
-  /// clock, Call of Pripyat's for what does not read, each an issue in `issues`.
+  /// Reads `[alife]` with mod overrides applied: A-Life settings and game clock, using Call of Pripyat values for
+  /// failures, each an issue in `issues`.
   pub(crate) fn read_alife(&self, issues: &mut ConfigIssues) -> GameAlifeConfig {
     let defaults: GameAlifeConfig = GameAlifeConfig {
       settings: AlifeSettings::default(),
@@ -73,8 +73,8 @@ impl GameConfigs {
       })
   }
 
-  /// What `system.ltx` sets for the player: how they walk, from `[actor]`, and how loud their own steps play,
-  /// `[hud_sound] hud_step_sound_vol_k` where it is set, as `InitHudSoundSettings` reads it, 1 where it is not.
+  /// Reads player settings from `system.ltx`: walking from `[actor]` and own step volume from `[hud_sound]
+  /// hud_step_sound_vol_k` (1 when unset), as `InitHudSoundSettings` reads it.
   pub(crate) fn read_player_config(&self, issues: &mut ConfigIssues) -> GamePlayerConfig {
     let walk: WalkMode = self
       .system
@@ -88,8 +88,8 @@ impl GameConfigs {
     GamePlayerConfig { walk, step_volume }
   }
 
-  /// The tree's NPC profiles and specific characters, from the files `system.ltx` lists under `[profiles]`; what does
-  /// not read, a file or a repeated id, is an issue in `issues`.
+  /// Reads NPC profiles and specific characters from the files `[profiles]` lists; unreadable files and repeated ids
+  /// become issues in `issues`.
   pub(crate) fn read_characters(&self, issues: &mut ConfigIssues) -> Characters {
     let mut characters: Characters = Characters::default();
     let Some(files) = CharacterListedFiles::from_system_ltx(self.system.get_ltx()) else {
@@ -116,16 +116,16 @@ impl GameConfigs {
     characters
   }
 
-  /// The spawned objects a new game releases by name, and why, as the level viewer reads them.
+  /// Reads the spawned objects a new game releases by name, with reasons, as the level viewer does.
   pub(crate) fn read_new_game_releases(&self) -> HashMap<String, LevelSpawnRelease> {
     LevelSpawnRelease::read_new_game(&self.project)
   }
 
-  /// The tree's own controls, its `default_controls.ltx`; Call of Pripyat's where the tree holds none.
+  /// Reads the tree's `default_controls.ltx`, or Call of Pripyat's when absent.
   ///
   /// # Errors
   ///
-  /// Returns why the file the tree holds cannot be read.
+  /// Returns an error when the tree's file cannot be read.
   pub(crate) fn read_controls(&self, issues: &mut ConfigIssues) -> XrfResult<GameControls> {
     let logical: XrayLogicalPath = self.project.config_path(GameControls::FILE)?;
     let search: &XraySearch = self.project.search();
@@ -150,8 +150,7 @@ impl ConfigSource for GameConfigs {
     &self.system
   }
 
-  /// The config at `path`, refused where the tree holds none: a resolution of a missing root answers an empty config,
-  /// which would read as a config that sets nothing.
+  /// Reads the config at `path`, refusing a missing one, which would otherwise resolve as empty.
   fn read_file(&self, path: &str) -> XrfResult<ConfigFile> {
     let logical: XrayLogicalPath = self.project.config_path(path)?;
 

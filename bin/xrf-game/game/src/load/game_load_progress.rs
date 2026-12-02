@@ -6,16 +6,15 @@ use xrf_logging::ProcessStart;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_load_stage_state::GameLoadStageState;
 
-/// How far a load has come, stage by stage, shared by whoever does its work, on any thread, and the loading view that
-/// shows it: each stage begins, may say how far along it is, and ends, and each counts an equal share of the whole, as
-/// X-Ray's loading screen counts its stages. Each stage's time is logged as it ends.
+/// Load progress by stage, shared across threads with the loading view. Stages begin, may report a fraction, and end,
+/// each an equal share as in X-Ray's loading screen; each stage's time is logged when it ends.
 #[derive(Debug)]
 pub(crate) struct GameLoadProgress {
   stages: Mutex<Vec<GameLoadStageState>>,
 }
 
 impl GameLoadProgress {
-  /// A load taking `stages`, none begun.
+  /// Creates progress for `stages`, none begun.
   pub(crate) fn new(stages: &[GameLoadStage]) -> Self {
     Self {
       stages: Mutex::new(
@@ -32,7 +31,7 @@ impl GameLoadProgress {
     }
   }
 
-  /// Runs `work` as `stage`, begun before it and ended after it, whatever it answers.
+  /// Runs `work` as `stage`, beginning and ending it around the call.
   pub(crate) fn run<T>(&self, stage: GameLoadStage, work: impl FnOnce() -> T) -> T {
     self.begin(stage);
 
@@ -43,7 +42,7 @@ impl GameLoadProgress {
     done
   }
 
-  /// Marks `stage` begun now; again, or for a stage the load does not take, nothing.
+  /// Begins `stage`; ignored when repeated or not part of the load.
   pub(crate) fn begin(&self, stage: GameLoadStage) {
     if let Some(state) = self.lock().iter_mut().find(|state| state.stage == stage)
       && state.began.is_none()
@@ -52,7 +51,7 @@ impl GameLoadProgress {
     }
   }
 
-  /// Marks `stage` `fraction` along, from 0 to 1, begun where it was not.
+  /// Sets `stage` to `fraction` from 0 to 1, beginning it if needed.
   pub(crate) fn advance(&self, stage: GameLoadStage, fraction: f32) {
     self.begin(stage);
 
@@ -61,7 +60,7 @@ impl GameLoadProgress {
     }
   }
 
-  /// Marks `stage` ended now and logs how long it took; again, or for a stage the load does not take, nothing.
+  /// Ends `stage` and logs its time; ignored when repeated or not part of the load.
   pub(crate) fn finish(&self, stage: GameLoadStage) {
     let mut stages: MutexGuard<'_, Vec<GameLoadStageState>> = self.lock();
     let Some(state) = stages.iter_mut().find(|state| state.stage == stage) else {
@@ -84,12 +83,12 @@ impl GameLoadProgress {
     );
   }
 
-  /// Whether every stage ended.
+  /// Returns whether every stage ended.
   pub(crate) fn is_done(&self) -> bool {
     self.lock().iter().all(|state| state.ended.is_some())
   }
 
-  /// How much of the load is done, from 0 to 1: each stage an equal share, a running one its fraction.
+  /// Returns overall progress from 0 to 1, each stage an equal share and running ones by fraction.
   pub(crate) fn get_progress(&self) -> f32 {
     let stages: MutexGuard<'_, Vec<GameLoadStageState>> = self.lock();
 
@@ -100,7 +99,7 @@ impl GameLoadProgress {
     stages.iter().map(GameLoadStageState::get_share).sum::<f32>() / stages.len() as f32
   }
 
-  /// The stages running now, in the load's order.
+  /// Lists running stages in load order.
   pub(crate) fn list_running(&self) -> Vec<GameLoadStage> {
     self
       .lock()

@@ -6,15 +6,14 @@ use crate::console::game_console_state::GameConsoleState;
 use crate::read::game_status_read::GameStatusRead;
 use crate::read::hooks::game_hooks_read::GameHooksRead;
 
-/// The console's commands for play as a whole: quitting, where the game stands, and the hook points its systems act
-/// through.
+/// Console commands for play as a whole: quitting, status and hook points.
 pub(crate) struct GamePlayCommands;
 
 impl GamePlayCommands {
-  /// The line, a command alone, that quits the game.
+  /// Line quitting the game.
   pub(crate) const QUIT: &'static str = "quit";
 
-  /// Puts play's commands into `registry`.
+  /// Registers play commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
       Self::QUIT,

@@ -4,15 +4,14 @@ use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::timing::game_tick_times::GameTickTimes;
 
-/// The console's commands for what the game loop's ticks cost, read from what the loop publishes beside its pace
-/// without waiting on its thread.
+/// Console commands for loop tick costs, read from what the loop publishes without waiting on its thread.
 pub(crate) struct GameLoopCommands;
 
 impl GameLoopCommands {
-  /// The tick times' command.
+  /// Tick times command.
   pub(crate) const TICK_TIMES: &'static str = "tick_times";
 
-  /// Puts the loop's commands into `registry`.
+  /// Registers loop commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::new(
       Self::TICK_TIMES,

@@ -19,18 +19,17 @@ use crate::run::game_running::GameRunning;
 use crate::state::game_command::GameCommand;
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// The game itself as the bottom layer, taking what no layer over it kept, as `GamePlayerInput` makes of it: the
-/// actor's look and keys, or a free camera's flight. Each frame the loop is checked for still stepping and what its
-/// steps told is played (the player's footsteps). While the loading view covers the level the player is held, and while
-/// a recorded session replays the look follows it.
+/// Game itself as the bottom layer, taking what no layer above kept through `GamePlayerInput`. Each frame it checks the
+/// loop still steps and plays step events such as footsteps. The player is held while the loading view covers the
+/// level, and the look follows a replay.
 #[derive(Debug, Default)]
 pub(crate) struct GamePlayerLayer {
   input: GamePlayerInput,
 }
 
 impl GamePlayerLayer {
-  /// Runs `body` on the input with what it reads of `context` now, then does what it asked of play: each command sent
-  /// and, where the loop took it, noted with the latest frame's tick, so what the actor holds is read with it.
+  /// Runs `body` on the input with its current `context` situation, then applies its effects, noting each taken command
+  /// with the latest frame's tick.
   fn with_situation<T>(
     &mut self,
     context: &mut GameLayerContext<'_>,

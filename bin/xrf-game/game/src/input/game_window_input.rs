@@ -3,40 +3,34 @@ use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 use crate::input::game_window_takeover::GameWindowTakeover;
 
-/// Whether the window's own input plays: its keyboard, mouse and gamepads, and its focus, which lets held keys go. The
-/// one owner of it for the run: the command line sets it as play starts, the console's `window_input` changes it while
-/// the game runs (the takeover chord, Ctrl+Shift+F10, runs its `on` from the window's keyboard while it is off), and
-/// play reads it where the window's events are taken. Off, only what a layer feeds plays (the
-/// control endpoint's input), so a run an agent drives holds the pose it was given whatever reaches the focused window;
-/// the window's close and resize are its own either way.
-///
-/// Presentation's alone: a switch sends the loop nothing, is never recorded, and works while the game is paused and
-/// during a replay. Turned off, it asks play once to let go of what the layers hold (`take_release`), as a layer's
-/// seize does, since the releases of keys held then would never arrive.
+/// Whether window input (keyboard, mouse, gamepads and focus) plays, owned for the run: set by the command line and
+/// `window_input`, and read where window events are taken. Off, only layer-fed input such as the control endpoint
+/// plays, so agent runs keep their pose; Ctrl+Shift+F10 (`GameWindowTakeover`) runs `window_input on`, and close and
+/// resize always work. It belongs to presentation, is never recorded, and turning it off asks play once to release held
+/// layer input (`take_release`).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct GameWindowInput {
   is_playing: bool,
-  /// Whether it was turned off since play last let the layers' input go.
+  /// Whether it was turned off since layers last released input.
   is_release_due: bool,
-  /// The chord a person at the machine takes the input back by while it is off.
+  /// Takeover chord tracker.
   takeover: GameWindowTakeover,
 }
 
 impl Default for GameWindowInput {
-  /// The window's input playing, as for anyone sitting at the game.
+  /// Creates playing window input.
   fn default() -> Self {
     Self::of_playing(true)
   }
 }
 
 impl GameWindowInput {
-  /// What the developer layer shows standing while the window's input plays nothing, so whoever sits at the machine
-  /// knows why the game takes none of it and how it comes back.
+  /// Notice the developer layer shows while window input is off, saying why and how to restore it.
   pub(crate) const NOTICE: &'static str = "Window input is off: this window's keyboard and mouse play nothing while \
     an agent drives the game. Press Ctrl+Shift+F10 to take them back (the agent's console line window_input on does \
     too); closing the window quits the game.";
 
-  /// The window's input playing where `is_playing`, else ignored.
+  /// Creates window input, playing when `is_playing`.
   pub(crate) fn of_playing(is_playing: bool) -> Self {
     Self {
       is_playing,
@@ -45,18 +39,17 @@ impl GameWindowInput {
     }
   }
 
-  /// The window's input as the command line's `--window-input` starts it.
+  /// Creates window input from `--window-input`.
   pub(crate) fn of_argument(argument: GameWindowInputArgument) -> Self {
     Self::of_playing(argument == GameWindowInputArgument::On)
   }
 
-  /// Whether the window's input plays.
+  /// Returns whether window input plays.
   pub(crate) fn is_playing(&self) -> bool {
     self.is_playing
   }
 
-  /// Lets the window's input play or not, answering whether that changed anything; turned off, play is asked to let
-  /// go of what the layers hold.
+  /// Sets whether window input plays, returning whether it changed; turning it off asks play to release layer input.
   pub(crate) fn set_playing(&mut self, is_playing: bool) -> bool {
     if self.is_playing == is_playing {
       return false;
@@ -68,23 +61,19 @@ impl GameWindowInput {
     true
   }
 
-  /// Whether the layers should let go of what they hold, the window's input turned off since the last take.
+  /// Takes whether layers should release held input.
   pub(crate) fn take_release(&mut self) -> bool {
     std::mem::take(&mut self.is_release_due)
   }
 
-  /// What the developer layer shows standing now: the notice while the window's input plays nothing, none while it
-  /// plays.
+  /// Returns the notice while window input is off.
   pub(crate) fn get_notice(&self) -> Option<&'static str> {
     (!self.is_playing).then_some(Self::NOTICE)
   }
 
-  /// Lets go of the window's input among `events`, as the platform delivered them, while it plays nothing, answering
-  /// whether the takeover chord among them asked it back, which play then gives as the console's `window_input on`.
-  /// The one place the window's events are dropped, before the layers feed theirs: while the input is off the chord is
-  /// the one thing of the window's read, and kept from the game itself, so it never reaches a layer as F10; the keys
-  /// held for it are kept from the game until let go, whether the input plays by then or not. While the input plays,
-  /// the chord is nothing of its own and its keys play as any.
+  /// Drops window input from `events` while off, returning whether the takeover chord asked for it back. It is the only
+  /// place window events are dropped, before layers add theirs; the chord's keys are kept from the game until released,
+  /// so F10 never reaches a layer. While input plays, the chord is ordinary keys.
   pub(crate) fn filter(&mut self, events: &mut Vec<PlatformEvent>) -> bool {
     let is_playing: bool = self.is_playing;
     let takeover: &mut GameWindowTakeover = &mut self.takeover;
@@ -107,7 +96,7 @@ impl GameWindowInput {
     is_taken_back
   }
 
-  /// Whether `kind` is input rather than the window's own news.
+  /// Returns whether `kind` is input rather than a window notification.
   fn is_input(kind: &PlatformEventKind) -> bool {
     match kind {
       PlatformEventKind::Quit | PlatformEventKind::Resized { .. } | PlatformEventKind::Shown { .. } => false,

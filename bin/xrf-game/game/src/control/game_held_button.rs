@@ -1,12 +1,12 @@
 use xrf_game_platform::PlatformMouseButton;
 
-/// A mouse button the bridge's input holds down, with where it went down, so letting it go releases it there.
+/// Mouse button held by bridge input, with its press position for the release.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameHeldButton {
-  /// The button.
+  /// Button.
   pub button: PlatformMouseButton,
-  /// Where across the window it went down.
+  /// Press x in the window.
   pub x: f32,
-  /// Where down the window it went down.
+  /// Press y in the window.
   pub y: f32,
 }

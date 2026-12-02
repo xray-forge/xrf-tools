@@ -19,38 +19,36 @@ use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_report_text::GameWeatherReportText;
 use crate::weather::game_weather_shown::GameWeatherShown;
 
-/// The game's side of the weather and time panel: what it fills the panel with while it is open (the latest frame's
-/// day, the loop's pace, the weather presentation asked with the level's cycles and the game's effects, and the view's
-/// latest weather report as lines and as the mix it shows), why the weather, the time or the pace cannot be set now,
-/// and the console lines its asks become, each its command's own (`create_*_line`), so a cycle, an effect, a time, a factor, a pause or a step set in the panel
-/// is set as the console sets it, refused the same way, the answer shown in the drawer.
+/// Game side of the weather and time panel: fills it while open with day, pace, requested weather, level cycles,
+/// effects and the view's report and mix, plus why controls are unavailable. Asks become each command's own line
+/// (`create_*_line`), so the panel sets, refuses and answers as the console does.
 #[derive(Debug, Default)]
 pub(crate) struct GameWeatherPanel {
   view: DeveloperWeatherPanel,
-  /// The weather the lists were last made from, so they are made again only once it changes.
+  /// Weather the lists were built from, so they rebuild only on change.
   shown: Option<GameWeather>,
 }
 
 impl GameWeatherPanel {
-  /// Why the panel's controls cannot be used while no game runs: what the console answers their lines then.
+  /// Reason controls are unavailable without a game.
   const NO_GAME: &'static str = GameConsoleState::NO_GAME;
 
-  /// Why the time cannot be set while a replay plays, which lets live commands go.
+  /// Reason time cannot be set during a replay.
   const REPLAYING: &'static str = "A replay plays: the recording sets the time";
 
   pub(crate) fn get_view_mut(&mut self) -> &mut DeveloperWeatherPanel {
     &mut self.view
   }
 
-  /// Shows `weather`'s lists, the level's offered cycles and the game's effects, and the cycle asked.
+  /// Shows `weather`'s offered cycles, effects and requested cycle.
   fn show_names(view: &mut DeveloperWeather, weather: Option<&GameWeather>) {
     view.cycles = weather.map_or_else(Vec::new, |weather| weather.get_names().offered.clone());
     view.effects = weather.map_or_else(Vec::new, |weather| weather.get_names().effects.clone());
     view.cycle = weather.and_then(GameWeather::get_cycle).map(str::to_owned);
   }
 
-  /// Where the day and the weather stand: the latest `frame`'s time and factor, how the loop moves by `pace`, the cycle
-  /// `weather` asked, and `report`'s lines, or why there are none.
+  /// Describes day and weather: `frame`'s time and factor, loop `pace`, requested cycle and `report` lines, or why
+  /// there are none.
   fn create_now(
     frame: Option<&LoopFrame<GameFrame>>,
     pace: Option<&LoopPace>,
@@ -88,9 +86,8 @@ impl GameWeatherPanel {
     lines
   }
 
-  /// What `report`'s mix holds that the eye reads, a row each, as OpenXRay's weather editor groups a keyframe's values:
-  /// the sun, the sky, the fog, the rain, the wind, the thunderbolts and the ambient; then how many of the level's
-  /// modifiers reach the camera.
+  /// Creates the mix table from `report`, grouped as OpenXRay's weather editor groups a keyframe: sun, sky, fog, rain,
+  /// wind, thunderbolts and ambient, then modifiers reaching the camera.
   fn create_mix(report: &WorldWeatherReport) -> DeveloperTable {
     let mut table: DeveloperTable = DeveloperTable::new(vec![
       DeveloperTableColumn::text("value"),
@@ -147,9 +144,8 @@ impl GamePanelSource for GameWeatherPanel {
     self.get_view_mut()
   }
 
-  /// Fills the panel: the latest frame's day, the weather asked and its lists (made again only once the weather
-  /// changed), the view's report read once, and why the weather or the time cannot be set now: neither while no game
-  /// runs, the time while a replay plays.
+  /// Fills the panel: day, requested weather and lists (rebuilt on change), the view's report, and why weather or time
+  /// cannot be set (no game, or replay for time).
   fn fill(&mut self, lent: &GamePanelLent<'_>) {
     let GameWeatherShown { frame, report } = GameWeatherShown::read(lent);
     let pace: Option<&LoopPace> = lent.pace.as_ref();
@@ -183,7 +179,7 @@ impl GamePanelSource for GameWeatherPanel {
     };
   }
 
-  /// What the panel asked since the last take, each as the console line that sets it.
+  /// Takes asks as console lines.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     self
       .view
