@@ -1,6 +1,6 @@
 use xrf_math::Vector3d;
 
-/// The spawn packet fields xrAI fills in when it builds a root spawn from the levels' spawn lists
+/// The spawn packet fields xrAI fills in when it builds a game spawn from the levels' spawn lists
 /// (`CLevelSpawnConstructor`, `CGameSpawnConstructor`), whatever the Level Editor wrote. Each is `None` for a class
 /// without the field.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -12,7 +12,7 @@ pub struct AlifeBuiltFields {
   pub level_vertex_id: Option<u32>,
   /// A level changer's destination, which xrAI takes from its destination graph point.
   pub destination: Option<AlifeBuiltDestination>,
-  /// An anomalous zone's offset into the root spawn's artefact spawn points.
+  /// An anomalous zone's offset into the game spawn's artefact spawn points.
   pub artefact_position_offset: Option<u32>,
 }
 

@@ -82,7 +82,7 @@ fn decompile_with_root(
   )
 }
 
-// As xrAI builds it into a root spawn: its spawn id, vertices and distance filled in.
+// As xrAI builds it into a game spawn: its spawn id, vertices and distance filled in.
 fn built(packet: &SpawnPacket<AlifeObjectSpaceRestrictor>) -> XrfResult<AlifeObject> {
   let mut object: AlifeObject = listed(packet, 0)?.read_alife_object()?;
   let base = object.inherited.get_abstract_mut().expect("an abstract object");
@@ -243,7 +243,7 @@ fn refuses_to_export_an_entity_of_a_volume_without_a_shape() -> XrfResult {
 
 // The fields xrAI filled in are reset, so an object as built exports to the editor's packet.
 #[test]
-fn takes_a_root_spawns_objects_in_place_of_the_level_spawn_list() -> XrfResult {
+fn takes_a_game_spawns_objects_in_place_of_the_level_spawn_list() -> XrfResult {
   let (mut spawn, respawn) = lists()?;
 
   spawn.objects.push(listed(&restrictor_named("test_removed"), 2)?);
@@ -268,7 +268,7 @@ fn takes_a_root_spawns_objects_in_place_of_the_level_spawn_list() -> XrfResult {
       .collect::<Vec<_>>(),
     [
       ("test_removed", "only in level.spawn"),
-      ("test_added", "only in the root spawn"),
+      ("test_added", "only in the game spawn"),
     ]
   );
   assert!(
@@ -331,7 +331,7 @@ fn leaves_out_entities_folded_into_objects() -> XrfResult {
 }
 
 #[test]
-fn records_an_object_the_root_spawn_changed_past_its_build() -> XrfResult {
+fn records_an_object_the_game_spawn_changed_past_its_build() -> XrfResult {
   let (spawn, respawn) = lists()?;
   let mut edited: SpawnPacket<AlifeObjectSpaceRestrictor> = restrictor();
 

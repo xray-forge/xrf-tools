@@ -14,7 +14,7 @@ use crate::level::scene::steps::level_scene_step::LevelSceneStep;
 use crate::provenance::level_scene_inference::LevelSceneInference;
 
 /// What `level.game`, `level.env_mod` and the draft's spawn lists give: ways, spawn points (respawn points, environment
-/// modifiers and entities, from the root spawn where the draft holds one), and the game modes the level serves where
+/// modifiers and entities, from the game spawn where the draft holds one), and the game modes the level serves where
 /// no `level.ltx` named them.
 pub(crate) struct LevelGameStep;
 
@@ -39,7 +39,7 @@ impl LevelSceneStep for LevelGameStep {
         spawn: draft.spawn.as_ref(),
         respawn: draft.respawn.as_ref(),
         root: draft
-          .root_spawn
+          .game_spawn
           .as_ref()
           .map(|root| root.objects.as_slice())
           .unwrap_or_default(),
@@ -54,7 +54,7 @@ impl LevelSceneStep for LevelGameStep {
     );
     draft.findings.extend(entities.findings);
 
-    if let Some(root) = &mut draft.root_spawn {
+    if let Some(root) = &mut draft.game_spawn {
       root.record.disagreements = entities.disagreements;
       root.record.update_packets = entities.update_packets;
     }

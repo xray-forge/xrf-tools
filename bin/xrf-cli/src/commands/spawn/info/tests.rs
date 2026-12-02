@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 use xrf_test_utils::GeneratedResources;
 
-use crate::commands::spawn::fixtures::{new_level_object, new_root_spawn, write_level_spawn_list};
+use crate::commands::spawn::fixtures::{new_game_spawn, new_level_object, write_level_spawn_list};
 use crate::commands::spawn::info::InfoCommand;
 use crate::core::command::command_testing::run_command_for_result;
 use crate::core::command::{CommandError, CommandResult, GenericCommand};
@@ -22,14 +22,14 @@ fn run(path: &Path) -> CommandResult<Option<Value>> {
 }
 
 #[test]
-fn reports_a_root_spawn_as_its_kind() -> CommandResult {
-  let path: PathBuf = GeneratedResources::create_dir("spawn_info/root")?.join("all.spawn");
+fn reports_a_game_spawn_as_its_kind() -> CommandResult {
+  let path: PathBuf = GeneratedResources::create_dir("spawn_info/game")?.join("all.spawn");
 
-  new_root_spawn().write_to_path(&path)?;
+  new_game_spawn().write_to_path(&path)?;
 
-  let result: Value = run(&path)?.expect("a root spawn is reported");
+  let result: Value = run(&path)?.expect("a game spawn is reported");
 
-  assert_eq!(result["kind"], "root");
+  assert_eq!(result["kind"], "game");
   assert_eq!(result["guid"], "78e55023-10b1-426f-9247-bb680e5fe0b7");
   assert_eq!(result["graph"]["version"], 10);
 
@@ -67,14 +67,14 @@ fn reports_a_level_spawn_list_by_section() -> CommandResult {
 fn refuses_a_file_of_neither_kind_naming_both() -> CommandResult {
   let path: PathBuf = GeneratedResources::create_dir("spawn_info/neither")?.join("container.spawn");
 
-  // One chunk holding four bytes: a container, but neither a root's header nor a spawn packet.
+  // One chunk holding four bytes: a container, but neither a game spawn's header nor a spawn packet.
   fs::write(&path, [7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4])?;
 
   let error: CommandError = run(&path).expect_err("a file of neither kind is refused");
 
   assert_eq!(error.exit_code(), 1);
   assert!(
-    error.message().contains("Expected a root spawn") && error.message().contains("or a level's spawn list"),
+    error.message().contains("Expected a game spawn") && error.message().contains("or a level's spawn list"),
     "{}",
     error.message()
   );

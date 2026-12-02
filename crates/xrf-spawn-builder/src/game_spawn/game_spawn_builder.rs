@@ -14,19 +14,19 @@ use crate::entity::spawn_level_changer_links::SpawnLevelChangerLinks;
 use crate::entity::spawn_level_entities::SpawnLevelEntities;
 use crate::entity::spawn_level_vertices::SpawnLevelVertices;
 use crate::entity::spawn_patrols::SpawnPatrols;
+use crate::game_spawn::game_spawn_build::GameSpawnBuild;
+use crate::game_spawn::game_spawn_level::GameSpawnLevel;
+use crate::game_spawn::game_spawn_options::GameSpawnOptions;
+use crate::game_spawn::game_spawn_report::GameSpawnReport;
+use crate::game_spawn::spawn_actor_start::SpawnActorStart;
 use crate::merge::spawn_game_graph_merge::SpawnGameGraphMerge;
 use crate::merge::spawn_game_graph_merger::SpawnGameGraphMerger;
 use crate::merge::spawn_merge_level::SpawnMergeLevel;
 use crate::merge::spawn_random::SpawnRandom;
-use crate::root::spawn_actor_start::SpawnActorStart;
-use crate::root::spawn_root_build::SpawnRootBuild;
-use crate::root::spawn_root_level::SpawnRootLevel;
-use crate::root::spawn_root_options::SpawnRootOptions;
-use crate::root::spawn_root_report::SpawnRootReport;
 use crate::separator::spawn_separator_check::SpawnSeparatorCheck;
 use crate::separator::spawn_separator_cut::SpawnSeparatorCut;
 
-/// The root spawn builder, `CGameSpawnConstructor`: merges the levels' game graphs, places each level's entities and
+/// The game spawn builder, `CGameSpawnConstructor`: merges the levels' game graphs, places each level's entities and
 /// patrols in id order, then links level changers, lays out artefact points and places the actor.
 ///
 /// One random stream runs from the merge's level points to the last zone's artefact points. The output is
@@ -35,22 +35,22 @@ use crate::separator::spawn_separator_cut::SpawnSeparatorCut;
 ///
 /// What xrAI asserts is refused, naming the level and entity. What it lets through is reported: connections to levels
 /// outside the build, and restrictors cutting an AI map apart, refused only with
-/// [`SpawnRootOptions::is_separator_strict`].
-pub struct SpawnRootBuilder;
+/// [`GameSpawnOptions::is_separator_strict`].
+pub struct GameSpawnBuilder;
 
-impl SpawnRootBuilder {
+impl GameSpawnBuilder {
   /// `XRAI_CURRENT_VERSION`, the spawn's version.
   pub const VERSION: u32 = 10;
 
-  /// Builds the root spawn of `levels` as `options` asks.
+  /// Builds the game spawn of `levels` as `options` asks.
   ///
   /// # Errors
   ///
   /// Returns an error when the levels do not merge ([`SpawnGameGraphMerger::merge`]), a level has no graph point or
   /// entity, two entities share a story id, a level changer cannot be linked, two patrols share a name, the levels hold
   /// no actor or several, the start level is not built, or, when strict, a restrictor cuts an AI map apart.
-  pub fn build(levels: &[SpawnRootLevel<'_>], options: &SpawnRootOptions) -> XrfResult<SpawnRootBuild> {
-    let mut ordered: Vec<&SpawnRootLevel<'_>> = levels.iter().collect();
+  pub fn build(levels: &[GameSpawnLevel<'_>], options: &GameSpawnOptions) -> XrfResult<GameSpawnBuild> {
+    let mut ordered: Vec<&GameSpawnLevel<'_>> = levels.iter().collect();
 
     ordered.sort_by_key(|level| level.merge.id);
     Self::assert_graph_points(&ordered)?;
@@ -108,19 +108,19 @@ impl SpawnRootBuilder {
     Self::place_actor(&mut spawn, options.start.as_deref())?;
     spawn.header.guid = Self::derive_guid(&spawn)?;
 
-    Ok(SpawnRootBuild {
+    Ok(GameSpawnBuild {
       spawn,
       report: Report::new(vec![
-        SpawnRootReport::get_graph_points(&ordered),
-        SpawnRootReport::get_connections(&merge.skipped),
-        SpawnRootReport::get_separators(&cuts, separators_took),
+        GameSpawnReport::get_graph_points(&ordered),
+        GameSpawnReport::get_connections(&merge.skipped),
+        GameSpawnReport::get_separators(&cuts, separators_took),
       ]),
     })
   }
 
   /// Refuses a level left with no graph point for its entities to stand on, naming why each point went, before the
   /// merge fails on its empty cross table.
-  fn assert_graph_points(levels: &[&SpawnRootLevel<'_>]) -> XrfResult {
+  fn assert_graph_points(levels: &[&GameSpawnLevel<'_>]) -> XrfResult {
     let Some(level) = levels.iter().find(|level| level.merge.points.is_empty()) else {
       return Ok(());
     };
@@ -169,13 +169,13 @@ impl SpawnRootBuilder {
   }
 
   /// Refuses a build whose restrictors cut an AI map apart, where the options ask for it.
-  fn assert_separators(cuts: &[SpawnSeparatorCut], options: &SpawnRootOptions) -> XrfResult {
+  fn assert_separators(cuts: &[SpawnSeparatorCut], options: &GameSpawnOptions) -> XrfResult {
     match cuts.first().filter(|_| options.is_separator_strict) {
       Some(cut) => Err(XrfError::new_invalid_error(format!(
         "Restrictors cut an AI map apart, {} in all; on level {}: {}",
         cuts.len(),
         cut.level,
-        SpawnRootReport::describe(cut)
+        GameSpawnReport::describe(cut)
       ))),
       None => Ok(()),
     }

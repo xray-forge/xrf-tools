@@ -12,28 +12,28 @@ use crate::spawn_file_kind::SpawnFileKind;
 /// A `.spawn` file in whichever of the two formats sharing the extension it is ([`SpawnFileKind`]).
 #[derive(Clone, Debug)]
 pub enum AnySpawnFile {
-  Root(Box<SpawnFile>),
+  Game(Box<SpawnFile>),
   Level(LevelSpawnFile),
 }
 
 impl AnySpawnFile {
-  /// Reads a root spawn or a level spawn list from `path`, walking its top-level chunks once.
+  /// Reads a game spawn or a level spawn list from `path`, walking its top-level chunks once.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened or walked as chunks, a root spawn does not read, or the file is
+  /// Returns an error when the file cannot be opened or walked as chunks, a game spawn does not read, or the file is
   /// neither kind.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> =
       ChunkReader::from_file(File::open(path.as_ref())?)?.read_children()?;
 
     match SpawnFileKind::of_chunks(&chunks) {
-      SpawnFileKind::Root => Ok(Self::Root(Box::new(SpawnFile::read_from_chunks(&chunks)?))),
+      SpawnFileKind::Game => Ok(Self::Game(Box::new(SpawnFile::read_from_chunks(&chunks)?))),
       SpawnFileKind::Level => LevelSpawnFile::read_from_chunks(chunks)
         .map(Self::Level)
         .map_err(|error| {
           XrfError::new_invalid_error(format!(
-            "Expected a root spawn opening with its header chunk, or a level's spawn list of spawn packets: {} is \
+            "Expected a game spawn opening with its header chunk, or a level's spawn list of spawn packets: {} is \
              neither, {error}",
             format_path(path.as_ref())
           ))
@@ -48,7 +48,7 @@ impl AnySpawnFile {
   /// Returns an error when `path` is not a folder, holds neither kind's files or both, or its files do not import.
   pub fn import_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     match SpawnFileKind::of_folder(path.as_ref())? {
-      SpawnFileKind::Root => Ok(Self::Root(Box::new(SpawnFile::import_from_path(path)?))),
+      SpawnFileKind::Game => Ok(Self::Game(Box::new(SpawnFile::import_from_path(path)?))),
       SpawnFileKind::Level => LevelSpawnFile::import_from_path(path).map(Self::Level),
     }
   }
@@ -72,12 +72,12 @@ mod tests {
   use crate::spawn_file_kind::SpawnFileKind;
 
   #[test]
-  fn reads_a_root_spawn_as_its_kind() -> XrfResult {
-    let path: PathBuf = GeneratedResources::create_dir("any_spawn_file/root")?.join("all.spawn");
+  fn reads_a_game_spawn_as_its_kind() -> XrfResult {
+    let path: PathBuf = GeneratedResources::create_dir("any_spawn_file/game")?.join("all.spawn");
 
     EmptySpawnFile::build().write_to_path(&path)?;
 
-    assert!(matches!(AnySpawnFile::read_from_path(&path)?, AnySpawnFile::Root(_)));
+    assert!(matches!(AnySpawnFile::read_from_path(&path)?, AnySpawnFile::Game(_)));
 
     Ok(())
   }
@@ -114,7 +114,7 @@ mod tests {
   fn refuses_a_file_of_neither_kind_naming_both() -> XrfResult {
     let path: PathBuf = GeneratedResources::create_dir("any_spawn_file/neither")?.join("container.spawn");
 
-    // One chunk holding four bytes: a container, but neither a root's header nor a spawn packet.
+    // One chunk holding four bytes: a container, but neither a game spawn's header nor a spawn packet.
     fs::write(&path, [7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4])?;
 
     let error: String = AnySpawnFile::read_from_path(&path)
@@ -122,7 +122,7 @@ mod tests {
       .to_string();
 
     assert!(
-      error.contains("Expected a root spawn") && error.contains("is neither"),
+      error.contains("Expected a game spawn") && error.contains("is neither"),
       "{error}"
     );
 
@@ -131,16 +131,16 @@ mod tests {
 
   // The empty spawn's graph holds no cross table, which the import must accept too.
   #[test]
-  fn imports_a_root_spawns_folder_as_its_kind() -> XrfResult {
+  fn imports_a_game_spawns_folder_as_its_kind() -> XrfResult {
     let path: PathBuf = GeneratedResources::create_dir("any_spawn_file/root_folder")?;
     let spawn: SpawnFile = EmptySpawnFile::build();
 
     spawn.export_to_path(&path)?;
 
-    assert_eq!(SpawnFileKind::of_folder(&path)?, SpawnFileKind::Root);
+    assert_eq!(SpawnFileKind::of_folder(&path)?, SpawnFileKind::Game);
 
-    let AnySpawnFile::Root(imported) = AnySpawnFile::import_from_path(&path)? else {
-      panic!("Expected a root spawn");
+    let AnySpawnFile::Game(imported) = AnySpawnFile::import_from_path(&path)? else {
+      panic!("Expected a game spawn");
     };
     let mut written: Vec<u8> = Vec::new();
     let mut rewritten: Vec<u8> = Vec::new();

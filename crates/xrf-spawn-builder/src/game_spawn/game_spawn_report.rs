@@ -4,16 +4,16 @@ use xrf_error::XrfError;
 use xrf_report::{CheckId, CheckReport, Finding, RuleId};
 use xrf_spawn::SpawnSectionClasses;
 
+use crate::game_spawn::game_spawn_level::GameSpawnLevel;
 use crate::merge::spawn_skipped_connection::SpawnSkippedConnection;
-use crate::root::spawn_root_level::SpawnRootLevel;
 use crate::separator::spawn_separator_cut::SpawnSeparatorCut;
 
-/// The checks of the root spawn build's report, each finding a warning naming its level.
-pub(crate) struct SpawnRootReport;
+/// The checks of the game spawn build's report, each finding a warning naming its level.
+pub(crate) struct GameSpawnReport;
 
-impl SpawnRootReport {
+impl GameSpawnReport {
   /// `spawn.graph-points`: the graph points each level's graph left out, as xrAI does with a message.
-  pub(crate) fn get_graph_points(levels: &[&SpawnRootLevel<'_>]) -> CheckReport {
+  pub(crate) fn get_graph_points(levels: &[&GameSpawnLevel<'_>]) -> CheckReport {
     Self::new_check(
       "spawn.graph-points",
       None,

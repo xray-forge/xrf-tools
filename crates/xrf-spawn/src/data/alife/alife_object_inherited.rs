@@ -407,7 +407,7 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// The payload's fields xrAI fills in when it builds a root spawn, `spawn_id` aside: game and level vertices, the
+  /// The payload's fields xrAI fills in when it builds a game spawn, `spawn_id` aside: game and level vertices, the
   /// distance to the game vertex, a level changer's destination, an anomalous zone's artefact spawn offset.
   pub(crate) fn get_built_fields(&self, spawn_id: u16) -> AlifeBuiltFields {
     let base: Option<&AlifeObjectAbstract> = self.get_abstract();

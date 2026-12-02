@@ -8,36 +8,37 @@ use xrf_utils::format_path;
 use crate::chunks::spawn_header_chunk::SpawnHeaderChunk;
 use crate::level::level_spawn_file::LevelSpawnFile;
 
-/// Which of the two formats sharing `.spawn` a file or its unpacked folder is: a root spawn such as `all.spawn`
+/// Which of the two formats sharing `.spawn` a file or its unpacked folder is: a game spawn such as `all.spawn`
 /// ([`SpawnFile`](crate::SpawnFile)), or a level's `level.spawn` run of spawn packets ([`LevelSpawnFile`]).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SpawnFileKind {
-  /// A root spawn, which opens with its header chunk.
-  Root,
-  /// A level's spawn list: anything not opening with a root's header, until the list's own read confirms or refuses it.
+  /// A game spawn, which opens with its header chunk.
+  Game,
+  /// A level's spawn list: anything not opening with a game spawn's header, until the list's own read confirms or
+  /// refuses it.
   Level,
 }
 
 impl SpawnFileKind {
   /// The kind a file's top-level chunks make it, reading no more than the header chunk's own bytes.
   pub fn of_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> Self {
-    match Self::read_root_header::<D>(chunks) {
-      Some(_) => Self::Root,
+    match Self::read_game_spawn_header::<D>(chunks) {
+      Some(_) => Self::Game,
       None => Self::Level,
     }
   }
 
-  /// The header that makes top-level chunks a root spawn, or `None` where they carry none.
+  /// The header that makes top-level chunks a game spawn, or `None` where they carry none.
   ///
   /// A level list numbers its packets from zero, so its first chunk shares the header's id: only whether that chunk
   /// reads whole as a header tells the two apart.
-  pub fn read_root_header<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> Option<SpawnHeaderChunk> {
+  pub fn read_game_spawn_header<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> Option<SpawnHeaderChunk> {
     ChunkReader::find_optional_by_id(chunks, SpawnHeaderChunk::CHUNK_ID)?
       .read_xr::<SpawnHeaderChunk>()
       .ok()
   }
 
-  /// The kind an unpacked folder holds: a root spawn's holds its header file, a level list's its objects file.
+  /// The kind an unpacked folder holds: a game spawn's holds its header file, a level list's its objects file.
   ///
   /// # Errors
   ///
@@ -50,20 +51,20 @@ impl SpawnFileKind {
       ));
     }
 
-    let is_root: bool = path.join(SpawnHeaderChunk::UNPACKED_FILE_NAME).is_file();
+    let is_game_spawn: bool = path.join(SpawnHeaderChunk::UNPACKED_FILE_NAME).is_file();
     let is_level: bool = path.join(LevelSpawnFile::UNPACKED_FILE_NAME).is_file();
 
-    if is_root != is_level {
-      return Ok(if is_root { Self::Root } else { Self::Level });
+    if is_game_spawn != is_level {
+      return Ok(if is_game_spawn { Self::Game } else { Self::Level });
     }
 
     Err(XrfError::new_invalid_error(format!(
-      "Expected an unpacked spawn folder, a root spawn's holding {} beside its other chunks' files or a level spawn \
+      "Expected an unpacked spawn folder, a game spawn's holding {} beside its other chunks' files or a level spawn \
        list's holding {}: {} holds {}",
       SpawnHeaderChunk::UNPACKED_FILE_NAME,
       LevelSpawnFile::UNPACKED_FILE_NAME,
       format_path(path),
-      if is_root { "both" } else { "neither" }
+      if is_game_spawn { "both" } else { "neither" }
     )))
   }
 }
@@ -88,12 +89,12 @@ mod tests {
   }
 
   #[test]
-  fn tells_a_root_spawn_by_its_header() -> XrfResult {
+  fn tells_a_game_spawn_by_its_header() -> XrfResult {
     let mut bytes: Vec<u8> = Vec::new();
 
     EmptySpawnFile::build().write_to(&mut bytes)?;
 
-    assert_eq!(read_kind(bytes)?, SpawnFileKind::Root);
+    assert_eq!(read_kind(bytes)?, SpawnFileKind::Game);
 
     Ok(())
   }

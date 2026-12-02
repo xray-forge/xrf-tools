@@ -104,7 +104,7 @@ impl GenericCommand for DecompileCommand {
       .arg(
         Arg::new("spawn")
           .help(
-            "Root spawn whose objects on the level replace level.spawn's entities, read from spawns/<spawn>.spawn \
+            "Game spawn whose objects on the level replace level.spawn's entities, read from spawns/<spawn>.spawn \
              beside the level's levels directory; all.spawn by default where it exists",
           )
           .long("spawn")
@@ -135,7 +135,7 @@ impl GenericCommand for DecompileCommand {
         .clone(),
       objects: matches.get_one::<PathBuf>("objects").cloned(),
       textures: matches.get_one::<PathBuf>("textures").cloned(),
-      root_spawn: matches.get_one::<String>("spawn").cloned(),
+      game_spawn: matches.get_one::<String>("spawn").cloned(),
       surfaces: match matches.get_one::<String>("surfaces").map(String::as_str) {
         Some("defaults") => LevelSurfaces::Defaults,
         _ => LevelSurfaces::Infer,
@@ -228,7 +228,7 @@ impl DecompileCommand {
       }
     }
 
-    if let Some(root) = report.root_spawn.as_ref().filter(|root| root.objects > 0) {
+    if let Some(root) = report.game_spawn.as_ref().filter(|root| root.objects > 0) {
       xrf_output::info!(
         output,
         "Entities from {} ({} objects): {} disagreements with level.spawn and {} update packets recorded in the sidecar",

@@ -93,14 +93,14 @@ impl PackedFileFormat for AnySpawnFile {
 
   fn write(&self, path: &Path) -> XrfResult {
     match self {
-      Self::Root(file) => file.write_to_path(&path),
+      Self::Game(file) => file.write_to_path(&path),
       Self::Level(file) => file.write_to_path(&path),
     }
   }
 
   fn export(&self, path: &Path) -> XrfResult<Self::Unpacked> {
     match self {
-      Self::Root(file) => file.export_to_path(&path).map(|()| None),
+      Self::Game(file) => file.export_to_path(&path).map(|()| None),
       Self::Level(file) => file.export_to_path(&path).map(Some),
     }
   }

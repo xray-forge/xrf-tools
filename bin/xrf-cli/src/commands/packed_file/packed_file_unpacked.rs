@@ -13,7 +13,7 @@ impl PackedFileUnpacked for () {
   fn print(&self, _: &OutputOptions) {}
 }
 
-/// A level's spawn list says how many objects it wrote typed and how many verbatim, and why; a root spawn says nothing.
+/// A level's spawn list says how many objects it wrote typed and how many verbatim, and why; a game spawn says nothing.
 impl PackedFileUnpacked for Option<LevelSpawnExport> {
   fn print(&self, output: &OutputOptions) {
     let Some(export) = self else {

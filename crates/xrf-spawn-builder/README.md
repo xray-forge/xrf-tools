@@ -1,6 +1,6 @@
 # xrf-spawn-builder
 
-Builds a game's root spawn as SDK 0.7's `xrAI -s` does, without xrAI: every level's `level.ai`, `level.spawn` and
+Builds a game's game spawn as SDK 0.7's `xrAI -s` does, without xrAI: every level's `level.ai`, `level.spawn` and
 `level.game` into one spawn with its game graph, cross tables, entities, artefact points and patrols. `xrf-cli spawn
 build` and the desktop app's spawn compiler (`spawn|build_spawn`) call it. It is not a step of `xrf-level-compiler`,
 since it works on every level of a game at once.
@@ -12,20 +12,20 @@ use std::path::PathBuf;
 
 use xrf_job::JobHandle;
 use xrf_ltx::LtxStandardDialect;
-use xrf_spawn_builder::{SpawnRootGamedata, SpawnRootOptions, SpawnRootRequest};
+use xrf_spawn_builder::{GameSpawnGamedata, GameSpawnOptions, GameSpawnRequest};
 
 fn main() -> xrf_error::XrfResult {
-  let request = SpawnRootRequest {
+  let request = GameSpawnRequest {
     gamedata: PathBuf::from("gamedata"),
     levels_root: None,
     levels: None,
     destination: None,
     name: String::from("all"),
-    options: SpawnRootOptions::default(),
+    options: GameSpawnOptions::default(),
     is_forced: false,
   };
   // A mod built on DLTX patch files is read under `xrf_dltx::DltxDialect`, which the binaries pick.
-  let outcome = SpawnRootGamedata::build(&request, &LtxStandardDialect, &JobHandle::inert())?;
+  let outcome = GameSpawnGamedata::build(&request, &LtxStandardDialect, &JobHandle::inert())?;
 
   println!("{}: {} objects on {} levels", outcome.path, outcome.objects, outcome.levels.len());
 
@@ -33,8 +33,8 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-`SpawnRootGamedata::build` runs over a gamedata root as xrAI runs over `$game_levels$` and writes `$game_spawn$`. The
-`SpawnRootRequest` fields:
+`GameSpawnGamedata::build` runs over a gamedata root as xrAI runs over `$game_levels$` and writes `$game_spawn$`. The
+`GameSpawnRequest` fields:
 
 - `gamedata`: the root holding `configs/game_levels.ltx`.
 - `levels_root`: the levels' directories; `None` for `levels/` under the root.
@@ -46,15 +46,15 @@ fn main() -> xrf_error::XrfResult {
   level.
 
 Each section's class comes from the root's `configs/system.ltx` through `xrf-spawn`'s `SpawnSectionClasses`, read
-under the dialect the caller picks (`SpawnRootGamedata::build` takes it; the binaries choose DLTX), or from its
+under the dialect the caller picks (`GameSpawnGamedata::build` takes it; the binaries choose DLTX), or from its
 built-in vanilla table where the root has none. Configs that do not read under that dialect, as game data unpacked in
 part, leave the table alone, and the report's `spawn.configs` check says why. Levels are read in parallel, with the
 same result. The job hears
-three stages under `SpawnRootGamedata::PROGRESS_STAGES` (levels read, spawn built, spawn written), and a cancelled build
-stops between them. `SpawnRootOutcome` gives the file written, the levels in id order, both GUIDs, the counts and the
+three stages under `GameSpawnGamedata::PROGRESS_STAGES` (levels read, spawn built, spawn written), and a cancelled build
+stops between them. `GameSpawnOutcome` gives the file written, the levels in id order, both GUIDs, the counts and the
 report.
 
-`SpawnRootGamedata::list_levels` gives the levels `game_levels.ltx` lists, each `SpawnListedLevel` marked by whether
+`GameSpawnGamedata::list_levels` gives the levels `game_levels.ltx` lists, each `SpawnListedLevel` marked by whether
 its directory is complete.
 
 ## Refusals and the report
@@ -86,15 +86,15 @@ twice, and blames whichever side its first node falls on.
 
 ## How it builds
 
-| Directory    | What it holds                                                                               |
-| ------------ | ------------------------------------------------------------------------------------------- |
-| `gamedata/`  | The build over a gamedata root: the level list, each level's files, the request and outcome |
-| `map/`       | A level's AI map (`SpawnAiMap`), its path search and its cross table                        |
-| `graph/`     | A level's graph points and game graph, its edges weighed along the AI map                   |
-| `merge/`     | The levels' graphs merged into one, and GSC's random stream (`SpawnRandom`)                 |
-| `entity/`    | A level's entities, artefact points, level changers and patrols placed                      |
-| `separator/` | The space restrictors xrAI checks and the nodes their borders cut off                       |
-| `root/`      | The build from levels already read, the actor's start and the report                        |
+| Directory     | What it holds                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `gamedata/`   | The build over a gamedata root: the level list, each level's files, the request and outcome |
+| `map/`        | A level's AI map (`SpawnAiMap`), its path search and its cross table                        |
+| `graph/`      | A level's graph points and game graph, its edges weighed along the AI map                   |
+| `merge/`      | The levels' graphs merged into one, and GSC's random stream (`SpawnRandom`)                 |
+| `entity/`     | A level's entities, artefact points, level changers and patrols placed                      |
+| `separator/`  | The space restrictors xrAI checks and the nodes their borders cut off                       |
+| `game_spawn/` | The build from levels already read, the actor's start and the report                        |
 
 Per level, then across the levels:
 

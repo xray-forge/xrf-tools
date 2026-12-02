@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import { fireEvent, waitFor } from "@testing-library/react";
 import { ESpawnCommand } from "@xrf/ipc/commands/spawn";
 import { mockIpcCommands } from "@xrf/ipc/testing";
-import { SpawnRootRequest } from "@xrf/ipc/types/xrf-spawn-builder";
+import { GameSpawnRequest } from "@xrf/ipc/types/xrf-spawn-builder";
 import { Nullable } from "@xrf/types";
 
 import { EToolId } from "@/core/routing/tool";
@@ -34,7 +34,7 @@ describe("SpawnCompilerTool", () => {
   });
 
   it("offers the levels built, then builds the ones ticked from the start level and in the dialect chosen, and shows what it wrote", async () => {
-    let sent: Nullable<SpawnRootRequest> = null;
+    let sent: Nullable<GameSpawnRequest> = null;
     let sentDltx: Nullable<boolean> = null;
 
     mockIpcCommands({

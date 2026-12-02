@@ -7,7 +7,7 @@ import { SPAWN_COMPILER_HELP } from "./help";
 
 export const SPAWN_COMPILER_TOOL: IToolDescriptor = createToolDescriptor(
   {
-    description: "Build a game's root spawn from its built levels",
+    description: "Build a game's game spawn from its built levels",
     group: EToolGroupId.SPAWNS,
     help: SPAWN_COMPILER_HELP,
     icon: <AccountTreeIcon />,

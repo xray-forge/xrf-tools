@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use tauri::State;
 use xrf_app_core::TauriResult;
 use xrf_app_core::execution::ExecutionState;
-use xrf_spawn_builder::{SpawnListedLevel, SpawnRootGamedata};
+use xrf_spawn_builder::{GameSpawnGamedata, SpawnListedLevel};
 use xrf_utils::error_to_string;
 
 /// The levels a spawn can be built from: every level `gamedata`'s `configs/game_levels.ltx` lists, in its order, each
@@ -17,7 +17,7 @@ pub(crate) async fn spawn_list_levels(
 ) -> TauriResult<Vec<SpawnListedLevel>> {
   execution
     .run_blocking("Listing spawn levels", move || {
-      SpawnRootGamedata::list_levels(&gamedata, &levels_root).map_err(error_to_string)
+      GameSpawnGamedata::list_levels(&gamedata, &levels_root).map_err(error_to_string)
     })
     .await?
 }

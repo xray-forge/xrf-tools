@@ -19,7 +19,7 @@ use crate::level::scene::level_scene_library_file::LevelSceneLibraryFile;
 use crate::level::scene::level_scene_object_file::LevelSceneObjectFile;
 use crate::level::scene::level_scene_sources::LevelSceneSources;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
-use crate::level::scene::steps::level_root_spawn::LevelRootSpawn;
+use crate::level::scene::steps::level_game_spawn::LevelGameSpawn;
 use crate::provenance::level_scene_file::LevelSceneFile;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_geometry::LevelSceneGeometry;
@@ -44,8 +44,8 @@ pub(crate) struct LevelSceneDraft {
   pub(crate) geometry: Option<LevelSceneGeometry>,
   /// The names of the entities the objects stand for, which the Build exports again from them.
   pub(crate) folded_entities: Vec<String>,
-  /// The root spawn the entities come from, where one was given.
-  pub(crate) root_spawn: Option<LevelRootSpawn>,
+  /// The game spawn the entities come from, where one was given.
+  pub(crate) game_spawn: Option<LevelGameSpawn>,
   /// `level.spawn` and `level_rs.spawn`, read once before any step: the geometry step folds ladders and breakables
   /// from them, the game step decompiles their entities.
   pub(crate) spawn: Option<LevelSpawnFile>,
@@ -71,7 +71,7 @@ impl LevelSceneDraft {
   pub(crate) fn new(
     guid: EditableLevelGuid,
     name: &str,
-    root_spawn: Option<LevelRootSpawn>,
+    game_spawn: Option<LevelGameSpawn>,
     spawn: Option<LevelSpawnFile>,
     respawn: Option<LevelSpawnFile>,
     object_library: LevelObjectLibrary,
@@ -83,7 +83,7 @@ impl LevelSceneDraft {
       &LevelEntitySources {
         spawn: spawn.as_ref(),
         respawn: respawn.as_ref(),
-        root: root_spawn
+        root: game_spawn
           .as_ref()
           .map(|root| root.objects.as_slice())
           .unwrap_or_default(),
@@ -109,7 +109,7 @@ impl LevelSceneDraft {
       textures: Vec::new(),
       geometry: None,
       folded_entities: Vec::new(),
-      root_spawn,
+      game_spawn,
       spawn,
       respawn,
       map: None,
@@ -193,7 +193,7 @@ impl LevelSceneDraft {
         files,
         inferred: self.inferred,
         findings: self.findings,
-        root_spawn: self.root_spawn.map(|root| root.record),
+        game_spawn: self.game_spawn.map(|root| root.record),
         geometry: self.geometry,
         ..LevelSceneProvenance::new(options.name.clone(), options.tool.clone(), options.tool_version.clone())
       },

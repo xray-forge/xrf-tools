@@ -9,12 +9,12 @@ use xrf_utils::format_path;
 
 use crate::level::entities::level_entity_conversion::LevelEntityConversion;
 use crate::level::level_object_library::LevelObjectLibrary;
+use crate::level::scene::level_decompile_game_spawn::LevelDecompileGameSpawn;
 use crate::level::scene::level_decompile_geometry::LevelDecompileGeometry;
 use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::scene::level_decompile_report::LevelDecompileReport;
 use crate::level::scene::level_decompile_report_tool::LevelDecompileReportTool;
 use crate::level::scene::level_decompile_request::LevelDecompileRequest;
-use crate::level::scene::level_decompile_root_spawn::LevelDecompileRootSpawn;
 use crate::level::scene::level_decompile_surfaces::LevelDecompileSurfaces;
 use crate::level::scene::level_scene_decompile::LevelSceneDecompile;
 use crate::level::scene::level_scene_draft::LevelSceneDraft;
@@ -25,10 +25,10 @@ use crate::level::scene::steps::level_ai_map_step::LevelAiMapStep;
 use crate::level::scene::steps::level_bundle_step::LevelBundleStep;
 use crate::level::scene::steps::level_companion_step::LevelCompanionStep;
 use crate::level::scene::steps::level_detail_step::LevelDetailStep;
+use crate::level::scene::steps::level_game_spawn::LevelGameSpawn;
 use crate::level::scene::steps::level_game_step::LevelGameStep;
 use crate::level::scene::steps::level_geometry_step::LevelGeometryStep;
 use crate::level::scene::steps::level_map_step::LevelMapStep;
-use crate::level::scene::steps::level_root_spawn::LevelRootSpawn;
 use crate::level::scene::steps::level_scene_step::LevelSceneStep;
 use crate::provenance::level_scene_provenance::LevelSceneProvenance;
 use crate::provenance::object_provenance::ObjectProvenance;
@@ -103,7 +103,7 @@ impl LevelSceneDecompiler {
   /// # Errors
   ///
   /// Returns an error when the directory holds none of [`Self::get_source_files`], a file cannot be read or is not
-  /// what its name says, the root spawn cannot be read or lacks an objects chunk or graph, or a step refuses its data.
+  /// what its name says, the game spawn cannot be read or lacks an objects chunk or graph, or a step refuses its data.
   pub fn decompile(directory: &Path, options: &LevelDecompileOptions) -> XrfResult<LevelSceneDecompile> {
     Self::decompile_with(directory, options, &JobHandle::inert())
   }
@@ -135,12 +135,12 @@ impl LevelSceneDecompiler {
 
     let mut sources: LevelSceneSources =
       LevelSceneSources::read(directory, &Self::get_source_files(), &Self::get_listings())?;
-    let root_spawn: Option<LevelRootSpawn> = options
-      .root_spawn
+    let game_spawn: Option<LevelGameSpawn> = options
+      .game_spawn
       .as_deref()
-      .map(|path| LevelRootSpawn::read(path, directory))
+      .map(|path| LevelGameSpawn::read(path, directory))
       .transpose()?;
-    let guid: EditableLevelGuid = sources.get_guid(root_spawn.as_ref().and_then(LevelRootSpawn::get_guid_hash));
+    let guid: EditableLevelGuid = sources.get_guid(game_spawn.as_ref().and_then(LevelGameSpawn::get_guid_hash));
     let spawn: Option<LevelSpawnFile> =
       sources.take_read(LevelEntityConversion::SPAWN_FILE_NAME, LevelSpawnFile::read_from_bytes)?;
     let respawn: Option<LevelSpawnFile> = sources.take_read(
@@ -151,7 +151,7 @@ impl LevelSceneDecompiler {
     let mut draft: LevelSceneDraft = LevelSceneDraft::new(
       guid,
       &options.name,
-      root_spawn,
+      game_spawn,
       spawn,
       respawn,
       object_library,
@@ -269,7 +269,7 @@ impl LevelSceneDecompiler {
         .collect::<XrfResult<_>>()?,
       inferred: decompiled.provenance.inferred,
       findings: decompiled.provenance.findings,
-      root_spawn: decompiled.provenance.root_spawn.map(|root| LevelDecompileRootSpawn {
+      game_spawn: decompiled.provenance.game_spawn.map(|root| LevelDecompileGameSpawn {
         file: root.file,
         objects: root.objects,
         disagreements: root.disagreements.len(),

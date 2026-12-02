@@ -167,7 +167,7 @@ impl GamedataProject {
   }
 
   /// The snapshot checks read through; it retains motions, configs, spawn files and parsed scripts, so a sweep reads a
-  /// shared animation bank once rather than once per visual, and the checks reading the root spawn or a script share
+  /// shared animation bank once rather than once per visual, and the checks reading the game spawn or a script share
   /// one parse of it.
   fn new_verification_vfs() -> XrayVfs {
     XrayVfs::new().with_cache_policy(XrayCachePolicy::verification())

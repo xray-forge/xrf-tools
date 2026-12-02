@@ -12,7 +12,7 @@ use crate::merge::spawn_merge_level::SpawnMergeLevel;
 use crate::merge::spawn_random::SpawnRandom;
 use crate::merge::spawn_skipped_connection::SpawnSkippedConnection;
 
-/// The levels' game graphs merged into the one a root spawn holds, `CGraphMerger`.
+/// The levels' game graphs merged into the one a game spawn holds, `CGraphMerger`.
 ///
 /// Levels go in ascending id order, each level's vertices numbered after those of the levels before. The graph GUID is
 /// derived from the content, so the same levels give the same graph.

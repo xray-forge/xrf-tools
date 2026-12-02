@@ -24,9 +24,9 @@ pub struct LevelDecompileRequest {
   pub objects: Option<PathBuf>,
   /// The game textures root the objects' textures are written under; `<rawdata>/../gamedata/textures` by default.
   pub textures: Option<PathBuf>,
-  /// The root spawn whose objects stand in for `level.spawn`'s entities, by name in the level's `gamedata/spawns`;
+  /// The game spawn whose objects stand in for `level.spawn`'s entities, by name in the level's `gamedata/spawns`;
   /// `all` where that exists by default.
-  pub root_spawn: Option<String>,
+  pub game_spawn: Option<String>,
   pub surfaces: LevelSurfaces,
   /// The game material library; the level's gamedata's `gamemtl.xr` where it exists by default.
   pub game_materials: Option<PathBuf>,
@@ -45,14 +45,14 @@ pub struct LevelDecompileRequest {
 }
 
 impl LevelDecompileRequest {
-  /// The root spawn a new game starts from, which a decompile reads by default.
-  pub const DEFAULT_ROOT_SPAWN: &'static str = "all";
+  /// The game spawn a new game starts from, which a decompile reads by default.
+  pub const DEFAULT_GAME_SPAWN: &'static str = "all";
 
   /// The decompile options of this request by `tool` at `tool_version`, every default resolved.
   ///
   /// # Errors
   ///
-  /// Returns an error when the destination names no `.level` file, or a library or root spawn named does not exist.
+  /// Returns an error when the destination names no `.level` file, or a library or game spawn named does not exist.
   pub fn get_options(&self, tool: &str, tool_version: &str) -> XrfResult<LevelDecompileOptions> {
     let gamedata: PathBuf = self.get_gamedata();
     // A library named must exist; one by default is taken where the level's gamedata holds it.
@@ -71,7 +71,7 @@ impl LevelDecompileRequest {
       name: self.get_level_name()?,
       tool: tool.to_owned(),
       tool_version: tool_version.to_owned(),
-      root_spawn: self.get_root_spawn(&gamedata)?,
+      game_spawn: self.get_game_spawn(&gamedata)?,
       surfaces: self.surfaces,
       game_materials: library(&self.game_materials, LevelSurfaceInference::GAME_MATERIALS_FILE)?,
       compiler_shaders: library(&self.compiler_shaders, LevelSurfaceInference::COMPILER_SHADERS_FILE)?,
@@ -162,12 +162,12 @@ impl LevelDecompileRequest {
     }
   }
 
-  /// The root spawn named in `gamedata`, `spawns/<name>.spawn`. Without a name, `all.spawn` where it exists, else none.
-  fn get_root_spawn(&self, gamedata: &Path) -> XrfResult<Option<PathBuf>> {
-    let name: Option<&str> = self.root_spawn.as_deref();
+  /// The game spawn named in `gamedata`, `spawns/<name>.spawn`. Without a name, `all.spawn` where it exists, else none.
+  fn get_game_spawn(&self, gamedata: &Path) -> XrfResult<Option<PathBuf>> {
+    let name: Option<&str> = self.game_spawn.as_deref();
     let path: PathBuf = gamedata
       .join("spawns")
-      .join(format!("{}.spawn", name.unwrap_or(Self::DEFAULT_ROOT_SPAWN)));
+      .join(format!("{}.spawn", name.unwrap_or(Self::DEFAULT_GAME_SPAWN)));
 
     match (path.is_file(), name) {
       (true, _) => Ok(Some(path)),

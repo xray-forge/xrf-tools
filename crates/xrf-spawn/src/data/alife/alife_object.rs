@@ -51,7 +51,7 @@ impl AlifeObject {
     self.header.direction = direction;
   }
 
-  /// The fields xrAI fills in when it builds the object into a root spawn ([`AlifeBuiltFields`]).
+  /// The fields xrAI fills in when it builds the object into a game spawn ([`AlifeBuiltFields`]).
   pub fn get_built_fields(&self) -> AlifeBuiltFields {
     self.inherited.get_built_fields(self.header.spawn_id)
   }
@@ -63,7 +63,7 @@ impl AlifeObject {
     self.inherited.set_built_fields(fields);
   }
 
-  /// Writes the object's update packet alone, as a root spawn stores it after its length and `M_UPDATE`.
+  /// Writes the object's update packet alone, as a game spawn stores it after its length and `M_UPDATE`.
   ///
   /// # Errors
   ///
@@ -73,7 +73,7 @@ impl AlifeObject {
   }
 
   /// The object as a fresh server entity holds it, read back from its own spawn packet ([`Self::read_spawn_packet`]):
-  /// update fields derived from the spawn packet, zero where the engine leaves them uninitialised. A root spawn xrAI
+  /// update fields derived from the spawn packet, zero where the engine leaves them uninitialised. A game spawn xrAI
   /// builds anew stores this update packet.
   ///
   /// # Errors
@@ -122,7 +122,7 @@ impl AlifeObject {
   }
 
   /// Reads an object from its spawn packet alone, bytes or fields, typed as `classes` gives its section. Its update
-  /// fields are those xrAI's fresh server entity holds when it writes a root spawn
+  /// fields are those xrAI's fresh server entity holds when it writes a game spawn
   /// (`AlifeObjectInherited::set_spawned_update`), with members the engine leaves uninitialised zero.
   ///
   /// # Errors
@@ -928,7 +928,7 @@ mod tests {
   }
 
   #[test]
-  fn sets_the_fields_a_root_spawn_build_fills() {
+  fn sets_the_fields_a_game_spawn_build_fills() {
     let mut original: AlifeObject = new_graph_point_object();
 
     original.header.section = String::from("medkit");

@@ -9,19 +9,19 @@ use xrf_app_core::jobs::JobRegistry;
 use xrf_dltx::DltxDialect;
 use xrf_job::JobProgress;
 use xrf_ltx::LtxDialect;
-use xrf_spawn_builder::SpawnRootRequest;
+use xrf_spawn_builder::GameSpawnRequest;
 use xrf_utils::format_path;
 
 use crate::build::{SpawnBuild, SpawnBuildResult};
 
-/// Build and write a root spawn from a game's levels, as `spawn build` does, as a job cancellable until it writes. The
+/// Build and write a game spawn from a game's levels, as `spawn build` does, as a job cancellable until it writes. The
 /// game's configs are read with the DLTX patch dialect where `is_dltx` asks, as `spawn build --dltx` does.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "build_spawn")]
 pub(crate) async fn spawn_build_spawn(
   execution: State<'_, ExecutionState>,
   registry: State<'_, Arc<JobRegistry>>,
-  request: SpawnRootRequest,
+  request: GameSpawnRequest,
   is_dltx: bool,
   job_id: Uuid,
   progress: Channel<JobProgress>,

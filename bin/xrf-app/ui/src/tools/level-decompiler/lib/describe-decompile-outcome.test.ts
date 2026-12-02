@@ -12,7 +12,7 @@ const REQUEST: LevelDecompileRequest = {
   destination: "C:\\SDK\\rawdata\\levels\\mp_darkvalley.level",
   objects: null,
   textures: null,
-  rootSpawn: null,
+  gameSpawn: null,
   surfaces: "infer",
   gameMaterials: null,
   compilerShaders: null,

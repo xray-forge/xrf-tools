@@ -1,8 +1,8 @@
 use serde::Serialize;
 
+use crate::level::scene::level_decompile_game_spawn::LevelDecompileGameSpawn;
 use crate::level::scene::level_decompile_geometry::LevelDecompileGeometry;
 use crate::level::scene::level_decompile_report_tool::LevelDecompileReportTool;
-use crate::level::scene::level_decompile_root_spawn::LevelDecompileRootSpawn;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_inference::LevelSceneInference;
 
@@ -21,8 +21,8 @@ pub struct LevelDecompileReport {
   pub inferred: Vec<LevelSceneInference>,
   /// What the scene leaves out, such as an entity of a class the decompile cannot type.
   pub findings: Vec<LevelSceneFinding>,
-  /// The root spawn read, where one was; the sidecar lists what is counted here.
-  pub root_spawn: Option<LevelDecompileRootSpawn>,
+  /// The game spawn read, where one was; the sidecar lists what is counted here.
+  pub game_spawn: Option<LevelDecompileGameSpawn>,
   /// The objects root the scene's objects were written under.
   pub objects_root: String,
   /// The game textures root the objects' textures were written under, and how many.

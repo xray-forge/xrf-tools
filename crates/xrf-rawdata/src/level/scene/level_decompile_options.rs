@@ -11,9 +11,9 @@ pub struct LevelDecompileOptions {
   /// The front-end decompiling, such as `xrf-cli level decompile`, and its version, which the sidecars record.
   pub tool: String,
   pub tool_version: String,
-  /// A root spawn (`all.spawn`) whose objects on this level stand in for `level.spawn`'s entities. The
+  /// A game spawn (`all.spawn`) whose objects on this level stand in for `level.spawn`'s entities. The
   /// level is found in it by its directory's name.
-  pub root_spawn: Option<PathBuf>,
+  pub game_spawn: Option<PathBuf>,
   /// How the static geometry's surfaces are dressed. Inferring reads the level's `level.cform` where the
   /// directory holds one, and needs both libraries below.
   pub surfaces: LevelSurfaces,
@@ -34,7 +34,7 @@ impl LevelDecompileOptions {
       name: name.into(),
       tool: tool.into(),
       tool_version: tool_version.into(),
-      root_spawn: None,
+      game_spawn: None,
       surfaces: LevelSurfaces::default(),
       game_materials: None,
       compiler_shaders: None,

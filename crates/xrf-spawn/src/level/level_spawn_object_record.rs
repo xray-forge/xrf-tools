@@ -9,7 +9,7 @@ use crate::level::level_spawn_object::LevelSpawnObject;
 
 /// An object's record in a level list's unpacked file: a section named by the object's place in the list.
 ///
-/// A typed object is written as a root spawn writes an ALife object ([`AlifeObject::export`]), so both unpacked forms
+/// A typed object is written as a game spawn writes an ALife object ([`AlifeObject::export`]), so both unpacked forms
 /// share keys. One the typed read refuses is written under `form = verbatim`, which a typed record never carries: its
 /// head under the typed keys, the rest of its packet in base64, and the reason. Either holds `chunk_id` only where it
 /// differs from the object's place.

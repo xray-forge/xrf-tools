@@ -11,8 +11,8 @@ use xrf_spawn::{
   SpawnPatrolsChunk,
 };
 
-/// A root spawn holding nothing: no objects, levels, artefact points, patrols or graph vertices.
-pub(crate) fn new_root_spawn() -> SpawnFile {
+/// A game spawn holding nothing: no objects, levels, artefact points, patrols or graph vertices.
+pub(crate) fn new_game_spawn() -> SpawnFile {
   let guid: Uuid = uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7");
 
   SpawnFile {

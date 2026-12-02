@@ -2,13 +2,13 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::root::spawn_root_options::SpawnRootOptions;
+use crate::game_spawn::game_spawn_options::GameSpawnOptions;
 
-/// A root spawn to build from a gamedata root's level list and the levels' directories, written as `<name>.spawn`.
+/// A game spawn to build from a gamedata root's level list and the levels' directories, written as `<name>.spawn`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SpawnRootRequest {
+pub struct GameSpawnRequest {
   /// The root holding `configs/game_levels.ltx`, and by default the levels and the spawns.
   pub gamedata: PathBuf,
   /// The directory holding the levels' directories; none for `levels/` under `gamedata`.
@@ -20,12 +20,12 @@ pub struct SpawnRootRequest {
   pub destination: Option<PathBuf>,
   /// The spawn's name, written as `<name>.spawn`.
   pub name: String,
-  pub options: SpawnRootOptions,
+  pub options: GameSpawnOptions,
   /// Write over a spawn already there in any case of its name; unforced, the build refuses before reading a level.
   pub is_forced: bool,
 }
 
-impl SpawnRootRequest {
+impl GameSpawnRequest {
   /// Where a gamedata root keeps its levels' directories.
   pub const LEVELS_DIRECTORY: &'static str = "levels";
   /// Where a gamedata root keeps its spawns.

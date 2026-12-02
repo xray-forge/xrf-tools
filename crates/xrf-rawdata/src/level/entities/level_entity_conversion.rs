@@ -49,17 +49,17 @@ impl LevelEntityConversion {
     }
   }
 
-  /// The spawn points of a level's entities: those of `spawn` (or the root spawn's) first, then those of `respawn`
+  /// The spawn points of a level's entities: those of `spawn` (or the game spawn's) first, then those of `respawn`
   /// marked to respawn.
   ///
-  /// From a root spawn, each object replaces its `level.spawn` packet of the same name, taking that packet's fields
-  /// xrAI fills in (`AlifeBuiltFields`), or a fresh entity's where none reads; objects only the root spawn holds
+  /// From a game spawn, each object replaces its `level.spawn` packet of the same name, taking that packet's fields
+  /// xrAI fills in (`AlifeBuiltFields`), or a fresh entity's where none reads; objects only the game spawn holds
   /// follow. Disagreements are recorded for those, for packets only `level.spawn` holds (left out), and for packets
   /// that then differ. An update packet is kept where it differs from a fresh entity's.
   ///
   /// # Errors
   ///
-  /// Returns an error when a packet's fields cannot be saved (a string holding a double quote) or a root spawn object
+  /// Returns an error when a packet's fields cannot be saved (a string holding a double quote) or a game spawn object
   /// does not write. A packet of an unknown class is refused on its own instead.
   pub fn decompile<'a>(
     sources: &LevelEntitySources<'a>,
@@ -119,8 +119,8 @@ impl LevelEntityConversion {
     Ok(())
   }
 
-  /// `level.spawn`'s packets in order, each replaced by the root spawn's object of its name, then the root spawn's
-  /// other objects. Of the packets the root spawn lacks, only graph points are kept.
+  /// `level.spawn`'s packets in order, each replaced by the game spawn's object of its name, then the game spawn's
+  /// other objects. Of the packets the game spawn lacks, only graph points are kept.
   fn decompile_root(
     listed: &[&LevelSpawnObject],
     root: &[&AlifeObject],
@@ -147,7 +147,7 @@ impl LevelEntityConversion {
         }
         Ok(_) => decompile.disagreements.push(LevelSceneDisagreement {
           object: object.name.clone(),
-          reason: String::from("only in level.spawn, so left out: the root spawn holds the level"),
+          reason: String::from("only in level.spawn, so left out: the game spawn holds the level"),
         }),
         Err(error) => decompile
           .findings
@@ -162,7 +162,7 @@ impl LevelEntityConversion {
     Ok(())
   }
 
-  /// One root spawn object as a spawn point, compared with its `level.spawn` packet where there is one.
+  /// One game spawn object as a spawn point, compared with its `level.spawn` packet where there is one.
   fn decompile_built(
     built: &AlifeObject,
     listed: Option<&LevelSpawnObject>,
@@ -180,7 +180,7 @@ impl LevelEntityConversion {
     entity.set_built_fields(&editor_fields);
 
     let disagreement: Option<&str> = match listed {
-      None => Some("only in the root spawn"),
+      None => Some("only in the game spawn"),
       // Compared as bytes: as floats, a negative zero would equal a positive one.
       Some(listed) if Self::get_spawn_packet(&entity)? != Self::get_listed_packet(listed)? => {
         Some("its spawn packet differs from level.spawn's past the fields xrAI fills in")

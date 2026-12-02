@@ -1,4 +1,4 @@
-import { SpawnListedLevel, SpawnRootRequest } from "@xrf/ipc/types/xrf-spawn-builder";
+import { GameSpawnRequest, SpawnListedLevel } from "@xrf/ipc/types/xrf-spawn-builder";
 import { Nullable } from "@xrf/types";
 
 /** What the form names for a spawn's build. */
@@ -85,7 +85,7 @@ export function getSpawnBuildFinding(choice: ISpawnBuildChoice): Nullable<ISpawn
  * @param choice - What the form names.
  * @returns The request, or null.
  */
-export function toSpawnBuildRequest(choice: ISpawnBuildChoice): Nullable<SpawnRootRequest> {
+export function toSpawnBuildRequest(choice: ISpawnBuildChoice): Nullable<GameSpawnRequest> {
   if (!choice.gamedata || !choice.levelsRoot || !choice.destination || getSpawnBuildFinding(choice)) {
     return null;
   }

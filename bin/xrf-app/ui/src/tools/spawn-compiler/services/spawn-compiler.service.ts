@@ -3,7 +3,7 @@ import { BoundAction } from "@wirestate/mobx";
 import { ExclusiveFlow, LatestFlow, TFlow } from "@xrf/flow";
 import { spawnCommands } from "@xrf/ipc/commands/spawn";
 import { SPAWN_JOB_BUILD, SpawnBuildResult } from "@xrf/ipc/types/xrf-app-spawn";
-import { SpawnListedLevel, SpawnRootRequest } from "@xrf/ipc/types/xrf-spawn-builder";
+import { GameSpawnRequest, SpawnListedLevel } from "@xrf/ipc/types/xrf-spawn-builder";
 import { Logger } from "@xrf/logging";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
@@ -13,7 +13,7 @@ import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { describeSpawnBuildOutcome } from "@/tools/spawn-compiler/lib/describe-spawn-build-outcome";
 
 /**
- * Lists the levels a spawn can be built from, and runs a root spawn's build over the ones chosen as a job.
+ * Lists the levels a spawn can be built from, and runs a game spawn's build over the ones chosen as a job.
  */
 @Injectable()
 export class SpawnCompilerService {
@@ -55,13 +55,13 @@ export class SpawnCompilerService {
   }
 
   /**
-   * Builds a root spawn from the levels `request` names and writes it.
+   * Builds a game spawn from the levels `request` names and writes it.
    *
    * @param request - The levels, where they and the level list are read from, and the spawn to write.
    * @param isDltx - Whether the game's configs are read with the DLTX patch dialect, which a mod built on it needs.
    */
   @ExclusiveFlow("operation")
-  public *build(request: SpawnRootRequest, isDltx: boolean): TFlow {
+  public *build(request: GameSpawnRequest, isDltx: boolean): TFlow {
     this.log.info("Building spawn:", request.name, "from", request.levels ?? [], "into", request.destination);
 
     yield* this.operation.run({

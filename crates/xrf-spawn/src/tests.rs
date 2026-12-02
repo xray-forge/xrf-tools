@@ -103,7 +103,7 @@ fn writes_a_list_back_byte_for_byte() -> XrfResult {
 
 #[test]
 fn refuses_a_spawn_set_though_it_shares_the_extension() -> XrfResult {
-  // A root spawn opens with its header, whose version every shipped set holds as 10 where `M_SPAWN` would be.
+  // A game spawn opens with its header, whose version every shipped set holds as 10 where `M_SPAWN` would be.
   let set: Vec<u8> = new_list(&[new_object(10, "", "", [0.0, 0.0, 0.0], &[0; 40])])?;
 
   assert!(LevelSpawnFile::read_from_bytes(set).is_err());

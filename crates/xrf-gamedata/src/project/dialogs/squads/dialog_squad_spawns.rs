@@ -135,7 +135,7 @@ impl DialogSquadSpawns {
   }
 
   /// The names of the levels the game graph holds, in id order: the graph of the first spawn file carrying one, which
-  /// is the root spawn in a shipped tree. A spawn file that does not read is reported by the spawns check.
+  /// is the game spawn in a shipped tree. A spawn file that does not read is reported by the spawns check.
   fn list_graph_levels(project: &GamedataProject) -> Vec<String> {
     for spawn_path in project.spawn_paths() {
       let Ok(spawn) = project.read_parsed(&spawn_path, SpawnFile::read_from_chunk) else {

@@ -20,7 +20,7 @@ pub struct SpawnHeaderChunk {
 impl SpawnHeaderChunk {
   pub const CHUNK_ID: u32 = 0;
 
-  /// The header's file in a root spawn's unpacked folder, which is what tells that folder from a level list's.
+  /// The header's file in a game spawn's unpacked folder, which is what tells that folder from a level list's.
   pub const UNPACKED_FILE_NAME: &'static str = "header.ltx";
 }
 

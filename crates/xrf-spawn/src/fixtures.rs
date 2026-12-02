@@ -15,7 +15,7 @@ use crate::data::meta::alife_class::AlifeClass;
 use crate::level::level_spawn_object::LevelSpawnObject;
 use crate::spawn_file::SpawnFile;
 
-/// A root spawn holding nothing: no objects, levels, artefact points, patrols or graph vertices.
+/// A game spawn holding nothing: no objects, levels, artefact points, patrols or graph vertices.
 pub(crate) struct EmptySpawnFile;
 
 impl EmptySpawnFile {

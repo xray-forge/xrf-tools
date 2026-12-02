@@ -9,13 +9,13 @@ use xrf_app_core::execution::ExecutionState;
 use xrf_app_core::jobs::JobRegistry;
 use xrf_job::{ExecutionRequest, JobHandle, JobOutcome};
 use xrf_ltx::LtxStandardDialect;
-use xrf_spawn_builder::{SpawnRootOptions, SpawnRootRequest};
+use xrf_spawn_builder::{GameSpawnOptions, GameSpawnRequest};
 use xrf_test_utils::GeneratedResources;
 
 use crate::build::SpawnBuild;
 
 // Lists `labx8` alone and its built files are empty, so a build reads the list and refuses the level's files.
-fn request(case: &str) -> SpawnRootRequest {
+fn request(case: &str) -> GameSpawnRequest {
   let root: PathBuf = GeneratedResources::create_dir(&format!("spawn/build/{case}")).expect("scratch directory");
   let (gamedata, levels) = (root.join("gamedata"), root.join("levels"));
 
@@ -31,13 +31,13 @@ fn request(case: &str) -> SpawnRootRequest {
     fs::write(levels.join("labx8").join(file), b"").expect("level file");
   }
 
-  SpawnRootRequest {
+  GameSpawnRequest {
     gamedata,
     levels_root: Some(levels),
     levels: Some(vec![String::from("labx8")]),
     destination: Some(root.join("spawn")),
     name: String::from("qa_levels"),
-    options: SpawnRootOptions {
+    options: GameSpawnOptions {
       start: Some(String::from("labx8")),
       is_separator_strict: false,
     },
@@ -47,7 +47,7 @@ fn request(case: &str) -> SpawnRootRequest {
 
 #[test]
 fn the_page_asks_for_the_build_the_cli_runs() {
-  let request: SpawnRootRequest = serde_json::from_value(json!({
+  let request: GameSpawnRequest = serde_json::from_value(json!({
     "gamedata": "D:\\qa\\gamedata",
     "levelsRoot": "D:\\qa\\gamedata\\levels",
     "levels": ["zaton", "labx8"],
@@ -69,7 +69,7 @@ fn the_page_asks_for_the_build_the_cli_runs() {
 
 #[test]
 fn a_build_cancelled_before_it_writes_ends_cancelled_with_nothing_written() {
-  let request: SpawnRootRequest = request("cancelled");
+  let request: GameSpawnRequest = request("cancelled");
   let job: JobHandle = JobHandle::inert();
 
   job.cancel();
@@ -86,7 +86,7 @@ fn a_refused_build_fails_with_its_reason_and_releases_its_spawn() {
   let registry: Arc<JobRegistry> = Arc::new(JobRegistry::new());
   let execution: ExecutionState = ExecutionState::new(ExecutionRequest::Auto).expect("execution pool");
   let id: Uuid = Uuid::new_v4();
-  let run = |request: SpawnRootRequest, id: Uuid| {
+  let run = |request: GameSpawnRequest, id: Uuid| {
     tauri::async_runtime::block_on(registry.run(
       &execution,
       SpawnBuild::start(&request, id, Channel::new(|_| Ok(()))),
@@ -95,7 +95,7 @@ fn a_refused_build_fails_with_its_reason_and_releases_its_spawn() {
     ))
   };
 
-  let refused: SpawnRootRequest = request("refused");
+  let refused: GameSpawnRequest = request("refused");
   let spawn: PathBuf = refused.get_spawn_path();
   let error: String = run(refused, id).expect_err("a refused build");
 
@@ -111,7 +111,7 @@ fn a_refused_build_fails_with_its_reason_and_releases_its_spawn() {
   assert_eq!(serde_json::to_value(listed.outcome).unwrap(), json!("failed"));
 
   // A level the game does not list is refused by name, and the lease of the first run is gone.
-  let unlisted: SpawnRootRequest = SpawnRootRequest {
+  let unlisted: GameSpawnRequest = GameSpawnRequest {
     levels: Some(vec![String::from("jupiter")]),
     ..request("unlisted")
   };

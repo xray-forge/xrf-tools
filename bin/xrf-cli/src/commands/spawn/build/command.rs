@@ -3,14 +3,14 @@ use std::path::{Path, PathBuf};
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_error::{XrfError, XrfResult};
 use xrf_output::OutputOptions;
-use xrf_spawn_builder::{SpawnRootGamedata, SpawnRootOptions, SpawnRootOutcome, SpawnRootRequest};
+use xrf_spawn_builder::{GameSpawnGamedata, GameSpawnOptions, GameSpawnOutcome, GameSpawnRequest};
 use xrf_utils::format_path;
 
 use crate::core::arguments::{InputArgument, JobsArgument, LtxDialectArgument};
 use crate::core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use crate::core::terminal::CliJob;
 
-/// Builds a root spawn from a gamedata root's levels, as SDK 0.7's `xrAI -s` does.
+/// Builds a game spawn from a gamedata root's levels, as SDK 0.7's `xrAI -s` does.
 #[derive(Default)]
 pub(crate) struct BuildCommand;
 
@@ -29,7 +29,7 @@ impl GenericCommand for BuildCommand {
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Build a root spawn from a gamedata root's levels, as SDK 0.7's xrAI -s does: each level's level.ai, \
+        "Build a game spawn from a gamedata root's levels, as SDK 0.7's xrAI -s does: each level's level.ai, \
          level.spawn and level.game into one spawn with the game graph, its cross tables, the entities, artefact \
          points and patrols. The same levels give the same file",
       )
@@ -87,7 +87,7 @@ impl GenericCommand for BuildCommand {
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let (destination, name) = Self::split_destination(matches.get_one::<PathBuf>("dest"))?;
-    let request: SpawnRootRequest = SpawnRootRequest {
+    let request: GameSpawnRequest = GameSpawnRequest {
       gamedata: InputArgument::of(matches).clone(),
       levels_root: matches.get_one::<PathBuf>("levels-root").cloned(),
       levels: matches
@@ -95,13 +95,13 @@ impl GenericCommand for BuildCommand {
         .map(|levels| levels.cloned().collect()),
       destination,
       name,
-      options: SpawnRootOptions {
+      options: GameSpawnOptions {
         start: matches.get_one::<String>("start").cloned(),
         is_separator_strict: matches.get_flag("strict-separators"),
       },
       is_forced: matches.get_flag("force"),
     };
-    let outcome: SpawnRootOutcome = SpawnRootGamedata::build(
+    let outcome: GameSpawnOutcome = GameSpawnGamedata::build(
       &request,
       LtxDialectArgument::of(matches).as_ref(),
       &CliJob::for_output(context.get_output()),
@@ -148,7 +148,7 @@ impl BuildCommand {
   }
 
   /// What the build found, then what it wrote.
-  fn print(output: &OutputOptions, outcome: &SpawnRootOutcome) {
+  fn print(output: &OutputOptions, outcome: &GameSpawnOutcome) {
     for check in outcome.report.checks() {
       for finding in check.findings() {
         xrf_output::warning!(

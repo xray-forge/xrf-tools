@@ -4,18 +4,18 @@ use xrf_app_core::jobs::{JobResource, JobStart};
 use xrf_error::XrfResult;
 use xrf_job::{JobHandle, JobOutcome, JobProgress};
 use xrf_ltx::LtxDialect;
-use xrf_spawn_builder::{SpawnRootGamedata, SpawnRootRequest};
+use xrf_spawn_builder::{GameSpawnGamedata, GameSpawnRequest};
 
 use crate::build::SpawnBuildResult;
 use crate::ipc::spawn::SPAWN_JOB_BUILD;
 
-/// A root spawn build as a job, as `spawn build` runs it: one at a time, holding the spawn file it writes, cancellable
+/// A game spawn build as a job, as `spawn build` runs it: one at a time, holding the spawn file it writes, cancellable
 /// between stages but not once it writes.
 pub(crate) struct SpawnBuild;
 
 impl SpawnBuild {
   /// The job's registry entry: its kind, run one at a time, and the spawn file it holds.
-  pub(crate) fn start(request: &SpawnRootRequest, job_id: Uuid, progress: Channel<JobProgress>) -> JobStart {
+  pub(crate) fn start(request: &GameSpawnRequest, job_id: Uuid, progress: Channel<JobProgress>) -> JobStart {
     JobStart::new(job_id, SPAWN_JOB_BUILD)
       .with_request(request)
       .with_kind_exclusion()
@@ -28,13 +28,13 @@ impl SpawnBuild {
   ///
   /// # Errors
   ///
-  /// Returns the [`SpawnRootGamedata::build`] error where the job was not cancelled.
+  /// Returns the [`GameSpawnGamedata::build`] error where the job was not cancelled.
   pub(crate) fn build(
-    request: &SpawnRootRequest,
+    request: &GameSpawnRequest,
     dialect: &dyn LtxDialect,
     job: &JobHandle,
   ) -> XrfResult<SpawnBuildResult> {
-    match SpawnRootGamedata::build(request, dialect, job) {
+    match GameSpawnGamedata::build(request, dialect, job) {
       Ok(spawn) => Ok(SpawnBuildResult {
         outcome: JobOutcome::Completed,
         spawn: Some(spawn),

@@ -22,12 +22,12 @@ packet, which a set's header never does.
 
 To read a `.spawn` of either kind:
 
-- `AnySpawnFile::read_from_path` reads a file and answers `Root` (a set) or `Level` with it, refusing one that is
+- `AnySpawnFile::read_from_path` reads a file and answers `Game` (a set) or `Level` with it, refusing one that is
   neither with a message naming both kinds.
-- From top-level chunks already walked, `SpawnFileKind::of_chunks` answers `Root` where chunk 0 reads whole as a
+- From top-level chunks already walked, `SpawnFileKind::of_chunks` answers `Game` where chunk 0 reads whole as a
   `SpawnHeaderChunk` and `Level` otherwise, reading only that chunk's 44 bytes; hand the same chunks to
-  `SpawnFile::read_from_chunks` or `LevelSpawnFile::read_from_chunks`. `SpawnFileKind::read_root_header` applies the
-  same rule and returns the header.
+  `SpawnFile::read_from_chunks` or `LevelSpawnFile::read_from_chunks`. `SpawnFileKind::read_game_spawn_header` applies
+  the same rule and returns the header.
 - `AnySpawnFile::import_from_path` does the same for an unpacked folder, told by its files
   (`SpawnFileKind::of_folder`): `header.ltx` for a set, `level_spawns.ltx` for a level list; a folder holding neither
   or both is refused.
@@ -163,7 +163,7 @@ whether each velocity is omitted; an omitted velocity is `None`.
   Both shapes, which no shipped spawn contains, write back as read: `PhysicsClosingState::Absent`, and `awake: None`.
 - A physic object's state closes its packet (`PhysicsClosingState`), so a zero byte with bytes behind it is a state
   packing to zero. The SDK's 2009 `xrSE_Factory` writes one for an object of no items with both velocities set, and
-  the engine skips past its zero byte; a root spawn the SDK's xrAI builds holds one. An item's state, which other
+  the engine skips past its zero byte; a game spawn the SDK's xrAI builds holds one. An item's state, which other
   fields follow, reads a zero byte as no state.
 - A quantised field keeps its stored byte; the float the engine reads is a derived accessor (`get_update_condition`).
 - The SDK writes some states uninitialised, so their floats are `RawFloat`s that keep their bits. Vanilla's spawn holds
@@ -189,7 +189,7 @@ position, direction) and keeps the rest of the packet as is in `payload`. A list
 whatever spawn version or server class wrote it. `read_alife_object` types one as its section's class through its
 spawn packet alone, refusing bytes the class does not read, and `from_alife_object` lists a typed object back.
 
-xrAI builds a root spawn from these lists and fills some fields in on the way: the spawn id, the game and level
+xrAI builds a game spawn from these lists and fills some fields in on the way: the spawn id, the game and level
 vertices with the distance between them, a level changer's destination, and an anomalous zone's artefact spawn offset.
 `AlifeObject::get_built_fields` and `set_built_fields` read and write them together as `AlifeBuiltFields`, whose
 `UNBUILT` holds a fresh entity's values. Past these fields, vanilla's `all.spawn` holds every object exactly as its

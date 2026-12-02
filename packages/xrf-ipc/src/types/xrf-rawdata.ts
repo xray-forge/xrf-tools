@@ -98,6 +98,15 @@ export type LevelBuildStats = {
   refusedParts: number;
 };
 
+/** The game spawn a decompile read, counted. */
+export type LevelDecompileGameSpawn = {
+  file: string;
+  /** Its objects on the level, which the scene's entities came from; none where it does not hold the level. */
+  objects: number;
+  disagreements: number;
+  updatePackets: number;
+};
+
 /** The static geometry a decompile wrote, counted. */
 export type LevelDecompileGeometry = {
   /** The objects written, one per sector drawing static geometry. */
@@ -120,8 +129,8 @@ export type LevelDecompileReport = {
   inferred: Array<LevelSceneInference>;
   /** What the scene leaves out, such as an entity of a class the decompile cannot type. */
   findings: Array<LevelSceneFinding>;
-  /** The root spawn read, where one was; the sidecar lists what is counted here. */
-  rootSpawn: LevelDecompileRootSpawn | null;
+  /** The game spawn read, where one was; the sidecar lists what is counted here. */
+  gameSpawn: LevelDecompileGameSpawn | null;
   /** The objects root the scene's objects were written under. */
   objectsRoot: string;
   /** The game textures root the objects' textures were written under, and how many. */
@@ -154,10 +163,10 @@ export type LevelDecompileRequest = {
   /** The game textures root the objects' textures are written under; `<rawdata>/../gamedata/textures` by default. */
   textures: string | null;
   /**
-   * The root spawn whose objects stand in for `level.spawn`'s entities, by name in the level's `gamedata/spawns`;
+   * The game spawn whose objects stand in for `level.spawn`'s entities, by name in the level's `gamedata/spawns`;
    * `all` where that exists by default.
    */
-  rootSpawn: string | null;
+  gameSpawn: string | null;
   surfaces: LevelSurfaces;
   /** The game material library; the level's gamedata's `gamemtl.xr` where it exists by default. */
   gameMaterials: string | null;
@@ -173,15 +182,6 @@ export type LevelDecompileRequest = {
    * existing scene or level object is refused before the level is read.
    */
   isForced: boolean;
-};
-
-/** The root spawn a decompile read, counted. */
-export type LevelDecompileRootSpawn = {
-  file: string;
-  /** Its objects on the level, which the scene's entities came from; none where it does not hold the level. */
-  objects: number;
-  disagreements: number;
-  updatePackets: number;
 };
 
 /** The surfaces a decompile inferred, counted. */

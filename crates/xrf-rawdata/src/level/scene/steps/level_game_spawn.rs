@@ -5,18 +5,18 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_spawn::{AlifeObject, SpawnFile, SpawnLevelObjects};
 use xrf_utils::format_path;
 
-use crate::provenance::level_scene_root_spawn::LevelSceneRootSpawn;
+use crate::provenance::level_scene_game_spawn::LevelSceneGameSpawn;
 use crate::provenance::sidecar::Sidecar;
 
-/// A root spawn read for one level: what the sidecar records of it, and its objects on the level, which
+/// A game spawn read for one level: what the sidecar records of it, and its objects on the level, which
 /// the game step takes in place of `level.spawn`'s entities.
-pub(crate) struct LevelRootSpawn {
-  pub(crate) record: LevelSceneRootSpawn,
+pub(crate) struct LevelGameSpawn {
+  pub(crate) record: LevelSceneGameSpawn,
   pub(crate) objects: Vec<AlifeObject>,
 }
 
-impl LevelRootSpawn {
-  /// The objects of the root spawn at `path` standing on the level `directory` is named after, by their game vertices.
+impl LevelGameSpawn {
+  /// The objects of the game spawn at `path` standing on the level `directory` is named after, by their game vertices.
   ///
   /// # Errors
   ///
@@ -34,7 +34,7 @@ impl LevelRootSpawn {
     let objects: SpawnLevelObjects = SpawnFile::read_level_objects_from_chunks(&chunks, level)?;
 
     Ok(Self {
-      record: LevelSceneRootSpawn {
+      record: LevelSceneGameSpawn {
         file: format_path(path).to_string(),
         sha256,
         objects: objects.objects.len(),

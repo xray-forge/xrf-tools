@@ -90,7 +90,7 @@ export function LevelDecompilerTool(): ReactElement {
       destination: scenePath,
       objects: objects.value,
       textures: textures.value,
-      rootSpawn: null,
+      gameSpawn: null,
       surfaces,
       gameMaterials: null,
       compilerShaders: null,

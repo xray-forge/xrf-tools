@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { SpawnListedLevel, SpawnRootRequest } from "@xrf/ipc/types/xrf-spawn-builder";
+import { GameSpawnRequest, SpawnListedLevel } from "@xrf/ipc/types/xrf-spawn-builder";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";
@@ -98,10 +98,10 @@ export function SpawnCompilerTool(): ReactElement {
     [chosen, destination.value, gamedata.value, isForced, isSeparatorStrict, levelsRoot.value, name, start]
   );
   const finding: Nullable<ISpawnBuildFinding> = getSpawnBuildFinding(choice);
-  const request: Nullable<SpawnRootRequest> = useMemo(() => toSpawnBuildRequest(choice), [choice]);
+  const request: Nullable<GameSpawnRequest> = useMemo(() => toSpawnBuildRequest(choice), [choice]);
 
   const onBuild = useCallback(
-    async (submitted: SpawnRootRequest) => {
+    async (submitted: GameSpawnRequest) => {
       log.info("Building spawn:", submitted.name);
 
       await compilerService.build(submitted, isDltx);
@@ -148,7 +148,7 @@ export function SpawnCompilerTool(): ReactElement {
       isSubmitDisabled={!gamedata.isValid || !levelsRoot.isValid || !destination.isValid}
       title={"Build a spawn"}
       description={
-        "Builds a root spawn from built levels, as SDK 0.7's xrAI -s does: their AI maps, spawn lists and patrols " +
+        "Builds a game spawn from built levels, as SDK 0.7's xrAI -s does: their AI maps, spawn lists and patrols " +
         "joined into one game graph, written as <name>.spawn."
       }
       submitLabel={"Build"}

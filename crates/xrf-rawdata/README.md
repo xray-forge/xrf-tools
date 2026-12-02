@@ -23,7 +23,7 @@ It sits beside the format crates because each conversion reads one format and wr
 `xrf-cli level decompile` and `level build`, and the app's level decompiler and compiler, call the two front-end entry
 points. Each takes a `LevelDecompileRequest` or `LevelBuildRequest` and:
 
-- resolves the defaults the SDK's layout gives: the gamedata beside a level, its root spawn and libraries, the objects
+- resolves the defaults the SDK's layout gives: the gamedata beside a level, its game spawn and libraries, the objects
   and textures roots beside a scene;
 - refuses to overwrite unless forced;
 - reports to an `xrf-job` `JobHandle` and stops between steps once it is cancelled;
@@ -272,25 +272,25 @@ rounded, as the editor's own save rounds them (mostly climbable and breakable sh
 Breakable and climbable objects are built by the editor from scene geometry, so where the geometry is decompiled they
 come back as objects instead and leave `spawn.part` (`LevelEntitySources::folded`; see the geometry below).
 
-#### From a root spawn
+#### From a game spawn
 
-A game starts from its root spawn (`all.spawn`), not from `level.spawn`, and modders often edit the root spawn after it
-was built. Given a root spawn's objects standing on the level (`LevelEntitySources::root`, which
-`LevelDecompileOptions::root_spawn` reads), the decompile takes them instead:
+A game starts from its game spawn (`all.spawn`), not from `level.spawn`, and modders often edit the game spawn after it
+was built. Given a game spawn's objects standing on the level (`LevelEntitySources::root`, which
+`LevelDecompileOptions::game_spawn` reads), the decompile takes them instead:
 
-- Each takes the place of its `level.spawn` packet of the same name, in `level.spawn`'s order. Objects only the root
+- Each takes the place of its `level.spawn` packet of the same name, in `level.spawn`'s order. Objects only the game
   spawn holds follow in its order.
-- The fields xrAI fills in when it builds the root spawn (`AlifeBuiltFields`: the spawn id, game and level vertices,
+- The fields xrAI fills in when it builds the game spawn (`AlifeBuiltFields`: the spawn id, game and level vertices,
   distance, a level changer's destination, a zone's artefact spawn offset) come from that `level.spawn` packet, since
   xrAI overwrites whatever the editor wrote there. An object `level.spawn` lacks takes a fresh entity's.
-- Graph points come from `level.spawn`: a root spawn keeps them as graph vertices.
-- A `level.spawn` packet the root spawn lacks is left out.
+- Graph points come from `level.spawn`: a game spawn keeps them as graph vertices.
+- A `level.spawn` packet the game spawn lacks is left out.
 
-The sidecar's `rootSpawn` records the file and its hash, and each disagreement: an object only one of the two holds, or
+The sidecar's `gameSpawn` records the file and its hash, and each disagreement: an object only one of the two holds, or
 whose packet differs. It also keeps each update packet that differs from a fresh entity's (uninitialised physics states,
 edited conditions) as hex, since the scene keeps spawn packets alone.
 
-Over vanilla's `all.spawn`, all 6,464 objects agree with their `level.spawn` packets. Every other root spawn differs
+Over vanilla's `all.spawn`, all 6,464 objects agree with their `level.spawn` packets. Every other game spawn differs
 from its own spawn lists where it was edited; each difference is a recorded disagreement.
 
 ### Glows
@@ -365,7 +365,7 @@ The geometry step reads `level`, `level.geom`, `level.cform`, `level.hom`, `leve
 - a main file of a new level named after `LevelDecompileOptions::name`, serving its respawn points' game modes (single
   player where it has none), with the editor's build parameters at a weld distance of 0, the camera at the origin, and
   the files its options came from;
-- a scene GUID from the SHA-256 over each source's name, length and bytes in name order, then a root spawn's hash where
+- a scene GUID from the SHA-256 over each source's name, length and bytes in name order, then a game spawn's hash where
   the entities came from one, so the same level always gives the same scene;
 - the objects the scene places (`LevelSceneObjectFile`), each with its own `ObjectProvenance` naming the compiled file
   it came from (`LevelDecompiledObject::source`).

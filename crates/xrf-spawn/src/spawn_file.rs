@@ -26,7 +26,7 @@ use crate::data::graph::level_view::spawn_level_graph::SpawnLevelGraph;
 use crate::data::graph::level_view::spawn_level_graph_point::SpawnLevelGraphPoint;
 use crate::data::patrols::patrol::Patrol;
 
-/// A root spawn file such as `all.spawn`: chunks 0 to 4 hold the header, the alife spawns, the artefact spawns, the
+/// A game spawn file such as `all.spawn`: chunks 0 to 4 hold the header, the alife spawns, the artefact spawns, the
 /// patrols and the game graph.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize, Deserialize)]

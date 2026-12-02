@@ -19,7 +19,7 @@ export const LEVEL_DECOMPILER_HELP: IToolHelp = {
     "Surfaces are inferred by default: each face takes the game material of the collision face it lies on and a " +
       "compiler shader fitting what the level shows. Defaults give every surface the editor's `default`.",
     "The game materials and compiler shaders come from the level's own gamedata (`gamemtl.xr`, `shaders_xrlc.xr`).",
-    "Entities come from the root spawn `all.spawn` where the level's gamedata holds one, else from `level.spawn`.",
+    "Entities come from the game spawn `all.spawn` where the level's gamedata holds one, else from `level.spawn`.",
     "Decompiling the same level twice gives the same scene, down to its GUID.",
   ],
   limitations: [

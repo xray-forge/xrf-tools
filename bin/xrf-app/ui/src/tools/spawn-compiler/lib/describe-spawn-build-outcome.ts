@@ -1,6 +1,6 @@
 import { formatCount } from "@xrf/format";
 import { SpawnBuildResult } from "@xrf/ipc/types/xrf-app-spawn";
-import { SpawnRootOutcome, SpawnRootRequest } from "@xrf/ipc/types/xrf-spawn-builder";
+import { GameSpawnOutcome, GameSpawnRequest } from "@xrf/ipc/types/xrf-spawn-builder";
 import { Nullable } from "@xrf/types";
 
 import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
@@ -18,7 +18,7 @@ import { countSpawnFindings } from "@/tools/spawn-compiler/lib/spawn-findings";
  * @returns What to record about it.
  */
 export function describeSpawnBuildOutcome(
-  request: SpawnRootRequest,
+  request: GameSpawnRequest,
   outcome: IJobOutcome<SpawnBuildResult>
 ): IJobNotice {
   const { result, error } = outcome;
@@ -27,7 +27,7 @@ export function describeSpawnBuildOutcome(
     return describeJobFailure("Could not build the spawn", request.name, error);
   }
 
-  const spawn: Nullable<SpawnRootOutcome> = result?.spawn ?? null;
+  const spawn: Nullable<GameSpawnOutcome> = result?.spawn ?? null;
 
   if (!spawn) {
     return {

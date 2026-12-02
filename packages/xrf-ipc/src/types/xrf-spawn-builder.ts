@@ -2,19 +2,8 @@
 
 import { Report } from "#/types/xrf-report";
 
-/** A level the game lists, as a front-end offers it for a build. */
-export type SpawnListedLevel = {
-  /** Its directory name, as a request names it. */
-  name: string;
-  /** The name a graph point names it by in a connection. */
-  caption: string;
-  id: number;
-  /** Whether its directory holds `level.ai`, `level.spawn` and `level.game`. */
-  isComplete: boolean;
-};
-
-/** How a root spawn is built beyond its levels. */
-export type SpawnRootOptions = {
+/** How a game spawn is built beyond its levels. */
+export type GameSpawnOptions = {
   /** The level the actor starts on, if not its own: xrAI's `-start`. */
   start: string | null;
   /**
@@ -24,8 +13,8 @@ export type SpawnRootOptions = {
   isSeparatorStrict: boolean;
 };
 
-/** What a root spawn build from a gamedata root wrote. */
-export type SpawnRootOutcome = {
+/** What a game spawn build from a gamedata root wrote. */
+export type GameSpawnOutcome = {
   /** The spawn file written. */
   path: string;
   /** The levels built, in id order. */
@@ -38,8 +27,8 @@ export type SpawnRootOutcome = {
   report: Report;
 };
 
-/** A root spawn to build from a gamedata root's level list and the levels' directories, written as `<name>.spawn`. */
-export type SpawnRootRequest = {
+/** A game spawn to build from a gamedata root's level list and the levels' directories, written as `<name>.spawn`. */
+export type GameSpawnRequest = {
   /** The root holding `configs/game_levels.ltx`, and by default the levels and the spawns. */
   gamedata: string;
   /** The directory holding the levels' directories; none for `levels/` under `gamedata`. */
@@ -53,7 +42,18 @@ export type SpawnRootRequest = {
   destination: string | null;
   /** The spawn's name, written as `<name>.spawn`. */
   name: string;
-  options: SpawnRootOptions;
+  options: GameSpawnOptions;
   /** Write over a spawn already there in any case of its name; unforced, the build refuses before reading a level. */
   isForced: boolean;
+};
+
+/** A level the game lists, as a front-end offers it for a build. */
+export type SpawnListedLevel = {
+  /** Its directory name, as a request names it. */
+  name: string;
+  /** The name a graph point names it by in a connection. */
+  caption: string;
+  id: number;
+  /** Whether its directory holds `level.ai`, `level.spawn` and `level.game`. */
+  isComplete: boolean;
 };

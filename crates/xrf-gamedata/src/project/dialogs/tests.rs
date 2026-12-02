@@ -95,13 +95,13 @@ impl DialogTree {
     self
   }
 
-  /// The tree with a root spawn placing one stalker per NPC.
+  /// The tree with a game spawn placing one stalker per NPC.
   fn with_spawn(self, npcs: &[SpawnedNpc]) -> Self {
     self.write_spawn(npcs, &[]);
     self
   }
 
-  /// The tree with a root spawn placing nothing, whose game graph holds the named levels, ids in their order.
+  /// The tree with a game spawn placing nothing, whose game graph holds the named levels, ids in their order.
   fn with_graph_levels(self, levels: &[&str]) -> Self {
     self.write_spawn(&[], levels);
     self
@@ -187,7 +187,7 @@ impl Drop for DialogTree {
   }
 }
 
-/// A stalker a root spawn places: the character or profile it is spawned as, and the logic its custom data carries.
+/// A stalker a game spawn places: the character or profile it is spawned as, and the logic its custom data carries.
 struct SpawnedNpc {
   name: &'static str,
   specific_character: &'static str,
@@ -553,7 +553,7 @@ fn reports_squad_and_npc_sections_no_config_declares() {
   assert_eq!(result.count_failures(), 2);
 }
 
-/// A new game reads every NPC of the root spawn and resolves its character there, so one it cannot resolve stops it.
+/// A new game reads every NPC of the game spawn and resolves its character there, so one it cannot resolve stops it.
 #[test]
 fn fails_an_npc_spawned_as_a_character_or_with_a_profile_nothing_declares() {
   let result: GamedataDialogsVerificationResult = DialogTree::new()

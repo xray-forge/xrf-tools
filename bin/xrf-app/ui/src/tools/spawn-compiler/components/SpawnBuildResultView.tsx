@@ -1,7 +1,7 @@
 import { formatCount } from "@xrf/format";
 import { SpawnBuildResult } from "@xrf/ipc/types/xrf-app-spawn";
 import { Finding } from "@xrf/ipc/types/xrf-report";
-import { SpawnRootOutcome } from "@xrf/ipc/types/xrf-spawn-builder";
+import { GameSpawnOutcome } from "@xrf/ipc/types/xrf-spawn-builder";
 import { Nullable } from "@xrf/types";
 import { CommandResult, CommandResultFindings, ICommandResultStat } from "@xrf/ui/command-result";
 import { GridColDef } from "@xrf/ui/data-grid";
@@ -30,7 +30,7 @@ export function SpawnBuildResultView({
   result,
   outputPath,
 }: ISpawnBuildResultViewProps): ReactElement {
-  const spawn: Nullable<SpawnRootOutcome> = result.spawn;
+  const spawn: Nullable<GameSpawnOutcome> = result.spawn;
 
   const columns: Array<GridColDef> = useMemo(
     () => [

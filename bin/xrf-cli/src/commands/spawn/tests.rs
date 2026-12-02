@@ -8,7 +8,7 @@ use xrf_test_utils::GeneratedResources;
 
 use crate::commands::packed_file::{PackCommand, ReUnpackCommand, RepackCommand, UnpackCommand, VerifyCommand};
 use crate::commands::spawn::fixtures::{
-  new_level_object, new_root_spawn, new_typed_level_object, write_level_spawn_list,
+  new_game_spawn, new_level_object, new_typed_level_object, write_level_spawn_list,
 };
 use crate::core::command::command_testing::{run_command, run_command_for_result};
 use crate::core::command::{CommandError, CommandResult, GenericCommand};
@@ -59,7 +59,7 @@ fn verifies_a_level_spawn_list_as_readable() -> XrfResult {
 fn judges_a_file_of_neither_kind() -> XrfResult {
   let path: PathBuf = GeneratedResources::create_dir("spawn/verify_neither")?.join("container.spawn");
 
-  // One chunk holding four bytes: a container, but neither a root's header nor a spawn packet.
+  // One chunk holding four bytes: a container, but neither a game spawn's header nor a spawn packet.
   fs::write(&path, [7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4])?;
 
   let error: CommandError = run(&VerifyCommand::<AnySpawnFile>::default(), &path, &[]).expect_err("judged");
@@ -141,10 +141,10 @@ fn unpacks_a_level_spawn_list_and_packs_it_back_byte_for_byte() -> CommandResult
 }
 
 #[test]
-fn reports_a_root_spawns_unpack_as_the_conversion_alone() -> CommandResult {
+fn reports_a_game_spawns_unpack_as_the_conversion_alone() -> CommandResult {
   let root: PathBuf = GeneratedResources::create_dir("spawn/unpack_root")?;
 
-  new_root_spawn().write_to_path(&root.join("all.spawn"))?;
+  new_game_spawn().write_to_path(&root.join("all.spawn"))?;
 
   let report: Value = run_for_result(
     &UnpackCommand::<AnySpawnFile>::default(),

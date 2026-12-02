@@ -198,7 +198,7 @@ mod tests {
     Ok((imported, export, text))
   }
 
-  // Typed records carry a root spawn's ALife object keys and nothing more.
+  // Typed records carry a game spawn's ALife object keys and nothing more.
   #[test]
   fn unpacks_typed_objects_and_packs_them_back_byte_for_byte() -> XrfResult {
     let list: LevelSpawnFile = LevelSpawnFile {

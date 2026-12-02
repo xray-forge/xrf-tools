@@ -17,7 +17,7 @@ macro_rules! for_each_spawn_domain {
         unpack_file => crate::commands::unpack_file::spawn_unpack_file,
       }
       @jobs {
-        /// Building a root spawn from a game's levels.
+        /// Building a game spawn from a game's levels.
         SPAWN_JOB_BUILD => "build",
         /// Packing a directory of spawn chunks into one file.
         SPAWN_JOB_PACK => "pack",

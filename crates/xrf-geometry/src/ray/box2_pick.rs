@@ -1,7 +1,7 @@
 use xrf_math::EPS;
 
 /// Whether a straight line across the ground crosses a box on it, as xrAI tests each AI map cell a straight walk
-/// steps into, in both the cover pass and the root spawn build.
+/// steps into, in both the cover pass and the game spawn build.
 pub struct Box2Pick;
 
 impl Box2Pick {

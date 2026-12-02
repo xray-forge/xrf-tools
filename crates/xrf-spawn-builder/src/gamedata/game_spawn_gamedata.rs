@@ -10,24 +10,24 @@ use xrf_report::Report;
 use xrf_spawn::SpawnSectionClasses;
 use xrf_utils::{OutputFiles, narrow_format_size};
 
+use crate::game_spawn::game_spawn_build::GameSpawnBuild;
+use crate::game_spawn::game_spawn_builder::GameSpawnBuilder;
+use crate::game_spawn::game_spawn_level::GameSpawnLevel;
+use crate::game_spawn::game_spawn_report::GameSpawnReport;
+use crate::gamedata::game_spawn_outcome::GameSpawnOutcome;
+use crate::gamedata::game_spawn_request::GameSpawnRequest;
 use crate::gamedata::spawn_game_level::SpawnGameLevel;
 use crate::gamedata::spawn_game_levels::SpawnGameLevels;
 use crate::gamedata::spawn_level_files::SpawnLevelFiles;
 use crate::gamedata::spawn_listed_level::SpawnListedLevel;
-use crate::gamedata::spawn_root_outcome::SpawnRootOutcome;
-use crate::gamedata::spawn_root_request::SpawnRootRequest;
-use crate::root::spawn_root_build::SpawnRootBuild;
-use crate::root::spawn_root_builder::SpawnRootBuilder;
-use crate::root::spawn_root_level::SpawnRootLevel;
-use crate::root::spawn_root_report::SpawnRootReport;
 
-/// The root spawn build over a gamedata root, as `xrAI -s` reads `$game_levels$` and writes `$game_spawn$`.
+/// The game spawn build over a gamedata root, as `xrAI -s` reads `$game_levels$` and writes `$game_spawn$`.
 ///
 /// Objects read as the class their section has in the game's configs ([`SpawnSectionClasses`]). Level graphs are
 /// built in parallel with the same result.
-pub struct SpawnRootGamedata;
+pub struct GameSpawnGamedata;
 
-impl SpawnRootGamedata {
+impl GameSpawnGamedata {
   /// The job progress key of a build's three stages: levels read, spawn built, spawn written.
   pub const PROGRESS_STAGES: &'static str = "stages";
 
@@ -39,9 +39,9 @@ impl SpawnRootGamedata {
   ///
   /// Returns an error when the name is no plain file name, the request asks for no level or one twice, the level list
   /// does not read or lacks a level to build, a level's files do not read, an object's section has no class,
-  /// `SpawnRootBuilder::build` refuses, an unforced request finds the spawn present in any case of its name, the job is
+  /// `GameSpawnBuilder::build` refuses, an unforced request finds the spawn present in any case of its name, the job is
   /// cancelled, or the spawn cannot be written.
-  pub fn build(request: &SpawnRootRequest, dialect: &dyn LtxDialect, job: &JobHandle) -> XrfResult<SpawnRootOutcome> {
+  pub fn build(request: &GameSpawnRequest, dialect: &dyn LtxDialect, job: &JobHandle) -> XrfResult<GameSpawnOutcome> {
     if request.name.is_empty() || Path::new(&request.name).file_name() != Some(OsStr::new(&request.name)) {
       return Err(XrfError::new_invalid_error(format!(
         "The spawn's name '{}' is not a file name",
@@ -69,7 +69,7 @@ impl SpawnRootGamedata {
       .par_iter()
       .map(|level| SpawnLevelFiles::read(&levels_root.join(&level.name), &level.name, &classes))
       .collect::<XrfResult<_>>()?;
-    let inputs: Vec<SpawnRootLevel<'_>> = files
+    let inputs: Vec<GameSpawnLevel<'_>> = files
       .iter()
       .zip(&selected)
       .map(|(files, level)| files.get_input(level))
@@ -79,7 +79,7 @@ impl SpawnRootGamedata {
     job.check_cancelled()?;
     job.set_detail(Some(String::from("Building the spawn")));
 
-    let build: SpawnRootBuild = SpawnRootBuilder::build(&inputs, &request.options)?;
+    let build: GameSpawnBuild = GameSpawnBuilder::build(&inputs, &request.options)?;
 
     stages.advance();
     job.check_cancelled()?;
@@ -87,7 +87,7 @@ impl SpawnRootGamedata {
     build.spawn.write_to_path(&destination)?;
     stages.advance();
 
-    Ok(SpawnRootOutcome {
+    Ok(GameSpawnOutcome {
       path: destination.display().to_string(),
       levels: build
         .spawn
@@ -102,7 +102,7 @@ impl SpawnRootGamedata {
       artefact_points: narrow_format_size(build.spawn.artefact_spawn.nodes.len(), "A spawn's artefact point count")?,
       patrols: narrow_format_size(build.spawn.patrols.patrols.len(), "A spawn's patrol count")?,
       report: Report::new(
-        iter::once(SpawnRootReport::get_configs(unread.as_ref()))
+        iter::once(GameSpawnReport::get_configs(unread.as_ref()))
           .chain(build.report.checks().iter().cloned())
           .collect(),
       ),
@@ -136,7 +136,7 @@ impl SpawnRootGamedata {
   /// The levels asked for, refusing a repeat, or every listed level whose directory under `levels_root` is complete.
   fn select<'a>(
     listed: &'a SpawnGameLevels,
-    request: &SpawnRootRequest,
+    request: &GameSpawnRequest,
     levels_root: &Path,
   ) -> XrfResult<Vec<&'a SpawnGameLevel>> {
     let Some(names) = &request.levels else {

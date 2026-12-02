@@ -62,16 +62,16 @@ impl ArchiveEntryReader {
     Ok(sections)
   }
 
-  /// The header that makes the entry a root spawn, or `None` where it carries none, by
-  /// [`SpawnFileKind::read_root_header`].
+  /// The header that makes the entry a game spawn, or `None` where it carries none, by
+  /// [`SpawnFileKind::read_game_spawn_header`].
   ///
   /// # Errors
   ///
   /// Returns an error when the entry is not a chunked container.
   pub fn read_spawn_header(&mut self) -> XrfResult<Option<SpawnHeaderChunk>> {
     Ok(match self {
-      Self::Sliced(reader) => SpawnFileKind::read_root_header(&reader.read_children()?),
-      Self::Held(reader) => SpawnFileKind::read_root_header(&reader.read_children()?),
+      Self::Sliced(reader) => SpawnFileKind::read_game_spawn_header(&reader.read_children()?),
+      Self::Held(reader) => SpawnFileKind::read_game_spawn_header(&reader.read_children()?),
     })
   }
 }

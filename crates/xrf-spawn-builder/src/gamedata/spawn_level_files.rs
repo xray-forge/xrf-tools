@@ -4,13 +4,13 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelAiFile, LevelGameFile};
 use xrf_spawn::{AlifeObject, GraphCrossTableCell, LevelSpawnFile, SpawnSectionClasses};
 
+use crate::game_spawn::game_spawn_level::GameSpawnLevel;
 use crate::gamedata::spawn_game_level::SpawnGameLevel;
 use crate::graph::spawn_graph_points::SpawnGraphPoints;
 use crate::graph::spawn_level_game_graph::SpawnLevelGameGraph;
 use crate::map::spawn_ai_map::SpawnAiMap;
 use crate::map::spawn_cross_table::SpawnCrossTable;
 use crate::merge::spawn_merge_level::SpawnMergeLevel;
-use crate::root::spawn_root_level::SpawnRootLevel;
 
 /// A level's files read from its directory, with what `CGameGraphBuilder` builds from the level alone before the
 /// merge: its graph points, cross table and game graph.
@@ -61,8 +61,8 @@ impl SpawnLevelFiles {
   }
 
   /// The build's input for this level under its entry in the game's level list.
-  pub fn get_input(&self, level: &SpawnGameLevel) -> SpawnRootLevel<'_> {
-    SpawnRootLevel {
+  pub fn get_input(&self, level: &SpawnGameLevel) -> GameSpawnLevel<'_> {
+    GameSpawnLevel {
       merge: SpawnMergeLevel {
         section: level.section.clone(),
         name: level.name.clone(),

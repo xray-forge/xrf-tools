@@ -8,6 +8,11 @@ use xrf_spawn::{
   SpawnGraphsChunk, SpawnSectionClasses,
 };
 
+use crate::game_spawn::game_spawn_build::GameSpawnBuild;
+use crate::game_spawn::game_spawn_builder::GameSpawnBuilder;
+use crate::game_spawn::game_spawn_level::GameSpawnLevel;
+use crate::game_spawn::game_spawn_options::GameSpawnOptions;
+use crate::game_spawn::spawn_actor_start::SpawnActorStart;
 use crate::gamedata::spawn_game_level::SpawnGameLevel;
 use crate::gamedata::spawn_game_levels::SpawnGameLevels;
 use crate::gamedata::spawn_level_files::SpawnLevelFiles;
@@ -16,11 +21,6 @@ use crate::graph::spawn_level_game_graph::SpawnLevelGameGraph;
 use crate::map::spawn_ai_map::SpawnAiMap;
 use crate::map::spawn_cross_table::SpawnCrossTable;
 use crate::merge::spawn_merge_level::SpawnMergeLevel;
-use crate::root::spawn_actor_start::SpawnActorStart;
-use crate::root::spawn_root_build::SpawnRootBuild;
-use crate::root::spawn_root_builder::SpawnRootBuilder;
-use crate::root::spawn_root_level::SpawnRootLevel;
-use crate::root::spawn_root_options::SpawnRootOptions;
 use crate::tests::fixtures::{
   actor_object, changer_object, graph_point_object, grid, separator_object, spawn_file, zone_object,
 };
@@ -64,8 +64,8 @@ impl Level {
     })
   }
 
-  fn input(&self, name: &str, id: u8, offset: Vector3d) -> SpawnRootLevel<'_> {
-    SpawnRootLevel {
+  fn input(&self, name: &str, id: u8, offset: Vector3d) -> GameSpawnLevel<'_> {
+    GameSpawnLevel {
       merge: SpawnMergeLevel {
         section: format!("level{id}"),
         name: name.to_owned(),
@@ -151,8 +151,8 @@ fn levels() -> XrfResult<(Level, Level)> {
   ))
 }
 
-fn build_with(a: &Level, b: &Level, options: &SpawnRootOptions) -> XrfResult<SpawnRootBuild> {
-  SpawnRootBuilder::build(
+fn build_with(a: &Level, b: &Level, options: &GameSpawnOptions) -> XrfResult<GameSpawnBuild> {
+  GameSpawnBuilder::build(
     &[
       a.input("a", 20, Vector3d::new(100.0, 0.0, 0.0)),
       b.input("b", 10, Vector3d::ZERO),
@@ -162,7 +162,7 @@ fn build_with(a: &Level, b: &Level, options: &SpawnRootOptions) -> XrfResult<Spa
 }
 
 fn build(a: &Level, b: &Level, start: Option<&str>) -> XrfResult<SpawnFile> {
-  let options: SpawnRootOptions = SpawnRootOptions {
+  let options: GameSpawnOptions = GameSpawnOptions {
     start: start.map(str::to_owned),
     is_separator_strict: false,
   };
@@ -410,7 +410,7 @@ fn reports_a_connection_left_out_and_a_restrictor_cutting_the_map() -> XrfResult
     ],
     Vec::new(),
   )?;
-  let report = build_with(&a, &b, &SpawnRootOptions::default())?.report;
+  let report = build_with(&a, &b, &GameSpawnOptions::default())?.report;
   let findings = |check: &str| {
     report
       .checks()
@@ -450,7 +450,7 @@ fn reports_a_connection_left_out_and_a_restrictor_cutting_the_map() -> XrfResult
     )]
   );
 
-  let strict: SpawnRootOptions = SpawnRootOptions {
+  let strict: GameSpawnOptions = GameSpawnOptions {
     start: None,
     is_separator_strict: true,
   };

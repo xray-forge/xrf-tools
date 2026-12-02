@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { SpawnBuildResult } from "@xrf/ipc/types/xrf-app-spawn";
 import { Finding } from "@xrf/ipc/types/xrf-report";
-import { SpawnRootRequest } from "@xrf/ipc/types/xrf-spawn-builder";
+import { GameSpawnRequest } from "@xrf/ipc/types/xrf-spawn-builder";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
@@ -9,7 +9,7 @@ import { mockSpawnBuildResult } from "@/tools/spawn-compiler/fixtures/spawn-buil
 
 import { describeSpawnBuildOutcome } from "./describe-spawn-build-outcome";
 
-const REQUEST: SpawnRootRequest = {
+const REQUEST: GameSpawnRequest = {
   gamedata: "D:\\qa\\gamedata",
   levelsRoot: "D:\\qa\\gamedata\\levels",
   levels: ["zaton", "labx8"],

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// An object the root spawn and `level.spawn` disagree on, past the fields xrAI fills in.
+/// An object the game spawn and `level.spawn` disagree on, past the fields xrAI fills in.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSceneDisagreement {

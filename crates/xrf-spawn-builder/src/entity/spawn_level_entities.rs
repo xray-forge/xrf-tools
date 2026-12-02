@@ -5,10 +5,10 @@ use xrf_spawn::{AlifeBuiltFields, AlifeObject, AlifeObjectInherited, ArtefactSpa
 use crate::entity::spawn_ai_locations::SpawnAiLocations;
 use crate::entity::spawn_artefact_buffer::SpawnArtefactBuffer;
 use crate::entity::spawn_level_vertices::SpawnLevelVertices;
+use crate::game_spawn::game_spawn_level::GameSpawnLevel;
 use crate::map::spawn_path_search::SpawnPathSearch;
 use crate::merge::spawn_merge_level::SpawnMergeLevel;
 use crate::merge::spawn_random::SpawnRandom;
-use crate::root::spawn_root_level::SpawnRootLevel;
 
 /// A level's entities as `CLevelSpawnConstructor::Execute` leaves them: placed on the AI map, anomalous zones given
 /// artefact points, level changers their own node.
@@ -33,7 +33,7 @@ impl SpawnLevelEntities {
   ///
   /// Returns an error when the level holds no entity (`load_objects`).
   pub(crate) fn build(
-    root: &SpawnRootLevel<'_>,
+    root: &GameSpawnLevel<'_>,
     vertices: &SpawnLevelVertices,
     random: &mut SpawnRandom,
   ) -> XrfResult<Self> {

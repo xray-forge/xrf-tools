@@ -108,7 +108,7 @@ impl AiMapCompiler {
     (cover * 15.0 + 0.5).floor().clamp(0.0, 15.0) as u8
   }
 
-  /// Whether `nodes` under `header` are the graph a root spawn built against `replaced` indexes: as many nodes, of the
+  /// Whether `nodes` under `header` are the graph a game spawn built against `replaced` indexes: as many nodes, of the
   /// same cell size, each at the same cell with the same links.
   fn is_same_graph(header: &LevelAiHeader, nodes: &[LevelAiNode], replaced: &AiMap) -> bool {
     let theirs: &LevelAiHeader = &replaced.file.header;

@@ -37,7 +37,7 @@ pub(crate) trait AlifePacketsReadWrite: Sized {
   /// Export the payload into its LTX section, the keys `layout` carries.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult;
 
-  /// Set the update fields as the server entity holds them right after `Spawn_Read`, the state xrAI writes into a root
+  /// Set the update fields as the server entity holds them right after `Spawn_Read`, the state xrAI writes into a game
   /// spawn's update packet: what `STATE_Read` takes from the spawn packet, and the constructor's values. Read first
   /// from [`crate::data::alife::zeroed_update_fields::ZeroedUpdateFields`], every field the engine leaves
   /// uninitialised stays zero, as a clean rebuild writes it.

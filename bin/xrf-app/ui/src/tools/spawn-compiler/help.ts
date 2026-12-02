@@ -2,7 +2,7 @@ import { EToolId, IToolHelp } from "@/core/routing/tool";
 
 export const SPAWN_COMPILER_HELP: IToolHelp = {
   summary:
-    "Builds a game's root spawn from its built levels, as SDK 0.7's `xrAI -s` does and as `xrf-cli spawn build` " +
+    "Builds a game's game spawn from its built levels, as SDK 0.7's `xrAI -s` does and as `xrf-cli spawn build` " +
     "does: each level's `level.ai`, `level.spawn` and `level.game` joined into one spawn holding the game graph, its " +
     "cross tables, every entity, the zones' artefact points and the patrols, written as `<name>.spawn`. The same " +
     "levels give the same file, byte for byte.",

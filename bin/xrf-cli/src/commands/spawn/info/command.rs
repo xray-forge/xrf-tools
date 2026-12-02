@@ -19,7 +19,7 @@ impl GenericCommand for InfoCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to a root spawn such as all.spawn, or to a level's level.spawn")
+    CommandInput::path("Path to a game spawn such as all.spawn, or to a level's level.spawn")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -36,7 +36,7 @@ impl GenericCommand for InfoCommand {
     let file: AnySpawnFile = AnySpawnFile::read_from_path(path)?;
 
     match &file {
-      AnySpawnFile::Root(file) => Self::print_root(&output, file),
+      AnySpawnFile::Game(file) => Self::print_game_spawn(&output, file),
       AnySpawnFile::Level(file) => Self::print_level(&output, file),
     }
 
@@ -47,7 +47,7 @@ impl GenericCommand for InfoCommand {
 }
 
 impl InfoCommand {
-  fn print_root(output: &OutputOptions, file: &SpawnFile) {
+  fn print_game_spawn(output: &OutputOptions, file: &SpawnFile) {
     xrf_output::info!(output, "Spawn file information:");
     xrf_output::info!(output, "Version: {}", file.header.version);
     xrf_output::info!(output, "GUID: {}", file.header.guid);

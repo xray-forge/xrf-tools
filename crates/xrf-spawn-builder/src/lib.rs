@@ -1,22 +1,26 @@
 #![doc = include_str!("../README.md")]
 
 mod entity;
+mod game_spawn;
 mod gamedata;
 mod graph;
 mod map;
 mod merge;
-mod root;
 mod separator;
 
 #[cfg(test)]
 mod tests;
 
+pub use crate::game_spawn::game_spawn_build::GameSpawnBuild;
+pub use crate::game_spawn::game_spawn_builder::GameSpawnBuilder;
+pub use crate::game_spawn::game_spawn_level::GameSpawnLevel;
+pub use crate::game_spawn::game_spawn_options::GameSpawnOptions;
+pub use crate::gamedata::game_spawn_gamedata::GameSpawnGamedata;
+pub use crate::gamedata::game_spawn_outcome::GameSpawnOutcome;
+pub use crate::gamedata::game_spawn_request::GameSpawnRequest;
 pub use crate::gamedata::spawn_game_level::SpawnGameLevel;
 pub use crate::gamedata::spawn_level_files::SpawnLevelFiles;
 pub use crate::gamedata::spawn_listed_level::SpawnListedLevel;
-pub use crate::gamedata::spawn_root_gamedata::SpawnRootGamedata;
-pub use crate::gamedata::spawn_root_outcome::SpawnRootOutcome;
-pub use crate::gamedata::spawn_root_request::SpawnRootRequest;
 pub use crate::graph::spawn_graph_points::SpawnGraphPoints;
 pub use crate::graph::spawn_level_game_graph::SpawnLevelGameGraph;
 pub use crate::map::spawn_ai_map::SpawnAiMap;
@@ -25,7 +29,3 @@ pub use crate::merge::spawn_game_graph_merge::SpawnGameGraphMerge;
 pub use crate::merge::spawn_game_graph_merger::SpawnGameGraphMerger;
 pub use crate::merge::spawn_merge_level::SpawnMergeLevel;
 pub use crate::merge::spawn_random::SpawnRandom;
-pub use crate::root::spawn_root_build::SpawnRootBuild;
-pub use crate::root::spawn_root_builder::SpawnRootBuilder;
-pub use crate::root::spawn_root_level::SpawnRootLevel;
-pub use crate::root::spawn_root_options::SpawnRootOptions;

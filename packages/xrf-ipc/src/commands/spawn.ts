@@ -15,7 +15,7 @@ import {
 } from "#/types/xrf-app-spawn";
 import { JobProgress } from "#/types/xrf-job";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
-import { SpawnListedLevel, SpawnRootRequest } from "#/types/xrf-spawn-builder";
+import { GameSpawnRequest, SpawnListedLevel } from "#/types/xrf-spawn-builder";
 
 /** The wire name of every command of the `spawn` plugin. */
 export enum ESpawnCommand {
@@ -34,10 +34,10 @@ export enum ESpawnCommand {
 /** Commands */
 export const spawnCommands = {
   /**
-   * Build and write a root spawn from a game's levels, as `spawn build` does, as a job cancellable until it writes. The
+   * Build and write a game spawn from a game's levels, as `spawn build` does, as a job cancellable until it writes. The
    * game's configs are read with the DLTX patch dialect where `is_dltx` asks, as `spawn build --dltx` does.
    */
-  buildSpawn: (request: SpawnRootRequest, isDltx: boolean, jobId: string, progress: Channel<JobProgress>) =>
+  buildSpawn: (request: GameSpawnRequest, isDltx: boolean, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<SpawnBuildResult>(ESpawnCommand.BUILD_SPAWN, { request, isDltx, jobId, progress }),
   /** Close the spawns `session_ids` name, committed or opening; a closed one answers no read. */
   closeFile: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(ESpawnCommand.CLOSE_FILE, { sessionIds }),

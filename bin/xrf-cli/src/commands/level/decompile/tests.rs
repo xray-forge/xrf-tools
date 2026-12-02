@@ -128,7 +128,7 @@ fn refuses_a_scene_directory_unforced_and_removes_the_parts_it_no_longer_writes_
 
 // With no `spawns/all.spawn` beside the levels, the entities come from the level's own lists.
 #[test]
-fn reads_no_root_spawn_where_the_default_one_is_absent() -> XrfResult {
+fn reads_no_game_spawn_where_the_default_one_is_absent() -> XrfResult {
   let root: PathBuf = level_root("no_root")?;
   let destination: PathBuf = root.join("scenes").join("test_level.level");
 
@@ -137,14 +137,14 @@ fn reads_no_root_spawn_where_the_default_one_is_absent() -> XrfResult {
   let sidecar: LevelSceneProvenance =
     serde_json::from_slice(&fs::read(root.join("scenes/test_level.level.xrf.json"))?).map_serde_err()?;
 
-  assert_eq!(sidecar.root_spawn, None);
+  assert_eq!(sidecar.game_spawn, None);
 
   Ok(())
 }
 
-// A mistyped name must not be taken for a level of no root spawn.
+// A mistyped name must not be taken for a level of no game spawn.
 #[test]
-fn refuses_a_named_root_spawn_that_does_not_exist() -> XrfResult {
+fn refuses_a_named_game_spawn_that_does_not_exist() -> XrfResult {
   let root: PathBuf = level_root("missing_root")?;
   let destination: PathBuf = root.join("scenes").join("test_level.level");
   let error: String = get_error(decompile(

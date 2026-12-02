@@ -12,7 +12,7 @@ runs in process. `xrf-cli level compile` and the app's level compiler call it.
 | `ai`       | xrAI `-f`       | `build.aimap`; with full covers also `build.prj` and `build.cform` | `level.ai`                                                                                                             |
 
 Every step but an AI map with no covers also reads the game data's `shaders_xrlc.xr` and the textures `build.prj` names.
-The root spawn (xrAI `-s`) works on every level of a game at once, so it is not a step: `xrf-spawn-builder` builds it.
+The game spawn (xrAI `-s`) works on every level of a game at once, so it is not a step: `xrf-spawn-builder` builds it.
 
 ## Compile a level
 
@@ -147,7 +147,7 @@ before writing it.
 - Every ray is a full query, so the covers are the same on any thread count. On the GPU (`ai/cover/gpu/`) the GPU
   traces the corner rays under `RayRules::COVERS`; the sums stay on the CPU.
 - The identity is the replaced map's while its graph stands (as many nodes, the same cell size, each at the same cell
-  with the same links), so the existing root spawn still loads the level. Otherwise it is the first 16 bytes of the
+  with the same links), so the existing game spawn still loads the level. Otherwise it is the first 16 bytes of the
   SHA-256 of the map with a nil identity, so the same input gives the same file; xrAI draws a random one.
 
 On the kept SDK runs a draft compile is the SDK's `-draft` file byte for byte on `labx8` and `jupiter`, the identity and

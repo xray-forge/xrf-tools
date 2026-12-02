@@ -1,10 +1,10 @@
 pub(crate) mod level_bundle;
+pub(crate) mod level_decompile_game_spawn;
 pub(crate) mod level_decompile_geometry;
 pub(crate) mod level_decompile_options;
 pub(crate) mod level_decompile_report;
 pub(crate) mod level_decompile_report_tool;
 pub(crate) mod level_decompile_request;
-pub(crate) mod level_decompile_root_spawn;
 pub(crate) mod level_decompile_surfaces;
 pub(crate) mod level_scene_decompile;
 pub(crate) mod level_scene_decompiler;

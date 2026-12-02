@@ -17,7 +17,7 @@ export type AiMapCovers = `${EAiMapCovers}`;
 /**
  * Where a compiled `level.ai`'s graph identity came from.
  *
- * xrAI gives every run a new random identity, which the root spawn's game graph and cross table must carry for the
+ * xrAI gives every run a new random identity, which the game spawn's game graph and cross table must carry for the
  * level to load. Ours is the replaced map's when the graph a spawn indexes is unchanged, so the existing spawn still
  * loads the level; otherwise one derived from the nodes, so the same input gives the same file.
  */

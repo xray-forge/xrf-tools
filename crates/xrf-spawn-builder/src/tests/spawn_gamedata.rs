@@ -7,11 +7,11 @@ use xrf_ltx::LtxStandardDialect;
 use xrf_report::CheckReport;
 use xrf_test_utils::GeneratedResources;
 
+use crate::game_spawn::game_spawn_options::GameSpawnOptions;
+use crate::game_spawn::game_spawn_report::GameSpawnReport;
+use crate::gamedata::game_spawn_gamedata::GameSpawnGamedata;
+use crate::gamedata::game_spawn_request::GameSpawnRequest;
 use crate::gamedata::spawn_listed_level::SpawnListedLevel;
-use crate::gamedata::spawn_root_gamedata::SpawnRootGamedata;
-use crate::gamedata::spawn_root_request::SpawnRootRequest;
-use crate::root::spawn_root_options::SpawnRootOptions;
-use crate::root::spawn_root_report::SpawnRootReport;
 
 fn gamedata(case: &str) -> XrfResult<(PathBuf, PathBuf)> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("spawn-builder/gamedata/{case}"))?;
@@ -38,20 +38,20 @@ fn gamedata(case: &str) -> XrfResult<(PathBuf, PathBuf)> {
   Ok((gamedata, levels))
 }
 
-fn request(gamedata: &Path, levels: Option<&[&str]>, name: &str) -> SpawnRootRequest {
-  SpawnRootRequest {
+fn request(gamedata: &Path, levels: Option<&[&str]>, name: &str) -> GameSpawnRequest {
+  GameSpawnRequest {
     gamedata: gamedata.to_path_buf(),
     levels_root: None,
     levels: levels.map(|levels| levels.iter().map(|level| (*level).to_owned()).collect()),
     destination: None,
     name: name.to_owned(),
-    options: SpawnRootOptions::default(),
+    options: GameSpawnOptions::default(),
     is_forced: false,
   }
 }
 
-fn assert_refused(request: &SpawnRootRequest, message: &str) {
-  let error: String = SpawnRootGamedata::build(request, &LtxStandardDialect, &JobHandle::inert())
+fn assert_refused(request: &GameSpawnRequest, message: &str) {
+  let error: String = GameSpawnGamedata::build(request, &LtxStandardDialect, &JobHandle::inert())
     .expect_err("expect the build refused")
     .to_string();
 
@@ -60,7 +60,7 @@ fn assert_refused(request: &SpawnRootRequest, message: &str) {
 
 #[test]
 fn reads_the_levels_and_writes_the_spawn_under_the_gamedata_root_unless_told_otherwise() {
-  let mut request: SpawnRootRequest = request(Path::new("D:\\game\\gamedata"), None, "qa_levels");
+  let mut request: GameSpawnRequest = request(Path::new("D:\\game\\gamedata"), None, "qa_levels");
 
   assert_eq!(
     request.get_levels_root(),
@@ -86,7 +86,7 @@ fn lists_the_levels_the_game_lists_marking_the_ones_built() -> XrfResult {
   let (gamedata, levels) = gamedata("listed")?;
 
   assert_eq!(
-    SpawnRootGamedata::list_levels(&gamedata, &levels)?,
+    GameSpawnGamedata::list_levels(&gamedata, &levels)?,
     [
       SpawnListedLevel {
         name: String::from("zaton"),
@@ -105,7 +105,7 @@ fn lists_the_levels_the_game_lists_marking_the_ones_built() -> XrfResult {
 
   // Under the gamedata root itself no level is built.
   assert!(
-    SpawnRootGamedata::list_levels(&gamedata, &gamedata.join("levels"))?
+    GameSpawnGamedata::list_levels(&gamedata, &gamedata.join("levels"))?
       .iter()
       .all(|level| !level.is_complete)
   );
@@ -116,7 +116,7 @@ fn lists_the_levels_the_game_lists_marking_the_ones_built() -> XrfResult {
 #[test]
 fn refuses_levels_it_cannot_take_before_reading_any() -> XrfResult {
   let (gamedata, levels) = gamedata("refused")?;
-  let at = |names: &[&str]| SpawnRootRequest {
+  let at = |names: &[&str]| GameSpawnRequest {
     levels_root: Some(levels.clone()),
     ..request(&gamedata, Some(names), "qa_levels")
   };
@@ -125,7 +125,7 @@ fn refuses_levels_it_cannot_take_before_reading_any() -> XrfResult {
 
   for name in ["", "..", "spawns/qa_levels"] {
     assert_refused(
-      &SpawnRootRequest {
+      &GameSpawnRequest {
         name: name.to_owned(),
         ..at(&["labx8"])
       },
@@ -159,16 +159,16 @@ fn reads_the_levels_where_the_configs_do_not_read() -> XrfResult {
 
   // Past the configs, it reads the levels, whose files here are empty.
   assert_refused(
-    &SpawnRootRequest {
+    &GameSpawnRequest {
       levels_root: Some(levels),
       ..request(&gamedata, Some(&["labx8"]), "qa_levels")
     },
     "Level labx8:",
   );
 
-  let unread: CheckReport = SpawnRootReport::get_configs(Some(&XrfError::new_invalid_error("weapons.ltx is missing")));
+  let unread: CheckReport = GameSpawnReport::get_configs(Some(&XrfError::new_invalid_error("weapons.ltx is missing")));
 
-  assert!(SpawnRootReport::get_configs(None).findings().is_empty());
+  assert!(GameSpawnReport::get_configs(None).findings().is_empty());
   assert_eq!(unread.findings().len(), 1);
   assert_eq!(unread.findings()[0].subject(), Some("configs/system.ltx"));
   assert!(
@@ -189,7 +189,7 @@ fn refuses_to_write_over_a_spawn_in_any_case_of_its_name_unless_forced() -> XrfR
   fs::write(destination.join("test.spawn"), b"earlier")?;
 
   for name in ["all", "ALL", "test"] {
-    let mut request: SpawnRootRequest = SpawnRootRequest {
+    let mut request: GameSpawnRequest = GameSpawnRequest {
       levels_root: Some(levels.clone()),
       ..request(&gamedata, Some(&["labx8"]), name)
     };
