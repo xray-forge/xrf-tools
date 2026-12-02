@@ -1,14 +1,14 @@
 use xrf_error::XrfResult;
 
-use crate::capture::burst::burst_event::BurstEvent;
-use crate::capture::burst::burst_marks::BurstMarks;
+use crate::capture::sequence::sequence_event::SequenceEvent;
+use crate::capture::sequence::sequence_gbuffer_flags::SequenceGbufferFlags;
 use crate::contract::capture::render_capture::RenderCapture;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::readback::gpu_readback::GpuReadback;
 
-/// A burst's frame on its way back: the finished frame as a screenshot draws it, and the G-buffer's material target
-/// beside it, whose alpha holds the marks.
-pub(crate) struct BurstShot {
+/// A sequence's frame on its way back: the finished frame as a screenshot draws it, and the G-buffer's material target
+/// beside it, whose alpha holds the flags.
+pub(crate) struct SequenceShot {
   /// Its place among the frames read back, its sample where a reference draws it, and the scene's seconds it is drawn
   /// at.
   frame: (u32, Option<u32>, f64),
@@ -19,9 +19,9 @@ pub(crate) struct BurstShot {
   material_row: u32,
 }
 
-impl BurstShot {
+impl SequenceShot {
   /// A frame `size` pixels across, drawn in `format`, the viewport's frame `drawn`, and its material target
-  /// `material_size` texels across, waiting for their copies; `frame` says which of the burst's frames it is.
+  /// `material_size` texels across, waiting for their copies; `frame` says which of the sequence's frames it is.
   ///
   /// # Errors
   ///
@@ -42,7 +42,7 @@ impl BurstShot {
       picture: FrameCapture::new_screenshot(device, format, size, drawn)?,
       material: GpuReadback::new(
         device,
-        "burst material",
+        "sequence material",
         u64::from(material_row) * u64::from(material_size.1),
       ),
       material_size,
@@ -55,7 +55,7 @@ impl BurstShot {
     &self.picture
   }
 
-  /// Copies the marks out of `material`, the frame's material target, beside the picture.
+  /// Copies the flags out of `material`, the frame's material target, beside the picture.
   pub(crate) fn encode_gbuffer_flags(&self, encoder: &mut wgpu::CommandEncoder, material: &wgpu::Texture) {
     let (width, height): (u32, u32) = self.material_size;
 
@@ -94,35 +94,35 @@ impl BurstShot {
     self.material.request();
   }
 
-  /// The frame once both copies are back, as its burst tells it; nothing while either is on its way.
-  pub(crate) fn take(&self) -> Option<XrfResult<BurstEvent>> {
+  /// The frame once both copies are back, as its sequence tells it; nothing while either is on its way.
+  pub(crate) fn take(&self) -> Option<XrfResult<SequenceEvent>> {
     if !self.material.is_back() {
       return None;
     }
 
     let picture: XrfResult<RenderCapture> = self.picture.take()?;
-    let marks: XrfResult<BurstMarks> = self.material.take(|bytes| self.read_marks(bytes))?;
+    let flags: XrfResult<SequenceGbufferFlags> = self.material.take(|bytes| self.read_flags(bytes))?;
     let (index, sample, time) = self.frame;
 
     Some(picture.and_then(|picture| {
-      Ok(BurstEvent::Shot {
+      Ok(SequenceEvent::Shot {
         index,
         sample,
         time,
         picture,
-        marks: marks?,
+        flags: flags?,
       })
     }))
   }
 
   /// Each texel's alpha of the material target's copy, its rows `material_row` bytes apart.
-  fn read_marks(&self, bytes: &[u8]) -> BurstMarks {
+  fn read_flags(&self, bytes: &[u8]) -> SequenceGbufferFlags {
     let (width, height): (u32, u32) = self.material_size;
 
-    BurstMarks {
+    SequenceGbufferFlags {
       width,
       height,
-      marks: bytes
+      flags: bytes
         .chunks_exact(self.material_row as usize)
         .take(height as usize)
         .flat_map(|line| {

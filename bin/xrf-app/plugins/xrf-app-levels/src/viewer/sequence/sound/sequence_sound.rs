@@ -8,30 +8,30 @@ use xrf_audio::{
   AudioAcoustics, AudioEngineSettings, AudioSceneFrame, AudioSceneProducer, AudioServer, AudioSpatialization,
   OfflineSession,
 };
-use xrf_level_source::{BurstSoundFrame, BurstSoundTee};
-use xrf_renderer::RenderBurst;
+use xrf_level_source::{SequenceSoundFrame, SequenceSoundTee};
+use xrf_renderer::RenderSequenceCapture;
 
-use crate::viewer::burst::{BurstSoundChunk, BurstSoundOutcome};
+use crate::viewer::sequence::{SequenceSoundChunk, SequenceSoundOutcome};
 
-/// A burst's sound, rendered on its own thread as the burst draws: the burst's scene frames play in order through an
-/// offline session on the burst's clock, acoustics stepped with them, so a burst sounds the same however fast it draws.
-/// Sample `n` plays `n / RATE` seconds after the burst's start; what plays from the first frame read back to the last
-/// one's end is kept and streamed to the video when one is made.
+/// A sequence's sound, rendered on its own thread as the sequence draws: the sequence's scene frames play in order
+/// through an offline session on the sequence's clock, acoustics stepped with them, so a sequence sounds the same
+/// however fast it draws. Sample `n` plays `n / RATE` seconds after the sequence's start; what plays from the first
+/// frame read back to the last one's end is kept and streamed to the video when one is made.
 ///
 /// The scene fades in over its first quarter second, and a sound starting on the first frame lands up to a tick late;
-/// a lead-in covers both. Dropping it before writing disarms the tee and ends its thread.
-pub(crate) struct BurstSound {
-  tee: BurstSoundTee,
+/// a warm-up covers both. Dropping it before writing disarms the tee and ends its thread.
+pub(crate) struct SequenceSound {
+  tee: SequenceSoundTee,
   thread: Option<JoinHandle<TauriResult<Vec<f32>>>>,
   offsets: Vec<u64>,
 }
 
-/// The burst sound's state on its own thread.
-struct BurstSoundRender {
-  timing: BurstSoundTiming,
+/// The sequence sound's state on its own thread.
+struct SequenceSoundRender {
+  timing: SequenceSoundTiming,
   acoustics: AudioAcoustics,
   spatialization: AudioSpatialization,
-  /// The scene time of the burst's first frame, where the sound starts; the level's sound clock began when the level
+  /// The scene time of the sequence's first frame, where the sound starts; the level's sound clock began when the level
   /// opened, not with its picture.
   started: Duration,
   played: Option<PlayedScene>,
@@ -39,51 +39,51 @@ struct BurstSoundRender {
   rendered: u64,
   /// Interleaved stereo from the first frame read back on.
   kept: Vec<f32>,
-  /// Receives each kept stretch for the burst's video; dropped once the video stops.
-  video: Option<Sender<BurstSoundChunk>>,
+  /// Receives each kept stretch for the sequence's video; dropped once the video stops.
+  video: Option<Sender<SequenceSoundChunk>>,
   /// Each render's buffer before its kept part is copied out.
   scratch: Vec<f32>,
 }
 
-/// The offline session the burst's scene plays in, and the scene's producer.
+/// The offline session the sequence's scene plays in, and the scene's producer.
 struct PlayedScene {
   session: OfflineSession,
   producer: AudioSceneProducer,
 }
 
-/// The burst's frames on the sound's clock: `step` seconds apart, the first `lead_in` not kept.
+/// The sequence's frames on the sound's clock: `step` seconds apart, the first `warm_up_frames` not kept.
 #[derive(Clone, Copy)]
-struct BurstSoundTiming {
+struct SequenceSoundTiming {
   step: f64,
-  lead_in: u32,
+  warm_up_frames: u32,
   frames: u32,
 }
 
-impl BurstSound {
+impl SequenceSound {
   /// Sample rate of `sound.wav`, stereo 32-bit float.
   pub(crate) const RATE: u32 = 48_000;
 
   /// Frames rendered per call, a tenth of a second.
   const CHUNK_FRAMES: usize = Self::RATE as usize / 10;
 
-  /// Start taking `burst`'s frames through `tee`, played with `server`'s acoustics and spatialization, streaming kept
-  /// stretches to `video` when given.
+  /// Start taking `sequence`'s frames through `tee`, played with `server`'s acoustics and spatialization, streaming
+  /// kept stretches to `video` when given.
   ///
   /// # Errors
   ///
-  /// Returns an error while another burst records its sound, or when the sound's thread cannot start.
+  /// Returns an error while another sequence records its sound, or when the sound's thread cannot start.
   pub(crate) fn start(
-    burst: &RenderBurst,
+    sequence: &RenderSequenceCapture,
     server: &AudioServer,
-    tee: &BurstSoundTee,
-    video: Option<Sender<BurstSoundChunk>>,
+    tee: &SequenceSoundTee,
+    video: Option<Sender<SequenceSoundChunk>>,
   ) -> TauriResult<Self> {
-    let timing: BurstSoundTiming = BurstSoundTiming {
-      step: f64::from(burst.step),
-      lead_in: burst.lead_in,
-      frames: burst.frames,
+    let timing: SequenceSoundTiming = SequenceSoundTiming {
+      step: f64::from(sequence.step),
+      warm_up_frames: sequence.warm_up_frames,
+      frames: sequence.frames,
     };
-    let render: BurstSoundRender = BurstSoundRender {
+    let render: SequenceSoundRender = SequenceSoundRender {
       timing,
       acoustics: server.get_acoustics().clone(),
       spatialization: server.get_spatialization(),
@@ -94,20 +94,22 @@ impl BurstSound {
       video,
       scratch: vec![0.0; Self::CHUNK_FRAMES * 2],
     };
-    let frames: Receiver<BurstSoundFrame> = tee.arm().map_err(|error| error.to_string())?;
+    let frames: Receiver<SequenceSoundFrame> = tee.arm().map_err(|error| error.to_string())?;
     let thread: JoinHandle<TauriResult<Vec<f32>>> = thread::Builder::new()
-      .name(String::from("xrf-burst-sound"))
+      .name(String::from("xrf-sequence-sound"))
       .spawn(move || render.play(&frames))
       .map_err(|error| {
         tee.disarm();
-        format!("The burst's sound cannot start: {error}")
+        format!("The sequence's sound cannot start: {error}")
       })?;
 
     Ok(Self {
       tee: tee.clone(),
       thread: Some(thread),
-      offsets: (0..burst.frames)
-        .map(|index| timing.get_position(burst.lead_in + index) - timing.get_position(burst.lead_in))
+      offsets: (0..sequence.frames)
+        .map(|index| {
+          timing.get_position(sequence.warm_up_frames + index) - timing.get_position(sequence.warm_up_frames)
+        })
         .collect(),
     })
   }
@@ -118,21 +120,21 @@ impl BurstSound {
   /// # Errors
   ///
   /// Returns an error when no sound frame came, or the file cannot be written.
-  pub(crate) fn write(mut self, folder: &Path) -> TauriResult<BurstSoundOutcome> {
+  pub(crate) fn write(mut self, folder: &Path) -> TauriResult<SequenceSoundOutcome> {
     self.tee.disarm();
 
     let samples: Vec<f32> = self
       .thread
       .take()
-      .ok_or("The burst's sound was written already")?
+      .ok_or("The sequence's sound was written already")?
       .join()
-      .map_err(|_| String::from("The burst's sound stopped on a panic"))??;
+      .map_err(|_| String::from("The sequence's sound stopped on a panic"))??;
     let file = folder.join("sound.wav");
 
     std::fs::write(&file, Self::encode_wave(&samples))
-      .map_err(|error| format!("The burst's sound cannot be written to {}: {error}", file.display()))?;
+      .map_err(|error| format!("The sequence's sound cannot be written to {}: {error}", file.display()))?;
 
-    Ok(BurstSoundOutcome {
+    Ok(SequenceSoundOutcome {
       file,
       rate: Self::RATE,
       channels: 2,
@@ -174,34 +176,38 @@ impl BurstSound {
   }
 }
 
-impl Drop for BurstSound {
+impl Drop for SequenceSound {
   fn drop(&mut self) {
     self.tee.disarm();
   }
 }
 
-impl BurstSoundRender {
+impl SequenceSoundRender {
   /// Play each frame until the tee closes, then render to the last frame's end and answer what was kept.
-  fn play(mut self, frames: &Receiver<BurstSoundFrame>) -> TauriResult<Vec<f32>> {
+  fn play(mut self, frames: &Receiver<SequenceSoundFrame>) -> TauriResult<Vec<f32>> {
     while let Ok(frame) = frames.recv() {
       self.take(frame);
     }
 
     if self.played.is_none() {
       return Err(String::from(
-        "No sound frame of the burst came: its level plays no sound",
+        "No sound frame of the sequence came: its level plays no sound",
       ));
     }
 
-    self.render_to(self.timing.get_position(self.timing.lead_in + self.timing.frames));
+    self.render_to(
+      self
+        .timing
+        .get_position(self.timing.warm_up_frames + self.timing.frames),
+    );
 
     Ok(self.kept)
   }
 
   /// Send `sound`'s frame to the scene. The first opens the session and anchors the clock; each later one is sent
   /// the session's lead ahead of its time, so the sounds it starts land on its frame.
-  fn take(&mut self, sound: BurstSoundFrame) {
-    let BurstSoundFrame {
+  fn take(&mut self, sound: SequenceSoundFrame) {
+    let SequenceSoundFrame {
       frame,
       assets,
       geometry,
@@ -213,7 +219,7 @@ impl BurstSoundRender {
       None => {
         let mut session: OfflineSession = OfflineSession::with_stepped_acoustics(
           AudioEngineSettings::default(),
-          BurstSound::RATE,
+          SequenceSound::RATE,
           self.acoustics.clone(),
         );
 
@@ -234,7 +240,7 @@ impl BurstSoundRender {
 
   /// The sound frame scene `time` plays at.
   fn get_position(&self, time: Duration) -> u64 {
-    (time.saturating_sub(self.started).as_secs_f64() * f64::from(BurstSound::RATE)).round() as u64
+    (time.saturating_sub(self.started).as_secs_f64() * f64::from(SequenceSound::RATE)).round() as u64
   }
 
   /// Hand `frame` to the scene; dropped when the producer is full, as the next carries everything again.
@@ -251,10 +257,10 @@ impl BurstSoundRender {
     let Some(played) = &mut self.played else {
       return;
     };
-    let kept_from: u64 = self.timing.get_position(self.timing.lead_in);
+    let kept_from: u64 = self.timing.get_position(self.timing.warm_up_frames);
 
     while self.rendered < end {
-      let count: usize = ((end - self.rendered) as usize).min(BurstSound::CHUNK_FRAMES);
+      let count: usize = ((end - self.rendered) as usize).min(SequenceSound::CHUNK_FRAMES);
       let rendered: &mut [f32] = &mut self.scratch[..count * 2];
 
       played.session.render_into(rendered);
@@ -265,7 +271,7 @@ impl BurstSoundRender {
       if let Some(video) = &self.video
         && !kept.is_empty()
         && video
-          .send(BurstSoundChunk {
+          .send(SequenceSoundChunk {
             at: (self.kept.len() / 2) as u64,
             samples: kept.to_vec(),
           })
@@ -281,9 +287,9 @@ impl BurstSoundRender {
   }
 }
 
-impl BurstSoundTiming {
-  /// The sound frame burst frame `index` is drawn at, counting lead-in frames.
+impl SequenceSoundTiming {
+  /// The sound frame sequence frame `index` is drawn at, counting warm-up frames.
   fn get_position(&self, index: u32) -> u64 {
-    (f64::from(index) * self.step * f64::from(BurstSound::RATE)).round() as u64
+    (f64::from(index) * self.step * f64::from(SequenceSound::RATE)).round() as u64
   }
 }

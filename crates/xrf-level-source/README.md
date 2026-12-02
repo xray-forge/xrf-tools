@@ -29,8 +29,8 @@ changes.
 - `spawn`, `weather`, `console`: spawn objects and new game releases, weather cycles and effects (`weather/render`
   holds renderer-only rain, wet surfaces and thunderbolts), and console lighting settings.
 - `sound`: static and zone emitters and music (`LevelWorldSounds`), sound files (`LevelSoundFilesPart`), collision
-  geometry with material acoustics (`LevelSoundGeometry`), the sink to the audio thread, and the burst tee
-  (`BurstSoundTee`).
+  geometry with material acoustics (`LevelSoundGeometry`), the sink to the audio thread, and the sequence tee
+  (`SequenceSoundTee`).
 - `render`: the render source, the part-to-scene mapping (`LevelRenderParts`), audio (`LevelAudio`) and the particle
   collider.
 - `visuals`: `SpawnVisualReader` reads spawned visuals beside the level, then in shared meshes, packed, posed at rest

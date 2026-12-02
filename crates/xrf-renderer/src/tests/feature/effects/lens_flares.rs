@@ -91,7 +91,7 @@ fn completes_every_fade_at_once_while_the_clock_is_paused() {
   assert_eq!((fade.get_shown(), fade.get_blend()), (Some("day"), 1.0));
 }
 
-// Two bursts from one time must show the same sun, whatever the frames before them faded.
+// Two sequences from one time must show the same sun, whatever the frames before them faded.
 #[test]
 fn settles_on_the_lens_flare_named_next_shown_whole() {
   let start: Instant = Instant::now();

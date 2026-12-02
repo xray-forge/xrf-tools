@@ -5,17 +5,17 @@ use xrf_renderer::RenderSceneId;
 use crate::sound::level::listener_room::ListenerRoom;
 use crate::sound::level::listener_room_candidate::ListenerRoomCandidate;
 
-fn candidate(scene: u32, is_listened: bool, is_bursting: bool) -> ListenerRoomCandidate {
+fn candidate(scene: u32, is_listened: bool, is_capturing_sequence: bool) -> ListenerRoomCandidate {
   ListenerRoomCandidate {
     scene: RenderSceneId(scene),
     is_listened,
-    is_bursting,
+    is_capturing_sequence,
   }
 }
 
-// While a viewport records a burst of another level, both are heard: the listened one keeps the room.
+// While a viewport records a sequence of another level, both are heard: the listened one keeps the room.
 #[test]
-fn keeps_the_listened_scenes_room_while_another_bursts() {
+fn keeps_the_listened_scenes_room_while_another_captures() {
   assert_eq!(
     ListenerRoom::choose([candidate(2, false, true), candidate(1, true, false)]),
     Some(RenderSceneId(1))
@@ -23,7 +23,7 @@ fn keeps_the_listened_scenes_room_while_another_bursts() {
 }
 
 #[test]
-fn takes_a_bursting_scenes_room_with_none_listened() {
+fn takes_a_capturing_scenes_room_with_none_listened() {
   assert_eq!(
     ListenerRoom::choose([
       candidate(3, false, true),

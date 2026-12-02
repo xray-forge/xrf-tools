@@ -13,9 +13,9 @@ use crate::host::world::feedback::render_scene_feedback::RenderSceneFeedback;
 use crate::host::world::render_scene_frame::RenderSceneFrame;
 use crate::host::world::render_scene_id::RenderSceneId;
 use crate::host::world::render_world::RenderWorld;
-use crate::host::world::view::render_view_burst::RenderViewBurst;
 use crate::host::world::view::render_view_frame::RenderViewFrame;
 use crate::host::world::view::render_view_input::RenderViewInput;
+use crate::host::world::view::render_view_sequence_capture::RenderViewSequenceCapture;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::view::scene_view::SceneView;
 use crate::scene::texture::sky_texture_requests::SkyTextureRequests;
@@ -74,12 +74,12 @@ impl RenderThread {
     is_presented
   }
 
-  /// The time the frame begun at `wall` is drawn at, and how far that is from the last frame's: the time a burst draws
-  /// its scene at while one draws, else the frames' own clock's. Every scene moves to it.
+  /// The time the frame begun at `wall` is drawn at, and how far that is from the last frame's: the time a sequence
+  /// draws its scene at while one draws, else the frames' own clock's. Every scene moves to it.
   fn tick_clock(&mut self, wall: Instant) -> (Instant, Duration) {
     let own: Instant = self.clock.tick(wall);
     let paced: Option<Instant> = self.viewports.values().find_map(|viewport| {
-      let time: Duration = viewport.get_burst()?.get_time()?;
+      let time: Duration = viewport.get_sequence()?.get_time()?;
       let scene: &LevelScene = self.scenes.get(&viewport.get_shown_scene()?)?;
 
       scene.get_instant(time)
@@ -128,17 +128,16 @@ impl RenderThread {
           .map(|scene| Arc::clone(&scene.source) as Arc<dyn RenderAssetSource>),
         is_clouded: viewport.get_options().show.is_clouded,
       };
-      let burst: Option<RenderViewBurst> =
-        viewport
-          .get_burst()
-          .filter(|burst| burst.get_time().is_some())
-          .map(|burst| {
-            if burst.is_starting() {
-              RenderViewBurst::Starting
-            } else {
-              RenderViewBurst::Drawing
-            }
-          });
+      let sequence: Option<RenderViewSequenceCapture> = viewport
+        .get_sequence()
+        .filter(|sequence| sequence.get_time().is_some())
+        .map(|sequence| {
+          if sequence.is_starting() {
+            RenderViewSequenceCapture::Starting
+          } else {
+            RenderViewSequenceCapture::Drawing
+          }
+        });
       let frame: RenderViewFrame = world.advance_view(
         viewport.get_id(),
         RenderViewInput {
@@ -147,7 +146,7 @@ impl RenderThread {
           height: viewport.get_css_height(),
           options: viewport.get_options(),
           skies: &mut skies,
-          burst,
+          sequence,
         },
       );
 

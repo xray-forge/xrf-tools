@@ -4,8 +4,9 @@ use std::time::Duration;
 /// `LONGEST_STEP` and never back.
 ///
 /// What steps or waits by the time passed (particles, ambient effects and their wind, the camera's indoor estimate,
-/// campfires) reads it, so a jump of the level's clock, such as a burst's start, is one ordinary step to them. What is
-/// a function of time (clouds, water, wind drift, object motions) reads the level's clock, which a burst sets exactly.
+/// campfires) reads it, so a jump of the level's clock, such as a sequence's start, is one ordinary step to them. What
+/// is a function of time (clouds, water, wind drift, object motions) reads the level's clock, which a sequence sets
+/// exactly.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct EngineClock {
   /// The level's clock at the last step, none before the first.

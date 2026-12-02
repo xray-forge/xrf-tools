@@ -6,7 +6,8 @@ use xrf_audio_scene::{AudioBus, AudioSceneFrame};
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
 use xrf_renderer::{
-  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewBurst, RenderViewportId, RenderWorkers, RenderWorld,
+  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewSequenceCapture, RenderViewportId, RenderWorkers,
+  RenderWorld,
 };
 
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
@@ -92,7 +93,7 @@ impl From<&WorldSoundFrame> for Played {
   }
 }
 
-// Every sound here draws its times at random, so equal bursts prove the draws restart.
+// Every sound here draws its times at random, so equal sequences prove the draws restart.
 fn sounds() -> WorldLevelSounds {
   let windowed = |reference: &str| WorldStaticSound {
     sound: found(reference, 1),
@@ -172,7 +173,7 @@ impl Heard {
     at
   }
 
-  fn advance(&mut self, now: Duration, burst: Option<RenderViewBurst>) {
+  fn advance(&mut self, now: Duration, sequence: Option<RenderViewSequenceCapture>) {
     let context: SoundUpdateContext<'_> = SoundUpdateContext {
       scene: RenderSceneId(1),
       at: self.opened + now,
@@ -186,7 +187,7 @@ impl Heard {
       ambients: None,
       rain: RainFrame::default(),
       thunder: &[],
-      burst,
+      sequence,
     };
 
     self.sound.advance(now, None, &context, None, &mut self.zones);
@@ -198,22 +199,25 @@ impl Heard {
     }
   }
 
-  fn burst(&mut self) -> Vec<Played> {
+  fn sequence(&mut self) -> Vec<Played> {
     let before: usize = self.sent.lock().unwrap().len();
 
     for frame in 0..120u32 {
-      let burst: RenderViewBurst = if frame == 0 {
-        RenderViewBurst::Starting
+      let sequence: RenderViewSequenceCapture = if frame == 0 {
+        RenderViewSequenceCapture::Starting
       } else {
-        RenderViewBurst::Drawing
+        RenderViewSequenceCapture::Drawing
       };
 
-      self.advance(Duration::from_secs_f64(600.0 + f64::from(frame) / 120.0), Some(burst));
+      self.advance(
+        Duration::from_secs_f64(600.0 + f64::from(frame) / 120.0),
+        Some(sequence),
+      );
     }
 
     let sent = self.sent.lock().unwrap();
 
-    assert!(sent[before..].iter().all(|frame| frame.is_burst));
+    assert!(sent[before..].iter().all(|frame| frame.is_sequence));
 
     sent[before..].iter().map(Played::from).collect()
   }
@@ -282,7 +286,7 @@ fn starts_the_level_sound_once_its_scene_stands_ready_on_the_scenes_clock() {
 }
 
 #[test]
-fn sends_the_same_frames_for_two_bursts_from_one_time() {
+fn sends_the_same_frames_for_two_sequences_from_one_time() {
   let mut heard: Heard = Heard::new();
   let deadline: Instant = Instant::now() + Duration::from_secs(5);
 
@@ -300,14 +304,14 @@ fn sends_the_same_frames_for_two_bursts_from_one_time() {
 
   heard.play(0.1, 20.0);
 
-  let first: Vec<Played> = heard.burst();
+  let first: Vec<Played> = heard.sequence();
 
   // Live again, the schedules start afresh from the live time.
   heard.play(20.1, 1.0 / 60.0);
 
   let after: WorldSoundFrame = heard.sent.lock().unwrap().last().cloned().expect("a frame was sent");
 
-  assert!(!after.is_burst);
+  assert!(!after.is_sequence);
   assert!(
     after
       .sound
@@ -318,7 +322,7 @@ fn sends_the_same_frames_for_two_bursts_from_one_time() {
 
   heard.play(20.2, 33.0);
 
-  let second: Vec<Played> = heard.burst();
+  let second: Vec<Played> = heard.sequence();
 
   assert!(first.len() >= 60, "{} frames", first.len());
   assert!(first.iter().any(|played| played.emitters.len() >= 3), "{first:?}");
@@ -384,7 +388,7 @@ fn hears_a_strike_on_the_levels_clock_as_far_after_as_it_struck() {
     ambients: None,
     rain: RainFrame::default(),
     thunder: &strikes,
-    burst: None,
+    sequence: None,
   };
 
   heard

@@ -125,8 +125,8 @@ impl LevelEffects {
     self.ambient.play_now();
   }
 
-  /// Starts the ambient effects afresh, as at the level's first frame, so what a burst plays depends on its own frames
-  /// alone. The placed particles and the campfires go on as they were.
+  /// Starts the ambient effects afresh, as at the level's first frame, so what a sequence plays depends on its own
+  /// frames alone. The placed particles and the campfires go on as they were.
   pub(crate) fn restart_ambient(&mut self, updates: &mut Vec<RenderSceneUpdate>) {
     self.ambient.restart(updates, &mut self.emitters);
   }

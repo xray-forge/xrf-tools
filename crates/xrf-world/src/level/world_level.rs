@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_renderer::{
   LevelPart, LevelParts, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame, RenderSceneUpdate,
-  RenderStreamingProgress, RenderViewBurst, RenderViewportId, RenderWorkers,
+  RenderStreamingProgress, RenderViewSequenceCapture, RenderViewportId, RenderWorkers,
 };
 
 use crate::contract::level::world_level_findings::WorldLevelFindings;
@@ -35,7 +35,7 @@ use crate::sound::weather::rain_frame::RainFrame;
 ///
 /// It owns the level's clock, begun at its first frame (`RenderSceneFrame::opened`) so effects, sound and picture keep
 /// one time, and the `EngineClock` its effects and particles step by. Its sound starts once the scene stands ready, as
-/// the game starts a level's sound after loading; a burst is heard either way, starting its schedules afresh.
+/// the game starts a level's sound after loading; a sequence is heard either way, starting its schedules afresh.
 pub(crate) struct WorldLevel {
   streaming: LevelStreaming,
   animation: LevelAnimation,
@@ -156,7 +156,7 @@ impl WorldLevel {
   }
 
   /// The level's scene frame at `now` on the frames' clock, as its driving viewport gives it. Its sound plays on as
-  /// `sound` gives it, once the scene stands ready or a burst draws it.
+  /// `sound` gives it, once the scene stands ready or a sequence draws it.
   pub(crate) fn advance(
     &mut self,
     now: Instant,
@@ -178,8 +178,8 @@ impl WorldLevel {
     );
     self.animation.pose(&mut updates, self.streaming.get_source());
 
-    // A burst's first frame starts the ambient effects afresh, as it starts the sound's schedules.
-    if sound.burst == Some(RenderViewBurst::Starting) {
+    // A sequence's first frame starts the ambient effects afresh, as it starts the sound's schedules.
+    if sound.sequence == Some(RenderViewSequenceCapture::Starting) {
       self.effects.restart_ambient(&mut updates);
     }
 
@@ -209,7 +209,7 @@ impl WorldLevel {
       ..*sound
     };
 
-    if self.has_stood_ready || sound_context.burst.is_some() {
+    if self.has_stood_ready || sound_context.sequence.is_some() {
       self
         .sound
         .advance(clock, weather.as_deref(), &sound_context, effect, &mut self.effects);

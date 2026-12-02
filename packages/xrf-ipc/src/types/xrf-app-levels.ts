@@ -7,11 +7,11 @@ import { LevelMapArea, LevelObjectKind, LevelSource } from "#/types/xrf-level-so
 import { Vector2d, Vector3d } from "#/types/xrf-math";
 import { LevelBuildReport, LevelDecompileReport } from "#/types/xrf-rawdata";
 import {
-  RenderBurst,
   RenderCubeCapture,
   RenderHelperIcon,
   RenderMapCapture,
   RenderScreenshot,
+  RenderSequenceCapture,
   RenderViewportId,
 } from "#/types/xrf-renderer";
 import { TextureEncodingFormat, TextureEncodingQuality } from "#/types/xrf-texture";
@@ -110,54 +110,6 @@ export const SCENE_SPAWN_MODELS_PART = "sceneSpawnModels" as const;
 
 /** The change event name for stale spawn visuals. */
 export const SCENE_SPAWN_VISUALS_PART = "sceneSpawnVisuals" as const;
-
-/**
- * A burst asked of a viewport: `name` is its folder among the level viewer's bursts, `has_sound` records what the
- * camera hears as `sound.wav`, and `has_video` writes the frames with that sound as `burst.mp4`.
- */
-export type BurstCaptureRequest = {
-  viewport: RenderViewportId;
-  burst: RenderBurst;
-  name: string;
-  hasSound: boolean;
-  hasVideo: boolean;
-};
-
-/**
- * A written burst: its folder, each frame's scene time in seconds in write order, the frame and marks sizes, and its
- * sound and video when asked for.
- */
-export type BurstOutcome = {
-  folder: string;
-  times: Array<number | null>;
-  width: number;
-  height: number;
-  marksWidth: number;
-  marksHeight: number;
-  sound: BurstSoundOutcome | null;
-  video: BurstVideoOutcome | null;
-};
-
-/**
- * A written burst sound: its file, sample rate and channels, and the sound frame each burst frame starts at, in write
- * order.
- */
-export type BurstSoundOutcome = {
-  file: string;
-  rate: number;
-  channels: number;
-  offsets: Array<number>;
-};
-
-/** A written burst video: its file, frame count, duration in seconds, size, and the H.264 encoder's name. */
-export type BurstVideoOutcome = {
-  file: string;
-  frames: number;
-  duration: number | null;
-  width: number;
-  height: number;
-  encoder: string;
-};
 
 /** A cubemap capture asked of a viewport, written as a cross PNG to `path`. */
 export type CubeCaptureRequest = {
@@ -988,6 +940,54 @@ export type SelectedSceneDescription = {
   tools: Array<SceneToolDescription>;
   /** What the open found the editor would skip or refuse of its part files. */
   findings: Array<SceneFinding>;
+};
+
+/**
+ * A sequence asked of a viewport: `name` is its folder among the level viewer's sequences, `has_sound` records what
+ * the camera hears as `sound.wav`, and `has_video` writes the frames with that sound as `sequence.mp4`.
+ */
+export type SequenceCaptureRequest = {
+  viewport: RenderViewportId;
+  sequence: RenderSequenceCapture;
+  name: string;
+  hasSound: boolean;
+  hasVideo: boolean;
+};
+
+/**
+ * A written sequence: its folder, each frame's scene time in seconds in write order, the frame and flags sizes, and
+ * its sound and video when asked for.
+ */
+export type SequenceOutcome = {
+  folder: string;
+  times: Array<number | null>;
+  width: number;
+  height: number;
+  flagsWidth: number;
+  flagsHeight: number;
+  sound: SequenceSoundOutcome | null;
+  video: SequenceVideoOutcome | null;
+};
+
+/**
+ * A written sequence sound: its file, sample rate and channels, and the sound frame each sequence frame starts at, in
+ * write order.
+ */
+export type SequenceSoundOutcome = {
+  file: string;
+  rate: number;
+  channels: number;
+  offsets: Array<number>;
+};
+
+/** A written sequence video: its file, frame count, duration in seconds, size, and the H.264 encoder's name. */
+export type SequenceVideoOutcome = {
+  file: string;
+  frames: number;
+  duration: number | null;
+  width: number;
+  height: number;
+  encoder: string;
 };
 
 /** A DDS an export writes, as the game loads a map or a cubemap: its format, how hard it is encoded, and its mipmaps. */

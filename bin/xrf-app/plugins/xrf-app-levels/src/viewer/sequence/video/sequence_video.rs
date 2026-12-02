@@ -5,26 +5,26 @@ use std::time::Duration;
 
 use image::RgbaImage;
 use xrf_app_core::TauriResult;
-use xrf_renderer::RenderBurst;
+use xrf_renderer::RenderSequenceCapture;
 
-#[cfg(windows)]
-use crate::viewer::burst::BurstSound;
-use crate::viewer::burst::{BurstSoundChunk, BurstVideoOutcome};
 use crate::viewer::recording::writer::MediaProbe;
 #[cfg(windows)]
 use crate::viewer::recording::writer::{RecordFormat, RecordSample, RecordSoundFormat, RecordSummary, RecordWriter};
+#[cfg(windows)]
+use crate::viewer::sequence::SequenceSound;
+use crate::viewer::sequence::{SequenceSoundChunk, SequenceVideoOutcome};
 
-/// Writes a burst as `burst.mp4` in its folder as it comes: frame `k` shows from `k × step` for one step, with the
-/// sound from the first frame's start, so each frame plays with what its camera heard.
+/// Writes a sequence as `sequence.mp4` in its folder as it comes: frame `k` shows from `k × step` for one step, with
+/// the sound from the first frame's start, so each frame plays with what its camera heard.
 ///
 /// The writer waits on neither stream: sound can trail by seconds while a level's walls build, so each frame goes in
 /// after whatever sound has arrived. An odd-sized frame loses its last column or row, which H.264 rejects.
-pub(crate) struct BurstVideo {
+pub(crate) struct SequenceVideo {
   file: PathBuf,
   step: f64,
   /// The sound's sender, held until the sound takes it, and its receiver.
-  sound: Option<Sender<BurstSoundChunk>>,
-  heard: Receiver<BurstSoundChunk>,
+  sound: Option<Sender<SequenceSoundChunk>>,
+  heard: Receiver<SequenceSoundChunk>,
   is_heard: bool,
   /// The first frame's size, and the writer it opened.
   size: Option<(u32, u32)>,
@@ -32,22 +32,22 @@ pub(crate) struct BurstVideo {
   writer: Option<RecordWriter>,
 }
 
-impl BurstVideo {
-  pub(crate) const FILE: &'static str = "burst.mp4";
+impl SequenceVideo {
+  pub(crate) const FILE: &'static str = "sequence.mp4";
 
-  /// A video of `burst`'s frames in `folder`.
+  /// A video of `sequence`'s frames in `folder`.
   ///
   /// # Errors
   ///
   /// Returns the probe's reason when no video can be written here.
-  pub(crate) fn new(burst: &RenderBurst, probe: &MediaProbe, folder: &Path) -> TauriResult<Self> {
+  pub(crate) fn new(sequence: &RenderSequenceCapture, probe: &MediaProbe, folder: &Path) -> TauriResult<Self> {
     probe.load()?;
 
     let (sound, heard) = channel();
 
     Ok(Self {
       file: folder.join(Self::FILE),
-      step: f64::from(burst.step),
+      step: f64::from(sequence.step),
       sound: Some(sound),
       heard,
       is_heard: false,
@@ -57,10 +57,10 @@ impl BurstVideo {
     })
   }
 
-  /// The sender for the burst's rendered sound, taken once; a video whose sound is not taken before its first frame is
-  /// silent.
-  pub(crate) fn take_sound(&mut self) -> Option<Sender<BurstSoundChunk>> {
-    let sound: Option<Sender<BurstSoundChunk>> = self.sound.take();
+  /// The sender for the sequence's rendered sound, taken once; a video whose sound is not taken before its first frame
+  /// is silent.
+  pub(crate) fn take_sound(&mut self) -> Option<Sender<SequenceSoundChunk>> {
+    let sound: Option<Sender<SequenceSoundChunk>> = self.sound.take();
 
     self.is_heard |= sound.is_some();
 
@@ -91,7 +91,7 @@ impl BurstVideo {
   /// # Errors
   ///
   /// Returns an error when no frame came, or the video cannot be finished.
-  pub(crate) fn finish(self) -> TauriResult<BurstVideoOutcome> {
+  pub(crate) fn finish(self) -> TauriResult<SequenceVideoOutcome> {
     #[cfg(windows)]
     {
       self.finish_windows()
@@ -105,7 +105,7 @@ impl BurstVideo {
 }
 
 #[cfg(windows)]
-impl BurstVideo {
+impl SequenceVideo {
   fn write_frame_windows(&mut self, index: u32, picture: &RgbaImage) -> TauriResult {
     let size: (u32, u32) = picture.dimensions();
     let (width, height) = (size.0 & !1, size.1 & !1);
@@ -114,7 +114,7 @@ impl BurstVideo {
       None => {
         if width == 0 || height == 0 {
           return Err(format!(
-            "The burst's {}×{} frames are too small for a video",
+            "The sequence's {}×{} frames are too small for a video",
             size.0, size.1
           ));
         }
@@ -129,7 +129,7 @@ impl BurstVideo {
             height,
             frame: self.get_time(1),
             sound: self.is_heard.then_some(RecordSoundFormat {
-              rate: BurstSound::RATE,
+              rate: SequenceSound::RATE,
               channels: 2,
             }),
           },
@@ -137,7 +137,7 @@ impl BurstVideo {
       }
       Some(first) if first != size => {
         return Err(format!(
-          "The burst's frame {index} is {}×{}, its first {}×{}",
+          "The sequence's frame {index} is {}×{}, its first {}×{}",
           size.0, size.1, first.0, first.1
         ));
       }
@@ -145,7 +145,7 @@ impl BurstVideo {
     }
 
     let (time, end) = (self.get_time(index), self.get_time(index + 1));
-    let writer: &mut RecordWriter = self.writer.as_mut().ok_or("The burst's video stopped")?;
+    let writer: &mut RecordWriter = self.writer.as_mut().ok_or("The sequence's video stopped")?;
 
     // Sound received so far goes in before the frame, interleaving the two where it can.
     while let Ok(chunk) = self.heard.try_recv() {
@@ -159,8 +159,11 @@ impl BurstVideo {
     })
   }
 
-  fn finish_windows(mut self) -> TauriResult<BurstVideoOutcome> {
-    let mut writer: RecordWriter = self.writer.take().ok_or("The burst drew no frame to make a video of")?;
+  fn finish_windows(mut self) -> TauriResult<SequenceVideoOutcome> {
+    let mut writer: RecordWriter = self
+      .writer
+      .take()
+      .ok_or("The sequence drew no frame to make a video of")?;
     let (width, height) = self.size.map_or((0, 0), |(width, height)| (width & !1, height & !1));
 
     // The sound rendered after the last frame; the loop ends when the sound's thread drops its sender.
@@ -170,7 +173,7 @@ impl BurstVideo {
 
     let summary: RecordSummary = writer.finish()?;
 
-    Ok(BurstVideoOutcome {
+    Ok(SequenceVideoOutcome {
       file: self.file,
       frames: summary.frames,
       duration: summary.duration.as_secs_f64(),
@@ -180,7 +183,7 @@ impl BurstVideo {
     })
   }
 
-  fn write_sound(writer: &mut RecordWriter, chunk: BurstSoundChunk) -> TauriResult {
+  fn write_sound(writer: &mut RecordWriter, chunk: SequenceSoundChunk) -> TauriResult {
     writer.write(RecordSample::Sound {
       samples: chunk.samples,
       at: chunk.at,

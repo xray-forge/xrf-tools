@@ -62,7 +62,7 @@ fn advance(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, now: Du
     ambients: None,
     rain: RainFrame::default(),
     thunder: &[],
-    burst: None,
+    sequence: None,
   };
 
   sound.advance(now, None, &context, None, zones);

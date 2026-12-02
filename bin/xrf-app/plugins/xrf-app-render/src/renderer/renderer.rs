@@ -6,11 +6,11 @@ use std::time::Duration;
 use xrf_app_core::TauriResult;
 use xrf_error::XrfResult;
 use xrf_renderer::{
-  BurstEvent, CaptureEvent, RecordEvent, RenderBurst, RenderCapture, RenderCommand, RenderCubeCapture, RenderEventSink,
-  RenderFrameReport, RenderLevelHit, RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryReport,
-  RenderOverlay, RenderPick, RenderQueue, RenderRetainId, RenderSceneId, RenderScreenshot, RenderSelection,
-  RenderSettings, RenderTextureReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWait,
-  RenderWindowHost,
+  CaptureEvent, RecordEvent, RenderCapture, RenderCommand, RenderCubeCapture, RenderEventSink, RenderFrameReport,
+  RenderLevelHit, RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryReport, RenderOverlay, RenderPick,
+  RenderQueue, RenderRetainId, RenderSceneId, RenderScreenshot, RenderSelection, RenderSequenceCapture, RenderSettings,
+  RenderTextureReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWait, RenderWindowHost,
+  SequenceEvent,
 };
 
 use crate::renderer::{RenderAnswer, RenderPickRequest};
@@ -202,10 +202,10 @@ impl Renderer {
     self.ask(|events| RenderCommand::CaptureCube { id, capture, events })
   }
 
-  /// Draws a burst of frames in a viewport through its own view, answering each frame as it comes back; dropping the
+  /// Draws a sequence of frames in a viewport through its own view, answering each frame as it comes back; dropping the
   /// answer stops it.
-  pub fn capture_burst(&self, id: RenderViewportId, burst: RenderBurst) -> Receiver<BurstEvent> {
-    self.ask(|events| RenderCommand::CaptureBurst { id, burst, events })
+  pub fn capture_sequence(&self, id: RenderViewportId, sequence: RenderSequenceCapture) -> Receiver<SequenceEvent> {
+    self.ask(|events| RenderCommand::CaptureSequence { id, sequence, events })
   }
 
   /// Records a viewport's presented frames at `size`, at most one per sixtieth of a second, answering each for the

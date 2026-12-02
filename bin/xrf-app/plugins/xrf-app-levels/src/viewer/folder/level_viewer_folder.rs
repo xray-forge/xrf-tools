@@ -10,7 +10,7 @@ use xrf_utils::HostFileName;
 pub(crate) enum LevelViewerFolder {
   Views,
   Screenshots,
-  Bursts,
+  Sequences,
   Recordings,
 }
 
@@ -33,7 +33,7 @@ impl LevelViewerFolder {
     match self {
       Self::Views => "views",
       Self::Screenshots => "screenshots",
-      Self::Bursts => "bursts",
+      Self::Sequences => "sequences",
       Self::Recordings => "recordings",
     }
   }
@@ -150,25 +150,25 @@ impl LevelViewerFolder {
       .ok_or_else(|| format!("No free name for the {what} '{name}'"))
   }
 
-  /// The folder of the bursts folder (`folder`) a burst named `name` is written into, which must not be there yet, so
-  /// no burst's frames mix with another's.
+  /// The folder of the sequences folder (`folder`) a sequence named `name` is written into, which must not be there
+  /// yet, so no sequence's frames mix with another's.
   ///
   /// # Errors
   ///
-  /// Returns an error when `name` is not one file name Windows takes or starts with a dot, or a burst of that name is
-  /// there already.
-  pub(crate) fn find_new_burst(folder: &Path, name: &str) -> TauriResult<PathBuf> {
-    let name: HostFileName = HostFileName::new(name, "A burst's name").map_err(|error| error.to_string())?;
+  /// Returns an error when `name` is not one file name Windows takes or starts with a dot, or a sequence of that name
+  /// is there already.
+  pub(crate) fn find_new_sequence(folder: &Path, name: &str) -> TauriResult<PathBuf> {
+    let name: HostFileName = HostFileName::new(name, "A sequence's name").map_err(|error| error.to_string())?;
 
     if name.as_str().contains(['*', '?', '"', '<', '>', '|']) || name.as_str().starts_with('.') {
-      return Err(format!("'{name}' is not a burst's name"));
+      return Err(format!("'{name}' is not a sequence's name"));
     }
 
     let path: PathBuf = folder.join(name.as_str());
 
     if path.exists() {
       return Err(format!(
-        "A burst named '{name}' was written already, in '{}'",
+        "A sequence named '{name}' was written already, in '{}'",
         path.display()
       ));
     }

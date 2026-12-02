@@ -5,10 +5,10 @@ import { Tooltip } from "@xrf/ui/overlay";
 import { cn } from "@xrf/ui/theme";
 import { ReactElement } from "react";
 
-/** What each long job is called and the colour its mark takes: red recording, amber a burst, blue a capture. */
+/** What each long job is called and the colour its mark takes: red recording, amber a sequence, blue a capture. */
 const JOBS: Readonly<Record<ERenderViewportJob, { label: string; className: string }>> = {
   [ERenderViewportJob.RECORDING]: { label: "Recording", className: "text-error" },
-  [ERenderViewportJob.BURST]: { label: "Drawing a burst", className: "text-warning" },
+  [ERenderViewportJob.SEQUENCE]: { label: "Drawing a sequence", className: "text-warning" },
   [ERenderViewportJob.CAPTURE]: { label: "Capturing a level map or cubemap", className: "text-info" },
 };
 

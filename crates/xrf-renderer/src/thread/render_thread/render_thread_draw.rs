@@ -352,7 +352,7 @@ impl RenderThread {
     let mut copies: FrameCopies = FrameCopies {
       captures: self.take_captures(device, &windows),
       shots: self.take_capture_shots(device, &windows),
-      bursts: self.take_burst_shots(device, &windows, &frames),
+      sequences: self.take_sequence_shots(device, &windows, &frames),
       records: self.take_record_shots(device, &frames, started),
     };
     let composing: Instant = Instant::now();
@@ -456,7 +456,7 @@ impl RenderThread {
   fn prepare_composition(&mut self, gpu: &mut GpuState, windows: &[WindowFrame], copies: &FrameCopies) {
     let is_drawn_apart: bool = copies.captures.iter().any(|copy| copy.capture.is_screenshot())
       || !copies.shots.is_empty()
-      || !copies.bursts.is_empty();
+      || !copies.sequences.is_empty();
     let targets: HashSet<DisplayTarget> = windows
       .iter()
       .map(|window| window.target)
@@ -516,7 +516,7 @@ impl RenderThread {
     let FrameCopies {
       captures,
       shots,
-      bursts,
+      sequences,
       records,
     } = copies;
 
@@ -664,8 +664,8 @@ impl RenderThread {
       );
     }
 
-    for copy in bursts.iter() {
-      Self::declare_burst_shot(
+    for copy in sequences.iter() {
+      Self::declare_sequence_shot(
         GraphDeclaration::new(&mut graph, &mut bindings, &mut *runtime),
         gpu,
         &self.viewports,

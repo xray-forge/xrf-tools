@@ -6,17 +6,17 @@ use xrf_app_core::TauriResult;
 use xrf_app_render::CaptureFile;
 use xrf_job::parallel;
 
-/// Writes a burst's pictures as PNG on the worker pool, a few at once, so frames keep coming meanwhile: a fullscreen
-/// frame's PNG takes about 200 ms to encode and its marks' 90 ms, longer than the next frame takes to draw. A failed
+/// Writes a sequence's pictures as PNG on the worker pool, a few at once, so frames keep coming meanwhile: a fullscreen
+/// frame's PNG takes about 200 ms to encode and its flags' 90 ms, longer than the next frame takes to draw. A failed
 /// write is reported by a later call.
-pub(crate) struct BurstFiles {
+pub(crate) struct SequenceFiles {
   sender: Sender<TauriResult>,
   written: Receiver<TauriResult>,
   pending: usize,
 }
 
-impl BurstFiles {
-  /// Pictures encoding at once: four frames and their marks, about 230 MB at 3730×1930.
+impl SequenceFiles {
+  /// Pictures encoding at once: four frames and their flags, about 230 MB at 3730×1930.
   const MOST_PENDING: usize = 8;
 
   pub(crate) fn new() -> Self {
@@ -68,7 +68,7 @@ impl BurstFiles {
     let written: TauriResult = self
       .written
       .recv()
-      .map_err(|_| String::from("A burst's picture was lost as it was written"))?;
+      .map_err(|_| String::from("A sequence's picture was lost as it was written"))?;
 
     self.pending -= 1;
 

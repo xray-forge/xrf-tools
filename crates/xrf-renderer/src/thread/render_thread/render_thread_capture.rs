@@ -8,10 +8,10 @@ use xrf_renderer_core::{
 };
 
 use super::RenderThread;
-use crate::capture::burst::burst_job::BurstJob;
-use crate::capture::burst::burst_shot::BurstShot;
 use crate::capture::capture_job::CaptureJob;
 use crate::capture::record::record_shot::RecordShot;
+use crate::capture::sequence::sequence_job::SequenceJob;
+use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::feature::image::present::present_parameters::PresentParameters;
 use crate::feature::image::present::present_pass::PresentPass;
@@ -25,10 +25,10 @@ use crate::pass::window::overlay_pass::OverlayPass;
 use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
 use crate::scene::level::view::scene_output::SceneOutput;
 use crate::scene::level::view::scene_view::SceneView;
-use crate::thread::copies::burst_copy::BurstCopy;
 use crate::thread::copies::capture_copy::CaptureCopy;
 use crate::thread::copies::capture_retry::CaptureRetry;
 use crate::thread::copies::record_copy::RecordCopy;
+use crate::thread::copies::sequence_copy::SequenceCopy;
 use crate::thread::copies::shot_copy::ShotCopy;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::views::readied_view::ReadiedView;
@@ -137,15 +137,15 @@ impl RenderThread {
     shots
   }
 
-  /// The bursts' frames this frame copies out, each one read back drawn by a viewport readied this frame (`frames`), in
-  /// the captures' own target at the viewport's whole size; a frame that cannot be copied stops its burst.
-  pub(super) fn take_burst_shots(
+  /// The sequences' frames this frame copies out, each one read back drawn by a viewport readied this frame (`frames`),
+  /// in the captures' own target at the viewport's whole size; a frame that cannot be copied stops its sequence.
+  pub(super) fn take_sequence_shots(
     &mut self,
     device: &wgpu::Device,
     windows: &[WindowFrame],
     frames: &[ReadiedView],
-  ) -> Vec<BurstCopy> {
-    let mut shots: Vec<BurstCopy> = Vec::new();
+  ) -> Vec<SequenceCopy> {
+    let mut shots: Vec<SequenceCopy> = Vec::new();
 
     for window in windows {
       for WindowViewport { id, rect, .. } in &window.drawn {
@@ -158,15 +158,15 @@ impl RenderThread {
         };
         let (Some(frame), Some(material)) = (
           viewport
-            .get_burst()
-            .filter(|burst| burst.is_drawing())
-            .and_then(BurstJob::get_kept_frame),
+            .get_sequence()
+            .filter(|sequence| sequence.is_drawing())
+            .and_then(SequenceJob::get_kept_frame),
           viewport.get_shown_view().and_then(SceneView::get_render_size),
         ) else {
           continue;
         };
 
-        match BurstShot::new(
+        match SequenceShot::new(
           device,
           DisplayTarget::CAPTURE.format,
           (rect.width, rect.height),
@@ -174,8 +174,8 @@ impl RenderThread {
           material,
           frame,
         ) {
-          Ok(shot) => shots.push(BurstCopy { viewport: *id, shot }),
-          Err(error) => viewport.stop_burst(&error.to_string()),
+          Ok(shot) => shots.push(SequenceCopy { viewport: *id, shot }),
+          Err(error) => viewport.stop_sequence(&error.to_string()),
         }
       }
     }
@@ -317,14 +317,15 @@ impl RenderThread {
       });
   }
 
-  /// Declares a burst's frame: its viewport's frame (`output`) presented into a texture of its own at the viewport's
-  /// whole size, as a screenshot is, then copied out with the G-buffer's material target, whose alpha holds the marks.
-  pub(super) fn declare_burst_shot<'a>(
+  /// Declares a sequence's frame: its viewport's frame (`output`) presented into a texture of its own at the viewport's
+  /// whole size, as a screenshot is, then copied out with the G-buffer's material target, whose alpha holds the
+  /// G-buffer flags.
+  pub(super) fn declare_sequence_shot<'a>(
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
     gpu: &'a GpuState,
     viewports: &'a BTreeMap<RenderViewportId, RenderViewport>,
     id: RenderViewportId,
-    shot: &'a BurstShot,
+    shot: &'a SequenceShot,
     output: Option<&SceneOutput>,
   ) {
     let Some(viewport) = viewports.get(&id) else {
@@ -341,7 +342,7 @@ impl RenderThread {
         view,
         binding,
         output,
-        label: "burst frame",
+        label: "sequence frame",
         size: shot.get_picture().get_size(),
         format: shot.get_picture().get_format(),
         helpers: None,
@@ -349,9 +350,9 @@ impl RenderThread {
     );
     let material: GraphTexture = output.targets.material;
 
-    // The marks are taken as drawn for a tool.
+    // The G-buffer flags are taken as drawn for a tool.
     graph
-      .add_encoder_pass("burst frame copy")
+      .add_encoder_pass("sequence frame copy")
       .tag(JitterGuard::READS_MATERIAL)
       .texture(texture, GraphTextureAccess::CopySource)
       .texture(material, GraphTextureAccess::CopySource)

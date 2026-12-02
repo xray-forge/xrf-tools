@@ -85,8 +85,8 @@ impl World {
     })
   }
 
-  /// Whether the scene a viewport shows plays sound, so a burst of it has sound to take: false for no level, or a level
-  /// whose host opened no sound outlet.
+  /// Whether the scene a viewport shows plays sound, so a sequence of it has sound to take: false for no level, or a
+  /// level whose host opened no sound outlet.
   pub fn has_sound(&self, viewport: RenderViewportId) -> bool {
     self
       .viewports
@@ -446,11 +446,11 @@ impl RenderWorld for World {
       ListenerRoomCandidate {
         scene: *id,
         is_listened: listener.is_some_and(|listener| scene.viewers.contains(&listener)),
-        is_bursting: scene
+        is_capturing_sequence: scene
           .viewers
           .iter()
           .filter_map(|viewer| self.viewports.get(viewer))
-          .any(|viewer| viewer.burst.is_some()),
+          .any(|viewer| viewer.sequence.is_some()),
       }
     }));
 
@@ -464,15 +464,15 @@ impl RenderWorld for World {
       else {
         continue;
       };
-      // A viewport drawing a burst of the scene hears it, at the burst's times; else the listening viewport hears the
-      // scene it shows; a scene it does not show plays on, silent, by its driver.
-      let bursting: Option<&WorldViewport> = scene
+      // A viewport drawing a sequence of the scene hears it, at the sequence's times; else the listening viewport hears
+      // the scene it shows; a scene it does not show plays on, silent, by its driver.
+      let capturing: Option<&WorldViewport> = scene
         .viewers
         .iter()
         .filter_map(|viewer| self.viewports.get(viewer))
-        .find(|viewer| viewer.burst.is_some());
-      let is_audible: bool = bursting.is_some() || listener.is_some_and(|listener| scene.viewers.contains(&listener));
-      let hearing: &WorldViewport = bursting
+        .find(|viewer| viewer.sequence.is_some());
+      let is_audible: bool = capturing.is_some() || listener.is_some_and(|listener| scene.viewers.contains(&listener));
+      let hearing: &WorldViewport = capturing
         .or_else(|| {
           listener
             .filter(|_| is_audible)
@@ -495,7 +495,7 @@ impl RenderWorld for World {
           .map(|_| hearing.weather.get_player().get_ambients()),
         rain: hearing.get_rain_frame(None),
         thunder: &hearing.thunders,
-        burst: hearing.burst,
+        sequence: hearing.sequence,
       };
       let frame: RenderSceneFrame = scene.level.advance(
         now,

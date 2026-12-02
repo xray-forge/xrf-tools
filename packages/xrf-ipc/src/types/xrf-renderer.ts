@@ -865,29 +865,6 @@ export type RenderBloomSettings = {
 };
 
 /**
- * A run of consecutive frames asked of a viewport, drawn on a clock of its own a fixed step apart from a set time, so
- * two bursts from the same time draw the same scene however long their frames take; each read back whole as a
- * screenshot is, with its G-buffer's marks.
- *
- * Its first frame restarts what the view carries from frame to frame (the wind's drift, the temporal resolve's
- * history and jitter), so what it draws depends on its own frames alone. A reference burst draws each frame's time
- * `samples` times over, its clock held, at as many places of the resolve's jitter, unresolved and at the viewport's
- * own size: what a perfect temporal resolve converges to at that time, once averaged.
- */
-export type RenderBurst = {
-  /** The scene's seconds, since its level began opening, its first frame is drawn at. */
-  at: number | null;
-  /** Seconds between its frames. */
-  step: number | null;
-  /** Frames drawn before the first read back, for what builds over frames to settle from its restart. */
-  leadIn: number;
-  /** Frames read back, one after another. */
-  frames: number;
-  /** Samples each frame read back is drawn at for a reference; none for the frames as the view resolves them. */
-  samples: number | null;
-};
-
-/**
  * The physical camera the frame is shown through after its resolve: a shutter that blurs what moves, a lens that
  * blurs what stands out of focus, dims its corners and splits colour towards them, and film grain. Every effect is
  * off until turned on; the rest shape each one.
@@ -2505,6 +2482,29 @@ export type RenderSelectionTarget =
    */
   | { kind: "surface"; sector: number; shaderId: number; mesh: number | null; place: number | null };
 
+/**
+ * A run of consecutive frames asked of a viewport, drawn on a clock of its own a fixed step apart from a set time, so
+ * two sequences from the same time draw the same scene however long their frames take; each read back whole as a
+ * screenshot is, with its G-buffer's flags.
+ *
+ * Its first frame restarts what the view carries from frame to frame (the wind's drift, the temporal resolve's
+ * history and jitter), so what it draws depends on its own frames alone. A reference sequence draws each frame's time
+ * `temporal_samples` times over, its clock held, at as many places of the resolve's jitter, unresolved and at the
+ * viewport's own size: what a perfect temporal resolve converges to at that time, once averaged.
+ */
+export type RenderSequenceCapture = {
+  /** The scene's seconds, since its level began opening, its first frame is drawn at. */
+  at: number | null;
+  /** Seconds between its frames. */
+  step: number | null;
+  /** Frames drawn before the first read back, for what builds over frames to settle from its restart. */
+  warmUpFrames: number;
+  /** Frames read back, one after another. */
+  frames: number;
+  /** Samples each frame read back is drawn at for a reference; none for the frames as the view resolves them. */
+  temporalSamples: number | null;
+};
+
 /** Every `kind` the `RenderSettingField` union is told apart by, so a switch or a comparison names one. */
 export enum ERenderSettingField {
   /** On or off. */
@@ -2995,10 +2995,10 @@ export type RenderViewportEvent =
 /** One viewport of the renderer, numbered by the renderer as it is attached. */
 export type RenderViewportId = number;
 
-/** A viewport's long job, one at a time across all viewports: a recording, a burst, or a map or cubemap capture. */
+/** A viewport's long job, one at a time across all viewports: a recording, a sequence, or a map or cubemap capture. */
 export enum ERenderViewportJob {
   RECORDING = "recording",
-  BURST = "burst",
+  SEQUENCE = "sequence",
   CAPTURE = "capture",
 }
 

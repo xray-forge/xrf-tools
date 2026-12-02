@@ -72,7 +72,7 @@ fn sways_the_grass_on_its_two_winds_and_stills_it_without_wind() {
   );
 }
 
-// The clock runs back for a burst at an earlier time; `hw_Render` falls back to a fixed step past a second.
+// The clock runs back for a sequence at an earlier time; `hw_Render` falls back to a fixed step past a second.
 #[test]
 fn turns_by_the_fallback_step_where_the_clock_ran_back_or_leapt() {
   let turned = |previous: f64, now: f64| {

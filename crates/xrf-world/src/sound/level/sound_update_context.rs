@@ -1,14 +1,14 @@
 use std::time::Instant;
 
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderSceneId, RenderViewBurst};
+use xrf_renderer::{RenderSceneId, RenderViewSequenceCapture};
 
 use crate::contract::sound::world_sound_toggles::WorldSoundToggles;
 use crate::sound::weather::rain_frame::RainFrame;
 use crate::sound::weather::thunder_sound::ThunderSound;
 use crate::weather::weather_ambients::WeatherAmbients;
 
-/// What the viewport a scene is heard by gives its sound for a frame: one drawing a burst of the scene, else the
+/// What the viewport a scene is heard by gives its sound for a frame: one drawing a sequence of the scene, else the
 /// listening viewport where it shows the scene, else the one driving it.
 #[derive(Clone, Copy)]
 pub(crate) struct SoundUpdateContext<'a> {
@@ -33,6 +33,6 @@ pub(crate) struct SoundUpdateContext<'a> {
   pub rain: RainFrame,
   /// The strikes the viewport's weather thundered with since its last frame.
   pub thunder: &'a [ThunderSound],
-  /// The burst the viewport draws the scene's frame at, none on the frames' clock.
-  pub burst: Option<RenderViewBurst>,
+  /// The sequence the viewport draws the scene's frame at, none on the frames' clock.
+  pub sequence: Option<RenderViewSequenceCapture>,
 }

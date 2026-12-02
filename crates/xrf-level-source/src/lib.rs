@@ -38,7 +38,7 @@ pub use crate::parts::{
 };
 pub use crate::render::{LevelAudio, LevelParticleCollider, LevelRenderParts, LevelRenderSource};
 pub use crate::report::LevelReport;
-pub use crate::sound::{BurstSoundFrame, BurstSoundTee, LevelSoundReport};
+pub use crate::sound::{LevelSoundReport, SequenceSoundFrame, SequenceSoundTee};
 pub use crate::spawn::{LevelSpawnCategory, LevelSpawnObjectDetails, LevelSpawnRelease};
 pub use crate::visuals::{SpawnVisual, SpawnVisualReader, SpawnVisuals};
 pub use crate::weather::{EnvironmentCycleEntry, LevelWeatherCycle, LevelWeatherDescription, LevelWeatherTexture};

@@ -92,7 +92,7 @@ fn removes_the_least_recently_used_until_the_rest_fit_the_limit() {
 }
 
 // However full the caches and however old the files beside them, a prune removes nothing outside the cache folder: an
-// application's saved screenshots, bursts and views, logs, preferences and exports stay.
+// application's saved screenshots, sequences and views, logs, preferences and exports stay.
 #[test]
 fn removes_nothing_outside_the_cache_folder() {
   let data: PathBuf = GeneratedResources::path("app_cache/outside/appdata");
@@ -104,7 +104,7 @@ fn removes_nothing_outside_the_cache_folder() {
   let cache: AppCache = AppCache::new(root.clone());
   let kept: Vec<PathBuf> = [
     data.join("level-viewer/screenshots/zaton.png"),
-    data.join("level-viewer/bursts/rain/frame-000.png"),
+    data.join("level-viewer/sequences/rain/frame-000.png"),
     data.join("level-viewer/views/dusk.json"),
     data.join("logs/xrf-app.log"),
     data.join("preferences.json"),

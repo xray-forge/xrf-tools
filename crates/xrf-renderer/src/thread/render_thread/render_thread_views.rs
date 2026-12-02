@@ -6,9 +6,9 @@ use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 
 use super::RenderThread;
 use crate::camera::camera_view::CameraView;
-use crate::capture::burst::burst_job::BurstJob;
 use crate::capture::capture_job::CaptureJob;
 use crate::capture::capture_shot::CaptureShot;
+use crate::capture::sequence::sequence_job::SequenceJob;
 use crate::contract::view::output::render_debug_view::RenderDebugView;
 use crate::contract::view::output::render_scale::RenderScale;
 use crate::contract::view::render_view_options::RenderViewOptions;
@@ -374,15 +374,15 @@ impl RenderThread {
       return Self::ready_capture_view(work, viewport, scene);
     }
 
-    let burst: Option<&BurstJob> = viewport.get_burst();
+    let sequence: Option<&SequenceJob> = viewport.get_sequence();
 
-    // A burst waiting for its frames back draws nothing, its time held.
-    if burst.is_some_and(|burst| !burst.is_drawing()) {
+    // A sequence waiting for its frames back draws nothing, its time held.
+    if sequence.is_some_and(|sequence| !sequence.is_drawing()) {
       return None;
     }
 
-    let reference: Option<(u32, u32)> = burst.and_then(BurstJob::get_reference);
-    let is_restarted: bool = burst.is_some_and(BurstJob::is_starting);
+    let reference: Option<(u32, u32)> = sequence.and_then(SequenceJob::get_reference);
+    let is_restarted: bool = sequence.is_some_and(SequenceJob::is_starting);
     let id: RenderViewportId = viewport.get_id();
     let device: &wgpu::Device = &work.gpu.context.device;
     let scale: f32 = viewport.get_scale();

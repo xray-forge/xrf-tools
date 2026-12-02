@@ -23,7 +23,7 @@ export enum EAppStorageKind {
   /** The backend's preferences. */
   PREFERENCES = "preferences",
   /**
-   * What a tool keeps for its user in a folder of its own (the level viewer's screenshots, bursts and views), which
+   * What a tool keeps for its user in a folder of its own (the level viewer's screenshots, sequences and views), which
    * the application never removes.
    */
   SAVED_FILES = "savedFiles",

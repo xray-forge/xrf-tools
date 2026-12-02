@@ -15,29 +15,29 @@ use windows::Win32::Media::MediaFoundation::{
   MF_SOURCE_READERF_ENDOFSTREAM, MFCreateSourceReaderFromURL,
 };
 use windows::core::{HSTRING, PCWSTR};
-use xrf_renderer::RenderBurst;
+use xrf_renderer::RenderSequenceCapture;
 use xrf_test_utils::GeneratedResources;
 
-use crate::viewer::burst::{BurstSoundChunk, BurstVideo, BurstVideoOutcome};
 use crate::viewer::recording::writer::{
   MediaProbe, MediaSession, RecordFormat, RecordSample, RecordSoundFormat, RecordSummary, RecordWriter,
 };
+use crate::viewer::sequence::{SequenceSoundChunk, SequenceVideo, SequenceVideoOutcome};
 
-const BURST: RenderBurst = RenderBurst {
+const SEQUENCE: RenderSequenceCapture = RenderSequenceCapture {
   at: 600.0,
   step: 1.0 / 60.0,
-  lead_in: 0,
+  warm_up_frames: 0,
   frames: 30,
-  samples: None,
+  temporal_samples: None,
 };
 
-// Sound frames per burst frame at 48 kHz.
+// Sound frames per sequence frame at 48 kHz.
 const FRAME_SOUND: u64 = 800;
 
 const TICKS: i64 = 10_000_000;
 
 fn folder(name: &str) -> PathBuf {
-  let folder: PathBuf = GeneratedResources::path(&format!("burst_video/{name}"));
+  let folder: PathBuf = GeneratedResources::path(&format!("sequence_video/{name}"));
 
   let _ = fs::remove_dir_all(&folder);
   fs::create_dir_all(&folder).expect("the folder to be made");
@@ -94,8 +94,8 @@ fn read_stream(file: &Path, stream: u32) -> ReadStream {
   read
 }
 
-fn sound_of(index: u32) -> BurstSoundChunk {
-  BurstSoundChunk {
+fn sound_of(index: u32) -> SequenceSoundChunk {
+  SequenceSoundChunk {
     at: u64::from(index) * FRAME_SOUND,
     samples: (0..FRAME_SOUND * 2)
       .map(|sample| ((sample / 2) as f32 * 0.05).sin() * 0.5)
@@ -103,16 +103,16 @@ fn sound_of(index: u32) -> BurstSoundChunk {
   }
 }
 
-// The sound trails the frames by two, as a burst's does, and the rest comes after the last frame.
+// The sound trails the frames by two, as a sequence's does, and the rest comes after the last frame.
 fn write_and_read(name: &str, width: u32, height: u32) {
   let folder: PathBuf = folder(name);
-  let mut video: BurstVideo =
-    BurstVideo::new(&BURST, &MediaProbe::MEDIA_FOUNDATION, &folder).expect("Media Foundation to load");
-  let sound: Sender<BurstSoundChunk> = video.take_sound().expect("the sound's way in");
+  let mut video: SequenceVideo =
+    SequenceVideo::new(&SEQUENCE, &MediaProbe::MEDIA_FOUNDATION, &folder).expect("Media Foundation to load");
+  let sound: Sender<SequenceSoundChunk> = video.take_sound().expect("the sound's way in");
 
   assert!(video.take_sound().is_none(), "the sound's way in is taken once");
 
-  for index in 0..BURST.frames {
+  for index in 0..SEQUENCE.frames {
     let shade: u8 = (index * 8) as u8;
 
     if let Some(behind) = index.checked_sub(2) {
@@ -127,50 +127,50 @@ fn write_and_read(name: &str, width: u32, height: u32) {
       .expect("the frame to be written");
   }
 
-  for index in BURST.frames - 2..BURST.frames {
+  for index in SEQUENCE.frames - 2..SEQUENCE.frames {
     sound.send(sound_of(index)).expect("the video to take the sound");
   }
 
   drop(sound);
 
-  let outcome: BurstVideoOutcome = video.finish().expect("the video to be written");
+  let outcome: SequenceVideoOutcome = video.finish().expect("the video to be written");
   let video: ReadStream = read_stream(&outcome.file, MF_SOURCE_READER_FIRST_VIDEO_STREAM.0.cast_unsigned());
   let audio: ReadStream = read_stream(&outcome.file, MF_SOURCE_READER_FIRST_AUDIO_STREAM.0.cast_unsigned());
-  let burst_end: i64 = i64::from(BURST.frames) * TICKS / 60;
+  let sequence_end: i64 = i64::from(SEQUENCE.frames) * TICKS / 60;
 
-  assert_eq!(outcome.file, folder.join("burst.mp4"));
+  assert_eq!(outcome.file, folder.join("sequence.mp4"));
   assert_eq!((outcome.width, outcome.height), (width & !1, height & !1));
-  assert_eq!(outcome.frames, BURST.frames);
+  assert_eq!(outcome.frames, SEQUENCE.frames);
   assert!((outcome.duration - 0.5).abs() < 1e-6, "{outcome:?}");
   assert!(!outcome.encoder.is_empty());
-  assert_eq!(video.samples, BURST.frames, "{video:?}");
+  assert_eq!(video.samples, SEQUENCE.frames, "{video:?}");
   // A reordered frame would start the picture a frame behind the sound.
   assert_eq!(
     (video.first, audio.first),
     (Some(0), Some(0)),
     "{outcome:?} {video:?} {audio:?}"
   );
-  assert!((video.end - burst_end).abs() <= 1, "{video:?}");
+  assert!((video.end - sequence_end).abs() <= 1, "{video:?}");
   // AAC packets hold 1024 frames, so the sound ends within one packet of the picture.
-  assert!((audio.end - burst_end).abs() <= 1024 * TICKS / 48_000, "{audio:?}");
+  assert!((audio.end - sequence_end).abs() <= 1024 * TICKS / 48_000, "{audio:?}");
 }
 
 // Too small for a GPU encoder, so Microsoft's software encoder writes it.
 #[test]
-fn writes_a_small_bursts_frames_and_sound_as_one_video() {
+fn writes_a_small_sequences_frames_and_sound_as_one_video() {
   write_and_read("small", 129, 73);
 }
 
 // Through the GPU's encoder where it has one.
 #[test]
-fn writes_a_bursts_frames_and_sound_as_one_video() {
+fn writes_a_sequences_frames_and_sound_as_one_video() {
   write_and_read("larger", 321, 181);
 }
 
 // Past H.264 level 5.2's throughput, so the stream must name a higher level.
 #[test]
-fn writes_the_viewers_widest_burst_at_its_default_step() {
-  let file: PathBuf = folder("widest").join("burst.mp4");
+fn writes_the_viewers_widest_sequence_at_its_default_step() {
+  let file: PathBuf = folder("widest").join("sequence.mp4");
   let (width, height): (u32, u32) = (3730, 1930);
   let step: Duration = Duration::from_secs_f64(1.0 / 120.0);
   let mut writer: RecordWriter = RecordWriter::start(
@@ -205,7 +205,7 @@ fn writes_the_viewers_widest_burst_at_its_default_step() {
 // A dropped block must not slide the resampled sound after it.
 #[test]
 fn writes_sound_from_a_rate_aac_does_not_take() {
-  let file: PathBuf = folder("resampled").join("burst.mp4");
+  let file: PathBuf = folder("resampled").join("sequence.mp4");
   let (width, height): (u32, u32) = (320, 180);
   let step: Duration = Duration::from_secs_f64(1.0 / 60.0);
   let mut writer: RecordWriter = RecordWriter::start(
@@ -252,10 +252,10 @@ fn writes_sound_from_a_rate_aac_does_not_take() {
   assert!((audio.end - TICKS / 2).abs() <= 1024 * TICKS / 48_000, "{audio:?}");
 }
 
-// A burst's sound can trail by seconds while a level's walls build.
+// A sequence's sound can trail by seconds while a level's walls build.
 #[test]
 fn writes_frames_handed_over_seconds_ahead_of_their_sound() {
-  let file: PathBuf = folder("frames-ahead").join("burst.mp4");
+  let file: PathBuf = folder("frames-ahead").join("sequence.mp4");
   let (width, height): (u32, u32) = (640, 360);
   let step: Duration = Duration::from_secs_f64(1.0 / 60.0);
   let frames: u32 = 300;
@@ -307,10 +307,10 @@ fn writes_frames_handed_over_seconds_ahead_of_their_sound() {
   assert!((audio.end - 5 * TICKS).abs() <= 1024 * TICKS / 48_000, "{audio:?}");
 }
 
-// A failed burst removes its folder right after dropping its video, so the drop must leave the file closed.
+// A failed sequence removes its folder right after dropping its video, so the drop must leave the file closed.
 #[test]
 fn closes_the_file_of_a_writer_dropped_unfinished() {
-  let file: PathBuf = folder("dropped").join("burst.mp4");
+  let file: PathBuf = folder("dropped").join("sequence.mp4");
   let (width, height): (u32, u32) = (640, 360);
   let step: Duration = Duration::from_secs_f64(1.0 / 60.0);
   let mut writer: RecordWriter = RecordWriter::start(
@@ -347,15 +347,15 @@ fn hands_a_frame_over_blue_first_at_its_even_size() {
   let picture: RgbaImage = RgbaImage::from_fn(3, 3, |x, y| Rgba([x as u8, y as u8, 10 + x as u8, 255]));
 
   assert_eq!(
-    BurstVideo::copy_bgra(&picture, 2, 2),
+    SequenceVideo::copy_bgra(&picture, 2, 2),
     [10, 0, 0, 255, 11, 0, 1, 255, 10, 1, 0, 255, 11, 1, 1, 255]
   );
 }
 
 #[test]
 fn refuses_a_video_where_media_foundation_does_not_load() {
-  let error: String = BurstVideo::new(
-    &BURST,
+  let error: String = SequenceVideo::new(
+    &SEQUENCE,
     &MediaProbe::new(&["xrf-no-such-library.dll"]),
     &folder("refused"),
   )

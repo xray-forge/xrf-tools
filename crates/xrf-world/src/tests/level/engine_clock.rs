@@ -18,7 +18,7 @@ fn adds_up_the_levels_clock_a_frame_at_a_time_never_back() {
   );
   assert_eq!(clock.advance(millis(12_016)), millis(16));
 
-  // A burst jumps the level's clock forward.
+  // A sequence jumps the level's clock forward.
   assert_eq!(clock.advance(millis(600_000)), millis(16) + longest);
   assert_eq!(clock.advance(millis(600_500)), millis(16) + longest * 2);
 

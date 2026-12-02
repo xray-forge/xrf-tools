@@ -49,7 +49,7 @@ impl SoundOutlet {
 
     let mut frame: WorldSoundFrame = WorldSoundFrame {
       sound: self.spare.pop().unwrap_or_default(),
-      is_burst: false,
+      is_sequence: false,
     };
 
     frame.sound.emitters.clear();

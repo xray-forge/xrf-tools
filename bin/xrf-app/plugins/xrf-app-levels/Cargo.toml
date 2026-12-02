@@ -63,7 +63,7 @@ xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
 
-# Media Foundation's Sink Writer, which writes a burst's video, delay-loaded behind a probe.
+# Media Foundation's Sink Writer, which writes a sequence's video, delay-loaded behind a probe.
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [
   "Win32_Foundation",

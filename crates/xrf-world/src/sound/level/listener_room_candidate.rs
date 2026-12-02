@@ -6,6 +6,6 @@ pub(crate) struct ListenerRoomCandidate {
   pub scene: RenderSceneId,
   /// Whether the listening viewport shows it.
   pub is_listened: bool,
-  /// Whether a viewport draws a burst of it, which hears it at the burst's times.
-  pub is_bursting: bool,
+  /// Whether a viewport draws a sequence of it, which hears it at the sequence's times.
+  pub is_capturing_sequence: bool,
 }

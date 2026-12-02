@@ -45,9 +45,9 @@ describe("RenderFrameReadout", () => {
 
     expect(getByRole("img", { hidden: true, name: "Recording" })).toHaveClass("text-error");
 
-    rerender(<RenderFrameReadout report={{ ...REPORT, job: ERenderViewportJob.BURST }} />);
+    rerender(<RenderFrameReadout report={{ ...REPORT, job: ERenderViewportJob.SEQUENCE }} />);
 
-    expect(getByRole("img", { hidden: true, name: "Drawing a burst" })).toHaveClass("text-warning");
+    expect(getByRole("img", { hidden: true, name: "Drawing a sequence" })).toHaveClass("text-warning");
 
     rerender(<RenderFrameReadout report={{ ...REPORT, job: ERenderViewportJob.CAPTURE }} />);
 

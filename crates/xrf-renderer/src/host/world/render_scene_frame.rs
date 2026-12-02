@@ -19,7 +19,7 @@ pub struct RenderSceneFrame {
   /// sound all run from it, so they keep one time.
   pub opened: Instant,
   /// The engine's time (`Device.dwTimeGlobal`): frame steps summed, never running back, which particles step by as
-  /// the world's effects do, so a burst's jump of the level clock is one short step to them.
+  /// the world's effects do, so a sequence's jump of the level clock is one short step to them.
   pub engine_time: Duration,
   /// The viewport whose camera stands for the actor: the first still showing the scene.
   pub driver: Option<RenderViewportId>,

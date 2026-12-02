@@ -166,7 +166,7 @@ impl ViewTargets {
       height,
       albedo: create("albedo", Self::ALBEDO),
       normal: create("normal", Self::NORMAL),
-      // Copied out with a burst's frames, for the marks its alpha holds.
+      // Copied out with a sequence's frames, for the G-buffer flags its alpha holds.
       material: create_with("material", Self::MATERIAL, wgpu::TextureUsages::COPY_SRC),
       motion: create("motion", Self::MOTION),
       relief: create("relief", Self::RELIEF),

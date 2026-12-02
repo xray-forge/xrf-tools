@@ -7,7 +7,7 @@ pub(crate) struct DisplayTarget {
 }
 
 impl DisplayTarget {
-  /// What a screenshot, a capture's shot or a burst's frame is drawn into, whatever its window draws into.
+  /// What a screenshot, a capture's shot or a sequence's frame is drawn into, whatever its window draws into.
   pub(crate) const CAPTURE: Self = Self {
     format: wgpu::TextureFormat::Rgba8Unorm,
   };

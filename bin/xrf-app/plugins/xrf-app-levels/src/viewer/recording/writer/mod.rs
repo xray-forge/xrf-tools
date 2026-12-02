@@ -1,5 +1,5 @@
 //! Video and sound written into one file through Media Foundation's Sink Writer (Windows only), shared by recordings
-//! and burst videos.
+//! and sequence videos.
 
 pub(crate) mod media;
 #[cfg(windows)]

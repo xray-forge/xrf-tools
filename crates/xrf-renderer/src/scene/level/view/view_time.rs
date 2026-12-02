@@ -12,7 +12,7 @@ pub(crate) struct ViewTime {
 }
 
 impl ViewTime {
-  /// Seconds since the view's last frame, negative where the clock ran back (a burst at an earlier time); none on a
+  /// Seconds since the view's last frame, negative where the clock ran back (a sequence at an earlier time); none on a
   /// first frame.
   pub(crate) fn get_step(&self) -> Option<f64> {
     self

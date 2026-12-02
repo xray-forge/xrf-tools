@@ -6,7 +6,7 @@ use std::time::Duration;
 use xrf_audio_scene::{AudioEngineProfile, AudioListener, AudioSceneFrame};
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderViewBurst, RenderWorkers};
+use xrf_renderer::{RenderViewSequenceCapture, RenderWorkers};
 
 use crate::contract::sound::report::world_sound_finding::WorldSoundFinding;
 use crate::contract::sound::report::world_sound_report::WorldSoundReport;
@@ -35,16 +35,16 @@ use crate::sound::weather::rain_sound::RainSound;
 /// A level's sound on the level's clock: its own static sounds, music and zones, and the weather's channels, rain,
 /// thunder and ambient-effect sounds, sent to the host's audio at most sixty times a second.
 ///
-/// Its schedules start at the first frame it plays. A burst's first frame, and the first frame after a burst, start
-/// every schedule afresh, so bursts from one time play alike.
+/// Its schedules start at the first frame it plays. A sequence's first frame, and the first frame after a sequence,
+/// start every schedule afresh, so sequences from one time play alike.
 pub(crate) struct LevelSound {
   pending: LoaderOnce<WorldLevelSounds>,
   /// The level's own sounds as read, which a schedule starting afresh plays from again.
   read: Option<WorldLevelSounds>,
   /// The level's own sounds once read.
   level: Option<LevelSounds>,
-  /// Whether the last frame was a burst's.
-  is_bursting: bool,
+  /// Whether the last frame was a sequence's.
+  is_capturing_sequence: bool,
   channels: AmbientChannels,
   rain: RainSound,
   /// Each ambient effect's sound last played, which the same effect started again plays over.
@@ -89,7 +89,7 @@ impl LevelSound {
       pending: Self::read_sounds(source, workers),
       read: None,
       level: None,
-      is_bursting: false,
+      is_capturing_sequence: false,
       channels: AmbientChannels::default(),
       rain: RainSound::default(),
       effects: HashMap::new(),
@@ -131,11 +131,13 @@ impl LevelSound {
 
     self.take_read(now);
 
-    if context.burst == Some(RenderViewBurst::Starting) || (self.is_bursting && context.burst.is_none()) {
+    if context.sequence == Some(RenderViewSequenceCapture::Starting)
+      || (self.is_capturing_sequence && context.sequence.is_none())
+    {
       self.restart(now);
     }
 
-    self.is_bursting = context.burst.is_some();
+    self.is_capturing_sequence = context.sequence.is_some();
     self.follow_listener(context, delta);
     self.now = now;
     self.is_audible = context.is_audible;
@@ -184,7 +186,7 @@ impl LevelSound {
     self.send(context, engine);
   }
 
-  /// Whether the host opened a place for the scene's sound to play, so a burst of it has sound to take.
+  /// Whether the host opened a place for the scene's sound to play, so a sequence of it has sound to take.
   pub(crate) fn has_outlet(&self) -> bool {
     self.outlet.is_some()
   }
@@ -416,7 +418,7 @@ impl LevelSound {
       sound.listener = listener;
       sound.heard = context.toggles.get_heard_buses();
       emitters.fill(&mut sound.emitters, now);
-      frame.is_burst = context.burst.is_some();
+      frame.is_sequence = context.sequence.is_some();
     });
   }
 

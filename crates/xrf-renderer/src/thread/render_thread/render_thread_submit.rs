@@ -5,7 +5,7 @@ use xrf_error::XrfError;
 use xrf_renderer_core::{ExecutedGraph, ExecutedGroup};
 
 use super::RenderThread;
-use crate::capture::burst::burst_shot::BurstShot;
+use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::timing::frame_phases::FramePhases;
@@ -27,8 +27,8 @@ impl RenderThread {
   /// Gives up a frame its graph could not draw.
   ///
   /// The encoder's uploads and acceleration structure builds, which the scenes count as done, are still submitted.
-  /// Graph uniforms and readback copies are dropped, picks wait for the next frame, captures and bursts are refused (a
-  /// burst's frames would no longer be consecutive), and a recording frame is dropped.
+  /// Graph uniforms and readback copies are dropped, picks wait for the next frame, captures and sequences are refused
+  /// (a sequence's frames would no longer be consecutive), and a recording frame is dropped.
   pub(super) fn abandon_frame(
     &mut self,
     running: &mut RunningGpu,
@@ -74,7 +74,7 @@ impl RenderThread {
         viewport.return_pick(drawn.pick);
       }
 
-      viewport.stop_burst(&message);
+      viewport.stop_sequence(&message);
     }
 
     for recorder in recorders {
@@ -151,14 +151,14 @@ impl RenderThread {
   }
 
   /// Ends each submitted view frame: keeps its history, requests its stats, pick and captures back, and advances its
-  /// burst and recording.
+  /// sequence and recording.
   pub(super) fn end_view_frames(
     &mut self,
     frames: Vec<ReadiedView>,
     FrameCopies {
       captures,
       mut shots,
-      mut bursts,
+      mut sequences,
       records,
     }: FrameCopies,
   ) {
@@ -182,13 +182,13 @@ impl RenderThread {
         continue;
       };
 
-      if let Some(burst) = viewport.get_burst_mut().filter(|burst| burst.is_drawing()) {
-        let kept: Option<BurstShot> = bursts
+      if let Some(sequence) = viewport.get_sequence_mut().filter(|sequence| sequence.is_drawing()) {
+        let kept: Option<SequenceShot> = sequences
           .iter()
           .position(|copy| copy.viewport == id)
-          .map(|index| bursts.swap_remove(index).shot);
+          .map(|index| sequences.swap_remove(index).shot);
 
-        burst.advance(kept);
+        sequence.advance(kept);
       }
 
       // A capture's frame moves it on, with the shot copied out of it, if any.

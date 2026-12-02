@@ -406,7 +406,7 @@ fn playing_one_now_ends_the_one_playing_and_starts_without_waiting() {
   assert!(scene.get_playing().is_none());
 }
 
-// A burst's first frame restarts the effects: the first effect plays again at once with its first seed.
+// A sequence's first frame restarts the effects: the first effect plays again at once with its first seed.
 #[test]
 fn a_restart_ends_what_plays_and_plays_on_as_from_the_first_frame() {
   let names: [&str; 3] = ["fog", "leaves", "vortex"];

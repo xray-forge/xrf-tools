@@ -109,8 +109,8 @@ pub(crate) struct RenderThread {
   /// When the last viewport or retain went; none while either is left.
   idle_since: Option<Instant>,
   last_frame: Instant,
-  /// The time every scene's frames are drawn at, which a tool may step; a burst paces its own while it draws. When the
-  /// last frame was drawn on whichever paced it.
+  /// The time every scene's frames are drawn at, which a tool may step; a sequence paces its own while it draws. When
+  /// the last frame was drawn on whichever paced it.
   clock: FrameClock,
   drawn_at: Instant,
   /// When a limited rate's frames start and present: each presented at its due, the next started a lead ahead of it.

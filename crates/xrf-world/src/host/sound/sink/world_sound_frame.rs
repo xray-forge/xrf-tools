@@ -7,7 +7,7 @@ pub struct WorldSoundFrame {
   /// The audio's frame, its `scene` the scene's `RenderSceneId` and its `time` the level's clock. Only the scene the
   /// listener's viewport shows is heard; every other plays on silent.
   pub sound: Box<AudioSceneFrame>,
-  /// Whether a burst draws the frame at a time of its own. A burst's frames play from their own start, the same each
-  /// time a burst from that time is drawn.
-  pub is_burst: bool,
+  /// Whether a sequence draws the frame at a time of its own. A sequence's frames play from their own start, the same
+  /// each time a sequence from that time is drawn.
+  pub is_sequence: bool,
 }

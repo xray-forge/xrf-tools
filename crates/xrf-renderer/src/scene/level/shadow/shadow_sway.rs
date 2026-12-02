@@ -60,7 +60,7 @@ impl<'a> ShadowSway<'a> {
     self.get_waited(drawn_at).is_some_and(|waited| waited < most)
   }
 
-  /// Seconds since `drawn_at`; none where it lies ahead of the clock, as after a burst from an earlier time, which
+  /// Seconds since `drawn_at`; none where it lies ahead of the clock, as after a sequence from an earlier time, which
   /// makes such a map due.
   fn get_waited(&self, drawn_at: LevelTime) -> Option<f32> {
     (drawn_at <= self.time).then(|| self.time.get_since(drawn_at))

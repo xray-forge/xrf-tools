@@ -3,8 +3,8 @@ use std::time::{Duration, Instant};
 
 use xrf_math::glam::Vec3;
 use xrf_renderer::{
-  EngineSpace, RenderLighting, RenderSceneId, RenderViewBurst, RenderViewFrame, RenderViewInput, RenderViewOptions,
-  RenderWind,
+  EngineSpace, RenderLighting, RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewOptions,
+  RenderViewSequenceCapture, RenderWind,
 };
 
 use crate::camera::camera_controller::CameraController;
@@ -46,8 +46,8 @@ pub(crate) struct WorldViewport {
   /// What of its world plays: the weather's rain, bolts and wind, the campfires, the ambient effects, and which spawn
   /// groups stream in.
   pub toggles: WorldToggles,
-  /// The burst it drew this frame at its own time, none while it draws on the frames' clock.
-  pub burst: Option<RenderViewBurst>,
+  /// The sequence it drew this frame at its own time, none while it draws on the frames' clock.
+  pub sequence: Option<RenderViewSequenceCapture>,
   sink: Option<Box<dyn WorldEventSink>>,
   sent_pose: Option<WorldCameraPose>,
   pose_due: Instant,
@@ -65,7 +65,7 @@ impl WorldViewport {
       thunders: Vec::new(),
       pose: WorldModelPose::default(),
       toggles: WorldToggles::default(),
-      burst: None,
+      sequence: None,
       sink: None,
       sent_pose: None,
       pose_due: now,
@@ -92,10 +92,10 @@ impl WorldViewport {
       height,
       options,
       skies,
-      burst,
+      sequence,
     } = input;
 
-    self.burst = burst;
+    self.sequence = sequence;
     self.camera.update(now, delta, height);
     // A host running the game's day drives the weather's clock; the world's own cameras leave it to the viewport.
     self.weather.follow_clock(self.camera.get_clock());

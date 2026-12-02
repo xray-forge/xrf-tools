@@ -41,7 +41,7 @@ macro_rules! for_each_levels_domain {
         read_view => crate::viewer::commands::view::read_view::levels_read_view,
         restore_level => crate::commands::restore_level::levels_restore_level,
         restore_scene => crate::commands::scene::restore_scene::levels_restore_scene,
-        save_burst => crate::viewer::commands::capture::save_burst::levels_save_burst,
+        save_sequence => crate::viewer::commands::capture::save_sequence::levels_save_sequence,
         save_screenshot => crate::viewer::commands::screenshot::save_screenshot::levels_save_screenshot,
         save_view => crate::viewer::commands::view::save_view::levels_save_view,
         show_level => crate::commands::show_level::levels_show_level,

@@ -356,7 +356,7 @@ impl WorldLevelSource for LevelRenderSource {
 
     Some(Box::new(LevelSoundSink::new(
       producer,
-      self.audio.bursts.clone(),
+      self.audio.sequences.clone(),
       assets,
       geometry,
     )))

@@ -4,14 +4,14 @@ use std::time::Duration;
 
 use xrf_error::XrfResult;
 
-use crate::capture::burst::burst_event::BurstEvent;
 use crate::capture::capture_event::CaptureEvent;
 use crate::capture::record::record_event::RecordEvent;
-use crate::contract::capture::render_burst::RenderBurst;
+use crate::capture::sequence::sequence_event::SequenceEvent;
 use crate::contract::capture::render_capture::RenderCapture;
 use crate::contract::capture::render_cube_capture::RenderCubeCapture;
 use crate::contract::capture::render_map_capture::RenderMapCapture;
 use crate::contract::capture::render_screenshot::RenderScreenshot;
+use crate::contract::capture::render_sequence_capture::RenderSequenceCapture;
 use crate::contract::layer::render_layer::RenderLayer;
 use crate::contract::layer::render_layer_textures::RenderLayerTextures;
 use crate::contract::overlay::render_overlay::RenderOverlay;
@@ -145,13 +145,13 @@ pub enum RenderCommand {
     capture: RenderCubeCapture,
     events: Sender<CaptureEvent>,
   },
-  /// Draws a burst of frames in a viewport through its own view, telling `events` of each frame as it comes back; one
-  /// burst at a time over every viewport, as it paces the clock every scene moves by. Dropping the receiving end stops
-  /// it, at its next word.
-  CaptureBurst {
+  /// Draws a sequence of frames in a viewport through its own view, telling `events` of each frame as it comes back;
+  /// one sequence at a time over every viewport, as it paces the clock every scene moves by. Dropping the receiving end
+  /// stops it, at its next word.
+  CaptureSequence {
     id: RenderViewportId,
-    burst: RenderBurst,
-    events: Sender<BurstEvent>,
+    sequence: RenderSequenceCapture,
+    events: Sender<SequenceEvent>,
   },
   /// Records a viewport's presented frames at up to 60 a second, scaled to `size` pixels, sending each to `events`.
   /// Dropping the receiver stops it at its next frame.

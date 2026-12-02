@@ -24,7 +24,7 @@ impl SceneView {
   /// Restarts everything carried between frames: the last frame's time and each unit's clocks, easings, noise and
   /// histories (`ViewRestart::Motion`).
   ///
-  /// What it draws afterwards depends only on the frames since, so two bursts from one time match.
+  /// What it draws afterwards depends only on the frames since, so two sequences from one time match.
   pub(crate) fn restart_motion(&mut self) {
     self.last_time = None;
     self.restart_units(ViewRestart::Motion);

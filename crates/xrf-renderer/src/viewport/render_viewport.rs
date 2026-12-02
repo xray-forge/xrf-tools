@@ -5,9 +5,9 @@ use xrf_error::XrfError;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_core::{ExecutedGroup, GraphOwner, GraphPassTime};
 
-use crate::capture::burst::burst_job::BurstJob;
 use crate::capture::capture_job::CaptureJob;
 use crate::capture::record::record_job::RecordJob;
+use crate::capture::sequence::sequence_job::SequenceJob;
 use crate::contract::feature::lighting::model::render_light_scales::RenderLightScales;
 use crate::contract::overlay::render_overlay::RenderOverlay;
 use crate::contract::overlay::render_selection::RenderSelection;
@@ -80,8 +80,8 @@ pub(crate) struct RenderViewport {
   captures_in_flight: Vec<CaptureInFlight>,
   /// The level map or cubemap it captures, drawn in place of its own frames until it ends.
   capture: Option<CaptureJob>,
-  /// The burst its own view draws, pacing the frames' clock until it ends.
-  burst: Option<BurstJob>,
+  /// The sequence its own view draws, pacing the frames' clock until it ends.
+  sequence: Option<SequenceJob>,
   /// Its recording, until the recorder goes.
   record: Option<RecordJob>,
   /// Picks asked for, drawn one a frame while a readback is free, and those drawn, answered once they are back.
@@ -278,18 +278,18 @@ impl RenderViewport {
     });
   }
 
-  /// The burst its own view draws, while one runs.
-  pub(crate) fn get_burst(&self) -> Option<&BurstJob> {
-    self.burst.as_ref().filter(|burst| !burst.is_ended())
+  /// The sequence its own view draws, while one runs.
+  pub(crate) fn get_sequence(&self) -> Option<&SequenceJob> {
+    self.sequence.as_ref().filter(|sequence| !sequence.is_ended())
   }
 
-  pub(crate) fn get_burst_mut(&mut self) -> Option<&mut BurstJob> {
-    self.burst.as_mut().filter(|burst| !burst.is_ended())
+  pub(crate) fn get_sequence_mut(&mut self) -> Option<&mut SequenceJob> {
+    self.sequence.as_mut().filter(|sequence| !sequence.is_ended())
   }
 
-  /// Starts a burst its own view draws.
-  pub(crate) fn start_burst(&mut self, burst: BurstJob) {
-    self.burst = Some(burst);
+  /// Starts a sequence its own view draws.
+  pub(crate) fn start_sequence(&mut self, sequence: SequenceJob) {
+    self.sequence = Some(sequence);
   }
 
   /// Its running recording, if any.
@@ -305,8 +305,8 @@ impl RenderViewport {
   pub(crate) fn get_job(&self) -> Option<RenderViewportJob> {
     if self.is_recording() {
       Some(RenderViewportJob::Recording)
-    } else if self.is_bursting() {
-      Some(RenderViewportJob::Burst)
+    } else if self.is_capturing_sequence() {
+      Some(RenderViewportJob::Sequence)
     } else if self.is_capturing() {
       Some(RenderViewportJob::Capture)
     } else {
@@ -399,12 +399,12 @@ impl RenderViewport {
       self.capture = None;
     }
 
-    if let Some(burst) = self.burst.as_mut() {
-      burst.poll();
+    if let Some(sequence) = self.sequence.as_mut() {
+      sequence.poll();
     }
 
-    if self.burst.as_ref().is_some_and(BurstJob::is_ended) {
-      self.burst = None;
+    if self.sequence.as_ref().is_some_and(SequenceJob::is_ended) {
+      self.sequence = None;
     }
 
     if let Some(record) = self.record.as_mut() {
@@ -451,15 +451,15 @@ impl RenderViewport {
     }
   }
 
-  /// Whether its own view draws a burst, whose frames are drawn whatever its window shows.
-  pub(crate) fn is_bursting(&self) -> bool {
-    self.get_burst().is_some()
+  /// Whether its own view draws a sequence, whose frames are drawn whatever its window shows.
+  pub(crate) fn is_capturing_sequence(&self) -> bool {
+    self.get_sequence().is_some()
   }
 
-  /// Stops the burst it draws, telling its caller why.
-  pub(crate) fn stop_burst(&mut self, reason: &str) {
-    if let Some(mut burst) = self.burst.take() {
-      burst.stop(XrfError::new_invalid_error(reason.to_string()));
+  /// Stops the sequence it draws, telling its caller why.
+  pub(crate) fn stop_sequence(&mut self, reason: &str) {
+    if let Some(mut sequence) = self.sequence.take() {
+      sequence.stop(XrfError::new_invalid_error(reason.to_string()));
     }
   }
 
@@ -467,7 +467,7 @@ impl RenderViewport {
   /// lost device, whose readbacks may never finish.
   pub(crate) fn release_captures(&mut self) {
     self.stop_capture("The GPU went before the capture was read back");
-    self.stop_burst("The GPU went before the burst was read back");
+    self.stop_sequence("The GPU went before the sequence was read back");
     self.stop_record("The GPU went while the viewport was recorded");
 
     for CaptureInFlight { capture, reply } in std::mem::take(&mut self.captures_in_flight) {
@@ -496,7 +496,7 @@ impl RenderViewport {
   /// asked of is drawn no more, and what it captures stops.
   fn leave_shown(&mut self) {
     self.stop_capture("The viewport shows another scene than the capture was asked of");
-    self.stop_burst("The viewport shows another scene than the burst was asked of");
+    self.stop_sequence("The viewport shows another scene than the sequence was asked of");
 
     for entry in std::mem::take(&mut self.picks_in_flight) {
       let _ = entry.pick.reply.send(Ok(RenderPick {
@@ -533,7 +533,7 @@ impl RenderViewport {
       screenshots: Vec::new(),
       captures_in_flight: Vec::new(),
       capture: None,
-      burst: None,
+      sequence: None,
       record: None,
       picks: Vec::new(),
       picks_in_flight: Vec::new(),

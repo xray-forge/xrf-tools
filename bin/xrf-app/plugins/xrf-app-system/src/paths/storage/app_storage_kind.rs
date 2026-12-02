@@ -18,7 +18,7 @@ pub(crate) enum AppStorageKind {
   Logs,
   /// The backend's preferences.
   Preferences,
-  /// What a tool keeps for its user in a folder of its own (the level viewer's screenshots, bursts and views), which
+  /// What a tool keeps for its user in a folder of its own (the level viewer's screenshots, sequences and views), which
   /// the application never removes.
   SavedFiles,
   /// Anything else kept there.

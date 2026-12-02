@@ -7,7 +7,7 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::tests::support::test_context::create_test_context;
 
-// Two bursts from one time must start from the same exposure, whatever came before them.
+// Two sequences from one time must start from the same exposure, whatever came before them.
 #[test]
 fn a_restarted_exposure_takes_its_next_measure_whole() {
   let Some(context) = create_test_context("to adapt with") else {

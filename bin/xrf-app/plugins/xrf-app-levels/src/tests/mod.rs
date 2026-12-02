@@ -1,8 +1,4 @@
 mod annotations;
-mod burst_sound;
-#[cfg(windows)]
-mod burst_video;
-mod burst_writer;
 mod cube_export;
 mod fixtures;
 mod level_build_run;
@@ -23,3 +19,7 @@ mod scene_render_placement;
 mod scene_spawn_models;
 mod scene_surface_kinds;
 mod scene_tools;
+mod sequence_sound;
+#[cfg(windows)]
+mod sequence_video;
+mod sequence_writer;

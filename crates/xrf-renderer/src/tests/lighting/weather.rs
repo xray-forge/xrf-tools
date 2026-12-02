@@ -257,7 +257,7 @@ fn redraws_a_shadow_for_the_sway_where_the_lean_shows_once_an_interval() {
   assert!(sway(0.01, 1.0 + ShadowSway::INTERVAL * 0.95).is_redrawn(20.0, 0.1, at(1.0)));
 }
 
-// A burst from an earlier time leaves maps drawn ahead of the clock; a saturated wait of zero would hold them.
+// A sequence from an earlier time leaves maps drawn ahead of the clock; a saturated wait of zero would hold them.
 #[test]
 fn redraws_a_shadow_drawn_after_the_clock_moved_back() {
   let sway = ShadowSway {

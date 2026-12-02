@@ -455,7 +455,7 @@ impl ViewFeature for ExposureFeature {
 
   /// Its motion restarted, its adaptation starts again from nothing: the next frame it meters takes its measure whole,
   /// as a first frame does, its rate back where a new view's starts, rather than easing from the scale the frames
-  /// before left. What a view draws from a restart then follows from its frames since alone, as two bursts from one
+  /// before left. What a view draws from a restart then follows from its frames since alone, as two sequences from one
   /// time must. A frozen scale holds, and takes the measure whole once it adapts again. A cut leaves it adapting, as
   /// the eye adapts to the place it lands in.
   fn restart(&mut self, restart: ViewRestart) {

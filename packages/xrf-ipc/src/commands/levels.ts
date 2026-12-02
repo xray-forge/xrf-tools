@@ -6,8 +6,6 @@ import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
 import { SessionRestore } from "#/types/xrf-app-core";
 import {
-  BurstCaptureRequest,
-  BurstOutcome,
   CubeCaptureRequest,
   CubeExportRequest,
   LevelBuildResult,
@@ -28,6 +26,8 @@ import {
   SceneOpenRequest,
   ScreenshotSaveRequest,
   SelectedSceneDescription,
+  SequenceCaptureRequest,
+  SequenceOutcome,
 } from "#/types/xrf-app-levels";
 import { CaptureOutcome } from "#/types/xrf-app-render";
 import { WeatherCycleId } from "#/types/xrf-environment";
@@ -91,7 +91,7 @@ export enum ELevelsCommand {
   READ_VIEW = "plugin:levels|read_view",
   RESTORE_LEVEL = "plugin:levels|restore_level",
   RESTORE_SCENE = "plugin:levels|restore_scene",
-  SAVE_BURST = "plugin:levels|save_burst",
+  SAVE_SEQUENCE = "plugin:levels|save_sequence",
   SAVE_SCREENSHOT = "plugin:levels|save_screenshot",
   SAVE_VIEW = "plugin:levels|save_view",
   SHOW_LEVEL = "plugin:levels|show_level",
@@ -289,13 +289,14 @@ export const levelsCommands = {
   restoreScene: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<SelectedSceneDescription>>(ELevelsCommand.RESTORE_SCENE, { tool }),
   /**
-   * Draw a burst of consecutive frames in a viewport and write each with its G-buffer marks into a new bursts folder,
-   * plus the camera's sound and a video when asked; answers once the last is written.
+   * Draw a sequence of consecutive frames in a viewport and write each with its G-buffer flags into a new sequences
+   * folder, plus the camera's sound and a video when asked; answers once the last is written.
    *
-   * A burst with sound is refused up front when the viewport's level plays none; a burst that fails once its folder is
-   * made removes the folder.
+   * A sequence with sound is refused up front when the viewport's level plays none; a sequence that fails once its
+   * folder is made removes the folder.
    */
-  saveBurst: (request: BurstCaptureRequest) => __TAURI_INVOKE<BurstOutcome>(ELevelsCommand.SAVE_BURST, { request }),
+  saveSequence: (request: SequenceCaptureRequest) =>
+    __TAURI_INVOKE<SequenceOutcome>(ELevelsCommand.SAVE_SEQUENCE, { request }),
   /**
    * Write a viewport's next finished frame to a PNG file of the level viewer's screenshots folder: the whole viewport at
    * its drawn size, without its overlays or its selection's outline, its level objects' helpers over it where asked.
@@ -410,7 +411,7 @@ export interface ILevelsCommandSignatures {
   [ELevelsCommand.READ_VIEW]: IIpcCommandSignature<typeof levelsCommands.readView, ["path"]>;
   [ELevelsCommand.RESTORE_LEVEL]: IIpcCommandSignature<typeof levelsCommands.restoreLevel, ["tool"]>;
   [ELevelsCommand.RESTORE_SCENE]: IIpcCommandSignature<typeof levelsCommands.restoreScene, ["tool"]>;
-  [ELevelsCommand.SAVE_BURST]: IIpcCommandSignature<typeof levelsCommands.saveBurst, ["request"]>;
+  [ELevelsCommand.SAVE_SEQUENCE]: IIpcCommandSignature<typeof levelsCommands.saveSequence, ["request"]>;
   [ELevelsCommand.SAVE_SCREENSHOT]: IIpcCommandSignature<typeof levelsCommands.saveScreenshot, ["request"]>;
   [ELevelsCommand.SAVE_VIEW]: IIpcCommandSignature<typeof levelsCommands.saveView, ["path", "text"]>;
   [ELevelsCommand.SHOW_LEVEL]: IIpcCommandSignature<typeof levelsCommands.showLevel, ["viewport", "sessionId"]>;

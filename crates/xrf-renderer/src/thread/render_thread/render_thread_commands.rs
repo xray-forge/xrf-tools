@@ -5,14 +5,14 @@ use std::time::Instant;
 use xrf_error::{XrfError, XrfResult};
 
 use super::RenderThread;
-use crate::capture::burst::burst_event::BurstEvent;
-use crate::capture::burst::burst_job::BurstJob;
 use crate::capture::capture_event::CaptureEvent;
 use crate::capture::capture_job::CaptureJob;
 use crate::capture::capture_plan::CapturePlan;
 use crate::capture::record::record_event::RecordEvent;
 use crate::capture::record::record_job::RecordJob;
-use crate::contract::capture::render_burst::RenderBurst;
+use crate::capture::sequence::sequence_event::SequenceEvent;
+use crate::capture::sequence::sequence_job::SequenceJob;
+use crate::contract::capture::render_sequence_capture::RenderSequenceCapture;
 use crate::contract::report::frame::render_frame_report::RenderFrameReport;
 use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
 use crate::contract::report::frame::render_viewport_job::RenderViewportJob;
@@ -228,7 +228,7 @@ impl RenderThread {
           )
         });
       }
-      RenderCommand::CaptureBurst { id, burst, events } => self.begin_burst(id, burst, events),
+      RenderCommand::CaptureSequence { id, sequence, events } => self.begin_sequence(id, sequence, events),
       RenderCommand::Record { id, size, events } => self.begin_record(id, size, events),
       RenderCommand::StopRecord { id } => {
         if let Some(viewport) = self.viewports.get_mut(&id) {
@@ -239,9 +239,9 @@ impl RenderThread {
     }
   }
 
-  /// A refusal naming the running long job (recording, burst, map or cubemap capture); none while none runs.
+  /// A refusal naming the running long job (recording, sequence, map or cubemap capture); none while none runs.
   ///
-  /// One long job runs at a time over all viewports: a burst paces every scene's clock and a capture replaces its
+  /// One long job runs at a time over all viewports: a sequence paces every scene's clock and a capture replaces its
   /// viewport's frames. Screenshots run beside any.
   fn find_running_job(&self) -> Option<String> {
     self.viewports.values().find_map(|viewport| {
@@ -249,7 +249,7 @@ impl RenderThread {
 
       viewport.get_job().map(|job| match job {
         RenderViewportJob::Recording => format!("Viewport {id} is being recorded"),
-        RenderViewportJob::Burst => format!("Viewport {id} draws a burst"),
+        RenderViewportJob::Sequence => format!("Viewport {id} draws a sequence"),
         RenderViewportJob::Capture => format!("Viewport {id} captures a level map or cubemap"),
       })
     })
@@ -281,29 +281,29 @@ impl RenderThread {
     }
   }
 
-  /// Starts a viewport's burst, or sends a refusal to `events`: the viewport is gone or shows no level, another long
-  /// job runs, or the burst is invalid.
-  fn begin_burst(&mut self, id: RenderViewportId, burst: RenderBurst, events: Sender<BurstEvent>) {
+  /// Starts a viewport's sequence, or sends a refusal to `events`: the viewport is gone or shows no level, another long
+  /// job runs, or the sequence is invalid.
+  fn begin_sequence(&mut self, id: RenderViewportId, sequence: RenderSequenceCapture, events: Sender<SequenceEvent>) {
     let refusal: Option<String> = match self.viewports.get(&id) {
       None => Some(format!("Viewport {} is no longer drawn", id.0)),
       Some(viewport) if viewport.get_shown_scene().is_none() => {
-        Some(format!("Viewport {} shows no level to burst", id.0))
+        Some(format!("Viewport {} shows no level to sequence", id.0))
       }
       Some(_) => self.find_running_job(),
     };
 
     if let Some(refusal) = refusal {
-      let _ = events.send(BurstEvent::Stopped {
+      let _ = events.send(SequenceEvent::Stopped {
         error: XrfError::new_invalid_error(refusal),
       });
 
       return;
     }
 
-    match (BurstJob::new(burst, events.clone()), self.viewports.get_mut(&id)) {
-      (Ok(job), Some(viewport)) => viewport.start_burst(job),
+    match (SequenceJob::new(sequence, events.clone()), self.viewports.get_mut(&id)) {
+      (Ok(job), Some(viewport)) => viewport.start_sequence(job),
       (Err(error), _) => {
-        let _ = events.send(BurstEvent::Stopped { error });
+        let _ = events.send(SequenceEvent::Stopped { error });
       }
       (Ok(_), None) => {}
     }

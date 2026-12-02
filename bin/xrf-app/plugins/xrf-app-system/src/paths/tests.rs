@@ -36,7 +36,7 @@ fn the_application_storage_is_measured_by_kind() {
     ("logs/xrf-app.log", 3),
     ("preferences.json", 2),
     ("level-viewer/screenshots/a.png", 40),
-    ("level-viewer/bursts/one/frame.png", 60),
+    ("level-viewer/sequences/one/frame.png", 60),
     ("notes.txt", 1),
   ] {
     let file: PathBuf = root.join(path);
