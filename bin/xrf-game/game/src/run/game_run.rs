@@ -22,14 +22,14 @@ use crate::layer::game_player_layer::GamePlayerLayer;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::logging::game_log::GameLog;
+use crate::run::game_app::GameApp;
 use crate::run::game_flow::GameFlow;
 use crate::run::game_play::GamePlay;
-use crate::run::game_shell::GameShell;
 use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::session::game_load_request::GameLoadRequest;
 
-/// One game run: starts the requested load on its own thread, then the shell (window and renderer) on the main thread,
+/// One game run: starts the requested load on its own thread, then the app (window and renderer) on the main thread,
 /// playing through the presentation layers built here (control endpoint when asked, developer, player). It draws the
 /// loading view, then the game, until a quit, and stops everything in the order window drop needs.
 pub struct GameRun;
@@ -51,7 +51,7 @@ impl GameRun {
     let request: GameLoadRequest = arguments.read_request()?;
     let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
     let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::LAUNCH));
-    // The load reads on the pool while the main thread starts the shell, which needs no level: the renderer's own
+    // The load reads on the pool while the main thread starts the app, which needs no level: the renderer's own
     // start no longer waits for the level's.
     // Made before the platform it wakes, for the threads that start before it: the load's, the endpoint's reader.
     let waker: PlatformWaker = PlatformWaker::default();
@@ -71,8 +71,8 @@ impl GameRun {
 
     progress.begin(GameLoadStage::Renderer);
 
-    let mut shell: GameShell = GameShell::start(&request.level, settings, directories, &pool, &waker)?;
-    // Play, and with it the flow and the game's loop, ends before the shell is stopped, however it ends.
+    let mut app: GameApp = GameApp::start(&request.level, settings, directories, &pool, &waker)?;
+    // Play, and with it the flow and the game's loop, ends before the app is stopped, however it ends.
     let played: XrfResult<()> = {
       // The presentation layers, topmost first: input runs down them, and they draw from the bottom up.
       let mut layers: GameLayers<GameLayerContext<'_>> = GameLayers::default();
@@ -86,19 +86,19 @@ impl GameRun {
 
       let mut play: GamePlay<'_> = GamePlay::new(
         GameLayerContext::new(
-          &mut shell.window,
-          &shell.view,
+          &mut app.window,
+          &app.view,
           // Play owns the run's settings; the console and, through it, the bridge borrow them a line at a time.
           GameSettingsStore::new(settings.clone(), directories.get_settings_files()),
           flow,
           Self::get_window_input(arguments),
           GameConsole::new(log.levels),
-          // Ends with play, before the shell stops the renderer its jobs wait on.
+          // Ends with play, before the app stops the renderer its jobs wait on.
           screenshots,
         ),
         layers,
       );
-      let played: XrfResult<()> = play.run(&mut shell.platform);
+      let played: XrfResult<()> = play.run(&mut app.platform);
 
       // However play ended, what was changed while it ran is kept for the next run, as X-Ray saves its console's on
       // exit.
@@ -107,7 +107,7 @@ impl GameRun {
       played
     };
 
-    shell.stop();
+    app.stop();
 
     played
   }

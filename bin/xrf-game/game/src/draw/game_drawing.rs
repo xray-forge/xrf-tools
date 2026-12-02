@@ -15,7 +15,7 @@ use crate::read::draw::game_draw_read::GameDrawRead;
 use crate::read::draw::game_draw_report::GameDrawReport;
 use crate::read::game_panel_read::GamePanelRead;
 use crate::render::game_draw_view::GameDrawView;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Tool drawings and their only sender. The outline is sent on change; overlays are sent only when they differ: drawn
 /// kinds built from a state snapshot read four times a second while any is drawn, a mark for an undrawn outlined
@@ -193,10 +193,10 @@ impl GameDrawing {
       overlays.extend(GameDrawOverlays::mark_undrawn(position));
     }
 
-    if !context.is_actor_followed
+    if !context.is_actor_view_target
       && let Some(latest) = context.latest
     {
-      overlays.extend(GameDrawOverlays::mark_actor(GameViewpoint::get_actor_feet(latest)));
+      overlays.extend(GameDrawOverlays::mark_actor(GameCameraManager::get_actor_feet(latest)));
     }
 
     overlays

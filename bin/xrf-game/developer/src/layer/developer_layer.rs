@@ -3,25 +3,25 @@ use std::time::Instant;
 
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
 
-use crate::bar::developer_bar_view::DeveloperBarView;
 use crate::console::developer_console::DeveloperConsole;
 use crate::input::developer_keys::DeveloperKeys;
 use crate::layer::developer_build::DeveloperBuild;
 use crate::layer::developer_build_times::DeveloperBuildTimes;
 use crate::layer::developer_frame::DeveloperFrame;
+use crate::layer::developer_image::DeveloperImage;
 use crate::layer::developer_loading::DeveloperLoading;
-use crate::layer::developer_picture::DeveloperPicture;
-use crate::layer::developer_room::DeveloperRoom;
 use crate::layer::developer_toast::DeveloperToast;
 use crate::layer::developer_view::DeveloperView;
 use crate::layer::developer_view_click::DeveloperViewClick;
+use crate::layer::developer_work_area::DeveloperWorkArea;
+use crate::menu_bar::developer_menu_bar_view::DeveloperMenuBarView;
 use crate::paint::developer_paint::DeveloperPaint;
 use crate::panel::developer_panels::DeveloperPanels;
 
 /// Developer layer: an egui interface over the game, built on the main thread from platform events and sent to the
 /// renderer's layer pass as meshes. It always shows the frame readout top left and camera readout bottom right, plus
-/// lent panels (`DeveloperPanels`), a game notice top right, the tools mode bar, and the console drawer below it. While
-/// the bar or drawer is on it takes keyboard and mouse, keeping left clicks on the view for game picking.
+/// lent panels (`DeveloperPanels`), a game notice top right, the tools mode menu bar, and the console drawer below it.
+/// While the menu bar or drawer is on it takes keyboard and mouse, keeping left clicks on the view for game picking.
 pub struct DeveloperLayer {
   context: egui::Context,
   /// Input not yet passed to egui, in order.
@@ -37,12 +37,12 @@ pub struct DeveloperLayer {
   tools_asked: Option<bool>,
   /// Whether the pause key requested a pause toggle since the last take.
   is_pause_asked: bool,
-  /// Last answer of a bar or panel line, shown briefly while the drawer is closed.
+  /// Last answer of a menu bar or panel line, shown briefly while the drawer is closed.
   toast: Option<DeveloperToast>,
   /// Last build's layout.
-  room: DeveloperRoom,
+  work_area: DeveloperWorkArea,
   started: Instant,
-  /// Loading view picture, dropped when loading ends.
+  /// Loading view image, dropped when loading ends.
   loading_picture: Option<egui::TextureHandle>,
   /// Whether a copy was requested since the last build; `is_paste_asked` tracks pastes since the last take.
   is_copy_asked: bool,
@@ -74,7 +74,7 @@ impl Default for DeveloperLayer {
       tools_asked: None,
       is_pause_asked: false,
       toast: None,
-      room: DeveloperRoom::default(),
+      work_area: DeveloperWorkArea::default(),
       started: Instant::now(),
       loading_picture: None,
       is_copy_asked: false,
@@ -138,8 +138,8 @@ impl DeveloperLayer {
   }
 
   /// Returns the last build's layout.
-  pub fn get_room(&self) -> DeveloperRoom {
-    self.room
+  pub fn get_work_area(&self) -> DeveloperWorkArea {
+    self.work_area
   }
 
   pub fn get_console_mut(&mut self) -> &mut DeveloperConsole {
@@ -151,10 +151,10 @@ impl DeveloperLayer {
     &mut self.panels
   }
 
-  /// Shows `picture` behind the loading view; dropped once a frame is built without loading.
-  pub fn set_loading_picture(&mut self, picture: &DeveloperPicture) {
-    let size: [usize; 2] = [picture.width as usize, picture.height as usize];
-    let image: egui::ColorImage = egui::ColorImage::from_rgba_unmultiplied(size, &picture.rgba);
+  /// Shows `image` behind the loading view; dropped once a frame is built without loading.
+  pub fn set_loading_picture(&mut self, image: &DeveloperImage) {
+    let size: [usize; 2] = [image.width as usize, image.height as usize];
+    let image: egui::ColorImage = egui::ColorImage::from_rgba_unmultiplied(size, &image.rgba);
 
     self.loading_picture = Some(self.context.load_texture(
       "developer_loading_picture",
@@ -298,10 +298,11 @@ impl DeveloperLayer {
     }
   }
 
-  /// Builds one frame of `build`, laid out from the top (`DeveloperRoom`): bar in tools mode, drawer when open, then
-  /// frame readout top left and camera readout bottom right, the notice beside the frame readout, panels between, and a
-  /// toast at the bottom while the drawer is closed. While loading, the loading view covers everything except the
-  /// notice. With the drawer or tools mode on and no loading, left clicks on the view are kept for `take_view_click`.
+  /// Builds one frame of `build`, laid out from the top (`DeveloperWorkArea`): menu bar in tools mode, drawer when
+  /// open, then frame readout top left and camera readout bottom right, the notice beside the frame readout, panels
+  /// between, and a toast at the bottom while the drawer is closed. While loading, the loading view covers everything
+  /// except the notice. With the drawer or tools mode on and no loading, left clicks on the view are kept for
+  /// `take_view_click`.
   pub fn build(&mut self, build: DeveloperBuild<'_>) -> DeveloperFrame {
     let began: Instant = Instant::now();
     let DeveloperBuild {
@@ -310,7 +311,7 @@ impl DeveloperLayer {
       camera,
       loading,
       panels: mut views,
-      mut bar,
+      mut menu_bar,
       notice,
     } = build;
     let scale: f32 = view.get_scale();
@@ -337,7 +338,7 @@ impl DeveloperLayer {
       );
     }
 
-    // The picture is the loading view's alone: let go with it, its texture freed.
+    // The image is the loading view's alone: let go with it, its texture freed.
     if loading.is_none() {
       self.loading_picture = None;
     }
@@ -354,38 +355,38 @@ impl DeveloperLayer {
     let is_popup_open: bool = egui::Popup::is_any_open(&self.context);
     let console: &mut DeveloperConsole = &mut self.console;
     let panels: &mut DeveloperPanels = &mut self.panels;
-    let picture: Option<&egui::TextureHandle> = self.loading_picture.as_ref();
+    let image: Option<&egui::TextureHandle> = self.loading_picture.as_ref();
     let toast: Option<&DeveloperToast> = self.toast.as_ref();
     let mut view_click: Option<egui::Pos2> = None;
-    let mut room: DeveloperRoom = DeveloperRoom::default();
+    let mut work_area: DeveloperWorkArea = DeveloperWorkArea::default();
     let output: egui::FullOutput = self.context.run_ui(input, |ui| {
       let height: f32 = ui.ctx().content_rect().height();
       let fill: egui::Color32 = egui::Color32::from_black_alpha(220);
 
-      // Painted first, so the bar and the drawer show over it.
+      // Painted first, so the menu bar and the drawer show over it.
       if let Some(loading) = loading {
-        Self::show_loading(ui, loading, picture);
+        Self::show_loading(ui, loading, image);
       }
 
-      // The bar is tools mode's own strip across the top; leaving tools mode closes a menu open in it, as egui lets go
-      // of a popup not shown.
-      room.bar = is_tools.then(|| {
-        egui::Panel::top("developer_bar")
+      // The menu bar is tools mode's own strip across the top; leaving tools mode closes a menu open in it, as egui
+      // lets go of a popup not shown.
+      work_area.menu_bar = is_tools.then(|| {
+        egui::Panel::top("developer_menu_bar")
           .frame(egui::Frame::new().fill(fill).inner_margin(4.0))
           .show(ui, |ui| {
-            if let Some(bar) = bar.as_deref_mut() {
-              DeveloperBarView::show(ui, bar);
+            if let Some(menu_bar) = menu_bar.as_deref_mut() {
+              DeveloperMenuBarView::show(ui, menu_bar);
             }
           })
           .response
           .rect
       });
-      // A drawer under the bar, full width, as X-Ray's, id Tech's and Unreal's consoles open, shown whole at once at a
-      // fixed height: a panel sized from its content would shrink by its margin every frame. Closing it is the console
-      // key's or Escape's.
+      // A drawer under the menu bar, full width, as X-Ray's, id Tech's and Unreal's consoles open, shown whole at once
+      // at a fixed height: a panel sized from its content would shrink by its margin every frame. Closing it is the
+      // console key's or Escape's.
       let mut suggestions: Option<egui::Rect> = None;
 
-      room.drawer = is_open.then(|| {
+      work_area.drawer = is_open.then(|| {
         egui::Panel::top("developer_console")
           .exact_size(height * Self::CONSOLE_SHARE)
           .frame(egui::Frame::new().fill(fill).inner_margin(8.0))
@@ -393,57 +394,60 @@ impl DeveloperLayer {
           .response
           .rect
       });
-      room.suggestions = suggestions;
-      // What the bar and the drawer leave, the one room everything below them takes.
-      room.free = ui.available_rect_before_wrap();
+      work_area.suggestions = suggestions;
+      // What the menu bar and the drawer leave, the one work area everything below them takes.
+      work_area.free = ui.available_rect_before_wrap();
 
       // Over the load's view too: whoever sits at the machine is told from the start.
       if loading.is_some() {
-        room.notice = notice.map(|notice| Self::show_notice(ui, room.free, None, notice));
+        work_area.notice = notice.map(|notice| Self::show_notice(ui, work_area.free, None, notice));
 
         return;
       }
 
-      room.frame = Self::show_block(
+      work_area.frame = Self::show_block(
         ui,
         "developer_frame",
         egui::Align2::LEFT_TOP,
-        egui::vec2(8.0, room.free.top() + 8.0),
+        egui::vec2(8.0, work_area.free.top() + 8.0),
         frame,
       );
-      room.camera = Self::show_block(
+      work_area.camera = Self::show_block(
         ui,
         "developer_camera",
         egui::Align2::RIGHT_BOTTOM,
         egui::vec2(-8.0, -8.0),
         camera,
       );
-      room.notice = notice.map(|notice| Self::show_notice(ui, room.free, room.frame, notice));
+      work_area.notice = notice.map(|notice| Self::show_notice(ui, work_area.free, work_area.frame, notice));
       // The panels start under the lower of the frame readout and the notice, so they cover neither.
-      let top: f32 = [room.frame, room.notice]
+      let top: f32 = [work_area.frame, work_area.notice]
         .into_iter()
         .flatten()
         .map(|shown| shown.bottom())
-        .fold(room.free.top(), f32::max);
-      // A window too short for both readouts leaves the panels no height, never a room turned upside down.
-      let bottom: f32 = room.camera.map_or(room.free.bottom(), |camera| camera.top()).max(top);
+        .fold(work_area.free.top(), f32::max);
+      // A window too short for both readouts leaves the panels no height, never a work area turned upside down.
+      let bottom: f32 = work_area
+        .camera
+        .map_or(work_area.free.bottom(), |camera| camera.top())
+        .max(top);
 
-      room.panels = egui::Rect::from_x_y_ranges(room.free.x_range(), top..=bottom);
+      work_area.panels = egui::Rect::from_x_y_ranges(work_area.free.x_range(), top..=bottom);
 
-      panels.show(ui.ctx(), room.panels, &mut views);
+      panels.show(ui.ctx(), work_area.panels, &mut views);
 
       // Kept only while the drawer is shut (`toast`), whose log shows every answer while it is open.
       if let Some(toast) = toast {
-        Self::show_toast(ui, room.free, toast);
+        Self::show_toast(ui, work_area.free, toast);
       }
 
       if (is_open || is_tools) && !is_popup_open {
-        view_click = Self::find_view_click(ui, room.free);
+        view_click = Self::find_view_click(ui, work_area.free);
       }
     });
     let ran: Instant = Instant::now();
 
-    self.room = room;
+    self.work_area = work_area;
     self.view_click = view_click
       .map(|at| DeveloperViewClick { x: at.x, y: at.y })
       .or(self.view_click);
@@ -464,18 +468,18 @@ impl DeveloperLayer {
     frame
   }
 
-  /// Paints `loading` over all of `ui`: an opaque backing, `picture` fitted above centre when present, as X-Ray shows
+  /// Paints `loading` over all of `ui`: an opaque backing, `image` fitted above centre when present, as X-Ray shows
   /// its level logo, then the title over a progress bar and the detail line.
-  fn show_loading(ui: &egui::Ui, loading: &DeveloperLoading, picture: Option<&egui::TextureHandle>) {
+  fn show_loading(ui: &egui::Ui, loading: &DeveloperLoading, image: Option<&egui::TextureHandle>) {
     let screen: egui::Rect = ui.ctx().content_rect();
     let painter: &egui::Painter = ui.painter();
 
     painter.rect_filled(screen, 0.0, egui::Color32::from_gray(10));
 
-    // The text sits in the screen's lower part with a picture, its middle without.
-    let center: egui::Pos2 = match picture {
-      Some(picture) => {
-        let size: egui::Vec2 = picture.size_vec2();
+    // The text sits in the screen's lower part with an image, its middle without.
+    let center: egui::Pos2 = match image {
+      Some(image) => {
+        let size: egui::Vec2 = image.size_vec2();
         let room: egui::Vec2 = egui::vec2(screen.width() * 0.8, screen.height() * 0.62);
         let scale: f32 = (room.x / size.x).min(room.y / size.y);
         let shown: egui::Rect = egui::Rect::from_center_size(
@@ -484,7 +488,7 @@ impl DeveloperLayer {
         );
 
         painter.image(
-          picture.id(),
+          image.id(),
           shown,
           egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
           egui::Color32::WHITE,
@@ -557,8 +561,8 @@ impl DeveloperLayer {
     self.view_click.take()
   }
 
-  /// Returns where a left click landed on `free`, the area the bar and drawer leave, using egui's hit test. The area is
-  /// one widget beneath every window, readout and popup, so clicks on those never count.
+  /// Returns where a left click landed on `free`, the area the menu bar and drawer leave, using egui's hit test. The
+  /// area is one widget beneath every window, readout and popup, so clicks on those never count.
   fn find_view_click(ui: &mut egui::Ui, free: egui::Rect) -> Option<egui::Pos2> {
     let response: egui::Response = ui.interact(free, egui::Id::unique("developer_view"), egui::Sense::click());
 

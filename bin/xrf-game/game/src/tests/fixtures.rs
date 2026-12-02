@@ -62,8 +62,8 @@ use crate::state::game_state::GameState;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::timing::game_main_times::GameMainTimes;
-use crate::view::game_followed::GameFollowed;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
+use crate::view::game_view_target::GameViewTarget;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_view::GameWeatherView;
 
@@ -79,8 +79,9 @@ impl LoopObserver<GameState> for CommandCount {
   fn on_step(&mut self, _: &LoopStepper<GameState>) {}
 }
 
-/// Unchanged actor viewpoint for lends that read nothing of it.
-pub(crate) static ACTOR_VIEW: LazyLock<Arc<GameViewpoint>> = LazyLock::new(|| Arc::new(GameViewpoint::default()));
+/// Unchanged camera manager for lends that read nothing of it.
+pub(crate) static ACTOR_VIEW: LazyLock<Arc<GameCameraManager>> =
+  LazyLock::new(|| Arc::new(GameCameraManager::default()));
 
 /// Empty overlay set for lends that read nothing of it.
 pub(crate) static NOTHING_DRAWN: BTreeSet<GameDrawKind> = BTreeSet::new();
@@ -92,9 +93,9 @@ pub(crate) static UNTIMED: LazyLock<GameMainTimes> = LazyLock::new(GameMainTimes
 pub(crate) static NOTHING_TOLD: LazyLock<GameAlifeHistory> = LazyLock::new(GameAlifeHistory::default);
 
 /// View double that plays and reports no weather, picks nothing and shows no level to hear.
-pub(crate) struct StillView;
+pub(crate) struct StubView;
 
-impl GameWeatherView for StillView {
+impl GameWeatherView for StubView {
   fn play_weather(&self, _: WorldWeatherPlay, _: WorldWeatherTransition) {}
 
   fn play_weather_effect(&self, _: Option<&str>) {}
@@ -104,7 +105,7 @@ impl GameWeatherView for StillView {
   }
 }
 
-impl GamePickView for StillView {
+impl GamePickView for StubView {
   fn pick(&self, _: DeveloperViewClick) -> Receiver<XrfResult<RenderPick>> {
     let (reply, answer) = mpsc::channel();
 
@@ -115,7 +116,7 @@ impl GamePickView for StillView {
   }
 }
 
-impl GameSoundView for StillView {
+impl GameSoundView for StubView {
   fn report_sound(&self) -> Option<WorldSceneSound> {
     None
   }
@@ -125,7 +126,7 @@ impl GameSoundView for StillView {
   }
 }
 
-/// Creates a panel lend with no game, still views, no click, nothing inspected and no memory read, over `settings` and
+/// Creates a panel lend with no game, stub views, no click, nothing inspected and no memory read, over `settings` and
 /// `frame_times`, for a test to override fields.
 pub(crate) fn create_lent<'a>(
   settings: &'a GameSettingsStore,
@@ -134,9 +135,9 @@ pub(crate) fn create_lent<'a>(
   GamePanelContext {
     settings,
     frame_times,
-    weather_view: &StillView,
-    pick_view: &StillView,
-    sound_view: &StillView,
+    weather_view: &StubView,
+    pick_view: &StubView,
+    sound_view: &StubView,
     game_loop: None,
     pace: None,
     weather: None,
@@ -194,7 +195,7 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
     at: Instant::now(),
     game,
     view: GamePresentationStatusView {
-      followed: GameFollowed::Actor,
+      view_target: GameViewTarget::Actor,
       camera: None,
       drawn: BTreeSet::new(),
       debug_view: GameDebugView::Final,
@@ -224,11 +225,11 @@ pub(crate) fn console() -> GameConsole {
 }
 
 /// Runs `line` in `console` with default settings, panels and window input, plus `game_loop` with still weather and
-/// music and `viewpoint` when it runs.
+/// music and `camera_manager` when it runs.
 pub(crate) fn run_line(
   console: &mut GameConsole,
   game_loop: Option<&GameLoop<GameState>>,
-  viewpoint: &Arc<GameViewpoint>,
+  camera_manager: &Arc<GameCameraManager>,
   line: &str,
 ) -> ConsoleReply {
   let mut settings: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
@@ -244,11 +245,11 @@ pub(crate) fn run_line(
       alife_history: &NOTHING_TOLD,
       weather: GameConsoleWeather {
         weather: &mut weather,
-        view: &StillView,
+        view: &StubView,
       },
-      music: GameConsoleMusic { view: &StillView },
+      music: GameConsoleMusic { view: &StubView },
       frame_times: &frame_times,
-      viewpoint,
+      camera_manager,
     }),
     line,
   )

@@ -16,8 +16,6 @@ use crate::host::game_host::GameHost;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
-use crate::look::game_object_looks::GameObjectLooks;
-use crate::look::game_object_provider::GameObjectProvider;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::render::game_view::GameView;
 use crate::session::game_recording_request::GameRecordingRequest;
@@ -28,8 +26,10 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 use crate::state::game_view_provider::GameViewProvider;
-use crate::view::game_followed::GameFollowed;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
+use crate::view::game_view_target::GameViewTarget;
+use crate::visual::game_object_provider::GameObjectProvider;
+use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 
@@ -47,11 +47,11 @@ pub(crate) struct GameRunning {
   bindings: GameBindings,
   /// Run host, used to open the next level and read by the developer panels for audio.
   host: GameHost,
-  /// View follow target, drawn by the view provider and used to place footsteps.
-  viewpoint: Arc<GameViewpoint>,
-  /// Object looks shared with the world object provider, which the developer tools read to tell drawn objects from
+  /// View target, drawn by the view provider and used to place footsteps.
+  camera_manager: Arc<GameCameraManager>,
+  /// Object visuals shared with the world object provider, which the developer tools read to tell drawn objects from
   /// others.
-  looks: Arc<GameObjectLooks>,
+  object_visuals: Arc<GameObjectVisuals>,
   /// Shown level as the load named it, used to name and mark screenshots.
   level: String,
   /// Seed the game was created with, kept so presentation reads it without asking the loop.
@@ -63,9 +63,9 @@ pub(crate) struct GameRunning {
 }
 
 impl GameRunning {
-  /// Starts the loop over the `session` state from now and shows its level in `view` through `viewpoint`, with the look
-  /// starting where the player faces. Keys are bound with the input `settings` over the tree controls, and audio
-  /// volumes are set before the level is first heard.
+  /// Starts the loop over the `session` state from now and shows its level in `view` through `camera_manager`, with the
+  /// control rotation starting where the player faces. Keys are bound with the input `settings` over the tree controls,
+  /// and audio volumes are set before the level is first heard.
   ///
   /// # Errors
   ///
@@ -73,7 +73,7 @@ impl GameRunning {
   pub(crate) fn start(
     session: GameSession,
     view: &GameView,
-    viewpoint: &Arc<GameViewpoint>,
+    camera_manager: &Arc<GameCameraManager>,
     settings: &GameSettings,
   ) -> XrfResult<Self> {
     let GameSession {
@@ -83,7 +83,7 @@ impl GameRunning {
       state,
       footsteps,
       controls,
-      looks,
+      object_visuals,
       loop_session,
       recording,
       level,
@@ -91,7 +91,7 @@ impl GameRunning {
     let seed: u64 = state.progress.seed;
     let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
-    viewpoint.get_look().face(state.movement.get_heading());
+    camera_manager.get_control_rotation().face(state.movement.get_heading());
 
     let game_loop: GameLoop<GameState> =
       GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, loop_session)?;
@@ -100,12 +100,12 @@ impl GameRunning {
       source,
       Arc::new(GameViewProvider::new(
         Arc::clone(game_loop.get_snapshots()),
-        Arc::clone(viewpoint),
+        Arc::clone(camera_manager),
         WorldHostCamera::default(),
       )),
       Arc::new(GameObjectProvider::new(
         Arc::clone(game_loop.get_snapshots()),
-        Arc::clone(&looks),
+        Arc::clone(&object_visuals),
       )),
     );
     let names: GameWeatherNames = environment.as_deref().map(GameWeatherNames::read).unwrap_or_default();
@@ -123,8 +123,8 @@ impl GameRunning {
       bindings: GameBindings::new(&controls, &settings.input),
       controls,
       host,
-      viewpoint: Arc::clone(viewpoint),
-      looks,
+      camera_manager: Arc::clone(camera_manager),
+      object_visuals,
       level,
       seed,
       recording,
@@ -177,7 +177,8 @@ impl GameRunning {
     self.game_loop.get_snapshots().get_pace()
   }
 
-  /// Returns the replayed player heading for the look to follow; `None` once the replay ended or without a replay.
+  /// Returns the replayed player heading for the control rotation to follow; `None` once the replay ended or without a
+  /// replay.
   pub(crate) fn get_replayed_heading(&self) -> Option<MovementHeading> {
     if !self.game_loop.is_replaying() {
       return None;
@@ -205,9 +206,9 @@ impl GameRunning {
     &self.host.get_audio().server
   }
 
-  /// Returns the presentation object looks the world object provider draws by.
-  pub(crate) fn get_looks(&self) -> &GameObjectLooks {
-    &self.looks
+  /// Returns the presentation object visuals the world object provider draws by.
+  pub(crate) fn get_object_visuals(&self) -> &GameObjectVisuals {
+    &self.object_visuals
   }
 
   /// Returns the shown level weather as presentation last asked it.
@@ -221,7 +222,7 @@ impl GameRunning {
   }
 
   /// Lends the running game to a console line: loop, weather and level music through `view`, recent frame times, view
-  /// follow target and A-Life history.
+  /// view target and A-Life history.
   pub(crate) fn lend_console<'a>(&'a mut self, view: &'a GameView) -> GameConsoleGame<'a> {
     GameConsoleGame {
       game_loop: &self.game_loop,
@@ -232,7 +233,7 @@ impl GameRunning {
       },
       music: GameConsoleMusic { view },
       frame_times: view.get_frame_times(),
-      viewpoint: &self.viewpoint,
+      camera_manager: &self.camera_manager,
     }
   }
 
@@ -257,7 +258,7 @@ impl GameRunning {
   /// the feet when the view is elsewhere, and records A-Life events with their tick. Object switching changes nothing
   /// here; the world object provider draws online objects from frame poses.
   pub(crate) fn play_events(&mut self) {
-    let is_actor_heard: bool = self.viewpoint.get_followed() == GameFollowed::Actor;
+    let is_actor_heard: bool = self.camera_manager.get_view_target() == GameViewTarget::Actor;
 
     for told in self.game_loop.get_events().take() {
       match told.event {

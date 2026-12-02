@@ -4,12 +4,12 @@ use xrf_gamemtl::GameMtlFile;
 use xrf_level_source::LevelAudio;
 
 use crate::host::game_configs::GameConfigs;
-use crate::host::game_tree::GameTree;
+use crate::host::game_file_system::GameFileSystem;
 
 /// Tree data read once and kept for every game and level: the mounted tree, configs, game materials and the audio
-/// server. It outlives each game and level, like the window and renderer (`GameShell`).
+/// server. It outlives each game and level, like the window and renderer (`GameApp`).
 pub struct GameHost {
-  tree: GameTree,
+  tree: GameFileSystem,
   configs: Arc<GameConfigs>,
   materials: Arc<GameMtlFile>,
   audio: LevelAudio,
@@ -17,7 +17,7 @@ pub struct GameHost {
 
 impl GameHost {
   /// Creates the host of `tree` with its `configs`, `materials` and `audio`.
-  pub fn new(tree: GameTree, configs: GameConfigs, materials: GameMtlFile, audio: LevelAudio) -> Self {
+  pub fn new(tree: GameFileSystem, configs: GameConfigs, materials: GameMtlFile, audio: LevelAudio) -> Self {
     Self {
       tree,
       configs: Arc::new(configs),
@@ -26,7 +26,7 @@ impl GameHost {
     }
   }
 
-  pub fn get_tree(&self) -> &GameTree {
+  pub fn get_file_system(&self) -> &GameFileSystem {
     &self.tree
   }
 

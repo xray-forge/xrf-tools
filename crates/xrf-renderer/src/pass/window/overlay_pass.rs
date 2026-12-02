@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, PipelineMap, RasterContext, RenderPipelineDescription, VertexLayout};
 
-use crate::host::render_bundle::RenderBundle;
+use crate::host::render_resources::RenderResources;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::window::overlay_draw::OverlayDraw;
 use crate::pass::window::overlay_parameters::OverlayParameters;
@@ -29,13 +29,13 @@ impl OverlayPass {
     queue: &wgpu::Queue,
     source: PipelineSource<'_>,
     view_layout: &wgpu::BindGroupLayout,
-    bundle: &dyn RenderBundle,
+    resources: &dyn RenderResources,
   ) -> Self {
     let device: &wgpu::Device = source.device;
 
     let layout: wgpu::BindGroupLayout = OverlayParameters::create_layout(device);
     let atlas_layout: wgpu::BindGroupLayout = Self::create_atlas_layout(device);
-    let atlas: Option<wgpu::BindGroup> = HelperIconAtlas::new(device, queue, bundle)
+    let atlas: Option<wgpu::BindGroup> = HelperIconAtlas::new(device, queue, resources)
       .inspect_err(|error| log::error!("Helper icons not drawn: {error}"))
       .ok()
       .map(|atlas| {

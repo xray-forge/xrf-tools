@@ -73,7 +73,7 @@ impl GpuState {
     let GpuSources {
       shaders,
       workers,
-      bundle,
+      resources,
       store,
     } = sources;
     let KeptPipelines {
@@ -105,7 +105,7 @@ impl GpuState {
     let build: PassBuild<'_> = PassBuild {
       source,
       queue: &queue,
-      bundle,
+      resources,
       view: &view,
       scene: &scene,
       texture: &texture,
@@ -129,7 +129,7 @@ impl GpuState {
         image: PassBuild::join(image)?,
         present: PresentPass::new(source, &view),
         backdrop: BackdropPass::new(source),
-        overlay: OverlayPass::new(&queue, source, &view, bundle),
+        overlay: OverlayPass::new(&queue, source, &view, resources),
         weather_textures: WeatherTextureCache::new(&device, &queue, workers),
         grids: HashMap::new(),
         grid_failures: HashMap::new(),

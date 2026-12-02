@@ -43,7 +43,7 @@ impl ImagePasses {
     let PassBuild {
       source,
       queue,
-      bundle,
+      resources,
       view,
       ..
     } = build;
@@ -51,7 +51,7 @@ impl ImagePasses {
     std::thread::scope(|threads| {
       let bloom = threads.spawn(move || BloomPass::new(source));
       let fxaa = threads.spawn(move || FxaaPass::new(source));
-      let smaa = threads.spawn(move || SmaaPass::new(queue, source, bundle));
+      let smaa = threads.spawn(move || SmaaPass::new(queue, source, resources));
       let temporal = threads.spawn(move || TemporalPass::new(source, view));
       let fsr = threads.spawn(move || FsrPass::new(source));
       let upscale = threads.spawn(move || UpscalePass::new(source));

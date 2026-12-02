@@ -12,7 +12,7 @@ use crate::read::hooks::game_hooks_read::GameHooksRead;
 use crate::session::game_session::GameSession;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{console, run_line, start_loop, state, wait_line};
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Creates the test game with every hook point the game registers at start.
 fn hooked() -> GameState {
@@ -34,8 +34,8 @@ fn split_lines(answer: &ConsoleAnswer) -> Vec<Vec<String>> {
 #[test]
 fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
   let game: GameLoop<GameState> = start_loop(hooked(), LoopSession::default());
-  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
-  let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console(), Some(&game), &viewpoint, "hooks"));
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
+  let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console(), Some(&game), &camera_manager, "hooks"));
   let registered: Vec<HookListing> = GameSession::create_hooks().expect("the game's hooks").list();
 
   assert!(!answer.is_failed, "{answer:?}");
@@ -91,8 +91,8 @@ fn says_a_point_a_script_replaced() {
 
 #[test]
 fn answers_no_game_runs_while_the_level_opens() {
-  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
-  let mut reply: ConsoleReply = run_line(&mut console(), None, &viewpoint, "hooks");
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
+  let mut reply: ConsoleReply = run_line(&mut console(), None, &camera_manager, "hooks");
 
   assert!(wait_line(&mut reply).is_failed);
 }

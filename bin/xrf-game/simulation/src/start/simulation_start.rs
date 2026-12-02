@@ -11,8 +11,8 @@ use xrf_random::{RandomAddress, RandomStream};
 use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::character::simulation_characters::SimulationCharacters;
+use crate::condlist::simulation_info_portions::SimulationInfoPortions;
 use crate::config::simulation_config::SimulationConfig;
-use crate::facts::simulation_facts::SimulationFacts;
 use crate::squad::squad_description::SquadDescription;
 use crate::start::simulation_place::SimulationPlace;
 use crate::start::simulation_start_report::SimulationStartReport;
@@ -212,7 +212,7 @@ impl SimulationStart<'_> {
   fn pick_spawn_point<'a>(&self, squad: &'a SquadDescription, id: ObjectId) -> Option<&'a str> {
     let mut random: RandomStream = RandomStream::new(self.seed, Self::address(Self::SPAWN_POINT_DOMAIN, id));
 
-    SimulationFacts::default().pick(&squad.spawn_point, self.hooks, &mut random)
+    SimulationInfoPortions::default().pick(&squad.spawn_point, self.hooks, &mut random)
   }
 
   /// Draws squad `id`'s members: each fixed member once, then `npc_in_squad` random members, repeats weighting draws

@@ -19,7 +19,7 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{StillView, console, create_lent, lend_play, state};
+use crate::tests::fixtures::{StubView, console, create_lent, lend_play, state};
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
@@ -68,7 +68,7 @@ fn create_weather() -> GameWeather {
     effects: names(&["fx_rain"]),
   });
 
-  weather.play(&StillView, "w_rain1", WorldWeatherTransition::Cut);
+  weather.play(&StubView, "w_rain1", WorldWeatherTransition::Cut);
   weather
 }
 

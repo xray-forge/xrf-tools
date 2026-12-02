@@ -1,7 +1,7 @@
 # xrf-renderer-host
 
 Host-side pieces for [xrf-renderer](../xrf-renderer/README.md): window hosts for viewports, the renderer's file
-bundle, texture resolution, and the on-disk pipeline cache. It has no application shell, so the desktop app and other
+resources, texture resolution, and the on-disk pipeline cache. It has no application shell, so the desktop app and other
 native hosts build their renderer from the same pieces.
 
 ## Windows
@@ -25,10 +25,10 @@ To close it, detach its viewports, wait for `RenderQueue::wait_handled`, then dr
 thread. Dropping it while a host is held leaks the window and logs an error. Pass a clone for cheaply cloned window
 types such as SDL's. It supports Win32 windows only.
 
-## Bundle
+## Resources
 
-`PackagedBundle::locate(resource_dir)` reads the renderer bundle from `resources/renderer` in a packaged application,
-or from the renderer checkout (`RENDER_BUNDLE_SOURCE`) in development builds, and logs which it used.
+`PackagedRenderResources::locate(resource_dir)` reads the renderer resources from `resources/renderer` in a packaged
+application, or from the renderer checkout (`RENDER_RESOURCES_SOURCE`) in development builds, and logs which it used.
 
 ## Textures
 

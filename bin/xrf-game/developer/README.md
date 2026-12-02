@@ -9,20 +9,20 @@ panels open as windows over the game.
 ## How it works
 
 The layer uses egui's core alone, with no integration crate. The game feeds it platform events on the main thread and
-calls `DeveloperLayer::build` with a `DeveloperBuild` (view, readouts, open panels, bar, loading view). The build
+calls `DeveloperLayer::build` with a `DeveloperBuild` (view, readouts, open panels, menu bar, loading view). The build
 returns a `DeveloperFrame`: tessellated meshes and texture changes as the renderer's `RenderLayer` types, drawn by the
 renderer's layer pass at the end of the window pass. `get_build_times` reports the egui run and tessellation cost.
 
-Each build lays out its parts once from the top (`DeveloperRoom`, `get_room`): the bar, the drawer, the two readouts,
-an optional notice beside the frame readout, and the panel room between the readouts. Panels give way in height, so
-they never cover a readout or the notice.
+Each build lays out its parts once from the top (`DeveloperWorkArea`, `get_work_area`): the menu bar, the drawer, the
+two readouts, an optional notice beside the frame readout, and the panel area between the readouts. Panels give way in
+height, so they never cover a readout or the notice.
 
 Rules the game relies on:
 
 - Mouse positions arrive in window coordinates and are converted to egui points with the window's pixel density and
   scale.
 - Texture changes must reach the renderer before the layer that uses them, and none may be skipped.
-- Models (`DeveloperBar`, `DeveloperToast`, `DeveloperLog`, panel models) name no egui type; views draw them.
+- Models (`DeveloperMenuBar`, `DeveloperToast`, `DeveloperLog`, panel models) name no egui type; views draw them.
 
 ## Keyboard and mouse
 
@@ -40,15 +40,15 @@ Rules the game relies on:
 While the drawer is open or tools mode is on, the layer takes every keyboard and mouse event, and the game frees the
 cursor and accepts text. With the drawer shut, only a panel's field can take typing.
 
-A left click on free room (no panel, readout or menu) while the drawer is open or tools mode is on, and no load shows,
-belongs to the view: it is kept in points (`DeveloperViewClick`) for the game to pick by (`take_view_click`). A click
-while a menu or list is open only closes it.
+A left click on the free work area (no panel, readout or menu) while the drawer is open or tools mode is on, and no load
+shows, belongs to the view: it is kept in points (`DeveloperViewClick`) for the game to pick by (`take_view_click`). A
+click while a menu or list is open only closes it.
 
 ## Parts
 
-- **Menu bar** (`DeveloperBar`, drawn by `DeveloperBarView`): shown in tools mode only. Menus hold items with a label,
-  the console line a click asks for (shown as its hint) and an optional check. A click keeps the line for the game
-  (`take_asked`) and closes the menu; leaving tools mode closes an open menu.
+- **Menu bar** (`DeveloperMenuBar`, drawn by `DeveloperMenuBarView`): shown in tools mode only. Menus hold items with a
+  label, the console line a click asks for (shown as its hint) and an optional check. A click keeps the line for the
+  game (`take_asked`) and closes the menu; leaving tools mode closes an open menu.
 - **Toast** (`DeveloperToast`): the answer of a line the game's tools ran, shown 4 s at the bottom middle while the
   drawer is shut, in the error colour on failure. The next toast replaces it; opening the drawer dismisses it.
 - **Notice** (`DeveloperBuild::notice`): text the game gives, such as window input being off, shown in the warning
@@ -66,11 +66,11 @@ while a menu or list is open only closes it.
 - **Panels** (`DeveloperPanels`, each a `DeveloperPanel` of a `DeveloperPanelKind`): the game owns each view, lends open
   panels to each build (`DeveloperBuild::panels`) and takes back those closed (`take_closed`). Open panels form a row
   from the right in opening order (`DeveloperPanelRow`); each is as wide as its content has been since it opened, and a
-  row wider than the room squeezes its widest panels, which then scroll sideways. A panel dragged by its title floats
-  until shut. Panels take the mouse only while the drawer is open or tools mode is on. Sections open and shut under
-  headers (`DeveloperSection`); a read of the running game shows its age (`DeveloperAnswerAge`).
+  row wider than the work area squeezes its widest panels, which then scroll sideways. A panel dragged by its title
+  floats until shut. Panels take the mouse only while the drawer is open or tools mode is on. Sections open and shut
+  under headers (`DeveloperSection`); a read of the running game shows its age (`DeveloperAnswerAge`).
 - **Loading view** (`DeveloperLoading`: title, progress from 0 to 1, detail line): drawn over the whole window while a
-  level loads, with the bar and drawer above it. A picture from `set_loading_picture` (`DeveloperPicture`, RGBA) shows
+  level loads, with the menu bar and drawer above it. An image from `set_loading_picture` (`DeveloperImage`, RGBA) shows
   above the progress bar and is freed after the first build without a loading view.
 
 Shared panel controls: `DeveloperField` (one-line text field that answers on Enter), `DeveloperCombo` (list with an

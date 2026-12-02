@@ -42,7 +42,7 @@ impl GameSettingsCommands {
     registry.register(ConsoleCommand::new(
       "sensitivity",
       "<radians a count>",
-      "shows or sets how far a count of the mouse turns the look, in X-Ray's mouse_sens place",
+      "shows or sets how far a count of the mouse turns the view, in X-Ray's mouse_sens place",
       |state: &mut GameConsoleState<'_>, argument| state.set_or_show(GameConsoleState::SENSITIVITY, argument),
     ));
   }

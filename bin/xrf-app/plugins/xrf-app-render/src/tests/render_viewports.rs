@@ -14,8 +14,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::create_test_pool;
 use xrf_material::XraySurfaceDescriptor;
 use xrf_renderer::{
-  RenderAssetSource, RenderBundle, RenderCommand, RenderLevelDetails, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderQueue, RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, RenderWorkers,
+  RenderAssetSource, RenderCommand, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
+  RenderQueue, RenderResources, RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, RenderWorkers,
   SurfaceTargetUnsafe,
 };
 use xrf_visual::{LightsDescription, SectorPackage};
@@ -25,10 +25,10 @@ use crate::renderer::Renderer;
 use crate::viewport::{RenderViewports, ViewportShows};
 use crate::world::WorldState;
 
-/// A bundle holding nothing.
-struct EmptyBundle;
+/// Render resources holding nothing.
+struct EmptyRenderResources;
 
-impl RenderBundle for EmptyBundle {
+impl RenderResources for EmptyRenderResources {
   fn read_bundled(&self, path: &str) -> XrfResult<Vec<u8>> {
     Err(XrfError::new_not_found_error(path))
   }
@@ -129,7 +129,7 @@ fn create_units() -> Units {
   let world: WorldState = WorldState::new(workers.clone());
   let renderer: Renderer = Renderer::new(RenderQueue::new(
     workers,
-    Arc::new(EmptyBundle),
+    Arc::new(EmptyRenderResources),
     world.as_render_world(),
   ));
   let shows: ViewportShows = ViewportShows::new(world.clone());
@@ -147,7 +147,7 @@ fn create_recording_viewports() -> (RenderViewports, Receiver<RenderCommand>) {
   let workers: RenderWorkers = RenderWorkers::new(pool);
   let world: WorldState = WorldState::new(workers.clone());
   let (queue, commands): (RenderQueue, Receiver<RenderCommand>) =
-    RenderQueue::new_recording(workers, Arc::new(EmptyBundle), world.as_render_world());
+    RenderQueue::new_recording(workers, Arc::new(EmptyRenderResources), world.as_render_world());
   let shows: ViewportShows = ViewportShows::new(world.clone());
 
   (RenderViewports::new(Renderer::new(queue), world, shows), commands)

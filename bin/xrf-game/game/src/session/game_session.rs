@@ -24,17 +24,13 @@ use xrf_world::WorldLevelSource;
 
 use crate::host::game_alife_config::GameAlifeConfig;
 use crate::host::game_configs::GameConfigs;
+use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::host::game_player_config::GamePlayerConfig;
-use crate::host::game_tree::GameTree;
 use crate::input::game_controls::GameControls;
 use crate::level::game_level::GameLevel;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
-use crate::look::game_creature_looks::GameCreatureLooks;
-use crate::look::game_object_look::GameObjectLook;
-use crate::look::game_object_looks::GameObjectLooks;
-use crate::look::game_rest_poses::GameRestPoses;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
@@ -50,6 +46,10 @@ use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::time::game_time::GameTime;
+use crate::visual::game_creature_visuals::GameCreatureVisuals;
+use crate::visual::game_idle_poses::GameIdlePoses;
+use crate::visual::game_object_visual::GameObjectVisual;
+use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// Everything a load opens before the loop steps: the host (tree, configs, materials, audio server), the world level
 /// source and the game state. It knows nothing of the window, render thread or loop.
@@ -66,7 +66,7 @@ pub struct GameSession {
   /// Tree controls, under the player bindings.
   pub controls: GameControls,
   /// Looks of online objects, used by presentation to place them in the level.
-  pub looks: Arc<GameObjectLooks>,
+  pub object_visuals: Arc<GameObjectVisuals>,
   /// Loop command source and watcher: live and unwatched unless the request records or replays. The loop starter sets
   /// whom it wakes.
   pub loop_session: LoopSession<GameState>,
@@ -89,7 +89,7 @@ impl GameSession {
   /// collision.
   pub(crate) fn open(
     request: &GameLoadRequest,
-    tree: GameTree,
+    tree: GameFileSystem,
     pool: &ThreadPool,
     progress: &GameLoadProgress,
   ) -> XrfResult<Self> {
@@ -188,7 +188,7 @@ impl GameSession {
       state,
       footsteps,
       controls: start.controls,
-      looks: Arc::new(start.looks),
+      object_visuals: Arc::new(start.object_visuals),
       loop_session,
       recording: request.recording.clone(),
       level: level_name.to_owned(),
@@ -243,7 +243,7 @@ impl GameSession {
   /// Reads what a new game starts with besides player movement: spawn objects and simulation start squads including the
   /// player, and A-Life from the tree `[alife]` over the spawn graph and simulation configs. The game starts on
   /// `level_name` with every draw keyed by `seed`.
-  fn read_start(tree: &GameTree, level_name: &str, seed: u64) -> XrfResult<GameStart> {
+  fn read_start(tree: &GameFileSystem, level_name: &str, seed: u64) -> XrfResult<GameStart> {
     let started: Instant = Instant::now();
     let spawn: GameSpawn = tree.read_spawn()?;
     let mut objects: ObjectRegistry = ObjectRegistry::of_spawn(&spawn.placed);
@@ -296,8 +296,8 @@ impl GameSession {
       clock.factor
     );
 
-    let poses: GameRestPoses = GameRestPoses::new();
-    let spawn_looks: GameObjectLooks = GameObjectLooks::of_spawn(&spawn.placed, &objects, &configs, &poses);
+    let poses: GameIdlePoses = GameIdlePoses::new();
+    let spawn_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&spawn.placed, &objects, &configs, &poses);
     let data: AlifeData = Self::read_alife_data(&configs, spawn);
     let hooks: HookRegistry = Self::create_hooks()?;
     let picker: SimulationCharacters<'_> = SimulationCharacters {
@@ -346,18 +346,18 @@ impl GameSession {
     Self::log_issues("Start", report.issues.iter());
 
     // Built once the start squads exist, as their members' looks come from their sections and characters.
-    let creature_looks: Vec<GameObjectLook> = GameCreatureLooks::list(
+    let creature_visuals: Vec<GameObjectVisual> = GameCreatureVisuals::list(
       &objects,
       configs.get_system().get_ltx(),
       &characters,
-      &spawn_looks,
+      &spawn_visuals,
       &poses,
     );
-    let looks: GameObjectLooks = spawn_looks.extended(creature_looks);
+    let object_visuals: GameObjectVisuals = spawn_visuals.extended(creature_visuals);
 
     log::info!(
       "{} of the game's objects can stand drawn, {} traders of {} specific characters",
-      looks.count(),
+      object_visuals.count(),
       objects.get_traders().len(),
       objects.get_used_characters().len()
     );
@@ -372,7 +372,7 @@ impl GameSession {
       player_config,
       controls,
       configs,
-      looks,
+      object_visuals,
     })
   }
 
@@ -413,7 +413,7 @@ impl GameSession {
 
   /// Reads the physics world of `level_name` with a mesh per game material. It takes a second or two for a large level,
   /// so it is built in parallel with the rest.
-  fn read_physics(tree: &GameTree, level_name: &str, materials: &GameMtlFile) -> XrfResult<PhysicsWorld> {
+  fn read_physics(tree: &GameFileSystem, level_name: &str, materials: &GameMtlFile) -> XrfResult<PhysicsWorld> {
     let started: Instant = Instant::now();
     let collision: LevelCformGeometry = tree.read_collision(level_name)?;
     let level: PhysicsLevel = PhysicsLevel::of_cform(&collision, materials)?;

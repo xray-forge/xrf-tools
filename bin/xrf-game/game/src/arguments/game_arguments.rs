@@ -8,7 +8,7 @@ use xrf_game_settings::GamePreset;
 
 use crate::arguments::game_mode_argument::GameModeArgument;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
-use crate::host::game_tree::GameTree;
+use crate::host::game_file_system::GameFileSystem;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
 use crate::session::game_load_request::GameLoadRequest;
@@ -99,7 +99,7 @@ impl GameArguments {
     let Some(level) = self.level.clone() else {
       return Err(XrfError::new_invalid_error(format!(
         "name the level to play with --level <name>: the tree has {}",
-        GameTree::mount(root)?.list_levels()?.join(", ")
+        GameFileSystem::mount(root)?.list_levels()?.join(", ")
       )));
     };
 

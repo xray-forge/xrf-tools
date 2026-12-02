@@ -14,7 +14,7 @@ use crate::panel::table::developer_table_column::DeveloperTableColumn;
 /// 4K window at scale 1.5, in points.
 pub(super) const SCREEN: egui::Vec2 = egui::vec2(2560.0, 1440.0);
 
-/// Panel room: under the bar, above the camera readout.
+/// Panel area: under the menu bar, above the camera readout.
 pub(super) const FREE: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 30.0), egui::pos2(2560.0, 1390.0));
 
 /// Allowed window width beyond its widest text: frame, margins and scroll bar.

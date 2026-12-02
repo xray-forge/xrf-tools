@@ -22,7 +22,7 @@ the app implements, and the thread pool it hands in.
 | `RenderEventSink`   | Where one viewport's `RenderViewportEvent`s go; in the app, the channel its page attached  |
 | `RenderWorld`       | What moves and plays, run on the render thread before each frame (`xrf-world`'s `World`)   |
 | `RenderCacheStore`  | Bytes kept between runs: the driver's compiled pipelines                                   |
-| `RenderBundle`      | The files the renderer ships beside its code, under `assets/` (`RENDER_BUNDLE_SOURCE`)     |
+| `RenderResources` | The files the renderer ships beside its code, under `assets/` (`RENDER_RESOURCES_SOURCE`) |
 | `RenderWorkers`     | The application's thread pool, which every loader reads and decodes on                     |
 
 `RenderWindowHost` is an `unsafe trait`. The surface target it returns must name a live window (or a layer drawn in
@@ -34,7 +34,7 @@ Level content (packed sectors, lights, spawns, grass, particles, weather) is rea
 
 ## The render thread
 
-`RenderQueue::new(workers, bundle, world)` is the entry point. It is cheap and touches no GPU until a viewport is
+`RenderQueue::new(workers, resources, world)` is the entry point. It is cheap and touches no GPU until a viewport is
 attached.
 
 - Every `RenderCommand` is a message to the render thread, the only thread touching the GPU. Clones reach the same

@@ -22,7 +22,7 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
-use crate::tests::fixtures::{StillView, console, create_lent, lend_play, silent_audio};
+use crate::tests::fixtures::{StubView, console, create_lent, lend_play, silent_audio};
 
 /// View double showing scene 1 playing `voices` at 09:30 game time, with a track, a channel, a refusal and the last
 /// joined audio side.
@@ -185,7 +185,7 @@ fn says_no_game_runs_and_reads_nothing_but_shows_the_volumes_to_set() {
     .expect("a volume");
   let shown: DeveloperAudio = fill_with(
     &mut GameAudioPanel::default(),
-    &StillView,
+    &StubView,
     None,
     Instant::now(),
     settings,
@@ -231,7 +231,7 @@ fn offers_the_levels_tracks_from_the_report_and_says_why_none_can_be_picked_with
 
   let level: DeveloperAudio = fill(
     &mut GameAudioPanel::default(),
-    &StillView,
+    &StubView,
     Some(&HearingServer),
     Instant::now(),
   );
@@ -304,9 +304,9 @@ fn says_no_level_is_shown_with_the_reads_age() {
   let mut panel: GameAudioPanel = GameAudioPanel::default();
   let start: Instant = Instant::now();
 
-  fill(&mut panel, &StillView, Some(&audio), start);
+  fill(&mut panel, &StubView, Some(&audio), start);
 
-  let shown: DeveloperAudio = fill(&mut panel, &StillView, Some(&audio), start + Duration::from_millis(100));
+  let shown: DeveloperAudio = fill(&mut panel, &StubView, Some(&audio), start + Duration::from_millis(100));
 
   assert_eq!(shown.absent.as_deref(), Some("No level shown: nothing is heard"));
   assert_eq!(

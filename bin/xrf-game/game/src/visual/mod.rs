@@ -1,0 +1,9 @@
+//! Visuals of online A-Life objects and the provider placing them in the world scene.
+
+pub(crate) mod game_creature_visuals;
+pub(crate) mod game_idle_poses;
+pub(crate) mod game_object_provider;
+pub(crate) mod game_object_visual;
+pub(crate) mod game_object_visuals;
+pub(crate) mod game_squad_place;
+pub(crate) mod spawn_id_index;

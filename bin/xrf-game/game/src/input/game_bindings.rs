@@ -10,8 +10,8 @@ use crate::input::game_controls::GameControls;
 use crate::input::game_key_names::GameKeyNames;
 
 /// Key bindings turning platform events into commands: the player's (`input.bindings`, `input.bindings_secondary`) over
-/// the tree's (`GameControls`). Keys bind by scancode, so layouts never move them; the mouse turns presentation's look
-/// (`GameLook`), not a command.
+/// the tree's (`GameControls`). Keys bind by scancode, so layouts never move them; the mouse turns presentation's
+/// control rotation (`GameControlRotation`), not a command.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameBindings {
   keys: HashMap<PlatformScancode, GameAction>,

@@ -17,8 +17,8 @@ use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::developer::game_bar::GameBar;
-use crate::developer::game_bar_context::GameBarContext;
+use crate::developer::game_menu_bar::GameMenuBar;
+use crate::developer::game_menu_bar_context::GameMenuBarContext;
 use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_sources::GamePanelSources;
 use crate::developer::game_readout_lines::GameReadoutLines;
@@ -33,12 +33,12 @@ use crate::read::presentation_status::game_presentation_status::GamePresentation
 use crate::run::game_running::GameRunning;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::timing::game_tick_times::GameTickTimes;
-use crate::view::game_followed::GameFollowed;
+use crate::view::game_view_target::GameViewTarget;
 
-/// Developer layer as the game runs it, above every other layer: bar, console drawer, toasts, readouts, open panels,
-/// tool drawings, the window input notice and the loading view. It takes keyboard and mouse while the drawer is open or
-/// tools mode is on (`GamePanels`). It builds about 30 times a second, sooner after input, timing each build into
-/// `GameMainTimes`.
+/// Developer layer as the game runs it, above every other layer: menu bar, console drawer, toasts, readouts, open
+/// panels, tool drawings, the window input notice and the loading view. It takes keyboard and mouse while the drawer is
+/// open or tools mode is on (`GamePanels`). It builds about 30 times a second, sooner after input, timing each build
+/// into `GameMainTimes`.
 pub(crate) struct GameDeveloper {
   layer: DeveloperLayer,
   /// Log records the console shows.
@@ -49,8 +49,8 @@ pub(crate) struct GameDeveloper {
   is_changed: bool,
   /// Panel sources, owning their views.
   sources: GamePanelSources,
-  /// Bar source, owning the bar.
-  bar: GameBar,
+  /// Menu bar source, owning the menu bar.
+  menu_bar: GameMenuBar,
   /// Tool drawings, sent from each build.
   drawing: GameDrawing,
 }
@@ -73,7 +73,7 @@ impl GameDeveloper {
       sent: None,
       is_changed: false,
       sources: GamePanelSources::default(),
-      bar: GameBar::default(),
+      menu_bar: GameMenuBar::default(),
       drawing: GameDrawing::default(),
     }
   }
@@ -312,8 +312,8 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     // The process's memory, read at most once a second whatever the build's rate, for the readout and the panels.
     context.memory.read_if_due(now, GameProcessMemory::read);
 
-    // Where the game stands, read once a build: the readout, the bar, the panels' simulation state and what the tools
-    // draw are all shown from it, as the status read and a capture's metadata render it.
+    // Where the game stands, read once a build: the readout, the menu bar, the panels' simulation state and what the
+    // tools draw are all shown from it, as the status read and a capture's metadata render it.
     let status: GamePresentationStatus = GamePresentationStatus::read(context, now);
     // Each panel the game holds open is filled from what the build lends, the view's latest frame report among it,
     // which the readout shows too. A click on the view the last build saw is lent once, to a panel that picks while
@@ -360,21 +360,21 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
         outline: self.sources.find_outline(),
         game_loop: panel_context.game_loop,
         latest: status.get_latest(),
-        looks: context.flow.get_running().map(GameRunning::get_looks),
-        is_actor_followed: status.view.followed == GameFollowed::Actor,
+        object_visuals: context.flow.get_running().map(GameRunning::get_object_visuals),
+        is_actor_view_target: status.view.view_target == GameViewTarget::Actor,
         settings: context.settings.get(),
         now,
       },
     );
 
-    // The bar is filled only while tools mode shows it.
+    // The menu bar is filled only while tools mode shows it.
     if self.layer.is_tools() {
-      self.bar.fill(&GameBarContext {
+      self.menu_bar.fill(&GameMenuBarContext {
         open,
         drawn: &status.view.drawn,
         debug_view: status.view.debug_view,
         pace: status.get_sim_state(),
-        followed: &status.view.followed,
+        view_target: &status.view.view_target,
         is_window_input: status.is_window_input,
       });
     }
@@ -389,16 +389,16 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
         camera: &camera,
         loading: context.flow.get_loading_view(),
         panels: self.sources.get_views_mut(open),
-        bar: Some(self.bar.lend_bar()),
+        menu_bar: Some(self.menu_bar.lend_menu_bar()),
         notice: context.window_input.get_notice(),
       })
     };
 
-    // A window's close button shut these in the build; what the panels and the bar asked in it runs after, its answers
-    // shown in the drawer and toasted while it is shut.
+    // A window's close button shut these in the build; what the panels and the menu bar asked in it runs after, its
+    // answers shown in the drawer and toasted while it is shut.
     context.panels.close(self.layer.get_panels_mut().take_closed());
 
-    for ask in self.sources.take_asks().into_iter().chain(self.bar.take_asks()) {
+    for ask in self.sources.take_asks().into_iter().chain(self.menu_bar.take_asks()) {
       ask.run(context);
     }
 

@@ -15,7 +15,7 @@ use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 use crate::state::game_view_provider::GameViewProvider;
 use crate::tests::fixtures::state;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -52,27 +52,27 @@ fn starts_the_flight_where_the_actor_view_stands_and_flies_it_apart_from_the_act
   let at: Instant = Instant::now();
   let actor: MovementCamera = MovementCamera::looking_at(Vec3::new(4.0, 5.0, 6.0), Vec3::new(4.0, 5.0, 7.0));
   let snapshots: Arc<LoopSnapshots<GameFrame>> = publish_standing(actor, at);
-  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
   let view: GameViewProvider = GameViewProvider::new(
     Arc::clone(&snapshots),
-    Arc::clone(&viewpoint),
+    Arc::clone(&camera_manager),
     WorldHostCamera::default(),
   );
   let read: LoopRead<GameFrame> = snapshots.read(at).expect("a frame");
   let before: MovementCamera = view.get_camera(&read, at);
 
-  assert!(viewpoint.follow_free(viewpoint.get_actor_camera(&snapshots, &read), at));
+  assert!(camera_manager.follow_free(camera_manager.get_actor_camera(&snapshots, &read), at));
 
   // Entered, the view stands where the actor's did: no cut.
   assert_eq!(view.get_camera(&read, at), before);
 
   // Forward held a second flies 10 m along `+z`; a quarter turn right then faces `+x`; the actor's view is unmoved.
-  viewpoint.press_free(press(MovementAction::Forward, true), at);
+  camera_manager.press_free(press(MovementAction::Forward, true), at);
   assert_near(
     view.get_camera(&read, at + Duration::from_secs(1)).position,
     Vec3::new(4.0, 5.0, 16.0),
   );
-  viewpoint.turn_free(
+  camera_manager.turn_free(
     std::f32::consts::FRAC_PI_2 / 0.0025,
     0.0,
     0.0025,
@@ -83,8 +83,12 @@ fn starts_the_flight_where_the_actor_view_stands_and_flies_it_apart_from_the_act
 
   assert_near(turned.position, Vec3::new(14.0, 5.0, 16.0));
   assert_near(turned.get_forward(), Vec3::X);
-  assert_eq!(viewpoint.get_actor_camera(&snapshots, &read), before);
-  assert_eq!(viewpoint.get_look().take_changed(), None, "the look never turned");
+  assert_eq!(camera_manager.get_actor_camera(&snapshots, &read), before);
+  assert_eq!(
+    camera_manager.get_control_rotation().take_changed(),
+    None,
+    "the control rotation never turned"
+  );
 }
 
 #[test]
@@ -92,24 +96,24 @@ fn draws_the_actor_view_from_the_latest_tick_on_leaving() {
   let at: Instant = Instant::now();
   let actor: MovementCamera = MovementCamera::looking_at(Vec3::new(4.0, 5.0, 6.0), Vec3::new(5.0, 5.0, 6.0));
   let snapshots: Arc<LoopSnapshots<GameFrame>> = publish_standing(actor, at);
-  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
   let view: GameViewProvider = GameViewProvider::new(
     Arc::clone(&snapshots),
-    Arc::clone(&viewpoint),
+    Arc::clone(&camera_manager),
     WorldHostCamera::default(),
   );
 
-  viewpoint.get_look().face(actor.get_heading());
-  assert!(viewpoint.follow_free(MovementCamera::looking_at(Vec3::new(400.0, 90.0, 0.0), Vec3::ZERO), at));
-  viewpoint.press_free(press(MovementAction::Back, true), at);
+  camera_manager.get_control_rotation().face(actor.get_heading());
+  assert!(camera_manager.follow_free(MovementCamera::looking_at(Vec3::new(400.0, 90.0, 0.0), Vec3::ZERO), at));
+  camera_manager.press_free(press(MovementAction::Back, true), at);
 
   let read: LoopRead<GameFrame> = snapshots.read(at).expect("a frame");
 
   assert_near(view.get_camera(&read, at).position, Vec3::new(400.0, 90.0, 0.0));
-  assert!(viewpoint.follow_actor());
-  assert!(!viewpoint.follow_actor(), "left once");
+  assert!(camera_manager.follow_actor());
+  assert!(!camera_manager.follow_actor(), "left once");
 
-  // The actor's view afresh: where the latest tick stands, facing the look, nothing of the flight carried.
+  // The actor's view afresh: where the latest tick stands, facing the control rotation, nothing of the flight carried.
   let left: MovementCamera = view.get_camera(&read, at + Duration::from_secs(1));
 
   assert_near(left.position, actor.position);
@@ -128,10 +132,10 @@ fn flies_the_free_camera_while_the_loop_is_held() {
     },
   )
   .expect("the loop starts");
-  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
   let view: GameViewProvider = GameViewProvider::new(
     Arc::clone(game_loop.get_snapshots()),
-    Arc::clone(&viewpoint),
+    Arc::clone(&camera_manager),
     WorldHostCamera::default(),
   );
   let deadline: Instant = Instant::now() + WAIT;
@@ -145,8 +149,8 @@ fn flies_the_free_camera_while_the_loop_is_held() {
   let at: Instant = Instant::now();
 
   assert!(game_loop.get_snapshots().is_paused());
-  assert!(viewpoint.follow_free(MovementCamera::default(), at));
-  viewpoint.press_free(press(MovementAction::Up, true), at);
+  assert!(camera_manager.follow_free(MovementCamera::default(), at));
+  camera_manager.press_free(press(MovementAction::Up, true), at);
 
   // Two frames half a second apart stand 5 m apart while the loop stands at one tick.
   let first: Vec3 = view.get_camera(&paused, at + Duration::from_millis(500)).position;
@@ -200,7 +204,9 @@ fn draw_at(ticks: &[Vec3], start: Instant, now: Instant) -> Vec3 {
 
   let read: LoopRead<GameFrame> = snapshots.read(now).expect("a frame");
 
-  GameViewpoint::default().get_actor_camera(&snapshots, &read).position
+  GameCameraManager::default()
+    .get_actor_camera(&snapshots, &read)
+    .position
 }
 
 /// Returns the camera position at `then` between `ticks` from `start`.
@@ -237,18 +243,18 @@ fn assert_drawn_a_tick_behind(ticks: &[Vec3], tolerance: f32) {
 fn draws_the_actor_view_between_the_two_latest_ticks_by_the_frames_instant_facing_the_look_now() {
   let start: Instant = Instant::now();
   let snapshots: LoopSnapshots<GameFrame> = LoopSnapshots::default();
-  let viewpoint: GameViewpoint = GameViewpoint::default();
+  let camera_manager: GameCameraManager = GameCameraManager::default();
   let look: MovementHeading = MovementHeading { yaw: 1.0, pitch: -0.25 };
 
   snapshots.publish(start, create_frame(1, Vec3::ZERO));
   snapshots.publish(tick_at(start, 1), create_frame(2, Vec3::new(0.1, 0.02, 0.0)));
-  viewpoint.get_look().face(look);
+  camera_manager.get_control_rotation().face(look);
 
-  // A quarter of a tick past the latest's instant, a quarter of the way from the earlier tick to it; the look's
-  // turn, which no tick has taken, faced at once.
+  // A quarter of a tick past the latest's instant, a quarter of the way from the earlier tick to it; the control
+  // rotation's turn, which no tick has taken, faced at once.
   let at: Instant = tick_at(start, 1) + TICK / 4;
   let read: LoopRead<GameFrame> = snapshots.read(at).expect("a frame");
-  let drawn: MovementCamera = viewpoint.get_actor_camera(&snapshots, &read);
+  let drawn: MovementCamera = camera_manager.get_actor_camera(&snapshots, &read);
 
   assert_near(drawn.position, Vec3::new(0.025, 0.005, 0.0));
   assert_near(
@@ -301,13 +307,13 @@ fn holds_the_actor_view_at_the_latest_tick_however_late_the_next() {
 fn draws_a_camera_stood_far_off_there_at_once_without_sweeping_across_the_level() {
   let start: Instant = Instant::now();
   let snapshots: LoopSnapshots<GameFrame> = LoopSnapshots::default();
-  let viewpoint: GameViewpoint = GameViewpoint::default();
+  let camera_manager: GameCameraManager = GameCameraManager::default();
   let walking: Vec3 = Vec3::new(10.0, 2.0, 10.0);
   let posed: Vec3 = Vec3::new(-400.0, 60.0, 300.0);
   let draw = |at: Instant| -> Vec3 {
     let read: LoopRead<GameFrame> = snapshots.read(at).expect("a frame");
 
-    viewpoint.get_actor_camera(&snapshots, &read).position
+    camera_manager.get_actor_camera(&snapshots, &read).position
   };
 
   snapshots.publish(start, create_frame(1, walking));
@@ -342,7 +348,7 @@ fn holds_the_view_and_the_days_rate_still_while_paused() {
   .expect("the loop starts");
   let provider: GameViewProvider = GameViewProvider::new(
     Arc::clone(game_loop.get_snapshots()),
-    Arc::new(GameViewpoint::default()),
+    Arc::new(GameCameraManager::default()),
     WorldHostCamera::default(),
   );
 

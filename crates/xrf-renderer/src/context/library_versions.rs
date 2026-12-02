@@ -4,12 +4,12 @@ use xrf_dlss::Dlss;
 
 use crate::context::gpu_context::GpuContext;
 use crate::contract::settings::gpu::render_libraries::RenderLibraries;
-use crate::host::render_bundle::RenderBundle;
+use crate::host::render_resources::RenderResources;
 
 /// Describes this build's graphics libraries, looking for the DLSS runtime in `bundle`.
-pub(crate) fn describe_libraries(bundle: &dyn RenderBundle) -> RenderLibraries {
+pub(crate) fn describe_libraries(resources: &dyn RenderResources) -> RenderLibraries {
   let library: Option<String> = Dlss::IS_BUILT
-    .then(|| locate_dlss_runtime(bundle))
+    .then(|| locate_dlss_runtime(resources))
     .flatten()
     .and_then(|path| read_file_version(&path));
 
@@ -17,8 +17,8 @@ pub(crate) fn describe_libraries(bundle: &dyn RenderBundle) -> RenderLibraries {
 }
 
 /// The DLSS runtime library `bundle` ships, none where it ships none.
-pub(crate) fn locate_dlss_runtime(bundle: &dyn RenderBundle) -> Option<PathBuf> {
-  bundle.locate_bundled(&format!("{}/{}", GpuContext::DLSS_DIRECTORY, Dlss::RUNTIME_LIBRARY))
+pub(crate) fn locate_dlss_runtime(resources: &dyn RenderResources) -> Option<PathBuf> {
+  resources.locate_bundled(&format!("{}/{}", GpuContext::DLSS_DIRECTORY, Dlss::RUNTIME_LIBRARY))
 }
 
 /// Reads a Windows library's file version (`major.minor.build.revision`) from its version resource; none if absent.

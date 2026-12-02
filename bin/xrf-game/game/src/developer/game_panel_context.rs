@@ -37,8 +37,8 @@ pub(crate) struct GamePanelContext<'a> {
   pub sound_view: &'a dyn GameSoundView,
   /// Running game loop; `None` without a game.
   pub game_loop: Option<&'a GameLoop<GameState>>,
-  /// Loop pace as the build read it into `GamePresentationStatus`, so panels match the readout and bar; `None` without
-  /// a game or outside a build.
+  /// Loop pace as the build read it into `GamePresentationStatus`, so panels match the readout and menu bar; `None`
+  /// without a game or outside a build.
   pub pace: Option<LoopPace>,
   /// Weather presentation last asked for; `None` without a game.
   pub weather: Option<&'a GameWeather>,

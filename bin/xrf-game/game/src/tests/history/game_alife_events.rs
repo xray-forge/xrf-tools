@@ -27,7 +27,7 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::session::game_session::GameSession;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{CommandCount, console, create_lent, run_line, start_loop, state, wait_line};
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Creates the event of object `index` switched `direction`.
 fn switched(index: u32, direction: AlifeSwitchDirection) -> AlifeEvent {
@@ -266,11 +266,11 @@ fn reads_the_history_and_the_hooks_sending_a_recorded_session_nothing() {
       ..LoopSession::default()
     },
   );
-  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
   let mut console: GameConsole = console();
 
   for line in ["alife_events", "alife_events 3", "hooks"] {
-    let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console, Some(&game), &viewpoint, line));
+    let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console, Some(&game), &camera_manager, line));
 
     assert!(!answer.is_failed, "{line}: {answer:?}");
   }

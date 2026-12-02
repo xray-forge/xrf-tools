@@ -21,10 +21,10 @@ use xrf_world::{
   WorldViewProvider, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
 };
 
-use crate::render::game_bundle::GameBundle;
 use crate::render::game_draw_view::GameDrawView;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
+use crate::render::game_render_resources::GameRenderResources;
 use crate::render::game_render_sink::GameRenderSink;
 use crate::render::game_world_sink::GameWorldSink;
 use crate::sound::game_sound_view::GameSoundView;
@@ -74,7 +74,7 @@ impl GameView {
     let world: Arc<Mutex<World>> = Arc::new(Mutex::new(World::new(workers.clone())));
     let mut queue: RenderQueue = RenderQueue::new(
       workers,
-      Arc::new(GameBundle::locate()),
+      Arc::new(GameRenderResources::locate()),
       Arc::clone(&world) as Arc<Mutex<dyn RenderWorld>>,
     );
 

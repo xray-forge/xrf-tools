@@ -21,13 +21,13 @@ use crate::draw::game_draw_colors::GameDrawColors;
 use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::draw::game_drawing::GameDrawing;
-use crate::look::game_object_look::GameObjectLook;
-use crate::look::game_object_looks::GameObjectLooks;
 use crate::render::game_draw_view::GameDrawView;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, NOTHING_DRAWN, record, state};
+use crate::visual::game_object_visual::GameObjectVisual;
+use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -105,8 +105,8 @@ fn frame() -> LoopFrame<GameFrame> {
 }
 
 /// Creates looks for objects 3 and 4.
-fn looks() -> GameObjectLooks {
-  GameObjectLooks::new([3, 4].map(|index| GameObjectLook {
+fn object_visuals() -> GameObjectVisuals {
+  GameObjectVisuals::new([3, 4].map(|index| GameObjectVisual {
     id: ObjectId::of_index(index),
     visual: Arc::from("crate"),
     pose: None,
@@ -123,8 +123,8 @@ fn lend(settings: &GameSettings) -> GameDrawContext<'_> {
     outline: None,
     game_loop: None,
     latest: None,
-    looks: None,
-    is_actor_followed: true,
+    object_visuals: None,
+    is_actor_view_target: true,
     settings,
     now: Instant::now(),
   }
@@ -163,11 +163,11 @@ fn outlines_the_inspected_object_by_its_slot_as_it_is_inspected_and_never_again_
   let mut drawing: GameDrawing = GameDrawing::default();
   let settings: GameSettings = GameSettings::default();
   let latest: LoopFrame<GameFrame> = frame();
-  let looks: GameObjectLooks = looks();
+  let object_visuals: GameObjectVisuals = object_visuals();
   let lend = |outline: Option<GamePanelOutline>| GameDrawContext {
     outline,
     latest: Some(&latest),
-    looks: Some(&looks),
+    object_visuals: Some(&object_visuals),
     ..lend(&settings)
   };
 
@@ -212,12 +212,12 @@ fn marks_an_outlined_object_nothing_draws_where_its_read_placed_it() {
   let mut drawing: GameDrawing = GameDrawing::default();
   let settings: GameSettings = GameSettings::default();
   let latest: LoopFrame<GameFrame> = frame();
-  let looks: GameObjectLooks = looks();
+  let object_visuals: GameObjectVisuals = object_visuals();
   let place: Vec3 = Vec3::new(5.0, 1.0, 7.0);
   let lend = |index: u32| GameDrawContext {
     outline: outline(index, Some(place)),
     latest: Some(&latest),
-    looks: Some(&looks),
+    object_visuals: Some(&object_visuals),
     ..lend(&settings)
   };
 
@@ -238,7 +238,7 @@ fn marks_an_outlined_object_nothing_draws_where_its_read_placed_it() {
     is_depth_tested: false,
   }));
 
-  // Offline, or with no look: marked too, the same mark, so nothing is sent again.
+  // Offline, or with no object visual: marked too, the same mark, so nothing is sent again.
   drawing.update(
     &view,
     &GameDrawContext {
@@ -255,9 +255,9 @@ fn marks_the_actor_where_its_feet_stand_only_while_the_view_follows_anything_els
   let mut drawing: GameDrawing = GameDrawing::default();
   let settings: GameSettings = GameSettings::default();
   let latest: LoopFrame<GameFrame> = frame();
-  let lend = |is_actor_followed: bool| GameDrawContext {
+  let lend = |is_actor_view_target: bool| GameDrawContext {
     latest: Some(&latest),
-    is_actor_followed,
+    is_actor_view_target,
     ..lend(&settings)
   };
 

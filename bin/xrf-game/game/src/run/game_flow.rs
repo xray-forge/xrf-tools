@@ -3,10 +3,10 @@ use std::task::Waker;
 
 use rayon::ThreadPool;
 use xrf_error::XrfResult;
-use xrf_game_developer::{DeveloperLoading, DeveloperPicture};
+use xrf_game_developer::{DeveloperImage, DeveloperLoading};
 use xrf_game_settings::GameSettings;
 
-use crate::input::game_look::GameLook;
+use crate::input::game_control_rotation::GameControlRotation;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_loading::GameLoading;
 use crate::load::game_opened::GameOpened;
@@ -16,7 +16,7 @@ use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_session::GameSession;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Main thread flow between window frames: a load while one runs, drawing its view over the window with the player held
 /// while the game opens on its own thread and its level streams, then the game played. The main thread never waits on a
@@ -26,12 +26,12 @@ pub(crate) struct GameFlow {
   loading: Option<GameLoading>,
   opening: Option<GameOpening>,
   running: Option<GameRunning>,
-  /// View follow target with the actor look, whichever game runs.
-  viewpoint: Arc<GameViewpoint>,
+  /// Camera manager: view target and actor control rotation, whichever game runs.
+  camera_manager: Arc<GameCameraManager>,
   /// Loading view at the last flow advance; `None` once the load gave way.
   loading_view: Option<DeveloperLoading>,
   /// Load picture from its arrival until the loading view layer takes it.
-  loading_picture: Option<DeveloperPicture>,
+  loading_picture: Option<DeveloperImage>,
   /// Waker the load thread and game loop use to wake the main thread.
   waker: Waker,
 }
@@ -53,7 +53,7 @@ impl GameFlow {
       loading: Some(GameLoading::new(&request.level, Arc::clone(&progress))),
       opening: Some(GameOpening::start(request.clone(), pool, progress, waker.clone())?),
       running: None,
-      viewpoint: Arc::new(GameViewpoint::default()),
+      camera_manager: Arc::new(GameCameraManager::default()),
       loading_view: None,
       loading_picture: None,
       waker,
@@ -66,25 +66,25 @@ impl GameFlow {
   }
 
   /// Takes the loading view picture once after it arrived.
-  pub(crate) fn take_loading_picture(&mut self) -> Option<DeveloperPicture> {
+  pub(crate) fn take_loading_picture(&mut self) -> Option<DeveloperImage> {
     self.loading_picture.take()
   }
 
-  /// Returns the actor look.
-  pub(crate) fn get_look(&self) -> &Arc<GameLook> {
-    self.viewpoint.get_look()
+  /// Returns the actor control rotation.
+  pub(crate) fn get_control_rotation(&self) -> &Arc<GameControlRotation> {
+    self.camera_manager.get_control_rotation()
   }
 
-  /// Returns the view follow target.
-  pub(crate) fn get_viewpoint(&self) -> &Arc<GameViewpoint> {
-    &self.viewpoint
+  /// Returns the view target.
+  pub(crate) fn get_camera_manager(&self) -> &Arc<GameCameraManager> {
+    &self.camera_manager
   }
 
-  /// Faces the look where a replayed session faced the player, so the actor view shows the recording whatever the mouse
-  /// does, and the player takes over facing that way at its end. A free camera flies independently.
+  /// Faces the control rotation where a replayed session faced the player, so the actor view shows the recording
+  /// whatever the mouse does, and the player takes over facing that way at its end. A free camera flies independently.
   pub(crate) fn follow_replay(&self) {
     if let Some(heading) = self.running.as_ref().and_then(GameRunning::get_replayed_heading) {
-      self.get_look().face(heading);
+      self.get_control_rotation().face(heading);
     }
   }
 
@@ -116,14 +116,14 @@ impl GameFlow {
 
     for event in opened {
       match event {
-        GameOpened::Picture(picture) => self.loading_picture = Some(picture),
+        GameOpened::Picture(image) => self.loading_picture = Some(image),
         GameOpened::Session(session) => {
           let mut session: GameSession = (*session)?;
 
           // The loop wakes the main thread to each frame it publishes, rather than be looked at.
           session.loop_session.waker = Some(self.waker.clone());
           self.opening = None;
-          self.running = Some(GameRunning::start(session, view, &self.viewpoint, settings)?);
+          self.running = Some(GameRunning::start(session, view, &self.camera_manager, settings)?);
         }
       }
     }

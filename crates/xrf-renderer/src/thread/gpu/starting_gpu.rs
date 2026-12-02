@@ -9,8 +9,8 @@ use xrf_renderer_core::{GraphRuntime, PipelineCache};
 use crate::context::gpu_context::GpuContext;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::timing::frame_span_timer::FrameSpanTimer;
-use crate::host::render_bundle::RenderBundle;
 use crate::host::render_cache_store::RenderCacheStore;
+use crate::host::render_resources::RenderResources;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::gpu::gpu_sources::GpuSources;
@@ -48,7 +48,7 @@ impl StartingGpu {
     context: GpuContext,
     shaders: &ShaderLibrary,
     workers: &RenderWorkers,
-    bundle: &Arc<dyn RenderBundle>,
+    resources: &Arc<dyn RenderResources>,
     store: Option<&Arc<dyn RenderCacheStore>>,
   ) -> XrfResult<Self> {
     let kept: KeptPipelines = KeptPipelines::open(&context, store.map(Arc::as_ref));
@@ -62,7 +62,7 @@ impl StartingGpu {
     let built: GpuContext = context.clone();
     let shaders: ShaderLibrary = shaders.clone();
     let workers: RenderWorkers = workers.clone();
-    let bundle: Arc<dyn RenderBundle> = Arc::clone(bundle);
+    let resources: Arc<dyn RenderResources> = Arc::clone(resources);
     let store: Option<Arc<dyn RenderCacheStore>> = store.cloned();
     let build: JoinHandle<XrfResult<GpuState>> = std::thread::Builder::new()
       .name("xrf-render-passes".into())
@@ -74,7 +74,7 @@ impl StartingGpu {
           GpuSources {
             shaders: &shaders,
             workers: &workers,
-            bundle: bundle.as_ref(),
+            resources: resources.as_ref(),
             store: store.as_deref(),
           },
         );

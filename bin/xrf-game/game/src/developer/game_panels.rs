@@ -96,7 +96,7 @@ impl GamePanels {
     self.inspected
   }
 
-  /// Returns whether tools mode is on: bar shown, input held by the layer.
+  /// Returns whether tools mode is on: menu bar shown, input held by the layer.
   pub(crate) fn is_tools(&self) -> bool {
     self.is_tools
   }

@@ -1,4 +1,4 @@
-use crate::host::render_bundle::RenderBundle;
+use crate::host::render_resources::RenderResources;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
 /// The enhanced water's maps from the renderer's bundle (`water/`), uploaded once: the reflection's blue noise, the
@@ -28,11 +28,11 @@ impl EnhancedWaterMaps {
   pub(crate) fn new(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
-    bundle: &dyn RenderBundle,
+    resources: &dyn RenderResources,
     nothing: &wgpu::TextureView,
   ) -> Self {
     let load = |path: &str| -> wgpu::TextureView {
-      bundle
+      resources
         .read_bundled(path)
         .and_then(|bytes| DecodedTexture::from_dds(&bytes))
         .inspect_err(|error| log::error!("The enhanced water reads no map '{path}': {error}"))

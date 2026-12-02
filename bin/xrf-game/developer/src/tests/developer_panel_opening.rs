@@ -19,7 +19,7 @@ const SCALE: f32 = 1.5;
 const DRAG_MOVES: usize = 12;
 
 /// The five real panels, audio and A-Life filled as on Zaton, with the layer's panel windows in their own context in a
-/// 4K room.
+/// 4K work area.
 struct Opening {
   context: egui::Context,
   windows: DeveloperPanels,
@@ -145,7 +145,7 @@ impl Opening {
   }
 
   /// Builds one frame with `open` and `events`, recording row faults: overlapping windows, or the first not at the
-  /// room's right edge.
+  /// work area's right edge.
   fn build(&mut self, open: &[DeveloperPanelKind], events: Vec<egui::Event>) {
     let mut joining: Vec<DeveloperPanelKind> = open.iter().copied().filter(|kind| !self.row.contains(kind)).collect();
 
@@ -257,7 +257,7 @@ impl Opening {
       if rect.left() < FREE.left() - 0.5 {
         self
           .faults
-          .push(format!("build {build}: {kind:?} {rect:?} out of the room"));
+          .push(format!("build {build}: {kind:?} {rect:?} out of the work area"));
       }
     }
 

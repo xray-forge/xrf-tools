@@ -5,7 +5,7 @@ use resvg::{tiny_skia, usvg};
 use serde_json::{Value, json};
 
 use crate::contract::overlay::render_helper_icon::{RENDER_HELPER_ICONS, RenderHelperIcon};
-use crate::host::render_bundle::RENDER_BUNDLE_SOURCE;
+use crate::host::render_resources::RENDER_RESOURCES_SOURCE;
 use crate::scene::level::page::helpers::gpu::helper_icon_atlas::HelperIconAtlas;
 
 /// Where the icons' manifest and the pictures exported for it stand, which only the generator reads.
@@ -64,7 +64,7 @@ fn the_manifest_names_every_icon_in_the_atlas_order() {
 
 #[test]
 fn the_bundled_atlas_holds_a_cell_for_every_icon() {
-  let atlas: RgbaImage = image::open(PathBuf::from(RENDER_BUNDLE_SOURCE).join(HelperIconAtlas::PATH))
+  let atlas: RgbaImage = image::open(PathBuf::from(RENDER_RESOURCES_SOURCE).join(HelperIconAtlas::PATH))
     .expect("the atlas is bundled")
     .to_rgba8();
 
@@ -147,7 +147,7 @@ fn generate_helper_icon_atlas() {
     }
   }
 
-  let out: PathBuf = PathBuf::from(RENDER_BUNDLE_SOURCE).join(HelperIconAtlas::PATH);
+  let out: PathBuf = PathBuf::from(RENDER_RESOURCES_SOURCE).join(HelperIconAtlas::PATH);
 
   std::fs::create_dir_all(out.parent().expect("the atlas stands in a folder")).expect("the folder is made");
   atlas.save(&out).expect("the atlas is written");

@@ -20,7 +20,7 @@ use crate::host::world::render_scene_id::RenderSceneId;
 use crate::host::world::render_world::RenderWorld;
 use crate::host::world::view::render_view_frame::RenderViewFrame;
 use crate::host::world::view::render_view_input::RenderViewInput;
-use crate::tests::support::test_bundle::TestBundle;
+use crate::tests::support::test_render_resources::TestRenderResources;
 use crate::tests::support::test_workers::create_workers;
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_queue::RenderQueue;
@@ -118,7 +118,7 @@ impl RenderWorld for UndrawnWorld {
 fn create_queue() -> RenderQueue {
   RenderQueue::new(
     create_workers(),
-    Arc::new(TestBundle::empty()),
+    Arc::new(TestRenderResources::empty()),
     Arc::new(Mutex::new(UndrawnWorld)),
   )
 }

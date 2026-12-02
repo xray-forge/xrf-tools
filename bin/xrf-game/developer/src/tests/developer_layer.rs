@@ -4,9 +4,6 @@ use log::Level;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
 use xrf_renderer::RenderLayerVertex;
 
-use crate::bar::developer_bar::DeveloperBar;
-use crate::bar::developer_menu::DeveloperMenu;
-use crate::bar::developer_menu_item::DeveloperMenuItem;
 use crate::console::developer_entry::DeveloperEntry;
 use crate::console::developer_entry_kind::DeveloperEntryKind;
 use crate::console::developer_suggestion::DeveloperSuggestion;
@@ -16,10 +13,13 @@ use crate::layer::developer_build_times::DeveloperBuildTimes;
 use crate::layer::developer_frame::DeveloperFrame;
 use crate::layer::developer_layer::DeveloperLayer;
 use crate::layer::developer_loading::DeveloperLoading;
-use crate::layer::developer_room::DeveloperRoom;
 use crate::layer::developer_toast::DeveloperToast;
 use crate::layer::developer_view::DeveloperView;
 use crate::layer::developer_view_click::DeveloperViewClick;
+use crate::layer::developer_work_area::DeveloperWorkArea;
+use crate::menu_bar::developer_menu::DeveloperMenu;
+use crate::menu_bar::developer_menu_bar::DeveloperMenuBar;
+use crate::menu_bar::developer_menu_item::DeveloperMenuItem;
 use crate::panel::alife::developer_alife_panel::DeveloperAlifePanel;
 use crate::panel::developer_panel::DeveloperPanel;
 
@@ -303,7 +303,7 @@ fn keeps_no_click_on_the_drawer_or_a_panel() {
   build(&mut layer);
   build(&mut layer);
 
-  // The drawer fills the top 40% of the window, the panel the right of the room below it.
+  // The drawer fills the top 40% of the window, the panel the right of the work area below it.
   click(&mut layer, 640.0, 100.0);
   build(&mut layer);
   click(&mut layer, 1100.0, 330.0);
@@ -354,25 +354,25 @@ fn keeps_no_click_while_the_drawer_is_shut_or_a_load_shows() {
 #[test]
 fn keeps_no_click_that_closes_a_menu() {
   let mut layer: DeveloperLayer = DeveloperLayer::default();
-  let mut bar: DeveloperBar = DeveloperBar::default();
+  let mut menu_bar: DeveloperMenuBar = DeveloperMenuBar::default();
 
   layer.set_tools(true);
 
-  bar.set_menus(vec![DeveloperMenu {
+  menu_bar.set_menus(vec![DeveloperMenu {
     title: String::from("General"),
     items: vec![DeveloperMenuItem::new("Quit", "quit")],
   }]);
 
   let mut build = |layer: &mut DeveloperLayer| {
     layer.build(DeveloperBuild {
-      bar: Some(&mut bar),
+      menu_bar: Some(&mut menu_bar),
       ..DeveloperBuild::over(VIEW)
     });
   };
 
   build(&mut layer);
   build(&mut layer);
-  // The bar's menu button, in the strip's top left corner, inside its margin.
+  // The menu bar's menu button, in the strip's top left corner, inside its margin.
   click(&mut layer, 20.0, 12.0);
   build(&mut layer);
   click(&mut layer, 640.0, 600.0);
@@ -519,26 +519,30 @@ fn lays_the_bar_the_drawer_and_the_room_out_from_the_top() {
   layer.set_tools(true);
   draw(&mut layer);
 
-  let room: DeveloperRoom = layer.get_room();
-  let strip: egui::Rect = room.bar.expect("the bar's strip");
+  let work_area: DeveloperWorkArea = layer.get_work_area();
+  let strip: egui::Rect = work_area.menu_bar.expect("the menu bar's strip");
 
   assert_eq!(strip.top(), 0.0);
-  assert_eq!(room.drawer, None);
-  assert_eq!(room.free.top(), strip.bottom(), "the room starts under the strip");
-  assert_eq!(room.free.bottom(), VIEW.height as f32);
+  assert_eq!(work_area.drawer, None);
+  assert_eq!(
+    work_area.free.top(),
+    strip.bottom(),
+    "the work area starts under the strip"
+  );
+  assert_eq!(work_area.free.bottom(), VIEW.height as f32);
 
   layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
   draw(&mut layer);
 
-  let room: DeveloperRoom = layer.get_room();
-  let drawer: egui::Rect = room.drawer.expect("the drawer");
+  let work_area: DeveloperWorkArea = layer.get_work_area();
+  let drawer: egui::Rect = work_area.drawer.expect("the drawer");
 
   assert_eq!(drawer.top(), strip.bottom(), "the drawer opens under the strip");
   assert!(
     (drawer.height() - VIEW.height as f32 * 0.4).abs() <= 2.0,
     "its share of the window: {drawer:?}"
   );
-  assert_eq!(room.free.top(), drawer.bottom(), "the room starts under both");
+  assert_eq!(work_area.free.top(), drawer.bottom(), "the work area starts under both");
 }
 
 #[test]
@@ -550,7 +554,7 @@ fn lays_the_panels_room_between_the_readouts() {
     String::from("Level zaton"),
   ];
   let mut layer: DeveloperLayer = DeveloperLayer::default();
-  let build = |layer: &mut DeveloperLayer| -> DeveloperRoom {
+  let build = |layer: &mut DeveloperLayer| -> DeveloperWorkArea {
     // egui sizes a new area on its first pass, where it stands from the next.
     for _ in 0..2 {
       layer.build(DeveloperBuild {
@@ -560,15 +564,15 @@ fn lays_the_panels_room_between_the_readouts() {
       });
     }
 
-    layer.get_room()
+    layer.get_work_area()
   };
 
   draw(&mut layer);
 
-  let room: DeveloperRoom = layer.get_room();
+  let work_area: DeveloperWorkArea = layer.get_work_area();
 
-  assert_eq!((room.frame, room.camera), (None, None));
-  assert_eq!(room.panels, room.free, "no readout, no room taken");
+  assert_eq!((work_area.frame, work_area.camera), (None, None));
+  assert_eq!(work_area.panels, work_area.free, "no readout, no work area taken");
 
   for (is_tools, is_open) in [(false, false), (true, false), (true, true)] {
     layer.set_tools(is_tools);
@@ -577,17 +581,29 @@ fn lays_the_panels_room_between_the_readouts() {
       layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), VIEW);
     }
 
-    let room: DeveloperRoom = build(&mut layer);
-    let top: egui::Rect = room.frame.expect("the frame readout");
-    let bottom: egui::Rect = room.camera.expect("the camera readout");
+    let work_area: DeveloperWorkArea = build(&mut layer);
+    let top: egui::Rect = work_area.frame.expect("the frame readout");
+    let bottom: egui::Rect = work_area.camera.expect("the camera readout");
 
     assert!(
-      room.free.contains_rect(top) && room.free.contains_rect(bottom),
-      "{room:?}"
+      work_area.free.contains_rect(top) && work_area.free.contains_rect(bottom),
+      "{work_area:?}"
     );
-    assert_eq!(room.panels.top(), top.bottom(), "under the frame readout: {room:?}");
-    assert_eq!(room.panels.bottom(), bottom.top(), "over the camera readout: {room:?}");
-    assert_eq!(room.panels.x_range(), room.free.x_range(), "the room's full width");
+    assert_eq!(
+      work_area.panels.top(),
+      top.bottom(),
+      "under the frame readout: {work_area:?}"
+    );
+    assert_eq!(
+      work_area.panels.bottom(),
+      bottom.top(),
+      "over the camera readout: {work_area:?}"
+    );
+    assert_eq!(
+      work_area.panels.x_range(),
+      work_area.free.x_range(),
+      "the work area's full width"
+    );
   }
 }
 
@@ -635,11 +651,11 @@ fn opens_the_consoles_suggestions_over_its_field_inside_the_drawer_clear_of_the_
         });
       }
 
-      let room: DeveloperRoom = layer.get_room();
-      let popup: egui::Rect = room.suggestions.expect("the suggestions' popup");
-      let drawer: egui::Rect = room.drawer.expect("the drawer");
-      let readout: egui::Rect = room.frame.expect("the frame readout");
-      let case: String = format!("{view:?}, tools {is_tools}: {room:?}");
+      let work_area: DeveloperWorkArea = layer.get_work_area();
+      let popup: egui::Rect = work_area.suggestions.expect("the suggestions' popup");
+      let drawer: egui::Rect = work_area.drawer.expect("the drawer");
+      let readout: egui::Rect = work_area.frame.expect("the frame readout");
+      let case: String = format!("{view:?}, tools {is_tools}: {work_area:?}");
 
       assert!(popup.height() > 0.0, "{case}");
       assert!(!popup.intersects(readout), "clear of the frame readout: {case}");
@@ -656,7 +672,7 @@ fn opens_the_consoles_suggestions_over_its_field_inside_the_drawer_clear_of_the_
   layer.get_console_mut().suggest(suggestions);
   layer.build(DeveloperBuild::over(VIEW));
 
-  assert_eq!(layer.get_room().suggestions, None);
+  assert_eq!(layer.get_work_area().suggestions, None);
 }
 
 #[test]
@@ -708,42 +724,49 @@ fn stands_a_notice_beside_the_frame_readout_clear_of_the_readouts_and_the_panels
       }
 
       let vertices: Vec<RenderLayerVertex> = build(&mut layer, view, Some(notice));
-      let room: DeveloperRoom = layer.get_room();
-      let shown: egui::Rect = room.notice.expect("the notice");
-      let top: egui::Rect = room.frame.expect("the frame readout");
-      let bottom: egui::Rect = room.camera.expect("the camera readout");
+      let work_area: DeveloperWorkArea = layer.get_work_area();
+      let shown: egui::Rect = work_area.notice.expect("the notice");
+      let top: egui::Rect = work_area.frame.expect("the frame readout");
+      let bottom: egui::Rect = work_area.camera.expect("the camera readout");
 
       assert!(
         vertices.iter().any(|vertex| vertex.color == warn),
         "in the warning colour"
       );
       assert!(
-        room.free.contains_rect(shown),
-        "inside the room, under the bar and the drawer: {room:?}"
+        work_area.free.contains_rect(shown),
+        "inside the work area, under the menu bar and the drawer: {work_area:?}"
       );
-      assert!(shown.left() >= top.right(), "beside the frame readout: {room:?}");
-      assert!(!shown.intersects(bottom), "clear of the camera readout: {room:?}");
+      assert!(shown.left() >= top.right(), "beside the frame readout: {work_area:?}");
+      assert!(!shown.intersects(bottom), "clear of the camera readout: {work_area:?}");
       assert!(
-        room.panels.top() >= shown.bottom(),
-        "the panels' room starts under it: {room:?}"
+        work_area.panels.top() >= shown.bottom(),
+        "the panels' work area starts under it: {work_area:?}"
       );
       assert!(
-        room.panels.top() >= top.bottom(),
-        "and under the frame readout: {room:?}"
+        work_area.panels.top() >= top.bottom(),
+        "and under the frame readout: {work_area:?}"
       );
-      assert_eq!(room.panels.bottom(), bottom.top(), "over the camera readout: {room:?}");
+      assert_eq!(
+        work_area.panels.bottom(),
+        bottom.top(),
+        "over the camera readout: {work_area:?}"
+      );
     }
 
-    // Gone with the game's word for it: the room is laid out as before.
+    // Gone with the game's word for it: the work area is laid out as before.
     let vertices: Vec<RenderLayerVertex> = build(&mut layer, view, None);
-    let room: DeveloperRoom = layer.get_room();
+    let work_area: DeveloperWorkArea = layer.get_work_area();
 
-    assert_eq!(room.notice, None);
+    assert_eq!(work_area.notice, None);
     assert!(
       !vertices.iter().any(|vertex| vertex.color == warn),
       "nothing in the warning colour"
     );
-    assert_eq!(room.panels.top(), room.frame.expect("the frame readout").bottom());
+    assert_eq!(
+      work_area.panels.top(),
+      work_area.frame.expect("the frame readout").bottom()
+    );
   }
 }
 
@@ -764,21 +787,23 @@ fn stands_the_notice_over_the_load_view() {
     });
   }
 
-  let room: DeveloperRoom = layer.get_room();
+  let work_area: DeveloperWorkArea = layer.get_work_area();
 
   assert!(
-    room.notice.is_some_and(|notice| room.free.contains_rect(notice)),
-    "{room:?}"
+    work_area
+      .notice
+      .is_some_and(|notice| work_area.free.contains_rect(notice)),
+    "{work_area:?}"
   );
 }
 
 #[test]
 fn a_move_naming_no_place_leaves_the_pointer_where_it_was() {
   let mut layer: DeveloperLayer = DeveloperLayer::default();
-  let mut bar: DeveloperBar = DeveloperBar::default();
+  let mut menu_bar: DeveloperMenuBar = DeveloperMenuBar::default();
 
   layer.set_tools(true);
-  bar.set_menus(vec![DeveloperMenu {
+  menu_bar.set_menus(vec![DeveloperMenu {
     title: String::from("General"),
     items: vec![DeveloperMenuItem::new("Quit", "quit")],
   }]);
@@ -797,12 +822,12 @@ fn a_move_naming_no_place_leaves_the_pointer_where_it_was() {
       VIEW,
     );
     layer.build(DeveloperBuild {
-      bar: Some(&mut bar),
+      menu_bar: Some(&mut menu_bar),
       ..DeveloperBuild::over(VIEW)
     });
     layer
       .build(DeveloperBuild {
-        bar: Some(&mut bar),
+        menu_bar: Some(&mut menu_bar),
         ..DeveloperBuild::over(VIEW)
       })
       .layer
@@ -813,7 +838,7 @@ fn a_move_naming_no_place_leaves_the_pointer_where_it_was() {
   };
 
   let away: Vec<RenderLayerVertex> = move_to(&mut layer, Some(PlatformPointer { x: 640.0, y: 600.0 }));
-  // The bar's menu button, in the strip's top left corner, inside its margin.
+  // The menu bar's menu button, in the strip's top left corner, inside its margin.
   let over: Vec<RenderLayerVertex> = move_to(&mut layer, Some(PlatformPointer { x: 20.0, y: 12.0 }));
 
   assert_ne!(over, away, "the pointer over the menu button lights it");

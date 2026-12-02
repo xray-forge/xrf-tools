@@ -1,4 +1,4 @@
-use crate::host::render_bundle::RenderBundle;
+use crate::host::render_resources::RenderResources;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
 /// The enhanced rain's maps from the renderer's bundle (`rain/`), uploaded once: the drops a streak carries and the
@@ -16,11 +16,11 @@ impl EnhancedRainMaps {
   pub(crate) fn new(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
-    bundle: &dyn RenderBundle,
+    resources: &dyn RenderResources,
     nothing: &wgpu::TextureView,
   ) -> Self {
     let load = |path: &str| -> wgpu::TextureView {
-      bundle
+      resources
         .read_bundled(path)
         .and_then(|bytes| DecodedTexture::from_dds(&bytes))
         .inspect_err(|error| log::error!("The enhanced rain reads no map '{path}': {error}"))

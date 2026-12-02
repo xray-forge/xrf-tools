@@ -1,13 +1,13 @@
 use std::time::Instant;
 
 use crate::layer::game_player_taken::GamePlayerTaken;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Play state player input reads: view target, loop held or replaying, what the latest frame took, mouse sensitivity
 /// and the instant.
 pub(crate) struct GamePlayerSituation<'a> {
-  /// View target and the actor's look.
-  pub viewpoint: &'a GameViewpoint,
+  /// View target and the actor's control rotation.
+  pub camera_manager: &'a GameCameraManager,
   /// Whether the loop is paused or stepping; false without a game.
   pub is_held: bool,
   /// Whether the loop replays, dropping player commands; false without a game.

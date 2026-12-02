@@ -118,7 +118,7 @@ fn draws_a_lent_panel_and_what_its_open_sections_show_and_nothing_once_no_longer
   );
 }
 
-/// Panel room below a drawer.
+/// Panel area below a drawer.
 const FREE: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 200.0), egui::pos2(1600.0, 900.0));
 
 /// Panel sized exactly as told, for tests.
@@ -230,8 +230,8 @@ impl Room {
   }
 }
 
-/// Asserts `rects`, in row order, run leftwards from the room's right edge with margins, share a top, stay inside the
-/// room and never overlap.
+/// Asserts `rects`, in row order, run leftwards from the panel area's right edge with margins, share a top, stay inside
+/// the panel area and never overlap.
 fn assert_row(free: egui::Rect, rects: &[egui::Rect]) {
   assert!(
     (rects[0].right() - (free.right() - 8.0)).abs() < 1.0,
@@ -274,7 +274,7 @@ fn lays_one_to_four_panels_in_a_row_from_the_right_edge_covering_none() {
 
 #[test]
 fn holds_one_to_four_tall_panels_to_the_rooms_height_wide_or_narrow() {
-  // The room between the readouts, in a wide window and a narrow one.
+  // The panel area between the readouts, in a wide window and a narrow one.
   let narrow: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 260.0), egui::pos2(900.0, 820.0));
 
   for free in [FREE, narrow] {
@@ -294,7 +294,7 @@ fn holds_one_to_four_tall_panels_to_the_rooms_height_wide_or_narrow() {
       assert_row(free, &row);
       assert!(
         row.iter().all(|rect| rect.height() > free.height() - 40.0),
-        "as tall as the room lets: {row:?} in {free:?}"
+        "as tall as the panel area lets: {row:?} in {free:?}"
       );
     }
   }

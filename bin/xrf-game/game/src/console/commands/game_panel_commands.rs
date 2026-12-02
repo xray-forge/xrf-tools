@@ -85,7 +85,7 @@ impl GamePanelCommands {
       ConsoleCommand::new(
         Self::TOOLS,
         "[on|off]",
-        "switches tools mode, the bar and the panels taking the mouse, on or off as given; F10 switches it too",
+        "switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too",
         |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
           Self::run_tools(state.panels, argument.unwrap_or_default())
         },

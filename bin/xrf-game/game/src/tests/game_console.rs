@@ -58,12 +58,12 @@ use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{
-  CommandCount, GameScreenshotAskedFixture, LEVEL, STALKERS, StillView, console, player_id, screenshot_saved, state,
+  CommandCount, GameScreenshotAskedFixture, LEVEL, STALKERS, StubView, console, player_id, screenshot_saved, state,
 };
 use crate::time::game_time_command::GameTimeCommand;
 use crate::timing::game_main_lap::GameMainLap;
 use crate::timing::game_main_times::GameMainTimes;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 
@@ -80,7 +80,7 @@ struct Played {
   panels: GamePanels,
   window_input: GameWindowInput,
   main_times: GameMainTimes,
-  viewpoint: Arc<GameViewpoint>,
+  camera_manager: Arc<GameCameraManager>,
   alife_history: GameAlifeHistory,
 }
 
@@ -96,7 +96,7 @@ impl Played {
       panels: GamePanels::default(),
       window_input: GameWindowInput::default(),
       main_times: GameMainTimes::default(),
-      viewpoint: Arc::new(GameViewpoint::default()),
+      camera_manager: Arc::new(GameCameraManager::default()),
       alife_history: GameAlifeHistory::default(),
     }
   }
@@ -117,18 +117,18 @@ impl Played {
   fn ask(&mut self, line: &str) -> ConsoleReply {
     let weather: &mut GameWeather = &mut self.weather;
     let frame_times: &Mutex<GameFrameTimes> = &self.frame_times;
-    let viewpoint: &Arc<GameViewpoint> = &self.viewpoint;
+    let camera_manager: &Arc<GameCameraManager> = &self.camera_manager;
     let alife_history: &GameAlifeHistory = &self.alife_history;
     let game: Option<GameConsoleGame<'_>> = self.game.as_ref().map(|game_loop| GameConsoleGame {
       game_loop,
       alife_history,
       weather: GameConsoleWeather {
         weather,
-        view: &StillView,
+        view: &StubView,
       },
-      music: GameConsoleMusic { view: &StillView },
+      music: GameConsoleMusic { view: &StubView },
       frame_times,
-      viewpoint,
+      camera_manager,
     });
 
     self.console.execute(
@@ -199,11 +199,11 @@ impl Played {
         alife_history: &self.alife_history,
         weather: GameConsoleWeather {
           weather: &mut self.weather,
-          view: &StillView,
+          view: &StubView,
         },
-        music: GameConsoleMusic { view: &StillView },
+        music: GameConsoleMusic { view: &StubView },
         frame_times: &self.frame_times,
-        viewpoint: &self.viewpoint,
+        camera_manager: &self.camera_manager,
       }),
     };
 
@@ -559,11 +559,11 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
     alife_history: &played.alife_history,
     weather: GameConsoleWeather {
       weather: &mut played.weather,
-      view: &StillView,
+      view: &StubView,
     },
-    music: GameConsoleMusic { view: &StillView },
+    music: GameConsoleMusic { view: &StubView },
     frame_times: &played.frame_times,
-    viewpoint: &played.viewpoint,
+    camera_manager: &played.camera_manager,
   };
   let mut reply: ConsoleReply = played.console.execute(
     GameConsolePlay {
@@ -906,7 +906,7 @@ fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
     )
     .create_toast(now),
     None,
-    "the tools' key's own line: the bar showing or going says it"
+    "the tools' key's own line: the menu bar showing or going says it"
   );
   assert!(
     shown(GameConsoleSource::Key, ConsoleAnswer::fail("no"))
@@ -1778,10 +1778,10 @@ fn free_camera_switches_the_flight_from_where_the_actor_view_stands() {
     played.run("free_camera").lines,
     ["Free camera at x 0.0 y 0.0 z 0.0, 10 m/s; the actor stands where it was"]
   );
-  assert!(played.viewpoint.is_free());
+  assert!(played.camera_manager.is_free());
   assert_eq!(
     played
-      .viewpoint
+      .camera_manager
       .get_free_flight()
       .map(|flight| flight.get_camera(Instant::now()).position),
     Some(Vec3::ZERO)
@@ -1791,13 +1791,13 @@ fn free_camera_switches_the_flight_from_where_the_actor_view_stands() {
     played.run("free_camera").lines,
     ["Free camera off: the view follows the actor"]
   );
-  assert!(!played.viewpoint.is_free());
+  assert!(!played.camera_manager.is_free());
   assert_eq!(
     played.run("free_camera off").lines,
     ["The view follows the actor already"]
   );
   assert!(played.run("free_camera maybe").is_failed);
-  assert!(!played.viewpoint.is_free(), "a refusal changes nothing");
+  assert!(!played.camera_manager.is_free(), "a refusal changes nothing");
 }
 
 /// Counter of commands taken per tick, as a recording writes them.
@@ -1829,11 +1829,11 @@ fn free_camera_flies_while_paused_sending_the_loop_nothing() {
   let tick: u64 = wait_still(&played);
 
   assert!(!played.run("free_camera on").is_failed, "a pause refuses it not");
-  assert!(played.viewpoint.is_free());
+  assert!(played.camera_manager.is_free());
   // Ticks stepped under the flight take nothing from it, and it flies on.
   wait_answer(&mut played.ask("step 10"));
   assert_eq!(wait_still(&played), tick + 10);
-  assert!(played.viewpoint.is_free());
+  assert!(played.camera_manager.is_free());
   assert!(!played.run("free_camera off").is_failed);
   assert_eq!(taken.load(Ordering::SeqCst), 0);
 }
@@ -1853,7 +1853,7 @@ fn free_camera_flies_during_a_replay_which_refuses_live_commands() {
 
   assert!(played.run("noclip").is_failed, "a live command is let go");
   assert!(!played.run("free_camera on").is_failed);
-  assert!(played.viewpoint.is_free());
+  assert!(played.camera_manager.is_free());
 }
 
 #[test]

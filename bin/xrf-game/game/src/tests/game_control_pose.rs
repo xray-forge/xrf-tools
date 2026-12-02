@@ -11,7 +11,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::state;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -52,10 +52,10 @@ fn poses_the_free_camera_while_paused_and_during_a_replay() {
   let replaying: GameLoop<GameState> = start_replaying();
 
   for game_loop in [&paused, &replaying] {
-    let viewpoint: GameViewpoint = GameViewpoint::default();
+    let camera_manager: GameCameraManager = GameCameraManager::default();
     let now: Instant = Instant::now();
     let answer: Value = pose(GamePoseCamera::Free)
-      .stand(Some(game_loop), &viewpoint, now)
+      .stand(Some(game_loop), &camera_manager, now)
       .expect("taken");
 
     assert_eq!(answer["camera"], "free");
@@ -63,7 +63,7 @@ fn poses_the_free_camera_while_paused_and_during_a_replay() {
     assert!(answer["taken"].is_null(), "taken at once: {answer}");
     assert_eq!(answer["positionM"], serde_json::json!([300.0, 80.0, -40.0]));
     assert_eq!(
-      viewpoint
+      camera_manager
         .get_free_flight()
         .map(|flight| flight.get_camera(now).position),
       Some(Vec3::new(300.0, 80.0, -40.0))
@@ -73,10 +73,10 @@ fn poses_the_free_camera_while_paused_and_during_a_replay() {
 
 #[test]
 fn refuses_the_actor_pose_during_a_replay_but_takes_it_paused_for_the_next_step() {
-  let viewpoint: GameViewpoint = GameViewpoint::default();
+  let camera_manager: GameCameraManager = GameCameraManager::default();
   let replaying: GameLoop<GameState> = start_replaying();
   let refused: Option<String> = pose(GamePoseCamera::Actor)
-    .stand(Some(&replaying), &viewpoint, Instant::now())
+    .stand(Some(&replaying), &camera_manager, Instant::now())
     .err();
 
   assert!(
@@ -94,7 +94,7 @@ fn refuses_the_actor_pose_during_a_replay_but_takes_it_paused_for_the_next_step(
     .expect("the loop takes the pause");
 
   let answer: Value = pose(GamePoseCamera::Actor)
-    .stand(Some(&paused), &viewpoint, Instant::now())
+    .stand(Some(&paused), &camera_manager, Instant::now())
     .expect("taken");
 
   assert_eq!(answer["camera"], "actor");
@@ -104,7 +104,7 @@ fn refuses_the_actor_pose_during_a_replay_but_takes_it_paused_for_the_next_step(
 
 #[test]
 fn refuses_on_receipt_a_pose_that_is_no_finite_place_and_one_while_the_game_opens() {
-  let viewpoint: GameViewpoint = GameViewpoint::default();
+  let camera_manager: GameCameraManager = GameCameraManager::default();
 
   // The check the game runs as it takes a request, before anything is stood.
   for coordinate in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 1.0e30, -200_000.0] {
@@ -126,7 +126,7 @@ fn refuses_on_receipt_a_pose_that_is_no_finite_place_and_one_while_the_game_open
 
   assert_eq!(
     pose(GamePoseCamera::Free)
-      .stand(None, &viewpoint, Instant::now())
+      .stand(None, &camera_manager, Instant::now())
       .err()
       .as_deref(),
     Some(GameControlRead::OPENING)

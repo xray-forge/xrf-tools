@@ -9,10 +9,10 @@ use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_held::GamePlayerHeld;
 use crate::layer::game_player_situation::GamePlayerSituation;
 
-/// Player layer input handling for events no layer above kept. Following the actor, the mouse turns the look and bound
-/// keys become movement commands, sent nothing while the loop is held; with a free camera, the mouse turns it, keys fly
-/// it, the wheel sets speed and Escape ends the flight. Every actor key release is sent only when the actor holds a key
-/// as the loop took it (`GamePlayerHeld`), so releases while standing send and record nothing.
+/// Player layer input handling for events no layer above kept. Following the actor, the mouse turns the control
+/// rotation and bound keys become movement commands, sent nothing while the loop is held; with a free camera, the mouse
+/// turns it, keys fly it, the wheel sets speed and Escape ends the flight. Every actor key release is sent only when
+/// the actor holds a key as the loop took it (`GamePlayerHeld`), so releases while standing send and record nothing.
 #[derive(Debug, Default)]
 pub(crate) struct GamePlayerInput {
   /// Whether the loop was held at the last update.
@@ -38,14 +38,17 @@ impl GamePlayerInput {
   ) -> GameInputReply {
     self.last_at = event.at;
 
-    if situation.viewpoint.is_free() {
+    if situation.camera_manager.is_free() {
       return Self::fly(event, command, situation, acts);
     }
 
-    // The mouse turns the look at once, which the next drawn frame faces; held, the camera stands still.
+    // The mouse turns the control rotation at once, which the next drawn frame faces; held, the camera stands still.
     if let PlatformEventKind::MouseMoved { dx, dy, .. } = event.kind {
       if !situation.is_held {
-        situation.viewpoint.get_look().turn(dx, dy, situation.sensitivity);
+        situation
+          .camera_manager
+          .get_control_rotation()
+          .turn(dx, dy, situation.sensitivity);
       }
 
       return GameInputReply::Handled;
@@ -69,9 +72,9 @@ impl GamePlayerInput {
   /// Releases held input at `at` after a seize or window input going off: the free camera's keys while flying, else the
   /// actor's when it holds any.
   pub(crate) fn release(&mut self, at: Duration, situation: &GamePlayerSituation<'_>, acts: &mut Vec<GamePlayerAct>) {
-    if situation.viewpoint.is_free() {
+    if situation.camera_manager.is_free() {
       situation
-        .viewpoint
+        .camera_manager
         .press_free(MovementInputKind::ReleaseAll, situation.now);
     } else {
       self.release_actor(at, situation, acts);
@@ -79,9 +82,10 @@ impl GamePlayerInput {
   }
 
   /// Updates for a frame in `situation`: releases actor keys when a flight, hold or replay end just began, since their
-  /// releases would not reach the loop. Sends the look when changed while following the actor with the loop running.
+  /// releases would not reach the loop. Sends the control rotation when changed while following the actor with the loop
+  /// running.
   pub(crate) fn update(&mut self, situation: &GamePlayerSituation<'_>, acts: &mut Vec<GamePlayerAct>) {
-    let is_free: bool = situation.viewpoint.is_free();
+    let is_free: bool = situation.camera_manager.is_free();
     let is_flight_begun: bool = is_free && !self.was_free;
     let is_hold_begun: bool = situation.is_held && !self.was_held;
     let is_replay_ended: bool = self.was_replaying && !situation.is_replaying;
@@ -95,10 +99,11 @@ impl GamePlayerInput {
     self.was_held = situation.is_held;
     self.was_replaying = situation.is_replaying;
 
-    // The view already faces the look the render thread reads; the simulation is sent it whole, once a frame.
+    // The view already faces the control rotation the render thread reads; the simulation is sent it whole, once a
+    // frame.
     if !situation.is_held
       && !is_free
-      && let Some(heading) = situation.viewpoint.get_look().take_changed()
+      && let Some(heading) = situation.camera_manager.get_control_rotation().take_changed()
     {
       acts.push(GamePlayerAct::Send(MovementCommand::Face(heading)));
     }
@@ -127,12 +132,12 @@ impl GamePlayerInput {
       } => acts.push(GamePlayerAct::RunConsole(GameCameraCommands::LEAVE)),
       PlatformEventKind::MouseMoved { dx, dy, .. } => {
         situation
-          .viewpoint
+          .camera_manager
           .turn_free(dx, dy, situation.sensitivity, situation.now);
       }
-      PlatformEventKind::MouseWheel { dy, .. } => situation.viewpoint.scale_free_speed(dy, situation.now),
+      PlatformEventKind::MouseWheel { dy, .. } => situation.camera_manager.scale_free_speed(dy, situation.now),
       _ => match command {
-        Some(MovementCommand::Input(input)) => situation.viewpoint.press_free(input.kind, situation.now),
+        Some(MovementCommand::Input(input)) => situation.camera_manager.press_free(input.kind, situation.now),
         Some(_) => {}
         None => return GameInputReply::Unhandled,
       },

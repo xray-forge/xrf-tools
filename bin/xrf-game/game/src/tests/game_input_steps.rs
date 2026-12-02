@@ -16,7 +16,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::walking_state;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Input sensitivity in radians per mouse count.
 const SENSITIVITY: f32 = 0.0025;
@@ -372,7 +372,7 @@ fn spreads_a_turn_over_its_time_in_motions_a_tick_apart_that_sum_exactly_to_the_
       motions.len()
     );
 
-    // Each motion a tick or more after the one before, so each turns the look in a frame of its own.
+    // Each motion a tick or more after the one before, so each turns the control rotation in a frame of its own.
     for pair in motions.windows(2) {
       assert!(
         pair[1].due - pair[0].due >= GameInputSteps::TICK,
@@ -551,7 +551,7 @@ fn moves_the_walking_actor_by_a_pressed_movement_key() {
 
 #[test]
 fn turns_the_look_a_motion_a_frame_and_a_free_flight_by_the_whole_turn() {
-  let viewpoint: GameViewpoint = GameViewpoint::default();
+  let camera_manager: GameCameraManager = GameCameraManager::default();
   let mut input: GamePlayerInput = GamePlayerInput::default();
   let ReadSteps { scheduled, .. } = read_from(
     Instant::now(),
@@ -565,7 +565,7 @@ fn turns_the_look_a_motion_a_frame_and_a_free_flight_by_the_whole_turn() {
   // Plays every frame of the turn through the player's input, answering what each frame sent the loop.
   let play = |input: &mut GamePlayerInput| -> Vec<Vec<GamePlayerAct>> {
     let situation: GamePlayerSituation<'_> = GamePlayerSituation {
-      viewpoint: &viewpoint,
+      camera_manager: &camera_manager,
       is_held: false,
       is_replaying: false,
       taken: None,
@@ -594,7 +594,8 @@ fn turns_the_look_a_motion_a_frame_and_a_free_flight_by_the_whole_turn() {
       .collect()
   };
 
-  // Following the actor, the look turns a little each frame and the loop is faced each frame, ending where asked.
+  // Following the actor, the control rotation turns a little each frame and the loop is faced each frame, ending where
+  // asked.
   let sent: Vec<Vec<GamePlayerAct>> = play(&mut input);
 
   assert!(frames.len() > 1);
@@ -605,15 +606,15 @@ fn turns_the_look_a_motion_a_frame_and_a_free_flight_by_the_whole_turn() {
     "{sent:?}"
   );
 
-  let turned: f32 = viewpoint.get_look().get().yaw;
+  let turned: f32 = camera_manager.get_control_rotation().get().yaw;
 
   assert!((turned - 628.0 * SENSITIVITY).abs() < 1e-4, "{turned}");
 
   // Flying, the same turn turns the free camera, and the loop is sent nothing.
-  assert!(viewpoint.follow_free(MovementCamera::default(), Instant::now()));
+  assert!(camera_manager.follow_free(MovementCamera::default(), Instant::now()));
   assert!(play(&mut input).iter().all(Vec::is_empty));
 
-  let forward: Vec3 = viewpoint
+  let forward: Vec3 = camera_manager
     .get_free_flight()
     .expect("a flight")
     .get_camera(Instant::now())

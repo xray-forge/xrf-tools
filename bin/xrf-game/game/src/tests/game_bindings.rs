@@ -171,7 +171,7 @@ fn reads_x_rays_key_names_as_sdls() {
 fn leaves_the_mouse_to_the_look_and_reads_losing_focus_as_letting_go() {
   let bindings: GameBindings = GameBindings::default();
 
-  // The mouse turns presentation's look, never a command.
+  // The mouse turns presentation's control rotation, never a command.
   assert_eq!(
     bindings.read(&event(PlatformEventKind::MouseMoved {
       position: Some(PlatformPointer { x: 10.0, y: 20.0 }),

@@ -7,11 +7,11 @@ use crate::panel::developer_panel_place::DeveloperPanelPlace;
 use crate::panel::developer_panel_row::DeveloperPanelRow;
 use crate::panel::developer_panel_width::DeveloperPanelWidth;
 
-/// Panel windows in the layer's egui context, laid out each build in a row from the right edge of the given room in
-/// opening order. Each is anchored by its top right corner with the next to its left by real width, so widening pushes
-/// others left and none overlap; widths never shrink until closed. When the row overflows, panels wider than an equal
-/// share are capped and scroll sideways. Dragging a title floats a panel until closed, reopened panels join the row's
-/// left end, tall panels scroll, and close-button closes are recorded.
+/// Panel windows in the layer's egui context, laid out each build in a row from the right edge of the given panel area
+/// in opening order. Each is anchored by its top right corner with the next to its left by real width, so widening
+/// pushes others left and none overlap; widths never shrink until closed. When the row overflows, panels wider than an
+/// equal share are capped and scroll sideways. Dragging a title floats a panel until closed, reopened panels join the
+/// row's left end, tall panels scroll, and close-button closes are recorded.
 #[derive(Debug, Default)]
 pub struct DeveloperPanels {
   closed: Vec<DeveloperPanelKind>,
@@ -24,7 +24,7 @@ pub struct DeveloperPanels {
 }
 
 impl DeveloperPanels {
-  /// Margin from room edges and between panels.
+  /// Margin from panel area edges and between panels.
   const MARGIN: f32 = 8.0;
 
   /// Distance a docked window may move before it counts as dragged.

@@ -69,13 +69,15 @@ impl GameCameraCommands {
     };
     let [x, y, z] = pose.position;
     let done: String = format!("Actor stood at x {x:.1} y {y:.1} z {z:.1}");
-    let stood: Result<GameControlStood<ConsoleReply>, String> =
-      pose.stand_camera(game.game_loop, game.viewpoint, Instant::now(), |command| {
-        match state.send(command, &done) {
-          ConsoleReply::Now(answer) if answer.is_failed => Err(answer.lines.join(" ")),
-          reply => Ok(reply),
-        }
-      });
+    let stood: Result<GameControlStood<ConsoleReply>, String> = pose.stand_camera(
+      game.game_loop,
+      game.camera_manager,
+      Instant::now(),
+      |command| match state.send(command, &done) {
+        ConsoleReply::Now(answer) if answer.is_failed => Err(answer.lines.join(" ")),
+        reply => Ok(reply),
+      },
+    );
 
     match stood {
       Ok(GameControlStood { sent: Some(reply), .. }) => reply,

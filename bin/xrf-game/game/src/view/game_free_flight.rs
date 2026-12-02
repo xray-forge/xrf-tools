@@ -58,7 +58,7 @@ impl GameFreeFlight {
     &self.held
   }
 
-  /// Turns by the mouse counts at `sensitivity` radians per count at `now`, as the look turns.
+  /// Turns by the mouse counts at `sensitivity` radians per count at `now`, as the control rotation turns.
   pub(crate) fn turn(&mut self, dx: f32, dy: f32, sensitivity: f32, now: Instant) {
     self.settle(now);
     self.heading = self.heading.turned(dx * sensitivity, dy * sensitivity);

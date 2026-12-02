@@ -13,7 +13,7 @@ use crate::feature::effects::rain::rings::rain_rings::RainRings;
 use crate::feature::effects::rain::rings::rain_rings_draw::RainRingsDraw;
 use crate::feature::effects::rain::rings::rain_rings_reduce_parameters::RainRingsReduceParameters;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::host::render_bundle::RenderBundle;
+use crate::host::render_resources::RenderResources;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
@@ -62,7 +62,7 @@ impl RainPass {
     queue: &wgpu::Queue,
     source: PipelineSource<'_>,
     view_layout: &wgpu::BindGroupLayout,
-    bundle: &dyn RenderBundle,
+    resources: &dyn RenderResources,
   ) -> XrfResult<Self> {
     let device: &wgpu::Device = source.device;
 
@@ -94,7 +94,7 @@ impl RainPass {
       ),
       blur: PipelineSet::new(source.cache, Self::create_blur(source, &blur_layout)?),
       reduce: PipelineSet::new(source.cache, Self::create_reduce(source, &reduce_layout)?),
-      maps: EnhancedRainMaps::new(device, queue, bundle, &nothing),
+      maps: EnhancedRainMaps::new(device, queue, resources, &nothing),
       sampler: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("rain"),
         mag_filter: wgpu::FilterMode::Linear,

@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
-/// Answer of a bar or panel console line, shown briefly at the room's bottom while the drawer, whose log keeps all
-/// answers, is closed: first line, failure flag and arrival time. Plain data without egui types.
+/// Answer of a menu bar or panel console line, shown briefly at the work area's bottom while the drawer, whose log
+/// keeps all answers, is closed: first line, failure flag and arrival time. Plain data without egui types.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DeveloperToast {
   pub line: String,

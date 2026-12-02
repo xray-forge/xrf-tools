@@ -110,7 +110,7 @@ impl GameConsoleState<'_> {
   ) -> ConsoleReply {
     match self.game.as_ref() {
       Some(game) => act(&GameConsoleCamera {
-        viewpoint: game.viewpoint,
+        camera_manager: game.camera_manager,
         game_loop: game.game_loop,
       })
       .into(),

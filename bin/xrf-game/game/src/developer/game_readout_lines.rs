@@ -59,7 +59,7 @@ impl GameReadoutLines {
     let Some(camera): Option<MovementCamera> = status.view.camera else {
       return Vec::new();
     };
-    let flight: Option<&GameFreeFlight> = status.view.followed.get_flight();
+    let flight: Option<&GameFreeFlight> = status.view.view_target.get_flight();
     let actor: Option<Vec3> = status.get_latest().map(|latest| latest.state.camera.position);
     let position: Vec3 = camera.position;
     let heading: MovementHeading = camera.get_heading();

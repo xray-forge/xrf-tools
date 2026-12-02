@@ -5,9 +5,9 @@ use std::thread;
 
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_developer::DeveloperPicture;
+use xrf_game_developer::DeveloperImage;
 
-use crate::host::game_tree::GameTree;
+use crate::host::game_file_system::GameFileSystem;
 use crate::level::game_loading_picture::GameLoadingPicture;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
@@ -81,7 +81,7 @@ impl GameOpening {
     let session: XrfResult<GameSession> = progress
       .run(GameLoadStage::Tree, || {
         xrf_profiler::scope!("load tree");
-        GameTree::mount(&request.tree)
+        GameFileSystem::mount(&request.tree)
       })
       .and_then(|tree| {
         log::info!(
@@ -91,13 +91,13 @@ impl GameOpening {
         );
 
         let GameLoadSource::New { seed } = request.game;
-        let picture: Option<DeveloperPicture> = tree
+        let image: Option<DeveloperImage> = tree
           .search()
           .ok()
           .and_then(|search| GameLoadingPicture::read(&search, &request.level, seed));
 
-        if let Some(picture) = picture {
-          tell(GameOpened::Picture(picture));
+        if let Some(image) = image {
+          tell(GameOpened::Picture(image));
         }
 
         GameSession::open(request, tree, pool, progress)

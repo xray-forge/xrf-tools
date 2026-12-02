@@ -417,8 +417,8 @@ impl McpTools {
           of day, seed, whether paused or replaying, what the view follows and the camera it was drawn through, \
           the weather cycle, what is drawn and the debug view, the drawn and render sizes, the antialiasing, the \
           version). `mode` `tools` (the default) is the frame the window presents, the developer's readouts, \
-          panels, bar and what `draw` draws included: how a panel is read. `clean` is the world alone, drawn again \
-          by the renderer's screenshot with no developer layer, no `draw` overlay, no volumes, no outline of the \
+          panels, menu bar and what `draw` draws included: how a panel is read. `clean` is the world alone, drawn \
+          again by the renderer's screenshot with no developer layer, no `draw` overlay, no volumes, no outline of the \
           inspected object and no actor marker; a `debug_view` shows in both. Written off the game's main thread; \
           a frame not drawn within 10 s, or eight shots still being written, is refused with its reason. Taken \
           while paused, from a free camera and in a replay; while the level loads a `tools` capture takes the \

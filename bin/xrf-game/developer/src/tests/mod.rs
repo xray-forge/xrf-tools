@@ -1,7 +1,6 @@
 mod developer_alife_panel;
 mod developer_answer_age;
 mod developer_audio_panel;
-mod developer_bar;
 mod developer_console;
 mod developer_graphics;
 mod developer_graphics_panel;
@@ -10,6 +9,7 @@ mod developer_inspector_panel;
 mod developer_layer;
 mod developer_log;
 mod developer_log_view;
+mod developer_menu_bar;
 mod developer_paint;
 mod developer_panel_opening;
 mod developer_panel_row;

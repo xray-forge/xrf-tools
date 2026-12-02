@@ -1,5 +1,5 @@
-use crate::host::render_bundle::RenderBundle;
 use crate::host::render_cache_store::RenderCacheStore;
+use crate::host::render_resources::RenderResources;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::queue::render_workers::RenderWorkers;
 
@@ -8,6 +8,6 @@ use crate::thread::queue::render_workers::RenderWorkers;
 pub(crate) struct GpuSources<'a> {
   pub shaders: &'a ShaderLibrary,
   pub workers: &'a RenderWorkers,
-  pub bundle: &'a dyn RenderBundle,
+  pub resources: &'a dyn RenderResources,
   pub store: Option<&'a dyn RenderCacheStore>,
 }

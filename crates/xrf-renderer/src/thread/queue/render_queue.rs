@@ -6,8 +6,8 @@ use std::time::Duration;
 use crate::context::library_versions::describe_libraries;
 use crate::contract::settings::gpu::render_libraries::RenderLibraries;
 use crate::contract::settings::render_settings::RenderSettings;
-use crate::host::render_bundle::RenderBundle;
 use crate::host::render_cache_store::RenderCacheStore;
+use crate::host::render_resources::RenderResources;
 use crate::host::world::render_world::RenderWorld;
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_hosts::RenderHosts;
@@ -26,7 +26,7 @@ pub struct RenderQueue {
   /// The pool every thread it starts reads and decodes on.
   workers: RenderWorkers,
   /// The files the renderer ships with, which the application reads for it.
-  bundle: Arc<dyn RenderBundle>,
+  resources: Arc<dyn RenderResources>,
   /// The world it draws, run on its thread before each frame.
   world: Arc<Mutex<dyn RenderWorld>>,
   /// Where the driver's compiled pipelines are kept between runs, none where nothing keeps them.
@@ -34,11 +34,11 @@ pub struct RenderQueue {
 }
 
 impl RenderQueue {
-  pub fn new(workers: RenderWorkers, bundle: Arc<dyn RenderBundle>, world: Arc<Mutex<dyn RenderWorld>>) -> Self {
+  pub fn new(workers: RenderWorkers, resources: Arc<dyn RenderResources>, world: Arc<Mutex<dyn RenderWorld>>) -> Self {
     Self {
       link: Arc::default(),
       workers,
-      bundle,
+      resources,
       world,
       store: None,
     }
@@ -50,10 +50,10 @@ impl RenderQueue {
   #[cfg(any(test, feature = "testing"))]
   pub fn new_recording(
     workers: RenderWorkers,
-    bundle: Arc<dyn RenderBundle>,
+    resources: Arc<dyn RenderResources>,
     world: Arc<Mutex<dyn RenderWorld>>,
   ) -> (Self, Receiver<RenderCommand>) {
-    let queue: Self = Self::new(workers, bundle, world);
+    let queue: Self = Self::new(workers, resources, world);
     let (sender, receiver): (Sender<RenderCommand>, Receiver<RenderCommand>) = channel();
 
     queue.lock().sender = Some(sender);
@@ -69,7 +69,7 @@ impl RenderQueue {
 
   /// The graphics libraries the renderer ships, the DLSS runtime looked for in its bundle.
   pub fn describe_libraries(&self) -> RenderLibraries {
-    describe_libraries(self.bundle.as_ref())
+    describe_libraries(self.resources.as_ref())
   }
 
   /// Sends a command to the running thread, starting one for an attach or a retain; other commands are dropped while no
@@ -160,7 +160,7 @@ impl RenderQueue {
     let shared: Weak<Mutex<RenderLink>> = Arc::downgrade(&self.link);
     let settings: RenderSettings = link.settings;
     let workers: RenderWorkers = self.workers.clone();
-    let bundle: Arc<dyn RenderBundle> = Arc::clone(&self.bundle);
+    let resources: Arc<dyn RenderResources> = Arc::clone(&self.resources);
     let world: Arc<Mutex<dyn RenderWorld>> = Arc::clone(&self.world);
     let store: Option<Arc<dyn RenderCacheStore>> = self.store.clone();
     let previous: Option<JoinHandle<()>> = link.thread.take();
@@ -178,7 +178,11 @@ impl RenderQueue {
           shared,
           settings,
           workers,
-          RenderHosts { bundle, world, store },
+          RenderHosts {
+            resources,
+            world,
+            store,
+          },
         )
         .run();
       });

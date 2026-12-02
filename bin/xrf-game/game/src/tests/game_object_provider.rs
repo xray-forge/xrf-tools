@@ -11,14 +11,14 @@ use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_world::{WorldHostObject, WorldObjectKey, WorldObjectProvider, WorldObjectRead};
 
-use crate::look::game_object_look::GameObjectLook;
-use crate::look::game_object_looks::GameObjectLooks;
-use crate::look::game_object_provider::GameObjectProvider;
 use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures;
+use crate::visual::game_object_provider::GameObjectProvider;
+use crate::visual::game_object_visual::GameObjectVisual;
+use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// Free-standing prop, neither released nor hidden until detected.
 const PROP: RenderSpawnGroup = RenderSpawnGroup {
@@ -28,10 +28,10 @@ const PROP: RenderSpawnGroup = RenderSpawnGroup {
 };
 
 /// Creates looks for slots 0 to 3, all crates except slot 2, which draws nothing.
-fn looks() -> Arc<GameObjectLooks> {
+fn object_visuals() -> Arc<GameObjectVisuals> {
   let visual: Arc<str> = Arc::from("crate");
 
-  Arc::new(GameObjectLooks::new([0, 1, 3].map(|index| GameObjectLook {
+  Arc::new(GameObjectVisuals::new([0, 1, 3].map(|index| GameObjectVisual {
     id: ObjectId::of_index(index),
     visual: Arc::clone(&visual),
     pose: None,
@@ -104,7 +104,7 @@ fn read(provider: &GameObjectProvider, known: Option<u64>) -> ProviderRead {
 
 #[test]
 fn waits_for_the_loops_first_frame() {
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::default(), looks());
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::default(), object_visuals());
 
   assert_eq!(read(&provider, None).answer, WorldObjectRead::Waiting);
 }
@@ -112,9 +112,9 @@ fn waits_for_the_loops_first_frame() {
 #[test]
 fn feeds_each_online_object_with_a_look_and_no_holder_by_its_id() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), looks());
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
 
-  // Slot 2 has no look; slot 3 is held by slot 0.
+  // Slot 2 has no object visual; slot 3 is held by slot 0.
   frames.publish(
     Instant::now(),
     frame(
@@ -139,7 +139,7 @@ fn feeds_each_online_object_with_a_look_and_no_holder_by_its_id() {
 #[test]
 fn holds_its_revision_over_ticks_that_change_nothing_drawn() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), looks());
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
 
   frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0, None), pose(1, 1.0, None)]));
 
@@ -168,7 +168,7 @@ fn holds_its_revision_over_ticks_that_change_nothing_drawn() {
 #[test]
 fn leaves_out_an_object_switched_offline() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), looks());
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
 
   frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0, None), pose(1, 1.0, None)]));
 
@@ -186,14 +186,14 @@ fn leaves_out_an_object_switched_offline() {
 fn draws_an_object_set_off_by_its_look_without_moving_its_pose() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let visual: Arc<str> = Arc::from("dog");
-  let looks: Arc<GameObjectLooks> = Arc::new(GameObjectLooks::new([GameObjectLook {
+  let object_visuals: Arc<GameObjectVisuals> = Arc::new(GameObjectVisuals::new([GameObjectVisual {
     id: ObjectId::of_index(0),
     visual,
     pose: Some(Arc::from("stand_idle_0")),
     group: None,
     offset: Vec3::new(2.0, 0.0, 3.0),
   }]));
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), looks);
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals);
 
   frames.publish(Instant::now(), frame(1, vec![pose(0, 1.0, None)]));
 
@@ -202,7 +202,7 @@ fn draws_an_object_set_off_by_its_look_without_moving_its_pose() {
 
   // Engine `x` stays `x`, engine `z` turns to renderer `-z`.
   assert_eq!(at, Vec3::new(3.0, 0.0, -3.0));
-  // The cycle its look rests it in goes to the world with its visual.
+  // The cycle its object visual idles it in goes to the world with its visual.
   assert_eq!(read.objects[0].pose.as_deref(), Some("stand_idle_0"));
   assert_eq!(
     frames.get_latest().expect("a frame").state.poses[0].position,
@@ -213,7 +213,7 @@ fn draws_an_object_set_off_by_its_look_without_moving_its_pose() {
 #[test]
 fn draws_an_object_facing_where_its_place_was_turned_to_go() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), looks());
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
   let travels: [Vec3; 5] = [
     Vec3::Z,
     Vec3::X,
@@ -251,7 +251,7 @@ fn draws_an_object_facing_where_its_place_was_turned_to_go() {
 #[test]
 fn feeds_no_object_its_holder_carries() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), looks());
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
 
   frames.publish(
     Instant::now(),

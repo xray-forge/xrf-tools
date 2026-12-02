@@ -8,7 +8,7 @@ use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundReport};
 use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_read::GameSoundRead;
 use crate::sound::game_sound_view::GameSoundView;
-use crate::tests::fixtures::{StillView, silent_audio};
+use crate::tests::fixtures::{StubView, silent_audio};
 
 /// View double showing heard scene 3 and counting queries.
 #[derive(Default)]
@@ -88,7 +88,7 @@ fn says_the_audio_did_not_answer_once_its_control_ended() {
 fn finds_no_report_where_the_view_shows_no_level() {
   let mut read: GameSoundRead = GameSoundRead::every(Duration::from_millis(250));
 
-  read.read_if_due(&StillView, &silent_audio(), Instant::now());
+  read.read_if_due(&StubView, &silent_audio(), Instant::now());
 
   assert_eq!(*read.get_heard(), GameSoundHeard::default());
 }

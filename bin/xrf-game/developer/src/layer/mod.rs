@@ -1,10 +1,10 @@
 pub(crate) mod developer_build;
 pub(crate) mod developer_build_times;
 pub(crate) mod developer_frame;
+pub(crate) mod developer_image;
 pub(crate) mod developer_layer;
 pub(crate) mod developer_loading;
-pub(crate) mod developer_picture;
-pub(crate) mod developer_room;
 pub(crate) mod developer_toast;
 pub(crate) mod developer_view;
 pub(crate) mod developer_view_click;
+pub(crate) mod developer_work_area;

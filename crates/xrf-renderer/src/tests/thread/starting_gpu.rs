@@ -10,11 +10,11 @@ use crate::contract::layer::render_layer_textures::RenderLayerTextures;
 use crate::contract::layer::render_layer_vertex::RenderLayerVertex;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::host::render_bundle::RenderBundle;
+use crate::host::render_resources::RenderResources;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_bundle::TestBundle;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_render_resources::TestRenderResources;
 use crate::tests::support::test_workers::create_workers;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::starting_gpu::StartingGpu;
@@ -158,8 +158,8 @@ fn hands_a_layer_brought_up_while_starting_on_to_the_running_gpu() {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
-  let bundle: Arc<dyn RenderBundle> = Arc::new(TestBundle::checkout());
-  let mut starting: StartingGpu = StartingGpu::begin(context, &shaders, &create_workers(), &bundle, None).unwrap();
+  let resources: Arc<dyn RenderResources> = Arc::new(TestRenderResources::checkout());
+  let mut starting: StartingGpu = StartingGpu::begin(context, &shaders, &create_workers(), &resources, None).unwrap();
   let mut layer: ViewportLayer = create_layer();
   let mut encoder: FrameEncoder = starting.begin_encoder();
 

@@ -15,7 +15,7 @@ use crate::read::find::game_find_report::GameFindReport;
 use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, console, player_id, record, run_line, start_loop, state, wait_line};
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Level the actor is not on.
 const ELSEWHERE: u8 = 7;
@@ -234,7 +234,7 @@ fn writes_the_report_in_camel_case_every_field_present_positions_and_distances_i
 #[test]
 fn refuses_a_blank_text_and_a_count_past_its_bound_as_the_bridge_does() {
   let mut console: GameConsole = console();
-  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
   let blank: Option<String> = GameReadSubject::Find {
     text: String::from("  "),
     rows: None,
@@ -247,22 +247,35 @@ fn refuses_a_blank_text_and_a_count_past_its_bound_as_the_bridge_does() {
   .check();
 
   for (line, reason) in [("find", &blank), ("find stalker 201", &many)] {
-    let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console, None, &viewpoint, line));
+    let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console, None, &camera_manager, line));
 
     assert!(answer.is_failed, "{line}");
     assert_eq!(Some(&answer.lines[0]), reason.as_ref(), "{line}");
   }
 
-  assert!(wait_line(&mut run_line(&mut console, None, &viewpoint, "find stalker many")).is_failed);
-  assert!(wait_line(&mut run_line(&mut console, None, &viewpoint, "find stalker 5 more")).is_failed);
+  assert!(wait_line(&mut run_line(&mut console, None, &camera_manager, "find stalker many")).is_failed);
+  assert!(
+    wait_line(&mut run_line(
+      &mut console,
+      None,
+      &camera_manager,
+      "find stalker 5 more"
+    ))
+    .is_failed
+  );
 }
 
 #[test]
 fn answers_the_console_a_row_a_line_from_the_running_game() {
   let Field { state, artefact, .. } = field();
   let game: GameLoop<GameState> = start_loop(state, LoopSession::default());
-  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
-  let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console(), Some(&game), &viewpoint, "find medusa"));
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
+  let answer: ConsoleAnswer = wait_line(&mut run_line(
+    &mut console(),
+    Some(&game),
+    &camera_manager,
+    "find medusa",
+  ));
 
   assert_eq!(
     answer,

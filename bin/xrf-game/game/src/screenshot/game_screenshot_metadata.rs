@@ -51,7 +51,7 @@ pub(crate) struct GameScreenshotMetadata {
   pub view: &'static str,
   /// Camera the picture was drawn through, actor eyes or free camera.
   pub camera: Option<GameCameraReading>,
-  /// Whether the picture includes the developer layer: readouts, panels, bar, toast and notice.
+  /// Whether the picture includes the developer layer: readouts, panels, menu bar, toast and notice.
   pub is_developer_layer_shown: bool,
   /// Overlays the developer tools drew into the view, by `draw` names, whether or not the picture holds them.
   pub drawn: Vec<&'static str>,
@@ -105,7 +105,7 @@ impl GameScreenshotMetadata {
       is_paused: status.get_sim_state().map(LoopPace::is_paused),
       is_replaying: game.map(|game| game.is_replaying),
       weather_cycle: game.and_then(|game| game.weather_cycle.clone()),
-      view: status.view.followed.get_name(),
+      view: status.view.view_target.get_name(),
       camera: status.view.camera.as_ref().map(GameCameraReading::of),
       is_developer_layer_shown: kind.is_tools(),
       drawn: status.view.drawn.iter().map(|kind| kind.get_name()).collect(),

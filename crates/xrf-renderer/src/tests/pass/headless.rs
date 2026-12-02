@@ -9,9 +9,9 @@ use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::pass::window::grid_pass::GridPass;
 use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_bundle::TestBundle;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
+use crate::tests::support::test_render_resources::TestRenderResources;
 
 const SIZE: u32 = 64;
 
@@ -149,10 +149,10 @@ fn builds_every_pass() {
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
 
-  match build_test_gpu(context, &shaders, &TestBundle::checkout()) {
+  match build_test_gpu(context, &shaders, &TestRenderResources::checkout()) {
     Ok(gpu) => assert!(
       gpu.image.smaa.is_some(),
-      "SMAA reads its lookup textures from the checkout's bundle"
+      "SMAA reads its lookup textures from the checkout's resources"
     ),
     Err(error) => panic!("A pass cannot be built: {error}"),
   }
@@ -166,7 +166,7 @@ fn builds_without_what_the_bundle_lacks() {
     return;
   };
 
-  match build_test_gpu(context, &ShaderLibrary::default(), &TestBundle::empty()) {
+  match build_test_gpu(context, &ShaderLibrary::default(), &TestRenderResources::empty()) {
     Ok(gpu) => assert!(gpu.image.smaa.is_none()),
     Err(error) => panic!("A missing bundled file failed the GPU: {error}"),
   }

@@ -15,8 +15,8 @@ use crate::frame::time_slicing::time_slice_budget::TimeSliceBudget;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_clock::FrameClock;
 use crate::frame::timing::frame_pacer::FramePacer;
-use crate::host::render_bundle::RenderBundle;
 use crate::host::render_cache_store::RenderCacheStore;
+use crate::host::render_resources::RenderResources;
 use crate::host::render_window_host::RenderWindowHost;
 use crate::host::world::render_scene_id::RenderSceneId;
 use crate::host::world::render_world::RenderWorld;
@@ -69,7 +69,7 @@ pub(crate) struct RenderThread {
   settings: RenderSettings,
   workers: RenderWorkers,
   /// The files the renderer ships with, which the GPU's passes read when it starts.
-  bundle: Arc<dyn RenderBundle>,
+  resources: Arc<dyn RenderResources>,
   /// Where the driver's compiled pipelines are kept between runs, none where nothing keeps them.
   store: Option<Arc<dyn RenderCacheStore>>,
   /// The world it draws, asked for each viewport's frame.
@@ -133,7 +133,11 @@ impl RenderThread {
     link: Weak<Mutex<RenderLink>>,
     settings: RenderSettings,
     workers: RenderWorkers,
-    RenderHosts { bundle, world, store }: RenderHosts,
+    RenderHosts {
+      resources,
+      world,
+      store,
+    }: RenderHosts,
   ) -> Self {
     let now: Instant = Instant::now();
 
@@ -142,7 +146,7 @@ impl RenderThread {
       link,
       settings,
       workers,
-      bundle,
+      resources,
       world,
       store,
       shaders: ShaderLibrary::default(),

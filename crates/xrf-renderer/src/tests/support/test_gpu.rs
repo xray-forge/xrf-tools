@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 
 use crate::context::gpu_context::GpuContext;
-use crate::host::render_bundle::RenderBundle;
+use crate::host::render_resources::RenderResources;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_workers::create_workers;
 use crate::thread::gpu::gpu_sources::GpuSources;
@@ -13,7 +13,7 @@ use crate::thread::gpu::kept_pipelines::KeptPipelines;
 pub(crate) fn build_test_gpu(
   context: GpuContext,
   shaders: &ShaderLibrary,
-  bundle: &dyn RenderBundle,
+  resources: &dyn RenderResources,
 ) -> XrfResult<GpuState> {
   let kept: KeptPipelines = KeptPipelines::open(&context, None);
 
@@ -23,7 +23,7 @@ pub(crate) fn build_test_gpu(
     GpuSources {
       shaders,
       workers: &create_workers(),
-      bundle,
+      resources,
       store: None,
     },
   )

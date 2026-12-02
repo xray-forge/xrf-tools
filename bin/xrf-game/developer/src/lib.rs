@@ -1,9 +1,9 @@
 #![doc = include_str!("../README.md")]
 
-pub(crate) mod bar;
 pub(crate) mod console;
 pub(crate) mod input;
 pub(crate) mod layer;
+pub(crate) mod menu_bar;
 pub(crate) mod paint;
 pub(crate) mod panel;
 pub(crate) mod readout;
@@ -11,9 +11,6 @@ pub(crate) mod readout;
 #[cfg(test)]
 mod tests;
 
-pub use crate::bar::developer_bar::DeveloperBar;
-pub use crate::bar::developer_menu::DeveloperMenu;
-pub use crate::bar::developer_menu_item::DeveloperMenuItem;
 pub use crate::console::developer_console::DeveloperConsole;
 pub use crate::console::developer_entry::DeveloperEntry;
 pub use crate::console::developer_entry_kind::DeveloperEntryKind;
@@ -23,13 +20,16 @@ pub use crate::console::developer_suggestion::DeveloperSuggestion;
 pub use crate::layer::developer_build::DeveloperBuild;
 pub use crate::layer::developer_build_times::DeveloperBuildTimes;
 pub use crate::layer::developer_frame::DeveloperFrame;
+pub use crate::layer::developer_image::DeveloperImage;
 pub use crate::layer::developer_layer::DeveloperLayer;
 pub use crate::layer::developer_loading::DeveloperLoading;
-pub use crate::layer::developer_picture::DeveloperPicture;
-pub use crate::layer::developer_room::DeveloperRoom;
 pub use crate::layer::developer_toast::DeveloperToast;
 pub use crate::layer::developer_view::DeveloperView;
 pub use crate::layer::developer_view_click::DeveloperViewClick;
+pub use crate::layer::developer_work_area::DeveloperWorkArea;
+pub use crate::menu_bar::developer_menu::DeveloperMenu;
+pub use crate::menu_bar::developer_menu_bar::DeveloperMenuBar;
+pub use crate::menu_bar::developer_menu_item::DeveloperMenuItem;
 pub use crate::panel::alife::developer_alife::DeveloperAlife;
 pub use crate::panel::alife::developer_alife_panel::DeveloperAlifePanel;
 pub use crate::panel::alife::developer_alife_request::DeveloperAlifeRequest;

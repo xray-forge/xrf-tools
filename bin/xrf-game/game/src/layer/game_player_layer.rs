@@ -17,11 +17,11 @@ use crate::layer::game_player_taken::GamePlayerTaken;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::state::game_command::GameCommand;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Game itself as the bottom layer, taking what no layer above kept through `GamePlayerInput`. Each frame it checks the
 /// loop still steps and plays step events such as footsteps. The player is held while the loading view covers the
-/// level, and the look follows a replay.
+/// level, and the control rotation follows a replay.
 #[derive(Debug, Default)]
 pub(crate) struct GamePlayerLayer {
   input: GamePlayerInput,
@@ -35,10 +35,10 @@ impl GamePlayerLayer {
     context: &mut GameLayerContext<'_>,
     body: impl FnOnce(&mut GamePlayerInput, &GamePlayerSituation<'_>, &mut Vec<GamePlayerAct>) -> T,
   ) -> T {
-    let viewpoint: Arc<GameViewpoint> = Arc::clone(context.flow.get_viewpoint());
+    let camera_manager: Arc<GameCameraManager> = Arc::clone(context.flow.get_camera_manager());
     let running: Option<&GameRunning> = context.flow.get_running();
     let situation: GamePlayerSituation<'_> = GamePlayerSituation {
-      viewpoint: &viewpoint,
+      camera_manager: &camera_manager,
       is_held: running.is_some_and(|running| !running.get_pace().is_running()),
       is_replaying: running.is_some_and(|running| running.get_loop().is_replaying()),
       taken: running.and_then(GameRunning::get_latest).map(|frame| GamePlayerTaken {

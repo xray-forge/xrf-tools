@@ -7,14 +7,14 @@ use xrf_app_core::execution::ExecutionState;
 use xrf_app_core::window::{WindowCloseApprovals, WindowHandles};
 use xrf_cache::AppCache;
 use xrf_renderer::{RenderQueue, RenderWorkers};
-use xrf_renderer_host::{DiskCacheStore, PackagedBundle};
+use xrf_renderer_host::{DiskCacheStore, PackagedRenderResources};
 
 use crate::renderer::Renderer;
 use crate::texture::TextureReloads;
 use crate::viewport::{RenderViewports, ViewportShows};
 use crate::world::WorldState;
 
-/// The `render` plugin: the native renderer (`Renderer`, its loaders on the application's pool, its bundle and the
+/// The `render` plugin: the native renderer (`Renderer`, its loaders on the application's pool, its resources and the
 /// driver's pipeline cache on disk) and the units its commands and every domain's show take what they touch from: the
 /// world it draws (`WorldState`), the shows asked of each viewport (`ViewportShows`), the viewports in each window
 /// (`RenderViewports`) and the drawn textures kept current with their files (`TextureReloads`). It knows no domain:
@@ -29,14 +29,15 @@ impl RenderPlugin {
       .setup(|application, _| {
         // The renderer's loaders run on the application's one pool, beside every other job.
         let workers: RenderWorkers = RenderWorkers::new(application.state::<ExecutionState>().get_pool());
-        let bundle: PackagedBundle = PackagedBundle::locate(application.path().resource_dir().ok().as_deref());
+        let resources: PackagedRenderResources =
+          PackagedRenderResources::locate(application.path().resource_dir().ok().as_deref());
         // The driver's compiled pipelines, kept between runs where the backend keeps them.
         let store: Option<DiskCacheStore> = application
           .try_state::<AppCache>()
           .map(|cache| DiskCacheStore::new(&cache));
 
         let world: WorldState = WorldState::new(workers.clone());
-        let queue: RenderQueue = RenderQueue::new(workers, Arc::new(bundle), world.as_render_world());
+        let queue: RenderQueue = RenderQueue::new(workers, Arc::new(resources), world.as_render_world());
         let renderer: Renderer = Renderer::new(match store {
           Some(store) => queue.with_cache_store(Arc::new(store)),
           None => queue,

@@ -55,9 +55,9 @@ use crate::timing::game_main_part::GameMainPart;
 use crate::timing::game_main_times::GameMainTimes;
 use crate::timing::game_main_window::GameMainWindow;
 use crate::timing::game_tick_times::GameTickTimes;
-use crate::view::game_followed::GameFollowed;
+use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_free_flight::GameFreeFlight;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_view_target::GameViewTarget;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -84,18 +84,18 @@ fn show_nothing() -> GameStatusShown {
 }
 
 /// Creates presentation state following `followed` at `at`, the rest as `show_nothing`.
-fn show_followed(followed: GameFollowed, at: Instant) -> GameStatusShown {
+fn show_view_target(view_target: GameViewTarget, at: Instant) -> GameStatusShown {
   let mut shown: GameStatusShown = show_nothing();
 
   shown.presentation_status.at = at;
-  shown.presentation_status.view.followed = followed;
+  shown.presentation_status.view.view_target = view_target;
   shown
 }
 
-/// Creates presentation state with every value known: free camera `viewpoint`, a developer-held step to tick 4300,
+/// Creates presentation state with every value known: free camera `camera_manager`, a developer-held step to tick 4300,
 /// latest frame at tick 4210, tools on with drawer open and inspector on object 3, and a recorded session.
-fn show_everything_known(viewpoint: &GameViewpoint) -> GameStatusShown {
-  let mut shown: GameStatusShown = show_followed(viewpoint.get_followed(), Instant::now());
+fn show_everything_known(camera_manager: &GameCameraManager) -> GameStatusShown {
+  let mut shown: GameStatusShown = show_view_target(camera_manager.get_view_target(), Instant::now());
 
   shown.presentation_status.game = Some(GamePresentationStatusGame {
     sim_state: LoopPace::Stepping {
@@ -446,7 +446,7 @@ fn answers_the_status_read_with_the_sim_state_the_loop_published_running_paused_
 #[test]
 fn answers_the_status_read_with_the_seed_cycle_game_time_tools_and_recording_as_presentation_holds_them() {
   let game: GameLoop<GameState> = start(state());
-  let status: Value = read_status(&game, &show_everything_known(&GameViewpoint::default()));
+  let status: Value = read_status(&game, &show_everything_known(&GameCameraManager::default()));
 
   assert_eq!(status["seed"], 7);
   assert_eq!(status["weatherCycle"], "w_clear1");
@@ -514,7 +514,7 @@ fn stand_everything() -> GamePresentationStatus {
   }));
 
   presentation.view = GamePresentationStatusView {
-    followed: GameFollowed::FreeCamera(GameFreeFlight::new(camera, presentation.at)),
+    view_target: GameViewTarget::FreeCamera(GameFreeFlight::new(camera, presentation.at)),
     camera: Some(camera),
     drawn: BTreeSet::from([GameDrawKind::Squads]),
     debug_view: GameDebugView::AiLinks,
@@ -673,15 +673,15 @@ fn reads_and_renders_where_the_game_stands_sending_a_recorded_session_nothing() 
 #[test]
 fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
   let game: GameLoop<GameState> = start(state());
-  let viewpoint: GameViewpoint = GameViewpoint::default();
+  let camera_manager: GameCameraManager = GameCameraManager::default();
   let now: Instant = Instant::now();
 
-  viewpoint.stand_free(
+  camera_manager.stand_free(
     MovementCamera::looking_at(Vec3::new(300.0, 80.0, -40.0), Vec3::new(300.0, 80.0, -39.0)),
     now,
   );
 
-  let mut shown: GameStatusShown = show_followed(viewpoint.get_followed(), now);
+  let mut shown: GameStatusShown = show_view_target(camera_manager.get_view_target(), now);
 
   shown.presentation_status.is_window_input = false;
   shown.presentation_status.view.drawn = BTreeSet::from([GameDrawKind::Switch, GameDrawKind::Squads]);
@@ -1169,11 +1169,11 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
   );
 
   let game: GameLoop<GameState> = start(state());
-  let viewpoint: GameViewpoint = GameViewpoint::default();
+  let camera_manager: GameCameraManager = GameCameraManager::default();
 
-  viewpoint.stand_free(MovementCamera::looking_at(Vec3::ZERO, Vec3::Z), Instant::now());
+  camera_manager.stand_free(MovementCamera::looking_at(Vec3::ZERO, Vec3::Z), Instant::now());
 
-  let known: GameStatusShown = show_everything_known(&viewpoint);
+  let known: GameStatusShown = show_everything_known(&camera_manager);
   let known_status: Value = read_status(&game, &known);
   let unknown: Value = read_status(&game, &show_nothing());
 
@@ -1294,7 +1294,7 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
 
   assert_eq!(
     list_keys(&sound(&heard)),
-    list_keys(&sound(&crate::tests::fixtures::StillView))
+    list_keys(&sound(&crate::tests::fixtures::StubView))
   );
 
   let history: GameAlifeHistory = told_history();
@@ -1342,9 +1342,9 @@ fn told_history() -> GameAlifeHistory {
 fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
   let game: GameLoop<GameState> = start(state());
   let lending: Lending = Lending::new();
-  let viewpoint: GameViewpoint = GameViewpoint::default();
+  let camera_manager: GameCameraManager = GameCameraManager::default();
 
-  viewpoint.stand_free(MovementCamera::looking_at(Vec3::ZERO, Vec3::Z), Instant::now());
+  camera_manager.stand_free(MovementCamera::looking_at(Vec3::ZERO, Vec3::Z), Instant::now());
 
   wait_for_a_window(&game);
 
@@ -1358,7 +1358,7 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
       tick_times: Some(GameTickTimes::read(&game)),
       main_times: time_the_main_thread(),
     },
-    ..show_everything_known(&viewpoint)
+    ..show_everything_known(&camera_manager)
   };
 
   // Two frames, so the movement's speed is a number.

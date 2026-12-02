@@ -11,8 +11,8 @@ use crate::read::presentation_status::game_presentation_status::GamePresentation
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::tests::fixtures::{latest_frame, presentation_status, presentation_status_game};
-use crate::view::game_followed::GameFollowed;
 use crate::view::game_free_flight::GameFreeFlight;
+use crate::view::game_view_target::GameViewTarget;
 
 /// Creates a status at tick 4210 at 9:00 with `sim_state`, `cycle` asked and `debug_view` shown.
 fn stand_at_4210(sim_state: LoopPace, cycle: Option<&str>, debug_view: GameDebugView) -> GamePresentationStatus {
@@ -90,7 +90,7 @@ fn says_the_view_and_while_a_free_camera_flies_its_speed_over_it_and_the_actor_u
 
   let mut flying: GamePresentationStatus = on_actor;
 
-  flying.view.followed = GameFollowed::FreeCamera(flight);
+  flying.view.view_target = GameViewTarget::FreeCamera(flight);
 
   assert_eq!(
     GameReadoutLines::create_camera_lines(&flying),

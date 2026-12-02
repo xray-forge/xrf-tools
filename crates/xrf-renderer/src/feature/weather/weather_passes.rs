@@ -46,7 +46,7 @@ impl WeatherPasses {
     let PassBuild {
       source,
       queue,
-      bundle,
+      resources,
       view,
       scene,
       texture,
@@ -64,7 +64,7 @@ impl WeatherPasses {
       let fog_scattering = threads.spawn(move || FogScatteringPass::new(queue, source, view));
       let volumetric_lights = threads.spawn(move || VolumetricLightPass::new(source, view, texture));
       let froxels = threads.spawn(move || FroxelPass::new(source, view));
-      let water = threads.spawn(move || WaterPass::new(queue, source, [view, scene, texture], bundle));
+      let water = threads.spawn(move || WaterPass::new(queue, source, [view, scene, texture], resources));
       let wet = threads.spawn(move || WetPass::new(source, view));
       let puddle_sites = threads.spawn(move || PuddleSitesPass::new(source));
 

@@ -6,31 +6,35 @@ use xrf_game_movement::MovementCamera;
 use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostView, WorldViewProvider};
 
 use crate::state::game_frame::GameFrame;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
-/// Game loop frames as the world draws them, read at each render frame start. The camera follows `GameViewpoint`: the
-/// actor view faces the current look without delay and is interpolated a tick behind, while a free camera is where its
-/// flight is at the frame instant. The day and other drawn state also blend a tick behind; while the loop stands still
-/// the actor view and day hold at the latest tick, and a free camera flies on.
+/// Game loop frames as the world draws them, read at each render frame start. The camera follows `GameCameraManager`:
+/// the actor view faces the current control rotation without delay and is interpolated a tick behind, while a free
+/// camera is where its flight is at the frame instant. The day and other drawn state also blend a tick behind; while
+/// the loop stands still the actor view and day hold at the latest tick, and a free camera flies on.
 pub struct GameViewProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
-  viewpoint: Arc<GameViewpoint>,
+  camera_manager: Arc<GameCameraManager>,
   /// Camera lens, whose pose is replaced each frame.
   lens: WorldHostCamera,
 }
 
 impl GameViewProvider {
-  pub fn new(snapshots: Arc<LoopSnapshots<GameFrame>>, viewpoint: Arc<GameViewpoint>, lens: WorldHostCamera) -> Self {
+  pub fn new(
+    snapshots: Arc<LoopSnapshots<GameFrame>>,
+    camera_manager: Arc<GameCameraManager>,
+    lens: WorldHostCamera,
+  ) -> Self {
     Self {
       snapshots,
-      viewpoint,
+      camera_manager,
       lens,
     }
   }
 
-  /// Returns the view camera at `now` by the viewpoint follow target.
+  /// Returns the view camera at `now` by the view target.
   pub fn get_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> MovementCamera {
-    self.viewpoint.get_camera(&self.snapshots, read, now)
+    self.camera_manager.get_camera(&self.snapshots, read, now)
   }
 
   /// Returns the world day at `read`: blended a tick behind at the latest factor, or held at the latest tick at zero

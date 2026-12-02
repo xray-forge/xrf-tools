@@ -4,7 +4,7 @@ use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 use crate::feature::image::antialiasing::smaa_parameters::SmaaParameters;
 use crate::feature::image::antialiasing::smaa_stage::SmaaStage;
 use crate::frame::targets::view_targets::ViewTargets;
-use crate::host::render_bundle::RenderBundle;
+use crate::host::render_resources::RenderResources;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 
@@ -34,16 +34,20 @@ impl SmaaPass {
   /// # Errors
   ///
   /// Returns an error when the shader does not compose or compile, or a lookup texture cannot be read or decoded.
-  pub(crate) fn new(queue: &wgpu::Queue, source: PipelineSource<'_>, bundle: &dyn RenderBundle) -> XrfResult<Self> {
+  pub(crate) fn new(
+    queue: &wgpu::Queue,
+    source: PipelineSource<'_>,
+    resources: &dyn RenderResources,
+  ) -> XrfResult<Self> {
     let device: &wgpu::Device = source.device;
 
     let layout: wgpu::BindGroupLayout = SmaaParameters::create_layout(device);
     let area: image::RgbImage =
-      image::load_from_memory_with_format(&bundle.read_bundled(AREA_TEXTURE)?, image::ImageFormat::Png)
+      image::load_from_memory_with_format(&resources.read_bundled(AREA_TEXTURE)?, image::ImageFormat::Png)
         .map_err(|error| XrfError::new_unexpected_error(format!("SMAA's area texture does not decode: {error}")))?
         .to_rgb8();
     let search: image::GrayImage =
-      image::load_from_memory_with_format(&bundle.read_bundled(SEARCH_TEXTURE)?, image::ImageFormat::Png)
+      image::load_from_memory_with_format(&resources.read_bundled(SEARCH_TEXTURE)?, image::ImageFormat::Png)
         .map_err(|error| XrfError::new_unexpected_error(format!("SMAA's search texture does not decode: {error}")))?
         .to_luma8();
     let area_texels: Vec<u8> = area.pixels().flat_map(|it| [it.0[0], it.0[1]]).collect();

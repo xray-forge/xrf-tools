@@ -1,7 +1,7 @@
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::layer::game_layer_context::GameLayerContext;
 
-/// Ask from a panel or the bar, run after the build.
+/// Ask from a panel or the menu bar, run after the build.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum GamePanelAsk {
   /// Console line run as a tool line, its answer shown in the drawer and toasted while it is shut.

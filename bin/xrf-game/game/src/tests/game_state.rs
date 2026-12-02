@@ -15,7 +15,7 @@ use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 use xrf_world::{WorldHostCamera, WorldHostView, WorldViewProvider};
 
-use crate::input::game_look::GameLook;
+use crate::input::game_control_rotation::GameControlRotation;
 use crate::read::find::game_find_read::GameFindRead;
 use crate::read::find::game_find_report::GameFindReport;
 use crate::read::find::game_goto_read::GameGotoRead;
@@ -30,7 +30,7 @@ use crate::state::game_state::GameState;
 use crate::state::game_view_provider::GameViewProvider;
 use crate::tests::fixtures::{LEVEL, SPAWN_LEVEL, player_id, state};
 use crate::time::game_time_command::GameTimeCommand;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
@@ -228,13 +228,13 @@ fn runs_the_games_own_time_by_its_ticks() {
 #[test]
 fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_games_day() {
   let snapshots: Arc<LoopSnapshots<GameFrame>> = Arc::new(LoopSnapshots::default());
-  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
-  let look: &GameLook = viewpoint.get_look();
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
+  let control_rotation: &GameControlRotation = camera_manager.get_control_rotation();
   let lens: WorldHostCamera = WorldHostCamera {
     field_of_view: 75.0,
     ..WorldHostCamera::default()
   };
-  let view: GameViewProvider = GameViewProvider::new(Arc::clone(&snapshots), Arc::clone(&viewpoint), lens);
+  let view: GameViewProvider = GameViewProvider::new(Arc::clone(&snapshots), Arc::clone(&camera_manager), lens);
   let now: Instant = Instant::now();
 
   // Before the loop's first frame, the lens alone and the viewport's own clock.
@@ -254,8 +254,8 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
     ))])
     .expect("a step");
   snapshots.publish(now, stepper.get_frame());
-  // Presentation turned the look a quarter since: the view faces it at once, before any tick took it.
-  look.face(MovementHeading {
+  // Presentation turned the control rotation a quarter since: the view faces it at once, before any tick took it.
+  control_rotation.face(MovementHeading {
     yaw: -FRAC_PI_2,
     pitch: 0.0,
   });
@@ -278,7 +278,7 @@ fn draws_the_players_view_between_its_last_two_ticks_by_the_frames_instant() {
   let snapshots: Arc<LoopSnapshots<GameFrame>> = Arc::new(LoopSnapshots::default());
   let view: GameViewProvider = GameViewProvider::new(
     Arc::clone(&snapshots),
-    Arc::new(GameViewpoint::default()),
+    Arc::new(GameCameraManager::default()),
     WorldHostCamera::default(),
   );
   let mut stepper: LoopStepper<GameState> = stepper();
@@ -333,23 +333,29 @@ fn runs_the_day_forward_across_midnight_between_frames() {
 
 #[test]
 fn turns_the_look_as_the_mouse_moves_and_sends_it_once_a_change() {
-  let look: GameLook = GameLook::default();
+  let control_rotation: GameControlRotation = GameControlRotation::default();
   let sensitivity: f32 = GameInputSettings::SENSITIVITY;
   let quarter: f32 = FRAC_PI_2 / sensitivity;
 
   // Moved right turns right: a quarter turn faces `+x`.
-  look.turn(quarter, 0.0, sensitivity);
-  assert!(look.get().get_rotation().mul_vec3(Vec3::Z).abs_diff_eq(Vec3::X, 1e-4));
-  assert_eq!(look.take_changed(), Some(look.get()));
-  assert_eq!(look.take_changed(), None);
+  control_rotation.turn(quarter, 0.0, sensitivity);
+  assert!(
+    control_rotation
+      .get()
+      .get_rotation()
+      .mul_vec3(Vec3::Z)
+      .abs_diff_eq(Vec3::X, 1e-4)
+  );
+  assert_eq!(control_rotation.take_changed(), Some(control_rotation.get()));
+  assert_eq!(control_rotation.take_changed(), None);
 
   // Moved down looks down, held just short of straight down.
-  look.turn(0.0, quarter * 3.0, sensitivity);
-  assert!((look.get().pitch - MovementHeading::MOST_PITCH).abs() < 1e-4);
+  control_rotation.turn(0.0, quarter * 3.0, sensitivity);
+  assert!((control_rotation.get().pitch - MovementHeading::MOST_PITCH).abs() < 1e-4);
 
   // Facing where the simulation was stood sends nothing back.
-  look.face(MovementHeading::default());
-  assert_eq!(look.take_changed(), None);
+  control_rotation.face(MovementHeading::default());
+  assert_eq!(control_rotation.take_changed(), None);
 }
 
 #[test]

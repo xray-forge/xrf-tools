@@ -19,7 +19,7 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{ACTOR_VIEW, CommandCount, NOTHING_TOLD, StillView, console, lend_play, state};
+use crate::tests::fixtures::{ACTOR_VIEW, CommandCount, NOTHING_TOLD, StubView, console, lend_play, state};
 use crate::weather::game_weather::GameWeather;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
@@ -102,11 +102,11 @@ impl Played {
       alife_history: &NOTHING_TOLD,
       weather: GameConsoleWeather {
         weather,
-        view: &StillView,
+        view: &StubView,
       },
       music: GameConsoleMusic { view },
       frame_times,
-      viewpoint: &ACTOR_VIEW,
+      camera_manager: &ACTOR_VIEW,
     });
 
     match self.console.execute(
@@ -190,7 +190,7 @@ fn refuses_a_track_the_level_has_not_no_track_no_level_and_no_game() {
     "The level's sounds are not read yet"
   );
   assert_eq!(
-    refusal(played.run(&StillView, "music")),
+    refusal(played.run(&StubView, "music")),
     "No level shown: no music plays"
   );
   assert!(view.played.borrow().is_empty(), "nothing refused reaches the world");

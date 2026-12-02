@@ -100,10 +100,10 @@ impl<'a> GameStatusReading<'a> {
       time_of_day_s: status.time_of_day,
       time_factor: status.time_factor,
       camera: GameCameraReading::of(&status.camera),
-      view: presentation.view.followed.get_name(),
+      view: presentation.view.view_target.get_name(),
       free_camera: presentation
         .view
-        .followed
+        .view_target
         .get_flight()
         .map(|flight| GameFreeCameraReading::of(flight, presentation.at)),
       alife: GameAlifeStatusReading::of(&status.alife),

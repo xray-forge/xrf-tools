@@ -11,7 +11,7 @@ use xrf_renderer::EngineSpace;
 use xrf_session::{SessionDerived, SessionId, SessionSnapshot};
 use xrf_vfs::{XrayRevision, XraySearch};
 
-use crate::host::game_tree::GameTree;
+use crate::host::game_file_system::GameFileSystem;
 
 /// Opened game tree level: world data, player start and environment (weather configs and offered cycles), if readable.
 pub struct GameLevel {
@@ -29,7 +29,7 @@ impl GameLevel {
   /// # Errors
   ///
   /// Returns an error when the level is unknown or its files do not read.
-  pub fn open(tree: &GameTree, name: &str, pool: &ThreadPool) -> XrfResult<Self> {
+  pub fn open(tree: &GameFileSystem, name: &str, pool: &ThreadPool) -> XrfResult<Self> {
     let levels: Vec<String> = tree.list_levels()?;
 
     if !levels.iter().any(|level| level == name) {

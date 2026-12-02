@@ -49,8 +49,8 @@ impl DeveloperWeatherPanel {
   /// Preset time factors: real time, Call of Pripyat's, and two faster ones for watching a day pass.
   const FACTORS: [f32; 4] = [1.0, 10.0, 100.0, 1000.0];
 
-  /// Step sizes in ticks: one, a tenth of a second and a second at 100 ticks per second. The bar's Time menu offers the
-  /// same.
+  /// Step sizes in ticks: one, a tenth of a second and a second at 100 ticks per second. The menu bar's Time menu
+  /// offers the same.
   pub const STEPS: [u64; 3] = [1, 10, 100];
 
   /// Drag range of the time factor, as in OpenXRay's weather editor; other values need the console.

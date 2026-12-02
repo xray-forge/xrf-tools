@@ -13,8 +13,8 @@ use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_input::GamePlayerInput;
 use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
+use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_free_flight::GameFreeFlight;
-use crate::view::game_viewpoint::GameViewpoint;
 
 /// Input sensitivity in radians per mouse count.
 const SENSITIVITY: f32 = 0.0025;
@@ -24,7 +24,7 @@ const SENSITIVITY: f32 = 0.0025;
 struct Player {
   input: GamePlayerInput,
   bindings: GameBindings,
-  viewpoint: GameViewpoint,
+  camera_manager: GameCameraManager,
   is_held: bool,
   is_replaying: bool,
   is_refused: bool,
@@ -37,7 +37,7 @@ impl Player {
     Self {
       input: GamePlayerInput::default(),
       bindings: GameBindings::default(),
-      viewpoint: GameViewpoint::default(),
+      camera_manager: GameCameraManager::default(),
       is_held: false,
       is_replaying: false,
       is_refused: false,
@@ -53,7 +53,7 @@ impl Player {
     body: impl FnOnce(&mut GamePlayerInput, &GamePlayerSituation<'_>, &mut Vec<GamePlayerAct>) -> T,
   ) -> (T, Vec<GamePlayerAct>) {
     let situation: GamePlayerSituation<'_> = GamePlayerSituation {
-      viewpoint: &self.viewpoint,
+      camera_manager: &self.camera_manager,
       is_held: self.is_held,
       is_replaying: self.is_replaying,
       taken: Some(self.taken),
@@ -100,7 +100,7 @@ impl Player {
 
   /// Starts a free camera at the origin facing `+z`.
   fn fly(&self) {
-    assert!(self.viewpoint.follow_free(MovementCamera::default(), self.now));
+    assert!(self.camera_manager.follow_free(MovementCamera::default(), self.now));
   }
 }
 
@@ -152,7 +152,7 @@ fn sends_the_loop_nothing_while_flying_from_standing() {
 
   assert!(player.update().is_empty());
 
-  let flight: GameFreeFlight = player.viewpoint.get_free_flight().expect("a flight");
+  let flight: GameFreeFlight = player.camera_manager.get_free_flight().expect("a flight");
 
   assert!(flight.get_held().is_held(MovementAction::Forward));
   assert_eq!(flight.get_speed(), 20.0, "a notch up doubles it");
@@ -336,17 +336,17 @@ fn turns_the_free_camera_not_the_look_while_flying() {
 
   assert!(
     matches!(turned.as_slice(), [GamePlayerAct::Send(MovementCommand::Face(_))]),
-    "the actor faces the look once it turned: {turned:?}"
+    "the actor faces the control rotation once it turned: {turned:?}"
   );
 
   player.fly();
   player.take(mouse(100.0, 0.0));
 
   assert!(player.update().is_empty(), "no Face while flying");
-  assert_eq!(player.viewpoint.get_look().take_changed(), None);
+  assert_eq!(player.camera_manager.get_control_rotation().take_changed(), None);
 
   let forward: Vec3 = player
-    .viewpoint
+    .camera_manager
     .get_free_flight()
     .expect("a flight")
     .get_camera(player.now)
@@ -371,7 +371,7 @@ fn flies_while_the_loop_is_held_and_lets_its_keys_go_when_a_layer_seizes_them() 
 
   let held = |player: &Player| {
     player
-      .viewpoint
+      .camera_manager
       .get_free_flight()
       .expect("a flight")
       .get_held()

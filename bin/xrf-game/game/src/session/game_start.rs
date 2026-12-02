@@ -5,8 +5,8 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_player_config::GamePlayerConfig;
 use crate::input::game_controls::GameControls;
-use crate::look::game_object_looks::GameObjectLooks;
 use crate::time::game_clock::GameClock;
+use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// New game start read from the tree spawn and configs while the level opens: spawn objects and the player, A-Life,
 /// default hook registry, start graph level, player config and the configs the run keeps.
@@ -23,5 +23,5 @@ pub(crate) struct GameStart {
   pub(crate) controls: GameControls,
   pub(crate) configs: GameConfigs,
   /// Looks of spawn objects when online, owned by presentation outside the state.
-  pub(crate) looks: GameObjectLooks,
+  pub(crate) object_visuals: GameObjectVisuals,
 }

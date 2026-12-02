@@ -16,7 +16,8 @@ cargo make run-game --root C:\Games\anomaly --level zaton
 `run-game` runs that build and passes every argument after the task name to the game.
 
 - `--root <path>` names the game tree: an installation with archives (Anomaly), a folder of volumes, or loose
-  `gamedata`, mounted as the tools mount it (`GameTree`). Without `--level` the game lists the tree levels and exits.
+  `gamedata`, mounted as the tools mount it (`GameFileSystem`). Without `--level` the game lists the tree levels and
+  exits.
 - `--level <name>` names the level by its folder under `levels` (`GameLevel`). The camera starts at the level start: an
   arrival or the actor eye under open sky nearest the centre.
 - `--mode fly|walk` flies a free camera (the default) or starts on foot over the level collision.
@@ -115,10 +116,10 @@ Ctrl+Shift+F10 (`GameWindowTakeover`) still reach the game. The chord runs `wind
 
 ## Free camera
 
-`GameViewpoint` (`view/`) owns what the view follows (`GameFollowed`): the actor eyes, or a free camera flying apart
-from the actor. The view provider (`GameViewProvider`), the readout, the bridge status and `pose`, sector streaming, the
-sound listener and the inspector pick all follow it. A-Life switching, the actor record and footsteps stay with the
-actor, so objects past the offline distance from the actor are not drawn however far the camera flies.
+`GameCameraManager` (`view/`) owns what the view follows (`GameViewTarget`): the actor eyes, or a free camera flying
+apart from the actor. The view provider (`GameViewProvider`), the readout, the bridge status and `pose`, sector
+streaming, the sound listener and the inspector pick all follow it. A-Life switching, the actor record and footsteps
+stay with the actor, so objects past the offline distance from the actor are not drawn however far the camera flies.
 
 - `free_camera [on|off]` (no argument toggles) starts a flight at the current actor view, so nothing jumps, or ends it.
   It has no key; the tools View menu runs the line, Escape ends the flight, and the bridge uses `game_console` or `pose`
@@ -142,7 +143,7 @@ The loop pauses by named reasons (`xrf-game-loop`); the game uses `GamePauseReas
 - `pause [on|off]` (no argument toggles) holds or releases the developer pause (`LoopPace::is_still_by`).
 - `step [ticks]` (default 1, at most 360,000) runs that many ticks at the tick rate, then pauses (`GameConsolePace`).
   A pause during a step stops it (`Step to tick 4300 stopped: paused at tick 4210`); `pause off` ends it and runs.
-- Escape (when no layer keeps it), the Pause key, the bar Time menu and the weather panel Pause and Step run these
+- Escape (when no layer keeps it), the Pause key, the menu bar Time menu and the weather panel Pause and Step run these
   lines.
 
 While paused, A-Life, physics and game time stop; the view holds at the latest tick and the fed day holds at rate 0
@@ -176,7 +177,7 @@ Developer tool drawing goes through `GameDrawing` (`draw/`) to `GameDrawView` (r
 options), sent only on change and never to the loop or a recording.
 
 - The inspector outlines its object by slot until a read finds it gone or the panel closes. An object nothing draws
-  (offline, held, no look) gets an amber disc and a 2 m tick at its read position.
+  (offline, held, no object visual) gets an amber disc and a 2 m tick at its read position.
 - While the view follows anything but the actor, a cyan 30 m post and a 2 m ring mark the actor feet.
 - `draw [kind] [on|off]` and the View menu switch kinds, all off at start and never saved: `squads` (magenta with a
   member online, dim purple without, a line to the smart terrain), `smarts` (blue 15 m posts), `switch` (green and red
@@ -191,8 +192,8 @@ options), sent only on change and never to the loop or a recording.
 
 ## Screenshots
 
-Console `screenshot [clean|tools]`, the screenshot key (F12 by default, `input.bindings.screenshot`), the bar General
-menu and the bridge `capture` take one.
+Console `screenshot [clean|tools]`, the screenshot key (F12 by default, `input.bindings.screenshot`), the menu bar
+General menu and the bridge `capture` take one.
 
 - `clean` (the default) is the world alone, redrawn by `RenderCommand::Screenshot` without overlays, outline, helpers
   or developer layer; a debug view shows, as it is the picture. `tools` is the presented window frame
@@ -255,15 +256,15 @@ Every reading (each `...Reading`, and the `pose`, `wait` and `capture` answers) 
 
 `GamePresentationStatus` (`read/presentation_status/`) is built once on the main thread (`GamePresentationStatus::read`)
 and holds presentation state: the running game (level, seed, `LoopPace`, weather cycle, latest frame, record or replay
-file), the view (follow target, camera, overlays, debug view), tools (mode, open panels, inspected object, drawer) and
+file), the view (view target, camera, overlays, debug view), tools (mode, open panels, inspected object, drawer) and
 window input. The status read, capture metadata and the developer readout all render it, so shared facts come from the
 same field. It sends the loop nothing and is never recorded.
 
 ## Developer tools
 
-`GameDeveloper` holds the tools bar, console drawer with log records, frame and camera readouts, open panels, toasts
-for tool lines while the drawer is closed, and the loading view. Tools mode is toggled by `tools [on|off]`, which F10
-and Escape run; while it is on or the drawer is open the layer holds keyboard and mouse.
+`GameDeveloper` holds the tools menu bar, console drawer with log records, frame and camera readouts, open panels,
+toasts for tool lines while the drawer is closed, and the loading view. Tools mode is toggled by `tools [on|off]`, which
+F10 and Escape run; while it is on or the drawer is open the layer holds keyboard and mouse.
 
 `panel` lists panels and `panel <name> [on|off]` opens, closes or sets one; the open set (`GamePanels`) is forgotten at
 exit. Each panel has a source (`GamePanelSource`, in `GamePanelSources`) that fills it only while open and releases its
@@ -283,8 +284,8 @@ reads while closed.
   four times a second, each half under 0.2 ms on Zaton): volumes, listener, voices loudest first, music with track
   picks (`set_music <track>|auto`), ambient channels, mixer refusals and gains, and acoustics.
 
-The bar (`GameBar`) has General (Save settings, Window input, Screenshot, Screenshot with tools, Quit), Panels, Time
-(Pause, Step 1, 10 and 100) and View (Free camera, every `draw` kind, every offered debug view). Each item runs its
+The menu bar (`GameMenuBar`) has General (Save settings, Window input, Screenshot, Screenshot with tools, Quit), Panels,
+Time (Pause, Step 1, 10 and 100) and View (Free camera, every `draw` kind, every offered debug view). Each item runs its
 console line as the tools source (`GameConsoleSource::Tools`). Lines run by anything but the drawer are built by their
 command module (`create_*_line`), and one test runs every built line through the console.
 
@@ -302,7 +303,7 @@ Level music follows the world schedule. `music`, `music_list` and `set_music <tr
 
 Data lives for the run, the game or the level:
 
-- run: the shell (`GameShell`: window and renderer) and `GameHost` (tree, configs read once, game materials, audio
+- run: the app (`GameApp`: window and renderer) and `GameHost` (tree, configs read once, game materials, audio
   server);
 - game: `GameProgress` (seed, `GameTime`, object registry, A-Life, player object), player movement, and the hook
   registry (`xrf-game-hooks`, each point holding its system default until a script replaces it);
@@ -310,12 +311,12 @@ Data lives for the run, the game or the level:
   loop a level built beside it; the player is placed at its start and teleported there (`GameState::teleport_player`).
 
 Arguments build a `GameLoadRequest`. The load runs on its own thread (`GameOpening`) while the main thread starts the
-shell and draws the loading view; `GameFlow` moves from Loading to Playing once the level has streamed. `GameSession`
+app and draws the loading view; `GameFlow` moves from Loading to Playing once the level has streamed. `GameSession`
 opens the level, sound (`GameSound`: Steam Audio from `.sdks` or beside the executable, dry without it), world view and
 a new `GameState`:
 
 - objects from the tree `all.spawn` in the registry (`xrf-game-objects`), with the spawn actor as player, read once
-  with the game graph and patrols (`GameTree::read_spawn`, `GameSpawn`);
+  with the game graph and patrols (`GameFileSystem::read_spawn`, `GameSpawn`);
 - the player record teleported to the opened level before the first frame (`GameState::teleport_player`);
 - A-Life (`xrf-game-alife`) from `[alife]`, switching objects around the player, and the day clock from `start_time`
   and `time_factor` (`GameClock`);
@@ -325,7 +326,7 @@ a new `GameState`:
 - the physics world (`xrf-physics`) from `level.cform`, passable materials left out, built in parallel. Anomaly `zaton`
   opens in about 1.9 s with 157,722 of 2.5 million faces passable and 393 squads of 937 members (seed 7).
 
-`GameRun` starts the load, then the shell through `xrf-game-platform`, the view (`GameView`: render queue with the
+`GameRun` starts the load, then the app through `xrf-game-platform`, the view (`GameView`: render queue with the
 pipeline cache, world, full-window viewport) and the game loop.
 
 Each tick the loop publishes a `GameFrame`: player camera and teleport count, held actor input, feet, day, and online
@@ -336,20 +337,21 @@ history (`GameAlifeHistory`, `read/events/`, the last 5,000) for the A-Life pane
 registry's `ObjectLifecycle` (created, released, online, offline) is handed to every system (`hand_on_lifecycle`); each
 field is named, so a new table does not build until it handles the lifecycle.
 
-The look is presentation state (`GameLook`): the mouse turns it at once on the main thread, the view provider reads it
-each frame (`GameViewProvider`), and the loop gets the heading once per changed frame (`MovementCommand::Face`). A look
-reaches the view in 5.7 ms at the median and 11 ms at p90 on Zaton. The view position, like the day, is interpolated a
-tick behind (`GameViewpoint::get_actor_camera`), holds at the latest tick when the next is late, and jumps at once
-after a teleport, so a pose never sweeps across the level.
+The control rotation is presentation state (`GameControlRotation`): the mouse turns it at once on the main thread, the
+view provider reads it each frame (`GameViewProvider`), and the loop gets the heading once per changed frame
+(`MovementCommand::Face`). A turn reaches the view in 5.7 ms at the median and 11 ms at p90 on Zaton. The view position,
+like the day, is interpolated a tick behind (`GameCameraManager::get_actor_camera`), holds at the latest tick when the
+next is late, and jumps at once after a teleport, so a pose never sweeps across the level.
 
 The main thread plays through a chain of layers (`GameLayers` of `GameLayer`), topmost first, over the shared
 `GameLayerContext` (window, view, settings, console, flow):
 
 - `GameControl` with `--mcp` or `--listen` ([Control endpoint](#control-endpoint));
 - `GameDeveloper` ([Developer tools](#developer-tools));
-- `GamePlayerLayer`, the game itself (`GamePlayerInput`): the mouse turns the look and bound keys become movement
-  commands, or fly the free camera. It sends nothing while loading, paused or stepping, and plays the loop events each
-  frame. A refused player command (`GameLayerContext::send_player`) changes nothing; a stopped loop ends play.
+- `GamePlayerLayer`, the game itself (`GamePlayerInput`): the mouse turns the control rotation and bound keys become
+  movement commands, or fly the free camera. It sends nothing while loading, paused or stepping, and plays the loop
+  events each frame. A refused player command (`GameLayerContext::send_player`) changes nothing; a stopped loop ends
+  play.
 
 Each frame `GamePlay` waits for events until a layer is due (`GameLayer::get_due`) or another thread wakes it
 (`PlatformWaker`: loop frames, load progress, endpoint requests, level ready), so the main thread runs about 130 times

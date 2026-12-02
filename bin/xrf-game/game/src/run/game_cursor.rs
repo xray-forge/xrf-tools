@@ -3,7 +3,7 @@ use xrf_game_platform::{PlatformWindow, PlatformWindowCommand};
 /// Owner of the window cursor and typed text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum GameCursor {
-  /// View: the cursor is grabbed and its motion turns the look; no text is typed.
+  /// View: the cursor is grabbed and its motion turns the control rotation; no text is typed.
   View,
   /// Layer holding keyboard and mouse, such as the open console: the cursor is free and text is typed.
   Layer,

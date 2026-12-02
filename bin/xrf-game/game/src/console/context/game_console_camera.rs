@@ -14,13 +14,13 @@ use crate::read::find::game_goto_report::GameGotoReport;
 use crate::read::game_read::GameRead;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// View target lent to camera commands, with the loop the actor's view is read from. Nothing reaches the loop: the free
 /// camera belongs to presentation, so it is never recorded and works while paused or replaying.
 pub(crate) struct GameConsoleCamera<'a> {
   /// View target the commands switch; shared, since `goto` places the free camera once the loop answers.
-  pub viewpoint: &'a Arc<GameViewpoint>,
+  pub camera_manager: &'a Arc<GameCameraManager>,
   /// Running game loop, source of the actor's view.
   pub game_loop: &'a GameLoop<GameState>,
 }
@@ -40,7 +40,7 @@ impl GameConsoleCamera<'_> {
   pub(crate) fn switch(&self, argument: Option<&str>) -> ConsoleAnswer {
     let is_free: bool = match GameConsoleSwitch::read(argument.unwrap_or_default()) {
       Ok(Some(switch)) => switch.is_on(),
-      Ok(None) => !self.viewpoint.is_free(),
+      Ok(None) => !self.camera_manager.is_free(),
       Err(refusal) => return refusal,
     };
 
@@ -56,12 +56,12 @@ impl GameConsoleCamera<'_> {
         "'{word}' is no object id: give its number, as find and the A-Life and inspector panels write it"
       )));
     };
-    let viewpoint: Arc<GameViewpoint> = Arc::clone(self.viewpoint);
+    let camera_manager: Arc<GameCameraManager> = Arc::clone(self.camera_manager);
     let snapshots: Arc<LoopSnapshots<GameFrame>> = Arc::clone(self.game_loop.get_snapshots());
 
     ConsoleReply::Later(GameGotoRead { id }.ask(
       self.game_loop,
-      move |report: GameGotoReport| Self::stand_near(&report, &viewpoint, &snapshots, Instant::now()),
+      move |report: GameGotoReport| Self::stand_near(&report, &camera_manager, &snapshots, Instant::now()),
       ConsoleReply::LOST,
     ))
   }
@@ -79,11 +79,11 @@ impl GameConsoleCamera<'_> {
     )
   }
 
-  /// Places the free camera of `viewpoint` near the object `report` found, on the side of the view from `snapshots`, or
-  /// answers why not.
+  /// Places the free camera of `camera_manager` near the object `report` found, on the side of the view from
+  /// `snapshots`, or answers why not.
   fn stand_near(
     report: &GameGotoReport,
-    viewpoint: &GameViewpoint,
+    camera_manager: &GameCameraManager,
     snapshots: &LoopSnapshots<GameFrame>,
     now: Instant,
   ) -> ConsoleAnswer {
@@ -91,10 +91,10 @@ impl GameConsoleCamera<'_> {
       Ok(object) => object,
       Err(reason) => return ConsoleAnswer::fail(reason),
     };
-    let from: Option<Vec3> = viewpoint.read_camera(snapshots, now).map(|camera| camera.position);
+    let from: Option<Vec3> = camera_manager.read_camera(snapshots, now).map(|camera| camera.position);
     let camera: MovementCamera = Self::place_near(object.position, from);
 
-    viewpoint.stand_free(camera, now);
+    camera_manager.stand_free(camera, now);
 
     let mut lines: Vec<String> = report.describe_place(object);
 
@@ -109,17 +109,19 @@ impl GameConsoleCamera<'_> {
   /// Starts the free camera at the actor's next-frame view.
   fn fly(&self) -> ConsoleAnswer {
     let now: Instant = Instant::now();
-    let Some(camera): Option<MovementCamera> = self.viewpoint.read_actor_camera(self.game_loop.get_snapshots(), now)
+    let Some(camera): Option<MovementCamera> = self
+      .camera_manager
+      .read_actor_camera(self.game_loop.get_snapshots(), now)
     else {
       return ConsoleAnswer::fail("The game has stepped no tick yet: there is no view to fly from");
     };
 
-    if !self.viewpoint.follow_free(camera, now) {
+    if !self.camera_manager.follow_free(camera, now) {
       return ConsoleAnswer::succeed(vec![String::from("The free camera flies already")]);
     }
 
     let speed: f32 = self
-      .viewpoint
+      .camera_manager
       .get_free_flight()
       .map_or(0.0, |flight| flight.get_speed());
 
@@ -131,7 +133,7 @@ impl GameConsoleCamera<'_> {
 
   /// Follows the actor again.
   fn follow_actor(&self) -> ConsoleAnswer {
-    ConsoleAnswer::succeed(vec![String::from(if self.viewpoint.follow_actor() {
+    ConsoleAnswer::succeed(vec![String::from(if self.camera_manager.follow_actor() {
       "Free camera off: the view follows the actor"
     } else {
       "The view follows the actor already"

@@ -30,9 +30,9 @@ use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::state::game_command::GameCommand;
 use crate::timing::game_main_times::GameMainTimes;
 
-/// Shared presentation layer state: window and view, run settings, flow (load, game, look), open panels, window input,
-/// process memory, main thread times, the screenshot writer and the console. Play owns it and lends it to each layer in
-/// turn, so no layer holds another.
+/// Shared presentation layer state: window and view, run settings, flow (load, game, control rotation), open panels,
+/// window input, process memory, main thread times, the screenshot writer and the console. Play owns it and lends it to
+/// each layer in turn, so no layer holds another.
 pub(crate) struct GameLayerContext<'a> {
   pub window: &'a mut PlatformWindow,
   pub view: &'a GameView,

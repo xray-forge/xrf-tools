@@ -13,7 +13,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{console, run_line, start_loop, state, wait_line};
-use crate::view::game_viewpoint::GameViewpoint;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -26,9 +26,9 @@ fn read_actor(game: &GameLoop<GameState>) -> MovementCamera {
     .expect("the loop answers")
 }
 
-/// Returns the free camera of `viewpoint` at `now`.
-fn read_free(viewpoint: &GameViewpoint, now: Instant) -> Option<MovementCamera> {
-  viewpoint.get_free_flight().map(|flight| flight.get_camera(now))
+/// Returns the free camera of `camera_manager` at `now`.
+fn read_free(camera_manager: &GameCameraManager, now: Instant) -> Option<MovementCamera> {
+  camera_manager.get_free_flight().map(|flight| flight.get_camera(now))
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn reads_every_form_of_the_line() {
 #[test]
 fn refuses_a_line_past_the_bridges_bounds_in_its_words() {
   let mut console: GameConsole = console();
-  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
   let reason: Option<String> = GameRequestKind::Pose {
     position: [0.0, 1.0e30, 0.0],
     target: [0.0, 0.0, 1.0],
@@ -89,7 +89,7 @@ fn refuses_a_line_past_the_bridges_bounds_in_its_words() {
     "pose -200000 0 0",
     "pose 0 0 0 inf 0 0",
   ] {
-    let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console, None, &viewpoint, line));
+    let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console, None, &camera_manager, line));
 
     assert!(answer.is_failed, "{line}");
     assert_eq!(Some(&answer.lines[0]), reason.as_ref(), "{line}");
@@ -118,8 +118,8 @@ fn stands_the_same_free_camera_from_the_line_and_the_bridge_paused_or_replaying(
   );
 
   for game in [&paused, &replaying] {
-    let by_line: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
-    let by_bridge: GameViewpoint = GameViewpoint::default();
+    let by_line: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
+    let by_bridge: GameCameraManager = GameCameraManager::default();
     let answer: ConsoleAnswer = wait_line(&mut run_line(
       &mut console(),
       Some(game),
@@ -155,8 +155,13 @@ fn stands_the_same_free_camera_from_the_line_and_the_bridge_paused_or_replaying(
 fn stands_the_same_actor_from_the_line_and_the_bridge_answered_at_its_tick() {
   let by_line: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let by_bridge: GameLoop<GameState> = start_loop(state(), LoopSession::default());
-  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
-  let mut reply: ConsoleReply = run_line(&mut console(), Some(&by_line), &viewpoint, "pose 10 20 30 10 20 40");
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
+  let mut reply: ConsoleReply = run_line(
+    &mut console(),
+    Some(&by_line),
+    &camera_manager,
+    "pose 10 20 30 10 20 40",
+  );
 
   assert!(
     matches!(reply, ConsoleReply::Later(_)),
@@ -172,7 +177,7 @@ fn stands_the_same_actor_from_the_line_and_the_bridge_answered_at_its_tick() {
     target: Some([10.0, 20.0, 40.0]),
     camera: GamePoseCamera::Actor,
   }
-  .stand(Some(&by_bridge), &GameViewpoint::default(), Instant::now())
+  .stand(Some(&by_bridge), &GameCameraManager::default(), Instant::now())
   .expect("taken");
 
   // The bridge's answers before its tick: read once a tick took it.
@@ -183,7 +188,10 @@ fn stands_the_same_actor_from_the_line_and_the_bridge_answered_at_its_tick() {
   }
 
   assert_eq!(read_actor(&by_line), read_actor(&by_bridge));
-  assert!(!viewpoint.is_free(), "the actor's pose leaves the view on the actor");
+  assert!(
+    !camera_manager.is_free(),
+    "the actor's pose leaves the view on the actor"
+  );
 }
 
 #[test]
@@ -199,11 +207,11 @@ fn refuses_the_actors_pose_in_a_replay_and_takes_it_paused_for_the_next_step_as_
       ..LoopSession::default()
     },
   );
-  let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
   let refused: ConsoleAnswer = wait_line(&mut run_line(
     &mut console(),
     Some(&replaying),
-    &viewpoint,
+    &camera_manager,
     "pose 1 2 3",
   ));
   let bridge: Option<String> = GameControlPose {
@@ -211,7 +219,7 @@ fn refuses_the_actors_pose_in_a_replay_and_takes_it_paused_for_the_next_step_as_
     target: None,
     camera: GamePoseCamera::Actor,
   }
-  .stand(Some(&replaying), &viewpoint, Instant::now())
+  .stand(Some(&replaying), &camera_manager, Instant::now())
   .err();
 
   assert!(refused.is_failed);
@@ -229,7 +237,12 @@ fn refuses_the_actors_pose_in_a_replay_and_takes_it_paused_for_the_next_step_as_
     .expect("the loop takes the pause");
 
   assert_eq!(
-    wait_line(&mut run_line(&mut console(), Some(&paused), &viewpoint, "pose 1 2 3")),
+    wait_line(&mut run_line(
+      &mut console(),
+      Some(&paused),
+      &camera_manager,
+      "pose 1 2 3"
+    )),
     ConsoleAnswer::succeed(vec![
       String::from("Actor stood at x 1.0 y 2.0 z 3.0"),
       String::from("Taken once the game steps again"),

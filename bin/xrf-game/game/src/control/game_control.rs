@@ -311,7 +311,7 @@ impl GameControl {
   fn pose(context: &GameLayerContext<'_>, pose: &GameControlPose) -> Result<Value, String> {
     pose.stand(
       context.flow.get_running().map(GameRunning::get_loop),
-      context.flow.get_viewpoint(),
+      context.flow.get_camera_manager(),
       Instant::now(),
     )
   }
