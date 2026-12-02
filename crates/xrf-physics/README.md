@@ -7,12 +7,13 @@ other crate depends on the engine.
   material id. Faces are flipped from X-Ray's clockwise winding, and passable materials such as bushes are left out
   (`flPassable` unless also `flActorObstacle`). A large level takes a second or two to build, so build it off the game
   loop.
-- `PhysicsWorld` holds the level and its actors, steps at the game loop's fixed rate, and uses X-Ray's gravity, twice
-  Earth's.
-- An actor is a Jolt `CharacterVirtual` capsule shaped by `PhysicsActorSettings`, which default to X-Ray's standing
-  actor. `move_actor` moves it at a velocity, sliding along walls, climbing steps and sticking to the floor going down,
-  and returns its `PhysicsActorState`: feet, `PhysicsGround` and ground material. `reshape_actor` changes its height
-  for crouching and standing up, and refuses where the new capsule does not fit.
+- `PhysicsWorld` holds the level and its character controllers, steps at the game loop's fixed rate, and uses X-Ray's
+  gravity, twice Earth's.
+- A character controller is a Jolt `CharacterVirtual` capsule shaped by `CharacterControllerSettings`, which default to
+  X-Ray's standing actor. `move_character` moves it at a velocity, sliding along walls, climbing steps and sticking to
+  the floor going down, and returns its `CharacterControllerState`: feet, `GroundState` (on ground, on steep ground, in
+  air) and ground material. `reshape_character` changes its height for crouching and standing up, and refuses where the
+  new capsule does not fit.
 
 ## Native library
 

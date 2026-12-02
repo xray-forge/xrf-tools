@@ -3,7 +3,7 @@ use std::time::Duration;
 use serde::Serialize;
 use xrf_game_loop::{LoopClock, LoopFrame};
 use xrf_game_movement::{MovementAction, MovementMode, WalkPace, WalkStance};
-use xrf_physics::PhysicsGround;
+use xrf_physics::GroundState;
 
 use crate::state::game_frame::GameFrame;
 
@@ -56,7 +56,7 @@ impl GameMovementReading {
       is_on_ground: frame
         .ground
         .filter(|_| is_walking)
-        .map(|ground| ground == PhysicsGround::Standing),
+        .map(|ground| ground == GroundState::OnGround),
       speed_m_per_s: speed.ok(),
       speed_absent: speed.err(),
       held: MovementAction::ALL

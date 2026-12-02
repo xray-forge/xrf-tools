@@ -1,15 +1,15 @@
 use xrf_game_objects::{StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
-use xrf_physics::PhysicsActorId;
+use xrf_physics::CharacterControllerId;
 
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::walk_stance::WalkStance;
 
-/// Walking state between steps: the physics actor (`None` before walking or after it stops), stance and motion, and the
-/// last footing.
+/// Walking state between steps: the character controller (`None` before walking or after it stops), stance and motion,
+/// and the last footing.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct WalkState {
-  pub actor: Option<PhysicsActorId>,
+  pub character: Option<CharacterControllerId>,
   pub stance: WalkStance,
   /// Ground velocity in m/s, changing at the actor's acceleration.
   pub ground_velocity: Vec3,
@@ -24,7 +24,7 @@ impl StateDigest for WalkState {
   /// Digests the actor by its engine number only, so the same walk in two worlds digests the same.
   fn digest(&self, hasher: &mut StateHasher) {
     let Self {
-      actor,
+      character,
       stance,
       ground_velocity,
       fall,
@@ -32,7 +32,7 @@ impl StateDigest for WalkState {
       footing,
     } = self;
 
-    actor.map(PhysicsActorId::get_raw).digest(hasher);
+    character.map(CharacterControllerId::get_raw).digest(hasher);
     stance.digest(hasher);
     ground_velocity.digest(hasher);
     fall.digest(hasher);

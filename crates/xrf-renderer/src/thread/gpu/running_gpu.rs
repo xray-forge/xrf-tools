@@ -17,7 +17,7 @@ pub(crate) struct RunningGpu {
   /// Staging belt for frame writes, kept between frames; `None` while an encoder holds it.
   pub belt: Option<StagingBelt>,
   pub gpu: GpuState,
-  /// Window swapchains and the layer pass, carried over from the start.
+  /// Window swapchains and the UI overlay pass, carried over from the start.
   pub surfaces: WindowSurfaces,
   /// Whether driver pipelines were saved once a level first became ready.
   pub is_level_cache_saved: bool,

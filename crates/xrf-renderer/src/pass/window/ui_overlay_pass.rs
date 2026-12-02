@@ -1,21 +1,21 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PipelineMap, RenderPipelineDescription, VertexLayout};
 
-use crate::contract::layer::render_layer::RenderLayer;
-use crate::contract::layer::render_layer_vertex::RenderLayerVertex;
+use crate::contract::ui_overlay::render_ui_overlay::RenderUiOverlay;
+use crate::contract::ui_overlay::render_ui_overlay_vertex::RenderUiOverlayVertex;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::pass::build::pipeline_source::PipelineSource;
-use crate::viewport::layer::layer_draw::LayerDraw;
-use crate::viewport::layer::layer_gpu::LayerGpu;
-use crate::viewport::layer::layer_image::LayerImage;
-use crate::viewport::layer::layer_region::LayerRegion;
-use crate::viewport::layer::layer_texture::LayerTexture;
-use crate::viewport::layer::viewport_layer::ViewportLayer;
+use crate::viewport::ui_overlay::ui_overlay_draw::UiOverlayDraw;
+use crate::viewport::ui_overlay::ui_overlay_gpu::UiOverlayGpu;
+use crate::viewport::ui_overlay::ui_overlay_image::UiOverlayImage;
+use crate::viewport::ui_overlay::ui_overlay_region::UiOverlayRegion;
+use crate::viewport::ui_overlay::ui_overlay_texture::UiOverlayTexture;
+use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
 
-/// Draws a window's layer (a native host's interface) over everything at the end of its raster pass: clipped, textured,
-/// coloured triangles in device pixels, blended premultiplied. Included in the window's `Capture`, not a viewport's
-/// `Screenshot`.
-pub(crate) struct LayerPass {
+/// Draws a window's UI overlay (a native host's interface) over everything at the end of its raster pass: clipped,
+/// textured, coloured triangles in device pixels, blended premultiplied. Included in the window's `Capture`, not a
+/// viewport's `Screenshot`.
+pub(crate) struct UiOverlayPass {
   layout: wgpu::BindGroupLayout,
   linear: wgpu::Sampler,
   nearest: wgpu::Sampler,
@@ -23,14 +23,14 @@ pub(crate) struct LayerPass {
   pipelines: PipelineMap<wgpu::TextureFormat, wgpu::RenderPipeline>,
 }
 
-impl LayerPass {
+impl UiOverlayPass {
   /// Byte size of the window size immediate the vertex stage reads.
   const IMMEDIATE_SIZE: u32 = size_of::<[f32; 2]>() as u32;
 
   pub(crate) fn new(source: PipelineSource<'_>) -> Self {
     let device: &wgpu::Device = source.device;
     let layout: wgpu::BindGroupLayout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-      label: Some("layer"),
+      label: Some("ui_overlay"),
       entries: &[
         wgpu::BindGroupLayoutEntry {
           binding: 0,
@@ -52,7 +52,7 @@ impl LayerPass {
     });
     let sampler = |filter: wgpu::FilterMode| {
       device.create_sampler(&wgpu::SamplerDescriptor {
-        label: Some("layer"),
+        label: Some("ui_overlay"),
         address_mode_u: wgpu::AddressMode::ClampToEdge,
         address_mode_v: wgpu::AddressMode::ClampToEdge,
         mag_filter: filter,
@@ -78,8 +78,8 @@ impl LayerPass {
     }
   }
 
-  /// Syncs a viewport layer's GPU state: writes changed texture regions, recreates textures whose size or sampling
-  /// changed, frees released ones, and uploads the latest layer. Builds the pipeline for `format` if needed.
+  /// Syncs a viewport UI overlay's GPU state: writes changed texture regions, recreates textures whose size or sampling
+  /// changed, frees released ones, and uploads the latest UI overlay. Builds the pipeline for `format` if needed.
   ///
   /// # Errors
   ///
@@ -91,34 +91,34 @@ impl LayerPass {
     encoder: &mut FrameEncoder,
     source: PipelineSource<'_>,
     format: wgpu::TextureFormat,
-    layer: &mut ViewportLayer,
+    ui_overlay: &mut ViewportUiOverlay,
   ) -> XrfResult {
-    for (id, region) in std::mem::take(&mut layer.changed) {
-      let Some(image) = layer.images.get(&id) else {
-        layer.gpu.textures.remove(&id);
+    for (id, region) in std::mem::take(&mut ui_overlay.changed) {
+      let Some(image) = ui_overlay.images.get(&id) else {
+        ui_overlay.gpu.textures.remove(&id);
         continue;
       };
-      let is_made: bool = layer.gpu.textures.get(&id).is_some_and(|texture| {
+      let is_made: bool = ui_overlay.gpu.textures.get(&id).is_some_and(|texture| {
         texture.width == image.width && texture.height == image.height && texture.is_nearest == image.is_nearest
       });
-      let region: LayerRegion = if is_made {
+      let region: UiOverlayRegion = if is_made {
         region
       } else {
-        layer.gpu.textures.insert(id, self.create_texture(device, image));
+        ui_overlay.gpu.textures.insert(id, self.create_texture(device, image));
 
-        LayerRegion::new(0, 0, image.width, image.height)
+        UiOverlayRegion::new(0, 0, image.width, image.height)
       };
 
-      if let Some(texture) = layer.gpu.textures.get(&id) {
+      if let Some(texture) = ui_overlay.gpu.textures.get(&id) {
         Self::write_texture(queue, texture, image, region);
       }
     }
 
-    if std::mem::take(&mut layer.is_layer_changed) {
-      Self::upload(device, encoder, &mut layer.gpu, &layer.layer);
+    if std::mem::take(&mut ui_overlay.is_ui_overlay_changed) {
+      Self::upload(device, encoder, &mut ui_overlay.gpu, &ui_overlay.ui_overlay);
     }
 
-    if !layer.is_drawn() {
+    if !ui_overlay.is_drawn() {
       return Ok(());
     }
 
@@ -127,17 +127,17 @@ impl LayerPass {
       .prepare(format, |format| Self::create_pipeline(source, &self.layout, format))
   }
 
-  /// Draws a viewport's layer over a `width` × `height` device-pixel window, each mesh clipped to its rectangle and the
-  /// window.
+  /// Draws a viewport's UI overlay over a `width` × `height` device-pixel window, each mesh clipped to its rectangle
+  /// and the window.
   pub(crate) fn draw(
     &self,
     pass: &mut wgpu::RenderPass<'_>,
     format: wgpu::TextureFormat,
     width: u32,
     height: u32,
-    layer: &ViewportLayer,
+    ui_overlay: &ViewportUiOverlay,
   ) {
-    let gpu: &LayerGpu = &layer.gpu;
+    let gpu: &UiOverlayGpu = &ui_overlay.gpu;
     let (Some(pipeline), Some(vertices), Some(indices)) = (self.pipelines.get(&format), &gpu.vertices, &gpu.indices)
     else {
       return;
@@ -161,7 +161,7 @@ impl LayerPass {
   }
 
   /// Writes `region` of `image` into its texture, reading the image rows in place.
-  fn write_texture(queue: &wgpu::Queue, texture: &LayerTexture, image: &LayerImage, region: LayerRegion) {
+  fn write_texture(queue: &wgpu::Queue, texture: &UiOverlayTexture, image: &UiOverlayImage, region: UiOverlayRegion) {
     if region.is_empty() {
       return;
     }
@@ -191,9 +191,9 @@ impl LayerPass {
     );
   }
 
-  fn create_texture(&self, device: &wgpu::Device, image: &LayerImage) -> LayerTexture {
+  fn create_texture(&self, device: &wgpu::Device, image: &UiOverlayImage) -> UiOverlayTexture {
     let texture: wgpu::Texture = device.create_texture(&wgpu::TextureDescriptor {
-      label: Some("layer"),
+      label: Some("ui_overlay"),
       size: wgpu::Extent3d {
         width: image.width,
         height: image.height,
@@ -209,7 +209,7 @@ impl LayerPass {
     });
     let view: wgpu::TextureView = texture.create_view(&Default::default());
     let bind_group: wgpu::BindGroup = device.create_bind_group(&wgpu::BindGroupDescriptor {
-      label: Some("layer"),
+      label: Some("ui_overlay"),
       layout: &self.layout,
       entries: &[
         wgpu::BindGroupEntry {
@@ -223,7 +223,7 @@ impl LayerPass {
       ],
     });
 
-    LayerTexture {
+    UiOverlayTexture {
       texture,
       bind_group,
       width: image.width,
@@ -232,12 +232,12 @@ impl LayerPass {
     }
   }
 
-  /// Uploads `sent`'s meshes into the layer buffers back to back, growing buffers that are too small.
-  fn upload(device: &wgpu::Device, encoder: &mut FrameEncoder, layer: &mut LayerGpu, sent: &RenderLayer) {
-    let mut vertices: Vec<RenderLayerVertex> = Vec::new();
+  /// Uploads `sent`'s meshes into the UI overlay buffers back to back, growing buffers that are too small.
+  fn upload(device: &wgpu::Device, encoder: &mut FrameEncoder, ui_overlay: &mut UiOverlayGpu, sent: &RenderUiOverlay) {
+    let mut vertices: Vec<RenderUiOverlayVertex> = Vec::new();
     let mut indices: Vec<u32> = Vec::new();
 
-    layer.draws.clear();
+    ui_overlay.draws.clear();
 
     for mesh in &sent.meshes {
       if mesh.indices.is_empty() || mesh.vertices.is_empty() {
@@ -252,7 +252,7 @@ impl LayerPass {
         break;
       };
 
-      layer.draws.push(LayerDraw {
+      ui_overlay.draws.push(UiOverlayDraw {
         clip: mesh.clip,
         texture: mesh.texture,
         indices: first..first + count,
@@ -262,21 +262,21 @@ impl LayerPass {
       indices.extend_from_slice(&mesh.indices);
     }
 
-    if layer.draws.is_empty() {
+    if ui_overlay.draws.is_empty() {
       return;
     }
 
     Self::write(
       device,
       encoder,
-      &mut layer.vertices,
+      &mut ui_overlay.vertices,
       wgpu::BufferUsages::VERTEX,
       bytemuck::cast_slice(&vertices),
     );
     Self::write(
       device,
       encoder,
-      &mut layer.indices,
+      &mut ui_overlay.indices,
       wgpu::BufferUsages::INDEX,
       bytemuck::cast_slice(&indices),
     );
@@ -294,7 +294,7 @@ impl LayerPass {
 
     if buffer.as_ref().is_none_or(|buffer| buffer.size() < size) {
       *buffer = Some(device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("layer"),
+        label: Some("ui_overlay"),
         size: (size * 2).next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT),
         usage: usage | wgpu::BufferUsages::COPY_DST,
         mapped_at_creation: false,
@@ -312,12 +312,12 @@ impl LayerPass {
     format: wgpu::TextureFormat,
   ) -> XrfResult<wgpu::RenderPipeline> {
     source.get_render_pipeline(
-      &RenderPipelineDescription::new("frame/layer", "frame/layer", "vs_layer")
-        .with_fragment("fs_layer")
+      &RenderPipelineDescription::new("frame/ui_overlay", "frame/ui_overlay", "vs_ui_overlay")
+        .with_fragment("fs_ui_overlay")
         .with_bind_group_layouts(&[Some(layout)])
         .with_immediate_size(Self::IMMEDIATE_SIZE)
         .with_vertex_layout(VertexLayout::new(
-          size_of::<RenderLayerVertex>() as u64,
+          size_of::<RenderUiOverlayVertex>() as u64,
           wgpu::VertexStepMode::Vertex,
           &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Unorm8x4],
         ))

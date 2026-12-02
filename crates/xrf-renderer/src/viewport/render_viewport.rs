@@ -42,12 +42,12 @@ use crate::scene::level::view::scene_view::SceneView;
 use crate::scene::level::view::view_reports::ViewReports;
 use crate::viewport::capture::capture_in_flight::CaptureInFlight;
 use crate::viewport::capture::pending_screenshot::PendingScreenshot;
-use crate::viewport::layer::viewport_layer::ViewportLayer;
 use crate::viewport::pick::drawn_pick::DrawnPick;
 use crate::viewport::pick::pending_pick::PendingPick;
 use crate::viewport::pick::pick_in_flight::PickInFlight;
 use crate::viewport::pick::pick_unprojection::PickUnprojection;
 use crate::viewport::reported_graph::ReportedGraph;
+use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
 use crate::viewport::viewport_device::ViewportDevice;
 use crate::viewport::viewport_overlays::ViewportOverlays;
 use crate::viewport::viewport_parts::ViewportParts;
@@ -65,8 +65,8 @@ pub(crate) struct RenderViewport {
   overlays: ViewportOverlays,
   /// What of its level is selected, marked as it draws.
   selection: Option<RenderSelection>,
-  /// Host layer drawn over its window, with its GPU state.
-  layer: ViewportLayer,
+  /// Host UI overlay drawn over its window, with its GPU state.
+  ui_overlay: ViewportUiOverlay,
   /// The scene it shows and its view of it, made once a GPU is there; a scene of models alone keeps showing the one it
   /// replaces while its successor loads.
   shown: Option<ShownView>,
@@ -137,13 +137,13 @@ impl RenderViewport {
     self.options = options;
   }
 
-  /// Returns the host layer drawn over its window.
-  pub(crate) fn get_layer(&self) -> &ViewportLayer {
-    &self.layer
+  /// Returns the host UI overlay drawn over its window.
+  pub(crate) fn get_ui_overlay(&self) -> &ViewportUiOverlay {
+    &self.ui_overlay
   }
 
-  pub(crate) fn get_layer_mut(&mut self) -> &mut ViewportLayer {
-    &mut self.layer
+  pub(crate) fn get_ui_overlay_mut(&mut self) -> &mut ViewportUiOverlay {
+    &mut self.ui_overlay
   }
 
   /// Sets its overlays, at once without a `scene`, else from the first frame showing `scene`.
@@ -526,7 +526,7 @@ impl RenderViewport {
       options: RenderViewOptions::default(),
       overlays: ViewportOverlays::default(),
       selection: None,
-      layer: ViewportLayer::default(),
+      ui_overlay: ViewportUiOverlay::default(),
       shown: None,
       world: RenderViewFrame::default(),
       captures: Vec::new(),

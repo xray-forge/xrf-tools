@@ -1,14 +1,14 @@
-use crate::contract::layer::render_layer_texture_id::RenderLayerTextureId;
-use crate::contract::layer::render_layer_vertex::RenderLayerVertex;
+use crate::contract::ui_overlay::render_ui_overlay_texture_id::RenderUiOverlayTextureId;
+use crate::contract::ui_overlay::render_ui_overlay_vertex::RenderUiOverlayVertex;
 use crate::contract::viewport::render_rect::RenderRect;
 
 /// Layer triangles clipped to a window rectangle and sampling one texture.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct RenderLayerMesh {
+pub struct RenderUiOverlayMesh {
   /// Clip rectangle in device pixels.
   pub clip: RenderRect,
-  pub texture: RenderLayerTextureId,
-  pub vertices: Vec<RenderLayerVertex>,
+  pub texture: RenderUiOverlayTextureId,
+  pub vertices: Vec<RenderUiOverlayVertex>,
   /// Three indices into `vertices` per triangle.
   pub indices: Vec<u32>,
 }

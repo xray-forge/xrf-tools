@@ -1,9 +1,9 @@
-use crate::contract::layer::render_layer_texture_id::RenderLayerTextureId;
+use crate::contract::ui_overlay::render_ui_overlay_texture_id::RenderUiOverlayTextureId;
 
-/// Pixels for a layer texture: a whole new texture, or a region of an existing one.
+/// Pixels for a UI overlay texture: a whole new texture, or a region of an existing one.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct RenderLayerTexture {
-  pub id: RenderLayerTextureId,
+pub struct RenderUiOverlayTexture {
+  pub id: RenderUiOverlayTextureId,
   /// Region origin from the top left; `None` creates a whole new texture of the pixels' size.
   pub origin: Option<[u32; 2]>,
   pub width: u32,

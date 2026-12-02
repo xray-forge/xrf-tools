@@ -166,7 +166,7 @@ fn moves_a_walking_actor_where_a_command_stands_the_camera() {
   let events: Vec<MovementEvent> = step_once(&mut movement, &mut physics, &mut objects);
 
   // Stood there and falling from there in the empty world: a step's fall is millimetres, not the 300 m crossed.
-  assert!(movement.get_walk().actor.is_some());
+  assert!(movement.get_walk().character.is_some());
   assert!(movement.get_camera().position.distance(pose.position) < 0.01);
   assert!(
     movement
@@ -192,19 +192,19 @@ fn enters_another_level_at_its_start_leaving_the_walking_actor_behind() {
   let start: MovementCamera = MovementCamera::looking_at(Vec3::new(50.0, 3.0, 9.0), Vec3::new(51.0, 3.0, 9.0));
 
   step_once(&mut movement, &mut physics, &mut objects);
-  assert!(movement.get_walk().actor.is_some());
+  assert!(movement.get_walk().character.is_some());
 
   movement.enter_level(start);
 
   assert_eq!(*movement.get_camera(), start);
-  assert!(movement.get_walk().actor.is_none());
+  assert!(movement.get_walk().character.is_none());
   assert_eq!(movement.get_mode(), MovementMode::Walk);
 
   // The game teleports the player to the level entered, so the next step moves its record on from there, putting the
   // walking actor into the new world under the start.
   step_once(&mut movement, &mut physics, &mut objects);
   assert_eq!(objects.get_teleports(player_id()), 0);
-  assert!(movement.get_walk().actor.is_some());
+  assert!(movement.get_walk().character.is_some());
   assert!(player_position(&objects).distance(movement.get_feet()) < 1e-5);
   assert!(player_position(&objects).distance(start.position) < 2.0);
 }

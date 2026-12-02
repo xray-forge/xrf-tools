@@ -19,9 +19,10 @@ use crate::paint::developer_paint::DeveloperPaint;
 use crate::panel::developer_panels::DeveloperPanels;
 
 /// Developer layer: an egui interface over the game, built on the main thread from platform events and sent to the
-/// renderer's layer pass as meshes. It always shows the frame readout top left and camera readout bottom right, plus
-/// lent panels (`DeveloperPanels`), a game notice top right, the tools mode menu bar, and the console drawer below it.
-/// While the menu bar or drawer is on it takes keyboard and mouse, keeping left clicks on the view for game picking.
+/// renderer's UI overlay pass as meshes. It always shows the frame readout top left and camera readout bottom right,
+/// plus lent panels (`DeveloperPanels`), a game notice top right, the tools mode menu bar, and the console drawer below
+/// it. While the menu bar or drawer is on it takes keyboard and mouse, keeping left clicks on the view for game
+/// picking.
 pub struct DeveloperLayer {
   context: egui::Context,
   /// Input not yet passed to egui, in order.
@@ -457,7 +458,7 @@ impl DeveloperLayer {
     let primitives: Vec<egui::ClippedPrimitive> = self.context.tessellate(output.shapes, pixels_per_point);
     let frame: DeveloperFrame = DeveloperFrame {
       textures: DeveloperPaint::create_textures(output.textures_delta),
-      layer: DeveloperPaint::create_layer(primitives, pixels_per_point),
+      ui_overlay: DeveloperPaint::create_ui_overlay(primitives, pixels_per_point),
     };
 
     self.build_times = DeveloperBuildTimes {

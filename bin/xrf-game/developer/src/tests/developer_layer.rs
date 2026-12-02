@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use log::Level;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
-use xrf_renderer::RenderLayerVertex;
+use xrf_renderer::RenderUiOverlayVertex;
 
 use crate::console::developer_entry::DeveloperEntry;
 use crate::console::developer_entry_kind::DeveloperEntryKind;
@@ -102,7 +102,7 @@ fn console_drawer_opens_at_its_height_and_stays_there() {
     .map(|_| {
       layer
         .build(DeveloperBuild::over(VIEW))
-        .layer
+        .ui_overlay
         .meshes
         .iter()
         .flat_map(|mesh| mesh.vertices.iter().map(|vertex| vertex.position[1]))
@@ -390,11 +390,11 @@ fn keeps_no_click_that_closes_a_menu() {
 
 /// Returns every vertex `layer` draws over the bare view, building twice because egui lays out new areas unseen at
 /// first.
-fn draw(layer: &mut DeveloperLayer) -> Vec<RenderLayerVertex> {
+fn draw(layer: &mut DeveloperLayer) -> Vec<RenderUiOverlayVertex> {
   layer.build(DeveloperBuild::over(VIEW));
   layer
     .build(DeveloperBuild::over(VIEW))
-    .layer
+    .ui_overlay
     .meshes
     .into_iter()
     .flat_map(|mesh| mesh.vertices)
@@ -688,7 +688,7 @@ fn stands_a_notice_beside_the_frame_readout_clear_of_the_readouts_and_the_panels
   let notice: &str = "Window input is off: this window's keyboard and mouse play nothing. The agent driving the game \
     gives them back with the console's window_input on; closing the window quits the game.";
   let mut layer: DeveloperLayer = DeveloperLayer::default();
-  let build = |layer: &mut DeveloperLayer, view: DeveloperView, notice: Option<&str>| -> Vec<RenderLayerVertex> {
+  let build = |layer: &mut DeveloperLayer, view: DeveloperView, notice: Option<&str>| -> Vec<RenderUiOverlayVertex> {
     // egui sizes a new area on its first pass, where it stands from the next.
     layer.build(DeveloperBuild {
       frame: &frame,
@@ -703,7 +703,7 @@ fn stands_a_notice_beside_the_frame_readout_clear_of_the_readouts_and_the_panels
         notice,
         ..DeveloperBuild::over(view)
       })
-      .layer
+      .ui_overlay
       .meshes
       .into_iter()
       .flat_map(|mesh| mesh.vertices)
@@ -723,7 +723,7 @@ fn stands_a_notice_beside_the_frame_readout_clear_of_the_readouts_and_the_panels
         layer.take(&create_key(DeveloperKeys::CONSOLE, true, false), view);
       }
 
-      let vertices: Vec<RenderLayerVertex> = build(&mut layer, view, Some(notice));
+      let vertices: Vec<RenderUiOverlayVertex> = build(&mut layer, view, Some(notice));
       let work_area: DeveloperWorkArea = layer.get_work_area();
       let shown: egui::Rect = work_area.notice.expect("the notice");
       let top: egui::Rect = work_area.frame.expect("the frame readout");
@@ -755,7 +755,7 @@ fn stands_a_notice_beside_the_frame_readout_clear_of_the_readouts_and_the_panels
     }
 
     // Gone with the game's word for it: the work area is laid out as before.
-    let vertices: Vec<RenderLayerVertex> = build(&mut layer, view, None);
+    let vertices: Vec<RenderUiOverlayVertex> = build(&mut layer, view, None);
     let work_area: DeveloperWorkArea = layer.get_work_area();
 
     assert_eq!(work_area.notice, None);
@@ -809,7 +809,7 @@ fn a_move_naming_no_place_leaves_the_pointer_where_it_was() {
   }]);
 
   // Every vertex drawn once the layer took a move to `position`, built twice so egui lays out what it took.
-  let mut move_to = |layer: &mut DeveloperLayer, position: Option<PlatformPointer>| -> Vec<RenderLayerVertex> {
+  let mut move_to = |layer: &mut DeveloperLayer, position: Option<PlatformPointer>| -> Vec<RenderUiOverlayVertex> {
     layer.take(
       &PlatformEvent {
         at: Duration::ZERO,
@@ -830,16 +830,16 @@ fn a_move_naming_no_place_leaves_the_pointer_where_it_was() {
         menu_bar: Some(&mut menu_bar),
         ..DeveloperBuild::over(VIEW)
       })
-      .layer
+      .ui_overlay
       .meshes
       .into_iter()
       .flat_map(|mesh| mesh.vertices)
       .collect()
   };
 
-  let away: Vec<RenderLayerVertex> = move_to(&mut layer, Some(PlatformPointer { x: 640.0, y: 600.0 }));
+  let away: Vec<RenderUiOverlayVertex> = move_to(&mut layer, Some(PlatformPointer { x: 640.0, y: 600.0 }));
   // The menu bar's menu button, in the strip's top left corner, inside its margin.
-  let over: Vec<RenderLayerVertex> = move_to(&mut layer, Some(PlatformPointer { x: 20.0, y: 12.0 }));
+  let over: Vec<RenderUiOverlayVertex> = move_to(&mut layer, Some(PlatformPointer { x: 20.0, y: 12.0 }));
 
   assert_ne!(over, away, "the pointer over the menu button lights it");
   assert_eq!(
@@ -869,7 +869,7 @@ fn keeps_a_click_on_the_view_in_tools_mode_with_the_drawer_shut() {
 #[test]
 fn shows_a_toast_while_the_drawer_is_shut_a_failure_in_the_error_colour_until_its_time() {
   let error: [u8; 4] = egui::Visuals::dark().error_fg_color.to_array();
-  let is_error = |vertices: &[RenderLayerVertex]| vertices.iter().any(|vertex| vertex.color == error);
+  let is_error = |vertices: &[RenderUiOverlayVertex]| vertices.iter().any(|vertex| vertex.color == error);
   let toast = |is_failed: bool, at: Instant| DeveloperToast {
     line: String::from("render.texture_lod = 2"),
     is_failed,
@@ -880,7 +880,7 @@ fn shows_a_toast_while_the_drawer_is_shut_a_failure_in_the_error_colour_until_it
 
   layer.toast(toast(false, Instant::now()));
 
-  let shown: Vec<RenderLayerVertex> = draw(&mut layer);
+  let shown: Vec<RenderUiOverlayVertex> = draw(&mut layer);
 
   assert!(shown.len() > plain, "{} over {plain}", shown.len());
   assert!(!is_error(&shown));
@@ -926,10 +926,10 @@ fn frames_send_the_font_atlas_first_then_meshes() {
     ..DeveloperBuild::over(VIEW)
   });
 
-  assert!(!frame.layer.meshes.is_empty());
+  assert!(!frame.ui_overlay.meshes.is_empty());
   assert!(
     frame
-      .layer
+      .ui_overlay
       .meshes
       .iter()
       .all(|mesh| mesh.indices.iter().all(|index| (*index as usize) < mesh.vertices.len()))

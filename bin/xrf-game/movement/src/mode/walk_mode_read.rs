@@ -1,6 +1,6 @@
 use xrf_game_config::ConfigReader;
 use xrf_math::glam::Vec3;
-use xrf_physics::PhysicsActorSettings;
+use xrf_physics::CharacterControllerSettings;
 
 use crate::mode::walk_mode::WalkMode;
 
@@ -27,10 +27,10 @@ impl WalkMode {
       crouch_height: Self::read_box_height(section, "ph_box1_size").unwrap_or(defaults.crouch_height),
       low_height: Self::read_box_height(section, "ph_box2_size").unwrap_or(defaults.low_height),
       eye_factor: section.require_or("camera_height_factor", defaults.eye_factor),
-      actor: PhysicsActorSettings {
-        height: Self::read_box_height(section, "ph_box0_size").unwrap_or(defaults.actor.height),
-        mass: section.require_or("ph_mass", defaults.actor.mass),
-        ..defaults.actor
+      character: CharacterControllerSettings {
+        height: Self::read_box_height(section, "ph_box0_size").unwrap_or(defaults.character.height),
+        mass: section.require_or("ph_mass", defaults.character.mass),
+        ..defaults.character
       },
       ..defaults
     };

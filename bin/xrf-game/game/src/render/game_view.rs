@@ -44,8 +44,8 @@ pub struct GameView {
   frame: Arc<Mutex<Option<Arc<RenderFrameReport>>>>,
   /// Recent frame times from the reports.
   frame_times: Arc<Mutex<GameFrameTimes>>,
-  /// Whether a layer was sent to draw over the view yet.
-  is_layered: AtomicBool,
+  /// Whether a UI overlay was sent to draw over the view yet.
+  has_ui_overlay: AtomicBool,
   /// Last weather report of the view, kept by its sink.
   weather: Arc<Mutex<Option<WorldWeatherReport>>>,
   /// Whether level volumes are drawn, switched by the developer tools and kept across settings updates.
@@ -94,16 +94,16 @@ impl GameView {
       drawn: Arc::new(AtomicU64::new(0)),
       frame: Arc::new(Mutex::new(None)),
       frame_times: Arc::new(Mutex::new(GameFrameTimes::default())),
-      is_layered: AtomicBool::new(false),
+      has_ui_overlay: AtomicBool::new(false),
       weather: Arc::new(Mutex::new(None)),
       is_volumes_shown: AtomicBool::new(false),
       debug_view: Mutex::new(RenderDebugView::Final),
     }
   }
 
-  /// Returns whether a layer was sent to draw over the view, covering frames from then on.
-  pub fn is_layered(&self) -> bool {
-    self.is_layered.load(Ordering::Acquire)
+  /// Returns whether a UI overlay was sent to draw over the view, covering frames from then on.
+  pub fn has_ui_overlay(&self) -> bool {
+    self.has_ui_overlay.load(Ordering::Acquire)
   }
 
   /// Returns the count of view frames drawn so far.
@@ -225,11 +225,11 @@ impl GameView {
   }
 
   /// Asks for a renderer screenshot of the next view frame: world and debug view only, without overlays, selection
-  /// outline, helpers or layer. None arrives while the view draws no scene, and the renderer reports why when it has
-  /// none.
+  /// outline, helpers or UI overlay. None arrives while the view draws no scene, and the renderer reports why when it
+  /// has none.
   pub fn screenshot(&self) -> Receiver<XrfResult<RenderCapture>> {
-    // todo: keep the HUD layer in a clean shot once the game draws one: the renderer's screenshot draws no layer, and
-    //  the view takes one layer a viewport, which the developer layer holds.
+    // todo: keep the HUD layer in a clean shot once the game draws one: the renderer's screenshot draws no UI overlay,
+    //  and the view takes one UI overlay a viewport, which the developer layer holds.
     let (reply, answer) = mpsc::channel();
 
     self.queue.send(RenderCommand::Screenshot {
@@ -242,21 +242,21 @@ impl GameView {
   }
 
   /// Draws the developer layer `frame` over the view from the next frame, applying its texture changes first.
-  pub fn draw_layer(&self, frame: DeveloperFrame) {
-    let DeveloperFrame { textures, layer } = frame;
+  pub fn draw_ui_overlay(&self, frame: DeveloperFrame) {
+    let DeveloperFrame { textures, ui_overlay } = frame;
 
     if !textures.set.is_empty() || !textures.free.is_empty() {
-      self.queue.send(RenderCommand::LayerTextures {
+      self.queue.send(RenderCommand::UiOverlayTextures {
         id: Self::VIEWPORT,
         textures,
       });
     }
 
-    self.queue.send(RenderCommand::Layer {
+    self.queue.send(RenderCommand::UiOverlay {
       id: Self::VIEWPORT,
-      layer,
+      ui_overlay,
     });
-    self.is_layered.store(true, Ordering::Release);
+    self.has_ui_overlay.store(true, Ordering::Release);
   }
 
   /// Shows `level` with the camera and day from `view` and the objects from `objects` instead of the level spawn.

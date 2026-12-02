@@ -259,7 +259,7 @@ fn count_vertices(layer: &mut DeveloperLayer, menu_bar: &mut DeveloperMenuBar) -
         menu_bar: Some(&mut *menu_bar),
         ..DeveloperBuild::over(VIEW)
       })
-      .layer
+      .ui_overlay
       .meshes
       .iter()
       .map(|mesh| mesh.vertices.len())

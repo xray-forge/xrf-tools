@@ -111,14 +111,14 @@ impl RenderThread {
           viewport.set_overlays(overlays, scene);
         }
       }
-      RenderCommand::Layer { id, layer } => {
+      RenderCommand::UiOverlay { id, ui_overlay } => {
         if let Some(viewport) = self.viewports.get_mut(&id) {
-          viewport.get_layer_mut().set(layer);
+          viewport.get_ui_overlay_mut().set(ui_overlay);
         }
       }
-      RenderCommand::LayerTextures { id, textures } => {
+      RenderCommand::UiOverlayTextures { id, textures } => {
         if let Some(viewport) = self.viewports.get_mut(&id) {
-          viewport.get_layer_mut().change_textures(textures);
+          viewport.get_ui_overlay_mut().change_textures(textures);
         }
       }
       RenderCommand::Selection { id, selection } => {

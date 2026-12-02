@@ -1,8 +1,8 @@
-use xrf_renderer::{RenderLayer, RenderLayerTextures};
+use xrf_renderer::{RenderUiOverlay, RenderUiOverlayTextures};
 
-/// One developer layer frame for the renderer: texture changes, applied first and never skipped, and the layer.
+/// One developer layer frame for the renderer: texture changes, applied first and never skipped, and the UI overlay.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DeveloperFrame {
-  pub textures: RenderLayerTextures,
-  pub layer: RenderLayer,
+  pub textures: RenderUiOverlayTextures,
+  pub ui_overlay: RenderUiOverlay,
 }

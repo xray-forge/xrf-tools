@@ -3,7 +3,9 @@ use std::time::Duration;
 use xrf_error::XrfResult;
 use xrf_game_objects::{StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
-use xrf_physics::{PhysicsActorId, PhysicsActorSettings, PhysicsActorState, PhysicsGround, PhysicsWorld};
+use xrf_physics::{
+  CharacterControllerId, CharacterControllerSettings, CharacterControllerState, GroundState, PhysicsWorld,
+};
 
 use crate::camera::movement_camera::MovementCamera;
 use crate::camera::movement_heading::MovementHeading;
@@ -47,7 +49,7 @@ pub struct WalkMode {
   pub eye_factor: f32,
   /// Eye speed in m/s when moving to a new stance height.
   pub eye_speed: f32,
-  pub actor: PhysicsActorSettings,
+  pub character: CharacterControllerSettings,
 }
 
 impl Default for WalkMode {
@@ -68,7 +70,7 @@ impl Default for WalkMode {
       eye_factor: 0.92,
       // Ours: X-Ray's camera follows the box's height through its own effectors.
       eye_speed: 3.0,
-      actor: PhysicsActorSettings::default(),
+      character: CharacterControllerSettings::default(),
     }
   }
 }
@@ -91,8 +93,8 @@ impl StateDigest for WalkMode {
       low_height,
       eye_factor,
       eye_speed,
-      actor:
-        PhysicsActorSettings {
+      character:
+        CharacterControllerSettings {
           height,
           radius,
           mass,
@@ -143,7 +145,7 @@ impl WalkMode {
   /// Returns the actor height in `stance`.
   pub fn get_height(&self, stance: WalkStance) -> f32 {
     match stance {
-      WalkStance::Standing => self.actor.height,
+      WalkStance::Standing => self.character.height,
       WalkStance::Crouching => self.crouch_height,
       WalkStance::CrouchingLow => self.low_height,
     }
@@ -164,25 +166,26 @@ impl WalkMode {
     step: Duration,
   ) -> XrfResult {
     let heading: MovementHeading = camera.get_heading();
-    let actor: PhysicsActorId = match state.actor {
-      Some(actor) => actor,
+    let character: CharacterControllerId = match state.character {
+      Some(character) => character,
       None => {
         let eye: f32 = self.get_eye_height(WalkStance::Standing);
-        let actor: PhysicsActorId = physics.create_actor(&self.actor, camera.position - Vec3::Y * eye)?;
+        let character: CharacterControllerId =
+          physics.create_character(&self.character, camera.position - Vec3::Y * eye)?;
 
         *state = WalkState {
-          actor: Some(actor),
+          character: Some(character),
           eye,
           ..WalkState::default()
         };
 
-        actor
+        character
       }
     };
     let seconds: f32 = step.as_secs_f32();
-    let before: PhysicsActorState = physics.get_actor(actor)?;
+    let before: CharacterControllerState = physics.get_character(character)?;
 
-    self.change_stance(input, state, physics, actor, before.ground)?;
+    self.change_stance(input, state, physics, character, before.ground)?;
 
     let acceleration: f32 = self.get_acceleration(input, state.stance);
     // Along the ground, whatever the pitch: yaw turns `+z` towards `+x`, so the right of a heading is its forward
@@ -196,8 +199,8 @@ impl WalkMode {
     let wanted: Vec3 = direction * acceleration * Self::SPEED_PER_ACCELERATION;
     // The ground speeds the actor up and slows it down at its acceleration; the air barely steers it.
     let grip: f32 = match before.ground {
-      PhysicsGround::Standing => 1.0,
-      PhysicsGround::Steep | PhysicsGround::Air => self.air_control,
+      GroundState::OnGround => 1.0,
+      GroundState::OnSteepGround | GroundState::InAir => self.air_control,
     };
     let change: Vec3 = wanted - state.ground_velocity;
     // Stopping slows at least as hard as a run speeds up.
@@ -207,7 +210,7 @@ impl WalkMode {
     // A jump leaves the ground rising, which the engine may still count as standing for a tick: standing resets the
     // fall only while it is not rising. A crouched actor does not jump.
     state.fall = match before.ground {
-      PhysicsGround::Standing if state.fall <= 0.0 => {
+      GroundState::OnGround if state.fall <= 0.0 => {
         if input.is_held(MovementAction::Up) && state.stance == WalkStance::Standing {
           self.jump_speed
         } else {
@@ -217,7 +220,8 @@ impl WalkMode {
       _ => state.fall + PhysicsWorld::GRAVITY.y * seconds,
     };
 
-    let after: PhysicsActorState = physics.move_actor(actor, state.ground_velocity + Vec3::Y * state.fall, seconds)?;
+    let after: CharacterControllerState =
+      physics.move_character(character, state.ground_velocity + Vec3::Y * state.fall, seconds)?;
     let eye: f32 = self.get_eye_height(state.stance);
 
     state.eye += (eye - state.eye).clamp(-self.eye_speed * seconds, self.eye_speed * seconds);
@@ -239,8 +243,8 @@ impl WalkMode {
     input: &MovementInputState,
     state: &mut WalkState,
     physics: &mut PhysicsWorld,
-    actor: PhysicsActorId,
-    ground: PhysicsGround,
+    character: CharacterControllerId,
+    ground: GroundState,
   ) -> XrfResult {
     let wanted: WalkStance = if !input.is_held(MovementAction::Down) {
       WalkStance::Standing
@@ -249,9 +253,9 @@ impl WalkMode {
     } else {
       WalkStance::Crouching
     };
-    let is_allowed: bool = wanted == WalkStance::Standing || ground == PhysicsGround::Standing;
+    let is_allowed: bool = wanted == WalkStance::Standing || ground == GroundState::OnGround;
 
-    if wanted != state.stance && is_allowed && physics.reshape_actor(actor, self.get_height(wanted))? {
+    if wanted != state.stance && is_allowed && physics.reshape_character(character, self.get_height(wanted))? {
       state.stance = wanted;
     }
 

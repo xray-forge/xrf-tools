@@ -1,13 +1,13 @@
-/// Pixel rectangle of a layer texture, `right` and `bottom` exclusive; empty when either side has zero length.
+/// Pixel rectangle of a UI overlay texture, `right` and `bottom` exclusive; empty when either side has zero length.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct LayerRegion {
+pub(crate) struct UiOverlayRegion {
   pub left: u32,
   pub top: u32,
   pub right: u32,
   pub bottom: u32,
 }
 
-impl LayerRegion {
+impl UiOverlayRegion {
   /// Creates a `width` × `height` region at `left` and `top`.
   pub(crate) fn new(left: u32, top: u32, width: u32, height: u32) -> Self {
     Self {

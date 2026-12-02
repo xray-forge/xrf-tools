@@ -2,35 +2,35 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use oxijolt::{
-  BodySettings, CharacterId, CharacterSettings, ExtendedUpdateSettings, GroundState, Quat, QueryFilter, RayCast, Shape,
-  WorldSettings,
+  BodySettings, CharacterId, CharacterSettings, ExtendedUpdateSettings, GroundState as JoltGroundState, Quat,
+  QueryFilter, RayCast, Shape, WorldSettings,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec3;
 
-use crate::actor::physics_actor_entry::PhysicsActorEntry;
-use crate::actor::physics_actor_id::PhysicsActorId;
-use crate::actor::physics_actor_settings::PhysicsActorSettings;
-use crate::actor::physics_actor_state::PhysicsActorState;
-use crate::actor::physics_ground::PhysicsGround;
+use crate::character::character_controller_entry::CharacterControllerEntry;
+use crate::character::character_controller_id::CharacterControllerId;
+use crate::character::character_controller_settings::CharacterControllerSettings;
+use crate::character::character_controller_state::CharacterControllerState;
+use crate::character::ground_state::GroundState;
 use crate::jolt::jolt_vectors::JoltVectors;
 use crate::level::physics_level::PhysicsLevel;
 
-/// Physics world with a level's collision and its actors, stepped at the game loop's fixed rate.
+/// Physics world with a level's collision and its characters, stepped at the game loop's fixed rate.
 pub struct PhysicsWorld {
   world: oxijolt::PhysicsWorld,
-  /// Actor entries by raw actor id.
-  actors: BTreeMap<u32, PhysicsActorEntry>,
+  /// Character entries by raw character id.
+  characters: BTreeMap<u32, CharacterControllerEntry>,
 }
 
 impl PhysicsWorld {
   /// X-Ray's gravity along `-y`, in m/s², twice Earth's (`default_world_gravity` in `Physics.cpp`).
   pub const GRAVITY: Vec3 = Vec3::new(0.0, -2.0 * 9.81, 0.0);
 
-  /// Minimum capsule cylinder length in metres, so a short actor stays a capsule.
+  /// Minimum capsule cylinder length in metres, so a short character stays a capsule.
   const LEAST_CYLINDER: f32 = 0.01;
 
-  /// Penetration allowed when reshaping an actor, in metres.
+  /// Penetration allowed when reshaping a character, in metres.
   const RESHAPE_PENETRATION: f32 = 0.02;
 
   /// Creates an empty world.
@@ -43,7 +43,7 @@ impl PhysicsWorld {
 
     Ok(Self {
       world: oxijolt::PhysicsWorld::new(settings).map_err(Self::create_error)?,
-      actors: BTreeMap::new(),
+      characters: BTreeMap::new(),
     })
   }
 
@@ -79,12 +79,16 @@ impl PhysicsWorld {
     Ok(())
   }
 
-  /// Creates an actor shaped by `settings` with its feet at `feet`, grounded where it is placed.
+  /// Creates a character shaped by `settings` with its feet at `feet`, grounded where it is placed.
   ///
   /// # Errors
   ///
   /// Returns an error when the settings or the position are out of the engine's range.
-  pub fn create_actor(&mut self, settings: &PhysicsActorSettings, feet: Vec3) -> XrfResult<PhysicsActorId> {
+  pub fn create_character(
+    &mut self,
+    settings: &CharacterControllerSettings,
+    feet: Vec3,
+  ) -> XrfResult<CharacterControllerId> {
     let character: CharacterSettings<'_> = CharacterSettings::humanoid(settings.height, settings.radius)
       .map_err(Self::create_error)?
       .mass(settings.mass)
@@ -98,33 +102,33 @@ impl PhysicsWorld {
       .world
       .refresh_character_contacts(id, &QueryFilter::new())
       .map_err(Self::create_error)?;
-    self.actors.insert(
+    self.characters.insert(
       id.to_raw(),
-      PhysicsActorEntry {
+      CharacterControllerEntry {
         update: ExtendedUpdateSettings::default().walk_stairs_step_up(oxijolt::Vec3::new(0.0, settings.step_up, 0.0)),
         radius: settings.radius,
       },
     );
 
-    Ok(PhysicsActorId(id))
+    Ok(CharacterControllerId(id))
   }
 
-  /// Sets `actor`'s height to `height` metres on the same feet, as crouching does, and returns whether it fit. The
+  /// Sets `controller`'s height to `height` metres on the same feet, as crouching does, and returns whether it fit. The
   /// capsule narrows when `height` is under twice its radius.
   ///
   /// # Errors
   ///
-  /// Returns an error when the world holds no such actor or the height is out of the engine's range.
-  pub fn reshape_actor(&mut self, actor: PhysicsActorId, height: f32) -> XrfResult<bool> {
-    let entry: PhysicsActorEntry = self.get_entry(actor)?;
+  /// Returns an error when the world holds no such character or the height is out of the engine's range.
+  pub fn reshape_character(&mut self, controller: CharacterControllerId, height: f32) -> XrfResult<bool> {
+    let entry: CharacterControllerEntry = self.get_entry(controller)?;
     let radius: f32 = entry.radius.min(height / 2.0 - Self::LEAST_CYLINDER);
     let capsule: Shape = Shape::new_capsule(height / 2.0 - radius, radius).map_err(Self::create_error)?;
     let offset: oxijolt::Vec3 = self
       .world
-      .character(actor.0)
+      .character(controller.0)
       .map_err(Self::create_error)?
       .shape_offset();
-    let mut character = self.world.character_mut(actor.0).map_err(Self::create_error)?;
+    let mut character = self.world.character_mut(controller.0).map_err(Self::create_error)?;
 
     // The new capsule is tested where it will stand, its bottom on the feet, so the offset moves first and moves back
     // where it does not fit.
@@ -143,60 +147,65 @@ impl PhysicsWorld {
     Ok(is_fitted)
   }
 
-  /// Removes `actor`.
+  /// Removes `controller`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the world holds no such actor.
-  pub fn remove_actor(&mut self, actor: PhysicsActorId) -> XrfResult {
-    self.actors.remove(&actor.0.to_raw());
-    self.world.remove_character(actor.0).map_err(Self::create_error)
+  /// Returns an error when the world holds no such character.
+  pub fn remove_character(&mut self, controller: CharacterControllerId) -> XrfResult {
+    self.characters.remove(&controller.0.to_raw());
+    self.world.remove_character(controller.0).map_err(Self::create_error)
   }
 
-  /// Returns where `actor` stands.
+  /// Returns where `controller` stands.
   ///
   /// # Errors
   ///
-  /// Returns an error when the world holds no such actor.
-  pub fn get_actor(&self, actor: PhysicsActorId) -> XrfResult<PhysicsActorState> {
-    let character = self.world.character(actor.0).map_err(Self::create_error)?;
-    let ground: PhysicsGround = match character.ground_state() {
-      GroundState::OnGround => PhysicsGround::Standing,
-      GroundState::OnSteepGround => PhysicsGround::Steep,
-      GroundState::NotSupported | GroundState::InAir => PhysicsGround::Air,
+  /// Returns an error when the world holds no such character.
+  pub fn get_character(&self, controller: CharacterControllerId) -> XrfResult<CharacterControllerState> {
+    let character = self.world.character(controller.0).map_err(Self::create_error)?;
+    let ground: GroundState = match character.ground_state() {
+      JoltGroundState::OnGround => GroundState::OnGround,
+      JoltGroundState::OnSteepGround => GroundState::OnSteepGround,
+      JoltGroundState::NotSupported | JoltGroundState::InAir => GroundState::InAir,
     };
     // The level's compound names each child's material in its user data.
-    let ground_material: Option<u16> = (ground != PhysicsGround::Air)
+    let ground_material: Option<u16> = (ground != GroundState::InAir)
       .then(|| character.ground_compound_child())
       .flatten()
       .and_then(|child| u16::try_from(child.user_data).ok());
 
-    Ok(PhysicsActorState {
+    Ok(CharacterControllerState {
       feet: JoltVectors::read_position(character.position()),
       ground,
       ground_material,
     })
   }
 
-  /// Moves `actor` at `velocity` (m/s, without gravity) for `step` seconds and returns where it stands. The actor
-  /// slides along walls, climbs steps, and sticks to the floor going down.
+  /// Moves `controller` at `velocity` (m/s, without gravity) for `step` seconds and returns where it stands. The
+  /// character slides along walls, climbs steps, and sticks to the floor going down.
   ///
   /// # Errors
   ///
-  /// Returns an error when the world holds no such actor or the move is out of the engine's range.
-  pub fn move_actor(&mut self, actor: PhysicsActorId, velocity: Vec3, step: f32) -> XrfResult<PhysicsActorState> {
-    let update: ExtendedUpdateSettings = self.get_entry(actor)?.update;
+  /// Returns an error when the world holds no such character or the move is out of the engine's range.
+  pub fn move_character(
+    &mut self,
+    controller: CharacterControllerId,
+    velocity: Vec3,
+    step: f32,
+  ) -> XrfResult<CharacterControllerState> {
+    let update: ExtendedUpdateSettings = self.get_entry(controller)?.update;
 
     self
       .world
-      .character_mut(actor.0)
+      .character_mut(controller.0)
       .map_err(Self::create_error)?
       .set_linear_velocity(JoltVectors::create_vector(velocity))
       .map_err(Self::create_error)?;
     self
       .world
       .update_character(
-        actor.0,
+        controller.0,
         step,
         JoltVectors::create_vector(Self::GRAVITY),
         &update,
@@ -204,7 +213,7 @@ impl PhysicsWorld {
       )
       .map_err(Self::create_error)?;
 
-    self.get_actor(actor)
+    self.get_character(controller)
   }
 
   /// Returns the height of the first surface within `depth` metres straight below `point`, if any.
@@ -227,12 +236,12 @@ impl PhysicsWorld {
     )
   }
 
-  fn get_entry(&self, actor: PhysicsActorId) -> XrfResult<PhysicsActorEntry> {
+  fn get_entry(&self, controller: CharacterControllerId) -> XrfResult<CharacterControllerEntry> {
     self
-      .actors
-      .get(&actor.0.to_raw())
+      .characters
+      .get(&controller.0.to_raw())
       .copied()
-      .ok_or_else(|| XrfError::new_not_found_error("the world holds no such actor"))
+      .ok_or_else(|| XrfError::new_not_found_error("the world holds no such character"))
   }
 
   fn create_error(error: impl fmt::Display) -> XrfError {
@@ -244,7 +253,7 @@ impl fmt::Debug for PhysicsWorld {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     formatter
       .debug_struct("PhysicsWorld")
-      .field("actors", &self.actors.len())
+      .field("characters", &self.characters.len())
       .finish_non_exhaustive()
   }
 }

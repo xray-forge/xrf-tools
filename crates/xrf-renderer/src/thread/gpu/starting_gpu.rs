@@ -20,19 +20,19 @@ use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
 use crate::thread::queue::render_workers::RenderWorkers;
 
-/// GPU while its passes build on another thread, about three seconds. It can already draw window layers (a native
+/// GPU while its passes build on another thread, about three seconds. It can already draw window UI overlays (a native
 /// host's interface, such as a loading view); everything else waits. Its surfaces, pipelines and frame state carry over
 /// into the running GPU.
 pub(crate) struct StartingGpu {
   /// Second handle on the device the passes build on.
   pub context: GpuContext,
-  /// Pipeline cache shared with the pass build, holding the layer pipelines.
+  /// Pipeline cache shared with the pass build, holding the UI overlay pipelines.
   pub pipelines: Arc<PipelineCache>,
-  /// Swapchains of windows a layer was drawn into, and the layer pass.
+  /// Swapchains of windows a UI overlay was drawn into, and the UI overlay pass.
   pub surfaces: WindowSurfaces,
   /// Frame state kept between frames, including the timer viewport reports read.
   pub runtime: GraphRuntime,
-  /// Staging belt for layer writes, kept between frames; `None` while an encoder holds it.
+  /// Staging belt for UI overlay writes, kept between frames; `None` while an encoder holds it.
   pub belt: Option<StagingBelt>,
   /// Thread building the passes, until taken.
   build: JoinHandle<XrfResult<GpuState>>,

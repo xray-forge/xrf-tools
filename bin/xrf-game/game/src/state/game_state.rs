@@ -196,9 +196,9 @@ impl LoopState for GameState {
       gait: walk.footing.map(|footing| footing.pace),
       // Read, never stepped: a frame is presentation's copy and changes nothing it reads.
       ground: walk
-        .actor
-        .and_then(|actor| self.level.physics.get_actor(actor).ok())
-        .map(|actor| actor.ground),
+        .character
+        .and_then(|character| self.level.physics.get_character(character).ok())
+        .map(|character| character.ground),
       time_of_day: self.progress.time.get_time_of_day(),
       elapsed: self.progress.time.get_elapsed(),
       time_factor: self.progress.time.get_clock().factor,

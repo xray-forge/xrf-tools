@@ -3,10 +3,10 @@ use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 
-use crate::actor::physics_actor_id::PhysicsActorId;
-use crate::actor::physics_actor_settings::PhysicsActorSettings;
-use crate::actor::physics_actor_state::PhysicsActorState;
-use crate::actor::physics_ground::PhysicsGround;
+use crate::character::character_controller_id::CharacterControllerId;
+use crate::character::character_controller_settings::CharacterControllerSettings;
+use crate::character::character_controller_state::CharacterControllerState;
+use crate::character::ground_state::GroundState;
 use crate::level::physics_level::PhysicsLevel;
 use crate::world::physics_world::PhysicsWorld;
 
@@ -19,7 +19,7 @@ const SOLID: u16 = 0;
 /// Passable material, like bushes.
 const BUSH: u16 = 7;
 
-/// Passable material the actor still collides with.
+/// Passable material the character still collides with.
 const ACTOR_OBSTACLE: u16 = 8;
 
 /// Collision form built quad by quad, with faces wound clockwise from the front as in X-Ray.
@@ -139,18 +139,23 @@ impl Form {
   }
 }
 
-/// Moves `actor` at `velocity` for `ticks`, falling while unsupported, and returns where it ends.
-fn walk(world: &mut PhysicsWorld, actor: PhysicsActorId, velocity: Vec3, ticks: usize) -> PhysicsActorState {
+/// Moves `controller` at `velocity` for `ticks`, falling while unsupported, and returns where it ends.
+fn walk(
+  world: &mut PhysicsWorld,
+  controller: CharacterControllerId,
+  velocity: Vec3,
+  ticks: usize,
+) -> CharacterControllerState {
   let mut fall: f32 = 0.0;
-  let mut state: PhysicsActorState = world.get_actor(actor).expect("the actor");
+  let mut state: CharacterControllerState = world.get_character(controller).expect("the character");
 
   for _ in 0..ticks {
     fall = match state.ground {
-      PhysicsGround::Standing => 0.0,
-      PhysicsGround::Steep | PhysicsGround::Air => fall + PhysicsWorld::GRAVITY.y * STEP,
+      GroundState::OnGround => 0.0,
+      GroundState::OnSteepGround | GroundState::InAir => fall + PhysicsWorld::GRAVITY.y * STEP,
     };
     state = world
-      .move_actor(actor, velocity + Vec3::Y * fall, STEP)
+      .move_character(controller, velocity + Vec3::Y * fall, STEP)
       .expect("a move");
   }
 
@@ -160,27 +165,27 @@ fn walk(world: &mut PhysicsWorld, actor: PhysicsActorId, velocity: Vec3, ticks: 
 #[test]
 fn actor_dropped_above_the_floor_lands_and_stands() {
   let mut world: PhysicsWorld = Form::default().add_floor().build();
-  let actor: PhysicsActorId = world
-    .create_actor(&PhysicsActorSettings::default(), Vec3::new(0.0, 2.0, 0.0))
-    .expect("the actor");
-  let state: PhysicsActorState = walk(&mut world, actor, Vec3::ZERO, 200);
+  let controller: CharacterControllerId = world
+    .create_character(&CharacterControllerSettings::default(), Vec3::new(0.0, 2.0, 0.0))
+    .expect("the character");
+  let state: CharacterControllerState = walk(&mut world, controller, Vec3::ZERO, 200);
 
-  assert_eq!(state.ground, PhysicsGround::Standing);
+  assert_eq!(state.ground, GroundState::OnGround);
   assert!(state.feet.y.abs() < 0.05, "the feet stand at {}", state.feet.y);
 }
 
 #[test]
 fn actor_walks_the_floor_at_its_speed() {
   let mut world: PhysicsWorld = Form::default().add_floor().build();
-  let actor: PhysicsActorId = world
-    .create_actor(&PhysicsActorSettings::default(), Vec3::ZERO)
-    .expect("the actor");
-  let state: PhysicsActorState = walk(&mut world, actor, Vec3::new(0.0, 0.0, 3.0), 100);
+  let controller: CharacterControllerId = world
+    .create_character(&CharacterControllerSettings::default(), Vec3::ZERO)
+    .expect("the character");
+  let state: CharacterControllerState = walk(&mut world, controller, Vec3::new(0.0, 0.0, 3.0), 100);
 
-  assert_eq!(state.ground, PhysicsGround::Standing);
+  assert_eq!(state.ground, GroundState::OnGround);
   assert!(
     (state.feet.z - 3.0).abs() < 0.05,
-    "the actor walked to {}",
+    "the character walked to {}",
     state.feet.z
   );
 }
@@ -189,10 +194,10 @@ fn actor_walks_the_floor_at_its_speed() {
 fn actor_climbs_what_xray_climbs_and_stops_at_what_it_does_not() {
   for (height, is_climbed) in [(0.3, true), (0.5, true), (0.6, false), (0.9, false)] {
     let mut world: PhysicsWorld = Form::default().add_floor().add_platform(height).build();
-    let actor: PhysicsActorId = world
-      .create_actor(&PhysicsActorSettings::default(), Vec3::ZERO)
-      .expect("the actor");
-    let state: PhysicsActorState = walk(&mut world, actor, Vec3::new(3.6, 0.0, 0.0), 200);
+    let controller: CharacterControllerId = world
+      .create_character(&CharacterControllerSettings::default(), Vec3::ZERO)
+      .expect("the character");
+    let state: CharacterControllerState = walk(&mut world, controller, Vec3::new(3.6, 0.0, 0.0), 200);
 
     assert_eq!(
       (state.feet.y - height).abs() < 0.05,
@@ -212,10 +217,10 @@ fn actor_walks_through_bushes_but_not_walls_or_actor_obstacles() {
       .made_of(material)
       .add_wall()
       .build();
-    let actor: PhysicsActorId = world
-      .create_actor(&PhysicsActorSettings::default(), Vec3::ZERO)
-      .expect("the actor");
-    let state: PhysicsActorState = walk(&mut world, actor, Vec3::new(3.6, 0.0, 0.0), 200);
+    let controller: CharacterControllerId = world
+      .create_character(&CharacterControllerSettings::default(), Vec3::ZERO)
+      .expect("the character");
+    let state: CharacterControllerState = walk(&mut world, controller, Vec3::new(3.6, 0.0, 0.0), 200);
 
     assert_eq!(
       state.feet.x > 3.0,
@@ -237,13 +242,13 @@ fn names_the_material_the_actor_stands_on() {
     .made_of(CONCRETE)
     .add_platform(0.3)
     .build();
-  let actor: PhysicsActorId = world
-    .create_actor(&PhysicsActorSettings::default(), Vec3::ZERO)
-    .expect("the actor");
+  let controller: CharacterControllerId = world
+    .create_character(&CharacterControllerSettings::default(), Vec3::ZERO)
+    .expect("the character");
 
-  assert_eq!(walk(&mut world, actor, Vec3::ZERO, 10).ground_material, Some(MUD));
+  assert_eq!(walk(&mut world, controller, Vec3::ZERO, 10).ground_material, Some(MUD));
   assert_eq!(
-    walk(&mut world, actor, Vec3::new(2.0, 0.0, 0.0), 200).ground_material,
+    walk(&mut world, controller, Vec3::new(2.0, 0.0, 0.0), 200).ground_material,
     Some(CONCRETE)
   );
 }
@@ -262,25 +267,25 @@ fn crouches_under_a_ceiling_and_stands_only_where_there_is_room() {
       Vec3::NEG_Y,
     )
     .build();
-  let actor: PhysicsActorId = world
-    .create_actor(&PhysicsActorSettings::default(), Vec3::ZERO)
-    .expect("the actor");
+  let controller: CharacterControllerId = world
+    .create_character(&CharacterControllerSettings::default(), Vec3::ZERO)
+    .expect("the character");
 
   // Standing, the 1.5 m ceiling stops it; crouched to `ph_box1`'s 1.34 m, it goes under.
-  assert!(walk(&mut world, actor, Vec3::new(3.0, 0.0, 0.0), 100).feet.x < 2.0);
-  assert!(world.reshape_actor(actor, 1.34).expect("a crouch"));
-  assert!(walk(&mut world, actor, Vec3::new(3.0, 0.0, 0.0), 100).feet.x > 4.0);
-  assert!(!world.reshape_actor(actor, 1.8).expect("no room to stand"));
+  assert!(walk(&mut world, controller, Vec3::new(3.0, 0.0, 0.0), 100).feet.x < 2.0);
+  assert!(world.reshape_character(controller, 1.34).expect("a crouch"));
+  assert!(walk(&mut world, controller, Vec3::new(3.0, 0.0, 0.0), 100).feet.x > 4.0);
+  assert!(!world.reshape_character(controller, 1.8).expect("no room to stand"));
 
   // Out the far side it stands up again, its feet where they were.
-  let crouched: PhysicsActorState = walk(&mut world, actor, Vec3::new(3.0, 0.0, 0.0), 300);
+  let crouched: CharacterControllerState = walk(&mut world, controller, Vec3::new(3.0, 0.0, 0.0), 300);
 
   assert!(crouched.feet.x > 12.5, "{:?}", crouched.feet);
-  assert!(world.reshape_actor(actor, 1.8).expect("room to stand"));
+  assert!(world.reshape_character(controller, 1.8).expect("room to stand"));
   assert!(
     world
-      .get_actor(actor)
-      .expect("the actor")
+      .get_character(controller)
+      .expect("the character")
       .feet
       .abs_diff_eq(crouched.feet, 1e-3)
   );

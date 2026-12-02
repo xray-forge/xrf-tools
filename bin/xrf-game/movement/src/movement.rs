@@ -17,7 +17,7 @@ use crate::mode::walk_strides::WalkStrides;
 use crate::movement_command::MovementCommand;
 use crate::movement_context::MovementContext;
 
-/// Player movement: camera, presented heading, held input, mode settings, and walking state (physics actor and
+/// Player movement: camera, presented heading, held input, mode settings, and walking state (character controller and
 /// strides). Teleports of the player record are counted by the registry: a step counts poses, and the game counts new
 /// game starts and level entries.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -80,7 +80,7 @@ impl Movement {
 
   /// Returns the player's feet: below the eye while walking, at the camera in flight.
   pub fn get_feet(&self) -> Vec3 {
-    match self.walk.actor {
+    match self.walk.character {
       Some(_) => self.camera.position - Vec3::Y * self.walk.eye,
       None => self.camera.position,
     }
@@ -162,8 +162,8 @@ impl LoopSystem for Movement {
 
     match self.mode {
       MovementMode::Fly => {
-        if let Some(actor) = self.walk.actor.take() {
-          physics.remove_actor(actor)?;
+        if let Some(character) = self.walk.character.take() {
+          physics.remove_character(character)?;
         }
 
         self.walk = WalkState::default();
@@ -173,9 +173,9 @@ impl LoopSystem for Movement {
         // The walking step reads the camera back from the actor's feet, so a camera stood elsewhere takes the actor
         // with it: taken out here and put back under the camera below, with no stride across the gap.
         if self.is_teleported
-          && let Some(actor) = self.walk.actor.take()
+          && let Some(character) = self.walk.character.take()
         {
-          physics.remove_actor(actor)?;
+          physics.remove_character(character)?;
           self.walk = WalkState::default();
           self.strides = WalkStrides::default();
         }

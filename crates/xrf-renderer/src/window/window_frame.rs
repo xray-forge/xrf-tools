@@ -8,7 +8,7 @@ use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::pass::window::overlay_draw::OverlayDraw;
-use crate::viewport::layer::viewport_layer::ViewportLayer;
+use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
 use crate::window::composed_overlays::ComposedOverlays;
 use crate::window::composed_view::ComposedView;
 use crate::window::display_target::DisplayTarget;
@@ -59,7 +59,7 @@ impl WindowFrame {
   }
 
   /// Declares the window composition into `target`: page backdrop, each viewport's picture or grid cropped to the
-  /// window, overlays, viewport `layers` on top, then viewport `captures` copied out.
+  /// window, overlays, viewport `ui_overlays` on top, then viewport `captures` copied out.
   #[expect(
     clippy::too_many_arguments,
     reason = "the parts of one window's composition, each from its own owner"
@@ -70,13 +70,13 @@ impl WindowFrame {
     target: &'a wgpu::TextureView,
     backdrop: Option<&'a WindowBackdrop>,
     composed: Vec<ComposedView<'a>>,
-    layers: Vec<&'a ViewportLayer>,
+    ui_overlays: Vec<&'a ViewportUiOverlay>,
     WindowPasses {
       backdrop: backdrop_pass,
       present,
       overlay,
       grid,
-      layer: layer_pass,
+      ui_overlay: ui_overlay_pass,
     }: WindowPasses<'a>,
     captures: impl IntoIterator<Item = &'a FrameCapture>,
   ) {
@@ -151,8 +151,8 @@ impl WindowFrame {
         }
       }
 
-      for layer in &layers {
-        layer_pass.draw(context.get_pass(), format, width, height, layer);
+      for ui_overlay in &ui_overlays {
+        ui_overlay_pass.draw(context.get_pass(), format, width, height, ui_overlay);
       }
     });
 

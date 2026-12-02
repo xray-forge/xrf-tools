@@ -6,7 +6,7 @@ use xrf_game_loop::{LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_math::glam::Vec3;
-use xrf_physics::PhysicsActorSettings;
+use xrf_physics::CharacterControllerSettings;
 
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
@@ -238,7 +238,7 @@ fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
       game
         .level
         .physics
-        .create_actor(&PhysicsActorSettings::default(), Vec3::new(0.0, 50.0, 0.0))
+        .create_character(&CharacterControllerSettings::default(), Vec3::new(0.0, 50.0, 0.0))
         .expect("an actor");
     }),
     base

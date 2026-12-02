@@ -75,7 +75,7 @@ pub(crate) struct RenderThread {
   /// The world it draws, asked for each viewport's frame.
   world: Arc<Mutex<dyn RenderWorld>>,
   shaders: ShaderLibrary,
-  /// GPU while its passes build, drawing only window layers; `None` once running.
+  /// GPU while its passes build, drawing only window UI overlays; `None` once running.
   starting: Option<StartingGpu>,
   /// The GPU and what the frames keep on it, while it runs.
   running: Option<RunningGpu>,

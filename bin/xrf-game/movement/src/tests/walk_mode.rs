@@ -315,11 +315,11 @@ fn lets_go_of_the_actor_when_it_flies_again() {
   let mut movement: Movement = walking();
 
   step(&mut movement, &mut physics, 1);
-  assert!(movement.get_walk().actor.is_some());
+  assert!(movement.get_walk().character.is_some());
 
   movement.apply(MovementCommand::ToggleMode);
   step(&mut movement, &mut physics, 1);
-  assert!(movement.get_walk().actor.is_none());
+  assert!(movement.get_walk().character.is_none());
 }
 
 #[test]
@@ -392,7 +392,7 @@ fn reads_the_trees_actor_and_keeps_it_through_noclip() {
   assert!(issues.is_empty(), "{issues:?}");
   assert!((walk.get_speed(walk.run) - 3.8).abs() < 1e-5);
   assert!((walk.crouch_height - 1.34).abs() < 1e-5);
-  assert!((walk.actor.height - 1.8).abs() < 1e-5);
+  assert!((walk.character.height - 1.8).abs() < 1e-5);
   assert!((walk.walk_strafe - 1.0).abs() < 1e-5, "1 where the configs set none");
 
   // Flying and walking again keeps the tree's walk, not the default.

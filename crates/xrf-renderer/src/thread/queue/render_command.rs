@@ -12,8 +12,6 @@ use crate::contract::capture::render_cube_capture::RenderCubeCapture;
 use crate::contract::capture::render_map_capture::RenderMapCapture;
 use crate::contract::capture::render_screenshot::RenderScreenshot;
 use crate::contract::capture::render_sequence_capture::RenderSequenceCapture;
-use crate::contract::layer::render_layer::RenderLayer;
-use crate::contract::layer::render_layer_textures::RenderLayerTextures;
 use crate::contract::overlay::render_overlay::RenderOverlay;
 use crate::contract::overlay::render_selection::RenderSelection;
 use crate::contract::report::frame::render_frame_report::RenderFrameReport;
@@ -21,6 +19,8 @@ use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
 use crate::contract::report::load::render_load_report::RenderLoadReport;
 use crate::contract::report::texture::render_texture_report::RenderTextureReport;
 use crate::contract::settings::render_settings::RenderSettings;
+use crate::contract::ui_overlay::render_ui_overlay::RenderUiOverlay;
+use crate::contract::ui_overlay::render_ui_overlay_textures::RenderUiOverlayTextures;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_pick::RenderPick;
 use crate::contract::viewport::render_retain_id::RenderRetainId;
@@ -65,15 +65,15 @@ pub enum RenderCommand {
     overlays: Vec<RenderOverlay>,
     scene: Option<RenderSceneId>,
   },
-  /// Replaces the layer drawn over a viewport's window, above all viewports and overlays.
-  Layer {
+  /// Replaces the UI overlay drawn over a viewport's window, above all viewports and overlays.
+  UiOverlay {
     id: RenderViewportId,
-    layer: RenderLayer,
+    ui_overlay: RenderUiOverlay,
   },
-  /// Changes a viewport layer's textures, applied in order without skipping.
-  LayerTextures {
+  /// Changes a viewport UI overlay's textures, applied in order without skipping.
+  UiOverlayTextures {
     id: RenderViewportId,
-    textures: RenderLayerTextures,
+    textures: RenderUiOverlayTextures,
   },
   /// Marks what of a viewport's level is selected, or nothing for `None`.
   Selection {

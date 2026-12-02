@@ -2,12 +2,12 @@ use std::sync::Arc;
 
 use wgpu::util::StagingBelt;
 
-use crate::contract::layer::render_layer::RenderLayer;
-use crate::contract::layer::render_layer_mesh::RenderLayerMesh;
-use crate::contract::layer::render_layer_texture::RenderLayerTexture;
-use crate::contract::layer::render_layer_texture_id::RenderLayerTextureId;
-use crate::contract::layer::render_layer_textures::RenderLayerTextures;
-use crate::contract::layer::render_layer_vertex::RenderLayerVertex;
+use crate::contract::ui_overlay::render_ui_overlay::RenderUiOverlay;
+use crate::contract::ui_overlay::render_ui_overlay_mesh::RenderUiOverlayMesh;
+use crate::contract::ui_overlay::render_ui_overlay_texture::RenderUiOverlayTexture;
+use crate::contract::ui_overlay::render_ui_overlay_texture_id::RenderUiOverlayTextureId;
+use crate::contract::ui_overlay::render_ui_overlay_textures::RenderUiOverlayTextures;
+use crate::contract::ui_overlay::render_ui_overlay_vertex::RenderUiOverlayVertex;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::host::render_resources::RenderResources;
@@ -18,24 +18,24 @@ use crate::tests::support::test_render_resources::TestRenderResources;
 use crate::tests::support::test_workers::create_workers;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::starting_gpu::StartingGpu;
-use crate::viewport::layer::viewport_layer::ViewportLayer;
+use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
 
 const SIZE: u32 = 16;
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-const WHITE: RenderLayerTextureId = RenderLayerTextureId(1);
+const WHITE: RenderUiOverlayTextureId = RenderUiOverlayTextureId(1);
 
-/// Creates a layer with one white texture covering the window's left half.
-fn create_layer() -> ViewportLayer {
-  let mut layer: ViewportLayer = ViewportLayer::default();
+/// Creates a UI overlay with one white texture covering the window's left half.
+fn create_ui_overlay() -> ViewportUiOverlay {
+  let mut ui_overlay: ViewportUiOverlay = ViewportUiOverlay::default();
   let half: f32 = (SIZE / 2) as f32;
-  let corner = |x: f32, y: f32| RenderLayerVertex {
+  let corner = |x: f32, y: f32| RenderUiOverlayVertex {
     position: [x, y],
     uv: [0.0, 0.0],
     color: [255; 4],
   };
 
-  layer.change_textures(RenderLayerTextures {
-    set: vec![RenderLayerTexture {
+  ui_overlay.change_textures(RenderUiOverlayTextures {
+    set: vec![RenderUiOverlayTexture {
       id: WHITE,
       origin: None,
       width: 1,
@@ -45,8 +45,8 @@ fn create_layer() -> ViewportLayer {
     }],
     free: vec![],
   });
-  layer.set(RenderLayer {
-    meshes: vec![RenderLayerMesh {
+  ui_overlay.set(RenderUiOverlay {
+    meshes: vec![RenderUiOverlayMesh {
       clip: RenderRect {
         x: 0,
         y: 0,
@@ -64,11 +64,11 @@ fn create_layer() -> ViewportLayer {
     }],
   });
 
-  layer
+  ui_overlay
 }
 
-/// Draws `layer` with the running GPU's layer pass into a red target and reads back both halves.
-fn draw_layer(running: &RunningGpu, layer: &ViewportLayer) -> [[u8; 4]; 2] {
+/// Draws `ui_overlay` with the running GPU's UI overlay pass into a red target and reads back both halves.
+fn draw_ui_overlay(running: &RunningGpu, ui_overlay: &ViewportUiOverlay) -> [[u8; 4]; 2] {
   let device: &wgpu::Device = &running.gpu.context.device;
   let texture: wgpu::Texture = device.create_texture(&wgpu::TextureDescriptor {
     label: None,
@@ -110,7 +110,10 @@ fn draw_layer(running: &RunningGpu, layer: &ViewportLayer) -> [[u8; 4]; 2] {
       ..Default::default()
     });
 
-    running.surfaces.layer.draw(&mut pass, FORMAT, SIZE, SIZE, layer);
+    running
+      .surfaces
+      .ui_overlay
+      .draw(&mut pass, FORMAT, SIZE, SIZE, ui_overlay);
   }
 
   encoder.copy_texture_to_buffer(
@@ -151,21 +154,21 @@ fn draw_layer(running: &RunningGpu, layer: &ViewportLayer) -> [[u8; 4]; 2] {
   [at(SIZE / 4), at(SIZE * 3 / 4)]
 }
 
-/// A layer uploaded during pass building is drawn by the resulting running GPU, reusing its textures and buffers.
+/// A UI overlay uploaded during pass building is drawn by the resulting running GPU, reusing its textures and buffers.
 #[test]
-fn hands_a_layer_brought_up_while_starting_on_to_the_running_gpu() {
-  let Some(context) = create_test_context("to draw a layer with") else {
+fn hands_a_ui_overlay_brought_up_while_starting_on_to_the_running_gpu() {
+  let Some(context) = create_test_context("to draw a ui_overlay with") else {
     return;
   };
   let shaders: ShaderLibrary = ShaderLibrary::default();
   let resources: Arc<dyn RenderResources> = Arc::new(TestRenderResources::checkout());
   let mut starting: StartingGpu = StartingGpu::begin(context, &shaders, &create_workers(), &resources, None).unwrap();
-  let mut layer: ViewportLayer = create_layer();
+  let mut ui_overlay: ViewportUiOverlay = create_ui_overlay();
   let mut encoder: FrameEncoder = starting.begin_encoder();
 
   starting
     .surfaces
-    .layer
+    .ui_overlay
     .prepare(
       &starting.context.device,
       &starting.context.queue,
@@ -176,7 +179,7 @@ fn hands_a_layer_brought_up_while_starting_on_to_the_running_gpu() {
         shaders: &shaders,
       },
       FORMAT,
-      &mut layer,
+      &mut ui_overlay,
     )
     .unwrap();
 
@@ -185,8 +188,8 @@ fn hands_a_layer_brought_up_while_starting_on_to_the_running_gpu() {
   starting.context.queue.submit([commands]);
   starting.belt = Some(belt);
 
-  assert!(layer.is_drawn(), "the starting GPU uploaded the layer");
-  assert!(layer.changed.is_empty() && !layer.is_layer_changed);
+  assert!(ui_overlay.is_drawn(), "the starting GPU uploaded the ui_overlay");
+  assert!(ui_overlay.changed.is_empty() && !ui_overlay.is_ui_overlay_changed);
 
   let running: RunningGpu = match starting.finish() {
     Ok(running) => running,
@@ -194,5 +197,5 @@ fn hands_a_layer_brought_up_while_starting_on_to_the_running_gpu() {
   };
 
   assert!(running.belt.is_some(), "the frames' belt goes on into the running GPU");
-  assert_eq!(draw_layer(&running, &layer), [[255; 4], [255, 0, 0, 255]]);
+  assert_eq!(draw_ui_overlay(&running, &ui_overlay), [[255; 4], [255, 0, 0, 255]]);
 }

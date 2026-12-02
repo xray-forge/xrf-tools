@@ -67,7 +67,7 @@ fn count_vertices(layer: &mut DeveloperLayer, mut graphics: Option<&mut Develope
         panels,
         ..DeveloperBuild::over(VIEW)
       })
-      .layer
+      .ui_overlay
       .meshes
       .iter()
       .map(|mesh| mesh.vertices.len())

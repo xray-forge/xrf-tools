@@ -17,15 +17,15 @@ use crate::window::window_frame::WindowFrame;
 use crate::window::window_viewport::WindowViewport;
 
 impl RenderThread {
-  /// Draws, while passes build, each window a host sent a layer for: cleared to the page backdrop, layers drawn,
-  /// presented and counted in viewport reports. Returns whether any window was presented.
+  /// Draws, while passes build, each window a host sent a UI overlay for: cleared to the page backdrop, UI overlays
+  /// drawn, presented and counted in viewport reports. Returns whether any window was presented.
   pub(super) fn draw_starting(&mut self) -> bool {
     let Some(mut starting) = self.starting.take() else {
       return false;
     };
     let started: Instant = Instant::now();
     let mut encoder: FrameEncoder = starting.begin_encoder();
-    let mut windows: Vec<WindowFrame> = self.ready_layer_windows(&mut starting, &mut encoder);
+    let mut windows: Vec<WindowFrame> = self.ready_ui_overlay_windows(&mut starting, &mut encoder);
 
     for window in &mut windows {
       if let Some(surface) = starting.surfaces.swapchains.get(&window.key) {
@@ -33,7 +33,7 @@ impl RenderThread {
       }
     }
 
-    self.record_layers(&starting, &windows, &mut encoder);
+    self.record_ui_overlays(&starting, &windows, &mut encoder);
 
     let (commands, belt): (wgpu::CommandBuffer, StagingBelt) = encoder.finish();
 
@@ -51,19 +51,19 @@ impl RenderThread {
     is_presented
   }
 
-  /// Readies each window with a sent layer: swapchain created and sized, and layers synced, with texture changes
-  /// written before drawing.
-  fn ready_layer_windows(&mut self, starting: &mut StartingGpu, encoder: &mut FrameEncoder) -> Vec<WindowFrame> {
+  /// Readies each window with a sent UI overlay: swapchain created and sized, and UI overlays synced, with texture
+  /// changes written before drawing.
+  fn ready_ui_overlay_windows(&mut self, starting: &mut StartingGpu, encoder: &mut FrameEncoder) -> Vec<WindowFrame> {
     let mut windows: Vec<WindowFrame> = Vec::new();
     let keys: Vec<u64> = self.hosts.keys().copied().collect();
 
     for key in keys {
-      let is_layered: bool = self
+      let has_ui_overlay: bool = self
         .viewports
         .values()
-        .any(|viewport| viewport.get_window() == key && viewport.get_layer().is_sent());
+        .any(|viewport| viewport.get_window() == key && viewport.get_ui_overlay().is_sent());
 
-      if !is_layered || !self.open_window(&mut starting.surfaces.swapchains, &starting.context, key) {
+      if !has_ui_overlay || !self.open_window(&mut starting.surfaces.swapchains, &starting.context, key) {
         continue;
       }
 
@@ -76,8 +76,8 @@ impl RenderThread {
       let target: DisplayTarget = window.get_target();
       let is_copyable: bool = window.is_copyable();
 
-      self.prepare_layers(
-        &mut starting.surfaces.layer,
+      self.prepare_ui_overlays(
+        &mut starting.surfaces.ui_overlay,
         FrameUpload {
           device: &starting.context.device,
           queue: &starting.context.queue,
@@ -95,7 +95,7 @@ impl RenderThread {
         width,
         height,
         is_copyable,
-        // Its viewports, whose layers it draws, are counted as drawn in it; none shows a picture yet.
+        // Its viewports, whose UI overlays it draws, are counted as drawn in it; none shows a picture yet.
         drawn: self
           .viewports
           .values()
@@ -116,15 +116,15 @@ impl RenderThread {
     windows
   }
 
-  /// Records each acquired window: cleared, with its viewports' layers drawn over it.
-  fn record_layers(&self, starting: &StartingGpu, windows: &[WindowFrame], encoder: &mut FrameEncoder) {
+  /// Records each acquired window: cleared, with its viewports' UI overlays drawn over it.
+  fn record_ui_overlays(&self, starting: &StartingGpu, windows: &[WindowFrame], encoder: &mut FrameEncoder) {
     for window in windows {
       let Some(image) = &window.image else {
         continue;
       };
       let view: wgpu::TextureView = image.texture.create_view(&Default::default());
       let mut pass: wgpu::RenderPass<'_> = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-        label: Some("window layers"),
+        label: Some("window ui_overlays"),
         color_attachments: &[Some(wgpu::RenderPassColorAttachment {
           view: &view,
           depth_slice: None,
@@ -136,18 +136,18 @@ impl RenderThread {
         })],
         ..Default::default()
       });
-      let layers = self
+      let ui_overlays = self
         .viewports
         .values()
         .filter(|viewport| viewport.get_window() == window.key)
-        .map(RenderViewport::get_layer)
-        .filter(|layer| layer.is_drawn());
+        .map(RenderViewport::get_ui_overlay)
+        .filter(|ui_overlay| ui_overlay.is_drawn());
 
-      for layer in layers {
+      for ui_overlay in ui_overlays {
         starting
           .surfaces
-          .layer
-          .draw(&mut pass, window.target.format, window.width, window.height, layer);
+          .ui_overlay
+          .draw(&mut pass, window.target.format, window.width, window.height, ui_overlay);
       }
     }
   }

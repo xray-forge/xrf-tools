@@ -402,7 +402,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       ask.run(context);
     }
 
-    context.view.draw_layer(frame);
+    context.view.draw_ui_overlay(frame);
 
     if let Some(text) = self.layer.take_copied() {
       context.window.get_clipboard_mut().write(&text);

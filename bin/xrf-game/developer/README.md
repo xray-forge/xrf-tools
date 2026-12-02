@@ -10,8 +10,9 @@ panels open as windows over the game.
 
 The layer uses egui's core alone, with no integration crate. The game feeds it platform events on the main thread and
 calls `DeveloperLayer::build` with a `DeveloperBuild` (view, readouts, open panels, menu bar, loading view). The build
-returns a `DeveloperFrame`: tessellated meshes and texture changes as the renderer's `RenderLayer` types, drawn by the
-renderer's layer pass at the end of the window pass. `get_build_times` reports the egui run and tessellation cost.
+returns a `DeveloperFrame`: tessellated meshes and texture changes as the renderer's `RenderUiOverlay` types, drawn by
+the renderer's UI overlay pass at the end of the window pass. `get_build_times` reports the egui run and tessellation
+cost.
 
 Each build lays out its parts once from the top (`DeveloperWorkArea`, `get_work_area`): the menu bar, the drawer, the
 two readouts, an optional notice beside the frame readout, and the panel area between the readouts. Panels give way in

@@ -44,7 +44,7 @@ impl GameStartup {
 
     let drawn: u64 = view.count_drawn();
 
-    if view.is_layered() && self.covered_from.is_none() {
+    if view.has_ui_overlay() && self.covered_from.is_none() {
       self.covered_from = Some(drawn);
     }
 

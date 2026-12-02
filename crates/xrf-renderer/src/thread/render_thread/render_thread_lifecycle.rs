@@ -133,7 +133,7 @@ impl RenderThread {
     // Captures are released before `hide`, which would report the viewport as showing another scene.
     for viewport in self.viewports.values_mut() {
       viewport.forget_binding();
-      viewport.get_layer_mut().release_gpu();
+      viewport.get_ui_overlay_mut().release_gpu();
       viewport.release_captures();
       viewport.hide();
     }
@@ -185,7 +185,7 @@ impl RenderThread {
     }
   }
 
-  /// Takes the built passes and runs the GPU, or on failure releases the start with its layer textures and retries
+  /// Takes the built passes and runs the GPU, or on failure releases the start with its UI overlay textures and retries
   /// after a backoff.
   fn finish_start(&mut self) {
     let Some(starting) = self.starting.take() else {
@@ -203,7 +203,7 @@ impl RenderThread {
       }
       Err(error) => {
         for viewport in self.viewports.values_mut() {
-          viewport.get_layer_mut().release_gpu();
+          viewport.get_ui_overlay_mut().release_gpu();
         }
 
         self.fail_start(&error);

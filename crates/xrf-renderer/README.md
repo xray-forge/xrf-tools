@@ -44,8 +44,8 @@ attached.
 - With no thread running, any command other than an attach or a retain does nothing, but `Settings` are kept for the
   next thread.
 - The GPU starts in two steps: the device, then its passes on a separate thread, which takes about three seconds.
-  Meanwhile, windows whose viewport was sent a `Layer` (a native host's interface, such as a loading view) draw that
-  layer alone and report frames as usual. Scenes, captures and windows without a layer wait for the passes.
+  Meanwhile, windows whose viewport was sent a `UiOverlay` (a native host's interface, such as a loading view) draw
+  that UI overlay alone and report frames as usual. Scenes, captures and windows without one wait for the passes.
 
 Commands:
 

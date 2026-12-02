@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectRegistry, StateHasher};
 use xrf_math::glam::{Quat, Vec3};
-use xrf_physics::{PhysicsActorSettings, PhysicsWorld};
+use xrf_physics::{CharacterControllerSettings, PhysicsWorld};
 
 use crate::camera::movement_camera::MovementCamera;
 use crate::camera::movement_heading::MovementHeading;
@@ -110,8 +110,8 @@ fn moves_with_each_field_of_the_modes() {
     low_height: _,
     eye_factor: _,
     eye_speed: _,
-    actor:
-      PhysicsActorSettings {
+    character:
+      CharacterControllerSettings {
         height: _,
         radius: _,
         mass: _,
@@ -151,11 +151,11 @@ fn moves_with_each_field_of_the_modes() {
       DigestChange::new("low height", |walk| walk.low_height = 1.0),
       DigestChange::new("eye factor", |walk| walk.eye_factor = 1.0),
       DigestChange::new("eye speed", |walk| walk.eye_speed = 1.0),
-      DigestChange::new("actor height", |walk| walk.actor.height = 1.0),
-      DigestChange::new("actor radius", |walk| walk.actor.radius = 1.0),
-      DigestChange::new("actor mass", |walk| walk.actor.mass = 1.0),
-      DigestChange::new("actor slope", |walk| walk.actor.max_slope_degrees = 1.0),
-      DigestChange::new("actor step up", |walk| walk.actor.step_up = 1.0),
+      DigestChange::new("character height", |walk| walk.character.height = 1.0),
+      DigestChange::new("character radius", |walk| walk.character.radius = 1.0),
+      DigestChange::new("character mass", |walk| walk.character.mass = 1.0),
+      DigestChange::new("character slope", |walk| walk.character.max_slope_degrees = 1.0),
+      DigestChange::new("character step up", |walk| walk.character.step_up = 1.0),
     ],
   );
 }
@@ -163,7 +163,7 @@ fn moves_with_each_field_of_the_modes() {
 #[test]
 fn moves_with_each_field_of_what_walking_keeps() {
   let WalkState {
-    actor: _,
+    character: _,
     stance: _,
     ground_velocity: _,
     fall: _,
@@ -180,13 +180,13 @@ fn moves_with_each_field_of_what_walking_keeps() {
   assert_each_change_digests_apart(
     &WalkState::default(),
     &[
-      DigestChange::new("actor", |walk| {
+      DigestChange::new("character", |walk| {
         let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
 
-        walk.actor = Some(
+        walk.character = Some(
           physics
-            .create_actor(&PhysicsActorSettings::default(), Vec3::ZERO)
-            .expect("an actor"),
+            .create_character(&CharacterControllerSettings::default(), Vec3::ZERO)
+            .expect("a character"),
         );
       }),
       DigestChange::new("stance", |walk| walk.stance = WalkStance::Crouching),
@@ -331,7 +331,7 @@ fn digests_the_same_walk_in_two_physics_worlds_alike() {
   let first: Movement = walked();
   let second: Movement = walked();
 
-  assert!(first.get_walk().actor.is_some());
+  assert!(first.get_walk().character.is_some());
   assert_ne!(first, second);
   assert_eq!(StateHasher::hash_of(&first), StateHasher::hash_of(&second));
 }

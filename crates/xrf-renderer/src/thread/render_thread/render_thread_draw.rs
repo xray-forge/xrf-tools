@@ -24,8 +24,8 @@ use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::frame_statistics::FrameStatistics;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::window::backdrop_uniform::BackdropUniform;
-use crate::pass::window::layer_pass::LayerPass;
 use crate::pass::window::overlay_parameters::OverlayParameters;
+use crate::pass::window::ui_overlay_pass::UiOverlayPass;
 use crate::scene::level::view::scene_output::SceneOutput;
 use crate::scene::level::view::scene_view::SceneView;
 use crate::thread::copies::capture_copy::CaptureCopy;
@@ -38,8 +38,8 @@ use crate::thread::retry_backoff::RetryBackoff;
 use crate::thread::views::readied_view::ReadiedView;
 use crate::thread::views::readied_views::ReadiedViews;
 use crate::thread::views::scene_recorder::SceneRecorder;
-use crate::viewport::layer::viewport_layer::ViewportLayer;
 use crate::viewport::render_viewport::RenderViewport;
+use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
 use crate::window::composed_overlays::ComposedOverlays;
 use crate::window::composed_view::ComposedView;
 use crate::window::display_target::DisplayTarget;
@@ -50,8 +50,8 @@ use crate::window::window_passes::WindowPasses;
 use crate::window::window_viewport::WindowViewport;
 
 impl RenderThread {
-  /// Failure log key for undrawable window layers.
-  const UNDRAWN_LAYER: &'static str = "A window's layer cannot be drawn";
+  /// Failure log key for undrawable window UI overlays.
+  const UNDRAWN_UI_OVERLAY: &'static str = "A window's ui_overlay cannot be drawn";
 
   /// Creates window `key`'s swapchain in `windows` if missing or lost, returning whether it has one. Failures retry
   /// after backoff and are logged once per change and reported to viewports.
@@ -120,11 +120,11 @@ impl RenderThread {
       .unwrap_or_default()
   }
 
-  /// Prepares window `key`'s viewport layers with `layer`, using `pipelines` for `format`; failures are logged once per
-  /// change.
-  pub(super) fn prepare_layers(
+  /// Prepares window `key`'s viewport UI overlays with `ui_overlay`, using `pipelines` for `format`; failures are
+  /// logged once per change.
+  pub(super) fn prepare_ui_overlays(
     &mut self,
-    layer: &mut LayerPass,
+    ui_overlay: &mut UiOverlayPass,
     upload: FrameUpload<'_>,
     pipelines: &PipelineCache,
     key: u64,
@@ -133,7 +133,7 @@ impl RenderThread {
     let FrameUpload { device, queue, encoder } = upload;
 
     for viewport in self.viewports.values_mut().filter(|it| it.get_window() == key) {
-      match layer.prepare(
+      match ui_overlay.prepare(
         device,
         queue,
         &mut *encoder,
@@ -143,10 +143,10 @@ impl RenderThread {
           shaders: &self.shaders,
         },
         format,
-        viewport.get_layer_mut(),
+        viewport.get_ui_overlay_mut(),
       ) {
-        Ok(()) => self.frame_failures.succeed(Self::UNDRAWN_LAYER),
-        Err(error) => self.frame_failures.fail(Self::UNDRAWN_LAYER, &error),
+        Ok(()) => self.frame_failures.succeed(Self::UNDRAWN_UI_OVERLAY),
+        Err(error) => self.frame_failures.fail(Self::UNDRAWN_UI_OVERLAY, &error),
       }
     }
   }
@@ -255,9 +255,9 @@ impl RenderThread {
           .inspect(|()| self.frame_failures.succeed("The page's backdrop cannot be drawn"))
           .is_ok();
 
-      // Each viewport's layer, its host's own interface, drawn over the whole window.
-      self.prepare_layers(
-        &mut surfaces.layer,
+      // Each viewport's UI overlay, its host's own interface, drawn over the whole window.
+      self.prepare_ui_overlays(
+        &mut surfaces.ui_overlay,
         FrameUpload {
           device: &gpu.context.device,
           queue: &gpu.context.queue,
@@ -614,12 +614,12 @@ impl RenderThread {
         .get(&window.key)
         .and_then(RenderWindow::get_backdrop)
         .filter(|_| window.is_backdrop_painted);
-      let layers: Vec<&ViewportLayer> = self
+      let ui_overlays: Vec<&ViewportUiOverlay> = self
         .viewports
         .values()
         .filter(|viewport| viewport.get_window() == window.key)
-        .map(RenderViewport::get_layer)
-        .filter(|layer| layer.is_drawn())
+        .map(RenderViewport::get_ui_overlay)
+        .filter(|ui_overlay| ui_overlay.is_drawn())
         .collect();
 
       window.declare(
@@ -627,13 +627,13 @@ impl RenderThread {
         target,
         backdrop,
         composed,
-        layers,
+        ui_overlays,
         WindowPasses {
           backdrop: &gpu.backdrop,
           present: &gpu.present,
           overlay: &gpu.overlay,
           grid,
-          layer: &surfaces.layer,
+          ui_overlay: &surfaces.ui_overlay,
         },
         captures
           .iter()

@@ -1,6 +1,6 @@
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkPace, WalkStance};
 use xrf_math::glam::Vec3;
-use xrf_physics::PhysicsGround;
+use xrf_physics::GroundState;
 
 use crate::state::game_pose::GamePose;
 use crate::time::game_clock::GameClock;
@@ -27,7 +27,7 @@ pub struct GameFrame {
   /// Walking gait at the tick; `None` in flight and before the first walking step.
   pub gait: Option<WalkPace>,
   /// Ground under the walking actor after the tick, per physics; `None` in flight or when physics could not tell.
-  pub ground: Option<PhysicsGround>,
+  pub ground: Option<GroundState>,
   /// Game seconds since midnight.
   pub time_of_day: f32,
   /// Game milliseconds since the game began, never wrapping with the day.
