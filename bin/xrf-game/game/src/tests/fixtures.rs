@@ -67,8 +67,8 @@ use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// Counts the commands each tick takes, as a recording writes them, so a test tells that what it ran sent the loop
-/// nothing to record.
+/// Counter of commands taken per tick, as a recording writes them, so a test checks that it sent the loop nothing to
+/// record.
 pub(crate) struct CommandCount(pub Arc<AtomicUsize>);
 
 impl LoopWitness<GameState> for CommandCount {
@@ -79,20 +79,19 @@ impl LoopWitness<GameState> for CommandCount {
   fn see_step(&mut self, _: &LoopStepper<GameState>) {}
 }
 
-/// A viewpoint following the actor that no test changes, for what a lend needs and reads nothing of.
+/// Unchanged actor viewpoint for lends that read nothing of it.
 pub(crate) static ACTOR_VIEW: LazyLock<Arc<GameViewpoint>> = LazyLock::new(|| Arc::new(GameViewpoint::default()));
 
-/// Nothing drawn into the view, for what a lend needs and reads nothing of.
+/// Empty overlay set for lends that read nothing of it.
 pub(crate) static NOTHING_DRAWN: BTreeSet<GameDrawKind> = BTreeSet::new();
 
-/// A main thread that timed nothing yet, for what a lend needs.
+/// Main thread times with nothing timed, for lends.
 pub(crate) static UNTIMED: LazyLock<GameMainTimes> = LazyLock::new(GameMainTimes::default);
 
-/// A history A-Life told nothing into, for what a lend needs and reads nothing of.
+/// Empty A-Life history for lends that read nothing of it.
 pub(crate) static NOTHING_TOLD: LazyLock<GameAlifeHistory> = LazyLock::new(GameAlifeHistory::default);
 
-/// A view that plays no weather and reports none, draws nothing a pick meets and shows no level to hear, for what asks
-/// nothing of it.
+/// View double that plays and reports no weather, picks nothing and shows no level to hear.
 pub(crate) struct StillView;
 
 impl GameWeatherView for StillView {
@@ -126,8 +125,8 @@ impl GameSoundView for StillView {
   }
 }
 
-/// What a build lends the panels with no game running, the views still, no click, nothing inspected and no memory read,
-/// over `settings` and `frame_times`, at the instant it is made: what a test spreads its own fields over.
+/// Creates a panel lend with no game, still views, no click, nothing inspected and no memory read, over `settings` and
+/// `frame_times`, for a test to override fields.
 pub(crate) fn create_lent<'a>(
   settings: &'a GameSettingsStore,
   frame_times: &'a Mutex<GameFrameTimes>,
@@ -152,8 +151,7 @@ pub(crate) fn create_lent<'a>(
   }
 }
 
-/// The loop's frame of `tick` at nine in the morning, ten game seconds a second, the camera at the origin, ten game
-/// milliseconds a tick since the game began.
+/// Creates the loop frame of `tick` at 9:00, factor ten, camera at the origin, ten game milliseconds per elapsed tick.
 pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
   LoopFrame {
     tick,
@@ -174,8 +172,7 @@ pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
   }
 }
 
-/// The running game's side of a presentation status: `zaton` made with seed 7, running, the cycle `w_clear1` asked,
-/// no frame yet, live and recording nothing.
+/// Creates the running game status: `zaton`, seed 7, running, cycle `w_clear1`, no frame yet, live and not recording.
 pub(crate) fn presentation_status_game() -> GamePresentationStatusGame {
   GamePresentationStatusGame {
     level: String::from("zaton"),
@@ -190,8 +187,8 @@ pub(crate) fn presentation_status_game() -> GamePresentationStatusGame {
   }
 }
 
-/// Where the game stands with `game` running, or none, now: the view on the actor with no camera drawn yet, nothing
-/// drawn into it, the normal picture, tools mode off with nothing open, and the window's input playing.
+/// Creates a presentation status now with `game` or none: actor view without a camera, nothing drawn, normal picture,
+/// tools off and window input playing.
 pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> GamePresentationStatus {
   GamePresentationStatus {
     at: Instant::now(),
@@ -207,7 +204,7 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
   }
 }
 
-/// What play lends a console line over `settings`, `panels` and `window_input`, the main thread timing nothing yet.
+/// Creates the play lend for a console line over `settings`, `panels` and `window_input`, with nothing timed.
 pub(crate) fn lend_play<'a>(
   settings: &'a mut GameSettingsStore,
   panels: &'a mut GamePanels,
@@ -221,13 +218,13 @@ pub(crate) fn lend_play<'a>(
   }
 }
 
-/// The game's console, its log commands setting levels started from the default rules and installed nowhere.
+/// Creates the game console with log commands from the default rules, installed nowhere.
 pub(crate) fn console() -> GameConsole {
   GameConsole::new(Arc::new(LogLevels::new(LogFilter::without_directives())))
 }
 
-/// Runs `line` in `console` lent default settings, panels and window input, and, where `game_loop` runs, that loop with
-/// a still weather and music and `viewpoint`: for a line that reads nothing else of play.
+/// Runs `line` in `console` with default settings, panels and window input, plus `game_loop` with still weather and
+/// music and `viewpoint` when it runs.
 pub(crate) fn run_line(
   console: &mut GameConsole,
   game_loop: Option<&GameLoop<GameState>>,
@@ -257,7 +254,7 @@ pub(crate) fn run_line(
   )
 }
 
-/// Polls `reply` until it is answered, as play polls it each frame, failing past five seconds.
+/// Polls `reply` until answered, as play does each frame, failing after five seconds.
 pub(crate) fn wait_line(reply: &mut ConsoleReply) -> ConsoleAnswer {
   let deadline: Instant = Instant::now() + Duration::from_secs(5);
 
@@ -271,31 +268,31 @@ pub(crate) fn wait_line(reply: &mut ConsoleReply) -> ConsoleAnswer {
   }
 }
 
-/// A loop stepping `state` in `session`, ticking at the game's rate from now.
+/// Starts a loop stepping `state` in `session` at the game rate from now.
 pub(crate) fn start_loop(state: GameState, session: LoopSession<GameState>) -> GameLoop<GameState> {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
   GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, session).expect("the loop starts")
 }
 
-/// An audio server playing to no device, its control thread answering as the game's does.
+/// Creates an audio server playing to no device, its control thread answering as in the game.
 pub(crate) fn silent_audio() -> AudioServer {
   let AudioEngineParts { engine, .. } = AudioEngineParts::new(AudioEngineSettings::default());
 
   AudioServer::start_on(engine, None, |_: AudioEvent| {}).expect("the audio control starts")
 }
 
-/// The level the tests' objects stand on, which the game plays.
+/// Level of the test objects, which the game plays.
 pub(crate) const LEVEL: u8 = 108;
 
-/// The level the tests' spawn stands the player on: another than the one played, as a tree's spawn may put its actor,
-/// so the start's teleport of the player is what puts it on the level played.
+/// Level the test spawn places the player on, different from the played level, so the start teleport moves the player
+/// there.
 pub(crate) const SPAWN_LEVEL: u8 = 12;
 
-/// How many stalkers stand in the field.
+/// Count of stalkers in the field.
 pub(crate) const STALKERS: u16 = 50;
 
-/// The player's object, past the field of stalkers.
+/// Returns the player object id, after the field of stalkers.
 pub(crate) fn player_id() -> ObjectId {
   ObjectId::of_index(u32::from(STALKERS))
 }
@@ -315,9 +312,8 @@ pub(crate) fn record(name: String, class: ClsId, position: Vec3, spawn_id: u16) 
   }
 }
 
-/// A new game on a field of objects every 20 m along `+z` on one level, the player, whom the spawn stood on another,
-/// teleported to it as a new game's start teleports it, flying at the origin looking along them, in a physics world
-/// holding nothing.
+/// Creates a new game on a field of objects every 20 m along `+z` on one level, with the player teleported there from
+/// the spawn level, flying at the origin looking along them, in an empty physics world.
 pub(crate) fn state() -> GameState {
   state_on(
     PhysicsWorld::new().expect("a world"),
@@ -329,8 +325,8 @@ pub(crate) fn state() -> GameState {
   )
 }
 
-/// The same new game on foot: the player standing at the origin of a floor at `y = 0`, 400 m across, looking along
-/// the field.
+/// Creates the same new game on foot: the player standing at the origin of a 400 m floor at `y = 0`, looking along the
+/// field.
 pub(crate) fn walking_state() -> GameState {
   let eye: f32 = WalkMode::default().get_eye_height(WalkStance::Standing);
 
@@ -392,8 +388,8 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
   state
 }
 
-/// What a shot of `kind` on `zaton` shows, the game standing at tick 597 and the renderer having reported no frame, as
-/// the context reads it: every field set or, where nothing is known, null.
+/// Creates the metadata of a `kind` shot on `zaton` at tick 597 with no frame reported: every field set, or null when
+/// unknown.
 pub(crate) fn screenshot_metadata(kind: GameScreenshotKind) -> GameScreenshotMetadata {
   GameScreenshotMetadata {
     kind: kind.get_name(),
@@ -426,8 +422,8 @@ pub(crate) fn screenshot_metadata(kind: GameScreenshotKind) -> GameScreenshotMet
   }
 }
 
-/// A screenshot job of `kind` filed at `place` on `zaton` at 14:03:22 on 30 November 2026, asked now, its frame sent
-/// on the sender answered and its answer on the receiver answered.
+/// Creates a `kind` screenshot job filed at `place` on `zaton` at 14:03:22 on 30 November 2026, asked now, with its
+/// frame and answer channels.
 pub(crate) fn screenshot_job(kind: GameScreenshotKind, place: GameScreenshotPlace) -> GameScreenshotJobFixture {
   let (frame, frame_taken): (Sender<XrfResult<RenderCapture>>, Receiver<XrfResult<RenderCapture>>) = mpsc::channel();
   let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
@@ -449,7 +445,7 @@ pub(crate) fn screenshot_job(kind: GameScreenshotKind, place: GameScreenshotPlac
   }
 }
 
-/// 14:03:22 on 30 November 2026, as the machine's clock shows it.
+/// 14:03:22 on 30 November 2026 on the machine clock.
 pub(crate) const SCREENSHOT_TIME: GameScreenshotTime = GameScreenshotTime {
   year: 2026,
   month: 11,
@@ -459,26 +455,26 @@ pub(crate) const SCREENSHOT_TIME: GameScreenshotTime = GameScreenshotTime {
   second: 22,
 };
 
-/// A screenshot job with the ends a test drives it by: where its frame is sent, and where it is answered.
+/// Screenshot job with the channels a test drives it by.
 pub(crate) struct GameScreenshotJobFixture {
-  /// The job, for the writer.
+  /// Job for the writer.
   pub job: GameScreenshotJob,
-  /// Where the test answers the job's frame, as the renderer would.
+  /// Frame sender the test answers as the renderer would.
   pub frame: Sender<XrfResult<RenderCapture>>,
-  /// Where the writer answers the job.
+  /// Answer receiver the writer answers on.
   pub answer: Receiver<GameScreenshotAnswer>,
 }
 
-/// What a console line asked of play as a screenshot: its kind and where it is filed.
+/// Screenshot a console line asked of play: kind and filing place.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct GameScreenshotAskedFixture {
-  /// What the picture holds.
+  /// Picture content.
   pub kind: GameScreenshotKind,
-  /// Where it is filed.
+  /// Filing place.
   pub place: GameScreenshotPlace,
 }
 
-/// A screenshot of `kind` the writer saved on `zaton`, 3840 by 2160 pixels.
+/// Creates a saved `kind` screenshot on `zaton`, 3840 by 2160 pixels.
 pub(crate) fn screenshot_saved(kind: GameScreenshotKind) -> GameScreenshotSaved {
   GameScreenshotSaved {
     path: PathBuf::from("screenshots").join("ss_2026-11-30_14-03-22_(zaton).png"),
@@ -489,7 +485,7 @@ pub(crate) fn screenshot_saved(kind: GameScreenshotKind) -> GameScreenshotSaved 
   }
 }
 
-/// A frame `width` by `height` read back, each pixel's red its column and green its row, as the renderer answers it.
+/// Creates a `width` by `height` frame readback with red as column and green as row, as the renderer answers it.
 pub(crate) fn screenshot_frame(width: u32, height: u32) -> RenderCapture {
   RenderCapture {
     width,
@@ -501,7 +497,7 @@ pub(crate) fn screenshot_frame(width: u32, height: u32) -> RenderCapture {
   }
 }
 
-/// A folder of its own under the system's temporary one for the test `name`, emptied first.
+/// Returns an emptied folder for test `name` under the system temporary folder.
 pub(crate) fn temporary_folder(name: &str) -> PathBuf {
   let folder: PathBuf = std::env::temp_dir().join(format!("xrf-game-{name}-{}", std::process::id()));
   let _ = fs::remove_dir_all(&folder);
@@ -509,12 +505,12 @@ pub(crate) fn temporary_folder(name: &str) -> PathBuf {
   folder
 }
 
-/// Polls `answer` until the writer answers, failing past `wait`.
+/// Polls `answer` until the writer answers, failing after `wait`.
 pub(crate) fn wait_screenshot(answer: &Receiver<GameScreenshotAnswer>, wait: Duration) -> GameScreenshotAnswer {
   answer.recv_timeout(wait).expect("the writer answers within its wait")
 }
 
-/// A world holding a floor at `y = 0`, 400 m across, its two faces wound as X-Ray winds them: clockwise from above.
+/// Creates a world with a 400 m floor at `y = 0`, its two faces wound clockwise from above as X-Ray winds them.
 fn floor() -> PhysicsWorld {
   let corner = |x: f32, z: f32| Vector3d { x, y: 0.0, z };
   let face = |vertices: [u32; 3]| LevelCformFace {

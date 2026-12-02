@@ -1,7 +1,7 @@
 use std::fmt;
 
-/// Why the game's time refuses a change: a time factor that is no number above zero, at which the day would stand still
-/// or run back (`GameTime::advance` rounds a step's game time below zero to none).
+/// Reason game time refuses a change: a time factor that is not a number above zero, which would stop or reverse the
+/// day (`GameTime::advance` rounds a negative step to zero).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum GameTimeRefusal {
   Factor { factor: f32 },

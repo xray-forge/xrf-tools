@@ -17,10 +17,10 @@ use crate::state::game_state::GameState;
 use crate::tests::fixtures::{CommandCount, LEVEL, console, record, run_line, start_loop, state, wait_line};
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// A level the actor does not stand on.
+/// Level the actor is not on.
 const ELSEWHERE: u8 = 7;
 
-/// The tests' field with stalker 2 online, a PDA stalker 5 holds standing far off, and a stalker on another level.
+/// Test field with stalker 2 online, a PDA held by stalker 5 far off, and a stalker on another level.
 struct Field {
   state: GameState,
   pda: ObjectId,
@@ -54,7 +54,7 @@ fn field() -> Field {
   Field { state, pda, far }
 }
 
-/// Runs `line` against `game`, viewed through `viewpoint`, and waits for its answer.
+/// Runs `line` against `game` viewed through `viewpoint` and waits for the answer.
 fn go(
   console: &mut GameConsole,
   game: &GameLoop<GameState>,
@@ -64,7 +64,7 @@ fn go(
   wait_line(&mut run_line(console, Some(game), viewpoint, line))
 }
 
-/// Where the free camera of `viewpoint` stands now.
+/// Returns the current free camera position of `viewpoint`.
 fn free_position(viewpoint: &GameViewpoint) -> Option<Vec3> {
   viewpoint
     .get_free_flight()
@@ -155,7 +155,7 @@ fn refuses_a_missing_object_one_on_another_level_and_a_line_naming_no_id() {
   );
 }
 
-/// A session replaying a recording of no commands for far longer than any test runs.
+/// Creates a session replaying a command-free recording longer than any test runs.
 fn replaying() -> LoopSession<GameState> {
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 

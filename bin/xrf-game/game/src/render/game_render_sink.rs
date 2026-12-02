@@ -6,11 +6,9 @@ use xrf_renderer::{RenderEventSink, RenderFrameReport, RenderLoadReport, RenderV
 
 use crate::render::game_frame_times::GameFrameTimes;
 
-/// What the renderer tells the game of its viewport: a failure to draw goes to the log, how far the level loaded to
-/// `load` and whether it stood ready (every sector, particle and texture settled) to `ready`, how many frames were
-/// drawn to `drawn`, the latest frame report to `frame`, shared with every reader until the next replaces it, and its
-/// frame times to `frame_times`, the recent past the console reads. The main thread is woken as the level first stands
-/// ready, which ends its load; the rest it reads when it next has work.
+/// Viewport event sink for the renderer: logs draw failures and stores load progress, readiness, drawn frame count, the
+/// latest shared frame report and recent frame times. It wakes the main thread when the level first becomes ready,
+/// which ends the load; the rest is read when the main thread next has work.
 pub(crate) struct GameRenderSink {
   pub ready: Arc<AtomicBool>,
   pub load: Arc<Mutex<Option<RenderLoadReport>>>,

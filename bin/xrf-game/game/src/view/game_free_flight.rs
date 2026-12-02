@@ -3,30 +3,30 @@ use std::time::Instant;
 use xrf_game_movement::{FlyMode, MovementCamera, MovementHeading, MovementInputKind, MovementInputState};
 use xrf_math::glam::Vec3;
 
-/// A free camera's flight, presentation's alone: where it stood and faced at its last change, what was held then, how
-/// fast it flies, and when that change was. Between changes it flies a straight line by `noclip`'s rule (`FlyMode`), so
-/// where it stands at any instant is one step from its last change, which the render thread reads without writing.
+/// Free camera flight owned by presentation: pose, held input and speed at the last change, and when it was. Between
+/// changes it flies straight by the `noclip` rule (`FlyMode`), so the render thread computes any instant from the last
+/// change without writing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GameFreeFlight {
   position: Vec3,
   heading: MovementHeading,
   held: MovementInputState,
   mode: FlyMode,
-  /// When it last changed; it flies on from there.
+  /// Instant of the last change, from which it flies on.
   since: Instant,
 }
 
 impl GameFreeFlight {
-  /// The slowest it flies, metres a second.
+  /// Minimum speed in metres per second.
   pub const SLOWEST: f32 = 0.5;
 
-  /// The fastest it flies, metres a second.
+  /// Maximum speed in metres per second.
   pub const FASTEST: f32 = 160.0;
 
-  /// The most notches one turn of the wheel counts, either way: the whole range is under nine doublings.
+  /// Maximum notches counted per wheel turn in either direction; the whole range is under nine doublings.
   const MOST_NOTCHES: f32 = 16.0;
 
-  /// A flight standing at `camera` at `now`, holding nothing, at `noclip`'s speed.
+  /// Creates a flight at `camera` at `now`, holding nothing, at the `noclip` speed.
   pub fn new(camera: MovementCamera, now: Instant) -> Self {
     Self {
       position: camera.position,
@@ -37,7 +37,7 @@ impl GameFreeFlight {
     }
   }
 
-  /// Where it stands and faces at `now`, flown on from its last change; at that change for an instant before it.
+  /// Returns the camera at `now`, flown on from the last change; for an earlier instant, the camera at that change.
   pub fn get_camera(&self, now: Instant) -> MovementCamera {
     let mut camera: MovementCamera = MovementCamera::facing(self.position, self.heading);
 
@@ -48,30 +48,30 @@ impl GameFreeFlight {
     camera
   }
 
-  /// Metres a second it flies at, the accel action's boost aside.
+  /// Returns the flight speed in metres per second, without the accel boost.
   pub fn get_speed(&self) -> f32 {
     self.mode.speed
   }
 
-  /// What is held.
+  /// Returns the held input.
   pub fn get_held(&self) -> &MovementInputState {
     &self.held
   }
 
-  /// Turns by the mouse's counts at `sensitivity` radians a count at `now`, as the look turns.
+  /// Turns by the mouse counts at `sensitivity` radians per count at `now`, as the look turns.
   pub(crate) fn turn(&mut self, dx: f32, dy: f32, sensitivity: f32, now: Instant) {
     self.settle(now);
     self.heading = self.heading.turned(dx * sensitivity, dy * sensitivity);
   }
 
-  /// Takes a key bound to movement pressed or let go, or every key let go, at `now`.
+  /// Takes a movement key press or release, or a release of all keys, at `now`.
   pub(crate) fn press(&mut self, kind: MovementInputKind, now: Instant) {
     self.settle(now);
     self.held.apply(kind);
   }
 
-  /// Doubles its speed for each notch the wheel turned up at `now`, halves it for each down, held from
-  /// [`Self::SLOWEST`] to [`Self::FASTEST`]; a turn that is no number changes nothing.
+  /// Doubles the speed per wheel notch up at `now` and halves it per notch down, clamped from [`Self::SLOWEST`] to
+  /// [`Self::FASTEST`]; a non-number turn changes nothing.
   pub(crate) fn scale_speed(&mut self, notches: f32, now: Instant) {
     if !notches.is_finite() {
       return;
@@ -82,14 +82,14 @@ impl GameFreeFlight {
       .clamp(Self::SLOWEST, Self::FASTEST);
   }
 
-  /// Stands at `camera` at `now`, holding what it held at the speed it flew.
+  /// Places the flight at `camera` at `now`, keeping its held input and speed.
   pub(crate) fn stand(&mut self, camera: MovementCamera, now: Instant) {
     self.position = camera.position;
     self.heading = camera.get_heading();
     self.since = now;
   }
 
-  /// Flies on to `now` and makes that its last change, so what changes next starts from where it stands.
+  /// Flies on to `now` and makes that the last change, so the next change starts from there.
   fn settle(&mut self, now: Instant) {
     self.position = self.get_camera(now).position;
     self.since = self.since.max(now);

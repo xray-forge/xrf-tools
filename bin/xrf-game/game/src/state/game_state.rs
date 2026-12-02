@@ -14,12 +14,10 @@ use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_refusal::GameRefusal;
 
-/// The game's systems put together, the composition root the game loop steps: each command goes to its system, the
-/// systems step in this order, and each is handed what it needs of the rest from here, as its context, never looking it
-/// up. What it holds lives as long as one of two things: the game (`progress`, what a save holds, the player's
-/// `movement`, and the `hooks` its systems act through) or the level played (`level`, replaced whole when the game
-/// moves to another). Adding a system is a field in the lifetime it shares, a command route, its hook points
-/// registered at the game's start, and a line in the step below that builds its context.
+/// Composition root of the game systems that the loop steps: each command goes to its system, systems step in a fixed
+/// order, and each gets its context from here rather than looking it up. Data lives for the game (`progress`,
+/// `movement`, `hooks`) or for the played level (`level`, replaced whole on a level change). A new system adds a field,
+/// a command route, its hook points at game start and a context line in `step`.
 #[derive(Debug)]
 pub struct GameState {
   pub progress: GameProgress,
@@ -29,20 +27,19 @@ pub struct GameState {
 }
 
 impl GameState {
-  /// The player's movement in a step, as the loop's readouts name it.
+  /// Player movement span in a step, as loop readouts name it.
   pub(crate) const MOVEMENT: LoopSpan = LoopSpan::new(0, "movement");
 
-  /// The level's physics world stepped.
+  /// Level physics step span.
   pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(1, "physics step");
 
-  /// A-Life's switch, schedule and hooks.
+  /// A-Life switch, schedule and hooks span.
   pub(crate) const ALIFE: LoopSpan = LoopSpan::new(2, "alife");
 
-  /// Teleports the player's record to where movement stands its feet, on the graph level the game plays (none where
-  /// the game graph holds no such level): a new game's start and a level entered stand the player there whatever level
-  /// the spawn or the level left stood it on, so the registry's level index, and every reader asking where the actor
-  /// is, agree with the level played. A level's start names no game or level vertex, so the record holds none.
-  /// `false`, and nothing teleported, where the game holds no record of its player.
+  /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
+  /// the registry level index and every actor position reader agree with the played level. A level start names no game
+  /// or level vertex, so the record holds none. Returns `false`, teleporting nothing, when the game has no player
+  /// record.
   pub(crate) fn teleport_player(&mut self) -> bool {
     // todo: find the game and level vertices the player stands on once a system or a save reads them.
     self.progress.objects.teleport_to(
@@ -104,10 +101,9 @@ impl LoopState for GameState {
     }
   }
 
-  /// Movement first, walking the player in the level's physics world and writing its place, then the world's bodies,
-  /// then the game's time, then A-Life, which weighs where the player stands after this tick's move. What each system
-  /// tells goes to `events`, routed as the game's, A-Life's once its own hooks heard it. Each system is timed as its
-  /// span through `spans`, which no system is handed.
+  /// Steps movement in the level physics, then physics bodies, game time and A-Life, which sees the player after this
+  /// tick's move. Events go to `events`, A-Life's after its own hooks heard them. Each system is timed as its span
+  /// through `spans`, which no system receives.
   fn step(&mut self, time: &LoopTime, events: &mut Vec<GameEvent>, spans: &mut LoopSpans<'_>) -> XrfResult<()> {
     let GameProgress {
       objects,

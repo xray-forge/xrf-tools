@@ -1,4 +1,4 @@
-//! Recording a session's commands with the ticks that took them, and stepping a recording again.
+//! Session recording with command ticks, and replay.
 
 pub(crate) mod game_recorded_command;
 pub(crate) mod game_recorder;

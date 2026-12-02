@@ -6,16 +6,15 @@ use xrf_renderer_host::PackagedBundle;
 
 use crate::directories::game_resource::GameResource;
 
-/// The renderer's bundle as the game finds it: its assets from the renderer's sources until the game is packaged, and
-/// DXC and DLSS's runtime beside the executable, else where `cargo make fetch-sdks` puts them in the checkout, as a
-/// packaged app maps them.
+/// Renderer bundle as the game finds it: assets from the renderer sources until the game is packaged, and the DXC and
+/// DLSS runtimes beside the executable or where `cargo make fetch-sdks` puts them in the checkout.
 pub struct GameBundle {
   bundle: PackagedBundle,
 }
 
 impl GameBundle {
-  /// The native libraries the renderer names within its bundle, and where the game finds each. DLSS loads from its
-  /// runtime's folder, which holds ray reconstruction's library beside it.
+  /// Native libraries the renderer names in its bundle and where the game finds each. DLSS loads from its runtime
+  /// folder, which also holds the ray reconstruction library.
   const LIBRARIES: [GameResource; 2] = [
     GameResource {
       packaged: "dxc/dxcompiler.dll",

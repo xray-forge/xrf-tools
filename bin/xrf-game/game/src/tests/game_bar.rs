@@ -21,19 +21,19 @@ use crate::tests::fixtures::{NOTHING_DRAWN, console, lend_play};
 use crate::view::game_followed::GameFollowed;
 use crate::view::game_free_flight::GameFreeFlight;
 
-/// Where the View menu stands, last.
+/// Index of the View menu, the last.
 const VIEW: usize = 3;
 
-/// Where the View menu's pictures begin: after the free camera and every draw kind.
+/// Index of the first View menu picture, after the free camera and every draw kind.
 const PICTURES: usize = 1 + GameDrawKind::ALL.len();
 
-/// The bar's menus filled for `open`, no game running.
+/// Fills the bar menus for `open` with no game running.
 fn fill(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>) -> Vec<DeveloperMenu> {
   fill_paced(bar, open, None)
 }
 
-/// The bar's menus filled for `open` and a running game's `pace`, nothing drawn, the normal picture shown, the view
-/// following the actor and the window's input playing.
+/// Fills the bar menus for `open` and a running game `pace`, with nothing drawn, the normal picture, the actor view and
+/// window input playing.
 fn fill_paced(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>, pace: Option<&LoopPace>) -> Vec<DeveloperMenu> {
   fill_lent(
     bar,
@@ -48,13 +48,13 @@ fn fill_paced(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>, pace: Opti
   )
 }
 
-/// The bar's menus filled from `lent`.
+/// Fills the bar menus from `lent`.
 fn fill_lent(bar: &mut GameBar, lent: &GameBarLent<'_>) -> Vec<DeveloperMenu> {
   bar.fill(lent);
   bar.lend_bar().get_menus().to_vec()
 }
 
-/// What a fill lends with nothing open, drawn or running, the normal picture shown and the view following the actor.
+/// Creates a bar lend with nothing open, drawn or running, the normal picture and the actor view.
 fn lend_nothing<'a>(followed: &'a GameFollowed) -> GameBarLent<'a> {
   GameBarLent {
     open: &NO_PANELS,
@@ -69,7 +69,7 @@ fn lend_nothing<'a>(followed: &'a GameFollowed) -> GameBarLent<'a> {
 /// No panel open.
 static NO_PANELS: BTreeSet<DeveloperPanelKind> = BTreeSet::new();
 
-/// The labels of `menu`'s items that are marked.
+/// Returns the labels of checked items in `menu`.
 fn get_checked(menu: &DeveloperMenu) -> Vec<&str> {
   menu
     .items
@@ -79,12 +79,12 @@ fn get_checked(menu: &DeveloperMenu) -> Vec<&str> {
     .collect()
 }
 
-/// The lines of `menu`'s items, in order.
+/// Returns the item lines of `menu` in order.
 fn get_lines(menu: &DeveloperMenu) -> Vec<&str> {
   menu.items.iter().map(|item| item.line.as_str()).collect()
 }
 
-/// Runs `line` in `console` over `panels`, answering its first line.
+/// Runs `line` in `console` over `panels` and returns its first line.
 fn run(console: &mut GameConsole, panels: &mut GamePanels, line: &str) -> String {
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut window_input: GameWindowInput = GameWindowInput::default();

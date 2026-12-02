@@ -7,7 +7,7 @@ use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
 use crate::state::game_status::GameStatus;
 
-/// `status`'s read: where the game stands, as the bridge's status tells it.
+/// `status` read: the game state the bridge status reports.
 pub(crate) struct GameStatusRead;
 
 impl GameRead for GameStatusRead {

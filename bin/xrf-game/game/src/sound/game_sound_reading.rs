@@ -6,29 +6,27 @@ use xrf_world::WorldSoundReport;
 use crate::sound::game_sound_gains::GameSoundGains;
 use crate::sound::game_sound_heard::GameSoundHeard;
 
-/// What the audio panel shows, as an agent reads it from one sound read: how long ago it was made, the gains the mixer
-/// plays at, and the joined report as the world serializes it, its voices cut to those listed in the panel's order with
-/// how many were left out; and why nothing is heard or why the audio's side is missing.
+/// Audio panel as agents read it from one sound read: age, mixer gains and the joined report with voices cut to the
+/// panel list and a count of the rest, or why nothing is heard or the audio side is missing.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameSoundReading {
-  /// How long before the answer the read was made: reads are made at most once a period, the last one answered within
-  /// it.
+  /// Age of the read at the answer; reads happen at most once per period.
   pub age_ms: u64,
-  /// The gains the mixer plays at, null where the audio's side is missing.
+  /// Mixer gains; null when the audio side is missing.
   pub gains: Option<GameSoundGains>,
-  /// How many of the quieter voices the report's list leaves out.
+  /// Count of quieter voices left out of the list.
   pub unlisted_voices: usize,
-  /// The joined report, null while the view shows no level.
+  /// Joined report; null while the view shows no level.
   pub report: Option<WorldSoundReport>,
-  /// Why the report is null, null while the view shows a level.
+  /// Reason the report is null; null while the view shows a level.
   pub report_absent: Option<&'static str>,
-  /// Why the audio's side is missing from the report, null where it joined.
+  /// Reason the audio side is missing; null when joined.
   pub audio_absent: Option<String>,
 }
 
 impl GameSoundReading {
-  /// The reading of `heard`, made `age` ago, its report listing at most `voices` voices.
+  /// Creates the reading of `heard`, made `age` ago, listing at most `voices` voices.
   pub(crate) fn of(heard: &GameSoundHeard, age: Duration, voices: usize) -> Self {
     let report: Option<WorldSoundReport> = heard.report.as_ref().map(|report| WorldSoundReport {
       voices: heard.list_voices(voices).into_iter().cloned().collect(),

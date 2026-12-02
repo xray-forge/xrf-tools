@@ -29,10 +29,10 @@ use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_frame, screenshot_job, state, temporary_folder};
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Polls the capture `pending` until it is answered, as play polls it each frame, answering it as the request `1`.
+/// Polls capture `pending` until answered, as play does each frame, returning it as request `1`.
 fn poll_capture(pending: &mut Pending<Result<Value, String>>) -> GameResponse {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -134,7 +134,7 @@ fn fails_a_capture_by_its_reason_alone() {
   );
 }
 
-/// A running loop over the tests' field of objects.
+/// Starts a loop over the test field.
 fn start_loop() -> GameLoop<GameState> {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
@@ -146,7 +146,7 @@ fn start_loop() -> GameLoop<GameState> {
   .expect("the loop starts")
 }
 
-/// The log as waits watch it, waking nobody.
+/// Creates the wait log, waking nobody.
 fn create_log() -> GameWaitLog {
   GameWaitLog {
     watches: Arc::new(LogWatches::default()),
@@ -154,7 +154,7 @@ fn create_log() -> GameWaitLog {
   }
 }
 
-/// Holds `game_loop` for the developer, answering the tick it stands still at.
+/// Pauses `game_loop` for the developer and returns the tick it holds at.
 fn pause(game_loop: &GameLoop<GameState>) -> u64 {
   match game_loop
     .pause(GamePauseReason::DEVELOPER)
@@ -167,14 +167,14 @@ fn pause(game_loop: &GameLoop<GameState>) -> u64 {
   }
 }
 
-/// A wait for `until` taken now against `game_loop`, given `timeout`.
+/// Takes a wait for `until` now against `game_loop` with `timeout`.
 fn take(until: GameWaitUntil, game_loop: &GameLoop<GameState>, log: &GameWaitLog, timeout: Duration) -> GameWait {
   let goal: GameWaitGoal = GameWaitGoal::of(until, Some(game_loop), log).expect("a goal in bounds");
 
   GameWait::new(String::from("1"), goal, timeout, Instant::now())
 }
 
-/// Polls `wait` against `game_loop` until it answers, as play polls it each frame.
+/// Polls `wait` against `game_loop` until it answers, as play does each frame.
 fn poll(wait: &mut GameWait, game_loop: &GameLoop<GameState>) -> Result<Value, String> {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -255,7 +255,7 @@ fn fails_a_tick_wait_at_once_while_paused() {
   );
 }
 
-/// The tick `wait` waits for.
+/// Returns the tick `wait` waits for.
 fn wait_goal_tick(wait: &GameWait) -> u64 {
   match wait.goal {
     GameWaitGoal::Tick(tick) => tick,
@@ -466,7 +466,7 @@ fn answers_a_log_wait_with_a_line_logged_after_it_never_a_console_lines_echo() {
   assert_eq!(met["line"]["level"], "INFO");
 }
 
-/// The target the game loop logs its pauses under.
+/// Log target of game loop pauses.
 const LOOP_TARGET: &str = "xrf_game_loop::thread::game_loop";
 
 #[test]

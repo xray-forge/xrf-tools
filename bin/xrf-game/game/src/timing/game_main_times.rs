@@ -8,13 +8,10 @@ use crate::timing::game_main_part::GameMainPart;
 use crate::timing::game_main_window::GameMainWindow;
 use crate::timing::game_tick_times::GameTickTimes;
 
-/// What the main thread's work costs, always timed and kept on the main thread alone, never sent to the loop: each
-/// iteration's work with the wait for the platform's events left out, and its parts as the profiler scopes bound them;
-/// how often it woke a second; and each build of the developer layer, split into the game's side (the readout's lines,
-/// the panels filled, what the tools draw), egui's run and the tessellation into the layer, with how often it was built
-/// a second. Each kept as the loop keeps its ticks' (`GameMainWindow`): the latest, and the mean and worst over about a
-/// second. The frame readout's line, the graphics panel's table, `main_times`' lines and the status reading's `main`
-/// are all made here, worded as the loop's tick times are (`GameTickTimes`).
+/// Main thread work costs, always timed and kept on the main thread only: iteration work without the event wait and its
+/// parts, wakeups per second, and developer layer builds split into game side, egui run and tessellation with builds
+/// per second. Each keeps the latest and the mean and worst over about a second (`GameMainWindow`), and every main
+/// times view (readout, graphics panel, `main_times`, status `main`) is formatted here like `GameTickTimes`.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameMainTimes {
   iterations: GameMainWindow,
@@ -31,13 +28,13 @@ impl Default for GameMainTimes {
 }
 
 impl GameMainTimes {
-  /// An iteration's work from its start to its end, the wait for the platform's events left out.
+  /// Iteration work from start to end, excluding the event wait.
   pub(crate) const ITERATION: &'static str = "iteration";
 
-  /// A build of the developer layer, from its start to the layer handed to the view.
+  /// Developer layer build, from start to handing the layer to the view.
   pub(crate) const BUILD: &'static str = "build";
 
-  /// The iteration, then each of its parts.
+  /// Iteration name, then part names.
   pub(crate) const ITERATION_NAMES: [&'static str; 1 + GameMainPart::ALL.len()] = [
     Self::ITERATION,
     GameMainPart::ALL[0].get_name(),
@@ -47,16 +44,15 @@ impl GameMainTimes {
     GameMainPart::ALL[4].get_name(),
   ];
 
-  /// The build, then the game's side of it (its lines, the panels filled, the tools' drawing), egui's run, and the
-  /// tessellation into the layer.
+  /// Build name, then game side (lines, panels, tool drawing), egui run and tessellation.
   pub(crate) const BUILD_NAMES: [&'static str; 4] = [Self::BUILD, "game side", "egui run", "tessellation"];
 
-  /// The times `iterations` and `builds` keep, named `ITERATION_NAMES` and `BUILD_NAMES`.
+  /// Creates the times from `iterations` and `builds`, named `ITERATION_NAMES` and `BUILD_NAMES`.
   pub(crate) fn of(iterations: GameMainWindow, builds: GameMainWindow) -> Self {
     Self { iterations, builds }
   }
 
-  /// Takes an iteration as `lap` timed it, ended at its last read.
+  /// Records an iteration as `lap` timed it, ended at its last read.
   pub(crate) fn record_iteration(&mut self, lap: &GameMainLap) {
     self.iterations.record(
       lap.get_at(),
@@ -64,8 +60,7 @@ impl GameMainTimes {
     );
   }
 
-  /// Takes a build of the developer layer begun at `began`, ending now: the game's side took `game_side` and the
-  /// layer's own build `layer`.
+  /// Records a developer layer build begun at `began` and ending now, with `game_side` and `layer` build times.
   pub(crate) fn record_build(&mut self, began: Instant, game_side: Duration, layer: DeveloperBuildTimes) {
     let now: Instant = Instant::now();
 
@@ -80,29 +75,29 @@ impl GameMainTimes {
     );
   }
 
-  /// The iteration's and its parts' timings, in that order.
+  /// Returns the iteration timing, then part timings.
   pub(crate) fn get_iterations(&self) -> &[LoopTiming] {
     self.iterations.get_timings()
   }
 
-  /// How many times the main thread woke a second over the last whole window, none before one ended.
+  /// Returns main thread wakeups per second over the last whole window; `None` before one ended.
   pub(crate) fn get_wakeups_per_second(&self) -> Option<f64> {
     self.iterations.get_per_second()
   }
 
-  /// The build's and its parts' timings, in that order.
+  /// Returns the build timing, then part timings.
   pub(crate) fn get_builds(&self) -> &[LoopTiming] {
     self.builds.get_timings()
   }
 
-  /// How many times the developer layer was built a second over the last whole window, none before one ended.
+  /// Returns developer layer builds per second over the last whole window; `None` before one ended.
   pub(crate) fn get_builds_per_second(&self) -> Option<f64> {
     self.builds.get_per_second()
   }
 
-  /// The frame readout's line: the iteration's mean and worst over the last second, the build's mean, and how many
-  /// times the main thread woke a second, as `Main  0.42 ms · worst  1.30 ms · build  0.90 ms ·  128 wakeups/s`; a
-  /// dash in each field before the first second ran.
+  /// Creates the frame readout line: iteration mean and worst over the last second, build mean and wakeups per second,
+  /// such as `Main  0.42 ms · worst  1.30 ms · build  0.90 ms ·  128 wakeups/s`. Each field is a dash before the first
+  /// second.
   pub(crate) fn create_readout_line(&self) -> String {
     let iteration: Option<&LoopTiming> = self.get_iterations().first();
     let build: Option<&LoopTiming> = self.get_builds().first();
@@ -116,9 +111,9 @@ impl GameMainTimes {
     )
   }
 
-  /// The graphics panel's table, and `main_times`' first lines: the iteration and each of its parts, then the build
-  /// and each of its, their latest, mean and worst milliseconds, a dash where a figure is not known yet; the
-  /// iteration's row with how many times the main thread woke a second, the build's with how many builds a second.
+  /// Creates the graphics panel table and first `main_times` lines: iteration and parts, then build and parts, with
+  /// latest, mean and worst milliseconds or a dash when unknown. The iteration row adds wakeups per second and the
+  /// build row builds per second.
   pub(crate) fn create_table(&self) -> DeveloperTable {
     let mut table: DeveloperTable = DeveloperTable::new(vec![
       DeveloperTableColumn::text("part"),
@@ -150,8 +145,8 @@ impl GameMainTimes {
     table
   }
 
-  /// What the means, worsts and rates cover: the last second, the wait for events left out of an iteration; before the
-  /// first second ran, that none has.
+  /// Describes the window means, worsts and rates cover: the last second, excluding the event wait, or that none ran
+  /// yet.
   pub(crate) fn describe_window(&self) -> String {
     if self.get_wakeups_per_second().is_some() || self.get_builds_per_second().is_some() {
       String::from("Over the last second; an iteration's time leaves out its wait for events")
@@ -160,7 +155,7 @@ impl GameMainTimes {
     }
   }
 
-  /// `main_times`' answer: the table's lines, then what its window covers.
+  /// Returns the `main_times` answer: table lines, then the window description.
   pub(crate) fn describe(&self) -> Vec<String> {
     let mut lines: Vec<String> = self.create_table().format_lines();
 
@@ -168,7 +163,7 @@ impl GameMainTimes {
     lines
   }
 
-  /// `rate` a second as a whole number, right-aligned in a field `width` wide; a dash for none.
+  /// Formats `rate` per second as a whole number right-aligned to `width`; a dash for `None`.
   fn format_rate(rate: Option<f64>, width: usize) -> String {
     match rate {
       Some(rate) => format!("{rate:>width$.0}"),

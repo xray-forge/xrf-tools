@@ -1,4 +1,4 @@
-//! Finding objects, going to them, posing from the console, and the player's movement as the status read tells it.
+//! Object find, goto, console pose and player movement as the status read reports it.
 
 mod game_find_read;
 mod game_goto;

@@ -24,8 +24,8 @@ use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::tests::fixtures::{StillView, console, create_lent, lend_play, silent_audio};
 
-/// A view showing scene 1 playing what `voices` lists, at 09:30 game time, with a track, a channel, a refusal and the
-/// audio's side as it was last joined.
+/// View double showing scene 1 playing `voices` at 09:30 game time, with a track, a channel, a refusal and the last
+/// joined audio side.
 struct PlayingView {
   voices: Vec<WorldSoundVoiceReport>,
 }
@@ -78,7 +78,7 @@ impl GameSoundView for PlayingView {
   }
 }
 
-/// A voice of `kind` playing `sound` `distance` metres away, heard at `gain` where the audio took it.
+/// Creates a `kind` voice playing `sound` `distance` metres away, heard at `gain` when the audio took it.
 fn voice(
   id: u64,
   sound: &str,
@@ -106,8 +106,7 @@ fn voice(
   }
 }
 
-/// An audio that hears scene 1, the music at a quarter, and says so of its mixer; it hears voice 1 at 0.9 with no wall
-/// in its way.
+/// Audio double hearing scene 1 with music at a quarter and reporting its mixer; it hears voice 1 at 0.9 unoccluded.
 struct HearingServer;
 
 impl GameSoundServer for HearingServer {
@@ -148,7 +147,7 @@ impl GameSoundServer for HearingServer {
   }
 }
 
-/// What the panel shows once filled at `now` from `view`, with `audio` the running game's or none, at default settings.
+/// Fills the panel at `now` from `view`, with the running game `audio` or none, at default settings.
 fn fill(
   panel: &mut GameAudioPanel,
   view: &dyn GameSoundView,
@@ -158,7 +157,7 @@ fn fill(
   fill_with(panel, view, audio, now, GameSettings::default())
 }
 
-/// What the panel shows once filled as `fill` fills it, with `settings`.
+/// Fills the panel as `fill` does, with `settings`.
 fn fill_with(
   panel: &mut GameAudioPanel,
   view: &dyn GameSoundView,

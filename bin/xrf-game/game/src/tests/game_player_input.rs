@@ -16,11 +16,11 @@ use crate::layer::game_player_taken::GamePlayerTaken;
 use crate::view::game_free_flight::GameFreeFlight;
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// The input settings' radians a mouse count.
+/// Input sensitivity in radians per mouse count.
 const SENSITIVITY: f32 = 0.0025;
 
-/// The player's input with Call of Pripyat's bindings, offered events as the player's layer offers them, its commands
-/// sent to a loop whose latest frame is `taken` and noted as taken into its channel unless `is_refused`.
+/// Player input with Call of Pripyat bindings, offered events as the player layer offers them. Commands go to a loop
+/// whose latest frame is `taken` and are noted as taken unless `is_refused`.
 struct Player {
   input: GamePlayerInput,
   bindings: GameBindings,
@@ -46,8 +46,8 @@ impl Player {
     }
   }
 
-  /// Runs `body` on the input in the player's situation now, answering what it answers and what it asked of play,
-  /// each command it sent noted as the player's layer notes one the loop took.
+  /// Runs `body` on the input now and returns its result and the play acts, noting each sent command as the player
+  /// layer notes a taken one.
   fn act<T>(
     &mut self,
     body: impl FnOnce(&mut GamePlayerInput, &GamePlayerSituation<'_>, &mut Vec<GamePlayerAct>) -> T,
@@ -74,7 +74,7 @@ impl Player {
     (answer, acts)
   }
 
-  /// Has the loop step `ticks` ticks, its frames holding what the actor holds after them as `held`.
+  /// Steps the loop `ticks` ticks with frames holding `held` actor input.
   fn step(&mut self, ticks: u64, held: MovementInputState) {
     self.taken = GamePlayerTaken {
       tick: self.taken.tick + ticks,
@@ -82,7 +82,7 @@ impl Player {
     };
   }
 
-  /// Offers `kind` at 1 s on the platform's clock, answering its fate and what it asked of play.
+  /// Offers `kind` at 1 s on the platform clock and returns its fate and play acts.
   fn take(&mut self, kind: PlatformEventKind) -> (GameInputFate, Vec<GamePlayerAct>) {
     let event: PlatformEvent = PlatformEvent {
       at: Duration::from_secs(1),
@@ -93,7 +93,7 @@ impl Player {
     self.act(|input, situation, acts| input.take(&event, command, situation, acts))
   }
 
-  /// Moves the input on a frame, answering what it asked of play.
+  /// Advances the input by a frame and returns its play acts.
   fn update(&mut self) -> Vec<GamePlayerAct> {
     self.act(|input, situation, acts| input.update(situation, acts)).1
   }
@@ -116,12 +116,12 @@ fn mouse(dx: f32, dy: f32) -> PlatformEventKind {
   PlatformEventKind::MouseMoved { position: None, dx, dy }
 }
 
-/// The release of every key the input sends at 1 s, the instant the events offered come at.
+/// Returns the release of every key the input sends at 1 s, the instant of offered events.
 fn release() -> GamePlayerAct {
   release_at(Duration::from_secs(1))
 }
 
-/// The release of every key the input sends at `at`.
+/// Returns the release of every key the input sends at `at`.
 fn release_at(at: Duration) -> GamePlayerAct {
   GamePlayerAct::Send(MovementCommand::Input(MovementInput {
     at,
@@ -222,7 +222,7 @@ fn a_lost_focus_lets_go_only_where_the_actor_holds_a_key() {
   );
 }
 
-/// What the actor holds with W down.
+/// Returns the actor input with W held.
 fn walking() -> MovementInputState {
   let mut held: MovementInputState = MovementInputState::default();
 

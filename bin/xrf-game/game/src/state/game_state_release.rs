@@ -5,8 +5,8 @@ use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// Releases object `id` and everything it holds from the registry, and has every table the game keeps by object id
-  /// forget them, so no row outlives its object. `false` for an object that does not exist.
+  /// Releases object `id` and everything it holds, and has every table keyed by object id forget them. Returns `false`
+  /// for a missing object.
   pub fn release(&mut self, id: ObjectId) -> bool {
     let released: ObjectRelease = self.progress.objects.release(id);
 
@@ -15,8 +15,8 @@ impl GameState {
     !released.is_empty()
   }
 
-  /// Hands what a release let go to every table of the state kept by object id. Every field is named, so one added to
-  /// the state does not build until it forgets released objects here or is left out with why.
+  /// Passes a release to every state table keyed by object id. Every field is named, so a new field does not build
+  /// until it forgets released objects or is skipped with a reason.
   fn forget(&mut self, _released: &ObjectRelease) {
     let Self {
       progress:

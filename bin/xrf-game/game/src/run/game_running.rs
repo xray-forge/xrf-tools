@@ -33,45 +33,42 @@ use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 
-/// A game the main thread runs: its loop stepping the state, the weather presentation plays on its level, the keys that
-/// drive it (its tree's controls with the player's bindings over them), what its events play (the player's footsteps)
-/// and keep (A-Life's history), and the host the run keeps for the levels after this one.
+/// Running game on the main thread: the loop, level weather, key bindings (tree controls with player bindings over
+/// them), event playback (footsteps) and history (A-Life), and the host kept for later levels.
 pub(crate) struct GameRunning {
   game_loop: GameLoop<GameState>,
-  /// The weather the level shown plays: presentation's, not the loop's.
+  /// Weather of the shown level, owned by presentation, not the loop.
   weather: GameWeather,
   footsteps: GameFootsteps,
-  /// Where the game's one-off sounds play in the level shown, without the world; none where the view shows no level.
+  /// One-off sound target in the shown level, without the world; `None` when the view shows no level.
   cues: Option<WorldSoundCues>,
-  /// The tree's own controls, which the player's bindings are laid over.
+  /// Tree controls, under the player bindings.
   controls: GameControls,
   bindings: GameBindings,
-  /// Kept for the run: the next level the game moves to is opened through it, and the developer panels read its audio.
+  /// Run host, used to open the next level and read by the developer panels for audio.
   host: GameHost,
-  /// What the view follows, which the render thread's feed draws and its footsteps are placed by.
+  /// View follow target, drawn by the render feed and used to place footsteps.
   viewpoint: Arc<GameViewpoint>,
-  /// How each object stands drawn, shared with the world's object feed: what the developer's tools read to tell an
-  /// object drawn from one that is not.
+  /// Object looks shared with the world object feed, which the developer tools read to tell drawn objects from others.
   looks: Arc<GameObjectLooks>,
-  /// The level shown, as the load named it: what a screenshot is named and marked by.
+  /// Shown level as the load named it, used to name and mark screenshots.
   level: String,
-  /// The seed the game was made with, kept as it starts so presentation reads it without asking the loop.
+  /// Seed the game was created with, kept so presentation reads it without asking the loop.
   seed: u64,
-  /// The recording the session was started to write or to replay, none for a live one: presentation's to say, never
-  /// the loop's.
+  /// Recording the session writes or replays; `None` for a live one. Owned by presentation, never the loop.
   recording: Option<GameRecordingRequest>,
-  /// What A-Life told, kept from the events played: presentation's, gone with the running game.
+  /// A-Life history from played events, owned by presentation and dropped with the running game.
   alife_history: GameAlifeHistory,
 }
 
 impl GameRunning {
-  /// Starts the loop over `session`'s state, from now, and shows its level in `view` through what `viewpoint` follows,
-  /// the actor's look starting where the state's player faces; its keys bound with the input `settings` lay over the
-  /// tree's, its sound at their volumes, set before the level is first heard.
+  /// Starts the loop over the `session` state from now and shows its level in `view` through `viewpoint`, with the look
+  /// starting where the player faces. Keys are bound with the input `settings` over the tree controls, and audio
+  /// volumes are set before the level is first heard.
   ///
   /// # Errors
   ///
-  /// Returns why the loop's thread cannot be started.
+  /// Returns an error when the loop thread cannot be started.
   pub(crate) fn start(
     session: GameSession,
     view: &GameView,
@@ -139,48 +136,47 @@ impl GameRunning {
     Ok(running)
   }
 
-  /// What a platform event asks by the keys bound, none for one no binding reads.
+  /// Returns the binding press for a platform `event`; `None` when no binding reads it.
   pub(crate) fn read_input(&self, event: &PlatformEvent) -> Option<GameBindingPress> {
     self.bindings.read(event)
   }
 
-  /// The level shown, as the load named it.
+  /// Returns the shown level as the load named it.
   pub(crate) fn get_level(&self) -> &str {
     &self.level
   }
 
-  /// The seed the game was made with, which every random draw is keyed by.
+  /// Returns the seed every random draw is keyed by.
   pub(crate) fn get_seed(&self) -> u64 {
     self.seed
   }
 
-  /// The recording the session was started to write or to replay, none for a live one.
+  /// Returns the recording the session writes or replays; `None` for a live one.
   pub(crate) fn get_recording(&self) -> Option<&GameRecordingRequest> {
     self.recording.as_ref()
   }
 
-  /// Plays the level's sound at `volumes` from the audio's next block: as the game starts, and as they change.
+  /// Sets level sound `volumes` from the next audio block, at start and on change.
   pub(crate) fn set_volumes(&self, volumes: &AudioVolumes) {
     self.get_audio().set_gains(volumes.get_gains());
   }
 
-  /// Binds the keys again with `input`'s over the tree's controls, as the player's bindings changed.
+  /// Rebinds keys with `input` over the tree controls after player bindings changed.
   pub(crate) fn rebind(&mut self, input: &GameInputSettings) {
     self.bindings = GameBindings::new(&self.controls, input);
   }
 
-  /// The loop's latest frame, none before its first.
+  /// Returns the latest loop frame; `None` before the first.
   pub(crate) fn get_latest(&self) -> Option<Arc<LoopFrame<GameFrame>>> {
     self.game_loop.get_feed().get_latest()
   }
 
-  /// How the loop moves: ticking, held still, or stepping.
+  /// Returns the loop pace: ticking, held still or stepping.
   pub(crate) fn get_pace(&self) -> LoopPace {
     self.game_loop.get_feed().get_pace()
   }
 
-  /// Where the session being replayed faces the player, for the look to follow; none once the replay ended, and for
-  /// a game that replays nothing, whose look is the player's own.
+  /// Returns the replayed player heading for the look to follow; `None` once the replay ended or without a replay.
   pub(crate) fn get_replayed_heading(&self) -> Option<MovementHeading> {
     if !self.game_loop.is_replaying() {
       return None;
@@ -189,43 +185,42 @@ impl GameRunning {
     self.get_latest().map(|frame| frame.state.camera.get_heading())
   }
 
-  /// Sends a command to the loop, answering why it is not taken where it is not: a replay lets it go until its end, or
-  /// the loop stopped (`GameLoop::send`).
+  /// Sends `command` to the loop (`GameLoop::send`).
   ///
   /// # Errors
   ///
-  /// Returns why the loop does not take it; the command is dropped.
+  /// Returns why the loop refused it, a replay running or the loop stopped; the command is dropped.
   pub(crate) fn send(&self, command: GameCommand) -> Result<(), LoopRefusal> {
     self.game_loop.send(command)
   }
 
-  /// The loop stepping the game: read between two of its ticks by the control endpoint and the developer panels.
+  /// Returns the game loop, read between ticks by the control endpoint and developer panels.
   pub(crate) fn get_loop(&self) -> &GameLoop<GameState> {
     &self.game_loop
   }
 
-  /// The audio server the level shown plays through, which the run's host keeps.
+  /// Returns the audio server of the shown level, kept by the run host.
   pub(crate) fn get_audio(&self) -> &AudioServer {
     &self.host.get_audio().server
   }
 
-  /// How each object stands drawn: presentation's table, which the world's object feed draws by.
+  /// Returns the presentation object looks the world object feed draws by.
   pub(crate) fn get_looks(&self) -> &GameObjectLooks {
     &self.looks
   }
 
-  /// The weather the level shown plays, as presentation last asked it.
+  /// Returns the shown level weather as presentation last asked it.
   pub(crate) fn get_weather(&self) -> &GameWeather {
     &self.weather
   }
 
-  /// What A-Life told since the game began, its last events as play took them.
+  /// Returns the A-Life history since the game began, with its last events as played.
   pub(crate) fn get_alife_history(&self) -> &GameAlifeHistory {
     &self.alife_history
   }
 
-  /// What a console line is lent of the running game: its loop, its weather with `view`, where it plays, the level's
-  /// music through `view`, `view`'s recent frame times, what the view follows, and A-Life's history.
+  /// Lends the running game to a console line: loop, weather and level music through `view`, recent frame times, view
+  /// follow target and A-Life history.
   pub(crate) fn lend_console<'a>(&'a mut self, view: &'a GameView) -> GameConsoleGame<'a> {
     GameConsoleGame {
       game_loop: &self.game_loop,
@@ -240,11 +235,11 @@ impl GameRunning {
     }
   }
 
-  /// Whether the loop still steps.
+  /// Checks that the loop still steps.
   ///
   /// # Errors
   ///
-  /// Returns why it stopped: the fault a step met, or the thread's end.
+  /// Returns the fault a step met, or the thread end.
   pub(crate) fn check(&self) -> XrfResult<()> {
     match self.game_loop.get_feed().get_status() {
       LoopStatus::Running => Ok(()),
@@ -257,10 +252,9 @@ impl GameRunning {
 
   // todo: pause the level's emitters while the game loop is paused, as X-Ray's pause_emitters does: footsteps stop with
   // the ticks, but ambient, weather sound and music play on through a pause.
-  /// Plays what the loop's steps told since last taken, in order: each footstep's sound queued for the level's sound,
-  /// from the listener while it stands at the actor's eyes, else at the actor's feet in the level; each of A-Life's
-  /// events kept in its history with the tick that told it. An object switching changes nothing drawn here: the world's
-  /// object feed draws the online objects from the frame's poses.
+  /// Plays loop events since the last call, in order: queues footstep sounds from the listener at the actor eyes, or at
+  /// the feet when the view is elsewhere, and records A-Life events with their tick. Object switching changes nothing
+  /// here; the world object feed draws online objects from frame poses.
   pub(crate) fn play_events(&mut self) {
     let is_actor_heard: bool = self.viewpoint.get_followed() == GameFollowed::Actor;
 

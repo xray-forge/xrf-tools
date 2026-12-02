@@ -12,12 +12,12 @@ pub(crate) struct GameFreeCameraReading {
   /// Position and facing.
   #[serde(flatten)]
   pub camera: GameCameraReading,
-  /// How fast it flies, in metres a second, the boost aside.
+  /// Flight speed in metres per second, without boost.
   pub speed_m_per_s: f32,
 }
 
 impl GameFreeCameraReading {
-  /// The reading of `flight` as it stands at `now`.
+  /// Creates the reading of `flight` at `now`.
   pub(crate) fn of(flight: &GameFreeFlight, now: Instant) -> Self {
     Self {
       camera: GameCameraReading::of(&flight.get_camera(now)),

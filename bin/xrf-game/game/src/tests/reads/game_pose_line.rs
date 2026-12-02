@@ -15,10 +15,10 @@ use crate::state::game_state::GameState;
 use crate::tests::fixtures::{console, run_line, start_loop, state, wait_line};
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// The actor's camera as the loop's state holds it, read between two ticks.
+/// Reads the actor camera from the loop state between two ticks.
 fn read_actor(game: &GameLoop<GameState>) -> MovementCamera {
   game
     .snapshot(|stepper| *stepper.get_state().movement.get_camera())
@@ -26,7 +26,7 @@ fn read_actor(game: &GameLoop<GameState>) -> MovementCamera {
     .expect("the loop answers")
 }
 
-/// Where the free camera of `viewpoint` stands at `now`.
+/// Returns the free camera of `viewpoint` at `now`.
 fn read_free(viewpoint: &GameViewpoint, now: Instant) -> Option<MovementCamera> {
   viewpoint.get_free_flight().map(|flight| flight.get_camera(now))
 }

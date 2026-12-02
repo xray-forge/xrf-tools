@@ -13,10 +13,10 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{create_lent, state};
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Fills `panel` as a build now would, with `game_loop` running or none.
+/// Fills `panel` as a build would now, with `game_loop` running or none.
 fn fill(panel: &mut GameAlifePanel, game_loop: Option<&GameLoop<GameState>>) {
   let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());

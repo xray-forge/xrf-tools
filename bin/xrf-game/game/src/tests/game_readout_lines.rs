@@ -14,8 +14,7 @@ use crate::tests::fixtures::{latest_frame, presentation_status, presentation_sta
 use crate::view::game_followed::GameFollowed;
 use crate::view::game_free_flight::GameFreeFlight;
 
-/// Where the game stands at tick 4210 at nine in the morning, moving by `sim_state`, with `cycle` asked and
-/// `debug_view` shown.
+/// Creates a status at tick 4210 at 9:00 with `sim_state`, `cycle` asked and `debug_view` shown.
 fn stand_at_4210(sim_state: LoopPace, cycle: Option<&str>, debug_view: GameDebugView) -> GamePresentationStatus {
   let mut status: GamePresentationStatus = presentation_status(Some(GamePresentationStatusGame {
     sim_state,

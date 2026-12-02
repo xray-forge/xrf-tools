@@ -13,7 +13,7 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{state, walking_state};
 
-/// `action` pressed or let go.
+/// Creates the command for `action` pressed or released.
 fn press(action: MovementAction, is_pressed: bool) -> GameCommand {
   GameCommand::Movement(MovementCommand::Input(MovementInput {
     at: Duration::ZERO,
@@ -21,7 +21,7 @@ fn press(action: MovementAction, is_pressed: bool) -> GameCommand {
   }))
 }
 
-/// `state` stepped `ticks` times, `commands` taken by the first.
+/// Steps `state` `ticks` times, the first taking `commands`.
 fn stepped(state: GameState, commands: Vec<GameCommand>, ticks: u32) -> LoopStepper<GameState> {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
 
@@ -34,7 +34,7 @@ fn stepped(state: GameState, commands: Vec<GameCommand>, ticks: u32) -> LoopStep
   stepper
 }
 
-/// The reading of `stepper`'s next tick, `commands` taken by it, beside the frame before it.
+/// Steps the next tick with `commands` and returns its reading against the frame before it.
 fn read_next(stepper: &mut LoopStepper<GameState>, commands: Vec<GameCommand>) -> GameMovementReading {
   let previous: LoopFrame<GameFrame> = stepper.get_frame();
 
@@ -86,7 +86,7 @@ fn reads_a_crouching_actor() {
   assert_eq!(reading.is_on_ground, Some(true));
 }
 
-/// `stepper` stepped `ticks` more times, `commands` taken by the first.
+/// Steps `stepper` `ticks` more times, the first taking `commands`.
 fn stepped_on(
   stepper: &mut LoopStepper<GameState>,
   commands: Vec<GameCommand>,

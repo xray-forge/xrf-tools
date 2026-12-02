@@ -8,24 +8,22 @@ use xrf_math::glam::Vec3;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 
-/// One object as the inspect read copies it from the registry between two ticks: its record, the level it stands on and
-/// since when it is online, its relations (what holds it and what it holds, its squad or its members, its smart
-/// terrain), and its rows of the schedule and the concern tables. It says itself as the lines the inspector and the
-/// console show, so the two cannot drift.
+/// Object copied from the registry by the inspect read between two ticks: record, level, online tick, relations, and
+/// schedule and concern rows. It formats the lines both the inspector and the console show, so the two cannot drift.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameInspectObject {
   pub id: ObjectId,
   pub record: ObjectRecord,
   pub level: Option<u8>,
-  /// The tick it came online at, none while offline.
+  /// Tick the object came online at; `None` while offline.
   pub online_since: Option<u64>,
   pub parent: Option<GameInspectRelative>,
   pub children: GameInspectRelatives,
-  /// The squad it is a member of, none for an object in none.
+  /// Squad the object belongs to; `None` when in none.
   pub squad: Option<GameInspectRelative>,
-  /// Its members where it is a squad, none for an object that is no squad.
+  /// Squad members; `None` when the object is no squad.
   pub members: Option<GameInspectRelatives>,
-  /// The smart terrain its squad, or it as a squad, is assigned to.
+  /// Smart terrain assigned to the object as a squad or to its squad.
   pub smart: Option<GameInspectRelative>,
   pub schedule: Option<ObjectSchedule>,
   pub creature: Option<ObjectCreature>,
@@ -34,7 +32,7 @@ pub(crate) struct GameInspectObject {
 }
 
 impl GameInspectObject {
-  /// Who it is in one line: its id and name, section and class.
+  /// Returns the one-line summary: id, name, section and class.
   pub(crate) fn describe_summary(&self) -> String {
     format!(
       "{} {}: {}, class {}",
@@ -45,8 +43,7 @@ impl GameInspectObject {
     )
   }
 
-  /// Who it is: the summary, its id's slot and generation, its story and spawn ids, how it switches and whether it is
-  /// online.
+  /// Returns the identity lines: summary, id slot and generation, story and spawn ids, switching and online state.
   pub(crate) fn describe_object(&self) -> Vec<String> {
     let spawn: String = if self.record.spawn_id == ObjectRecord::NO_SPAWN_ID {
       String::from("none, made during play")
@@ -75,7 +72,7 @@ impl GameInspectObject {
     ]
   }
 
-  /// Where it stands: its position and angles in the engine's axes, its level and its graph vertices.
+  /// Returns the place lines: position and angles in engine axes, level and graph vertices.
   pub(crate) fn describe_place(&self) -> Vec<String> {
     let position: Vec3 = self.record.position;
     let angles: Vec3 = self.record.direction;
@@ -97,8 +94,7 @@ impl GameInspectObject {
     ]
   }
 
-  /// What holds it and what it holds; its squad, or its members where it is one; and the smart terrain either is
-  /// assigned to.
+  /// Returns the relation lines: parent, children, squad or members, and assigned smart terrain.
   pub(crate) fn describe_relations(&self) -> Vec<String> {
     let mut lines: Vec<String> = vec![self.parent.as_ref().map_or_else(
       || String::from("held by nothing"),
@@ -129,7 +125,7 @@ impl GameInspectObject {
     lines
   }
 
-  /// Whether A-Life updates it offline: its kind, who steers it and the tick it was last updated at.
+  /// Returns the schedule lines: offline update kind, controller and last update tick.
   pub(crate) fn describe_schedule(&self) -> Vec<String> {
     let Some(schedule) = &self.schedule else {
       return vec![String::from("A-Life never updates it offline: it has no schedule row")];
@@ -154,8 +150,7 @@ impl GameInspectObject {
     ]
   }
 
-  /// What the concern tables hold of it: a creature's health, a trader's profile, character, rank and reputation, an
-  /// ammo box's rounds; or that none holds it.
+  /// Returns the concern table lines: creature health, trader profile, character, rank and reputation, or ammo rounds.
   pub(crate) fn describe_concerns(&self) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
 
@@ -187,7 +182,7 @@ impl GameInspectObject {
     lines
   }
 
-  /// `value` as a line says it, `none` for none.
+  /// Formats `value` for a line, or `none`.
   fn describe_option(value: Option<impl Display>) -> String {
     value.map_or_else(|| String::from("none"), |value| value.to_string())
   }

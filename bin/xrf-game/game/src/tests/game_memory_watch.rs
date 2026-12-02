@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use crate::memory::game_memory_watch::GameMemoryWatch;
 use crate::memory::game_process_memory::GameProcessMemory;
 
-/// A process that committed `bytes` of its own, its working set not told.
+/// Creates process memory with `bytes` committed and no working set.
 fn committed(bytes: u64) -> GameProcessMemory {
   GameProcessMemory {
     committed: bytes,

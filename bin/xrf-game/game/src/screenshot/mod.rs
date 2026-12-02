@@ -1,5 +1,5 @@
-//! Screenshots taken from inside the game, by the console's `screenshot`, the screenshot key, the tools bar and the
-//! bridge's capture: what a shot holds, what it shows written into its PNG, and the one thread that writes them all.
+//! In-game screenshots from console `screenshot`, the screenshot key, the tools bar and bridge captures: content kinds,
+//! PNG metadata and the single writer thread.
 
 pub(crate) mod file;
 pub(crate) mod game_screenshot_answer;

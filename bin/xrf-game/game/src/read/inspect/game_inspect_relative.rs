@@ -3,8 +3,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::read::game_id_number::GameIdNumber;
 
-/// An object named beside the one inspected, as what holds it, what it holds, its squad, a member or its smart terrain:
-/// its id, its name and whether it is online.
+/// Object related to the inspected one (parent, child, squad, member or smart terrain): id, name and online state.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameInspectRelative {
@@ -15,7 +14,7 @@ pub(crate) struct GameInspectRelative {
 }
 
 impl GameInspectRelative {
-  /// Object `id` as `objects` holds it, none where it holds no such object.
+  /// Finds object `id` in `objects`; `None` when there is no such object.
   pub(crate) fn find(objects: &ObjectRegistry, id: ObjectId) -> Option<Self> {
     Some(Self {
       id,
@@ -24,7 +23,7 @@ impl GameInspectRelative {
     })
   }
 
-  /// The line it is listed as: its id and name, marked where it is online.
+  /// Returns the list line: id and name, marked when online.
   pub(crate) fn describe(&self) -> String {
     let online: &str = if self.is_online { ", online" } else { "" };
 

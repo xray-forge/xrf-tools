@@ -30,36 +30,35 @@ use crate::render::game_world_sink::GameWorldSink;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// The game's one view of the world: the render queue and the world it draws, and the viewport filling the window.
+/// Single game view of the world: render queue, drawn world and the viewport filling the window.
 pub struct GameView {
   queue: RenderQueue,
   world: Arc<Mutex<World>>,
-  /// Whether the level shown stood ready, as the renderer reported it.
+  /// Whether the shown level became ready, as the renderer reported.
   ready: Arc<AtomicBool>,
-  /// How far the level shown loaded, as the renderer last reported it.
+  /// Load progress of the shown level, as last reported.
   load: Arc<Mutex<Option<RenderLoadReport>>>,
-  /// How many frames of the view the renderer drew.
+  /// Count of view frames drawn.
   drawn: Arc<AtomicU64>,
-  /// The latest frame report, shared with every reader until the next replaces it.
+  /// Latest frame report, shared with every reader until replaced.
   frame: Arc<Mutex<Option<Arc<RenderFrameReport>>>>,
-  /// The recent frame times, as the reports carried them.
+  /// Recent frame times from the reports.
   frame_times: Arc<Mutex<GameFrameTimes>>,
   /// Whether a layer was sent to draw over the view yet.
   is_layered: AtomicBool,
-  /// The weather report the world last sent of the view, kept by its sink.
+  /// Last weather report of the view, kept by its sink.
   weather: Arc<Mutex<Option<WorldWeatherReport>>>,
-  /// Whether the level's own volumes are drawn, which the developer's tools switch: kept, so settings sent again keep
-  /// them.
+  /// Whether level volumes are drawn, switched by the developer tools and kept across settings updates.
   is_volumes_shown: AtomicBool,
-  /// The picture the developer's tools show in place of the finished frame: kept, so settings sent again keep it.
+  /// Debug view shown instead of the finished frame, kept across settings updates.
   debug_view: Mutex<RenderDebugView>,
 }
 
 impl GameView {
-  /// The viewport that fills the game's window.
+  /// Viewport that fills the game window.
   pub const VIEWPORT: RenderViewportId = RenderViewportId(1);
 
-  /// The level object kinds whose helpers are the level's volumes, as bits of `RenderHelperOptions::kinds`.
+  /// Level object kinds whose helpers are level volumes, as `RenderHelperOptions::kinds` bits.
   const VOLUME_KINDS: [LevelObjectKind; 4] = [
     LevelObjectKind::SmartTerrains,
     LevelObjectKind::Restrictors,
@@ -67,10 +66,10 @@ impl GameView {
     LevelObjectKind::LevelChangers,
   ];
 
-  /// How long stopping waits on the render thread at each turn.
+  /// Wait per attempt for the render thread when stopping.
   const STOP_WAIT: Duration = Duration::from_secs(5);
 
-  /// The renderer and its world over `workers`, drawn as `settings` set it; the pipeline cache kept in `cache`.
+  /// Starts the renderer and world on `workers` with `settings`, keeping the pipeline cache in `cache`.
   pub fn start(workers: RenderWorkers, settings: &GameSettings, cache: Option<&AppCache>) -> Self {
     let world: Arc<Mutex<World>> = Arc::new(Mutex::new(World::new(workers.clone())));
     let mut queue: RenderQueue = RenderQueue::new(
@@ -102,38 +101,38 @@ impl GameView {
     }
   }
 
-  /// Whether a layer was sent to draw over the view yet, so the frames drawn from then on are covered by it.
+  /// Returns whether a layer was sent to draw over the view, covering frames from then on.
   pub fn is_layered(&self) -> bool {
     self.is_layered.load(Ordering::Acquire)
   }
 
-  /// How many frames of the view the renderer drew so far.
+  /// Returns the count of view frames drawn so far.
   pub fn count_drawn(&self) -> u64 {
     self.drawn.load(Ordering::Acquire)
   }
 
-  /// How far the level shown loaded, none before the renderer first reports it.
+  /// Returns the shown level load progress; `None` before the first report.
   pub fn get_load(&self) -> Option<RenderLoadReport> {
     *self.load.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
-  /// The latest frame report the renderer sent, the same to every reader until the next comes; none before the first.
+  /// Returns the latest frame report, shared by every reader until the next; `None` before the first.
   pub fn get_frame_report(&self) -> Option<Arc<RenderFrameReport>> {
     self.frame.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }
 
-  /// The recent frame times the renderer reported, held under a lock its thread takes once a report.
+  /// Returns the recent frame times, locked once per report by the render thread.
   pub(crate) fn get_frame_times(&self) -> &Mutex<GameFrameTimes> {
     &self.frame_times
   }
 
-  /// Whether the level shown stood ready: every sector, particle and texture settled.
+  /// Returns whether the shown level is ready, with every sector, particle and texture settled.
   pub fn is_ready(&self) -> bool {
     self.ready.load(Ordering::Acquire)
   }
 
-  /// Draws the view into `window` through the `host` it presents to, with the view's features and upscaling from
-  /// `settings`; `waker` wakes the main thread as the level shown first stands ready.
+  /// Attaches the view to `window` through `host`, with features and upscaling from `settings`. `waker` wakes the main
+  /// thread when the level first becomes ready.
   pub fn attach(
     &self,
     host: Arc<dyn RenderWindowHost>,
@@ -163,8 +162,7 @@ impl GameView {
     self.fit(window);
   }
 
-  /// Draws with `settings` from the next frame: what every frame draws with, and the view's features and upscaling. The
-  /// window's own settings apply only as it opens.
+  /// Applies `settings` from the next frame, including view features and upscaling. Window settings apply only at open.
   pub fn apply_settings(&self, settings: &GameSettings) {
     self.queue.send(RenderCommand::Settings {
       settings: settings.render,
@@ -172,8 +170,8 @@ impl GameView {
     self.send_options(settings);
   }
 
-  /// The view's features and upscaling from `settings`, and the level's volumes and the debug view where the
-  /// developer's tools show them.
+  /// Sends view features and upscaling from `settings`, plus level volumes and debug view when the developer tools show
+  /// them.
   fn send_options(&self, settings: &GameSettings) {
     let mut options: RenderViewOptions = settings.get_view_options();
 
@@ -195,8 +193,7 @@ impl GameView {
     });
   }
 
-  /// Fits the view to `window` as it stands: its drawable size in device pixels, and how many of them a logical pixel
-  /// spans.
+  /// Fits the view to `window`: drawable size in device pixels and device pixels per logical pixel.
   pub fn fit(&self, window: &PlatformWindow) {
     let PlatformSize { width, height } = window.get_size();
 
@@ -215,8 +212,7 @@ impl GameView {
     });
   }
 
-  /// Asks for the window's next finished frame read back, answered on the receiver; none comes while the window draws
-  /// nothing.
+  /// Asks for a readback of the next finished window frame; none arrives while the window draws nothing.
   pub fn capture(&self) -> Receiver<XrfResult<RenderCapture>> {
     let (reply, answer) = mpsc::channel();
 
@@ -228,9 +224,9 @@ impl GameView {
     answer
   }
 
-  /// Asks for the view's next finished frame drawn again whole as the renderer's own screenshot draws it, answered on
-  /// the receiver: the world and the debug view shown, with no overlay, no outline of the selection, no helper and no
-  /// layer; none comes while the view draws no scene, and the renderer answers why where it has none to draw.
+  /// Asks for a renderer screenshot of the next view frame: world and debug view only, without overlays, selection
+  /// outline, helpers or layer. None arrives while the view draws no scene, and the renderer reports why when it has
+  /// none.
   pub fn screenshot(&self) -> Receiver<XrfResult<RenderCapture>> {
     // todo: keep the HUD layer in a clean shot once the game draws one: the renderer's screenshot draws no layer, and
     //  the view takes one layer a viewport, which the developer layer holds.
@@ -245,7 +241,7 @@ impl GameView {
     answer
   }
 
-  /// Draws the developer layer's `frame` over the view from the next frame on, its texture changes applied first.
+  /// Draws the developer layer `frame` over the view from the next frame, applying its texture changes first.
   pub fn draw_layer(&self, frame: DeveloperFrame) {
     let DeveloperFrame { textures, layer } = frame;
 
@@ -263,9 +259,9 @@ impl GameView {
     self.is_layered.store(true, Ordering::Release);
   }
 
-  /// Shows `level`, its camera and the game's day given by `feed` and its objects by `objects` in place of the level's
-  /// own spawn, and answers where the game plays its one-off sounds in it, which it plays into without the world from
-  /// then on; none where the view was detached. All under one lock, so no frame shows the level without them.
+  /// Shows `level` with the camera and day from `feed` and the objects from `objects` instead of the level spawn.
+  /// Returns the one-off sound target for the level, or `None` when the view was detached. Done under one lock, so no
+  /// frame shows the level without them.
   pub fn show(
     &self,
     level: Arc<dyn WorldLevelSource>,
@@ -280,8 +276,8 @@ impl GameView {
     world.open_sound_cues(Self::VIEWPORT)
   }
 
-  /// Takes the view out of the window and stops the renderer, in the order the window's drop needs: detached, the
-  /// detach handled, the render thread stopped. The window may be dropped after.
+  /// Detaches the view and stops the renderer in the order window drop needs: detach, detach handled, render thread
+  /// stopped. The window may be dropped after.
   pub fn stop(self) {
     self.queue.send(RenderCommand::Detach { id: Self::VIEWPORT });
     self.lock_world().detach(Self::VIEWPORT);
@@ -292,15 +288,15 @@ impl GameView {
     log::info!("Renderer stopped: detach {handled:?}, thread {stopped:?}");
   }
 
-  /// The world, behind the lock the render thread holds across its frame: held only for a call that stores what it is
-  /// asked, so the main thread waits at most one frame's hold.
+  /// Locks the world, which the render thread holds across its frame. Held only to store a request, so the main thread
+  /// waits at most one frame.
   fn lock_world(&self) -> MutexGuard<'_, World> {
     self.world.lock().unwrap_or_else(PoisonError::into_inner)
   }
 }
 
 impl GamePickView for GameView {
-  /// Passes glass and every other composited surface by, so the object behind a window is the one met.
+  /// Skips glass and other composited surfaces, so the object behind a window is picked.
   fn pick(&self, at: DeveloperViewClick) -> Receiver<XrfResult<RenderPick>> {
     let (reply, answer) = mpsc::channel();
 
@@ -324,7 +320,7 @@ impl GameDrawView for GameView {
     });
   }
 
-  /// Drawn at once, whichever scene the view shows.
+  /// Draws at once, whatever scene the view shows.
   fn draw(&self, overlays: Vec<RenderOverlay>) {
     self.queue.send(RenderCommand::Overlays {
       id: Self::VIEWPORT,
@@ -333,13 +329,13 @@ impl GameDrawView for GameView {
     });
   }
 
-  /// The level's helpers of those kinds, which the level source already reads and the view otherwise hides.
+  /// Shows the level helpers of the volume kinds, which the level source reads and the view otherwise hides.
   fn show_volumes(&self, is_shown: bool, settings: &GameSettings) {
     self.is_volumes_shown.store(is_shown, Ordering::Release);
     self.send_options(settings);
   }
 
-  /// The renderer's own debug view, reading what the level already holds on the GPU, the AI map among it.
+  /// Uses the renderer debug view over level data already on the GPU, including the AI map.
   fn show_debug_view(&self, view: RenderDebugView, settings: &GameSettings) {
     *self.debug_view.lock().unwrap_or_else(PoisonError::into_inner) = view;
     self.send_options(settings);
@@ -347,19 +343,19 @@ impl GameDrawView for GameView {
 }
 
 impl GameSoundView for GameView {
-  /// Copied under one short lock, as the world schedules it: a few dozen microseconds at a walking pose.
+  /// Copies under one short lock as the world schedules it: a few dozen microseconds at a walking pose.
   fn report_sound(&self) -> Option<WorldSceneSound> {
     self.lock_world().report_sound(Self::VIEWPORT)
   }
 
-  /// Asks the world under one short lock; a track asked plays from the level's next sound frame.
+  /// Asks the world under one short lock; the track plays from the next level sound frame.
   fn play_music(&self, command: &WorldMusicCommand) -> bool {
     self.lock_world().command_music(Self::VIEWPORT, command)
   }
 }
 
 impl GameWeatherView for GameView {
-  /// Asks the world under one short lock; the world reads a cycle on its workers and plays it from then.
+  /// Asks the world under one short lock; the world reads the cycle on its workers and plays it from then.
   fn play_weather(&self, play: WorldWeatherPlay, transition: WorldWeatherTransition) {
     self.lock_world().play_weather(Self::VIEWPORT, play, transition);
   }
@@ -368,7 +364,7 @@ impl GameWeatherView for GameView {
     self.lock_world().play_weather_effect(Self::VIEWPORT, name);
   }
 
-  /// Read from what the sink kept, never from the world.
+  /// Reads the sink copy, never the world.
   fn get_weather_report(&self) -> Option<WorldWeatherReport> {
     self.weather.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }

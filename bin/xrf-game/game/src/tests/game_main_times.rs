@@ -107,8 +107,8 @@ fn times_an_iteration_with_its_wait_left_out_and_each_part_apart() {
   assert!(lap.get_parts().iter().all(Duration::is_zero));
 }
 
-/// Main-thread times over a whole window: an iteration of 400 µs whose parts took 50 µs each and a build of 900 µs
-/// (the game's side 300, egui's run 450, the tessellation 120), each recorded at a start and again a second on.
+/// Creates main thread times over a whole window: a 400 µs iteration with 50 µs parts and a 900 µs build (game side
+/// 300, egui run 450, tessellation 120), each recorded at a start and a second later.
 fn measured() -> GameMainTimes {
   let mut iterations: GameMainWindow = GameMainWindow::new(&GameMainTimes::ITERATION_NAMES);
   let mut builds: GameMainWindow = GameMainWindow::new(&GameMainTimes::BUILD_NAMES);

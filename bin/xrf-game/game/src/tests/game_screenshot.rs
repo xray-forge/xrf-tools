@@ -25,10 +25,10 @@ use crate::tests::fixtures::{
   wait_screenshot,
 };
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// A writer filing into `folder`, its screenshots and captures both there, waking nobody.
+/// Starts a writer filing screenshots and captures into `folder`, waking nobody.
 fn start_writer(folder: &Path) -> GameScreenshotWriter {
   GameScreenshotWriter::start(
     GameScreenshotFolders {
@@ -40,7 +40,7 @@ fn start_writer(folder: &Path) -> GameScreenshotWriter {
   .expect("the writer's thread starts")
 }
 
-/// The names of the files in `folder`, sorted; none where it was never made.
+/// Returns the sorted file names in `folder`; empty when it was never created.
 fn list_files(folder: &Path) -> Vec<String> {
   let mut names: Vec<String> = fs::read_dir(folder)
     .map(|entries| {

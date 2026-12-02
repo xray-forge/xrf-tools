@@ -9,7 +9,7 @@ fn micros(micros: u64) -> Duration {
   Duration::from_micros(micros)
 }
 
-/// A timing named `name` whose latest, mean and worst were `last`, `mean` and `worst` microseconds.
+/// Creates timing `name` with `last`, `mean` and `worst` in microseconds.
 fn timing(name: &'static str, last: u64, mean: u64, worst: u64) -> LoopTiming {
   LoopTiming {
     name,
@@ -19,7 +19,7 @@ fn timing(name: &'static str, last: u64, mean: u64, worst: u64) -> LoopTiming {
   }
 }
 
-/// The game's tick times after a window of 100 ticks, two of them late.
+/// Creates tick times after a 100-tick window with two late ticks.
 fn measured() -> GameTickTimes {
   GameTickTimes::of(LoopTimings {
     window: Some(100),

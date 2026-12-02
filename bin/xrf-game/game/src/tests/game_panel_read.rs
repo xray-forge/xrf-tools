@@ -11,13 +11,13 @@ use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::state;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// The panels' period between two reads.
+/// Panel period between two reads.
 const PERIOD: Duration = Duration::from_millis(250);
 
-/// A read counting how many times the loop ran it, answering that count.
+/// Read double counting its runs on the loop and answering that count.
 struct CountedRead {
   reads: Arc<AtomicUsize>,
 }
@@ -34,14 +34,14 @@ impl GameRead for CountedRead {
   }
 }
 
-/// A loop stepping `state`.
+/// Starts a loop stepping `state`.
 fn start(state: GameState) -> GameLoop<GameState> {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
   GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, LoopSession::default()).expect("the loop starts")
 }
 
-/// Polls `read` at `at` until its read in flight is answered or lost.
+/// Polls `read` at `at` until the read in flight is answered or lost.
 fn wait_answer(read: &mut GamePanelRead<CountedRead>, at: Instant) {
   let deadline: Instant = Instant::now() + WAIT;
 

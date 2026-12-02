@@ -1,8 +1,8 @@
-/// The ground and the sound of the player's last step, which the next step on the same ground does not repeat.
+/// Ground and sound of the last player step, not repeated by the next step on the same ground.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameLastStep {
-  /// The ground's game material, by its id.
+  /// Ground game material id.
   pub ground: u16,
-  /// Which of the ground's step sounds played.
+  /// Index of the ground step sound played.
   pub sound: usize,
 }

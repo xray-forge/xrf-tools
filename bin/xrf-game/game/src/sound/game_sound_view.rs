@@ -1,12 +1,10 @@
 use xrf_world::{WorldMusicCommand, WorldSceneSound};
 
-/// Where the sound of the level shown is reported and its music steered: the world the view draws, which a test stands
-/// in for.
+/// Source of shown level sound reports and music control: the drawn world, or a test double.
 pub(crate) trait GameSoundView {
-  /// What the level shown schedules, with the scene the audio plays it as; none while the view shows no level.
+  /// Returns what the shown level schedules with its audio scene; `None` while the view shows no level.
   fn report_sound(&self) -> Option<WorldSceneSound>;
 
-  /// Does what `command` asks of the level shown's music, answering whether it could: not with no level shown, nor
-  /// before its sounds are read.
+  /// Applies `command` to the shown level music; returns false with no level shown or before its sounds are read.
   fn play_music(&self, command: &WorldMusicCommand) -> bool;
 }

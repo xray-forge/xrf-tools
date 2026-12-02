@@ -1,21 +1,20 @@
 use crate::view::game_free_flight::GameFreeFlight;
 
-/// What the view follows: whose eyes each drawn frame looks through, apart from who the player controls, which stays
-/// the loop's and the actor's, as X-Ray keeps the entity it draws the view of (`pCurrentViewEntity`) apart from the one
-/// it controls (`pCurrentEntity`). Following anything but the actor sends the loop nothing. A kind is added here and
-/// where `GameViewpoint` asks each kind for its camera; no reader of the camera changes.
+/// View follow target: whose eyes each frame looks through, separate from what the player controls, as X-Ray separates
+/// `pCurrentViewEntity` from `pCurrentEntity`. Following anything but the actor sends the loop nothing. A new kind is
+/// added here and where `GameViewpoint` asks each kind for its camera.
 // todo: follow an object by id, its eyes read from its pose in the loop's frame, once a head bone's pose reaches it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum GameFollowed {
-  /// The actor's eyes: the camera between the two latest ticks at the frame's instant, facing the look.
+  /// Actor eyes: the camera between the two latest ticks at the frame instant, facing the look.
   #[default]
   Actor,
-  /// A free camera flying apart from the actor, which stands where it was.
+  /// Free camera flying apart from the actor, which stays where it was.
   FreeCamera(GameFreeFlight),
 }
 
 impl GameFollowed {
-  /// The kind's name as an agent reads it: `actor` or `free`, as the bridge's `pose` takes it.
+  /// Returns the kind name agents read: `actor` or `free`, as bridge `pose` takes it.
   pub fn get_name(&self) -> &'static str {
     match self {
       Self::Actor => "actor",
@@ -23,7 +22,7 @@ impl GameFollowed {
     }
   }
 
-  /// The free camera's flight, none while the view follows anything else.
+  /// Returns the free camera flight; `None` while the view follows anything else.
   pub fn get_flight(&self) -> Option<&GameFreeFlight> {
     match self {
       Self::FreeCamera(flight) => Some(flight),

@@ -51,44 +51,42 @@ use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::time::game_time::GameTime;
 
-/// What a load opens from its request, before the loop steps anything: the host the run keeps (the tree, its configs
-/// and materials, the audio server), the level as the world shows it, and the game's state on it. It knows nothing of
-/// the window, the renderer's thread or the loop that will step the state.
+/// Everything a load opens before the loop steps: the host (tree, configs, materials, audio server), the world level
+/// source and the game state. It knows nothing of the window, render thread or loop.
 pub struct GameSession {
   pub host: GameHost,
-  /// The level as the world shows it.
+  /// Level source for the world.
   pub source: Arc<dyn WorldLevelSource>,
-  /// The level's environment, the weather presentation plays from, none where it does not read.
+  /// Level environment for weather presentation; `None` when it does not read.
   pub environment: Option<Arc<LevelEnvironment>>,
-  /// The game's state on the level, which the loop takes.
+  /// Game state on the level, taken by the loop.
   pub state: GameState,
-  /// The player's footsteps, which presentation plays from the loop's frames.
+  /// Player footsteps, played by presentation from loop frames.
   pub footsteps: GameFootsteps,
-  /// The tree's own controls, which presentation lays the player's bindings over.
+  /// Tree controls, under the player bindings.
   pub controls: GameControls,
-  /// How the objects standing online look, which presentation stands them in the level by.
+  /// Looks of online objects, used by presentation to place them in the level.
   pub looks: Arc<GameObjectLooks>,
-  /// Where the loop over the state takes its commands and who watches it step: live and unwatched, unless the
-  /// request records the session or replays one. Whom it wakes is set by whoever starts the loop.
+  /// Loop command source and watcher: live and unwatched unless the request records or replays. The loop starter sets
+  /// whom it wakes.
   pub loop_session: LoopSession<GameState>,
-  /// The recording the request asked for, the file written or replayed, so presentation can say which; none for a
-  /// live session.
+  /// Requested recording, so presentation can name the file; `None` for a live session.
   pub recording: Option<GameRecordingRequest>,
-  /// The level's name, as the request names it.
+  /// Level name from the request.
   pub level: String,
 }
 
 impl GameSession {
-  /// How many lines of issues the simulation's configs log before counting the rest.
+  /// Maximum simulation config issue lines logged before the rest are only counted.
   const LOGGED_ISSUES: usize = 10;
 
-  /// Opens what `request` asks on `tree`, mounted already: the level, the game on it and the level's physics, read at
-  /// once on `pool`, each stage reported to `progress` as it begins and ends.
+  /// Opens what `request` asks on the mounted `tree`: level, game and level physics, read in parallel on `pool` with
+  /// each stage reported to `progress`.
   ///
   /// # Errors
   ///
-  /// Returns why it cannot: a level the tree does not hold (with the levels it holds), or a level, spawn, config or
-  /// collision that does not read.
+  /// Returns an error for a level the tree lacks (listing the levels it has) or an unreadable level, spawn, config or
+  /// collision.
   pub(crate) fn open(
     request: &GameLoadRequest,
     tree: GameTree,
@@ -197,9 +195,8 @@ impl GameSession {
     })
   }
 
-  /// The loop session `request` asks for: one recorded to its file, one stepping its recording again with each digest
-  /// checked, or a live one nothing watches; held by the developer's pause from its start where the request starts
-  /// paused.
+  /// Creates the loop session `request` asks for: recorded, replayed with digest checks, or live and unwatched. It
+  /// starts under the developer pause when the request says so.
   fn open_loop_session(request: &GameLoadRequest) -> XrfResult<LoopSession<GameState>> {
     let session: LoopSession<GameState> = match &request.recording {
       None => LoopSession::default(),
@@ -216,7 +213,7 @@ impl GameSession {
     })
   }
 
-  /// Logs up to [`Self::LOGGED_ISSUES`] of `issues` under `subject`, and how many more there are.
+  /// Logs up to [`Self::LOGGED_ISSUES`] of `issues` under `subject`, and the count of the rest.
   fn log_issues<T: Display>(subject: &str, issues: impl ExactSizeIterator<Item = T>) {
     let count: usize = issues.len();
 
@@ -229,11 +226,11 @@ impl GameSession {
     }
   }
 
-  /// Every hook point the game's systems declare, each holding its system's own behaviour until a script replaces it.
+  /// Creates every hook point the game systems declare, each holding its system default until a script replaces it.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error where two systems declare one point.
+  /// Returns an invalid error when two systems declare one point.
   pub(crate) fn create_hooks() -> XrfResult<HookRegistry> {
     let mut hooks: HookRegistry = HookRegistry::default();
 
@@ -243,9 +240,9 @@ impl GameSession {
     Ok(hooks)
   }
 
-  /// What a new game starts with beside the player's movement: the spawn's objects and the simulation's start squads,
-  /// the player's record among them, and A-Life by the tree's `[alife]` over the spawn's graph and the simulation's
-  /// configs, the game on the level named `level_name`, every draw keyed by `seed`.
+  /// Reads what a new game starts with besides player movement: spawn objects and simulation start squads including the
+  /// player, and A-Life from the tree `[alife]` over the spawn graph and simulation configs. The game starts on
+  /// `level_name` with every draw keyed by `seed`.
   fn read_start(tree: &GameTree, level_name: &str, seed: u64) -> XrfResult<GameStart> {
     let started: Instant = Instant::now();
     let spawn: GameSpawn = tree.read_spawn()?;
@@ -379,11 +376,11 @@ impl GameSession {
     })
   }
 
-  /// The player's object: the spawn's actor, as X-Ray's new game spawns it, or one made where the spawn holds none.
+  /// Finds the player object: the spawn actor, as X-Ray spawns it for a new game, or a new one when the spawn has none.
   ///
   /// # Errors
   ///
-  /// Returns why no actor can be made: the object id space is spent.
+  /// Returns an error when the object id space is exhausted.
   fn find_player(objects: &mut ObjectRegistry) -> XrfResult<ObjectId> {
     if let Some((id, _)) = objects
       .get_records()
@@ -414,8 +411,8 @@ impl GameSession {
       .ok_or_else(|| XrfError::new_unexpected_error("no object id is left for the player"))
   }
 
-  /// The physics world of the level `level_name`: its collision form, a mesh for each of its game `materials`, which
-  /// takes a second or two for a large level, so it is built beside the rest of the level.
+  /// Reads the physics world of `level_name` with a mesh per game material. It takes a second or two for a large level,
+  /// so it is built in parallel with the rest.
   fn read_physics(tree: &GameTree, level_name: &str, materials: &GameMtlFile) -> XrfResult<PhysicsWorld> {
     let started: Instant = Instant::now();
     let collision: LevelCformGeometry = tree.read_collision(level_name)?;
@@ -433,8 +430,8 @@ impl GameSession {
     Ok(world)
   }
 
-  /// What A-Life reads: the spawn's graph and patrols, and the simulation's configs, read from `configs` for the smart
-  /// terrains the spawn places.
+  /// Builds the A-Life input: spawn graph and patrols, and simulation configs from `configs` for the spawn smart
+  /// terrains.
   fn read_alife_data(configs: &GameConfigs, spawn: GameSpawn) -> AlifeData {
     let started: Instant = Instant::now();
     let levels: Vec<String> = spawn

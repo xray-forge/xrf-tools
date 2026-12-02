@@ -9,108 +9,104 @@ use xrf_renderer::{
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 
-/// What the graphics panel shows, as an agent reads it from the latest frame report: the sections asked, named in
-/// `sections`, how fast the frames came, then each section's fields borrowed from the report as it serializes. Every
-/// field is present: one of a section not asked is null, and one asked but not known is null with its reason beside
-/// it. The frame times come as their summary over the seconds asked, as `frame_times` says it, never as the report's
-/// per-frame lists. The report's own sections keep the renderer's names: its phases and passes are milliseconds a
-/// frame, its memory bytes.
+/// Graphics panel as agents read it from the latest frame report: the asked `sections`, frame rate, then each section's
+/// fields borrowed from the report. Every field is present: null when its section was not asked, or null with a reason
+/// when unknown. Frame times come as a summary over the asked seconds; report sections keep renderer names, with phases
+/// and passes in milliseconds per frame and memory in bytes.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameFrameReading<'a> {
-  /// The sections answered, by the names a read takes.
+  /// Sections answered, by read names.
   pub sections: &'a [GameFrameSection],
-  /// Why every field is null: no frame reported yet; null once one was.
+  /// Reason every field is null because no frame was reported yet; null once one was.
   pub report_absent: Option<&'static str>,
-  /// Frames a second over the report's span.
+  /// Frames per second over the report span.
   pub frames_per_second: Option<f32>,
-  /// The mean frame time over the report's span.
+  /// Mean frame time over the report span.
   pub frame_time_ms: Option<f32>,
-  /// The slowest frame time over the report's span.
+  /// Slowest frame time over the report span.
   pub frame_time_max_ms: Option<f32>,
-  /// `times`: the frames over the seconds asked.
+  /// `times`: frame time summary over the asked seconds.
   pub frame_times: Option<GameFrameTimesSummary>,
-  /// Why the frame times are null though asked: no frame was reported in the seconds asked.
+  /// Reason the asked frame times are null: no frame was reported in the asked seconds.
   pub frame_times_absent: Option<&'static str>,
-  /// `phases`: the render thread's phases.
+  /// `phases`: render thread phases.
   pub phases: Option<&'a RenderFramePhases>,
-  /// `phases`: the render thread's own work a frame.
+  /// `phases`: render thread CPU time per frame.
   pub cpu_time_ms: Option<f32>,
-  /// `phases`: the GPU's work a frame.
+  /// `phases`: GPU time per frame.
   pub gpu_time_ms: Option<f32>,
-  /// Why the GPU's time is null though asked: the GPU does not time frames here.
+  /// Reason the asked GPU time is null: the GPU does not time frames here.
   pub gpu_time_absent: Option<&'static str>,
-  /// `groups`: what each encode group cost, in the order the frame records them.
+  /// `groups`: cost per encode group, in frame recording order.
   pub groups: Option<&'a [RenderGroupCost]>,
-  /// `passes`: whether passes are timed on the GPU.
+  /// `passes`: whether passes are GPU-timed.
   pub is_gpu_timed: Option<bool>,
-  /// `passes`: what each pass cost while they are timed.
+  /// `passes`: cost per pass while timed.
   pub passes: Option<&'a [RenderPassCost]>,
-  /// `sizes`: the window's width.
+  /// `sizes`: window width.
   pub width_px: Option<u32>,
-  /// `sizes`: the window's height.
+  /// `sizes`: window height.
   pub height_px: Option<u32>,
-  /// `sizes`: the width the frame renders at.
+  /// `sizes`: render width.
   pub render_width_px: Option<u32>,
-  /// `sizes`: the height the frame renders at.
+  /// `sizes`: render height.
   pub render_height_px: Option<u32>,
-  /// `sizes`: the width the frame resolves to.
+  /// `sizes`: output width after resolve.
   pub output_width_px: Option<u32>,
-  /// `sizes`: the height the frame resolves to.
+  /// `sizes`: output height after resolve.
   pub output_height_px: Option<u32>,
-  /// `sizes`: what smooths the frame.
+  /// `sizes`: antialiasing method.
   pub antialiasing: Option<RenderAntialiasing>,
-  /// `sizes`: whether DLSS reconstructs its rays.
+  /// `sizes`: whether DLSS ray reconstruction is on.
   pub is_ray_reconstructed: Option<bool>,
-  /// `sizes`: whether DLSS is there.
+  /// `sizes`: DLSS availability.
   pub dlss: Option<RenderDlssAvailability>,
-  /// `sizes`: whether its ray reconstruction is there.
+  /// `sizes`: DLSS ray reconstruction availability.
   pub ray_reconstruction: Option<RenderDlssAvailability>,
-  /// `sizes`: whether the GPU has ray queries.
+  /// `sizes`: whether the GPU supports ray queries.
   pub has_ray_queries: Option<bool>,
-  /// `sizes`: the graphics API drawn with.
+  /// `sizes`: graphics API.
   pub backend: Option<RenderBackend>,
-  /// `sizes`: the GPU's name.
+  /// `sizes`: GPU name.
   pub adapter: Option<&'a str>,
-  /// `counts`: the level's static draws against their room.
+  /// `counts`: level static draws against capacity.
   pub static_draws: Option<&'a RenderStaticReport>,
-  /// `counts`: the level's lights against their room.
+  /// `counts`: level lights against capacity.
   pub lights: Option<&'a RenderLightsReport>,
-  /// `counts`: the level's particles against their room.
+  /// `counts`: level particles against capacity.
   pub particles: Option<&'a RenderParticlesReport>,
-  /// `counts`: the other drawables against their room.
+  /// `counts`: other drawables against capacity.
   pub drawables: Option<&'a [RenderDrawableReport]>,
-  /// `counts`: what the sectors took to find a frame.
+  /// `counts`: sector search time per frame.
   pub sector_time_ms: Option<f32>,
-  /// `memory`: what the renderer holds of the GPU's memory, by section.
+  /// `memory`: renderer GPU memory by section.
   pub memory: Option<&'a RenderMemoryReport>,
-  /// `memory`: the bytes the process has committed of its own memory as the readout shows them, null where they could
-  /// not be read.
+  /// `memory`: process private commit in bytes as the readout shows it; null when it could not be read.
   pub process_committed_bytes: Option<u64>,
-  /// `memory`: the bytes of the process's own resident now (its private working set) as the readout shows them, null
-  /// where they could not be read.
+  /// `memory`: process private working set in bytes as the readout shows it; null when it could not be read.
   pub process_working_set_bytes: Option<u64>,
-  /// `graph`: what the frame graph made of its latest frame.
+  /// `graph`: frame graph report of the latest frame.
   pub graph: Option<&'a RenderGraphReport>,
-  /// Why the graph is null though asked: the frame graph has drawn no frame yet.
+  /// Reason the asked graph is null: the frame graph has drawn no frame yet.
   pub graph_absent: Option<&'static str>,
 }
 
 impl<'a> GameFrameReading<'a> {
-  /// Why a reading has no fields: no report yet.
+  /// Reason a reading has no fields before the first report.
   pub(crate) const NO_FRAME: &'static str = "no frame reported yet";
 
-  /// Why the frame times asked are null.
+  /// Reason the asked frame times are null.
   const NO_TIMES: &'static str = "no frame was reported in the seconds asked";
 
-  /// Why the GPU's time asked is null.
+  /// Reason the asked GPU time is null.
   const NO_GPU_TIME: &'static str = "the GPU does not time frames here";
 
-  /// Why the graph asked is null.
+  /// Reason the asked graph is null.
   const NO_GRAPH: &'static str = "the frame graph has drawn no frame yet";
 
-  /// The reading of `report`'s `sections`, none before the first, the frame times as `frame_times` sums them, the
-  /// process's memory as last read.
+  /// Creates the reading of `sections` of `report` (absent before the first), with frame times summarized from
+  /// `frame_times` and the last read process memory.
   pub(crate) fn of(
     report: Option<&'a RenderFrameReport>,
     frame_times: Option<GameFrameTimesSummary>,

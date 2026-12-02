@@ -7,37 +7,35 @@ use crate::time::game_clock::GameClock;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_shown::GameWeatherShown;
 
-/// What the weather and time panel shows, as an agent reads it: the latest frame's tick, time of day (as a clock shows
-/// it and in game seconds since midnight) and factor, the cycle and effect presentation last asked, the level's offered
-/// cycles and the game's effects, and the view's weather report as the world serializes it, its mix in `current`, or
-/// why there is no report yet.
+/// Weather and time panel as agents read it: latest frame tick, time of day and factor, cycle and effect last asked,
+/// offered cycles and game effects, and the view weather report with its mix in `current`, or why there is none yet.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameWeatherReading<'a> {
-  /// The latest frame's tick, null before the first.
+  /// Latest frame tick; null before the first.
   pub tick: Option<u64>,
-  /// The time of day as a clock shows it, null before the first frame.
+  /// Time of day as a clock shows it; null before the first frame.
   pub time_of_day: Option<String>,
-  /// The time of day in game seconds since midnight, null before the first frame.
+  /// Time of day in game seconds since midnight; null before the first frame.
   pub time_of_day_s: Option<f32>,
-  /// Game seconds a real second, null before the first frame.
+  /// Game seconds per real second; null before the first frame.
   pub time_factor: Option<f32>,
-  /// The cycle last asked to play, null where the level offers none the game has.
+  /// Cycle last asked to play; null where the level offers none the game has.
   pub cycle: Option<&'a str>,
-  /// The effect last asked to play, null where none was, it was stopped or the cycle changed.
+  /// Effect last asked to play; null when none was, it was stopped or the cycle changed.
   pub effect: Option<&'a str>,
-  /// The cycles the level offers.
+  /// Cycles the level offers.
   pub offered: &'a [String],
-  /// The game's effects.
+  /// Game weather effects.
   pub effects: &'a [String],
-  /// The view's weather report as the world serializes it, null before the view's first.
+  /// View weather report as the world serializes it; null before the first.
   pub report: Option<&'a WorldWeatherReport>,
-  /// Why the report is null, null where there is one.
+  /// Reason the report is null; null when there is one.
   pub report_absent: Option<&'static str>,
 }
 
 impl<'a> GameWeatherReading<'a> {
-  /// The reading of what `shown` holds and `weather` asked.
+  /// Creates the reading of `shown` and `weather`.
   pub(crate) fn of(shown: &'a GameWeatherShown, weather: &'a GameWeather) -> Self {
     let frame: Option<&LoopFrame<GameFrame>> = shown.frame.as_deref();
 

@@ -1,22 +1,21 @@
 use crate::input::game_binding_press::GameBindingPress;
 
-/// What a screenshot holds: the world alone, drawn again by the renderer's own screenshot with no overlay, no outline
-/// of the inspected object and no layer over it (the developer's readouts, panels, bar, toast and notice all left
-/// out), or the frame as the window presents it, the developer layer and what the tools draw into the view included.
+/// Screenshot content: the world alone, redrawn by the renderer screenshot without overlays, outline or developer
+/// layer, or the frame the window presents, with the developer layer and tool drawing.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) enum GameScreenshotKind {
-  /// The world alone, as a player keeps it.
+  /// World alone, as a player keeps it.
   #[default]
   Clean,
-  /// The frame the window presents, the developer's tools and all.
+  /// Presented window frame, developer tools included.
   Tools,
 }
 
 impl GameScreenshotKind {
-  /// Every kind, as the console names them.
+  /// Every kind, as the console lists them.
   pub(crate) const ALL: [Self; 2] = [Self::Clean, Self::Tools];
 
-  /// Its name, as the console's `screenshot` takes it and the metadata writes it.
+  /// Returns the name console `screenshot` takes and the metadata writes.
   pub(crate) fn get_name(self) -> &'static str {
     match self {
       Self::Clean => "clean",
@@ -24,7 +23,7 @@ impl GameScreenshotKind {
     }
   }
 
-  /// What it holds, as completion hints it.
+  /// Returns the content description for completion hints.
   pub(crate) fn describe(self) -> &'static str {
     match self {
       Self::Clean => "the world alone",
@@ -32,14 +31,13 @@ impl GameScreenshotKind {
     }
   }
 
-  /// The kind named `name`, none for a name no kind has.
+  /// Returns the kind named `name`; `None` for an unknown name.
   pub(crate) fn of_name(name: &str) -> Option<Self> {
     Self::ALL.into_iter().find(|kind| kind.get_name() == name)
   }
 
-  /// The kind a bound key's `press` takes, none for a press that is no screenshot or while the drawer is open
-  /// (`is_drawer_open`), whose line has the keyboard: the frame with the tools while tools mode shows them
-  /// (`is_tools`), else the world alone.
+  /// Returns the kind for a bound key `press`: `Tools` while tools mode shows them (`is_tools`), else `Clean`. `None`
+  /// when the press is no screenshot or the drawer is open (`is_drawer_open`) and has the keyboard.
   pub(crate) fn of_key(press: GameBindingPress, is_drawer_open: bool, is_tools: bool) -> Option<Self> {
     if press != GameBindingPress::Screenshot || is_drawer_open {
       return None;
@@ -48,7 +46,7 @@ impl GameScreenshotKind {
     Some(if is_tools { Self::Tools } else { Self::Clean })
   }
 
-  /// Whether the picture holds the developer layer and what the tools draw into the view.
+  /// Returns whether the picture includes the developer layer and tool drawing.
   pub(crate) fn is_tools(self) -> bool {
     self == Self::Tools
   }

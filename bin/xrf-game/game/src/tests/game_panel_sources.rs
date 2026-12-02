@@ -13,7 +13,7 @@ use crate::developer::game_panel_sources::GamePanelSources;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::create_lent;
 
-/// A source that writes what it is asked to do into a shared journal, and asks one console line once.
+/// Source double that writes each call into a shared journal and asks one console line once.
 struct JournalSource {
   view: Box<dyn DeveloperPanel>,
   journal: Rc<RefCell<Vec<String>>>,
@@ -57,7 +57,7 @@ impl GamePanelSource for JournalSource {
   }
 }
 
-/// A journal source for each panel, in their kinds' order, writing into `journal`.
+/// Creates a journal source per panel, in kind order, writing into `journal`.
 fn create_journaled(journal: &Rc<RefCell<Vec<String>>>) -> GamePanelSources {
   GamePanelSources::of(vec![
     Box::new(JournalSource::new(Box::new(DeveloperGraphicsPanel::default()), journal)),
@@ -73,7 +73,7 @@ fn fill(sources: &mut GamePanelSources, open: &BTreeSet<DeveloperPanelKind>) {
   sources.fill(open, &create_lent(&store, &frame_times));
 }
 
-/// The kinds of the views `sources` lends a build with `open`, in the order lent.
+/// Returns the kinds of views `sources` lends a build with `open`, in lend order.
 fn lend_kinds(sources: &mut GamePanelSources, open: &BTreeSet<DeveloperPanelKind>) -> Vec<DeveloperPanelKind> {
   sources.get_views_mut(open).iter().map(|view| view.get_kind()).collect()
 }

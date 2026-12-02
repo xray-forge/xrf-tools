@@ -14,7 +14,7 @@ use crate::state::game_state::GameState;
 use crate::tests::fixtures::{console, run_line, start_loop, state, wait_line};
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// The tests' game with every hook point the game registers at its start.
+/// Creates the test game with every hook point the game registers at start.
 fn hooked() -> GameState {
   GameState {
     hooks: GameSession::create_hooks().expect("the game's hooks"),
@@ -22,7 +22,7 @@ fn hooked() -> GameState {
   }
 }
 
-/// The words of each line of `answer`: a point's name, kind and whether it holds its default.
+/// Splits each line of `answer` into words: point name, kind and default state.
 fn split_lines(answer: &ConsoleAnswer) -> Vec<Vec<String>> {
   answer
     .lines

@@ -1,8 +1,7 @@
 use xrf_game_alife::AlifeEvent;
 use xrf_game_movement::MovementEvent;
 
-/// What the game's state tells presentation once, in the order its systems told it, each routed from the system that
-/// told it.
+/// One-off event the game state tells presentation, in the order its systems told it, routed by system.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum GameEvent {
   Movement(MovementEvent),

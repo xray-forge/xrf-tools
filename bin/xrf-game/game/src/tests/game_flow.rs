@@ -15,10 +15,10 @@ use crate::run::game_flow_stage::GameFlowStage;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// A load of a tree that is not there, which fails once its thread tries to mount it.
+/// Creates a load of a missing tree, which fails once its thread tries to mount it.
 fn request() -> GameLoadRequest {
   GameLoadRequest {
     tree: std::env::temp_dir().join(format!("xrf-game-no-tree-{}", std::process::id())),
@@ -30,7 +30,7 @@ fn request() -> GameLoadRequest {
   }
 }
 
-/// Notes that it was woken.
+/// Waker double that notes it was woken.
 struct NotingWake(Arc<AtomicBool>);
 
 impl Wake for NotingWake {

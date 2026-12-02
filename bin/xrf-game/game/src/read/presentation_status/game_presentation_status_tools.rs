@@ -5,22 +5,21 @@ use xrf_game_objects::ObjectId;
 
 use crate::developer::game_panels::GamePanels;
 
-/// The developer's tools as the screen shows them: whether tools mode is on, the panels open, the object inspected and
-/// whether the console's drawer is open.
+/// Developer tools as the screen shows them: tools mode, open panels, inspected object and console drawer.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GamePresentationStatusTools {
   /// Whether tools mode is on.
   pub is_on: bool,
-  /// The panels held open.
+  /// Open panels.
   pub panels: BTreeSet<DeveloperPanelKind>,
-  /// The object the open inspector shows, none while it is shut or shows none: what the outline marks in the view.
+  /// Object the open inspector shows and the view outlines; `None` while it is closed or empty.
   pub inspected: Option<ObjectId>,
-  /// Whether the console's drawer is open.
+  /// Whether the console drawer is open.
   pub is_drawer_open: bool,
 }
 
 impl GamePresentationStatusTools {
-  /// The tools as `panels` hold them.
+  /// Reads the tools state from `panels`.
   pub(crate) fn read(panels: &GamePanels) -> Self {
     Self {
       is_on: panels.is_tools(),

@@ -13,80 +13,76 @@ use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
 
-/// What a screenshot shows and where the game stood as it was asked, written into its file as one JSON text and
-/// answered to the bridge's capture, by the rules every reading holds: camelCase, a value not known `null` and
-/// present, why it is absent a named `...Absent` text beside it, and every number naming its unit or plainly a count,
-/// an id or a tick. Rendered from where the game stands (`GamePresentationStatus`), read on the main thread as the shot
-/// is asked, never of the loop, so a shot paused, flying or replaying is marked as it stands, in the fields the status
-/// read and the readout read too; its tick, day and elapsed time are the loop's latest frame's. No path and no user
-/// name, so the recording's file is left out.
+/// Screenshot metadata written into the file as JSON and returned to bridge captures, following reading rules:
+/// camelCase, unknown values present as `null` with a named `...Absent` reason, and units in number names. Rendered
+/// from `GamePresentationStatus` on the main thread at the request, so it shares fields with the status read and
+/// readout; tick, day and elapsed time come from the latest loop frame. It holds no paths or user names, so the
+/// recording file is left out.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameScreenshotMetadata {
-  /// `clean`, the world alone, or `tools`, the frame the window presents.
+  /// `clean` for the world alone, or `tools` for the presented frame.
   pub kind: &'static str,
-  /// The level shown, null while no game runs.
+  /// Shown level; null while no game runs.
   pub level: Option<String>,
-  /// When it was asked, in UTC, as RFC 3339 to the millisecond.
+  /// Request time in UTC, as RFC 3339 to the millisecond.
   pub taken_at_utc: String,
-  /// Why the game's own fields are null: no game runs yet, as the load shows.
+  /// Reason the game fields are null: no game runs yet.
   pub game_absent: Option<&'static str>,
-  /// The tick of the loop's latest frame.
+  /// Tick of the latest loop frame.
   pub tick: Option<u64>,
-  /// The time of day as a clock shows it, `hh:mm`.
+  /// Time of day as `hh:mm`.
   pub time_of_day: Option<String>,
-  /// The time of day in game seconds since midnight.
+  /// Time of day in game seconds since midnight.
   pub time_of_day_s: Option<f32>,
-  /// Game seconds a real second.
+  /// Game seconds per real second.
   pub time_factor: Option<f32>,
   /// Game milliseconds since the game began.
   pub game_elapsed_ms: Option<u64>,
-  /// The seed the game was made with.
+  /// Seed the game was created with.
   pub seed: Option<u64>,
   /// Whether the loop stood still, paused or between steps.
   pub is_paused: Option<bool>,
-  /// Whether a recorded session replayed.
+  /// Whether a recorded session was replaying.
   pub is_replaying: Option<bool>,
-  /// The weather cycle last asked to play.
+  /// Weather cycle last asked to play.
   pub weather_cycle: Option<String>,
-  /// What the view followed: `actor` or `free`.
+  /// View target: `actor` or `free`.
   pub view: &'static str,
-  /// The camera the picture was drawn through, the actor's eyes or the free camera, as the view drew it then.
+  /// Camera the picture was drawn through, actor eyes or free camera.
   pub camera: Option<GameCameraReading>,
-  /// Whether the developer layer is in the picture: its readouts, panels, bar, toast and notice.
+  /// Whether the picture includes the developer layer: readouts, panels, bar, toast and notice.
   pub is_developer_layer_shown: bool,
-  /// What the developer's tools drew into the view, by the names `draw` takes, whether or not the picture holds it.
+  /// Overlays the developer tools drew into the view, by `draw` names, whether or not the picture holds them.
   pub drawn: Vec<&'static str>,
-  /// Whether the picture holds what the view draws over the world: the `drawn` kinds, the level's volumes, the
-  /// inspected object's outline and the actor's marker. A clean shot holds none of them.
+  /// Whether the picture includes view drawing over the world: `drawn` kinds, level volumes, inspected object outline
+  /// and actor marker. A clean shot holds none.
   pub is_drawn_shown: bool,
-  /// The picture the view showed, by the name `debug_view` takes, `off` for the normal one: either kind of shot shows
-  /// it, as it is the picture itself.
+  /// Debug view shown, by `debug_view` name, or `off`; both kinds show it, as it is the picture itself.
   pub debug_view: &'static str,
-  /// The width the view was drawn at, in device pixels.
+  /// View width in device pixels.
   pub drawn_width_px: Option<u32>,
-  /// The height the view was drawn at, in device pixels.
+  /// View height in device pixels.
   pub drawn_height_px: Option<u32>,
-  /// The width the scene was rendered at, before any upscaling.
+  /// Scene render width before upscaling.
   pub render_width_px: Option<u32>,
-  /// The height the scene was rendered at, before any upscaling.
+  /// Scene render height before upscaling.
   pub render_height_px: Option<u32>,
-  /// What smoothed the frame, and upscaled it where it resolves temporally.
+  /// Antialiasing method, which also upscales when temporal.
   pub antialiasing: Option<RenderAntialiasing>,
-  /// Why the sizes and the antialiasing are null: the renderer reported no frame yet.
+  /// Reason sizes and antialiasing are null: the renderer reported no frame yet.
   pub frame_report_absent: Option<&'static str>,
-  /// The game's version.
+  /// Game version.
   pub version: &'static str,
-  /// How the game was built: `debug` (with debug assertions, as the development profiles are) or `release`.
+  /// Build profile: `debug` (debug assertions on, as in development profiles) or `release`.
   pub build_profile: &'static str,
 }
 
 impl GameScreenshotMetadata {
-  /// Why the frame's fields are null.
+  /// Reason the frame fields are null.
   const NO_FRAME_REPORT: &'static str = "the renderer reported no frame yet";
 
-  /// What a shot of `kind` shows, with the renderer's latest frame `report`, and where the game stands, `status`, as
-  /// the shot was asked.
+  /// Creates the metadata of a `kind` shot from the latest frame `report` and the game `status` at the request.
   pub(crate) fn of(
     status: &GamePresentationStatus,
     report: Option<&RenderFrameReport>,

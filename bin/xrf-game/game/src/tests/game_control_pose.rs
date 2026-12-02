@@ -13,17 +13,17 @@ use crate::state::game_state::GameState;
 use crate::tests::fixtures::state;
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// A loop stepping the tests' field in `session`.
+/// Starts a loop stepping the test field in `session`.
 fn start(session: LoopSession<GameState>) -> GameLoop<GameState> {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
   GameLoop::start(LoopStepper::new(clock.get_step(), state()), clock, session).expect("the loop starts")
 }
 
-/// A loop replaying a recorded session of no commands for far longer than any test runs.
+/// Starts a loop replaying a command-free recording longer than any test runs.
 fn start_replaying() -> GameLoop<GameState> {
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 

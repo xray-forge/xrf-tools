@@ -16,7 +16,7 @@ fn event(kind: PlatformEventKind) -> PlatformEvent {
   }
 }
 
-/// A frame's worth of what the window delivers: its own news among a player's keys, text, mouse and focus.
+/// Returns a frame of window events: window news among player keys, text, mouse and focus.
 fn delivered() -> Vec<PlatformEvent> {
   vec![
     event(PlatformEventKind::Key {
@@ -129,7 +129,7 @@ const RIGHT_CONTROL: u16 = 228;
 const RIGHT_SHIFT: u16 = 229;
 const W: u16 = 26;
 
-/// The window's key `scancode` pressed or let go, a repeat where `is_repeat`.
+/// Creates a window key event for `scancode` pressed or released, repeated when `is_repeat`.
 fn key(scancode: u16, is_down: bool, is_repeat: bool) -> PlatformEvent {
   event(PlatformEventKind::Key {
     scancode: PlatformScancode(scancode),
@@ -138,7 +138,7 @@ fn key(scancode: u16, is_down: bool, is_repeat: bool) -> PlatformEvent {
   })
 }
 
-/// What `window_input` lets through of `events`, the window's as delivered, and whether they asked it back.
+/// Returns the `events` `window_input` lets through and whether they asked for input back.
 fn pass(window_input: &mut GameWindowInput, mut events: Vec<PlatformEvent>) -> (Vec<PlatformEvent>, bool) {
   let is_taken_back: bool = window_input.filter(&mut events);
 

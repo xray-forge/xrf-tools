@@ -10,19 +10,18 @@ use crate::read::inspect::game_inspect_report::GameInspectReport;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 use crate::state::game_state::GameState;
 
-/// The inspect read: one object of the registry, by its id or by the slot it stands in, copied with its relations and
-/// its rows of the schedule and concern tables, what it holds and a squad's members bounded. The inspector asks it, and
-/// the console's `inspect`, which answers who the object is.
+/// Inspect read of one registry object by id or slot, with relations, schedule and concern rows, and bounded children
+/// and squad members. Asked by the inspector and by console `inspect`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct GameInspectRead {
   pub target: GameInspectTarget,
 }
 
 impl GameInspectRead {
-  /// How many of what an object holds, or of a squad's members, a read lists.
+  /// Maximum children or squad members listed per read.
   const LISTED: usize = 50;
 
-  /// The id of the object standing in `slot` now, whatever its generation; none for a slot holding none.
+  /// Returns the id of the object in `slot` now, whatever its generation; `None` for an empty slot.
   fn find_in_slot(objects: &ObjectRegistry, slot: u32) -> Option<ObjectId> {
     objects
       .get_records()
@@ -32,7 +31,7 @@ impl GameInspectRead {
       .filter(|id| id.get_index() == slot)
   }
 
-  /// Object `id` as `objects` holds it, none where it holds no such object.
+  /// Copies object `id` from `objects`; `None` when there is no such object.
   fn copy(objects: &ObjectRegistry, id: ObjectId) -> Option<GameInspectObject> {
     let record: &ObjectRecord = objects.get_records().get(id)?;
     let squad: Option<ObjectId> = objects.get_members().get(id).map(|member| member.group);
@@ -77,7 +76,7 @@ impl GameRead for GameInspectRead {
     }
   }
 
-  /// Who the object is in one line, or why there is none.
+  /// Returns the object summary line, or why there is none.
   fn describe(report: GameInspectReport) -> ConsoleAnswer {
     match &report.object {
       Some(object) => ConsoleAnswer::succeed(vec![object.describe_summary()]),

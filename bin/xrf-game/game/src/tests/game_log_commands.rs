@@ -10,7 +10,7 @@ use crate::developer::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::tests::fixtures::lend_play;
 
-/// The console over `levels`, as play holds it with no game running.
+/// Console over `levels`, as play holds it with no game running.
 struct Console {
   console: GameConsole,
   store: GameSettingsStore,

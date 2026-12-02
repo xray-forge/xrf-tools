@@ -1,4 +1,4 @@
-//! The kinds' shapes as the renderer draws them: places mirrored into its space, colours by kind.
+//! Overlay shapes per kind as the renderer draws them: positions mirrored into renderer space and colours by kind.
 
 use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderOverlay, RenderOverlaySegment};

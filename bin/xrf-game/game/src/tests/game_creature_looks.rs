@@ -1,6 +1,6 @@
-//! The looks of the creatures the game creates: a monster stands as its section's visual, a stalker as its specific
-//! character's, a spawned trader keeps its packet's look with its character's visual, and a look is never taken by a
-//! later object of the same slot.
+//! Looks of created creatures: monsters use their section visual, stalkers their specific character visual, spawned
+//! traders keep their packet look with the character visual, and a look never passes to a later object in the same
+//! slot.
 
 use std::sync::Arc;
 
@@ -17,11 +17,11 @@ use crate::look::game_object_look::GameObjectLook;
 use crate::look::game_object_looks::GameObjectLooks;
 use crate::look::game_rest_poses::GameRestPoses;
 
-/// The sections the creatures below are built from.
+/// Sections of the creatures below.
 const SECTIONS: &str = "[dog_weak]\nvisual = monsters\\dog\\dog_red.ogf\n\n[stalker_novice]\nvisual = \
                         actors\\stalker_hero\\stalker_hero_1\ncharacter_profile = stalker_novice\n";
 
-/// The characters the stalkers below are picked as.
+/// Characters the stalkers below are picked as.
 const CHARACTERS: &str = r#"<xml>
   <specific_character id="novice_1">
     <class>novice</class>
@@ -65,7 +65,7 @@ fn assign(objects: &mut ObjectRegistry, id: ObjectId, character: &str) {
   );
 }
 
-/// The creatures' looks of `objects`, with no spawned looks beside them.
+/// Lists the creature looks of `objects` without spawned looks.
 fn list(objects: &ObjectRegistry, sections: &Ltx) -> GameObjectLooks {
   GameObjectLooks::new(GameCreatureLooks::list(
     objects,
@@ -76,7 +76,7 @@ fn list(objects: &ObjectRegistry, sections: &Ltx) -> GameObjectLooks {
   ))
 }
 
-/// A record of `section` and `class` carrying `spawn_id`.
+/// Creates a record of `section` and `class` with `spawn_id`.
 fn record(section: &str, class: ClsId, spawn_id: u16) -> ObjectRecord {
   ObjectRecord {
     section: String::from(section),
@@ -196,8 +196,8 @@ fn rests_each_kind_of_creature_in_its_classs_cycle_and_anything_else_in_its_own_
   ));
 }
 
-/// A registry holding a squad of `count` created dogs, and a lone created dog in no squad; answers the members and the
-/// lone dog.
+/// Creates a registry with a squad of `count` created dogs and a lone created dog; returns the members and the lone
+/// dog.
 fn squad_of(count: usize) -> SquadFixture {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let squad: ObjectId = objects
@@ -222,14 +222,14 @@ fn squad_of(count: usize) -> SquadFixture {
   SquadFixture { objects, members, lone }
 }
 
-/// A registry with a squad's members and a lone creature.
+/// Registry with squad members and a lone creature.
 struct SquadFixture {
   objects: ObjectRegistry,
   members: Vec<ObjectId>,
   lone: ObjectId,
 }
 
-/// The offsets `objects`' looks draw `ids` at.
+/// Returns the offsets the looks of `objects` draw `ids` at.
 fn list_offsets(objects: &ObjectRegistry, ids: &[ObjectId]) -> Vec<Vec3> {
   let sections: Ltx = Ltx::read_from_str(SECTIONS).expect("sections");
   let looks: GameObjectLooks = list(objects, &sections);

@@ -2,15 +2,15 @@ use std::time::Duration;
 
 use xrf_world::WorldSoundMusicReport;
 
-/// How the level's music is said, by the console's `music` and the audio panel alike, so the two cannot drift.
+/// Level music text shared by console `music` and the audio panel, so the two cannot drift.
 pub(crate) struct GameMusicReportText;
 
 impl GameMusicReportText {
-  /// Why there is nothing to say where the level schedules no music.
+  /// Text when the level schedules no music.
   pub(crate) const NO_MUSIC: &'static str = "No music: the level schedules none";
 
-  /// `music` a line each: the track playing, how far in and how long it plays, or how long until the next is picked;
-  /// then whether a pick by hand or the schedule chose it, of how many tracks.
+  /// Returns the lines for `music`: the playing track with position and length, or the time until the next pick, then
+  /// whether a manual pick or the schedule chose it and of how many tracks.
   pub(crate) fn describe(music: &WorldSoundMusicReport) -> Vec<String> {
     vec![
       match &music.track {
@@ -28,7 +28,7 @@ impl GameMusicReportText {
     ]
   }
 
-  /// `length` as a clock shows it, `m:ss`.
+  /// Formats `length` as `m:ss`.
   fn format_minutes(length: Duration) -> String {
     let seconds: u64 = length.as_secs();
 

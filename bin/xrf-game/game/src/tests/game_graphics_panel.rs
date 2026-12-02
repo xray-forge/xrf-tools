@@ -17,7 +17,7 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::{console, create_lent, lend_play};
 use crate::timing::game_main_times::GameMainTimes;
 
-/// The value `graphics` shows for the setting at `path`, none where it shows no such setting.
+/// Returns the value `graphics` shows for the setting at `path`; `None` when absent.
 fn find_value<'a>(graphics: &'a DeveloperGraphics, path: &str) -> Option<&'a str> {
   graphics
     .get_settings()
@@ -26,7 +26,7 @@ fn find_value<'a>(graphics: &'a DeveloperGraphics, path: &str) -> Option<&'a str
     .map(|setting| setting.value.as_str())
 }
 
-/// What a build lends the panel: `store`, `frame_times` and `report`, no game running.
+/// Creates the panel lend over `store`, `frame_times` and `report` with no game running.
 fn lend<'a>(
   store: &'a GameSettingsStore,
   frame_times: &'a Mutex<GameFrameTimes>,
@@ -38,7 +38,7 @@ fn lend<'a>(
   }
 }
 
-/// What `panel` asked since the last take, each as its console line.
+/// Takes the console lines `panel` asked since the last call.
 fn take_lines(panel: &mut GameGraphicsPanel) -> Vec<String> {
   panel
     .take_asks()

@@ -17,7 +17,7 @@ use crate::read::inspect::game_inspect_target::GameInspectTarget;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, record, state};
 
-/// The ids of what `field` adds to the tests' field.
+/// Ids of the objects `field` adds to the test field.
 struct Added {
   smart: ObjectId,
   squad: ObjectId,
@@ -25,8 +25,8 @@ struct Added {
   item: ObjectId,
 }
 
-/// The tests' field with a squad assigned to a smart terrain, its one member 30 m along `+x` a trader with health and
-/// an ammo box held, stepped once, so A-Life brings what is near online.
+/// Creates the test field with a squad assigned to a smart terrain, its one member 30 m along `+x` a trader with health
+/// holding an ammo box, stepped once so A-Life brings nearby objects online.
 fn field() -> (LoopStepper<GameState>, Added) {
   let (field, added) = create_field();
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), field);
@@ -36,7 +36,7 @@ fn field() -> (LoopStepper<GameState>, Added) {
   (stepper, added)
 }
 
-/// The field `field` steps, not stepped yet.
+/// Creates the `field` state before stepping.
 fn create_field() -> (GameState, Added) {
   let mut field: GameState = state();
   let objects: &mut ObjectRegistry = &mut field.progress.objects;
@@ -101,7 +101,7 @@ fn create_field() -> (GameState, Added) {
   )
 }
 
-/// What `target` reads of `stepper`'s state.
+/// Reads `target` from the state of `stepper`.
 fn read(stepper: &LoopStepper<GameState>, target: GameInspectTarget) -> GameInspectReport {
   GameInspectRead { target }.read(stepper)
 }

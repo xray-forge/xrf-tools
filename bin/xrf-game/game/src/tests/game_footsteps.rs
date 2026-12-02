@@ -9,7 +9,7 @@ const ACTOR: u16 = 1;
 const DIRT: u16 = 2;
 const GLASS: u16 = 3;
 
-/// A library where the actor steps on dirt with two sounds and makes no pair with glass.
+/// Creates a material library where the actor steps on dirt with two sounds and has no glass pair.
 fn create_materials() -> GameMtlFile {
   let mut dirt: GameMtlPair = GameMtlPair::new(0, u32::from(ACTOR), u32::from(DIRT));
 

@@ -7,22 +7,22 @@ use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 
-/// A developer panel's read of the level's sound, on the calling thread at most once a period: the world's report,
-/// copied under the world's lock, joined with the audio's description of its scene, as xrf-app joins them.
+/// Developer panel read of level sound on the calling thread, at most once per period: the world report copied under
+/// the world lock, joined with the audio scene description as xrf-app joins them.
 ///
-/// Both halves are read in place rather than kept in flight: the world's lock is held for a copy of a few dozen
-/// voices, and the audio's control thread answers a description as soon as the request wakes it, finishing at most the
-/// tick it is in, never waiting on the device. On Anomaly's Zaton both took under 0.2 ms at their slowest.
+/// Both halves are read in place: the world lock covers a copy of a few dozen voices, and the audio control thread
+/// answers on wake within its current tick, never waiting on the device. On Anomaly Zaton both took under 0.2 ms at
+/// worst.
 pub(crate) struct GameSoundRead {
-  /// How long after one read the next may be made.
+  /// Minimum time between two reads.
   period: Duration,
-  /// When the last read was made, none before the first.
+  /// Instant of the last read; `None` before the first.
   read: Option<Instant>,
   heard: GameSoundHeard,
 }
 
 impl GameSoundRead {
-  /// A read made at most once every `period`, none made yet.
+  /// Creates a read made at most once every `period`.
   pub(crate) fn every(period: Duration) -> Self {
     Self {
       period,
@@ -31,8 +31,7 @@ impl GameSoundRead {
     }
   }
 
-  /// Reads `view`'s level and how `audio` hears it at `now`, where the period passed since the last read, answering
-  /// whether it read.
+  /// Reads the `view` level and how `audio` hears it at `now` when the period has passed; returns whether it read.
   pub(crate) fn read_if_due(&mut self, view: &dyn GameSoundView, audio: &dyn GameSoundServer, now: Instant) -> bool {
     if self
       .read
@@ -47,17 +46,17 @@ impl GameSoundRead {
     true
   }
 
-  /// What the last read found; nothing before the first.
+  /// Returns the last read result; empty before the first.
   pub(crate) fn get_heard(&self) -> &GameSoundHeard {
     &self.heard
   }
 
-  /// How long ago, at `now`, the last read was made; none before the first.
+  /// Returns the age of the last read at `now`; `None` before the first.
   pub(crate) fn get_age(&self, now: Instant) -> Option<Duration> {
     self.read.map(|read| now.saturating_duration_since(read))
   }
 
-  /// What `view`'s level plays as the world schedules it, joined with how `audio` hears its scene.
+  /// Reads what the `view` level schedules, joined with how `audio` hears its scene.
   fn hear(view: &dyn GameSoundView, audio: &dyn GameSoundServer) -> GameSoundHeard {
     let Some(WorldSceneSound { scene, report }) = view.report_sound() else {
       return GameSoundHeard::default();

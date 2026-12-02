@@ -3,7 +3,7 @@ use xrf_game_mcp::{GameLaunch, GameLaunchMode};
 
 use crate::arguments::game_arguments::GameArguments;
 
-/// The command line `words` reads as.
+/// Parses the command line `words`.
 fn parse(words: &[&str]) -> GameArguments {
   GameArguments::try_parse_from(words).expect("the command line reads")
 }

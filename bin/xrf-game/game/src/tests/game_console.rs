@@ -67,11 +67,10 @@ use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// The console and the store it is lent for each line, as play holds them, and the game's loop where one runs with the
-/// weather lent beside it.
+/// Console and settings store lent per line, as play holds them, plus the game loop and weather when a game runs.
 struct Played {
   store: GameSettingsStore,
   console: GameConsole,
@@ -86,7 +85,7 @@ struct Played {
 }
 
 impl Played {
-  /// A store over `settings` saving to `files`, and the game's console, no game running.
+  /// Creates a store over `settings` saving to `files`, and the console with no game running.
   fn new(settings: GameSettings, files: Vec<PathBuf>) -> Self {
     Self {
       store: GameSettingsStore::new(settings, files),
@@ -102,7 +101,7 @@ impl Played {
     }
   }
 
-  /// The console over the tests' field of objects stepped by a loop in `session`.
+  /// Creates the console over the test field stepped by a loop in `session`.
   fn running(session: LoopSession<GameState>) -> Self {
     let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
     let game: GameLoop<GameState> =
@@ -114,7 +113,7 @@ impl Played {
     }
   }
 
-  /// Runs `line` with the store and the game lent to the console, its reply as it comes.
+  /// Runs `line` with the store and game lent, returning its reply.
   fn ask(&mut self, line: &str) -> ConsoleReply {
     let weather: &mut GameWeather = &mut self.weather;
     let frame_times: &Mutex<GameFrameTimes> = &self.frame_times;
@@ -144,8 +143,8 @@ impl Played {
     )
   }
 
-  /// Answers every screenshot the lines run since the last take asked of play as `answer` says, as the writer would,
-  /// answering which kinds were asked and where they were filed.
+  /// Answers every screenshot asked since the last call with `answer`, as the writer would, and returns the kinds and
+  /// places asked.
   fn answer_screenshots(
     &mut self,
     answer: impl Fn(GameScreenshotKind) -> GameScreenshotAnswer,
@@ -165,7 +164,7 @@ impl Played {
       .collect()
   }
 
-  /// What `line` completes to, as Tab completes it in the drawer.
+  /// Completes `line` as Tab does in the drawer.
   fn complete(&mut self, line: &str) -> ConsoleCompletion {
     self.console.complete(
       GameConsolePlay {
@@ -186,7 +185,7 @@ impl Played {
     }
   }
 
-  /// Sends `command` to the running game as a console line does, answering `done` once taken, as the console answers.
+  /// Sends `command` to the running game as a console line does, answering `done` once taken.
   fn send(&mut self, command: GameCommand, done: &str) -> ConsoleReply {
     let mut effects: Vec<GameConsoleEffect> = Vec::new();
     let state: GameConsoleState<'_> = GameConsoleState {
@@ -211,7 +210,7 @@ impl Played {
     state.send(command, done)
   }
 
-  /// The running loop's tick, read between two of its ticks.
+  /// Reads the running loop tick between two ticks.
   fn read_tick(&self) -> u64 {
     self
       .game
@@ -223,7 +222,7 @@ impl Played {
   }
 }
 
-/// Polls `reply` until it is answered, as play polls it each frame.
+/// Polls `reply` until answered, as play does each frame.
 fn wait_answer(reply: &mut ConsoleReply) -> ConsoleAnswer {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -1116,7 +1115,7 @@ fn answers_the_main_threads_times_at_once_with_no_game_and_with_one() {
   assert_eq!(cells[2..], ["-", "-", "-"]);
 }
 
-/// What the threads' times are read by is presentation's: a session being recorded takes no command from any of it.
+/// Thread time reads belong to presentation, so a recorded session takes no command from them.
 #[test]
 fn reads_the_threads_times_sending_a_recorded_session_nothing() {
   let seen: Arc<AtomicUsize> = Arc::default();
@@ -1142,8 +1141,7 @@ fn reads_the_threads_times_sending_a_recorded_session_nothing() {
   assert_eq!(seen.load(Ordering::Relaxed), 0, "no command reached the loop");
 }
 
-/// A read of the loop's tick times, by the console or the status, moves no tick and changes nothing the state's digest
-/// covers.
+/// Reading loop tick times, by the console or the status, moves no tick and changes nothing the state digest covers.
 #[test]
 fn reads_the_tick_times_without_moving_the_state() {
   let mut played: Played = Played::running(LoopSession {
@@ -1342,11 +1340,11 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
   );
 }
 
-/// The log's records as `target: message`, kept for a test to read by a logger the process installs once.
+/// Logger keeping records as `target: message` for tests, installed once per process.
 struct KeptLog(Mutex<Vec<String>>);
 
 impl KeptLog {
-  /// Installs the logger where none is yet, letting debug records through, answering it.
+  /// Installs the logger when none is installed, letting debug records through, and returns it.
   fn install() -> &'static Self {
     // Another test may have installed it first; either way it is this one.
     let _ = log::set_logger(&KEPT_LOG);
@@ -1355,7 +1353,7 @@ impl KeptLog {
     &KEPT_LOG
   }
 
-  /// The kept records holding `part`.
+  /// Returns the kept records containing `part`.
   fn find(&self, part: &str) -> Vec<String> {
     self
       .0
@@ -1426,12 +1424,12 @@ fn logs_each_line_run_once_with_who_ran_it_and_not_its_answer() {
   );
 }
 
-/// The running loop's published pace.
+/// Returns the published pace of the running loop.
 fn read_pace(played: &Played) -> LoopPace {
   played.game.as_ref().expect("a game runs").get_feed().get_pace()
 }
 
-/// Waits until the running loop's published pace says it stands still, answering the tick it stands at.
+/// Waits until the running loop stands still and returns its tick.
 fn wait_still(played: &Played) -> u64 {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -1746,7 +1744,7 @@ fn a_command_sent_while_paused_says_when_it_is_taken() {
   assert_eq!(wait_answer(&mut played.ask("noclip")).lines, ["Movement switched"]);
 }
 
-/// Waits until the running loop published its first frame, which the actor's view is read from.
+/// Waits until the running loop publishes its first frame, which the actor view reads.
 fn wait_frame(played: &Played) {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -1802,7 +1800,7 @@ fn free_camera_switches_the_flight_from_where_the_actor_view_stands() {
   assert!(!played.viewpoint.is_free(), "a refusal changes nothing");
 }
 
-/// Counts the commands each tick takes, as a recording writes them.
+/// Counter of commands taken per tick, as a recording writes them.
 struct CountingWitness {
   taken: Arc<AtomicUsize>,
 }

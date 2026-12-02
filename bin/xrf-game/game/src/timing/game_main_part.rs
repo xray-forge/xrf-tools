@@ -1,6 +1,5 @@
-/// A part of the main thread's iteration as its profiler scopes bound it, timed on its own: the platform's events taken
-/// down the layers, the flow moved on, the console's answers settled, the layers' update, and their draw. The wait for
-/// the events is no part: it is left out of the iteration's time.
+/// Main thread iteration part, bounded like its profiler scope: events down the layers, flow, console answers, layer
+/// update and draw. The event wait is not a part and is excluded from the iteration time.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum GameMainPart {
   Events,
@@ -11,10 +10,10 @@ pub(crate) enum GameMainPart {
 }
 
 impl GameMainPart {
-  /// Every part, in the iteration's order.
+  /// Every part in iteration order.
   pub(crate) const ALL: [Self; 5] = [Self::Events, Self::Flow, Self::Console, Self::LayersUpdate, Self::Draw];
 
-  /// What the readouts call it, as its profiler scope does without the thread's name.
+  /// Returns the readout name, the profiler scope name without the thread.
   pub(crate) const fn get_name(self) -> &'static str {
     match self {
       Self::Events => "events",
@@ -25,7 +24,7 @@ impl GameMainPart {
     }
   }
 
-  /// Its place in `ALL`.
+  /// Returns the index in `ALL`.
   pub(crate) fn get_index(self) -> usize {
     self as usize
   }

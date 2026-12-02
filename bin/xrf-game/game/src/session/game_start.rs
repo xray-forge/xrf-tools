@@ -8,22 +8,20 @@ use crate::input::game_controls::GameControls;
 use crate::look::game_object_looks::GameObjectLooks;
 use crate::time::game_clock::GameClock;
 
-/// What a new game starts with, read from the tree's spawn and configs while the level opens: every object of the
-/// spawn and which is the player, A-Life over the game graph and the simulation's configs, the hook registry its
-/// systems filled with their defaults, the graph level the game starts on, what the configs set for the player, and the
-/// configs, which the run keeps.
+/// New game start read from the tree spawn and configs while the level opens: spawn objects and the player, A-Life,
+/// default hook registry, start graph level, player config and the configs the run keeps.
 pub(crate) struct GameStart {
   pub(crate) objects: ObjectRegistry,
   pub(crate) player: ObjectId,
   pub(crate) alife: Alife,
-  /// How the game's day runs, from `[alife]`.
+  /// Day clock from `[alife]`.
   pub(crate) clock: GameClock,
   pub(crate) hooks: HookRegistry,
   pub(crate) graph_level: Option<u8>,
   pub(crate) player_config: GamePlayerConfig,
-  /// The tree's own controls, which the player's bindings are laid over.
+  /// Tree controls, under the player bindings.
   pub(crate) controls: GameControls,
   pub(crate) configs: GameConfigs,
-  /// How the spawn's objects look when they stand online, presentation's, outside the state.
+  /// Looks of spawn objects when online, owned by presentation outside the state.
   pub(crate) looks: GameObjectLooks,
 }

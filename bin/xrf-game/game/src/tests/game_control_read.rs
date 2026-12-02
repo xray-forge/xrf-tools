@@ -59,18 +59,17 @@ use crate::view::game_followed::GameFollowed;
 use crate::view::game_free_flight::GameFreeFlight;
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// A loop stepping `state`.
+/// Starts a loop stepping `state`.
 fn start(state: GameState) -> GameLoop<GameState> {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
   GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, LoopSession::default()).expect("the loop starts")
 }
 
-/// What presentation shows with `presentation_status`, no memory read, no tick times and nothing timed on the main
-/// thread.
+/// Creates presentation state with `presentation_status`, no memory read, no tick times and no main thread timing.
 fn show(presentation_status: GamePresentationStatus) -> GameStatusShown {
   GameStatusShown {
     presentation_status,
@@ -78,14 +77,13 @@ fn show(presentation_status: GamePresentationStatus) -> GameStatusShown {
   }
 }
 
-/// What presentation shows with the game running on `zaton`, the view on the actor, the window's input playing,
-/// nothing drawn, the normal picture, the tools off, no memory read, no tick times and nothing timed on the main
-/// thread.
+/// Creates presentation state with a game on `zaton`, actor view, window input playing, nothing drawn, normal picture,
+/// tools off, no memory read, no tick times and no main thread timing.
 fn show_nothing() -> GameStatusShown {
   show(presentation_status(Some(presentation_status_game())))
 }
 
-/// What presentation shows with the view following `followed` as it stood at `at`, the rest as `show_nothing`.
+/// Creates presentation state following `followed` at `at`, the rest as `show_nothing`.
 fn show_followed(followed: GameFollowed, at: Instant) -> GameStatusShown {
   let mut shown: GameStatusShown = show_nothing();
 
@@ -94,9 +92,8 @@ fn show_followed(followed: GameFollowed, at: Instant) -> GameStatusShown {
   shown
 }
 
-/// What presentation shows with every value of where the game stands known: the free camera `viewpoint` flies, a step
-/// running to tick 4300 under the developer's hold, the latest frame of tick 4210, tools mode on with the drawer open
-/// and the inspector open on object 3, and the session recorded to a file.
+/// Creates presentation state with every value known: free camera `viewpoint`, a developer-held step to tick 4300,
+/// latest frame at tick 4210, tools on with drawer open and inspector on object 3, and a recorded session.
 fn show_everything_known(viewpoint: &GameViewpoint) -> GameStatusShown {
   let mut shown: GameStatusShown = show_followed(viewpoint.get_followed(), Instant::now());
 
@@ -118,7 +115,7 @@ fn show_everything_known(viewpoint: &GameViewpoint) -> GameStatusShown {
   shown
 }
 
-/// What presentation shows as `show_nothing` does, with `game`'s tick times as it last published them.
+/// Creates presentation state as `show_nothing` with the last published tick times of `game`.
 fn show_ticks(game: &GameLoop<GameState>) -> GameStatusShown {
   GameStatusShown {
     measured: GameStatusMeasured {
@@ -129,8 +126,8 @@ fn show_ticks(game: &GameLoop<GameState>) -> GameStatusShown {
   }
 }
 
-/// Main-thread times over a whole window of iterations, with one build: an iteration ended two seconds ago, read no
-/// clock since it began, then one now with its every part.
+/// Creates main thread times over a whole window with one build: an iteration ended two seconds ago without clock
+/// reads, then one now with every part.
 fn time_the_main_thread() -> GameMainTimes {
   let mut times: GameMainTimes = GameMainTimes::default();
   let long_ago: Instant = Instant::now()
@@ -156,7 +153,7 @@ fn time_the_main_thread() -> GameMainTimes {
   times
 }
 
-/// Waits until `game` ended its first second of ticks, so every tick time is known.
+/// Waits until `game` ends its first second of ticks, so every tick time is known.
 fn wait_for_a_window(game: &GameLoop<GameState>) {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -166,11 +163,11 @@ fn wait_for_a_window(game: &GameLoop<GameState>) {
   }
 }
 
-/// What the settings and frame times a read's lend borrows hold.
+/// Settings and frame times a read lend borrows.
 struct Lending {
-  /// The settings.
+  /// Settings.
   store: GameSettingsStore,
-  /// The frame times.
+  /// Frame times.
   frame_times: Mutex<GameFrameTimes>,
 }
 
@@ -182,7 +179,7 @@ impl Lending {
     }
   }
 
-  /// What a build lends with `game_loop` running or none.
+  /// Creates a build lend with `game_loop` running or none.
   fn lend<'a>(&'a self, game_loop: Option<&'a GameLoop<GameState>>) -> GamePanelLent<'a> {
     GamePanelLent {
       game_loop,
@@ -191,7 +188,7 @@ impl Lending {
   }
 }
 
-/// `reply`'s answer, polled until the loop answers a read asked of it.
+/// Polls `reply` until the loop answers the read.
 fn answer(reply: GameReadReply) -> Result<Value, String> {
   let mut pending: Pending<Result<Value, String>> = match reply {
     GameReadReply::Now(answer) => return answer,
@@ -209,7 +206,7 @@ fn answer(reply: GameReadReply) -> Result<Value, String> {
   }
 }
 
-/// The status read of `game` with `shown`.
+/// Reads the status of `game` with `shown`.
 fn read_status(game: &GameLoop<GameState>, shown: &GameStatusShown) -> Value {
   let lending: Lending = Lending::new();
 
@@ -217,14 +214,14 @@ fn read_status(game: &GameLoop<GameState>, shown: &GameStatusShown) -> Value {
     .expect("a status")
 }
 
-/// What a read of a subject other than the status is handed to assemble the status's presentation with: never called.
+/// Presentation state for reads other than the status; never called.
 fn never_shown() -> GameStatusShown {
   panic!("a read of another subject assembled the status's presentation")
 }
 
-/// A view showing scene 1, heard, playing `voices`.
+/// View double showing heard scene 1 playing `voices`.
 struct PlayingView {
-  /// The voices it plays.
+  /// Voices played.
   voices: Vec<WorldSoundVoiceReport>,
 }
 
@@ -245,10 +242,10 @@ impl GameSoundView for PlayingView {
   }
 }
 
-/// An audio that has not taken any scene, counting how often it is asked.
+/// Audio double that has taken no scene and counts queries.
 #[derive(Default)]
 struct CountingServer {
-  /// How often it was asked.
+  /// Query count.
   asked: Cell<u32>,
 }
 
@@ -260,7 +257,7 @@ impl GameSoundServer for CountingServer {
   }
 }
 
-/// A static voice `id`, heard at a gain growing with its id, 10 m off.
+/// Creates static voice `id` 10 m away with a gain growing with its id.
 fn voice(id: u64) -> WorldSoundVoiceReport {
   WorldSoundVoiceReport {
     id,
@@ -282,7 +279,7 @@ fn voice(id: u64) -> WorldSoundVoiceReport {
   }
 }
 
-/// The names of `value`'s fields, an object's.
+/// Returns the field names of object `value`.
 fn list_keys(value: &Value) -> Vec<String> {
   value
     .as_object()
@@ -290,7 +287,7 @@ fn list_keys(value: &Value) -> Vec<String> {
     .unwrap_or_default()
 }
 
-/// Every number-holding field among `object`'s and its nested objects', by its name, an array of numbers counted once.
+/// Collects the names of number fields in `object` and nested objects, counting a number array once.
 fn collect_number_names(object: &Map<String, Value>, names: &mut Vec<String>) {
   for (name, value) in object {
     match value {
@@ -307,7 +304,7 @@ fn collect_number_names(object: &Map<String, Value>, names: &mut Vec<String>) {
   }
 }
 
-/// The number-holding fields of `reading` whose name names no unit and is no count or id.
+/// Returns number fields of `reading` whose names name no unit and are no count or id.
 fn find_unitless(reading: &Value) -> Vec<String> {
   const UNITS: [&str; 8] = ["Us", "Ms", "M", "S", "Deg", "Bytes", "Px", "PerS"];
   const COUNTS_AND_IDS: [&str; 26] = [
@@ -501,9 +498,9 @@ fn assembles_the_status_reads_presentation_for_a_status_read_alone() {
   assert_eq!(assembled.get(), 1, "a status read assembles it once");
 }
 
-/// Where the game stands with every fact a renderer shows known: paused by the developer at tick 4210, the latest frame
-/// of that tick, a free camera flying at (1, 2, 3), squads drawn, a debug view shown, tools mode on with the weather
-/// panel and the inspector open on object 3, the drawer open, the window's input off, the session recorded.
+/// Creates a presentation status with every renderer fact known: developer pause at tick 4210 with its frame, free
+/// camera at (1, 2, 3), squads drawn, a debug view, tools on with weather panel and inspector on object 3, drawer open,
+/// window input off and a recorded session.
 fn stand_everything() -> GamePresentationStatus {
   let camera: MovementCamera = MovementCamera::facing(Vec3::new(1.0, 2.0, 3.0), MovementHeading::default());
   let mut presentation: GamePresentationStatus = presentation_status(Some(GamePresentationStatusGame {
@@ -532,8 +529,8 @@ fn stand_everything() -> GamePresentationStatus {
   presentation
 }
 
-/// One presentation status rendered three ways: where two renderers name a fact, they name it alike. The status's
-/// tick, day and actor's camera are the loop's own read, apart from the presentation status, so they are not compared.
+/// One presentation status rendered three ways names shared facts alike. Status tick, day and actor camera come from
+/// the loop read, not the presentation status, so they are not compared.
 #[test]
 fn renders_one_presentation_status_alike_in_the_status_read_a_captures_metadata_and_the_readout() {
   let game: GameLoop<GameState> = start(state());
@@ -633,8 +630,7 @@ fn stands_the_inspected_object_only_while_the_inspector_shows_it() {
   );
 }
 
-/// Where the game stands is presentation's: reading it, reading the status with it and rendering it send a recorded
-/// session no command.
+/// Presentation status belongs to presentation: reading and rendering it sends a recorded session no command.
 #[test]
 fn reads_and_renders_where_the_game_stands_sending_a_recorded_session_nothing() {
   let seen: Arc<AtomicUsize> = Arc::default();
@@ -1039,7 +1035,7 @@ fn lists_the_voices_asked_the_loudest_first() {
   assert_eq!(reading["unlistedVoices"], 50);
 }
 
-/// The frame read of `report` and `process`'s memory, its `sections` and `seconds` asked.
+/// Reads the frame of `report` and `process` memory for `sections` over `seconds`.
 fn read_frame(
   report: Option<RenderFrameReport>,
   process: Option<GameProcessMemory>,
@@ -1324,7 +1320,7 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
   assert_eq!(empty["events"], json!([]), "a list is present though empty");
 }
 
-/// A history A-Life told object 4 online at tick 30.
+/// Creates an A-Life history with object 4 online at tick 30.
 fn told_history() -> GameAlifeHistory {
   let mut history: GameAlifeHistory = GameAlifeHistory::default();
 

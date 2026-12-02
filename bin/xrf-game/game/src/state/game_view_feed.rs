@@ -8,16 +8,14 @@ use xrf_world::{WorldFedCamera, WorldFedClock, WorldFedView, WorldViewFeed};
 use crate::state::game_frame::GameFrame;
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// The game loop's frames as the world draws them, read at each render frame's start. The camera is whatever the view
-/// follows (`GameViewpoint`): the actor's own view faces where presentation's look faces now, with no delay, and stands
-/// a tick behind, between the two latest ticks; a free camera stands where its flight reaches by the frame's instant.
-/// The game's day, which the viewport's weather follows, and what else the frame draws blend one tick behind too.
-/// While the loop stands still, the actor's view is the latest tick's and the day holds at it, running at no rate; a
-/// free camera flies on.
+/// Game loop frames as the world draws them, read at each render frame start. The camera follows `GameViewpoint`: the
+/// actor view faces the current look without delay and is interpolated a tick behind, while a free camera is where its
+/// flight is at the frame instant. The day and other drawn state also blend a tick behind; while the loop stands still
+/// the actor view and day hold at the latest tick, and a free camera flies on.
 pub struct GameViewFeed {
   feed: Arc<LoopFeed<GameFrame>>,
   viewpoint: Arc<GameViewpoint>,
-  /// The lens the camera is drawn through; its pose is replaced each frame.
+  /// Camera lens, whose pose is replaced each frame.
   lens: WorldFedCamera,
 }
 
@@ -26,13 +24,13 @@ impl GameViewFeed {
     Self { feed, viewpoint, lens }
   }
 
-  /// The camera the view is drawn through at `now`, as the viewpoint follows it.
+  /// Returns the view camera at `now` by the viewpoint follow target.
   pub fn get_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> MovementCamera {
     self.viewpoint.get_camera(&self.feed, read, now)
   }
 
-  /// The day as the world follows it at `read`: blended a tick behind and running at the latest tick's factor, or held
-  /// at the latest tick at no rate where the loop stands still.
+  /// Returns the world day at `read`: blended a tick behind at the latest factor, or held at the latest tick at zero
+  /// rate while the loop stands still.
   pub fn get_clock(&self, read: &LoopRead<GameFrame>) -> WorldFedClock {
     if self.feed.is_paused() {
       return WorldFedClock {
@@ -49,7 +47,7 @@ impl GameViewFeed {
 }
 
 impl WorldViewFeed for GameViewFeed {
-  /// Before the loop's first frame, the lens camera as given and the viewport's own clock.
+  /// Uses the given lens camera and the viewport clock before the first loop frame.
   fn read(&self, now: Instant) -> WorldFedView {
     let Some(read): Option<LoopRead<GameFrame>> = self.feed.read(now) else {
       return WorldFedView {

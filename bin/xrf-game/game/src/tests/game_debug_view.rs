@@ -5,8 +5,8 @@ use xrf_renderer::RenderDebugView;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 
-/// Every view the renderer draws, as its type lists them; `game_view` below matches each with no wildcard, so a view
-/// the renderer adds fails this test's build until it is listed here and given a game view or none.
+/// Every renderer debug view as its type lists them. `game_view` matches each without a wildcard, so a new renderer
+/// view fails this build until it is listed and mapped.
 const RENDER_VIEWS: [RenderDebugView; 35] = [
   RenderDebugView::Final,
   RenderDebugView::Albedo,
@@ -45,7 +45,7 @@ const RENDER_VIEWS: [RenderDebugView; 35] = [
   RenderDebugView::FsrFrameShare,
 ];
 
-/// The game's view of the renderer's `view`, none for the upscaler's own, which the game does not offer.
+/// Returns the game view of renderer `view`; `None` for upscaler views the game does not offer.
 fn game_view(view: RenderDebugView) -> Option<GameDebugView> {
   Some(match view {
     RenderDebugView::Final => GameDebugView::Final,

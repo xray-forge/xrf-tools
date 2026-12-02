@@ -19,8 +19,8 @@ use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
 
-/// The tests' game with its A-Life stepped once at `tick` over an empty registry: its first update, which weighs and
-/// updates nothing, so it differs from another stepped so at another tick only in the ticks its reports carry.
+/// Creates the test game with A-Life stepped once at `tick` over an empty registry. That first update changes nothing,
+/// so two such games differ only in the ticks their reports carry.
 fn stepped_alife_at(tick: u64) -> GameState {
   let mut game: GameState = state();
   let hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
@@ -48,14 +48,14 @@ fn stepped_alife_at(tick: u64) -> GameState {
   game
 }
 
-/// The recording format and the digest of the flight below at its end, pinned together: a change to what the digest
-/// reads or to how a step moves the state parts every recording made before it, so the format goes up with the value.
+/// Recording format and the digest at the end of the flight below, pinned together. A change to digested data or to how
+/// a step moves the state breaks older recordings, so the format version goes up with the value.
 const PINNED: (u32, &str) = (6, "47eee9838754e03f");
 
-/// How many ticks the pinned flight lasts: A-Life updates a few dozen times in it.
+/// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
 
-/// The command of `action` pressed or let go, as the player's keys send it.
+/// Creates the command for `action` pressed or released, as the player keys send it.
 fn press(action: MovementAction, is_pressed: bool) -> GameCommand {
   GameCommand::Movement(MovementCommand::Input(MovementInput {
     at: Duration::ZERO,
@@ -63,9 +63,9 @@ fn press(action: MovementAction, is_pressed: bool) -> GameCommand {
   }))
 }
 
-/// The commands `tick` of the pinned flight takes: forward along the field from the start, faster and sideways for a
-/// while, the day sped up, a climb and a slide back left. It never turns, so every rotation stays exact on any
-/// machine's maths library, and never walks, as the physics engine is not promised to repeat across machines.
+/// Returns the pinned flight commands at `tick`: forward along the field, faster and sideways for a while, the day sped
+/// up, a climb and a slide back left. It never turns, so rotations stay exact on any maths library, and never walks, as
+/// physics is not promised to repeat across machines.
 fn flight_at(tick: u64) -> Vec<GameCommand> {
   match tick {
     0 => vec![press(MovementAction::Forward, true)],
@@ -80,9 +80,8 @@ fn flight_at(tick: u64) -> Vec<GameCommand> {
   }
 }
 
-/// The tests' new game in flight, its seed fixed, stepped through the flight with every system run: movement, the
-/// physics world, the game's time and A-Life's switch and schedule. Nothing in it reads a clock, a thread, a path or
-/// a hash map's order, so its digest is the same on every machine and run of a build whose steps are this one's.
+/// Flies the seeded test game through the flight with every system running: movement, physics, game time and A-Life.
+/// Nothing reads a clock, thread, path or hash map order, so the digest is the same on every machine for this build.
 #[test]
 fn pins_the_digest_of_a_fixed_flight_to_the_recording_format() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state());
@@ -149,7 +148,7 @@ fn tells_an_object_teleported_from_one_moved_to_the_same_place() {
   );
 }
 
-/// The tests' new game changed by `change`, digested at tick 0.
+/// Returns the digest at tick 0 of the test game changed by `change`.
 fn changed(change: fn(&mut GameState)) -> GameStateDigest {
   let mut game: GameState = state();
 
@@ -158,8 +157,8 @@ fn changed(change: fn(&mut GameState)) -> GameStateDigest {
   GameStateDigest::of(0, &game)
 }
 
-/// Each part of the state the steps move, changed alone where a command or a write can, moves the digest; the clock's
-/// start, which no command writes, through a game time begun at another.
+/// Each state part the steps move, changed alone through a command or write, moves the digest; the clock start, which
+/// no command writes, through a game time started at another.
 #[test]
 fn moves_with_each_part_of_the_state() {
   let GameState {
@@ -231,7 +230,7 @@ fn moves_with_each_part_of_the_state() {
   });
 }
 
-/// The physics world is compared through the player it moves and the hooks hold functions: neither is digested.
+/// Physics is compared through the player it moves and hooks hold functions, so neither is digested.
 #[test]
 fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
   let base: GameStateDigest = changed(|_| {});

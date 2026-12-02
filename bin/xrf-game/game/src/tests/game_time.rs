@@ -8,7 +8,7 @@ use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
 use crate::time::game_time_refusal::GameTimeRefusal;
 
-/// Game milliseconds in `hours` hours and `minutes` minutes.
+/// Returns game milliseconds in `hours` hours and `minutes` minutes.
 fn at(hours: u32, minutes: u32) -> u32 {
   (hours * 60 + minutes) * 60 * 1000
 }

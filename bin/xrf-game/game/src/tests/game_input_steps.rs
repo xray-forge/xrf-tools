@@ -18,21 +18,21 @@ use crate::state::game_state::GameState;
 use crate::tests::fixtures::walking_state;
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// The input settings' radians a mouse count.
+/// Input sensitivity in radians per mouse count.
 const SENSITIVITY: f32 = 0.0025;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Steps read: their events, and where they end.
+/// Read steps: their events and end.
 struct ReadSteps {
-  /// The events, in the order they fall due.
+  /// Events in due order.
   scheduled: Vec<ScheduledInput>,
-  /// Where the steps end, a last wait included.
+  /// End of the steps, including a final wait.
   end: Instant,
 }
 
-/// The steps `inputs` play from `start`, read.
+/// Reads the steps `inputs` play from `start`.
 fn read_from(start: Instant, inputs: Vec<GameInput>) -> ReadSteps {
   let mut end: Instant = start;
   let scheduled: Vec<ScheduledInput> = GameInputSteps::read(inputs, &mut end).expect("the steps read");
@@ -40,7 +40,7 @@ fn read_from(start: Instant, inputs: Vec<GameInput>) -> ReadSteps {
   ReadSteps { scheduled, end }
 }
 
-/// The events of `scheduled` grouped by the instant they fall due, in order: what each frame delivering them takes.
+/// Groups `scheduled` events by due instant, in order, as each delivering frame takes them.
 fn group_by_due(scheduled: Vec<ScheduledInput>) -> Vec<Vec<PlatformEventKind>> {
   let mut frames: Vec<(Instant, Vec<PlatformEventKind>)> = Vec::new();
 

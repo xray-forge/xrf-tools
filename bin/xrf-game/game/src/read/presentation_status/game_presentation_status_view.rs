@@ -10,23 +10,22 @@ use crate::run::game_running::GameRunning;
 use crate::view::game_followed::GameFollowed;
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// What the view shows as presentation holds it: what it follows, the free camera among it while one flies, the camera
-/// it is drawn through, what the developer's tools draw into it and which picture it shows.
+/// View state as presentation holds it: follow target, render camera, overlays drawn and debug view shown.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GamePresentationStatusView {
-  /// What the view follows: the actor, or a free camera with its flight.
+  /// Follow target: the actor, or a free camera with its flight.
   pub followed: GameFollowed,
-  /// The camera the view is drawn through at the presentation status's instant, the actor's eyes or the free camera,
-  /// as the render thread's feed reads it; none while no game runs or before the loop's first frame.
+  /// Camera the view is drawn through at the status instant, actor eyes or free camera, as the render feed reads it;
+  /// `None` while no game runs or before the first loop frame.
   pub camera: Option<MovementCamera>,
-  /// The kinds the tools draw into the view.
+  /// Overlay kinds drawn into the view.
   pub drawn: BTreeSet<GameDrawKind>,
-  /// The picture the view shows in place of the normal one, or the normal one.
+  /// Debug view shown instead of the normal picture, or the normal picture.
   pub debug_view: GameDebugView,
 }
 
 impl GamePresentationStatusView {
-  /// What `context`'s view shows at `now`.
+  /// Reads the view state of `context` at `now`.
   pub(crate) fn read(context: &GameLayerContext<'_>, now: Instant) -> Self {
     let viewpoint: &GameViewpoint = context.flow.get_viewpoint();
 

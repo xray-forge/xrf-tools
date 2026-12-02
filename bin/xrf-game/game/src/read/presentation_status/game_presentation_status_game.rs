@@ -8,36 +8,33 @@ use crate::run::game_running::GameRunning;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::state::game_frame::GameFrame;
 
-/// Where the running game stands as presentation holds it, copied from what the main thread keeps and the loop's feed
-/// publishes, never asked of the loop: the level shown, the seed, how the loop moves, the weather cycle asked, the
-/// latest frame, and the recording written or the replay followed.
+/// Running game state as presentation holds it, copied from main thread state and the loop feed without asking the
+/// loop: level, seed, simulation state, weather cycle, latest frames, and recording or replay.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GamePresentationStatusGame {
-  /// The level shown, as the load named it.
+  /// Level shown, as the load named it.
   pub level: String,
-  /// The seed the game was made with.
+  /// Seed the game was created with.
   pub seed: u64,
-  /// How the loop moves, as its feed last published it: running, paused with the reasons that pause it, or stepping to
-  /// the tick it holds still at.
+  /// Simulation state last published by the loop feed: running, paused with its reasons, or stepping to a tick.
   pub sim_state: LoopPace,
-  /// The weather cycle presentation last asked to play, none where the level offers none the game has.
+  /// Weather cycle last asked to play; `None` where the level offers none the game has.
   pub weather_cycle: Option<String>,
-  /// The loop's latest frame, none before its first: its tick, day and elapsed game time are the latest frame's, which
-  /// may stand a tick behind a read of the loop itself.
+  /// Latest loop frame; `None` before the first. Its tick, day and elapsed time may lag a direct loop read by one tick.
   pub latest: Option<Arc<LoopFrame<GameFrame>>>,
-  /// The frame the loop published before the latest, read with it, so the two are a tick apart; the latest itself
-  /// while only one was published, none before the first.
+  /// Frame published before `latest`, read with it so the two are a tick apart; `latest` itself while only one was
+  /// published, `None` before the first.
   pub previous: Option<Arc<LoopFrame<GameFrame>>>,
-  /// The file the session was started to record to, none unless one was.
+  /// File the session records to; `None` when not recording.
   pub record_path: Option<PathBuf>,
-  /// The file of the session replayed, none unless one was.
+  /// File the session replays; `None` when not replaying.
   pub replay_path: Option<PathBuf>,
-  /// Whether the replay still plays, letting live commands go; false once it ended, and for a session replaying none.
+  /// Whether the replay still plays, dropping live commands; false once it ends or without a replay.
   pub is_replaying: bool,
 }
 
 impl GamePresentationStatusGame {
-  /// Where `running` stands at `now`.
+  /// Reads the state of `running` at `now`.
   pub(crate) fn read(running: &GameRunning, now: Instant) -> Self {
     let recording: Option<&GameRecordingRequest> = running.get_recording();
     // Both frames under the feed's one lock, so a tick published between two reads cannot part them.
@@ -62,7 +59,7 @@ impl GamePresentationStatusGame {
     }
   }
 
-  /// The latest frame's game milliseconds since the game began, none before the loop's first frame.
+  /// Returns game milliseconds since the start as of the latest frame; `None` before the first frame.
   pub(crate) fn get_elapsed_ms(&self) -> Option<u64> {
     self.latest.as_deref().map(|latest| latest.state.elapsed)
   }

@@ -22,17 +22,17 @@ use crate::state::game_state::GameState;
 use crate::tests::fixtures::{ACTOR_VIEW, CommandCount, NOTHING_TOLD, StillView, console, lend_play, state};
 use crate::weather::game_weather::GameWeather;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// A level whose music is as `music` says, none before its sounds are read, keeping what it is asked to play.
+/// Level double with `music`, none before its sounds are read, keeping what it is asked to play.
 struct MusicView {
   music: Option<WorldSoundMusicReport>,
   played: RefCell<Vec<WorldMusicCommand>>,
 }
 
 impl MusicView {
-  /// A level with two tracks, the first playing as the schedule picked it.
+  /// Creates a level with two tracks, the first playing as scheduled.
   fn playing() -> Self {
     Self {
       music: Some(WorldSoundMusicReport {
@@ -65,7 +65,7 @@ impl GameSoundView for MusicView {
   }
 }
 
-/// The console with a game stepped by a loop in `session` running, its music through `view`, or with none running.
+/// Console with a game stepped in `session` playing music through `view`, or with no game.
 struct Played {
   store: GameSettingsStore,
   console: GameConsole,
@@ -93,7 +93,7 @@ impl Played {
     }
   }
 
-  /// Runs `line` with the music lent through `view`, which answers at once.
+  /// Runs `line` with music lent through `view`, answering at once.
   fn run(&mut self, view: &dyn GameSoundView, line: &str) -> ConsoleAnswer {
     let weather: &mut GameWeather = &mut self.weather;
     let frame_times: &Mutex<GameFrameTimes> = &self.frame_times;

@@ -29,21 +29,19 @@ use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::session::game_load_request::GameLoadRequest;
 
-/// One run of the game: the load its arguments ask for started on a thread of its own, then the shell (the window and
-/// the renderer in it) on the main thread, which plays through the chain of presentation layers built here (the control
-/// endpoint where asked for, the developer layer, the player's own), drawing the load's view while it runs and the game
-/// once loaded, until the player or an agent quits; everything stopped in the order the window's drop needs, however
-/// the run ends.
+/// One game run: starts the requested load on its own thread, then the shell (window and renderer) on the main thread,
+/// playing through the presentation layers built here (control endpoint when asked, developer, player). It draws the
+/// loading view, then the game, until a quit, and stops everything in the order window drop needs.
 pub struct GameRun;
 
 impl GameRun {
-  /// Plays the level `arguments` name until the player or an agent quits, its console showing `log`'s records and
-  /// setting its levels.
+  /// Plays the level `arguments` name until the player or an agent quits; the console shows `log` records and sets its
+  /// levels.
   ///
   /// # Errors
   ///
-  /// Returns why the game cannot start: no tree or level named, a game that does not open (`GameSession::open`), or a
-  /// window, renderer, loop or endpoint that cannot start.
+  /// Returns an error for a missing tree or level, a game that does not open (`GameSession::open`), or a window,
+  /// renderer, loop or endpoint that cannot start.
   pub fn run(
     arguments: &GameArguments,
     settings: &GameSettings,
@@ -114,7 +112,7 @@ impl GameRun {
     played
   }
 
-  /// The window's own input as `arguments` start it, said once where it plays nothing.
+  /// Returns the window input mode from `arguments`, logging once when it plays nothing.
   fn get_window_input(arguments: &GameArguments) -> GameWindowInput {
     let window_input: GameWindowInput = GameWindowInput::of_argument(arguments.window_input);
 
@@ -125,7 +123,7 @@ impl GameRun {
     window_input
   }
 
-  /// Saves the settings changed since the last save, logging what it did; nothing where none changed.
+  /// Saves settings changed since the last save and logs it; does nothing when none changed.
   fn save_settings(store: &mut GameSettingsStore) {
     let count: usize = store.count_unsaved();
 
@@ -136,9 +134,9 @@ impl GameRun {
     }
   }
 
-  /// The control endpoint `arguments` ask for: on standard input for the bridge's child (`--mcp`), listening for a
-  /// bridge to attach to a game started by hand (`--listen`), or none. Its reader wakes the main thread through `log`'s
-  /// waker as each request arrives, and its waits watch `log`.
+  /// Starts the control endpoint `arguments` ask for: standard input for a bridge child (`--mcp`), a listener for a
+  /// bridge attaching to a hand-started game (`--listen`), or none. Its reader wakes the main thread through the `log`
+  /// waker on each request, and its waits watch `log`.
   fn start_control(
     arguments: &GameArguments,
     level_name: &str,

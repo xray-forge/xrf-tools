@@ -29,7 +29,7 @@ use crate::state::game_state::GameState;
 use crate::tests::fixtures::{CommandCount, console, create_lent, run_line, start_loop, state, wait_line};
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// Object `index` switched `direction`.
+/// Creates the event of object `index` switched `direction`.
 fn switched(index: u32, direction: AlifeSwitchDirection) -> AlifeEvent {
   AlifeEvent::Switched {
     id: ObjectId::of_index(index),
@@ -37,7 +37,8 @@ fn switched(index: u32, direction: AlifeSwitchDirection) -> AlifeEvent {
   }
 }
 
-/// A history told objects 1 and 2 online at tick 10, object 3 offline at tick 20 and object 4 online at tick 30.
+/// Creates a history with objects 1 and 2 online at tick 10, object 3 offline at tick 20 and object 4 online at tick
+/// 30.
 fn history() -> GameAlifeHistory {
   let mut history: GameAlifeHistory = GameAlifeHistory::default();
 
@@ -48,7 +49,7 @@ fn history() -> GameAlifeHistory {
   history
 }
 
-/// The ticks and objects of `reading`'s events, in its order.
+/// Returns the ticks and objects of the events in `reading`, in order.
 fn list_told(reading: &GameAlifeEventsReading) -> Vec<(u64, u64)> {
   reading
     .events
@@ -57,12 +58,12 @@ fn list_told(reading: &GameAlifeEventsReading) -> Vec<(u64, u64)> {
     .collect()
 }
 
-/// What a read of the status is handed to assemble its presentation with: never called by an events read.
+/// Presentation state for status reads; never called by an events read.
 fn never_shown() -> GameStatusShown {
   panic!("an events read assembled the status's presentation")
 }
 
-/// The bridge's events read of `history`, none for no game running, after `after_tick` and up to `rows`.
+/// Runs the bridge events read of `history` (`None` for no game) after `after_tick`, up to `rows`.
 fn read_events(
   history: Option<&GameAlifeHistory>,
   after_tick: Option<u64>,
@@ -190,7 +191,7 @@ fn answers_the_bridges_events_read_as_json_each_kind_with_its_own_fields() {
   );
 }
 
-/// Fills `panel` as a build would with `history` lent, none for no game running.
+/// Fills `panel` as a build would with `history` lent, or `None` for no game.
 fn fill(panel: &mut GameAlifePanel, history: Option<&GameAlifeHistory>) {
   let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());

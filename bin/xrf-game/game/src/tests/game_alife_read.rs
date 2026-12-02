@@ -13,13 +13,13 @@ use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, record, state};
 
-/// Puts `record` on the tests' level, answering its id.
+/// Places `record` on the test level and returns its id.
 fn create(objects: &mut ObjectRegistry, record: ObjectRecord) -> ObjectId {
   objects.create(record, Some(LEVEL)).expect("a free slot")
 }
 
-/// The tests' field, its stalkers every 20 m along `+z` from the player, with a squad assigned to a smart terrain: its
-/// two members 30 m and 50 m along `+x`, its own record far off; stepped once, so A-Life brings what is near online.
+/// Creates the test field with stalkers every 20 m along `+z` and a squad assigned to a smart terrain, members 30 m and
+/// 50 m along `+x`, its own record far off. Stepped once, so A-Life brings nearby objects online.
 fn stepped_field() -> LoopStepper<GameState> {
   let mut field: GameState = state();
   let objects: &mut ObjectRegistry = &mut field.progress.objects;

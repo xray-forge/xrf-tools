@@ -1,6 +1,6 @@
-//! What the developer's tools draw into the view: the outlined object sent once as it changes and cleared as it goes,
-//! an object nothing draws marked, the actor's marker while the view is elsewhere, the kinds read from the state while
-//! any is drawn, the level's volumes switched, and overlays sent only on change.
+//! Developer tool drawing into the view: the outline sent once on change and cleared, undrawn objects marked, the actor
+//! marker while the view is elsewhere, kinds read from the state while any is drawn, level volumes switched, and
+//! overlays sent only on change.
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -29,10 +29,10 @@ use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, NOTHING_DRAWN, record, state};
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// One thing a view was sent.
+/// One message sent to a view.
 #[derive(Clone, Debug, PartialEq)]
 enum Sent {
   Select(Option<RenderSelection>),
@@ -41,14 +41,14 @@ enum Sent {
   DebugView(RenderDebugView),
 }
 
-/// A view keeping what it was sent, in order.
+/// View double keeping what it was sent, in order.
 #[derive(Default)]
 struct KeptView {
   sent: RefCell<Vec<Sent>>,
 }
 
 impl KeptView {
-  /// What it was sent since the last take.
+  /// Takes what was sent since the last call.
   fn take(&self) -> Vec<Sent> {
     std::mem::take(&mut *self.sent.borrow_mut())
   }
@@ -72,10 +72,10 @@ impl GameDrawView for KeptView {
   }
 }
 
-/// The actor's feet in the frames below.
+/// Actor feet in the frames below.
 const FEET: Vec3 = Vec3::new(10.0, 2.0, 30.0);
 
-/// A frame whose actor stands at `FEET`, objects 3 standing online on its own and 4 held by 3.
+/// Creates a frame with the actor at `FEET`, object 3 online on its own and object 4 held by 3.
 fn frame() -> LoopFrame<GameFrame> {
   let pose = |index: u32, holder: Option<u32>| GamePose {
     id: ObjectId::of_index(index),
@@ -104,7 +104,7 @@ fn frame() -> LoopFrame<GameFrame> {
   }
 }
 
-/// Looks for objects 3 and 4.
+/// Creates looks for objects 3 and 4.
 fn looks() -> GameObjectLooks {
   GameObjectLooks::new([3, 4].map(|index| GameObjectLook {
     id: ObjectId::of_index(index),
@@ -115,7 +115,7 @@ fn looks() -> GameObjectLooks {
   }))
 }
 
-/// What a build lends with nothing drawn, outlined or running, the view following the actor.
+/// Creates a build lend with nothing drawn, outlined or running, and the actor view.
 fn lend(settings: &GameSettings) -> GameDrawLent<'_> {
   GameDrawLent {
     kinds: &NOTHING_DRAWN,
@@ -130,7 +130,7 @@ fn lend(settings: &GameSettings) -> GameDrawLent<'_> {
   }
 }
 
-/// Object `index` outlined, placed at `position` where a read did.
+/// Creates the outline of object `index`, placed at `position` when a read placed it.
 fn outline(index: u32, position: Option<Vec3>) -> Option<GamePanelOutline> {
   Some(GamePanelOutline {
     id: ObjectId::of_index(index),
@@ -138,7 +138,7 @@ fn outline(index: u32, position: Option<Vec3>) -> Option<GamePanelOutline> {
   })
 }
 
-/// The selection of the object in slot `slot`, as the outline sends it.
+/// Returns the selection message of the object in `slot`, as the outline sends it.
 fn selection(slot: u32) -> Sent {
   Sent::Select(Some(RenderSelection {
     target: RenderSelectionTarget::Spawn { object: slot },
@@ -146,7 +146,7 @@ fn selection(slot: u32) -> Sent {
   }))
 }
 
-/// The overlays among `sent`, in order.
+/// Returns the overlays in `sent`, in order.
 fn get_overlays(sent: Vec<Sent>) -> Vec<Vec<RenderOverlay>> {
   sent
     .into_iter()

@@ -4,19 +4,18 @@ use serde::Serialize;
 
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 
-/// The session's recording as an agent reads it: the file it is recorded to or the file it replays, each as it was
-/// given to the game, null unless one was.
+/// Session recording as agents read it: the record or replay file as given to the game, null when none.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameRecordingReading {
-  /// The file the session is recorded to, null unless one is.
+  /// File the session records to; null when none.
   pub record_path: Option<String>,
-  /// The file the session replays, null unless one is; whether its replay still plays is the status's `isReplaying`.
+  /// File the session replays; null when none. The status `isReplaying` tells whether it still plays.
   pub replay_path: Option<String>,
 }
 
 impl GameRecordingReading {
-  /// The reading of `game`'s recording.
+  /// Creates the recording reading of `game`.
   pub(crate) fn of(game: &GamePresentationStatusGame) -> Self {
     Self {
       record_path: game.record_path.as_deref().map(Self::describe_path),
@@ -24,7 +23,7 @@ impl GameRecordingReading {
     }
   }
 
-  /// `path` as text, as the game was given it.
+  /// Returns `path` as text, as the game was given it.
   fn describe_path(path: &Path) -> String {
     path.to_string_lossy().into_owned()
   }

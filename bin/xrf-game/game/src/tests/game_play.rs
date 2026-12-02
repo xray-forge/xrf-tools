@@ -2,7 +2,7 @@ use xrf_game_platform::{PlatformEventKind, PlatformScancode};
 
 use crate::run::game_play::GamePlay;
 
-/// A key going down or up, repeated or not.
+/// Creates a key down or up event, repeated or not.
 fn key(name: &str, is_down: bool, is_repeat: bool) -> PlatformEventKind {
   PlatformEventKind::Key {
     scancode: PlatformScancode::from_name(name).expect("a key SDL names"),

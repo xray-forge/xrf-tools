@@ -1,15 +1,15 @@
 use xrf_world::{WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
-/// Where the game's weather plays and is read back: the view's world, which a test stands in for. Each call is short
-/// and on the main thread; the world reads a cycle asked on its own workers.
+/// Target where game weather plays and is read back: the view world, or a test double. Each call is short and on the
+/// main thread; the world reads asked cycles on its own workers.
 pub(crate) trait GameWeatherView {
-  /// Plays `play` from the next frame, taking over as `transition` says.
+  /// Plays `play` from the next frame with `transition`.
   fn play_weather(&self, play: WorldWeatherPlay, transition: WorldWeatherTransition);
 
-  /// Plays the weather effect `name`, or stops the one playing for none.
+  /// Plays weather effect `name`, or stops the current one for `None`.
   fn play_weather_effect(&self, name: Option<&str>);
 
-  /// Where the weather stood when the world last reported it, at most about 100 ms ago; none before its first report
-  /// and while nothing plays.
+  /// Returns the weather at the last world report, at most about 100 ms old; `None` before the first report and while
+  /// nothing plays.
   fn get_weather_report(&self) -> Option<WorldWeatherReport>;
 }

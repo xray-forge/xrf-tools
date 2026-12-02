@@ -5,75 +5,74 @@ use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 
-/// What the inspector shows of one object, as an agent reads it from one inspect read: who it is (its id as `inspect`
-/// takes it, with its slot and generation), where it stands in engine space with its spawn's angles in degrees, its
-/// relations bounded as the inspector lists them, its schedule row and its concern tables' rows. A view, as the objects
-/// crate keeps no serde, holds the angles in radians and names its kinds by Rust variant.
+/// Inspected object as agents read it: identity, position in engine space, spawn angles in degrees, bounded relations,
+/// and schedule and concern rows. A view because the objects crate has no serde, keeps angles in radians and names
+/// kinds by Rust variant.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameInspectReading<'a> {
-  /// Its id, as `inspect` takes it.
+  /// Id as `inspect` takes it.
   pub id: u64,
-  /// The registry slot it stands in.
+  /// Registry slot.
   pub slot: u32,
-  /// Which use of the slot it is.
+  /// Slot generation.
   pub generation: u32,
-  /// Its name.
+  /// Name.
   pub name: &'a str,
-  /// Its config section.
+  /// Config section.
   pub section: &'a str,
-  /// Its class, as X-Ray names it.
+  /// Class as X-Ray names it.
   pub class: &'static str,
-  /// Its story id, null where it has none.
+  /// Story id; null when none.
   pub story_id: Option<u32>,
-  /// Its entry in the spawn, none for an object made during play.
+  /// Spawn entry; null for an object created during play.
   pub spawn_id: Option<u16>,
-  /// How it goes online and offline: `byDistance`, `alwaysOnline`, `alwaysOffline`, `group` or `never`.
+  /// Online switching: `byDistance`, `alwaysOnline`, `alwaysOffline`, `group` or `never`.
   pub switching: &'static str,
-  /// The tick it came online at, none while offline.
+  /// Tick the object came online at; null while offline.
   pub online_since_tick: Option<u64>,
-  /// Where it stands, in metres.
+  /// Position in metres.
   pub position_m: [f32; 3],
-  /// Its spawn's angles, in degrees.
+  /// Spawn angles in degrees.
   pub angles_deg: [f32; 3],
-  /// The level it stands on, by the game graph's id, null where unknown.
+  /// Level by game graph id; null when unknown.
   pub level: Option<u8>,
-  /// Its game graph vertex, null where it has none.
+  /// Game graph vertex; null when none.
   pub game_vertex: Option<u16>,
-  /// Its level graph vertex, null where it has none.
+  /// Level graph vertex; null when none.
   pub level_vertex: Option<u32>,
-  /// What holds it, null where nothing does.
+  /// Parent; null when none.
   pub parent: Option<&'a GameInspectRelative>,
-  /// What it holds.
+  /// Children.
   pub children: &'a GameInspectRelatives,
-  /// The squad it belongs to, null where none.
+  /// Squad; null when none.
   pub squad: Option<&'a GameInspectRelative>,
-  /// Its members, null where it is no squad.
+  /// Squad members; null when the object is no squad.
   pub members: Option<&'a GameInspectRelatives>,
-  /// The smart terrain it is assigned to, null where none.
+  /// Assigned smart terrain; null when none.
   pub smart: Option<&'a GameInspectRelative>,
-  /// Its schedule row's kind, `creature`, `smartZone` or `group`, none where A-Life never updates it offline.
+  /// Schedule row kind: `creature`, `smartZone` or `group`; null when A-Life never updates the object offline.
   pub schedule_kind: Option<&'static str>,
-  /// Whether a script controls it directly, null without a schedule row.
+  /// Whether a script controls the object directly; null without a schedule row.
   pub is_directly_controlled: Option<bool>,
-  /// The tick of its last offline update, none before its first or without a schedule row.
+  /// Tick of the last offline update; null before the first or without a schedule row.
   pub schedule_updated_tick: Option<u64>,
-  /// A creature's health, as its record holds it, null for what is no creature.
+  /// Creature health from its record; null for a non-creature.
   pub health: Option<f32>,
-  /// A trader's profile, null for what trades not.
+  /// Trader profile; null for a non-trader.
   pub profile: Option<&'a str>,
-  /// A trader's character, null where none.
+  /// Trader character; null when none.
   pub character: Option<&'a str>,
-  /// A trader's rank, null where none.
+  /// Trader rank; null when none.
   pub rank: Option<i32>,
-  /// A trader's reputation, null where none.
+  /// Trader reputation; null when none.
   pub reputation: Option<i32>,
-  /// Rounds of ammunition, null for what is no ammunition.
+  /// Ammunition rounds; null for non-ammunition.
   pub rounds: Option<u16>,
 }
 
 impl<'a> GameInspectReading<'a> {
-  /// The reading of `object`.
+  /// Creates the reading of `object`.
   pub(crate) fn of(object: &'a GameInspectObject) -> Self {
     let record: &ObjectRecord = &object.record;
 
@@ -110,7 +109,7 @@ impl<'a> GameInspectReading<'a> {
     }
   }
 
-  /// How an object switches, as the reading names it.
+  /// Returns the reading name of `switching`.
   fn name_switching(switching: ObjectSwitching) -> &'static str {
     match switching {
       ObjectSwitching::ByDistance => "byDistance",
@@ -121,7 +120,7 @@ impl<'a> GameInspectReading<'a> {
     }
   }
 
-  /// A schedule row's kind, as the reading names it.
+  /// Returns the reading name of a schedule row `kind`.
   fn name_schedule(kind: ObjectScheduleKind) -> &'static str {
     match kind {
       ObjectScheduleKind::Creature => "creature",

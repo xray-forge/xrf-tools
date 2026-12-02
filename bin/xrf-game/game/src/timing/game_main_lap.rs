@@ -2,24 +2,23 @@ use std::time::{Duration, Instant};
 
 use crate::timing::game_main_part::GameMainPart;
 
-/// One iteration of the main thread as it runs, timed by reading the clock once at each boundary between its stretches:
-/// each read ends one stretch and begins the next, so the iteration's parts, its wait and the stretches timed only in
-/// the whole (the settings applied before the wait, who holds input settled before the draw) cost a read each and
-/// nothing is read twice. The next iteration begins where this one ended (`restart`), with no read of its own.
+/// Timer of one main thread iteration that reads the clock once per boundary, so each read ends one stretch and begins
+/// the next. Parts, the wait and stretches timed only in the total cost one read each. The next iteration starts where
+/// this one ended (`restart`) without a read of its own.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameMainLap {
-  /// When the iteration began.
+  /// Iteration start.
   began: Instant,
-  /// When the stretch running began: the clock's last read.
+  /// Start of the current stretch, the last clock read.
   at: Instant,
-  /// How long the iteration rested in the platform's wait.
+  /// Time spent in the platform wait.
   waited: Duration,
-  /// Each part's time, by its index.
+  /// Time per part, by index.
   parts: [Duration; GameMainPart::ALL.len()],
 }
 
 impl GameMainLap {
-  /// An iteration begun `at`, nothing timed yet.
+  /// Creates an iteration started `at` with nothing timed.
   pub(crate) fn begin(at: Instant) -> Self {
     Self {
       began: at,
@@ -29,12 +28,12 @@ impl GameMainLap {
     }
   }
 
-  /// Ends the stretch running, timed in the whole alone, as the wait or a part begins.
+  /// Ends the current stretch, counted only in the total, as the wait or a part begins.
   pub(crate) fn pass(&mut self) {
     self.take();
   }
 
-  /// Ends the platform's wait, begun at the last read, so the iteration's time leaves it out.
+  /// Ends the platform wait begun at the last read, excluding it from the iteration time.
   pub(crate) fn end_wait(&mut self) {
     self.waited = self.take();
   }
@@ -44,12 +43,12 @@ impl GameMainLap {
     self.parts[part.get_index()] = self.take();
   }
 
-  /// When the last stretch ended: the iteration's end once its last part ended.
+  /// Returns the end of the last stretch, the iteration end once its last part ended.
   pub(crate) fn get_at(&self) -> Instant {
     self.at
   }
 
-  /// What the iteration took from its beginning to its last read, the wait left out.
+  /// Returns the iteration time from its start to the last read, excluding the wait.
   pub(crate) fn get_work(&self) -> Duration {
     self
       .at
@@ -57,17 +56,17 @@ impl GameMainLap {
       .saturating_sub(self.waited)
   }
 
-  /// Each part's time, in `GameMainPart::ALL`'s order; zero for a part not ended.
+  /// Returns part times in `GameMainPart::ALL` order; zero for a part not ended.
   pub(crate) fn get_parts(&self) -> &[Duration] {
     &self.parts
   }
 
-  /// Begins the next iteration where this one's last read left it.
+  /// Starts the next iteration at the last read.
   pub(crate) fn restart(&mut self) {
     *self = Self::begin(self.at);
   }
 
-  /// Reads the clock, answering the stretch since the last read, which the read now begins.
+  /// Reads the clock and returns the stretch since the last read, starting a new one.
   fn take(&mut self) -> Duration {
     let now: Instant = Instant::now();
     let took: Duration = now.saturating_duration_since(self.at);

@@ -14,32 +14,31 @@ use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 
-/// One screenshot the writer is handed: the frame the renderer answers on, the name and metadata read as it was asked,
-/// and where what it came to is answered.
+/// Screenshot job for the writer: the renderer frame channel, name and metadata read at the request, and the reply
+/// channel.
 #[derive(Debug)]
 pub(crate) struct GameScreenshotJob {
-  /// The frame read back, as the renderer answers it; none comes while the window draws nothing.
+  /// Frame readback from the renderer; none arrives while the window draws nothing.
   pub frame: Receiver<XrfResult<RenderCapture>>,
-  /// What its file is named by.
+  /// File name.
   pub name: GameScreenshotName,
-  /// What it shows and where the game stood.
+  /// Picture content and game state.
   pub metadata: GameScreenshotMetadata,
-  /// When it was asked, which its wait for the frame counts from.
+  /// Request instant, from which the frame wait counts.
   pub asked: Instant,
-  /// Where the file written, or why none was, is answered.
+  /// Reply channel for the written file or the reason none was.
   pub reply: Sender<GameScreenshotAnswer>,
 }
 
 impl GameScreenshotJob {
-  /// How long after it is asked a shot waits for its frame: a minimised window draws none.
+  /// Maximum wait for the frame after the request, since a minimized window draws none.
   pub(crate) const FRAME_WAIT: Duration = Duration::from_secs(10);
 
-  /// How often a wait for the frame looks whether the game is ending.
+  /// Poll interval for game end while waiting for the frame.
   const ENDING_LOOK: Duration = Duration::from_millis(20);
 
-  /// Waits for the frame, encodes it with the metadata and writes it into its place's folder of `folders`, answering
-  /// the file written, or why none was: no folder, no frame within its wait or before the game ended (`ending`), a
-  /// frame the renderer could not read back, or a file that could not be written.
+  /// Waits for the frame, encodes it with the metadata and writes it into the place folder of `folders`. Returns the
+  /// file, or why none: no folder, no frame within the wait or before `ending`, a failed readback or a failed write.
   pub(crate) fn run(&self, folders: &GameScreenshotFolders, ending: &AtomicBool) -> GameScreenshotAnswer {
     let folder: &Path = folders.get(self.name.place)?;
     let capture: RenderCapture = self
@@ -68,10 +67,9 @@ impl GameScreenshotJob {
     })
   }
 
-  /// The renderer's answer for the frame, once it comes within [`Self::FRAME_WAIT`] of the ask; why none came
-  /// otherwise: the wait ran out, the game ended first, or the renderer let the ask go. A frame that came while the
-  /// jobs before it were written is taken whenever the writer reaches it, however long that took: only its absence is
-  /// judged against the wait.
+  /// Returns the renderer frame answer once it comes within [`Self::FRAME_WAIT`], or why none came: timeout, game end
+  /// or a dropped request. A frame that arrived while earlier jobs were written is taken whenever the writer reaches
+  /// it; only its absence is judged against the wait.
   fn wait_frame(&self, ending: &AtomicBool) -> Result<XrfResult<RenderCapture>, String> {
     let deadline: Instant = self.asked + Self::FRAME_WAIT;
 

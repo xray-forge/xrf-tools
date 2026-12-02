@@ -14,9 +14,8 @@ use xrf_renderer_host::HostedWindow;
 use crate::directories::game_directories::GameDirectories;
 use crate::render::game_view::GameView;
 
-/// What the game is played in, started on the main thread as SDL requires and needing no level: the platform, the
-/// window (hidden until its first frame) and the renderer drawing into it. It starts while the session opens, so the
-/// renderer's own start (its device, DLSS, its passes) runs beside reading the level rather than after it.
+/// Level-independent shell started on the main thread as SDL requires: platform, window (hidden until its first frame)
+/// and renderer. It starts while the session opens, so renderer startup (device, DLSS, passes) overlaps level reading.
 pub(crate) struct GameShell {
   pub(crate) platform: Platform,
   pub(crate) window: PlatformWindow,
@@ -25,13 +24,12 @@ pub(crate) struct GameShell {
 }
 
 impl GameShell {
-  /// Opens the window titled for `level` as `settings` set it, and starts the renderer in it on `pool`'s workers. The
-  /// platform takes `waker`, so the threads holding it end the main thread's wait for events from here on, the
-  /// renderer's among them.
+  /// Opens the window titled for `level` with `settings` and starts the renderer on `pool` workers. The platform takes
+  /// `waker`, so threads holding it, the renderer included, end the main thread event wait.
   ///
   /// # Errors
   ///
-  /// Returns why SDL, the window or its host cannot start.
+  /// Returns an error when SDL, the window or its host cannot start.
   pub(crate) fn start(
     level: &str,
     settings: &GameSettings,
@@ -73,7 +71,7 @@ impl GameShell {
     })
   }
 
-  /// Stops the renderer and closes the window, in the order the window's drop needs: the view, its host, the window.
+  /// Stops the renderer and closes the window in the order window drop needs: view, host, window.
   pub(crate) fn stop(self) {
     let Self {
       platform,

@@ -6,22 +6,22 @@ use xrf_level_source::LevelAudio;
 
 use crate::directories::game_resource::GameResource;
 
-/// The game's sound: the audio server a shown level plays through, on the system's default output, its acoustics on
-/// Steam Audio where the library is found, dry where it is not.
+/// Game sound: the audio server the shown level plays through on the default output, with Steam Audio acoustics when
+/// the library is found and dry otherwise.
 pub struct GameSound;
 
 impl GameSound {
-  /// Where the game finds Steam Audio.
+  /// Steam Audio library location.
   const ACOUSTICS: GameResource = GameResource {
     packaged: "audio/steam-audio",
     checkout: concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.sdks/steam-audio"),
   };
 
-  /// Starts the audio server. With no output device it plays to nothing rather than failing.
+  /// Starts the audio server; without an output device it plays to nothing instead of failing.
   ///
   /// # Errors
   ///
-  /// Returns why the server's threads cannot be started.
+  /// Returns an error when the server threads cannot be started.
   pub fn start() -> XrfResult<LevelAudio> {
     // A folder holding no Steam Audio loads the acoustics dry.
     let acoustics: PathBuf = Self::ACOUSTICS

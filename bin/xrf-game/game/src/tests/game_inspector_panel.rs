@@ -20,13 +20,13 @@ use crate::render::game_pick_view::GamePickView;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{StillView, create_lent, state};
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// A click on the view, anywhere: the stub views answer the same wherever it lands.
+/// View click at any point; the view doubles answer the same anywhere.
 const CLICK: DeveloperViewClick = DeveloperViewClick { x: 960.0, y: 700.0 };
 
-/// A view whose every pick meets `hit`, answered at once.
+/// View double whose every pick hits `hit` at once.
 struct PickedView {
   hit: Option<RenderLevelHit>,
 }
@@ -45,7 +45,7 @@ impl GamePickView for PickedView {
   }
 }
 
-/// What a build lends the panel beside the loop and the view: the settings and the frame times, which it reads not.
+/// Settings and frame times a build lends the panel besides the loop and view; the panel does not read them.
 struct Lending {
   store: GameSettingsStore,
   frame_times: Mutex<GameFrameTimes>,
@@ -59,7 +59,7 @@ impl Lending {
     }
   }
 
-  /// What a build lends now with `game_loop` running and `pick_view` drawn, no click and nothing asked to inspect.
+  /// Creates a build lend now with `game_loop` running and `pick_view` drawn, no click and no inspect request.
   fn lend<'a>(&'a self, game_loop: &'a GameLoop<GameState>, pick_view: &'a dyn GamePickView) -> GamePanelLent<'a> {
     GamePanelLent {
       pick_view,
@@ -69,7 +69,7 @@ impl Lending {
   }
 }
 
-/// A loop stepping `state`.
+/// Starts a loop stepping `state`.
 fn start(state: GameState) -> GameLoop<GameState> {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 

@@ -13,27 +13,27 @@ use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
-/// Records a session to a file as the loop steps it: each command with the tick that took it, a digest of the state
-/// at an interval, and the tick it stopped at as it is dropped. What is written reaches the disk at each digest, so a
-/// crash loses a second at most. A file that stops taking lines ends the recording, logged once; the game plays on.
+/// Recorder that writes a session to a file as the loop steps it: each command with its tick, a state digest at an
+/// interval, and the end tick on drop. Data is flushed at each digest, so a crash loses at most a second. A write
+/// failure ends the recording with one log line while the game plays on.
 pub struct GameRecorder {
   file: PathBuf,
-  /// None once the recording ended.
+  /// Output file writer; `None` once the recording ended.
   writer: Option<BufWriter<File>>,
-  /// The tick the session stands at.
+  /// Current session tick.
   tick: u64,
   commands: usize,
   digests: usize,
-  /// The longest a digest took, which the loop's thread spent between two ticks.
+  /// Longest digest time spent on the loop thread between two ticks.
   slowest_digest: Duration,
 }
 
 impl GameRecorder {
-  /// Starts a recording in `file`, made anew with its folder, of a session starting as `header` says.
+  /// Creates a recording in `file`, with its folder, of a session starting as `header` says.
   ///
   /// # Errors
   ///
-  /// Returns why the file cannot be made or written.
+  /// Returns an error when the file cannot be created or written.
   pub fn create(file: &Path, header: &GameRecordingHeader) -> XrfResult<Self> {
     let describe = |error: std::io::Error| {
       XrfError::new_io_error(
@@ -63,7 +63,7 @@ impl GameRecorder {
     Ok(recorder)
   }
 
-  /// Writes `line`, and with any line but a command sends what is written to the disk.
+  /// Writes `line` and flushes to disk for every line except a command.
   fn write(&mut self, line: &GameRecordingLine) -> std::io::Result<()> {
     let Some(writer) = &mut self.writer else {
       return Ok(());
@@ -79,7 +79,7 @@ impl GameRecorder {
     writer.flush()
   }
 
-  /// Writes `line`, the recording ended and the reason logged where the file does not take it.
+  /// Writes `line`; on failure ends the recording and logs the reason.
   fn record(&mut self, line: &GameRecordingLine) {
     if let Err(error) = self.write(line) {
       log::error!(
@@ -91,7 +91,7 @@ impl GameRecorder {
     }
   }
 
-  /// Ends the recording at the tick the session stands at, nothing recorded after.
+  /// Ends the recording at the current tick; nothing is recorded after.
   fn end(&mut self) {
     if self.writer.is_none() {
       return;

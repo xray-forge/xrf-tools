@@ -2,16 +2,15 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use xrf_world::{WorldEventSink, WorldViewportEvent, WorldWeatherReport};
 
-/// What the world publishes of the game's viewport, on the render thread: its weather's report is kept, the latest
-/// only, for the console to read on the main thread; its camera's pose is not read, as the game's camera is the loop's.
+/// World event sink for the game viewport on the render thread: keeps the latest weather report for the console. Camera
+/// poses are ignored, as the loop owns the game camera.
 pub(crate) struct GameWorldSink {
-  /// The latest weather report, none before the first and while nothing plays.
+  /// Latest weather report; `None` before the first and while nothing plays.
   pub weather: Arc<Mutex<Option<WorldWeatherReport>>>,
 }
 
 impl WorldEventSink for GameWorldSink {
-  /// Keeps a weather report, which the world sends at most every 100 ms and only when it changed: one short lock and a
-  /// move, no copy.
+  /// Stores a weather report, sent at most every 100 ms and only on change, with one short lock and a move.
   fn send(&self, event: WorldViewportEvent) {
     if let WorldViewportEvent::Weather { report } = event {
       *self.weather.lock().unwrap_or_else(PoisonError::into_inner) = report;

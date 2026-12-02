@@ -7,28 +7,27 @@ use xrf_utils::StagedFile;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
 
-/// What a screenshot's file is named by, after X-Ray's `ss_<user>_<date>_(<level>)` with no user name and a sortable
-/// date: its place's prefix, the local time it was asked at and the level shown, as
-/// `ss_2026-11-30_14-03-22_(zaton).png`; a second shot in the same second takes `-2`, then `-3`, so none is ever
-/// replaced, by this game or another writing beside it.
+/// Screenshot file name after X-Ray `ss_<user>_<date>_(<level>)`, without the user and with a sortable local date, such
+/// as `ss_2026-11-30_14-03-22_(zaton).png`. Further shots in the same second take `-2`, `-3` and so on, so no file is
+/// ever replaced.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct GameScreenshotName {
-  /// Where it is filed, which gives its prefix.
+  /// Filing place, which gives the prefix.
   pub place: GameScreenshotPlace,
-  /// When it was asked, on the machine's clock.
+  /// Local machine time of the request.
   pub time: GameScreenshotTime,
-  /// The level shown, none while no game runs.
+  /// Shown level; `None` while no game runs.
   pub level: Option<String>,
 }
 
 impl GameScreenshotName {
-  /// How many names one second's shots may take before a write is refused: far past any burst.
+  /// Maximum names tried per second before a write is refused, far past any burst.
   const MOST_NAMES: u32 = 1_000;
 
-  /// What a staged file beside the screenshot is marked with.
+  /// Marker of the staged file beside the screenshot.
   const STAGED: &'static str = "screenshot";
 
-  /// Its file's name at `attempt`, counted from 1: the first carries no count, the rest `-<attempt>`.
+  /// Formats the file name for `attempt`, counted from 1: the first has no count, the rest end in `-<attempt>`.
   pub(crate) fn format_file_name(&self, attempt: u32) -> String {
     let level: String = self
       .level
@@ -48,14 +47,13 @@ impl GameScreenshotName {
     )
   }
 
-  /// Writes `png` into `folder`, made where missing, under the first of its names no file holds, answering the path
-  /// written. Nothing is ever replaced and no part-written file ever stands under a screenshot's name: the bytes are
-  /// staged in a hidden sibling and synced, then linked under the name, which fails where any file holds it already,
-  /// and the staged file is let go either way.
+  /// Writes `png` into `folder`, created when missing, under the first free name and returns the path. The bytes are
+  /// staged in a hidden sibling, synced, then hard-linked under the name, which fails if taken, so nothing is replaced
+  /// and no partial file appears; the staged file is removed either way.
   ///
   /// # Errors
   ///
-  /// Returns why the folder, the staged file or the link cannot be made, or that every name was taken.
+  /// Returns an error when the folder, staged file or link cannot be created, or every name is taken.
   pub(crate) fn write(&self, folder: &Path, png: &[u8]) -> IoResult<PathBuf> {
     fs::create_dir_all(folder)?;
 
@@ -78,8 +76,8 @@ impl GameScreenshotName {
     ))
   }
 
-  /// `level` as a file name carries it: anything but a letter, a digit, `-` and `_` turned to `_`, so no name of a
-  /// level reaches outside the folder.
+  /// Formats `level` for a file name, replacing anything but letters, digits, `-` and `_` with `_` so it cannot leave
+  /// the folder.
   fn format_level(level: &str) -> String {
     level
       .chars()

@@ -3,24 +3,22 @@ use xrf_game_loop::{GameLoop, LoopStepper};
 
 use crate::state::game_state::GameState;
 
-/// What the console or a developer panel asks of the running game: its arguments as plain data, read against the state
-/// on the loop's thread between two ticks into a typed report, which the main thread describes as the console's lines
-/// or a panel shows.
+/// Read of the running game asked by the console or a developer panel. It runs on the loop thread between two ticks and
+/// returns a typed report that the main thread turns into console lines or a panel.
 ///
-/// The read sees the state only shared, and nothing in it changes behind a shared borrow, so a read changes nothing;
-/// it holds plain data, never a sender or a hook, so it has nothing to write through either. It copies what it shows,
-/// bounded, and walks no more of the registry than one of its tables: it runs inside a tick's time.
+/// A read sees the state only through a shared borrow and holds plain data, never a sender or hook, so it changes
+/// nothing. It copies bounded data and walks at most one registry table, since it runs inside a tick.
 pub(crate) trait GameRead: Send + 'static {
   type Report: Send + 'static;
 
-  /// Reads the state `stepper` holds, on the loop's thread.
+  /// Reads the state `stepper` holds on the loop thread.
   fn read(self, stepper: &LoopStepper<GameState>) -> Self::Report;
 
-  /// The lines `report` is shown as in the console, on the main thread.
+  /// Returns the console lines for `report` on the main thread.
   fn describe(report: Self::Report) -> ConsoleAnswer;
 
-  /// Asks `game_loop` for this read between two of its ticks, paused or not (`GameLoop::snapshot`), its report made
-  /// the asker's answer by `map` where it is taken, and `lost` answered once the loop stopped before reading.
+  /// Asks `game_loop` for this read between two ticks, paused or not (`GameLoop::snapshot`). `map` turns the report
+  /// into the answer, and `lost` is answered when the loop stops before reading.
   fn ask<T: 'static>(
     self,
     game_loop: &GameLoop<GameState>,

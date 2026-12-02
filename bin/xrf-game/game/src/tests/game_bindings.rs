@@ -32,7 +32,7 @@ fn movement(kind: MovementInputKind) -> Option<GameBindingPress> {
   })))
 }
 
-/// Switching the movement's mode, as the noclip key asks it.
+/// Movement mode toggle, as the noclip key asks it.
 const TOGGLE: Option<GameBindingPress> = Some(GameBindingPress::Movement(MovementCommand::ToggleMode));
 
 #[test]

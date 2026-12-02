@@ -7,7 +7,7 @@ use xrf_renderer::{RenderEventSink, RenderFrameReport, RenderViewportEvent};
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_render_sink::GameRenderSink;
 
-/// A frame report the renderer would send, its render thread's work `cpu_time` milliseconds a frame.
+/// Creates a renderer frame report with `cpu_time` milliseconds of render thread work per frame.
 fn report(cpu_time: f32) -> Box<RenderFrameReport> {
   Box::new(RenderFrameReport {
     cpu_time,

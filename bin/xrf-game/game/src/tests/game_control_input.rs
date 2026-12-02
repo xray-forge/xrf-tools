@@ -6,7 +6,7 @@ use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, P
 
 use crate::control::game_control_input::GameControlInput;
 
-/// The events `input` delivers at `now`.
+/// Returns the events `input` delivers at `now`.
 fn feed(input: &mut GameControlInput, now: Instant) -> Vec<PlatformEventKind> {
   let mut events: Vec<PlatformEvent> = Vec::new();
 
@@ -14,7 +14,7 @@ fn feed(input: &mut GameControlInput, now: Instant) -> Vec<PlatformEventKind> {
   events.into_iter().map(|event| event.kind).collect()
 }
 
-/// The ids of the requests `input` answers now.
+/// Returns the ids of the requests `input` answers now.
 fn take_ids(input: &mut GameControlInput) -> Vec<String> {
   input
     .take_answered()

@@ -24,10 +24,10 @@ use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// A view reporting the weather at 09:30 between the 09:00 and 10:00 keyframes, the effect `fx_rain` playing.
+/// View double reporting weather at 09:30 between the 09:00 and 10:00 keyframes with `fx_rain` playing.
 struct ReportingView;
 
 impl GameWeatherView for ReportingView {
@@ -60,7 +60,7 @@ fn names(list: &[&str]) -> Vec<String> {
   list.iter().map(|name| String::from(*name)).collect()
 }
 
-/// A level offering two of the game's three cycles, the second asked to play, with one effect.
+/// Creates a level offering two of three game cycles, the second asked to play, with one effect.
 fn create_weather() -> GameWeather {
   let mut weather: GameWeather = GameWeather::new(GameWeatherNames {
     offered: names(&["w_clear1", "w_rain1"]),
@@ -72,8 +72,8 @@ fn create_weather() -> GameWeather {
   weather
 }
 
-/// What a build lends with `game_loop` and `weather` running, or none, and `view` reporting; the pace the loop
-/// published, as a build lends it from its presentation status.
+/// Fills the panel with `game_loop` and `weather` running or none and `view` reporting, lending the published loop pace
+/// as a build lends it from its presentation status.
 fn fill(
   panel: &mut GameWeatherPanel,
   game: Option<(&GameLoop<GameState>, &GameWeather)>,
@@ -93,7 +93,7 @@ fn fill(
   panel.get_view_mut().get_weather_mut().clone()
 }
 
-/// A loop over the test field, answering once its first frame came.
+/// Starts a loop over the test field and returns once its first frame came.
 fn start_loop() -> GameLoop<GameState> {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
   let game: GameLoop<GameState> = GameLoop::start(

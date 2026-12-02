@@ -7,27 +7,26 @@ use xrf_world::{WorldSoundCue, WorldSoundKind};
 
 use crate::sound::game_last_step::GameLastStep;
 
-/// The player's footsteps as presentation plays them, one for each step event the game loop tells (movement counts
-/// the strides): its sound drawn from the step sounds of the pair the actor's material makes with the ground's
-/// (`gamemtl.xr`), never the same one twice running, and played from the listener, as X-Ray plays its first-person
-/// actor's steps (`CStepManager`, `step_manager.cpp`).
+/// Player footsteps played by presentation, one per loop step event. Each sound is drawn from the step sounds of the
+/// actor and ground material pair (`gamemtl.xr`), never the same twice running, and played from the listener as X-Ray
+/// plays first-person steps (`CStepManager`, `step_manager.cpp`).
 pub struct GameFootsteps {
-  /// The step sounds on each ground material, by its id; a material the actor makes no pair with has none.
+  /// Step sounds by ground material id; a material without an actor pair has none.
   sounds: HashMap<u16, Vec<String>>,
-  /// How loud a first-person step plays against its power (`[hud_sound] hud_step_sound_vol_k`).
+  /// First-person step volume against its power (`[hud_sound] hud_step_sound_vol_k`).
   volume: f32,
   random: RandomStream,
   last: Option<GameLastStep>,
 }
 
 impl GameFootsteps {
-  /// The material X-Ray's actor is made of, which its steps pair with the ground's.
+  /// X-Ray actor material, paired with the ground for steps.
   const ACTOR_MATERIAL: &'static str = "creatures\\actor";
 
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("game.footsteps");
 
-  /// The footsteps of the actor's material in `materials`, played at `volume` of their power; none where the library
-  /// has no actor material.
+  /// Creates the footsteps of the actor material in `materials` at `volume` of their power; empty when the library has
+  /// no actor material.
   pub fn of_materials(materials: &GameMtlFile, volume: f32, seed: u64) -> Self {
     let mut sounds: HashMap<u16, Vec<String>> = HashMap::new();
 
@@ -68,7 +67,7 @@ impl GameFootsteps {
     }
   }
 
-  /// The sound of `step`, none on a ground with no step sounds.
+  /// Returns the sound of `step`; `None` on ground without step sounds.
   pub fn hear(&mut self, step: &MovementStep) -> Option<WorldSoundCue> {
     let reference: String = self.pick(step.ground_material)?;
 
@@ -82,8 +81,8 @@ impl GameFootsteps {
     })
   }
 
-  /// The sound of `step` placed at its feet in the level, as heard while the listener stands elsewhere (a free
-  /// camera's), none on a ground with no step sounds.
+  /// Returns the sound of `step` placed at its feet in the level, for a listener elsewhere such as a free camera;
+  /// `None` on ground without step sounds.
   pub fn hear_at_feet(&mut self, step: &MovementStep) -> Option<WorldSoundCue> {
     Some(WorldSoundCue {
       position: step.feet.to_array(),
@@ -92,8 +91,8 @@ impl GameFootsteps {
     })
   }
 
-  /// A step sound on `ground`: any at first or on new ground, then any but the last, as `material_sound::play_next`
-  /// draws.
+  /// Picks a step sound on `ground`: any at first or on new ground, then any but the last, as
+  /// `material_sound::play_next` does.
   fn pick(&mut self, ground: u16) -> Option<String> {
     let sounds: &Vec<String> = self.sounds.get(&ground)?;
     let count: u64 = sounds.len() as u64;
@@ -107,7 +106,7 @@ impl GameFootsteps {
     Some(sounds[sound].clone())
   }
 
-  /// How hard a step at `pace` lands, the power X-Ray's actor animations give their steps.
+  /// Returns the step power at `pace`, as X-Ray actor animations give it.
   const fn get_power(pace: WalkPace) -> f32 {
     match pace {
       WalkPace::Walk => 0.25,

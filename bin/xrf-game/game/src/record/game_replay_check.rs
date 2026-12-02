@@ -6,21 +6,20 @@ use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
-/// Checks a replay against its recording as the loop steps it: at each tick the recording holds a digest for, the
-/// state's digest is compared with it. The first that differs is logged as an error with its tick, the replay having
-/// parted from the recording since the digest before; the recording's end is logged with how many matched.
+/// Replay check against the recording: at each tick with a recorded digest the state digest is compared. The first
+/// mismatch is logged as an error with its tick, and the end is logged with the matched count.
 pub struct GameReplayCheck {
-  /// The recording's digests by tick.
+  /// Recorded digests by tick.
   digests: BTreeMap<u64, String>,
-  /// The tick the recording ends at.
+  /// End tick of the recording.
   end: u64,
   matched: usize,
-  /// The tick of the first digest that differed.
+  /// Tick of the first mismatched digest.
   parted_at: Option<u64>,
 }
 
 impl GameReplayCheck {
-  /// A check of a replay to tick `end` against the recording's `digests` by tick.
+  /// Creates a check of a replay up to tick `end` against `digests` by tick.
   pub fn new(digests: BTreeMap<u64, String>, end: u64) -> Self {
     Self {
       digests,
@@ -30,18 +29,17 @@ impl GameReplayCheck {
     }
   }
 
-  /// How many digests matched so far.
+  /// Returns how many digests matched so far.
   pub fn count_matched(&self) -> usize {
     self.matched
   }
 
-  /// The tick of the first digest that differed from the recording's; none while the replay follows it.
+  /// Returns the tick of the first mismatched digest; `None` while the replay matches.
   pub fn get_parted_at(&self) -> Option<u64> {
     self.parted_at
   }
 
-  /// Compares `state` at `tick` with the recording, where it holds a digest for the tick and the replay still follows
-  /// it.
+  /// Compares `state` at `tick` with the recording when it holds a digest for the tick and no mismatch happened yet.
   pub fn compare(&mut self, tick: u64, state: &GameState) {
     if self.parted_at.is_some() {
       return;

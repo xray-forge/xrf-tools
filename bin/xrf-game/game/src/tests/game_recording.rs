@@ -26,10 +26,10 @@ use crate::state::game_state::GameState;
 use crate::tests::fixtures::{player_id, walking_state};
 use crate::time::game_time_command::GameTimeCommand;
 
-/// How many ticks the recorded walk lasts.
+/// Length of the recorded walk in ticks.
 const TICKS: u64 = 1_500;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
 
 fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
@@ -39,8 +39,8 @@ fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
   })
 }
 
-/// The commands `tick` of a walk takes: forward from the start, a turn every second by an angle no decimal writes
-/// short, then a walk held, a sprint, a jump, a flight and a landing.
+/// Returns the walk commands at `tick`: forward from the start, a turn every second by an angle without a short
+/// decimal, then a held walk, a sprint, a jump, a flight and a landing.
 fn walk_at(tick: u64) -> Vec<MovementCommand> {
   let mut commands: Vec<MovementCommand> = match tick {
     0 => vec![press(MovementAction::Forward, true)],
@@ -74,7 +74,7 @@ fn stepper() -> LoopStepper<GameState> {
   LoopStepper::new(Duration::from_millis(10), walking_state())
 }
 
-/// What a walk ends with, and what it told and came to on the way.
+/// Walk end state with its events and digests on the way.
 struct Walked {
   digests: Vec<GameStateDigest>,
   strides: usize,
@@ -82,7 +82,7 @@ struct Walked {
   movement: Movement,
 }
 
-/// Steps the walk from a new game, its state's digest taken at each interval.
+/// Steps the walk from a new game, taking a state digest at each interval.
 fn walk() -> Walked {
   let mut stepper: LoopStepper<GameState> = stepper();
   let mut digests: Vec<GameStateDigest> = Vec::new();
@@ -109,7 +109,7 @@ fn walk() -> Walked {
   }
 }
 
-/// A file for a test's recording, apart from every other test's and run's.
+/// Returns a recording file unique to the test and run.
 fn recording_file(name: &str) -> PathBuf {
   std::env::temp_dir().join(format!("xrf-game-recording-{}-{name}.jsonl", std::process::id()))
 }
@@ -124,12 +124,12 @@ fn header() -> GameRecordingHeader {
   }
 }
 
-/// Records the walk to `file` as the loop's thread would: each tick's commands seen, the tick stepped, the step seen.
+/// Records the walk to `file` as the loop thread would: commands seen, tick stepped, step seen.
 fn record_walk(file: &Path) {
   record(file, commands_at);
 }
 
-/// Records to `file` the session whose tick takes `commands_at`'s commands, as the loop's thread would.
+/// Records to `file` a session taking `commands_at` commands per tick, as the loop thread would.
 fn record(file: &Path, commands_at: impl Fn(u64) -> Vec<GameCommand>) {
   let mut recorder: GameRecorder = GameRecorder::create(file, &header()).expect("the recording starts");
   let mut stepper: LoopStepper<GameState> = stepper();
@@ -143,7 +143,7 @@ fn record(file: &Path, commands_at: impl Fn(u64) -> Vec<GameCommand>) {
   }
 }
 
-/// Steps a new game through `log` to its end, each tick compared by `check`.
+/// Steps a new game through `log` to its end, comparing each tick with `check`.
 fn step_through(mut log: LoopCommandLog<GameCommand>, check: &mut GameReplayCheck) {
   let mut stepper: LoopStepper<GameState> = stepper();
 
@@ -155,7 +155,7 @@ fn step_through(mut log: LoopCommandLog<GameCommand>, check: &mut GameReplayChec
   }
 }
 
-/// What a recording's file holds, read a line at a time.
+/// Recording file contents, read a line at a time.
 struct Lines {
   log: LoopCommandLog<GameCommand>,
   digests: BTreeMap<u64, String>,
@@ -181,9 +181,8 @@ fn read_lines(file: &Path) -> Lines {
   lines
 }
 
-/// The replay tripwire on foot: a recorded walk over a floor, the physics engine stepped every tick, comes to the same
-/// state every time, by its digests and by the state itself. A physics engine that does not repeat, a system reading
-/// the wall clock, a hash map's order or an unseeded random number breaks it.
+/// Replay tripwire on foot: a recorded walk over a floor with physics stepped every tick reaches the same digests and
+/// state every time. Non-repeating physics, wall clock reads, hash map order or unseeded randomness break it.
 #[test]
 fn walks_a_recorded_session_on_the_physics_to_the_same_digests_and_state_every_time() {
   let first: Walked = walk();
@@ -210,9 +209,8 @@ fn walks_a_recorded_session_on_the_physics_to_the_same_digests_and_state_every_t
   assert!(first.digests.windows(2).all(|pair| pair[0] != pair[1]));
 }
 
-/// The tripwire timed: the walk stepped with each system's span read from the clock, as the loop's thread steps it,
-/// comes to the digests and state of the walk stepped with no clock read at all, so a time cannot reach what a
-/// recording or a replay compares.
+/// Timed tripwire: the walk stepped with clock-read system spans, as the loop thread steps it, reaches the same digests
+/// and state as an untimed walk, so timing cannot reach what recordings compare.
 #[test]
 fn walks_to_the_same_digests_and_state_with_its_spans_timed_as_untimed() {
   let untimed: Walked = walk();
@@ -342,7 +340,7 @@ fn says_where_a_replay_parted_from_its_recording() {
   std::fs::remove_file(&file).expect("the recording is removed");
 }
 
-/// The walk with the day sped up at tick 300 and moved on to 22:00 at tick 800.
+/// Returns the walk commands with the day sped up at tick 300 and advanced to 22:00 at tick 800.
 fn timed_walk_at(tick: u64) -> Vec<GameCommand> {
   let mut commands: Vec<GameCommand> = commands_at(tick);
 
@@ -405,7 +403,7 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
   std::fs::remove_file(&plain).expect("the recording is removed");
 }
 
-/// The walk with a time factor the time refuses sent at tick 300.
+/// Returns the walk commands with a refused time factor sent at tick 300.
 fn refused_walk_at(tick: u64) -> Vec<GameCommand> {
   let mut commands: Vec<GameCommand> = commands_at(tick);
 
@@ -456,7 +454,7 @@ fn records_a_refused_command_and_replays_it_to_the_digests_of_the_walk_without_i
   std::fs::remove_file(&plain).expect("the recording is removed");
 }
 
-/// Steps `game_loop` `ticks` ticks under the developer's pause and waits until it stands still at their end.
+/// Steps `game_loop` `ticks` ticks under the developer pause and waits until it stands still.
 fn step_paused(game_loop: &GameLoop<GameState>, ticks: u64) {
   let until: u64 = game_loop
     .step(GamePauseReason::DEVELOPER, ticks)
@@ -476,9 +474,9 @@ fn step_paused(game_loop: &GameLoop<GameState>, ticks: u64) {
   }
 }
 
-/// The tripwire through a pause: the walk recorded by the loop's own thread started paused, each command sent while it
-/// stood still and the ticks between stepped, comes to the digests of the walk stepped straight, and its file replays
-/// to every one of them. Neither the pause nor a step is in the file.
+/// Tripwire through a pause: the walk recorded by the loop thread, started paused with commands sent while still and
+/// ticks stepped between, reaches the digests of a straight walk and replays to all of them. The file holds neither
+/// pause nor step.
 #[test]
 fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked_straight() {
   let file: PathBuf = recording_file("stepped");
@@ -566,8 +564,7 @@ fn refuses_a_recording_of_another_format_or_without_a_header() {
   std::fs::remove_file(&headless).expect("the recording is removed");
 }
 
-/// A recording of an earlier format parts from this build's digests, so it is refused by name rather than replayed
-/// into a mismatch.
+/// An earlier-format recording diverges from this build's digests, so it is refused with a reason instead of replayed.
 #[test]
 fn refuses_a_recording_of_an_earlier_format_saying_why() {
   for version in [1, 2, 3, 4, 5] {

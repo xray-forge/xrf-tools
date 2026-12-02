@@ -5,7 +5,7 @@ use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
 use crate::state::game_status::GameStatus;
 
-/// `al_time_factor`'s read with no value: the game seconds a simulated second the day runs at.
+/// `al_time_factor` read without a value: game seconds per simulated second.
 pub(crate) struct GameTimeFactorRead;
 
 impl GameRead for GameTimeFactorRead {

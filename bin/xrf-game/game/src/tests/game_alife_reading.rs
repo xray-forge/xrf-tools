@@ -10,7 +10,7 @@ use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;
 use crate::read::alife::game_alife_reading::GameAlifeReading;
 use crate::read::alife::game_alife_report::GameAlifeReport;
 
-/// Where A-Life stands with its next update 1.5 s away, its switch having swept at tick 40.
+/// Creates an A-Life status with the next update in 1.5 s and the switch swept at tick 40.
 fn status() -> AlifeStatus {
   AlifeStatus {
     objects: 12,

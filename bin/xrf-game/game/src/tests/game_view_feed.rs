@@ -17,10 +17,10 @@ use crate::state::game_view_feed::GameViewFeed;
 use crate::tests::fixtures::state;
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// What the feed reads now, there being a frame.
+/// Reads the feed now, once a frame exists.
 fn read(game_loop: &GameLoop<GameState>) -> LoopRead<GameFrame> {
   game_loop.get_feed().read(Instant::now()).expect("a frame")
 }
@@ -29,7 +29,7 @@ fn assert_near(actual: Vec3, expected: Vec3) {
   assert!(actual.abs_diff_eq(expected, 1e-3), "{actual} is not {expected}");
 }
 
-/// A feed holding one tick of a game whose player stands at `camera`, published at `at`.
+/// Creates a feed with one tick of a game whose player stands at `camera`, published at `at`.
 fn publish_standing(camera: MovementCamera, at: Instant) -> Arc<LoopFeed<GameFrame>> {
   let feed: Arc<LoopFeed<GameFrame>> = Arc::new(LoopFeed::default());
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state());
@@ -42,7 +42,7 @@ fn publish_standing(camera: MovementCamera, at: Instant) -> Arc<LoopFeed<GameFra
   feed
 }
 
-/// A key bound to `action` pressed or let go.
+/// Creates the input for a key bound to `action` pressed or released.
 fn press(action: MovementAction, is_pressed: bool) -> MovementInputKind {
   MovementInputKind::Action { action, is_pressed }
 }
@@ -148,10 +148,10 @@ fn flies_the_free_camera_while_the_loop_is_held() {
   assert_eq!(read(&game_loop).latest.tick, paused.latest.tick);
 }
 
-/// The loop's tick, as the game runs it.
+/// Loop tick length, as the game runs it.
 const TICK: Duration = Duration::from_millis(10);
 
-/// The frame of tick `tick` whose camera stands at `position`, moved there with no camera stood anywhere before.
+/// Creates the frame of `tick` with the camera moved to `position`, with no earlier teleport.
 fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
   LoopFrame {
     tick,
@@ -172,13 +172,13 @@ fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
   }
 }
 
-/// The instant of tick `index` from `start` on, every tick on time.
+/// Returns the instant of tick `index` from `start`, every tick on time.
 fn tick_at(start: Instant, index: usize) -> Instant {
   start + TICK * u32::try_from(index).expect("it fits")
 }
 
-/// Where the actor's view is drawn at `now` from `ticks`, the camera's place at each tick from `start` on, every tick
-/// published on time: the latest at or before `now` and the one before it, as the feed holds them.
+/// Returns where the actor view is drawn at `now` from camera positions `ticks` from `start`, published on time, using
+/// the latest tick at or before `now` and the one before it.
 fn draw_at(ticks: &[Vec3], start: Instant, now: Instant) -> Vec3 {
   let ticks_past: u128 = now.saturating_duration_since(start).as_nanos() / TICK.as_nanos();
   let latest: usize = usize::try_from(ticks_past).expect("it fits").clamp(1, ticks.len() - 1);
@@ -195,7 +195,7 @@ fn draw_at(ticks: &[Vec3], start: Instant, now: Instant) -> Vec3 {
   GameViewpoint::default().get_actor_camera(&feed, &read).position
 }
 
-/// Where the camera stood at `then` between `ticks` from `start` on, as the ticks moved it.
+/// Returns the camera position at `then` between `ticks` from `start`.
 fn stand_at(ticks: &[Vec3], start: Instant, then: Instant) -> Vec3 {
   let ticks_past: f32 = then.saturating_duration_since(start).as_secs_f32() / TICK.as_secs_f32();
   let index: usize = (ticks_past.floor() as usize).min(ticks.len() - 2);
@@ -203,8 +203,8 @@ fn stand_at(ticks: &[Vec3], start: Instant, then: Instant) -> Vec3 {
   ticks[index].lerp(ticks[index + 1], ticks_past - index as f32)
 }
 
-/// Checks every frame at 60 and 144 a second over `ticks`, from the second tick to the one before the last, drawn
-/// within `tolerance` metres of where the actor stood a tick before the frame.
+/// Asserts every frame at 60 and 144 per second over `ticks`, from the second to the next-to-last tick, is drawn within
+/// `tolerance` metres of the actor position a tick earlier.
 fn assert_drawn_a_tick_behind(ticks: &[Vec3], tolerance: f32) {
   let start: Instant = Instant::now();
 

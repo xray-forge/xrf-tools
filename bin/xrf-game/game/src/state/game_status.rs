@@ -5,22 +5,21 @@ use xrf_game_movement::MovementCamera;
 use crate::state::game_state::GameState;
 use crate::time::game_clock::GameClock;
 
-/// Where the game stands, read from the state between two of the loop's ticks rather than published every tick: the
-/// tick, the day, the player's camera and A-Life's counts, copied and never walked, so the read costs the loop's thread
-/// next to nothing.
+/// Game status read from the state between two ticks instead of published every tick: tick, day, player camera and
+/// A-Life counts, copied without walking, so the read is nearly free for the loop thread.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameStatus {
   pub tick: u64,
   /// Game seconds since midnight.
   pub time_of_day: f32,
-  /// Game seconds a real second.
+  /// Game seconds per real second.
   pub time_factor: f32,
   pub camera: MovementCamera,
   pub alife: AlifeStatus,
 }
 
 impl GameStatus {
-  /// The status of the state `stepper` holds.
+  /// Reads the status of the state `stepper` holds.
   pub(crate) fn read(stepper: &LoopStepper<GameState>) -> Self {
     let state: &GameState = stepper.get_state();
 
@@ -33,7 +32,7 @@ impl GameStatus {
     }
   }
 
-  /// The time of day as a clock shows it, `hh:mm`.
+  /// Formats the time of day as `hh:mm`.
   pub(crate) fn format_time_of_day(&self) -> String {
     GameClock::format_time_of_day(self.time_of_day)
   }

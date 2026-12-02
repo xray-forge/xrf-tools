@@ -10,7 +10,7 @@ use crate::sound::game_sound_read::GameSoundRead;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::tests::fixtures::{StillView, silent_audio};
 
-/// A view showing scene 3, heard, counting how often it is asked.
+/// View double showing heard scene 3 and counting queries.
 #[derive(Default)]
 struct CountingView {
   asked: Cell<u32>,

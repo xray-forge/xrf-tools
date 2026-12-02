@@ -1,8 +1,7 @@
 use serde::Serializer;
 use xrf_game_objects::ObjectId;
 
-/// How a report written as JSON names an object: by the plain number `inspect` takes, as a script or a save holds it.
-/// The objects crate keeps no serde of its own, so the game's reports name their ids through this.
+/// Serde adapter that writes an object id as the plain number `inspect` takes, since the objects crate has no serde.
 pub(crate) struct GameIdNumber;
 
 impl GameIdNumber {

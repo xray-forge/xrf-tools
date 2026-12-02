@@ -17,11 +17,11 @@ use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, console, player_id, record, run_line, start_loop, state, wait_line};
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// A level the actor does not stand on.
+/// Level the actor is not on.
 const ELSEWHERE: u8 = 7;
 
-/// The tests' field with an artefact 30 m along `+x` on the actor's level, a stalker and a trader with a story id on
-/// another level, and stalker 2 online.
+/// Test field with an artefact 30 m along `+x` on the actor level, a stalker and a story-id trader on another level,
+/// and stalker 2 online.
 struct Field {
   state: GameState,
   artefact: ObjectId,
@@ -78,7 +78,7 @@ fn field() -> Field {
   }
 }
 
-/// What a find of `text`, `rows` at most, finds in `state`.
+/// Finds `text` in `state`, at most `rows` results.
 fn find(state: GameState, text: &str, rows: usize) -> GameFindReport {
   GameFindRead {
     text: String::from(text),
@@ -87,7 +87,7 @@ fn find(state: GameState, text: &str, rows: usize) -> GameFindReport {
   .read(&LoopStepper::new(Duration::from_millis(10), state))
 }
 
-/// The ids of what `report` found, in order.
+/// Returns the ids `report` found, in order.
 fn list_ids(report: &GameFindReport) -> Vec<ObjectId> {
   report.rows.iter().map(|row| row.id).collect()
 }

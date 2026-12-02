@@ -8,7 +8,7 @@ use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// What a view was asked, in order.
+/// Request made of a view, in order.
 #[derive(Clone, Debug, PartialEq)]
 enum Asked {
   Play {
@@ -20,7 +20,7 @@ enum Asked {
   },
 }
 
-/// A view keeping what it is asked and reporting nothing.
+/// View double keeping requests and reporting nothing.
 #[derive(Default)]
 struct TestView(RefCell<Vec<Asked>>);
 
@@ -59,7 +59,7 @@ fn names(list: &[&str]) -> Vec<String> {
   list.iter().map(|name| String::from(*name)).collect()
 }
 
-/// A level offering two of the game's four cycles, Atmosfear's clear presets first, with one effect.
+/// Creates a level offering two of four game cycles, Atmosfear clear presets first, with one effect.
 fn create_weather() -> GameWeather {
   GameWeather::new(GameWeatherNames {
     offered: names(&["w_clear1", "w_clear2"]),

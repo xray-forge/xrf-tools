@@ -6,7 +6,7 @@ use xrf_world::{WorldSoundKind, WorldSoundReport, WorldSoundVoiceReport};
 use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_reading::GameSoundReading;
 
-/// A static voice `id` at `distance` metres, heard at `gain` where the audio took it.
+/// Creates static voice `id` at `distance` metres, heard at `gain` when the audio took it.
 fn voice(id: u64, distance: Option<f32>, gain: Option<f32>) -> WorldSoundVoiceReport {
   WorldSoundVoiceReport {
     id,

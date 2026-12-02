@@ -1,5 +1,5 @@
-//! The online objects as the world stands them: what is drawn of a frame, the revision moving only when that changes,
-//! an object switched offline leaving, and a held one never fed.
+//! Online objects as the world places them: frame contents drawn, revision moving only on change, objects switched
+//! offline leaving, and held objects never fed.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -20,14 +20,14 @@ use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures;
 
-/// A prop on its own, neither released nor hidden until detected.
+/// Free-standing prop, neither released nor hidden until detected.
 const PROP: RenderSpawnGroup = RenderSpawnGroup {
   category: RenderSpawnCategory::Props,
   is_released: false,
   is_detector_hidden: false,
 };
 
-/// Looks for the objects of slots 0 to 3, every one a crate but slot 2, which is drawn as nothing.
+/// Creates looks for slots 0 to 3, all crates except slot 2, which draws nothing.
 fn looks() -> Arc<GameObjectLooks> {
   let visual: Arc<str> = Arc::from("crate");
 
@@ -40,7 +40,7 @@ fn looks() -> Arc<GameObjectLooks> {
   })))
 }
 
-/// An object of slot `index` online at `x` metres along, held by `holder` where it names one.
+/// Creates the online pose of slot `index` at `x` metres along, held by `holder` when given.
 fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
   GamePose {
     id: ObjectId::of_index(index),
@@ -51,7 +51,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
   }
 }
 
-/// The frame of tick `tick` holding `poses`.
+/// Creates the frame of `tick` with `poses`.
 fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
   LoopFrame {
     tick,
@@ -72,14 +72,14 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
   }
 }
 
-/// What one read of a feed answered, and the objects it appended.
+/// Answer of one feed read and the objects it appended.
 struct FeedRead {
   answer: WorldObjectRead,
   objects: Vec<WorldFedObject>,
 }
 
 impl FeedRead {
-  /// The revision it answered as changed.
+  /// Returns the revision answered as changed.
   fn get_revision(&self) -> u64 {
     let WorldObjectRead::Changed { revision } = self.answer else {
       panic!("a changed read, not {:?}", self.answer);
@@ -88,13 +88,13 @@ impl FeedRead {
     revision
   }
 
-  /// The keys it appended, in its order.
+  /// Returns the appended keys in order.
   fn list_keys(&self) -> Vec<WorldObjectKey> {
     self.objects.iter().map(|object| object.key).collect()
   }
 }
 
-/// A read of `feed`, given the revision `known`.
+/// Reads `feed` with the `known` revision.
 fn read(feed: &GameObjectFeed, known: Option<u64>) -> FeedRead {
   let mut objects: Vec<WorldFedObject> = Vec::new();
   let answer: WorldObjectRead = feed.read(Instant::now(), known, &mut objects);

@@ -29,14 +29,14 @@ use crate::state::game_view_feed::GameViewFeed;
 use crate::tests::fixtures::{LEVEL, SPAWN_LEVEL, player_id, state};
 use crate::view::game_viewpoint::GameViewpoint;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
 
 fn assert_near(actual: Vec3, expected: Vec3) {
   assert!(actual.abs_diff_eq(expected, 1e-4), "{actual} is not {expected}");
 }
 
-/// What a replay of a recorded session ends with.
+/// End state of a recorded session replay.
 struct Replay {
   frames: Vec<LoopFrame<GameFrame>>,
   progress: GameProgress,
@@ -367,10 +367,9 @@ fn switches_objects_online_around_the_player_as_it_flies_and_writes_its_record()
   assert_near(player.position, stepper.get_frame().state.camera.position);
 }
 
-/// The replay tripwire: a recorded session of flying and looking over a field of objects steps the whole composed state
-/// to the same frames, objects and movement every time. A system reading the wall clock, a hash map's order or an
-/// unseeded random number breaks it. The physics world is compared through what it moves, which no engine compares
-/// whole.
+/// Replay tripwire: a recorded session of flying and looking over a field steps the whole state to the same frames,
+/// objects and movement every time. Wall clock reads, hash map order or unseeded randomness break it; physics is
+/// compared through what it moves.
 #[test]
 fn steps_a_recorded_session_to_the_same_frames_and_state_every_time() {
   let session: Vec<Vec<MovementCommand>> = (0..1_000_u64)
@@ -428,7 +427,7 @@ fn steps_a_recorded_session_to_the_same_frames_and_state_every_time() {
   );
 }
 
-/// What the tests read of the running loop's state between two of its ticks.
+/// State the tests read from the running loop between two ticks.
 struct Seen {
   tick: u64,
   graph_level: Option<u8>,
@@ -454,7 +453,7 @@ fn read(game_loop: &GameLoop<GameState>) -> Seen {
     .expect("the loop answers a snapshot")
 }
 
-/// Reads the running loop until `done` holds of what it read.
+/// Reads the running loop until `done` holds for the read.
 fn read_until(game_loop: &GameLoop<GameState>, done: impl Fn(&Seen) -> bool) -> Seen {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -506,7 +505,7 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
   assert_eq!(later.graph_level, Some(LEVEL + 1));
 }
 
-/// Whether the registry's level index of `level` holds the player.
+/// Returns whether the registry level index of `level` holds the player.
 fn holds_player(objects: &ObjectRegistry, level: u8) -> bool {
   objects.get_level_objects(level).any(|id| id == player_id())
 }

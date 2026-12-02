@@ -11,10 +11,10 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{start_loop, state};
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Object `index` gone online.
+/// Creates the event of object `index` going online.
 fn online(index: u32) -> AlifeEvent {
   AlifeEvent::Switched {
     id: ObjectId::of_index(index),

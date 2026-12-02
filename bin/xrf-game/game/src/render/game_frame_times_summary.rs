@@ -1,27 +1,26 @@
 use serde::Serialize;
 
-/// What a run of frame times comes to, in milliseconds: how many frames over how long, the middle one, the one 99 in a
-/// hundred are no slower than, and the slowest.
+/// Frame time summary in milliseconds: frame count, span, median, 99th percentile and worst.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub(crate) struct GameFrameTimesSummary {
-  /// How many frames.
+  /// Frame count.
   pub frames: usize,
-  /// The milliseconds the frames cover, summed.
+  /// Total milliseconds covered.
   #[serde(rename = "spanMs")]
   pub span: f32,
-  /// The middle frame's time.
+  /// Median frame time.
   #[serde(rename = "medianMs")]
   pub median: f32,
-  /// The time 99 frames in a hundred are no slower than.
+  /// 99th percentile frame time.
   #[serde(rename = "p99Ms")]
   pub p99: f32,
-  /// The slowest frame's time.
+  /// Slowest frame time.
   #[serde(rename = "worstMs")]
   pub worst: f32,
 }
 
 impl GameFrameTimesSummary {
-  /// The summary of `times`, in any order; none for none.
+  /// Summarizes `times` in any order; `None` when empty.
   pub(crate) fn of(mut times: Vec<f32>) -> Option<Self> {
     if times.is_empty() {
       return None;
@@ -46,13 +45,13 @@ impl GameFrameTimesSummary {
     })
   }
 
-  /// The frames presented a second over the span.
+  /// Returns presented frames per second over the span.
   pub(crate) fn get_frames_per_second(&self) -> f32 {
     self.frames as f32 * 1000.0 / self.span
   }
 
-  /// The summary as the console says it, as `312 frames over 5.0 s: median 15.9 ms, p99 31.2 ms, worst 44.0 ms (63
-  /// fps)`.
+  /// Formats the summary for the console, such as `312 frames over 5.0 s: median 15.9 ms, p99 31.2 ms, worst 44.0 ms
+  /// (63 fps)`.
   pub(crate) fn describe(&self) -> String {
     format!(
       "{} frames over {:.1} s: median {:.1} ms, p99 {:.1} ms, worst {:.1} ms ({:.0} fps)",
@@ -65,8 +64,7 @@ impl GameFrameTimesSummary {
     )
   }
 
-  /// The `percent`th percentile of `sorted` by nearest rank: the smallest time that many in a hundred are no slower
-  /// than.
+  /// Returns the `percent`th percentile of `sorted` by nearest rank.
   fn get_percentile(sorted: &[f32], percent: usize) -> f32 {
     let rank: usize = (sorted.len() * percent).div_ceil(100);
 

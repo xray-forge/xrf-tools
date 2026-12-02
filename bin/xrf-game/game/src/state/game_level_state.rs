@@ -1,8 +1,8 @@
 use xrf_game_objects::{StateDigest, StateHasher};
 use xrf_physics::PhysicsWorld;
 
-/// The level played as the simulation steps it, built again for each level: its physics world, and the game graph's
-/// level it is (none for a level the graph holds no vertices on).
+/// Played level as the simulation steps it, rebuilt per level: physics world and game graph level (`None` when the
+/// graph has no vertices on it).
 #[derive(Debug)]
 pub struct GameLevelState {
   pub physics: PhysicsWorld,

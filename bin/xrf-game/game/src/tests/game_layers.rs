@@ -7,24 +7,24 @@ use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layers::GameLayers;
 
-/// What the layers of a test did, in the order they did it.
+/// Actions of the test layers, in order.
 type Told = Vec<String>;
 
-/// What a telling layer does with a key.
+/// Telling layer response to a key.
 struct KeyFate {
   key: PlatformScancode,
   fate: GameInputFate,
 }
 
-/// A layer that tells what it is asked and answers each key as its table says, passing every other.
+/// Layer double that records each call and answers keys from its table, passing every other event.
 struct TellingLayer {
   name: &'static str,
   fates: Vec<KeyFate>,
-  /// A key it plays itself, once.
+  /// Key it plays itself, once.
   fed: Option<PlatformScancode>,
   due: Option<Instant>,
   is_failing: bool,
-  /// What it answers when the chain settles who holds input, once.
+  /// Answer when the chain settles input ownership, once.
   settled: Option<GameInputFate>,
 }
 
@@ -119,7 +119,7 @@ const OPEN: u16 = 53;
 const CLOSE: u16 = 41;
 const FORWARD: u16 = 26;
 
-/// A console over a HUD over the player: the console opens and closes, the player moves.
+/// Creates a console over a HUD over the player: the console opens and closes, the player moves.
 fn layers() -> GameLayers<Told> {
   let mut layers: GameLayers<Told> = GameLayers::default();
 

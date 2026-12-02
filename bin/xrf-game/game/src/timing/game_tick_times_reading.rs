@@ -4,27 +4,26 @@ use xrf_game_loop::{LoopTiming, LoopTimings};
 use crate::timing::game_tick_span_reading::GameTickSpanReading;
 use crate::timing::game_tick_times::GameTickTimes;
 
-/// What the loop's ticks cost, as an agent reads it in the status's `loop`, from the figures the frame readout, the
-/// graphics panel and `tick_times` show (`GameTickTimes`): each span of the tick (the whole tick, the step, each system,
-/// the frame's assembly) and the lateness, in microseconds, over the last second of ticks, with how many of them began
-/// more than a tick late. Every figure is null where not known yet; with no loop read, the spans are empty.
+/// Loop tick costs as agents read them in status `loop`, from `GameTickTimes`: each span (tick, step, systems, frame
+/// assembly) and lateness in microseconds over the last second, with the count of ticks more than a tick late. Unknown
+/// figures are null; without a loop read the spans are empty.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameTickTimesReading {
-  /// The ticks the means, the worsts and the late count cover; null before the first second of ticks ran.
+  /// Ticks covered by the means, worsts and late count; null before the first second of ticks.
   pub window_ticks: Option<u32>,
-  /// The time between two ticks, past which a tick began late; null with no loop read.
+  /// Tick length, past which a tick began late; null without a loop read.
   pub tick_length_us: Option<f64>,
-  /// The tick, the step, each system's span and the frame, in that order.
+  /// Tick, step, each system span and frame, in that order.
   pub spans: Vec<GameTickSpanReading>,
-  /// How far after its due instant a tick's work began.
+  /// Delay between a tick's due instant and the start of its work.
   pub lateness: GameTickSpanReading,
-  /// The ticks of the window that began more than a tick late; null before the first second of ticks ran.
+  /// Ticks in the window that began more than a tick late; null before the first second of ticks.
   pub late_ticks: Option<u32>,
 }
 
 impl GameTickTimesReading {
-  /// The reading of `times`, as the readouts show them; every figure null and no span where none were read.
+  /// Creates the reading of `times`, as the readouts show them; every figure null and no spans when none were read.
   pub(crate) fn of(times: Option<&GameTickTimes>) -> Self {
     let Some(times) = times else {
       return Self {

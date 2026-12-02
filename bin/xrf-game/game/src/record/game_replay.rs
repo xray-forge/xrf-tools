@@ -12,8 +12,7 @@ use crate::record::game_replay_check::GameReplayCheck;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
-/// A recording read back to be stepped again: what its session started from, its commands by the tick that took
-/// each, and the digests its state had on the way.
+/// Recording read back for replay: the session start, commands by tick and the expected state digests.
 pub struct GameReplay {
   header: GameRecordingHeader,
   log: LoopCommandLog<GameCommand>,
@@ -21,24 +20,22 @@ pub struct GameReplay {
 }
 
 impl GameReplay {
-  /// Reads the header of the recording in `file`, which says what a replay of it opens.
+  /// Reads the header of the recording in `file`, which says what a replay opens.
   ///
   /// # Errors
   ///
-  /// Returns why it has none this build replays: a file that does not read, one that does not begin with a header, or
-  /// a header of another format or tick rate.
+  /// Returns an error when the file does not read, does not begin with a header, or has another format or tick rate.
   pub fn read_header(file: &Path) -> XrfResult<GameRecordingHeader> {
     let mut lines = Self::read_lines(file)?;
 
     Self::take_header(file, &mut lines)
   }
 
-  /// Reads the recording in `file` whole.
+  /// Reads the whole recording in `file`.
   ///
   /// # Errors
   ///
-  /// Returns why it does not replay: no header this build replays, a line that does not read, or lines out of tick
-  /// order.
+  /// Returns an error for a header this build cannot replay, an unreadable line, or lines out of tick order.
   pub fn read(file: &Path) -> XrfResult<Self> {
     let mut lines = Self::read_lines(file)?;
     let header: GameRecordingHeader = Self::take_header(file, &mut lines)?;
@@ -78,12 +75,12 @@ impl GameReplay {
     &self.header
   }
 
-  /// The tick the recording ends at.
+  /// Returns the end tick of the recording.
   pub fn get_end(&self) -> u64 {
     self.log.get_end()
   }
 
-  /// The loop session that steps the recording again, each of its digests checked on the way.
+  /// Converts the replay into a loop session that checks each digest on the way.
   pub fn into_session(self) -> LoopSession<GameState> {
     let end: u64 = self.log.get_end();
 
@@ -94,7 +91,7 @@ impl GameReplay {
     }
   }
 
-  /// The lines of the recording in `file`, each read as it is reached.
+  /// Returns the recording lines in `file`, each read lazily.
   fn read_lines(file: &Path) -> XrfResult<impl Iterator<Item = XrfResult<GameRecordingLine>> + use<>> {
     let name: String = file.display().to_string();
     let reader: BufReader<File> = BufReader::new(File::open(file).map_err(|error| {
@@ -120,7 +117,7 @@ impl GameReplay {
     )
   }
 
-  /// The header a recording's lines begin with, checked against what this build replays.
+  /// Takes the first line as the header and checks that this build can replay it.
   fn take_header(
     file: &Path,
     lines: &mut impl Iterator<Item = XrfResult<GameRecordingLine>>,

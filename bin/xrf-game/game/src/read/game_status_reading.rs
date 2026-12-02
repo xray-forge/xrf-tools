@@ -15,86 +15,76 @@ use crate::state::game_status::GameStatus;
 use crate::timing::game_main_times_reading::GameMainTimesReading;
 use crate::timing::game_tick_times_reading::GameTickTimesReading;
 
-/// Where the game stands, as an agent reads it from one status read, the read the console's `status` says as lines:
-/// the level, the tick, the time of day as a clock shows it and in game seconds since midnight, the time factor, the
-/// actor's camera, what the view follows and the free camera while one flies, where A-Life stands, whether a replay
-/// plays, whether the window's own input plays, what the developer's tools draw into the view and which picture it
-/// shows, how the loop moves, the seed, the weather cycle, the elapsed game time, the developer's tools, the recording,
-/// the player's movement as of the loop's last two frames, and the memory, the loop's tick times and the main thread's
-/// times the readout shows. Assembled in one place from the loop's status, which gives the tick, the day, the actor's
-/// camera and A-Life, and what presentation shows (`GameStatusShown`), which gives the rest as the readout and a
-/// capture's metadata render it.
+/// Game state from one status read, which console `status` prints as lines. It combines the loop status (tick, day,
+/// actor camera, A-Life) with what presentation shows (`GameStatusShown`), as the readout and capture metadata render
+/// it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatusReading<'a> {
-  /// The level shown.
+  /// Level shown.
   pub level: &'a str,
-  /// The tick the loop stood at as it read.
+  /// Loop tick at the read.
   pub tick: u64,
-  /// The time of day as a clock shows it.
+  /// Time of day as a clock shows it.
   pub time_of_day: String,
-  /// The time of day in game seconds since midnight.
+  /// Time of day in game seconds since midnight.
   pub time_of_day_s: f32,
-  /// Game seconds a real second.
+  /// Game seconds per real second.
   pub time_factor: f32,
-  /// The actor's camera, as the loop's state holds it, whatever the view follows.
+  /// Actor camera as the loop state holds it, whatever the view follows.
   pub camera: GameCameraReading,
-  /// What the view follows: `actor` or `free`.
+  /// View target: `actor` or `free`.
   pub view: &'static str,
-  /// The free camera as it stood as the read was taken, null while none flies.
+  /// Free camera at the read; null while none flies.
   pub free_camera: Option<GameFreeCameraReading>,
-  /// Where A-Life stands.
+  /// A-Life state.
   pub alife: GameAlifeStatusReading,
-  /// Whether a recorded session replays, letting live commands go.
+  /// Whether a recorded session replays, dropping live commands.
   pub is_replaying: bool,
-  /// Whether the window's own keyboard and mouse play: `on`, or `off` while only the control endpoint's input does.
+  /// Window keyboard and mouse input: `on`, or `off` while only control endpoint input plays.
   pub window_input: &'static str,
-  /// What the developer's tools draw into the view, by the names `draw` takes, so a capture's overlays are known
-  /// without reading the console; empty while nothing is.
+  /// Overlays drawn into the view, by `draw` names, so a capture's overlays are known; empty when none.
   pub drawn: Vec<&'static str>,
-  /// The picture the view shows, by the name `debug_view` takes, `off` for the normal one, so a capture of a debug
-  /// view is not taken for the game as it plays.
+  /// Debug view shown, by `debug_view` name, or `off` for the normal picture.
   pub debug_view: &'static str,
-  /// How the loop moves as presentation last read it: `running`, `paused` by its pause reasons, or `stepping` to a
-  /// tick.
+  /// Loop motion as presentation last read it: `running`, `paused` with reasons, or `stepping` to a tick.
   pub sim_state: GameSimStateReading,
-  /// The seed the game was made with.
+  /// Seed the game was created with.
   pub seed: u64,
-  /// The weather cycle last asked to play, null where the level offers none the game has.
+  /// Weather cycle last asked to play; null where the level offers none the game has.
   pub weather_cycle: Option<&'a str>,
-  /// Game milliseconds since the game began, as of the loop's latest frame, which may stand a tick behind `tick`; null
-  /// before its first.
+  /// Game milliseconds since the game began, as of the latest loop frame, which may lag `tick` by one; null before the
+  /// first frame.
   pub game_elapsed_ms: Option<u64>,
-  /// The developer's tools: tools mode, the open panels, the object inspected, the console's drawer.
+  /// Developer tools: tools mode, open panels, inspected object and console drawer.
   pub tools: GameToolsReading,
-  /// The file the session is recorded to or replays.
+  /// File the session is recorded to or replayed from.
   pub recording: GameRecordingReading,
-  /// The player's movement as of the loop's latest frame, null before its first.
+  /// Player movement as of the latest loop frame; null before the first.
   pub movement: Option<GameMovementReading>,
-  /// Why the movement is null, null where it was read.
+  /// Reason `movement` is null; null when it was read.
   pub movement_absent: Option<&'static str>,
-  /// The process's and the GPU's memory in bytes, as the readout shows them as the read was taken.
+  /// Process and GPU memory in bytes at the read.
   pub memory: GameMemoryReading,
-  /// What the loop's ticks cost by span in microseconds, and how late they began, as the readout shows it as the read
-  /// was taken.
+  /// Loop tick cost by span and start lateness, in microseconds, at the read.
   #[serde(rename = "loop")]
   pub tick_times: GameTickTimesReading,
-  /// What the main thread's iterations and the developer layer's builds cost by span in microseconds, and how often
-  /// each came a second, as the readout shows it as the read was taken.
+  /// Main thread iteration and developer layer build costs by span in microseconds, with their rates per second, at the
+  /// read.
   pub main: GameMainTimesReading,
 }
 
 impl<'a> GameStatusReading<'a> {
-  /// How the window's input is read while it plays, as `game_start` and the console's `window_input` name it.
+  /// Window input value while it plays, as `game_start` and console `window_input` name it.
   const ON: &'static str = "on";
 
-  /// How the window's input is read while it plays nothing.
+  /// Window input value while it plays nothing.
   const OFF: &'static str = "off";
 
-  /// Why the movement is null before the loop's first frame.
+  /// Reason `movement` is null before the first loop frame.
   pub(crate) const NO_FRAME: &'static str = "the loop published no frame yet";
 
-  /// The reading of `status` with what presentation showed, `shown`; none where `shown` stands in no running game.
+  /// Creates the reading of `status` with `shown`; `None` when `shown` belongs to no running game.
   pub(crate) fn of(status: &GameStatus, shown: &'a GameStatusShown) -> Option<Self> {
     let presentation: &GamePresentationStatus = &shown.presentation_status;
     let game: &GamePresentationStatusGame = presentation.game.as_ref()?;

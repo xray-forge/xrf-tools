@@ -4,22 +4,21 @@ use crate::run::game_running::GameRunning;
 use crate::timing::game_main_times::GameMainTimes;
 use crate::timing::game_tick_times::GameTickTimes;
 
-/// What the readout measures of the game as a status read is taken: the process's and the GPU's memory, what the loop's
-/// ticks cost, and what the main thread's work costs. Read on the main thread from the layer context, as the readout
-/// shows them.
+/// Readout measurements taken with a status read: process and GPU memory, loop tick times and main thread times. Read
+/// on the main thread from the layer context.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GameStatusMeasured {
-  /// The process's and the GPU's memory as the readout shows them.
+  /// Process and GPU memory.
   pub memory: GameMemoryReading,
-  /// What the loop's ticks cost as the readout shows it, none while no game runs.
+  /// Loop tick times; `None` while no game runs.
   pub tick_times: Option<GameTickTimes>,
-  /// What the main thread's iterations and the developer layer's builds cost as the readout shows it.
+  /// Main thread iteration and developer layer build times.
   pub main_times: GameMainTimes,
 }
 
 impl GameStatusMeasured {
-  /// What `context` measures now: its memory as last read beside its view's latest frame report, the running game's
-  /// tick times as its loop last published them, and the main thread's times as last recorded.
+  /// Reads the current measurements from `context`: memory with the latest frame report, the last published tick times
+  /// and the last recorded main thread times.
   pub(crate) fn read(context: &GameLayerContext<'_>) -> Self {
     Self {
       memory: GameMemoryReading::of(context.memory.get_last(), context.view.get_frame_report().as_deref()),

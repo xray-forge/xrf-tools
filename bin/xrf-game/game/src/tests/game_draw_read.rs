@@ -1,5 +1,5 @@
-//! The drawing's read of the state: the squads and smart terrains on the shown level, and the switch weighed from the
-//! actor's record.
+//! Drawing read of the state: squads and smart terrains on the shown level, and the switch distance from the actor
+//! record.
 
 use std::collections::BTreeSet;
 use std::time::Duration;
@@ -18,7 +18,7 @@ use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{LEVEL, player_id, record, state};
 
-/// Another level than the one shown.
+/// Level other than the shown one.
 const ELSEWHERE: u8 = 3;
 
 /// Creates `class` named `name` at `position` on `level` in `objects`.
@@ -28,8 +28,8 @@ fn create(objects: &mut ObjectRegistry, name: &str, class: ClsId, position: Vec3
     .expect("an id")
 }
 
-/// The test field with a smart terrain and a squad assigned to it, stalker 1 its member and online, on the shown
-/// level, and a squad assigned to the same smart terrain on another level.
+/// Creates the test field with a smart terrain and an assigned squad on the shown level, stalker 1 an online member,
+/// and a squad on another level assigned to the same smart terrain.
 fn squads_state() -> GameState {
   let mut state: GameState = state();
   let objects: &mut ObjectRegistry = &mut state.progress.objects;
@@ -45,7 +45,7 @@ fn squads_state() -> GameState {
   state
 }
 
-/// `kinds` read of `state`.
+/// Reads `kinds` of `state`.
 fn read(state: GameState, kinds: &[GameDrawKind]) -> GameDrawReport {
   let stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
 

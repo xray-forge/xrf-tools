@@ -1,19 +1,19 @@
 use xrf_audio::{AudioSceneReport, AudioServer};
 use xrf_error::XrfResult;
 
-/// What a developer panel asks of the audio a level plays through: how it hears a scene, the mixer's gains among it.
-/// The audio server, which a test stands in for.
+/// Audio queries of a developer panel: scene descriptions including mixer gains. Implemented by the audio server or a
+/// test double.
 pub(crate) trait GameSoundServer {
-  /// How the scene the world names `scene` plays now, none for a scene the audio has not taken.
+  /// Describes the world scene `scene` as it plays now; `None` when the audio has not taken it.
   ///
   /// # Errors
   ///
-  /// Returns why the audio did not answer.
+  /// Returns an error when the audio does not answer.
   fn describe_scene(&self, scene: u32) -> XrfResult<Option<AudioSceneReport>>;
 }
 
 impl GameSoundServer for AudioServer {
-  /// Waits for the audio's control thread, which answers as the request wakes it.
+  /// Waits for the audio control thread, which answers when the request wakes it.
   fn describe_scene(&self, scene: u32) -> XrfResult<Option<AudioSceneReport>> {
     Self::describe_scene(self, scene)
   }

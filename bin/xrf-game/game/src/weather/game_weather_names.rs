@@ -1,8 +1,7 @@
 use xrf_level_source::LevelEnvironment;
 
-/// The names the game's weather plays by, taken once from the level's environment as the load read it: the cycles the
-/// level offers that the game has, each once in the order its `weathers` lists them (Atmosfear's presets or a graph's
-/// states as `xrf-environment` resolves them), and every cycle and effect the game has.
+/// Weather names taken once from the loaded level environment: the offered cycles the game has, once each in `weathers`
+/// order (Atmosfear presets or graph states as `xrf-environment` resolves them), and every game cycle and effect.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct GameWeatherNames {
   pub offered: Vec<String>,
@@ -11,7 +10,7 @@ pub(crate) struct GameWeatherNames {
 }
 
 impl GameWeatherNames {
-  /// The names `environment` holds.
+  /// Reads the names `environment` holds.
   pub(crate) fn read(environment: &LevelEnvironment) -> Self {
     let mut offered: Vec<String> = Vec::new();
 

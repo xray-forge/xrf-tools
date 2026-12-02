@@ -4,14 +4,13 @@ use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 
-/// A screenshot asked of play: which kind, where it is filed, and where the file written, or why none was, is
-/// answered once the writer is done with it.
+/// Screenshot request to play: kind, filing place and the reply channel for the result.
 #[derive(Debug)]
 pub(crate) struct GameScreenshotAsk {
-  /// What the picture holds.
+  /// Picture content.
   pub kind: GameScreenshotKind,
-  /// Where it is filed.
+  /// Filing place.
   pub place: GameScreenshotPlace,
-  /// Where the file written, or why none was, is answered.
+  /// Reply channel for the written file or the reason none was.
   pub reply: Sender<GameScreenshotAnswer>,
 }
