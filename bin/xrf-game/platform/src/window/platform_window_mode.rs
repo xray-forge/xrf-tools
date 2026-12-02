@@ -1,8 +1,8 @@
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
 pub enum PlatformWindowMode {
-  /// A framed window the user can move and resize.
+  /// Framed, movable and resizable window.
   #[default]
   Windowed,
-  /// Borderless over the whole display it is on, at the display's own mode.
+  /// Borderless over its whole display at the display's mode.
   Fullscreen,
 }

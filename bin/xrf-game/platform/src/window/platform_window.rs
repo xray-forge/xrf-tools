@@ -9,8 +9,7 @@ use crate::window::platform_window_command::PlatformWindowCommand;
 use crate::window::platform_window_handle::PlatformWindowHandle;
 use crate::window::platform_window_mode::PlatformWindowMode;
 
-/// The game's window, kept on the thread that opened it, as SDL requires, with the system's clipboard, which SDL also
-/// keeps on that thread.
+/// Game window, kept on its opening thread as SDL requires, with the system clipboard SDL also keeps there.
 pub struct PlatformWindow {
   window: Window,
   mouse: MouseUtil,
@@ -28,13 +27,13 @@ impl PlatformWindow {
     }
   }
 
-  /// The system's clipboard, read and written on this thread.
+  /// Returns the system clipboard, used on this thread.
   pub fn get_clipboard_mut(&mut self) -> &mut PlatformClipboard {
     &mut self.clipboard
   }
 
-  /// The window as the renderer's viewports are attached to it: drop it on this thread once their detach is handled,
-  /// as `HostedWindow` says.
+  /// Creates the hosted window renderer viewports attach to; drop it on this thread after their detach is handled, as
+  /// `HostedWindow` requires.
   ///
   /// # Errors
   ///
@@ -43,24 +42,24 @@ impl PlatformWindow {
     HostedWindow::new(PlatformWindowHandle::new(self.window.clone()))
   }
 
-  /// The drawable area, in device pixels.
+  /// Returns the drawable area in device pixels.
   pub fn get_size(&self) -> PlatformSize {
     let (width, height): (u32, u32) = self.window.size_in_pixels();
 
     PlatformSize { width, height }
   }
 
-  /// Device pixels per logical unit on the display the window is on.
+  /// Returns device pixels per logical unit on the window's display.
   pub fn get_scale(&self) -> f32 {
     self.window.display_scale()
   }
 
-  /// Device pixels per unit of the window's own coordinates, which mouse positions come in.
+  /// Returns device pixels per window coordinate unit, which mouse positions use.
   pub fn get_pixel_density(&self) -> f32 {
     self.window.pixel_density()
   }
 
-  /// Does what `command` asks.
+  /// Applies `command`.
   ///
   /// # Errors
   ///

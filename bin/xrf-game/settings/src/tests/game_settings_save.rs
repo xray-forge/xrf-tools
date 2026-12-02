@@ -7,7 +7,7 @@ use crate::game_preset::GamePreset;
 use crate::game_setting_entry::GameSettingEntry;
 use crate::game_settings::GameSettings;
 
-/// A settings file in a folder of its own under the system's temporary one, missing.
+/// Returns a missing settings file path in its own temporary folder.
 fn create_file(name: &str) -> PathBuf {
   let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-settings-{name}-{}", std::process::id()));
 

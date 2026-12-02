@@ -1,20 +1,19 @@
 use std::fmt::{self, Display, Formatter};
 
-/// Something of the configs that did not read as the game reads it: where (the file, the section, the key where one
-/// is to blame) and what, as the game logs it and a modder fixes it.
+/// Config value that did not read as the game reads it: location (file, section, key) and message.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConfigIssue {
-  /// The config's path under `configs`, as `system.ltx` or `misc\simulation.ltx`, or what the text came from.
+  /// Path under `configs`, such as `misc\simulation.ltx`, or the text's origin.
   pub file: String,
-  /// The section, none for an issue of the whole file.
+  /// Section; `None` for a file issue.
   pub section: Option<String>,
-  /// The key, none for an issue of the whole section.
+  /// Key; `None` for a section issue.
   pub key: Option<String>,
   pub message: String,
 }
 
 impl Display for ConfigIssue {
-  /// `file [section] key: message`, each part there is.
+  /// Formats `file [section] key: message`, omitting absent parts.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     write!(formatter, "{}", self.file)?;
 

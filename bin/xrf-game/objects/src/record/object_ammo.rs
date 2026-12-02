@@ -1,10 +1,10 @@
 use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 
-/// An ammo box's row in the ammo table.
+/// Ammo box row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ObjectAmmo {
-  /// Rounds left. An empty box stays online (`CSE_ALifeItemAmmo::can_switch_offline`).
+  /// Rounds left; an empty box stays online (`CSE_ALifeItemAmmo::can_switch_offline`).
   pub rounds: u16,
 }
 

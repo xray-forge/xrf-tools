@@ -3,7 +3,7 @@ use std::time::Duration;
 use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 
-/// Integers as their little-endian bytes.
+/// Digests integers as little-endian bytes.
 macro_rules! digest_integers {
   ($($integer:ty),*) => {
     $(
@@ -19,7 +19,7 @@ macro_rules! digest_integers {
 digest_integers!(u8, u16, u32, u64, i8, i16, i32, i64);
 
 impl StateDigest for usize {
-  /// As a `u64`, so a digest does not depend on the machine's width.
+  /// Writes as a `u64`, so digests do not depend on pointer width.
   fn digest(&self, hasher: &mut StateHasher) {
     hasher.write_length(*self);
   }
@@ -32,7 +32,7 @@ impl StateDigest for bool {
 }
 
 impl StateDigest for f32 {
-  /// By its bits, every NaN as `f32::NAN`'s.
+  /// Writes the bits, with every NaN as `f32::NAN`'s.
   fn digest(&self, hasher: &mut StateHasher) {
     let value: Self = if self.is_nan() { Self::NAN } else { *self };
 
@@ -41,7 +41,7 @@ impl StateDigest for f32 {
 }
 
 impl StateDigest for f64 {
-  /// By its bits, every NaN as `f64::NAN`'s.
+  /// Writes the bits, with every NaN as `f64::NAN`'s.
   fn digest(&self, hasher: &mut StateHasher) {
     let value: Self = if self.is_nan() { Self::NAN } else { *self };
 
@@ -50,7 +50,7 @@ impl StateDigest for f64 {
 }
 
 impl StateDigest for Duration {
-  /// Whole seconds, then nanoseconds.
+  /// Writes whole seconds, then nanoseconds.
   fn digest(&self, hasher: &mut StateHasher) {
     self.as_secs().digest(hasher);
     self.subsec_nanos().digest(hasher);
@@ -58,7 +58,7 @@ impl StateDigest for Duration {
 }
 
 impl StateDigest for str {
-  /// Its length in bytes, then its bytes.
+  /// Writes the byte length, then the bytes.
   fn digest(&self, hasher: &mut StateHasher) {
     hasher.write_length(self.len());
     hasher.write_bytes(self.as_bytes());

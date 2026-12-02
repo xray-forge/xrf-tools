@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 
 use crate::game_settings_group::GameSettingsGroup;
 
-/// What changed in the settings since they were last taken, by group: each part of the game takes up the groups it
-/// reads, the view its drawing, the window none until it opens again.
+/// Settings changed since the last take, by group, so each game part applies only what it reads; the window applies
+/// none until reopened.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GameSettingsChanges {
   groups: BTreeSet<GameSettingsGroup>,
@@ -14,12 +14,12 @@ impl GameSettingsChanges {
     self.groups.insert(group);
   }
 
-  /// Whether a setting of `group` changed.
+  /// Returns whether a setting of `group` changed.
   pub fn has(&self, group: GameSettingsGroup) -> bool {
     self.groups.contains(&group)
   }
 
-  /// Whether any setting of `groups` changed.
+  /// Returns whether a setting of any of `groups` changed.
   pub fn has_any(&self, groups: &[GameSettingsGroup]) -> bool {
     groups.iter().any(|group| self.has(*group))
   }

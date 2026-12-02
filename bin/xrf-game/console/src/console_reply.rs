@@ -4,8 +4,7 @@ use std::time::Instant;
 use crate::console_answer::ConsoleAnswer;
 use crate::pending::Pending;
 
-/// What a line is answered with: its answer at once, or one that comes later, which whoever ran the line polls
-/// (`try_answer`) and never waits on.
+/// Reply to a line: an immediate answer, or a later one the caller polls with `try_answer` and never waits on.
 #[derive(Debug)]
 pub enum ConsoleReply {
   Now(ConsoleAnswer),
@@ -13,17 +12,16 @@ pub enum ConsoleReply {
 }
 
 impl ConsoleReply {
-  /// What a line answers once what it asked can no longer reply.
+  /// Answer when the replying side stopped without replying.
   pub const LOST: &'static str = "No answer came: what the line asked stopped before it replied";
 
-  /// An answer that comes later on `reply`, described by `describe` once it comes, and answering [`Self::LOST`] once
-  /// nothing can reply.
+  /// Creates a later answer from `reply`, described by `describe`; answers [`Self::LOST`] when nothing can reply.
   pub fn later<R: 'static>(reply: Receiver<R>, describe: impl FnOnce(R) -> ConsoleAnswer + 'static) -> Self {
     Self::Later(Pending::new(reply, describe, Self::LOST))
   }
 
-  /// The answer once it is here at `now`, polling one that comes later and keeping it from then, a lost or late one
-  /// answered as failed for its reason; none while it is awaited.
+  /// Returns the answer at `now` once available, polling and caching a later one; lost or late answers fail with their
+  /// reason. `None` while waiting.
   pub fn try_answer(&mut self, now: Instant) -> Option<&ConsoleAnswer> {
     if let Self::Later(pending) = self
       && let Some(answer) = pending.try_take(now)

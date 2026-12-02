@@ -15,7 +15,7 @@ use crate::event::platform_scancode::PlatformScancode;
 use crate::window::platform_size::PlatformSize;
 
 impl PlatformEvent {
-  /// The game's event for one of SDL's, none for those the game does not act on.
+  /// Converts an SDL event; `None` for events the game ignores.
   pub(crate) fn read(event: Event) -> Option<Self> {
     let at: Duration = Duration::from_nanos(event.get_timestamp());
     let kind: PlatformEventKind = match event {

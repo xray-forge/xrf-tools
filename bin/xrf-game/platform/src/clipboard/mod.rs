@@ -1,4 +1,4 @@
-//! The system's clipboard as text, on the main thread.
+//! System clipboard text on the main thread.
 
 pub(crate) mod platform_clipboard;
 pub(crate) mod platform_clipboard_access;

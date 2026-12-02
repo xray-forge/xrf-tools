@@ -1,4 +1,4 @@
-//! What the window and its devices tell the game, in the game's own terms.
+//! Window and device events in the game's terms.
 
 pub(crate) mod platform_event;
 pub(crate) mod platform_event_kind;

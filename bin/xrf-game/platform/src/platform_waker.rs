@@ -5,37 +5,32 @@ use std::task::{Wake, Waker};
 use sdl3::EventSubsystem;
 use sdl3::event::{Event, EventSender, EventType};
 
-/// How another thread ends the main thread's wait for the platform's events (`Platform::wait`), so the main thread
-/// rests until there is input, its own next work is due, or a thread has something for it. It may be made before the
-/// platform starts and handed to threads that start first: until the platform takes it (`Platform::attach`) a wake
-/// only notes itself, and the platform's first wait after taking it returns at once. Wakes asked while one's event
-/// still waits in the platform's queue count as that one.
+/// Wakes the main thread from `Platform::wait`, so it sleeps until input, its own next work, or another thread's
+/// request. It can be created before the platform starts; until attached (`Platform::attach`) wakes are only noted, and
+/// the first wait after attaching returns at once. Wakes while a wake event is queued count as that one.
 #[derive(Clone, Default)]
 pub struct PlatformWaker {
   state: Arc<PlatformWakerState>,
 }
 
-/// Pushes the event that ends the platform's wait, answering why it could not.
+/// Pushes the wake event, returning why it failed.
 type PlatformWakePush = Box<dyn Fn() -> Result<(), String> + Send + Sync>;
 
-/// What a waker's handles share. A waking thread writes one flag and reads another while the main thread does the
-/// reverse (a wake against the platform taking the waker, a wake against its event being taken), so every access is
-/// ordered `SeqCst`: under a weaker order both could read the other's old value and a wake be lost.
+/// Shared waker state. Waking threads and the main thread each write one flag and read the other, so every access is
+/// `SeqCst`; weaker orders could lose a wake.
 #[derive(Default)]
 struct PlatformWakerState {
-  /// How a wake's event is pushed to the platform's queue, once the platform took the waker.
+  /// Wake event push, set once the platform attaches.
   push: OnceLock<PlatformWakePush>,
-  /// Whether the platform runs, so its events may be pushed to.
+  /// Whether the platform runs and accepts pushes.
   is_attached: AtomicBool,
-  /// Whether a wake's event waits in the platform's queue, or a wake waits for the platform to take the waker. Set
-  /// by the wake that pushes and cleared only as that event is taken, so it never says an event waits when none does:
-  /// a wake skipped for it is always answered by the event still to be taken.
+  /// Whether a wake event is queued, or a wake awaits attachment. Set by the pushing wake and cleared only when the
+  /// event is taken, so a skipped wake is always covered by a pending event.
   is_pending: AtomicBool,
 }
 
 impl PlatformWakerState {
-  /// Pushes the event that ends the wait where the platform runs. One that cannot be pushed leaves nothing pending,
-  /// so the next wake tries again.
+  /// Pushes the wake event if the platform runs; a failed push leaves nothing pending, so the next wake retries.
   fn push(&self) {
     let Some(push) = self.push.get().filter(|_| self.is_attached.load(Ordering::SeqCst)) else {
       return;
@@ -61,19 +56,17 @@ impl Wake for PlatformWakerState {
 }
 
 impl PlatformWaker {
-  /// Ends the main thread's wait, or its next one where it is not waiting.
+  /// Ends the main thread's current or next wait.
   pub fn wake(&self) {
     self.state.wake_by_ref();
   }
 
-  /// The same waker as the standard library's, for a crate that wakes the main thread and knows nothing of the
-  /// platform.
+  /// Returns it as a standard `Waker`, for crates that know nothing of the platform.
   pub fn to_waker(&self) -> Waker {
     Waker::from(Arc::clone(&self.state))
   }
 
-  /// Lets wakes reach the platform's `events` from now, with one for a wake asked for before; SDL takes an event
-  /// pushed from any thread.
+  /// Lets wakes reach `events` from now, pushing one for any earlier wake; SDL accepts pushes from any thread.
   pub(crate) fn attach(&self, events: &EventSubsystem) {
     let sender: EventSender = events.event_sender();
 
@@ -92,7 +85,7 @@ impl PlatformWaker {
     });
   }
 
-  /// Lets wakes reach the platform through `push` from now, with one for a wake asked for before.
+  /// Lets wakes reach the platform through `push` from now, pushing one for any earlier wake.
   pub(crate) fn attach_push(&self, push: impl Fn() -> Result<(), String> + Send + Sync + 'static) {
     // A waker taken twice keeps its first way to push, which reaches the same queue.
     let _ = self.state.push.set(Box::new(push));
@@ -104,14 +97,13 @@ impl PlatformWaker {
     }
   }
 
-  /// Keeps wakes from the platform's events, which are closing.
+  /// Stops wakes reaching the closing event queue.
   pub(crate) fn detach(&self) {
     self.state.is_attached.store(false, Ordering::SeqCst);
   }
 
-  /// Notes that the wake's event was taken from the platform's queue: a thread waking from now pushes another. The
-  /// platform calls it for each such event it takes, before its caller looks at what the threads brought, so what a
-  /// thread brought before a wake that was skipped is still looked at.
+  /// Records that a wake event was taken, so the next wake pushes another. Called before the caller checks what threads
+  /// delivered, so work behind a skipped wake is still seen.
   pub(crate) fn settle(&self) {
     self.state.is_pending.store(false, Ordering::SeqCst);
   }

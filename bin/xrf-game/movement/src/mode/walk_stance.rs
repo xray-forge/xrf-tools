@@ -1,14 +1,14 @@
 use xrf_game_objects::{StateDigest, StateHasher};
 
-/// How the actor holds itself, each one of X-Ray's actor boxes.
+/// Actor stance, one per X-Ray actor box.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum WalkStance {
-  /// Upright: `ph_box0`.
+  /// Upright (`ph_box0`).
   #[default]
   Standing,
-  /// Crouched, crouch held: `ph_box1`.
+  /// Crouched with crouch held (`ph_box1`).
   Crouching,
-  /// Crouched low, crouch and accel held: `ph_box2`.
+  /// Low crouch with crouch and accel held (`ph_box2`).
   CrouchingLow,
 }
 

@@ -4,12 +4,11 @@ use crate::game_setting_override::GameSettingOverride;
 use crate::game_settings::GameSettings;
 
 impl GameSettings {
-  /// How an optional setting left unset is written.
+  /// Text of an unset optional setting.
   pub(crate) const UNSET: &'static str = "none";
 
-  /// These settings with `overrides` applied in order, each as the type these settings hold at its path: a list
-  /// replaced whole, a value spelled as the file or the argument writes it. One that names nothing these settings hold,
-  /// or whose value is not one the setting takes, is logged and left out, so a mistyped line never stops the game.
+  /// Applies `overrides` in order, parsing each as the type at its path, with lists replaced whole. Unknown paths and
+  /// invalid values are logged and skipped, so a typo never stops the game.
   pub(crate) fn merge(self, overrides: &[GameSettingOverride]) -> Self {
     let mut tree: Value = match serde_json::to_value(&self) {
       Ok(tree) => tree,
@@ -37,7 +36,7 @@ impl GameSettings {
     merged
   }
 
-  /// `tree` with `over` applied, checked by reading the whole settings back from it; why not where it cannot be.
+  /// Applies `over` to `tree` and validates by reading the settings back; returns why on failure.
   pub(crate) fn apply(tree: &Value, over: &GameSettingOverride) -> Result<Value, String> {
     let segments: Vec<String> = over.path.split('.').map(Self::format_camel_case).collect();
     let (leaf, groups) = segments.split_last().ok_or("an empty path names nothing")?;
@@ -77,14 +76,14 @@ impl GameSettings {
     Err(reason)
   }
 
-  /// The value `leaf` names in the group `groups` names under `tree`'s root.
+  /// Finds value `leaf` in group `groups` under `tree`'s root.
   fn find_slot<'a>(tree: &'a mut Value, groups: &[String], leaf: &str) -> Result<&'a mut Value, String> {
     Self::find_group(tree, groups)?
       .get_mut(leaf)
       .ok_or_else(|| format!("the settings hold no '{leaf}' there"))
   }
 
-  /// The group `groups` names under `tree`'s root.
+  /// Finds group `groups` under `tree`'s root.
   fn find_group<'a>(tree: &'a mut Value, groups: &[String]) -> Result<&'a mut Map<String, Value>, String> {
     let mut node: &mut Value = tree;
 
@@ -99,7 +98,7 @@ impl GameSettings {
       .ok_or_else(|| String::from("a path through a value names no group"))
   }
 
-  /// `text` as the kind of value `like` is: a flag, a number, a word, or a list of them, comma-separated.
+  /// Parses `text` as `like`'s kind: flag, number, word, or comma-separated list of them.
   fn parse_like(like: &Value, text: &str) -> Result<Value, String> {
     match like {
       Value::Bool(_) => Self::parse_flag(text).map(Value::Bool),
@@ -134,7 +133,7 @@ impl GameSettings {
     }
   }
 
-  /// A flag as LTX writes one: `true`, `on`, `yes` or `1`, and their opposites.
+  /// Parses an LTX flag: `true`, `on`, `yes` or `1` and their opposites.
   fn parse_flag(text: &str) -> Result<bool, String> {
     match text.to_ascii_lowercase().as_str() {
       "true" | "on" | "yes" | "1" => Ok(true),
@@ -143,7 +142,7 @@ impl GameSettings {
     }
   }
 
-  /// A name as the settings hold it: `shadow_radius` as `shadowRadius`, one already so unchanged.
+  /// Converts a name to stored camel case, such as `shadow_radius` to `shadowRadius`.
   pub(crate) fn format_camel_case(name: &str) -> String {
     let mut formatted: String = String::with_capacity(name.len());
     let mut is_upper: bool = false;

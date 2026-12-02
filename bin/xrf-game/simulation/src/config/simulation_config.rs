@@ -12,10 +12,9 @@ use crate::squad::squad_behaviour::SquadBehaviour;
 use crate::squad::squad_description::SquadDescription;
 use crate::start::start_squad::StartSquad;
 
-/// Everything the simulation reads from a tree's configs, once a game start: the squads a new game starts with and the
-/// smart terrains respawn, how each behaviour weighs targets, what each simulation object offers, and each smart
-/// terrain's config. What does not read is kept as an issue and left out, never a failure: one broken squad does not
-/// stop a game, as one broken script line does not stop X-Ray's.
+/// Simulation data read from a tree's configs once per game start: new game and respawn squads, behaviour target
+/// weights, simulation object props and smart terrain configs. Unreadable entries become issues and are skipped, so one
+/// broken squad never stops a game.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SimulationConfig {
   squads: BTreeMap<String, SquadDescription>,
@@ -23,28 +22,27 @@ pub struct SimulationConfig {
   props: BTreeMap<String, SimulationProps>,
   smarts: BTreeMap<String, SmartConfig>,
   start: Vec<StartSquad>,
-  /// The class of every squad and member section the squads name, as `class` reads in `system.ltx`.
+  /// Class of every squad and member section the squads name, from `system.ltx`'s `class`.
   classes: BTreeMap<String, ClsId>,
-  /// The `character_profile` of every member section that sets one.
+  /// `character_profile` of every member section that sets one.
   profiles: BTreeMap<String, String>,
   issues: ConfigIssues,
 }
 
 impl SimulationConfig {
-  /// The configs the scripts read beside `system.ltx`, by their path under `configs`.
+  /// Start squad config path under `configs`.
   pub const START_FILE: &'static str = "misc\\simulation.ltx";
   pub const BEHAVIOURS_FILE: &'static str = "misc\\squad_behaviours.ltx";
   pub const PROPS_FILE: &'static str = "misc\\simulation_objects_props.ltx";
 
-  /// What the issue of the condition functions the condlists call names as its place.
+  /// Issue location of unimplemented condlist functions.
   const CONDLISTS: &'static str = "the simulation's condlists";
 
-  /// The key a trader's section names its profile by, and the profile of one that names none.
+  /// Trader profile key; the default profile is `default`.
   const PROFILE_KEY: &'static str = "character_profile";
   const DEFAULT_PROFILE: &'static str = "default";
 
-  /// Reads the simulation's configs from `source` for the graph's `levels` (in the graph's order) and the `smarts` the
-  /// spawn places.
+  /// Reads the simulation configs from `source` for graph `levels` (in graph order) and spawn-placed `smarts`.
   pub fn read(source: &dyn ConfigSource, levels: &[String], smarts: &[SmartSpawn]) -> Self {
     let mut config: Self = Self::default();
 
@@ -71,9 +69,8 @@ impl SimulationConfig {
     config
   }
 
-  /// Adds one issue naming the condition functions its condlists call, which the game does not implement yet and
-  /// which answer false unless a script registers them (`SimulationFunctions`), so a respawn count or a target that
-  /// differs from X-Ray's is traced.
+  /// Adds one issue listing the condition functions condlists call, which return false until a script registers them
+  /// (`SimulationFunctions`), so diverging respawns or targets can be traced.
   fn report_functions(&mut self) {
     let condlists = self
       .smarts
@@ -113,18 +110,18 @@ impl SimulationConfig {
     self.squads.get(section)
   }
 
-  /// The class of a squad or member section the squads name.
+  /// Returns the class of a squad or member section.
   pub fn get_class(&self, section: &str) -> Option<&ClsId> {
     self.classes.get(section)
   }
 
-  /// The profile a member section's trader is created with: its `character_profile`, else `default`, as
-  /// `CSE_ALifeTraderAbstract`'s constructor reads it.
+  /// Returns a member section's trader profile: its `character_profile`, else `default`, as `CSE_ALifeTraderAbstract`'s
+  /// constructor reads it.
   pub fn get_profile(&self, section: &str) -> &str {
     self.profiles.get(section).map_or(Self::DEFAULT_PROFILE, String::as_str)
   }
 
-  /// Every squad section a new game or a respawn names, by section.
+  /// Returns every squad section a new game or respawn names.
   pub fn get_squads(&self) -> &BTreeMap<String, SquadDescription> {
     &self.squads
   }
@@ -133,7 +130,7 @@ impl SimulationConfig {
     self.behaviours.get(section)
   }
 
-  /// How many behaviour sections it read.
+  /// Returns the number of behaviour sections read.
   pub fn count_behaviours(&self) -> usize {
     self.behaviours.len()
   }
@@ -142,7 +139,7 @@ impl SimulationConfig {
     self.props.get(section)
   }
 
-  /// How many props sections it read.
+  /// Returns the number of props sections read.
   pub fn count_props(&self) -> usize {
     self.props.len()
   }
@@ -151,22 +148,22 @@ impl SimulationConfig {
     self.smarts.get(name)
   }
 
-  /// Every smart terrain's config, by name.
+  /// Returns every smart terrain config by name.
   pub fn get_smarts(&self) -> &BTreeMap<String, SmartConfig> {
     &self.smarts
   }
 
-  /// The squads a new game starts with, in the order it makes them.
+  /// Returns the new game's start squads in creation order.
   pub fn get_start(&self) -> &[StartSquad] {
     &self.start
   }
 
-  /// What did not read.
+  /// Returns the read issues.
   pub fn get_issues(&self) -> &ConfigIssues {
     &self.issues
   }
 
-  /// Every section of the config at `path`, each read by `read`; one that does not read is an issue.
+  /// Reads every section of the config at `path` with `read`; failures are issues.
   fn read_sections<T>(
     &mut self,
     source: &dyn ConfigSource,
@@ -193,8 +190,7 @@ impl SimulationConfig {
       .collect()
   }
 
-  /// A smart terrain's config, from its custom data or the file its `cfg` names; none, said as an issue, where it
-  /// does not read.
+  /// Reads a smart terrain's config from its custom data or `cfg` file; `None` with an issue when unreadable.
   fn read_smart(&mut self, source: &dyn ConfigSource, smart: &SmartSpawn) -> Option<SmartConfig> {
     let origin: String = format!("custom data of smart terrain '{}'", smart.name);
     let custom: ConfigFile = match ConfigFile::parse(&origin, &smart.custom_data) {
@@ -225,10 +221,9 @@ impl SimulationConfig {
     SmartConfig::read(&smart.name, &file, &mut self.issues)
   }
 
-  /// The squads a new game starts with: vanilla's `[start_position_<level>]` sections, a level at a time in the graph's
-  /// order, each line a squad and the smarts it is made at, in the engine's line order (`sim_board:fill_start_position`,
-  /// which stopped at the first level without a section; here that level is skipped). A tree with none of them writes
-  /// Anomaly's form instead: a section per smart, each line a squad and how many.
+  /// Reads the start squads: vanilla's `[start_position_<level>]` sections in graph order, each line a squad and its
+  /// smarts (`sim_board:fill_start_position`, which stopped at the first missing level; here it is skipped). Trees
+  /// without them use Anomaly's per-smart sections of squad and count lines.
   fn read_start(&mut self, file: &ConfigFile, levels: &[String]) -> Vec<StartSquad> {
     let mut lines: Vec<StartSquad> = Vec::new();
     let mut is_vanilla: bool = false;
@@ -283,7 +278,7 @@ impl SimulationConfig {
     lines.into_iter().filter(|line| self.has_smart(line)).collect()
   }
 
-  /// Whether a start squad's smart has a config; an issue where it has none (vanilla aborts on it).
+  /// Returns whether a start squad's smart has a config; an issue when not, where vanilla aborts.
   fn has_smart(&mut self, line: &StartSquad) -> bool {
     if self.smarts.contains_key(&line.smart) {
       return true;
@@ -299,8 +294,7 @@ impl SimulationConfig {
     false
   }
 
-  /// Every squad section the start and the respawns name, read from `system`, with an issue for each it lacks or that
-  /// names a member it lacks.
+  /// Reads every squad section the start and respawns name from `system`, with issues for missing squads or members.
   fn read_squads(&mut self, system: &ConfigFile) {
     let names: BTreeSet<String> = self
       .start
@@ -341,8 +335,8 @@ impl SimulationConfig {
     }
   }
 
-  /// Reads the class of `section` (its `class`, as `F_entity_Create` builds an object of it) and the profile it names,
-  /// answering whether it has a class the game knows; an issue where it does not.
+  /// Reads `section`'s `class` (as `F_entity_Create` builds it) and profile, returning whether the class is known; an
+  /// issue when not.
   fn read_class(&mut self, system: &ConfigFile, section: &str) -> bool {
     let Some(mut reader) = system.require_section(section, &mut self.issues) else {
       return false;

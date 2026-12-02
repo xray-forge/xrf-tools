@@ -2,38 +2,37 @@ use std::time::Duration;
 
 use crate::timing::loop_timing::LoopTiming;
 
-/// What the loop's ticks cost, as it publishes it beside its pace: the whole tick (its sleep left out), the state's
-/// step, each span the state names within it, and the frame's assembly, in that order; how late each tick's work
-/// began after its due instant; and how many ticks of the window began later than a tick's length. Means, worsts and
-/// the late count cover the last whole window, about a second of ticks; the latest times move every tick.
+/// Published tick costs: the whole tick without sleep, the state's step, its named spans and frame assembly, in that
+/// order; tick lateness; and the window's count of ticks late by more than a tick. Means, worsts and the late count
+/// cover the last full window, about a second; latest times update every tick.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct LoopTimings {
-  /// The ticks the last window held, none before the first window ended.
+  /// Ticks in the last window; `None` before the first ended.
   pub window: Option<u32>,
-  /// The tick, the step, the state's spans and the frame, in that order.
+  /// Tick, step, state spans and frame, in that order.
   pub spans: Vec<LoopTiming>,
-  /// How far after its due instant a tick's work began.
+  /// Delay between a tick's due instant and the start of its work.
   pub lateness: LoopTiming,
-  /// The ticks of the last window whose work began later than `step` after they fell due; none before it ended.
+  /// Ticks in the last window that began more than `step` late; `None` before it ended.
   pub late_ticks: Option<u32>,
-  /// The time between two ticks.
+  /// Time between ticks.
   pub step: Duration,
 }
 
 impl LoopTimings {
-  /// The whole tick's work, from its commands to its witness, the sleep before it left out.
+  /// Whole tick work from commands to witness, excluding sleep.
   pub const TICK: &'static str = "tick";
 
-  /// The state's step within it, its commands applied.
+  /// State step within the tick, including command application.
   pub const STEP: &'static str = "step";
 
-  /// The frame's assembly from the state after its step.
+  /// Frame assembly after the step.
   pub const FRAME: &'static str = "frame";
 
-  /// How far after its due instant a tick's work began.
+  /// Delay between a tick's due instant and the start of its work.
   pub const LATENESS: &'static str = "lateness";
 
-  /// The timing named `name`, among the spans or the lateness; none for no such name.
+  /// Finds the timing `name` among the spans or lateness.
   pub fn find(&self, name: &str) -> Option<&LoopTiming> {
     self
       .spans
@@ -54,7 +53,7 @@ impl Clone for LoopTimings {
     }
   }
 
-  /// Copies `source` into the spans already held, so the loop publishing every tick allocates nothing.
+  /// Copies `source` into the existing spans, so publishing every tick allocates nothing.
   fn clone_from(&mut self, source: &Self) {
     self.window = source.window;
     self.spans.clone_from(&source.spans);

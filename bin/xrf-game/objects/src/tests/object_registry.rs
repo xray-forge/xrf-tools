@@ -20,7 +20,7 @@ fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
 }
 
-/// A registry of `count` objects on the level, at ids 0 on.
+/// Creates a registry of `count` objects on the level from id 0.
 fn registry_of(count: u32) -> ObjectRegistry {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
@@ -31,7 +31,7 @@ fn registry_of(count: u32) -> ObjectRegistry {
   registry
 }
 
-/// Gives object `index` a schedule row of `kind`, and a creature row of `health` if given.
+/// Gives object `index` a schedule row of `kind`, and a creature row with `health` when given.
 fn schedule(
   registry: &mut ObjectRegistry,
   index: u32,
@@ -123,7 +123,7 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
   assert_eq!(registry.get_teleports(id(3)), 0);
 }
 
-/// Where `registry`'s object `index` stands, moved to `position` on its level and vertices.
+/// Returns object `index`'s place moved to `position`, keeping level and vertices.
 fn moved(registry: &ObjectRegistry, index: u32, position: Vec3) -> ObjectPlace {
   ObjectPlace {
     position,
@@ -383,7 +383,7 @@ fn switches_a_squad_with_its_members_and_keeps_members_off_the_schedule() {
   assert!(registry.get_online().is_empty());
 }
 
-/// A trader row of `profile` with nothing picked.
+/// Creates a trader row of `profile` with no character.
 fn trader(profile: &str) -> ObjectTrader {
   ObjectTrader {
     profile: String::from(profile),

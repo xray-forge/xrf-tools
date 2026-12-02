@@ -17,11 +17,9 @@ use crate::mode::walk_strides::WalkStrides;
 use crate::movement_command::MovementCommand;
 use crate::movement_context::MovementContext;
 
-/// The player's movement: the camera, which way presentation faces it and what the player holds, the mode they move in
-/// and how each mode moves, and what walking keeps between steps (its actor in the physics world, its strides). How
-/// many times the camera was stood somewhere rather than moved there is the registry's count of the player's
-/// teleports: a step's write of its record counts a pose, and the game counts a new game's start and a level entered
-/// as it teleports the record to the level played.
+/// Player movement: camera, presented heading, held input, mode settings, and walking state (physics actor and
+/// strides). Teleports of the player record are counted by the registry: a step counts poses, and the game counts new
+/// game starts and level entries.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Movement {
   camera: MovementCamera,
@@ -31,13 +29,12 @@ pub struct Movement {
   modes: MovementModes,
   walk: WalkState,
   strides: WalkStrides,
-  /// Whether the camera was posed somewhere since the last step, which the walking step takes its actor along to and
-  /// the step writes the player's record as a teleport for.
+  /// Whether the camera was posed since the last step; walking moves its actor there and the step records a teleport.
   is_teleported: bool,
 }
 
 impl Movement {
-  /// Movement in `mode`, each mode moving as `modes` sets, its camera standing at `camera`, facing as it does.
+  /// Creates movement in `mode` with `modes` settings, its camera at `camera`.
   pub fn new(camera: MovementCamera, mode: MovementMode, modes: MovementModes) -> Self {
     Self {
       heading: camera.get_heading(),
@@ -55,7 +52,7 @@ impl Movement {
     &self.camera
   }
 
-  /// Which way presentation last faced the player.
+  /// Returns the heading presentation last set.
   pub fn get_heading(&self) -> MovementHeading {
     self.heading
   }
@@ -76,12 +73,12 @@ impl Movement {
     &self.walk
   }
 
-  /// What the walking actor stood on and how it moved at the last step; none in flight.
+  /// Returns the walking actor's footing at the last step; `None` in flight.
   pub fn get_footing(&self) -> Option<MovementFooting> {
     self.walk.footing
   }
 
-  /// Where the player's feet stand: below the eye by its height while walking, at the camera in flight.
+  /// Returns the player's feet: below the eye while walking, at the camera in flight.
   pub fn get_feet(&self) -> Vec3 {
     match self.walk.actor {
       Some(_) => self.camera.position - Vec3::Y * self.walk.eye,
@@ -89,10 +86,9 @@ impl Movement {
     }
   }
 
-  /// Moves into another level's physics world, standing at `camera`, facing as it does: what walking kept of the level
-  /// left (its actor in that world, its strides) goes with it, and the next walking step puts the actor into the new
-  /// world. The player's record is teleported to the level entered by the game, which alone knows that level, as it
-  /// is at a new game's start, so the next step moves it on from there rather than counting the teleport again.
+  /// Moves into another level's physics world with the camera at `camera`. Walking state of the old level is dropped,
+  /// and the next walking step creates the actor in the new world. The game teleports the player record to the entered
+  /// level, so the next step moves it on instead of counting another teleport.
   pub fn enter_level(&mut self, camera: MovementCamera) {
     self.camera = camera;
     self.heading = camera.get_heading();
@@ -100,7 +96,7 @@ impl Movement {
     self.strides = WalkStrides::default();
   }
 
-  /// Stands the camera at `camera`, facing as it does: the next step teleports the player there.
+  /// Places the camera at `camera`; the next step teleports the player there.
   fn stand(&mut self, camera: MovementCamera) {
     self.camera = camera;
     self.heading = camera.get_heading();
@@ -149,10 +145,9 @@ impl LoopSystem for Movement {
     LoopOutcome::Taken
   }
 
-  /// Faces the camera where presentation turned it, then moves it: flying lets go of the actor walking left in the
-  /// physics world; walking puts one there where it has none, or where the camera was stood somewhere since the last
-  /// step, and tells each stride the feet finish. The player's record then stands where its feet do: teleported there
-  /// where the camera was stood somewhere since the last step, however many times, else moved there.
+  /// Applies the presented heading and moves. Flying releases any walking actor; walking creates one when missing or
+  /// after a pose, and emits completed strides. The player record then moves to the feet, as a teleport after any pose,
+  /// else as a move.
   fn step(
     &mut self,
     time: &LoopTime,

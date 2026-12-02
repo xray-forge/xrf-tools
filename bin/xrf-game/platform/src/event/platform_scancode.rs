@@ -1,74 +1,72 @@
-/// A key by its physical place on the keyboard, numbered as SDL and the USB HID usage tables number it, which X-Ray 16
-/// reads input through and OpenXRay's key codes are: `4` is the key where a US layout prints A. Every key the game
-/// reads by itself is named here once; the rest come from SDL or by name (`from_name`).
+/// Physical key numbered as SDL and the USB HID usage tables do, as X-Ray 16 and OpenXRay key codes use: `4` is where a
+/// US layout prints A. Keys the game reads directly are named here; others come from SDL or `from_name`.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct PlatformScancode(pub u16);
 
 impl PlatformScancode {
-  /// The key left of 1, which opens the console.
+  /// Key left of 1, which opens the console.
   pub const GRAVE: Self = Self(53);
 
-  /// Escape, which backs out of what holds the game in turn: the console, tools mode, a free camera, then the pause.
+  /// Escape, which backs out of the console, tools mode, free camera, then pause.
   pub const ESCAPE: Self = Self(41);
 
-  /// F10, which switches tools mode, and with Control and Shift takes the window's input back.
+  /// F10, which toggles tools mode, and with Control and Shift reclaims window input.
   pub const F10: Self = Self(67);
 
-  /// F12, which takes a screenshot by default, as X-Ray's trees bind it.
+  /// F12, the default screenshot key, as in X-Ray's trees.
   pub const F12: Self = Self(69);
 
-  /// Pause/Break, which switches the developer's pause.
+  /// Pause/Break, which toggles the developer pause.
   pub const PAUSE: Self = Self(72);
 
-  /// The left Control, which crouches by default.
+  /// Left Control, crouch by default.
   pub const LEFT_CONTROL: Self = Self(224);
 
-  /// The right Control.
+  /// Right Control.
   pub const RIGHT_CONTROL: Self = Self(228);
 
-  /// The left Shift, which walks slowly by default.
+  /// Left Shift, slow walk by default.
   pub const LEFT_SHIFT: Self = Self(225);
 
-  /// The right Shift.
+  /// Right Shift.
   pub const RIGHT_SHIFT: Self = Self(229);
 
-  /// The left Alt.
+  /// Left Alt.
   pub const LEFT_ALT: Self = Self(226);
 
-  /// The right Alt.
+  /// Right Alt.
   pub const RIGHT_ALT: Self = Self(230);
 
-  /// W, which walks forward by default.
+  /// W, forward by default.
   pub const W: Self = Self(26);
 
-  /// A, which strafes left by default.
+  /// A, strafe left by default.
   pub const A: Self = Self(4);
 
-  /// S, which walks back by default.
+  /// S, back by default.
   pub const S: Self = Self(22);
 
-  /// D, which strafes right by default.
+  /// D, strafe right by default.
   pub const D: Self = Self(7);
 
-  /// X, which switches sprinting by default.
+  /// X, sprint toggle by default.
   pub const X: Self = Self(27);
 
-  /// N, which switches flying by default.
+  /// N, fly toggle by default.
   pub const N: Self = Self(17);
 
-  /// The space bar, which jumps by default.
+  /// Space bar, jump by default.
   pub const SPACE: Self = Self(44);
 
-  /// The first letter's and the first digit's numbers, A and 1.
+  /// Code of the first letter, A; `DIGIT_1` is the first digit's.
   const LETTER_A: u16 = 4;
   const DIGIT_1: u16 = 30;
   const F1: u16 = 58;
   const KEYPAD_1: u16 = 89;
 
-  /// The key SDL names `name` (`W`, `Return`, `Left Shift`, `` ` ``, as `SDL_GetScancodeName` names the standard
-  /// keyboard's), ignoring case, or `Grave` for the key SDL names only by its character; none for a name it does not
-  /// know. Read from a table of its own, as SDL numbers them, so it needs no SDL loaded: a load thread reads the tree's
-  /// controls while the main thread still starts SDL.
+  /// Returns the key SDL names `name`, ignoring case (`W`, `Return`, `Left Shift`, `` ` `` as `SDL_GetScancodeName`
+  /// names them), or `Grave`; `None` when unknown. Uses its own table, so load threads can read controls before SDL
+  /// starts.
   pub fn from_name(name: &str) -> Option<Self> {
     let name: String = name.trim().to_ascii_lowercase();
 
@@ -78,7 +76,7 @@ impl PlatformScancode {
       .map(Self)
   }
 
-  /// A letter or a digit of the main block.
+  /// Returns the code of a main-block letter or digit.
   fn of_character(name: &str) -> Option<u16> {
     let [character] = name.as_bytes() else {
       return None;
@@ -92,7 +90,7 @@ impl PlatformScancode {
     }
   }
 
-  /// A function key, `F1` to `F12`, or a keypad digit, `Keypad 0` to `Keypad 9`.
+  /// Returns the code of `F1` to `F12` or `Keypad 0` to `Keypad 9`.
   fn of_numbered(name: &str) -> Option<u16> {
     if let Some(number) = name.strip_prefix('f').and_then(|number| number.parse::<u16>().ok()) {
       return (1..=12).contains(&number).then(|| Self::F1 + number - 1);
@@ -105,7 +103,7 @@ impl PlatformScancode {
     }
   }
 
-  /// A key SDL names by a word or a sign.
+  /// Returns the code of a key SDL names by a word or symbol.
   fn of_word(name: &str) -> Option<u16> {
     let code: u16 = match name {
       "return" => 40,

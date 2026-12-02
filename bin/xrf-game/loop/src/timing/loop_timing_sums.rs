@@ -2,20 +2,19 @@ use std::time::Duration;
 
 use crate::timing::loop_timing::LoopTiming;
 
-/// What a window running has summed of a list of timings, beside the timings it publishes into: each time recorded is
-/// written as its timing's latest at once and added to its sum, and the window's end makes each mean and worst. Windows
-/// follow one another rather than slide, so a record costs a sum and a comparison a time and no list of past times is
-/// kept; the sums are sized as they are made, so recording allocates nothing. Whoever ends a window sets its length:
-/// the loop after a second's ticks, the main thread after a second of its own clock.
+/// Running window sums of a list of timings. Each recorded time becomes the latest at once and is added to its sum; the
+/// window's end sets means and worsts. Windows follow each other rather than slide, so recording is a sum and a
+/// comparison, with no history kept and no allocation. The caller sets window length: a second of ticks on the loop, a
+/// second of clock on the main thread.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LoopTimingSums {
-  /// The window running's sum of each timing, in the timings' order.
+  /// Running sum per timing, in timing order.
   sums: Vec<LoopTimingSum>,
-  /// The records the window running holds so far.
+  /// Records in the running window so far.
   count: u32,
 }
 
-/// What a window running has summed of one timing.
+/// Running window sum of one timing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct LoopTimingSum {
   total: Duration,
@@ -23,7 +22,7 @@ struct LoopTimingSum {
 }
 
 impl LoopTimingSums {
-  /// The sums of `timings` timings, nothing recorded yet.
+  /// Creates empty sums for `timings` timings.
   pub fn new(timings: usize) -> Self {
     Self {
       sums: vec![LoopTimingSum::default(); timings],
@@ -31,8 +30,8 @@ impl LoopTimingSums {
     }
   }
 
-  /// Records one time for each of `timings`, `times` in their order: each written as its timing's latest and added to
-  /// its sum. A time past the sums' end is let go, and a timing given no time keeps its latest and sums nothing.
+  /// Records one time per timing from `times`, in order, as its latest and into its sum. Extra times are ignored;
+  /// timings without one keep their latest and sum nothing.
   pub fn record(&mut self, timings: &mut [LoopTiming], times: impl IntoIterator<Item = Duration>) {
     for ((sum, timing), time) in self.sums.iter_mut().zip(timings.iter_mut()).zip(times) {
       timing.last = Some(time);
@@ -43,13 +42,13 @@ impl LoopTimingSums {
     self.count += 1;
   }
 
-  /// The records the window running holds so far.
+  /// Returns the records in the running window.
   pub fn get_count(&self) -> u32 {
     self.count
   }
 
-  /// Ends the window running: writes each timing's mean and worst over it into `timings` and starts the next, answering
-  /// how many records it held; none where it held none, which leaves `timings` as they were.
+  /// Ends the running window, writing each mean and worst into `timings` and starting the next; returns the record
+  /// count, or `None` for an empty window, which leaves `timings` unchanged.
   pub fn end(&mut self, timings: &mut [LoopTiming]) -> Option<u32> {
     let count: u32 = self.count;
 

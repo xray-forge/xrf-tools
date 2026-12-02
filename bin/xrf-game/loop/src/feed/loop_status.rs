@@ -1,12 +1,12 @@
-/// Whether the loop steps, as presentation reads it to stop on a loop that no longer does.
+/// Whether the loop steps, so presentation can stop on a dead loop.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LoopStatus {
   Running,
-  /// A step answered a fault, or the thread panicked: the loop stepped no further from `tick`.
+  /// A step faulted or the thread panicked; the loop stopped at `tick`.
   Faulted {
     tick: u64,
     message: String,
   },
-  /// The loop was stopped, as dropping it stops it.
+  /// The loop was stopped, as dropping it does.
   Stopped,
 }

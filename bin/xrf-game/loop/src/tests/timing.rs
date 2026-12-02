@@ -14,10 +14,10 @@ use crate::timing::loop_timing_sums::LoopTimingSums;
 use crate::timing::loop_timing_window::LoopTimingWindow;
 use crate::timing::loop_timings::LoopTimings;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// A tenth of a second a tick, so a window is ten ticks.
+/// Tenth-of-a-second tick, so a window is ten ticks.
 const STEP: Duration = Duration::from_millis(100);
 
 const SPANS: [LoopSpan; 2] = [LoopSpan::new(0, "movement"), LoopSpan::new(1, "alife")];
@@ -26,7 +26,7 @@ fn micros(micros: u64) -> Duration {
   Duration::from_micros(micros)
 }
 
-/// A tick whose every part took `micros` microseconds, begun `late` microseconds after it fell due.
+/// Creates tick times where every part took `micros` microseconds, starting `late` microseconds after due.
 fn tick(micros: u64, late: u64) -> LoopTickTimes {
   LoopTickTimes {
     tick: self::micros(micros),

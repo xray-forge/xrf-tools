@@ -1,6 +1,5 @@
-//! Points the linker at SDL's import library on Windows: `sdl3-sys` links `SDL3` with no search path where neither
-//! pkg-config nor vcpkg answers, and `.cargo/config.toml` sets `SDL3_LIB_DIR` to the copy `cargo make fetch-sdks`
-//! places. Elsewhere SDL is the system's, which pkg-config finds, and that directory holds nothing.
+//! Adds `SDL3_LIB_DIR`, set by `.cargo/config.toml` to the `cargo make fetch-sdks` copy, to the linker search path on
+//! Windows, where `sdl3-sys` finds no SDL through pkg-config or vcpkg. Elsewhere pkg-config finds the system SDL.
 
 fn main() {
   println!("cargo::rerun-if-env-changed=SDL3_LIB_DIR");

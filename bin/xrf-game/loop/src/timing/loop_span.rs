@@ -1,6 +1,5 @@
-/// A part of a step the state times and names, by its place in the state's list of them
-/// ([`crate::LoopState::SPANS`]): the loop keeps its last, mean and worst time over a second beside the loop's own, so
-/// the state names its systems while the loop knows none of them, and the state never holds a time.
+/// Named timed part of a step, by index in [`crate::LoopState::SPANS`]. The loop keeps its last, mean and worst time
+/// per second, so the state names its systems while the loop knows none, and the state never holds times.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LoopSpan {
   index: usize,
@@ -8,17 +7,17 @@ pub struct LoopSpan {
 }
 
 impl LoopSpan {
-  /// The span at `index` in the state's list, shown as `name`.
+  /// Creates span `index`, shown as `name`.
   pub const fn new(index: usize, name: &'static str) -> Self {
     Self { index, name }
   }
 
-  /// Its place in the state's list of spans.
+  /// Returns its index in the state's spans.
   pub fn get_index(&self) -> usize {
     self.index
   }
 
-  /// What the readouts call it.
+  /// Returns its readout name.
   pub fn get_name(&self) -> &'static str {
     self.name
   }

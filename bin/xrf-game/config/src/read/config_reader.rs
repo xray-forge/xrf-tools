@@ -6,17 +6,10 @@ use crate::issue::config_issue::ConfigIssue;
 use crate::issue::config_issues::ConfigIssues;
 use crate::read::config_value::ConfigValue;
 
-/// One section of a config, read the one way the game reads configs, every value typed and every key that does not read
-/// collected as an issue naming its file, section and key.
-///
-/// The default policy, X-Ray's own: a key X-Ray reads only where it is there (`READ_IF_EXISTS`, `line_exist`) is read
-/// with [`Self::read`] or [`Self::read_or`], its default taken silently where it is missing; a key X-Ray reads
-/// unconditioned (`r_float` and the rest, which abort where it is missing) is read with [`Self::require`] or
-/// [`Self::require_or`], an issue where it is missing. A key there but not of its kind is an issue either way. Where X-Ray
-/// aborts, the game logs the issue and plays on with the default the reader names.
-///
-/// The config's text lives for `'f` and the issues are borrowed for `'i`, so text read out of it (a name, a key) is held
-/// while the issues are handed on to the next reader.
+/// Typed reader of one config section; each unreadable key becomes an issue naming file, section and key. Keys X-Ray
+/// reads only when present use [`Self::read`] or [`Self::read_or`] and default silently; keys it reads unconditionally
+/// use [`Self::require`] or [`Self::require_or`], where missing is an issue. Wrongly typed values are always issues,
+/// and the game continues with the default.
 pub struct ConfigReader<'f, 'i> {
   file: &'f str,
   name: &'f str,
@@ -25,7 +18,7 @@ pub struct ConfigReader<'f, 'i> {
 }
 
 impl<'f, 'i> ConfigReader<'f, 'i> {
-  /// Reads `section`, named `name` in `file`, collecting into `issues`.
+  /// Creates a reader of `section`, named `name` in `file`, collecting into `issues`.
   pub(crate) fn new(file: &'f str, name: &'f str, section: &'f Section, issues: &'i mut ConfigIssues) -> Self {
     Self {
       file,
@@ -35,23 +28,22 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     }
   }
 
-  /// The section's name.
+  /// Returns the section name.
   pub fn get_name(&self) -> &'f str {
     self.name
   }
 
-  /// Whether the section holds `key`.
+  /// Returns whether the section holds `key`.
   pub fn has(&self, key: &str) -> bool {
     self.section.get(key).is_some()
   }
 
-  /// The text `key` holds, trimmed, none where the section lacks it: for a key whose value is a name list or may be
-  /// empty, as a line with no `=` writes one.
+  /// Returns `key`'s trimmed text, for name lists or possibly empty values; `None` when missing.
   pub fn get_text(&self, key: &str) -> Option<&'f str> {
     self.section.get(key).map(str::trim)
   }
 
-  /// The value of `key`, none where the section lacks it or, said as an issue, it is not of its kind.
+  /// Reads `key`; `None` when missing or, as an issue, mistyped.
   pub fn read<T: ConfigValue>(&mut self, key: &str) -> Option<T> {
     let text: &str = self.section.get(key)?;
 
@@ -65,13 +57,13 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     }
   }
 
-  /// The value of `key`, `default` where the section lacks it or it is not of its kind.
+  /// Reads `key`, or `default` when missing or mistyped.
   pub fn read_or<T: ConfigValue>(&mut self, key: &str, default: T) -> T {
     self.read(key).unwrap_or(default)
   }
 
-  /// The value of `key`, read from `default` where the section lacks it, as X-Ray's scripts default a condlist's text
-  /// (`spawn_point`, `self`); none, said as an issue, where the key's text is not of its kind.
+  /// Reads `key`, parsing `default` when missing, as scripts default condlists (`spawn_point`, `self`); `None` with an
+  /// issue when mistyped.
   pub fn read_or_parse<T: ConfigValue>(&mut self, key: &str, default: &str) -> Option<T> {
     let text: &str = self.get_text(key).unwrap_or(default);
 
@@ -85,7 +77,7 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     }
   }
 
-  /// The value of a key X-Ray reads unconditioned: none, said as an issue, where the section lacks it.
+  /// Reads a key X-Ray requires; `None` with an issue when missing.
   pub fn require<T: ConfigValue>(&mut self, key: &str) -> Option<T> {
     if !self.has(key) {
       self.push_key(key, String::from("is missing"));
@@ -96,19 +88,18 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     self.read(key)
   }
 
-  /// The value of a key X-Ray reads unconditioned, `default` where it is missing or not of its kind.
+  /// Reads a key X-Ray requires, or `default` when missing or mistyped.
   pub fn require_or<T: ConfigValue>(&mut self, key: &str, default: T) -> T {
     self.require(key).unwrap_or(default)
   }
 
-  /// The names the list `key` holds, as `utils.parse_names` reads them: runs of letters, digits, `_`, `-`, `.` and `\`,
-  /// whatever separates them; none where the section lacks it.
+  /// Returns the names in list `key` as `utils.parse_names` splits them: runs of letters, digits, `_`, `-`, `.` and
+  /// `\`; empty when missing.
   pub fn read_names(&self, key: &str) -> Vec<String> {
     self.section.get(key).map(Self::split_names).unwrap_or_default()
   }
 
-  /// The section's keys in the order `CInifile::r_line` walks them: sorted by name, as the engine keeps them, a key
-  /// written twice once.
+  /// Returns keys in `CInifile::r_line` order: sorted by name, each once.
   pub fn get_keys(&self) -> Vec<&'f str> {
     let mut keys: Vec<&str> = self.section.iter().map(|(key, _)| key).collect();
 
@@ -117,7 +108,7 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     keys
   }
 
-  /// Every key but those `except` names, each read as a `T`; one not of its kind is an issue and left out.
+  /// Reads every key except `except` as `T`; mistyped ones are issues and skipped.
   pub fn read_all<T: ConfigValue>(&mut self, except: &[&str]) -> BTreeMap<String, T> {
     let mut values: BTreeMap<String, T> = BTreeMap::new();
 
@@ -134,7 +125,7 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     values
   }
 
-  /// Says an issue of the whole section.
+  /// Records an issue of the whole section.
   pub fn push_issue(&mut self, message: impl Into<String>) {
     self.issues.push(ConfigIssue {
       file: String::from(self.file),
@@ -144,7 +135,7 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     });
   }
 
-  /// Says an issue of `key`.
+  /// Records an issue of `key`.
   pub fn push_key(&mut self, key: &str, message: impl Into<String>) {
     self.issues.push(ConfigIssue {
       file: String::from(self.file),
@@ -154,7 +145,7 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     });
   }
 
-  /// The names `value` holds, as [`Self::read_names`] splits them.
+  /// Splits `value` into names as [`Self::read_names`] does.
   pub fn split_names(value: &str) -> Vec<String> {
     value
       .split(|character: char| !(character.is_alphanumeric() || matches!(character, '_' | '-' | '.' | '\\')))

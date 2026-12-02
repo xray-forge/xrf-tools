@@ -6,16 +6,15 @@ use xrf_spawn::SpawnPatrolsChunk;
 use crate::id::game_vertex_id::GameVertexId;
 use crate::patrol::game_patrol_point::GamePatrolPoint;
 
-/// The patrol paths the spawn lays over every level, by name (`CPatrolPathStorage`): the points scripts send objects
-/// to, such as where a story squad spawns (`patrol(spawn_point):point(0)`). Their links are not kept: nothing offline
-/// walks a patrol yet.
+/// Spawn patrol paths by name (`CPatrolPathStorage`), such as story squad spawn points
+/// (`patrol(spawn_point):point(0)`). Links are not kept, since nothing offline walks patrols yet.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GamePatrols {
   patrols: BTreeMap<String, Vec<GamePatrolPoint>>,
 }
 
 impl GamePatrols {
-  /// The patrols the spawn's patrols chunk holds.
+  /// Reads the patrols from the spawn's patrols chunk.
   pub fn of_spawn(chunk: &SpawnPatrolsChunk) -> Self {
     Self {
       patrols: chunk
@@ -39,7 +38,7 @@ impl GamePatrols {
     }
   }
 
-  /// How many patrols it holds.
+  /// Returns the patrol count.
   pub fn len(&self) -> usize {
     self.patrols.len()
   }
@@ -48,7 +47,7 @@ impl GamePatrols {
     self.patrols.is_empty()
   }
 
-  /// The points of the patrol `name`, in order; none for a patrol the spawn lacks.
+  /// Returns patrol `name`'s points in order; `None` when missing.
   pub fn get(&self, name: &str) -> Option<&[GamePatrolPoint]> {
     self.patrols.get(name).map(Vec::as_slice)
   }

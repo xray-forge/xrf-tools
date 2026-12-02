@@ -8,8 +8,8 @@ use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
 use crate::timing::loop_spans::LoopSpans;
 
-/// The game's state and the fixed step that moves it: a pure function of its state and the commands a tick takes,
-/// with no clock of its own, so a test steps it as the thread does.
+/// Game state and its fixed step: a pure function of the state and each tick's commands, with no clock, so tests step
+/// it as the thread does.
 #[derive(Clone, Debug)]
 pub struct LoopStepper<S> {
   time: LoopTime,
@@ -17,7 +17,7 @@ pub struct LoopStepper<S> {
 }
 
 impl<S: LoopState> LoopStepper<S> {
-  /// `state` at tick 0, stepping by `step`.
+  /// Creates the stepper with `state` at tick 0 and step `step`.
   pub fn new(step: Duration, state: S) -> Self {
     Self {
       time: LoopTime::new(step),
@@ -33,22 +33,21 @@ impl<S: LoopState> LoopStepper<S> {
     &self.state
   }
 
-  /// Takes the commands that arrived since the last tick, in the order they arrived, and moves the state on a step,
-  /// answering what the step told presentation; what the state made of each command is not answered, and its spans
-  /// are not timed.
+  /// Applies the commands that arrived since the last tick, in order, and advances one step, returning the step's
+  /// events. Command outcomes are not returned and spans are not timed.
   ///
   /// # Errors
   ///
-  /// Returns the fault the step met; the tick then stands where it was.
+  /// Returns the step's fault; the tick does not advance.
   pub fn step(&mut self, commands: impl IntoIterator<Item = S::Command>) -> XrfResult<Vec<S::Event>> {
     self.step_timed(commands, LoopSpans::untimed())
   }
 
-  /// Steps as `step` does, the state's spans timed through `spans`; the state comes to the same however they are.
+  /// Steps as `step` does, timing the state's spans through `spans`; the result is the same either way.
   ///
   /// # Errors
   ///
-  /// Returns the fault the step met; the tick then stands where it was.
+  /// Returns the step's fault; the tick does not advance.
   pub fn step_timed(
     &mut self,
     commands: impl IntoIterator<Item = S::Command>,
@@ -57,12 +56,12 @@ impl<S: LoopState> LoopStepper<S> {
     self.step_answered(commands, spans, drop)
   }
 
-  /// Steps as `step_timed` does, handing `answer` what the state made of each command, in the order it took them,
-  /// before it steps; a refused command is taken by the tick all the same, its refusal the state's answer.
+  /// Steps as `step_timed` does, passing each command's outcome to `answer` in order before stepping. Refused commands
+  /// still count as taken by the tick.
   ///
   /// # Errors
   ///
-  /// Returns the fault the step met; the tick then stands where it was.
+  /// Returns the step's fault; the tick does not advance.
   pub fn step_answered(
     &mut self,
     commands: impl IntoIterator<Item = S::Command>,
@@ -83,7 +82,7 @@ impl<S: LoopState> LoopStepper<S> {
     Ok(events)
   }
 
-  /// What presentation reads of the state as it stands.
+  /// Returns the frame presentation reads of the current state.
   pub fn get_frame(&self) -> LoopFrame<S::Frame> {
     LoopFrame {
       tick: self.time.tick,

@@ -4,27 +4,23 @@ use std::fmt::{self, Display, Formatter};
 use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 
-/// An object's id: a slot of the registry's tables and the generation of the object in it, every table's key. Opaque
-/// and a plain number to whatever holds it: 53 bits of a `u64`, the slot index in the low 32 and the generation in the
-/// 21 above, so it crosses exactly into a Lua number (a double) and into JSON. The generation lets a freed slot take
-/// another object without an id kept by a hook, a save or a memory naming the newcomer: the registry hands the slot out
-/// again a generation later, and retires one whose generation runs out.
-///
-/// Ids order by slot, so a table iterates in slot order whatever generations its objects are of.
+/// Object id, the key of every table: a registry slot and its generation in 53 bits (index in the low 32, generation in
+/// the next 21), so it fits a Lua double and JSON exactly. The generation lets freed slots be reused without stale ids
+/// from hooks or saves naming the new object; exhausted slots are retired. Ids order by slot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ObjectId(u64);
 
 impl ObjectId {
-  /// The bits the slot index takes, the lowest.
+  /// Bits of the slot index, the lowest.
   const INDEX_BITS: u32 = 32;
 
-  /// The bits the generation takes, above the index.
+  /// Bits of the generation, above the index.
   const GENERATION_BITS: u32 = 21;
 
-  /// The last generation a slot reaches; a slot freed at it is retired.
+  /// Last generation of a slot; a slot freed at it is retired.
   pub const MAX_GENERATION: u32 = (1 << Self::GENERATION_BITS) - 1;
 
-  /// The id of slot `index` at `generation`, none past the last generation.
+  /// Creates the id of slot `index` at `generation`; `None` past the last generation.
   pub fn new(index: u32, generation: u32) -> Option<Self> {
     if generation > Self::MAX_GENERATION {
       return None;
@@ -33,12 +29,12 @@ impl ObjectId {
     Some(Self((u64::from(generation) << Self::INDEX_BITS) | u64::from(index)))
   }
 
-  /// The id of the first object slot `index` holds, its generation 0, as a new game's objects take theirs.
+  /// Creates the generation-0 id of slot `index`, as new game objects use.
   pub fn of_index(index: u32) -> Self {
     Self(u64::from(index))
   }
 
-  /// The id `raw` names, as a script, a save or JSON holds it; none for a number past the 53 bits.
+  /// Parses a raw id from a script, save or JSON; `None` past 53 bits.
   pub const fn of_raw(raw: u64) -> Option<Self> {
     if raw >> (Self::INDEX_BITS + Self::GENERATION_BITS) != 0 {
       return None;
@@ -47,34 +43,34 @@ impl ObjectId {
     Some(Self(raw))
   }
 
-  /// The id as a plain number, as a script, a save or JSON holds it.
+  /// Returns the raw number used by scripts, saves and JSON.
   pub const fn get_raw(self) -> u64 {
     self.0
   }
 
-  /// The slot it names.
+  /// Returns the slot index.
   pub const fn get_index(self) -> u32 {
     self.0 as u32
   }
 
-  /// Which of the objects its slot has held it is, from 0.
+  /// Returns the generation, from 0.
   pub const fn get_generation(self) -> u32 {
     (self.0 >> Self::INDEX_BITS) as u32
   }
 
-  /// The id of the slot's next object, none once its generations are spent.
+  /// Returns the slot's next-generation id; `None` once exhausted.
   pub(crate) fn get_next_generation(self) -> Option<Self> {
     Self::new(self.get_index(), self.get_generation() + 1)
   }
 
-  /// Its slot as a position in a table.
+  /// Returns the slot as a table position.
   pub(crate) fn get_slot(self) -> usize {
     usize::try_from(self.get_index()).unwrap_or(usize::MAX)
   }
 }
 
 impl Ord for ObjectId {
-  /// By slot, then generation.
+  /// Orders by slot, then generation.
   fn cmp(&self, other: &Self) -> Ordering {
     self
       .get_index()
@@ -90,7 +86,7 @@ impl PartialOrd for ObjectId {
 }
 
 impl StateDigest for ObjectId {
-  /// Its plain number, slot and generation together.
+  /// Writes the raw number.
   fn digest(&self, hasher: &mut StateHasher) {
     let Self(raw) = self;
 
@@ -99,7 +95,7 @@ impl StateDigest for ObjectId {
 }
 
 impl Display for ObjectId {
-  /// The plain number a script or a log reads.
+  /// Formats the raw number for scripts and logs.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     write!(formatter, "{}", self.0)
   }

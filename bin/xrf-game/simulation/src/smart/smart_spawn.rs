@@ -1,7 +1,6 @@
 use xrf_spawn::{AlifeObjectInherited, SpawnPlacedObjects};
 
-/// A smart terrain as the spawn places it, what its config is read from: its name and its custom data, whose
-/// `[smart_terrain]` section configures it.
+/// Spawn-placed smart terrain: name and custom data, whose `[smart_terrain]` configures it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SmartSpawn {
   pub name: String,
@@ -9,7 +8,7 @@ pub struct SmartSpawn {
 }
 
 impl SmartSpawn {
-  /// Every Call of Pripyat smart terrain (`se_smart_terrain`) the spawn places, in its order.
+  /// Lists every Call of Pripyat smart terrain (`se_smart_terrain`) in spawn order.
   pub fn of_spawn(placed: &SpawnPlacedObjects) -> Vec<Self> {
     placed
       .objects

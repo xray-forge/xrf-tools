@@ -3,7 +3,7 @@ use xrf_game_objects::{StateDigest, StateHasher};
 use crate::input::movement_action::MovementAction;
 use crate::input::movement_input_kind::MovementInputKind;
 
-/// What the player holds and whether they toggled sprinting on: what a movement mode reads each step.
+/// Held actions and the sprint toggle, read by movement modes each step.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct MovementInputState {
   held: [bool; MovementAction::ALL.len()],
@@ -11,7 +11,7 @@ pub struct MovementInputState {
 }
 
 impl StateDigest for MovementInputState {
-  /// Whether each action is held, in the order of `MovementAction::ALL`, then whether sprinting is on.
+  /// Digests each action's held state in `MovementAction::ALL` order, then the sprint toggle.
   fn digest(&self, hasher: &mut StateHasher) {
     let Self { held, is_sprinting } = self;
 
@@ -25,12 +25,12 @@ impl MovementInputState {
     self.held[action.get_index()]
   }
 
-  /// `1` while `positive` alone is held, `-1` while `negative` alone is, else `0`.
+  /// Returns `1` while only `positive` is held, `-1` while only `negative` is, else `0`.
   pub fn get_axis(&self, positive: MovementAction, negative: MovementAction) -> f32 {
     f32::from(i8::from(self.is_held(positive)) - i8::from(self.is_held(negative)))
   }
 
-  /// Whether sprinting is toggled on.
+  /// Returns whether sprinting is toggled on.
   pub fn is_sprinting(&self) -> bool {
     self.is_sprinting
   }
@@ -40,12 +40,12 @@ impl MovementInputState {
     self.is_sprinting = false;
   }
 
-  /// Whether any action is held.
+  /// Returns whether any action is held.
   pub fn is_any_held(&self) -> bool {
     self.held.contains(&true)
   }
 
-  /// Takes `kind`: an action pressed or let go, a sprint press toggling sprinting, or every action let go.
+  /// Applies `kind`: a press or release, a sprint toggle, or releasing everything.
   pub fn apply(&mut self, kind: MovementInputKind) {
     match kind {
       MovementInputKind::Action {

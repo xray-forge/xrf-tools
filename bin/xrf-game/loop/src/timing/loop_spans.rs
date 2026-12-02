@@ -3,27 +3,26 @@ use std::time::Duration;
 use crate::timing::loop_span::LoopSpan;
 use crate::timing::loop_span_timed::LoopSpanTimed;
 
-/// Where a step times its spans: into a time a span, by the span's index, on the loop's thread; into nothing, reading no
-/// clock, for a step taken anywhere else. The state only hands it on and never reads it back, so what a step does is
-/// the same timed or not, and a replay steps as its recording did.
+/// Span timing for a step: into per-index times on the loop thread, or into nothing, without reading the clock,
+/// elsewhere. The state only passes it on, so steps behave the same timed or not and replays match their recording.
 #[derive(Debug)]
 pub struct LoopSpans<'a> {
-  /// A time for each of the state's spans, none where the step is not timed.
+  /// Time per span; `None` when untimed.
   times: Option<&'a mut [Duration]>,
 }
 
 impl<'a> LoopSpans<'a> {
-  /// Spans timed into nothing: the clock is never read.
+  /// Creates untimed spans that never read the clock.
   pub fn untimed() -> Self {
     Self { times: None }
   }
 
-  /// Spans timed into `times`, a time for each of the state's spans by its index; a span past their end is not timed.
+  /// Creates spans timed into `times` by index; spans past the end are untimed.
   pub fn timed(times: &'a mut [Duration]) -> Self {
     Self { times: Some(times) }
   }
 
-  /// Times `span` from now until what this answers is dropped.
+  /// Times `span` until the returned guard drops.
   pub fn time(&mut self, span: LoopSpan) -> LoopSpanTimed<'_> {
     LoopSpanTimed::start(
       self

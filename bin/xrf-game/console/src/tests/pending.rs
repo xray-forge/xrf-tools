@@ -3,10 +3,10 @@ use std::time::{Duration, Instant};
 
 use crate::pending::Pending;
 
-/// What the tests' pending answers say once nothing can reply.
+/// Lost reason of the tests' pending answers.
 const LOST: &str = "the asked thread stopped";
 
-/// How the tests make a number their answer.
+/// Formats a number as the tests' answer.
 fn describe(number: u32) -> String {
   format!("{number} came")
 }

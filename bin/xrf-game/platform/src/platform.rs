@@ -16,18 +16,18 @@ use crate::window::platform_window_command::PlatformWindowCommand;
 use crate::window::platform_window_mode::PlatformWindowMode;
 use crate::window::platform_window_request::PlatformWindowRequest;
 
-/// The game's platform: SDL started, its window opened and its events read, on the thread that started it, which
-/// SDL takes for the main thread. It is the only door to SDL, so the library is loaded before anything calls into it.
+/// Game platform: SDL started with its window and events on the thread that started it, which SDL treats as the main
+/// thread. It is the only entry to SDL, so the library loads before any call.
 pub struct Platform {
   context: Sdl,
   video: VideoSubsystem,
   gamepads: GamepadSubsystem,
   pump: EventPump,
-  /// SDL's events, kept so another thread's wake has a queue to reach.
+  /// SDL event subsystem, kept so other threads' wakes have a queue.
   events: EventSubsystem,
-  /// The gamepads connected, by the id their events carry: an unopened pad sends none.
+  /// Opened gamepads by event id; unopened pads send no events.
   opened: HashMap<u32, Gamepad>,
-  /// How other threads end the wait for events, once given one.
+  /// Waker other threads use to end the event wait, once attached.
   waker: Option<PlatformWaker>,
 }
 
@@ -41,14 +41,14 @@ impl Drop for Platform {
 }
 
 impl Platform {
-  /// The longest SDL is asked to wait, in milliseconds: it keeps a wait signed, and reads a negative one as endless.
+  /// Longest SDL wait in milliseconds; SDL reads negative waits as endless.
   const LONGEST_WAIT: u32 = i32::MAX as u32;
 
-  /// Starts SDL with its video and gamepads.
+  /// Starts SDL with video and gamepads.
   ///
   /// # Errors
   ///
-  /// Returns why SDL cannot start: its library is not found or does not load, or a subsystem fails.
+  /// Returns why SDL cannot start: a missing or broken library, or a failing subsystem.
   pub fn start() -> Result<Self, String> {
     PlatformLibrary::load()?;
 
@@ -83,19 +83,18 @@ impl Platform {
     })
   }
 
-  /// Takes `waker`, through which other threads end the wait for events from now; a wake asked of it before ends the
-  /// next wait at once.
+  /// Attaches `waker` so other threads can end event waits; a wake requested earlier ends the next wait at once.
   pub fn attach(&mut self, waker: PlatformWaker) {
     waker.attach(&self.events);
     self.waker = Some(waker);
   }
 
-  /// Opens the game's window, centred on the main display and hidden until `PlatformWindowCommand::Show`: the
-  /// renderer takes seconds to draw its first frame, and a window shown before then shows whatever the system paints.
+  /// Opens the game window centred on the main display, hidden until `PlatformWindowCommand::Show`, since the
+  /// renderer's first frame takes seconds.
   ///
   /// # Errors
   ///
-  /// Returns why SDL cannot open it, or cannot give it the mode asked.
+  /// Returns why SDL cannot open it or apply the requested mode.
   pub fn open_window(&self, request: &PlatformWindowRequest) -> Result<PlatformWindow, String> {
     let window: Window = self
       .video
@@ -118,9 +117,8 @@ impl Platform {
     Ok(window)
   }
 
-  /// The whole milliseconds SDL is asked to wait so that it waits `timeout` at least. SDL waits the whole milliseconds
-  /// left of what it was asked once it has looked at its queue, so a millisecond short: asked one, it returns at once,
-  /// and a caller waiting out the last of a millisecond would spin.
+  /// Returns whole milliseconds for SDL to wait at least `timeout`. SDL waits one millisecond short after checking its
+  /// queue, so rounding is adjusted to avoid spinning.
   pub(crate) fn get_wait_milliseconds(timeout: Duration) -> u32 {
     if timeout.is_zero() {
       return 0;
@@ -132,15 +130,14 @@ impl Platform {
       .min(Self::LONGEST_WAIT)
   }
 
-  /// Now on the clock events are stamped with, to the millisecond: the time since SDL started.
+  /// Returns the event clock time since SDL started, to the millisecond.
   pub fn get_time(&self) -> Duration {
     Duration::from_millis(sdl3::timer::ticks())
   }
 
-  /// Waits for an event until `timeout` has passed, to SDL's whole milliseconds, then appends every event waiting to
-  /// `events`, oldest first, opening each gamepad as it is connected. An event waiting already ends the wait at once,
-  /// and so does one arriving meanwhile, or another thread's wake (`PlatformWaker`), which appends nothing; no timeout
-  /// reads what waits without waiting.
+  /// Waits up to `timeout` in whole milliseconds, then appends all waiting events to `events`, oldest first, opening
+  /// gamepads as they connect. Waiting or arriving events and wakes (`PlatformWaker`, which appends nothing) end the
+  /// wait early; a zero timeout only polls.
   pub fn wait(&mut self, timeout: Duration, events: &mut Vec<PlatformEvent>) {
     let first: Option<Event> = self.pump.wait_event_timeout_ms(Self::get_wait_milliseconds(timeout));
 

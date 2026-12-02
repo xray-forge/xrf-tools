@@ -9,14 +9,13 @@ use crate::game_settings::GameSettings;
 use crate::game_settings_load::GameSettingsFile;
 
 impl GameSettings {
-  /// Saves `changes` into the settings file: the first of `files` that exists, else the first, made where missing. The
-  /// file's own settings are read and the changes applied over them, so what a run was started with for itself
-  /// (`--preset`, `--set`) stays out of it; the file is then written whole, its preset and every setting differing from
-  /// that preset. A change the settings do not take is logged and left out. Answers the file written.
+  /// Saves `changes` into the first existing file of `files`, else the first, creating it. Changes apply over the
+  /// file's own settings, so run-only `--preset` and `--set` values stay out; the file is rewritten with its preset and
+  /// every setting differing from it. Rejected changes are logged and skipped. Returns the written file.
   ///
   /// # Errors
   ///
-  /// Returns why the file cannot be written, or that `files` names none.
+  /// Returns why the file cannot be written, or that `files` is empty.
   pub fn save_changes(files: &[PathBuf], changes: &[GameSettingEntry]) -> XrfResult<PathBuf> {
     let path: &Path = files
       .iter()
@@ -43,8 +42,8 @@ impl GameSettings {
     Ok(path.to_path_buf())
   }
 
-  /// These settings as their file writes them over `preset`: the preset's name in `[settings]`, then each setting that
-  /// differs from it in the section of its group, `[view.shadows] resolution = 2048`.
+  /// Writes these settings as a file over `preset`: the preset in `[settings]`, then each differing setting in its
+  /// group section, such as `[view.shadows] resolution = 2048`.
   pub fn create_settings_ltx(&self, preset: GamePreset) -> Ltx {
     let defaults: Vec<GameSettingEntry> = preset.get_settings().get_entries();
     let mut ltx: Ltx = Ltx::new();

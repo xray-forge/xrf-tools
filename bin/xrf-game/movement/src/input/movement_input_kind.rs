@@ -2,13 +2,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::input::movement_action::MovementAction;
 
-/// What the player did, already read through their bindings: movement never sees a key or a device. Where they look is
-/// presentation's, sent as a heading (`MovementCommand::Face`), never as the mouse's counts.
+/// Player input already mapped through bindings, so movement never sees keys or devices. Look direction comes from
+/// presentation as a heading (`MovementCommand::Face`), never mouse counts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MovementInputKind {
-  /// An action's key or button went down or up.
+  /// Action key or button pressed or released.
   Action { action: MovementAction, is_pressed: bool },
-  /// Every action let go, as when the window loses focus and the releases will never arrive.
+  /// Every action released, as when the window loses focus and releases never arrive.
   ReleaseAll,
 }

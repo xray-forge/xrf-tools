@@ -33,12 +33,12 @@ fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
   })
 }
 
-/// The camera the tests' movement starts at: two metres up, facing `+z`.
+/// Test start camera: two metres up, facing `+z`.
 fn start() -> MovementCamera {
   MovementCamera::looking_at(Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.0, 2.0, 1.0))
 }
 
-/// Ground at a pace, as a walking step leaves it.
+/// Creates a walking step's footing at `x`.
 fn footing(x: f32) -> MovementFooting {
   MovementFooting {
     feet: Vec3::new(x, 0.0, 0.0),
@@ -48,7 +48,7 @@ fn footing(x: f32) -> MovementFooting {
   }
 }
 
-/// Walks `movement` `ticks` steps forward in `physics`, over the tests' registry.
+/// Walks `movement` forward `ticks` steps in `physics` over the test registry.
 fn walk(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) {
   let mut objects: ObjectRegistry = objects();
 
@@ -207,7 +207,7 @@ fn moves_with_each_field_of_what_walking_keeps() {
   );
 }
 
-/// The strides and the input keep their fields private, so each is changed by what changes it in play.
+/// Strides and input keep their fields private, so each changes through play.
 #[test]
 fn moves_with_each_field_of_the_strides_and_the_input() {
   let mut strides: WalkStrides = WalkStrides::default();
@@ -268,8 +268,7 @@ fn tells_every_variant_of_a_mode_pace_and_stance_apart() {
   assert_eq!((modes.len(), paces.len(), stances.len()), (2, 4, 3));
 }
 
-/// Movement keeps its fields private: each reaches the digest through a command or a step, the camera and walking
-/// with what moves them.
+/// Movement fields are private, so each reaches the digest through a command or step.
 #[test]
 fn moves_with_each_field_of_the_movement() {
   let base: Movement = Movement::new(start(), MovementMode::Fly, MovementModes::default());
@@ -317,8 +316,8 @@ fn moves_with_each_field_of_the_movement() {
   );
 }
 
-/// A walking actor's id remembers its world, so the same walk in two worlds is never `==`; the digest reads the
-/// engine's number alone and agrees.
+/// A walking actor's id includes its world, so the same walk in two worlds is never `==`, but the digest uses only the
+/// engine number and agrees.
 #[test]
 fn digests_the_same_walk_in_two_physics_worlds_alike() {
   let walked = || -> Movement {

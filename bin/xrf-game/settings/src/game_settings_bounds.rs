@@ -3,7 +3,7 @@ use xrf_renderer::{RenderViewOptions, RenderViewOutput};
 use crate::game_settings::GameSettings;
 
 impl GameSettings {
-  /// The view's options these settings draw with: its features and upscaling, the rest the renderer's defaults.
+  /// Returns the view options from these features and upscaling, with renderer defaults for the rest.
   pub fn get_view_options(&self) -> RenderViewOptions {
     RenderViewOptions {
       features: self.view.clone(),
@@ -15,8 +15,8 @@ impl GameSettings {
     }
   }
 
-  /// Holds every setting the renderer bounds to the bounds it holds them to as it takes them, so the settings read as
-  /// they are drawn with, and the sensitivity and the volumes to theirs. The window's settings stay as they are.
+  /// Clamps renderer settings to the renderer's bounds, so they read as drawn, plus sensitivity and volumes. Window
+  /// settings are unchanged.
   pub fn hold_to_bounds(&mut self) {
     let mut options: RenderViewOptions = self.get_view_options();
 

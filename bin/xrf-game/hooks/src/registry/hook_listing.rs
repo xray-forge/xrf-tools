@@ -1,11 +1,10 @@
 use crate::registry::hook_kind::HookKind;
 
-/// One hook point as the registry lists it for a reader: its name, what it is for, and whether it still holds the
-/// default its system registered it with. Plain data, nothing of the function it holds.
+/// Hook point listing: name, kind, and whether it holds its default. Plain data without the function.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HookListing {
   pub name: String,
   pub kind: HookKind,
-  /// False once anything replaced its entry, even with a function wrapping the default.
+  /// False once replaced, even by a wrapper of the default.
   pub is_default: bool,
 }

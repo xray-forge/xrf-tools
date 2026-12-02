@@ -1,20 +1,19 @@
 use xrf_math::glam::Vec3;
 
-/// A vertex of the game graph (`CGameGraph::CVertex`): where it stands on its level and in the whole game's space, the
-/// level node under it, its terrain kind, and its edges in the graph's edge list.
+/// Game graph vertex (`CGameGraph::CVertex`): level and game-space positions, level node, terrain kind and edge range.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameVertex {
-  /// The level it stands on, by the graph's level id.
+  /// Graph level id.
   pub level: u8,
-  /// The level graph node under it.
+  /// Level graph node under it.
   pub level_vertex: u32,
-  /// Where it stands in its level's space, where an object placed at it stands.
+  /// Position in level space, where objects placed at it stand.
   pub level_point: Vec3,
-  /// Where it stands in the space of every level laid out together, which straight-line distances between levels use.
+  /// Position in combined game space, used for cross-level distances.
   pub game_point: Vec3,
-  /// Its terrain kind, four bytes a monster's terrain masks are matched against (`vertex_type`).
+  /// Terrain kind bytes matched against monster terrain masks (`vertex_type`).
   pub kind: [u8; 4],
-  /// Its edges: `edge_count` of the graph's edges from `first_edge`.
+  /// First of its `edge_count` edges in the graph's edge list.
   pub first_edge: u32,
   pub edge_count: u8,
 }

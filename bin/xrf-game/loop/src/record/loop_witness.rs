@@ -1,14 +1,13 @@
 use crate::loop_stepper::LoopStepper;
 use crate::state::loop_state::LoopState;
 
-/// What watches a session as the loop steps it, called on the loop's thread between its ticks: a recorder notes each
-/// tick's commands and what the state came to, a replay's check compares that with what was recorded. It reads and
-/// never steers: what it sees changes nothing the state steps by, and what it meets (a file that does not write) is
-/// its own to report.
+/// Observer of a session, called on the loop thread between ticks: recorders log each tick's commands and resulting
+/// state, and replay checks compare them with the recording. It never steers the state, and reports its own failures,
+/// such as an unwritable file.
 pub trait LoopWitness<S: LoopState>: Send {
-  /// The commands `tick` is about to take, in the order it takes them; called every tick, with none too.
+  /// Observes the commands `tick` is about to take, in order; called every tick, even with none.
   fn see_commands(&mut self, tick: u64, commands: &[S::Command]);
 
-  /// The state as a step left it, its tick the one after the step's.
+  /// Observes the state after a step, at the following tick.
   fn see_step(&mut self, stepper: &LoopStepper<S>);
 }

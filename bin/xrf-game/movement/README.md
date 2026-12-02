@@ -1,54 +1,62 @@
 # xrf-game-movement
 
-The player's movement, a system of the game loop (`xrf-game-loop`'s `LoopSystem`): the camera, which way presentation
-faces it, what the player holds, and the `MovementMode` that turns that into motion each step: flying, or walking on the
-physics world (`xrf-physics`), which its context (`MovementContext`) hands it each step with the object registry, the
-player's id in it and where it tells its events. Each step writes the player's place where its feet stand, keeping
-the graph level and vertices its record holds: a move (`ObjectRegistry::move_to`), or a teleport (`teleport_to`,
-counted by the registry) where the camera was posed somewhere since the last step, however many times. Movement knows
-no graph level: the game teleports the player's record to the level it plays at a new game's start and as a level is
-entered (`Movement::enter_level` stands the camera at the level's start and leaves that teleport to the game), and
-the steps keep it there.
+Player movement, a game loop system (`xrf-game-loop`'s `LoopSystem`): the camera, the heading presentation sets, held
+input, and the `MovementMode` that turns them into motion each step, either flying or walking in the physics world
+(`xrf-physics`). Each step's `MovementContext` provides the physics world, the object registry with the player's id,
+and the event destination.
 
-- `MovementCamera` stands in the engine's space, looking along `+z` unturned as X-Ray's camera does; `looking_at` and
-  `facing` turn and pitch it without roll (`MovementHeading`: yaw from `+z` towards `+x`, pitch down, held short of
-  straight up or down), and it blends between ticks for presentation.
-- `MovementCommand` is what the system takes between steps: the player's input, already read through their bindings
-  (`MovementInput`: an action down or up, or every action let go, stamped with the platform's time); `Face`, the view's
-  heading as presentation turned it, absolute (plan decision 26: movement never integrates the mouse); the camera's
-  pose as the control endpoint sets it (`SetCamera`: a walking actor is taken out of the physics world and put back
-  under the posed camera at its standing eye height, with no stride counted across the gap); and the noclip toggle
-  between flying and walking.
-- `MovementInputState` holds the actions held and whether sprinting is toggled on (`Sprint` presses toggle it, as Call
-  of Pripyat's `g_sprint_toggle on` plays it).
-- Each step first faces the camera by the heading given, then moves it. `FlyMode` is a spectator's free camera through
-  everything: forward and back fly where it looks, sideways along its right, up and down straight up and down; `speed`
-  metres a second, times `boost` while accel is held, diagonals no faster. Its `step` and
-  `MovementInputState::apply` are public: the game's free camera, presentation's and never the loop's, flies by the
-  same rule from its last change, one step being exact for a straight line.
-- `WalkMode` moves the actor as X-Ray's does, read from the tree's own `[actor]` (`WalkMode::read`, through
-  `xrf-game-config`; a key it lacks or cannot read keeps Anomaly's and is an issue), so Call of Pripyat's actor runs
-  at 3.8 m/s and Anomaly's at 2.77: the control acceleration is `walk_accel` times the pace's factors (running unless
-  accel is held, the back factors going backwards, the strafe factors sideways standing, the sprint factor), and the
-  speed is held to a tenth of it (`PHMovementControl.cpp`), reached at that acceleration on the ground and barely
-  steered in the air (`air_control_param`). Sprint holds while forward or a side is held and the actor runs standing,
-  as X-Ray's (`Actor_Movement.cpp`), adding nothing sideways alone.
-- `MovementMode` is which mode the player moves in and `MovementModes` how each moves, kept whichever is in use, so
-  the noclip toggle never loses what was read for walking. Up jumps at `jump_speed`; the eye stands
-  `camera_height_factor` up the box. The actor is put in the physics world the first time walking steps (`WalkState`)
-  and taken out when flight steps.
-- Down crouches (`WalkStance`): to `ph_box1`'s height, or `ph_box2`'s with accel held, slowed by `crouch_coef`, on the
-  ground only and only where the shorter capsule fits; letting go stands up once the standing one fits. Crouched, the
-  actor neither jumps nor sprints, and the eye eases to the box's height.
-- `Movement::get_footing` reports what the walking actor stands on after each step (`MovementFooting`: its feet, the
-  ground's game material, its `WalkPace` and speed). `WalkStrides` counts the feet along the ground every tick and tells
-  a `MovementEvent::Step` each stride of the pace (a stand-in for X-Ray's leg animation cycle), which the game plays its
-  footsteps by. The registry's count of the player's teleports (a pose, counted by a step; a new game's start and a
-  level entered, counted by the game) is what presentation tells a camera stood at its place from one moved there by.
-- A step's fault (the physics world refusing the actor) is answered, not logged and stepped through: the loop stops on
-  it.
+Each step writes the player's position at the feet, keeping the record's graph level and vertices: as a move
+(`ObjectRegistry::move_to`), or as a counted teleport (`teleport_to`) when the camera was posed since the last step.
+Movement knows no graph levels: the game teleports the player record at new game start and level entry
+(`Movement::enter_level` places the camera at the level start), and steps keep it there.
 
-It depends on the loop, the object registry and the physics world, never on another system.
+## Commands and input
+
+- `MovementCamera` is in engine space and looks along `+z` unrotated, like X-Ray's. `looking_at` and `facing` set yaw
+  and pitch without roll (`MovementHeading`: yaw from `+z` towards `+x`, pitch down, clamped short of vertical). It
+  interpolates between ticks for presentation.
+- `MovementCommand` is applied between steps:
+  - `MovementInput`: an action pressed or released, or every action released, already mapped through bindings and
+    stamped with platform time.
+  - `Face`: the absolute view heading from presentation; movement never integrates the mouse.
+  - `SetCamera`: a pose from the control endpoint. A walking actor is removed and recreated under the camera at its
+    standing eye height, with no stride counted across the jump.
+  - `ToggleMode`: the noclip toggle between flying and walking.
+- `MovementInputState` holds held actions and the sprint toggle (`Sprint` presses toggle it, like Call of Pripyat's
+  `g_sprint_toggle on`).
+
+## Modes
+
+Each step first applies the heading, then moves.
+
+- `FlyMode` is a spectator camera through everything: forward and back along the view, sideways along its right, up
+  and down vertically, at `speed` m/s times `boost` with accel held; diagonals are not faster. Its `step` and
+  `MovementInputState::apply` are public, so presentation's free camera flies by the same rule; one step is exact for a
+  straight line.
+- `WalkMode` moves like X-Ray's actor, read from the tree's `[actor]` (`WalkMode::read` through `xrf-game-config`;
+  missing or invalid keys keep Anomaly's values as issues). Call of Pripyat's actor runs at 3.8 m/s and Anomaly's at
+  2.77. Control acceleration is `walk_accel` times the pace factors (run unless accel, back, standing strafe, sprint),
+  and speed is capped at a tenth of it (`PHMovementControl.cpp`); in the air it barely steers (`air_control_param`).
+  Sprint applies while running forward or sideways standing, as in `Actor_Movement.cpp`, and adds nothing sideways
+  alone.
+- `MovementModes` keeps every mode's settings, so toggling noclip never loses walking settings. Up jumps at
+  `jump_speed`, and the eye sits `camera_height_factor` up the box. The actor enters the physics world on the first
+  walking step (`WalkState`) and leaves when flight steps.
+- Down crouches (`WalkStance`) to `ph_box1`'s height, or `ph_box2`'s with accel, slowed by `crouch_coef`, only on the
+  ground and where the shorter capsule fits. Releasing stands up once the standing capsule fits. Crouched, the actor
+  cannot jump or sprint, and the eye eases to the new height.
+
+## Footsteps and faults
+
+- `Movement::get_footing` reports the walking actor's `MovementFooting` after each step: feet, ground material,
+  `WalkPace` and speed.
+- `WalkStrides` measures ground distance every tick and emits a `MovementEvent::Step` per pace stride, standing in for
+  X-Ray's leg animation cycle. The game plays footsteps from these.
+- The registry's teleport count (poses counted by steps, new game starts and level entries by the game) tells
+  presentation whether to snap or interpolate the camera.
+- Step faults, such as the physics world refusing the actor, are returned and stop the loop.
+
+The crate depends on the loop, the object registry and the physics world, never on another system.
 
 ## Checks
 

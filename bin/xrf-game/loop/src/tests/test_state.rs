@@ -9,15 +9,15 @@ use crate::state::loop_system::LoopSystem;
 use crate::timing::loop_span::LoopSpan;
 use crate::timing::loop_spans::LoopSpans;
 
-/// A composition root holding a speed and one system, which it hands the speed each step.
+/// Composition root with a speed and one system, which it passes the speed each step.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct TestState {
   pub speed: f32,
   pub counter: TestCounter,
 }
 
-/// A system that adds the numbers it is sent and moves its value on by the speed it is handed, recording the ticks it
-/// saw; told to fail, its next step faults.
+/// System that adds sent numbers and advances its value by the given speed, recording seen ticks; when told to fail,
+/// its next step faults.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct TestCounter {
   pub value: f32,
@@ -25,7 +25,7 @@ pub(crate) struct TestCounter {
   pub is_failing: bool,
 }
 
-/// A command to the test state; `Refuse` it always refuses, changing nothing.
+/// Test state command; `Refuse` is always refused without change.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum TestCommand {
   Add(f32),
@@ -34,7 +34,7 @@ pub(crate) enum TestCommand {
   Refuse,
 }
 
-/// The test state's value as published.
+/// Published test state value.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct TestFrame(pub f32);
 
@@ -62,17 +62,17 @@ impl LoopSystem for TestCounter {
 }
 
 impl TestState {
-  /// The counter's step, the one span it times.
+  /// Counter step, the only timed span.
   pub(crate) const COUNTER: LoopSpan = LoopSpan::new(0, "counter");
 
-  /// Why it refuses `TestCommand::Refuse`.
+  /// Refusal reason of `TestCommand::Refuse`.
   pub(crate) const REFUSAL: &'static str = "the test state refuses this command";
 }
 
 impl LoopState for TestState {
   type Command = TestCommand;
   type Frame = TestFrame;
-  /// The value each step left, told every step.
+  /// Value after each step, sent every step.
   type Event = f32;
   type Refusal = String;
 

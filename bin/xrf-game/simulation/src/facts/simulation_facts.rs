@@ -6,20 +6,18 @@ use xrf_random::RandomStream;
 
 use crate::facts::simulation_functions::SimulationFunctions;
 
-/// What the simulation's condlists are judged against (`xr_logic.pick_section_from_condlist`): the info portions the
-/// actor has, none in a new game. A condition function (`=name(...)`, `!name(...)`) is the one registered by its name
-/// in the hook registry (`SimulationFunctions`).
+/// Facts simulation condlists are judged against (`xr_logic.pick_section_from_condlist`): the actor's info portions,
+/// none in a new game. Condition functions (`=name(...)`, `!name(...)`) come from the hook registry
+/// (`SimulationFunctions`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SimulationFacts {
   pub infos: BTreeSet<String>,
 }
 
 impl SimulationFacts {
-  /// The result of the first branch of `condlist` whose conditions all hold, none where no branch's do or the branch
-  /// that holds names none. A condition function is called from `hooks` with its parameters, one no one registered
-  /// answering false. A probability (`~50`) holds while one draw from `random`, made at the first probability of the
-  /// pick and shared by every later one, is at most it, as `pick_section_from_condlist` draws `math.random(100)` once.
-  /// A branch's effects (`%...%`) are not run.
+  /// Returns the result of `condlist`'s first branch whose conditions all hold; `None` when none holds or it names
+  /// nothing. Unregistered condition functions are false. Probabilities (`~50`) share one draw from `random` per pick,
+  /// as `math.random(100)` is drawn once; effects (`%...%`) are not run.
   pub fn pick<'a>(&self, condlist: &'a Condlist, hooks: &HookRegistry, random: &mut RandomStream) -> Option<&'a str> {
     let mut draw: Option<u64> = None;
 

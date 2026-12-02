@@ -1,5 +1,4 @@
-/// What the console answers a line with: the lines it shows, and whether the line failed, which the bridge reports as
-/// an error.
+/// Console answer to a line: lines to show, and whether it failed, which the bridge reports as an error.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ConsoleAnswer {
   pub lines: Vec<String>,
@@ -7,7 +6,7 @@ pub struct ConsoleAnswer {
 }
 
 impl ConsoleAnswer {
-  /// A line done, answered with `lines`.
+  /// Creates a successful answer with `lines`.
   pub fn succeed(lines: Vec<String>) -> Self {
     Self {
       lines,
@@ -15,7 +14,7 @@ impl ConsoleAnswer {
     }
   }
 
-  /// A line refused, for `reason`.
+  /// Creates a failed answer with `reason`.
   pub fn fail(reason: impl Into<String>) -> Self {
     Self {
       lines: vec![reason.into()],

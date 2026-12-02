@@ -3,32 +3,27 @@ use xrf_error::XrfResult;
 use crate::clock::loop_time::LoopTime;
 use crate::state::loop_outcome::LoopOutcome;
 
-/// One part of the game's state and the rules that move it (movement, the objects, ALife), stepped by the game's state
-/// in a fixed order.
-///
-/// A system owns its state and reaches nothing else by itself: what it needs of the rest of the game (the object
-/// registry's tables, another system's published values, where it tells its events, the hook registry) is its
-/// [`Self::Context`], which the game's state hands it each step. The dependencies are in its signature, never looked
-/// up, so the borrow checker proves two systems never write the same data, and a system is tested by building its
-/// context alone.
+/// Part of the game state with its rules, such as movement, objects or A-Life, stepped by the game state in a fixed
+/// order. A system owns its state and reaches the rest only through its [`Self::Context`], handed in each step.
+/// Dependencies live in the signature, so the borrow checker proves no two systems write the same data, and tests build
+/// the context alone.
 pub trait LoopSystem {
-  /// A change from outside this system takes.
+  /// External change this system takes.
   type Command;
 
-  /// Why it refuses a command, which the game's state says as its own; `Infallible` for a system that takes every one.
+  /// Refusal reason, which the game state reports as its own; `Infallible` when every command is taken.
   type Refusal;
 
-  /// What the game's state hands it each step: references into state it does not own, `()` for a system that needs
-  /// none.
+  /// Per-step context: references into state it does not own; `()` when it needs none.
   type Context<'a>;
 
-  /// Takes a change from outside, between two steps, answering whether it took it; a refused one changes nothing.
+  /// Applies an external change between steps; a refused one changes nothing.
   fn apply(&mut self, command: Self::Command) -> LoopOutcome<Self::Refusal>;
 
-  /// Moves on one tick from `time`, with what `context` hands it.
+  /// Advances one tick from `time` with `context`.
   ///
   /// # Errors
   ///
-  /// Returns the fault it met, which stops the loop rather than stepping on half applied.
+  /// Returns its fault, which stops the loop instead of stepping on half-applied state.
   fn step(&mut self, time: &LoopTime, context: Self::Context<'_>) -> XrfResult<()>;
 }

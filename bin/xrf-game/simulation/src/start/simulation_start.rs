@@ -17,14 +17,11 @@ use crate::squad::squad_description::SquadDescription;
 use crate::start::simulation_place::SimulationPlace;
 use crate::start::simulation_start_report::SimulationStartReport;
 
-/// A new game's start squads (`sim_board:fill_start_position`): each start squad created at its smart terrain in the
-/// configs' order, its members drawn and created at its spawn point, the squad assigned to the smart. Ids go out as
-/// X-Ray hands them: the squad, then its members, then the next squad (`create_squad`, then `create_npc`).
-///
-/// Every draw comes from the game's seed at the squad's id, so a start is the same for the same seed whatever else
-/// draws. Fixed from vanilla: a spawn point naming a patrol the spawn lacks puts the squad at its smart, logged, where
-/// vanilla's `patrol(name)` aborts. The condition functions its condlists call are the hook registry's. A stalker
-/// member is given its specific character as it is created, by `characters`.
+/// Creates a new game's start squads (`sim_board:fill_start_position`): each at its smart terrain in config order, with
+/// drawn members at its spawn point, assigned to the smart. Ids follow X-Ray: squad, then its members, then the next
+/// squad. Draws use the game seed at the squad id, so starts are stable per seed. Unlike vanilla, a missing spawn
+/// patrol places the squad at its smart with a log instead of aborting; stalker members get characters from
+/// `characters`.
 pub struct SimulationStart<'a> {
   pub config: &'a SimulationConfig,
   pub graph: &'a GameGraph,
@@ -35,17 +32,17 @@ pub struct SimulationStart<'a> {
 }
 
 impl SimulationStart<'_> {
-  /// Where a squad's members spawn (`spawn_point`), and how many and which random members it draws.
+  /// Draw domain of spawn points and random members.
   const SPAWN_POINT_DOMAIN: u64 = RandomAddress::domain("simulation.squad.spawn_point");
   const MEMBERS_DOMAIN: u64 = RandomAddress::domain("simulation.squad.members");
 
-  /// The spawn point naming the smart terrain itself.
+  /// Spawn point naming the smart terrain itself.
   const SPAWN_POINT_SELF: &'static str = "self";
 
-  /// The health a created creature starts with.
+  /// Starting health of created creatures.
   const CREATED_HEALTH: f32 = 1.0;
 
-  /// Creates every start squad in `objects`, answering what it made.
+  /// Creates every start squad in `objects`, returning a report.
   pub fn create(&self, objects: &mut ObjectRegistry) -> SimulationStartReport {
     let smarts: BTreeMap<String, ObjectId> = objects
       .get_records()
@@ -74,7 +71,7 @@ impl SimulationStart<'_> {
     report
   }
 
-  /// Creates the squad `section` at `smart` with its members (`sim_board:create_squad`).
+  /// Creates squad `section` at `smart` with its members (`sim_board:create_squad`).
   fn create_squad(
     &self,
     objects: &mut ObjectRegistry,
@@ -163,7 +160,7 @@ impl SimulationStart<'_> {
     Ok(())
   }
 
-  /// Creates an object of `section` and `class` at `place`, named and with its schedule row as X-Ray creates one.
+  /// Creates an object of `section` and `class` at `place`, named and scheduled as X-Ray creates one.
   fn create_object(
     &self,
     objects: &mut ObjectRegistry,
@@ -205,15 +202,15 @@ impl SimulationStart<'_> {
     Some(id)
   }
 
-  /// The spawn point squad `id` picks (`create_npc`'s `spawn_point`).
+  /// Picks squad `id`'s spawn point (`create_npc`'s `spawn_point`).
   fn pick_spawn_point<'a>(&self, squad: &'a SquadDescription, id: ObjectId) -> Option<&'a str> {
     let mut random: RandomStream = RandomStream::new(self.seed, Self::address(Self::SPAWN_POINT_DOMAIN, id));
 
     SimulationFacts::default().pick(&squad.spawn_point, self.hooks, &mut random)
   }
 
-  /// The members squad `id` is made of: each fixed member once, then `npc_in_squad` drawn from its random members, a
-  /// name listed twice drawn twice as often (`create_npc`'s `math.random`).
+  /// Draws squad `id`'s members: each fixed member once, then `npc_in_squad` random members, repeats weighting draws
+  /// (`create_npc`'s `math.random`).
   fn draw_members<'a>(&self, squad: &'a SquadDescription, id: ObjectId) -> Vec<&'a str> {
     let mut members: Vec<&str> = squad.members.iter().map(String::as_str).collect();
 
@@ -233,7 +230,7 @@ impl SimulationStart<'_> {
     members
   }
 
-  /// Where object `id` stands, none for one with no game vertex.
+  /// Returns object `id`'s placement; `None` without a game vertex.
   fn find_place(objects: &ObjectRegistry, id: ObjectId) -> Option<SimulationPlace> {
     let record: &ObjectRecord = objects.get_records().get(id)?;
 
@@ -244,7 +241,7 @@ impl SimulationStart<'_> {
     })
   }
 
-  /// The first point of the patrol `name` (`patrol(name):point(0)`).
+  /// Returns patrol `name`'s first point (`patrol(name):point(0)`).
   fn find_patrol_point(&self, name: &str) -> Option<SimulationPlace> {
     let point = self.patrols.get(name)?.first()?;
 
@@ -255,12 +252,12 @@ impl SimulationStart<'_> {
     })
   }
 
-  /// The graph level `place` is on, by its game vertex.
+  /// Returns `place`'s graph level from its game vertex.
   fn find_level(&self, place: SimulationPlace) -> Option<u8> {
     self.graph.get_vertex(place.game_vertex).map(|vertex| vertex.level)
   }
 
-  /// Where `place` stands, as the registry teleports an object (`teleport_to`).
+  /// Converts `place` to a registry place for `teleport_to`.
   fn place_of(&self, place: SimulationPlace) -> ObjectPlace {
     ObjectPlace {
       position: place.position,
@@ -270,7 +267,7 @@ impl SimulationStart<'_> {
     }
   }
 
-  /// The address of a draw about squad `id` in `domain`, at a new game's first step.
+  /// Returns the draw address for squad `id` in `domain` at a new game's first step.
   fn address(domain: u64, id: ObjectId) -> RandomAddress {
     RandomAddress {
       domain,

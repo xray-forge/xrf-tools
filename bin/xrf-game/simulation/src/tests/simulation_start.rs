@@ -19,7 +19,7 @@ const SYSTEM: &str = concat!(
   "[sim_a]\nclass = AI_STL_S\n[sim_b]\nclass = AI_STL_S\n[boss]\nclass = AI_STL_S\n",
 );
 
-/// A smart terrain record named `name` at `x` metres along `+x`, on game vertex 3.
+/// Creates smart terrain record `name` `x` metres along `+x` on game vertex 3.
 fn smart(name: &str, x: f32) -> ObjectRecord {
   ObjectRecord {
     section: String::from("smart_terrain"),
@@ -58,7 +58,7 @@ fn config(start: &str) -> SimulationConfig {
   )
 }
 
-/// Picks over a tree declaring no characters, which these tests of the start do not look at.
+/// Creates picks over a tree without characters, which start tests ignore.
 fn no_characters<'a>(characters: &'a Characters, hooks: &'a HookRegistry) -> SimulationCharacters<'a> {
   SimulationCharacters {
     characters,
@@ -68,13 +68,13 @@ fn no_characters<'a>(characters: &'a Characters, hooks: &'a HookRegistry) -> Sim
   }
 }
 
-/// A start's objects and what it reported.
+/// Start objects and report.
 struct Started {
   objects: ObjectRegistry,
   report: SimulationStartReport,
 }
 
-/// Two smart terrains at ids 0 and 1, and the start `config` names run on them under `seed`.
+/// Runs the start `config` names under `seed` over two smart terrains at ids 0 and 1.
 fn start(config: &SimulationConfig, seed: u64) -> Started {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
 

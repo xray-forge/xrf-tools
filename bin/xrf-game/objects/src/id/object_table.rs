@@ -4,14 +4,10 @@ use crate::id::id_entry::IdEntry;
 use crate::id::object_id::ObjectId;
 use crate::registry::object_release::ObjectRelease;
 
-/// A sparse table of values by object id, for what only some objects hold at a time (who is online, what a system
-/// keeps of the objects it acts on): its rows alone, kept in id order, so a walk visits as many rows as it holds
-/// whatever the registry's size, in the same order every run, which a step that must repeat relies on. A lookup is a
-/// binary search, and an insert or a remove moves the rows after it.
-///
-/// Each row keeps the whole id, its generation with its slot, so an id of a slot's earlier object finds nothing of the
-/// object holding the slot now. A table kept outside the registry forgets what each release let go (`forget`), which
-/// the state composing the tables hands it, so no row outlives its object.
+/// Sparse table by object id for data only some objects have, such as online state or a system's per-object data. Rows
+/// are kept in id order, so walks cost the row count and repeat every run; lookups binary-search and inserts or
+/// removals shift later rows. Rows keep full ids, so stale ids find nothing, and tables outside the registry drop
+/// released rows with `forget`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ObjectTable<T> {
   rows: Vec<IdEntry<T>>,
@@ -24,7 +20,7 @@ impl<T> Default for ObjectTable<T> {
 }
 
 impl<T: StateDigest> StateDigest for ObjectTable<T> {
-  /// How many rows it holds, then each with its id, in id order.
+  /// Writes the row count, then each row with its id in id order.
   fn digest(&self, hasher: &mut StateHasher) {
     let Self { rows } = self;
 
@@ -33,7 +29,7 @@ impl<T: StateDigest> StateDigest for ObjectTable<T> {
 }
 
 impl<T> ObjectTable<T> {
-  /// Puts `value` at `id`, answering what stood there for the same id.
+  /// Inserts `value` at `id`, returning the previous value for the same id.
   pub fn insert(&mut self, id: ObjectId, value: T) -> Option<T> {
     match self.find(id) {
       Ok(index) => Some(std::mem::replace(&mut self.rows[index].value, value)),
@@ -45,14 +41,14 @@ impl<T> ObjectTable<T> {
     }
   }
 
-  /// Takes the value at `id` out, answering it.
+  /// Removes and returns the value at `id`.
   pub fn remove(&mut self, id: ObjectId) -> Option<T> {
     let index: usize = self.find(id).ok()?;
 
     Some(self.rows.remove(index).value)
   }
 
-  /// Takes out the row of every object `released` let go, in one walk of the table.
+  /// Removes the rows of every object `released` let go, in one walk.
   pub fn forget(&mut self, released: &ObjectRelease) {
     if released.is_empty() {
       return;
@@ -77,7 +73,7 @@ impl<T> ObjectTable<T> {
     self.find(id).is_ok()
   }
 
-  /// How many values it holds.
+  /// Returns the value count.
   pub fn len(&self) -> usize {
     self.rows.len()
   }
@@ -86,17 +82,17 @@ impl<T> ObjectTable<T> {
     self.rows.is_empty()
   }
 
-  /// Every value with its id, in id order.
+  /// Iterates values with ids in id order.
   pub fn iter(&self) -> impl Iterator<Item = (ObjectId, &T)> {
     self.rows.iter().map(|row| (row.id, &row.value))
   }
 
-  /// Every value with its id, in id order, to change.
+  /// Iterates values mutably with ids in id order.
   pub fn iter_mut(&mut self) -> impl Iterator<Item = (ObjectId, &mut T)> {
     self.rows.iter_mut().map(|row| (row.id, &mut row.value))
   }
 
-  /// Where `id`'s row stands, or where it would be put to keep the rows in id order.
+  /// Finds `id`'s row, or where to insert it in id order.
   fn find(&self, id: ObjectId) -> Result<usize, usize> {
     self.rows.binary_search_by(|row| row.id.cmp(&id))
   }

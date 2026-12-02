@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use crate::feed::loop_frame::LoopFrame;
 
-/// A frame and the instant its tick stands at.
+/// Frame and the instant its tick is due.
 #[derive(Debug)]
 pub(crate) struct PublishedFrame<F> {
   pub at: Instant,

@@ -7,7 +7,7 @@ use crate::game_preset::GamePreset;
 use crate::game_setting_override::GameSettingOverride;
 use crate::game_settings::GameSettings;
 
-/// What a settings file holds: the preset it starts from, and the settings it changes over it.
+/// Settings file contents: its base preset and its overrides.
 #[derive(Debug, Default)]
 pub(crate) struct GameSettingsFile {
   pub preset: Option<GamePreset>,
@@ -15,15 +15,14 @@ pub(crate) struct GameSettingsFile {
 }
 
 impl GameSettings {
-  /// The section naming the file's own choices rather than a group of settings.
+  /// Section for the file's own choices rather than a settings group.
   pub(crate) const FILE_SECTION: &'static str = "settings";
 
-  /// The key in [`Self::FILE_SECTION`] naming the preset the file starts from.
+  /// Key in [`Self::FILE_SECTION`] naming the base preset.
   pub(crate) const PRESET_KEY: &'static str = "preset";
 
-  /// The settings this run draws with: `preset` where the run names one, else the settings file's, else the default;
-  /// the settings file's values over it, then each of `sets`, `<path>=<value>`. The file is the first of `files` that
-  /// exists; none is the preset alone, and one that cannot be read is said so and left out.
+  /// Loads this run's settings: `preset` if given, else the file's, else the default; then the file's values, then each
+  /// `<path>=<value>` in `sets`. Uses the first existing file in `files`; an unreadable file is logged and skipped.
   pub fn load(files: &[PathBuf], preset: Option<GamePreset>, sets: &[String]) -> Self {
     let file: GameSettingsFile = files
       .iter()
@@ -53,7 +52,7 @@ impl GameSettings {
     preset.get_settings().merge(&overrides)
   }
 
-  /// What the settings file at `path` holds; nothing, said so, where it cannot be read.
+  /// Reads the settings file at `path`; empty, with a log, when unreadable.
   pub(crate) fn read_settings_file(path: &Path) -> GameSettingsFile {
     match Ltx::read_from_file_standard(path) {
       Ok(ltx) => {
@@ -72,8 +71,8 @@ impl GameSettings {
     }
   }
 
-  /// What a settings file read as `ltx` holds. A section names a group's dotted path (`[view.shadows.contact]`) and
-  /// each of its keys a setting of that group; `[settings]` names the file's own choices, its preset among them.
+  /// Reads a settings file from `ltx`. Sections name group paths (`[view.shadows.contact]`) and keys name settings;
+  /// `[settings]` holds file choices such as the preset.
   pub(crate) fn read_settings_ltx(ltx: &Ltx, origin: &str) -> GameSettingsFile {
     let mut file: GameSettingsFile = GameSettingsFile::default();
 

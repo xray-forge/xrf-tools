@@ -9,26 +9,22 @@ use crate::registry::hook_kind::HookKind;
 use crate::registry::hook_listing::HookListing;
 use crate::registry::hook_point::HookPoint;
 
-/// Every hook point of the game, by name: the one registry through which a system calls its own behaviour where a mod
-/// may change it (plan decision 26). A system registers each of its points with its Rust default as it is built, and
-/// reads the entry back each time it acts there, never calling the default past it; a script replaces an entry by
-/// name, holding the one it replaced to wrap it, through the same calls. A point's function type is checked on every
-/// read and replacement, so an override of the wrong shape is refused, never called.
-///
-/// Events are told after the fact, in id order, from a system's `EventBuffer`; guards may refuse an action; modifiers
-/// may change a value; condlist conditions and effects are entries named after X-Ray's script tables
-/// (`xr_conditions.<name>`, `xr_effects.<name>`).
+/// Registry of every game hook point by name, through which systems call behaviour mods may change. Systems register
+/// Rust defaults at build time and read the entry each time they act; scripts replace entries by name, keeping the old
+/// one to wrap. Function types are checked on every read and replacement. Events are notified in id order from an
+/// `EventBuffer`; guards may refuse; modifiers may change values; condlist conditions and effects use X-Ray's script
+/// table names (`xr_conditions.<name>`, `xr_effects.<name>`).
 #[derive(Clone, Default)]
 pub struct HookRegistry {
   entries: BTreeMap<String, HookEntry>,
 }
 
 impl HookRegistry {
-  /// Declares `point` with `function` as its default.
+  /// Registers `point` with default `function`.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error where the point is declared already.
+  /// Returns an invalid error when the point is already registered.
   pub fn register<H>(&mut self, point: &HookPoint<H>, function: Arc<H>) -> XrfResult<()>
   where
     H: ?Sized + Send + Sync + 'static,
@@ -36,12 +32,11 @@ impl HookRegistry {
     self.register_named(point.name, point.kind, function)
   }
 
-  /// Declares the point `name` of `kind`, a name made as the game runs (a condlist function's), with `function` as
-  /// its default.
+  /// Registers runtime-named point `name` of `kind`, such as a condlist function, with default `function`.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error where the point is declared already.
+  /// Returns an invalid error when the point is already registered.
   pub fn register_named<H>(&mut self, name: &str, kind: HookKind, function: Arc<H>) -> XrfResult<()>
   where
     H: ?Sized + Send + Sync + 'static,
@@ -64,12 +59,12 @@ impl HookRegistry {
     Ok(())
   }
 
-  /// Replaces the entry of the point `name` with `function`, answering the function it held, so the new one may call
-  /// it as it wraps it; the point no longer lists as holding its default.
+  /// Replaces point `name`'s function with `function` and returns the old one for wrapping; the point no longer lists
+  /// as default.
   ///
   /// # Errors
   ///
-  /// Returns a not found error where no point is named so, and an invalid error where its function is of another type.
+  /// Returns a not found error for an unknown point, and an invalid error for a mismatched function type.
   pub fn replace<H>(&mut self, name: &str, function: Arc<H>) -> XrfResult<Arc<H>>
   where
     H: ?Sized + Send + Sync + 'static,
@@ -90,12 +85,11 @@ impl HookRegistry {
     Ok(previous)
   }
 
-  /// The function `point`'s entry holds now.
+  /// Returns `point`'s current function.
   ///
   /// # Errors
   ///
-  /// Returns a not found error where the point was never registered, a fault of the game's set-up rather than of a
-  /// script, as every point is registered with its default before the game steps.
+  /// Returns a not found error when the point was never registered, a game setup fault.
   pub fn get<H>(&self, point: &HookPoint<H>) -> XrfResult<Arc<H>>
   where
     H: ?Sized + Send + Sync + 'static,
@@ -105,7 +99,7 @@ impl HookRegistry {
       .ok_or_else(|| XrfError::new_not_found_error(format!("Hook '{}' is not registered", point.name)))
   }
 
-  /// The function the point `name` holds now, none where no point is named so or its function is of another type.
+  /// Returns point `name`'s current function; `None` when unknown or of another type.
   pub fn find<H>(&self, name: &str) -> Option<Arc<H>>
   where
     H: ?Sized + Send + Sync + 'static,
@@ -113,12 +107,12 @@ impl HookRegistry {
     self.entries.get(name)?.function.downcast_ref::<Arc<H>>().cloned()
   }
 
-  /// What the point `name` is for, none where no point is named so.
+  /// Returns point `name`'s kind, if known.
   pub fn get_kind(&self, name: &str) -> Option<HookKind> {
     self.entries.get(name).map(|entry| entry.kind)
   }
 
-  /// Every point it holds in name order, each with its kind and whether it still holds its default.
+  /// Lists every point in name order with kind and default status.
   pub fn list(&self) -> Vec<HookListing> {
     self
       .entries
@@ -131,7 +125,7 @@ impl HookRegistry {
       .collect()
   }
 
-  /// How many points it holds.
+  /// Returns the point count.
   pub fn len(&self) -> usize {
     self.entries.len()
   }
@@ -142,7 +136,7 @@ impl HookRegistry {
 }
 
 impl Debug for HookRegistry {
-  /// The points by name with their kinds; functions show nothing of themselves.
+  /// Formats points by name with kinds, without functions.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter
       .debug_map()

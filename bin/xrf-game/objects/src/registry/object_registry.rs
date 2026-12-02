@@ -21,18 +21,12 @@ use crate::record::object_schedule_kind::ObjectScheduleKind;
 use crate::record::object_trader::ObjectTrader;
 use crate::registry::object_release::ObjectRelease;
 
-/// The game's objects, X-Ray's object registry as id-keyed tables: the one store systems share. It is data, not a
-/// system: the game's state owns it and hands a system what it reads or writes as that system's context. Beside the
-/// records, every object's, stand the concern tables, each holding rows for the objects it concerns (creatures, ammo,
-/// traders, the schedule, squads and their members), the specific characters picks have given out, the online table
-/// (who is online), the teleports (how many times each object was teleported rather than moved), and the relations: the
-/// level each object stands on and what holds it, with their indexes (each level's objects, what each object holds). A
-/// system needing more of some objects adds a table, never a field to every record.
-///
-/// Rows are added and taken, and relations changed, only through its methods, which keep every table to the objects
-/// that exist and every index and count in step with what it follows. A record's place is written only as a move
-/// (`move_to`) or a teleport (`teleport_to`), and its name by `set_name`; a value already in a row of the schedule may
-/// be changed in place (`get_schedules_mut`), as nothing indexes or counts those values.
+/// Game objects as id-keyed tables, X-Ray's object registry and the one store systems share. It is data, not a system:
+/// the game state owns it and lends parts to systems as context. Beside every object's record it holds concern tables,
+/// used characters, online and teleport tables, and level and holder relations with their indexes; systems needing more
+/// add a table, not a record field. Rows and relations change only through its methods, which keep tables, indexes and
+/// counts consistent; places change only by `move_to` or `teleport_to`, names by `set_name`, and schedule values in
+/// place (`get_schedules_mut`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ObjectRegistry {
   records: IdMap<ObjectRecord>,
@@ -42,29 +36,27 @@ pub struct ObjectRegistry {
   groups: IdMap<ObjectGroup>,
   members: IdMap<ObjectMember>,
   traders: IdMap<ObjectTrader>,
-  /// Every specific character a pick has given out, by id, in id order: A-Life's `CSpecificCharacterRegistry`, which
-  /// a pick by class passes over. A character stays in it when its trader is released, as X-Ray's does; it leaves only
-  /// when its trader is given another.
+  /// Specific characters handed out by picks, in id order (A-Life's `CSpecificCharacterRegistry`); class picks skip
+  /// them. A character stays when its trader is released and leaves only when the trader gets another.
   used_characters: BTreeSet<String>,
-  /// Who is online: a few thousand of the level's objects at most, so a walk of it, every frame's, visits those alone.
+  /// Online objects, at most a few thousand, so per-frame walks visit only them.
   online: ObjectTable<ObjectOnline>,
-  /// How many times each object was teleported (`teleport_to`) since it was created or put, a row only for one
-  /// teleported at least once: most objects never are, and a move never touches it.
+  /// Teleport count per object since creation or insertion (`teleport_to`), with rows only for teleported objects;
+  /// moves never touch it.
   teleports: ObjectTable<u64>,
-  /// The graph level each object on one stands on.
+  /// Graph level of each object on one.
   levels: IdMap<u8>,
-  /// The object holding each held one, as a stalker holds an item.
+  /// Holder of each held object, as a stalker holds an item.
   parents: IdMap<ObjectId>,
-  /// What each object holds, in the order it was put under it: the index of `parents`.
+  /// Held objects of each holder in insertion order, the index of `parents`.
   children: IdMap<Vec<ObjectId>>,
-  /// The objects standing on each level, in id order: the index of `levels`.
+  /// Objects on each level in id order, the index of `levels`.
   on_level: BTreeMap<u8, BTreeSet<ObjectId>>,
   ids: ObjectIds,
 }
 
 impl StateDigest for ObjectRegistry {
-  /// Every table in id order, the indexes among them: a digest of the tables alone would agree over indexes that
-  /// fell out of step with them.
+  /// Digests every table in id order, indexes included, so indexes out of sync with their tables show.
   fn digest(&self, hasher: &mut StateHasher) {
     let Self {
       records,
@@ -103,13 +95,12 @@ impl StateDigest for ObjectRegistry {
 }
 
 impl ObjectRegistry {
-  /// The health a creature needs above to be updated offline (`EPS_L`, which `CSE_ALifeMonsterAbstract::need_update`
-  /// compares it with); going offline needs only more than none.
+  /// Minimum health for offline updates (`EPS_L` in `CSE_ALifeMonsterAbstract::need_update`); going offline needs only
+  /// above zero.
   const UPDATED_HEALTH: f32 = 0.0001;
 
-  /// A new game's objects: every object the spawn places, given ids in the spawn's order as a new game creates them
-  /// (a spawn packet's own id is not the object's: X-Ray hands ids out as it creates each, `xrServer::PerformIDgen`),
-  /// all offline. A parent is found by its spawn id. The levels a level id names are the game graph's
+  /// Creates a new game's objects from the spawn, all offline, with ids in spawn order as X-Ray assigns them
+  /// (`xrServer::PerformIDgen`), not the packets' own. Parents are found by spawn id; level ids are the game graph's
   /// (`xrf-game-graph`).
   pub fn of_spawn(placed: &SpawnPlacedObjects) -> Self {
     let numbered: Vec<(ObjectId, &SpawnPlacedObject)> =
@@ -139,17 +130,17 @@ impl ObjectRegistry {
     registry
   }
 
-  /// The schedule table: a row for each object A-Life may update offline (stalkers, monsters, smart terrains, squads).
+  /// Returns the schedule table: stalkers, monsters, smart terrains and squads A-Life may update offline.
   pub fn get_schedules(&self) -> &IdMap<ObjectSchedule> {
     &self.schedules
   }
 
-  /// The schedule table, its rows' values to change.
+  /// Returns the schedule table for changing row values.
   pub fn get_schedules_mut(&mut self) -> &mut IdMap<ObjectSchedule> {
     &mut self.schedules
   }
 
-  /// Gives object `id` its schedule row, `false` for an object that does not exist.
+  /// Sets `id`'s schedule row; `false` when it does not exist.
   pub fn set_schedule(&mut self, id: ObjectId, schedule: ObjectSchedule) -> bool {
     if !self.records.contains(id) {
       return false;
@@ -160,12 +151,9 @@ impl ObjectRegistry {
     true
   }
 
-  /// Whether A-Life updates `id` offline now: it has a schedule row, it is offline, it is no squad's member (its squad
-  /// is updated for it, as `register_member` takes a member off the schedule), and by its kind a creature is under
-  /// direct control and alive, a smart zone under direct control, a group always (`need_update` of
-  /// `CSE_ALifeSchedulable`, `CSE_ALifeMonsterAbstract` and `CSE_ALifeOnlineOfflineGroup`). Read from the tables each
-  /// time rather than kept as a list beside them, so it cannot fall out of step with them as X-Ray's schedule registry
-  /// does (Anomaly's engine silences the asserts that catch it).
+  /// Returns whether A-Life updates `id` offline now: it has a schedule row, is offline and in no squad, and by kind is
+  /// directly controlled and alive (creatures), directly controlled (smart zones), or always (squads). Read from the
+  /// tables each time rather than kept as a list, so it cannot drift as X-Ray's schedule registry does.
   pub fn needs_update(&self, id: ObjectId) -> bool {
     let Some(schedule) = self.schedules.get(id) else {
       return false;
@@ -188,12 +176,12 @@ impl ObjectRegistry {
     }
   }
 
-  /// The creatures table: a row for each stalker, monster and the actor.
+  /// Returns the creatures table: stalkers, monsters and the actor.
   pub fn get_creatures(&self) -> &IdMap<ObjectCreature> {
     &self.creatures
   }
 
-  /// Gives object `id` its creature row, `false` for an object that does not exist.
+  /// Sets `id`'s creature row; `false` when it does not exist.
   pub fn set_creature(&mut self, id: ObjectId, creature: ObjectCreature) -> bool {
     if !self.records.contains(id) {
       return false;
@@ -204,12 +192,12 @@ impl ObjectRegistry {
     true
   }
 
-  /// The ammo table: a row for each ammo box.
+  /// Returns the ammo box table.
   pub fn get_ammo(&self) -> &IdMap<ObjectAmmo> {
     &self.ammo
   }
 
-  /// Gives object `id` its ammo row, `false` for an object that does not exist.
+  /// Sets `id`'s ammo row; `false` when it does not exist.
   pub fn set_ammo(&mut self, id: ObjectId, ammo: ObjectAmmo) -> bool {
     if !self.records.contains(id) {
       return false;
@@ -220,13 +208,13 @@ impl ObjectRegistry {
     true
   }
 
-  /// The traders table: a row for each stalker, trader and the actor, naming who it is.
+  /// Returns the traders table: stalkers, traders and the actor.
   pub fn get_traders(&self) -> &IdMap<ObjectTrader> {
     &self.traders
   }
 
-  /// Gives object `id` its trader row as its spawn or its section states it, `false` for an object that does not
-  /// exist. A character the row names is not counted as used, as X-Ray counts only the ones a pick gives out.
+  /// Sets `id`'s trader row from its spawn or section; `false` when it does not exist. Its character is not marked
+  /// used, since X-Ray counts only picks.
   pub fn set_trader(&mut self, id: ObjectId, trader: ObjectTrader) -> bool {
     if !self.records.contains(id) {
       return false;
@@ -237,8 +225,8 @@ impl ObjectRegistry {
     true
   }
 
-  /// Makes trader `id` the specific character `character` with its rank and reputation, counting it used and the one
-  /// it was before unused (`set_specific_character`); `false`, and nothing changed, for an object with no trader row.
+  /// Assigns `character` to trader `id` with its rank and reputation, marking it used and the previous one unused
+  /// (`set_specific_character`); `false` without a trader row.
   pub fn assign_character(&mut self, id: ObjectId, character: ObjectCharacter) -> bool {
     let Some(trader) = self.traders.get_mut(id) else {
       return false;
@@ -256,20 +244,20 @@ impl ObjectRegistry {
     true
   }
 
-  /// The specific characters picks have given out, in id order.
+  /// Returns the characters handed out by picks, in id order.
   pub fn get_used_characters(&self) -> &BTreeSet<String> {
     &self.used_characters
   }
 
-  /// Whether `id` may go offline as it stands, beyond its switching: neither a dead creature nor an empty ammo box
-  /// (`CSE_ALifeCreatureAbstract::can_switch_offline`, `CSE_ALifeItemAmmo::can_switch_offline`).
+  /// Returns whether `id` may go offline beyond its switching: not a dead creature or empty ammo box
+  /// (`can_switch_offline` of `CSE_ALifeCreatureAbstract` and `CSE_ALifeItemAmmo`).
   pub fn may_go_offline(&self, id: ObjectId) -> bool {
     self.creatures.get(id).is_none_or(|creature| creature.health > 0.0)
       && self.ammo.get(id).is_none_or(|ammo| ammo.rounds != 0)
   }
 
-  /// Puts `record` at `id` on `level`, offline and held by nothing, as a new game's spawn and a save put objects at the
-  /// ids they hold; an object created after takes another id. `false`, and nothing put, where an object holds the slot.
+  /// Inserts `record` at `id` on `level`, offline and unheld, as new games and saves do; later creations take other
+  /// ids. `false` when the slot is taken.
   pub fn insert(&mut self, id: ObjectId, record: ObjectRecord, level: Option<u8>) -> bool {
     if self.records.find_in_slot(id.get_index()).is_some() {
       return false;
@@ -282,10 +270,8 @@ impl ObjectRegistry {
     true
   }
 
-  /// Creates `record` as a new object on `level`, offline and held by nothing, under the next id: a freed slot a
-  /// generation on, else a slot never used (`ObjectIds`). None once every slot is taken or retired, past four billion.
-  /// It starts teleported no times: no frame before held it, so nothing could be drawn sweeping to where it stands,
-  /// and its first teleport counts one.
+  /// Creates `record` on `level`, offline and unheld, under the next id (`ObjectIds`); `None` once all slots are used
+  /// or retired. It starts with zero teleports, so its first teleport counts one.
   pub fn create(&mut self, record: ObjectRecord, level: Option<u8>) -> Option<ObjectId> {
     let id: ObjectId = self.ids.take()?;
 
@@ -295,10 +281,9 @@ impl ObjectRegistry {
     Some(id)
   }
 
-  /// Releases object `id` and everything it holds, as X-Ray's `CALifeSimulatorBase::release` releases an object's
-  /// children with it: each leaves what holds it and its squad, a released squad's members leave it, and every row of
-  /// theirs goes. Their slots are handed out again a generation on. Answers what it let go, for every table kept by id
-  /// outside the registry to forget; nothing for an object that does not exist.
+  /// Releases `id` and everything it holds, as `CALifeSimulatorBase::release` does: each leaves its holder and squad, a
+  /// released squad's members leave it, and all their rows go. Slots are reused a generation later. Returns what was
+  /// released, for tables outside the registry to forget; empty for an unknown object.
   pub fn release(&mut self, id: ObjectId) -> ObjectRelease {
     if !self.records.contains(id) {
       return ObjectRelease::default();
@@ -327,8 +312,8 @@ impl ObjectRegistry {
     &self.records
   }
 
-  /// Names object `id` `name`, `false` for an object that does not exist: nothing indexes a name, and one created
-  /// takes a name its id gives (`ObjectRecord::name_created`).
+  /// Renames `id`; `false` when it does not exist. Names are unindexed; created objects start with
+  /// `ObjectRecord::name_created`.
   pub fn set_name(&mut self, id: ObjectId, name: String) -> bool {
     let Some(record) = self.records.get_mut(id) else {
       return false;
@@ -339,23 +324,22 @@ impl ObjectRegistry {
     true
   }
 
-  /// The graph level `id` stands on, none for one on no level or that does not exist.
+  /// Returns `id`'s graph level; `None` when off the graph or unknown.
   pub fn get_level(&self, id: ObjectId) -> Option<u8> {
     self.levels.get(id).copied()
   }
 
-  /// The objects standing on `level`, in id order.
+  /// Lists objects on `level` in id order.
   pub fn get_level_objects(&self, level: u8) -> impl Iterator<Item = ObjectId> + '_ {
     self.on_level.get(&level).into_iter().flatten().copied()
   }
 
-  /// How many objects stand on `level`.
+  /// Returns the object count on `level`.
   pub fn count_on_level(&self, level: u8) -> usize {
     self.on_level.get(&level).map_or(0, BTreeSet::len)
   }
 
-  /// Where object `id` stands, none for an object that does not exist: what a write of one part of its place keeps of
-  /// the rest (`ObjectPlace { position, ..place }`).
+  /// Returns `id`'s place, for partial updates (`ObjectPlace { position, ..place }`); `None` when unknown.
   pub fn get_place(&self, id: ObjectId) -> Option<ObjectPlace> {
     let record: &ObjectRecord = self.records.get(id)?;
 
@@ -367,15 +351,14 @@ impl ObjectRegistry {
     })
   }
 
-  /// Moves object `id` to `place`, on from where it stood over the time since its last write, so presentation may draw
-  /// it anywhere on the way; counted nowhere. `false` for an object that does not exist.
+  /// Moves `id` to `place` continuously from its last position, so presentation may interpolate; not counted. `false`
+  /// when unknown.
   pub fn move_to(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
     self.write_place(id, place)
   }
 
-  /// Teleports object `id` to `place`, with no way between where it stood and there (a spawn, a pose, a level's
-  /// start), and counts it: two frames whose counts of an object differ tell presentation it was teleported between
-  /// them, to be drawn there at once. `false`, and nothing counted, for an object that does not exist.
+  /// Teleports `id` to `place` without a path, such as on spawn, pose or level start, and counts it, so presentation
+  /// sees differing counts and snaps. `false`, counting nothing, when unknown.
   pub fn teleport_to(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
     if !self.write_place(id, place) {
       return false;
@@ -391,13 +374,12 @@ impl ObjectRegistry {
     true
   }
 
-  /// How many times object `id` was teleported since it was created or put, 0 for one never teleported or that does
-  /// not exist.
+  /// Returns `id`'s teleport count since creation or insertion; 0 when never teleported or unknown.
   pub fn get_teleports(&self, id: ObjectId) -> u64 {
     self.teleports.get(id).copied().unwrap_or(0)
   }
 
-  /// Who is online, by id.
+  /// Returns the online table.
   pub fn get_online(&self) -> &ObjectTable<ObjectOnline> {
     &self.online
   }
@@ -406,18 +388,18 @@ impl ObjectRegistry {
     self.online.contains(id)
   }
 
-  /// What holds `id`, none for an object held by nothing or that does not exist.
+  /// Returns `id`'s holder; `None` when unheld or unknown.
   pub fn get_parent(&self, id: ObjectId) -> Option<ObjectId> {
     self.parents.get(id).copied()
   }
 
-  /// The objects `id` holds, in the order they were put under it.
+  /// Returns the objects `id` holds, in insertion order.
   pub fn get_children(&self, id: ObjectId) -> &[ObjectId] {
     self.children.get(id).map_or(&[], Vec::as_slice)
   }
 
-  /// Puts `id` under `parent`, last of what it holds, or under nothing; `false`, and nothing changed, where either does
-  /// not exist or `id` holds `parent` at any depth or is it.
+  /// Puts `id` last under `parent`, or under nothing; `false`, changing nothing, when either is unknown or `id` is or
+  /// holds `parent`.
   pub fn set_parent(&mut self, id: ObjectId, parent: Option<ObjectId>) -> bool {
     if !self.records.contains(id) {
       return false;
@@ -453,10 +435,8 @@ impl ObjectRegistry {
     true
   }
 
-  /// Brings `id` online at `tick` with everything it holds and, for a squad, its members, as X-Ray's `add_online`
-  /// brings an object's children (`CSE_ALifeDynamicObject::add_online`) and a squad's `switch_online` its members
-  /// (`CSE_ALifeOnlineOfflineGroup::switch_online`). One already online keeps its tick. Answers the objects that came
-  /// online.
+  /// Brings `id` online at `tick` with what it holds and, for squads, their members, as `add_online` and the group's
+  /// `switch_online` do. Already-online objects keep their tick. Returns the objects that came online.
   pub fn bring_online(&mut self, id: ObjectId, tick: u64) -> Vec<ObjectId> {
     let mut pending: Vec<ObjectId> = vec![id];
     let mut switched: Vec<ObjectId> = Vec::new();
@@ -473,7 +453,7 @@ impl ObjectRegistry {
     switched
   }
 
-  /// Takes `id` offline with everything it holds and, for a squad, its members. Answers the objects that went offline.
+  /// Takes `id` offline with what it holds and, for squads, their members, returning the objects that went offline.
   pub fn take_offline(&mut self, id: ObjectId) -> Vec<ObjectId> {
     let mut pending: Vec<ObjectId> = vec![id];
     let mut switched: Vec<ObjectId> = Vec::new();
@@ -489,23 +469,22 @@ impl ObjectRegistry {
     switched
   }
 
-  /// The groups table: a row for each squad.
+  /// Returns the squad table.
   pub fn get_groups(&self) -> &IdMap<ObjectGroup> {
     &self.groups
   }
 
-  /// The members table: a row for each squad member, naming its squad.
+  /// Returns the members table, naming each member's squad.
   pub fn get_members(&self) -> &IdMap<ObjectMember> {
     &self.members
   }
 
-  /// The members of squad `id`, the commander first; none for an object that is no squad.
+  /// Returns squad `id`'s members, commander first; empty when not a squad.
   pub fn get_group_members(&self, id: ObjectId) -> &[ObjectId] {
     self.groups.get(id).map_or(&[], |group| group.members.as_slice())
   }
 
-  /// Makes object `id` a squad assigned to `smart`, with the members it has (none for one new to it); `false` for an
-  /// object that does not exist.
+  /// Makes `id` a squad assigned to `smart`, keeping existing members; `false` when unknown.
   pub fn form_group(&mut self, id: ObjectId, smart: Option<ObjectId>) -> bool {
     if !self.records.contains(id) {
       return false;
@@ -527,9 +506,8 @@ impl ObjectRegistry {
     true
   }
 
-  /// Makes `member` a member of squad `group`, last of its members (`CSE_ALifeOnlineOfflineGroup::register_member`),
-  /// out of any squad it was in; the squad's row is made, assigned to no smart, if it has none. `false`, and nothing
-  /// changed, where either does not exist or they are one.
+  /// Makes `member` the last member of squad `group` (`register_member`), leaving any previous squad; creates an
+  /// unassigned squad row if needed. `false`, changing nothing, when either is unknown or they are the same.
   pub fn join_group(&mut self, group: ObjectId, member: ObjectId) -> bool {
     if group == member || !self.records.contains(group) || !self.records.contains(member) {
       return false;
@@ -555,7 +533,7 @@ impl ObjectRegistry {
     true
   }
 
-  /// Takes `member` out of the squad it is in, if any.
+  /// Removes `member` from its squad, if any.
   fn leave_group(&mut self, member: ObjectId) {
     if let Some(row) = self.members.remove(member)
       && let Some(group) = self.groups.get_mut(row.group)
@@ -564,7 +542,7 @@ impl ObjectRegistry {
     }
   }
 
-  /// Whether `holder` is `id` or holds it at any depth.
+  /// Returns whether `holder` is `id` or holds it at any depth.
   fn is_holding(&self, holder: ObjectId, id: ObjectId) -> bool {
     let mut current: Option<ObjectId> = Some(id);
 
@@ -579,13 +557,13 @@ impl ObjectRegistry {
     false
   }
 
-  /// The objects that go online and offline with `id`: what it holds, and a squad's members.
+  /// Returns the objects that switch with `id`: what it holds and a squad's members.
   fn get_followers(&self, id: ObjectId) -> impl Iterator<Item = ObjectId> + '_ {
     self.get_children(id).iter().chain(self.get_group_members(id)).copied()
   }
 
-  /// Writes `place` into object `id`'s record and its level, re-indexing it only where its level changed, so a move
-  /// on one level costs a record's write. `false` for an object that does not exist.
+  /// Writes `place` into `id`'s record and level, reindexing only on a level change, so same-level moves cost one
+  /// write. `false` when unknown.
   fn write_place(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
     let Some(record) = self.records.get_mut(id) else {
       return false;
@@ -602,8 +580,8 @@ impl ObjectRegistry {
     true
   }
 
-  /// Takes every row of released object `id` out of the tables. Every table is named, so one added to the registry
-  /// does not build until its release is decided here.
+  /// Removes every row of released `id`. Every table is named, so a new table does not build until its release is
+  /// handled.
   fn forget(&mut self, id: ObjectId) {
     let Self {
       records,
@@ -642,7 +620,7 @@ impl ObjectRegistry {
     ids.release(id);
   }
 
-  /// Stands `id` on `level`, or on none, keeping the level index.
+  /// Puts `id` on `level`, or none, updating the level index.
   fn place_on(&mut self, id: ObjectId, level: Option<u8>) {
     if let Some(previous) = self.levels.remove(id)
       && let Some(objects) = self.on_level.get_mut(&previous)
@@ -660,7 +638,7 @@ impl ObjectRegistry {
     }
   }
 
-  /// Fills the concern tables of spawned object `id` from its packet.
+  /// Fills spawned object `id`'s concern tables from its packet.
   fn fill_concerns(&mut self, id: ObjectId, placed: &SpawnPlacedObject) {
     let inherited: &AlifeObjectInherited = &placed.object.inherited;
 

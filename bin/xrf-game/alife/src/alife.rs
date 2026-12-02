@@ -18,10 +18,9 @@ use crate::settings::alife_settings::AlifeSettings;
 use crate::switch::alife_switch::AlifeSwitch;
 use crate::switch::alife_switch_report::AlifeSwitchReport;
 
-/// A-Life, a system of the game loop: every update interval (265 ms for Call of Pripyat, as X-Ray's scheduler spaces
-/// it), the switch sweeps the current level, then the schedule updates the next offline objects of every level, in
-/// that order as `CALifeUpdateManager::update` runs them. It lives as long as the game: the level the actor is on comes
-/// with each step, so a level played after another sweeps there.
+/// A-Life game loop system. Every update interval (265 ms in Call of Pripyat) it sweeps the current level's switch,
+/// then updates the next offline objects of every level, as `CALifeUpdateManager::update` does. It lives for the whole
+/// game and takes the actor's level each step.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Alife {
   settings: AlifeSettings,
@@ -29,13 +28,13 @@ pub struct Alife {
   /// Simulated time left before the next update; the first comes at the first step.
   until_update: Duration,
   schedule: AlifeSchedule,
-  /// What the last update's sweep and schedule did.
+  /// Result of the last update's sweep and schedule.
   last_switch: AlifeSwitchReport,
   last_schedule: AlifeScheduleReport,
 }
 
 impl Alife {
-  /// A-Life by `settings` over `data`.
+  /// Creates A-Life with `settings` over `data`.
   pub fn new(settings: AlifeSettings, data: AlifeData) -> Self {
     Self {
       settings,
@@ -55,12 +54,12 @@ impl Alife {
     &self.data
   }
 
-  /// Simulated time left before the next update.
+  /// Returns the simulated time left before the next update.
   pub fn get_until_update(&self) -> Duration {
     self.until_update
   }
 
-  /// Where the offline schedule's walk stands.
+  /// Returns the offline schedule's position.
   pub fn get_schedule(&self) -> &AlifeSchedule {
     &self.schedule
   }
@@ -73,7 +72,7 @@ impl Alife {
     &self.last_schedule
   }
 
-  /// Where it stands over `objects`, the registry it runs over: counts and its own numbers, read in constant time.
+  /// Returns its status over `objects` in constant time: counts and its own numbers.
   pub fn get_status(&self, objects: &ObjectRegistry) -> AlifeStatus {
     AlifeStatus {
       objects: objects.get_records().len(),
@@ -90,7 +89,7 @@ impl Alife {
 }
 
 impl StateDigest for Alife {
-  /// What it keeps between updates: the time to the next and where the schedule's walk stands.
+  /// Digests the state kept between updates: time to the next update and the schedule position.
   fn digest(&self, hasher: &mut StateHasher) {
     let Self {
       // Read from the configs at the game's start and never written by a step.
@@ -111,7 +110,7 @@ impl StateDigest for Alife {
 }
 
 impl LoopSystem for Alife {
-  /// Nothing from outside steers it yet.
+  /// No external commands yet.
   type Command = Infallible;
   type Refusal = Infallible;
   type Context<'a> = AlifeContext<'a>;

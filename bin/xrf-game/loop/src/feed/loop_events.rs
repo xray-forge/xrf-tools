@@ -3,9 +3,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use crate::feed::loop_event::LoopEvent;
 
-/// What the simulation tells presentation once (a step taken, an object gone online, a shot), in the order the ticks
-/// stepped them: kept until taken, never dropped or merged however rarely presentation takes them, unlike the frames,
-/// which it samples.
+/// One-off simulation events for presentation, such as steps, objects going online or shots, in tick order. Unlike
+/// frames, which are sampled, events are kept until taken and never dropped or merged.
 #[derive(Debug)]
 pub struct LoopEvents<E> {
   queue: Mutex<VecDeque<LoopEvent<E>>>,
@@ -20,14 +19,14 @@ impl<E> Default for LoopEvents<E> {
 }
 
 impl<E> LoopEvents<E> {
-  /// Appends the events the step from `tick` told, in their order.
+  /// Appends the events of the step from `tick`, in order.
   pub fn push(&self, tick: u64, events: impl IntoIterator<Item = E>) {
     self
       .lock()
       .extend(events.into_iter().map(|event| LoopEvent { tick, event }));
   }
 
-  /// Every event not yet taken, oldest first.
+  /// Takes every pending event, oldest first.
   pub fn take(&self) -> Vec<LoopEvent<E>> {
     self.lock().drain(..).collect()
   }

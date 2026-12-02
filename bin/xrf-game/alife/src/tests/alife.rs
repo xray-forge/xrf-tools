@@ -16,7 +16,7 @@ use crate::settings::alife_settings::AlifeSettings;
 use crate::switch::alife_switch_direction::AlifeSwitchDirection;
 use crate::tests::fixtures::{LEVEL, id, object, registry, schedule};
 
-/// What a run of A-Life's steps is given: the ticks it runs, the level the actor is on and where it stands.
+/// Step run input: tick range, actor level and actor position.
 struct Run {
   from: u64,
   ticks: u64,
@@ -25,7 +25,7 @@ struct Run {
 }
 
 impl Run {
-  /// `ticks` ticks from `from` on the objects' level, the actor at `actor_x`.
+  /// Creates a run of `ticks` ticks from `from` on the test level, with the actor at `actor_x`.
   fn on_level(from: u64, ticks: u64, actor_x: f32) -> Self {
     Self {
       from,
@@ -36,20 +36,20 @@ impl Run {
   }
 }
 
-/// Steps A-Life `run.ticks` ticks of 10 ms from tick `run.from`, answering the ticks a sweep ran at.
+/// Steps A-Life over `run` in 10 ms ticks, returning the sweep ticks.
 fn run(alife: &mut Alife, objects: &mut ObjectRegistry, run: Run) -> Vec<u64> {
   let hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
 
   run_with(alife, objects, &hooks, run).swept
 }
 
-/// What a run did: the ticks a sweep ran at, and what A-Life told, in order.
+/// Run output: sweep ticks and events in order.
 struct Ran {
   swept: Vec<u64>,
   told: Vec<AlifeEvent>,
 }
 
-/// Steps A-Life as `run` does through `hooks`.
+/// Steps A-Life over `run` with `hooks`.
 fn run_with(alife: &mut Alife, objects: &mut ObjectRegistry, hooks: &HookRegistry, run: Run) -> Ran {
   let mut swept: Vec<u64> = Vec::new();
   let mut told: Vec<AlifeEvent> = Vec::new();

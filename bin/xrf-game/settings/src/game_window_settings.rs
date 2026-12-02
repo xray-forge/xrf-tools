@@ -2,12 +2,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::game_window_mode::GameWindowMode;
 
-/// How the game's window opens.
+/// Game window settings.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameWindowSettings {
   pub mode: GameWindowMode,
-  /// Its size while windowed, in the display's logical units.
+  /// Windowed size in display logical units.
   pub width: u32,
   pub height: u32,
 }

@@ -1,9 +1,9 @@
-/// How the loop took a step it was asked: from the tick it stood at, it ticks at its rate until `until` is published,
-/// then holds still again. Its pace says it steps before this is answered.
+/// Accepted step: from tick `from` the loop ticks at its rate until `until` is published, then holds. The pace shows
+/// stepping before this reply.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct LoopStepTaken {
-  /// The tick the loop stood at as it took the step.
+  /// Tick when the step was taken.
   pub from: u64,
-  /// The tick it holds still at again once published.
+  /// Tick it holds at again once published.
   pub until: u64,
 }

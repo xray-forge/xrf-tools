@@ -1,23 +1,23 @@
 use crate::window::platform_size::PlatformSize;
 use crate::window::platform_window_mode::PlatformWindowMode;
 
-/// What the game tells its window to do.
+/// Window command from the game.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PlatformWindowCommand {
-  /// Shows the window, opened hidden, and raises it.
+  /// Shows and raises the initially hidden window.
   Show,
   SetMode {
     mode: PlatformWindowMode,
   },
-  /// Its size while windowed, in the display's logical units.
+  /// Sets the windowed size in display logical units.
   SetSize {
     size: PlatformSize,
   },
-  /// Hides the cursor and keeps it in the window, motion then reported as the device's own: a first-person view's.
+  /// Hides and confines the cursor, reporting raw device motion, as a first-person view needs.
   GrabCursor {
     is_grabbed: bool,
   },
-  /// Reports typed text, starting the system's input method where one is set up, as a console's field needs.
+  /// Enables text input and any input method, as a console field needs.
   AcceptText {
     is_accepting: bool,
   },

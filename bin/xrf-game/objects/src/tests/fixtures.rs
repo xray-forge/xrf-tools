@@ -6,7 +6,7 @@ use crate::digest::state_hasher::StateHasher;
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_switching::ObjectSwitching;
 
-/// A stalker's record at the origin, on game vertex 1 and level vertex 2.
+/// Creates a stalker record at the origin on game vertex 1 and level vertex 2.
 pub(crate) fn record() -> ObjectRecord {
   ObjectRecord {
     section: String::from("stalker"),
@@ -22,7 +22,7 @@ pub(crate) fn record() -> ObjectRecord {
   }
 }
 
-/// One change of a value a digest test makes, named for the field it changes.
+/// Named value change for digest tests.
 pub(crate) struct DigestChange<T> {
   name: &'static str,
   change: fn(&mut T),
@@ -34,7 +34,7 @@ impl<T> DigestChange<T> {
   }
 }
 
-/// Asserts that each change of `base` digests apart from it.
+/// Asserts that each change of `base` changes its digest.
 pub(crate) fn assert_each_change_digests_apart<T: StateDigest + Clone>(base: &T, changes: &[DigestChange<T>]) {
   let digest: u64 = StateHasher::hash_of(base);
 

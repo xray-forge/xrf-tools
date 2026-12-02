@@ -5,30 +5,28 @@ use crate::thread::loop_pace_taken::LoopPaceTaken;
 use crate::thread::loop_pause_reason::LoopPauseReason;
 use crate::thread::loop_step_taken::LoopStepTaken;
 
-/// A snapshot's reader: it reads the state between two ticks and answers on its own channel.
+/// Snapshot reader, reading the state between ticks and replying on its own channel.
 pub(crate) type LoopRead<S> = Box<dyn FnOnce(&LoopStepper<S>) + Send>;
 
-/// What the game asks of the loop itself rather than of its state, taken between two ticks, paused or not. Each change
-/// of pace answers the pace it left, published before the answer is sent.
+/// Request to the loop itself rather than its state, taken between ticks, paused or not. Each pace change replies with
+/// the new pace, published first.
 pub(crate) enum LoopControl<S> {
-  /// Hold the loop for the reason until it is let go, a step asked for the same reason ending where it stands;
-  /// commands wait meanwhile.
+  /// Holds the loop for the reason until released, ending a step the same reason asked; commands wait.
   Pause {
     reason: LoopPauseReason,
     reply: Sender<LoopPaceTaken>,
   },
-  /// Let go the hold for the reason, and a step asked for it, ticking again from now once none stands, the time held
-  /// given up.
+  /// Releases the reason's hold and step; with no holds left, ticks resume from now, dropping the held time.
   Resume {
     reason: LoopPauseReason,
     reply: Sender<LoopPaceTaken>,
   },
-  /// Tick this many ticks at the loop's rate under every hold, then hold for the reason.
+  /// Ticks this many times at the loop's rate under all holds, then holds for the reason.
   Step {
     reason: LoopPauseReason,
     ticks: u64,
     reply: Sender<LoopStepTaken>,
   },
-  /// Read the state as it stands between two ticks.
+  /// Reads the state between ticks.
   Snapshot(LoopRead<S>),
 }

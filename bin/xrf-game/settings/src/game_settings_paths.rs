@@ -5,8 +5,7 @@ use crate::game_setting_override::GameSettingOverride;
 use crate::game_settings::GameSettings;
 
 impl GameSettings {
-  /// Every setting these settings hold, in path order, each as the console and the settings file write it; a group
-  /// that holds none, a list of groups among them, lists nothing.
+  /// Lists every setting in path order as the console and file write it; empty groups and group lists list nothing.
   pub fn get_entries(&self) -> Vec<GameSettingEntry> {
     let mut entries: Vec<GameSettingEntry> = Vec::new();
 
@@ -19,13 +18,12 @@ impl GameSettings {
     entries
   }
 
-  /// These settings with the one at `path` (dotted, in snake case or as the settings hold it) set to `value`, read as
-  /// the settings file reads it and held to the renderer's bounds; why not where the path names no setting or the
-  /// value is not one it takes.
+  /// Returns the settings with the setting at dotted `path` (snake or camel case) set to `value`, parsed as the file
+  /// parses it and clamped to renderer bounds.
   ///
   /// # Errors
   ///
-  /// Returns why the setting cannot take the value.
+  /// Returns why the path names no setting or the value is not accepted.
   pub fn with_setting(&self, path: &str, value: &str) -> Result<Self, String> {
     let tree: Value = serde_json::to_value(self).map_err(|error| format!("the settings cannot be read: {error}"))?;
     let next: Value = Self::apply(
@@ -45,7 +43,7 @@ impl GameSettings {
     Ok(settings)
   }
 
-  /// Adds every value under `group` to `entries`, `prefix` its path.
+  /// Adds every value under `group` to `entries`, with path prefix `prefix`.
   fn collect_entries(group: &Map<String, Value>, prefix: &str, entries: &mut Vec<GameSettingEntry>) {
     for (key, value) in group {
       let path: String = format!("{prefix}{}", Self::format_snake_case(key));
@@ -61,7 +59,7 @@ impl GameSettings {
     }
   }
 
-  /// `value` as the settings file writes it: a variant in snake case, other text as it is, a list comma-separated.
+  /// Formats `value` as the settings file writes it: variants in snake case, other text as is, lists comma-separated.
   fn format_value(value: &Value) -> String {
     match value {
       Value::String(text) if Self::is_variant(text) => Self::format_snake_case(text),
@@ -73,9 +71,8 @@ impl GameSettings {
     }
   }
 
-  /// A fraction as it was typed: the settings hold `f32`s, which reading them as JSON widens (`0.7` to
-  /// `0.699999988079071`), so one an `f32` holds exactly is written as the shortest text that reads back to it, a
-  /// whole one with its `.0`.
+  /// Formats a fraction as typed: JSON widens stored `f32`s (`0.7` to `0.699999988079071`), so exact `f32` values use
+  /// the shortest round-tripping text, whole ones with `.0`.
   fn format_fraction(value: f64) -> String {
     let narrow: f32 = value as f32;
 
@@ -92,14 +89,13 @@ impl GameSettings {
     }
   }
 
-  /// Whether `text` is a variant's name as the settings hold one, `pbrNeutral`: a lowercase letter, then letters and
-  /// digits.
+  /// Returns whether `text` is a stored variant name such as `pbrNeutral`: a lowercase letter, then letters and digits.
   fn is_variant(text: &str) -> bool {
     text.starts_with(|character: char| character.is_ascii_lowercase())
       && text.chars().all(|character| character.is_ascii_alphanumeric())
   }
 
-  /// A name as the settings file writes it: `shadowRadius` as `shadow_radius`.
+  /// Converts a stored name to the file's snake case, such as `shadowRadius` to `shadow_radius`.
   pub(crate) fn format_snake_case(name: &str) -> String {
     let mut formatted: String = String::with_capacity(name.len() + 4);
 

@@ -1,14 +1,13 @@
-/// What reads and writes the system's clipboard as text, SDL's in the game and a double in tests. It is called on the
-/// main thread only, as SDL requires.
+/// Clipboard text backend: SDL in the game, a double in tests. Called only on the main thread, as SDL requires.
 pub trait PlatformClipboardAccess {
-  /// The clipboard's text, empty where it holds none.
+  /// Reads the clipboard text; empty when it holds none.
   ///
   /// # Errors
   ///
   /// Returns why the clipboard cannot be read.
   fn read(&self) -> Result<String, String>;
 
-  /// Puts `text` on the clipboard; it holds no NUL, which SDL's text cannot carry.
+  /// Writes `text`, which holds no NUL, to the clipboard.
   ///
   /// # Errors
   ///

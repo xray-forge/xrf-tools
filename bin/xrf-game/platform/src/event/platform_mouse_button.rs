@@ -3,8 +3,8 @@ pub enum PlatformMouseButton {
   Left,
   Middle,
   Right,
-  /// The first side button, usually back.
+  /// First side button, usually back.
   Back,
-  /// The second side button, usually forward.
+  /// Second side button, usually forward.
   Forward,
 }

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigFile, ConfigSource};
 
-/// Configs held as text: a `system.ltx` and files by path.
+/// Text configs: a `system.ltx` and files by path.
 pub(crate) struct TextSource {
   system: ConfigFile,
   files: BTreeMap<String, String>,

@@ -8,23 +8,21 @@ use crate::game_settings::GameSettings;
 use crate::game_settings_changes::GameSettingsChanges;
 use crate::game_settings_group::GameSettingsGroup;
 
-/// The settings the game runs with, and the one place they change: the shell owns it for the run and lends it to each
-/// client in turn (the console a line at a time, and the bridge through it; later the options menu), which sets a
-/// setting here, never on a copy of its own. What changed is kept by group until the shell takes it and applies it to
-/// the parts that read that group; what changed since the last save is kept to write to the settings file.
+/// Run settings and their single point of change. The shell owns it and lends it to clients in turn (console lines, the
+/// bridge through it, later the options menu), which set values here, never on copies. Changes are kept by group until
+/// the shell applies them, and unsaved changes are kept for the settings file.
 #[derive(Clone, Debug)]
 pub struct GameSettingsStore {
   settings: GameSettings,
-  /// Where the settings file may be, best first, as loading reads it.
+  /// Candidate settings files, best first.
   files: Vec<PathBuf>,
-  /// Each setting set since the last save, by its path, at the value it took.
+  /// Settings set since the last save, by path, with their values.
   unsaved: BTreeMap<String, String>,
   changes: GameSettingsChanges,
 }
 
 impl GameSettingsStore {
-  /// The store over `settings` as the run started with them, saving its changes to the first of `files` that exists,
-  /// else the first.
+  /// Creates a store over the run's starting `settings`, saving to the first existing file in `files`, else the first.
   pub fn new(settings: GameSettings, files: Vec<PathBuf>) -> Self {
     Self {
       settings,
@@ -34,22 +32,22 @@ impl GameSettingsStore {
     }
   }
 
-  /// The settings as they stand.
+  /// Returns the current settings.
   pub fn get(&self) -> &GameSettings {
     &self.settings
   }
 
-  /// Every setting as the console and the file write it, in path order.
+  /// Lists every setting in path order as the console and file write it.
   pub fn get_entries(&self) -> Vec<GameSettingEntry> {
     self.settings.get_entries()
   }
 
-  /// Sets the setting at `path` to `value`, held to its bounds, answering it as it now reads; it is kept as a change of
-  /// its group and to save. Why not where the path names no setting or the value is not one it takes.
+  /// Sets the setting at `path` to `value`, clamped, and returns it as it now reads; records the change for its group
+  /// and for saving.
   ///
   /// # Errors
   ///
-  /// Returns why the setting does not take the value.
+  /// Returns why the path names no setting or the value is not accepted.
   pub fn set(&mut self, path: &str, value: &str) -> Result<GameSettingEntry, String> {
     let settings: GameSettings = self.settings.with_setting(path, value)?;
     let entry: GameSettingEntry = settings
@@ -71,22 +69,22 @@ impl GameSettingsStore {
     Ok(entry)
   }
 
-  /// Takes what changed since the last take.
+  /// Takes the changes since the last take.
   pub fn take_changes(&mut self) -> GameSettingsChanges {
     std::mem::take(&mut self.changes)
   }
 
-  /// How many settings changed since the last save.
+  /// Returns the number of unsaved changes.
   pub fn count_unsaved(&self) -> usize {
     self.unsaved.len()
   }
 
-  /// Saves what changed since the last save into the settings file (`GameSettings::save_changes`), answering the file
-  /// written, none where nothing changed.
+  /// Saves unsaved changes into the settings file (`GameSettings::save_changes`), returning the written file; `None`
+  /// when nothing changed.
   ///
   /// # Errors
   ///
-  /// Returns why the file cannot be written; the changes are kept to save again.
+  /// Returns why the file cannot be written; changes are kept for another save.
   pub fn save(&mut self) -> XrfResult<Option<PathBuf>> {
     if self.unsaved.is_empty() {
       return Ok(None);

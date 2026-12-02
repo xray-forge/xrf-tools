@@ -1,17 +1,17 @@
 use std::fmt;
 
-/// Why the loop is held still: a name the game gives each of its holds, as the developer's pause, so a hold let go by
-/// one asker never lets go another's, and whoever reads the loop's pace can say who holds it.
+/// Hold name, such as the developer pause, so releasing one requester's hold never releases another's and the pace can
+/// name holders.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct LoopPauseReason(&'static str);
 
 impl LoopPauseReason {
-  /// The hold named `name`, as its asker writes it in a sentence: `developer`, `menu`.
+  /// Creates hold `name` as written in a sentence, such as `developer` or `menu`.
   pub const fn new(name: &'static str) -> Self {
     Self(name)
   }
 
-  /// The hold's name, as a sentence writes it.
+  /// Returns the hold name.
   pub fn get_name(&self) -> &'static str {
     self.0
   }

@@ -11,16 +11,16 @@ use xrf_renderer::{
 
 use crate::game_settings::GameSettings;
 
-/// A named starting point for the game's settings, which its settings file and arguments change on top of.
+/// Named base for game settings, overridden by the settings file and arguments.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum GamePreset {
-  /// Every enhanced mode at a high quality, short of ray reconstruction and traced occlusion.
+  /// Every enhanced mode at high quality, except ray reconstruction and traced occlusion.
   #[default]
   High,
 }
 
-/// A preset by its name as a settings file or an argument writes it, in any case.
+/// Parses a preset name as the settings file or an argument writes it, in any case.
 impl FromStr for GamePreset {
   type Err = String;
 
@@ -40,14 +40,14 @@ impl GamePreset {
   /// Every preset, lowest first.
   pub const ALL: [Self; 1] = [Self::High];
 
-  /// Its name as a settings file and an argument write it.
+  /// Returns the name used by the settings file and arguments.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::High => "high",
     }
   }
 
-  /// What the preset sets every setting to, over the renderer's own defaults.
+  /// Returns the preset's settings over the renderer defaults.
   pub fn get_settings(self) -> GameSettings {
     match self {
       Self::High => Self::get_high(),

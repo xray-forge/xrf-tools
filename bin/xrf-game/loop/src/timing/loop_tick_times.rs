@@ -1,20 +1,19 @@
 use std::time::Duration;
 
-/// What one tick's work took, as the loop's thread times it: the whole tick from its commands to its witness, the
-/// state's step within it, each of the state's spans within that, and the frame's assembly; and how far after its due
-/// instant the tick's work began. Made once for the thread and written over every tick, so timing allocates nothing.
+/// One tick's timings on the loop thread: the whole tick, the state's step, each span, and frame assembly, plus how
+/// late the tick began. Reused every tick, so timing allocates nothing.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct LoopTickTimes {
   pub tick: Duration,
   pub step: Duration,
-  /// A time for each of the state's spans, by its index.
+  /// Time per state span, by index.
   pub spans: Vec<Duration>,
   pub frame: Duration,
   pub lateness: Duration,
 }
 
 impl LoopTickTimes {
-  /// The times of a state naming `spans` spans, all zero.
+  /// Creates zeroed times for `spans` spans.
   pub(crate) fn new(spans: usize) -> Self {
     Self {
       spans: vec![Duration::ZERO; spans],

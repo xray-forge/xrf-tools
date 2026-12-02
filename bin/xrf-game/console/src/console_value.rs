@@ -1,15 +1,14 @@
-/// One value an argument of a command takes, as its list offers it: the word typed, and a hint shown beside it where
-/// completion lists it.
+/// Listed argument value: the typed word and an optional completion hint.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ConsoleValue {
-  /// The word the command takes, as typed.
+  /// Word as typed.
   pub name: String,
-  /// What it means, shown dimmer beside it; empty where the word says it all.
+  /// Dimmed meaning shown beside it; empty when the word is self-explanatory.
   pub hint: String,
 }
 
 impl ConsoleValue {
-  /// The value `name`, hinted `hint`.
+  /// Creates value `name` with `hint`.
   pub fn new(name: impl Into<String>, hint: impl Into<String>) -> Self {
     Self {
       name: name.into(),

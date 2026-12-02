@@ -1,9 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-/// The keys the player bound in place of the tree's own (`default_controls.ltx`), one per action, by the action's
-/// X-Ray name (`forward`, `lstrafe`, `sprint_toggle`) and the key's SDL name (`W`, `Left Shift`); unset, the tree's
-/// binding stands, so a mod's changed controls reach a player who never rebound that action. The settings file holds
-/// only what the player bound.
+/// Player key bindings overriding the tree's (`default_controls.ltx`), one per action, by X-Ray action name (`forward`,
+/// `lstrafe`, `sprint_toggle`) and SDL key name (`W`, `Left Shift`). Unset actions keep the tree's binding, so mod
+/// controls still apply; the settings file holds only player bindings.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameBindingSettings {
@@ -15,8 +14,8 @@ pub struct GameBindingSettings {
   pub crouch: Option<String>,
   pub accel: Option<String>,
   pub sprint_toggle: Option<String>,
-  /// Switching between walking and flight, the game's own action, which Call of Pripyat binds to nothing.
+  /// Walk and flight toggle, a game-specific action Call of Pripyat leaves unbound.
   pub noclip: Option<String>,
-  /// Taking a screenshot, which X-Ray's trees bind to F12.
+  /// Screenshot, bound to F12 in X-Ray's trees.
   pub screenshot: Option<String>,
 }

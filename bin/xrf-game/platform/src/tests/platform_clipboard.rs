@@ -7,11 +7,11 @@ use log::{LevelFilter, Log, Metadata, Record};
 use crate::clipboard::platform_clipboard::PlatformClipboard;
 use crate::clipboard::platform_clipboard_access::PlatformClipboardAccess;
 
-/// The log's messages, kept for a test to read by a logger the process installs once.
+/// Process logger keeping log messages for tests.
 struct KeptLog(Mutex<Vec<String>>);
 
 impl KeptLog {
-  /// Installs the logger where none is yet, answering it.
+  /// Installs the logger if needed and returns it.
   fn install() -> &'static Self {
     // Another test may have installed it first; either way it is this one.
     let _ = log::set_logger(&KEPT_LOG);
@@ -20,7 +20,7 @@ impl KeptLog {
     &KEPT_LOG
   }
 
-  /// How many kept messages hold `part`.
+  /// Counts kept messages containing `part`.
   fn count(&self, part: &str) -> usize {
     self
       .0
@@ -50,7 +50,7 @@ impl Log for KeptLog {
 
 static KEPT_LOG: KeptLog = KeptLog(Mutex::new(Vec::new()));
 
-/// What the double holds and whether it refuses, shared with the test.
+/// Double contents and refusal flag, shared with the test.
 #[derive(Default)]
 struct Held {
   text: String,
@@ -58,7 +58,7 @@ struct Held {
   is_refusing: bool,
 }
 
-/// A clipboard in memory, refusing while told to.
+/// In-memory clipboard that refuses while told to.
 struct TestClipboard(Rc<RefCell<Held>>);
 
 impl PlatformClipboardAccess for TestClipboard {
@@ -87,7 +87,7 @@ impl PlatformClipboardAccess for TestClipboard {
   }
 }
 
-/// A clipboard over the double, and what the double holds.
+/// Clipboard over the double, and the double's contents.
 struct Tested {
   clipboard: PlatformClipboard,
   held: Rc<RefCell<Held>>,

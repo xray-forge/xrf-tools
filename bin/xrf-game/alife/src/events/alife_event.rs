@@ -3,11 +3,10 @@ use xrf_game_objects::ObjectId;
 
 use crate::switch::alife_switch_direction::AlifeSwitchDirection;
 
-/// What A-Life tells of a step, after it: told to its event hook (`alife.on_switched`), then queued for presentation.
+/// A-Life step event, sent to `alife.on_switched`, then queued for presentation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AlifeEvent {
-  /// Object `id` went online or offline, with what holds it or the squad it is in, or alone (X-Ray's
-  /// `on_switch_online` and `on_switch_offline`).
+  /// Object `id` went online or offline, with its holder or squad, if any (`on_switch_online`, `on_switch_offline`).
   Switched {
     id: ObjectId,
     direction: AlifeSwitchDirection,

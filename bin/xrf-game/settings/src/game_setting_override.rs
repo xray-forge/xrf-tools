@@ -1,5 +1,5 @@
-/// One setting changed over the preset: its dotted path from the settings' root, as `view.shadows.resolution`, its value
-/// as written, and where it was written, for the log.
+/// Setting override over the preset: dotted path from the root, such as `view.shadows.resolution`, written value, and
+/// origin for logs.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct GameSettingOverride {
   pub path: String,
@@ -8,7 +8,7 @@ pub(crate) struct GameSettingOverride {
 }
 
 impl GameSettingOverride {
-  /// The override an argument spells, `<path>=<value>`, none where it has no `=` or no path.
+  /// Parses an argument `<path>=<value>`; `None` without `=` or a path.
   pub(crate) fn parse_argument(argument: &str) -> Option<Self> {
     let (path, value) = argument.split_once('=')?;
     let path: &str = path.trim();

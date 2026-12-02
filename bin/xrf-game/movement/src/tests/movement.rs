@@ -58,7 +58,7 @@ fn holds_what_the_player_pressed_until_released() {
   assert!(!movement.get_input().is_held(MovementAction::Accel));
 }
 
-/// Steps `movement` once over `physics`, writing the player's record in `objects` and answering the events it told.
+/// Steps `movement` once over `physics`, writing the player record in `objects` and returning its events.
 fn step_once(movement: &mut Movement, physics: &mut PhysicsWorld, objects: &mut ObjectRegistry) -> Vec<MovementEvent> {
   let mut events: Vec<MovementEvent> = Vec::new();
 

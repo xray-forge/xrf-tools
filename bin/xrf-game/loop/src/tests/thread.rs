@@ -20,10 +20,10 @@ use crate::thread::loop_pause_reason::LoopPauseReason;
 use crate::thread::loop_refusal::LoopRefusal;
 use crate::thread::loop_step_taken::LoopStepTaken;
 
-/// Longer than any of these waits should take, so a broken contract fails rather than hangs.
+/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// The holds the tests take, as two askers would name theirs.
+/// Hold names the tests use, as two requesters would.
 const DEVELOPER: LoopPauseReason = LoopPauseReason::new("developer");
 const MENU: LoopPauseReason = LoopPauseReason::new("menu");
 
@@ -38,14 +38,14 @@ fn start_session(session: LoopSession<TestState>) -> GameLoop<TestState> {
   GameLoop::start(stepper, clock, session).expect("the thread starts")
 }
 
-/// What a witness saw of a session: the commands each tick took, and the value every step left, the first at tick 1.
+/// Witnessed session: each tick's commands and every step's value, starting at tick 1.
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Witnessed {
   log: LoopCommandLog<TestCommand>,
   values: Vec<f32>,
 }
 
-/// A witness keeping what it sees where the test reads it.
+/// Witness storing what it sees for the test.
 struct TestWitness(Arc<Mutex<Witnessed>>);
 
 impl LoopWitness<TestState> for TestWitness {
@@ -65,14 +65,14 @@ impl LoopWitness<TestState> for TestWitness {
   }
 }
 
-/// A session watched by a witness, and what the witness keeps of it.
+/// Witnessed session and its record.
 struct Watched {
   thread: GameLoop<TestState>,
   witnessed: Arc<Mutex<Witnessed>>,
 }
 
 impl Watched {
-  /// Starts a watched session, live or replaying `replay`, held by `paused_by` where it names a hold.
+  /// Starts a witnessed session, live or replaying `replay`, held by `paused_by` when given.
   fn start(replay: Option<LoopCommandLog<TestCommand>>, paused_by: Option<LoopPauseReason>) -> Self {
     let witnessed: Arc<Mutex<Witnessed>> = Arc::new(Mutex::new(Witnessed::default()));
     let thread: GameLoop<TestState> = start_session(LoopSession {
@@ -94,7 +94,7 @@ impl Watched {
   }
 }
 
-/// A live session of three commands over a dozen ticks, as its witness saw it once stopped.
+/// Records a live session of three commands over a dozen ticks and returns what its witness saw.
 fn record() -> Witnessed {
   let watched: Watched = Watched::start(None, None);
 
@@ -113,7 +113,7 @@ fn record() -> Witnessed {
   witnessed
 }
 
-/// The tick the loop stands at, read between two of its ticks.
+/// Reads the loop's tick between ticks.
 fn read_tick(thread: &GameLoop<TestState>) -> u64 {
   let answer: Receiver<u64> = thread.snapshot(|stepper| stepper.get_time().tick);
 
@@ -130,7 +130,7 @@ fn wait_past(thread: &GameLoop<TestState>, tick: u64) {
   }
 }
 
-/// Holds the loop for `reason`, answering the pace it answered once it took the hold.
+/// Holds the loop for `reason`, returning its pace once taken.
 fn pause(thread: &GameLoop<TestState>, reason: LoopPauseReason) -> LoopPace {
   thread
     .pause(reason)
@@ -139,7 +139,7 @@ fn pause(thread: &GameLoop<TestState>, reason: LoopPauseReason) -> LoopPace {
     .pace
 }
 
-/// Lets go the hold for `reason`, answering how the loop took it.
+/// Releases the hold for `reason`, returning how it was taken.
 fn resume(thread: &GameLoop<TestState>, reason: LoopPauseReason) -> LoopPaceTaken {
   thread
     .resume(reason)
@@ -147,7 +147,7 @@ fn resume(thread: &GameLoop<TestState>, reason: LoopPauseReason) -> LoopPaceTake
     .expect("the loop answers a resume")
 }
 
-/// Holds the loop for `reason`, answering the tick it stands still at.
+/// Holds the loop for `reason`, returning the tick it stops at.
 fn pause_at(thread: &GameLoop<TestState>, reason: LoopPauseReason) -> u64 {
   match pause(thread, reason) {
     LoopPace::Paused { tick, .. } => tick,
@@ -155,7 +155,7 @@ fn pause_at(thread: &GameLoop<TestState>, reason: LoopPauseReason) -> u64 {
   }
 }
 
-/// Steps the loop `ticks` ticks for `reason`, answering how it was taken.
+/// Steps the loop `ticks` ticks for `reason`, returning how it was taken.
 fn step(thread: &GameLoop<TestState>, reason: LoopPauseReason, ticks: u64) -> LoopStepTaken {
   thread
     .step(reason, ticks)
@@ -163,7 +163,7 @@ fn step(thread: &GameLoop<TestState>, reason: LoopPauseReason, ticks: u64) -> Lo
     .expect("the loop answers a step")
 }
 
-/// Waits until the loop's published pace says it stands still, answering the tick it stands at.
+/// Waits until the published pace is still, returning its tick.
 fn wait_still(thread: &GameLoop<TestState>) -> u64 {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -177,7 +177,7 @@ fn wait_still(thread: &GameLoop<TestState>) -> u64 {
   }
 }
 
-/// Counts the wakes it is asked for.
+/// Waker counting its wakes.
 #[derive(Default)]
 struct CountingWake(AtomicU64);
 

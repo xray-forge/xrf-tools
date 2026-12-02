@@ -1,92 +1,92 @@
 # xrf-game-objects
 
-The game's objects: X-Ray's object registry as id-keyed tables, the one store the game's systems share. It is data,
-not a system. The game's state owns it and hands each system what it reads or writes as that system's context
-(`xrf-game-loop`'s `LoopSystem::Context`), never through a lookup.
+Game objects as X-Ray's object registry in id-keyed tables, the one store all game systems share. It is data, not a
+system: the game state owns it and lends each system what it needs as context (`xrf-game-loop`'s
+`LoopSystem::Context`), never through lookups.
 
-- `ObjectId` is every table's key, opaque: a 32-bit slot index and a 21-bit generation, 53 bits of a `u64`, so its
-  plain number (`get_raw`, read back by `of_raw`) crosses exactly into a Lua number and JSON. Ids order by slot. The
-  generation lets a freed slot take another object without an id someone kept naming the newcomer.
-- `IdMap` is a table by id: a dense vector over the slots, a lookup an index and iteration in id order, the same every
-  run, as a step that must repeat needs (no hash map is iterated in a step). Each row keeps its id, so an id of a
-  slot's earlier object finds nothing.
-- `ObjectTable` is a sparse table by id, public so a system crate can own its per-object state: its rows alone, a
-  vector kept in id order, so a walk visits as many rows as it holds whatever the registry's size, a lookup a binary
-  search, an insert or a remove moving the rows after it. Each row keeps the whole id, so a stale id misses the slot's
-  newcomer. The registry keeps its sparse tables in it (the online table, the teleports); its dense ones stay `IdMap`s.
-- `ObjectRecord` is what every object is, whatever system moves it: section, class, position and direction in the
-  engine's space, its game and level vertices, story and spawn ids, and how it switches (`ObjectSwitching`, from its
-  class and flags as X-Ray's `can_switch_online` and `can_switch_offline` decide). The game's own type, read once from
-  the spawn (`ObjectRecord::of_spawn`); `xrf-spawn`'s packet types stay at that edge.
-- What only some objects have is a concern table beside the records, a row for each object it concerns, never a field
-  on every record: the creatures (`ObjectCreature`, health), the ammo (`ObjectAmmo`, rounds), the traders
-  (`ObjectTrader`, a stalker's, a trader's or the actor's profile, specific character, rank and reputation) and the
-  schedule (`ObjectSchedule`, what A-Life may update offline: its kind, whether A-Life steers it, its last update's
-  tick). Beside them, the specific characters picks have given out (`get_used_characters`, A-Life's
-  `CSpecificCharacterRegistry`), ordered by id: a character stays given out when its trader is released, as X-Ray's
-  does, and is freed only when its trader is given another.
-  `may_go_offline` reads them (a dead creature or an empty box stays online), and so does `needs_update` (whether A-Life
-  updates an object offline now, X-Ray's `need_update`; never a squad's member, which its squad is updated for).
-- Relations are tables with their indexes, never record fields: the level each object stands on, with each level's
-  objects in id order (`get_level_objects`, `count_on_level`), and what holds each object, with what each holds
-  (`get_parent`, `get_children`). Squads: the groups table (`ObjectGroup`, a squad's members, the commander first, and
-  its assigned smart terrain) and the members table (`ObjectMember`, the squad each member belongs to).
-- The online table (`ObjectOnline`, who is online since which tick). `bring_online` and `take_offline` move an object
-  with everything it holds and a squad with its members, as X-Ray's `add_online` moves children and a squad's
-  `switch_online` its members, and answer the objects that switched.
+## Ids and tables
 
-## Writing it
+- `ObjectId` is every table's opaque key: a 32-bit slot index and a 21-bit generation in 53 bits, so its raw number
+  (`get_raw`, `of_raw`) fits a Lua number and JSON exactly. Ids order by slot. The generation lets freed slots be
+  reused without stale ids naming the new object.
+- `IdMap` is a dense table by id: lookups index directly and iteration runs in id order, the same every run, which
+  deterministic steps need (no hash map is iterated in a step). Rows keep their ids, so stale ids find nothing.
+- `ObjectTable` is a sparse table by id, public so system crates can own per-object state. Rows are kept in id order,
+  so walks cost the row count regardless of registry size; lookups binary-search and inserts or removals shift later
+  rows. The registry uses it for its sparse tables (online, teleports) and `IdMap` for dense ones.
 
-Rows are added and taken, and relations changed, only through the registry's methods, which keep every table to the
-objects that exist and every index and count in step: `create` (an object during a game, offline, held by nothing,
-teleported no times), `insert` (an object at the id it holds, as the spawn's and a save's are), `release` (an object
-with everything it holds: each leaves its holder and squad, a released squad's members leave it, every row goes; it
-answers an `ObjectRelease`, what it let go), `set_parent` (refusing a loop), `move_to` and `teleport_to` (an
-`ObjectPlace`: position, level, vertices; `get_place` reads one to change a part of), `set_name`, `form_group`,
-`join_group` (out of the squad a member was in), `set_schedule`, `set_creature`, `set_ammo`, `set_trader` (a row as
-the spawn or a section states it, counting nothing used) and `assign_character` (a picked character with its rank and
-reputation, counted used, the one before freed). Records are read only (`get_records`); a value already in a row of
-the schedule may be changed in place (`get_schedules_mut`), as nothing indexes or counts it.
+## Records and tables
 
-A place is written as what it means. `move_to` moves an object on from where it stood, so presentation may draw it
-anywhere on the way, and counts nothing. `teleport_to` puts it somewhere with no way between (a spawn, a pose, a
-level's start) and counts it (`get_teleports`): two frames whose counts of an object differ say it was teleported
-between them, to be drawn there at once. The count is a sparse table, a row only for an object teleported at least
-once, so a move never touches it and the objects never teleported carry nothing; a created object starts at none,
-since no earlier frame held it, and its first teleport counts one. Either write re-indexes the level only where it
-changed.
+- `ObjectRecord` is what every object is: section, class, engine-space position and direction, game and level
+  vertices, story and spawn ids, and `ObjectSwitching` (from class and flags, as X-Ray's `can_switch_online` and
+  `can_switch_offline` decide). It is read once from the spawn (`ObjectRecord::of_spawn`), keeping `xrf-spawn`'s packet
+  types at that edge.
+- Data only some objects have lives in concern tables beside the records, never as record fields: creatures
+  (`ObjectCreature`, health), ammo (`ObjectAmmo`, rounds), traders (`ObjectTrader`: profile, specific character, rank
+  and reputation of stalkers, traders and the actor), and the schedule (`ObjectSchedule`: what A-Life may update
+  offline, whether it steers it, and the last update tick).
+- `get_used_characters` lists the specific characters picks have handed out (A-Life's `CSpecificCharacterRegistry`) in
+  id order. A character stays used when its trader is released, as in X-Ray, and is freed only when the trader gets
+  another.
+- `may_go_offline` reads these tables (dead creatures and empty boxes stay online), and so does `needs_update`, X-Ray's
+  `need_update` for offline A-Life updates; squad members never need it, since their squad is updated instead.
+- Relations are tables with indexes, never record fields: each object's level with each level's objects in id order
+  (`get_level_objects`, `count_on_level`), and each object's holder with each holder's objects (`get_parent`,
+  `get_children`). Squads use the groups table (`ObjectGroup`: members, commander first, and assigned smart terrain) and
+  the members table (`ObjectMember`: each member's squad).
+- The online table (`ObjectOnline`) records who is online since which tick. `bring_online` and `take_offline` switch
+  an object with everything it holds and a squad with its members, as X-Ray's `add_online` and the group's
+  `switch_online` do, and return the switched objects.
 
-`release` names every table of the registry, so one added does not build until its release is decided. A table kept
-by id outside the registry is handed the `ObjectRelease` (`ObjectTable::forget`) by the state composing the game,
-which names each of its own fields in turn; the answer is `#[must_use]`.
+## Writing
 
-Ids go out as `ObjectIds` hands them: a freed slot before a new one, the lowest first, a generation on; a slot freed at
-its last generation is retired. X-Ray's generator (`CID_Generator`) hands out never-used ids first because its
-sixteen-bit ids carry no generation, and still runs out (`Not enough IDs`). `ObjectRecord::name_created` names a
-created object as X-Ray does, its section and its slot padded to four digits.
+Rows and relations change only through registry methods, which keep tables, indexes and counts consistent:
 
-## Digesting the state
+- `create` adds an object during play, offline, unheld and with zero teleports; `insert` puts one at its own id, as
+  spawns and saves do.
+- `release` removes an object and everything it holds: each leaves its holder and squad, a released squad's members
+  leave it, and all their rows go. It returns an `ObjectRelease`.
+- `set_parent` refuses loops. `move_to` and `teleport_to` write an `ObjectPlace` (position, level, vertices);
+  `get_place` reads one for partial changes.
+- `set_name`, `form_group`, `join_group` (leaving any previous squad), `set_schedule`, `set_creature`, `set_ammo`,
+  `set_trader` (marking nothing used) and `assign_character` (marking the picked character used and freeing the old
+  one) write the rest.
+- Records are read-only (`get_records`); schedule row values may change in place (`get_schedules_mut`), since nothing
+  indexes them.
 
-`StateDigest` is how a part of the game's state feeds a `StateHasher` (64-bit FNV-1a over bytes) for the game's state
-digest; it lives here as the lowest crate every state crate already depends on. Each kind of value is written one fixed
-way: integers as little-endian bytes and lengths as a `u64`'s; floats by their bits, so `-0.0` and `0.0` digest apart
-and every NaN as one; text and sequences as their length, then their bytes or items; an `Option` as a tag, then its
-value; an enum as a tag its implementation writes out for each variant, never its declaration order. Only ordered
-sets and maps are digested. Every table and record of the registry implements it by destructuring itself with each
-field named, so a field added does not build until it is digested or left out with why; `IdMap` and `ObjectTable`
-digest their rows in id order, so the same rows digest the same whatever order they came in or slots were left empty.
-A record's class is digested by its configs name (`ClsId::get_class_name`).
+`move_to` continues from the previous position, so presentation may interpolate, and counts nothing. `teleport_to`
+places an object without a path, such as on spawn, pose or level start, and counts it (`get_teleports`); frames with
+different counts tell presentation to snap. The count is sparse, with rows only for teleported objects, and created
+objects start at zero. Both writes reindex the level only when it changes.
 
-## A new game
+`release` names every registry table, so a new table does not build until its release is handled. Tables kept by id
+outside the registry receive the `#[must_use]` `ObjectRelease` through `ObjectTable::forget` from the composing game
+state.
 
-`ObjectRegistry::of_spawn` builds a new game's registry from `xrf-spawn`'s `SpawnPlacedObjects`: every readable object
-of `all.spawn`; the levels a level id names are the game graph's (`xrf-game-graph`), which owns them. A spawn packet's
-own id is not the object's: X-Ray hands ids out as a new game creates each object (`xrServer::PerformIDgen`), and
-nearly every packet of `all.spawn` carries the same placeholder (Anomaly's 18,652 collapsed to 2 when keyed by it). So
-objects take slots 0 on in the spawn's order, generation 0, each record keeps its `spawn_id`, and a holder is found by
-spawn id once all are put. Whether X-Ray's order is the spawn's is not verified; nothing saved depends on it yet. A new
-game fills the concern tables from the same packets (a trader's rank or reputation of `NO_RANK` reads as none); every
-object starts offline.
+`ObjectIds` reuses freed slots before new ones, lowest first, at the next generation, and retires exhausted slots.
+X-Ray's `CID_Generator` prefers unused ids because its 16-bit ids have no generation, and still runs out.
+`ObjectRecord::name_created` names created objects as X-Ray does: section and slot, padded to four digits.
+
+## State digest
+
+`StateDigest` feeds a `StateHasher` (64-bit FNV-1a) for the game's state digest; it lives here because every state
+crate depends on this one. Encoding is fixed: little-endian integers and `u64` lengths, floats by bits (so `-0.0` and
+`0.0` differ and every NaN is one value), length-prefixed text and sequences, tagged `Option`s and enums with explicit
+tags, and only ordered collections. Every registry table and record destructures itself with each field named, so new
+fields do not build until digested or excluded with a reason. `IdMap` and `ObjectTable` digest rows in id order, so
+the same rows digest the same regardless of insertion order or empty slots. Classes are digested by config name
+(`ClsId::get_class_name`).
+
+## New game
+
+`ObjectRegistry::of_spawn` builds a new game's registry from `xrf-spawn`'s `SpawnPlacedObjects`, every readable
+object of `all.spawn`; level ids belong to the game graph (`xrf-game-graph`).
+
+- Packet ids are not object ids: X-Ray assigns ids while creating objects (`xrServer::PerformIDgen`), and nearly every
+  `all.spawn` packet carries the same placeholder. Objects therefore take slots from 0 in spawn order at generation 0,
+  each record keeps its `spawn_id`, and holders are resolved by spawn id afterwards. Whether X-Ray uses spawn order is
+  unverified; nothing saved depends on it yet.
+- Concern tables are filled from the same packets (`NO_RANK` reads as none), and every object starts offline.
 
 ## Checks
 

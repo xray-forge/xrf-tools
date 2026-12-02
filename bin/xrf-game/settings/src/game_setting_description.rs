@@ -4,37 +4,34 @@ use crate::game_setting_entry::GameSettingEntry;
 use crate::game_setting_kind::GameSettingKind;
 use crate::game_settings::GameSettings;
 
-/// What `help <setting>` says of one setting past its value: the kind of value it takes, the words a variant takes, and
-/// the bounds a number is held to. Each is asked of the settings themselves, as a value set at the path reads: the kind
-/// from the value held there, the words from the refusal of one no variant has, and a bound from what a value past
-/// any bound is held to (`GameSettings::with_setting`), so it says what setting a value does and never more.
+/// Setting details for `help <setting>` beyond its value: kind, variant words and number bounds. Each is probed from
+/// the settings themselves (`GameSettings::with_setting`), so it describes exactly what the setting accepts.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GameSettingDescription {
-  /// The kind of value it takes.
+  /// Value kind.
   pub kind: GameSettingKind,
-  /// The words a variant takes, as the settings file writes them, `none` last for one that may be left unset; empty for
-  /// any other kind.
+  /// Variant words as the settings file writes them, `none` last when it may be unset; empty for other kinds.
   pub variants: Vec<String>,
-  /// The least a number is held to, as the console writes it; none where nothing below the type's own bound is.
+  /// Lower bound as the console writes it; `None` when only the type limits it.
   pub lowest: Option<String>,
-  /// The most a number is held to, as the console writes it; none where nothing past the type's own bound is.
+  /// Upper bound as the console writes it; `None` when only the type limits it.
   pub highest: Option<String>,
 }
 
 impl GameSettingDescription {
-  /// A word no variant has, set to learn the variants from its refusal.
+  /// Invalid word whose refusal lists the variants.
   const WORD_PROBE: &'static str = "?";
 
-  /// The least and the most a fraction can be set to: `f32`'s own bounds, past which no setting's bound lies.
+  /// `f32` extremes, beyond every fraction setting's bounds.
   const FRACTION_PROBES: [&'static str; 2] = ["-3.4028235e38", "3.4028235e38"];
 
-  /// The least a whole number can be set to where it holds none below zero.
+  /// Lowest whole number probe for settings that refuse negatives.
   const WHOLE_LOWEST_PROBE: &'static str = "0";
 
-  /// The most a whole number can be set to, by the widest type first, the first the setting takes asked.
+  /// Highest whole number probes, widest type first; the first accepted is used.
   const WHOLE_HIGHEST_PROBES: [&'static str; 4] = ["18446744073709551615", "4294967295", "65535", "255"];
 
-  /// What the setting at `path` (dotted, in snake case) in `settings` takes; none where the path names no setting.
+  /// Describes the setting at dotted snake-case `path` in `settings`; `None` when it names none.
   pub fn of(settings: &GameSettings, path: &str) -> Option<Self> {
     let tree: Value = serde_json::to_value(settings).ok()?;
     let held: &Value = path.split('.').try_fold(&tree, |node, segment| {
@@ -65,7 +62,7 @@ impl GameSettingDescription {
     })
   }
 
-  /// `help`'s lines for it: its kind, with its words or its bounds where it has them.
+  /// Returns `help`'s lines: kind, with variants or bounds when present.
   pub fn get_lines(&self) -> Vec<String> {
     let kind: String = match (&self.lowest, &self.highest) {
       _ if self.kind == GameSettingKind::Variant => format!("one of {}", self.variants.join(", ")),
@@ -78,7 +75,7 @@ impl GameSettingDescription {
     vec![kind]
   }
 
-  /// One of `kind` with no words and no bounds.
+  /// Creates a description of `kind` without variants or bounds.
   fn of_kind(kind: GameSettingKind) -> Self {
     Self {
       kind,
@@ -88,8 +85,8 @@ impl GameSettingDescription {
     }
   }
 
-  /// What a setting holding a word or nothing (`is_unset`) takes, by what setting a word no variant has answers: the
-  /// variants its refusal lists, any text where it is taken, and nothing known of one unset otherwise.
+  /// Describes a word or optional (`is_unset`) setting by probing an invalid word: variants from the refusal, any text
+  /// when accepted, nothing for an unset one otherwise.
   fn of_word(settings: &GameSettings, path: &str, is_unset: bool) -> Self {
     match settings.with_setting(path, Self::WORD_PROBE) {
       Ok(_) => Self::of_kind(GameSettingKind::Text),
@@ -113,8 +110,7 @@ impl GameSettingDescription {
     }
   }
 
-  /// The variants a refusal of an unknown one lists after `expected`, each in backticks, as the settings file writes
-  /// them.
+  /// Reads the backticked variants a refusal lists after `expected`.
   fn read_variants(reason: &str) -> Vec<String> {
     reason
       .split_once("expected")
@@ -129,8 +125,8 @@ impl GameSettingDescription {
       .unwrap_or_default()
   }
 
-  /// The bound the setting at `path` is held to past the first of `probes` it takes: what it reads once set to that
-  /// probe, none where it reads as the probe, as a number past no bound does, or where it takes none of them.
+  /// Returns the bound of the setting at `path` from the first accepted probe: the value it reads back as. `None` when
+  /// it reads back unchanged or accepts no probe.
   fn find_bound(settings: &GameSettings, path: &str, probes: &[&str]) -> Option<String> {
     probes.iter().find_map(|probe| {
       let set: GameSettings = settings.with_setting(path, probe).ok()?;
@@ -140,8 +136,7 @@ impl GameSettingDescription {
     })?
   }
 
-  /// Whether `held` and `probe` are the same number as the settings hold it: a whole one as written, a fraction probe
-  /// read back through an `f32`, whose rounding writes it otherwise.
+  /// Returns whether `held` equals `probe` as stored: whole numbers as written, fractions via `f32` round-trip.
   fn is_same_number(held: &str, probe: &str) -> bool {
     if held == probe || !probe.contains('e') {
       return held == probe;

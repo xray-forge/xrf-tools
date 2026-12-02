@@ -1,8 +1,8 @@
-/// Where the pointer stands in the window, in its logical units from the top left corner.
+/// Pointer position in window logical units from the top left.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PlatformPointer {
-  /// Units from the window's left edge.
+  /// Units from the left edge.
   pub x: f32,
-  /// Units from the window's top edge.
+  /// Units from the top edge.
   pub y: f32,
 }

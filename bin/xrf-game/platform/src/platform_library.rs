@@ -9,24 +9,24 @@
 #[cfg(windows)]
 use std::path::{Path, PathBuf};
 
-/// SDL's library, which every binary on Windows delay-loads (`.cargo/config.toml`), so it is found by its full path here
-/// rather than on the system's search path.
+/// SDL library loader. Windows binaries delay-load it (`.cargo/config.toml`), so it is loaded by full path rather than
+/// the system search path.
 pub(crate) struct PlatformLibrary;
 
 impl PlatformLibrary {
-  /// The library's file name on Windows.
+  /// Library file name on Windows.
   #[cfg(windows)]
   const FILE: &'static str = "SDL3.dll";
 
-  /// Where `cargo make fetch-sdks` places the library in the checkout, which a development build loads it from.
+  /// Checkout location where `cargo make fetch-sdks` places the library for development builds.
   #[cfg(windows)]
   const CHECKOUT: &'static str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.sdks/sdl3");
 
-  /// Makes SDL callable: the library beside the executable, as a packaged game ships it, else the checkout's.
+  /// Loads SDL from beside the executable, as packaged games ship it, else from the checkout.
   ///
   /// # Errors
   ///
-  /// Returns where the library was looked for, or why it does not load.
+  /// Returns where the library was looked for, or why it fails to load.
   #[cfg(windows)]
   pub(crate) fn load() -> Result<(), String> {
     let library: PathBuf = Self::locate().ok_or_else(|| {
@@ -43,13 +43,13 @@ impl PlatformLibrary {
     Ok(())
   }
 
-  /// Nothing to load: SDL is linked as the system has it.
+  /// Does nothing; SDL is linked from the system.
   #[cfg(not(windows))]
   pub(crate) fn load() -> Result<(), String> {
     Ok(())
   }
 
-  /// The first place holding the library: beside the executable, then the checkout.
+  /// Finds the library beside the executable, then in the checkout.
   #[cfg(windows)]
   fn locate() -> Option<PathBuf> {
     let beside: Option<PathBuf> = std::env::current_exe()

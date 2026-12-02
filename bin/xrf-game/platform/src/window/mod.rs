@@ -1,4 +1,4 @@
-//! The game's window: made, hosted for the renderer, and told what to do.
+//! Game window creation, renderer hosting and commands.
 
 pub(crate) mod platform_size;
 pub(crate) mod platform_window;

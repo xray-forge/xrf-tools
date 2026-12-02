@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-/// One timed part of the loop's tick as published: its name, its latest time, and its mean and worst over the last
-/// window of ticks. The latest is none before the first tick, the mean and the worst before the first window ended.
+/// Published timing of one part of the tick: name, latest time, and mean and worst over the last window. Latest is
+/// `None` before the first tick; mean and worst before the first window ends.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LoopTiming {
   pub name: &'static str,
@@ -11,7 +11,7 @@ pub struct LoopTiming {
 }
 
 impl LoopTiming {
-  /// `name`, not timed yet.
+  /// Creates an untimed timing named `name`.
   pub fn named(name: &'static str) -> Self {
     Self {
       name,

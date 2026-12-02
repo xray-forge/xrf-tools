@@ -2,7 +2,7 @@ use sdl3::clipboard::ClipboardUtil;
 
 use crate::clipboard::platform_clipboard_access::PlatformClipboardAccess;
 
-/// SDL's clipboard, which its video subsystem gives, read and written on the main thread.
+/// SDL video subsystem clipboard, used on the main thread.
 pub(crate) struct PlatformSdlClipboard {
   clipboard: ClipboardUtil,
 }

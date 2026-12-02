@@ -1,24 +1,24 @@
-/// What kind of value a setting takes, as the settings hold it at its path.
+/// Kind of value a setting holds.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GameSettingKind {
-  /// `true` or `false`, LTX's `on`, `yes`, `1` and their opposites too.
+  /// `true` or `false`, also LTX's `on`, `yes`, `1` and opposites.
   Flag,
-  /// A whole number.
+  /// Whole number.
   WholeNumber,
-  /// A number with a fraction.
+  /// Fractional number.
   Number,
-  /// One word of a fixed list, its variants.
+  /// One word from a fixed list.
   Variant,
   /// Any text.
   Text,
-  /// A list of values, comma-separated, replaced whole.
+  /// Comma-separated list, replaced whole.
   List,
-  /// An optional setting left unset, whose kind the settings cannot tell while it holds nothing.
+  /// Unset optional setting, whose kind cannot be told while empty.
   Unset,
 }
 
 impl GameSettingKind {
-  /// How `help` says it.
+  /// Returns the kind name `help` shows.
   pub fn describe(self) -> &'static str {
     match self {
       Self::Flag => "a flag: true or false (on, off, yes, no, 1 and 0 too)",

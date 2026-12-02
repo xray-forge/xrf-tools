@@ -16,7 +16,7 @@ fn footing(x: f32, ground: Option<u16>, pace: WalkPace) -> MovementFooting {
   }
 }
 
-/// Walks the feet from 0 to `distance` metres in steps of a tenth, gathering the steps they take.
+/// Walks the feet from 0 to `distance` metres in tenths, collecting the steps.
 fn walk(strides: &mut WalkStrides, distance: f32, ground: Option<u16>, pace: WalkPace) -> Vec<MovementStep> {
   (0..=(distance * 10.0).round() as u32)
     .filter_map(|tenth| strides.take(Some(&footing(tenth as f32 / 10.0, ground, pace))))

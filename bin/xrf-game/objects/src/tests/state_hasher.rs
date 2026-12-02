@@ -62,8 +62,8 @@ fn tells_none_from_some_zero() {
   );
 }
 
-/// A negative zero is another value than zero, which a later step may read differently, so the two digest apart; a
-/// NaN's payload is not promised alike by every machine, so every NaN digests as one.
+/// Negative zero differs from zero for later steps, so they digest apart; NaN payloads vary by machine, so every NaN
+/// digests the same.
 #[test]
 fn digests_floats_by_their_bits_and_every_nan_as_one() {
   assert_ne!(hash_of(&-0.0_f32), hash_of(&0.0_f32));

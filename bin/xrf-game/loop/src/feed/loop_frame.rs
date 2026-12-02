@@ -1,5 +1,5 @@
-/// What presentation reads after a tick: the tick and the game state's own frame, shared whole between the loop and
-/// whoever reads it. The one way state leaves the simulation besides its events.
+/// Frame presentation reads after a tick: the tick and the game state's frame, shared whole. Besides events, the only
+/// way state leaves the simulation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoopFrame<F> {
   pub tick: u64,

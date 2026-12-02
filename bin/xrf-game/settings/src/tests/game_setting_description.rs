@@ -3,7 +3,7 @@ use crate::game_setting_description::GameSettingDescription;
 use crate::game_setting_kind::GameSettingKind;
 use crate::game_settings::GameSettings;
 
-/// What the High preset's setting at `path` takes.
+/// Describes the High preset's setting at `path`.
 fn describe(path: &str) -> GameSettingDescription {
   GameSettingDescription::of(&GamePreset::High.get_settings(), path).expect("a setting")
 }

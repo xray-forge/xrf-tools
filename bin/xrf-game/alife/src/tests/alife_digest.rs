@@ -14,12 +14,12 @@ use crate::schedule::alife_schedule::AlifeSchedule;
 use crate::settings::alife_settings::AlifeSettings;
 use crate::tests::fixtures::{LEVEL, object, registry, schedule};
 
-/// A-Life of Call of Pripyat's settings over no data.
+/// Creates A-Life with Call of Pripyat's settings and no data.
 fn alife() -> Alife {
   Alife::new(AlifeSettings::default(), AlifeData::default())
 }
 
-/// A-Life stepped once at `tick` over `objects`, the actor at the origin of the tests' level: an update.
+/// Steps A-Life once at `tick` over `objects`, with the actor at the test level's origin.
 fn stepped(mut alife: Alife, objects: &mut ObjectRegistry, tick: u64) -> Alife {
   let hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
   let mut events: Vec<AlifeEvent> = Vec::new();
@@ -51,8 +51,8 @@ fn moves_with_the_time_to_its_next_update() {
   assert_ne!(StateHasher::hash_of(&updated), StateHasher::hash_of(&alife()));
 }
 
-/// Two updates at the same tick, one over an object the schedule takes and one over none: they agree but on where the
-/// schedule's walk stands (and on the reports, which are left out).
+/// Two updates at one tick, one taking an object and one not, differ only in schedule position; reports are not
+/// digested.
 #[test]
 fn moves_with_where_the_schedules_walk_stands() {
   let mut scheduled: ObjectRegistry = registry(vec![object(1_000.0, ObjectSwitching::ByDistance)]);
@@ -75,7 +75,7 @@ fn moves_with_where_the_schedules_walk_stands() {
   );
 }
 
-/// Its settings come from the configs at the game's start and no step writes them, so they are left out.
+/// Settings come from configs at game start and never change, so they are not digested.
 #[test]
 fn leaves_its_settings_out() {
   let other: Alife = Alife::new(

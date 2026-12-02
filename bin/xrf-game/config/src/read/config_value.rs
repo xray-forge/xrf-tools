@@ -3,7 +3,7 @@ use std::time::Duration;
 use xrf_ltx::Condlist;
 use xrf_math::glam::Vec3;
 
-/// A kind of value a config key holds, read from its text as X-Ray reads it, or why it is not one.
+/// Config value type, parsed from text as X-Ray parses it.
 pub trait ConfigValue: Sized {
   fn parse(text: &str) -> Result<Self, String>;
 }
@@ -18,7 +18,7 @@ impl ConfigValue for f32 {
 }
 
 impl ConfigValue for u32 {
-  /// A whole number not below zero; a fraction is cut as `atoi` cuts it, a negative is refused.
+  /// Parses a non-negative integer; fractions truncate as `atoi` does, negatives are refused.
   fn parse(text: &str) -> Result<Self, String> {
     let number: f32 = f32::parse(text)?;
 
@@ -31,7 +31,7 @@ impl ConfigValue for u32 {
 }
 
 impl ConfigValue for bool {
-  /// A flag as `CInifile::r_bool` reads one: `on`, `yes`, `true` or `1`, and their opposites, in any case.
+  /// Parses a flag as `CInifile::r_bool` does: `on`, `yes`, `true` or `1` and their opposites, in any case.
   fn parse(text: &str) -> Result<Self, String> {
     match text.trim().to_ascii_lowercase().as_str() {
       "on" | "yes" | "true" | "1" => Ok(true),
@@ -42,7 +42,7 @@ impl ConfigValue for bool {
 }
 
 impl ConfigValue for String {
-  /// The text trimmed; empty text is none.
+  /// Parses trimmed text; empty text is `None`.
   fn parse(text: &str) -> Result<Self, String> {
     let text: &str = text.trim();
 
@@ -55,7 +55,7 @@ impl ConfigValue for String {
 }
 
 impl ConfigValue for Vec3 {
-  /// Three numbers, comma-separated, as `r_fvector3` reads them.
+  /// Parses three comma-separated numbers, as `r_fvector3` does.
   fn parse(text: &str) -> Result<Self, String> {
     let numbers: Vec<f32> = text.split(',').map(f32::parse).collect::<Result<_, _>>()?;
 
@@ -67,8 +67,8 @@ impl ConfigValue for Vec3 {
 }
 
 impl ConfigValue for Duration {
-  /// A time of day as `hours:minutes:seconds`, the time since midnight, as `CALifeTimeManager` reads `start_time`
-  /// (`%d:%d:%d`): hours below 24, minutes and seconds below 60.
+  /// Parses `hours:minutes:seconds` since midnight, as `CALifeTimeManager` reads `start_time`: hours below 24, minutes
+  /// and seconds below 60.
   fn parse(text: &str) -> Result<Self, String> {
     let parts: Vec<u32> = text
       .trim()

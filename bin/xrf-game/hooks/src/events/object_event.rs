@@ -1,7 +1,7 @@
 use xrf_game_objects::ObjectId;
 
-/// An event about one object, which an `EventBuffer` tells in that object's id order.
+/// Event about one object, ordered by its id in an `EventBuffer`.
 pub trait ObjectEvent {
-  /// The object it is about.
+  /// Returns the object.
   fn get_object(&self) -> ObjectId;
 }

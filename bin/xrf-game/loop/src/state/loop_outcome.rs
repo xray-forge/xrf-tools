@@ -1,6 +1,5 @@
-/// What the state made of a command it was handed: taken, its change made, or refused for a reason it can say to a
-/// person in one line, nothing changed. A refused command is still a command the tick took: a recording keeps it, and a
-/// replay reaches the same refusal from the same state.
+/// Result of applying a command: taken, or refused with a one-line reason and no change. Refused commands still count
+/// as taken by the tick, so recordings keep them and replays reach the same refusal.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LoopOutcome<R> {
   Taken,
@@ -8,7 +7,7 @@ pub enum LoopOutcome<R> {
 }
 
 impl<R> LoopOutcome<R> {
-  /// The same outcome with its refusal made another by `map`, as a composed state says a system's refusal as its own.
+  /// Maps the refusal with `map`, as a composed state wraps a system's refusal.
   pub fn map_refusal<T>(self, map: impl FnOnce(R) -> T) -> LoopOutcome<T> {
     match self {
       Self::Taken => LoopOutcome::Taken,

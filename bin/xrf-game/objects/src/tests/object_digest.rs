@@ -27,7 +27,7 @@ fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
 }
 
-/// A trader as its spawn states it, its character already named.
+/// Creates a trader whose spawn names its character.
 fn trader() -> ObjectTrader {
   ObjectTrader {
     profile: String::from("sim_default_stalker"),
@@ -37,7 +37,7 @@ fn trader() -> ObjectTrader {
   }
 }
 
-/// Three stalkers on level 1, the first a trader whose spawn named its character.
+/// Creates three stalkers on level 1, the first a trader with a named character.
 fn registry() -> ObjectRegistry {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
@@ -244,8 +244,8 @@ fn digests_a_table_by_its_rows_whatever_order_they_came_in_or_slots_it_left_empt
   assert_ne!(StateHasher::hash_of(&forward), StateHasher::hash_of(&later));
 }
 
-/// Each table of the registry changed through the method that writes it. A few tables are written only with another,
-/// an index with what it follows or the members with their squad's row, so those change together.
+/// Each registry table changes through its writing method; tables written together, such as indexes or squad members,
+/// change together.
 #[test]
 fn moves_with_each_table_of_the_registry() {
   assert_each_change_digests_apart(

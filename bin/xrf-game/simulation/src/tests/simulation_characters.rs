@@ -1,5 +1,5 @@
-//! The pick of a trader's specific character: pinned, by class among the unused, the `team_default` fallback, each
-//! engine's rule, the same under a seed, and the rank and reputation it gives.
+//! Trader character picks: pinned, by class among unused, `team_default` fallback, per-engine rules, seed stability,
+//! and resulting rank and reputation.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -38,7 +38,7 @@ const PROFILES: &str = r#"<xml>
   <character id="ranked"><class>novice</class><rank>10</rank></character>
 </xml>"#;
 
-/// The characters and profiles above, read as the tree's files are.
+/// Reads the characters and profiles above as tree files.
 fn characters() -> Characters {
   let mut characters: Characters = Characters::default();
   let mut no_include = |path: &str| -> XrfResult<Vec<u8>> { Err(XrfError::new_not_found_error(path)) };
@@ -55,7 +55,7 @@ fn characters() -> Characters {
   characters
 }
 
-/// A stalker created with `profile`, its rank given by its spawn where `rank` is.
+/// Creates a stalker with `profile`, with its spawn rank when `rank` is given.
 fn create_trader(objects: &mut ObjectRegistry, profile: &str, rank: Option<i32>) -> ObjectId {
   let id: ObjectId = objects
     .create(
@@ -88,7 +88,7 @@ fn create_trader(objects: &mut ObjectRegistry, profile: &str, rank: Option<i32>)
   id
 }
 
-/// The hook registry with the pick's default.
+/// Creates a hook registry with the default pick.
 fn hooks() -> HookRegistry {
   let mut hooks: HookRegistry = HookRegistry::default();
 
@@ -97,8 +97,8 @@ fn hooks() -> HookRegistry {
   hooks
 }
 
-/// What `count` traders of `profile`, created in order, are picked as under `engine` and `seed`; none for one that
-/// picks none.
+/// Returns the picks of `count` traders of `profile` created in order under `engine` and `seed`; `None` for none
+/// picked.
 fn pick(profile: &str, count: usize, engine: XrayEngine, seed: u64) -> Vec<Option<String>> {
   let characters: Characters = characters();
   let hooks: HookRegistry = hooks();

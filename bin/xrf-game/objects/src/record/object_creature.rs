@@ -1,10 +1,10 @@
 use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 
-/// A creature's row in the creatures table: what is alive about a stalker, a monster or the actor.
+/// Creature row for stalkers, monsters and the actor.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ObjectCreature {
-  /// From 0, dead, to 1. A dead creature stays online (`CSE_ALifeCreatureAbstract::can_switch_offline`).
+  /// Health from 0, dead, to 1; dead creatures stay online (`CSE_ALifeCreatureAbstract::can_switch_offline`).
   pub health: f32,
 }
 

@@ -3,9 +3,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum GameWindowMode {
-  /// A framed window the player can move and resize, at the settings' size.
+  /// Framed, movable and resizable window at the configured size.
   Windowed,
-  /// Borderless over the whole display, at the display's own mode.
+  /// Borderless over the whole display at its mode.
   #[default]
   Fullscreen,
 }

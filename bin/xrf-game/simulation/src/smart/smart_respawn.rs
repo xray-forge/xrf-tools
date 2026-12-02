@@ -1,7 +1,7 @@
 use xrf_game_config::Condlist;
 
-/// One way a smart terrain respawns (a line of its `respawn_params` section, a section of its own): the squads it
-/// draws from and how many it keeps at most (`spawn_squads`, `spawn_num`, a condlist picking the number).
+/// Smart terrain respawn rule from a `respawn_params` line's section: squads to draw from (`spawn_squads`) and the
+/// maximum kept (`spawn_num`, a condlist).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SmartRespawn {
   pub section: String,

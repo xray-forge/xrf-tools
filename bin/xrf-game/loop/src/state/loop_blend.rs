@@ -1,6 +1,6 @@
-/// A published value presentation draws between two ticks.
+/// Published value presentation interpolates between ticks.
 pub trait LoopBlend {
-  /// The value `alpha` of the way from this one to `next`, `0` this one and `1` the next.
+  /// Returns the value at `alpha` from this one (`0`) to `next` (`1`).
   #[must_use]
   fn blend(&self, next: &Self, alpha: f32) -> Self;
 }

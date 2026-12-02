@@ -11,30 +11,19 @@ use crate::settings::alife_settings::AlifeSettings;
 use crate::switch::alife_switch_direction::AlifeSwitchDirection;
 use crate::switch::alife_switch_report::AlifeSwitchReport;
 
-/// Which objects are online: X-Ray's switch (`CALifeSwitchManager`, `xrGame/alife_switch_manager.cpp`), kept to its
-/// rules and nothing of its stalls.
-///
-/// Kept: one sweep weighs every object of the current level that nothing holds, in id order (the registry's level
-/// index); an offline one goes online within the online distance of the actor, an online one offline beyond the
-/// offline distance (the gap between them keeps an object at the edge from flapping); one that may go online but not
-/// offline goes online wherever it stands, one that may go offline but not online goes offline, one that may do
-/// neither stays as it is; what an object holds goes with it; a squad goes by its nearest member and takes its members
-/// with it, a squad with none staying as it is (`CSE_ALifeOnlineOfflineGroup`). Whether an object may go online or
-/// offline is asked of the hook registry (`alife.can_switch_online`, `alife.can_switch_offline`), and each object that
-/// switches is told as an event (`alife.on_switched`).
-///
-/// Not carried over: X-Ray builds the whole client object as it switches one online (`Process_spawn`, on the main
-/// thread), which stalls a frame when many come at once. Here going online is a row in the registry's online table;
-/// what an online object needs is the business of the systems that read the table, off this step.
+/// Online switch following X-Ray's rules (`CALifeSwitchManager`). One sweep weighs every unheld object of the current
+/// level in id order: offline objects within the online distance go online, online ones beyond the offline distance go
+/// offline. Guards (`alife.can_switch_online`, `alife.can_switch_offline`) can force or block a direction; held objects
+/// follow their holder, and squads follow their nearest member (`CSE_ALifeOnlineOfflineGroup`). Each switch fires
+/// `alife.on_switched`. Going online only sets a registry row; other systems build what online objects need.
 pub struct AlifeSwitch;
 
 impl AlifeSwitch {
-  /// Sweeps the objects on `level` once around the `actor`, in the engine's space, at `tick`, telling each object that
-  /// switches to `events`.
+  /// Sweeps `level` once around the engine-space `actor` at `tick`, sending each switch to `events`.
   ///
   /// # Errors
   ///
-  /// Returns a not found error where a guard of the switch is not registered.
+  /// Returns a not found error when a switch guard is not registered.
   pub fn sweep(
     objects: &mut ObjectRegistry,
     hooks: &HookRegistry,
@@ -124,8 +113,8 @@ impl AlifeSwitch {
     Ok(report)
   }
 
-  /// Which way an object switches, none where it stays as it is, by whether it is online, whether it may go online
-  /// and offline as it stands, and where it stands against the two distances (`CALifeSwitchManager::switch_object`).
+  /// Decides an object's switch direction, if any, from its state, its guards and its distance
+  /// (`CALifeSwitchManager::switch_object`).
   fn decide(
     is_online: bool,
     can_switch_online: bool,

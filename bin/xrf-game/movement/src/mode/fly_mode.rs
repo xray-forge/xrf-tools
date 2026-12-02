@@ -7,13 +7,13 @@ use crate::camera::movement_camera::MovementCamera;
 use crate::input::movement_action::MovementAction;
 use crate::input::movement_input_state::MovementInputState;
 
-/// A free camera, as a spectator flies: it faces as presentation turned it, forward and back fly where it looks,
-/// sideways along its right, up and down straight up and down, through everything.
+/// Free spectator camera that flies through everything: forward and back along the view, sideways along its right, up
+/// and down vertically.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FlyMode {
-  /// Metres a second.
+  /// Speed in metres per second.
   pub speed: f32,
-  /// What the speed is multiplied by while the accel action is held.
+  /// Speed multiplier while accel is held.
   pub boost: f32,
 }
 
@@ -36,8 +36,8 @@ impl StateDigest for FlyMode {
 }
 
 impl FlyMode {
-  /// Flies `camera` where it faces by what is held for `step`. Motion with nothing changed is a straight line, so one
-  /// long step flies as far as many short ones: presentation's free camera flies by this rule from its last change.
+  /// Flies `camera` for `step` by the held input. Unchanged input moves in a straight line, so one long step equals
+  /// many short ones; presentation's free camera relies on this.
   pub fn step(&self, camera: &mut MovementCamera, input: &MovementInputState, step: Duration) {
     let forward: f32 = input.get_axis(MovementAction::Forward, MovementAction::Back);
     let strafe: f32 = input.get_axis(MovementAction::Right, MovementAction::Left);

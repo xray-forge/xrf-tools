@@ -1,17 +1,17 @@
-/// What one sweep of the switch did.
+/// Result of one switch sweep.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AlifeSwitchReport {
-  /// The tick it swept at, none before the first sweep or while the switch rests.
+  /// Sweep tick; `None` before the first sweep or while the switch rests.
   pub tick: Option<u64>,
-  /// Objects of the level it weighed.
+  /// Level objects weighed.
   pub swept: usize,
-  /// Objects it brought online, and took offline, children aside.
+  /// Objects brought online, excluding children; `went_offline` counts the reverse.
   pub went_online: usize,
   pub went_offline: usize,
 }
 
 impl AlifeSwitchReport {
-  /// The sweep as a line, with the tick it ran at.
+  /// Describes the sweep as a line with its tick.
   pub fn describe(&self) -> String {
     match self.tick {
       Some(tick) => format!(

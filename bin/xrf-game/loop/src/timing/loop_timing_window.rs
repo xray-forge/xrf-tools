@@ -6,24 +6,23 @@ use crate::timing::loop_timing::LoopTiming;
 use crate::timing::loop_timing_sums::LoopTimingSums;
 use crate::timing::loop_timings::LoopTimings;
 
-/// What the loop's thread keeps of its ticks' times: each tick's written as the latest at once, and summed over a
-/// window of a second's ticks (`LoopTimingSums`), whose end makes each mean and worst and the late count what it
-/// publishes until the next window ends. Recording a tick allocates nothing.
+/// Loop thread tick time aggregation: each tick's times become the latest at once and are summed over a one-second
+/// window (`LoopTimingSums`), whose end publishes means, worsts and the late count. Recording allocates nothing.
 #[derive(Clone, Debug)]
 pub(crate) struct LoopTimingWindow {
-  /// The ticks a window holds.
+  /// Ticks per window.
   length: u32,
-  /// The window running's sums of the tick, the step, the state's spans and the frame, in their published order.
+  /// Running sums of tick, step, spans and frame, in published order.
   spans: LoopTimingSums,
   lateness: LoopTimingSums,
-  /// The window running's ticks that began late by more than a tick's length.
+  /// Ticks in the running window that began more than a tick late.
   late: u32,
-  /// What is published.
+  /// Published timings.
   timings: LoopTimings,
 }
 
 impl LoopTimingWindow {
-  /// The window of a loop ticking every `step` whose state names `spans`, as long as the ticks of a second, at least one.
+  /// Creates a one-second window, at least one tick, for a loop with step `step` and state spans `spans`.
   pub(crate) fn new(spans: &[LoopSpan], step: Duration) -> Self {
     debug_assert!(
       spans.iter().enumerate().all(|(index, span)| span.get_index() == index),
@@ -55,12 +54,12 @@ impl LoopTimingWindow {
     }
   }
 
-  /// What it publishes: the latest tick's times, and the last whole window's means, worsts and late count.
+  /// Returns the published timings: latest tick times, and the last full window's means, worsts and late count.
   pub(crate) fn get_timings(&self) -> &LoopTimings {
     &self.timings
   }
 
-  /// Takes one tick's `times`, ending the window where it is the window's last.
+  /// Records one tick's `times`, ending the window on its last tick.
   pub(crate) fn record(&mut self, times: &LoopTickTimes) {
     self.spans.record(
       &mut self.timings.spans,
@@ -83,7 +82,7 @@ impl LoopTimingWindow {
     }
   }
 
-  /// Publishes the window running's means, worsts and late count, and starts the next.
+  /// Publishes the running window's means, worsts and late count, and starts the next.
   fn end(&mut self) {
     self.timings.window = self.spans.end(&mut self.timings.spans);
     self.lateness.end(std::slice::from_mut(&mut self.timings.lateness));

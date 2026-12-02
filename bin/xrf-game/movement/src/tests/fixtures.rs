@@ -2,12 +2,12 @@ use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, 
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-/// The player's id in `objects()`.
+/// Returns the player id in `objects()`.
 pub(crate) fn player_id() -> ObjectId {
   ObjectId::of_index(0)
 }
 
-/// A registry holding the player's record as a new game holds it, at the origin, at `player_id()`.
+/// Creates a registry with a new game's player record at the origin, at `player_id()`.
 pub(crate) fn objects() -> ObjectRegistry {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let player: Option<ObjectId> = objects.create(
@@ -31,7 +31,7 @@ pub(crate) fn objects() -> ObjectRegistry {
   objects
 }
 
-/// One change of a value a digest test makes, named for the field it changes.
+/// Named value change for digest tests.
 pub(crate) struct DigestChange<T> {
   name: &'static str,
   change: fn(&mut T),
@@ -43,7 +43,7 @@ impl<T> DigestChange<T> {
   }
 }
 
-/// Asserts that each change of `base` digests apart from it.
+/// Asserts that each change of `base` changes its digest.
 pub(crate) fn assert_each_change_digests_apart<T: StateDigest + Clone>(base: &T, changes: &[DigestChange<T>]) {
   let digest: u64 = StateHasher::hash_of(base);
 
@@ -60,7 +60,7 @@ pub(crate) fn assert_each_change_digests_apart<T: StateDigest + Clone>(base: &T,
   }
 }
 
-/// Where the player stands in `objects`.
+/// Returns the player position in `objects`.
 pub(crate) fn player_position(objects: &ObjectRegistry) -> Vec3 {
   objects.get_place(player_id()).expect("the player's place").position
 }

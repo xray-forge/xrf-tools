@@ -1,14 +1,13 @@
-/// A line entered into the console: the name of a command or variable, then what follows it, trimmed; a list's commas
-/// and spaces kept as written.
+/// Entered console line: a command or variable name, then the trimmed rest, with list commas and spaces kept.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ConsoleLine<'a> {
   pub name: &'a str,
-  /// What follows the name, none where nothing does.
+  /// Text after the name, if any.
   pub argument: Option<&'a str>,
 }
 
 impl<'a> ConsoleLine<'a> {
-  /// The line `text` enters, none for a blank one.
+  /// Parses `text`; `None` when blank.
   pub fn parse(text: &'a str) -> Option<Self> {
     let text: &str = text.trim();
 

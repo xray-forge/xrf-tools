@@ -7,7 +7,7 @@ fn code(name: &str) -> Option<u16> {
   PlatformScancode::from_name(name).map(|scancode| scancode.0)
 }
 
-/// Every Rust file under `directory` outside a `tests` folder, gathered into `files`.
+/// Collects every Rust file under `directory` outside `tests` folders into `files`.
 fn gather_sources(directory: &Path, files: &mut Vec<PathBuf>) {
   for entry in fs::read_dir(directory).expect("a source folder").filter_map(Result::ok) {
     let path: PathBuf = entry.path();

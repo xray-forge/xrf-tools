@@ -5,35 +5,35 @@ use crate::event::platform_pointer::PlatformPointer;
 use crate::event::platform_scancode::PlatformScancode;
 use crate::window::platform_size::PlatformSize;
 
-/// What happened. Pointer positions are in the window's logical units from its top-left corner; motion is the device's
-/// own, unaccelerated where the cursor is grabbed.
+/// Event kind. Pointer positions are in window logical units from the top left; motion is raw device motion,
+/// unaccelerated while the cursor is grabbed.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PlatformEventKind {
-  /// The window's close button or the system asked the game to quit.
+  /// Window close or system quit request.
   Quit,
-  /// The window's drawable area is now `size` device pixels.
+  /// Drawable area resized to `size` device pixels.
   Resized {
     size: PlatformSize,
   },
-  /// The window shows nothing now, minimised or hidden, or shows again.
+  /// Window hidden or minimised, or shown again.
   Shown {
     is_shown: bool,
   },
   Focused {
     is_focused: bool,
   },
-  /// A key by its physical place on the keyboard, whatever the layout prints on it.
+  /// Key by physical position, regardless of layout.
   Key {
     scancode: PlatformScancode,
     is_down: bool,
     is_repeat: bool,
   },
-  /// Text typed while the window accepts text, after the layout and any input method.
+  /// Typed text while text input is on, after layout and input method.
   Text {
     text: String,
   },
-  /// The mouse moved by `dx` and `dy`, the pointer now at `position`; none where the motion names no place, as an
-  /// agent's turn of the camera, which leaves the pointer where it was rather than at the window's corner.
+  /// Mouse moved by `dx` and `dy`, with the pointer at `position`; `None` for motion without a position, such as an
+  /// agent's camera turn, which leaves the pointer in place.
   MouseMoved {
     position: Option<PlatformPointer>,
     dx: f32,
@@ -45,12 +45,12 @@ pub enum PlatformEventKind {
     x: f32,
     y: f32,
   },
-  /// A wheel's turn, in notches: up and right are positive.
+  /// Wheel turn in notches; up and right are positive.
   MouseWheel {
     dx: f32,
     dy: f32,
   },
-  /// A gamepad was connected; `gamepad` names it in its later events until it is removed.
+  /// Gamepad connected; `gamepad` identifies it until removal.
   GamepadAdded {
     gamepad: u32,
   },
@@ -62,7 +62,7 @@ pub enum PlatformEventKind {
     button: PlatformGamepadButton,
     is_down: bool,
   },
-  /// An axis moved, to -1 to 1 for a stick and 0 to 1 for a trigger.
+  /// Axis moved: -1 to 1 for sticks, 0 to 1 for triggers.
   GamepadAxis {
     gamepad: u32,
     axis: PlatformGamepadAxis,

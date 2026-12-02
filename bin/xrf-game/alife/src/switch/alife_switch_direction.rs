@@ -1,4 +1,4 @@
-/// Which way an object switches.
+/// Switch direction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AlifeSwitchDirection {
   Online,

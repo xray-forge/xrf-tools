@@ -1,4 +1,4 @@
-/// What a new game's start created: how many squads and members, and what it could not create, one line each.
+/// New game start result: squad and member counts, and one line per failure.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SimulationStartReport {
   pub squads: usize,

@@ -3,14 +3,14 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::platform_waker::PlatformWaker;
 
-/// A waker whose wakes reach a count of the events pushed, in place of the platform's queue.
+/// Waker counting pushed events instead of using the platform queue.
 struct Counted {
   waker: PlatformWaker,
   pushed: Arc<AtomicU32>,
 }
 
 impl Counted {
-  /// A waker a platform took, every push succeeding.
+  /// Creates an attached waker whose pushes always succeed.
   fn attach() -> Self {
     let counted: Self = Self {
       waker: PlatformWaker::default(),

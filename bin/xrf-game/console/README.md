@@ -1,49 +1,49 @@
 # xrf-game-console
 
-The game's console: the commands and variables a line typed runs, as X-Ray's console runs them. The developer layer's
-drawer and the bridge's `game_console` tool enter lines through the same registry, so an agent does what a player
-types.
+The game console: commands and variables run by typed lines, as in X-Ray's console. The developer layer's drawer and
+the bridge's `game_console` tool use the same registry, so an agent does exactly what a player types.
 
-- `ConsoleRegistry<F>` holds the commands (`ConsoleCommand::new`: a name, how it is written, what it does, and the
-  closure that runs it, `ConsoleRun`) over the contexts of a family `F` (`ConsoleFamily`: `Context<'a>` is the
-  program's state borrowed for `'a`, so the program lends its console what it owns for one line at a time and the
-  registry keeps none; a context that owns its variables is its own family, `type Context<'a> = Self`). A command is
-  higher-ranked over the borrow, so its closure names the context's type in full (`|state: &mut GameConsoleState<'_>,
-  _|`); one that leaves it unnamed does not infer. `register` is its hook point: a system, and later a script, adds a
-  command there, the closure carrying what it needs, and one registered under a name already taken, `help` and `list`
-  included, overrides it, which it logs once. `execute(context, line)` runs a line
-  (`ConsoleLine`: a name, then what follows it): a command by its name; a variable's name alone shows it, with a value
-  sets it; `help` lists the commands and `list [part]` the variables. An unknown name fails, suggesting variables
-  whose name holds it. `help <name>` says how a command is written with the values each of its words takes, a
-  variable's value with what the context knows of it (`ConsoleContext::describe_variable`), or a group's count, and
-  refuses a name that is none, offering the three nearest by edit distance. `complete(context, line)` gives what a line
-  may become (`ConsoleCompletion`): the name typed completed as far as every name it may still be shares, a space after
-  one that is whole, as Tab completes it, and the choices left (`ConsoleChoice`, with the line taking it makes), each to
-  its next dot with a hint, as a suggestion list shows them: `view.s` offers `view.shadows.` (16 variables),
-  `view.sun_shafts.` and `view.sun_tint` (= 0.0). Past the name a word completes by the same rule from the values of
-  the command's argument in that place (`ConsoleArgument`, a name and its `ConsoleValue`s, added to a command by
-  `with_argument` from the list it parses the word by), and `help`'s word from the names again, so help, completion
-  and the command take one list.
-- `ConsoleContext` is what the context gives the registry: its variables (`ConsoleVariable`, a name and a value as
-  text) and how one is set. The game's variables are its settings, by their dotted paths.
-- `ConsoleAnswer` is what a line answers: the lines shown, and whether it failed, which the bridge reports as an error.
-  A command answers with a `ConsoleReply`: `Now`, or `Later` with a `Pending<ConsoleAnswer>` (`ConsoleReply::later`),
-  a channel the asked thing replies on and a function describing the reply as lines, which whoever ran the line polls
-  (`ConsoleReply::try_answer(now)`) and never waits on; a reply that can never come answers `ConsoleReply::LOST`, and
-  one past a deadline its runner set answers that deadline's reason. A command written to answer a `ConsoleAnswer` is
-  taken as `Now`. `help`, `list` and the variables answer at once; `help` and completion show a command that answers
-  later as any other.
-- `Pending<T>` is every "asked another thread, answered later" of the game: a receiver, a mapping of its one reply to
-  the asker's answer, a reason it answers once nothing can reply, and an optional deadline with its own reason
-  (`until`), polled by `try_take(now)`. It lives here, the lowest crate the game and the console share, so neither
-  depends on the other for it; the game's reads of the loop, the bridge's captures and the inspector's pick use it too.
+## Registry
 
-It depends on nothing of the game but the `log` facade: the game builds its registry and lends it its context, the
-settings store play owns, the running game's loop and where a line's asks go, for each line. The game's own commands
-are put in by one registrar a system (`game/src/console/commands/`: `GamePlayCommands`, `GameSettingsCommands`,
-`GameMovementCommands`, `GameAlifeCommands`, `GameWeatherCommands`), each `register(&mut registry)` called as the game's console is made. They
-change a system only by sending its `GameCommand` through the game loop, so the change is recorded, and read one only
-by a read the loop runs between ticks (the game's `GameRead`, `game/src/read/`), so the console knows no system.
+`ConsoleRegistry<F>` holds commands over contexts of family `F`.
+
+- `ConsoleFamily::Context<'a>` is the program state borrowed for `'a`, so the program lends its state for one line at a
+  time and the registry keeps none. A context that owns its variables is its own family: `type Context<'a> = Self`.
+- `ConsoleCommand::new` takes a name, usage, help text and a `ConsoleRun` closure. Closures must name the context type
+  in full, such as `|state: &mut GameConsoleState<'_>, _|`, because they work for every borrow.
+- `register` is the hook point where systems, and later scripts, add commands. Registering an existing name, including
+  `help` and `list`, overrides it and logs once.
+- `execute(context, line)` runs a `ConsoleLine`: a command by name, a variable name to show it, or a name and value to
+  set it. `help` lists commands and `list [part]` lists variables. Unknown names fail with suggested variables.
+- `help <name>` shows a command's usage and argument values, a variable's value and description
+  (`ConsoleContext::describe_variable`), or a group's size. Unknown names get the three nearest names by edit distance.
+- `complete(context, line)` returns a `ConsoleCompletion` as Tab does: the line extended to the choices' common prefix,
+  and `ConsoleChoice`s up to their next dot with hints. For example, `view.s` offers `view.shadows.` (16 variables),
+  `view.sun_shafts.` and `view.sun_tint` (= 0.0).
+- After the name, words complete from the command's `ConsoleArgument` values at that position, added with
+  `with_argument` from the list the command parses. `help` completes names. Help, completion and parsing therefore
+  share one list.
+
+## Context and answers
+
+- `ConsoleContext` provides the variables (`ConsoleVariable`: name and text value) and sets them. The game's variables
+  are its settings by dotted path.
+- `ConsoleAnswer` holds the shown lines and whether the line failed, which the bridge reports as an error.
+- Commands answer with a `ConsoleReply`: `Now`, or `Later` with a `Pending<ConsoleAnswer>` (`ConsoleReply::later`) that
+  the caller polls with `try_answer(now)` and never waits on. A reply that can never come answers
+  `ConsoleReply::LOST`; one past its deadline answers the deadline's reason. Commands returning a `ConsoleAnswer` count
+  as `Now`.
+- `Pending<T>` is the game's general "asked another thread, answered later": a receiver, a mapping of its single reply,
+  a lost reason, and an optional deadline (`until`), polled with `try_take(now)`. It lives here, the lowest crate the
+  game and console share. Loop reads, bridge captures and inspector picks use it too.
+
+## In the game
+
+The crate depends only on the `log` facade. The game builds the registry and lends it, per line, a context with the
+settings store, the running loop and the reply targets. Each system registers its commands through one registrar in
+`game/src/console/commands/` (`GamePlayCommands`, `GameSettingsCommands`, `GameMovementCommands`, `GameAlifeCommands`,
+`GameWeatherCommands`). Commands change systems only by sending a `GameCommand` through the loop, so changes are
+recorded, and read them only through loop reads between ticks (`GameRead`, `game/src/read/`).
 
 ## Checks
 

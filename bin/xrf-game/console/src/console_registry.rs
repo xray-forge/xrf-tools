@@ -13,14 +13,12 @@ use crate::console_reply::ConsoleReply;
 use crate::console_value::ConsoleValue;
 use crate::console_variable::ConsoleVariable;
 
-/// The console's commands over the contexts of a family `F`, run by the line typed, as X-Ray's console runs them: a
-/// command's name and what follows it, a variable's name alone to show it, or with a value to set it. `help` and `list`
-/// are its own. It keeps no context: each line is run against one borrowed for that line, which owns the variables.
-///
-/// `register` is its hook point: any system, and later a script, adds a command there, and one registered under a name
-/// already taken, `help` and `list` included, overrides it.
+/// Console commands over contexts of family `F`, run by typed lines as X-Ray's console runs them: a command and its
+/// arguments, a variable name to show it, or a name and value to set it. `help` and `list` are built in. It holds no
+/// context; each line runs against one borrowed for it. `register` is the hook point for systems and scripts;
+/// registering an existing name, built-ins included, overrides it.
 pub struct ConsoleRegistry<F: ConsoleFamily> {
-  /// The commands registered, by name.
+  /// Registered commands by name.
   commands: BTreeMap<String, ConsoleCommand<F>>,
 }
 
@@ -33,29 +31,28 @@ impl<F: ConsoleFamily> Default for ConsoleRegistry<F> {
 }
 
 impl<F: ConsoleFamily> ConsoleRegistry<F> {
-  /// Lists the commands and how variables are used; with a name, says what that command or variable takes.
+  /// Lists commands and variable usage; with a name, describes it.
   pub const HELP: &'static str = "help";
 
-  /// Lists the variables, those whose name holds what follows it where something does.
+  /// Lists variables, filtered by the following text when given.
   pub const LIST: &'static str = "list";
 
-  /// How `help` is written, as `help` lists it.
+  /// `help` usage.
   const HELP_USAGE: &'static str = "[name]";
 
-  /// What `help` does, as `help` lists it and the suggestions hint it.
+  /// `help` description for listings and suggestions.
   const HELP_TEXT: &'static str = "the commands; with a command's or a variable's name, what it takes";
 
-  /// How `list` is written and what it does, as `help` lists it and the suggestions hint it.
+  /// `list` usage and description for listings and suggestions.
   const LIST_TEXT: &'static str = "[part] - the variables, those whose name holds part";
 
-  /// How many variables an unknown name suggests.
+  /// Number of variables suggested for an unknown name.
   const SUGGESTED: usize = 5;
 
-  /// How many of the nearest names `help` offers for a name that is none.
+  /// Number of nearest names `help` offers for an unknown name.
   const NEAREST: usize = 3;
 
-  /// Adds `command`, overriding one registered under its name before, answering it. An override, of a command or of
-  /// `help` or `list`, is logged once, so a mod's command taking the place of another is seen.
+  /// Adds `command`, returning any command it overrides. Overrides, including of `help` and `list`, are logged once.
   pub fn register(&mut self, command: ConsoleCommand<F>) -> Option<ConsoleCommand<F>> {
     let name: String = command.name.clone();
     let replaced: Option<ConsoleCommand<F>> = self.commands.insert(name.clone(), command);
@@ -69,7 +66,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     replaced
   }
 
-  /// The registry with `command` added, as [`Self::register`] adds it.
+  /// Returns the registry with `command` added, as [`Self::register`] does.
   #[must_use]
   pub fn with(mut self, command: ConsoleCommand<F>) -> Self {
     self.register(command);
@@ -77,9 +74,8 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     self
   }
 
-  /// Runs the line `text` against `context`: a registered command first, then `help` and `list`, then a variable. A
-  /// blank line answers nothing; a name that is none of them fails, suggesting variables whose name holds it. Only a
-  /// command may answer later; the rest answer at once.
+  /// Runs `text` against `context`: a registered command first, then `help` and `list`, then a variable. Blank lines
+  /// answer nothing; unknown names fail with suggested variables. Only commands may answer later.
   pub fn execute(&self, context: &mut F::Context<'_>, text: &str) -> ConsoleReply {
     match ConsoleLine::parse(text) {
       Some(line) => match self.commands.get(line.name) {
@@ -90,7 +86,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     }
   }
 
-  /// Runs `line`, which names no registered command: `help`, `list`, or a variable.
+  /// Runs a line naming no registered command: `help`, `list` or a variable.
   fn execute_builtin(&self, context: &mut F::Context<'_>, line: ConsoleLine<'_>) -> ConsoleAnswer {
     if line.name == Self::HELP {
       return match line.argument {
@@ -130,11 +126,9 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     })
   }
 
-  /// Completes the line being typed, as Tab does. Its first word completes from every command and variable name: to
-  /// the longest start every name it may still be shares, then a space once one is left, every choice left taken to
-  /// its next dot. A later word completes by the same rule from the values the command's argument in that place takes,
-  /// in their own order, or for `help` from the names again; a word where the command takes no listed one, or that no
-  /// value starts, leaves the line as it is with no choice.
+  /// Completes a typed line as Tab does. The first word completes from command and variable names to the longest common
+  /// prefix, one dotted segment at a time, with a space once unique. Later words complete from the command's argument
+  /// values in list order, or names for `help`; otherwise the line is left unchanged.
   pub fn complete(&self, context: &F::Context<'_>, line: &str) -> ConsoleCompletion {
     let start: usize = line.len() - line.trim_start().len();
 
@@ -144,8 +138,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     }
   }
 
-  /// Completes the name `line` holds from `start` to its end, from every command and variable, what comes before it
-  /// kept.
+  /// Completes the name from `start` to the end of `line` from all commands and variables, keeping the prefix.
   fn complete_name(&self, context: &F::Context<'_>, line: &str, start: usize) -> ConsoleCompletion {
     let (before, typed): (&str, &str) = line.split_at(start);
 
@@ -200,8 +193,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     ConsoleCompletion { line, choices }
   }
 
-  /// Completes the word `line` ends with, past the command `name` it starts with: a value of the command's argument in
-  /// that place, or a name for `help`.
+  /// Completes the last word after command `name`: an argument value at that position, or a name for `help`.
   fn complete_argument(&self, context: &F::Context<'_>, line: &str, name: &str) -> ConsoleCompletion {
     let typed: usize = line
       .chars()
@@ -253,7 +245,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     }
   }
 
-  /// `line` left as it is, with no choice.
+  /// Returns `line` unchanged with no choices.
   fn leave(line: &str) -> ConsoleCompletion {
     ConsoleCompletion {
       line: line.to_owned(),
@@ -261,7 +253,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     }
   }
 
-  /// How many bytes every one of `names` starts with alike, cut on a whole character; none for no names.
+  /// Returns the byte length of the common prefix of `names`, cut on a character boundary; zero for none.
   fn measure_shared(names: &[&str]) -> usize {
     let Some(first) = names.first() else {
       return 0;
@@ -283,7 +275,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     shared
   }
 
-  /// The hint beside the choice `name`: how many of `names` a group holds, a variable's value, or a command's use.
+  /// Returns the hint for choice `name`: a group's size, a variable's value, or a command's usage.
   fn describe_choice(&self, name: &str, names: &[&str], variables: &[ConsoleVariable]) -> String {
     if name.ends_with('.') {
       let count: usize = names.iter().filter(|other| other.starts_with(name)).count();
@@ -303,14 +295,14 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     }
   }
 
-  /// `help` and `list`, those no registered command overrides.
+  /// Lists the built-ins no command overrides.
   fn list_builtins(&self) -> impl Iterator<Item = &str> {
     [Self::HELP, Self::LIST]
       .into_iter()
       .filter(|name| !self.commands.contains_key(*name))
   }
 
-  /// The line `help` lists for the built-in `name`, as it is written and what it does.
+  /// Formats built-in `name`'s `help` line.
   fn describe_builtin(name: &str) -> String {
     if name == Self::HELP {
       format!("{} {} - {}", Self::HELP, Self::HELP_USAGE, Self::HELP_TEXT)
@@ -319,7 +311,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     }
   }
 
-  /// `help`'s lines: every command with how it is written and what it does, then how variables are used.
+  /// Returns `help`'s lines: every command's usage and description, then variable usage.
   fn describe(&self) -> Vec<String> {
     let mut lines: Vec<String> = self.list_builtins().map(Self::describe_builtin).collect();
 
@@ -329,9 +321,8 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     lines
   }
 
-  /// `help <asked>`'s lines: a command's use and the lists its words come from, a variable's value and what the
-  /// context knows of it, or a group's count of variables; refused for a second word, and for a name that is none of
-  /// them, offering the nearest names.
+  /// Returns `help <asked>`'s lines: a command's usage and argument lists, a variable's value and description, or a
+  /// group's size. Refuses extra words and unknown names, offering the nearest names.
   fn describe_name(&self, context: &F::Context<'_>, asked: &str) -> ConsoleAnswer {
     let mut words: SplitWhitespace<'_> = asked.split_whitespace();
     let name: &str = words.next().unwrap_or_default();
@@ -380,8 +371,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     ))
   }
 
-  /// The names nearest `name` by how many characters it takes to change one into the other, the nearest first and
-  /// ties in name order, every command and variable among them.
+  /// Returns the command and variable names nearest `name` by edit distance, nearest first, ties by name.
   fn find_nearest<'a>(&'a self, name: &str, variables: &'a [ConsoleVariable]) -> Vec<&'a str> {
     let mut names: Vec<&str> = self
       .list_builtins()
@@ -399,8 +389,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     names
   }
 
-  /// How many characters one of `left` and `right` takes to change into the other, each put in, taken out or replaced
-  /// (Levenshtein's distance).
+  /// Returns the Levenshtein distance between `left` and `right`.
   fn measure_distance(left: &str, right: &str) -> usize {
     let right: Vec<char> = right.chars().collect();
     let mut row: Vec<usize> = (0..=right.len()).collect();
@@ -422,7 +411,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     row[right.len()]
   }
 
-  /// `command` as `help` lists it: its name, how it is written, and what it does.
+  /// Formats `command`'s `help` line: name, usage and description.
   fn format_command(command: &ConsoleCommand<F>) -> String {
     if command.usage.is_empty() {
       format!("{} - {}", command.name, command.help)
@@ -431,7 +420,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     }
   }
 
-  /// `list`'s lines: the variables whose name holds `part`, every one for none.
+  /// Returns `list`'s lines: variables whose name contains `part`, or all.
   fn list(context: &F::Context<'_>, part: &str) -> ConsoleAnswer {
     let lines: Vec<String> = context
       .list_variables()
@@ -447,7 +436,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// `variable` as the console shows it: `name = value`.
+  /// Formats `variable` as `name = value`.
   fn format_variable(variable: &ConsoleVariable) -> String {
     format!("{} = {}", variable.name, variable.value)
   }

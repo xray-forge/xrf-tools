@@ -7,9 +7,8 @@ use crate::graph::game_graph_level::GameGraphLevel;
 use crate::graph::game_vertex::GameVertex;
 use crate::id::game_vertex_id::GameVertexId;
 
-/// The game graph (`CGameGraph`, `xrAICore/Navigation/game_graph.h`): a few thousand vertices over every level, joined
-/// by edges, the map offline objects walk while the level graph's nodes are only loaded for the level the actor is on.
-/// The game's own type, read once from the spawn's graph chunk; it never changes during a game.
+/// Game graph (`CGameGraph`): a few thousand vertices over every level, joined by edges, which offline objects walk.
+/// Read once from the spawn's graph chunk and never changed.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GameGraph {
   levels: Vec<GameGraphLevel>,
@@ -18,12 +17,12 @@ pub struct GameGraph {
 }
 
 impl GameGraph {
-  /// The graph a spawn's graph chunk holds; its cross tables, which map a level's nodes to vertices, are not kept.
+  /// Reads the graph from a spawn's graph chunk, without the cross tables.
   ///
   /// # Errors
   ///
-  /// Returns an error when a vertex's edges lie off the edge table, or the graph holds more vertices than a sixteen-bit
-  /// id names.
+  /// Returns an error when a vertex's edges lie outside the edge table or there are more vertices than 16-bit ids
+  /// allow.
   pub fn of_spawn(graphs: &SpawnGraphsChunk) -> XrfResult<Self> {
     if graphs.vertices.len() > usize::from(u16::MAX) {
       return Err(XrfError::new_invalid_error(format!(
@@ -68,12 +67,12 @@ impl GameGraph {
     &self.levels
   }
 
-  /// The level named `name`, case aside.
+  /// Finds level `name`, ignoring case.
   pub fn find_level(&self, name: &str) -> Option<&GameGraphLevel> {
     self.levels.iter().find(|level| level.name.eq_ignore_ascii_case(name))
   }
 
-  /// How many vertices it holds.
+  /// Returns the vertex count.
   pub fn len(&self) -> usize {
     self.vertices.len()
   }
@@ -82,7 +81,7 @@ impl GameGraph {
     self.vertices.is_empty()
   }
 
-  /// How many edges it holds, each direction counted.
+  /// Returns the edge count, each direction counted.
   pub fn count_edges(&self) -> usize {
     self.edges.len()
   }
@@ -91,7 +90,7 @@ impl GameGraph {
     self.vertices.get(id.get_index())
   }
 
-  /// The edges leaving `id`, none for a vertex it lacks.
+  /// Returns the edges leaving `id`; empty for an unknown vertex.
   pub fn get_edges(&self, id: GameVertexId) -> &[GameEdge] {
     self.get_vertex(id).map_or(&[], |vertex| {
       let first: usize = vertex.first_edge as usize;
@@ -103,8 +102,8 @@ impl GameGraph {
     })
   }
 
-  /// The straight-line distance between two vertices' game points, which the simulation weighs targets by
-  /// (`utils.graph_distance`); none for a vertex it lacks.
+  /// Returns the straight-line distance between two vertices' game points (`utils.graph_distance`); `None` for an
+  /// unknown vertex.
   pub fn get_distance(&self, from: GameVertexId, to: GameVertexId) -> Option<f32> {
     let from: Vec3 = self.get_vertex(from)?.game_point;
     let to: Vec3 = self.get_vertex(to)?.game_point;

@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 use xrf_game_objects::{StateDigest, StateHasher};
 use xrf_math::glam::{EulerRot, Quat, Vec3};
 
-/// Which way a camera faces, as a turn and a pitch with no roll, in the engine's space: yaw turns from `+z` towards `+x`,
-/// pitch lowers the view, both in radians.
+/// Camera heading in engine space as yaw and pitch, no roll, in radians: yaw turns from `+z` towards `+x`, pitch lowers
+/// the view.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MovementHeading {
   pub yaw: f32,
@@ -22,10 +22,10 @@ impl StateDigest for MovementHeading {
 }
 
 impl MovementHeading {
-  /// Just short of straight up or down, so the view never flips over the horizon.
+  /// Pitch limit just short of vertical, so the view never flips.
   pub const MOST_PITCH: f32 = FRAC_PI_2 - 0.001;
 
-  /// The heading of a direction; none given faces `+z`.
+  /// Returns the heading of `direction`; a zero vector faces `+z`.
   pub fn of(direction: Vec3) -> Self {
     let direction: Vec3 = direction.normalize_or(Vec3::Z);
 
@@ -36,7 +36,7 @@ impl MovementHeading {
     }
   }
 
-  /// This heading turned by `yaw` and pitched by `pitch`, the pitch held short of straight up or down.
+  /// Returns the heading turned by `yaw` and `pitch`, with pitch clamped short of vertical.
   pub fn turned(self, yaw: f32, pitch: f32) -> Self {
     Self {
       yaw: self.yaw + yaw,

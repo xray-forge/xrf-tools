@@ -2,12 +2,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::game_binding_settings::GameBindingSettings;
 
-/// How the player's input reads: how far the mouse turns the look, and the keys bound in place of the tree's own, each
-/// action's main key (`bind`) and its second (`bind_sec`), as X-Ray binds them.
+/// Player input settings: mouse sensitivity and key overrides, each action's main (`bind`) and second (`bind_sec`) key
+/// as X-Ray binds them.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameInputSettings {
-  /// Radians a count of the mouse turns the look by, in X-Ray's `mouse_sens` place.
+  /// Look turn in radians per mouse count, in place of X-Ray's `mouse_sens`.
   pub sensitivity: f32,
   pub bindings: GameBindingSettings,
   pub bindings_secondary: GameBindingSettings,
@@ -24,13 +24,13 @@ impl Default for GameInputSettings {
 }
 
 impl GameInputSettings {
-  /// The sensitivity the game starts with: 0.0025 rad a count.
+  /// Default sensitivity: 0.0025 rad per count.
   pub const SENSITIVITY: f32 = 0.0025;
 
-  /// The bounds the sensitivity is held to: some turn, and at most a tenth of a radian a count.
+  /// Sensitivity bounds: above zero, at most 0.1 rad per count.
   const SENSITIVITY_BOUNDS: [f32; 2] = [0.000_01, 0.1];
 
-  /// Holds the sensitivity to its bounds.
+  /// Clamps the sensitivity to its bounds.
   pub fn hold_to_bounds(&mut self) {
     let [lowest, highest] = Self::SENSITIVITY_BOUNDS;
 

@@ -1,17 +1,16 @@
 use crate::clipboard::platform_clipboard_access::PlatformClipboardAccess;
 
-/// The system's clipboard as the game uses it, on the main thread: read only when a paste asks, written when a copy
-/// does. A failure is logged once and not again until the clipboard answers again, so a clipboard that keeps refusing
-/// fills no log, reading and writing apart.
+/// System clipboard on the main thread, read on paste and written on copy. Read and write failures are each logged once
+/// until the clipboard works again.
 pub struct PlatformClipboard {
   access: Box<dyn PlatformClipboardAccess>,
-  /// Whether the last read, and the last write, failed and was logged.
+  /// Whether the last read failed and was logged; `is_write_failing` tracks writes.
   is_read_failing: bool,
   is_write_failing: bool,
 }
 
 impl PlatformClipboard {
-  /// The clipboard `access` reads and writes.
+  /// Creates a clipboard over `access`.
   pub fn new(access: Box<dyn PlatformClipboardAccess>) -> Self {
     Self {
       access,
@@ -20,7 +19,7 @@ impl PlatformClipboard {
     }
   }
 
-  /// The clipboard's text, none where it holds none or cannot be read.
+  /// Returns the clipboard text; `None` when empty or unreadable.
   pub fn read(&mut self) -> Option<String> {
     match self.access.read() {
       Ok(text) => {
@@ -38,7 +37,7 @@ impl PlatformClipboard {
     }
   }
 
-  /// Puts `text` on the clipboard, any NUL in it left out, as the clipboard's text cannot carry one.
+  /// Writes `text` to the clipboard, dropping NULs, which clipboard text cannot carry.
   pub fn write(&mut self, text: &str) {
     let text: String = text.replace('\0', "");
 

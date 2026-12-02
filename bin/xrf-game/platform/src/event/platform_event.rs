@@ -2,10 +2,10 @@ use std::time::Duration;
 
 use crate::event::platform_event_kind::PlatformEventKind;
 
-/// Something the window or a device did, stamped with when it happened.
+/// Window or device event with its timestamp.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlatformEvent {
-  /// When it happened, on SDL's clock: the time since the platform started, finer than the wait that read it.
+  /// Time on SDL's clock since platform start, finer than the wait that read it.
   pub at: Duration,
   pub kind: PlatformEventKind,
 }

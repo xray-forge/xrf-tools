@@ -2,26 +2,18 @@ use xrf_game_objects::{IdMap, ObjectId, ObjectRegistry, ObjectSchedule, StateDig
 
 use crate::schedule::alife_schedule_report::AlifeScheduleReport;
 
-/// Which offline objects A-Life updates, and in what order: X-Ray's schedule registry (`CALifeScheduleRegistry`,
-/// `xrGame/alife_schedule_registry.h`, walked by `CSafeMapIterator::update`, `xrGame/safe_map_iterator_inline.h`).
-///
-/// Kept: each update walks, in id order, the objects of every level that need updating
-/// ([`ObjectRegistry::needs_update`]), takes a fixed number of them (`objects_per_update`), and stops early rather than
-/// take one twice; the next update takes up after the last one taken. So with many objects each waits its turn, and
-/// the cadence the player sees of an offline squad is X-Ray's.
-///
-/// Not carried over: X-Ray keeps who needs updating as a list beside the objects, added to and taken from as they
-/// switch, die or join a squad, which falls out of step with them; here it is read from the registry's tables as the
-/// walk reaches each object. X-Ray's `mtALife` runs the whole update on another thread beside the scripts and the
-/// client; here it is a step of the loop's own thread, the same every run.
+/// Offline update order, following X-Ray's schedule registry (`CALifeScheduleRegistry`). Each update walks objects
+/// needing updates ([`ObjectRegistry::needs_update`]) in id order across levels, takes up to `objects_per_update`,
+/// never one twice, and resumes after the last taken. Unlike X-Ray, which keeps a separate list on another thread, it
+/// reads the registry during the walk on the loop thread.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AlifeSchedule {
-  /// Where the next update's walk starts.
+  /// Id the next walk starts at.
   next: ObjectId,
 }
 
 impl Default for AlifeSchedule {
-  /// A new game's, whose walk starts at the first id as X-Ray's starts at its registry's first object.
+  /// New game schedule, starting at the first id.
   fn default() -> Self {
     Self {
       next: ObjectId::of_index(0),
@@ -38,12 +30,12 @@ impl StateDigest for AlifeSchedule {
 }
 
 impl AlifeSchedule {
-  /// Where the next update's walk starts.
+  /// Returns the id the next walk starts at.
   pub fn get_next(&self) -> ObjectId {
     self.next
   }
 
-  /// Runs one update at `tick`: takes up to `count` objects that need updating and updates each offline.
+  /// Runs one update at `tick`, updating up to `count` due offline objects.
   pub fn update(&mut self, objects: &mut ObjectRegistry, count: usize, tick: u64) -> AlifeScheduleReport {
     let due: Vec<ObjectId> = self.take_due(objects, count);
     let schedules: &mut IdMap<ObjectSchedule> = objects.get_schedules_mut();
@@ -62,8 +54,7 @@ impl AlifeSchedule {
     }
   }
 
-  /// Takes up to `count` objects that need updating, in id order from where the last update stopped, wrapping round
-  /// once at most, and answers them in the order taken.
+  /// Takes up to `count` due objects in id order from the last stop, wrapping at most once, in the order taken.
   pub fn take_due(&mut self, objects: &ObjectRegistry, count: usize) -> Vec<ObjectId> {
     let schedules: &IdMap<ObjectSchedule> = objects.get_schedules();
     let next: ObjectId = self.next;

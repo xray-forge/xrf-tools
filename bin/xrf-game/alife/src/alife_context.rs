@@ -4,10 +4,8 @@ use xrf_math::glam::Vec3;
 
 use crate::events::alife_event::AlifeEvent;
 
-/// What the game's state hands A-Life each step: the object registry, which it switches objects online and offline in,
-/// the hook registry its switch asks and tells through, the graph level the actor is on (the level played now, none
-/// while it is on none the graph holds), where the actor stands in the engine's space, and where its events go once
-/// its hooks are told them.
+/// Per-step A-Life input: the object registry it switches, the hook registry, the actor's graph level (`None` off the
+/// graph), the actor's engine-space position, and the event destination.
 pub struct AlifeContext<'a> {
   pub objects: &'a mut ObjectRegistry,
   pub hooks: &'a HookRegistry,

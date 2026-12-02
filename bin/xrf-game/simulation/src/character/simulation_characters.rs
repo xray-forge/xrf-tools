@@ -9,13 +9,11 @@ use xrf_random::{RandomAddress, RandomStream};
 use crate::character::character_hooks::{CharacterChooser, CharacterHooks};
 use crate::character::character_pick::CharacterPick;
 
-/// Who each trader is: the specific character picked for it when it is created, as X-Ray's `STATE_Read` calls
-/// `CSE_ALifeTraderAbstract::specific_character` on a new object, through the hook registry's chooser, with the rank
-/// and reputation `set_specific_character` gives it. What it picks is the registry's state, so a pick is made once.
-///
-/// Every draw comes from the game's seed at a named domain and the trader's id (a profile's own range at the profile's
-/// index, as X-Ray draws it once when it loads the profile), so a pick is the same for the same seed whatever else
-/// draws. A pick made in id order uses the characters earlier picks gave out, as X-Ray's made in creation order.
+/// Assigns each new trader a specific character through the hook registry's chooser, as `STATE_Read` calls
+/// `specific_character`, with rank and reputation from `set_specific_character`. Picks are stored in the registry, so
+/// each happens once. Draws come from the game seed at a named domain and the trader's id (profile ranges at the
+/// profile index), so picks are stable per seed; id-order picks see earlier picks' used characters, as X-Ray's creation
+/// order does.
 pub struct SimulationCharacters<'a> {
   pub characters: &'a Characters,
   pub hooks: &'a HookRegistry,
@@ -30,8 +28,8 @@ impl SimulationCharacters<'_> {
   const PROFILE_RANK_DOMAIN: u64 = RandomAddress::domain("simulation.character.profile_rank");
   const PROFILE_REPUTATION_DOMAIN: u64 = RandomAddress::domain("simulation.character.profile_reputation");
 
-  /// Picks a character for every trader that has none, in id order, as a new game registers its spawn's objects;
-  /// answering an issue for each that picks none.
+  /// Picks a character for every trader without one, in id order, as a new game registers spawn objects; returns an
+  /// issue for each that picks none.
   pub fn pick_all(&self, objects: &mut ObjectRegistry) -> Vec<String> {
     let ids: Vec<ObjectId> = objects
       .get_traders()
@@ -43,9 +41,8 @@ impl SimulationCharacters<'_> {
     ids.into_iter().filter_map(|id| self.pick(objects, id).err()).collect()
   }
 
-  /// Picks the character of trader `id` where it has none; a trader whose spawn names one keeps it, uncounted, as
-  /// X-Ray's does. The error says why none is picked: a profile no list declares, one that picks none, or a pick
-  /// naming a character no file declares.
+  /// Picks trader `id`'s character when it has none; a spawn-named character is kept and not counted, as in X-Ray.
+  /// Errors name why none was picked: an undeclared profile, an empty pick, or an undeclared character.
   pub fn pick(&self, objects: &mut ObjectRegistry, id: ObjectId) -> Result<(), String> {
     let Some(trader) = objects.get_traders().get(id) else {
       return Ok(());
@@ -113,8 +110,7 @@ impl SimulationCharacters<'_> {
     Ok(())
   }
 
-  /// A value from `range` as `CRandom::randI(min, max)` draws one, from `min` up to `max`, never `max`; a single value
-  /// as it is.
+  /// Draws a value in `range` as `CRandom::randI(min, max)` does, `max` exclusive; a single value is returned as is.
   fn draw(&self, range: CharacterRange, domain: u64, entity: u64) -> i32 {
     if range.is_single() {
       return range.max;
@@ -128,7 +124,7 @@ impl SimulationCharacters<'_> {
     i32::try_from(i64::from(range.min) + step).unwrap_or(range.min)
   }
 
-  /// The address of a draw about `entity` in `domain`, at a new game's first step.
+  /// Returns the draw address for `entity` in `domain` at a new game's first step.
   fn address(domain: u64, entity: u64) -> RandomAddress {
     RandomAddress {
       domain,

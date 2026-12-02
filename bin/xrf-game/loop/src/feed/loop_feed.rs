@@ -8,9 +8,8 @@ use crate::feed::loop_status::LoopStatus;
 use crate::feed::published_frame::PublishedFrame;
 use crate::timing::loop_timings::LoopTimings;
 
-/// What the simulation publishes for presentation to sample: the last two frames, shared rather than copied, so a frame
-/// may hold tables of any size, whether the loop still steps, its pace (running, held still, stepping), and what its
-/// ticks cost. A lock is held only to clone two handles, or to copy the costs of a few spans.
+/// Simulation output for presentation to sample: the last two frames, shared rather than copied, plus loop status, pace
+/// and tick costs. Locks are held only to clone two handles or copy a few span costs.
 #[derive(Debug)]
 pub struct LoopFeed<F> {
   frames: Mutex<[Option<PublishedFrame<F>>; 2]>,
@@ -31,7 +30,7 @@ impl<F> Default for LoopFeed<F> {
 }
 
 impl<F> LoopFeed<F> {
-  /// Publishes the frame of the tick standing at `at`, the previous one kept to read from.
+  /// Publishes the frame of the tick due at `at`, keeping the previous one.
   pub fn publish(&self, at: Instant, frame: LoopFrame<F>) {
     let mut frames = self.lock_frames();
 
@@ -42,16 +41,15 @@ impl<F> LoopFeed<F> {
     });
   }
 
-  /// The latest frame as published, none before the first.
+  /// Returns the latest frame; `None` before the first.
   pub fn get_latest(&self) -> Option<Arc<LoopFrame<F>>> {
     self.read_frames()[1]
       .as_ref()
       .map(|published| Arc::clone(&published.frame))
   }
 
-  /// What to draw at `now`, one tick behind the latest so it always lies between two stepped frames: the previous frame
-  /// at the latest's instant, the latest a tick after it. A late tick holds the latest; a single frame is drawn as it
-  /// is.
+  /// Returns what to draw at `now`, one tick behind the latest so it always falls between two frames. Late ticks hold
+  /// the latest frame, and a single frame is drawn as is.
   pub fn read(&self, now: Instant) -> Option<LoopRead<F>> {
     let [previous, latest] = self.read_frames();
     let latest: PublishedFrame<F> = latest?;
@@ -78,34 +76,34 @@ impl<F> LoopFeed<F> {
     })
   }
 
-  /// Whether the loop still steps.
+  /// Returns whether the loop still steps.
   pub fn get_status(&self) -> LoopStatus {
     self.status.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }
 
-  /// How the loop moves, as it last published it.
+  /// Returns the last published pace.
   pub fn get_pace(&self) -> LoopPace {
     self.pace.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }
 
-  /// Whether the loop stands still at a tick, with no step running: what is drawn then is the latest tick's, carried
-  /// nowhere.
+  /// Returns whether the loop is held at a tick with no step running; the latest tick is then drawn without
+  /// interpolation.
   pub fn is_paused(&self) -> bool {
     self.pace.lock().unwrap_or_else(PoisonError::into_inner).is_paused()
   }
 
-  /// What the loop's ticks cost, as it last published it: every span named from the loop's start, the latest times
-  /// from its first tick, the means and worsts from its first whole window.
+  /// Returns the last published tick costs: every span named from the start, latest times from the first tick, and
+  /// means and worsts from the first full window.
   pub fn get_timings(&self) -> LoopTimings {
     self.timings.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }
 
-  /// Publishes how the loop moves from now.
+  /// Publishes the current pace.
   pub(crate) fn set_pace(&self, pace: LoopPace) {
     *self.pace.lock().unwrap_or_else(PoisonError::into_inner) = pace;
   }
 
-  /// Publishes what the loop's ticks cost, copied into what was published before, so a tick allocates nothing.
+  /// Publishes tick costs by copying into the previous values, so ticks do not allocate.
   pub(crate) fn set_timings(&self, timings: &LoopTimings) {
     self
       .timings
@@ -114,7 +112,7 @@ impl<F> LoopFeed<F> {
       .clone_from(timings);
   }
 
-  /// Notes that the loop no longer steps, unless a fault was noted first, which stands.
+  /// Records that the loop stopped stepping, unless a fault was recorded first.
   pub(crate) fn end(&self, status: LoopStatus) {
     let mut current = self.status.lock().unwrap_or_else(PoisonError::into_inner);
 

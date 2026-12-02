@@ -5,13 +5,12 @@ use xrf_physics::PhysicsActorSettings;
 use crate::mode::walk_mode::WalkMode;
 
 impl WalkMode {
-  /// The configs' section the actor's movement is read from.
+  /// Config section of actor movement.
   pub const ACTOR_SECTION: &'static str = "actor";
 
-  /// Walking as the tree's actor walks, read from its `[actor]` (`CActor::Load`, `Actor.cpp`): its acceleration and
-  /// the pace factors, air control, jump and eye, and its boxes' heights and mass. X-Ray reads each unconditioned but
-  /// the strafe factors, so one missing or not of its kind is an issue and keeps Anomaly's; the strafe factors are 1
-  /// where they are not set, as neither Call of Pripyat nor Anomaly sets them.
+  /// Reads walking from the tree's `[actor]` (`CActor::Load`): acceleration, pace factors, air control, jump, eye, box
+  /// heights and mass. Missing or invalid keys are issues and keep Anomaly's values, except strafe factors, which
+  /// default to 1.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
     let mode: Self = Self {
@@ -49,8 +48,8 @@ impl WalkMode {
     mode
   }
 
-  /// The height of the box `key` sizes: twice its half-extent upwards, `0.30, 0.90, 0.30` 1.8 m high; none, said as an
-  /// issue, for a box of no height.
+  /// Reads the height of box `key` as twice its vertical half-extent (`0.30, 0.90, 0.30` is 1.8 m); `None` with an
+  /// issue for zero height.
   fn read_box_height(section: &mut ConfigReader<'_, '_>, key: &str) -> Option<f32> {
     let half: Vec3 = section.require(key)?;
 

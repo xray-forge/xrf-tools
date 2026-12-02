@@ -5,8 +5,7 @@ use xrf_math::glam::{Quat, Vec3};
 
 use crate::camera::movement_heading::MovementHeading;
 
-/// Where the game's camera stands and how it is turned, in the engine's space: unturned, it looks along `+z` with `+y`
-/// up, as X-Ray's camera does.
+/// Game camera position and rotation in engine space; unrotated it looks along `+z` with `+y` up, as in X-Ray.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MovementCamera {
   pub position: Vec3,
@@ -23,7 +22,7 @@ impl Default for MovementCamera {
 }
 
 impl MovementCamera {
-  /// A camera at `position` facing `heading`.
+  /// Creates a camera at `position` facing `heading`.
   pub fn facing(position: Vec3, heading: MovementHeading) -> Self {
     Self {
       position,
@@ -31,28 +30,28 @@ impl MovementCamera {
     }
   }
 
-  /// A camera at `position` looking at `target`, level: turned and pitched, never rolled. One looking at where it stands
-  /// faces `+z`.
+  /// Creates a camera at `position` looking at `target`, with yaw and pitch only. Looking at its own position faces
+  /// `+z`.
   pub fn looking_at(position: Vec3, target: Vec3) -> Self {
     Self::facing(position, MovementHeading::of(target - position))
   }
 
-  /// Where it looks, a unit vector.
+  /// Returns the unit forward vector.
   pub fn get_forward(&self) -> Vec3 {
     self.rotation * Vec3::Z
   }
 
-  /// Its up, a unit vector.
+  /// Returns the unit up vector.
   pub fn get_up(&self) -> Vec3 {
     self.rotation * Vec3::Y
   }
 
-  /// Its right, a unit vector.
+  /// Returns the unit right vector.
   pub fn get_right(&self) -> Vec3 {
     self.rotation * Vec3::X
   }
 
-  /// The way it faces, read back from its rotation.
+  /// Returns the heading derived from its rotation.
   pub fn get_heading(&self) -> MovementHeading {
     MovementHeading::of(self.get_forward())
   }

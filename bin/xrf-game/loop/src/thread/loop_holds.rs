@@ -1,16 +1,15 @@
 use crate::thread::loop_pause_reason::LoopPauseReason;
 
-/// The named holds standing on the loop, in the order they were taken, each at most once: the loop ticks only while
-/// none stands, or while a step runs under them. A set rather than a count, so a hold let go twice lets go nothing
-/// more, and the pace can say who holds.
+/// Named loop holds in the order taken, each at most once; the loop ticks only with none or while a step runs. A set
+/// rather than a count, so double releases do nothing and the pace can name holders.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct LoopHolds {
-  /// The holds standing, in the order taken.
+  /// Current holds in order.
   reasons: Vec<LoopPauseReason>,
 }
 
 impl LoopHolds {
-  /// Holds the loop for `reason`, answering whether it was not held for it already.
+  /// Adds a hold for `reason`, returning whether it was new.
   pub(crate) fn hold(&mut self, reason: LoopPauseReason) -> bool {
     if self.reasons.contains(&reason) {
       return false;
@@ -21,7 +20,7 @@ impl LoopHolds {
     true
   }
 
-  /// Lets go the hold for `reason`, answering whether one stood.
+  /// Releases the hold for `reason`, returning whether it existed.
   pub(crate) fn release(&mut self, reason: LoopPauseReason) -> bool {
     let count: usize = self.reasons.len();
 
@@ -30,12 +29,12 @@ impl LoopHolds {
     self.reasons.len() != count
   }
 
-  /// Whether no hold stands.
+  /// Returns whether there are no holds.
   pub(crate) fn is_empty(&self) -> bool {
     self.reasons.is_empty()
   }
 
-  /// The holds standing, in the order taken.
+  /// Lists the holds in order.
   pub(crate) fn list(&self) -> Vec<LoopPauseReason> {
     self.reasons.clone()
   }

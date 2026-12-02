@@ -1,4 +1,4 @@
-/// One thing the simulation tells presentation once, stamped with the tick that stepped it.
+/// One-off simulation event for presentation, stamped with its tick.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoopEvent<E> {
   pub tick: u64,

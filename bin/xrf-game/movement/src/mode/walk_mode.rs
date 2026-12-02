@@ -14,43 +14,38 @@ use crate::mode::walk_pace::WalkPace;
 use crate::mode::walk_stance::WalkStance;
 use crate::mode::walk_state::WalkState;
 
-/// On foot, as X-Ray's actor moves: the view faces as presentation turned it; forward, back and sideways run along the
-/// ground unless accel is held, which walks; a toggled sprint runs faster forward; up jumps; down crouches, low with
-/// accel held; the physics world keeps the actor on the level.
-///
-/// Speeds follow X-Ray's: the control acceleration is `walk_accel` times the pace's factors
-/// (`Actor_Movement.cpp`, `g_cl_CheckControls`), and the actor's speed is held to a tenth of it
-/// (`PHMovementControl.cpp`, `SetMaximumVelocity`), reached at that acceleration. The defaults are Anomaly's
+/// On-foot movement like X-Ray's actor: move along the ground facing the view, running unless accel walks; a toggled
+/// sprint runs faster; up jumps; down crouches, low with accel. The control acceleration is `walk_accel` times the pace
+/// factors (`g_cl_CheckControls`), and speed is capped at a tenth of it (`SetMaximumVelocity`). Defaults are Anomaly's
 /// `[actor]`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WalkMode {
-  /// The control acceleration of a walk, m/s²: `walk_accel`.
+  /// Walking control acceleration in m/s² (`walk_accel`).
   pub walk_accel: f32,
-  /// What running multiplies it by: `run_coef`, and `run_back_coef` backwards.
+  /// Running factor (`run_coef`); `run_back` is `run_back_coef`.
   pub run: f32,
   pub run_back: f32,
-  /// What walking backwards multiplies it by: `walk_back_coef`.
+  /// Walking backwards factor (`walk_back_coef`).
   pub walk_back: f32,
-  /// What sprinting multiplies a run by: `sprint_koef`.
+  /// Sprint factor over running (`sprint_koef`).
   pub sprint: f32,
-  /// What crouching multiplies it by: `crouch_coef`.
+  /// Crouch factor (`crouch_coef`).
   pub crouch: f32,
-  /// What going sideways standing multiplies it by, walking and running: `walk_strafe_coef` and `run_strafe_coef`, 1
-  /// where the configs set none, as Call of Pripyat's and Anomaly's do not.
+  /// Standing strafe factor walking (`walk_strafe_coef`); `run_strafe` is `run_strafe_coef`. 1 when unset, as in Call
+  /// of Pripyat and Anomaly.
   pub walk_strafe: f32,
   pub run_strafe: f32,
-  /// How much of the acceleration steers the actor in the air: `air_control_param`.
+  /// Share of acceleration that steers in the air (`air_control_param`).
   pub air_control: f32,
-  /// Metres a second up a jump starts at: `jump_speed`.
+  /// Initial jump speed upwards in m/s (`jump_speed`).
   pub jump_speed: f32,
-  /// The actor's height crouched, metres: `ph_box1`.
+  /// Crouched height in metres (`ph_box1`).
   pub crouch_height: f32,
-  /// The actor's height crouched low, metres: `ph_box2`.
+  /// Low crouch height in metres (`ph_box2`).
   pub low_height: f32,
-  /// Where the eye stands up the actor's box: `camera_height_factor`, of the box's height less X-Ray's 5 cm
-  /// (`ActorCameras.cpp`).
+  /// Eye height as a share of the box height minus X-Ray's 5 cm (`camera_height_factor`, `ActorCameras.cpp`).
   pub eye_factor: f32,
-  /// Metres a second the eye moves at to a new stance's height.
+  /// Eye speed in m/s when moving to a new stance height.
   pub eye_speed: f32,
   pub actor: PhysicsActorSettings,
 }
@@ -79,7 +74,7 @@ impl Default for WalkMode {
 }
 
 impl StateDigest for WalkMode {
-  /// Its own values, then its actor's shape, named here as the physics crate knows nothing of a digest.
+  /// Digests its values, then the actor shape, which the physics crate cannot digest.
   fn digest(&self, hasher: &mut StateHasher) {
     let Self {
       walk_accel,
@@ -129,23 +124,23 @@ impl StateDigest for WalkMode {
 }
 
 impl WalkMode {
-  /// What X-Ray holds the actor's speed to: a tenth of its control acceleration.
+  /// X-Ray's speed cap as a share of control acceleration.
   const SPEED_PER_ACCELERATION: f32 = 0.1;
 
-  /// Metres a second the actor keeps on the ground at `factor` times `walk_accel`: a walk at 1, a run at `run`.
+  /// Returns the ground speed in m/s at `factor` times `walk_accel`: walking at 1, running at `run`.
   pub fn get_speed(&self, factor: f32) -> f32 {
     self.walk_accel * factor * Self::SPEED_PER_ACCELERATION
   }
 
-  /// What X-Ray takes off a box's height before it places the eye (`cammera_into_collision_shift`).
+  /// Height X-Ray subtracts from the box before placing the eye (`cammera_into_collision_shift`).
   const EYE_SHIFT: f32 = 0.05;
 
-  /// How high the eye stands over the feet in `stance`.
+  /// Returns the eye height over the feet in `stance`.
   pub fn get_eye_height(&self, stance: WalkStance) -> f32 {
     self.eye_factor * (self.get_height(stance) - Self::EYE_SHIFT)
   }
 
-  /// The actor's height in `stance`.
+  /// Returns the actor height in `stance`.
   pub fn get_height(&self, stance: WalkStance) -> f32 {
     match stance {
       WalkStance::Standing => self.actor.height,
@@ -154,8 +149,8 @@ impl WalkMode {
     }
   }
 
-  /// Moves the actor along where `camera` faces by what is held for `step` in `physics`, putting one there at the
-  /// camera's feet first where `state` holds none; the camera ends at its eye, facing as it did.
+  /// Moves the actor in `physics` along `camera`'s heading by the held input for `step`, creating it at the camera's
+  /// feet when `state` has none. The camera ends at the actor's eye with its heading kept.
   ///
   /// # Errors
   ///
@@ -237,8 +232,8 @@ impl WalkMode {
     Ok(())
   }
 
-  /// Crouches, crouches low or stands as down and accel ask, as X-Ray's actor does: down crouches only on the ground,
-  /// low with accel held; any stance changes only where the actor's new box has room.
+  /// Changes stance as X-Ray's actor does: down crouches only on the ground, low with accel held; any change happens
+  /// only when the new box fits.
   fn change_stance(
     &self,
     input: &MovementInputState,
@@ -263,10 +258,9 @@ impl WalkMode {
     Ok(())
   }
 
-  /// The control acceleration of what is held, as X-Ray scales `walk_accel` (`g_cl_CheckControls`): running unless
-  /// accel is held, the back factors going backwards, the crouch factor crouched, the strafe factors sideways standing,
-  /// and the sprint factor while sprinting. The sprint toggle holds while forward or a side is held and the actor runs
-  /// standing, and drops otherwise; sideways alone it adds nothing until forward is held again.
+  /// Returns the control acceleration for the held input, scaling `walk_accel` as `g_cl_CheckControls` does: running
+  /// unless accel, back factors backwards, crouch, standing strafe and sprint factors. Sprint stays on while running
+  /// forward or sideways standing and drops otherwise; sideways alone adds nothing until forward is held again.
   fn get_acceleration(&self, input: &mut MovementInputState, stance: WalkStance) -> f32 {
     let forward: f32 = input.get_axis(MovementAction::Forward, MovementAction::Back);
     let side: f32 = input.get_axis(MovementAction::Right, MovementAction::Left);
@@ -300,8 +294,8 @@ impl WalkMode {
     self.walk_accel * pace * crouch * sprint * strafe
   }
 
-  /// Whether the sprint factor applies: toggled on and going forward or back, as X-Ray clears it for a frame of
-  /// sideways alone (`Actor_Movement.cpp`, opposite keys).
+  /// Returns whether the sprint factor applies: toggled on and moving forward or back, as X-Ray clears it on
+  /// sideways-only frames.
   fn is_sprinting(input: &MovementInputState) -> bool {
     input.is_sprinting() && input.get_axis(MovementAction::Forward, MovementAction::Back) != 0.0
   }

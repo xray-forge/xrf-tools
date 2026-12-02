@@ -2,23 +2,23 @@ use std::time::Duration;
 
 use xrf_game_config::ConfigReader;
 
-/// What `[alife]` sets of A-Life (`gamedata/configs/alife.ltx`): how far from the actor objects go online and offline,
-/// how many offline objects an update takes, and the scheduler bounds its update interval comes from.
+/// A-Life settings from `[alife]` (`gamedata/configs/alife.ltx`): switch distances, offline objects per update, and
+/// scheduler bounds for the update interval.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AlifeSettings {
-  /// Metres from the actor the switch is centred on (`switch_distance`).
+  /// Switch centre distance from the actor in metres (`switch_distance`).
   pub switch_distance: f32,
-  /// How far either side of it objects go online and offline, as a share of it (`switch_factor`).
+  /// Online and offline margin as a share of the distance (`switch_factor`).
   pub switch_factor: f32,
-  /// Offline objects an update takes (`objects_per_update`).
+  /// Offline objects per update (`objects_per_update`).
   pub objects_per_update: u32,
-  /// The scheduler's bounds for the A-Life update, in milliseconds (`schedule_min`, `schedule_max`).
+  /// Scheduler bounds for the A-Life update in milliseconds (`schedule_min`, `schedule_max`).
   pub schedule_min: u32,
   pub schedule_max: u32,
 }
 
 impl Default for AlifeSettings {
-  /// Call of Pripyat's (`gamedata/configs/alife.ltx`).
+  /// Call of Pripyat's values (`gamedata/configs/alife.ltx`).
   fn default() -> Self {
     Self {
       switch_distance: 150.0,
@@ -31,14 +31,14 @@ impl Default for AlifeSettings {
 }
 
 impl AlifeSettings {
-  /// The section of the configs it is read from.
+  /// Config section name.
   pub const SECTION: &'static str = "alife";
 
-  /// How the A-Life update weighs its interval between the scheduler's bounds (`CALifeUpdateManager::shedule_Scale`).
+  /// Interval weight between the scheduler bounds (`CALifeUpdateManager::shedule_Scale`).
   const SCHEDULE_SCALE: f32 = 0.5;
 
-  /// The settings `[alife]` holds, as `CALifeSimulatorBase` and the scheduler read them, each unconditioned: a key it
-  /// lacks or that does not read is an issue and takes Call of Pripyat's.
+  /// Reads `[alife]` as `CALifeSimulatorBase` and the scheduler do; missing or invalid keys are issues and take Call of
+  /// Pripyat's values.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
 
@@ -51,18 +51,18 @@ impl AlifeSettings {
     }
   }
 
-  /// The distance within which an offline object goes online (`CALifeSwitchManager::online_distance`).
+  /// Returns the distance within which offline objects go online (`CALifeSwitchManager::online_distance`).
   pub fn get_online_distance(&self) -> f32 {
     self.switch_distance * (1.0 - self.switch_factor)
   }
 
-  /// The distance beyond which an online object goes offline (`CALifeSwitchManager::offline_distance`).
+  /// Returns the distance beyond which online objects go offline (`CALifeSwitchManager::offline_distance`).
   pub fn get_offline_distance(&self) -> f32 {
     self.switch_distance * (1.0 + self.switch_factor)
   }
 
-  /// How often A-Life updates, as X-Ray's scheduler spaces it (`CSheduler::ProcessStep`, `xrEngine/xrSheduler.cpp`):
-  /// between the bounds, at least 30 ms, weighed by the update's scale; 265 ms for Call of Pripyat's.
+  /// Returns the update interval as X-Ray's scheduler spaces it (`CSheduler::ProcessStep`): between the bounds by the
+  /// scale, at least 30 ms; 265 ms in Call of Pripyat.
   pub fn get_update_interval(&self) -> Duration {
     let lowest: u32 = self.schedule_min.max(30);
     let highest: u32 = 1000_u32.midpoint(self.schedule_max);

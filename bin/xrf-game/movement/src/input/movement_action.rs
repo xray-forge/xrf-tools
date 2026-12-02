@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// What a held key or button asks of movement, whichever key the player bound to it.
+/// Movement action from a held key or button, whatever its binding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MovementAction {
@@ -10,9 +10,9 @@ pub enum MovementAction {
   Right,
   Up,
   Down,
-  /// Call of Pripyat's `accel`: on foot the actor runs unless it is held, which walks; in flight it boosts.
+  /// Call of Pripyat's `accel`: walks on foot instead of running; boosts in flight.
   Accel,
-  /// Call of Pripyat's `sprint_toggle`: each press turns sprinting on or off, as `g_sprint_toggle on` plays it.
+  /// Call of Pripyat's `sprint_toggle`: each press toggles sprinting, as with `g_sprint_toggle on`.
   Sprint,
 }
 
@@ -28,7 +28,7 @@ impl MovementAction {
     Self::Sprint,
   ];
 
-  /// Its place in [`Self::ALL`].
+  /// Returns its index in [`Self::ALL`].
   pub(crate) fn get_index(self) -> usize {
     self as usize
   }

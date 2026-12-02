@@ -7,17 +7,17 @@ use crate::issue::config_issue::ConfigIssue;
 use crate::issue::config_issues::ConfigIssues;
 use crate::read::config_reader::ConfigReader;
 
-/// One config as the game reads it, resolved in its tree's dialect (includes, inheritance, a mod's overrides) or read
-/// as plain text, such as an object's custom data. Shared, never copied: a resolution a project keeps is held as it is.
+/// Game config, resolved in its tree's dialect (includes, inheritance, mod overrides) or parsed as plain text such as
+/// custom data. Shared, never copied.
 #[derive(Clone, Debug)]
 pub struct ConfigFile {
-  /// Its path under `configs`, or what the text came from, as its issues name it.
+  /// Path under `configs`, or the text's origin, as issues name it.
   path: String,
   resolution: Arc<LtxResolution>,
 }
 
 impl ConfigFile {
-  /// The config at `path` as `resolution` resolved it.
+  /// Creates the config at `path` from `resolution`.
   pub fn of_resolution(path: &str, resolution: Arc<LtxResolution>) -> Self {
     Self {
       path: String::from(path),
@@ -25,11 +25,11 @@ impl ConfigFile {
     }
   }
 
-  /// `text` read as a config named `path`, nothing resolved.
+  /// Parses `text` as config `path` without resolving it.
   ///
   /// # Errors
   ///
-  /// Returns why `text` is no LTX.
+  /// Returns an error when `text` is not valid LTX.
   pub fn parse(path: &str, text: &str) -> XrfResult<Self> {
     Ok(Self::of_resolution(
       path,
@@ -45,19 +45,19 @@ impl ConfigFile {
     self.get_ltx().section(name).is_some()
   }
 
-  /// The names of its sections, in the file's order.
+  /// Returns section names in file order.
   pub fn get_section_names(&self) -> impl Iterator<Item = &str> {
     self.get_ltx().iter().map(|(name, _)| name)
   }
 
-  /// Reads the section `name`, collecting into `issues`; none where the file lacks it, which is no issue.
+  /// Reads section `name`, collecting issues; `None` when missing, which is not an issue.
   pub fn read_section<'f, 'i>(&'f self, name: &'f str, issues: &'i mut ConfigIssues) -> Option<ConfigReader<'f, 'i>> {
     let section: &Section = self.get_ltx().section(name)?;
 
     Some(ConfigReader::new(&self.path, name, section, issues))
   }
 
-  /// Reads a section the game needs: none, said as an issue, where the file lacks it.
+  /// Reads a required section; a missing one is an issue and returns `None`.
   pub fn require_section<'f, 'i>(
     &'f self,
     name: &'f str,
@@ -77,7 +77,7 @@ impl ConfigFile {
     self.read_section(name, issues)
   }
 
-  /// The config as resolved, for a reader the workspace shares that takes an `Ltx` (a level's drawn objects).
+  /// Returns the resolved `Ltx`, for shared readers that take one.
   pub fn get_ltx(&self) -> &Ltx {
     &self.resolution.ltx
   }

@@ -2,49 +2,46 @@ use xrf_game_config::{Condlist, ConfigFile, ConfigIssues, ConfigReader};
 
 use crate::smart::smart_respawn::SmartRespawn;
 
-/// A smart terrain's config, its `[smart_terrain]` section as `se_smart_terrain:read_params` reads it (from the custom
-/// data, or the `cfg` file it names): its kind, how many squads it holds and how it respawns them.
+/// Smart terrain config from its `[smart_terrain]` section, as `se_smart_terrain:read_params` reads it from custom data
+/// or a `cfg` file: kind, squad capacity and respawn.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SmartConfig {
   pub name: String,
-  /// Its simulation kind (`sim_type`: `default`, `base`, `resource`, `territory`).
+  /// Simulation kind (`sim_type`: `default`, `base`, `resource`, `territory`).
   pub kind: String,
-  /// The squad number its members take (`squad_id`).
+  /// Squad number its members take (`squad_id`).
   pub squad_id: u32,
-  /// How many squads it holds at most (`max_population`, a condlist picking the number; 0 where it names none, so a
-  /// smart without it never respawns).
+  /// Maximum squads (`max_population`, a condlist); 0 when absent, so it never respawns.
   pub max_population: Condlist,
-  /// How it respawns (`respawn_params`), its sections in the engine's order; none for a smart that never does.
+  /// Respawn sections (`respawn_params`) in engine order; empty when it never respawns.
   pub respawns: Vec<SmartRespawn>,
-  /// Whether it only respawns and is never a squad's target (`respawn_only_smart`).
+  /// Whether it only respawns and is never a squad target (`respawn_only_smart`).
   pub respawn_only: bool,
-  /// How far from it the actor must stand for it to respawn (`respawn_radius`, 150 m; vanilla read it and kept a
-  /// constant 150 m instead).
+  /// Minimum actor distance for respawning (`respawn_radius`, 150 m; vanilla read it but used a constant 150 m).
   pub respawn_radius: f32,
-  /// Game seconds between its respawn tries (`respawn_idle`; vanilla's constant 1,000 where it names none).
+  /// Game seconds between respawn tries (`respawn_idle`; vanilla's 1,000 when absent).
   pub respawn_idle: f32,
-  /// How near a squad must come to have arrived (`arrive_dist`, 30 m).
+  /// Arrival distance for squads (`arrive_dist`, 30 m).
   pub arrive_distance: f32,
-  /// Whether it is a monster lair, and whether monsters keep away (`mutant_lair`, `no_mutant`).
+  /// Whether it is a monster lair (`mutant_lair`); `no_mutant` keeps monsters away.
   pub mutant_lair: bool,
   pub no_mutant: bool,
 }
 
 impl SmartConfig {
-  /// The section custom data configures a smart terrain under.
+  /// Custom data section configuring a smart terrain.
   pub const SECTION: &'static str = "smart_terrain";
 
-  /// The kinds `sim_type` may name (`smart_terrain.valid_territory`).
+  /// Valid `sim_type` kinds (`smart_terrain.valid_territory`).
   pub const KINDS: [&'static str; 4] = ["default", "base", "resource", "territory"];
 
-  /// Vanilla's `respawn_radius`, `RESPAWN_IDLE` and `arrive_dist` defaults.
+  /// Vanilla's `respawn_radius` default; `RESPAWN_IDLE` and `ARRIVE_DISTANCE` follow.
   const RESPAWN_RADIUS: f32 = 150.0;
   const RESPAWN_IDLE: f32 = 1_000.0;
   const ARRIVE_DISTANCE: f32 = 30.0;
 
-  /// The config of the smart `name`, read from `file` (its custom data, or the file its `cfg` names); none, said as
-  /// an issue, where it cannot be: no `[smart_terrain]`, an unknown kind, or a respawn section or condlist that does
-  /// not read.
+  /// Reads smart `name`'s config from `file` (custom data or `cfg` file); `None` with an issue without
+  /// `[smart_terrain]`, with an unknown kind, or with an unreadable respawn section or condlist.
   pub fn read(name: &str, file: &ConfigFile, issues: &mut ConfigIssues) -> Option<Self> {
     let mut section: ConfigReader<'_, '_> = file.require_section(Self::SECTION, issues)?;
     let kind: String = section.read_or("sim_type", String::from("default"));
@@ -78,8 +75,8 @@ impl SmartConfig {
     Some(smart)
   }
 
-  /// The respawn sections `params` lists, as `check_respawn_params` reads them: each line a section naming its squads
-  /// and its count; none, said as an issue, where a section is missing or names no squad or count.
+  /// Reads the respawn sections `params` lists, as `check_respawn_params` does; `None` with an issue when a section is
+  /// missing or lacks squads or count.
   fn read_respawns(file: &ConfigFile, params: &str, issues: &mut ConfigIssues) -> Option<Vec<SmartRespawn>> {
     let names: Vec<&str> = file.require_section(params, issues)?.get_keys();
 

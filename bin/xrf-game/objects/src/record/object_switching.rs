@@ -3,22 +3,20 @@ use xrf_spawn::{AlifeClass, AlifeObject};
 use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 
-/// How an object goes online and offline, as X-Ray decides it (`CSE_ALifeObject::can_switch_online` and
-/// `can_switch_offline`, `xrServerEntities/xrServer_Objects_ALife.cpp`; `CSE_ALifeDynamicObject::try_switch_online` and
-/// `try_switch_offline`, `xrGame/alife_dynamic_object.cpp`).
+/// Online and offline switching as X-Ray decides it (`CSE_ALifeObject::can_switch_online`, `can_switch_offline`, and
+/// `CSE_ALifeDynamicObject`'s `try_switch_*`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ObjectSwitching {
-  /// Online near the actor, offline far from it: both flags set.
+  /// Online near the actor, offline far away: both flags set.
   ByDistance,
-  /// Always online: it may not go offline (its flag unset, or a space restrictor, a breakable, a climable or a smart
-  /// cover, which refuse whatever their flags say). A dead creature and an empty ammo box stay online too, which the
-  /// switch reads from the record as they change.
+  /// Always online: the offline flag is unset, or the class refuses offline (restrictors, breakables, climables, smart
+  /// covers). Dead creatures and empty ammo boxes also stay online, read from their rows as they change.
   AlwaysOnline,
-  /// Always offline: it may not go online.
+  /// Always offline.
   AlwaysOffline,
-  /// A group (a squad), which goes online and offline as its members do (`CSE_ALifeOnlineOfflineGroup`).
+  /// Squad, switching with its members (`CSE_ALifeOnlineOfflineGroup`).
   Group,
-  /// Not an object that switches: a graph point.
+  /// Never switches: a graph point.
   Never,
 }
 
@@ -41,10 +39,10 @@ impl ObjectSwitching {
   /// `flSwitchOffline`.
   const FLAG_OFFLINE: u32 = 1 << 2;
 
-  /// The flags an object created during a game holds: every one set, as `CSE_ALifeObject`'s constructor sets them.
+  /// Flags of objects created during play: all set, as `CSE_ALifeObject`'s constructor does.
   pub const CREATED_FLAGS: u32 = u32::MAX;
 
-  /// How a spawned object switches, from its class and flags.
+  /// Returns a spawned object's switching from its class and flags.
   pub fn of_spawn(object: &AlifeObject) -> Self {
     match object.inherited.get_abstract() {
       Some(placed) => Self::of_class(object.inherited.get_class(), placed.flags),
@@ -52,7 +50,7 @@ impl ObjectSwitching {
     }
   }
 
-  /// How an object of `class` with `flags` switches.
+  /// Returns the switching of `class` with `flags`.
   pub fn of_class(class: AlifeClass, flags: u32) -> Self {
     match class {
       AlifeClass::SimSquadScripted => return Self::Group,
@@ -71,8 +69,8 @@ impl ObjectSwitching {
     }
   }
 
-  /// The classes whose `can_switch_offline` answers false whatever the flags: the space restrictors (zones, smart
-  /// terrains, level changers), breakables and climables.
+  /// Returns whether `class` refuses offline regardless of flags: restrictors (zones, smart terrains, level changers),
+  /// breakables and climables.
   fn refuses_offline(class: AlifeClass) -> bool {
     matches!(
       class,

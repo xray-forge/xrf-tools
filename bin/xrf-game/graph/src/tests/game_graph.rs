@@ -6,7 +6,7 @@ use xrf_spawn::{GraphEdge, GraphHeader, GraphLevel, GraphVertex, SpawnGraphsChun
 use crate::graph::game_graph::GameGraph;
 use crate::id::game_vertex_id::GameVertexId;
 
-/// A vertex on `level` at game point `x` along `+x`, with `edges` edges.
+/// Creates a vertex on `level` at game point `x` with `edges` edges.
 fn vertex(level: u8, x: f32, edges: u8) -> GraphVertex {
   GraphVertex {
     level_point: Vector3d::new(x, 1.0, 0.0),
@@ -38,7 +38,7 @@ fn level(id: u8, name: &str) -> GraphLevel {
   }
 }
 
-/// Three vertices in a line on `zaton`, the middle one joined to both ends, and one on `jupiter` alone.
+/// Creates three linked vertices in a line on `zaton` and a lone one on `jupiter`.
 fn graphs() -> SpawnGraphsChunk {
   let mut graphs: SpawnGraphsChunk = SpawnGraphsChunk {
     header: GraphHeader {

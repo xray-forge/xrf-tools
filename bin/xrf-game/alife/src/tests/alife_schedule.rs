@@ -6,7 +6,7 @@ use xrf_math::glam::Vec3;
 use crate::schedule::alife_schedule::AlifeSchedule;
 use crate::tests::fixtures::{OTHER_LEVEL, id, object, registry, schedule};
 
-/// Ten objects, `scheduled` of them with schedule rows A-Life steers.
+/// Creates ten objects, with `scheduled` ones given A-Life schedule rows.
 fn objects(scheduled: &[u32]) -> ObjectRegistry {
   let mut objects: ObjectRegistry = registry((0..10).map(|_| object(0.0, ObjectSwitching::ByDistance)).collect());
 

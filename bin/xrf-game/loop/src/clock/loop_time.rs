@@ -1,22 +1,22 @@
 use std::time::Duration;
 
-/// Where the loop stands as a tick is stepped: the tick and the simulated time a step covers, all a system reads of
-/// time from the loop, never the wall clock. Game time, which a save keeps and the game may set, is the game's state.
+/// Loop time of the tick being stepped: the tick and the simulated step length. Systems read time only from it, never
+/// the wall clock; game time belongs to the game state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LoopTime {
-  /// The tick being stepped from; the step makes it the next.
+  /// Tick being stepped from; the step advances it.
   pub tick: u64,
-  /// The simulated time a step covers.
+  /// Simulated time per step.
   pub step: Duration,
 }
 
 impl LoopTime {
-  /// Time at tick 0, stepping by `step`.
+  /// Creates time at tick 0 with step `step`.
   pub fn new(step: Duration) -> Self {
     Self { tick: 0, step }
   }
 
-  /// The time a step later.
+  /// Returns the time one step later.
   pub(crate) fn next(&self) -> Self {
     Self {
       tick: self.tick + 1,

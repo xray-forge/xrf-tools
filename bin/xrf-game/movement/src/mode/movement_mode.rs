@@ -1,14 +1,14 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_objects::{StateDigest, StateHasher};
 
-/// Which way the player moves; how each moves is the movement's [`crate::MovementModes`].
+/// Player movement mode; [`crate::MovementModes`] holds how each moves.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MovementMode {
-  /// A free camera through everything.
+  /// Free camera through everything.
   #[default]
   Fly,
-  /// On foot, on the physics world.
+  /// On foot, in the physics world.
   Walk,
 }
 
@@ -22,7 +22,7 @@ impl StateDigest for MovementMode {
 }
 
 impl MovementMode {
-  /// The other mode: walking after flight, flight after walking, the noclip toggle.
+  /// Returns the other mode, as the noclip toggle does.
   pub fn toggled(self) -> Self {
     match self {
       Self::Fly => Self::Walk,

@@ -18,11 +18,11 @@ use crate::console_reply::ConsoleReply;
 use crate::console_value::ConsoleValue;
 use crate::console_variable::ConsoleVariable;
 
-/// The log's messages, kept for a test to read by a logger the process installs once.
+/// Process logger keeping log messages for tests.
 struct KeptLog(Mutex<Vec<String>>);
 
 impl KeptLog {
-  /// Installs the logger where none is yet, answering the messages kept so far.
+  /// Installs the logger if needed, returning the kept messages.
   fn install() -> &'static Self {
     // Another test may have installed it first; either way it is this one.
     let _ = log::set_logger(&KEPT_LOG);
@@ -31,7 +31,7 @@ impl KeptLog {
     &KEPT_LOG
   }
 
-  /// How many kept messages hold `part`.
+  /// Counts kept messages containing `part`.
   fn count(&self, part: &str) -> usize {
     self
       .0
@@ -61,7 +61,7 @@ impl Log for KeptLog {
 
 static KEPT_LOG: KeptLog = KeptLog(Mutex::new(Vec::new()));
 
-/// A context of two number variables, a count of how often `bump` ran, and where `later`'s asks are replied to.
+/// Context with two number variables, a `bump` run counter, and the reply channel for `later`.
 #[derive(Default)]
 struct Counter {
   resolution: u32,
@@ -157,7 +157,7 @@ fn create_registry() -> ConsoleRegistry<Counter> {
     )
 }
 
-/// Runs `text`, which every line but `later` answers at once.
+/// Runs `text`; every line except `later` answers at once.
 fn run(registry: &ConsoleRegistry<Counter>, counter: &mut Counter, text: &str) -> ConsoleAnswer {
   match registry.execute(counter, text) {
     ConsoleReply::Now(answer) => answer,

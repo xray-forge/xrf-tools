@@ -4,10 +4,9 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::record::loop_logged_command::LoopLoggedCommand;
 
-/// A session's commands, each with the tick that took it, in the order they were taken: all a session's outcome
-/// depends on beside the state it started from, since a step reads no clock. Stepping the same state through it again
-/// takes every command at its tick and reaches the same state. It ends at a tick, the first it says nothing of: a
-/// session may run on long after its last command.
+/// A session's commands with the ticks that took them, in order. Since steps read no clock, the start state plus this
+/// log determines the outcome, and replaying it reaches the same state. The log ends at the first tick it says nothing
+/// about; sessions can run long after the last command.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoopCommandLog<C> {
   commands: VecDeque<LoopLoggedCommand<C>>,
@@ -24,11 +23,11 @@ impl<C> Default for LoopCommandLog<C> {
 }
 
 impl<C> LoopCommandLog<C> {
-  /// Notes that `tick` took `command`, after every command noted before; the log then ends past that tick at least.
+  /// Records that `tick` took `command`, after all earlier commands; the log then ends after that tick at least.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a tick before the last noted, which no session takes commands in.
+  /// Returns an invalid error for a tick before the last recorded one.
   pub fn push(&mut self, tick: u64, command: C) -> XrfResult<()> {
     if let Some(last) = self.commands.back()
       && tick < last.tick
@@ -45,17 +44,17 @@ impl<C> LoopCommandLog<C> {
     Ok(())
   }
 
-  /// Ends the log at `tick`, the tick its session stopped at, unless it already holds a command of that tick or later.
+  /// Ends the log at `tick`, where its session stopped, unless it already holds a command at or after it.
   pub fn end_at(&mut self, tick: u64) {
     self.end = self.end.max(tick);
   }
 
-  /// The first tick the log says nothing of.
+  /// Returns the first tick the log says nothing about.
   pub fn get_end(&self) -> u64 {
     self.end
   }
 
-  /// How many commands wait to be taken.
+  /// Returns the number of commands left.
   pub fn len(&self) -> usize {
     self.commands.len()
   }
@@ -64,7 +63,7 @@ impl<C> LoopCommandLog<C> {
     self.commands.is_empty()
   }
 
-  /// Takes the commands `tick` took, in order, with any of ticks before it not taken yet.
+  /// Takes the commands for `tick` in order, plus any untaken ones from earlier ticks.
   pub fn take_at(&mut self, tick: u64) -> impl Iterator<Item = C> + '_ {
     std::iter::from_fn(move || {
       if self.commands.front()?.tick > tick {

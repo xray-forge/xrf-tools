@@ -2,16 +2,16 @@ use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, O
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-/// The level the tests stand on, and another.
+/// Test level id; another level follows.
 pub(crate) const LEVEL: u8 = 108;
 pub(crate) const OTHER_LEVEL: u8 = 118;
 
-/// The id of the first object of slot `index`.
+/// Returns the id of slot `index`'s first object.
 pub(crate) fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
 }
 
-/// An object at `x` metres along `+x` from the origin, where the actor stands.
+/// Creates an object `x` metres along `+x` from the actor at the origin.
 pub(crate) fn object(x: f32, switching: ObjectSwitching) -> ObjectRecord {
   ObjectRecord {
     section: String::from("stalker"),
@@ -27,7 +27,7 @@ pub(crate) fn object(x: f32, switching: ObjectSwitching) -> ObjectRecord {
   }
 }
 
-/// Gives object `index` a schedule row A-Life steers, of a group, which needs updating whenever it is offline.
+/// Gives object `index` an A-Life group schedule row, due whenever offline.
 pub(crate) fn schedule(registry: &mut ObjectRegistry, index: u32) {
   registry.set_schedule(
     id(index),
@@ -39,7 +39,7 @@ pub(crate) fn schedule(registry: &mut ObjectRegistry, index: u32) {
   );
 }
 
-/// A registry holding `records` on the tests' level, by their place.
+/// Creates a registry of `records` on the test level.
 pub(crate) fn registry(records: Vec<ObjectRecord>) -> ObjectRegistry {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 

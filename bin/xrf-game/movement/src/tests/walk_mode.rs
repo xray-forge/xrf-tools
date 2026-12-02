@@ -28,7 +28,7 @@ use crate::movement_command::MovementCommand;
 use crate::movement_context::MovementContext;
 use crate::tests::fixtures::{objects, player_id};
 
-/// A world holding a floor at `y = 0`, 40 m across, its two faces wound as X-Ray winds them: clockwise from above.
+/// Creates a world with a 40 m floor at `y = 0`, faces wound clockwise from above as in X-Ray.
 fn floor() -> PhysicsWorld {
   let corner = |x: f32, z: f32| Vector3d { x, y: 0.0, z };
   let face = |vertices: [u32; 3]| LevelCformFace {
@@ -61,18 +61,18 @@ fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
   })
 }
 
-/// Steps `movement` `ticks` ticks, answering the player's record as it ends.
+/// Steps `movement` `ticks` ticks and returns the final player record.
 fn step(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) -> ObjectRecord {
   stepped(movement, physics, ticks).player
 }
 
-/// What steps of walking end with: the player's record and the events told on the way.
+/// Walking result: final player record and emitted events.
 struct Stepped {
   player: ObjectRecord,
   events: Vec<MovementEvent>,
 }
 
-/// Steps `movement` `ticks` ticks, answering the player's record as it ends and every event told.
+/// Steps `movement` `ticks` ticks, returning the final player record and every event.
 fn stepped(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) -> Stepped {
   let time: LoopTime = LoopTime::new(Duration::from_millis(10));
   let mut objects: ObjectRegistry = objects();
@@ -102,17 +102,17 @@ fn stepped(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) ->
   }
 }
 
-/// The standing eye's height over the feet.
+/// Returns the standing eye height over the feet.
 fn eye() -> f32 {
   WalkMode::default().get_eye_height(WalkStance::Standing)
 }
 
-/// Walking from an eye over the floor, looking along `+z`.
+/// Creates walking from an eye over the floor, looking along `+z`.
 fn walking() -> Movement {
   walking_as(WalkMode::default())
 }
 
-/// Walking as `walk` sets, from an eye over the floor, looking along `+z`.
+/// Creates walking with `walk` settings from an eye over the floor, looking along `+z`.
 fn walking_as(walk: WalkMode) -> Movement {
   Movement::new(
     MovementCamera::looking_at(Vec3::new(0.0, eye(), 0.0), Vec3::new(0.0, eye(), 1.0)),
@@ -124,12 +124,12 @@ fn walking_as(walk: WalkMode) -> Movement {
   )
 }
 
-/// Metres a second along `+z` the actor keeps once up to speed with `actions` held.
+/// Measures the steady speed along `+z` with `actions` held.
 fn measure_speed(actions: &[MovementAction]) -> f32 {
   measure_speed_of(walking(), actions)
 }
 
-/// Metres a second along `+z` `movement` keeps once up to speed with `actions` held.
+/// Measures `movement`'s steady speed along `+z` with `actions` held.
 fn measure_speed_of(mut movement: Movement, actions: &[MovementAction]) -> f32 {
   let mut physics: PhysicsWorld = floor();
 

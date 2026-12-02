@@ -54,7 +54,7 @@ fn source(simulation: &str) -> TextSource {
   )
 }
 
-/// Every issue `config` found, a line each.
+/// Formats every issue of `config`, one per line.
 fn issues_of(config: &SimulationConfig) -> String {
   config
     .get_issues()

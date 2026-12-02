@@ -1,4 +1,4 @@
-/// A window's width and height; each use says in which units.
+/// Window width and height; units depend on the use.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
 pub struct PlatformSize {
   pub width: u32,

@@ -4,17 +4,14 @@ use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 use crate::id::object_id::ObjectId;
 
-/// Which ids the registry hands out next. A freed slot is taken again before a new one, the lowest first, so the tables
-/// stay dense and the order repeats every run; it comes back a generation on, so an id of its earlier object names
-/// nothing. A slot freed at its last generation is retired, never handed out again.
-///
-/// X-Ray's generator (`CID_Generator`, `xrGame/id_generator.h`) hands out never-used ids before freed ones because its
-/// sixteen-bit ids carry no generation, and still runs out of them (`Not enough IDs`); the generation makes reuse safe.
+/// Id allocator. Freed slots are reused before new ones, lowest first, so tables stay dense and order repeats every
+/// run; reuse bumps the generation so old ids name nothing, and exhausted slots are retired. X-Ray's `CID_Generator`
+/// prefers unused ids because its 16-bit ids have no generation, and still runs out.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct ObjectIds {
-  /// The first slot never handed out, past the last once every slot has been.
+  /// First never-used slot.
   next: u64,
-  /// The freed slots, each with the generation it is handed out at next.
+  /// Freed slots with their next generation.
   free: BTreeMap<u32, u32>,
 }
 
@@ -28,7 +25,7 @@ impl StateDigest for ObjectIds {
 }
 
 impl ObjectIds {
-  /// Takes the id the next object created gets, none once every slot is taken or retired.
+  /// Takes the next object's id; `None` once every slot is used or retired.
   pub(crate) fn take(&mut self) -> Option<ObjectId> {
     if let Some((index, generation)) = self.free.pop_first() {
       return ObjectId::new(index, generation);
@@ -41,14 +38,14 @@ impl ObjectIds {
     Some(ObjectId::of_index(index))
   }
 
-  /// Marks `id` as taken by an object put there whole, as a new game's or a save's are: creation goes on past it, and
-  /// its slot is no longer free.
+  /// Marks `id` as used by an object inserted whole, as from a new game or save: allocation continues past it and its
+  /// slot is no longer free.
   pub(crate) fn reserve(&mut self, id: ObjectId) {
     self.next = self.next.max(u64::from(id.get_index()) + 1);
     self.free.remove(&id.get_index());
   }
 
-  /// Gives back `id`, whose object is released: its slot is handed out again at the next generation, or retired.
+  /// Returns `id` of a released object: its slot is reused at the next generation, or retired.
   pub(crate) fn release(&mut self, id: ObjectId) {
     if let Some(next) = id.get_next_generation() {
       self.free.insert(next.get_index(), next.get_generation());
