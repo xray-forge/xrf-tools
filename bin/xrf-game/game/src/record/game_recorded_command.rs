@@ -11,7 +11,7 @@ use crate::time::game_time_command::GameTimeCommand;
 #[serde(rename_all = "snake_case")]
 pub enum GameRecordedCommand {
   Movement(MovementCommand),
-  /// Time change; older recordings hold none and replay unchanged, so it needs no new format version.
+  /// Time change.
   Time(GameTimeCommand),
 }
 

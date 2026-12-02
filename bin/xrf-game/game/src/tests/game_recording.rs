@@ -534,7 +534,7 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
 }
 
 #[test]
-fn refuses_a_recording_of_another_format_or_without_a_header() {
+fn refuses_a_recording_of_another_format_saying_why_or_without_a_header() {
   let other: PathBuf = recording_file("other-format");
   let headless: PathBuf = recording_file("headless");
   let line = |line: &GameRecordingLine| serde_json::to_string(line).expect("a line");
@@ -556,38 +556,18 @@ fn refuses_a_recording_of_another_format_or_without_a_header() {
   )
   .expect("a file");
 
-  assert!(GameReplay::read(&other).is_err());
+  let refusal: String = GameReplay::read(&other)
+    .err()
+    .map(|error| error.to_string())
+    .unwrap_or_default();
+
+  assert!(
+    refusal.contains("the recording is of format 2, and this build replays format 1"),
+    "{refusal}"
+  );
   assert!(GameReplay::read_header(&headless).is_err());
   assert!(GameReplay::read(&recording_file("missing")).is_err());
 
   std::fs::remove_file(&other).expect("the recording is removed");
   std::fs::remove_file(&headless).expect("the recording is removed");
-}
-
-/// An earlier-format recording diverges from this build's digests, so it is refused with a reason instead of replayed.
-#[test]
-fn refuses_a_recording_of_an_earlier_format_saying_why() {
-  for version in [1, 2, 3, 4, 5] {
-    let old: PathBuf = recording_file(&format!("format-{version}"));
-
-    std::fs::write(
-      &old,
-      serde_json::to_string(&GameRecordingLine::Header(GameRecordingHeader { version, ..header() })).expect("a line"),
-    )
-    .expect("a file");
-
-    let refusal: String = GameReplay::read(&old)
-      .err()
-      .map(|error| error.to_string())
-      .unwrap_or_default();
-
-    assert!(
-      refusal.contains(&format!(
-        "the recording is of format {version}, and this build replays format 6"
-      )),
-      "{refusal}"
-    );
-
-    std::fs::remove_file(&old).expect("the recording is removed");
-  }
 }

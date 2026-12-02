@@ -8,7 +8,6 @@ use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsActorSettings;
 
-use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_state::GameLevelState;
@@ -48,9 +47,9 @@ fn stepped_alife_at(tick: u64) -> GameState {
   game
 }
 
-/// Recording format and the digest at the end of the flight below, pinned together. A change to digested data or to how
-/// a step moves the state breaks older recordings, so the format version goes up with the value.
-const PINNED: (u32, &str) = (6, "47eee9838754e03f");
+/// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
+/// recordings made before part from this build at their first digest.
+const PINNED: &str = "47eee9838754e03f";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -83,7 +82,7 @@ fn flight_at(tick: u64) -> Vec<GameCommand> {
 /// Flies the seeded test game through the flight with every system running: movement, physics, game time and A-Life.
 /// Nothing reads a clock, thread, path or hash map order, so the digest is the same on every machine for this build.
 #[test]
-fn pins_the_digest_of_a_fixed_flight_to_the_recording_format() {
+fn pins_the_digest_of_a_fixed_flight() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state());
 
   stepper.step(flight_at(0)).expect("a step");
@@ -103,10 +102,9 @@ fn pins_the_digest_of_a_fixed_flight_to_the_recording_format() {
   let digest: String = GameStateDigest::of(stepper.get_time().tick, game).to_string();
 
   assert_eq!(
-    (GameRecordingHeader::VERSION, digest.as_str()),
-    PINNED,
-    "the state's digest changed, so recordings made before no longer match: bump `GameRecordingHeader::VERSION`, \
-     record again the replays kept to check the game against, then set the new version and digest in `PINNED`"
+    digest, PINNED,
+    "the state's digest changed, so recordings made before no longer match: record again the replays kept to check \
+     the game against, then set the new digest in `PINNED`"
   );
 }
 

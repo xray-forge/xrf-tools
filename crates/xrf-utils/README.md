@@ -190,7 +190,7 @@ The encoding always comes from the format, never from guessing. Game text is Win
 
 - Runtime durations are `Duration`. A serialized one is whole `u64` milliseconds, through
   `#[serde(with = "xrf_utils::duration_ms")]`, `optional_duration_ms` (`null` when unmeasured) or `duration_ms_vec`.
-  [A workspace scan](tests/duration_wire_format.rs) fails for a `Duration` or `Option<Duration>` field of a
+  [A workspace scan](src/units/tests/duration_wire_format.rs) fails for a `Duration` or `Option<Duration>` field of a
   `Serialize` type without one of these.
 - Sizes are `u64` bytes. `BYTES_PER_KILOBYTE` and its siblings are binary (1024); `megabytes_to_bytes` saturates.
 - `format_duration` renders `742 ms`, `3.2 s` or `1 m 12 s`; `format_bytes` renders `512 B`, `1.5 KB` or `1.17 GB`.

@@ -19,6 +19,7 @@ xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
+xrf-utils = { workspace = true }
 
 [dev-dependencies]
 xrf-gamemtl = { workspace = true }

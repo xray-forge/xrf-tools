@@ -383,7 +383,8 @@ digest, so a crash loses at most a second.
 game graph level and player movement, fed to `xrf-game-objects` `StateHasher` (FNV-1a over value bytes) through
 `StateDigest`. Every state type names each field, so a new field does not build until it is digested or skipped with a
 reason. Physics is covered through the player it moves, hooks hold functions, and A-Life settings and reports are not
-step state. A test (`src/tests/game_state_digest.rs`) pins the digest of a fixed flight to the format version.
+step state. A test (`src/tests/game_state_digest.rs`) pins the digest of a fixed flight; when it moves, kept replays
+are recorded again.
 
 `--replay <file>` opens what the header names on the `--root` tree (`GameReplay`), steps the recorded commands with
 live input dropped and the view facing as recorded, and compares each digest (`GameReplayCheck`). The log reports
@@ -391,8 +392,9 @@ live input dropped and the view facing as recorded, and compares each digest (`G
 mismatch. Input resumes after the end. With `--paused` the replay starts held and is stepped with `step`; a command
 sent while paused is recorded at the tick that took it.
 
-A recording is a debugging aid, not a save. The format is 6; other versions are refused by name, and a build whose
-steps changed diverges at the first digest. Level changes are not recorded yet; a recording ends at one.
+A recording is a debugging aid, not a save. The format stays at 1 with no compatibility promise until the first release;
+other versions are refused by name, and a build whose steps changed diverges at the first digest. Level changes are not
+recorded yet; a recording ends at one.
 
 ## Files
 
