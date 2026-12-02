@@ -1,10 +1,10 @@
-/// What an actor stands on after a move.
+/// Ground under an actor after a move.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PhysicsGround {
-  /// Ground it can stand and walk on.
+  /// Walkable ground.
   Standing,
-  /// Ground too steep to stand on, which it slides down.
+  /// Ground too steep to stand on; the actor slides down.
   Steep,
-  /// Nothing: it falls.
+  /// No ground; the actor falls.
   Air,
 }

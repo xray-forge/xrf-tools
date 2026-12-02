@@ -7,24 +7,21 @@ use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
 
-/// A level's collision form as the physics engine collides with it, built off the game loop (it takes a second or two
-/// for a large level) and then added to a [`crate::PhysicsWorld`]: a static compound of one triangle mesh a game
-/// material, each child carrying its material's id, so what touches the level learns what it is made of.
+/// Level collision for a [`crate::PhysicsWorld`], one triangle mesh per game material. Each mesh carries its material
+/// id, so contacts report the surface material. Building takes a second or two for a large level, so it runs off the
+/// game loop.
 pub struct PhysicsLevel {
   pub(crate) shape: Shape,
-  /// How many faces were left out as passable: bushes and the like, which X-Ray's actor walks through.
+  /// Faces left out as passable, such as bushes.
   passable: usize,
-  /// How many faces the engine dropped as too small or thin to collide with reliably.
+  /// Faces the engine dropped as too small or thin.
   dropped: usize,
 }
 
 impl PhysicsLevel {
-  /// The collision of `geometry`, a level's `level.cform`, in the engine's space, its faces' game materials read in
-  /// `materials` (the tree's `gamemtl.xr`).
-  ///
-  /// A face of a passable material is left out, as X-Ray's physics makes no contact with one (`Physics.cpp`,
-  /// `flPassable`), unless the material is also an actor obstacle, which its actor always collides with
-  /// (`PHActorCharacter.cpp`, `flActorObstacle`). A face of a material the library does not hold is kept.
+  /// Builds the collision of `geometry` (a `level.cform`) with the game materials of `materials` (a `gamemtl.xr`).
+  /// Passable faces are left out unless the material is an actor obstacle, as in X-Ray (`flPassable`,
+  /// `flActorObstacle`); faces of unknown materials are kept.
   ///
   /// # Errors
   ///
@@ -77,18 +74,18 @@ impl PhysicsLevel {
     })
   }
 
-  /// How many faces of the form were left out as passable.
+  /// Returns how many faces were left out as passable.
   pub fn get_passable(&self) -> usize {
     self.passable
   }
 
-  /// How many faces of the form the engine dropped as too small or thin to collide with reliably.
+  /// Returns how many faces the engine dropped as too small or thin.
   pub fn get_dropped(&self) -> usize {
     self.dropped
   }
 
-  /// One material's mesh of `faces`, holding only the vertices they use, renumbered through `remap` (one entry a
-  /// vertex of the form, unset as `u32::MAX`, and left unset again for the next material).
+  /// Builds one material's mesh from `faces` with only the vertices they use. `remap` maps form vertices to mesh
+  /// indices, `u32::MAX` when unset, and is reset before returning.
   fn build_mesh(
     vertices: &[Vector3d<f32>],
     faces: &[&LevelCformFace],
@@ -127,7 +124,7 @@ impl PhysicsLevel {
     built
   }
 
-  /// Whether the actor passes each material, by its id: a face holds one below `1 << 14`.
+  /// Returns whether the actor passes through each material, indexed by material id.
   fn find_passable(materials: &GameMtlFile) -> Vec<bool> {
     let mut passable: Vec<bool> = vec![false; usize::from(u16::MAX) + 1];
 

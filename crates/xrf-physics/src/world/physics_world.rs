@@ -16,27 +16,24 @@ use crate::actor::physics_ground::PhysicsGround;
 use crate::jolt::jolt_vectors::JoltVectors;
 use crate::level::physics_level::PhysicsLevel;
 
-/// The game's physics: Jolt's world holding the level's collision and the actors walking it, stepped by the game
-/// loop's fixed step. Nothing outside this crate names the engine.
+/// Physics world with a level's collision and its actors, stepped at the game loop's fixed rate.
 pub struct PhysicsWorld {
   world: oxijolt::PhysicsWorld,
-  /// What the world keeps of each actor, by its id's value.
+  /// Actor entries by raw actor id.
   actors: BTreeMap<u32, PhysicsActorEntry>,
 }
 
 impl PhysicsWorld {
-  /// X-Ray's gravity, m/s², along `-y`: twice Earth's (`Physics.cpp`, `default_world_gravity`), which makes its jumps
-  /// low and its falls quick, on the actor and every body alike.
+  /// X-Ray's gravity along `-y`, in m/s², twice Earth's (`default_world_gravity` in `Physics.cpp`).
   pub const GRAVITY: Vec3 = Vec3::new(0.0, -2.0 * 9.81, 0.0);
 
-  /// The least length of a capsule's cylinder, metres, so a reshaped actor stays a capsule however low.
+  /// Minimum capsule cylinder length in metres, so a short actor stays a capsule.
   const LEAST_CYLINDER: f32 = 0.01;
 
-  /// How deep a reshaped actor may sink into what is around it, metres: a hair, so a floor touched is room and a
-  /// ceiling is not.
+  /// Penetration allowed when reshaping an actor, in metres.
   const RESHAPE_PENETRATION: f32 = 0.02;
 
-  /// An empty world.
+  /// Creates an empty world.
   ///
   /// # Errors
   ///
@@ -50,7 +47,7 @@ impl PhysicsWorld {
     })
   }
 
-  /// A world holding `level`'s collision.
+  /// Creates a world holding `level`'s collision.
   ///
   /// # Errors
   ///
@@ -67,7 +64,7 @@ impl PhysicsWorld {
     Ok(world)
   }
 
-  /// Moves the world's bodies on by `step` seconds.
+  /// Advances the world by `step` seconds.
   ///
   /// # Errors
   ///
@@ -82,11 +79,11 @@ impl PhysicsWorld {
     Ok(())
   }
 
-  /// An actor shaped by `settings`, its feet at `feet`, its contacts found so it stands where it is put.
+  /// Creates an actor shaped by `settings` with its feet at `feet`, grounded where it is placed.
   ///
   /// # Errors
   ///
-  /// Returns an error when the settings or the place are out of the engine's range.
+  /// Returns an error when the settings or the position are out of the engine's range.
   pub fn create_actor(&mut self, settings: &PhysicsActorSettings, feet: Vec3) -> XrfResult<PhysicsActorId> {
     let character: CharacterSettings<'_> = CharacterSettings::humanoid(settings.height, settings.radius)
       .map_err(Self::create_error)?
@@ -112,9 +109,8 @@ impl PhysicsWorld {
     Ok(PhysicsActorId(id))
   }
 
-  /// Makes `actor` `height` metres tall, standing on the same feet, where it has the room, as crouching and standing up
-  /// do (X-Ray's `ActivateBoxDynamic`); answers whether it did. Its capsule keeps its radius, narrowed for a height
-  /// under twice it.
+  /// Sets `actor`'s height to `height` metres on the same feet, as crouching does, and returns whether it fit. The
+  /// capsule narrows when `height` is under twice its radius.
   ///
   /// # Errors
   ///
@@ -157,7 +153,7 @@ impl PhysicsWorld {
     self.world.remove_character(actor.0).map_err(Self::create_error)
   }
 
-  /// Where `actor` stands now.
+  /// Returns where `actor` stands.
   ///
   /// # Errors
   ///
@@ -182,8 +178,8 @@ impl PhysicsWorld {
     })
   }
 
-  /// Moves `actor` at `velocity` (m/s, gravity not added) for `step` seconds against the level: sliding along walls,
-  /// walking up steps, sticking to the floor going down; answers where it then stands.
+  /// Moves `actor` at `velocity` (m/s, without gravity) for `step` seconds and returns where it stands. The actor
+  /// slides along walls, climbs steps, and sticks to the floor going down.
   ///
   /// # Errors
   ///
@@ -211,7 +207,7 @@ impl PhysicsWorld {
     self.get_actor(actor)
   }
 
-  /// The height of the first surface straight below `point`, within `depth` metres; none where there is none.
+  /// Returns the height of the first surface within `depth` metres straight below `point`, if any.
   ///
   /// # Errors
   ///

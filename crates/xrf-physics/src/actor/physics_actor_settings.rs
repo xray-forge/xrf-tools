@@ -1,22 +1,21 @@
-/// How an actor is shaped and how it meets the level: an upright capsule standing on its feet.
+/// Shape and movement limits of an actor's upright capsule.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PhysicsActorSettings {
-  /// From its feet to the top of its head, metres.
+  /// Feet to top of head, in metres.
   pub height: f32,
   pub radius: f32,
-  /// Kilograms, which presses on what it stands on.
+  /// Mass in kilograms.
   pub mass: f32,
-  /// The steepest ground it stands on, degrees; steeper ground it slides off.
+  /// Steepest walkable slope in degrees; the actor slides off steeper ground.
   pub max_slope_degrees: f32,
-  /// How far the engine lifts it to walk up a step, metres. Its round bottom then rides over the edge of a level's
-  /// triangles about 0.25 m more, so it climbs ledges up to about this plus 0.25.
+  /// Step-up height in metres. The round capsule bottom adds about 0.25 m, so the actor climbs ledges up to this plus
+  /// 0.25.
   pub step_up: f32,
 }
 
 impl Default for PhysicsActorSettings {
-  /// X-Ray's standing actor: Anomaly's `[actor]` `ph_box0` (0.6 by 1.8 by 0.6 m) and `ph_mass`, standing on ground whose
-  /// normal rises above √½ (`PHSimpleCharacter.cpp`), climbing up to its 0.5 m "clamb" (`CLAMB_DISTANCE`): a 0.3 m
-  /// step-up climbs a mesh ledge of 0.55 m and stops at 0.6 m.
+  /// X-Ray's standing actor from Anomaly's `[actor]` `ph_box0` and `ph_mass`, with the 45° slope limit of
+  /// `PHSimpleCharacter.cpp`. The 0.3 m step-up climbs 0.55 m ledges, close to X-Ray's 0.5 m `CLAMB_DISTANCE`.
   fn default() -> Self {
     Self {
       height: 1.8,

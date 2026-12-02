@@ -10,20 +10,19 @@ use crate::actor::physics_ground::PhysicsGround;
 use crate::level::physics_level::PhysicsLevel;
 use crate::world::physics_world::PhysicsWorld;
 
-/// The game's fixed step: 100 Hz, as X-Ray steps its physics.
+/// Fixed game step, 100 Hz as in X-Ray.
 const STEP: f32 = 0.01;
 
-/// The game material of a solid face: one the test library does not hold, which the level keeps.
+/// Solid material absent from the test library, so the level keeps its faces.
 const SOLID: u16 = 0;
 
-/// A passable material, as bushes are.
+/// Passable material, like bushes.
 const BUSH: u16 = 7;
 
-/// A passable material the actor still collides with.
+/// Passable material the actor still collides with.
 const ACTOR_OBSTACLE: u16 = 8;
 
-/// A collision form built quad by quad, each face wound as X-Ray winds it: clockwise seen from its front, and made of
-/// the material set last.
+/// Collision form built quad by quad, with faces wound clockwise from the front as in X-Ray.
 #[derive(Default)]
 struct Form {
   vertices: Vec<Vector3d<f32>>,
@@ -140,7 +139,7 @@ impl Form {
   }
 }
 
-/// Moves `actor` at `velocity` for `ticks`, falling under gravity while unsupported, and answers where it ends.
+/// Moves `actor` at `velocity` for `ticks`, falling while unsupported, and returns where it ends.
 fn walk(world: &mut PhysicsWorld, actor: PhysicsActorId, velocity: Vec3, ticks: usize) -> PhysicsActorState {
   let mut fall: f32 = 0.0;
   let mut state: PhysicsActorState = world.get_actor(actor).expect("the actor");

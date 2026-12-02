@@ -1,6 +1,6 @@
 use xrf_math::glam;
 
-/// The workspace's vectors (glam's) as the engine's and back: the one place the two meet.
+/// Conversions between glam vectors and the engine's vectors.
 pub(crate) struct JoltVectors;
 
 impl JoltVectors {
