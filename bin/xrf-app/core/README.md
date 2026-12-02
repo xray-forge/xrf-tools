@@ -16,11 +16,10 @@ it depends on none of them.
 - `jobs`: `JobRegistry`, identity, exclusion and cancellation for work that outlives one command response.
 - `transport`: the loopback HTTP server that bulk bytes cross, so a large answer never blocks the window's thread.
 - `directories`: `AppDirectories`, the application's own data, preferences and caches, and where tools write by
-  default, over [xrf-directories](../../../crates/xrf-directories/README.md)' placing of an application's own data.
-- `logging`: `AppLogSetup`, which installs the log through [xrf-logging](../../../crates/xrf-logging/README.md) under
-  the name `xrf-app`, written to the console and to the run's log file, panics included; and `UiLog`, the webview's
-  records, filtered by the same `RUST_LOG` and written in the same layout to the run's UI log file beside it alone, each
-  stamped with the millisecond the webview logged it. A run is the pair of files, and the last ten runs are kept.
+  default, built on [xrf-directories](../../../crates/xrf-directories/README.md).
+- `logging`: `AppLogSetup` installs the log through [xrf-logging](../../../crates/xrf-logging/README.md) as `xrf-app`,
+  writing to the console and the run's log file, panics included. `UiLog` writes the webview's records, filtered by the
+  same `RUST_LOG` and stamped with the webview's time, only to the run's UI log beside it. The last ten runs are kept.
 - `window`: the window a command was invoked from, native window handles, and the windows a close was approved for.
 - `ipc`: the macro every plugin crate expands its command domains through, and core's own domains.
 - `plugins`: core's own plugins, `AssetsPlugin`, `JobsPlugin`, `SessionsPlugin` and `TransportPlugin`.

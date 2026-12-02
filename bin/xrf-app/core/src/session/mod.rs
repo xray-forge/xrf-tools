@@ -1,6 +1,5 @@
-//! Documents opened as sessions: each opening a slot publishing snapshots, a domain's openings one a handle, the scopes
-//! that release them, and the changes a commit moves them by. The snapshot and the parts read apart from a value are
-//! `xrf-session`'s, named here beside what the application adds to them.
+//! Documents opened as sessions: snapshot-publishing slots, per-domain handles, releasing scopes, and commit changes.
+//! Snapshots and parts come from `xrf-session`.
 
 mod changes;
 mod handles;

@@ -7,15 +7,15 @@ use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_texture::TextureFileWriter;
 
-/// The textures plugin's [`AssetWrites`], taking each file a texture processor makes: a bump pair or a node's two files
-/// are published together, landing whole or not at all. Dropped unpublished, it removes what it staged.
+/// Textures plugin [`AssetWrites`] for texture processor output: bump pairs and node file pairs publish together, all
+/// or nothing. Dropping it unpublished removes what it staged.
 #[derive(Debug, Default)]
 pub(crate) struct TextureStagedWriter {
   writes: AssetWrites,
 }
 
 impl TextureStagedWriter {
-  /// Stages `bytes` to stand at `path`, for a file built whole in memory, as a descriptor is.
+  /// Stages in-memory `bytes` for `path`, such as a descriptor.
   ///
   /// # Errors
   ///
@@ -24,7 +24,7 @@ impl TextureStagedWriter {
     self.writes.stage_bytes(path, bytes)
   }
 
-  /// Publishes everything staged, answering every file written.
+  /// Publishes everything staged, returning every written file.
   ///
   /// # Errors
   ///

@@ -68,7 +68,7 @@ impl AssetMountState {
       .with_budget(Self::CACHE_BUDGET)
   }
 
-  /// The host itself, for a reader that knows nothing of the application and only searches.
+  /// Returns the VFS host for readers that only search.
   pub fn get_host(&self) -> &Arc<XrayVfsHost> {
     &self.host
   }
@@ -162,15 +162,14 @@ impl AssetMountState {
     Ok(changes)
   }
 
-  /// Publishes files staged beside their targets, as [`crate::assets::AssetWrites::publish`] describes: those a
-  /// writable loose mount holds as one commit, all or none, which moves every followed session and is heard as any
-  /// commit, refused when what `expected` recorded moved; then the rest, outside every mount, each by its own rename,
-  /// since no snapshot reads them. Answers every file written, the mounted ones first.
+  /// Publishes staged files as [`crate::assets::AssetWrites::publish`] describes: files in a writable loose mount as
+  /// one all-or-nothing commit, refused when `expected` inputs changed, then files outside every mount by individual
+  /// rename. Returns every written file, mounted ones first.
   ///
   /// # Errors
   ///
-  /// Returns an error, with no mounted file written, when the commit is refused or fails; a file outside every mount
-  /// that cannot be moved into place is reported, and those after it are not written.
+  /// Returns an error, writing no mounted file, when the commit is refused or fails; an unmovable file outside the
+  /// mounts is reported and stops the remaining ones.
   pub(crate) fn write_files(
     &self,
     files: Vec<StagedFile>,

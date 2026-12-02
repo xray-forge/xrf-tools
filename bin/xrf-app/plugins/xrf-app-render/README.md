@@ -9,15 +9,14 @@ is infrastructure for the domain plugins and knows no domain: a domain such as `
 
 - `renderer/`: `Renderer`, the renderer as the application calls it, each call a command on the render thread's queue
   and each question of a viewport answered through `RenderAnswer` on a blocking thread of its own; the request a pick
-  takes (`RenderPickRequest`). The renderer's bundle and the folder of the application's cache the driver's compiled
-  pipelines are kept in between runs are `xrf-renderer-host`'s `PackagedBundle` and `DiskCacheStore`.
+  takes (`RenderPickRequest`). The renderer bundle and the pipeline cache folder are `xrf-renderer-host`'s
+  `PackagedBundle` and `DiskCacheStore`.
 - `world/`: `WorldState`, the world the renderer draws, which the camera, weather and show commands steer.
 - `viewport/`: the viewports in each window (`RenderViewports`), what each was last asked to show (`ViewportShows`),
-  the window each draws into and the events a viewport sends its page. The native windows viewports are drawn into, one
-  host per platform the renderer presents on (Win32 and macOS), are `xrf-renderer-host`'s `WindowHostBuilder`.
-- `texture/`: drawn textures kept current with their files (`TextureReloads`): the shown roots watched for texture
-  files written by anything. Where a render source's texture references resolve is `xrf-renderer-host`'s
-  `TextureResolver`.
+  the window each draws into and the events a viewport sends its page. Native window hosts (Win32 and macOS) come from
+  `xrf-renderer-host`'s `WindowHostBuilder`.
+- `texture/`: drawn textures kept current with their files (`TextureReloads`) by watching the shown roots. Texture
+  reference resolution is `xrf-renderer-host`'s `TextureResolver`.
 - `capture/`: frames read back and written to PNG files, and how a many-shot capture names itself and ends; the level
   plugin's map and cubemap captures use them.
 - `commands/`: one adapter a command, by what it addresses: `viewport/` (attach, detach, layout, capture), `view/` (view

@@ -63,14 +63,14 @@ export const spawnCommands = {
   restoreFile: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<SpawnSessionDescriptor>>(ESpawnCommand.RESTORE_FILE, { tool }),
   /**
-   * Write the spawn `session_id` holds to `path` as a packed file, published whole and as a commit where a mount holds
-   * it; refused where `path` exists, in any letter case, unless `is_forced`.
+   * Writes the spawn `session_id` holds to `path` as a packed file, published atomically and as a commit when mounted.
+   * Refuses an existing `path`, in any case, unless `is_forced`.
    */
   saveFile: (path: string, sessionId: SessionId, isForced: boolean) =>
     __TAURI_INVOKE<null>(ESpawnCommand.SAVE_FILE, { path, sessionId, isForced }),
   /**
-   * Write the spawn `session_id` holds into the directory `path` as unpacked chunks, published all at once and as one
-   * commit where a mount holds it; refused where `path` exists, in any letter case, unless `is_forced`.
+   * Writes the spawn `session_id` holds into directory `path` as unpacked chunks, published together and as one commit
+   * when mounted. Refuses an existing `path`, in any case, unless `is_forced`.
    */
   saveUnpackedDirectory: (path: string, sessionId: SessionId, isForced: boolean) =>
     __TAURI_INVOKE<null>(ESpawnCommand.SAVE_UNPACKED_DIRECTORY, { path, sessionId, isForced }),

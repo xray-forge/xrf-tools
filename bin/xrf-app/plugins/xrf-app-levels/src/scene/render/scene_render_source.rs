@@ -250,9 +250,8 @@ impl WorldLevelSource for SceneRenderSource {
     })
   }
 
-  /// Each named model: a library object read once per batch, each surface kind asked for compiled to its own model; a
-  /// spawn visual read once through the scene's kept visuals, posed by `pose` where one is named. An object that does
-  /// not read or compile is left out and reported once, under its own model.
+  /// Reads each named model: library objects once per batch, compiled per surface kind; spawn visuals through the
+  /// scene's kept visuals, posed by `pose` when named. Failed objects are skipped and reported once.
   fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels> {
     let drawn: Arc<SceneDrawnObjects> = self.get_drawn()?;
     let objects: XraySearch = self.search_objects()?;

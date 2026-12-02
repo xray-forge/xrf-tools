@@ -6,25 +6,23 @@ use xrf_logging::{LogFile, LogFilter, LogLevels, LogRun, LogSetup};
 use crate::directories::AppDirectories;
 use crate::logging::ui::UiLog;
 
-/// How the application starts logging: the process's logger under its own name, and beside its log the run's UI log.
+/// Application logging setup: the process logger under the app's name and the run's UI log beside it.
 pub struct AppLogSetup;
 
 impl AppLogSetup {
-  /// What the application's log files are named by, `xrf-app.<UTC start>.<process>.log`.
+  /// Log file name prefix: `xrf-app.<UTC start>.<process>.log`.
   pub const LOG_NAME: &'static str = "xrf-app";
 
-  /// What the run's UI log ends with, beside its log: `xrf-app.<UTC start>.<process>.ui.log`.
+  /// UI log suffix: `xrf-app.<UTC start>.<process>.ui.log`.
   const UI_LOG_SUFFIX: &'static str = ".ui.log";
 
-  /// Installs the process's logger and answers this run's UI log.
-  ///
-  /// Records pass `RUST_LOG`, else the build's default level, and go to the console and to this run's log file, made
-  /// under `appdata/logs` beside the executable or else in the local data directory of the bundle `identifier`. The UI
-  /// log is closed where its file, or the run's log file, did not open.
+  /// Installs the process logger and returns this run's UI log. Records pass `RUST_LOG` or the build default and go to
+  /// the console and the run's log in `appdata/logs` beside the executable, else the local data directory of bundle
+  /// `identifier`. The UI log is closed when its file or the run log failed to open.
   ///
   /// # Panics
   ///
-  /// Where the process already has a logger: call it once, before anything logs, so nothing logged early is lost.
+  /// Panics when the process already has a logger; call it once before anything logs.
   pub fn install(identifier: &str, version: &str) -> UiLog {
     // Nothing in the application sets a level while it runs, so the logger alone holds them.
     let levels: Arc<LogLevels> = Arc::new(LogLevels::new(LogFilter::from_environment()));
@@ -43,7 +41,7 @@ impl AppLogSetup {
     }
   }
 
-  /// The UI log of `run`, filtered by `filter`, its opening logged; closed where its file did not open.
+  /// Opens `run`'s UI log filtered by `filter`, logging the opening; closed when its file failed to open.
   fn open_ui_log(run: &LogRun, version: &str, filter: &LogFilter) -> UiLog {
     let file: io::Result<LogFile> = run.create_companion(Self::UI_LOG_SUFFIX);
 

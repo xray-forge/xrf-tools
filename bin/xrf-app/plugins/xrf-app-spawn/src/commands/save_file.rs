@@ -10,8 +10,8 @@ use xrf_utils::{OutputFiles, error_to_string};
 
 use crate::file::{SpawnFiles, SpawnSession};
 
-/// Write the spawn `session_id` holds to `path` as a packed file, published whole and as a commit where a mount holds
-/// it; refused where `path` exists, in any letter case, unless `is_forced`.
+/// Writes the spawn `session_id` holds to `path` as a packed file, published atomically and as a commit when mounted.
+/// Refuses an existing `path`, in any case, unless `is_forced`.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save_file")]
 pub(crate) async fn spawn_save_file(

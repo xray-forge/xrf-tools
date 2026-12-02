@@ -1,4 +1,4 @@
-//! The native viewports in the application's windows, the shows asked of each and the events they tell their page.
+//! Native viewports in application windows, their requested shows, and events sent to the page.
 
 mod channel_event_sink;
 mod render_viewports;

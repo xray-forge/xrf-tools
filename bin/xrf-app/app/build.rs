@@ -121,9 +121,8 @@ fn keep_delay_loads() {
   println!("cargo:rustc-link-arg-bins=/IGNORE:4199");
 }
 
-/// On macOS Steam Audio's library is linked weakly, so the app starts without it and plays dry. The flag is given here
-/// rather than to every link of the workspace, as the linker must find even a weak library, and only a link depending
-/// on Steam Audio carries its search path.
+/// Links Steam Audio weakly on macOS, so the app starts and plays dry without it. Only this link carries the library's
+/// search path, which the linker needs even for weak libraries.
 fn link_steam_audio_weakly() {
   if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
     println!("cargo:rustc-link-arg=-Wl,-weak-lphonon");
@@ -142,10 +141,8 @@ fn link_dlss_runtime() {
   }
 }
 
-/// Built with DLSS for Windows, its runtime libraries join the renderer's bundle as `tauri.dlss.conf.json` maps them,
-/// which tauri-build copies into the profile's resources: merged here unless the Tauri CLI already merged a
-/// configuration. The configuration names Windows' libraries, so no other target takes it: one with no DLSS has none
-/// to ship, and Linux loads them from the SDK.
+/// Adds DLSS runtime libraries to the renderer bundle on Windows DLSS builds, merging `tauri.dlss.conf.json` unless the
+/// Tauri CLI already merged a configuration. Other targets skip it: they ship no DLSS or load it from the SDK.
 fn add_dlss_resources() {
   println!("cargo:rerun-if-changed=tauri.dlss.conf.json");
 

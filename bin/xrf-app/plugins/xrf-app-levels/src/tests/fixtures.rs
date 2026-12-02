@@ -1,4 +1,4 @@
-//! Shared test builders: Level Editor scenes on disk, and a silent audio server. A level's own builders are
+//! Shared test builders: Level Editor scenes on disk and a silent audio server. Level builders are
 //! `xrf_level_source::fixtures`.
 
 use std::fs;

@@ -10,16 +10,15 @@ use xrf_vfs::XraySearch;
 
 use crate::level::SelectedLevels;
 
-/// How every query of an open level is answered: on the application's pool, through a search of the roots the level
-/// was opened in, at its snapshot's revision.
+/// Answers open level queries on the application pool, searching the level's roots at its snapshot revision.
 pub(crate) struct LevelAnswer;
 
 impl LevelAnswer {
-  /// What `read` answers of the level `session_id` holds, its failure as the page shows it.
+  /// Returns what `read` answers for the level `session_id` holds, with failures formatted for the page.
   ///
   /// # Errors
   ///
-  /// Returns an error when no level is held under `session_id`, its roots cannot be searched, or `read` fails.
+  /// Returns an error when no level is held, its roots cannot be searched, or `read` fails.
   pub(crate) async fn read<U: Send + Sync + 'static, E: Display>(
     levels: &SelectedLevels,
     assets: &AssetMountState,
@@ -37,11 +36,11 @@ impl LevelAnswer {
       .await
   }
 
-  /// What `get` answers of the level `session_id` holds, a read that cannot fail once the roots are searched.
+  /// Returns what infallible `get` answers for the level `session_id` holds.
   ///
   /// # Errors
   ///
-  /// Returns an error when no level is held under `session_id` or its roots cannot be searched.
+  /// Returns an error when no level is held or its roots cannot be searched.
   pub(crate) async fn get<U: Send + Sync + 'static>(
     levels: &SelectedLevels,
     assets: &AssetMountState,

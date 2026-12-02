@@ -3,9 +3,8 @@ use std::path::PathBuf;
 use xrf_cache::AppCache;
 use xrf_directories::DataDirectories;
 
-/// Where this application writes: its own data where `xrf-directories` places an application's (`appdata` beside its
-/// executable when that directory accepts files, else its local data directory), and what it keeps there. Each kind of
-/// place is a list of candidates, best first.
+/// Application write locations from `xrf-directories` (`appdata` beside the executable when writable, else local data)
+/// and what it keeps there. Each kind is a list of candidates, best first.
 pub struct AppDirectories {
   data: DataDirectories,
 }
@@ -48,7 +47,7 @@ impl AppDirectories {
     self.data.get_app_data_directories()
   }
 
-  /// Where the application's logs are kept, best first.
+  /// Returns the logs directories, best first.
   pub fn get_logs_directories(&self) -> Vec<PathBuf> {
     self.data.get_logs_directories()
   }
@@ -90,8 +89,8 @@ impl AppDirectories {
       .map(|directory| directory.join(Self::CACHE_DIRECTORY))
   }
 
-  /// The application's caches, over its cache folder alone, none where it has no data directory: a tidy removes files
-  /// within that folder, and never reaches the tools' saved files, logs or exports beside it.
+  /// Returns the caches over the cache folder only, so tidies never touch saved files, logs or exports; `None` without
+  /// a data directory.
   pub fn get_cache(&self) -> Option<AppCache> {
     self.get_cache_root().map(AppCache::new)
   }

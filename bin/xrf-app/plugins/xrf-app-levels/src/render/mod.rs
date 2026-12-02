@@ -1,4 +1,4 @@
-//! The levels shown in the application's viewports, and how a shown level follows commits.
+//! Levels shown in viewports, and following commits.
 
 mod level_scene_follower;
 mod shown_levels;

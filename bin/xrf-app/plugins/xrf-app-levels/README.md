@@ -9,8 +9,8 @@ its `.object` by `xrf-object-visual`. A scene builds into a level, and a level d
 
 ## Layout
 
-A level itself, its parts, objects, weather, sound and the source the renderer draws it from are `xrf-level-source`'s,
-which knows nothing of the application; this plugin holds what the application adds.
+Levels themselves (parts, objects, weather, sound and render source) live in `xrf-level-source`, which knows nothing
+of the application. This plugin holds what the application adds.
 
 - `level`: the levels open (`SelectedLevels`), how a page asks for one (`LevelOpenRequest`), and how a query of an
   open level is answered on the pool (`LevelAnswer`).

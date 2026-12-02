@@ -1,4 +1,4 @@
-//! The render thread as commands reach it, and the answers they wait on.
+//! Render thread commands and their awaited answers.
 
 mod render_answer;
 mod render_pick_request;

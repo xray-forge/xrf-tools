@@ -1,4 +1,4 @@
-//! What the level plugin says to the log of its scenes.
+//! Scene log messages of the levels plugin.
 
 mod scene_report;
 

@@ -32,8 +32,8 @@ pub(crate) struct TextureBuildOutcome {
 }
 
 impl TextureBuildOutcome {
-  /// Builds the texture `options` describe and publishes it through `assets`, a bump descriptor's pair as one write,
-  /// unless the run was already asked to stop.
+  /// Builds the texture `options` describe and publishes it through `assets`, a bump pair as one write, unless the run
+  /// was cancelled.
   ///
   /// # Errors
   ///

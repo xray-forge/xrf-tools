@@ -1,4 +1,4 @@
-//! Rebuilding a texture or its bump pair: what the processors make, published through the shared mount.
+//! Texture and bump pair rebuilds: processor output published through the shared mount.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,7 +15,7 @@ use xrf_vfs::{XrayRevision, XraySearch};
 use crate::edit::TextureStagedWriter;
 use crate::tests::fixtures::{BUMP, bumped_tree, roots_of, source_image};
 
-/// The options a pair is generated from for the bump at `bump`, without an extension.
+/// Creates pair generation options for the bump at `bump`, without extension.
 fn bump_options(bump: PathBuf) -> GenerateBumpOptions {
   GenerateBumpOptions {
     job: JobHandle::inert(),
@@ -30,7 +30,7 @@ fn bump_options(bump: PathBuf) -> GenerateBumpOptions {
   }
 }
 
-/// Every file in a directory, staged leftovers included.
+/// Lists every file in a directory, staged leftovers included.
 fn list_names(directory: &Path) -> Vec<String> {
   let mut names: Vec<String> = fs::read_dir(directory)
     .expect("the directory lists")

@@ -81,7 +81,8 @@ impl TextureSaver {
     save.form.to_bytes(existing, synced_format)
   }
 
-  /// Stages every prepared file beside its target and publishes them through `assets` together, answering what landed.
+  /// Stages every prepared file beside its target and publishes them together through `assets`, returning the written
+  /// files.
   fn publish(assets: &AssetMountState, prepared: Vec<PreparedFile>) -> TauriResult<Vec<String>> {
     let mut writer: TextureStagedWriter = TextureStagedWriter::default();
 

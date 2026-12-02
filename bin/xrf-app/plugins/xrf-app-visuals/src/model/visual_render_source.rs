@@ -167,7 +167,7 @@ impl WorldLevelSource for VisualRenderSource {
     })
   }
 
-  /// The viewed visual under each name, posed as the viewer poses it rather than by a named cycle.
+  /// Returns the viewed visual under each name, posed as the viewer poses it.
   fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
     let package: &VisualPackage = &self.visual.package;
     let skeleton: Option<RenderModelSkeleton> = Self::find_skeleton(&package.description);

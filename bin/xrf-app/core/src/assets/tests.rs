@@ -55,7 +55,7 @@ fn a_stamp_tells_a_missing_file_from_an_unreadable_one() {
   );
 }
 
-/// A tree of `files` holding `payload`, mounted by a new state, with a search over it and its root.
+/// Creates a tree of `files` holding `payload`, mounted in a new state, with a search and its root.
 fn mounted_tree(name: &str, files: &[&str]) -> (AssetMountState, PathBuf, XraySearch) {
   let root: PathBuf = GeneratedResources::path(&format!("core/assets/{name}"));
 
@@ -76,7 +76,7 @@ fn mounted_tree(name: &str, files: &[&str]) -> (AssetMountState, PathBuf, XraySe
   (assets, root, search)
 }
 
-/// One file staged to stand at `target`, as a run's only write.
+/// Stages one file for `target` as a run's only write.
 fn stage(target: &Path, contents: &str) -> AssetWrites {
   let mut writes: AssetWrites = AssetWrites::default();
 
@@ -87,7 +87,7 @@ fn stage(target: &Path, contents: &str) -> AssetWrites {
   writes
 }
 
-/// Every file in a directory, staged leftovers included.
+/// Lists every file in a directory, staged leftovers included.
 fn list_names(directory: &Path) -> Vec<String> {
   let mut names: Vec<String> = fs::read_dir(directory)
     .expect("the directory lists")

@@ -67,9 +67,9 @@ impl SpawnConversion {
       .with_progress(progress)
   }
 
-  /// Reads the source and writes the destination through `assets`, giving up only before writing begins: the writers
-  /// cannot stop safely partway through. Unforced, a destination already there is refused before the source is read.
-  /// The output is written beside the destination and published whole, a commit where a mount holds it.
+  /// Reads the source and writes the destination through `assets`, cancellable only before writing starts. Unforced, an
+  /// existing destination is refused before reading. Output is staged beside the destination and published whole, as a
+  /// commit when mounted.
   pub(crate) fn convert(
     self,
     request: &SpawnConvertRequest,
