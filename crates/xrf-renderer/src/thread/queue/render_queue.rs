@@ -16,9 +16,9 @@ use crate::thread::queue::render_wait::RenderWait;
 use crate::thread::queue::render_workers::RenderWorkers;
 use crate::thread::render_thread::RenderThread;
 
-/// Handle to the render thread; cheap to make, and touching no GPU until a viewport is attached or a hold taken.
+/// Handle to the render thread; cheap to make, and touching no GPU until a viewport is attached or a retain taken.
 ///
-/// The thread starts on the first attach or hold and stops a few seconds after the last detach and release. A clone
+/// The thread starts on the first attach or retain and stops a few seconds after the last detach and release. A clone
 /// reaches the same thread.
 #[derive(Clone)]
 pub struct RenderQueue {
@@ -72,7 +72,7 @@ impl RenderQueue {
     describe_libraries(self.bundle.as_ref())
   }
 
-  /// Sends a command to the running thread, starting one for an attach or a hold; other commands are dropped while no
+  /// Sends a command to the running thread, starting one for an attach or a retain; other commands are dropped while no
   /// thread runs. Settings are kept for threads started later. Settings and a view's options are held to the bounds
   /// their schema describes on the way, whoever sent them.
   pub fn send(&self, command: RenderCommand) {
@@ -111,7 +111,7 @@ impl RenderQueue {
     }
 
     let mut link: MutexGuard<'_, RenderLink> = self.lock();
-    let is_starting: bool = matches!(command, RenderCommand::Attach { .. } | RenderCommand::Hold { .. });
+    let is_starting: bool = matches!(command, RenderCommand::Attach { .. } | RenderCommand::Retain { .. });
 
     if let RenderCommand::Settings { settings } = &command {
       link.settings = *settings;
@@ -132,13 +132,13 @@ impl RenderQueue {
       return false;
     }
 
-    // A failed start leaves the viewport undrawn or the hold untaken; the next attach or hold retries.
+    // A failed start leaves the viewport undrawn or the retain untaken; the next attach or retain retries.
     let Some(sender) = self.spawn(&mut link) else {
       return false;
     };
 
     if sender.send(command).is_err() {
-      log::error!("The render thread stopped before its first viewport or hold arrived");
+      log::error!("The render thread stopped before its first viewport or retain arrived");
 
       return false;
     }

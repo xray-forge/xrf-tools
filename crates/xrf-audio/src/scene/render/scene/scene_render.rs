@@ -39,7 +39,7 @@ use crate::voice::voice_spatial::VoiceSpatial;
 /// One scene as the control thread plays it: every emitter its frames name simulates on the scene's clock, and the
 /// loudest, up to the engine's targets, hold a voice placed where that clock says.
 ///
-/// Where the acoustics run, a placed mono sound is heard through them: distance, air, the walls in its way, both ears
+/// Where the acoustics run, a spatial mono sound is heard through them: distance, air, the walls in its way, both ears
 /// and its reverb share. Elsewhere it plays dry, by the distance curve and panning. Its pitch follows its own motion
 /// and the listener's.
 pub(crate) struct SceneRender {
@@ -60,7 +60,7 @@ pub(crate) struct SceneRender {
   findings: Vec<AudioSceneFinding>,
   /// Candidates for a target at the last tick, loudest first.
   ranked: Vec<RankedEmitter>,
-  /// The placed sounds handed to the simulation at the last tick.
+  /// The spatial sounds handed to the simulation at the last tick.
   simulated: Vec<SimulatedSource>,
   real_voices: u32,
 }
@@ -83,14 +83,14 @@ impl SceneRender {
   /// How long a scene takes to fall silent or be heard again as the listener moves between scenes.
   const FADE: Duration = Duration::from_millis(250);
 
-  /// The placed voices heard through the HRTF on headphones, the loudest first; the rest are panned, which costs a
+  /// The spatial voices heard through the HRTF on headphones, the loudest first; the rest are panned, which costs a
   /// fifth as much.
   const BINAURAL_VOICES: usize = 64;
 
   /// Ranks past the last of [`Self::BINAURAL_VOICES`] a voice heard through the HRTF may fall and keep it.
   const BINAURAL_GRACE: usize = 8;
 
-  /// How much of a placed sound the listener's reverb hears.
+  /// How much of a spatial sound the listener's reverb hears.
   const REVERB_SEND: f32 = 0.5;
 
   /// A scene heard through `acoustics`, its walls where `geometry` has them, simulated at `pace`.
@@ -149,7 +149,7 @@ impl SceneRender {
   }
 
   /// Plays the scene on to the tick's mixer frame, its sounds read through `assets`, ending the plays the last frame
-  /// did not name and handing the acoustics where the placed ones are.
+  /// did not name and handing the acoustics where the spatial ones are.
   pub(crate) fn tick(&mut self, mut tick: SceneTick<'_>, assets: &SceneAssets, generation: u64) {
     self.emitters.retain(|_, rendered| {
       let is_named: bool = rendered.seen == generation;
@@ -381,17 +381,17 @@ impl SceneRender {
     }
 
     // A voice keeps how it started: one whose effects could not be made plays dry to its end.
-    let mut is_placed: bool = match &rendered.voice {
-      Some(voice) => voice.is_placed,
+    let mut is_spatial: bool = match &rendered.voice {
+      Some(voice) => voice.is_spatial,
       None => rendered.is_placeable(&self.acoustics),
     };
-    let spatial: Option<Box<VoiceSpatial>> = if is_placed && rendered.voice.is_none() {
+    let spatial: Option<Box<VoiceSpatial>> = if is_spatial && rendered.voice.is_none() {
       self.acoustics.create_voice_spatial(tick.rate)
     } else {
       None
     };
 
-    is_placed &= rendered.voice.is_some() || spatial.is_some();
+    is_spatial &= rendered.voice.is_some() || spatial.is_some();
 
     let emitter: &AudioSceneEmitter = &rendered.emitter;
     let scale: f32 = rendered.loudness.map_or(0.0, |loudness| loudness.get_gain(emitter))
@@ -405,7 +405,7 @@ impl SceneRender {
     };
 
     // A voice starting takes the walls as they stand; one playing eases toward each new simulation.
-    rendered.acoustics = match (is_placed, rendered.voice.is_some()) {
+    rendered.acoustics = match (is_spatial, rendered.voice.is_some()) {
       (true, true) => {
         let mut acoustics: SourceAcoustics = rendered.acoustics;
 
@@ -415,7 +415,7 @@ impl SceneRender {
       (true, false) => self.acoustics.get_source(emitter.id),
       (false, _) => SourceAcoustics::default(),
     };
-    rendered.spatial = is_placed.then(|| VoiceSpatialParameters {
+    rendered.spatial = is_spatial.then(|| VoiceSpatialParameters {
       direction: ListenerSpace::get_direction(&self.listener, emitter.position),
       attenuation,
       air_absorption: self.acoustics.get_air_absorption(&self.listener, emitter.position),
@@ -425,9 +425,9 @@ impl SceneRender {
       is_binaural: ears == AudioSpatialization::Headphones,
     });
 
-    // A placed voice takes its distance through the acoustics; a dry one in its gain, panned.
-    let gain: f32 = if is_placed { scale } else { scale * attenuation };
-    let pan: [f32; 2] = if is_placed || rendered.sound.get_channel_count() == Some(2) {
+    // A spatial voice takes its distance through the acoustics; a dry one in its gain, panned.
+    let gain: f32 = if is_spatial { scale } else { scale * attenuation };
+    let pan: [f32; 2] = if is_spatial || rendered.sound.get_channel_count() == Some(2) {
       [1.0, 1.0]
     } else {
       ListenerPan::of(&self.listener, emitter.position, emitter.is_2d)
@@ -486,7 +486,7 @@ impl SceneRender {
       ..AudioPlay::new(source, bus)
     };
     let started = match (spatial, &rendered.spatial) {
-      (Some(spatial), Some(parameters)) => tick.engine.play_placed(play, spatial, parameters),
+      (Some(spatial), Some(parameters)) => tick.engine.play_spatial(play, spatial, parameters),
       _ => tick.engine.play(play),
     };
 
@@ -498,7 +498,7 @@ impl SceneRender {
           due: place.frame as f64,
           reckoned_at: at,
           rate,
-          is_placed,
+          is_spatial,
         });
 
         true

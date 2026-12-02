@@ -13,7 +13,7 @@ export type AudioSettings = {
   /** Whether sound falls silent while no window of the application has the focus. */
   isMutedInBackground: boolean;
   /**
-   * Whether placed sounds go through the HRTF for headphones or are panned for speakers; older settings without it
+   * Whether spatial sounds go through the HRTF for headphones or are panned for speakers; older settings without it
    * take headphones.
    */
   spatialization?: AudioSpatialization;

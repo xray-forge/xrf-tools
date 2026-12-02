@@ -47,14 +47,14 @@ impl RenderThread {
         self.viewports.remove(&id);
         self.forget_unused_windows();
       }
-      RenderCommand::Hold { id } => {
-        self.holds.insert(id);
+      RenderCommand::Retain { id } => {
+        self.retains.insert(id);
         self.idle_since = None;
-        // A hold after a stop keeps the thread, as an attach does.
+        // A retain after a stop keeps the thread, as an attach does.
         self.stopping = None;
       }
       RenderCommand::Release { id } => {
-        self.holds.remove(&id);
+        self.retains.remove(&id);
         self.start_idle_clock();
       }
       RenderCommand::Handled { reply } => {
@@ -62,7 +62,7 @@ impl RenderThread {
       }
       RenderCommand::Stop { reply } => {
         self.viewports.clear();
-        self.holds.clear();
+        self.retains.clear();
         self.forget_unused_windows();
         self.stopping = Some(reply);
       }

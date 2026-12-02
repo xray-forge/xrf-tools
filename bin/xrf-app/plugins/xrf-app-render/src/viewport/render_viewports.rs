@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use tauri::ipc::Channel;
 use xrf_app_core::TauriResult;
-use xrf_renderer::{RenderHoldId, RenderViewportId, RenderWait, RenderWindowHost};
+use xrf_renderer::{RenderRetainId, RenderViewportId, RenderWait, RenderWindowHost};
 
 use crate::renderer::Renderer;
 use crate::viewport::channel_event_sink::ChannelEventSink;
@@ -13,13 +13,13 @@ use crate::viewport::{ViewportEvent, ViewportShows};
 use crate::world::WorldState;
 
 /// The native viewports drawn into the application's windows, attached to the renderer and the world together, and the
-/// holds a page takes on the renderer between its viewports. Both are let go as their page asks, as it reloads or its
+/// retains a page takes on the renderer between its viewports. Both are let go as their page asks, as it reloads or its
 /// window closes, or as the application exits.
 pub struct RenderViewports {
   renderer: Renderer,
   world: WorldState,
   shows: ViewportShows,
-  /// The window each viewport draws into and each hold was taken for, so a page that goes takes them with it.
+  /// The window each viewport draws into and each retain was taken for, so a page that goes takes them with it.
   windows: Mutex<ViewportWindows>,
   /// The windows held open until the render thread lets go of the viewports they drew, by label; shared with the thread
   /// waiting for each, which lets its window go once the renderer did.
@@ -92,54 +92,55 @@ impl RenderViewports {
     self.release(viewport);
   }
 
-  /// Keeps the renderer's GPU started for a window's page until the page releases the hold or goes.
+  /// Keeps the renderer's GPU started for a window's page until the page releases the retain or goes.
   ///
   /// # Errors
   ///
-  /// Returns an error once every hold number was handed.
-  pub fn hold(&self, window: &str) -> TauriResult<RenderHoldId> {
-    // Taken and recorded under the windows' lock, so the window's page going in between still finds the hold to let go.
+  /// Returns an error once every retain number was handed.
+  pub fn retain(&self, window: &str) -> TauriResult<RenderRetainId> {
+    // Taken and recorded under the windows' lock, so the window's page going in between still finds the retain to let
+    // go.
     let mut windows: MutexGuard<'_, ViewportWindows> = self.lock_windows();
-    let Some(hold) = self.renderer.hold() else {
-      let error: String = format!("No renderer hold number is left to hold it for window '{window}'");
+    let Some(retain) = self.renderer.retain() else {
+      let error: String = format!("No renderer retain number is left to retain it for window '{window}'");
 
       log::error!("{error}");
 
       return Err(error);
     };
 
-    windows.insert_hold(hold, window);
+    windows.insert_retain(retain, window);
 
-    log::info!("Held the renderer for window '{window}' as hold {hold}");
+    log::info!("Retained the renderer for window '{window}' as retain {retain}");
 
-    Ok(hold)
+    Ok(retain)
   }
 
-  /// Releases `hold` if the window labelled `window` took it; otherwise logs and leaves it.
-  pub fn release_hold(&self, window: &str, hold: RenderHoldId) {
+  /// Releases `retain` if the window labelled `window` took it; otherwise logs and leaves it.
+  pub fn release_retain(&self, window: &str, retain: RenderRetainId) {
     let mut windows: MutexGuard<'_, ViewportWindows> = self.lock_windows();
 
-    if !windows.is_held_by(hold, window) {
-      log::warn!("Window '{window}' asked to release renderer hold {hold}, which it does not hold");
+    if !windows.is_retained_by(retain, window) {
+      log::warn!("Window '{window}' asked to release renderer retain {retain}, which it does not retain");
 
       return;
     }
 
-    windows.remove_hold(hold);
+    windows.remove_retain(retain);
     drop(windows);
 
-    log::info!("Released renderer hold {hold} of window '{window}'");
+    log::info!("Released renderer retain {retain} of window '{window}'");
 
-    self.renderer.release_hold(hold);
+    self.renderer.release_retain(retain);
   }
 
-  /// Detaches every viewport and releases every hold of a window whose page reloads or which goes, since that page can
-  /// no longer do so; answers whether it held any viewport.
+  /// Detaches every viewport and releases every retain of a window whose page reloads or which goes, since that page
+  /// can no longer do so; answers whether it held any viewport.
   pub fn detach_window(&self, window: &str) -> bool {
-    let (viewports, holds) = {
+    let (viewports, retains) = {
       let mut windows: MutexGuard<'_, ViewportWindows> = self.lock_windows();
 
-      (windows.take_window(window), windows.take_window_holds(window))
+      (windows.take_window(window), windows.take_window_retains(window))
     };
 
     for viewport in &viewports {
@@ -148,10 +149,10 @@ impl RenderViewports {
       self.release(*viewport);
     }
 
-    for hold in holds {
-      log::info!("Released renderer hold {hold} of window '{window}', whose page went");
+    for retain in retains {
+      log::info!("Released renderer retain {retain} of window '{window}', whose page went");
 
-      self.renderer.release_hold(hold);
+      self.renderer.release_retain(retain);
     }
 
     !viewports.is_empty()
@@ -216,10 +217,10 @@ impl RenderViewports {
     }
   }
 
-  /// Detaches every viewport, releases every hold and stops the renderer as the application exits, so the GPU is
+  /// Detaches every viewport, releases every retain and stops the renderer as the application exits, so the GPU is
   /// released in order rather than with the process.
   pub fn shut_down(&self) {
-    // The stop below lets the holds go on the render thread; they need only be forgotten here.
+    // The stop below lets the retains go on the render thread; they need only be forgotten here.
     let (viewports, _) = self.lock_windows().take_all();
 
     for viewport in viewports {

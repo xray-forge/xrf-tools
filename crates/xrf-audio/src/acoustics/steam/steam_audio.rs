@@ -74,7 +74,7 @@ impl SteamAudio {
     Ok(hrtf)
   }
 
-  /// A placed voice's effects at `rate`.
+  /// A spatial voice's effects at `rate`.
   pub(crate) fn create_voice_effects(&self, rate: u32) -> Result<VoiceEffects, String> {
     VoiceEffects::new(&self.context, &Self::get_audio_settings(rate), self.get_hrtf(rate)?)
   }

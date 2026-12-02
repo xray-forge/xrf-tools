@@ -67,10 +67,10 @@ through a ring and is freed on the engine's next call, or by `AudioEngine::colle
 
 The control side reaches the audio thread two ways:
 
-| Way                    | Carries                                              | When it is full                                 |
-| ---------------------- | ---------------------------------------------------- | ----------------------------------------------- |
-| Command ring           | A voice's start, pause, resume, stop; bus and master | Refused with `AudioError::CommandsFull`         |
-| Slot's parameter block | Gain, rate, pan, and a placed voice's spatial block  | Never: the latest write wins, read once a block |
+| Way                    | Carries                                                | When it is full                                 |
+| ---------------------- | ------------------------------------------------------ | ----------------------------------------------- |
+| Command ring           | A voice's start, pause, resume, stop; bus and master   | Refused with `AudioError::CommandsFull`         |
+| Slot's parameter block | Gain, rate, pan, and a spatial voice's acoustics block | Never: the latest write wins, read once a block |
 
 Voice controls never queue: a level's emitters change them every frame, and a device may not be taking buffers at all.
 A full voice pool refuses a voice with `AudioError::VoicesExhausted`.
@@ -186,7 +186,7 @@ depend on the device.
 The thread plays the loudest emitters by priority, up to the engine's voice targets, each placed where the scene's
 clock says and stamped to the mixer frame it starts on.
 
-With the `steam-audio` feature, `AudioAcoustics::load` brings in Steam Audio: a placed mono voice is heard through its
+With the `steam-audio` feature, `AudioAcoustics::load` brings in Steam Audio: a spatial mono voice is heard through its
 distance, air absorption, the walls `AudioSceneGeometry` builds and both ears, with the listener's reverb. Without the
 feature, or when the library does not load, sound plays dry with one distance curve and panning.
 
@@ -195,7 +195,7 @@ same frames gives the same result. `with_stepped_acoustics` also runs the acoust
 
 ## Known limitation
 
-A placed voice keeps the effects made at the mixer rate it started under. After a device opens at another rate, the
+A spatial voice keeps the effects made at the mixer rate it started under. After a device opens at another rate, the
 voice plays through effects tuned to the old rate until it starts over.
 
 ## Checks

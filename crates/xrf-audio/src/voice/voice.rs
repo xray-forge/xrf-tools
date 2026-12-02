@@ -1,7 +1,7 @@
 use xrf_audio_scene::AudioBus;
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
-use crate::acoustics::effects::placed_block::PlacedBlock;
+use crate::acoustics::effects::spatial_block::SpatialBlock;
 use crate::acoustics::effects::stereo_buffers::StereoBuffers;
 use crate::mixer::gain_ramp::GainRamp;
 use crate::voice::audio_voice_id::AudioVoiceId;
@@ -15,7 +15,7 @@ use crate::voice::voice_spatial::VoiceSpatial;
 /// A sound playing on the audio thread, built and boxed on the control thread so the audio thread frees nothing.
 ///
 /// Each block renders its source, resampled, in the source's own channels, then writes that to its bus: through the
-/// acoustics' effects, with a share to the listener's reverb, for a placed voice, or by its two pan gains for a dry
+/// acoustics' effects, with a share to the listener's reverb, for a spatial voice, or by its two pan gains for a dry
 /// one. A voice settled at silence only moves on through its source.
 #[derive(Debug)]
 pub(crate) struct Voice {
@@ -31,7 +31,7 @@ pub(crate) struct Voice {
   /// Playback speed, above zero, 1 at the source's own rate, following the slot's [`VoiceParameters`].
   rate: f32,
   motion: VoiceMotion,
-  /// The acoustics' effects of a placed voice.
+  /// The acoustics' effects of a spatial voice.
   spatial: Option<Box<VoiceSpatial>>,
   /// How the effects hear it, following the slot's [`VoiceParameters`].
   spatial_parameters: VoiceSpatialParameters,
@@ -78,7 +78,7 @@ impl Voice {
     Self { at, ..self }
   }
 
-  /// Rebuilds a placed voice's effects for the mixer's new `rate`; keeps the old effects when `acoustics` cannot make
+  /// Rebuilds a spatial voice's effects for the mixer's new `rate`; keeps the old effects when `acoustics` cannot make
   /// new ones.
   pub(crate) fn follow_rate(&mut self, acoustics: &AudioAcoustics, rate: u32) {
     if self.spatial.is_some()
@@ -162,7 +162,7 @@ impl Voice {
   }
 
   /// Adds the voice's next frames to the stereo pairs of `out` at `output_rate`, and its reverb share to `reverb`, one
-  /// sample a frame, rendering its source into `block`, scratch of at least two samples a frame. A placed voice takes
+  /// sample a frame, rendering its source into `block`, scratch of at least two samples a frame. A spatial voice takes
   /// whole mixer blocks. Answers `false` once it has played out or faded out after a stop, when the mixer retires it.
   pub(crate) fn mix(&mut self, out: &mut [f32], reverb: &mut [f32], block: &mut [f32], output_rate: u32) -> bool {
     if self.motion == VoiceMotion::Paused {
@@ -196,7 +196,7 @@ impl Voice {
       let is_playing: bool = self.cursor.render(&mut block[waited * channels..], step);
 
       if self.spatial.is_some() {
-        self.write_placed(block, channels, out, reverb);
+        self.write_spatial(block, channels, out, reverb);
       } else {
         self.write_output(block, channels, out);
       }
@@ -226,8 +226,8 @@ impl Voice {
   }
 
   /// Adds `block`, frames of `channels`, to the stereo pairs of `out` through the acoustics' effects, at the voice's
-  /// gain and fade, and its share to `reverb`: a placed sound is mono, a stereo one heard as both channels averaged.
-  fn write_placed(&mut self, block: &mut [f32], channels: usize, out: &mut [f32], reverb: &mut [f32]) {
+  /// gain and fade, and its share to `reverb`: a spatial sound is mono, a stereo one heard as both channels averaged.
+  fn write_spatial(&mut self, block: &mut [f32], channels: usize, out: &mut [f32], reverb: &mut [f32]) {
     let Some(spatial) = self.spatial.as_deref_mut() else {
       return;
     };
@@ -241,7 +241,7 @@ impl Voice {
     }
 
     let send: f32 = self.spatial_parameters.reverb_send;
-    let PlacedBlock {
+    let SpatialBlock {
       direct,
       stereo: StereoBuffers { left, right },
     } = spatial.apply(&self.spatial_parameters, &block[..frames]);

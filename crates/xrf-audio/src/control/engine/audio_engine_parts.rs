@@ -24,7 +24,7 @@ impl AudioEngineParts {
     Self::with_acoustics(settings, AudioAcoustics::default())
   }
 
-  /// An engine and the mixer it drives, sized by `settings`, its placed voices heard through `acoustics`.
+  /// An engine and the mixer it drives, sized by `settings`, its spatial voices heard through `acoustics`.
   pub fn with_acoustics(settings: AudioEngineSettings, acoustics: AudioAcoustics) -> Self {
     let voices_count: usize = settings.voices_count.max(1);
     let (commands, mixer_commands) = RingBuffer::new(settings.commands_count.max(1));

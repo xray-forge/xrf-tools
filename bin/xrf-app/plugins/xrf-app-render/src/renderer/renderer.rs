@@ -7,8 +7,8 @@ use xrf_app_core::TauriResult;
 use xrf_error::XrfResult;
 use xrf_renderer::{
   BurstEvent, CaptureEvent, RecordEvent, RenderBurst, RenderCapture, RenderCommand, RenderCubeCapture, RenderEventSink,
-  RenderFrameReport, RenderHoldId, RenderLevelHit, RenderLibraries, RenderLoadReport, RenderMapCapture,
-  RenderMemoryReport, RenderOverlay, RenderPick, RenderQueue, RenderSceneId, RenderScreenshot, RenderSelection,
+  RenderFrameReport, RenderLevelHit, RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryReport,
+  RenderOverlay, RenderPick, RenderQueue, RenderRetainId, RenderSceneId, RenderScreenshot, RenderSelection,
   RenderSettings, RenderTextureReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWait,
   RenderWindowHost,
 };
@@ -23,8 +23,8 @@ pub struct Renderer {
   queue: RenderQueue,
   /// The number the last viewport was attached under, none before the first.
   last_id: Arc<AtomicU32>,
-  /// The number the last hold was taken under, none before the first.
-  last_hold: Arc<AtomicU32>,
+  /// The number the last retain was taken under, none before the first.
+  last_retain: Arc<AtomicU32>,
 }
 
 impl Renderer {
@@ -33,26 +33,26 @@ impl Renderer {
     Self {
       queue,
       last_id: Arc::new(AtomicU32::new(0)),
-      last_hold: Arc::new(AtomicU32::new(0)),
+      last_retain: Arc::new(AtomicU32::new(0)),
     }
   }
 
-  /// Starts the GPU and keeps it, answering the number that releases the hold; `None` once every number was handed.
-  /// `RenderViewports` holds it for a window.
-  pub(crate) fn hold(&self) -> Option<RenderHoldId> {
+  /// Starts the GPU and keeps it, answering the number that releases the retain; `None` once every number was handed.
+  /// `RenderViewports` retains it for a window.
+  pub(crate) fn retain(&self) -> Option<RenderRetainId> {
     let last: u32 = self
-      .last_hold
+      .last_retain
       .try_update(Ordering::Relaxed, Ordering::Relaxed, |last| last.checked_add(1))
       .ok()?;
-    let id: RenderHoldId = RenderHoldId(last + 1);
+    let id: RenderRetainId = RenderRetainId(last + 1);
 
-    self.queue.send(RenderCommand::Hold { id });
+    self.queue.send(RenderCommand::Retain { id });
 
     Some(id)
   }
 
-  /// Releases a hold; the GPU stops a few seconds after the last hold and viewport go.
-  pub(crate) fn release_hold(&self, id: RenderHoldId) {
+  /// Releases a retain; the GPU stops a few seconds after the last retain and viewport go.
+  pub(crate) fn release_retain(&self, id: RenderRetainId) {
     self.queue.send(RenderCommand::Release { id });
   }
 

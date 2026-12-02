@@ -35,7 +35,7 @@ pub(crate) struct AudioControl {
   events: Box<dyn AudioEventSink>,
   /// How often a playing transport's position is sent.
   position_interval: Duration,
-  /// Whether placed sounds are heard for headphones or speakers.
+  /// Whether spatial sounds are heard for headphones or speakers.
   spatialization: AudioSpatialization,
   /// Gains last sent to the mixer.
   gains: AudioGains,

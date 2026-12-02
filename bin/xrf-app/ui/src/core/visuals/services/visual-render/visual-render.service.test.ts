@@ -81,9 +81,9 @@ describe("VisualRenderService", () => {
     resetMockChannels();
   });
 
-  it("holds the renderer while its tool is open, before any view attaches", async () => {
+  it("retains the renderer while its tool is open, before any view attaches", async () => {
     // A tool opens by provisioning its container, so the GPU starts before any view.
-    mockIpcCommands({ [ERenderCommand.HOLD]: 7 });
+    mockIpcCommands({ [ERenderCommand.RETAIN]: 7 });
 
     const container: Container = mockContainer([
       VisualLoadService,
@@ -95,13 +95,13 @@ describe("VisualRenderService", () => {
     container.provision();
     await flush();
 
-    expect(listMockInvokeCalls(ERenderCommand.HOLD)).toHaveLength(1);
+    expect(listMockInvokeCalls(ERenderCommand.RETAIN)).toHaveLength(1);
     expect(listMockInvokeCalls(ERenderCommand.ATTACH_VIEWPORT)).toHaveLength(0);
 
     container.deprovision();
     await flush();
 
-    expect(listMockInvokeCalls(ERenderCommand.RELEASE_HOLD)).toEqual([{ hold: 7 }]);
+    expect(listMockInvokeCalls(ERenderCommand.RELEASE_RETAIN)).toEqual([{ retain: 7 }]);
   });
 
   it("shows the open model's session at the toolbar's detail, and again as either changes", async () => {

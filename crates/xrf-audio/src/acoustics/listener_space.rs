@@ -1,7 +1,7 @@
 use xrf_audio_scene::AudioListener;
 use xrf_math::glam::Vec3;
 
-/// Where a placed sound is from the listener, and how its motion and the listener's shift its pitch.
+/// Where a spatial sound is from the listener, and how its motion and the listener's shift its pitch.
 pub(crate) struct ListenerSpace;
 
 impl ListenerSpace {

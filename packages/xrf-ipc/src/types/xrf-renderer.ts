@@ -1703,9 +1703,6 @@ export type RenderHelperOptions = {
   isRestFaded: boolean;
 };
 
-/** A numbered hold that keeps the renderer's GPU started while no viewport draws. */
-export type RenderHoldId = number;
-
 /**
  * Anomaly's `img_corrections`, which `combine_2` applies to the finished frame: `r__exposure`, `r__gamma`,
  * `r__saturation` and `r__color_grading`.
@@ -2444,6 +2441,9 @@ export type RenderReflectionSettings = {
    */
   isWaterFullyTraced: boolean;
 };
+
+/** A numbered retain that keeps the renderer's GPU started while no viewport draws. */
+export type RenderRetainId = number;
 
 /**
  * How much smaller than the viewport the scene is drawn and then upscaled: the upscalers' quality modes, by the ratio

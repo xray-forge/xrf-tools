@@ -1,4 +1,4 @@
-/// How a placed voice is heard through the acoustics as of the control side's last tick.
+/// How a spatial voice is heard through the acoustics as of the control side's last tick.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct VoiceSpatialParameters {
   /// Unit vector from the listener to the sound, in the listener's own space as Steam Audio takes it: `x` right, `y`

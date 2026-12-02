@@ -6,12 +6,12 @@ use audionimbus::{
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
 use crate::acoustics::audio_spatialization::AudioSpatialization;
-use crate::acoustics::effects::placed_block::PlacedBlock;
+use crate::acoustics::effects::spatial_block::SpatialBlock;
 use crate::acoustics::effects::stereo_buffers::StereoBuffers;
 use crate::mixer::audio_mixer::AudioMixer;
 use crate::voice::shared::voice_spatial_parameters::VoiceSpatialParameters;
 
-/// A placed voice's Steam Audio effects, made on the control side and run on the audio thread a block at a time: the
+/// A spatial voice's Steam Audio effects, made on the control side and run on the audio thread a block at a time: the
 /// direct path (distance, air, occlusion and what the walls let through), then both ears, through the HRTF or panned.
 pub(crate) struct VoiceEffects {
   direct: DirectEffect,
@@ -41,8 +41,8 @@ impl std::fmt::Debug for VoiceEffects {
 }
 
 impl VoiceEffects {
-  /// Creates the effects `acoustics` give a placed voice at `rate`; `None` when they cannot be made and the voice plays
-  /// dry.
+  /// Creates the effects `acoustics` give a spatial voice at `rate`; `None` when they cannot be made and the voice
+  /// plays dry.
   pub(crate) fn for_acoustics(acoustics: &AudioAcoustics, rate: u32) -> Option<Box<Self>> {
     acoustics
       .get_steam()?
@@ -92,7 +92,7 @@ impl VoiceEffects {
   ///
   /// A block that switches between the HRTF and panning crossfades over its frames, the new effect started afresh, so
   /// the switch neither clicks nor replays an old tail.
-  pub(crate) fn apply(&mut self, parameters: &VoiceSpatialParameters, mono: &[f32]) -> PlacedBlock<'_> {
+  pub(crate) fn apply(&mut self, parameters: &VoiceSpatialParameters, mono: &[f32]) -> SpatialBlock<'_> {
     let direct: DirectEffectParams = DirectEffectParams {
       distance_attenuation: Some(parameters.attenuation),
       air_absorption: Some(Equalizer(parameters.air_absorption)),
@@ -135,7 +135,7 @@ impl VoiceEffects {
 
     let (left, right) = self.stereo.split_at(AudioMixer::BLOCK_FRAMES);
 
-    PlacedBlock {
+    SpatialBlock {
       direct: &self.direct_out,
       stereo: StereoBuffers { left, right },
     }

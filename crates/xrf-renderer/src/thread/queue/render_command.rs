@@ -22,8 +22,8 @@ use crate::contract::report::load::render_load_report::RenderLoadReport;
 use crate::contract::report::texture::render_texture_report::RenderTextureReport;
 use crate::contract::settings::render_settings::RenderSettings;
 use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::contract::viewport::render_hold_id::RenderHoldId;
 use crate::contract::viewport::render_pick::RenderPick;
+use crate::contract::viewport::render_retain_id::RenderRetainId;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::contract::viewport::render_viewport_layout::RenderViewportLayout;
 use crate::host::render_event_sink::RenderEventSink;
@@ -41,12 +41,12 @@ pub enum RenderCommand {
     id: RenderViewportId,
   },
   /// Starts the GPU if needed and keeps it until released, so a tool whose viewports come and go never waits for it.
-  Hold {
-    id: RenderHoldId,
+  Retain {
+    id: RenderRetainId,
   },
-  /// Releases a hold; the GPU stops a few seconds after the last hold and viewport.
+  /// Releases a retain; the GPU stops a few seconds after the last retain and viewport.
   Release {
-    id: RenderHoldId,
+    id: RenderRetainId,
   },
   Layout {
     id: RenderViewportId,

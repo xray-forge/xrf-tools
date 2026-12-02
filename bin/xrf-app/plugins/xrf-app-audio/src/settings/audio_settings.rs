@@ -13,7 +13,7 @@ pub struct AudioSettings {
   pub volumes: AudioVolumes,
   /// Whether sound falls silent while no window of the application has the focus.
   pub is_muted_in_background: bool,
-  /// Whether placed sounds go through the HRTF for headphones or are panned for speakers; older settings without it
+  /// Whether spatial sounds go through the HRTF for headphones or are panned for speakers; older settings without it
   /// take headphones.
   #[serde(default)]
   pub spatialization: AudioSpatialization,

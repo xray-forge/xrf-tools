@@ -8,7 +8,7 @@ import { Nullable } from "@xrf/types";
 
 import { IRenderViewPoint } from "@/core/render/lib/frame/render-view-point";
 import { EMPTY_RENDER_FRAME_REPORT } from "@/core/render/lib/native/contract/native-frame-report";
-import { NativeRendererHold } from "@/core/render/lib/native/viewport/native-renderer-hold";
+import { NativeRendererRetain } from "@/core/render/lib/native/viewport/native-renderer-retain";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 import { followListening } from "@/core/render/lib/native/viewport/native-viewport-listening";
 import { INativeViewportClick, NativeViewportTarget } from "@/core/render/lib/native/viewport/native-viewport-target";
@@ -17,7 +17,7 @@ import { RenderSettingsService } from "@/core/render/services/render-settings.se
 
 /**
  * A service owning one native viewport: attached where a view hands it an element, kept current through reactions, and
- * let go when the view or the tool goes. It holds the renderer while its tool is open, so the GPU is started before a
+ * let go when the view or the tool goes. It retains the renderer while its tool is open, so the GPU is started before a
  * view asks and stays started between views.
  */
 export abstract class NativeRenderSurfaceService implements IRenderSurfaceHost {
@@ -47,7 +47,7 @@ export abstract class NativeRenderSurfaceService implements IRenderSurfaceHost {
    */
   protected readonly isRevealedByAnyFrame: boolean = true;
 
-  private readonly hold: NativeRendererHold = new NativeRendererHold(new Logger(__MODULE_NAME__));
+  private readonly retain: NativeRendererRetain = new NativeRendererRetain(new Logger(__MODULE_NAME__));
   private target: Nullable<NativeViewportTarget> = null;
   private readonly reactions: Array<() => void> = [];
   /** Shows asked, so one replaced since neither hands its scene on nor fails. */
@@ -134,16 +134,16 @@ export abstract class NativeRenderSurfaceService implements IRenderSurfaceHost {
     this.detach();
   }
 
-  /** Holds the renderer as the tool opens, before any view asks for the viewport. */
+  /** Retains the renderer as the tool opens, before any view asks for the viewport. */
   @OnProvision()
-  public holdRenderer(): void {
-    this.hold.take();
+  public retainRenderer(): void {
+    this.retain.take();
   }
 
   /** Lets the renderer go as the tool is left. */
   @OnDeprovision()
   public releaseRenderer(): void {
-    this.hold.release();
+    this.retain.release();
   }
 
   /**

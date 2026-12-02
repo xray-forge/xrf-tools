@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use xrf_renderer_core::GraphReport;
 
 use crate::contract::settings::render_settings::RenderSettings;
-use crate::contract::viewport::render_hold_id::RenderHoldId;
+use crate::contract::viewport::render_retain_id::RenderRetainId;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 #[cfg(debug_assertions)]
 use crate::frame::jitter_guard::JitterGuard;
@@ -51,7 +51,7 @@ const IDLE_WAIT: Duration = Duration::from_millis(50);
 /// high resolution, where a channel's timeout rounds up to the system timer's tick of about 16 milliseconds.
 const PACING_POLL: Duration = Duration::from_millis(1);
 
-/// How long the GPU is kept once no viewport or hold is left, so a view shown again soon starts at once.
+/// How long the GPU is kept once no viewport or retain is left, so a view shown again soon starts at once.
 const IDLE_STOP: Duration = Duration::from_secs(5);
 
 /// How often the textures no scene samples any more are freed.
@@ -104,9 +104,9 @@ pub(crate) struct RenderThread {
   scenes: HashMap<RenderSceneId, LevelScene>,
   /// The scenes viewports showed when the GPU was let go, held back until they are whole again.
   reopening: ReopeningScenes,
-  /// Holds keeping the GPU started while no viewport draws.
-  holds: BTreeSet<RenderHoldId>,
-  /// When the last viewport or hold went; none while either is left.
+  /// Retains keeping the GPU started while no viewport draws.
+  retains: BTreeSet<RenderRetainId>,
+  /// When the last viewport or retain went; none while either is left.
   idle_since: Option<Instant>,
   last_frame: Instant,
   /// The time every scene's frames are drawn at, which a tool may step; a burst paces its own while it draws. When the
@@ -160,7 +160,7 @@ impl RenderThread {
       viewports: BTreeMap::new(),
       scenes: HashMap::new(),
       reopening: ReopeningScenes::default(),
-      holds: BTreeSet::new(),
+      retains: BTreeSet::new(),
       idle_since: Some(now),
       last_frame: now,
       clock: FrameClock::default(),
@@ -223,9 +223,9 @@ impl RenderThread {
       self.forget_gone();
 
       if self.viewports.is_empty() {
-        if !self.holds.is_empty() && self.stopping.is_none() {
+        if !self.retains.is_empty() && self.stopping.is_none() {
           self.ensure_gpu();
-          self.keep_held(Instant::now());
+          self.keep_retained(Instant::now());
 
           continue;
         }

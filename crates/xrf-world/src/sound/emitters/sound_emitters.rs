@@ -101,7 +101,7 @@ impl SoundEmitters {
     }
   }
 
-  /// `set_position`: moves a placed sound, in engine space; a 2D one stays at the listener.
+  /// `set_position`: moves a spatial sound, in engine space; a 2D one stays at the listener.
   pub(crate) fn set_position(&mut self, id: u64, position: [f32; 3]) {
     if let Some(live) = self.find_mut(id)
       && !live.emitter.is_2d

@@ -9,7 +9,7 @@ import {
 import { Nullable } from "@xrf/types";
 import { IChoiceListFormRowOption } from "@xrf/ui/form/choice-list-row";
 
-/** How placed sounds can reach the ears. */
+/** How spatial sounds can reach the ears. */
 export const AUDIO_SPATIALIZATION_OPTIONS: ReadonlyArray<IChoiceListFormRowOption<AudioSpatialization>> = [
   {
     label: "Headphones",

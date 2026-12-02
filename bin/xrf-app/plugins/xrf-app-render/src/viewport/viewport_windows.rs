@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 
-use xrf_renderer::{RenderHoldId, RenderViewportId};
+use xrf_renderer::{RenderRetainId, RenderViewportId};
 
-/// The window each attached viewport draws into, and each hold was taken for, by the label its page named.
+/// The window each attached viewport draws into, and each retain was taken for, by the label its page named.
 #[derive(Default)]
 pub(crate) struct ViewportWindows {
   viewports: HashMap<RenderViewportId, String>,
-  holds: HashMap<RenderHoldId, String>,
+  retains: HashMap<RenderRetainId, String>,
 }
 
 impl ViewportWindows {
@@ -20,19 +20,19 @@ impl ViewportWindows {
     self.viewports.remove(&viewport)
   }
 
-  /// Records that a window's page holds the renderer.
-  pub(crate) fn insert_hold(&mut self, hold: RenderHoldId, window: &str) {
-    self.holds.insert(hold, window.to_string());
+  /// Records that a window's page retains the renderer.
+  pub(crate) fn insert_retain(&mut self, retain: RenderRetainId, window: &str) {
+    self.retains.insert(retain, window.to_string());
   }
 
-  /// Whether the page of the window labelled `window` took `hold`.
-  pub(crate) fn is_held_by(&self, hold: RenderHoldId, window: &str) -> bool {
-    self.holds.get(&hold).is_some_and(|label| label == window)
+  /// Whether the page of the window labelled `window` took `retain`.
+  pub(crate) fn is_retained_by(&self, retain: RenderRetainId, window: &str) -> bool {
+    self.retains.get(&retain).is_some_and(|label| label == window)
   }
 
-  /// Forgets a hold, answering the window it was taken for, if any held it.
-  pub(crate) fn remove_hold(&mut self, hold: RenderHoldId) -> Option<String> {
-    self.holds.remove(&hold)
+  /// Forgets a retain, answering the window it was taken for, if any retained it.
+  pub(crate) fn remove_retain(&mut self, retain: RenderRetainId) -> Option<String> {
+    self.retains.remove(&retain)
   }
 
   /// Forgets every viewport drawn into a window, answering them in the order they were attached.
@@ -40,16 +40,16 @@ impl ViewportWindows {
     Self::take_where(&mut self.viewports, |label| label == window)
   }
 
-  /// Forgets every hold a window's page took, answering them in the order they were taken.
-  pub(crate) fn take_window_holds(&mut self, window: &str) -> Vec<RenderHoldId> {
-    Self::take_where(&mut self.holds, |label| label == window)
+  /// Forgets every retain a window's page took, answering them in the order they were taken.
+  pub(crate) fn take_window_retains(&mut self, window: &str) -> Vec<RenderRetainId> {
+    Self::take_where(&mut self.retains, |label| label == window)
   }
 
-  /// Forgets every viewport and hold, answering each in the order it was attached or taken.
-  pub(crate) fn take_all(&mut self) -> (Vec<RenderViewportId>, Vec<RenderHoldId>) {
+  /// Forgets every viewport and retain, answering each in the order it was attached or taken.
+  pub(crate) fn take_all(&mut self) -> (Vec<RenderViewportId>, Vec<RenderRetainId>) {
     (
       Self::take_where(&mut self.viewports, |_| true),
-      Self::take_where(&mut self.holds, |_| true),
+      Self::take_where(&mut self.retains, |_| true),
     )
   }
 

@@ -122,7 +122,7 @@ impl AudioMixer {
     self.output_rate
   }
 
-  /// Returns the rate each placed voice's effects are tuned to, in slot order.
+  /// Returns the rate each spatial voice's effects are tuned to, in slot order.
   #[cfg(all(test, feature = "steam-audio"))]
   pub(crate) fn get_spatial_rates(&self) -> Vec<u32> {
     self
@@ -135,7 +135,7 @@ impl AudioMixer {
   }
 
   /// Renders at `rate` from the next buffer, set by the device before it plays. A new rate rebuilds the reverb and
-  /// every placed voice's effects, and ends a tap's stream.
+  /// every spatial voice's effects, and ends a tap's stream.
   pub fn set_output_rate(&mut self, rate: u32) {
     let rate: u32 = rate.max(1);
 
@@ -144,8 +144,9 @@ impl AudioMixer {
     }
 
     if rate != self.output_rate {
-      // todo: A placed voice whose effects the control side made at the old rate but whose start reaches the mixer only
-      // after this keeps them until it starts over: refuse such a voice at take-up and have its scene make it again.
+      // todo: A spatial voice whose effects the control side made at the old rate but whose start reaches the mixer
+      // only after this keeps them until it starts over: refuse such a voice at take-up and have its scene make it
+      // again.
       for voice in self.voices.iter_mut().flatten() {
         voice.follow_rate(&self.acoustics, rate);
       }

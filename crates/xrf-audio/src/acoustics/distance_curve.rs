@@ -1,4 +1,4 @@
-/// A placed sound's gain over distance, wet or dry: full up to its minimum distance, then inverse-distance, eased to
+/// A spatial sound's gain over distance, wet or dry: full up to its minimum distance, then inverse-distance, eased to
 /// silence over the outer half of its range so a sound leaving it fades rather than drops out.
 pub(crate) struct DistanceCurve;
 

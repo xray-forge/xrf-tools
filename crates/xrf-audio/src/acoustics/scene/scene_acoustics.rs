@@ -16,7 +16,7 @@ use crate::scene::report::audio_acoustics_report::AudioAcousticsReport;
 use crate::voice::voice_spatial::VoiceSpatial;
 
 /// A scene's acoustics on the control thread: where the acoustics run and the host gave the scene's geometry, a
-/// simulation hears each placed sound's way through the walls and the listener's reverb; the control thread hands it
+/// simulation hears each spatial sound's way through the walls and the listener's reverb; the control thread hands it
 /// the sounds each tick and reads what it last heard, never waiting on one in real time.
 pub(crate) struct SceneAcoustics {
   #[cfg(feature = "steam-audio")]
@@ -71,12 +71,12 @@ impl SceneAcoustics {
     }
   }
 
-  /// Whether placed sounds are heard through the acoustics.
+  /// Whether spatial sounds are heard through the acoustics.
   pub(crate) fn is_running(&self) -> bool {
     self.failure.is_none()
   }
 
-  /// A placed voice's effects at the mixer's `rate`, none where they cannot be made, when the voice plays dry.
+  /// A spatial voice's effects at the mixer's `rate`, none where they cannot be made, when the voice plays dry.
   pub(crate) fn create_voice_spatial(&self, rate: u32) -> Option<Box<VoiceSpatial>> {
     #[cfg(feature = "steam-audio")]
     {

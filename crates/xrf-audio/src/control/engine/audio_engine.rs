@@ -46,7 +46,7 @@ pub struct AudioEngine {
 }
 
 /// What a voice the acoustics place starts with: its effects, and how they hear it at first.
-struct PlacedStart<'a> {
+struct SpatialStart<'a> {
   spatial: Box<VoiceSpatial>,
   parameters: &'a VoiceSpatialParameters,
 }
@@ -94,7 +94,7 @@ impl AudioEngine {
     &self.meter
   }
 
-  /// The acoustics placed voices are heard through.
+  /// The acoustics spatial voices are heard through.
   pub fn get_acoustics(&self) -> &AudioAcoustics {
     &self.acoustics
   }
@@ -114,16 +114,16 @@ impl AudioEngine {
   /// # Errors
   ///
   /// Refuses the voice as [`Self::play`] does.
-  pub(crate) fn play_placed(
+  pub(crate) fn play_spatial(
     &mut self,
     play: AudioPlay,
     spatial: Box<VoiceSpatial>,
     parameters: &VoiceSpatialParameters,
   ) -> Result<AudioVoiceId, AudioError> {
-    self.start(play, Some(PlacedStart { spatial, parameters }))
+    self.start(play, Some(SpatialStart { spatial, parameters }))
   }
 
-  /// Moves a placed voice to how `parameters` say it is heard, from its next block. A voice that has ended is left
+  /// Moves a spatial voice to how `parameters` say it is heard, from its next block. A voice that has ended is left
   /// alone.
   pub(crate) fn set_voice_spatial(&mut self, voice: AudioVoiceId, parameters: &VoiceSpatialParameters) {
     if let Some(block) = self.get_parameters(voice) {
@@ -136,7 +136,7 @@ impl AudioEngine {
     self.reverb.set_times(times);
   }
 
-  fn start(&mut self, play: AudioPlay, placed: Option<PlacedStart<'_>>) -> Result<AudioVoiceId, AudioError> {
+  fn start(&mut self, play: AudioPlay, spatial: Option<SpatialStart<'_>>) -> Result<AudioVoiceId, AudioError> {
     self.collect();
 
     let id: AudioVoiceId = self.slots.take(Self::is_capped(play.bus))?;
@@ -148,10 +148,10 @@ impl AudioEngine {
     parameters.set_pan(play.pan);
     self.start_frames[id.slot as usize] = play.source.get_start_frame();
 
-    let spatial: Option<Box<VoiceSpatial>> = placed.map(|placed| {
-      parameters.set_spatial(placed.parameters);
+    let spatial: Option<Box<VoiceSpatial>> = spatial.map(|start| {
+      parameters.set_spatial(start.parameters);
 
-      placed.spatial
+      start.spatial
     });
     let voice: Box<Voice> = Box::new(Voice::new(id, play.source, play.bus, spatial).starting_at(play.at));
 

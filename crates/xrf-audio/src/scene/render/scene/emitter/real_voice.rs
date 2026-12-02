@@ -13,7 +13,7 @@ pub(crate) struct RealVoice {
   /// The rate it plays at, its emitter's speed times its Doppler shift.
   pub(crate) rate: f32,
   /// Whether the acoustics place it.
-  pub(crate) is_placed: bool,
+  pub(crate) is_spatial: bool,
 }
 
 impl RealVoice {

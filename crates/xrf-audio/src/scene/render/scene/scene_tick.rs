@@ -6,7 +6,7 @@ use crate::scene::render::bank::sound_bank::SoundBank;
 use crate::scene::render::stream_launcher::StreamLauncher;
 
 /// What a control tick hands each scene: the engine its voices play on, where their sounds are read and streamed, how
-/// placed sounds reach the ears, and the mixer's clock it plays on to.
+/// spatial sounds reach the ears, and the mixer's clock it plays on to.
 pub(crate) struct SceneTick<'a> {
   pub(crate) engine: &'a mut AudioEngine,
   pub(crate) bank: &'a mut SoundBank,

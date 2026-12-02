@@ -15,7 +15,7 @@ import { Nullable } from "@xrf/types";
 import { readAudioVolume, TAudioVolume } from "@/core/audio/lib/audio-volumes";
 
 /**
- * How the application plays sound: the output device, the volumes, the background mute, and whether placed sounds are
+ * How the application plays sound: the output device, the volumes, the background mute, and whether spatial sounds are
  * heard for headphones or speakers. The backend keeps them between runs; this reads them once and sends each change,
  * taking back what the backend kept.
  */

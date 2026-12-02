@@ -44,7 +44,7 @@ struct ServerShared {
   requests: SyncSender<ControlRequest>,
   output: Option<AudioOutput>,
   meter: AudioMixerMeter,
-  /// What placed voices are heard through, and for which ears as last set.
+  /// What spatial voices are heard through, and for which ears as last set.
   acoustics: AudioAcoustics,
   spatialization: Mutex<AudioSpatialization>,
   next_transport: AtomicU32,
@@ -64,7 +64,7 @@ impl AudioServer {
   /// Requests that queue before a sender waits for the thread.
   const REQUESTS_COUNT: usize = 256;
 
-  /// A server playing on the device `choice` names, with an engine sized by `settings` whose placed voices are heard
+  /// A server playing on the device `choice` names, with an engine sized by `settings` whose spatial voices are heard
   /// through `acoustics`. A device that cannot start leaves the server playing to nothing, and the reason in the log.
   ///
   /// # Errors
@@ -213,7 +213,7 @@ impl AudioServer {
       .unwrap_or_else(PoisonError::into_inner)
   }
 
-  /// The acoustics placed voices are heard through, which an offline render of the same scenes shares.
+  /// The acoustics spatial voices are heard through, which an offline render of the same scenes shares.
   pub fn get_acoustics(&self) -> &AudioAcoustics {
     &self.shared.acoustics
   }

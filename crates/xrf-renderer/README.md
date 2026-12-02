@@ -39,10 +39,10 @@ attached.
 
 - Every `RenderCommand` is a message to the render thread, the only thread touching the GPU. Clones reach the same
   thread.
-- The first `Attach` or `Hold` starts the thread; it stops a few seconds after the last detach and `Release`. A tool
-  that never draws never starts a GPU, and one whose viewports come and go holds it.
-- With no thread running, any command other than an attach or a hold does nothing, but `Settings` are kept for the next
-  thread.
+- The first `Attach` or `Retain` starts the thread; it stops a few seconds after the last detach and `Release`. A tool
+  that never draws never starts a GPU, and one whose viewports come and go retains it.
+- With no thread running, any command other than an attach or a retain does nothing, but `Settings` are kept for the
+  next thread.
 - The GPU starts in two steps: the device, then its passes on a separate thread, which takes about three seconds.
   Meanwhile, windows whose viewport was sent a `Layer` (a native host's interface, such as a loading view) draw that
   layer alone and report frames as usual. Scenes, captures and windows without a layer wait for the passes.

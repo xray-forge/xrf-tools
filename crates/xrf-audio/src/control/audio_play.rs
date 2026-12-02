@@ -20,7 +20,7 @@ pub struct AudioPlay {
 }
 
 impl AudioPlay {
-  /// The sound at its own volume and speed, unplaced, from the next block.
+  /// The sound at its own volume and speed, not spatialized, from the next block.
   pub fn new(source: VoiceSource, bus: AudioBus) -> Self {
     Self {
       source,

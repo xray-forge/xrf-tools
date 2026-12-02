@@ -28,7 +28,7 @@ import {
 } from "./SettingsAudioSection.utils";
 
 /**
- * How the application plays sound: on which device, how loud each category, how placed sounds reach the ears, and
+ * How the application plays sound: on which device, how loud each category, how spatial sounds reach the ears, and
  * whether it mutes in the background.
  */
 export function SettingsAudioSection(): ReactElement {
@@ -69,7 +69,7 @@ export function SettingsAudioSection(): ReactElement {
       ))}
 
       <ChoiceListFormRow
-        label={"Placed sounds"}
+        label={"Spatial sound"}
         description={"How sounds placed in a level reach your ears."}
         options={AUDIO_SPATIALIZATION_OPTIONS}
         value={settings.spatialization ?? EAudioSpatialization.HEADPHONES}

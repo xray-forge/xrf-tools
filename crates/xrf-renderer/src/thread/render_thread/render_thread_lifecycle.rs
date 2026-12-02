@@ -46,16 +46,16 @@ impl RenderThread {
     self.start_idle_clock();
   }
 
-  /// Starts the idle clock, if not running, once no viewport or hold is left.
+  /// Starts the idle clock, if not running, once no viewport or retain is left.
   pub(super) fn start_idle_clock(&mut self) {
-    if self.viewports.is_empty() && self.holds.is_empty() && self.idle_since.is_none() {
+    if self.viewports.is_empty() && self.retains.is_empty() && self.idle_since.is_none() {
       self.idle_since = Some(Instant::now());
     }
   }
 
-  /// Keeps a held thread with no viewport at just the GPU and its passes: frees the unshown scenes, their textures and
-  /// the frame caches, then polls the device, since wgpu frees dropped resources only on a poll.
-  pub(super) fn keep_held(&mut self, now: Instant) {
+  /// Keeps a retained thread with no viewport at just the GPU and its passes: frees the unshown scenes, their textures
+  /// and the frame caches, then polls the device, since wgpu frees dropped resources only on a poll.
+  pub(super) fn keep_retained(&mut self, now: Instant) {
     self.retain_scenes(&HashSet::new());
     self.sweep_textures(now);
 

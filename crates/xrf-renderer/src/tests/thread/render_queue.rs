@@ -9,7 +9,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use crate::contract::viewport::render_hold_id::RenderHoldId;
+use crate::contract::viewport::render_retain_id::RenderRetainId;
 use crate::contract::viewport::render_viewport_event::RenderViewportEvent;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::host::render_event_sink::RenderEventSink;
@@ -179,19 +179,19 @@ fn stops_letting_every_viewport_go_and_leaves_no_thread_running() {
 }
 
 #[test]
-fn starts_a_thread_for_a_hold_as_for_an_attach() {
+fn starts_a_thread_for_a_retain_as_for_an_attach() {
   let queue: RenderQueue = create_queue();
 
-  queue.send(RenderCommand::Release { id: RenderHoldId(1) });
+  queue.send(RenderCommand::Release { id: RenderRetainId(1) });
   assert_eq!(queue.wait_handled(WAIT), RenderWait::NotRunning);
 
   // Stopped before its first turn, so no GPU starts: a device made and dropped beside other tests' devices can crash
   // NVIDIA's driver.
-  queue.send(RenderCommand::Hold { id: RenderHoldId(1) });
+  queue.send(RenderCommand::Retain { id: RenderRetainId(1) });
   assert_eq!(
     queue.stop(WAIT),
     RenderWait::Answered,
-    "the hold started a thread to answer the stop"
+    "the retain started a thread to answer the stop"
   );
   assert_eq!(queue.wait_handled(WAIT), RenderWait::NotRunning);
 }

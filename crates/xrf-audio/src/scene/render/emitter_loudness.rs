@@ -6,11 +6,11 @@ use crate::scene::render::emitter_culling::EmitterCulling;
 /// Below this a sound is not worth a voice.
 const CULL: f32 = 0.01;
 
-/// How much more a sound heard as it was recorded deserves a voice than a placed one of the same loudness: music and
-/// the weather's 2D sounds keep theirs while placed sounds crowd in.
+/// How much more a sound heard as it was recorded deserves a voice than a spatial one of the same loudness: music and
+/// the weather's 2D sounds keep theirs while spatial sounds crowd in.
 const PRIORITY_2D: f32 = 100.0;
 
-/// How loud an emitter plays, one model for every engine: its volume, a placed sound's distance curve, and a fade in
+/// How loud an emitter plays, one model for every engine: its volume, a spatial sound's distance curve, and a fade in
 /// and out at ten a second, which also decide how much it deserves a voice. Walls and rooms are the acoustics'.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct EmitterLoudness {
@@ -68,7 +68,7 @@ impl EmitterLoudness {
     Self::get_volume(emitter) * self.fade
   }
 
-  /// The distance curve's gain for a placed sound `distance` metres away, 1 for a 2D one.
+  /// The distance curve's gain for a spatial sound `distance` metres away, 1 for a 2D one.
   pub(crate) fn get_attenuation(emitter: &AudioSceneEmitter, distance: Option<f32>) -> f32 {
     distance.map_or(1.0, |distance| {
       DistanceCurve::get_attenuation(emitter.min_distance, emitter.max_distance, distance)

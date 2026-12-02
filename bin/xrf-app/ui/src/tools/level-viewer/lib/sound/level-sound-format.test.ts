@@ -55,7 +55,7 @@ describe("level sound format", () => {
     expect(formatLevelSoundMixerLoad(0.125)).toBe("12.5% of the period");
   });
 
-  it("says how the walls and the reverb shape a placed sound, and nothing before the audio took it", () => {
+  it("says how the walls and the reverb shape a spatial sound, and nothing before the audio took it", () => {
     expect(formatLevelSoundAcoustics(voice(0.5))).toBe("");
     expect(
       formatLevelSoundAcoustics({

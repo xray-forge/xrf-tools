@@ -49,13 +49,13 @@ impl OfflineSession {
     Self::with_acoustics(settings, output_rate, AudioAcoustics::default())
   }
 
-  /// A session whose placed voices are heard through `acoustics`. The acoustics' simulation still runs on its own
+  /// A session whose spatial voices are heard through `acoustics`. The acoustics' simulation still runs on its own
   /// thread in real time, so what it hears arrives a few ticks later, however fast the session renders.
   pub fn with_acoustics(settings: AudioEngineSettings, output_rate: u32, acoustics: AudioAcoustics) -> Self {
     Self::open(settings, output_rate, acoustics, SimulationPace::RealTime)
   }
 
-  /// A session whose placed voices are heard through `acoustics`, simulated inline at their live cadence on the
+  /// A session whose spatial voices are heard through `acoustics`, simulated inline at their live cadence on the
   /// session's clock, so what they hear depends on the frames sent alone. A scene's walls are built as it opens.
   pub fn with_stepped_acoustics(settings: AudioEngineSettings, output_rate: u32, acoustics: AudioAcoustics) -> Self {
     Self::open(settings, output_rate, acoustics, SimulationPace::Stepped)

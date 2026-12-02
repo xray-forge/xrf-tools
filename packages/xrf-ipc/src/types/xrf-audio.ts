@@ -37,7 +37,7 @@ export type AudioOutputStatus = {
 };
 
 /**
- * How placed sounds reach the listener's ears: through a head-related transfer function, which places a sound around
+ * How spatial sounds reach the listener's ears: through a head-related transfer function, which places a sound around
  * and above on headphones, or panned between two speakers. Dry sound always pans.
  */
 export enum EAudioSpatialization {

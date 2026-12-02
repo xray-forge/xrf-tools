@@ -12,7 +12,7 @@ pub(crate) struct VoiceParameters {
   gain: AtomicU32,
   /// Playback speed, as `f32` bits, above zero.
   rate: AtomicU32,
-  /// Linear gains of the left and right outputs, as `f32` bits, zero or above: where a dry placed voice is heard.
+  /// Linear gains of the left and right outputs, as `f32` bits, zero or above: where a dry spatial voice is heard.
   pan: [AtomicU32; 2],
   /// How a voice the acoustics place is heard.
   spatial: SpatialParameterBlock,

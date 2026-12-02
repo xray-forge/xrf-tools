@@ -680,7 +680,7 @@ mod steam {
   }
 
   #[test]
-  fn renders_placed_voices_and_the_reverb_without_allocating() {
+  fn renders_spatial_voices_and_the_reverb_without_allocating() {
     let acoustics: AudioAcoustics = checkout_acoustics();
     let steam = acoustics.get_steam().expect("Steam Audio runs");
     let sound: Arc<DecodedSound> = Arc::new(sine(RATE, RATE as usize, 440.0, 0.5, SoundChannels::Mono));
@@ -707,7 +707,7 @@ mod steam {
       let effects = steam.create_voice_effects(RATE).expect("the effects are made");
 
       engine
-        .play_placed(
+        .play_spatial(
           AudioPlay {
             gain: 0.01,
             ..AudioPlay::new(looped(&sound), AudioBus::World)
@@ -732,7 +732,7 @@ mod steam {
   }
 
   #[test]
-  fn makes_a_playing_placed_voice_s_effects_again_at_a_new_output_rate() {
+  fn makes_a_playing_spatial_voice_s_effects_again_at_a_new_output_rate() {
     let acoustics: AudioAcoustics = checkout_acoustics();
     let steam = acoustics.get_steam().expect("Steam Audio runs");
     let sound: Arc<DecodedSound> = Arc::new(sine(RATE, RATE as usize, 440.0, 0.5, SoundChannels::Mono));
@@ -746,12 +746,12 @@ mod steam {
     let mut render: OfflineRender = OfflineRender::new(mixer, RATE);
 
     engine
-      .play_placed(
+      .play_spatial(
         AudioPlay::new(looped(&sound), AudioBus::World),
         Box::new(steam.create_voice_effects(RATE).expect("the effects are made")),
         &VoiceSpatialParameters::default(),
       )
-      .expect("a placed voice starts");
+      .expect("a spatial voice starts");
     engine
       .play(AudioPlay::new(looped(&sound), AudioBus::Music))
       .expect("a dry voice starts");
@@ -766,7 +766,7 @@ mod steam {
     assert_eq!(
       mixer.get_spatial_rates(),
       [44_100],
-      "the placed voice's effects, the dry voice still without any"
+      "the spatial voice's effects, the dry voice still without any"
     );
 
     let mut render: OfflineRender = OfflineRender::new(mixer, 44_100);

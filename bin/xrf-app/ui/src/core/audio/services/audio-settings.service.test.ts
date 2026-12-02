@@ -100,7 +100,7 @@ describe("AudioSettingsService", () => {
     expect(service.settings?.isMutedInBackground).toBe(false);
   });
 
-  it("sends how placed sounds reach the ears", async () => {
+  it("sends how spatial sounds reach the ears", async () => {
     const service: AudioSettingsService = await mockReadService();
 
     service.setSpatialization("speakers");

@@ -14,9 +14,9 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::create_test_pool;
 use xrf_material::XraySurfaceDescriptor;
 use xrf_renderer::{
-  RenderAssetSource, RenderBundle, RenderCommand, RenderHoldId, RenderLevelDetails, RenderLevelParticles,
-  RenderLevelSource, RenderLevelSpawn, RenderQueue, RenderSpawnModels, RenderViewportId, RenderWindowHost,
-  RenderWorkers, SurfaceTargetUnsafe,
+  RenderAssetSource, RenderBundle, RenderCommand, RenderLevelDetails, RenderLevelParticles, RenderLevelSource,
+  RenderLevelSpawn, RenderQueue, RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, RenderWorkers,
+  SurfaceTargetUnsafe,
 };
 use xrf_visual::{LightsDescription, SectorPackage};
 use xrf_world::{WorldLevelSource, WorldLevelWeather};
@@ -140,7 +140,7 @@ fn create_units() -> Units {
   }
 }
 
-/// Viewports over a queue that records every command sent instead of starting a render thread, since a hold would
+/// Viewports over a queue that records every command sent instead of starting a render thread, since a retain would
 /// start the GPU; and the commands it recorded.
 fn create_recording_viewports() -> (RenderViewports, Receiver<RenderCommand>) {
   let pool = Arc::new(create_test_pool(2));
@@ -153,12 +153,12 @@ fn create_recording_viewports() -> (RenderViewports, Receiver<RenderCommand>) {
   (RenderViewports::new(Renderer::new(queue), world, shows), commands)
 }
 
-/// The holds taken and released among the commands recorded since the last call, in the order they were sent.
-fn list_hold_commands(commands: &Receiver<RenderCommand>) -> Vec<(bool, RenderHoldId)> {
+/// The retains taken and released among the commands recorded since the last call, in the order they were sent.
+fn list_retain_commands(commands: &Receiver<RenderCommand>) -> Vec<(bool, RenderRetainId)> {
   commands
     .try_iter()
     .filter_map(|command| match command {
-      RenderCommand::Hold { id } => Some((true, id)),
+      RenderCommand::Retain { id } => Some((true, id)),
       RenderCommand::Release { id } => Some((false, id)),
       _ => None,
     })
@@ -223,51 +223,51 @@ fn lets_go_only_of_the_viewports_of_a_window_whose_page_went() {
 }
 
 #[test]
-fn releases_a_hold_only_for_the_window_that_took_it() {
+fn releases_a_retain_only_for_the_window_that_took_it() {
   let (viewports, commands): (RenderViewports, Receiver<RenderCommand>) = create_recording_viewports();
-  let hold: RenderHoldId = viewports.hold("main").expect("a hold number");
+  let retain: RenderRetainId = viewports.retain("main").expect("a retain number");
 
-  assert_eq!(list_hold_commands(&commands), [(true, hold)]);
+  assert_eq!(list_retain_commands(&commands), [(true, retain)]);
 
-  viewports.release_hold("viewer", hold);
+  viewports.release_retain("viewer", retain);
 
   assert_eq!(
-    list_hold_commands(&commands),
+    list_retain_commands(&commands),
     [],
     "another window's page cannot release it"
   );
 
-  viewports.release_hold("main", hold);
+  viewports.release_retain("main", retain);
 
-  assert_eq!(list_hold_commands(&commands), [(false, hold)]);
+  assert_eq!(list_retain_commands(&commands), [(false, retain)]);
 
-  viewports.release_hold("main", hold);
+  viewports.release_retain("main", retain);
 
-  assert_eq!(list_hold_commands(&commands), [], "a hold is released once");
+  assert_eq!(list_retain_commands(&commands), [], "a retain is released once");
 }
 
 #[test]
-fn releases_the_holds_of_a_window_whose_page_went_and_no_other() {
+fn releases_the_retains_of_a_window_whose_page_went_and_no_other() {
   let (viewports, commands): (RenderViewports, Receiver<RenderCommand>) = create_recording_viewports();
-  let gone: RenderHoldId = viewports.hold("main").expect("a hold number");
-  let kept: RenderHoldId = viewports.hold("viewer").expect("a hold number");
+  let gone: RenderRetainId = viewports.retain("main").expect("a retain number");
+  let kept: RenderRetainId = viewports.retain("viewer").expect("a retain number");
 
-  list_hold_commands(&commands);
+  list_retain_commands(&commands);
 
   assert!(!viewports.detach_window("main"), "it drew no viewport");
-  assert_eq!(list_hold_commands(&commands), [(false, gone)]);
+  assert_eq!(list_retain_commands(&commands), [(false, gone)]);
 
-  viewports.release_hold("main", gone);
+  viewports.release_retain("main", gone);
 
   assert_eq!(
-    list_hold_commands(&commands),
+    list_retain_commands(&commands),
     [],
     "its page's own release finds nothing left"
   );
 
-  viewports.release_hold("viewer", kept);
+  viewports.release_retain("viewer", kept);
 
-  assert_eq!(list_hold_commands(&commands), [(false, kept)]);
+  assert_eq!(list_retain_commands(&commands), [(false, kept)]);
 }
 
 // Held no longer once the renderer let go, whatever the destroy answers, so a window that failed to go still closes.
