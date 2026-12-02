@@ -25,8 +25,8 @@ import {
 import { ReactElement, useCallback, useMemo } from "react";
 
 import { isLooseContainer } from "@/core/assets/lib/container";
-import { EditorSearchMenu } from "@/core/shell/chrome/EditorSearchMenu";
-import { toPathSearchRow } from "@/core/shell/chrome/EditorSearchMenu/path-search-row";
+import { EditorSearchableNavList } from "@/core/shell/chrome/EditorSearchableNavList";
+import { toPathSearchRow } from "@/core/shell/chrome/EditorSearchableNavList/path-search-row";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
 
@@ -106,7 +106,7 @@ export function VisualsMenu({
   const toVisualRow = useCallback((asset: XrayAsset): IEditorSearchResultRow => toPathSearchRow(asset.logicalPath), []);
 
   return (
-    <EditorSearchMenu
+    <EditorSearchableNavList
       data-testid={dataTestId}
       id={id}
       className={className}
@@ -136,6 +136,6 @@ export function VisualsMenu({
           label={browseService.visuals.isLoading ? "Listing visuals…" : "No visuals found under this root."}
         />
       )}
-    </EditorSearchMenu>
+    </EditorSearchableNavList>
   );
 }

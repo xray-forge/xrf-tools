@@ -30,7 +30,7 @@ export function withListingPane(...[Story]: Parameters<Decorator>): ReactElement
   );
 }
 
-/** One tile's width, as the launcher and the picker screens lay their cards out side by side. */
+/** One tile's width, as the home and the picker screens lay their cards out side by side. */
 export function withTileSlot(...[Story]: Parameters<Decorator>): ReactElement {
   return (
     <div className={"w-72"}>

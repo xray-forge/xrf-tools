@@ -17,7 +17,7 @@ import {
 } from "@xrf/ui/tree";
 import { ReactElement, useCallback, useEffect, useMemo } from "react";
 
-import { EditorSearchMenu } from "@/core/shell/chrome/EditorSearchMenu";
+import { EditorSearchableNavList } from "@/core/shell/chrome/EditorSearchableNavList";
 
 import { exportGroupsToTree, getExportSearchText, IExportGroup } from "./exports-groups";
 
@@ -90,7 +90,7 @@ export function ExportsMenu({
   }, [openItemId, reveal]);
 
   return (
-    <EditorSearchMenu
+    <EditorSearchableNavList
       data-testid={dataTestId}
       id={id}
       className={className}
@@ -118,6 +118,6 @@ export function ExportsMenu({
       ) : (
         <EmptyListing label={"No externs found."} />
       )}
-    </EditorSearchMenu>
+    </EditorSearchableNavList>
   );
 }

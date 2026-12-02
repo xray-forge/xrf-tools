@@ -9,7 +9,7 @@ import { WarningAmberIcon as WarningIcon } from "@xrf/ui/icons/warning-amber";
 import { cn } from "@xrf/ui/theme";
 import { ReactElement, ReactNode } from "react";
 
-import { LevelCameraAction } from "@/core/level/components/preview/toolbar/view/LevelCameraAction";
+import { LevelCameraAction } from "@/core/level/components/viewport/toolbar/view/LevelCameraAction";
 import { EditorToolbar } from "@/core/shell/chrome/EditorToolbar";
 import { useShellPanels } from "@/core/shell/contributions";
 import { IShellPanel } from "@/core/shell/panels/shell-panel";

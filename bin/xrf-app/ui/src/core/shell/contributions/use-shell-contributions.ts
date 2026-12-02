@@ -35,9 +35,9 @@ export function useShellContributionTool(): TShellContributionTool {
 
 /** One part of the shell's contributions, read apart into what the shell and what the open tool contribute. */
 export interface IShellContributed<T> {
-  /** The shell's own, drawn in every tool and in the launcher. */
+  /** The shell's own, drawn in every tool and in the home screen. */
   shell: ReadonlyArray<T>;
-  /** The open tool's; nothing in the launcher, whose key is the shell's. */
+  /** The open tool's; nothing in the home screen, whose key is the shell's. */
   tool: ReadonlyArray<T>;
 }
 

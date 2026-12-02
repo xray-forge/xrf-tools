@@ -107,7 +107,7 @@ export enum EToolStatus {
 }
 
 /**
- * What a tool tells its user about itself, beyond the launcher one-liner.
+ * What a tool tells its user about itself, beyond the home screen one-liner.
  *
  * The shape is the rubric: nuances and limitations over a walkthrough of controls the screen already
  * shows. Backticked spans render as code; that is the only markup any string carries.

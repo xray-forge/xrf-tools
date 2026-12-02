@@ -41,7 +41,7 @@ describe("SettingsService", () => {
     expect(service.catalogView).toBe("rows");
   });
 
-  it("refuses a catalog view this build does not know, rather than handing it to the launcher", () => {
+  it("refuses a catalog view this build does not know, rather than handing it to the home screen", () => {
     // Written by an older build, a hand edit, or a half-finished rename. `JSON.parse` would have
     // thrown on it here, taking the whole service down while it was being constructed.
     setLocalStorageValue("xrf.preference.catalog-view", "spreadsheet");

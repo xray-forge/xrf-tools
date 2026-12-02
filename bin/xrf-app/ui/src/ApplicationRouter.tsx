@@ -2,7 +2,7 @@ import { Nullable } from "@xrf/types";
 import { ReactElement } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 
-import { ToolLauncher } from "@/core/launcher";
+import { HomeScreen } from "@/core/home";
 import { CurrentToolProvider } from "@/core/routing/current-tool.context";
 import { IToolDescriptor } from "@/core/routing/tool";
 import { NavigationError } from "@/core/shell/error/NavigationError";
@@ -22,7 +22,7 @@ export function ApplicationRouter(): ReactElement {
     <CurrentToolProvider tool={tool}>
       <ApplicationShell>
         <Routes>
-          <Route path={"/"} element={<ToolLauncher tools={TOOL_CATALOG.tools} groups={TOOL_CATALOG.groups} />} />
+          <Route path={"/"} element={<HomeScreen tools={TOOL_CATALOG.tools} groups={TOOL_CATALOG.groups} />} />
 
           {TOOL_CATALOG.tools.map(({ path, Component }: IToolDescriptor) => (
             <Route key={path} path={`${path}/*`} element={<Component />} />

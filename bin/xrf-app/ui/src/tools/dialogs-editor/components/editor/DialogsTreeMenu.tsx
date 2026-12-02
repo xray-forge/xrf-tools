@@ -18,7 +18,7 @@ import {
 } from "@xrf/ui/tree";
 import { ReactElement, useCallback, useEffect, useMemo } from "react";
 
-import { EditorSearchMenu } from "@/core/shell/chrome/EditorSearchMenu";
+import { EditorSearchableNavList } from "@/core/shell/chrome/EditorSearchableNavList";
 import { IDialogTreeEntry, IDialogTreeLeaf } from "@/tools/dialogs-editor/lib/dialog-tree";
 import { DialogViewService } from "@/tools/dialogs-editor/services/dialog-view";
 import { DialogsService } from "@/tools/dialogs-editor/services/dialogs";
@@ -93,7 +93,7 @@ export function DialogsTreeMenu({
   }, [reveal, selectedItemId]);
 
   return (
-    <EditorSearchMenu
+    <EditorSearchableNavList
       data-testid={dataTestId}
       id={id}
       className={className}
@@ -116,6 +116,6 @@ export function DialogsTreeMenu({
         onSelect={onSelectItem}
         onActivate={onActivateItem}
       />
-    </EditorSearchMenu>
+    </EditorSearchableNavList>
   );
 }

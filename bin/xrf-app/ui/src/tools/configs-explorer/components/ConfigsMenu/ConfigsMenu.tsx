@@ -17,8 +17,8 @@ import {
 } from "@xrf/ui/tree";
 import { ReactElement, useCallback, useEffect, useMemo } from "react";
 
-import { EditorSearchMenu } from "@/core/shell/chrome/EditorSearchMenu";
-import { toPathSearchRow } from "@/core/shell/chrome/EditorSearchMenu/path-search-row";
+import { EditorSearchableNavList } from "@/core/shell/chrome/EditorSearchableNavList";
+import { toPathSearchRow } from "@/core/shell/chrome/EditorSearchableNavList/path-search-row";
 
 import { CONFIG_TREE_ICONS, decorateConfigIcon } from "./ConfigsMenu.utils";
 
@@ -90,7 +90,7 @@ export function ConfigsMenu({
   }, [openItemId, reveal]);
 
   return (
-    <EditorSearchMenu<LtxInventoryFile>
+    <EditorSearchableNavList<LtxInventoryFile>
       data-testid={dataTestId}
       id={id}
       className={className}
@@ -119,6 +119,6 @@ export function ConfigsMenu({
       ) : (
         <EmptyListing label={"This project holds no configs."} />
       )}
-    </EditorSearchMenu>
+    </EditorSearchableNavList>
   );
 }

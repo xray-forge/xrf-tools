@@ -9,12 +9,12 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { WaterDropIcon } from "@xrf/ui/icons/water-drop";
 import { ReactElement } from "react";
 
-import { useLevelFeatureOverride } from "@/core/level/components/preview/toolbar/use-level-feature-override";
+import { useLevelFeatureOverride } from "@/core/level/components/viewport/toolbar/use-level-feature-override";
 import {
   LEVEL_SETTINGS_RESET_LABEL,
   useLevelFeatureReset,
-} from "@/core/level/components/preview/toolbar/use-level-feature-reset";
-import { useLevelRenderFeatures } from "@/core/level/components/preview/toolbar/use-level-render-features";
+} from "@/core/level/components/viewport/toolbar/use-level-feature-reset";
+import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
 import { LevelManualWeatherSlider } from "@/core/level/components/weather/LevelManualWeatherSlider";
 import { LevelManualWeatherVectorField } from "@/core/level/components/weather/LevelManualWeatherVectorField";
 import {

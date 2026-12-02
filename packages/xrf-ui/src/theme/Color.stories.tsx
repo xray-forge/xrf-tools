@@ -165,7 +165,7 @@ export const CatalogAccents: TStory = {
   render: () => (
     <FoundationSection
       title={"Catalog accents"}
-      description={"The launcher's per-group wayfinding hues. They tint icons, so they answer to the 3:1 tier."}
+      description={"The home screen's per-group wayfinding hues. They tint icons, so they answer to the 3:1 tier."}
     >
       <ColorTokenTable tokens={toColorTokens("CATALOG_ACCENT", CATALOG_ACCENT)} />
     </FoundationSection>

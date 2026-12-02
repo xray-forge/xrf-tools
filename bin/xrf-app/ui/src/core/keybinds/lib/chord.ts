@@ -198,7 +198,7 @@ export function formatChord(chord: IKeyChord): string {
  *
  * Derived from the chord rather than declared per command: a bare printable character is what someone is typing, and
  * anything carrying a modifier, or a named key such as `Escape` or `F1`, is not. This is the rule the hand-written
- * launcher hotkey already applied to `/` and `mod+k`.
+ * home screen hotkey already applied to `/` and `mod+k`.
  *
  * @param chord - Parsed chord.
  * @returns Whether text entry keeps the key.

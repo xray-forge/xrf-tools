@@ -19,7 +19,7 @@ type TStory = StoryObj<typeof meta>;
 
 export const Planned: TStory = {};
 
-/** Beside a tile's title, as the launcher marks a tool the roster names but does not implement yet. */
+/** Beside a tile's title, as the home screen marks a tool the roster names but does not implement yet. */
 export const BesideTitle: TStory = {
   decorators: [
     (Story) => (

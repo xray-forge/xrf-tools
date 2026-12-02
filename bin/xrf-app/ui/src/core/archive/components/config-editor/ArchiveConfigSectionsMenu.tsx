@@ -1,4 +1,4 @@
-import { EditorSideMenu, IEditorSideMenuItem } from "@xrf/ui/editor/side-menu";
+import { EditorNavList, IEditorNavListItem } from "@xrf/ui/editor/nav-list";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
 
@@ -32,7 +32,7 @@ export function ArchiveConfigSectionsMenu<TSection extends string>({
   editor,
   sections,
 }: IArchiveConfigSectionsMenuProps<TSection>): ReactElement {
-  const items: Array<IEditorSideMenuItem> = sections.map((section: IArchiveConfigSection<TSection>) => ({
+  const items: Array<IEditorNavListItem> = sections.map((section: IArchiveConfigSection<TSection>) => ({
     label: section.label,
     description: section.description,
     icon: section.icon,
@@ -41,7 +41,7 @@ export function ArchiveConfigSectionsMenu<TSection extends string>({
   }));
 
   return (
-    <EditorSideMenu
+    <EditorNavList
       data-testid={dataTestId}
       id={id}
       className={className}

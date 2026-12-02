@@ -4,7 +4,7 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { cn } from "@xrf/ui/theme";
 import { ReactElement, ReactNode } from "react";
 
-import { LevelPreviewCover } from "@/core/level/components/preview/LevelPreviewCover";
+import { LevelViewportCover } from "@/core/level/components/viewport/LevelViewportCover";
 import { RenderSurface } from "@/core/render/components/RenderSurface";
 import { LevelEditorViewportState } from "@/tools/level-editor/components/viewport/LevelEditorViewportState";
 import {
@@ -60,7 +60,7 @@ export function LevelEditorViewport({
       {isOpen && !isLoading && blank ? <LevelEditorViewportState blank={blank} /> : null}
 
       {isOpen || isLoading ? (
-        <LevelPreviewCover
+        <LevelViewportCover
           host={renderService}
           subject={"scene"}
           rest={"Compiling the scene's objects"}

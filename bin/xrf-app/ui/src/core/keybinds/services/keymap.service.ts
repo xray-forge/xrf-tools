@@ -8,7 +8,7 @@ import { IKeybindCommand } from "@/core/commands";
 import { parseChord } from "@/core/keybinds/lib/chord";
 import { buildKeymap, IKeymap } from "@/core/keybinds/lib/keymap";
 import { KEYMAP_ROOT_COMMANDS } from "@/core/keybinds/lib/keymap-root-commands";
-import { ILauncherScreen, LAUNCHER_SCREEN } from "@/core/routing/launcher-screen";
+import { HOME_SCREEN, IHomeScreen } from "@/core/routing/home-screen";
 import { ShellToolService } from "@/core/routing/services/shell-tool.service";
 import { IToolDescriptor } from "@/core/routing/tool";
 import { jsonCodec, KEYBINDS_STORAGE_KEY, StoredValue } from "@/core/storage";
@@ -31,7 +31,7 @@ export class KeymapService {
   public constructor(
     private readonly shellToolService: ShellToolService = inject(ShellToolService),
     private readonly rootCommands: ReadonlyArray<IKeybindCommand> = inject(KEYMAP_ROOT_COMMANDS),
-    private readonly launcher: ILauncherScreen = inject(LAUNCHER_SCREEN)
+    private readonly home: IHomeScreen = inject(HOME_SCREEN)
   ) {}
 
   /**
@@ -88,7 +88,7 @@ export class KeymapService {
     const tool: Nullable<IToolDescriptor> = this.shellToolService.tool;
     const screen: ReadonlyArray<IKeybindCommand> = tool
       ? (tool.keybindCommands ?? EMPTY_ARRAY)
-      : this.launcher.keybindCommands;
+      : this.home.keybindCommands;
 
     for (const command of [...this.rootCommands, ...screen]) {
       byId.set(command.id, command);

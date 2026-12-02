@@ -11,7 +11,7 @@ export type TCatalogView = (typeof CATALOG_VIEWS)[number];
 const DEFAULT_CATALOG_VIEW: TCatalogView = "rows";
 
 /**
- * Narrows a stored value to a view the launcher can render.
+ * Narrows a stored value to a view the home screen can render.
  *
  * @param value - Raw stored value, or `null` when absent.
  * @returns The matching view, or `DEFAULT_CATALOG_VIEW` when there is none.

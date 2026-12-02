@@ -19,8 +19,8 @@ import { ReactElement, useCallback, useEffect, useMemo } from "react";
 import { IArchiveEntry } from "@/core/archive/lib/entry";
 import { IArchiveTreeItem, parseTree, toArchiveSelectionItemId } from "@/core/archive/lib/tree";
 import { isLooseContainer } from "@/core/assets/lib/container";
-import { EditorSearchMenu } from "@/core/shell/chrome/EditorSearchMenu";
-import { toPathSearchRow } from "@/core/shell/chrome/EditorSearchMenu/path-search-row";
+import { EditorSearchableNavList } from "@/core/shell/chrome/EditorSearchableNavList";
+import { toPathSearchRow } from "@/core/shell/chrome/EditorSearchableNavList/path-search-row";
 import { ArchivePreviewService } from "@/tools/archives-explorer/services/archive-preview";
 import { ArchivesService } from "@/tools/archives-explorer/services/archives";
 
@@ -100,7 +100,7 @@ export function ArchivesMenu({
   }, [openItemId, reveal]);
 
   return (
-    <EditorSearchMenu
+    <EditorSearchableNavList
       data-testid={dataTestId}
       id={id}
       className={className}
@@ -130,6 +130,6 @@ export function ArchivesMenu({
       ) : (
         <EmptyListing label={"No archive files found."} />
       )}
-    </EditorSearchMenu>
+    </EditorSearchableNavList>
   );
 }

@@ -1,7 +1,7 @@
 import { useInjection } from "@wirestate/react";
 import { ReactElement } from "react";
 
-import { useLevelRenderFeatures } from "@/core/level/components/preview/toolbar/use-level-render-features";
+import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
 import { toLevelModeFeature } from "@/core/level/lib/features/level-feature-options";
 import { ILevelHelperOptions } from "@/core/level/lib/objects/level-helper-options";
 import { ELevelShading, getLevelShadings, ILevelShadingChoice } from "@/core/level/lib/view/level-shading";

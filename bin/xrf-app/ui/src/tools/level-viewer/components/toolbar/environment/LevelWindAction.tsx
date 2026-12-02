@@ -7,13 +7,13 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { AirIcon } from "@xrf/ui/icons/air";
 import { ReactElement, useCallback } from "react";
 
-import { useLevelFeature } from "@/core/level/components/preview/toolbar/use-level-feature";
+import { useLevelFeature } from "@/core/level/components/viewport/toolbar/use-level-feature";
 import {
   LEVEL_SETTINGS_RESET_LABEL,
   useLevelFeatureReset,
-} from "@/core/level/components/preview/toolbar/use-level-feature-reset";
-import { useLevelRenderFeatures } from "@/core/level/components/preview/toolbar/use-level-render-features";
-import { useLevelViewToggle } from "@/core/level/components/preview/toolbar/use-level-view-toggle";
+} from "@/core/level/components/viewport/toolbar/use-level-feature-reset";
+import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
+import { useLevelViewToggle } from "@/core/level/components/viewport/toolbar/use-level-view-toggle";
 import { LevelManualWeatherSlider } from "@/core/level/components/weather/LevelManualWeatherSlider";
 import { LevelManualWeatherVectorField } from "@/core/level/components/weather/LevelManualWeatherVectorField";
 import {

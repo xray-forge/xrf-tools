@@ -12,14 +12,14 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { GradientIcon } from "@xrf/ui/icons/gradient";
 import { ReactElement, useCallback } from "react";
 
-import { LevelEnhancedFeatureSection } from "@/core/level/components/preview/toolbar/LevelEnhancedFeatureSection";
-import { useLevelFeature } from "@/core/level/components/preview/toolbar/use-level-feature";
+import { LevelEnhancedFeatureSection } from "@/core/level/components/viewport/toolbar/LevelEnhancedFeatureSection";
+import { useLevelFeature } from "@/core/level/components/viewport/toolbar/use-level-feature";
 import {
   LEVEL_GAME_RESET_LABEL,
   LEVEL_SETTINGS_RESET_LABEL,
   useLevelFeatureReset,
-} from "@/core/level/components/preview/toolbar/use-level-feature-reset";
-import { useLevelRenderFeatures } from "@/core/level/components/preview/toolbar/use-level-render-features";
+} from "@/core/level/components/viewport/toolbar/use-level-feature-reset";
+import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
 import { toLevelModeFeature } from "@/core/level/lib/features/level-feature-options";
 import { DEFAULT_LEVEL_HEMI_STRENGTH, ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 import { LevelRenderService } from "@/core/level/services/level-render";

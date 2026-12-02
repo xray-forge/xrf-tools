@@ -20,8 +20,8 @@ import {
 } from "@xrf/ui/tree";
 import { ReactElement, ReactNode, useCallback, useMemo, useState } from "react";
 
-import { EditorSearchMenu } from "@/core/shell/chrome/EditorSearchMenu";
-import { toPathSearchRow } from "@/core/shell/chrome/EditorSearchMenu/path-search-row";
+import { EditorSearchableNavList } from "@/core/shell/chrome/EditorSearchableNavList";
+import { toPathSearchRow } from "@/core/shell/chrome/EditorSearchableNavList/path-search-row";
 import { getTextureSourceKey } from "@/core/textures/lib/texture-identity";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 import { TextureBadgeFilters } from "@/tools/textures-explorer/components/tree/TextureBadgeFilters";
@@ -130,7 +130,7 @@ export function TexturesMenu({
   );
 
   return (
-    <EditorSearchMenu
+    <EditorSearchableNavList
       data-testid={dataTestId}
       id={id}
       className={className}
@@ -159,6 +159,6 @@ export function TexturesMenu({
       ) : (
         <EmptyListing label={describeEmptyTextureTree(catalogService.catalog.isLoading, nodes.length, badges.size)} />
       )}
-    </EditorSearchMenu>
+    </EditorSearchableNavList>
   );
 }

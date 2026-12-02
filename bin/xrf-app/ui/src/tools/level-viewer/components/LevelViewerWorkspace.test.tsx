@@ -115,7 +115,7 @@ describe("LevelViewerWorkspace", () => {
 
     expect(view.getByTestId("level-file-header")).toHaveTextContent("levels\\zaton");
     expect(view.getByRole("status")).toHaveTextContent("Opening level");
-    expect(view.queryByTestId("level-preview-pick")).not.toBeInTheDocument();
+    expect(view.queryByTestId("level-viewport-pick")).not.toBeInTheDocument();
   });
 
   // A level assembling in view is worse than a wait: until it has been drawn with everything it opens with, a cover
@@ -123,14 +123,14 @@ describe("LevelViewerWorkspace", () => {
   it("covers a level being read until it has been drawn whole", () => {
     const view: RenderResult = renderLayout({}, toLoad(3));
 
-    expect(view.getByTestId("level-preview-cover")).toHaveClass("opacity-100");
-    expect(view.getByTestId("level-preview-cover")).toHaveTextContent("Reading sectors, 3 of 24");
+    expect(view.getByTestId("level-viewport-cover")).toHaveClass("opacity-100");
+    expect(view.getByTestId("level-viewport-cover")).toHaveTextContent("Reading sectors, 3 of 24");
   });
 
   it("says it uploads the textures once every sector is read", () => {
     const view: RenderResult = renderLayout({}, toLoad(24, 10));
 
-    expect(view.getByTestId("level-preview-cover")).toHaveTextContent("Uploading textures, 10 of 40");
+    expect(view.getByTestId("level-viewport-cover")).toHaveTextContent("Uploading textures, 10 of 40");
   });
 
   // A renderer that failed never draws the level, so the cover stays, and says why rather than waiting on.
@@ -147,7 +147,7 @@ describe("LevelViewerWorkspace", () => {
       { container, route: "/level-viewer" }
     );
 
-    expect(view.getByTestId("level-preview-cover")).toHaveClass("opacity-100");
+    expect(view.getByTestId("level-viewport-cover")).toHaveClass("opacity-100");
     expect(view.getByRole("alert")).toHaveTextContent("The renderer stoppedNo GPU adapter");
     expect(view.queryByRole("progressbar")).not.toBeInTheDocument();
   });
@@ -205,13 +205,13 @@ describe("LevelViewerWorkspace", () => {
 
     act(() => viewport.noteCamera(camera()));
 
-    expect(view.getByTestId("level-preview-metrics")).toBeInTheDocument();
-    expect(view.getByTestId("level-preview-coordinates")).toBeInTheDocument();
+    expect(view.getByTestId("level-viewport-metrics")).toBeInTheDocument();
+    expect(view.getByTestId("level-viewport-coordinates")).toBeInTheDocument();
 
     await userEvent.click(within(await openShow(view)).getByRole("checkbox", { name: "Readouts" }));
 
-    expect(view.queryByTestId("level-preview-metrics")).not.toBeInTheDocument();
-    expect(view.queryByTestId("level-preview-coordinates")).not.toBeInTheDocument();
+    expect(view.queryByTestId("level-viewport-metrics")).not.toBeInTheDocument();
+    expect(view.queryByTestId("level-viewport-coordinates")).not.toBeInTheDocument();
   });
 
   // The readout arrives four times a second for as long as a level is open. Held in this layout it re-rendered the

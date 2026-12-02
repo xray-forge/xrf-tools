@@ -1,13 +1,13 @@
 import { formatCount } from "@xrf/format";
 import { TranslationFile } from "@xrf/ipc/types/xrf-translation";
 import { Nullable } from "@xrf/types";
+import { IEditorNavListItem } from "@xrf/ui/editor/nav-list";
 import { IEditorSearchResultRow } from "@xrf/ui/editor/search-results";
-import { IEditorSideMenuItem } from "@xrf/ui/editor/side-menu";
 import { CircleIcon } from "@xrf/ui/icons/circle";
 import { EmptyListing } from "@xrf/ui/layout/empty-listing";
 import { ReactElement, useCallback, useMemo } from "react";
 
-import { EditorSearchMenu } from "@/core/shell/chrome/EditorSearchMenu";
+import { EditorSearchableNavList } from "@/core/shell/chrome/EditorSearchableNavList";
 
 /** One file, with enough on it to rank a search and label a row. */
 interface IFileEntry {
@@ -52,7 +52,7 @@ export function TranslationsFilesMenu({
     [dirtyFiles, files]
   );
 
-  const sections: Array<IEditorSideMenuItem> = entries.map((entry: IFileEntry) => ({
+  const sections: Array<IEditorNavListItem> = entries.map((entry: IFileEntry) => ({
     ...toFileRow(entry),
     isSelected: entry.name === selected,
     onClick: () => onSelect(entry.name),
@@ -61,7 +61,7 @@ export function TranslationsFilesMenu({
   const toFileSearchText = useCallback((entry: IFileEntry): string => entry.name, []);
 
   return (
-    <EditorSearchMenu
+    <EditorSearchableNavList
       title={"Files"}
       searchLabel={"Filter translation files"}
       placeholder={"Filter files"}
@@ -73,6 +73,6 @@ export function TranslationsFilesMenu({
       sections={sections}
     >
       {entries.length ? null : <EmptyListing label={"No translation files found."} />}
-    </EditorSearchMenu>
+    </EditorSearchableNavList>
   );
 }

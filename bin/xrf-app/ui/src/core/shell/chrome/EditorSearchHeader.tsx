@@ -26,7 +26,7 @@ interface IEditorSearchHeaderProps extends BaseComponentProps {
 }
 
 /**
- * Heading and filter field for a side menu that lists more than fits on a screen.
+ * Heading and filter field for a nav list that lists more than fits on a screen.
  */
 export function EditorSearchHeader({
   "data-testid": dataTestId,

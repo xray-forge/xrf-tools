@@ -5,8 +5,8 @@ import { createElement } from "react";
 
 import { defineKeybindCommand, EKeybindCommandCategory, IKeybindCommand } from "@/core/commands";
 import { ROOT_KEYBIND_COMMANDS } from "@/core/container/root-commands";
+import { HOME_KEYBIND_COMMANDS } from "@/core/home/commands";
 import { IKeybinding, IKeymap } from "@/core/keybinds/lib/keymap";
-import { LAUNCHER_KEYBIND_COMMANDS } from "@/core/launcher/commands";
 import { ShellToolService } from "@/core/routing/services/shell-tool.service";
 import { EToolGroupId, EToolId, EToolStatus, IToolDescriptor } from "@/core/routing/tool";
 import { createToolDescriptor } from "@/core/routing/tool-descriptor";
@@ -142,7 +142,7 @@ describe("KeymapService", () => {
   it("reaches the home screen's commands while nothing is routed", () => {
     const { service } = mockInjectedService(KeymapService);
 
-    expect(toIds(service.commands)).toEqual([...toIds(ROOT_KEYBIND_COMMANDS), ...toIds(LAUNCHER_KEYBIND_COMMANDS)]);
+    expect(toIds(service.commands)).toEqual([...toIds(ROOT_KEYBIND_COMMANDS), ...toIds(HOME_KEYBIND_COMMANDS)]);
   });
 
   it("leaves a tool that declares none with the root set, not the home screen's", () => {

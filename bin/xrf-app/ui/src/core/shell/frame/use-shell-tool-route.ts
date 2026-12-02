@@ -15,12 +15,12 @@ export function useShellToolRoute(): void {
 
   const { pathname } = useLocation();
 
-  // The launcher's route exactly: a mistyped url opens no tool either, and is not the launcher.
-  const isLauncher: boolean = !tool && pathname === "/";
+  // The home screen's route exactly: a mistyped url opens no tool either, and is not the home screen.
+  const isHome: boolean = !tool && pathname === "/";
 
   const onLeave = useCallback(() => navigate("/", { replace: true }), [navigate]);
 
-  useEffect(() => shellToolService.follow(tool, isLauncher, onLeave), [shellToolService, tool, isLauncher, onLeave]);
+  useEffect(() => shellToolService.follow(tool, isHome, onLeave), [shellToolService, tool, isHome, onLeave]);
 
   useEffect(() => () => shellToolService.release(onLeave), [shellToolService, onLeave]);
 }

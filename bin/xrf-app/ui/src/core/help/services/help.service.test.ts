@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { LAUNCHER_HELP } from "@/core/launcher/help";
+import { HOME_HELP } from "@/core/home/help";
 import { ShellToolService } from "@/core/routing/services/shell-tool.service";
 import { mockInjectedService } from "@/fixtures/utils/container";
 import { ARCHIVES_EXPLORER_TOOL } from "@/tools/archives-explorer";
@@ -11,7 +11,7 @@ import { HelpService } from "./help.service";
 function leave(): void {}
 
 describe("HelpService", () => {
-  it("describes the open tool, the launcher, or nothing on a route nothing answers", () => {
+  it("describes the open tool, the home screen, or nothing on a route nothing answers", () => {
     const { container, service } = mockInjectedService(HelpService);
     const shellToolService: ShellToolService = container.get(ShellToolService);
 
@@ -21,7 +21,7 @@ describe("HelpService", () => {
 
     shellToolService.follow(null, true, leave);
 
-    expect(service.help).toBe(LAUNCHER_HELP);
+    expect(service.help).toBe(HOME_HELP);
 
     shellToolService.follow(null, false, leave);
 

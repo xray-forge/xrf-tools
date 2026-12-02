@@ -14,10 +14,10 @@ import { WbCloudyIcon } from "@xrf/ui/icons/wb-cloudy";
 import { cn } from "@xrf/ui/theme";
 import { ReactElement, ReactNode } from "react";
 
-import { LevelPreviewCover } from "@/core/level/components/preview/LevelPreviewCover";
-import { LevelPreviewGoTo } from "@/core/level/components/preview/LevelPreviewGoTo";
-import { LevelPreviewPick } from "@/core/level/components/preview/LevelPreviewPick";
-import { ILevelPreviewViewportProps, LevelPreviewViewport } from "@/core/level/components/preview/LevelPreviewViewport";
+import { ILevelViewportProps, LevelViewport } from "@/core/level/components/viewport/LevelViewport";
+import { LevelViewportCover } from "@/core/level/components/viewport/LevelViewportCover";
+import { LevelViewportGoTo } from "@/core/level/components/viewport/LevelViewportGoTo";
+import { LevelViewportPick } from "@/core/level/components/viewport/LevelViewportPick";
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
@@ -37,15 +37,15 @@ import { LevelRendererPanel } from "@/tools/level-viewer/components/panels/Level
 import { LevelSoundPanel } from "@/tools/level-viewer/components/panels/LevelSoundPanel";
 import { LevelSurfacesPanel } from "@/tools/level-viewer/components/panels/LevelSurfacesPanel";
 import { LevelWeatherPanel } from "@/tools/level-viewer/components/panels/LevelWeatherPanel";
-import { LevelPreviewCoordinates } from "@/tools/level-viewer/components/preview/LevelPreviewCoordinates";
-import { LevelPreviewEmpty } from "@/tools/level-viewer/components/preview/LevelPreviewEmpty";
-import { LevelPreviewMetrics } from "@/tools/level-viewer/components/preview/LevelPreviewMetrics";
-import { LevelPreviewSpot } from "@/tools/level-viewer/components/preview/LevelPreviewSpot";
 import { LevelViewerRecordingStatus } from "@/tools/level-viewer/components/recording/LevelViewerRecordingStatus";
 import { LevelViewerRecordingToast } from "@/tools/level-viewer/components/recording/LevelViewerRecordingToast";
 import { LevelViewerScreenshotDialogHost } from "@/tools/level-viewer/components/screenshot/LevelViewerScreenshotDialogHost";
 import { LevelViewerScreenshotToast } from "@/tools/level-viewer/components/screenshot/LevelViewerScreenshotToast";
 import { LevelViewerSnapshotActions } from "@/tools/level-viewer/components/snapshot/LevelViewerSnapshotActions";
+import { LevelViewportCoordinates } from "@/tools/level-viewer/components/viewport/LevelViewportCoordinates";
+import { LevelViewportEmpty } from "@/tools/level-viewer/components/viewport/LevelViewportEmpty";
+import { LevelViewportMetrics } from "@/tools/level-viewer/components/viewport/LevelViewportMetrics";
+import { LevelViewportSpot } from "@/tools/level-viewer/components/viewport/LevelViewportSpot";
 import { ELevelViewerPanelId } from "@/tools/level-viewer/lib/panels/level-viewer-panel-id";
 
 interface ILevelViewerWorkspaceProps extends BaseComponentProps {
@@ -61,7 +61,7 @@ interface ILevelViewerWorkspaceProps extends BaseComponentProps {
   /** Why the last open failed, shown with `onRetry` while no level is open. */
   error?: string;
   /** Draws the viewport, for a surface with no GPU to give one - a test, or a headless render. */
-  renderViewport?: (props: ILevelPreviewViewportProps) => ReactNode;
+  renderViewport?: (props: ILevelViewportProps) => ReactNode;
   onRetry?: () => void;
   onBack?: () => void;
   onDeselect?: Nullable<() => void>;
@@ -179,20 +179,20 @@ export function LevelViewerWorkspace({
           id={id}
           className={cn("relative flex min-h-0 min-w-0 flex-1 overflow-hidden", className)}
         >
-          {renderViewport ? renderViewport({}) : <LevelPreviewViewport />}
+          {renderViewport ? renderViewport({}) : <LevelViewport />}
 
           {isOpen && viewOptions.isStatsVisible ? (
             <>
-              <LevelPreviewMetrics />
-              {isGoingTo ? null : <LevelPreviewCoordinates />}
+              <LevelViewportMetrics />
+              {isGoingTo ? null : <LevelViewportCoordinates />}
             </>
           ) : null}
 
-          {isOpen && isGoingTo ? <LevelPreviewGoTo /> : null}
+          {isOpen && isGoingTo ? <LevelViewportGoTo /> : null}
 
-          {isOpen && viewOptions.isMetered ? <LevelPreviewSpot /> : null}
+          {isOpen && viewOptions.isMetered ? <LevelViewportSpot /> : null}
 
-          {isOpen ? <LevelPreviewPick /> : null}
+          {isOpen ? <LevelViewportPick /> : null}
 
           {isOpen ? <LevelViewerScreenshotToast /> : null}
 
@@ -200,9 +200,9 @@ export function LevelViewerWorkspace({
 
           {isOpen ? <LevelViewerCaptureCover /> : null}
 
-          {!isOpen && !isLoading ? <LevelPreviewEmpty error={error} onRetry={onRetry} /> : null}
+          {!isOpen && !isLoading ? <LevelViewportEmpty error={error} onRetry={onRetry} /> : null}
 
-          {isOpen || isLoading ? <LevelPreviewCover host={renderService} isLoading={isLoading} /> : null}
+          {isOpen || isLoading ? <LevelViewportCover host={renderService} isLoading={isLoading} /> : null}
         </div>
       </div>
     </EditorLayout>

@@ -10,13 +10,13 @@ import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 import { FoggyIcon } from "@xrf/ui/icons/foggy";
 import { ReactElement } from "react";
 
-import { useLevelFeatureOverride } from "@/core/level/components/preview/toolbar/use-level-feature-override";
+import { useLevelFeatureOverride } from "@/core/level/components/viewport/toolbar/use-level-feature-override";
 import {
   LEVEL_SETTINGS_RESET_LABEL,
   useLevelFeatureReset,
-} from "@/core/level/components/preview/toolbar/use-level-feature-reset";
-import { useLevelRenderFeatures } from "@/core/level/components/preview/toolbar/use-level-render-features";
-import { useLevelViewToggle } from "@/core/level/components/preview/toolbar/use-level-view-toggle";
+} from "@/core/level/components/viewport/toolbar/use-level-feature-reset";
+import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
+import { useLevelViewToggle } from "@/core/level/components/viewport/toolbar/use-level-view-toggle";
 import { LevelManualWeatherSlider } from "@/core/level/components/weather/LevelManualWeatherSlider";
 import { LevelManualWeatherVectorField } from "@/core/level/components/weather/LevelManualWeatherVectorField";
 import {

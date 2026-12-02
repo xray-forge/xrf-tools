@@ -4,7 +4,7 @@ import { Nullable } from "@xrf/types";
 
 import { KeybindCommand } from "@/core/commands";
 import { OPEN_TOOL_HELP_KEYBIND_COMMAND } from "@/core/help/commands";
-import { ILauncherScreen, LAUNCHER_SCREEN } from "@/core/routing/launcher-screen";
+import { HOME_SCREEN, IHomeScreen } from "@/core/routing/home-screen";
 import { ShellToolService } from "@/core/routing/services/shell-tool.service";
 import { IToolHelp } from "@/core/routing/tool";
 
@@ -20,19 +20,19 @@ export class HelpService {
 
   public constructor(
     private readonly shellToolService: ShellToolService = inject(ShellToolService),
-    private readonly launcher: ILauncherScreen = inject(LAUNCHER_SCREEN)
+    private readonly home: IHomeScreen = inject(HOME_SCREEN)
   ) {}
 
-  /** The help the open screen authored: the tool's, the launcher's, or none on a route nothing answers. */
+  /** The help the open screen authored: the tool's, the home screen's, or none on a route nothing answers. */
   @Computed()
   public get help(): Nullable<IToolHelp> {
-    const { tool, isLauncher } = this.shellToolService;
+    const { tool, isHome } = this.shellToolService;
 
     if (tool) {
       return tool.help ?? null;
     }
 
-    return isLauncher ? this.launcher.help : null;
+    return isHome ? this.home.help : null;
   }
 
   /** Whether the open screen authored help at all; without it there is no affordance and no shortcut. */

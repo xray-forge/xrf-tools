@@ -21,13 +21,13 @@ import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 import { HighQualityIcon } from "@xrf/ui/icons/high-quality";
 import { ReactElement, useCallback } from "react";
 
-import { useLevelFeatureOverride } from "@/core/level/components/preview/toolbar/use-level-feature-override";
+import { useLevelFeatureOverride } from "@/core/level/components/viewport/toolbar/use-level-feature-override";
 import {
   LEVEL_SETTINGS_RESET_LABEL,
   useLevelFeatureReset,
-} from "@/core/level/components/preview/toolbar/use-level-feature-reset";
-import { useLevelRenderFeatures } from "@/core/level/components/preview/toolbar/use-level-render-features";
-import { useLevelViewToggle } from "@/core/level/components/preview/toolbar/use-level-view-toggle";
+} from "@/core/level/components/viewport/toolbar/use-level-feature-reset";
+import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
+import { useLevelViewToggle } from "@/core/level/components/viewport/toolbar/use-level-view-toggle";
 import { describeLevelFeatureToggle, LEVEL_ANTIALIASING_MODES } from "@/core/level/lib/features/level-feature-options";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";

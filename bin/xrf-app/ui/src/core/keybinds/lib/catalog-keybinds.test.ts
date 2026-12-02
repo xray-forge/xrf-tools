@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 
 import { IKeybindCommand } from "@/core/commands";
 import { ROOT_KEYBIND_COMMANDS } from "@/core/container/root-commands";
-import { LAUNCHER_KEYBIND_COMMANDS } from "@/core/launcher/commands";
+import { HOME_KEYBIND_COMMANDS } from "@/core/home/commands";
 import { IToolDescriptor } from "@/core/routing/tool";
 import { TOOL_CATALOG } from "@/ToolCatalog";
 
@@ -15,7 +15,7 @@ describe("the command catalog", () => {
 
     for (const command of [
       ...ROOT_KEYBIND_COMMANDS,
-      ...LAUNCHER_KEYBIND_COMMANDS,
+      ...HOME_KEYBIND_COMMANDS,
       ...TOOL_CATALOG.tools.flatMap((tool: IToolDescriptor) => tool.keybindCommands ?? []),
     ]) {
       definitions.set(command.id, (definitions.get(command.id) ?? new Set()).add(command));
@@ -48,13 +48,13 @@ describe("the command catalog", () => {
   });
 
   it("audits the home screen, which is reachable without being a tool", () => {
-    expect(findChordConflicts([...ROOT_KEYBIND_COMMANDS, ...LAUNCHER_KEYBIND_COMMANDS])).toEqual([]);
+    expect(findChordConflicts([...ROOT_KEYBIND_COMMANDS, ...HOME_KEYBIND_COMMANDS])).toEqual([]);
   });
 
   it("lists only commands whose chords parse, since a malformed one never fires", () => {
     const everyCommand: Array<IKeybindCommand> = [
       ...ROOT_KEYBIND_COMMANDS,
-      ...LAUNCHER_KEYBIND_COMMANDS,
+      ...HOME_KEYBIND_COMMANDS,
       ...TOOL_CATALOG.tools.flatMap((tool: IToolDescriptor) => tool.keybindCommands ?? []),
     ];
 

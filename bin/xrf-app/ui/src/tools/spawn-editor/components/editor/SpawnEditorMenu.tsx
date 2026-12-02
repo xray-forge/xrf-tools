@@ -1,4 +1,4 @@
-import { EditorSideMenu, IEditorSideMenuItem } from "@xrf/ui/editor/side-menu";
+import { EditorNavList, IEditorNavListItem } from "@xrf/ui/editor/nav-list";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { AccountTreeIcon } from "@xrf/ui/icons/account-tree";
 import { GroupsIcon } from "@xrf/ui/icons/groups";
@@ -32,7 +32,7 @@ export function SpawnEditorMenu({
   const navigate: NavigateFunction = useNavigate();
   const { pathname } = useLocation();
 
-  const sections: Array<IEditorSideMenuItem> = useMemo(
+  const sections: Array<IEditorNavListItem> = useMemo(
     () =>
       SECTIONS.map((it: ISpawnChunkSection) => ({
         icon: it.icon,
@@ -43,5 +43,5 @@ export function SpawnEditorMenu({
     [navigate, pathname]
   );
 
-  return <EditorSideMenu data-testid={dataTestId} id={id} className={className} sections={sections} />;
+  return <EditorNavList data-testid={dataTestId} id={id} className={className} sections={sections} />;
 }

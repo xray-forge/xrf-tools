@@ -7,13 +7,13 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { TonalityIcon } from "@xrf/ui/icons/tonality";
 import { ReactElement, useCallback } from "react";
 
-import { useLevelFeature } from "@/core/level/components/preview/toolbar/use-level-feature";
+import { useLevelFeature } from "@/core/level/components/viewport/toolbar/use-level-feature";
 import {
   LEVEL_SETTINGS_RESET_LABEL,
   useLevelFeatureReset,
-} from "@/core/level/components/preview/toolbar/use-level-feature-reset";
-import { useLevelRenderFeatures } from "@/core/level/components/preview/toolbar/use-level-render-features";
-import { useLevelViewToggle } from "@/core/level/components/preview/toolbar/use-level-view-toggle";
+} from "@/core/level/components/viewport/toolbar/use-level-feature-reset";
+import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
+import { useLevelViewToggle } from "@/core/level/components/viewport/toolbar/use-level-view-toggle";
 import { describeLevelFeatureToggle } from "@/core/level/lib/features/level-feature-options";
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
 import { RENDER_CONTACT_SHADOW_SETTINGS } from "@/core/render/lib/features/lighting/render-contact-shadow-choices";

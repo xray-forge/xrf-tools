@@ -5,7 +5,7 @@ import { Maybe } from "@xrf/types";
 
 import { EToolId } from "@/core/routing/tool";
 
-/** The key a contribution is drawn under: the tool it belongs to, or the shell's own, which the launcher shares. */
+/** The key a contribution is drawn under: the tool it belongs to, or the shell's own, which the home screen shares. */
 export type TShellContributionTool = EToolId | typeof SHELL_SESSION_TOOL;
 
 /** What one owner contributes for one tool. */

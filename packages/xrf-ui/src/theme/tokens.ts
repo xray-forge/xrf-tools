@@ -51,7 +51,7 @@ export function toSharePercent(share: number): string {
 }
 
 export const LAYOUT = {
-  /** The corner a card on the application background turns: a form card and a launcher card. */
+  /** The corner a card on the application background turns: a form card and a home screen card. */
   surfaceRadius: RADIUS.lg,
   /**
    * The band a surface names itself in: the file header over the body, and a panel's title row. One value, so the
@@ -291,7 +291,7 @@ export const VIEWPORT_INK = {
 } as const;
 
 /**
- * Per-group wayfinding hues for the launcher, hand-authored because a categorical palette needs hue distinctness
+ * Per-group wayfinding hues for the home screen, hand-authored because a categorical palette needs hue distinctness
  * that a lightness formula does not give. They tint icons rather than text, so they answer to the 3:1 tier.
  */
 export const CATALOG_ACCENT = {

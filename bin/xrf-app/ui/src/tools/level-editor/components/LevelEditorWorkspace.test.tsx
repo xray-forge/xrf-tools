@@ -36,8 +36,8 @@ describe("LevelEditorWorkspace", () => {
 
     expect(getByTestId("level-editor-file-header")).toHaveTextContent(SCENE);
     expect(getByTestId("stub-viewport")).toBeInTheDocument();
-    expect(getByTestId("level-preview-cover")).toHaveClass("opacity-100");
-    expect(getByTestId("level-preview-cover")).toHaveTextContent("Preparing the scene…");
+    expect(getByTestId("level-viewport-cover")).toHaveClass("opacity-100");
+    expect(getByTestId("level-viewport-cover")).toHaveTextContent("Preparing the scene…");
   });
 
   it("says what the scene's load waits for", () => {
@@ -47,7 +47,7 @@ describe("LevelEditorWorkspace", () => {
         .noteLoad(mockRenderLoadReport({ isReady: false, textures: 3, texturesTotal: 40 }))
     );
 
-    expect(getByTestId("level-preview-cover")).toHaveTextContent("Uploading textures, 3 of 40…");
+    expect(getByTestId("level-viewport-cover")).toHaveTextContent("Uploading textures, 3 of 40…");
   });
 
   it("says it compiles the scene's objects once its textures are in", () => {
@@ -55,14 +55,14 @@ describe("LevelEditorWorkspace", () => {
       container.get(LevelViewportService).noteLoad(mockRenderLoadReport({ isReady: false }))
     );
 
-    expect(getByTestId("level-preview-cover")).toHaveTextContent("Compiling the scene's objects…");
+    expect(getByTestId("level-viewport-cover")).toHaveTextContent("Compiling the scene's objects…");
   });
 
   it("heads the workspace with the scene being opened, and says it is opening", () => {
     const { getByTestId } = renderLayout({ isLoading: true, name: null, pending: SCENE });
 
     expect(getByTestId("level-editor-file-header")).toHaveTextContent(SCENE);
-    expect(getByTestId("level-preview-cover")).toHaveTextContent("Opening scene…");
+    expect(getByTestId("level-viewport-cover")).toHaveTextContent("Opening scene…");
   });
 
   it("says a scene changed since it was read", () => {
@@ -76,7 +76,7 @@ describe("LevelEditorWorkspace", () => {
     const { getByRole, queryByTestId } = renderLayout({ error: "The .level holds no [version]", name: null, onRetry });
 
     expect(getByRole("alert")).toHaveTextContent("The .level holds no [version]");
-    expect(queryByTestId("level-preview-cover")).toBeNull();
+    expect(queryByTestId("level-viewport-cover")).toBeNull();
 
     fireEvent.click(getByRole("button", { name: "Retry" }));
 

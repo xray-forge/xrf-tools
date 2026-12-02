@@ -14,14 +14,14 @@ describe("ShellToolService", () => {
     service.follow(LEVEL_VIEWER_TOOL, false, leave);
 
     expect(service.isToolOpen).toBe(true);
-    expect(service.isLauncher).toBe(false);
+    expect(service.isHome).toBe(false);
 
     service.close();
 
     expect(leave).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves nothing from the launcher", () => {
+  it("leaves nothing from the home screen", () => {
     const { service } = mockInjectedService(ShellToolService);
     const leave = jest.fn();
 
@@ -29,7 +29,7 @@ describe("ShellToolService", () => {
     service.close();
 
     expect(service.isToolOpen).toBe(false);
-    expect(service.isLauncher).toBe(true);
+    expect(service.isHome).toBe(true);
     expect(leave).not.toHaveBeenCalled();
   });
 
