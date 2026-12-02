@@ -1,4 +1,4 @@
-//! How the level lights an object a host's feed stands, estimated where it stands, on the workers.
+//! Worker-side lighting estimates for fed objects.
 
 pub(crate) mod estimate_ask;
 pub(crate) mod object_estimate;

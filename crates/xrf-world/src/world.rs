@@ -151,19 +151,17 @@ impl World {
     }
   }
 
-  /// Hands a viewport's camera, and its weather's clock where the host runs the day, to the host's feed, read once a
-  /// frame from the next on; a camera described with [`Self::set_camera`] takes it back. The host's own channel, never
-  /// the page's contract.
+  /// Hands a viewport's camera, and its weather clock when the host runs the day, to the host's feed, read each frame
+  /// from the next. [`Self::set_camera`] takes it back. Host-only channel, not part of the page contract.
   pub fn set_view_feed(&mut self, viewport: RenderViewportId, feed: Arc<dyn WorldViewFeed>) {
     if let Some(world) = self.viewports.get_mut(&viewport) {
       world.camera.feed(feed);
     }
   }
 
-  /// Stands the objects of the scene a viewport shows from the host's feed from the next frame on, in place of the
-  /// level's own spawn, for every viewport showing that scene; what stood leaves, and the scene keeps the feed while it
-  /// plays that level, a reopen and a renderer's restart included. Nothing for a viewport showing no level. The host's
-  /// own channel, never the page's contract.
+  /// Places the objects of a viewport's scene from the host's feed from the next frame, replacing the level's spawn for
+  /// every viewport showing it. The scene keeps the feed across reopens and renderer restarts; viewports without a
+  /// level are ignored. Host-only channel, not part of the page contract.
   pub fn set_object_feed(&mut self, viewport: RenderViewportId, feed: Arc<dyn WorldObjectFeed>) {
     let scene: Option<RenderSceneId> = self.viewports.get(&viewport).and_then(|world| world.scene);
 
@@ -359,8 +357,8 @@ impl World {
     }
   }
 
-  /// A place for the host to play its one-off sounds from in the level a viewport shows, none while it shows none.
-  /// Opened once a level, it is played into from the host's own thread without the world.
+  /// Opens host sound cues for the level a viewport shows; `None` without a level. Open once per level and play from
+  /// the host's thread.
   pub fn open_sound_cues(&self, viewport: RenderViewportId) -> Option<WorldSoundCues> {
     self.get_scene(viewport).map(|scene| scene.level.open_sound_cues())
   }

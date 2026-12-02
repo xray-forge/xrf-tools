@@ -3,12 +3,12 @@ use xrf_visual::HemiEstimate;
 
 use crate::host::object::world_object_key::WorldObjectKey;
 
-/// How the level lights one object where it stood when asked; none where the level has no estimator.
+/// Level lighting of an object at its requested position; `None` without a level estimator.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ObjectEstimate {
   pub key: WorldObjectKey,
-  /// Where it stood when asked, so an answer for a place it has left since is told apart.
+  /// Transform when requested, to detect answers for a position it has left.
   pub transform: Mat4,
-  /// In engine space, as the estimator answers it.
+  /// Estimate in engine space.
   pub estimate: Option<HemiEstimate>,
 }

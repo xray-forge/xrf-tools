@@ -7,20 +7,20 @@ use crate::host::object::world_fed_transform::WorldFedTransform;
 use crate::host::object::world_object_feed::WorldObjectFeed;
 use crate::level::streaming::objects::lighting::object_estimates::ObjectEstimates;
 
-/// Where a scene's objects come from.
+/// Source of a scene's objects.
 pub(crate) enum ObjectOrigin {
-  /// The level's own spawn, read once on the workers: its answer on its way, none once taken.
+  /// Level spawn read once on the workers: the pending answer, `None` once taken.
   Spawn(Option<LoaderReceiver<Option<RenderLevelSpawn>>>),
-  /// A host's feed, read once a frame.
+  /// Host feed, read once per frame.
   Fed {
     feed: Arc<dyn WorldObjectFeed>,
-    /// The revision it last answered, none before its first.
+    /// Last answered revision; `None` before the first.
     revision: Option<u64>,
-    /// What it appends to, kept between reads so a read allocates nothing once grown.
+    /// Read buffer kept between reads, so reads stop allocating once grown.
     read: Vec<WorldFedObject>,
-    /// What it appends its movable objects' transforms to, kept between frames as `read` is.
+    /// Movable transform buffer kept between frames, like `read`.
     transforms: Vec<WorldFedTransform>,
-    /// How the level lights each of its objects where it stands.
+    /// Lighting estimates of its objects.
     estimates: ObjectEstimates,
   },
 }

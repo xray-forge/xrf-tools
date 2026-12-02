@@ -13,8 +13,7 @@ use crate::contract::camera::world_input_event::WorldInputEvent;
 use crate::host::world_fed_clock::WorldFedClock;
 use crate::host::world_view_feed::WorldViewFeed;
 
-/// Drives a viewport's camera from what its consumer described and what the person does over it, or from its host's
-/// feed.
+/// Drives a viewport camera from its consumer's description and user input, or from its host's feed.
 #[derive(Clone, Debug)]
 pub(crate) enum CameraController {
   Fly(FlyCameraController),
@@ -29,7 +28,7 @@ impl Default for CameraController {
 }
 
 impl CameraController {
-  /// Takes a description, switching controllers when it asks for the other kind; a fed camera is given back.
+  /// Applies a description, switching controller kind if needed; a fed camera returns to the world.
   pub(crate) fn describe(&mut self, description: WorldCamera) {
     match (self, description) {
       (Self::Fly(controller), WorldCamera::Fly { .. }) => {
@@ -43,7 +42,7 @@ impl CameraController {
     }
   }
 
-  /// Hands the camera to its host's feed until a description takes it back.
+  /// Hands the camera to the host's feed until a description takes it back.
   pub(crate) fn feed(&mut self, feed: Arc<dyn WorldViewFeed>) {
     *self = Self::Fed(FedCameraController::new(feed));
   }
@@ -64,7 +63,7 @@ impl CameraController {
     }
   }
 
-  /// Advances the camera to a frame at `now`, `delta` after the last; `height` is the viewport's in CSS pixels.
+  /// Advances the camera to `now`, `delta` after the last frame; `height` is the viewport height in CSS pixels.
   pub(crate) fn update(&mut self, now: Instant, delta: Duration, height: f32) {
     match self {
       Self::Fly(controller) => {
@@ -79,7 +78,7 @@ impl CameraController {
     }
   }
 
-  /// The steps of speed the wheel asked for since they were last taken, positive faster; only a flying camera has any.
+  /// Takes the wheel speed steps since the last call, positive for faster; only flying cameras have any.
   pub(crate) fn take_speed_steps(&mut self) -> i32 {
     match self {
       Self::Fly(controller) => controller.take_speed_steps(),
@@ -87,7 +86,7 @@ impl CameraController {
     }
   }
 
-  /// The game's clock a fed camera's host runs, none for the world's own cameras.
+  /// Returns the game clock of a fed camera's host; `None` for the world's own cameras.
   pub(crate) fn get_clock(&self) -> Option<WorldFedClock> {
     match self {
       Self::Fed(controller) => controller.get_clock(),

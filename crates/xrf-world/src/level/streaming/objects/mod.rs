@@ -1,4 +1,4 @@
-//! The objects a scene stands, by key, from the level's own spawn or a host's feed.
+//! Scene objects by key, from the level's spawn or a host's feed.
 
 pub(crate) mod level_objects;
 pub(crate) mod lighting;

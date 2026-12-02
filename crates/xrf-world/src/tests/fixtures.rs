@@ -58,9 +58,9 @@ pub(crate) struct TestLevelSource {
   pub ai_map_delay: Duration,
   /// The camera's hemi estimator it answers, none by default.
   pub hemi: Option<Arc<HemiEstimator>>,
-  /// The spawn it answers, none found by default.
+  /// Spawn to return; `None` by default.
   pub spawn: Option<RenderLevelSpawn>,
-  /// The visuals it reads, each an empty model, every other one failing to read; none by default.
+  /// Visuals it reads as empty models, every other one failing; none by default.
   pub visuals: Vec<String>,
 }
 
@@ -89,7 +89,7 @@ impl TestLevelSource {
     XrfError::new_not_found_error("nothing")
   }
 
-  /// A visual of no geometry named `name`, its spheres a metre round the origin.
+  /// Creates an empty visual `name` with one-metre spheres at the origin.
   fn create_model(name: &str) -> RenderSpawnModel {
     let sphere: Sphere = Sphere {
       center: Vector3d::new(0.0, 0.0, 0.0),
@@ -192,7 +192,7 @@ impl WorldLevelSource for TestLevelSource {
     Ok(None)
   }
 
-  /// Each visual it holds as an empty model, each other one failed, whatever the pose; none lit.
+  /// Returns each held visual as an empty model, every other one failed, for any pose, unlit.
   fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
     let (held, missing): (Vec<&String>, Vec<&String>) = names.iter().partition(|name| self.visuals.contains(name));
 
@@ -233,7 +233,7 @@ impl WorldLevelSource for TestLevelSource {
     Ok(self.sounds.clone())
   }
 
-  /// Every sound a cue names is found, a second long.
+  /// Returns every cue sound as found, one second long.
   fn read_sound(&self, reference: &str) -> WorldSound {
     crate::tests::sound::found(reference, 1)
   }

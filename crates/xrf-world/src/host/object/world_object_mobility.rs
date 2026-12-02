@@ -1,8 +1,7 @@
 use xrf_renderer::StaticModelMobility;
 
-/// Whether a fed object is static or movable. A static one whose transform changes is taken out and stood again where
-/// it now stands, which redraws every cache of the scene it stood in; a movable one takes a transform update where it
-/// stands, every frame if need be, without touching them. A change of mobility stands the object again.
+/// Fed object mobility. A static object whose transform changes is removed and re-placed, invalidating scene caches; a
+/// movable one takes per-frame transform updates without touching them. Changing mobility re-places the object.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum WorldObjectMobility {
   #[default]

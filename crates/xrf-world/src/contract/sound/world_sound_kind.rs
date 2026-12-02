@@ -23,7 +23,7 @@ pub enum WorldSoundKind {
   Anomaly,
   /// A campfire's idle sound while lit, or its `disabled_sound` while out.
   Campfire,
-  /// A step of a host's actor, from its material pair with the ground (`StepSounds`).
+  /// Host actor footstep, from its material pair with the ground (`StepSounds`).
   Footstep,
 }
 

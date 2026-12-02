@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
-/// What a model is read and posted as: the visual, and the cycle whose first frame poses it, none for the visual's own
-/// `idle`. One visual posed by two cycles is two models.
+/// Model identity: visual and posing cycle; `None` for `idle`. One visual in two poses is two models.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct ModelName {
   pub visual: Arc<str>,

@@ -73,15 +73,13 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(RenderLevelHelpers::default())
   }
 
-  /// A batch of the visuals [`WorldLevelSource::read_spawn`] or a feed named, posed, and how the level lights the
-  /// objects standing as them, called from loader threads; a visual that cannot be read is left out, and reported by
-  /// the application. Each is posed by the first frame of the cycle `pose` names, which a feed gives a creature by its
-  /// kind; none, as for every spawned object, poses it by its `idle` cycle. A visual without the cycle stands in its
-  /// bind pose.
+  /// Reads and poses a batch of visuals named by [`WorldLevelSource::read_spawn`] or a feed, with the level lighting of
+  /// objects using them, on loader threads. Unreadable visuals are skipped and reported by the application. `pose`
+  /// names the posing cycle (a feed passes a creature's), defaulting to `idle`; visuals without it use the bind pose.
   ///
   /// # Errors
   ///
-  /// Returns an error when none of them can be read for a reason they share.
+  /// Returns an error when no visual can be read for a shared reason.
   fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels>;
 
   /// The level's grass, its slots planted onto its collision form and its models dressed, called from a loader thread
@@ -151,8 +149,8 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(WorldLevelSounds::default())
   }
 
-  /// The sound `reference` names (`sounds\` relative, no extension), its file read for what the engine reads of it, as
-  /// a host's own cue plays it; without info where the file is missing or the source plays no sounds.
+  /// Reads the sound `reference` names (relative to `sounds\`, no extension) for a host cue; without info when the file
+  /// is missing or the source plays no sounds.
   fn read_sound(&self, reference: &str) -> WorldSound {
     WorldSound::new(reference, None)
   }

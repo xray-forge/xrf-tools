@@ -56,9 +56,9 @@ pub(crate) struct LevelSound {
   listener: AudioListener,
   is_audible: bool,
   game_time: u32,
-  /// The host's cues asked since the last frame, which it plays at its clock.
+  /// Host cues queued since the last frame, played at the host's clock.
   cues: Receiver<QueuedCue>,
-  /// Where the host's cues are queued, handed to each place they are played from.
+  /// Sender host cues are queued on, given to each cue player.
   cue_queue: Sender<QueuedCue>,
 }
 
@@ -104,8 +104,7 @@ impl LevelSound {
     }
   }
 
-  /// A place for the host to play its cues from, each started on the frame after it is played, its sound read from
-  /// `source` where it is played from.
+  /// Opens a host cue player whose cues start the frame after playing, with sounds read from `source`.
   pub(crate) fn open_cues(&self, source: &Arc<dyn WorldLevelSource>) -> WorldSoundCues {
     WorldSoundCues::new(Arc::clone(source), self.cue_queue.clone())
   }
@@ -362,7 +361,7 @@ impl LevelSound {
     }
   }
 
-  /// Starts the host's cues asked since the last frame at `now`; one whose file is missing plays nothing.
+  /// Starts the host cues queued since the last frame at `now`; missing files play nothing.
   fn play_cues(&mut self, engine: XrayEngine, now: Duration) {
     for QueuedCue { cue, sound } in self.cues.try_iter() {
       self.emitters.play(

@@ -5,16 +5,14 @@ use crate::host::object::world_object_key::WorldObjectKey;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
 use crate::level::streaming::objects::models::model_name::ModelName;
 
-/// One object its origin wants standing in the scene: its key, the model it stands as, its place, how far its
-/// lighting has come, and its handle while it stands.
+/// Object its origin wants in the scene: key, model, placement, lighting progress, and handle while placed.
 #[derive(Debug)]
 pub(crate) struct WantedObject {
   pub key: WorldObjectKey,
   pub model: ModelName,
-  /// Where it stands, how it is lit once settled, and its group; `object` is the name picks and the one-by-one hiding
-  /// know it by.
+  /// Transform, settled lighting and group; `object` is the pick and hiding name.
   pub place: StaticModelPlace,
   pub lighting: ObjectLighting,
-  /// Its handle in the scene while it stands there.
+  /// Scene handle while placed.
   pub standing: Option<ProxyHandle<StaticObjectProxy>>,
 }

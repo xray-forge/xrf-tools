@@ -11,7 +11,7 @@ use crate::host::world_fed_view::WorldFedView;
 use crate::host::world_view_feed::WorldViewFeed;
 use crate::weather::weather_player::WeatherPlayer;
 
-/// A host's feed answering whatever view it was last given.
+/// Host feed returning the last view it was given.
 #[derive(Default)]
 struct HeldFeed {
   view: Mutex<WorldFedView>,

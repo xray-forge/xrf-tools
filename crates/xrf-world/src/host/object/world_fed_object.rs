@@ -6,26 +6,25 @@ use xrf_renderer::RenderSpawnGroup;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_mobility::WorldObjectMobility;
 
-/// One object a host's feed stands in a scene: its key, the name picks know it by, the visual it stands as and the
-/// cycle posing it, where, the group showing it, if one does, and whether it is static or movable.
+/// Object a host's feed places in a scene: key, pick name, visual, posing cycle, transform, visibility group and
+/// mobility.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldFedObject {
   pub key: WorldObjectKey,
-  /// What a pick and the one-by-one hiding of spawned objects name it by (`WorldToggles::hidden_spawn_objects`), unique
-  /// among the objects the feed stands at once; a level's own spawn names each object by its index.
+  /// Name for picks and individual hiding (`WorldToggles::hidden_spawn_objects`), unique among the feed's current
+  /// objects; a level's spawn uses each object's index.
   pub pick: u32,
-  /// The visual it stands as, by the name [`crate::WorldLevelSource::read_spawn_models`] reads it by. The world
-  /// compares it by pointer before it compares the text, so a feed handing out one `Arc` a visual compares cheaply.
+  /// Visual name, as [`crate::WorldLevelSource::read_spawn_models`] reads it. Compared by pointer before text, so
+  /// sharing one `Arc` per visual is cheap.
   pub visual: Arc<str>,
-  /// The cycle whose first frame poses its visual, as [`crate::WorldLevelSource::read_spawn_models`] takes it; none
-  /// for the visual's own `idle`. A visual posed by two cycles stands as two models.
+  /// Cycle whose first frame poses the visual ([`crate::WorldLevelSource::read_spawn_models`]); `None` for `idle`. One
+  /// visual in two poses is two models.
   pub pose: Option<Arc<str>>,
-  /// Its `XFORM`, in renderer space.
+  /// `XFORM` in renderer space.
   pub transform: Mat4,
-  /// Its category, whether a new game releases it, and whether a detector must reveal it, which a view shows it by;
-  /// none for an object no spawn group holds, as a creature, which always stands.
+  /// Spawn group deciding its visibility: category, new game release and detector reveal. `None` for objects no group
+  /// holds, such as creatures, which are always shown.
   pub group: Option<RenderSpawnGroup>,
-  /// Whether it is static or movable: a movable one takes a transform update where its transform changes, never stood
-  /// again.
+  /// Static or movable; movable objects take transform updates instead of being re-placed.
   pub mobility: WorldObjectMobility,
 }

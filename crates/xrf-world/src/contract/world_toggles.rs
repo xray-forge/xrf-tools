@@ -31,9 +31,8 @@ pub struct WorldToggles {
   /// Whether the artefacts that lie hidden until a detector reveals them are drawn and lit too, as if one revealed them
   /// all, each with its group.
   pub is_spawned_detector_hidden: bool,
-  /// The spawned objects left out whatever their group, by the name picks know them by (a level spawn's object by its
-  /// index among the level's spawned objects, a host's fed object by the name its feed gives it), ascending: those the
-  /// viewer hides one by one.
+  /// Spawned objects hidden individually regardless of group, by pick name in ascending order: a level spawn object's
+  /// index, or a fed object's feed-given name.
   pub hidden_spawn_objects: Vec<u32>,
   /// What of the level's sound is heard while the viewport listens.
   pub sound: WorldSoundToggles,

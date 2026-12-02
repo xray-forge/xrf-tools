@@ -53,21 +53,21 @@ them.
 
 ### Objects
 
-A scene stands its objects by key (`WorldObjectKey`, opaque to the world), each as a visual read by name through the
-source's `read_spawn_models` and posted once as a model.
+A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is read by name through the source's
+`read_spawn_models` and posted once as a model.
 
-- By default they are the level's own spawn, read once through `read_spawn`, keyed by each object's index and lit as the
-  source lit them.
-- `set_object_feed(viewport, feed)` stands the objects of the viewport's scene from a host's `WorldObjectFeed` instead,
-  as the game stands the objects its simulation brings online: what stood leaves, and the spawn is not read again. The
-  feed is read on the render thread once a frame, under the world's lock: it appends every standing object
-  (`WorldFedObject`: key, the name picks and the one-by-one hiding know it by, visual, place, and its spawn group,
-  where one holds it; an object no group holds, as a creature, always stands), keys ascending, and answers the
-  revision they are at, or answers `Unchanged` while that holds, so the world merges only when it moves. A feed
-  `Waiting` for its first answer holds the scene's spawned objects unloaded. A fed object is lit by the source's
-  `read_hemi` estimate where it stands, on the workers, before it stands; one whose visual, place, group or pick name
-  changes stands again. The scene keeps the feed through a reopen and a renderer's restart.
-- A model stays posted until the scene clears, even once no object stands as it.
+- By default the objects are the level's spawn, read once through `read_spawn`, keyed by index and lit as the source
+  lit them.
+- `set_object_feed(viewport, feed)` replaces the spawn with a host's `WorldObjectFeed`, as the game does for objects
+  its simulation brings online. Current objects are removed and the spawn is not read again.
+- The feed is read on the render thread once per frame, under the world's lock. It appends every current object
+  (`WorldFedObject`: key, pick name, visual, transform and optional spawn group) in ascending key order with a
+  revision, or returns `Unchanged`, so the world merges only on new revisions. `Waiting` keeps the scene's objects
+  unloaded until the first answer.
+- Fed objects are lit by the source's `read_hemi` estimate on the workers before they are placed. Objects without a
+  spawn group, such as creatures, are always shown. A change of visual, transform, group or pick name re-places the
+  object. The scene keeps the feed across reopens and renderer restarts.
+- A model stays posted until the scene clears, even when no object uses it.
 
 ### Reports
 
@@ -89,11 +89,10 @@ One viewport is heard at a time, from its camera; every other scene plays on sil
 
 - The source's `read_sounds` gives the level's static sounds and music tracks, and `open_sound` the `WorldSoundSink`
   the scene's sound frames go to; a source that opens none is not heard.
-- `open_sound_cues(viewport)` answers where a host plays its one-off sounds in the viewport's scene (`WorldSoundCues`),
-  as the game plays the player's footsteps. The host opens it once a level and plays into it from its own thread
-  without the world: `play(cue)` (`WorldSoundCue`: a reference the source's `read_sound` finds, its kind, where, 2D or
-  not, how loud) reads the sound there the first time it is asked for and queues the cue, which the scene's sound
-  starts at its next frame.
+- `open_sound_cues(viewport)` returns a `WorldSoundCues` for one-off host sounds in the viewport's scene, such as the
+  player's footsteps. Open it once per level and play from the host's thread without the world. `play(cue)` takes a
+  `WorldSoundCue` (reference for the source's `read_sound`, kind, position, 2D flag and volume), reads the sound on
+  first use, and queues it to start on the scene's next sound frame.
 - `has_sound` tells whether a viewport's scene plays sound, `report_sound` reports it, and `command_music` steers its
   music.
 

@@ -1,4 +1,4 @@
-//! What a host running its own objects hands the world to stand in a scene in place of the level's spawn.
+//! Objects a host feeds into a scene in place of the level's spawn.
 
 pub(crate) mod world_fed_object;
 pub(crate) mod world_fed_transform;

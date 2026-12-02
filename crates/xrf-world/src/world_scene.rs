@@ -7,15 +7,14 @@ use crate::host::object::world_object_feed::WorldObjectFeed;
 use crate::level::world_level::WorldLevel;
 use crate::world_viewport::WorldViewport;
 
-/// A level as the world plays it for every viewport showing it: its streaming, posing and effects, the key sources of
-/// the same level share, the viewports showing it in the order they began to, the first driving what it simulates by
-/// its camera as the game's one actor would, and the host's feed its objects stand from, if one stands them.
+/// Level played for every viewport showing it: streaming, posing and effects. Holds the source key, viewports in start
+/// order (the first drives simulation with its camera as the actor), and the host's object feed, if any.
 pub(crate) struct WorldScene {
   pub level: WorldLevel,
   /// What another source of the same level names, none for one no other shares.
   pub key: Option<String>,
   pub viewers: Vec<RenderViewportId>,
-  /// Where its objects come from in place of the level's spawn, kept so a level started again stands them too.
+  /// Object feed replacing the level's spawn, kept so a restarted level uses it too.
   pub objects: Option<Arc<dyn WorldObjectFeed>>,
 }
 
@@ -32,13 +31,13 @@ impl WorldScene {
     }
   }
 
-  /// Stands its objects from `feed` from the next frame on, and again whenever its level starts over.
+  /// Places objects from `feed` from the next frame and after each level restart.
   pub(crate) fn feed(&mut self, feed: Arc<dyn WorldObjectFeed>) {
     self.level.feed(Arc::clone(&feed));
     self.objects = Some(feed);
   }
 
-  /// Stands its objects from the feed it keeps, if it keeps one: after its level started over.
+  /// Reapplies the kept feed, if any, after the level restarted.
   pub(crate) fn follow_feed(&mut self) {
     if let Some(feed) = &self.objects {
       self.level.feed(Arc::clone(feed));

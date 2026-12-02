@@ -31,8 +31,8 @@ const DAY: f32 = 24.0 * 60.0 * 60.0;
 /// The longest real step the clock takes at once, so a view shown again after a while does not skip hours.
 const LONGEST_STEP: Duration = Duration::from_secs(1);
 
-/// The furthest the host's clock runs this one on in a frame, in game seconds; further, as after a sleep or a skip of
-/// hours, it is a seek.
+/// Maximum game seconds the host clock may advance in one frame before it counts as a seek, as after sleeping or
+/// skipping hours.
 const LONGEST_FOLLOW: f32 = 60.0 * 60.0;
 
 /// Metres the view moves before the modifiers are weighed again.
@@ -43,7 +43,7 @@ const VIEW_STEP: f32 = 0.5;
 pub(crate) struct WeatherPlayer {
   weather: Option<PlayedWeather>,
   control: WorldWeatherControl,
-  /// The host's clock it follows this frame, in place of its own.
+  /// Host clock followed this frame instead of its own.
   followed: Option<WorldFedClock>,
   /// Seconds since midnight.
   time: f32,
@@ -160,8 +160,7 @@ impl WeatherPlayer {
     self.is_changed = true;
   }
 
-  /// Game seconds the clock runs a real second: the host's rate while it runs the day, else the factor, zero while it
-  /// is paused.
+  /// Returns game seconds per real second: the host's rate while it runs the day, else the factor; zero while paused.
   pub(crate) fn get_clock_rate(&self) -> f32 {
     if let Some(clock) = self.followed {
       clock.rate
@@ -174,8 +173,8 @@ impl WeatherPlayer {
 
   // todo: hold thunder, fades, rain, wind and particles while the game loop is paused: a held fed clock stops the
   // day's time alone, and these run on their own instants.
-  /// Follows the host's clock, or runs its own again for none. A step forward runs the clock on as its own would,
-  /// effects with it; a step back, or forward past [`LONGEST_FOLLOW`], is a seek.
+  /// Follows the host clock, or its own clock for `None`. Forward steps advance the clock and effects; backward steps
+  /// or steps past [`LONGEST_FOLLOW`] seek.
   pub(crate) fn follow_clock(&mut self, clock: Option<WorldFedClock>) {
     self.followed = clock;
 

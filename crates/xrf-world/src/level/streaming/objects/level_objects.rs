@@ -32,42 +32,42 @@ use crate::level::streaming::objects::object_origin::ObjectOrigin;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 use crate::level::streaming::spawn_filter::SpawnFilter;
 
-/// The objects a scene stands, by key, whichever origin wants them: the level's own spawn, read once, or a host's feed,
-/// read once a frame. Each visual they stand as is read once by name and pose and posted as a model; an object stands
-/// once its model is in, its lighting settled and its group shown, and leaves when its origin stops wanting it or its
-/// group is hidden. A fed object is lit by an estimate where it stands, a spawned one as the level's source lit it.
+/// Scene objects by key from one origin: the level's spawn, read once, or a host's feed, read each frame. Each visual
+/// and pose is read once and posted as a model. An object is placed once its model is in, its lighting settled and its
+/// group shown, and removed when unwanted or hidden. Fed objects get estimated lighting; spawned ones use the level
+/// source's.
 pub(crate) struct LevelObjects {
   source: Arc<dyn WorldLevelSource>,
   workers: RenderWorkers,
   origin: ObjectOrigin,
-  /// Every object the origin wants, keys ascending.
+  /// Objects the origin wants, keys ascending.
   wanted: Vec<WantedObject>,
-  /// What a merge builds the next wanted list in, swapped with it, so a merge allocates nothing once grown.
+  /// Buffer the next wanted list is merged into and swapped with, so merges stop allocating once grown.
   merged: Vec<WantedObject>,
-  /// Every model an object was wanted as, by visual and pose.
+  /// Every model wanted so far, by visual and pose.
   // todo: let a model go once no wanted object stands as it; it stays posted until the scene clears, so a feed whose
   // objects come and go only grows it.
   models: HashMap<ModelName, ObjectModel>,
   reader: ModelReader,
-  /// How the level's source lit its own spawned objects, by their index, as their models' batches came.
+  /// Level source lighting of its spawned objects by index, from model batches.
   spawn_lighting: HashMap<u32, RenderSpawnLighting>,
   model_handles: ProxyAllocator<StaticModelProxy>,
   object_handles: ProxyAllocator<StaticObjectProxy>,
-  /// The spawn groups left out of the scene.
+  /// Spawn groups hidden from the scene.
   hidden_groups: HiddenSpawnGroups,
-  /// The objects left out of it one by one, by the name picks know them by, ascending.
+  /// Individually hidden objects by pick name, ascending.
   hidden_objects: Vec<u32>,
-  /// The models the scene could not take in, which no object stands as.
+  /// Models the scene refused, which no object uses.
   failed_models: Vec<RenderLoadFailure>,
-  /// Whether something changed that may stand an object or take one out: a pass over the wanted list is due.
+  /// Whether a change may place or remove an object, so a pass over the wanted list is due.
   is_unsettled: bool,
 }
 
 impl LevelObjects {
-  /// Models posted at most in one frame.
+  /// Maximum models posted per frame.
   const MODELS_PER_FRAME: usize = 16;
 
-  /// Starts reading the level's own spawn from `source` on the workers.
+  /// Starts reading the level's spawn from `source` on the workers.
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
     Self {
       origin: Self::read_spawn(&source, workers),
@@ -104,8 +104,8 @@ impl LevelObjects {
     ObjectOrigin::Spawn(Some(receiver))
   }
 
-  /// Stands what `feed` answers from the next frame on in place of whatever stood: every model goes, with the objects
-  /// standing as them, and is read again as the feed names it.
+  /// Places what `feed` returns from the next frame instead of the current objects; every model is dropped and read
+  /// again as the feed names it.
   pub(crate) fn feed(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -122,8 +122,8 @@ impl LevelObjects {
     };
   }
 
-  /// Reads every model and every object's place again from `source`, a next source of the same level: what stood
-  /// goes with the next frame's posts, the spawn is read again, and a feed is read whole again.
+  /// Reloads every model and object position from `source`, a newer source of the same level: current objects go with
+  /// the next posts, and the spawn or feed is read again in full.
   pub(crate) fn reload(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -146,7 +146,7 @@ impl LevelObjects {
     };
   }
 
-  /// Takes every model out of the scene, with every object standing as it, and forgets what was wanted and read.
+  /// Removes every model and its objects from the scene, and forgets what was wanted and read.
   fn clear(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) {
     for object in &mut self.wanted {
       if let Some(handle) = object.standing.take() {
@@ -168,8 +168,8 @@ impl LevelObjects {
     self.reader = ModelReader::new(Arc::clone(&self.source), &self.workers);
   }
 
-  /// Whether the origin has answered, every visual it named is read or could not be, and every fed object's lighting
-  /// is estimated.
+  /// Returns whether the origin answered, every visual was read or failed, and every fed object's lighting is
+  /// estimated.
   pub(crate) fn is_done(&self) -> bool {
     let is_read: bool = match &self.origin {
       ObjectOrigin::Spawn(reading) => reading.is_none(),
@@ -181,7 +181,7 @@ impl LevelObjects {
     is_read && self.reader.is_done()
   }
 
-  /// The visuals that could not be read, and the models the scene could not take in, so far.
+  /// Lists unreadable visuals and refused models so far.
   pub(crate) fn list_failures(&self) -> Vec<RenderLoadFailure> {
     let mut failures: Vec<RenderLoadFailure> = self.reader.list_failures();
 
@@ -190,8 +190,7 @@ impl LevelObjects {
     failures
   }
 
-  /// Forgets each model the scene could not take in, with every object standing as it, which the scene never took in
-  /// either, and records it failed: no object stands as it again.
+  /// Forgets each model the scene refused, with its objects, and records it as failed so no object uses it again.
   pub(crate) fn forget_failed_models(&mut self, animation: &mut LevelAnimation, failures: Vec<RenderModelFailure>) {
     for failure in failures {
       let Some((name, model)) = self
@@ -218,8 +217,8 @@ impl LevelObjects {
     }
   }
 
-  /// Posts this frame's changes: what the origin wants now, the models the workers finished (a few a frame), the
-  /// lighting estimated, and each object stood or taken out as these and `hidden` decide.
+  /// Posts this frame's changes: the origin's current wants, a few finished models, estimated lighting, and objects
+  /// placed or removed per these and `hidden`.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -243,9 +242,8 @@ impl LevelObjects {
     }
   }
 
-  /// Takes the spawn once read, or reads the feed, merging what it answers when it changed, then updates the transforms
-  /// of its movable objects where it reads them this frame; every transform update the frame made is posted in one
-  /// batch.
+  /// Takes the spawn once read, or reads the feed and merges changes, then applies this frame's movable transforms. All
+  /// transform updates post in one batch.
   fn read_origin(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation, now: Instant) {
     let mut updated: Vec<StaticObjectTransform> = Vec::new();
 
@@ -274,8 +272,8 @@ impl LevelObjects {
     }
   }
 
-  /// Updates the transform of each movable object the feed reads one for this frame, standing or not yet: a static
-  /// one, or a key no object has, is let be.
+  /// Applies this frame's feed transforms to movable objects, placed or not; static objects and unknown keys are
+  /// ignored.
   fn read_transforms(&mut self, now: Instant, updated: &mut Vec<StaticObjectTransform>) {
     let Self { origin, wanted, .. } = self;
     let ObjectOrigin::Fed { feed, transforms, .. } = origin else {
@@ -299,7 +297,7 @@ impl LevelObjects {
     }
   }
 
-  /// Updates a movable object's transform to `transform`, posting the update where it stands; a static one is let be.
+  /// Sets a movable object's transform, posting the update when placed; static objects are ignored.
   // todo: carry a skinned movable object's skeleton with its transform updates, whose bones' segments stay where it
   // first stood, and pose each movable object by its own motion rather than the scene's one pose.
   fn update_transform(
@@ -323,7 +321,7 @@ impl LevelObjects {
     }
   }
 
-  /// Wants every object of the level's spawn, keyed by its index, and reads every visual it names, in its order.
+  /// Wants every spawn object, keyed by index, and reads its visuals in order.
   fn want_spawn(&mut self, spawn: RenderLevelSpawn) {
     // A spawned object poses by its visual's own `idle`.
     let names: Vec<ModelName> = spawn
@@ -367,9 +365,8 @@ impl LevelObjects {
     self.is_unsettled = true;
   }
 
-  /// Merges what the feed appended into the wanted list in one walk over both, keys ascending: a key gone takes its
-  /// object out, a new one is wanted and its visual read, a movable one whose transform alone changed takes a transform
-  /// update into `updated`, and one whose visual, place, group or mobility changed stands again.
+  /// Merges the feed's objects into the wanted list in one ascending walk: missing keys are removed, new ones wanted
+  /// and read, transform-only changes of movable objects go to `updated`, and other changes re-place the object.
   fn merge(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -452,19 +449,17 @@ impl LevelObjects {
     std::mem::swap(wanted, merged);
   }
 
-  /// Whether a wanted object is what the feed answers for its key still: the same visual, pose, place, group and
-  /// mobility.
+  /// Returns whether a wanted object still matches the feed: same visual, pose, transform, group and mobility.
   fn is_unchanged(object: &WantedObject, fed: &WorldFedObject) -> bool {
     Self::is_same_but_place(object, fed) && object.place.transform == fed.transform
   }
 
-  /// Whether a movable wanted object is what the feed answers for its key but where it stands, which takes a transform
-  /// update.
+  /// Returns whether a movable wanted object differs from the feed only in transform, which takes a transform update.
   fn is_transform_changed(object: &WantedObject, fed: &WorldFedObject) -> bool {
     object.place.mobility == StaticModelMobility::Movable && Self::is_same_but_place(object, fed)
   }
 
-  /// Whether a wanted object has the visual, pose, pick, group and mobility the feed answers for its key.
+  /// Returns whether a wanted object matches the feed's visual, pose, pick, group and mobility.
   fn is_same_but_place(object: &WantedObject, fed: &WorldFedObject) -> bool {
     (Arc::ptr_eq(&object.model.visual, &fed.visual) || object.model.visual == fed.visual)
       && object.model.pose == fed.pose
@@ -473,13 +468,13 @@ impl LevelObjects {
       && object.place.mobility == StaticModelMobility::from(fed.mobility)
   }
 
-  /// The visibility group a fed object stands in, from one; zero, always shown, for one no spawn group holds.
+  /// Returns a fed object's visibility group index, from one; zero, always shown, without a spawn group.
   fn get_group_index(fed: &WorldFedObject) -> u32 {
     fed.group.map_or(0, |group| group.get_index())
   }
 
-  /// Lets go of a standing object's handle and stops posing it, where the scene takes it out without being told: with
-  /// its model, or never having taken it in.
+  /// Drops a placed object's handle and stops posing it when the scene removes it implicitly, with its model or never
+  /// having taken it.
   fn let_go(
     handles: &mut ProxyAllocator<StaticObjectProxy>,
     animation: &mut LevelAnimation,
@@ -489,7 +484,7 @@ impl LevelObjects {
     handles.free(handle);
   }
 
-  /// Lets go of a standing object and tells the scene to take it out.
+  /// Drops a placed object and tells the scene to remove it.
   fn take_out(
     handles: &mut ProxyAllocator<StaticObjectProxy>,
     animation: &mut LevelAnimation,
@@ -500,8 +495,7 @@ impl LevelObjects {
     updates.push(RenderSceneUpdate::RemoveObject(handle));
   }
 
-  /// Posts the models the workers finished, a few a frame, keeping the lighting their batches brought for the spawn's
-  /// objects.
+  /// Posts a few finished models per frame, keeping the lighting their batches carry for spawn objects.
   fn take_models(&mut self, updates: &mut Vec<RenderSceneUpdate>) {
     let mut lighting: Vec<RenderSpawnLighting> = Vec::new();
     let loads: Vec<ModelLoad> = self.reader.take(Self::MODELS_PER_FRAME, &mut lighting);
@@ -526,7 +520,7 @@ impl LevelObjects {
     }
   }
 
-  /// Settles the lighting of each fed object whose estimate came back where it still stands.
+  /// Settles the lighting of each fed object whose estimate returned while it is still there.
   fn take_estimates(&mut self) {
     let ObjectOrigin::Fed { estimates, .. } = &mut self.origin else {
       return;
@@ -557,8 +551,8 @@ impl LevelObjects {
     }
   }
 
-  /// Stands each wanted object whose model is in, whose lighting is settled and whose group is shown, takes out each
-  /// standing one now hidden, and asks the lighting of each fed one ready but for it.
+  /// Places each wanted object whose model, lighting and group are ready, removes newly hidden ones, and requests
+  /// lighting for fed objects waiting only on it.
   fn settle(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) {
     let Self {
       origin,

@@ -272,7 +272,7 @@ export enum EWorldSoundKind {
   ANOMALY = "anomaly",
   /** A campfire's idle sound while lit, or its `disabled_sound` while out. */
   CAMPFIRE = "campfire",
-  /** A step of a host's actor, from its material pair with the ground (`StepSounds`). */
+  /** Host actor footstep, from its material pair with the ground (`StepSounds`). */
   FOOTSTEP = "footstep",
 }
 
@@ -426,9 +426,8 @@ export type WorldToggles = {
    */
   isSpawnedDetectorHidden: boolean;
   /**
-   * The spawned objects left out whatever their group, by the name picks know them by (a level spawn's object by its
-   * index among the level's spawned objects, a host's fed object by the name its feed gives it), ascending: those the
-   * viewer hides one by one.
+   * Spawned objects hidden individually regardless of group, by pick name in ascending order: a level spawn object's
+   * index, or a fed object's feed-given name.
    */
   hiddenSpawnObjects: Array<number>;
   /** What of the level's sound is heard while the viewport listens. */

@@ -7,23 +7,19 @@ use crate::host::sound::world_sound_cue::WorldSoundCue;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::sound::level::queued_cue::QueuedCue;
 
-/// Where a host plays its one-off sounds in a level the world shows, as a game plays its actor's footsteps: opened once
-/// from the world (`World::open_sound_cues`), then played into from the host's own thread without the world, so a cue
-/// never waits on the frame the render thread runs the world for. Each cue's sound is read from the level's source the
-/// first time it is asked for, on the asking thread, and the cue is queued for the level's sound, which starts it at
-/// its next frame.
-///
-/// It plays into the level it was opened for, read from that level's source as it stood then; a host showing another
-/// level opens another.
+/// Host sound cue player for a shown level, such as for actor footsteps. Opened once from the world
+/// (`World::open_sound_cues`), then played from the host's thread without waiting on render frames. Each sound is read
+/// from the level source on first use on the calling thread and queued to start on the level's next sound frame. It
+/// plays only into the level it was opened for; another level needs another.
 pub struct WorldSoundCues {
   source: Arc<dyn WorldLevelSource>,
-  /// Each cue's sound by its reference, read once.
+  /// Cue sounds by reference, each read once.
   sounds: HashMap<String, WorldSound>,
   queue: Sender<QueuedCue>,
 }
 
 impl WorldSoundCues {
-  /// The cues of the level `source` gives, queued on `queue` for its sound.
+  /// Creates cues for the level of `source`, queued on `queue`.
   pub(crate) fn new(source: Arc<dyn WorldLevelSource>, queue: Sender<QueuedCue>) -> Self {
     Self {
       source,
@@ -32,8 +28,8 @@ impl WorldSoundCues {
     }
   }
 
-  /// Plays `cue` at the level's next sound frame; one whose file is missing plays nothing, and neither does one played
-  /// after the world let the level go.
+  /// Plays `cue` on the level's next sound frame. Missing files and cues played after the level was released play
+  /// nothing.
   pub fn play(&mut self, cue: WorldSoundCue) {
     let sound: WorldSound = match self.sounds.get(&cue.reference) {
       Some(sound) => sound.clone(),

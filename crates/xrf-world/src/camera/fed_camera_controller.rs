@@ -10,8 +10,8 @@ use crate::host::world_fed_clock::WorldFedClock;
 use crate::host::world_fed_view::WorldFedView;
 use crate::host::world_view_feed::WorldViewFeed;
 
-/// A camera its host stands through a [`WorldViewFeed`], read once a frame: no input or command moves it, and a
-/// description of a camera takes the viewport back from the host.
+/// Camera placed by its host through a [`WorldViewFeed`], read once per frame. Input and commands do not move it; a
+/// camera description takes the viewport back.
 #[derive(Clone)]
 pub(crate) struct FedCameraController {
   feed: Arc<dyn WorldViewFeed>,
@@ -40,12 +40,12 @@ impl FedCameraController {
     self.view = self.feed.read(now);
   }
 
-  /// The game's clock as the host gave it last, none where the host leaves the day to the viewport.
+  /// Returns the host's last game clock; `None` when the host leaves the day to the viewport.
   pub(crate) fn get_clock(&self) -> Option<WorldFedClock> {
     self.view.clock
   }
 
-  /// Where it stands and the point a metre ahead, in the renderer's space as every pose is.
+  /// Returns the position and the point one metre ahead, in renderer space.
   pub(crate) fn get_pose(&self) -> WorldCameraPose {
     let position: Vec3 = EngineSpace::mirror(self.view.camera.position);
 

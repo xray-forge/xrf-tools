@@ -1,10 +1,10 @@
-/// What one read of a [`crate::WorldObjectFeed`] answered.
+/// Result of one [`crate::WorldObjectFeed`] read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WorldObjectRead {
-  /// It has nothing to stand yet: the scene's objects are not loaded while it answers this.
+  /// Nothing to place yet; the scene's objects stay unloaded.
   Waiting,
-  /// What stands is what it answered at the revision the world gave; it appended nothing.
+  /// Objects unchanged since the given revision; nothing appended.
   Unchanged,
-  /// It appended every object that stands now, at a revision other than the one the world gave.
+  /// Every current object appended, at a new revision.
   Changed { revision: u64 },
 }

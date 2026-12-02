@@ -26,12 +26,12 @@ use crate::level::streaming::surface_tally::SurfaceTally;
 /// Sectors posted to the scene at most each frame, so a level's open spreads over frames rather than stalling one.
 const SECTORS_PER_FRAME: usize = 4;
 
-/// Streams a level into its scene: its sectors, spawned objects, lights, grass, helpers and AI map, read on the workers
-/// and posted a share a frame, with what could not come in.
+/// Streams a level into its scene: sectors, spawned objects, lights, grass, helpers and AI map, read on workers and
+/// posted a share per frame, with failures.
 pub(crate) struct LevelStreaming {
   source: Arc<dyn WorldLevelSource>,
   sectors: LevelLoader,
-  /// The objects the scene stands, from the level's spawn or a host's feed.
+  /// Scene objects, from the level's spawn or a host's feed.
   objects: LevelObjects,
   lights: LoaderOnce<LightsDescription>,
   grass: LoaderOnce<Option<RenderLevelDetails>>,
@@ -178,7 +178,7 @@ impl LevelStreaming {
     }
   }
 
-  /// Stands what `feed` answers in place of the level's spawn from the next frame on.
+  /// Places what `feed` returns instead of the level's spawn from the next frame.
   pub(crate) fn feed(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -188,8 +188,8 @@ impl LevelStreaming {
     self.objects.feed(updates, animation, feed);
   }
 
-  /// Posts this frame's changes at `now`: the objects stood and taken out as their origin and `hidden` decide, the
-  /// lights and the grass once read, and a few of the sectors the workers finished.
+  /// Posts this frame's changes at `now`: objects placed and removed per origin and `hidden`, lights and grass once
+  /// read, and some finished sectors.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,

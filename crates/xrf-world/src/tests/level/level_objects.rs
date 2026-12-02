@@ -1,5 +1,5 @@
-//! How a scene stands its objects by key: the level's spawn once its models are read, or a host's feed, merged only
-//! when its revision moves, each object lit before it stands and taken out when unwanted or hidden.
+//! Scene object placement by key: the level spawn once its models are read, or a host feed merged only on revision
+//! changes, each object lit before placement and removed when unwanted or hidden.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -23,25 +23,24 @@ use crate::tests::fixtures::{SilentSink, TestLevelSource};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
 
-/// Longer than reading a few empty models on the test workers should take.
+/// Upper bound for reading a few empty models on the test workers.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// A prop that is not released nor hidden until detected.
+/// Prop group: not released and not detector-hidden.
 const PROP: RenderSpawnGroup = RenderSpawnGroup {
   category: RenderSpawnCategory::Props,
   is_released: false,
   is_detector_hidden: false,
 };
 
-/// What a test's feed answers: nothing before its first revision, then its objects at that revision.
+/// Test feed state: nothing before the first revision, then its objects at that revision.
 #[derive(Default)]
 struct TestFeedState {
   revision: Option<u64>,
   objects: Vec<WorldFedObject>,
 }
 
-/// A feed answering whatever the test last set, counting the reads that appended, and the transforms the test asks for
-/// once.
+/// Feed returning whatever the test last set, counting appending reads, and returning requested transforms once.
 #[derive(Default)]
 struct TestObjectFeed {
   state: Mutex<TestFeedState>,
@@ -50,7 +49,7 @@ struct TestObjectFeed {
 }
 
 impl TestObjectFeed {
-  /// Answers `objects` at `revision` from the next read on.
+  /// Returns `objects` at `revision` from the next read.
   fn set(&self, revision: u64, objects: Vec<WorldFedObject>) {
     *self.state.lock().unwrap_or_else(PoisonError::into_inner) = TestFeedState {
       revision: Some(revision),
@@ -58,7 +57,7 @@ impl TestObjectFeed {
     };
   }
 
-  /// Answers `transforms` at the next frame alone.
+  /// Returns `transforms` on the next frame only.
   fn update_transforms_once(&self, transforms: Vec<WorldFedTransform>) {
     *self.transforms.lock().unwrap_or_else(PoisonError::into_inner) = transforms;
   }
@@ -85,7 +84,7 @@ impl WorldObjectFeed for TestObjectFeed {
   }
 }
 
-/// Every object transform update the frames posted, in order.
+/// Lists every object transform update the frames posted, in order.
 fn list_transform_updates(frames: &[RenderSceneFrame]) -> Vec<StaticObjectTransform> {
   frames
     .iter()
@@ -98,7 +97,7 @@ fn list_transform_updates(frames: &[RenderSceneFrame]) -> Vec<StaticObjectTransf
     .collect()
 }
 
-/// The objects a scene's frames stood and took out, by count.
+/// Counts of objects placed and removed by a scene's frames.
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Stood {
   models: usize,
@@ -123,13 +122,13 @@ impl Stood {
   }
 }
 
-/// A world showing a level in one viewport.
+/// World showing a level in one viewport.
 struct Shown {
   world: World,
   viewport: RenderViewportId,
 }
 
-/// A world showing `source` in one viewport.
+/// Creates a world showing `source` in one viewport.
 fn show(source: TestLevelSource) -> Shown {
   let mut world: World = World::new(create_workers());
   let viewport: RenderViewportId = RenderViewportId(1);
@@ -140,7 +139,7 @@ fn show(source: TestLevelSource) -> Shown {
   Shown { world, viewport }
 }
 
-/// Advances the world's scenes until a frame says its spawned objects are done, answering every frame to that one.
+/// Advances the scenes until a frame reports spawned objects done, returning every frame up to it.
 fn advance_until_done(world: &mut World) -> Vec<RenderSceneFrame> {
   let started: Instant = Instant::now();
   let mut frames: Vec<RenderSceneFrame> = Vec::new();
@@ -163,14 +162,14 @@ fn advance_until_done(world: &mut World) -> Vec<RenderSceneFrame> {
   panic!("the spawned objects never finished");
 }
 
-/// Advances the world's scenes `count` frames, answering them.
+/// Advances the scenes `count` frames, returning them.
 fn advance(world: &mut World, count: usize) -> Vec<RenderSceneFrame> {
   (0..count)
     .flat_map(|_| world.advance_scenes(Instant::now(), HashMap::new()).into_values())
     .collect()
 }
 
-/// A fed prop of key `key`, picked by the same number, standing as `visual` at `x` metres along.
+/// Creates fed prop `key`, picked by the same number, using `visual` at `x` metres.
 fn fed(key: u64, visual: &Arc<str>, x: f32) -> WorldFedObject {
   WorldFedObject {
     key: WorldObjectKey::new(key),
@@ -380,7 +379,7 @@ fn merges_nothing_while_the_feed_revision_holds() {
   );
 }
 
-/// A movable fed prop, as `fed` makes one.
+/// Creates a movable fed prop, as `fed` does.
 fn movable(key: u64, visual: &Arc<str>, x: f32) -> WorldFedObject {
   WorldFedObject {
     mobility: WorldObjectMobility::Movable,

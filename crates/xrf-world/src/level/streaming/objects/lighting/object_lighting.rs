@@ -1,10 +1,10 @@
-/// How far an object's lighting has come, which it stands only once settled.
+/// Lighting progress of an object, which is placed only once settled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ObjectLighting {
-  /// Not looked at since it was wanted: a spawned object's comes with its model, a fed one's is to be estimated.
+  /// Not yet handled: a spawn object's comes with its model, a fed one's needs estimating.
   Unsettled,
-  /// Asked of the workers, its answer not taken yet.
+  /// Requested from the workers, not yet taken.
   Estimating,
-  /// In its place, none where the level could not light it.
+  /// Settled; `None` when the level could not light it.
   Settled,
 }

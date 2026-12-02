@@ -115,7 +115,7 @@ impl WorldLevel {
       .follow(&mut self.queued, &mut self.animation, source, reload, workers);
   }
 
-  /// Stands what `feed` answers in place of the level's spawn, what stood leaving with the next frame's posts.
+  /// Places what `feed` returns instead of the level's spawn; current objects go with the next posts.
   pub(crate) fn feed(&mut self, feed: Arc<dyn WorldObjectFeed>) {
     self.streaming.feed(&mut self.queued, &mut self.animation, feed);
   }
@@ -222,7 +222,7 @@ impl WorldLevel {
     }
   }
 
-  /// A place for the host to play its cues with the level's sound from, read from the level's source as it stands.
+  /// Opens host sound cues for the level, reading through its current source.
   pub(crate) fn open_sound_cues(&self) -> WorldSoundCues {
     self.sound.open_cues(self.get_source())
   }

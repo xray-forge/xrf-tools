@@ -12,36 +12,35 @@ use crate::level::streaming::objects::models::model_batch::ModelBatch;
 use crate::level::streaming::objects::models::model_load::ModelLoad;
 use crate::level::streaming::objects::models::model_name::ModelName;
 
-/// Reads the visuals a scene's objects stand as on the loader threads, by name and pose, in batches side by side in the
-/// order asked, each batch of one pose, no more than the pool's width of them running or queued at once
-/// (`LoaderFlight`), each model packed for the render thread; the next batches start as the render thread takes models,
-/// once a frame. Dropped, it lets go of the batches not started yet.
+/// Reads scene object visuals on loader threads by name and pose, in single-pose batches in request order, at most the
+/// pool's width in flight (`LoaderFlight`). New batches start as the render thread takes models each frame; dropping it
+/// cancels unstarted batches.
 pub(crate) struct ModelReader {
   source: Arc<dyn WorldLevelSource>,
   workers: RenderWorkers,
-  /// How far down each model's collapse chain to pack it: zero its finest level, one its coarsest.
+  /// Collapse chain level to pack at: zero finest, one coarsest.
   detail: f32,
-  /// The visuals asked and not in a batch yet, in the order asked.
+  /// Requested visuals not yet batched, in request order.
   asked: VecDeque<AskedVisual>,
-  /// How many visuals were asked, which numbers the next one's colour.
+  /// Number of requested visuals, which numbers the next colour.
   count: u32,
   sender: Sender<ModelBatch>,
   receiver: LoaderReceiver<ModelBatch>,
-  /// The batches started and how many of them finished.
+  /// Started batches and how many finished.
   flight: LoaderFlight,
-  /// Batches sent, and taken.
+  /// Batches sent and taken.
   sent: Arc<AtomicU32>,
   taken: u32,
-  /// The models of the batches taken not handed out yet, in the order read.
+  /// Taken models not yet handed out, in read order.
   landed: VecDeque<ModelLoad>,
   is_cancelled: Arc<AtomicBool>,
-  /// The visuals that could not be read.
+  /// Unreadable visuals.
   failures: Arc<Mutex<Vec<RenderLoadFailure>>>,
 }
 
 impl ModelReader {
-  /// Visuals a loader thread reads in one batch: enough that the level's lighting is estimated for many at once, few
-  /// enough that objects appear while the rest are read.
+  /// Visuals per loader batch: enough to estimate lighting for many at once, few enough that objects appear while the
+  /// rest load.
   const VISUALS_PER_BATCH: usize = 16;
 
   pub(crate) fn new(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
@@ -64,12 +63,12 @@ impl ModelReader {
     }
   }
 
-  /// Packs the models of the visuals asked from now on at `detail` down their collapse chains.
+  /// Packs visuals requested from now on at `detail` down their collapse chains.
   pub(crate) fn set_detail(&mut self, detail: f32) {
     self.detail = detail;
   }
 
-  /// Reads one more visual in its pose, after those asked before; the caller asks each once.
+  /// Requests one more visual and pose; callers request each once.
   pub(crate) fn ask(&mut self, name: ModelName) {
     self.asked.push_back(AskedVisual {
       name,
@@ -78,12 +77,12 @@ impl ModelReader {
     self.count += 1;
   }
 
-  /// The visuals that could not be read so far.
+  /// Lists unreadable visuals so far.
   pub(crate) fn list_failures(&self) -> Vec<RenderLoadFailure> {
     self.failures.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }
 
-  /// Whether every visual asked has been read, or could not be, and every model read handed out.
+  /// Returns whether every requested visual was read or failed and every model handed out.
   pub(crate) fn is_done(&self) -> bool {
     self.asked.is_empty()
       && self.flight.is_landed()
@@ -91,8 +90,8 @@ impl ModelReader {
       && self.landed.is_empty()
   }
 
-  /// The models finished since the last call, at most `limit` of them, the lighting of every batch taken appended to
-  /// `lighting`; starts as many more batches as finished.
+  /// Takes up to `limit` models finished since the last call, appending taken batches' lighting to `lighting`, and
+  /// starts as many new batches as finished.
   pub(crate) fn take(&mut self, limit: usize, lighting: &mut Vec<RenderSpawnLighting>) -> Vec<ModelLoad> {
     for batch in self.receiver.try_iter() {
       self.taken += 1;
@@ -108,7 +107,7 @@ impl ModelReader {
     taken
   }
 
-  /// Starts the next batches of the visuals asked while the pool's width of them are not read.
+  /// Starts batches until the pool's width is in flight.
   fn refill(&mut self) {
     while !self.asked.is_empty()
       && let Some(finished) = self.flight.start()
