@@ -2,12 +2,12 @@ use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 use crate::id::id_entry::IdEntry;
 use crate::id::object_id::ObjectId;
-use crate::registry::object_release::ObjectRelease;
+use crate::registry::object_lifecycle::ObjectLifecycle;
 
 /// Sparse table by object id for data only some objects have, such as online state or a system's per-object data. Rows
 /// are kept in id order, so walks cost the row count and repeat every run; lookups binary-search and inserts or
 /// removals shift later rows. Rows keep full ids, so stale ids find nothing, and tables outside the registry drop
-/// released rows with `forget`.
+/// released rows with `forget` from the registry's lifecycle.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ObjectTable<T> {
   rows: Vec<IdEntry<T>>,
@@ -48,13 +48,13 @@ impl<T> ObjectTable<T> {
     Some(self.rows.remove(index).value)
   }
 
-  /// Removes the rows of every object `released` let go, in one walk.
-  pub fn forget(&mut self, released: &ObjectRelease) {
-    if released.is_empty() {
+  /// Removes the rows of every object `lifecycle` released, in one walk.
+  pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
+    if lifecycle.get_released().is_empty() {
       return;
     }
 
-    self.rows.retain(|row| !released.contains(row.id));
+    self.rows.retain(|row| !lifecycle.is_released(row.id));
   }
 
   pub fn get(&self, id: ObjectId) -> Option<&T> {

@@ -10,6 +10,7 @@ use crate::record::object_place::ObjectPlace;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
 use crate::record::object_trader::ObjectTrader;
+use crate::registry::object_lifecycle::ObjectLifecycle;
 use crate::registry::object_registry::ObjectRegistry;
 use crate::registry::object_release::ObjectRelease;
 use crate::tests::fixtures::record;
@@ -329,7 +330,8 @@ fn hands_a_table_kept_outside_it_what_a_release_let_go_and_a_stale_id_misses_the
     kept.insert(id(index), "kept");
   }
 
-  kept.forget(&registry.release(id(1)));
+  assert_eq!(registry.release(id(1)).get_ids(), [id(1), id(2)]);
+  kept.forget(&registry.take_lifecycle());
 
   assert_eq!(kept.iter().map(|(id, _)| id).collect::<Vec<_>>(), [id(0), id(3)]);
 
@@ -344,6 +346,39 @@ fn hands_a_table_kept_outside_it_what_a_release_let_go_and_a_stale_id_misses_the
   assert!(registry.get_records().get(id(1)).is_none());
   assert!(kept.remove(id(1)).is_none());
   assert_eq!(kept.len(), 3);
+}
+
+#[test]
+fn logs_what_its_methods_create_release_and_switch_until_the_lifecycle_is_taken() {
+  let mut registry: ObjectRegistry = registry_of(3);
+
+  registry.set_parent(id(2), Some(id(1)));
+  registry.bring_online(id(1), 0);
+  assert!(registry.teleport_to(id(0), moved(&registry, 0, Vec3::X)));
+
+  let created: ObjectId = registry.create(record(), LEVEL).expect("an id");
+
+  registry.take_offline(id(1));
+  assert!(!registry.release(id(1)).is_empty());
+
+  // Inserting, placing and parenting tell nothing; what is held is switched and released with its holder.
+  let lifecycle: ObjectLifecycle = registry.take_lifecycle();
+
+  assert_eq!(lifecycle.get_created(), [created]);
+  assert_eq!(lifecycle.get_online(), [id(1), id(2)]);
+  assert_eq!(lifecycle.get_offline(), [id(1), id(2)]);
+  assert_eq!(lifecycle.get_released(), [id(1), id(2)]);
+  assert!(lifecycle.is_released(id(2)) && !lifecycle.is_released(id(0)));
+  assert!(registry.get_lifecycle().is_empty(), "taken whole");
+
+  registry.bring_online(id(0), 1);
+  registry.bring_online(id(0), 2);
+
+  assert_eq!(
+    registry.take_lifecycle().get_online(),
+    [id(0)],
+    "once, as it was online already"
+  );
 }
 
 #[test]

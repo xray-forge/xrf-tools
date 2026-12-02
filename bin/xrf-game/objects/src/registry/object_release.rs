@@ -1,8 +1,7 @@
 use crate::id::object_id::ObjectId;
 
-/// Objects one release let go (`ObjectRegistry::release`), in id order; empty for an unknown object. The registry
-/// already removed its own rows; the game state passes this to tables kept elsewhere (`ObjectTable::forget`).
-#[must_use = "every table kept by object id outside the registry forgets what a release let go"]
+/// Objects one release let go (`ObjectRegistry::release`), in id order; empty for an unknown object. Tables kept
+/// elsewhere learn of it through the registry's lifecycle.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ObjectRelease {
   ids: Vec<ObjectId>,

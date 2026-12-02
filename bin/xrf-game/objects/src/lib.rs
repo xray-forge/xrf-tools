@@ -25,5 +25,6 @@ pub use crate::record::object_schedule::ObjectSchedule;
 pub use crate::record::object_schedule_kind::ObjectScheduleKind;
 pub use crate::record::object_switching::ObjectSwitching;
 pub use crate::record::object_trader::ObjectTrader;
+pub use crate::registry::object_lifecycle::ObjectLifecycle;
 pub use crate::registry::object_registry::ObjectRegistry;
 pub use crate::registry::object_release::ObjectRelease;

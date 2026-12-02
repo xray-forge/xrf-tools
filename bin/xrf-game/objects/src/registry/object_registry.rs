@@ -19,14 +19,15 @@ use crate::record::object_record::ObjectRecord;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
 use crate::record::object_trader::ObjectTrader;
+use crate::registry::object_lifecycle::ObjectLifecycle;
 use crate::registry::object_release::ObjectRelease;
 
 /// Game objects as id-keyed tables, X-Ray's object registry and the one store systems share. It is data, not a system:
 /// the game state owns it and lends parts to systems as context. Beside every object's record it holds concern tables,
 /// used characters, online and teleport tables, and level and holder relations with their indexes; systems needing more
-/// add a table, not a record field. Rows and relations change only through its methods, which keep tables, indexes and
-/// counts consistent; places change only by `move_to` or `teleport_to`, names by `set_name`, and schedule values in
-/// place (`get_schedules_mut`).
+/// add a table, not a record field. Its methods log what they create, release and switch (`take_lifecycle`). Rows and
+/// relations change only through its methods, which keep tables, indexes and counts consistent; places change only by
+/// `move_to` or `teleport_to`, names by `set_name`, and schedule values in place (`get_schedules_mut`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ObjectRegistry {
   records: IdMap<ObjectRecord>,
@@ -53,6 +54,8 @@ pub struct ObjectRegistry {
   /// Objects on each level in id order, the index of `levels`.
   on_level: BTreeMap<u8, BTreeSet<ObjectId>>,
   ids: ObjectIds,
+  /// What its methods did to objects since the game state last took it to hand on to the systems.
+  lifecycle: ObjectLifecycle,
 }
 
 impl StateDigest for ObjectRegistry {
@@ -74,6 +77,8 @@ impl StateDigest for ObjectRegistry {
       children,
       on_level,
       ids,
+      // Taken and handed on within the step or command that wrote it, so it tells nothing the tables do not.
+      lifecycle: _,
     } = self;
 
     records.digest(hasher);
@@ -277,13 +282,14 @@ impl ObjectRegistry {
 
     self.records.insert(id, record);
     self.place_on(id, level);
+    self.lifecycle.add_created(id);
 
     Some(id)
   }
 
   /// Releases `id` and everything it holds, as `CALifeSimulatorBase::release` does: each leaves its holder and squad, a
   /// released squad's members leave it, and all their rows go. Slots are reused a generation later. Returns what was
-  /// released, for tables outside the registry to forget; empty for an unknown object.
+  /// released, also told to the lifecycle; empty for an unknown object.
   pub fn release(&mut self, id: ObjectId) -> ObjectRelease {
     if !self.records.contains(id) {
       return ObjectRelease::default();
@@ -302,6 +308,7 @@ impl ObjectRegistry {
       self.leave_group(id);
       self.place_on(id, None);
       self.forget(id);
+      self.lifecycle.add_released(id);
       released.push(id);
     }
 
@@ -380,6 +387,16 @@ impl ObjectRegistry {
     self.teleports.get(id).copied().unwrap_or(0)
   }
 
+  /// Returns what its methods did to objects since the lifecycle was last taken.
+  pub fn get_lifecycle(&self) -> &ObjectLifecycle {
+    &self.lifecycle
+  }
+
+  /// Takes what its methods did to objects since the last take, for the game state to hand on to its systems.
+  pub fn take_lifecycle(&mut self) -> ObjectLifecycle {
+    std::mem::take(&mut self.lifecycle)
+  }
+
   /// Returns the online table.
   pub fn get_online(&self) -> &ObjectTable<ObjectOnline> {
     &self.online
@@ -445,6 +462,7 @@ impl ObjectRegistry {
     while let Some(id) = pending.pop() {
       if self.records.contains(id) && !self.online.contains(id) {
         self.online.insert(id, ObjectOnline { since: tick });
+        self.lifecycle.add_online(id);
         switched.push(id);
       }
 
@@ -461,6 +479,7 @@ impl ObjectRegistry {
 
     while let Some(id) = pending.pop() {
       if self.online.remove(id).is_some() {
+        self.lifecycle.add_offline(id);
         switched.push(id);
       }
 
@@ -603,6 +622,8 @@ impl ObjectRegistry {
       children: _,
       parents,
       ids,
+      // Told of the release by `release` itself, for the tables kept outside.
+      lifecycle: _,
     } = self;
 
     if let Some(group) = groups.remove(id) {

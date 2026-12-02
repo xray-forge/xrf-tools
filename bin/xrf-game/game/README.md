@@ -332,8 +332,9 @@ Each tick the loop publishes a `GameFrame`: player camera and teleport count, he
 object poses in id order with their own teleport counts (`GamePose::teleports`). Frames are never digested. One-off
 happenings are events (`GameEvent`): player steps, played by `GameFootsteps`, and A-Life switches, kept in a bounded
 history (`GameAlifeHistory`, `read/events/`, the last 5,000) for the A-Life panel, the bridge `events` read and
-`alife_events [count]`. `GameState::release` releases an object and has every id-keyed table forget it; each field is
-named, so a new table does not build until it handles releases.
+`alife_events [count]`. After each command, each system step lending the registry and `GameState::release`, the
+registry's `ObjectLifecycle` (created, released, online, offline) is handed to every system (`hand_on_lifecycle`); each
+field is named, so a new table does not build until it handles the lifecycle.
 
 The look is presentation state (`GameLook`): the mouse turns it at once on the main thread, the render feed reads it
 each frame (`GameViewFeed`), and the loop gets the heading once per changed frame (`MovementCommand::Face`). A look

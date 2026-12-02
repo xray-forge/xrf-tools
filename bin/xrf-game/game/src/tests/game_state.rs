@@ -2,7 +2,9 @@ use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_loop::{GameLoop, LoopClock, LoopFeed, LoopFrame, LoopRead, LoopSession, LoopStepper};
+use xrf_game_loop::{
+  GameLoop, LoopClock, LoopFeed, LoopFrame, LoopOutcome, LoopRead, LoopSession, LoopState, LoopStepper,
+};
 use xrf_game_movement::{
   Movement, MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
   MovementInputState, MovementMode, WalkStance,
@@ -27,6 +29,7 @@ use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_view_feed::GameViewFeed;
 use crate::tests::fixtures::{LEVEL, SPAWN_LEVEL, player_id, state};
+use crate::time::game_time_command::GameTimeCommand;
 use crate::view::game_viewpoint::GameViewpoint;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
@@ -159,10 +162,40 @@ fn releases_an_object_from_every_table_of_the_state() {
 
   let objects: &ObjectRegistry = &state.progress.objects;
 
+  assert!(objects.get_lifecycle().is_empty(), "the release was handed on");
   assert!(objects.get_records().get(released).is_none());
   assert!(!objects.is_online(released));
   assert_eq!(objects.get_teleports(released), 0);
   assert!(!objects.get_level_objects(LEVEL).any(|id| id == released));
+}
+
+#[test]
+fn hands_on_what_a_command_and_each_step_did_to_objects() {
+  let mut state: GameState = state();
+
+  state.progress.objects.bring_online(ObjectId::of_index(2), 0);
+  assert!(!state.progress.objects.get_lifecycle().is_empty());
+
+  // Handed on by the command's apply, whatever its system.
+  assert_eq!(
+    LoopState::apply(
+      &mut state,
+      GameCommand::Time(GameTimeCommand::SetFactor { factor: 2.0 })
+    ),
+    LoopOutcome::Taken
+  );
+  assert!(state.progress.objects.get_lifecycle().is_empty());
+
+  // Handed on after the step whose A-Life brought the field online.
+  let online: usize = state.progress.objects.get_online().len();
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
+
+  stepper.step([]).expect("a step");
+
+  let objects: &ObjectRegistry = &stepper.get_state().progress.objects;
+
+  assert!(objects.get_online().len() > online);
+  assert!(objects.get_lifecycle().is_empty());
 }
 
 #[test]

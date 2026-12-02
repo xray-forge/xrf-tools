@@ -17,7 +17,7 @@ use crate::state::game_refusal::GameRefusal;
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in a fixed
 /// order, and each gets its context from here rather than looking it up. Data lives for the game (`progress`,
 /// `movement`, `hooks`) or for the played level (`level`, replaced whole on a level change). A new system adds a field,
-/// a command route, its hook points at game start and a context line in `step`.
+/// a command route, its hook points at game start, a context line in `step` and its line in `hand_on_lifecycle`.
 #[derive(Debug)]
 pub struct GameState {
   pub progress: GameProgress,
@@ -57,6 +57,27 @@ impl GameState {
       },
     )
   }
+
+  /// Routes `command` to its system.
+  fn route(&mut self, command: GameCommand) -> LoopOutcome<GameRefusal> {
+    match command {
+      GameCommand::Movement(command) => self.movement.apply(command).map_refusal(|never| match never {}),
+      GameCommand::Time(command) => self.progress.time.apply(command).map_refusal(GameRefusal::Time),
+      GameCommand::ReplaceLevel(entry) => {
+        log::info!(
+          "Game moves to graph level {:?}, {} ms of game time in",
+          entry.level.graph_level,
+          self.progress.time.get_elapsed()
+        );
+        self.level = entry.level;
+        self.movement.enter_level(entry.start);
+        // A game holding no record of its player faults at its next step, whose write needs it.
+        self.teleport_player();
+
+        LoopOutcome::Taken
+      }
+    }
+  }
 }
 
 impl StateDigest for GameState {
@@ -86,37 +107,20 @@ impl LoopState for GameState {
 
   const SPANS: &'static [LoopSpan] = &[Self::MOVEMENT, Self::PHYSICS, Self::ALIFE];
 
+  /// Routes `command` to its system, then hands on what it did to objects.
   fn apply(&mut self, command: GameCommand) -> LoopOutcome<GameRefusal> {
-    match command {
-      GameCommand::Movement(command) => self.movement.apply(command).map_refusal(|never| match never {}),
-      GameCommand::Time(command) => self.progress.time.apply(command).map_refusal(GameRefusal::Time),
-      GameCommand::ReplaceLevel(entry) => {
-        log::info!(
-          "Game moves to graph level {:?}, {} ms of game time in",
-          entry.level.graph_level,
-          self.progress.time.get_elapsed()
-        );
-        self.level = entry.level;
-        self.movement.enter_level(entry.start);
-        // A game holding no record of its player faults at its next step, whose write needs it.
-        self.teleport_player();
+    let outcome: LoopOutcome<GameRefusal> = self.route(command);
 
-        LoopOutcome::Taken
-      }
-    }
+    self.hand_on_lifecycle();
+
+    outcome
   }
 
   /// Steps movement in the level physics, then physics bodies, game time and A-Life, which sees the player after this
-  /// tick's move. Events go to `events`, A-Life's after its own hooks heard them. Each system is timed as its span
-  /// through `spans`, which no system receives.
+  /// tick's move. What a system lending the registry did to objects is handed on before the next one steps. Events go to
+  /// `events`, A-Life's after its own hooks heard them. Each system is timed as its span through `spans`, which no
+  /// system receives.
   fn step(&mut self, time: &LoopTime, events: &mut Vec<GameEvent>, spans: &mut LoopSpans<'_>) -> XrfResult<()> {
-    let GameProgress {
-      objects,
-      alife,
-      player,
-      time: game_time,
-      ..
-    } = &mut self.progress;
     let mut movement_events: Vec<MovementEvent> = Vec::new();
 
     {
@@ -127,13 +131,14 @@ impl LoopState for GameState {
         time,
         MovementContext {
           physics: &mut self.level.physics,
-          objects,
-          player: *player,
+          objects: &mut self.progress.objects,
+          player: self.progress.player,
           events: &mut movement_events,
         },
       )?;
     }
     events.extend(movement_events.into_iter().map(GameEvent::Movement));
+    self.hand_on_lifecycle();
 
     {
       xrf_profiler::scope!("physics step");
@@ -142,8 +147,11 @@ impl LoopState for GameState {
       self.level.physics.step(time.step.as_secs_f32())?;
     }
 
-    game_time.advance(time.step);
+    self.progress.time.advance(time.step);
 
+    let GameProgress {
+      objects, alife, player, ..
+    } = &mut self.progress;
     let actor: Vec3 = objects
       .get_records()
       .get(*player)
@@ -167,6 +175,7 @@ impl LoopState for GameState {
       )?;
     }
     events.extend(alife_events.into_iter().map(GameEvent::Alife));
+    self.hand_on_lifecycle();
 
     Ok(())
   }
