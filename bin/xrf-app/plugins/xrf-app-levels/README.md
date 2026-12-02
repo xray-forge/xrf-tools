@@ -14,7 +14,7 @@ what the application adds.
 
 - `level`: the open levels (`SelectedLevels`), the open request (`LevelOpenRequest`), and how a query of an open level
   is answered on the pool (`LevelAnswer`).
-- `render`: the shown levels (`ShownLevels`) and how a shown level follows a commit (`LevelSceneFollower`).
+- `render`: the shown levels (`ShownLevels`) and how a shown level follows a commit (`LevelSceneSubscriber`).
 - `viewer`: the level viewer's files in the application's data: views, screenshots, level map and cubemap captures and
   their exports, with the map's annotations of logic volumes, patrols and graph points.
 - `scene`: a Level Editor scene as a document, each piece a part with its own query:

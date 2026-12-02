@@ -29,7 +29,7 @@ use xrf_vfs::{XrayMountMode, XrayRevision, XrayRoots, XraySearch, XrayTransactio
 use xrf_world::{WorldEventSink, WorldLevelSource, WorldViewportEvent};
 
 use crate::level::SelectedLevels;
-use crate::render::{LevelSceneFollower, ShownLevels};
+use crate::render::{LevelSceneSubscriber, ShownLevels};
 use crate::tests::fixtures::silent_server;
 
 /// Longer than a synthetic level takes to read on the test pool.
@@ -233,7 +233,7 @@ fn a_commit_to_a_file_the_level_was_read_from_reads_it_again_and_streams_its_sce
   let log: ChangeLog = ChangeLog::default();
   let viewport: RenderViewportId = RenderViewportId(1);
 
-  assets.add_subscriber(LevelSceneFollower {
+  assets.add_subscriber(LevelSceneSubscriber {
     levels: levels.clone(),
     shown: shown.clone(),
     world: world.clone(),
@@ -298,7 +298,7 @@ fn a_commit_to_a_texture_of_a_shown_level_moves_its_scene_onto_the_next_snapshot
   let log: ChangeLog = ChangeLog::default();
   let viewport: RenderViewportId = RenderViewportId(1);
 
-  assets.add_subscriber(LevelSceneFollower {
+  assets.add_subscriber(LevelSceneSubscriber {
     levels: levels.clone(),
     shown: shown.clone(),
     world: world.clone(),
@@ -350,7 +350,7 @@ fn a_shown_level_that_fails_to_read_again_stays_drawn_as_it_was() {
   let log: ChangeLog = ChangeLog::default();
   let viewport: RenderViewportId = RenderViewportId(1);
 
-  assets.add_subscriber(LevelSceneFollower {
+  assets.add_subscriber(LevelSceneSubscriber {
     levels: levels.clone(),
     shown: shown.clone(),
     world: world.clone(),
@@ -392,7 +392,7 @@ fn a_show_holding_a_snapshot_a_commit_moved_past_draws_the_source_the_commit_mov
   let shown: ShownLevels = ShownLevels::new(silent_server());
   let viewport: RenderViewportId = RenderViewportId(1);
 
-  assets.add_subscriber(LevelSceneFollower {
+  assets.add_subscriber(LevelSceneSubscriber {
     levels: levels.clone(),
     shown: shown.clone(),
     world: world.clone(),

@@ -6,7 +6,7 @@ mod handles;
 mod opening;
 mod scopes;
 
-pub(crate) use changes::SessionFollower;
+pub(crate) use changes::SessionSubscriber;
 pub use changes::{SessionChange, SessionRootChange};
 pub(crate) use handles::SessionRelease;
 pub use handles::{SessionOpening, Sessions};

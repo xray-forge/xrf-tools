@@ -13,7 +13,7 @@ use xrf_vfs::{
 
 use crate::assets::change::{AssetChangeOrder, AssetChangeTicket};
 use crate::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetFanOut};
-use crate::session::{SessionChange, SessionFollower};
+use crate::session::{SessionChange, SessionSubscriber};
 use crate::tauri_result::TauriResult;
 
 /// A published change's place in the order it is heard in, with the snapshot it published.
@@ -25,7 +25,7 @@ type AssetPublished = (AssetChangeTicket, Arc<XrayVfs>);
 pub struct AssetMountState {
   host: Arc<XrayVfsHost>,
   /// The sessions a commit moves to their next snapshot, each followed from its plugin's setup on.
-  followers: Arc<RwLock<Vec<Arc<dyn SessionFollower>>>>,
+  session_subscribers: Arc<RwLock<Vec<Arc<dyn SessionSubscriber>>>>,
   /// What follows commits in the backend, from its plugin's setup on.
   subscribers: Arc<RwLock<Vec<Arc<dyn AssetChangeSubscriber>>>>,
   /// The pages told what each commit did, until one stops listening.
@@ -52,7 +52,7 @@ impl AssetMountState {
   pub fn new() -> Self {
     Self {
       host: Arc::new(XrayVfsHost::new(XrayVfs::new().with_cache_policy(Self::cache_policy()))),
-      followers: Arc::new(RwLock::new(Vec::new())),
+      session_subscribers: Arc::new(RwLock::new(Vec::new())),
       subscribers: Arc::new(RwLock::new(Vec::new())),
       listeners: Arc::new(Mutex::new(Vec::new())),
       order: Arc::default(),
@@ -247,11 +247,11 @@ impl AssetMountState {
     self.deliver(ticket, event, fan_out);
   }
 
-  /// Moves `follower` to the newest snapshot at once, telling everyone what that did: for an open that published
+  /// Moves `subscriber` to the newest snapshot at once, telling everyone what that did: for an open that published
   /// after a change it did not read, which that change's fan-out found nothing to move for.
-  pub(crate) fn catch_up(&self, follower: &dyn SessionFollower) {
+  pub(crate) fn catch_up(&self, subscriber: &dyn SessionSubscriber) {
     let fan_out: AssetFanOut = AssetFanOut::new(self.get_vfs());
-    let changes: Vec<SessionChange> = follower.follow_in(self, &fan_out);
+    let changes: Vec<SessionChange> = subscriber.follow_in(self, &fan_out);
 
     if changes.is_empty() {
       for start in fan_out.into_starts() {
@@ -288,9 +288,9 @@ impl AssetMountState {
   }
 
   /// Follows `session` through every commit from now on.
-  pub(crate) fn add_follower(&self, session: impl SessionFollower + 'static) {
+  pub(crate) fn add_session_subscriber(&self, session: impl SessionSubscriber + 'static) {
     self
-      .followers
+      .session_subscribers
       .write()
       .unwrap_or_else(PoisonError::into_inner)
       .push(Arc::new(session));
@@ -312,13 +312,16 @@ impl AssetMountState {
 
   /// Moves each followed session to the snapshot `fan_out` carries, answering what that did to the ones it reached.
   fn move_sessions(&self, fan_out: &AssetFanOut) -> Vec<SessionChange> {
-    // Copied out, so a derivation reading through this state never runs under the followers' lock.
-    let followers: Vec<Arc<dyn SessionFollower>> =
-      self.followers.read().unwrap_or_else(PoisonError::into_inner).clone();
+    // Copied out, so a derivation reading through this state never runs under the subscribers' lock.
+    let session_subscribers: Vec<Arc<dyn SessionSubscriber>> = self
+      .session_subscribers
+      .read()
+      .unwrap_or_else(PoisonError::into_inner)
+      .clone();
 
-    followers
+    session_subscribers
       .iter()
-      .flat_map(|follower| follower.follow_in(self, fan_out))
+      .flat_map(|subscriber| subscriber.follow_in(self, fan_out))
       .collect()
   }
 

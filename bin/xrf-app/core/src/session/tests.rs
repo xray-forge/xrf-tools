@@ -654,7 +654,7 @@ fn an_open_published_after_a_commit_it_did_not_read_catches_up() {
   let session: Session<&str> = Session::new("test");
   let log: ChangeLog = ChangeLog::default();
 
-  assets.add_follower(session.clone());
+  assets.add_session_subscriber(session.clone());
   assets.add_subscriber(log.clone());
 
   // Read before the commit, published after its fan-out found nothing open.
@@ -708,7 +708,7 @@ fn concurrent_commits_are_heard_in_revision_order_with_their_own_sessions() {
   let session: Session<&str> = Session::new("test");
   let log: ChangeLog = ChangeLog::default();
 
-  assets.add_follower(session.clone());
+  assets.add_session_subscriber(session.clone());
   assets.add_subscriber(log.clone());
   open_reading(&session, &search, "opened", &[]);
 
@@ -764,7 +764,7 @@ fn a_fresh_search_reads_a_file_changed_behind_the_app_again_and_moves_its_sessio
     Session::new("test").with_derivation(|_, _| Ok(SessionDerived::new("derived", XrayInputRecord::new())));
   let parses: AtomicU32 = AtomicU32::new(0);
 
-  assets.add_follower(session.clone());
+  assets.add_session_subscriber(session.clone());
   open_reading(&session, &search, "opened", &["configs\\system.ltx"]);
   parse_counted(&search, "configs\\system.ltx", &parses);
   parse_counted(&search, "configs\\game.ltx", &parses);
@@ -801,8 +801,8 @@ fn a_commit_moves_every_followed_session_before_it_returns() {
   let unfollowed: Session<&str> = Session::new("unfollowed");
   let closed: Session<&str> = Session::new("closed");
 
-  assets.add_follower(followed.clone());
-  assets.add_follower(closed.clone());
+  assets.add_session_subscriber(followed.clone());
+  assets.add_session_subscriber(closed.clone());
 
   open_reading(&followed, &search, "followed", &["configs\\system.ltx"]);
   open_reading(&unfollowed, &search, "unfollowed", &["configs\\system.ltx"]);
@@ -910,7 +910,7 @@ fn a_deferred_derivation_is_reported_at_once_and_published_once_it_lands() {
   let (session, held) = HeldDerivation::session();
   let log: ChangeLog = ChangeLog::default();
 
-  assets.add_follower(session.clone());
+  assets.add_session_subscriber(session.clone());
   assets.add_subscriber(log.clone());
 
   let opened: Arc<SessionSnapshot<&str>> = open_reading(&session, &search, "opened", &["configs\\system.ltx"]);
@@ -972,7 +972,7 @@ fn a_deferred_derivation_gives_way_to_a_close_or_an_open_published_while_it_read
     let (session, held) = HeldDerivation::session();
     let log: ChangeLog = ChangeLog::default();
 
-    assets.add_follower(session.clone());
+    assets.add_session_subscriber(session.clone());
     assets.add_subscriber(log.clone());
 
     let opened: Arc<SessionSnapshot<&str>> = open_reading(&session, &search, "opened", &["configs\\system.ltx"]);
@@ -1006,7 +1006,7 @@ fn a_subscriber_takes_each_commits_changes_once_its_sessions_moved_before_it_ret
   let session: Session<&str> = Session::new("followed");
   let taken: Arc<Mutex<Vec<(AssetChangeEvent, XrayRevision)>>> = Arc::default();
 
-  assets.add_follower(session.clone());
+  assets.add_session_subscriber(session.clone());
   assets.add_subscriber(RecordingSubscriber {
     session: session.clone(),
     taken: Arc::clone(&taken),
@@ -1087,7 +1087,7 @@ fn a_panicking_subscriber_leaves_the_rest_to_hear_and_a_deferred_derivation_to_s
   let (session, held) = HeldDerivation::session();
   let log: ChangeLog = ChangeLog::default();
 
-  assets.add_follower(session.clone());
+  assets.add_session_subscriber(session.clone());
   assets.add_subscriber(PanickingSubscriber);
   assets.add_subscriber(log.clone());
 
@@ -1120,7 +1120,7 @@ fn a_deferred_derivation_that_panics_is_reported_failed_and_tried_again_by_the_n
   });
   let log: ChangeLog = ChangeLog::default();
 
-  assets.add_follower(session.clone());
+  assets.add_session_subscriber(session.clone());
   assets.add_subscriber(log.clone());
   open_reading(&session, &search, "opened", &["configs\\system.ltx"]);
 

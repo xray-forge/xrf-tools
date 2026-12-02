@@ -14,13 +14,13 @@ use crate::render::ShownLevels;
 /// scene goes on from the next snapshot, reading again only what its stale parts fed; a value derived again streams
 /// afresh; one being derived, left stale or failed stays as it is drawn, since its session kept the snapshot it was
 /// drawn from.
-pub(crate) struct LevelSceneFollower {
+pub(crate) struct LevelSceneSubscriber {
   pub levels: SelectedLevels,
   pub shown: ShownLevels,
   pub world: WorldState,
 }
 
-impl LevelSceneFollower {
+impl LevelSceneSubscriber {
   /// Moves one session's scene as `change` says; nothing where nothing shows the session, or nothing about it moved.
   fn follow(&self, assets: &AssetMountState, change: &SessionChange) {
     let Some(shown) = self.shown.find_source(change.session_id) else {
@@ -99,7 +99,7 @@ impl SceneStep {
   }
 }
 
-impl AssetChangeSubscriber for LevelSceneFollower {
+impl AssetChangeSubscriber for LevelSceneSubscriber {
   fn take_change(&self, assets: &AssetMountState, event: &AssetChangeEvent) {
     for change in &event.sessions {
       self.follow(assets, change);

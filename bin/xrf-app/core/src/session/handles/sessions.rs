@@ -7,8 +7,8 @@ use crate::assets::{AssetFanOut, AssetMountState};
 use crate::execution::ExecutionState;
 use crate::session::handles::sessions_state::SessionsState;
 use crate::session::{
-  Session, SessionBindings, SessionChange, SessionDerived, SessionFollower, SessionId, SessionOpening, SessionParts,
-  SessionRelease, SessionScope, SessionScopes, SessionSnapshot,
+  Session, SessionBindings, SessionChange, SessionDerived, SessionId, SessionOpening, SessionParts, SessionRelease,
+  SessionScope, SessionScopes, SessionSnapshot, SessionSubscriber,
 };
 use crate::tauri_result::TauriResult;
 
@@ -54,7 +54,7 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     derive: impl Fn(&SessionSnapshot<T>, &AssetMountState) -> TauriResult<SessionDerived<T>> + Send + Sync + 'static,
   ) -> Self {
     self.update_template(|template| template.with_derivation(derive));
-    assets.add_follower(self.clone());
+    assets.add_session_subscriber(self.clone());
 
     self
   }
@@ -69,7 +69,7 @@ impl<T: Send + Sync + 'static> Sessions<T> {
     derive: impl Fn(&SessionSnapshot<T>, &AssetMountState) -> TauriResult<SessionDerived<T>> + Send + Sync + 'static,
   ) -> Self {
     self.update_template(|template| template.with_deferred_derivation(pool, derive));
-    assets.add_follower(self.clone());
+    assets.add_session_subscriber(self.clone());
 
     self
   }
@@ -398,7 +398,7 @@ impl<T: Send + Sync + 'static> Sessions<T> {
   }
 }
 
-impl<T: Send + Sync + 'static> SessionFollower for Sessions<T> {
+impl<T: Send + Sync + 'static> SessionSubscriber for Sessions<T> {
   /// Follows every handle, each answering what moved it.
   fn follow_in(&self, assets: &AssetMountState, fan_out: &AssetFanOut) -> Vec<SessionChange> {
     // Copied out, so a derivation reading inside the follow never runs under the handles' lock.
