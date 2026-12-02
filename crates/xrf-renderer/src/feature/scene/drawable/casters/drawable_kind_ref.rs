@@ -16,7 +16,7 @@ use crate::pass::view::view_binding::ViewBinding;
 pub(crate) enum DrawableKindRef<'a> {
   /// The grass's cards, where they cast shadows this frame.
   Grass(GrassShadowCasters<'a>),
-  /// The static scene's movable objects, where they cast into the sun's cascades this frame.
+  /// Static scene's movable objects, where they cast into the sun cascades this frame.
   Movable(MovableShadowCasters<'a>),
 }
 

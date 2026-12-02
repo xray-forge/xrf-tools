@@ -12,17 +12,16 @@ pub(crate) struct StaticPlace {
   /// A spawned object's hemisphere cube, its six faces (`+x +y +z -x -y -z`) as bytes in `x` and `y`; `w` one where it
   /// has one.
   pub cube: UVec4,
-  /// A skinned model's: its bone matrices' first row, its links' first vertex, its own first vertex in the model arena,
-  /// and how many bones it has, zero where it is rigid. The last frame's matrices follow this frame's. A movable
-  /// object's `w` carries [`StaticPlace::MOVABLE`] over its bones, and its last frame's transform follows its matrices
-  /// as three rows more (a rigid one's first row is that transform's).
+  /// Skinning words: first bone matrix row, first link vertex, first model arena vertex, and bone count (zero when
+  /// rigid). Last frame's matrices follow this frame's. Movable places set [`StaticPlace::MOVABLE`] in `w` and store
+  /// last frame's transform as three more rows after the matrices (a rigid one's first row).
   pub skin: UVec4,
 }
 
 impl StaticPlace {
-  /// The skin's `w` bit of a movable place, whose last frame's transform its motion is read from.
+  /// Skin `w` bit of a movable place, whose motion is read from last frame's transform.
   pub(crate) const MOVABLE: u32 = 1 << 31;
-  /// The skin's `w` bits counting its bones.
+  /// Skin `w` bits holding the bone count.
   pub(crate) const BONES: u32 = !Self::MOVABLE;
 }
 

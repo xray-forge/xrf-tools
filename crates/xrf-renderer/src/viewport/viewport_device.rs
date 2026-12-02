@@ -17,8 +17,8 @@ pub(crate) struct ViewportDevice<'a> {
 }
 
 impl<'a> ViewportDevice<'a> {
-  /// The device `context` draws on, with `dlss` as DLSS's start came to: none where it has none, or where its start
-  /// has not ended and the frame does not wait for it.
+  /// Creates the device view of `context` with `dlss` as started; `None` when absent or still starting, which frames do
+  /// not wait for.
   pub(crate) fn of(context: &'a GpuContext, dlss: Option<&Dlss>) -> Self {
     let (dlss, ray_reconstruction): (RenderDlssAvailability, RenderDlssAvailability) = match (Dlss::IS_BUILT, dlss) {
       (false, _) => (RenderDlssAvailability::Unbuilt, RenderDlssAvailability::Unbuilt),

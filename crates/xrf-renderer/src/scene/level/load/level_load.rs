@@ -14,7 +14,7 @@ pub(crate) struct LevelLoad {
   /// When its scene was made, which its load is timed from until the world says when it began opening the level.
   started: Instant,
   progress: RenderStreamingProgress,
-  /// The sectors the world posted that the scene has not taken in yet, and their packs' bytes.
+  /// Sectors and pack bytes posted by the world but not yet taken in by the scene.
   waiting: (u32, u64),
   durations: RenderLoadDurations,
 }
@@ -29,8 +29,8 @@ impl LevelLoad {
     }
   }
 
-  /// Takes how far the world has streamed the level this frame and the `waiting` sectors and bytes of it the scene
-  /// has not taken in, and notes the parts finished since the last; `slots` are every texture slot it samples.
+  /// Records this frame's streaming progress and the `waiting` sectors and bytes, and notes newly finished parts;
+  /// `slots` are every sampled texture slot.
   pub(crate) fn advance(
     &mut self,
     progress: RenderStreamingProgress,
@@ -93,7 +93,7 @@ impl LevelLoad {
     }
   }
 
-  /// The sectors resident in the scene and their packs' bytes: those the world posted, but for those still waiting.
+  /// Returns sectors resident in the scene and their pack bytes: posted minus waiting.
   fn get_resident(&self) -> (u32, u64) {
     let (sectors, bytes) = self.waiting;
 

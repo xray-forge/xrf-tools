@@ -65,7 +65,7 @@ pub(crate) struct RenderViewport {
   overlays: ViewportOverlays,
   /// What of its level is selected, marked as it draws.
   selection: Option<RenderSelection>,
-  /// The layer its host draws over its window, and what of it is on the GPU.
+  /// Host layer drawn over its window, with its GPU state.
   layer: ViewportLayer,
   /// The scene it shows and its view of it, made once a GPU is there; a scene of models alone keeps showing the one it
   /// replaces while its successor loads.
@@ -137,7 +137,7 @@ impl RenderViewport {
     self.options = options;
   }
 
-  /// The layer its host draws over its window.
+  /// Returns the host layer drawn over its window.
   pub(crate) fn get_layer(&self) -> &ViewportLayer {
     &self.layer
   }

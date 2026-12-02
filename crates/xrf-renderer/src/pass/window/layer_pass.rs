@@ -12,19 +12,19 @@ use crate::viewport::layer::layer_region::LayerRegion;
 use crate::viewport::layer::layer_texture::LayerTexture;
 use crate::viewport::layer::viewport_layer::ViewportLayer;
 
-/// Draws a window's layer (a native host's own interface) over everything else of the window, at the end of its
-/// raster pass: clipped, textured, coloured triangles in device pixels, blended premultiplied as written, the window's
-/// swapchain being display encoded. In the window's `Capture`, not in a viewport's `Screenshot`.
+/// Draws a window's layer (a native host's interface) over everything at the end of its raster pass: clipped, textured,
+/// coloured triangles in device pixels, blended premultiplied. Included in the window's `Capture`, not a viewport's
+/// `Screenshot`.
 pub(crate) struct LayerPass {
   layout: wgpu::BindGroupLayout,
   linear: wgpu::Sampler,
   nearest: wgpu::Sampler,
-  /// One a window format, built on first use.
+  /// Pipeline per window format, built on first use.
   pipelines: PipelineMap<wgpu::TextureFormat, wgpu::RenderPipeline>,
 }
 
 impl LayerPass {
-  /// Bytes of the window size the vertex stage reads as immediates.
+  /// Byte size of the window size immediate the vertex stage reads.
   const IMMEDIATE_SIZE: u32 = size_of::<[f32; 2]>() as u32;
 
   pub(crate) fn new(source: PipelineSource<'_>) -> Self {
@@ -69,7 +69,7 @@ impl LayerPass {
     }
   }
 
-  /// Builds the pipelines again from a library reloaded since they were built; a broken edit keeps the last good ones.
+  /// Rebuilds pipelines from a reloaded library; a broken edit keeps the last good ones.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
     if let Err(error) = self.pipelines.refresh(source.cache, |format| {
       Self::create_pipeline(source, &self.layout, format)
@@ -78,13 +78,12 @@ impl LayerPass {
     }
   }
 
-  /// Brings a viewport layer's GPU side up to what changed of it: its textures' changed regions written, a texture made
-  /// again where its size or sampling changed, those freed let go, and the latest layer uploaded. Builds the pipeline
-  /// drawing into `format` unless it is built.
+  /// Syncs a viewport layer's GPU state: writes changed texture regions, recreates textures whose size or sampling
+  /// changed, frees released ones, and uploads the latest layer. Builds the pipeline for `format` if needed.
   ///
   /// # Errors
   ///
-  /// Returns an error when the shader does not compose or compile.
+  /// Returns an error when the shader fails to compose or compile.
   pub(crate) fn prepare(
     &mut self,
     device: &wgpu::Device,
@@ -128,7 +127,8 @@ impl LayerPass {
       .prepare(format, |format| Self::create_pipeline(source, &self.layout, format))
   }
 
-  /// Draws a viewport's layer over a window `width` by `height` device pixels, each mesh within its clip and the window.
+  /// Draws a viewport's layer over a `width` × `height` device-pixel window, each mesh clipped to its rectangle and the
+  /// window.
   pub(crate) fn draw(
     &self,
     pass: &mut wgpu::RenderPass<'_>,
@@ -160,7 +160,7 @@ impl LayerPass {
     }
   }
 
-  /// Writes `region` of `image` into its texture, read in place from the image's rows.
+  /// Writes `region` of `image` into its texture, reading the image rows in place.
   fn write_texture(queue: &wgpu::Queue, texture: &LayerTexture, image: &LayerImage, region: LayerRegion) {
     if region.is_empty() {
       return;
@@ -232,7 +232,7 @@ impl LayerPass {
     }
   }
 
-  /// Puts `sent`'s meshes in the layer's buffers, one run after another, growing a buffer that is too small.
+  /// Uploads `sent`'s meshes into the layer buffers back to back, growing buffers that are too small.
   fn upload(device: &wgpu::Device, encoder: &mut FrameEncoder, layer: &mut LayerGpu, sent: &RenderLayer) {
     let mut vertices: Vec<RenderLayerVertex> = Vec::new();
     let mut indices: Vec<u32> = Vec::new();
@@ -282,7 +282,7 @@ impl LayerPass {
     );
   }
 
-  /// Writes `bytes` at the start of `buffer`, made anew at twice their size where it holds fewer.
+  /// Writes `bytes` at the start of `buffer`, recreating it at twice their size when too small.
   fn write(
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,

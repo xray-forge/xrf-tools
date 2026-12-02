@@ -1,5 +1,4 @@
-/// A rectangle of a layer texture's pixels, from `left` and `top` up to but not including `right` and `bottom`; empty
-/// where either side has no length.
+/// Pixel rectangle of a layer texture, `right` and `bottom` exclusive; empty when either side has zero length.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct LayerRegion {
   pub left: u32,
@@ -9,7 +8,7 @@ pub(crate) struct LayerRegion {
 }
 
 impl LayerRegion {
-  /// The region `width` by `height` pixels from `left` and `top`.
+  /// Creates a `width` × `height` region at `left` and `top`.
   pub(crate) fn new(left: u32, top: u32, width: u32, height: u32) -> Self {
     Self {
       left,
@@ -31,7 +30,7 @@ impl LayerRegion {
     self.bottom.saturating_sub(self.top)
   }
 
-  /// The smallest region covering both, an empty one adding nothing.
+  /// Returns the smallest region covering both; an empty region adds nothing.
   pub(crate) fn union(self, other: Self) -> Self {
     if self.is_empty() {
       return other;

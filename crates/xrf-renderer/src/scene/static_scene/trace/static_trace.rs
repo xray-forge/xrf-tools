@@ -45,8 +45,8 @@ pub(crate) struct StaticTrace {
   built_over: (HashSet<u32>, HashSet<u32>),
   /// Every top-level instance as last built, its structure and transform, by its index.
   built_instances: Vec<(Structure, [f32; 12])>,
-  /// Each movable object's place as last built, with its entry of the instance table, after every instance's: the top
-  /// level leaves it out, and a view's own stands it each frame where it stands, by that entry.
+  /// Instance table entry of each movable object's place as last built, after all instances. The top level skips them;
+  /// a view's top level places them each frame by that entry.
   movable_instances: HashMap<u32, u32>,
   /// The instances of trees' geometry, which the wind sways.
   swaying: Vec<StaticTraceSwaying>,
@@ -72,8 +72,8 @@ enum Structure {
   Model(ProxyHandle<StaticModelProxy>),
 }
 
-/// What a build lists: the instance table, the records, every top-level instance with its structure and transform,
-/// the trees' instances among them, and each movable object's place with its entry of the table.
+/// Build listing: instance table, records, top-level instances with structures and transforms, tree instances, and
+/// movable object entries.
 struct ListedInstances {
   table: Vec<StaticTraceInstance>,
   records: Vec<StaticTraceRecord>,
@@ -199,15 +199,14 @@ impl StaticTrace {
     self.built_instances.len()
   }
 
-  /// Builds made so far.
+  /// Number of builds so far.
   #[cfg(test)]
   pub(crate) fn get_version(&self) -> u64 {
     self.version
   }
 
-  /// Each movable object of `statics` the last build listed, as an instance of a view's own top level where it stands
-  /// now, on its model's structure, which every object standing as the model shares; one stood since waits for the
-  /// next build.
+  /// Lists the movable objects of `statics` from the last build as view top-level instances at their current position,
+  /// on their shared model structure. Objects added since wait for the next build.
   pub(crate) fn list_movable_instances<'s>(
     &'s self,
     statics: &'s StaticScene,
@@ -480,10 +479,9 @@ impl StaticTrace {
     pending
   }
 
-  /// The instance table, the records and every top-level instance (its structure and its transform), in one order: an
-  /// instance's custom index is its place in the table. A model's records are listed once, its objects' instances
-  /// sharing them. And the instances of trees' geometry among them, and the movable objects' entries after every
-  /// instance's, which no instance of the top level names.
+  /// Lists the instance table, records and top-level instances in one order, so an instance's custom index is its table
+  /// position. Model records are listed once and shared; tree instances and trailing movable entries, which no
+  /// top-level instance names, are listed too.
   fn list_instances(
     sectors: &[(u32, &[StaticTraceGeometry], &[StaticTraceGroup])],
     models: &[(ProxyHandle<StaticModelProxy>, &[StaticTraceGeometry])],

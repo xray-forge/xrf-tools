@@ -26,7 +26,7 @@ pub(crate) struct WindowFrame {
   /// Whether it shows anything this frame: one minimised or sized to nothing draws only its viewports' captures, which
   /// draw into textures of their own, and takes no image.
   pub is_shown: bool,
-  /// Its size in device pixels this frame, none where it shows nothing.
+  /// Size in device pixels this frame; zero when it shows nothing.
   pub width: u32,
   pub height: u32,
   /// Whether its image may be copied out of (`RenderWindow::is_copyable`), which a capture of what it shows needs.
@@ -58,9 +58,8 @@ impl WindowFrame {
     self.acquire = acquiring.elapsed();
   }
 
-  /// Declares the window's composition into `target`: the page's backdrop, each viewport's picture or its grid cropped
-  /// to what the window shows, its overlays, its viewports' `layers` over all of it, then the `captures` of its
-  /// viewports copied out of it.
+  /// Declares the window composition into `target`: page backdrop, each viewport's picture or grid cropped to the
+  /// window, overlays, viewport `layers` on top, then viewport `captures` copied out.
   #[expect(
     clippy::too_many_arguments,
     reason = "the parts of one window's composition, each from its own owner"

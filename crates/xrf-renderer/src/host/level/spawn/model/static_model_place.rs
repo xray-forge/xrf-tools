@@ -2,8 +2,7 @@ use xrf_math::glam::Mat4;
 
 use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 
-/// Where one spawned object stands as its model, how the level lights it, the group whose visibility shows it, and
-/// whether it is static or movable.
+/// Spawned object model placement: position, lighting, visibility group and mobility.
 #[derive(Clone, Copy, Debug)]
 pub struct StaticModelPlace {
   /// The object, by its index among the level's spawned objects.

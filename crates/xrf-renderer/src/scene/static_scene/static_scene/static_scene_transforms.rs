@@ -8,10 +8,9 @@ use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 impl StaticScene {
-  /// Stands each movable object where its transform update puts it: its place, its last frame's transform where it was
-  /// updated first this frame (its new one where it was teleported), and its rows' and its own sphere. A transform
-  /// update changes nothing a cache of the scene holds, which leaves every movable object out, so it counts no change
-  /// of what the scene holds; an update of an object gone or static is let be.
+  /// Moves each movable object to its updated transform: place, last frame's transform on its first update this frame
+  /// (the new one when teleported), and row and object spheres. No scene cache holds movable objects, so this is not a
+  /// content change; updates of removed or static objects are ignored.
   pub(crate) fn update_transforms(&mut self, updates: &[StaticObjectTransform]) {
     let frame: u64 = self.frame;
     let mut is_updated: bool = false;
@@ -76,8 +75,8 @@ impl StaticScene {
     }
   }
 
-  /// Settles the last frame's transform of each object updated the frame before and not in this one onto where it
-  /// stands, so one that stopped draws no motion; then starts the next frame.
+  /// Settles last frame's transform onto the current one for objects updated last frame but not this one, so stopped
+  /// objects draw no motion; then starts the next frame.
   pub(super) fn settle_previous_transforms(&mut self) {
     let frame: u64 = self.frame;
 
@@ -105,13 +104,13 @@ impl StaticScene {
     self.frame += 1;
   }
 
-  /// Transform updates of movable objects so far, by frames any was updated in: what a view builds from where objects
-  /// stand but no cache keeps, such as the helpers' boxes, is keyed by it beside [`Self::get_contents`].
+  /// Returns the number of frames with movable transform updates. Uncached data built from object positions, such as
+  /// helper boxes, keys on it beside [`Self::get_contents`].
   pub(crate) fn get_transform_updates(&self) -> usize {
     self.transform_updates
   }
 
-  /// The movable objects standing.
+  /// Returns the number of movable objects.
   pub(crate) fn get_movable_count(&self) -> u32 {
     self
       .objects
@@ -121,7 +120,7 @@ impl StaticScene {
       .count() as u32
   }
 
-  /// Every movable object standing, by its handle.
+  /// Lists every movable object by handle.
   pub(crate) fn list_movable(&self) -> impl Iterator<Item = (ProxyHandle<StaticObjectProxy>, &StaticObjectProxy)> {
     self
       .objects
@@ -129,7 +128,7 @@ impl StaticScene {
       .filter(|(_, object)| object.mobility == StaticModelMobility::Movable)
   }
 
-  /// A spawned object's place record, standing at `transform` with its hemisphere `cube` and its `skin` words.
+  /// Creates a spawned object's place at `transform` with hemisphere `cube` and `skin` words.
   pub(super) fn create_object_place(transform: Mat4, cube: UVec4, skin: UVec4) -> StaticPlace {
     StaticPlace {
       transform,
@@ -141,7 +140,7 @@ impl StaticScene {
     }
   }
 
-  /// A transform as three rows of a row-major 3x4, as the bones arena holds a bone's.
+  /// Returns a transform as three row-major 3x4 rows, as the bones arena stores bones.
   pub(super) fn get_transform_rows(transform: &Mat4) -> [Vec4; 3] {
     let rows: Mat4 = transform.transpose();
 

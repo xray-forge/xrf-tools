@@ -563,7 +563,7 @@ fn the_static_draws_count_clusters_rows_and_facets_as_rust_does() {
   );
 }
 
-/// The static draws tell a movable row and a movable place, and count a place's bones, by Rust's bits.
+/// Static draw shaders detect movable rows and places, and count bones, with Rust's bits.
 #[test]
 fn the_static_draws_tell_what_is_movable_by_rust_s_bits() {
   let library: ShaderLibrary = ShaderLibrary::default();

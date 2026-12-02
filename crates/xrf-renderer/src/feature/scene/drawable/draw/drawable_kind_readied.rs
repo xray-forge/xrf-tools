@@ -28,8 +28,8 @@ pub(crate) enum DrawableKindReadied<'a> {
     planting: GrassPlanting,
     cards: Option<GrassCardHandles>,
   },
-  /// The static scene's movable objects, casting into the sun's cascades this frame: culled, stood and drawn into the
-  /// G-buffer with the static scene, so their phases here are its casters alone.
+  /// Static scene's movable objects casting into sun cascades this frame. They are culled and drawn into the G-buffer
+  /// with the static scene, so only their caster phases live here.
   Movable { view: &'a MovableView },
 }
 
@@ -90,7 +90,7 @@ impl<'a> DrawableKindReadied<'a> {
     }
   }
 
-  /// What it casts into the sun's cascades and the lamps' faces, where it casts this frame, recorded as `record` says.
+  /// Returns what it casts into the sun cascades and lamp faces this frame, recorded as `record` says.
   pub(crate) fn get_shadow_casters(
     &self,
     declaration: GraphDeclaration<'_, 'a>,

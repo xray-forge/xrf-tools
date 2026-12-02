@@ -181,7 +181,7 @@ impl StaticGeometry {
     self.row_records.add(row)
   }
 
-  /// A row to change, uploaded again at the next `flush`.
+  /// Returns a row to change, re-uploaded on the next `flush`.
   pub(crate) fn get_row_mut(&mut self, row: ProxyHandle<StaticRow>) -> Option<&mut StaticRow> {
     self.row_records.get_mut(row)
   }

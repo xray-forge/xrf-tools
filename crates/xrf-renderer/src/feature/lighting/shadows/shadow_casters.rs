@@ -1,13 +1,11 @@
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 
-/// Which of the static scene's casters a shadow draw draws of what its list holds: all of them, those that do not sway
-/// (everything but the trees), those that sway (the trees), or the movable spawned models drawn every frame, which a
-/// cull of the movable rows listed alone.
+/// Subset of static scene casters a shadow draw takes: all, the fixed ones (all but trees), the swaying ones (trees),
+/// or the movable models drawn every frame.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ShadowCasters {
   All,
-  /// Those that do not sway: "fixed" against the wind, not against a transform update, which the cull filling the
-  /// list decides by mobility.
+  /// Casters that do not sway in the wind; the cull filling the list separates movable ones.
   Fixed,
   Swaying,
   Movable,

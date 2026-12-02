@@ -22,8 +22,8 @@ use crate::contract::settings::gpu::render_backend::RenderBackend;
 use crate::contract::settings::gpu::render_backend_availability::RenderBackendAvailability;
 use crate::contract::settings::gpu::render_gpu_description::RenderGpuDescription;
 
-/// The GPU the renderer draws with: one per process, owned by the render thread. A clone is another handle on the same
-/// device, which the passes are built through on a thread of their own while the render thread draws windows' layers.
+/// Process-wide GPU, owned by the render thread. Clones share the device, so passes can be built on another thread
+/// while the render thread draws window layers.
 #[derive(Clone)]
 pub(crate) struct GpuContext {
   pub instance: wgpu::Instance,

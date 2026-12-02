@@ -6,12 +6,11 @@ const LAMP_RADIUS: f32 = 0.05;
 const CAMPFIRE_RADIUS: f32 = 0.25;
 /// A zone's idle light's: the glow of the anomaly it stands in.
 const ZONE_RADIUS: f32 = 0.5;
-/// An artefact's trail light's: the glowing artefact itself.
+/// Artefact trail light radius: the glowing artefact itself.
 const ARTEFACT_RADIUS: f32 = 0.15;
 
-/// Metres about a light's position its light leaves from, by what gives it: a campfire's bed, an anomaly's glow, an
-/// artefact, or a lamp's bulb. The physical light's falloff stops growing within it, and a traced shadow's rays are
-/// drawn over it, so a shadow's penumbra widens with its caster's distance from the light.
+/// Returns the emitter radius in metres by light source: campfire bed, anomaly glow, artefact or lamp bulb. Falloff
+/// stops growing inside it and traced shadow rays sample over it, so penumbras widen with caster distance.
 pub(crate) fn get_bulb_radius(light: &LightDescription) -> f32 {
   match light.source {
     LightSource::Lamp | LightSource::Level => LAMP_RADIUS,

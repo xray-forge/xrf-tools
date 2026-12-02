@@ -31,9 +31,8 @@ pub enum RenderSceneUpdate {
     place: StaticModelPlace,
   },
   RemoveObject(ProxyHandle<StaticObjectProxy>),
-  /// This frame's transform updates of the movable objects that moved, each standing where its update puts it: a
-  /// transform update changes nothing the scene's caches hold, so it is no change of what the scene holds. A static
-  /// object's transform is never updated.
+  /// This frame's transforms of the movable objects that moved. Movable transforms touch no scene cache, so this is not
+  /// a content change; static objects are never updated.
   UpdateTransforms(Vec<StaticObjectTransform>),
   /// A part of the level, once read whole, in place of any read before.
   SetPart(RenderLevelPart),

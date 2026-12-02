@@ -205,6 +205,6 @@ impl StaticCullPass {
 /// The cull's pipelines: the camera's phases, then the singles, the rows and the clamp again for each shadow view's kind.
 struct StaticCullPipelines {
   camera: [wgpu::ComputePipeline; 6],
-  /// For a sun cascade's view, a light face's, the water's, a received cascade's and the movable rows'.
+  /// Pipelines for sun cascade, light face, water, received cascade and movable row views.
   shadows: [[wgpu::ComputePipeline; 3]; ShadowCull::COUNT],
 }

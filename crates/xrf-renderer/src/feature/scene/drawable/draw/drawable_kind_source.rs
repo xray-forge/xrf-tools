@@ -23,8 +23,8 @@ pub(crate) enum DrawableKindSource<'a> {
     view: &'a GrassView,
     source: GrassSource<'a>,
   },
-  /// The view's casting of the static scene's movable objects, and the scene's trace, whose structures and instance
-  /// table their traced instances use.
+  /// View's casting of the static scene's movable objects, with the scene trace whose structures and instance table
+  /// their traced instances use.
   Movable {
     view: &'a MovableView,
     statics: &'a StaticScene,
@@ -57,9 +57,8 @@ impl<'a> DrawableKindSource<'a> {
     ]
   }
 
-  /// Readies the kind's frame ahead of the static scene's depth, as the grass plants its ring's stale cells; none where
-  /// it draws nothing this frame. The movable objects draw into the G-buffer with the static scene, so they ready
-  /// nothing, standing only while they cast.
+  /// Readies the kind's frame before the static depth pass, as grass plants stale ring cells; `None` when it draws
+  /// nothing. Movable objects draw with the static scene, so they ready nothing.
   pub(crate) fn add_ready(self, declaration: GraphDeclaration<'_, 'a>) -> Option<DrawableKindReadied<'a>> {
     match self {
       Self::Grass { view, source } => {
@@ -76,8 +75,7 @@ impl<'a> DrawableKindSource<'a> {
     }
   }
 
-  /// Appends the kind's instances in the view's own top level, where the view traces it this frame: the grass's cards,
-  /// or each movable object where it stands.
+  /// Appends the kind's instances to the view's own top level: grass cards, or each movable object at its position.
   pub(crate) fn list_trace_instances(&self, instances: &mut Vec<DrawableTraceInstance<'a>>) {
     match *self {
       Self::Grass { view, .. } => instances.extend(view.get_trace_instance()),
@@ -89,9 +87,8 @@ impl<'a> DrawableKindSource<'a> {
     }
   }
 
-  /// Records the kind's part of the view's scene trace, which the trace binds whether or not the kind readied a frame:
-  /// from what the frame `readied` of it, `empty` bound in place of what it holds none of; none for a kind the trace
-  /// binds nothing of, as the movable objects, which are the scene's own geometry.
+  /// Records the kind's part of the view's trace bindings from `readied`, binding `empty` where it has none. Returns
+  /// `None` for kinds the trace binds nothing of, such as movable objects, which are scene geometry.
   pub(crate) fn add_trace(
     &self,
     declaration: GraphDeclaration<'_, 'a>,

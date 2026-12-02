@@ -12,7 +12,7 @@ use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
 use crate::pass::level_passes::LevelPasses;
 
-/// The movable objects' draw into each sun cascade, and their cull before it, as the frame's timings name them.
+/// Timing names of the movable objects' cull and draw per sun cascade.
 static SUN_PASSES: [&str; RENDER_MAX_SHADOW_CASCADES] = [
   "sun shadow movable 0",
   "sun shadow movable 1",
@@ -26,26 +26,25 @@ static CULL_PASSES: [&str; RENDER_MAX_SHADOW_CASCADES] = [
   "sun shadow movable cull 3",
 ];
 
-/// The static scene's movable objects a frame casts into the sun's cascades they land in: each cascade's cull of the
-/// movable rows alone and its draw of what that listed, over what the cascade keeps, through the static shadow's
-/// pipelines.
+/// Movable objects cast into the sun cascades they reach: per cascade, a cull of movable rows and a draw over the kept
+/// cascade, using the static shadow pipelines.
 #[derive(Clone, Copy)]
 pub(crate) struct MovableShadowCasters<'a> {
   pub passes: LevelPasses<'a>,
   pub textures: &'a wgpu::BindGroup,
-  /// The view's cull uniform, which every shadow's cull reads its levels of detail from.
+  /// View cull uniform, the source of every shadow cull's detail levels.
   pub params: &'a StaticCullUniform,
-  /// Each cascade's cull and draw of them, where one was readied this frame.
+  /// Per-cascade cull and draw, where readied this frame.
   pub cuts: [Option<MovableCut>; RENDER_MAX_SHADOW_CASCADES],
 }
 
 impl<'a> MovableShadowCasters<'a> {
-  /// Metres a movable object's shadow is looked for past the reach of its sphere: about a creature's height.
+  /// Extra reach in metres past a movable object's sphere when looking for its shadow, about a creature's height.
   const STANDING: f32 = 2.0;
-  /// Milliseconds a cascade's cull and draw of them costs before the timer measured one.
+  /// Estimated cascade cull and draw cost in milliseconds before the timer measures one.
   const SUN_SEED: f32 = 0.05;
 
-  /// The movable objects as the sun's cascades draw them every frame, standing out to `reach` metres from the eye.
+  /// Returns the per-frame sun casters for movable objects within `reach` metres of the eye.
   pub(crate) fn get_sun_casters(reach: f32) -> PerFrameCasters {
     PerFrameCasters {
       kind: DrawableKind::Movable,
@@ -56,8 +55,7 @@ impl<'a> MovableShadowCasters<'a> {
     }
   }
 
-  /// Declares the movable rows' cull into a cascade of the sun's maps (`target`) and their draw over what it holds;
-  /// nothing where no cut was readied for it.
+  /// Declares the movable rows' cull into sun cascade `target` and their draw over it; nothing when no cut was readied.
   pub(crate) fn add_pass(
     &self,
     graph: &mut FrameGraph<'a>,

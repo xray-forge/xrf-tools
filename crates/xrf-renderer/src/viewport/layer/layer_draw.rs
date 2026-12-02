@@ -3,8 +3,7 @@ use std::ops::Range;
 use crate::contract::layer::render_layer_texture_id::RenderLayerTextureId;
 use crate::contract::viewport::render_rect::RenderRect;
 
-/// One mesh of a layer as uploaded: its clip, its texture, and where its indices and vertices sit in the layer's
-/// buffers.
+/// Uploaded layer mesh: clip, texture, and index and vertex ranges in the layer buffers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct LayerDraw {
   pub clip: RenderRect,

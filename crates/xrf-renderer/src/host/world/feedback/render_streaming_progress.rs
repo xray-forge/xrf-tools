@@ -8,12 +8,11 @@ use crate::host::level::part::level_parts::LevelParts;
 pub struct RenderStreamingProgress {
   /// When the world began opening the level, which its load is timed from.
   pub started: Option<Instant>,
-  /// Sectors posted to the scene, of all the level has; the scene may not have taken every one in yet.
+  /// Sectors posted to the scene, out of the level's total; the scene may not have taken them all in yet.
   pub sectors: u32,
   pub sectors_total: u32,
-  /// The parts finished: every sector posted or failed, the spawn streamed, and each part read whole, whatever the
-  /// read answered.
+  /// Finished parts: all sectors posted or failed, the spawn streamed, and each part read, whatever the result.
   pub done: LevelParts,
-  /// Bytes of every sector's pack posted.
+  /// Bytes of posted sector packs.
   pub bytes: u64,
 }

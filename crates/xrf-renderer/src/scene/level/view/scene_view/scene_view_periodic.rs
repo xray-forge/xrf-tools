@@ -78,9 +78,8 @@ impl SceneView {
     sky.offer_refill(scheduler);
   }
 
-  /// Readies what `scheduler` granted of what `offer_periodic` offered, which the frame's passes then draw, and writes
-  /// where the overhead maps now stand; `encoder` takes what readying them writes, and the movable objects' culls into
-  /// the cascades, which draw every frame.
+  /// Readies what `scheduler` granted of the periodic offers and writes the overhead map positions. `encoder` records
+  /// the readying and the movable objects' per-frame cascade culls.
   pub(crate) fn commit_periodic(
     &mut self,
     scene: &LevelScene,
@@ -157,8 +156,7 @@ impl SceneView {
     lights.commit_shadows(device, encoder, &frame, scheduler);
   }
 
-  /// What the drawable kinds cast into the sun's cascades every frame: the grass's cards and the movable objects, each
-  /// where it casts.
+  /// Lists what drawable kinds cast into the sun cascades every frame: grass cards and movable objects.
   fn list_sun_casters(features: &SceneFeatures) -> Vec<PerFrameCasters> {
     features
       .grass

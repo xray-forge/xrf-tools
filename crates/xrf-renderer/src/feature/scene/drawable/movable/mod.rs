@@ -1,5 +1,5 @@
-//! The static scene's movable objects as a drawable kind: cast into the sun's cascades every frame over what they keep,
-//! and stood in a view's own top level each frame where they stand.
+//! Static scene's movable objects as a drawable kind: cast into sun cascades every frame and placed in the view's top
+//! level.
 
 pub(crate) mod movable_cut;
 pub(crate) mod movable_shadow_casters;

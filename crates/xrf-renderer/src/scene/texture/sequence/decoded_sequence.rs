@@ -10,13 +10,11 @@ pub(crate) struct DecodedSequence {
 }
 
 impl DecodedSequence {
-  /// How many of the frames left out a sequence's warning names; the rest it counts.
+  /// Number of left-out frames named in a sequence warning; the rest are counted.
   const NAMED_LEFT_OUT: usize = 3;
 
-  /// Stacks frames, each a flat texture: one whose layout, sides or levels differ from the first's is left out, since
-  /// one slot's texture takes every frame in turn; none where no frame is left. What it leaves out is warned of once
-  /// for the sequence, with how many frames and the first few by name and why, as a sequence listing many frames
-  /// unlike its first would otherwise warn once a frame.
+  /// Stacks flat frames into one texture, leaving out frames whose layout, size or levels differ from the first; `None`
+  /// when no frame remains. Left-out frames produce one warning per sequence.
   pub(crate) fn stack(
     reference: &str,
     frames: impl IntoIterator<Item = (String, DecodedTexture)>,
@@ -77,8 +75,8 @@ impl DecodedSequence {
     self.frames.layers
   }
 
-  /// The one warning that the sequence `reference` leaves out the frames `left_out`, each named with why, of the
-  /// `listed` read, unlike its `first` where one was stacked: how many, the first few, and how many more.
+  /// Describes the frames `left_out` of sequence `reference`, compared with its `first`: the count, the first few with
+  /// reasons, and how many more.
   pub(crate) fn describe_left_out(
     reference: &str,
     first: Option<&DecodedTexture>,
@@ -103,7 +101,7 @@ impl DecodedSequence {
     )
   }
 
-  /// `frame`'s sides, format and levels, as a warning names them: `512 by 512 Bc3RgbaUnorm in 10 levels`.
+  /// Describes `frame`'s size, format and levels, such as `512 by 512 Bc3RgbaUnorm in 10 levels`.
   fn describe(frame: &DecodedTexture) -> String {
     format!(
       "{} by {} {:?} in {} levels",

@@ -1,9 +1,8 @@
 use crate::feature::scene::statics::cull::static_cull_permutation::StaticCullPermutation;
 
-/// Which view a shadow-style cull fills: a sun cascade, a light's face kept while nothing it casts from changes, an
-/// overhead map of the level's water, which keeps its water alone, a sun cascade whose trees are redrawn often enough
-/// to keep them only where their shadows can fall in the camera's view, or the movable rows alone, drawn into a sun
-/// cascade every frame. All but the last leave the movable rows out.
+/// View a shadow cull fills: a sun cascade, a light face kept while its casters are unchanged, the overhead water map,
+/// a sun cascade keeping trees only where their shadows reach the camera, or the movable rows drawn into a sun cascade
+/// each frame. All but the last skip movable rows.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ShadowCull {
   Cascade,
@@ -14,7 +13,7 @@ pub(crate) enum ShadowCull {
 }
 
 impl ShadowCull {
-  /// The kinds there are, which a pipeline is made for each.
+  /// Number of kinds, one pipeline each.
   pub(crate) const COUNT: usize = 5;
 
   pub(crate) const fn get_index(self) -> usize {

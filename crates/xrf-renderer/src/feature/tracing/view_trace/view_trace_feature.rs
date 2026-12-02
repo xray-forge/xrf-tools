@@ -26,12 +26,10 @@ use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometr
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 use crate::scene::static_scene::trace::static_trace_swaying::StaticTraceSwaying;
 
-/// A view's own top level, where what its trace meets moves with the view: the nearest instances of trees' geometry
-/// within `REACH` metres, `MOST` of them and `MOST_VERTICES` vertices at most, swayed by the view's wind each frame in
-/// their trees' own space and their structures built over them again, standing in their unswayed instances' place and
-/// at their transforms; and the drawable kinds' instances after the scene's (`DrawableTraceInstance`: the grass's cards
-/// the view stands, and each movable object where it stands this frame, which the scene's top level leaves out). Built
-/// again every frame any of these stands; the scene's top level where none does.
+/// View's own trace top level. It holds the nearest tree instances within `REACH` metres (at most `MOST` instances and
+/// `MOST_VERTICES` vertices), swayed by the view's wind with rebuilt structures, plus drawable kind instances such as
+/// grass cards and movable objects (`DrawableTraceInstance`). Rebuilt each frame any of these exists; otherwise the
+/// scene's top level is used.
 #[derive(Default)]
 pub(crate) struct ViewTraceFeature {
   trace: Option<ViewTrace>,
@@ -65,11 +63,9 @@ impl ViewTraceFeature {
   const MOST: usize = 64;
   const MOST_VERTICES: u32 = 1 << 20;
 
-  /// Prepares the view's top level over the scene's `trace`: the nearest swaying trees (`choose`), each with its own
-  /// structure, then the drawable `kinds`' instances, such as the grass's cards and the movable objects.
-  ///
-  /// With no wind the trees keep the scene's shared structures, quicker to trace than one refitted per tree; with no
-  /// kinds either, the view traces the scene's own top level.
+  /// Prepares the view's top level over the scene `trace`: the nearest swaying trees (`choose`) with their own
+  /// structures, then the drawable `kinds`' instances. Without wind the trees share the scene's structures; without
+  /// kinds as well, the view traces the scene's top level.
   pub(crate) fn prepare(
     &mut self,
     &ViewPrepare {

@@ -20,34 +20,30 @@ use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
 use crate::thread::queue::render_workers::RenderWorkers;
 
-/// The GPU while its passes are built on a thread of their own, about three seconds: its device, and what a window's
-/// layer (a native host's own interface, such as a game's loading view) is drawn with meanwhile, so the layer shows
-/// from the device's start. Everything else a frame draws waits for the passes.
-///
-/// What it made goes on into the running GPU on the same device: the windows' surfaces, the pipelines it made and the
-/// frames' runtime.
+/// GPU while its passes build on another thread, about three seconds. It can already draw window layers (a native
+/// host's interface, such as a loading view); everything else waits. Its surfaces, pipelines and frame state carry over
+/// into the running GPU.
 pub(crate) struct StartingGpu {
-  /// Another handle on the device the passes are built on.
+  /// Second handle on the device the passes build on.
   pub context: GpuContext,
-  /// The pipeline cache the passes are made through too, which the layer's pipelines go into.
+  /// Pipeline cache shared with the pass build, holding the layer pipelines.
   pub pipelines: Arc<PipelineCache>,
-  /// The swapchains of the windows a layer was drawn into, and the layer pass.
+  /// Swapchains of windows a layer was drawn into, and the layer pass.
   pub surfaces: WindowSurfaces,
-  /// What the frames keep between them, the timer the viewports' reports read among it.
+  /// Frame state kept between frames, including the timer viewport reports read.
   pub runtime: GraphRuntime,
-  /// The staging belt the layers' writes go through, kept between frames; out while a frame's encoder holds it.
+  /// Staging belt for layer writes, kept between frames; `None` while an encoder holds it.
   pub belt: Option<StagingBelt>,
-  /// The thread building the passes, until they are taken.
+  /// Thread building the passes, until taken.
   build: JoinHandle<XrfResult<GpuState>>,
 }
 
 impl StartingGpu {
-  /// Starts building the passes on `context`'s device on a thread of their own, from the thread's own copies of what
-  /// they are built from.
+  /// Starts building passes on `context`'s device on their own thread, from that thread's copies of the sources.
   ///
   /// # Errors
   ///
-  /// Returns an error where the thread does not start.
+  /// Returns an error when the thread fails to start.
   pub(crate) fn begin(
     context: GpuContext,
     shaders: &ShaderLibrary,
@@ -99,12 +95,12 @@ impl StartingGpu {
     })
   }
 
-  /// Whether the passes are built, or failed to be, so `finish` answers without waiting.
+  /// Returns whether the pass build finished or failed, so `finish` does not wait.
   pub(crate) fn is_built(&self) -> bool {
     self.build.is_finished()
   }
 
-  /// Opens a frame's encoder over the belt kept from the last frame, or a new one.
+  /// Opens a frame encoder over the kept belt or a new one.
   pub(crate) fn begin_encoder(&mut self) -> FrameEncoder {
     let device: &wgpu::Device = &self.context.device;
     let belt: StagingBelt = self.belt.take().unwrap_or_else(|| FrameEncoder::create_belt(device));
@@ -112,13 +108,12 @@ impl StartingGpu {
     FrameEncoder::new(device, belt)
   }
 
-  /// The running GPU once its passes are built, waiting for them where they are not: the windows' surfaces, the frames'
-  /// runtime and belt carried on into it. Where they failed, everything made goes, the windows' swapchains before the
-  /// device.
+  /// Returns the running GPU once passes are built, waiting if needed and carrying over surfaces, frame state and belt.
+  /// On failure everything is released, swapchains before the device.
   ///
   /// # Errors
   ///
-  /// Returns the build's error, or one saying it panicked.
+  /// Returns the build error, or a panic error.
   pub(crate) fn finish(self) -> XrfResult<RunningGpu> {
     let Self {
       surfaces,
@@ -143,8 +138,8 @@ impl StartingGpu {
     })
   }
 
-  /// Lets the GPU go: the windows' swapchains first, then the device once the passes' thread ended, so a backend
-  /// started next finds every window free of them and no second device beside its own.
+  /// Releases the GPU: swapchains first, then the device once the pass thread ends, so the next backend finds windows
+  /// free and no second device.
   pub(crate) fn release(mut self) {
     self.surfaces.swapchains.clear();
 

@@ -64,8 +64,7 @@ impl Default for RenderSettings {
 }
 
 impl RenderSettings {
-  /// Hold every setting to the bounds its schema describes, as the renderer holds what it is sent, so a host shows the
-  /// value that is drawn with.
+  /// Clamps every setting to its schema bounds, as the renderer does on receipt, so hosts show the drawn value.
   pub fn hold_to_bounds(&mut self) {
     RenderSettingSchema::hold_to_bounds(self);
   }

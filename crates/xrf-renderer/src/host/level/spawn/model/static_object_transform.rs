@@ -3,13 +3,12 @@ use xrf_renderer_core::ProxyHandle;
 
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 
-/// One movable object's transform update this frame, as [`crate::RenderSceneUpdate::UpdateTransforms`] carries it.
+/// Movable object transform update for this frame ([`crate::RenderSceneUpdate::UpdateTransforms`]).
 #[derive(Clone, Copy, Debug)]
 pub struct StaticObjectTransform {
   pub handle: ProxyHandle<StaticObjectProxy>,
-  /// Its `XFORM` this frame, in renderer space.
+  /// `XFORM` this frame in renderer space.
   pub transform: Mat4,
-  /// Whether it is a teleport, put there rather than carried there: it then stood here the frame before as well, so it
-  /// draws no motion from where it stood.
+  /// Whether the object teleported rather than moved, so it draws no motion from its previous position.
   pub is_teleport: bool,
 }

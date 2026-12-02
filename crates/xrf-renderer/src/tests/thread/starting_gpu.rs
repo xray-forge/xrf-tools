@@ -24,7 +24,7 @@ const SIZE: u32 = 16;
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 const WHITE: RenderLayerTextureId = RenderLayerTextureId(1);
 
-/// A layer whose one white texture covers the window's left half.
+/// Creates a layer with one white texture covering the window's left half.
 fn create_layer() -> ViewportLayer {
   let mut layer: ViewportLayer = ViewportLayer::default();
   let half: f32 = (SIZE / 2) as f32;
@@ -67,7 +67,7 @@ fn create_layer() -> ViewportLayer {
   layer
 }
 
-/// Draws `layer` with the running GPU's layer pass into a red target and reads back its left and right halves.
+/// Draws `layer` with the running GPU's layer pass into a red target and reads back both halves.
 fn draw_layer(running: &RunningGpu, layer: &ViewportLayer) -> [[u8; 4]; 2] {
   let device: &wgpu::Device = &running.gpu.context.device;
   let texture: wgpu::Texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -151,8 +151,7 @@ fn draw_layer(running: &RunningGpu, layer: &ViewportLayer) -> [[u8; 4]; 2] {
   [at(SIZE / 4), at(SIZE * 3 / 4)]
 }
 
-/// A layer brought up while the passes are built is drawn by the running GPU they make, its textures and buffers
-/// carried on as they were uploaded rather than made again.
+/// A layer uploaded during pass building is drawn by the resulting running GPU, reusing its textures and buffers.
 #[test]
 fn hands_a_layer_brought_up_while_starting_on_to_the_running_gpu() {
   let Some(context) = create_test_context("to draw a layer with") else {

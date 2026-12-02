@@ -3,6 +3,6 @@
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum DrawableKind {
   Grass,
-  /// The static scene's movable spawned objects, which its kept casters and its own top level leave out.
+  /// Static scene's movable spawned objects, excluded from kept casters and the scene's top level.
   Movable,
 }

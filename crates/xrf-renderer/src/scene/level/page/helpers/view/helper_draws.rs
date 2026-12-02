@@ -1,7 +1,6 @@
 use crate::scene::level::page::helpers::view::helper_part_draws::HelperPartDraws;
 
-/// What a view draws of its helpers over its frame: every standing kept object's, the moving ones', then the singled
-/// out ones' over them.
+/// Helper draws of a view: standing objects, moving ones, then singled-out ones on top.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct HelperDraws<'a> {
   pub every: HelperPartDraws<'a>,
@@ -10,7 +9,7 @@ pub(crate) struct HelperDraws<'a> {
 }
 
 impl<'a> HelperDraws<'a> {
-  /// The parts in the order they draw, the singled out last.
+  /// Returns the parts in draw order, singled-out last.
   pub(crate) fn in_order(self) -> [HelperPartDraws<'a>; 3] {
     [self.every, self.moving, self.singled]
   }

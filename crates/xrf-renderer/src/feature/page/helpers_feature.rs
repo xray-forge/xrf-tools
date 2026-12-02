@@ -25,16 +25,13 @@ use crate::scene::level::page::helpers::view::helper_part_draws::HelperPartDraws
 use crate::scene::level::page::helpers::view::helper_sources::HelperSources;
 use crate::scene::static_scene::item::object::static_object_box::StaticObjectBox;
 
-/// What a view draws of its scene's helpers: the wires and icons its options keep, and the spawned models they mark.
-///
-/// The selected, hovered and sounding objects are built apart and drawn over the rest, and the objects a motion carries
-/// apart from those that stand, so hovering, a sound starting or a fireball moving rebuilds a handful of wires rather
-/// than every helper.
+/// Helpers a view draws: the wires and icons its options keep, and marks on spawned models. Selected, hovered, sounding
+/// and motion-carried objects build separately, so hovering or moving rebuilds only a few wires.
 #[derive(Default)]
 pub(crate) struct HelpersFeature {
-  /// Every kept standing object's wires and icons, none singled out.
+  /// Wires and icons of every kept standing object, none singled out.
   every: Option<HelperBuild>,
-  /// Every kept carried object's wires and icons, none singled out.
+  /// Wires and icons of every kept carried object, none singled out.
   moving: Option<HelperBuild>,
   /// The selected, hovered and sounding objects' wires, boxes and icons, never dimmed behind what is drawn; the
   /// selected and hovered never fade.
@@ -46,9 +43,8 @@ pub(crate) struct HelpersFeature {
 }
 
 impl HelpersFeature {
-  /// Builds the wires, icons and marks again where the scene's helpers, the objects standing in its scene, the carried
-  /// objects' places or the view's options moved since: the objects of the kinds switched on and not hidden, none while
-  /// helpers are off, the standing and the carried kept objects' apart from each other and from the singled out ones'.
+  /// Rebuilds wires, icons and marks when the scene's helpers, standing objects, carried object positions or view
+  /// options changed. Standing, carried and singled-out objects build separately; nothing builds while helpers are off.
   pub(crate) fn set(&mut self, device: &wgpu::Device, sources: HelperSources<'_>) {
     let HelperSources {
       helpers,
@@ -105,7 +101,7 @@ impl HelpersFeature {
     self.marks = (!marks.is_empty()).then(|| HelperMarks::new(device, &marks, marks_layout));
   }
 
-  /// The wires and icons to draw: every kept standing object's, the carried ones', then the singled out ones' over them.
+  /// Returns the draws: standing objects, carried ones, then singled-out ones on top.
   pub(crate) fn get_draws(&self) -> HelperDraws<'_> {
     HelperDraws {
       every: HelperBuild::get_draws(self.every.as_ref()),
@@ -186,9 +182,9 @@ impl HelpersFeature {
     Some(target)
   }
 
-  /// The objects of `helpers` that `options` draws in `part`: kinds switched on and not hidden, none while helpers are
-  /// off; the every-object part keeps those a motion does not carry, the moving part those it does, and the singled
-  /// out part only those selected, hovered or `sounding`.
+  /// Lists the objects of `helpers` that `options` draws in `part`: enabled, unhidden kinds, none while helpers are
+  /// off. `Every` keeps uncarried objects, `Moving` carried ones, and `Singled` only selected, hovered or `sounding`
+  /// ones.
   fn list_kept<'a>(
     helpers: &'a LevelHelpers,
     options: &'a RenderHelperOptions,
@@ -208,8 +204,8 @@ impl HelpersFeature {
     })
   }
 
-  /// Whether `part` keeps an object of `helpers` a motion carries, whose moving builds it again; none while every
-  /// carried object's kind is off, which is how the sound emitters start.
+  /// Returns whether `part` keeps a carried object, which rebuilds as it moves; false while every carried kind is off,
+  /// as for sound emitters by default.
   pub(crate) fn is_carrying(
     helpers: &LevelHelpers,
     options: &RenderHelperOptions,
@@ -287,9 +283,8 @@ impl HelpersFeature {
       .collect()
   }
 
-  /// The models `options` marks of `helpers`, carried or not, those standing at a place in the scene (`places`,
-  /// `StaticScene::get_object_place`): each place and its colour packed as `unpack4x8unorm` reads it, by place
-  /// ascending, as `fs_helper_mark` searches them.
+  /// Lists marked models standing in the scene (`StaticScene::get_object_place`), each place and colour packed for
+  /// `unpack4x8unorm`, sorted by place for `fs_helper_mark`'s search.
   pub(crate) fn list_marks(
     helpers: &LevelHelpers,
     options: &RenderHelperOptions,
@@ -322,10 +317,10 @@ impl ViewFeature for HelpersFeature {
 struct HelperBuildKey {
   /// The scene's helper set's version.
   version: u64,
-  /// How many frames had moved the set's carried objects.
+  /// Frames that moved the carried objects.
   moved: u64,
-  /// The scene's spawned objects, by how many were added and removed so far, and where they stand, by how many frames
-  /// updated the transform of any: a movable object's box follows its transform updates.
+  /// Spawned object additions and removals so far, and frames that updated any transform; movable boxes follow
+  /// transform updates.
   contents: usize,
   transform_updates: usize,
   options: RenderHelperOptions,
@@ -345,8 +340,8 @@ impl HelperBuildKey {
     }
   }
 
-  /// Whether `part` built from it matches `sources`, copying nothing: a build `is_carrying` no object ignores the
-  /// carried objects moving, and the every-object and moving parts ignore the selection, hovering and sounds.
+  /// Returns whether a `part` built from it still matches `sources`. Builds without carried objects ignore movement,
+  /// and the `Every` and `Moving` parts ignore selection, hover and sounds.
   fn is_of(&self, sources: HelperSources<'_>, part: HelperPart, is_carrying: bool) -> bool {
     self.version == sources.helpers.version
       && self.contents == sources.statics.get_contents()
@@ -384,8 +379,7 @@ impl HelperBuildKey {
   }
 }
 
-/// One part of a view's helpers as built: what it was built from, whether it holds an object a motion carries, and its
-/// wires' and icons' buffers.
+/// Built helper part: its sources, whether it holds a carried object, and its wire and icon buffers.
 struct HelperBuild {
   key: HelperBuildKey,
   is_carrying: bool,
@@ -404,7 +398,7 @@ impl HelperBuild {
     }
   }
 
-  /// `part`'s wire ends, boxes included, and icons, and whether they hold an object a motion carries.
+  /// Builds `part`'s wire ends, boxes included, and icons, noting whether any object is carried.
   fn build(
     helpers: &LevelHelpers,
     options: &RenderHelperOptions,
@@ -433,8 +427,8 @@ impl HelperBuild {
   }
 }
 
-/// One part's helpers before they are uploaded: its wires' ends, two a segment, and its icons, an instance each, and
-/// whether it holds an object a motion carries, which has it built again as that moves.
+/// Helper part before upload: wire ends, two per segment, icon instances, and whether it holds a carried object, which
+/// rebuilds it on movement.
 struct HelperGeometry {
   wires: Vec<HelperVertex>,
   icons: Vec<HelperIconInstance>,

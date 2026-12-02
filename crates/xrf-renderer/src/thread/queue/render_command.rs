@@ -65,12 +65,12 @@ pub enum RenderCommand {
     overlays: Vec<RenderOverlay>,
     scene: Option<RenderSceneId>,
   },
-  /// Replaces the layer drawn over a viewport's window, over every viewport and overlay of it.
+  /// Replaces the layer drawn over a viewport's window, above all viewports and overlays.
   Layer {
     id: RenderViewportId,
     layer: RenderLayer,
   },
-  /// Changes the textures a viewport's layer samples; applied in the order sent, none ever skipped.
+  /// Changes a viewport layer's textures, applied in order without skipping.
   LayerTextures {
     id: RenderViewportId,
     textures: RenderLayerTextures,

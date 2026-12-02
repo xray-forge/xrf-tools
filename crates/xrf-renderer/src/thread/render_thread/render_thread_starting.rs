@@ -17,9 +17,8 @@ use crate::window::window_frame::WindowFrame;
 use crate::window::window_viewport::WindowViewport;
 
 impl RenderThread {
-  /// Draws, while the GPU's passes are built, each window a viewport's host sent a layer for: cleared as its page's
-  /// backdrop, its viewports' layers over it, presented, and counted in its viewports' reports. Every other window,
-  /// and everything else of a frame, waits for the passes. Answers whether a window was presented.
+  /// Draws, while passes build, each window a host sent a layer for: cleared to the page backdrop, layers drawn,
+  /// presented and counted in viewport reports. Returns whether any window was presented.
   pub(super) fn draw_starting(&mut self) -> bool {
     let Some(mut starting) = self.starting.take() else {
       return false;
@@ -52,8 +51,8 @@ impl RenderThread {
     is_presented
   }
 
-  /// Readies each window a viewport's host sent a layer for: its swapchain made and configured for its size now, and
-  /// its viewports' layers brought up to what was sent, their textures' changes written before anything draws them.
+  /// Readies each window with a sent layer: swapchain created and sized, and layers synced, with texture changes
+  /// written before drawing.
   fn ready_layer_windows(&mut self, starting: &mut StartingGpu, encoder: &mut FrameEncoder) -> Vec<WindowFrame> {
     let mut windows: Vec<WindowFrame> = Vec::new();
     let keys: Vec<u64> = self.hosts.keys().copied().collect();
@@ -117,7 +116,7 @@ impl RenderThread {
     windows
   }
 
-  /// Records each window that gave an image: cleared, its viewports' layers drawn over the whole of it.
+  /// Records each acquired window: cleared, with its viewports' layers drawn over it.
   fn record_layers(&self, starting: &StartingGpu, windows: &[WindowFrame], encoder: &mut FrameEncoder) {
     for window in windows {
       let Some(image) = &window.image else {
@@ -153,8 +152,8 @@ impl RenderThread {
     }
   }
 
-  /// Reports each viewport whose report is due: its frames, and the device as far as it started; DLSS is told as none
-  /// until its start ended, which the frame does not wait for.
+  /// Reports each due viewport: its frames and the device so far. DLSS is reported as absent until its start ends,
+  /// which frames do not wait for.
   fn report_starting(&mut self, starting: &mut StartingGpu) {
     let now: Instant = Instant::now();
     let dlss: Option<&Dlss> = if starting.context.dlss.is_started() {

@@ -12,15 +12,15 @@ use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::static_scene::static_scene::StaticScene;
 
-/// The static scene's movable objects as a view casts them into the sun's cascades: how far from the eye the farthest
-/// stands, which the cascades they land in are found by, and a cut a cascade, its lists and draw arguments, which each
-/// frame's cull of the movable rows alone fills. The cascade's own view culls and draws them, so a cut's view is unused.
+/// Movable objects as a view casts them into sun cascades: the farthest reach from the eye, which picks cascades, and
+/// one cut per cascade filled by each frame's movable cull. The cascade's own view culls and draws, so a cut's view is
+/// unused.
 pub(crate) struct MovableView {
   view_layout: wgpu::BindGroupLayout,
-  /// Metres from the eye the farthest movable object reaches, while any stands and the sun's cascades shadow the view.
+  /// Farthest movable object reach from the eye, while any exists and sun cascades shadow the view.
   reach: Option<f32>,
   cuts: Vec<ShadowCut>,
-  /// The cuts readied this frame, the nearest cascades' first.
+  /// Number of cuts readied this frame, nearest cascades first.
   readied: usize,
 }
 
@@ -34,8 +34,8 @@ impl MovableView {
     }
   }
 
-  /// Finds how far from the `eye` the movable objects of `statics` reach this frame, where `cascades` shadow the view,
-  /// no farther than they reach; none where no movable object stands or no cascade casts.
+  /// Computes how far from `eye` the movable objects of `statics` reach, when `cascades` shadow the view; `None`
+  /// without movable objects or cascades.
   pub(crate) fn prepare(&mut self, statics: &StaticScene, eye: Vec3, cascades: Option<&RenderShadowSettings>) {
     self.readied = 0;
     self.reach = cascades
@@ -49,18 +49,18 @@ impl MovableView {
       });
   }
 
-  /// What the movable objects cast into the sun's cascades every frame: out to their reach; none where none casts.
+  /// Returns the per-frame sun casters out to the reach; `None` when nothing casts.
   pub(crate) fn get_sun_casters(&self) -> Option<PerFrameCasters> {
     self.reach.map(MovableShadowCasters::get_sun_casters)
   }
 
-  /// Whether any movable object casts into the cascades this frame.
+  /// Returns whether any movable object casts into the cascades this frame.
   pub(crate) fn is_casting(&self) -> bool {
     self.reach.is_some()
   }
 
-  /// Readies a cut for each cascade `settings` draw that the movable objects' reach may land in, while any casts: its
-  /// lists as large as the scene's and its arguments reset, which `encoder` takes.
+  /// Readies a cut for each cascade in `settings` the reach may land in: lists sized like the scene's and reset
+  /// arguments, written through `encoder`.
   pub(crate) fn commit(
     &mut self,
     device: &wgpu::Device,
@@ -92,7 +92,7 @@ impl MovableView {
     self.readied = count;
   }
 
-  /// The movable objects as the sun's cascades draw them this frame, through the cuts readied; none where none was.
+  /// Returns this frame's movable sun casters through the readied cuts; `None` when none was readied.
   pub(crate) fn get_shadow_casters<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,

@@ -230,7 +230,7 @@ fn draw_views(
   counts
 }
 
-/// Culls `scene` into a shadow of `kind` seen as `view` sees it, answering the clusters it kept.
+/// Culls `scene` into a shadow of `kind` from `view`, returning the kept clusters.
 fn cull_shadow(
   gpu: &GpuState,
   shaders: &ShaderLibrary,

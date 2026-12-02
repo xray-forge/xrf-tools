@@ -50,12 +50,11 @@ use crate::window::window_passes::WindowPasses;
 use crate::window::window_viewport::WindowViewport;
 
 impl RenderThread {
-  /// Failure-log key for a window's layers that cannot be drawn.
+  /// Failure log key for undrawable window layers.
   const UNDRAWN_LAYER: &'static str = "A window's layer cannot be drawn";
 
-  /// Makes the swapchain of the window `key` into `windows` on `context`'s device unless it has one, or again where its
-  /// surface was lost; answers whether it has one. A window that fails is retried once its backoff is due, its failure
-  /// logged once until it changes and told to its viewports.
+  /// Creates window `key`'s swapchain in `windows` if missing or lost, returning whether it has one. Failures retry
+  /// after backoff and are logged once per change and reported to viewports.
   pub(super) fn open_window(
     &mut self,
     windows: &mut HashMap<u64, RenderWindow>,
@@ -110,8 +109,7 @@ impl RenderThread {
     }
   }
 
-  /// The page's backdrop of the window `key`, as its first viewport's layout paints it; the default where no layout
-  /// reached the renderer yet.
+  /// Returns window `key`'s page backdrop from its first viewport's layout; the default before any layout arrives.
   pub(super) fn get_window_backdrop(&self, key: u64) -> BackdropUniform {
     self
       .viewports
@@ -122,8 +120,8 @@ impl RenderThread {
       .unwrap_or_default()
   }
 
-  /// Brings up the layers of the window `key`'s viewports with `layer`, its pipelines from `pipelines` drawing into
-  /// `format`, their failure logged once until it changes.
+  /// Prepares window `key`'s viewport layers with `layer`, using `pipelines` for `format`; failures are logged once per
+  /// change.
   pub(super) fn prepare_layers(
     &mut self,
     layer: &mut LayerPass,
@@ -153,8 +151,8 @@ impl RenderThread {
     }
   }
 
-  /// Readies each window this frame draws: its swapchain configured for its size now, made where it is new or was
-  /// lost, the viewports laid out in it with the part each shows, and its page's backdrop; its image is acquired later.
+  /// Readies each window drawn this frame: swapchain configured for its current size (recreated if new or lost),
+  /// viewport layout, and page backdrop. Images are acquired later.
   fn ready_windows(&mut self, running: &mut RunningGpu, encoder: &mut FrameEncoder) -> Vec<WindowFrame> {
     let RunningGpu { gpu, surfaces, .. } = running;
     let frame_rate: RenderFrameRate = self.settings.frame_rate;

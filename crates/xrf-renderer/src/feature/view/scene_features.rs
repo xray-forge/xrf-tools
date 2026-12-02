@@ -51,7 +51,7 @@ pub(crate) struct SceneFeatures {
   pub wind: WindFeature,
   /// The level's grass as the view plants and draws it.
   pub grass: GrassView,
-  /// The scene's movable objects as the view casts them into the sun's cascades every frame.
+  /// Scene's movable objects as the view casts them into sun cascades each frame.
   pub movable: MovableView,
   /// The scene's particles as the view sorts and draws them.
   pub particles: ParticlesView,

@@ -50,13 +50,13 @@ pub(crate) struct StaticScene {
   /// `changes_from`; none (a negative radius) for an item standing nowhere, a model alone.
   changes: VecDeque<Vec4>,
   changes_from: usize,
-  /// Frames any movable object's transform was updated in, which no cache counts.
+  /// Frames with any movable transform update; no cache counts them.
   transform_updates: usize,
-  /// The movable objects updated this frame, and those updated the frame before, whose last frame's transform is
-  /// settled onto their own where they were not updated again.
+  /// Movable objects updated this frame and the previous one; those not updated again get last frame's transform
+  /// settled onto their current one.
   updated: Vec<ProxyHandle<StaticObjectProxy>>,
   previously_updated: Vec<ProxyHandle<StaticObjectProxy>>,
-  /// Frames prepared so far, which a movable object notes the one its transform was last updated in by.
+  /// Frames prepared so far, used to stamp a movable object's last update.
   frame: u64,
 }
 
@@ -153,19 +153,18 @@ impl StaticScene {
       .map(|(handle, model)| (handle, model.trace_geometries.as_slice()))
   }
 
-  /// Every static spawned object standing as a traced model, which the scene's own top level stands: its model, its
-  /// place and its transform.
+  /// Lists every static spawned object traced in the scene's top level: model, place and transform.
   pub(crate) fn list_trace_objects(&self) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, u32, &Mat4)> {
     self.list_traced(StaticModelMobility::Static)
   }
 
-  /// Every movable object standing as a traced model, which a view's own top level stands each frame where it stands
-  /// and the scene's leaves out: its model, its place and its transform.
+  /// Lists every movable traced object: model, place and transform. A view's top level places them each frame; the
+  /// scene's leaves them out.
   pub(crate) fn list_traced_movable(&self) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, u32, &Mat4)> {
     self.list_traced(StaticModelMobility::Movable)
   }
 
-  /// Every spawned object of a `mobility` standing as a traced model: its model, its place and its transform.
+  /// Lists every traced spawned object of `mobility`: model, place and transform.
   fn list_traced(
     &self,
     mobility: StaticModelMobility,

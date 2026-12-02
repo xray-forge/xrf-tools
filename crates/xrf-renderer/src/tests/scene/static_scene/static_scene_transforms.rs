@@ -1,5 +1,5 @@
-//! How a movable object's transform update reaches the static scene: where it stands, its rows and its last frame's
-//! transform, all without counting a change of what the scene holds.
+//! Movable object transform updates in the static scene: position, rows and last frame's transform, without counting a
+//! content change.
 
 use std::sync::Arc;
 
@@ -26,7 +26,7 @@ use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_workers::create_workers;
 
-/// One triangle of one part.
+/// Creates a one-triangle, one-part model.
 fn create_model() -> StaticModel {
   StaticModel {
     words: vec![0; StaticLayout::STRIDE as usize * 3],
@@ -52,14 +52,14 @@ fn at(x: f32) -> Mat4 {
   Mat4::from_translation(Vec3::new(x, 0.0, 0.0))
 }
 
-/// A transform as the bones arena holds it, three rows of a row-major 3x4.
+/// Returns a transform as three row-major 3x4 rows, as the bones arena holds it.
 fn rows_of(transform: Mat4) -> [Vec4; 3] {
   let rows: Mat4 = transform.transpose();
 
   [rows.x_axis, rows.y_axis, rows.z_axis]
 }
 
-/// A scene holding one model, a static object of it at 10 m along `x` and a movable one at 20 m.
+/// Scene with one model, a static object at 10 m along `x` and a movable one at 20 m.
 struct Scene {
   scene: StaticScene,
   static_object: ProxyHandle<StaticObjectProxy>,
@@ -111,7 +111,7 @@ fn stand(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut FrameEncoder)
   }
 }
 
-/// Reads `size` bytes of `buffer` from `offset` back, once what was queued is done.
+/// Reads back `size` bytes of `buffer` at `offset` once queued work finishes.
 fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, buffer: &wgpu::Buffer, offset: u64, size: u64) -> Vec<u8> {
   let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
     label: Some("static scene transforms readback"),
@@ -131,8 +131,7 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, buffer: &wgpu::Buffer, 
   bytes
 }
 
-/// Uploads the scene's frame and reads back the movable object's place and the last frame's transform its skin points
-/// at.
+/// Uploads the scene frame and reads back the movable object's place and its last frame's transform.
 fn read_movable(device: &wgpu::Device, queue: &wgpu::Queue, scene: &mut StaticScene) -> (StaticPlace, [Vec4; 3]) {
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 

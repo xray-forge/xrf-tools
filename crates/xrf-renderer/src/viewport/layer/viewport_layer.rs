@@ -8,31 +8,29 @@ use crate::viewport::layer::layer_gpu::LayerGpu;
 use crate::viewport::layer::layer_image::LayerImage;
 use crate::viewport::layer::layer_region::LayerRegion;
 
-/// A viewport's layer, drawn over its window. Its CPU side is what its host sent: the latest layer and its textures'
-/// pixels, each change applied as it comes. Its GPU side follows what changed when a frame is drawn
-/// (`LayerPass::prepare`), and is made again from the CPU side after the GPU is lost, since a host sends each texture's
-/// pixels once.
+/// Viewport layer drawn over its window. The CPU side holds what the host sent, the latest layer and texture pixels;
+/// the GPU side syncs on draw (`LayerPass::prepare`) and is rebuilt from the CPU side after GPU loss.
 #[derive(Default)]
 pub(crate) struct ViewportLayer {
-  /// The latest layer sent.
+  /// Latest layer sent.
   pub layer: RenderLayer,
   pub images: HashMap<RenderLayerTextureId, LayerImage>,
-  /// Whether `layer` changed since it was uploaded.
+  /// Whether `layer` changed since upload.
   pub is_layer_changed: bool,
-  /// Textures changed since they were uploaded, with the region of each that changed; one freed since has no image.
+  /// Textures changed since upload, with the changed region; freed textures have no image.
   pub changed: BTreeMap<RenderLayerTextureId, LayerRegion>,
   pub gpu: LayerGpu,
 }
 
 impl ViewportLayer {
-  /// Takes `layer` to be drawn from the next frame, in place of the one before.
+  /// Replaces the layer drawn from the next frame.
   pub(crate) fn set(&mut self, layer: RenderLayer) {
     self.layer = layer;
     self.is_layer_changed = true;
   }
 
-  /// Applies texture changes after those sent before: pixels set, then textures let go. A change that does not fit its
-  /// texture is left out and logged.
+  /// Applies texture changes after earlier ones: pixel writes, then frees. Changes that do not fit their texture are
+  /// skipped and logged.
   pub(crate) fn change_textures(&mut self, textures: RenderLayerTextures) {
     for set in textures.set {
       let id: RenderLayerTextureId = set.id;
@@ -48,7 +46,7 @@ impl ViewportLayer {
     }
   }
 
-  /// Lets its GPU side go with the GPU, for the next GPU's first frame to make again from its CPU side.
+  /// Drops the GPU side with the GPU, for the next GPU to rebuild from the CPU side.
   pub(crate) fn release_gpu(&mut self) {
     self.gpu = LayerGpu::default();
     self.is_layer_changed = true;
@@ -59,17 +57,17 @@ impl ViewportLayer {
       .collect();
   }
 
-  /// Whether its host sent anything to draw: a layer of a mesh or more, uploaded or not.
+  /// Returns whether the host sent a layer with at least one mesh, uploaded or not.
   pub(crate) fn is_sent(&self) -> bool {
     !self.layer.meshes.is_empty()
   }
 
-  /// Whether it has anything to draw.
+  /// Returns whether there is anything to draw.
   pub(crate) fn is_drawn(&self) -> bool {
     !self.gpu.draws.is_empty()
   }
 
-  /// Sets `set`'s pixels: a whole new image, or a region of one it holds.
+  /// Sets `set`'s pixels: a whole new image, or a region of an existing one.
   fn set_pixels(&mut self, set: RenderLayerTexture) -> Result<(), String> {
     let expected: usize = set.width as usize * set.height as usize * 4;
 

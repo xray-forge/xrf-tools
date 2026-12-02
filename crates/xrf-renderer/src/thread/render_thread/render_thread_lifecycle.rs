@@ -91,7 +91,7 @@ impl RenderThread {
     true
   }
 
-  /// Lets the GPU go, running or starting, with everything made on its device; a start waits for its passes' thread.
+  /// Releases the GPU, running or starting, with everything on its device; a start waits for its pass thread.
   fn let_gpu_go(&mut self) {
     if let Some(running) = self.running.take() {
       running.release(self.store.as_deref());
@@ -102,7 +102,7 @@ impl RenderThread {
     }
   }
 
-  /// The device drawn on, running or starting; none before it starts.
+  /// Returns the device in use, running or starting; `None` before start.
   pub(super) fn get_context(&self) -> Option<&GpuContext> {
     match (&self.running, &self.starting) {
       (Some(running), _) => Some(&running.gpu.context),
@@ -139,8 +139,8 @@ impl RenderThread {
     }
   }
 
-  /// Starts the GPU when there is none, or again after it was lost, on the backend asked for, else the first that
-  /// starts: its device at once, its passes on a thread of their own, taken once they are built.
+  /// Starts the GPU when missing or lost, on the requested backend or else the first that starts: the device
+  /// immediately, passes on their own thread.
   pub(super) fn ensure_gpu(&mut self) {
     if self.get_context().is_some_and(GpuContext::is_lost) {
       log::warn!("Restarting the renderer after its GPU was lost");
@@ -177,8 +177,8 @@ impl RenderThread {
     }
   }
 
-  /// Takes the passes the start built and runs the GPU with them, or, where they failed, lets the start go with the
-  /// layers' textures made on its device, to retry after a backoff.
+  /// Takes the built passes and runs the GPU, or on failure releases the start with its layer textures and retries
+  /// after a backoff.
   fn finish_start(&mut self) {
     let Some(starting) = self.starting.take() else {
       return;
@@ -203,8 +203,7 @@ impl RenderThread {
     }
   }
 
-  /// Notes that the GPU failed to start, logged once until the reason changes and told to every viewport, and backs
-  /// off before the next try.
+  /// Records a GPU start failure, logged once per reason and reported to every viewport, and backs off before retrying.
   fn fail_start(&mut self, error: &XrfError) {
     let message: String = error.to_string();
     let is_new: bool = match &mut self.failure {

@@ -255,14 +255,14 @@ fn run_probes(
   )
 }
 
-/// What probes trace through: the static scene, its trace, and a top level over that trace, its own or a view's.
+/// Probe targets: the static scene, its trace, and a top level over it, the scene's or a view's.
 struct ProbedScene<'a> {
   scene: &'a StaticScene,
   trace: &'a StaticTrace,
   tlas: &'a wgpu::Tlas,
 }
 
-/// Traces each probe's ray against a top level over the scene's trace and reads back what it met.
+/// Traces each probe ray against a top level over the scene trace and reads back the hits.
 fn run_probes_through(
   device: &wgpu::Device,
   queue: &wgpu::Queue,
@@ -570,8 +570,8 @@ fn traces_spawned_objects_where_they_stand() {
   assert!((answers[1].distance - 7.0).abs() < 1e-3, "{:?}", answers[1]);
 }
 
-/// A view's own top level over `trace`, as `ViewTraceFeature` stands it: every instance the trace built, then each
-/// movable object of `scene` where it stands now.
+/// Builds a view's top level over `trace` as `ViewTraceFeature` does: every built instance, then each movable object of
+/// `scene` at its position.
 fn build_view_tlas(
   device: &wgpu::Device,
   encoder: &mut FrameEncoder,
@@ -603,8 +603,8 @@ fn build_view_tlas(
   tlas
 }
 
-/// A movable object stands in no build of the scene's top level, and a transform update builds none: a view's own top
-/// level stands it each frame where it stands, on its model's structure and its own entry of the instance table.
+/// Movable objects are in no scene top-level build, and transform updates trigger none; a view's top level places them
+/// each frame by their own instance entry.
 #[test]
 fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() {
   let Some(context) = create_tracing_context() else {

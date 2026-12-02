@@ -1,7 +1,6 @@
-//! The types crossing IPC to the page: the renderer's settings and GPU, a view's options and each feature's settings
-//! (`feature/`, grouped as the renderer's features are), the reports, the captures, the overlays and selection, and
-//! the viewports with the page's backdrop. Beside them, the window layer a native host draws its own interface with
-//! (`layer/`), which no page sends and so is not mirrored to it.
+//! Types crossing IPC to the page: renderer settings and GPU, view options and feature settings (`feature/`), reports,
+//! captures, overlays, selection and viewports. The native host's window layer (`layer/`) never crosses and is not
+//! mirrored.
 
 pub(crate) mod capture;
 pub(crate) mod feature;

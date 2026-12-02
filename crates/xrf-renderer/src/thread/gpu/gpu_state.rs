@@ -28,47 +28,47 @@ use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::gpu::gpu_sources::GpuSources;
 use crate::thread::gpu::kept_pipelines::KeptPipelines;
 
-/// Everything made on the GPU for its frames beyond the windows' own surfaces (`WindowSurfaces`), which goes as a whole
-/// when the GPU stops or is lost.
+/// Everything created on the GPU for frames besides window surfaces (`WindowSurfaces`), dropped together when the GPU
+/// stops or is lost.
 pub(crate) struct GpuState {
   pub context: GpuContext,
   pub view_layout: wgpu::BindGroupLayout,
-  /// Every texture any viewport's scene samples, uploaded once however many draw it.
+  /// Every texture any viewport samples, uploaded once.
   pub textures: TextureCache,
-  /// The weather's skies and clouds, by reference, kept while any viewport asks for them.
+  /// Weather skies and clouds by reference, kept while any viewport uses them.
   pub weather_textures: WeatherTextureCache,
-  /// The sky's textures, which the lit and traced passes bind.
+  /// Sky textures bound by the lit and traced passes.
   pub sky: SkyBindings,
-  /// The pipelines the feature units ask for, made once and forgotten when a shader reloads.
+  /// Feature unit pipelines, created once and dropped on shader reload.
   pub pipelines: Arc<PipelineCache>,
-  /// The passes a level's frame runs, by the part of the frame they draw, shared by every view.
+  /// Level frame passes, shared by every view.
   pub scene: ScenePasses,
   pub lighting: LightingPasses,
   pub tracing: TracingPasses,
   pub weather: WeatherPasses,
   pub effects: EffectPasses,
   pub image: ImagePasses,
-  /// Each viewport's picture put into its window's rectangle.
+  /// Pass placing each viewport's picture into its window rectangle.
   pub present: PresentPass,
-  /// The page's backdrop under every window's viewports.
+  /// Page backdrop under every window's viewports.
   pub backdrop: BackdropPass,
   pub overlay: OverlayPass,
-  /// The grid pass for each target format drawn into.
+  /// Grid pass per target format.
   grids: HashMap<wgpu::TextureFormat, GridPass>,
-  /// Why a format's grid pass failed to build; retried only after a shader reload.
+  /// Grid pass build failures per format, retried only after a shader reload.
   grid_failures: HashMap<wgpu::TextureFormat, String>,
-  /// The name the driver's pipelines are kept under for this adapter and driver, none where its backend keeps none.
+  /// Driver pipeline cache key for this adapter and driver; `None` when the backend keeps none.
   driver_cache_key: Option<String>,
-  /// How many bytes of them are kept now, which a save must pass to be worth writing.
+  /// Bytes currently kept; a save must exceed it to be written.
   driver_cache_kept: usize,
 }
 
 impl GpuState {
-  /// Builds every pass on `context`'s device, their pipelines made through `kept`, from `sources`.
+  /// Builds every pass on `context`'s device from `sources`, creating pipelines through `kept`.
   ///
   /// # Errors
   ///
-  /// Returns an error when a pass's shaders do not compose or compile.
+  /// Returns an error when a pass's shaders fail to compose or compile.
   pub(crate) fn new(context: GpuContext, kept: KeptPipelines, sources: GpuSources<'_>) -> XrfResult<Self> {
     let GpuSources {
       shaders,
@@ -154,8 +154,8 @@ impl GpuState {
     Ok(state)
   }
 
-  /// Keeps the driver's pipelines for the next start where it holds more of them than are kept: the composition, the
-  /// grids and the feature units make theirs on demand, so the cache grows long after the start.
+  /// Saves the driver pipelines for the next start when it holds more than are kept. Composition, grids and feature
+  /// units create pipelines on demand, so the cache grows long after start.
   pub(crate) fn save_driver_cache(&mut self, store: Option<&dyn RenderCacheStore>) {
     let (Some(store), Some(key)) = (store, self.driver_cache_key.as_deref()) else {
       return;
@@ -170,7 +170,7 @@ impl GpuState {
     }
   }
 
-  /// Where the feature units ask for their pipelines, made from `shaders`.
+  /// Returns the pipeline source for feature units, built from `shaders`.
   pub(crate) fn get_pipeline_source<'a>(&'a self, shaders: &'a ShaderLibrary) -> PipelineSource<'a> {
     PipelineSource {
       cache: &self.pipelines,
@@ -179,11 +179,11 @@ impl GpuState {
     }
   }
 
-  /// Builds the grid pass for a format unless it is built.
+  /// Builds the grid pass for `format` if needed.
   ///
   /// # Errors
   ///
-  /// Returns an error when its shader does not compose or compile; the same error repeats until a shader reloads.
+  /// Returns an error when its shader fails to compose or compile; the error repeats until a shader reload.
   pub(crate) fn ensure_grid(&mut self, shaders: &ShaderLibrary, format: wgpu::TextureFormat) -> XrfResult {
     if self.grids.contains_key(&format) {
       return Ok(());
@@ -212,7 +212,7 @@ impl GpuState {
     )))
   }
 
-  /// The grid pass drawing into a format, once [`GpuState::ensure_grid`] built it.
+  /// Returns the grid pass for `format` once [`GpuState::ensure_grid`] built it.
   pub(crate) fn get_grid(&self, format: wgpu::TextureFormat) -> Option<&GridPass> {
     self.grids.get(&format)
   }

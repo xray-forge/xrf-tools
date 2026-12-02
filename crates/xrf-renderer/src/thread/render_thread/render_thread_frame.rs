@@ -26,10 +26,8 @@ use crate::viewport::reported_graph::ReportedGraph;
 use crate::viewport::viewport_device::ViewportDevice;
 
 impl RenderThread {
-  /// Runs one frame and returns whether the windows were presented; without a GPU, a window or a graph nothing is, and
-  /// while the GPU's passes are built only the windows' layers are.
-  ///
-  /// The scenes take what the world posted even when no window can be drawn, so no post is lost.
+  /// Runs one frame and returns whether windows were presented. Nothing presents without a GPU, window or graph; while
+  /// passes build, only window layers draw. Scenes take world posts even when nothing draws, so no post is lost.
   pub(super) fn frame(&mut self) -> bool {
     xrf_profiler::scope!("frame");
 

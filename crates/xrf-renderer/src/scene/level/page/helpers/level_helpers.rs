@@ -12,14 +12,13 @@ use crate::scene::level::page::helpers::level_helper_motion::LevelHelperMotion;
 use crate::scene::level::page::helpers::level_helper_object::LevelHelperObject;
 use crate::scene::static_scene::item::object::static_object_box::StaticObjectBox;
 
-/// A level's helpers as wires and icons: each helped object, its segments and the icons it stands in renderer space,
-/// built once a set is read and stood again where an object motion carries one, which every view of the scene draws
-/// from.
+/// Level helpers as renderer-space wires and icons per helped object, built once per helper set and re-placed when
+/// object motions move them. Every view draws from it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct LevelHelpers {
   /// Moved on with every set read, so a view builds its wires again.
   pub version: u64,
-  /// Moved on with every frame a motion moved a carried object, so a view builds the carried objects' wires again.
+  /// Counter bumped each frame a motion moved a carried object, so views rebuild their wires.
   pub moved: u64,
   /// By id, ascending.
   pub objects: Vec<LevelHelperObject>,
@@ -27,7 +26,7 @@ pub(crate) struct LevelHelpers {
   pub segments: Vec<[Vec3; 2]>,
   /// Every icon's point and picture.
   pub icons: Vec<LevelHelperIcon>,
-  /// The objects a motion carries.
+  /// Objects moved by motions.
   carried: Vec<LevelHelperMotion>,
 }
 
@@ -115,8 +114,8 @@ impl LevelHelpers {
       .map(|index| &self.objects[index])
   }
 
-  /// Stands each carried object where its motion has its object this frame, in renderer space, its own axes kept, and
-  /// moves `moved` on where one moved. One whose motion is still read stays where it stood.
+  /// Places each carried object at its motion's position this frame, keeping its axes, and bumps `moved` when any
+  /// moved. Objects whose motion is still loading stay put.
   pub(crate) fn follow(&mut self, motions: &HashMap<String, RenderMotionPose>) {
     let Self {
       moved,
@@ -164,7 +163,7 @@ impl LevelHelpers {
     }
   }
 
-  /// Adds the wires and icons of `shapes` where `transform` stands them.
+  /// Adds the wires and icons of `shapes` at `transform`.
   fn stand(
     transform: Mat4,
     shapes: &[RenderHelperShape],
