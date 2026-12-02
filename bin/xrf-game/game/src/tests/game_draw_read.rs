@@ -85,7 +85,7 @@ fn measures_the_switch_from_the_actor_record_not_the_camera() {
     ..objects.get_place(player_id()).expect("the actor's place")
   };
 
-  assert!(objects.place_at(player_id(), place));
+  assert!(objects.teleport_to(player_id(), place));
 
   let report: GameDrawReport = read(state, &[GameDrawKind::Switch]);
   let switch: GameDrawSwitch = report.switch.expect("the switch");

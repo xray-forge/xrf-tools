@@ -293,16 +293,16 @@ fn moves_with_each_table_of_the_registry() {
       DigestChange::new("online", |registry| {
         registry.bring_online(ObjectId::of_index(1), 5);
       }),
-      // Placed where it stood, so only the count changes.
-      DigestChange::new("placements", |registry| {
+      // Teleported where it stood, so only the count changes.
+      DigestChange::new("teleports", |registry| {
         let place: ObjectPlace = registry.get_place(ObjectId::of_index(0)).expect("a place");
 
-        registry.place_at(ObjectId::of_index(0), place);
+        registry.teleport_to(ObjectId::of_index(0), place);
       }),
       DigestChange::new("levels and each level's objects", |registry| {
         let place: ObjectPlace = registry.get_place(ObjectId::of_index(0)).expect("a place");
 
-        registry.walk_to(
+        registry.move_to(
           ObjectId::of_index(0),
           ObjectPlace {
             level: Some(2),

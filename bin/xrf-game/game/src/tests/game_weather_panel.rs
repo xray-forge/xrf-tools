@@ -73,7 +73,7 @@ fn create_weather() -> GameWeather {
 }
 
 /// What a build lends with `game_loop` and `weather` running, or none, and `view` reporting; the pace the loop
-/// published, as a build lends it from its standing.
+/// published, as a build lends it from its presentation status.
 fn fill(
   panel: &mut GameWeatherPanel,
   game: Option<(&GameLoop<GameState>, &GameWeather)>,

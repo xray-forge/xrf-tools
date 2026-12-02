@@ -20,8 +20,8 @@ use crate::movement_context::MovementContext;
 /// The player's movement: the camera, which way presentation faces it and what the player holds, the mode they move in
 /// and how each mode moves, and what walking keeps between steps (its actor in the physics world, its strides). How
 /// many times the camera was stood somewhere rather than moved there is the registry's count of the player's
-/// placements: a step's write of its record counts a pose, and the game counts a new game's start and a level entered
-/// as it places the record on the level played.
+/// teleports: a step's write of its record counts a pose, and the game counts a new game's start and a level entered
+/// as it teleports the record to the level played.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Movement {
   camera: MovementCamera,
@@ -32,8 +32,8 @@ pub struct Movement {
   walk: WalkState,
   strides: WalkStrides,
   /// Whether the camera was posed somewhere since the last step, which the walking step takes its actor along to and
-  /// the step writes the player's record as a placement for.
-  is_placed: bool,
+  /// the step writes the player's record as a teleport for.
+  is_teleported: bool,
 }
 
 impl Movement {
@@ -47,7 +47,7 @@ impl Movement {
       modes,
       walk: WalkState::default(),
       strides: WalkStrides::default(),
-      is_placed: false,
+      is_teleported: false,
     }
   }
 
@@ -91,8 +91,8 @@ impl Movement {
 
   /// Moves into another level's physics world, standing at `camera`, facing as it does: what walking kept of the level
   /// left (its actor in that world, its strides) goes with it, and the next walking step puts the actor into the new
-  /// world. The player's record is placed on the level entered by the game, which alone knows that level, as it is at
-  /// a new game's start, so the next step walks it on from there rather than counting the placement again.
+  /// world. The player's record is teleported to the level entered by the game, which alone knows that level, as it
+  /// is at a new game's start, so the next step moves it on from there rather than counting the teleport again.
   pub fn enter_level(&mut self, camera: MovementCamera) {
     self.camera = camera;
     self.heading = camera.get_heading();
@@ -100,11 +100,11 @@ impl Movement {
     self.strides = WalkStrides::default();
   }
 
-  /// Stands the camera at `camera`, facing as it does: the next step places the player there.
+  /// Stands the camera at `camera`, facing as it does: the next step teleports the player there.
   fn stand(&mut self, camera: MovementCamera) {
     self.camera = camera;
     self.heading = camera.get_heading();
-    self.is_placed = true;
+    self.is_teleported = true;
   }
 }
 
@@ -118,7 +118,7 @@ impl StateDigest for Movement {
       modes,
       walk,
       strides,
-      is_placed,
+      is_teleported,
     } = self;
 
     camera.digest(hasher);
@@ -128,7 +128,7 @@ impl StateDigest for Movement {
     modes.digest(hasher);
     walk.digest(hasher);
     strides.digest(hasher);
-    is_placed.digest(hasher);
+    is_teleported.digest(hasher);
   }
 }
 
@@ -151,8 +151,8 @@ impl LoopSystem for Movement {
 
   /// Faces the camera where presentation turned it, then moves it: flying lets go of the actor walking left in the
   /// physics world; walking puts one there where it has none, or where the camera was stood somewhere since the last
-  /// step, and tells each stride the feet finish. The player's record then stands where its feet do: placed there
-  /// where the camera was stood somewhere since the last step, however many times, else walked there.
+  /// step, and tells each stride the feet finish. The player's record then stands where its feet do: teleported there
+  /// where the camera was stood somewhere since the last step, however many times, else moved there.
   fn step(
     &mut self,
     time: &LoopTime,
@@ -177,7 +177,7 @@ impl LoopSystem for Movement {
       MovementMode::Walk => {
         // The walking step reads the camera back from the actor's feet, so a camera stood elsewhere takes the actor
         // with it: taken out here and put back under the camera below, with no stride across the gap.
-        if self.is_placed
+        if self.is_teleported
           && let Some(actor) = self.walk.actor.take()
         {
           physics.remove_actor(actor)?;
@@ -196,8 +196,8 @@ impl LoopSystem for Movement {
       events.push(MovementEvent::Step(step));
     }
 
-    let is_placed: bool = std::mem::take(&mut self.is_placed);
-    // Movement follows no graph vertex or level of its own: the player keeps those the game placed it on.
+    let is_teleport: bool = std::mem::take(&mut self.is_teleported);
+    // Movement follows no graph vertex or level of its own: the player keeps those the game teleported it to.
     let place: ObjectPlace = objects
       .get_place(player)
       .map(|standing| ObjectPlace {
@@ -207,10 +207,10 @@ impl LoopSystem for Movement {
       .ok_or_else(|| XrfError::new_unexpected_error(format!("the game holds no record of its player {player}")))?;
 
     // todo: write the player's facing into its record, in the spawn's angles, once a save or a system reads it.
-    if is_placed {
-      objects.place_at(player, place);
+    if is_teleport {
+      objects.teleport_to(player, place);
     } else {
-      objects.walk_to(player, place);
+      objects.move_to(player, place);
     }
 
     Ok(())

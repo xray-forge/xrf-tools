@@ -6,11 +6,11 @@ use crate::read::game_free_camera_reading::GameFreeCameraReading;
 use crate::read::game_memory_reading::GameMemoryReading;
 use crate::read::game_status_shown::GameStatusShown;
 use crate::read::movement::game_movement_reading::GameMovementReading;
-use crate::read::standing::game_pace_reading::GamePaceReading;
-use crate::read::standing::game_recording_reading::GameRecordingReading;
-use crate::read::standing::game_standing::GameStanding;
-use crate::read::standing::game_standing_game::GameStandingGame;
-use crate::read::standing::game_tools_reading::GameToolsReading;
+use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
+use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
+use crate::read::presentation_status::game_recording_reading::GameRecordingReading;
+use crate::read::presentation_status::game_sim_state_reading::GameSimStateReading;
+use crate::read::presentation_status::game_tools_reading::GameToolsReading;
 use crate::state::game_status::GameStatus;
 use crate::timing::game_main_times_reading::GameMainTimesReading;
 use crate::timing::game_tick_times_reading::GameTickTimesReading;
@@ -20,9 +20,10 @@ use crate::timing::game_tick_times_reading::GameTickTimesReading;
 /// actor's camera, what the view follows and the free camera while one flies, where A-Life stands, whether a replay
 /// plays, whether the window's own input plays, what the developer's tools draw into the view and which picture it
 /// shows, how the loop moves, the seed, the weather cycle, the elapsed game time, the developer's tools, the recording,
-/// the player's movement as of the loop's last two frames, and the memory, the loop's tick times and the main thread's times the readout shows. Assembled in one place from the
-/// loop's status, which gives the tick, the day, the actor's camera and A-Life, and what presentation shows
-/// (`GameStatusShown`), which gives the rest as the readout and a capture's metadata render it.
+/// the player's movement as of the loop's last two frames, and the memory, the loop's tick times and the main thread's
+/// times the readout shows. Assembled in one place from the loop's status, which gives the tick, the day, the actor's
+/// camera and A-Life, and what presentation shows (`GameStatusShown`), which gives the rest as the readout and a
+/// capture's metadata render it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatusReading<'a> {
@@ -54,8 +55,9 @@ pub(crate) struct GameStatusReading<'a> {
   /// The picture the view shows, by the name `debug_view` takes, `off` for the normal one, so a capture of a debug
   /// view is not taken for the game as it plays.
   pub debug_view: &'static str,
-  /// How the loop moves as presentation last read its pace: `running`, `paused` by its holds, or `stepping` to a tick.
-  pub pace: GamePaceReading,
+  /// How the loop moves as presentation last read it: `running`, `paused` by its pause reasons, or `stepping` to a
+  /// tick.
+  pub sim_state: GameSimStateReading,
   /// The seed the game was made with.
   pub seed: u64,
   /// The weather cycle last asked to play, null where the level offers none the game has.
@@ -94,8 +96,8 @@ impl<'a> GameStatusReading<'a> {
 
   /// The reading of `status` with what presentation showed, `shown`; none where `shown` stands in no running game.
   pub(crate) fn of(status: &GameStatus, shown: &'a GameStatusShown) -> Option<Self> {
-    let standing: &GameStanding = &shown.standing;
-    let game: &GameStandingGame = standing.game.as_ref()?;
+    let presentation: &GamePresentationStatus = &shown.presentation_status;
+    let game: &GamePresentationStatusGame = presentation.game.as_ref()?;
     let movement: Option<GameMovementReading> = game
       .latest
       .as_deref()
@@ -108,22 +110,26 @@ impl<'a> GameStatusReading<'a> {
       time_of_day_s: status.time_of_day,
       time_factor: status.time_factor,
       camera: GameCameraReading::of(&status.camera),
-      view: standing.view.followed.get_name(),
-      free_camera: standing
+      view: presentation.view.followed.get_name(),
+      free_camera: presentation
         .view
         .followed
         .get_flight()
-        .map(|flight| GameFreeCameraReading::of(flight, standing.at)),
+        .map(|flight| GameFreeCameraReading::of(flight, presentation.at)),
       alife: GameAlifeStatusReading::of(&status.alife),
       is_replaying: game.is_replaying,
-      window_input: if standing.is_window_input { Self::ON } else { Self::OFF },
-      drawn: standing.view.drawn.iter().map(|kind| kind.get_name()).collect(),
-      debug_view: standing.view.debug_view.get_name(),
-      pace: GamePaceReading::of(&game.pace),
+      window_input: if presentation.is_window_input {
+        Self::ON
+      } else {
+        Self::OFF
+      },
+      drawn: presentation.view.drawn.iter().map(|kind| kind.get_name()).collect(),
+      debug_view: presentation.view.debug_view.get_name(),
+      sim_state: GameSimStateReading::of(&game.sim_state),
       seed: game.seed,
       weather_cycle: game.weather_cycle.as_deref(),
       game_elapsed_ms: game.get_elapsed_ms(),
-      tools: GameToolsReading::of(&standing.tools),
+      tools: GameToolsReading::of(&presentation.tools),
       recording: GameRecordingReading::of(game),
       movement_absent: movement.is_none().then_some(Self::NO_FRAME),
       movement,

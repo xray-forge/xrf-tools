@@ -172,9 +172,9 @@ impl GameSession {
       ),
     };
 
-    // The spawn stands the actor where its own level puts it, which need not be the level opened; placed before the
-    // loop publishes its first frame, so every frame counts the start alike and none is drawn as stood anew.
-    if !state.place_player() {
+    // The spawn stands the actor where its own level puts it, which need not be the level opened; teleported before
+    // the loop publishes its first frame, so every frame counts the start alike and none is drawn as stood anew.
+    if !state.teleport_player() {
       return Err(XrfError::new_unexpected_error(format!(
         "the game holds no record of its player {}",
         state.progress.player

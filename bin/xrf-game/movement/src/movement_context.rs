@@ -4,7 +4,7 @@ use xrf_physics::PhysicsWorld;
 use crate::event::movement_event::MovementEvent;
 
 /// What movement is handed of the rest of the game each step: the physics world the actor walks in, the object
-/// registry with the player's id in it, whose place it writes where the player stands (a walk, or a placement where
+/// registry with the player's id in it, whose place it writes where the player stands (a move, or a teleport where
 /// the camera was stood somewhere), and where it tells its events.
 pub struct MovementContext<'a> {
   pub physics: &'a mut PhysicsWorld,

@@ -157,12 +157,12 @@ fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
     tick,
     state: GameFrame {
       camera: MovementCamera::facing(position, MovementHeading::default()),
-      placements: 0,
+      teleports: 0,
       held: MovementInputState::default(),
       feet: position,
       mode: MovementMode::Fly,
       stance: WalkStance::Standing,
-      pace: None,
+      gait: None,
       ground: None,
       time_of_day: 0.0,
       elapsed: 0,
@@ -307,7 +307,7 @@ fn draws_a_camera_stood_far_off_there_at_once_without_sweeping_across_the_level(
   // A pose stands the camera elsewhere, counted: drawn there from the tick's own instant, never between.
   let mut stood: LoopFrame<GameFrame> = create_frame(2, posed);
 
-  stood.state.placements = 1;
+  stood.state.teleports = 1;
   feed.publish(tick_at(start, 1), stood);
 
   for at in [tick_at(start, 1), tick_at(start, 1) + TICK / 2] {
@@ -318,7 +318,7 @@ fn draws_a_camera_stood_far_off_there_at_once_without_sweeping_across_the_level(
   let on: Vec3 = posed + Vec3::new(0.028, 0.0, 0.0);
   let mut walked: LoopFrame<GameFrame> = create_frame(3, on);
 
-  walked.state.placements = 1;
+  walked.state.teleports = 1;
   feed.publish(tick_at(start, 2), walked);
   assert_near(draw(tick_at(start, 2) + TICK / 2), posed.lerp(on, 0.5));
 }

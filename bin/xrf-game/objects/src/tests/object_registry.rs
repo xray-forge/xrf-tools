@@ -78,7 +78,7 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
   assert_eq!(registry.count_on_level(7), 0);
   assert_eq!(registry.get_level_objects(108).collect::<Vec<_>>(), vec![id(0), id(5)]);
 
-  assert!(registry.place_at(
+  assert!(registry.teleport_to(
     id(0),
     ObjectPlace {
       position: Vec3::X,
@@ -95,8 +95,8 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
     Some(Some(40))
   );
 
-  // A walk across levels is indexed as a placement is.
-  assert!(registry.walk_to(
+  // A move across levels is indexed as a teleport is.
+  assert!(registry.move_to(
     id(5),
     ObjectPlace {
       position: Vec3::Y,
@@ -118,9 +118,9 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
     level_vertex: None,
   };
 
-  assert!(!registry.place_at(id(3), nowhere));
-  assert!(!registry.walk_to(id(3), nowhere));
-  assert_eq!(registry.get_placements(id(3)), 0);
+  assert!(!registry.teleport_to(id(3), nowhere));
+  assert!(!registry.move_to(id(3), nowhere));
+  assert_eq!(registry.get_teleports(id(3)), 0);
 }
 
 /// Where `registry`'s object `index` stands, moved to `position` on its level and vertices.
@@ -132,7 +132,7 @@ fn moved(registry: &ObjectRegistry, index: u32, position: Vec3) -> ObjectPlace {
 }
 
 #[test]
-fn counts_a_placement_of_the_object_placed_alone_and_a_walk_nowhere() {
+fn counts_a_teleport_of_the_object_teleported_alone_and_a_move_nowhere() {
   let mut registry: ObjectRegistry = registry_of(3);
 
   assert_eq!(
@@ -145,33 +145,33 @@ fn counts_a_placement_of_the_object_placed_alone_and_a_walk_nowhere() {
     })
   );
 
-  let walked: ObjectPlace = moved(&registry, 1, Vec3::new(0.0, 0.0, 0.1));
+  let reached: ObjectPlace = moved(&registry, 1, Vec3::new(0.0, 0.0, 0.1));
 
-  assert!(registry.walk_to(id(1), walked));
-  assert_eq!(registry.get_place(id(1)), Some(walked));
-  assert_eq!(registry.get_placements(id(1)), 0, "walked there, not placed there");
+  assert!(registry.move_to(id(1), reached));
+  assert_eq!(registry.get_place(id(1)), Some(reached));
+  assert_eq!(registry.get_teleports(id(1)), 0, "moved there, not teleported there");
 
-  let placed: ObjectPlace = moved(&registry, 1, Vec3::new(300.0, 4.0, -20.0));
+  let teleported: ObjectPlace = moved(&registry, 1, Vec3::new(300.0, 4.0, -20.0));
 
-  assert!(registry.place_at(id(1), placed));
-  assert!(registry.place_at(id(1), placed));
-  assert_eq!(registry.get_place(id(1)), Some(placed));
-  assert_eq!(registry.get_placements(id(1)), 2);
-  assert_eq!(registry.get_placements(id(0)), 0);
-  assert_eq!(registry.get_placements(id(2)), 0);
+  assert!(registry.teleport_to(id(1), teleported));
+  assert!(registry.teleport_to(id(1), teleported));
+  assert_eq!(registry.get_place(id(1)), Some(teleported));
+  assert_eq!(registry.get_teleports(id(1)), 2);
+  assert_eq!(registry.get_teleports(id(0)), 0);
+  assert_eq!(registry.get_teleports(id(2)), 0);
 
-  assert!(registry.walk_to(id(1), moved(&registry, 1, Vec3::ONE)));
-  assert_eq!(registry.get_placements(id(1)), 2);
+  assert!(registry.move_to(id(1), moved(&registry, 1, Vec3::ONE)));
+  assert_eq!(registry.get_teleports(id(1)), 2);
 }
 
 #[test]
-fn starts_a_created_objects_count_at_none_and_its_first_placement_at_one() {
+fn starts_a_created_objects_count_at_none_and_its_first_teleport_at_one() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let created: ObjectId = registry.create(record(), LEVEL).expect("an id");
 
-  assert_eq!(registry.get_placements(created), 0);
-  assert!(registry.place_at(created, moved(&registry, 0, Vec3::X)));
-  assert_eq!(registry.get_placements(created), 1);
+  assert_eq!(registry.get_teleports(created), 0);
+  assert!(registry.teleport_to(created, moved(&registry, 0, Vec3::X)));
+  assert_eq!(registry.get_teleports(created), 1);
 }
 
 #[test]
@@ -274,8 +274,8 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   registry.set_creature(id(1), ObjectCreature { health: 1.0 });
   registry.join_group(id(3), id(0));
   registry.bring_online(id(3), 0);
-  registry.place_at(id(1), moved(&registry, 1, Vec3::X));
-  registry.place_at(id(2), moved(&registry, 2, Vec3::X));
+  registry.teleport_to(id(1), moved(&registry, 1, Vec3::X));
+  registry.teleport_to(id(2), moved(&registry, 2, Vec3::X));
 
   let released: ObjectRelease = registry.release(id(0));
 
@@ -291,8 +291,8 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   assert_eq!(registry.get_level_objects(108).collect::<Vec<_>>(), vec![id(2), id(3)]);
   assert_eq!(registry.get_parent(id(1)), None);
   assert!(registry.get_children(id(0)).is_empty());
-  assert_eq!(registry.get_placements(id(1)), 0);
-  assert_eq!(registry.get_placements(id(2)), 1);
+  assert_eq!(registry.get_teleports(id(1)), 0);
+  assert_eq!(registry.get_teleports(id(2)), 1);
 
   let reused: Option<ObjectId> = registry.create(record(), None);
 
@@ -301,7 +301,7 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   assert!(registry.get_records().get(id(0)).is_none());
   assert_eq!(registry.create(record(), None), ObjectId::new(1, 1));
   assert_eq!(
-    registry.get_placements(ObjectId::new(1, 1).expect("an id")),
+    registry.get_teleports(ObjectId::new(1, 1).expect("an id")),
     0,
     "a newcomer's count starts anew"
   );

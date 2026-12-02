@@ -2,10 +2,10 @@
 
 The native game's control endpoint, for agents to drive, debug and view the game. Two halves over one line protocol:
 
-- **The game's side** (`GameEndpoint`), built into every game and started by an argument, never otherwise: a thread reads request lines into a channel the game drains between frames, waking the game through
-  the `Waker` it was started with as each arrives (`GameEndpointInbox`), and answers go back a line each. What the
-  channel carries is a `GameEndpointMessage`: a request, the attached bridge having left, or the starting bridge's
-  input having ended.
+- **The game's side** (`GameEndpoint`), built into every game and started by an argument, never otherwise: a thread
+  reads request lines into a channel the game drains between frames, waking the game through the `Waker` it was
+  started with as each arrives (`GameEndpointInbox`), and answers go back a line each. What the channel carries is a
+  `GameEndpointMessage`: a request, the attached bridge having left, or the starting bridge's input having ended.
   - `--mcp` (`GameEndpoint::start`): the bridge's child, over the game's standard input and output; the input ending
     quits the game.
   - `--listen` (`GameEndpoint::listen`): a game started by hand listens on a loopback port the system picks and
@@ -72,7 +72,7 @@ Each line is one JSON object (`wire`):
   time) or `log` (`text` a record's message or target holds, as written, logged after the game took the request):
   `{"id":"9","kind":"wait","goal":"ticks","ticks":10,"timeout_ms":5000,"console":"step 10"}`. The game answers its own
   `timeout_ms` (30,000 unless given) as a failure naming the tick it stood at, fails a tick or time goal at once where
-  the loop is paused short of it or stopped, and answers a goal met with `met`, `tick`, `timeOfDay`, `pace`, `line`
+  the loop is paused short of it or stopped, and answers a goal met with `met`, `tick`, `timeOfDay`, `simState`, `line`
   (the record met, null for a tick or time goal) and `console` (the line's answer, null where none was run). Its
   `console` line is run once the wait is armed, so a wait and the line that meets it go in one request; a goal met
   before the line answered is held until it does, so a met wait always carries it. A log wait sees only records the
@@ -80,10 +80,10 @@ Each line is one JSON object (`wire`):
 - `read` answers as JSON what a developer panel shows, by its subject's `what` (`GameReadSubject`), its arguments
   beside it: `{"id":"7","kind":"read","what":"alife","rows":50}`: `status`, `alife` (`rows`), `events` (A-Life's
   history the game keeps: `after_tick`, at most 53 bits, and `rows`, the newest first), `object` (`object_id`,
-  apart from the request's own `id`), `find` (`text`, not blank, 200 characters at most, and `rows`), `frame` (`sections`, `GameFrameSection`, all but `groups` and `graph` unless
-  given, and the frame times summed over `seconds`), `weather`, `sound` (`voices`). Counts left out take the panel's
-  own (50). What a reading holds and how it says a value is absent is the game's rule
-  ([xrf-game](../game/README.md), the control layer).
+  apart from the request's own `id`), `find` (`text`, not blank, 200 characters at most, and `rows`), `frame`
+  (`sections`, `GameFrameSection`, all but `groups` and `graph` unless given, and the frame times summed over
+  `seconds`), `weather`, `sound` (`voices`). Counts left out take the panel's own (50). What a reading holds and how
+  it says a value is absent is the game's rule ([xrf-game](../game/README.md), the control layer).
 - `input` carries steps (`GameInput`, each named by its `type`): `press`, `down` and `up` a key by SDL's scancode name
   (`W`, `Grave`, `Return`, `Left Shift`), `text`, `turn`, `move`, `click`, `mouse_down` and `mouse_up` a button,
   `drag`, `wheel`, and `wait`. The game delivers them to its play loop as the window's own events, after any played

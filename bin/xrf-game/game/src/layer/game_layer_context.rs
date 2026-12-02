@@ -17,7 +17,7 @@ use crate::console::lent::game_console_play::GameConsolePlay;
 use crate::developer::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::memory::game_memory_watch::GameMemoryWatch;
-use crate::read::standing::game_standing::GameStanding;
+use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::render::game_view::GameView;
 use crate::run::game_flow::GameFlow;
 use crate::run::game_running::GameRunning;
@@ -131,7 +131,7 @@ impl<'a> GameLayerContext<'a> {
 
     let asked: Instant = Instant::now();
     let metadata: GameScreenshotMetadata = GameScreenshotMetadata::of(
-      &GameStanding::read(self, asked),
+      &GamePresentationStatus::read(self, asked),
       self.view.get_frame_report().as_deref(),
       kind,
     );

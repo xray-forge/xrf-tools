@@ -7,25 +7,25 @@ use xrf_math::glam::Vec3;
 
 use crate::developer::game_readout_lines::GameReadoutLines;
 use crate::draw::game_debug_view::GameDebugView;
-use crate::read::standing::game_standing::GameStanding;
-use crate::read::standing::game_standing_game::GameStandingGame;
+use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
+use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 use crate::state::game_pause_reason::GamePauseReason;
-use crate::tests::fixtures::{latest_frame, standing, standing_game};
+use crate::tests::fixtures::{latest_frame, presentation_status, presentation_status_game};
 use crate::view::game_followed::GameFollowed;
 use crate::view::game_free_flight::GameFreeFlight;
 
-/// Where the game stands at tick 4210 at nine in the morning, moving by `pace`, with `cycle` asked and `debug_view`
-/// shown.
-fn stand_at_4210(pace: LoopPace, cycle: Option<&str>, debug_view: GameDebugView) -> GameStanding {
-  let mut standing: GameStanding = standing(Some(GameStandingGame {
-    pace,
+/// Where the game stands at tick 4210 at nine in the morning, moving by `sim_state`, with `cycle` asked and
+/// `debug_view` shown.
+fn stand_at_4210(sim_state: LoopPace, cycle: Option<&str>, debug_view: GameDebugView) -> GamePresentationStatus {
+  let mut status: GamePresentationStatus = presentation_status(Some(GamePresentationStatusGame {
+    sim_state,
     weather_cycle: cycle.map(str::to_owned),
     latest: Some(Arc::new(latest_frame(4210))),
-    ..standing_game()
+    ..presentation_status_game()
   }));
 
-  standing.view.debug_view = debug_view;
-  standing
+  status.view.debug_view = debug_view;
+  status
 }
 
 #[test]
@@ -48,9 +48,12 @@ fn says_the_tick_and_pace_then_the_day_and_cycle_then_a_debug_view_in_that_order
     ["Tick 4210", "09:00 · no weather"],
     "the normal picture says nothing of itself"
   );
-  assert_eq!(GameReadoutLines::create_frame_lines(&standing(None)), ["Starting"]);
   assert_eq!(
-    GameReadoutLines::create_frame_lines(&standing(Some(standing_game()))),
+    GameReadoutLines::create_frame_lines(&presentation_status(None)),
+    ["Starting"]
+  );
+  assert_eq!(
+    GameReadoutLines::create_frame_lines(&presentation_status(Some(presentation_status_game()))),
     ["Starting"],
     "a game before its first frame"
   );
@@ -77,7 +80,7 @@ fn says_a_step_running_by_the_tick_it_holds_still_at() {
 fn says_the_view_and_while_a_free_camera_flies_its_speed_over_it_and_the_actor_under_it() {
   let camera: MovementCamera = MovementCamera::facing(Vec3::new(1.0, 2.0, 3.0), MovementHeading::default());
   let flight: GameFreeFlight = GameFreeFlight::new(camera, Instant::now());
-  let mut on_actor: GameStanding = stand_at_4210(LoopPace::Running, None, GameDebugView::Final);
+  let mut on_actor: GamePresentationStatus = stand_at_4210(LoopPace::Running, None, GameDebugView::Final);
 
   on_actor.view.camera = Some(camera);
 
@@ -86,7 +89,7 @@ fn says_the_view_and_while_a_free_camera_flies_its_speed_over_it_and_the_actor_u
     ["x 1.0 y 2.0 z 3.0", "h 0.0° p 0.0°"]
   );
 
-  let mut flying: GameStanding = on_actor;
+  let mut flying: GamePresentationStatus = on_actor;
 
   flying.view.followed = GameFollowed::FreeCamera(flight);
 

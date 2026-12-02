@@ -4,10 +4,10 @@ The player's movement, a system of the game loop (`xrf-game-loop`'s `LoopSystem`
 faces it, what the player holds, and the `MovementMode` that turns that into motion each step: flying, or walking on the
 physics world (`xrf-physics`), which its context (`MovementContext`) hands it each step with the object registry, the
 player's id in it and where it tells its events. Each step writes the player's place where its feet stand, keeping
-the graph level and vertices its record holds: a walk (`ObjectRegistry::walk_to`), or a placement (`place_at`, counted
-by the registry) where the camera was posed somewhere since the last step, however many times. Movement knows no
-graph level: the game places the player's record on the level it plays at a new game's start and as a level is
-entered (`Movement::enter_level` stands the camera at the level's start and leaves that placement to the game), and
+the graph level and vertices its record holds: a move (`ObjectRegistry::move_to`), or a teleport (`teleport_to`,
+counted by the registry) where the camera was posed somewhere since the last step, however many times. Movement knows
+no graph level: the game teleports the player's record to the level it plays at a new game's start and as a level is
+entered (`Movement::enter_level` stands the camera at the level's start and leaves that teleport to the game), and
 the steps keep it there.
 
 - `MovementCamera` stands in the engine's space, looking along `+z` unturned as X-Ray's camera does; `looking_at` and
@@ -27,12 +27,12 @@ the steps keep it there.
   `MovementInputState::apply` are public: the game's free camera, presentation's and never the loop's, flies by the
   same rule from its last change, one step being exact for a straight line.
 - `WalkMode` moves the actor as X-Ray's does, read from the tree's own `[actor]` (`WalkMode::read`, through
-  `xrf-game-config`; a key it lacks or cannot read keeps Anomaly's and is an issue), so Call of Pripyat's actor runs at 3.8 m/s and Anomaly's at 2.77: the control
-  acceleration is `walk_accel` times the pace's factors (running unless accel is held, the back factors going
-  backwards, the strafe factors sideways standing, the sprint factor), and the speed is held to a tenth of it
-  (`PHMovementControl.cpp`), reached at that acceleration on the ground and barely steered in the air
-  (`air_control_param`). Sprint holds while forward or a side is held and the actor runs standing, as X-Ray's
-  (`Actor_Movement.cpp`), adding nothing sideways alone.
+  `xrf-game-config`; a key it lacks or cannot read keeps Anomaly's and is an issue), so Call of Pripyat's actor runs
+  at 3.8 m/s and Anomaly's at 2.77: the control acceleration is `walk_accel` times the pace's factors (running unless
+  accel is held, the back factors going backwards, the strafe factors sideways standing, the sprint factor), and the
+  speed is held to a tenth of it (`PHMovementControl.cpp`), reached at that acceleration on the ground and barely
+  steered in the air (`air_control_param`). Sprint holds while forward or a side is held and the actor runs standing,
+  as X-Ray's (`Actor_Movement.cpp`), adding nothing sideways alone.
 - `MovementMode` is which mode the player moves in and `MovementModes` how each moves, kept whichever is in use, so
   the noclip toggle never loses what was read for walking. Up jumps at `jump_speed`; the eye stands
   `camera_height_factor` up the box. The actor is put in the physics world the first time walking steps (`WalkState`)
@@ -43,7 +43,7 @@ the steps keep it there.
 - `Movement::get_footing` reports what the walking actor stands on after each step (`MovementFooting`: its feet, the
   ground's game material, its `WalkPace` and speed). `WalkStrides` counts the feet along the ground every tick and tells
   a `MovementEvent::Step` each stride of the pace (a stand-in for X-Ray's leg animation cycle), which the game plays its
-  footsteps by. The registry's count of the player's placements (a pose, counted by a step; a new game's start and a
+  footsteps by. The registry's count of the player's teleports (a pose, counted by a step; a new game's start and a
   level entered, counted by the game) is what presentation tells a camera stood at its place from one moved there by.
 - A step's fault (the physics world refusing the actor) is answered, not logged and stepped through: the loop stops on
   it.

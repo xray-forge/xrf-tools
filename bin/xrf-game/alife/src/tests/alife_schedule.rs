@@ -82,7 +82,7 @@ fn passes_over_objects_that_need_no_update_as_it_reaches_them() {
 fn updates_offline_objects_of_every_level() {
   let mut objects: ObjectRegistry = objects(&[6]);
 
-  objects.place_at(
+  objects.teleport_to(
     id(6),
     ObjectPlace {
       position: Vec3::ZERO,

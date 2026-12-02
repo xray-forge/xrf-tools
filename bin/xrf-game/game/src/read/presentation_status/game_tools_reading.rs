@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_game_developer::DeveloperPanelKind;
 use xrf_game_objects::ObjectId;
 
-use crate::read::standing::game_standing_tools::GameStandingTools;
+use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
 
 /// The developer's tools as an agent reads them: whether tools mode is on, the open panels by the names `panel` takes,
 /// the id of the object the open inspector shows, and whether the console's drawer is open.
@@ -21,7 +21,7 @@ pub(crate) struct GameToolsReading {
 
 impl GameToolsReading {
   /// The reading of `tools`.
-  pub(crate) fn of(tools: &GameStandingTools) -> Self {
+  pub(crate) fn of(tools: &GamePresentationStatusTools) -> Self {
     Self {
       is_on: tools.is_on,
       panels: tools

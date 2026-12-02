@@ -24,9 +24,9 @@ use crate::weather::game_weather_view::GameWeatherView;
 /// layer context's settings store, its view's recent frame times and weather report, where a click picks and where the
 /// level's sound is reported, its flow's running loop with its pace, weather, audio and A-Life's history, the object
 /// asked to inspect and the view's latest frame report, the process's memory as last read, what the main thread's work
-/// costs, with the developer layer's click on the view and the build's clock. Each source takes what it needs and none waits on any of
-/// it longer than a short lock or the audio's answer. What presentation shows beside the panels (what the view
-/// follows, window input, what is drawn) is read from the layer context by whoever shows it.
+/// costs, with the developer layer's click on the view and the build's clock. Each source takes what it needs and none
+/// waits on any of it longer than a short lock or the audio's answer. What presentation shows beside the panels (what
+/// the view follows, window input, what is drawn) is read from the layer context by whoever shows it.
 pub(crate) struct GamePanelLent<'a> {
   /// The run's settings.
   pub settings: &'a GameSettingsStore,
@@ -40,8 +40,9 @@ pub(crate) struct GamePanelLent<'a> {
   pub sound_view: &'a dyn GameSoundView,
   /// The running game's loop, none while no game runs.
   pub game_loop: Option<&'a GameLoop<GameState>>,
-  /// How the running game's loop moves, as the developer layer's build read it into its standing (`GameStanding`), so
-  /// a panel shows the pace the readout and the bar show; none while no game runs, and outside a build.
+  /// How the running game's loop moves, as the developer layer's build read it into its presentation status
+  /// (`GamePresentationStatus`), so a panel shows the pace the readout and the bar show; none while no game runs, and
+  /// outside a build.
   pub pace: Option<LoopPace>,
   /// The running game's weather, as presentation last asked it; none while no game runs.
   pub weather: Option<&'a GameWeather>,
@@ -65,7 +66,7 @@ pub(crate) struct GamePanelLent<'a> {
 
 impl<'a> GamePanelLent<'a> {
   /// What `context` lends the panels at `now`, its view's latest frame report among it; no click and no pace, which a
-  /// build lends from its standing.
+  /// build lends from its presentation status.
   pub(crate) fn of(context: &'a GameLayerContext<'_>, now: Instant) -> Self {
     let running: Option<&'a GameRunning> = context.flow.get_running();
 

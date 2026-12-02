@@ -140,7 +140,8 @@ movement bindings to it (`FlyMode`'s rule, `noclip`'s speed to start), the mouse
 doubles or halves its speed from 0.5 to 160 m/s, and the actor is sent nothing: no `Face`, no movement; only the keys
 the actor held as the flight began are let go (`ReleaseAll`), so a flight begun standing sends and records nothing. A
 flight (`GameFreeFlight`) keeps where it stood at its last change and flies a straight line from there, so the render
-thread steps it to each frame's instant without writing, and it flies while the loop is paused or a replay plays. The readout shows `Free camera · 10 m/s` over its pose and the actor's eyes under it.
+thread steps it to each frame's instant without writing, and it flies while the loop is paused or a replay plays. The
+readout shows `Free camera · 10 m/s` over its pose and the actor's eyes under it.
 
 `goto <id>` (`GameConsoleCamera::go_to`) asks the loop where an object is shown (`GameGotoRead`, `read/find/`: where it
 stands, or where its outermost holder does, said so) and on the main thread stands the free camera 4 m off it along
@@ -200,11 +201,11 @@ scopes bound them (`events`, `flow`, `console`, `layers update`, `draw`), a cloc
 window that ends by the clock about every second (`GameMainWindow`, summed by the loop's `LoopTimingSums`), so a rate is
 the window's records over its length. Nothing of it reaches the loop, the state, a recording or a digest. The same
 `GameMainTimes` makes the frame readout's line under the loop's
-(`Main  0.42 ms · worst  1.30 ms · build  0.90 ms ·  128 wakes/s`), the graphics panel's Main thread table, the
+(`Main  0.42 ms · worst  1.30 ms · build  0.90 ms ·  128 wakeups/s`), the graphics panel's Main thread table, the
 console's `main_times` (that table as lines, with a `per s` column on the iteration's and the build's rows, then what
 the window covers; it answers at once and while the level opens, which is why it is a command of its own beside
 `tick_times`), and the status reading's `main` (`spans` and `builds` each with `lastUs`, `meanUs` and `worstUs`,
-`wakesPerS`, `buildsPerS`; every span listed and every figure `null` before it is known).
+`wakeupsPerS`, `buildsPerS`; every span listed and every figure `null` before it is known).
 
 ## Drawing in the view
 
@@ -245,10 +246,11 @@ one otherwise, and nothing while the drawer is open; the developer layer reads i
 paused, from a free camera and in a replay. While the level opens the console answers that no game runs.
 
 The line asks play (`GameConsoleEffect::Screenshot`), which reads what the shot shows on the main thread
-(`GameScreenshotMetadata`, rendered from where the game stands, `GameStanding`, with the latest frame's tick, day and
-elapsed time, and no file path), asks the renderer for the frame and hands both to `GameScreenshotWriter`, one named thread
-(`xrf-screenshots`) that waits for the frame (10 s from the ask), encodes the PNG and writes it, so neither the console
-nor the bridge holds the main thread; at most eight shots wait in it, the next refused with its reason. The file,
+(`GameScreenshotMetadata`, rendered from where the game stands, `GamePresentationStatus`, with the latest frame's
+tick, day and elapsed time, and no file path), asks the renderer for the frame and hands both to
+`GameScreenshotWriter`, one named thread (`xrf-screenshots`) that waits for the frame (10 s from the ask), encodes the
+PNG and writes it, so neither the console nor the bridge holds the main thread; at most eight shots wait in it, the
+next refused with its reason. The file,
 `ss_<date>_<time>_(<level>).png` in local time under `appdata/xrf-game/screenshots/` (the bridge's are
 `capture_...` under `captures/`), is staged in a hidden sibling and linked under the first name no file holds, `-2`
 and on for a second shot in the same second, so nothing is replaced and no part-written file stands under a name. The
@@ -256,7 +258,8 @@ PNG carries the metadata as JSON in one `iTXt` chunk under the keyword `xrf-game
 tagged sRGB. It is lossless either way: a player's screenshot, kept, at the `png` crate's balanced level (13.7 MB of a
 4K frame of Zaton in 1.7 s), a capture, read once by an agent waiting on it, at its fast level (17.3 MB in 44 ms;
 `GameScreenshotPlace::get_compression`). The line answers once the file is written, and a key's line is toasted
-even when it succeeds; the writer logs each under `xrf_game::screenshot`. A shot sends the loop nothing and is never recorded.
+even when it succeeds; the writer logs each under `xrf_game::screenshot`. A shot sends the loop nothing and is never
+recorded.
 
 ## The run
 
@@ -267,8 +270,8 @@ A-Life, the player's object), the player's movement, and the hook registry its s
 (`xrf-game-hooks`, every point registered with its system's own behaviour at the game's start, which a script will
 override by name). The level, built again for each: `GameLevelState` (the physics
 world, the game graph's level) and what the world shows of it. `GameCommand::ReplaceLevel` hands the loop a level built
-beside it in whole; the game goes on over it, the player stood at the level's start and its record placed on the level
-entered (`GameState::place_player`).
+beside it in whole; the game goes on over it, the player stood at the level's start and its record teleported to the
+level entered (`GameState::teleport_player`).
 
 The arguments build a `GameLoadRequest` (the tree, the level, a new game and its seed, how the player moves), and the
 load runs on a thread of its own (`GameOpening`) while the main thread starts the shell and draws the loading view:
@@ -276,10 +279,10 @@ the flow (`GameFlow`) is Loading from the launch, the game starts under the view
 level is streamed. `GameSession` opens what the load asks on the mounted tree: the level, the sound (`GameSound`:
 Steam Audio from `.sdks` or beside the executable, dry without it), what the world shows, and a new game's
 `GameState`: every object of the tree's `all.spawn` in the object registry (`xrf-game-objects`), the spawn's actor as
-the player's object, the player's movement at the level's start, the player's record placed there on the graph level
-opened whatever level the spawn stood it on (`GameState::place_player`, before the loop's first frame, with no game or
-level vertex, as the start names none; on no level where the game graph holds none of that name, where A-Life's switch
-rests), and A-Life (`xrf-game-alife`) by the tree's
+the player's object, the player's movement at the level's start, the player's record teleported there on the graph
+level opened whatever level the spawn stood it on (`GameState::teleport_player`, before the loop's first frame, with no
+game or level vertex, as the start names none; on no level where the game graph holds none of that name, where
+A-Life's switch rests), and A-Life (`xrf-game-alife`) by the tree's
 `[alife]`, which switches the level's objects online around the player's feet; the game's day runs by `[alife]`'s
 `start_time` and `time_factor` (`GameClock`). The spawn is read once for its objects, its game graph and its patrols
 (`GameTree::read_spawn`, `GameSpawn`); every config the game reads (`[alife]`, `[actor]`, `[hud_sound]`, the controls,
@@ -297,12 +300,13 @@ queue with the game's pipeline cache, its world, the viewport filling the window
 stepping the session's state.
 
 What the loop publishes (`GameFrame`) is the player's camera with the count of times it was stood somewhere (the
-registry's count of the player's placements: movement writes the player's place each step as a walk, or as a
-placement where the camera was posed somewhere since, and the game places it at a new game's start and a level
+registry's count of the player's teleports: movement writes the player's place each step as a move, or as a
+teleport where the camera was posed somewhere since, and the game teleports it at a new game's start and a level
 entered), what the actor holds as the loop took it, its feet, the game's
-day and every online object's pose, in id order, each with its own count of placements (`GamePose::placements`); a
+day and every online object's pose, in id order, each with its own count of teleports (`GamePose::teleports`); a
 frame is never digested. `GameState::release` releases an object and hands what the registry let go to every table
-the state keeps by id, naming each of its fields so a table added does not build until it forgets released objects. What happens once is an event (`GameEvent`: the player's steps, played in order by
+the state keeps by id, naming each of its fields so a table added does not build until it forgets released objects.
+What happens once is an event (`GameEvent`: the player's steps, played in order by
 `GameFootsteps`, and the objects A-Life switches, kept by the running game in a bounded history: `GameAlifeHistory`,
 `read/events/`, the last 5,000 with the tick that told each and how many it let go since the game began, kept on the
 main thread, never digested or recorded, and read by the A-Life panel's Events, the bridge's `events` read and
@@ -315,7 +319,7 @@ turned the view a tick at a time (Zaton, 2026-11-27). The view's position, like 
 between the two latest ticks by where the frame's instant falls between theirs, so a step up, a landing or a wall met
 in one tick is drawn as it happened, never carried past where the actor stands (`GameViewpoint::get_actor_camera`). A
 late tick holds the view at the latest (a stall, nothing guessed past it); a camera stood somewhere between the two
-ticks, which the frames tell by their placement counts differing, is drawn there at once, so a pose never sweeps the
+ticks, which the frames tell by their teleport counts differing, is drawn there at once, so a pose never sweeps the
 view across the level.
 
 The weather is presentation's, neither stepped nor recorded nor saved (`weather/`): the load reads the level's
@@ -348,9 +352,10 @@ lends each layer in turn, so no layer holds another:
   `sizeBytes`, `metadata`) and `quit`. A `wait` (`GameWait`) waits
   for a tick, ticks or game seconds from the latest frame, or a log record holding a text, logged after it was taken
   (a `LogWatch` armed on the logger's `LogWatches`, leaving out the console lines' own echo), within its own timeout;
-  it fails at once where the loop is paused short of a tick or time goal (the pace read before the frame, as it is
-  published after it), or stopped; a goal met before its `console` line answered is held until it does. A console
-  line, a read of the loop or a capture waits at most 35 s, past the bridge's 30 s, then fails by its reason. A `read`
+  it fails at once where the loop is paused short of a tick or time goal (the simulation state read before the frame,
+  as it is published after it), or stopped; a goal met before its `console` line answered is held until it does. A
+  console line, a read of the loop or a capture waits at most 35 s, past the bridge's 30 s, then fails by its reason.
+  A `read`
   (`GameControlRead`) answers as JSON what a developer panel shows, through the panel's own read from what a build
   lends the panels (`GamePanelLent`, which lends only what panels read): the status, A-Life, an object and a find
   (`GameFindRead`, `read/find/`, the console's `find <text> [count]` too: the objects on any level, online or not,
@@ -361,38 +366,39 @@ lends each layer in turn, so no layer holds another:
   `newestTick` and `moreMatched`), the frame from the view's latest report and frame times, the weather through
   `GameWeatherShown`, the sound through a `GameSoundRead` of its own, made at most four times a second. The status's
   presentation half is one `GameStatusShown`, assembled for a status read alone: where the game stands
-  (`GameStanding`, below) and what the readout measures (memory with the commit and the private working set, the
-  loop's tick times as `loop` and the main thread's as `main`, in microseconds). From the standing it names what the
-  view follows, window input, what is drawn, the debug view, `isReplaying`, and `pace` (`kind` `running`, `paused` or
-  `stepping`, `holds` by name, `untilTick` while stepping), `seed`, `weatherCycle`, `gameElapsedMs`, `tools`
-  (`isOn`, `panels`, `inspectedId`, `isDrawerOpen`), `recording` (`recordPath`, `replayPath`) and `movement`
-  (`GameMovementReading`, from the feed's last two frames: `mode`, `isNoclip`, a walking actor's `stance`, `pace` and
-  `isOnGround`, `speedMPerS` the feet's distance between the two over the ticks between them, `held`; the frame carries
-  the mode, stance, pace and the physics world's ground for it, and is never digested); the loop's own read
-  gives its tick, time of day, the actor's camera and A-Life, so its `tick` may stand a tick ahead of the latest
-  frame's `gameElapsedMs`. What is unanswered as play ends is answered as failed. A failure is answered as its reason alone, which the bridge says the
-  game refused.
+  (`GamePresentationStatus`, below) and what the readout measures (memory with the commit and the private working set,
+  the loop's tick times as `loop` and the main thread's as `main`, in microseconds). From the presentation status it
+  names what the view follows, window input, what is drawn, the debug view, `isReplaying`, and `simState` (`kind`
+  `running`, `paused` or `stepping`, `pauseReasons` by name, `untilTick` while stepping), `seed`, `weatherCycle`,
+  `gameElapsedMs`, `tools` (`isOn`, `panels`, `inspectedId`, `isDrawerOpen`), `recording` (`recordPath`,
+  `replayPath`) and `movement` (`GameMovementReading`, from the feed's last two frames: `mode`, `isNoclip`, a walking
+  actor's `stance`, `gait` and `isOnGround`, `speedMPerS` the feet's distance between the two over the ticks between
+  them, `held`; the frame carries the mode, stance, gait and the physics world's ground for it, and is never
+  digested); the loop's own read gives its tick, time of day, the actor's camera and A-Life, so its `tick` may stand a
+  tick ahead of the latest frame's `gameElapsedMs`. What is unanswered as play ends is answered as failed. A failure is
+  answered as its reason alone, which the bridge says the game refused.
 - **What a reading says** (every `...Reading` view, and the answers of `pose`, `wait` and `capture`), one rule held by
   tests: every field is always present, nothing is omitted; a value not known is `null`; a list is always a list,
   empty where there is nothing; why something is absent is a string field beside it named for it with `Absent`
   (`listsAbsent`, `reportAbsent`, `audioAbsent`, `frameTimesAbsent`, `gpuTimeAbsent`, `graphAbsent`), `null` where it
   is not absent; a frame read names the `sections` it answered, a section not asked null with no reason. Every number
   the game's own views write names its unit (`positionM`, `headingDeg`, `untilUpdateMs`, `worstUs`, `committedBytes`,
-  `widthPx`, `speedMPerS`) or is plainly a count, an id, a tick or ticks, or a ratio (`timeFactor`). The renderer's and the world's
-  reports a reading carries keep their own names (a frame's `phases` and `passes` milliseconds, its `memory` bytes,
-  the weather report's `time` seconds, the sound report's `gameTime` milliseconds).
+  `widthPx`, `speedMPerS`) or is plainly a count, an id, a tick or ticks, or a ratio (`timeFactor`). The renderer's
+  and the world's reports a reading carries keep their own names (a frame's `phases` and `passes` milliseconds, its
+  `memory` bytes, the weather report's `time` seconds, the sound report's `gameTime` milliseconds).
   <!-- todo: name the units of the renderer's and the world's report fields an agent reads, as the game's views do -->
 
-- **Where the game stands** (`read/standing/`): one `GameStanding`, built on the main thread from the layer context
-  in one place (`GameStanding::read`), holds presentation's side of it: the running game's level, seed, pace (the
-  loop's `LoopPace` as its feed last published it), weather cycle, latest frame, and the file recorded to or replayed
-  with whether the replay still plays (`GameStandingGame`, none while no game runs); what the view follows, the camera
-  it is drawn through, what is drawn and the debug view (`GameStandingView`); tools mode, the open panels, the object
-  the open inspector shows and whether the drawer is open (`GameStandingTools`, the drawer mirrored into `GamePanels`
-  by the developer layer as it turns); and whether the window's input plays. Three renderers read it and nothing
-  else of these facts, so where two name one they name it from the same field: the status read, a capture's metadata,
-  and the developer layer's readout, which builds it once a build and lends its pace to the bar and the panels. It
-  sends the loop nothing and is never recorded.
+- **Where the game stands** (`read/presentation_status/`): one `GamePresentationStatus`, built on the main thread
+  from the layer context in one place (`GamePresentationStatus::read`), holds presentation's side of it: the running
+  game's level, seed, simulation state (the loop's `LoopPace` as its feed last published it), weather cycle, latest
+  frame, and the file recorded to or replayed with whether the replay still plays (`GamePresentationStatusGame`, none
+  while no game runs); what the view follows, the camera it is drawn through, what is drawn and the debug view
+  (`GamePresentationStatusView`); tools mode, the open panels, the object the open inspector shows and whether the
+  drawer is open (`GamePresentationStatusTools`, the drawer mirrored into `GamePanels` by the developer layer as it
+  turns); and whether the window's input plays. Three renderers read it and nothing else of these facts, so where two
+  name one they name it from the same field: the status read, a capture's metadata, and the developer layer's
+  readout, which builds it once a build and lends its simulation state to the bar and the panels. It sends the loop
+  nothing and is never recorded.
 - `GameDeveloper`: tools mode's bar, the console's drawer, the log's records in it, the frame and camera readouts, the
   developer panels held open, a toast of a tools' line answered while the drawer is shut, and the load's view. Tools
   mode is on and off by the console's `tools [on|off]`, which F10 and Escape run too, kept with the open set
@@ -506,9 +512,9 @@ A-Life keeps between updates, the level's place on the game graph and the player
 type of the state implements it by naming each of its fields, so a field added anywhere does not build until it is
 digested or left out with why: the physics world is covered through the player it moves (a walking actor by the
 engine's number alone, so the same walk in two worlds digests the same), the hook registry holds functions, not data,
-and A-Life's settings, data and last update's reports are not what its steps keep. A test (`src/tests/game_state_digest.rs`) pins the digest of a
-fixed flight over the tests' game together with the format's version, so a change that moves digests fails until the
-version goes up.
+and A-Life's settings, data and last update's reports are not what its steps keep. A test
+(`src/tests/game_state_digest.rs`) pins the digest of a fixed flight over the tests' game together with the format's
+version, so a change that moves digests fails until the version goes up.
 
 `--replay <file>` opens what the header says on the tree `--root` names (`GameReplay`), steps the recorded commands at
 their ticks with live input let go and the view facing where the session faced, and compares the state with each
@@ -519,10 +525,10 @@ and is stepped through with `step`; pauses and steps are never recorded, and a c
 at the tick that took it.
 
 A recording is a debugging aid, not a save: one of another format version is refused, and a build whose steps changed
-parts from an older recording at the first digest. The format is 6: a new game's start places the player's record on
-the level played, which moves the level index and the player's placements, so format 5 is refused by name, as
+parts from an older recording at the first digest. The format is 6: a new game's start teleports the player's record to
+the level played, which moves the level index and the player's teleports, so format 5 is refused by name, as
 formats 1 to 4 are (format 5 hashed the state's values rather than their `Debug` text; format 4 had the object
-registry count each object's placements, where format 3 had movement count its camera's). A
+registry count each object's teleports, where format 3 had movement count its camera's). A
 level change is not recorded yet; a recording ends at one.
 
 ## Files

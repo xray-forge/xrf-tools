@@ -13,7 +13,7 @@ not a system. The game's state owns it and hands each system what it reads or wr
 - `ObjectTable` is a sparse table by id, public so a system crate can own its per-object state: its rows alone, a
   vector kept in id order, so a walk visits as many rows as it holds whatever the registry's size, a lookup a binary
   search, an insert or a remove moving the rows after it. Each row keeps the whole id, so a stale id misses the slot's
-  newcomer. The registry keeps its sparse tables in it (the online table, the placements); its dense ones stay `IdMap`s.
+  newcomer. The registry keeps its sparse tables in it (the online table, the teleports); its dense ones stay `IdMap`s.
 - `ObjectRecord` is what every object is, whatever system moves it: section, class, position and direction in the
   engine's space, its game and level vertices, story and spawn ids, and how it switches (`ObjectSwitching`, from its
   class and flags as X-Ray's `can_switch_online` and `can_switch_offline` decide). The game's own type, read once from
@@ -39,21 +39,22 @@ not a system. The game's state owns it and hands each system what it reads or wr
 
 Rows are added and taken, and relations changed, only through the registry's methods, which keep every table to the
 objects that exist and every index and count in step: `create` (an object during a game, offline, held by nothing,
-placed no times), `insert` (an object at the id it holds, as the spawn's and a save's are), `release` (an object with
-everything it holds: each leaves its holder and squad, a released squad's members leave it, every row goes; it
-answers an `ObjectRelease`, what it let go), `set_parent` (refusing a loop), `walk_to` and `place_at` (an
+teleported no times), `insert` (an object at the id it holds, as the spawn's and a save's are), `release` (an object
+with everything it holds: each leaves its holder and squad, a released squad's members leave it, every row goes; it
+answers an `ObjectRelease`, what it let go), `set_parent` (refusing a loop), `move_to` and `teleport_to` (an
 `ObjectPlace`: position, level, vertices; `get_place` reads one to change a part of), `set_name`, `form_group`,
 `join_group` (out of the squad a member was in), `set_schedule`, `set_creature`, `set_ammo`, `set_trader` (a row as
 the spawn or a section states it, counting nothing used) and `assign_character` (a picked character with its rank and
 reputation, counted used, the one before freed). Records are read only (`get_records`); a value already in a row of
 the schedule may be changed in place (`get_schedules_mut`), as nothing indexes or counts it.
 
-A place is written as what it means. `walk_to` moves an object on from where it stood, so presentation may draw it
-anywhere on the way, and counts nothing. `place_at` puts it somewhere with no way between (a spawn, a teleport, a
-pose, a level's start) and counts it (`get_placements`): two frames whose counts of an object differ say it was
-placed between them, to be drawn there at once. The count is a sparse table, a row only for an object placed at least
-once, so a walk never touches it and the objects never placed carry nothing; a created object starts at none, since no
-earlier frame held it, and its first placement counts one. Either write re-indexes the level only where it changed.
+A place is written as what it means. `move_to` moves an object on from where it stood, so presentation may draw it
+anywhere on the way, and counts nothing. `teleport_to` puts it somewhere with no way between (a spawn, a pose, a
+level's start) and counts it (`get_teleports`): two frames whose counts of an object differ say it was teleported
+between them, to be drawn there at once. The count is a sparse table, a row only for an object teleported at least
+once, so a move never touches it and the objects never teleported carry nothing; a created object starts at none,
+since no earlier frame held it, and its first teleport counts one. Either write re-indexes the level only where it
+changed.
 
 `release` names every table of the registry, so one added does not build until its release is decided. A table kept
 by id outside the registry is handed the `ObjectRelease` (`ObjectTable::forget`) by the state composing the game,

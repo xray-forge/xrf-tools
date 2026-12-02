@@ -38,14 +38,14 @@ impl GameState {
   /// A-Life's switch, schedule and hooks.
   pub(crate) const ALIFE: LoopSpan = LoopSpan::new(2, "alife");
 
-  /// Places the player's record where movement stands its feet, on the graph level the game plays (none where the game
-  /// graph holds no such level), with no way between: a new game's start and a level entered stand the player there
-  /// whatever level the spawn or the level left stood it on, so the registry's level index, and every reader asking
-  /// where the actor is, agree with the level played. A level's start names no game or level vertex, so the record
-  /// holds none. `false`, and nothing placed, where the game holds no record of its player.
-  pub(crate) fn place_player(&mut self) -> bool {
+  /// Teleports the player's record to where movement stands its feet, on the graph level the game plays (none where
+  /// the game graph holds no such level): a new game's start and a level entered stand the player there whatever level
+  /// the spawn or the level left stood it on, so the registry's level index, and every reader asking where the actor
+  /// is, agree with the level played. A level's start names no game or level vertex, so the record holds none.
+  /// `false`, and nothing teleported, where the game holds no record of its player.
+  pub(crate) fn teleport_player(&mut self) -> bool {
     // todo: find the game and level vertices the player stands on once a system or a save reads them.
-    self.progress.objects.place_at(
+    self.progress.objects.teleport_to(
       self.progress.player,
       ObjectPlace {
         position: self.movement.get_feet(),
@@ -97,7 +97,7 @@ impl LoopState for GameState {
         self.level = entry.level;
         self.movement.enter_level(entry.start);
         // A game holding no record of its player faults at its next step, whose write needs it.
-        self.place_player();
+        self.teleport_player();
 
         LoopOutcome::Taken
       }
@@ -178,12 +178,12 @@ impl LoopState for GameState {
 
     GameFrame {
       camera: *self.movement.get_camera(),
-      placements: objects.get_placements(self.progress.player),
+      teleports: objects.get_teleports(self.progress.player),
       held: *self.movement.get_input(),
       feet: self.movement.get_feet(),
       mode: self.movement.get_mode(),
       stance: walk.stance,
-      pace: walk.footing.map(|footing| footing.pace),
+      gait: walk.footing.map(|footing| footing.pace),
       // Read, never stepped: a frame is presentation's copy and changes nothing it reads.
       ground: walk
         .actor
@@ -203,7 +203,7 @@ impl LoopState for GameState {
             position: record.position,
             direction: record.direction,
             holder: objects.get_parent(id),
-            placements: objects.get_placements(id),
+            teleports: objects.get_teleports(id),
           })
         })
         .collect(),

@@ -29,7 +29,7 @@ use crate::layer::game_input_fate::GameInputFate;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::memory::game_process_memory::GameProcessMemory;
-use crate::read::standing::game_standing::GameStanding;
+use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::run::game_running::GameRunning;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::timing::game_tick_times::GameTickTimes;
@@ -322,16 +322,16 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     // The process's memory, read at most once a second whatever the build's rate, for the readout and the panels.
     context.memory.read_if_due(now, GameProcessMemory::read);
 
-    // Where the game stands, read once a build: the readout, the bar, the panels' pace and what the tools draw are all
-    // shown from it, as the status read and a capture's metadata render it.
-    let standing: GameStanding = GameStanding::read(context, now);
+    // Where the game stands, read once a build: the readout, the bar, the panels' simulation state and what the tools
+    // draw are all shown from it, as the status read and a capture's metadata render it.
+    let status: GamePresentationStatus = GamePresentationStatus::read(context, now);
     // Each panel the game holds open is filled from what the build lends, the view's latest frame report among it,
     // which the readout shows too. A click on the view the last build saw is lent once, to a panel that picks while
     // open, else let go.
-    let open: &BTreeSet<DeveloperPanelKind> = &standing.tools.panels;
+    let open: &BTreeSet<DeveloperPanelKind> = &status.tools.panels;
     let lent: GamePanelLent<'_> = GamePanelLent {
       click: self.layer.take_view_click(),
-      pace: standing.get_pace().cloned(),
+      pace: status.get_sim_state().cloned(),
       ..GamePanelLent::of(context, now)
     };
     let mut lines: Vec<String> = DeveloperReadout::get_lines(
@@ -342,7 +342,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
         .unwrap_or_default(),
     );
 
-    lines.extend(GameReadoutLines::create_frame_lines(&standing));
+    lines.extend(GameReadoutLines::create_frame_lines(&status));
     // What the loop's ticks cost, under the game's own lines, read from what the loop publishes beside its pace.
     lines.extend(
       lent
@@ -352,7 +352,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     // What the main thread's work costs, under the loop's, kept on this thread; shown while the level opens too.
     lines.push(lent.main_times.create_readout_line());
 
-    let camera: Vec<String> = GameReadoutLines::create_camera_lines(&standing);
+    let camera: Vec<String> = GameReadoutLines::create_camera_lines(&status);
 
     // Each open panel filled, never waiting, and lent to the build; each shut one let go of.
     {
@@ -365,13 +365,13 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     self.drawing.update(
       context.view,
       &GameDrawLent {
-        kinds: &standing.view.drawn,
-        debug_view: standing.view.debug_view,
+        kinds: &status.view.drawn,
+        debug_view: status.view.debug_view,
         outline: self.sources.find_outline(),
         game_loop: lent.game_loop,
-        latest: standing.get_latest(),
+        latest: status.get_latest(),
         looks: context.flow.get_running().map(GameRunning::get_looks),
-        is_actor_followed: standing.view.followed == GameFollowed::Actor,
+        is_actor_followed: status.view.followed == GameFollowed::Actor,
         settings: context.settings.get(),
         now,
       },
@@ -381,11 +381,11 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     if self.layer.is_tools() {
       self.bar.fill(&GameBarLent {
         open,
-        drawn: &standing.view.drawn,
-        debug_view: standing.view.debug_view,
-        pace: standing.get_pace(),
-        followed: &standing.view.followed,
-        is_window_input: standing.is_window_input,
+        drawn: &status.view.drawn,
+        debug_view: status.view.debug_view,
+        pace: status.get_sim_state(),
+        followed: &status.view.followed,
+        is_window_input: status.is_window_input,
       });
     }
 

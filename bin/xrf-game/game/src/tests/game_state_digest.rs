@@ -127,7 +127,7 @@ fn comes_to_the_same_digest_on_two_runs_of_the_flight() {
 }
 
 #[test]
-fn tells_an_object_placed_from_one_walked_to_the_same_place() {
+fn tells_an_object_teleported_from_one_moved_to_the_same_place() {
   let moved = |write: fn(&mut ObjectRegistry, ObjectId, ObjectPlace) -> bool| -> GameStateDigest {
     let mut game: GameState = state();
     let objects: &mut ObjectRegistry = &mut game.progress.objects;
@@ -141,11 +141,11 @@ fn tells_an_object_placed_from_one_walked_to_the_same_place() {
     GameStateDigest::of(0, &game)
   };
 
-  assert_eq!(moved(ObjectRegistry::walk_to), moved(ObjectRegistry::walk_to));
+  assert_eq!(moved(ObjectRegistry::move_to), moved(ObjectRegistry::move_to));
   assert_ne!(
-    moved(ObjectRegistry::place_at),
-    moved(ObjectRegistry::walk_to),
-    "the count of placements is state"
+    moved(ObjectRegistry::teleport_to),
+    moved(ObjectRegistry::move_to),
+    "the count of teleports is state"
   );
 }
 

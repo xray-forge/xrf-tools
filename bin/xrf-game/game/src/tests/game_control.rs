@@ -203,8 +203,8 @@ fn answers_a_tick_wait_once_a_frame_reaches_it() {
 
   let met: Value = poll(&mut wait, &game_loop).expect("met");
 
-  // The step holds the loop at the very tick the wait counted to. Its last frame is published a moment before its pace
-  // says it stands still there, so the pace met may still be the step's.
+  // The step holds the loop at the very tick the wait counted to. Its last frame is published a moment before its
+  // simulation state says it stands still there, so the simulation state met may still be the step's.
   let until: u64 = paused + 10;
 
   assert_eq!(met["met"], true);
@@ -214,7 +214,7 @@ fn answers_a_tick_wait_once_a_frame_reaches_it() {
       format!("paused at tick {until} by developer"),
       format!("stepping to tick {until}")
     ]
-    .contains(&met["pace"].as_str().unwrap_or_default().to_owned()),
+    .contains(&met["simState"].as_str().unwrap_or_default().to_owned()),
     "{met}"
   );
   assert!(met["timeOfDay"].as_str().is_some_and(|time| time.len() == 5), "{met}");

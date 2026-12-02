@@ -8,7 +8,7 @@ use crate::developer::game_panels::GamePanels;
 /// The developer's tools as the screen shows them: whether tools mode is on, the panels open, the object inspected and
 /// whether the console's drawer is open.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct GameStandingTools {
+pub(crate) struct GamePresentationStatusTools {
   /// Whether tools mode is on.
   pub is_on: bool,
   /// The panels held open.
@@ -19,7 +19,7 @@ pub(crate) struct GameStandingTools {
   pub is_drawer_open: bool,
 }
 
-impl GameStandingTools {
+impl GamePresentationStatusTools {
   /// The tools as `panels` hold them.
   pub(crate) fn read(panels: &GamePanels) -> Self {
     Self {

@@ -11,7 +11,7 @@ use crate::timing::game_tick_span_reading::GameTickSpanReading;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameMainTimesReading {
   /// How many times the main thread woke a second over the last second; null before one ran.
-  pub wakes_per_s: Option<f64>,
+  pub wakeups_per_s: Option<f64>,
   /// The iteration, then its events, flow, console, layers update and draw.
   pub spans: Vec<GameTickSpanReading>,
   /// How many times the developer layer was built a second over the last second; null before one ran.
@@ -24,7 +24,7 @@ impl GameMainTimesReading {
   /// The reading of `times`, as the readouts show them.
   pub(crate) fn of(times: &GameMainTimes) -> Self {
     Self {
-      wakes_per_s: times.get_wakes_per_second(),
+      wakeups_per_s: times.get_wakeups_per_second(),
       spans: times.get_iterations().iter().map(GameTickSpanReading::of).collect(),
       builds_per_s: times.get_builds_per_second(),
       builds: times.get_builds().iter().map(GameTickSpanReading::of).collect(),

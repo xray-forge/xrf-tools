@@ -67,9 +67,9 @@ impl GameWait {
   }
 
   /// Its answer at `now` against `game_loop`, the running game's, none while no game runs: met (the tick, time of day
-  /// and pace the loop stood at, the record met and the console line's answer), once the console line run with it
-  /// answered; failed (the loop stopped or faulted, or stands still short of a tick or time goal once the console line
-  /// answered, or the timeout passed); or none while it waits.
+  /// and simulation state the loop stood at, the record met and the console line's answer), once the console line run
+  /// with it answered; failed (the loop stopped or faulted, or stands still short of a tick or time goal once the
+  /// console line answered, or the timeout passed); or none while it waits.
   pub(crate) fn check(
     &mut self,
     game_loop: Option<&GameLoop<GameState>>,
@@ -136,7 +136,7 @@ impl GameWait {
       String::from("timeOfDay"),
       json!(frame.map(|frame| GameClock::format_time_of_day(frame.state.time_of_day))),
     );
-    met.insert(String::from("pace"), json!(pace.map(ToString::to_string)));
+    met.insert(String::from("simState"), json!(pace.map(ToString::to_string)));
     met.insert(
       String::from("line"),
       json!(self.entry.take().map(|LogEntry { level, target, message }| {

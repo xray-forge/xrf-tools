@@ -79,7 +79,7 @@ fn counts_each_camera_stood_in_its_frame_and_carries_what_the_actor_holds_as_the
 
   let stood: LoopFrame<GameFrame> = stepper.get_frame();
 
-  assert_eq!(stood.state.placements, before.state.placements + 1);
+  assert_eq!(stood.state.teleports, before.state.teleports + 1);
   assert!(
     !stood.state.is_moved_on_from(&before.state),
     "stood there, not moved there"
@@ -95,15 +95,15 @@ fn counts_each_camera_stood_in_its_frame_and_carries_what_the_actor_holds_as_the
 }
 
 #[test]
-fn counts_the_players_placements_in_the_registry_and_poses_each_object_with_its_own() {
+fn counts_the_players_teleports_in_the_registry_and_poses_each_object_with_its_own() {
   let mut stepper: LoopStepper<GameState> = stepper();
   let camera: MovementCamera = MovementCamera::looking_at(Vec3::new(1.0, 2.0, 3.0), Vec3::new(1.0, 2.0, 9.0));
 
   stepper.step([press_forward()]).expect("a step");
   stepper.step([]).expect("a step");
 
-  // Placed once at the start, then flown, never stood: walked, so counted nowhere.
-  assert_eq!(stepper.get_state().progress.objects.get_placements(player_id()), 1);
+  // Teleported once at the start, then flown, never stood: moved, so counted nowhere.
+  assert_eq!(stepper.get_state().progress.objects.get_teleports(player_id()), 1);
 
   stepper
     .step([GameCommand::Movement(MovementCommand::SetCamera(camera))])
@@ -112,22 +112,22 @@ fn counts_the_players_placements_in_the_registry_and_poses_each_object_with_its_
   let frame: LoopFrame<GameFrame> = stepper.get_frame();
   let objects: &ObjectRegistry = &stepper.get_state().progress.objects;
 
-  assert_eq!(objects.get_placements(player_id()), 2);
-  assert_eq!(frame.state.placements, 2);
+  assert_eq!(objects.get_teleports(player_id()), 2);
+  assert_eq!(frame.state.teleports, 2);
   // Stood there and flown on a step, forward still held: the player's record went with the camera.
   assert!(objects.get_place(player_id()).is_some_and(|place| {
     place.position.abs_diff_eq(frame.state.feet, 1e-5) && place.position.distance(camera.position) < 0.2
   }));
 
-  // An online object placed by another hand is posed with its count, the rest but the player with none.
+  // An online object teleported by another hand is posed with its count, the rest but the player with none.
   let mut state: GameState = state();
-  let placed: ObjectId = ObjectId::of_index(3);
+  let teleported: ObjectId = ObjectId::of_index(3);
   let place: ObjectPlace = ObjectPlace {
     position: Vec3::new(0.0, 0.0, 70.0),
-    ..state.progress.objects.get_place(placed).expect("a place")
+    ..state.progress.objects.get_place(teleported).expect("a place")
   };
 
-  assert!(state.progress.objects.place_at(placed, place));
+  assert!(state.progress.objects.teleport_to(teleported, place));
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
 
@@ -138,11 +138,11 @@ fn counts_the_players_placements_in_the_registry_and_poses_each_object_with_its_
     .state
     .poses
     .iter()
-    .map(|pose| (pose.id.get_index(), pose.placements))
-    .filter(|(_, placements)| *placements != 0)
+    .map(|pose| (pose.id.get_index(), pose.teleports))
+    .filter(|(_, teleports)| *teleports != 0)
     .collect();
 
-  // The player online beside it carries its own count from the start's placement.
+  // The player online beside it carries its own count from the start's teleport.
   assert_eq!(counts, [(3, 1), (50, 1)]);
 }
 
@@ -153,7 +153,7 @@ fn releases_an_object_from_every_table_of_the_state() {
   let place: ObjectPlace = state.progress.objects.get_place(released).expect("a place");
 
   state.progress.objects.bring_online(released, 0);
-  assert!(state.progress.objects.place_at(released, place));
+  assert!(state.progress.objects.teleport_to(released, place));
   assert!(state.release(released));
   assert!(!state.release(released));
 
@@ -161,7 +161,7 @@ fn releases_an_object_from_every_table_of_the_state() {
 
   assert!(objects.get_records().get(released).is_none());
   assert!(!objects.is_online(released));
-  assert_eq!(objects.get_placements(released), 0);
+  assert_eq!(objects.get_teleports(released), 0);
   assert!(!objects.get_level_objects(LEVEL).any(|id| id == released));
 }
 
@@ -281,12 +281,12 @@ fn draws_the_players_view_between_its_last_two_ticks_by_the_frames_instant() {
 fn runs_the_day_forward_across_midnight_between_frames() {
   let frame = |time_of_day: f32| GameFrame {
     camera: MovementCamera::default(),
-    placements: 0,
+    teleports: 0,
     held: MovementInputState::default(),
     feet: Vec3::ZERO,
     mode: MovementMode::Fly,
     stance: WalkStance::Standing,
-    pace: None,
+    gait: None,
     ground: None,
     time_of_day,
     elapsed: 0,
@@ -516,13 +516,13 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
   let started: GameState = state();
   let place: ObjectPlace = started.progress.objects.get_place(player_id()).expect("a place");
 
-  // Where movement stands its feet, on the level played, on no vertex the start names, placed with no way between.
+  // Where movement stands its feet, on the level played, on no vertex the start names, teleported with no way between.
   assert_near(place.position, started.movement.get_feet());
   assert_eq!(place.level, Some(LEVEL));
   assert_eq!((place.game_vertex, place.level_vertex), (None, None));
   assert!(holds_player(&started.progress.objects, LEVEL));
   assert!(!holds_player(&started.progress.objects, SPAWN_LEVEL));
-  assert_eq!(started.progress.objects.get_placements(player_id()), 1);
+  assert_eq!(started.progress.objects.get_teleports(player_id()), 1);
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), started);
 
@@ -531,10 +531,10 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
 
   let objects: &ObjectRegistry = &stepper.get_state().progress.objects;
 
-  // Kept on the level played as it flies, walked there, never placed again.
+  // Kept on the level played as it flies, moved there, never teleported again.
   assert_eq!(objects.get_level(player_id()), Some(LEVEL));
   assert!(holds_player(objects, LEVEL));
-  assert_eq!(objects.get_placements(player_id()), 1);
+  assert_eq!(objects.get_teleports(player_id()), 1);
 
   // The actor's level is the level played: its own row and the field's stand on it, and `goto` shows an object there.
   let found: GameFindReport = GameFindRead {
@@ -565,7 +565,7 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
 }
 
 #[test]
-fn places_the_players_record_on_the_level_entered_counting_it_once() {
+fn teleports_the_players_record_to_the_level_entered_counting_it_once() {
   let mut stepper: LoopStepper<GameState> = stepper();
   let start: MovementCamera = MovementCamera::looking_at(Vec3::new(30.0, 4.0, -7.0), Vec3::new(30.0, 4.0, 1.0));
 
@@ -589,7 +589,7 @@ fn places_the_players_record_on_the_level_entered_counting_it_once() {
   assert_eq!(objects.get_level(player_id()), Some(LEVEL + 1));
   assert!(holds_player(objects, LEVEL + 1));
   assert!(!holds_player(objects, LEVEL));
-  assert_eq!(entered.state.placements, before.state.placements + 1);
+  assert_eq!(entered.state.teleports, before.state.teleports + 1);
   assert!(
     !entered.state.is_moved_on_from(&before.state),
     "stood there, not moved there"
@@ -605,7 +605,7 @@ fn stands_the_player_on_no_level_where_the_graph_holds_none_and_the_switch_rests
   let mut game: GameState = state();
 
   game.level.graph_level = None;
-  assert!(game.place_player());
+  assert!(game.teleport_player());
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
 

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::read::standing::game_standing_game::GameStandingGame;
+use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 
 /// The session's recording as an agent reads it: the file it is recorded to or the file it replays, each as it was
 /// given to the game, null unless one was.
@@ -17,7 +17,7 @@ pub(crate) struct GameRecordingReading {
 
 impl GameRecordingReading {
   /// The reading of `game`'s recording.
-  pub(crate) fn of(game: &GameStandingGame) -> Self {
+  pub(crate) fn of(game: &GamePresentationStatusGame) -> Self {
     Self {
       record_path: game.record_path.as_deref().map(Self::describe_path),
       replay_path: game.replay_path.as_deref().map(Self::describe_path),

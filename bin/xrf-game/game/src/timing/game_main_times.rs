@@ -86,7 +86,7 @@ impl GameMainTimes {
   }
 
   /// How many times the main thread woke a second over the last whole window, none before one ended.
-  pub(crate) fn get_wakes_per_second(&self) -> Option<f64> {
+  pub(crate) fn get_wakeups_per_second(&self) -> Option<f64> {
     self.iterations.get_per_second()
   }
 
@@ -101,24 +101,24 @@ impl GameMainTimes {
   }
 
   /// The frame readout's line: the iteration's mean and worst over the last second, the build's mean, and how many
-  /// times the main thread woke a second, as `Main  0.42 ms · worst  1.30 ms · build  0.90 ms ·  128 wakes/s`; a dash
-  /// in each field before the first second ran.
+  /// times the main thread woke a second, as `Main  0.42 ms · worst  1.30 ms · build  0.90 ms ·  128 wakeups/s`; a
+  /// dash in each field before the first second ran.
   pub(crate) fn create_readout_line(&self) -> String {
     let iteration: Option<&LoopTiming> = self.get_iterations().first();
     let build: Option<&LoopTiming> = self.get_builds().first();
 
     format!(
-      "Main {} ms · worst {} ms · build {} ms · {} wakes/s",
+      "Main {} ms · worst {} ms · build {} ms · {} wakeups/s",
       GameTickTimes::format_readout(iteration.and_then(|timing| timing.mean)),
       GameTickTimes::format_readout(iteration.and_then(|timing| timing.worst)),
       GameTickTimes::format_readout(build.and_then(|timing| timing.mean)),
-      Self::format_rate(self.get_wakes_per_second(), 4),
+      Self::format_rate(self.get_wakeups_per_second(), 4),
     )
   }
 
-  /// The graphics panel's table, and `main_times`' first lines: the iteration and each of its parts, then the build and
-  /// each of its, their latest, mean and worst milliseconds, a dash where a figure is not known yet; the iteration's row
-  /// with how many times the main thread woke a second, the build's with how many builds a second.
+  /// The graphics panel's table, and `main_times`' first lines: the iteration and each of its parts, then the build
+  /// and each of its, their latest, mean and worst milliseconds, a dash where a figure is not known yet; the
+  /// iteration's row with how many times the main thread woke a second, the build's with how many builds a second.
   pub(crate) fn create_table(&self) -> DeveloperTable {
     let mut table: DeveloperTable = DeveloperTable::new(vec![
       DeveloperTableColumn::text("part"),
@@ -129,7 +129,7 @@ impl GameMainTimes {
     ]);
 
     for (timings, per_second) in [
-      (self.get_iterations(), self.get_wakes_per_second()),
+      (self.get_iterations(), self.get_wakeups_per_second()),
       (self.get_builds(), self.get_builds_per_second()),
     ] {
       for (index, timing) in timings.iter().enumerate() {
@@ -153,7 +153,7 @@ impl GameMainTimes {
   /// What the means, worsts and rates cover: the last second, the wait for events left out of an iteration; before the
   /// first second ran, that none has.
   pub(crate) fn describe_window(&self) -> String {
-    if self.get_wakes_per_second().is_some() || self.get_builds_per_second().is_some() {
+    if self.get_wakeups_per_second().is_some() || self.get_builds_per_second().is_some() {
       String::from("Over the last second; an iteration's time leaves out its wait for events")
     } else {
       String::from("No second has run yet: means, worsts and rates come once one has")

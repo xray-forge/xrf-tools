@@ -145,41 +145,39 @@ impl McpTools {
       {
         "name": "game_read",
         "description": "Read, as JSON, what a developer panel shows: `status` (level, tick, time of day and factor, \
-          the actor's camera, `view` (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether \
-          a replay plays, `windowInput` `on` or `off`, `drawn`: what `draw` draws into the view, `debugView`: the \
-          picture `debug_view` shows, `off` for the normal one, `pace`: `kind` `running`, `paused` or `stepping`, \
-          `holds` the names of the holds that pause it (`developer`), `untilTick` the tick a step holds still at, \
-          `seed`, `weatherCycle`, `gameElapsedMs` (as of the latest frame), `tools`: `isOn` (tools mode), `panels` \
+          the actor's camera, `view` (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether a \
+          replay plays, `windowInput` `on` or `off`, `drawn`: what `draw` draws into the view, `debugView`: the \
+          picture `debug_view` shows, `off` for the normal one, `simState`: `kind` `running`, `paused` or `stepping`, \
+          `pauseReasons` the names of the reasons that pause it (`developer`), `untilTick` the tick a step holds still \
+          at, `seed`, `weatherCycle`, `gameElapsedMs` (as of the latest frame), `tools`: `isOn` (tools mode), `panels` \
           open, `inspectedId` the object the open inspector shows, `isDrawerOpen`, `recording`: `recordPath` and \
           `replayPath`, `movement`: the player's as of the loop's latest frame, `mode` `walk` or `fly`, `isNoclip`, \
-          `stance` (`standing`, `crouching`, `crouchingLow`) and `pace` (`walk`, `run`, `sprint`, `crouch`) and \
+          `stance` (`standing`, `crouching`, `crouchingLow`) and `gait` (`walk`, `run`, `sprint`, `crouch`) and \
           `isOnGround` while walking (null in flight), `speedMPerS` the feet's distance between the last two frames \
           over the ticks between them (null with `speedAbsent` where it cannot be told), `held` the movement actions \
-          the loop holds; null with `movementAbsent` before the first frame, `memory`: the readout's bytes, the process's own \
-          commit and private working set and the GPU's memory used against its budget, `loop`: what the loop's \
-          ticks cost, `spans` (`tick` with its sleep left out, `step`, each system in it, `frame`) each with its \
-          `lastUs`, and its `meanUs` and `worstUs` over the last `windowTicks` (a second), the `lateness` of a \
-          tick's start after its due time, and `lateTicks` begun more than `tickLengthUs` late), `main`: what the \
-          main thread's work costs, `spans` (`iteration` with its wait for events left out, then its `events`, \
-          `flow`, `console`, `layers update`, `draw`) and `builds` (the developer layer's `build`, its `game side`, \
-          `egui run`, `tessellation`) each with `lastUs`, `meanUs`, `worstUs` over the last second, and \
-          `wakesPerS` and `buildsPerS`), `alife` (status, last update, the online objects and \
-          squads nearest the player), `events` (A-Life's events the game keeps, the last 5000 at most, as the A-Life \
-          panel's Events and `alife_events` show them: those told after `after_tick` (all unless given), the newest \
-          first, each with its `tick`, `objectId`, `kind` (`switched`, with `direction` `online` or `offline`); \
-          `dropped` how many the history let go since the game began, `oldestTick` and `newestTick` of all it keeps \
-          (null while empty), `moreMatched` past `rows`; poll with `after_tick` the last `newestTick`), `object` \
-          (one record by id, as `inspect` takes it), `find` (the objects whose \
-          name, section, class or story id holds `text`, ignoring case, or whose id it is, on any level, online or \
-          not: those on the actor's level nearest it first with `distanceM`, then the rest in id order, \
-          `moreMatched` past `rows`), `frame` (the frame times \
-          summed, the frame report's sections), `weather` (cycle, effect, offered lists, the view's report and its \
-          mix) or `sound` (heard or why not, listener, voices loudest first, music, mixer, acoustics). Positions in \
-          engine space. Every number names its unit or is a count or an id. A value not known is `null` and \
-          present, a list is always present, and why something is absent is a named string field beside it: nothing \
-          is left out. Reads of the loop (status, alife, object, find) answer between two of its ticks, paused or \
-          not. \
-          Works with no panel open. A count or span past its bound is refused.",
+          the loop holds; null with `movementAbsent` before the first frame, `memory`: the readout's bytes, the \
+          process's own commit and private working set and the GPU's memory used against its budget, `loop`: what the \
+          loop's ticks cost, `spans` (`tick` with its sleep left out, `step`, each system in it, `frame`) each with \
+          its `lastUs`, and its `meanUs` and `worstUs` over the last `windowTicks` (a second), the `lateness` of a \
+          tick's start after its due time, and `lateTicks` begun more than `tickLengthUs` late), `main`: what the main \
+          thread's work costs, `spans` (`iteration` with its wait for events left out, then its `events`, `flow`, \
+          `console`, `layers update`, `draw`) and `builds` (the developer layer's `build`, its `game side`, `egui \
+          run`, `tessellation`) each with `lastUs`, `meanUs`, `worstUs` over the last second, and `wakeupsPerS` and \
+          `buildsPerS`), `alife` (status, last update, the online objects and squads nearest the player), `events` \
+          (A-Life's events the game keeps, the last 5000 at most, as the A-Life panel's Events and `alife_events` show \
+          them: those told after `after_tick` (all unless given), the newest first, each with its `tick`, `objectId`, \
+          `kind` (`switched`, with `direction` `online` or `offline`); `dropped` how many the history let go since the \
+          game began, `oldestTick` and `newestTick` of all it keeps (null while empty), `moreMatched` past `rows`; \
+          poll with `after_tick` the last `newestTick`), `object` (one record by id, as `inspect` takes it), `find` \
+          (the objects whose name, section, class or story id holds `text`, ignoring case, or whose id it is, on any \
+          level, online or not: those on the actor's level nearest it first with `distanceM`, then the rest in id \
+          order, `moreMatched` past `rows`), `frame` (the frame times summed, the frame report's sections), `weather` \
+          (cycle, effect, offered lists, the view's report and its mix) or `sound` (heard or why not, listener, voices \
+          loudest first, music, mixer, acoustics). Positions in engine space. Every number names its unit or is a \
+          count or an id. A value not known is `null` and present, a list is always present, and why something is \
+          absent is a named string field beside it: nothing is left out. Reads of the loop (status, alife, object, \
+          find) answer between two of its ticks, paused or not. Works with no panel open. A count or span past its \
+          bound is refused.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -198,8 +196,8 @@ impl McpTools {
               "type": "integer",
               "minimum": 0,
               "maximum": GameReadSubject::MOST_TICK,
-              "description": "events: only those told at a later tick, as a `newestTick` gave it; every one kept unless \
-                given"
+              "description": "events: only those told at a later tick, as a `newestTick` gave it; every one kept \
+                unless given"
             },
             "object_id": {
               "type": "integer",
@@ -268,22 +266,22 @@ impl McpTools {
       {
         "name": "game_input",
         "description": "Play keyboard and mouse input into the game, as the window would deliver it, and answer once \
-          the last step has run out, its last wait included. Steps run in order, after any played before: press, \
-          down and up a key by SDL's name (`W`, `Grave` opens the console, `Return`, `Escape`, `Space`, `Left Shift`, `Up`); text typed while \
-          the console is open; turn (`dx`, `dy` mouse counts over `ms`, 300 unless given, a motion each tick); move \
-          (`dx`, `dy` in one event; `x`, `y` also place the pointer); click at `x`, `y`; mouse_down and mouse_up at \
-          `x`, `y`; drag from `x`, `y` to `to_x`, `to_y` over `ms` (300 unless given), which drags a panel by its \
-          title or a value field; wheel; wait `ms`. To walk, hold the key: down `W`, wait the time, up `W` (the \
-          actor runs about 2.8 m/s); a press is a tap, held 40 ms, which moves the actor about 4 cm. To steer, turn, \
-          before walking or while the key is held: a count is 0.0025 rad at the default sensitivity, so `dx` 628 \
-          turns 90 degrees right, `dy` positive looks down. A move turns the whole count in one frame, a jump of the \
-          view that bends a walk: use it for one jump of the look or to place the pointer. A game_pose on a walking \
-          actor moves it at once and stops it, a key still held walking it on from standing. The free camera turns \
-          the same way while it flies. Steps with no wait between them arrive in one frame: hold a button with \
-          mouse_down, wait 50 ms, the moves with waits, mouse_up (a drag waits by itself); wait about 100 ms after \
-          opening the console before typing. Refused: waits, presses, turns and drags past 20 s in all, a count \
-          past 100000, a place past 100000 pixels, a wheel past 1000 lines. Keys this bridge holds down are let go \
-          as it detaches.",
+          the last step has run out, its last wait included. Steps run in order, after any played before: press, down \
+          and up a key by SDL's name (`W`, `Grave` opens the console, `Return`, `Escape`, `Space`, `Left Shift`, \
+          `Up`); text typed while the console is open; turn (`dx`, `dy` mouse counts over `ms`, 300 unless given, a \
+          motion each tick); move (`dx`, `dy` in one event; `x`, `y` also place the pointer); click at `x`, `y`; \
+          mouse_down and mouse_up at `x`, `y`; drag from `x`, `y` to `to_x`, `to_y` over `ms` (300 unless given), \
+          which drags a panel by its title or a value field; wheel; wait `ms`. To walk, hold the key: down `W`, wait \
+          the time, up `W` (the actor runs about 2.8 m/s); a press is a tap, held 40 ms, which moves the actor about 4 \
+          cm. To steer, turn, before walking or while the key is held: a count is 0.0025 rad at the default \
+          sensitivity, so `dx` 628 turns 90 degrees right, `dy` positive looks down. A move turns the whole count in \
+          one frame, a jump of the view that bends a walk: use it for one jump of the look or to place the pointer. A \
+          game_pose on a walking actor moves it at once and stops it, a key still held walking it on from standing. \
+          The free camera turns the same way while it flies. Steps with no wait between them arrive in one frame: hold \
+          a button with mouse_down, wait 50 ms, the moves with waits, mouse_up (a drag waits by itself); wait about \
+          100 ms after opening the console before typing. Refused: waits, presses, turns and drags past 20 s in all, a \
+          count past 100000, a place past 100000 pixels, a wheel past 1000 lines. Keys this bridge holds down are let \
+          go as it detaches.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -377,14 +375,14 @@ impl McpTools {
         "description": "Wait in the game for exactly one goal: `tick` (the loop's latest frame at that tick), `ticks` \
           (that many past the latest as the game takes the request), `game_seconds` (that much game time past the \
           latest frame's) or `log` (a record whose message or target holds the text, case and all, logged after the \
-          game took the request). Answers `met`, the tick, time of day and pace it stood at, and the record met. A \
-          tick or time goal fails at once while the game is paused short of it (`pause`; a `step` that ends short \
-          fails as it ends) or its loop stopped, and every goal fails at `timeout_ms` naming the tick it stood at. A \
-          log wait sees only the records the logger takes at the levels standing (`log_level`), and never a console \
-          line's own echo (`xrf_game::console::line`), its own `console` line's or another's: only what the game logs \
-          otherwise meets it. The bridge takes one request at a time, so pass `console` to run a line once the wait \
-          is armed, as `game_console` runs it (`step 10` with `ticks` 10, `pause` with `log` `Game loop paused`); \
-          its answer comes with the wait's.",
+          game took the request). Answers `met`, the tick, time of day and simulation state (`simState`) it stood at, \
+          and the record met. A tick or time goal fails at once while the game is paused short of it (`pause`; a \
+          `step` that ends short fails as it ends) or its loop stopped, and every goal fails at `timeout_ms` naming \
+          the tick it stood at. A log wait sees only the records the logger takes at the levels standing \
+          (`log_level`), and never a console line's own echo (`xrf_game::console::line`), its own `console` line's or \
+          another's: only what the game logs otherwise meets it. The bridge takes one request at a time, so pass \
+          `console` to run a line once the wait is armed, as `game_console` runs it (`step 10` with `ticks` 10, \
+          `pause` with `log` `Game loop paused`); its answer comes with the wait's.",
         "inputSchema": {
           "type": "object",
           "properties": {

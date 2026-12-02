@@ -12,14 +12,14 @@ use crate::state::game_frame::GameFrame;
 /// publishes, never asked of the loop: the level shown, the seed, how the loop moves, the weather cycle asked, the
 /// latest frame, and the recording written or the replay followed.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct GameStandingGame {
+pub(crate) struct GamePresentationStatusGame {
   /// The level shown, as the load named it.
   pub level: String,
   /// The seed the game was made with.
   pub seed: u64,
-  /// How the loop moves, as its feed last published it: running, paused with the holds that pause it, or stepping to
+  /// How the loop moves, as its feed last published it: running, paused with the reasons that pause it, or stepping to
   /// the tick it holds still at.
-  pub pace: LoopPace,
+  pub sim_state: LoopPace,
   /// The weather cycle presentation last asked to play, none where the level offers none the game has.
   pub weather_cycle: Option<String>,
   /// The loop's latest frame, none before its first: its tick, day and elapsed game time are the latest frame's, which
@@ -36,7 +36,7 @@ pub(crate) struct GameStandingGame {
   pub is_replaying: bool,
 }
 
-impl GameStandingGame {
+impl GamePresentationStatusGame {
   /// Where `running` stands at `now`.
   pub(crate) fn read(running: &GameRunning, now: Instant) -> Self {
     let recording: Option<&GameRecordingRequest> = running.get_recording();
@@ -46,7 +46,7 @@ impl GameStandingGame {
     Self {
       level: running.get_level().to_owned(),
       seed: running.get_seed(),
-      pace: running.get_pace(),
+      sim_state: running.get_pace(),
       weather_cycle: running.get_weather().get_cycle().map(str::to_owned),
       latest: frames.as_ref().map(|frames| Arc::clone(&frames.latest)),
       previous: frames.map(|frames| frames.previous),

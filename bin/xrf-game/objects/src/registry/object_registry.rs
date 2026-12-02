@@ -25,14 +25,14 @@ use crate::registry::object_release::ObjectRelease;
 /// system: the game's state owns it and hands a system what it reads or writes as that system's context. Beside the
 /// records, every object's, stand the concern tables, each holding rows for the objects it concerns (creatures, ammo,
 /// traders, the schedule, squads and their members), the specific characters picks have given out, the online table
-/// (who is online), the placements (how many times each object was placed rather than walked), and the relations: the
+/// (who is online), the teleports (how many times each object was teleported rather than moved), and the relations: the
 /// level each object stands on and what holds it, with their indexes (each level's objects, what each object holds). A
 /// system needing more of some objects adds a table, never a field to every record.
 ///
 /// Rows are added and taken, and relations changed, only through its methods, which keep every table to the objects
-/// that exist and every index and count in step with what it follows. A record's place is written only as a walk
-/// (`walk_to`) or a placement (`place_at`), and its name by `set_name`; a value already in a row of the schedule may be
-/// changed in place (`get_schedules_mut`), as nothing indexes or counts those values.
+/// that exist and every index and count in step with what it follows. A record's place is written only as a move
+/// (`move_to`) or a teleport (`teleport_to`), and its name by `set_name`; a value already in a row of the schedule may
+/// be changed in place (`get_schedules_mut`), as nothing indexes or counts those values.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ObjectRegistry {
   records: IdMap<ObjectRecord>,
@@ -48,9 +48,9 @@ pub struct ObjectRegistry {
   used_characters: BTreeSet<String>,
   /// Who is online: a few thousand of the level's objects at most, so a walk of it, every frame's, visits those alone.
   online: ObjectTable<ObjectOnline>,
-  /// How many times each object was placed (`place_at`) since it was created or put, a row only for one placed at
-  /// least once: most objects never are, and a walk never touches it.
-  placements: ObjectTable<u64>,
+  /// How many times each object was teleported (`teleport_to`) since it was created or put, a row only for one
+  /// teleported at least once: most objects never are, and a move never touches it.
+  teleports: ObjectTable<u64>,
   /// The graph level each object on one stands on.
   levels: IdMap<u8>,
   /// The object holding each held one, as a stalker holds an item.
@@ -76,7 +76,7 @@ impl StateDigest for ObjectRegistry {
       traders,
       used_characters,
       online,
-      placements,
+      teleports,
       levels,
       parents,
       children,
@@ -93,7 +93,7 @@ impl StateDigest for ObjectRegistry {
     traders.digest(hasher);
     used_characters.digest(hasher);
     online.digest(hasher);
-    placements.digest(hasher);
+    teleports.digest(hasher);
     levels.digest(hasher);
     parents.digest(hasher);
     children.digest(hasher);
@@ -284,8 +284,8 @@ impl ObjectRegistry {
 
   /// Creates `record` as a new object on `level`, offline and held by nothing, under the next id: a freed slot a
   /// generation on, else a slot never used (`ObjectIds`). None once every slot is taken or retired, past four billion.
-  /// It starts placed no times: no frame before held it, so nothing could be drawn sweeping to where it stands, and its
-  /// first placement counts one.
+  /// It starts teleported no times: no frame before held it, so nothing could be drawn sweeping to where it stands,
+  /// and its first teleport counts one.
   pub fn create(&mut self, record: ObjectRecord, level: Option<u8>) -> Option<ObjectId> {
     let id: ObjectId = self.ids.take()?;
 
@@ -367,33 +367,34 @@ impl ObjectRegistry {
     })
   }
 
-  /// Walks object `id` to `place`, on from where it stood over the time since its last write, so presentation may draw
+  /// Moves object `id` to `place`, on from where it stood over the time since its last write, so presentation may draw
   /// it anywhere on the way; counted nowhere. `false` for an object that does not exist.
-  pub fn walk_to(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
+  pub fn move_to(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
     self.write_place(id, place)
   }
 
-  /// Places object `id` at `place`, with no way between where it stood and there (a spawn, a teleport, a pose, a
-  /// level's start), and counts it: two frames whose counts of an object differ tell presentation it was placed
-  /// between them, to be drawn there at once. `false`, and nothing counted, for an object that does not exist.
-  pub fn place_at(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
+  /// Teleports object `id` to `place`, with no way between where it stood and there (a spawn, a pose, a level's
+  /// start), and counts it: two frames whose counts of an object differ tell presentation it was teleported between
+  /// them, to be drawn there at once. `false`, and nothing counted, for an object that does not exist.
+  pub fn teleport_to(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
     if !self.write_place(id, place) {
       return false;
     }
 
-    match self.placements.get_mut(id) {
+    match self.teleports.get_mut(id) {
       Some(count) => *count += 1,
       None => {
-        self.placements.insert(id, 1);
+        self.teleports.insert(id, 1);
       }
     }
 
     true
   }
 
-  /// How many times object `id` was placed since it was created or put, 0 for one never placed or that does not exist.
-  pub fn get_placements(&self, id: ObjectId) -> u64 {
-    self.placements.get(id).copied().unwrap_or(0)
+  /// How many times object `id` was teleported since it was created or put, 0 for one never teleported or that does
+  /// not exist.
+  pub fn get_teleports(&self, id: ObjectId) -> u64 {
+    self.teleports.get(id).copied().unwrap_or(0)
   }
 
   /// Who is online, by id.
@@ -583,7 +584,7 @@ impl ObjectRegistry {
     self.get_children(id).iter().chain(self.get_group_members(id)).copied()
   }
 
-  /// Writes `place` into object `id`'s record and its level, re-indexing it only where its level changed, so a walk
+  /// Writes `place` into object `id`'s record and its level, re-indexing it only where its level changed, so a move
   /// on one level costs a record's write. `false` for an object that does not exist.
   fn write_place(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
     let Some(record) = self.records.get_mut(id) else {
@@ -615,7 +616,7 @@ impl ObjectRegistry {
       // A character stays given out past its trader's release, as X-Ray's registry keeps it.
       used_characters: _,
       online,
-      placements,
+      teleports,
       // Taken by `place_on` and by the release's walk over what each object holds, which keep their indexes in step.
       levels: _,
       on_level: _,
@@ -637,7 +638,7 @@ impl ObjectRegistry {
     traders.remove(id);
     schedules.remove(id);
     online.remove(id);
-    placements.remove(id);
+    teleports.remove(id);
     ids.release(id);
   }
 

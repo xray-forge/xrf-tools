@@ -8,7 +8,7 @@ use xrf_physics::PhysicsGround;
 use crate::state::game_frame::GameFrame;
 
 /// The player's movement as an agent reads it from the loop's last two frames: the mode (`walk` or `fly`, flying being
-/// noclip), a walking actor's stance, pace and whether it stands on the ground (null in flight), its speed, and the
+/// noclip), a walking actor's stance, gait and whether it stands on the ground (null in flight), its speed, and the
 /// movement actions the loop holds. The speed is the distance the feet moved between the frame before the latest and
 /// the latest, in metres, over the ticks between them at the loop's tick length (10 ms at its 100 ticks a second): what
 /// the actor moved over its last tick, vertical motion included, 0 standing still. Where it cannot be told, it is null
@@ -24,7 +24,7 @@ pub(crate) struct GameMovementReading {
   pub stance: Option<&'static str>,
   /// How the walking actor moves along the ground: `walk`, `run`, `sprint` or `crouch`; null in flight and before
   /// walking first stepped.
-  pub pace: Option<&'static str>,
+  pub gait: Option<&'static str>,
   /// Whether the walking actor stands on ground it can walk on, as the physics world tells it: false in the air and on
   /// ground too steep to stand on; null in flight and before walking first stepped.
   pub is_on_ground: Option<bool>,
@@ -42,7 +42,7 @@ impl GameMovementReading {
   pub(crate) const ONE_FRAME: &'static str = "the loop published one frame yet: a speed needs two";
 
   /// Why there is no speed where the camera was stood somewhere between the last two frames.
-  pub(crate) const PLACED: &'static str =
+  pub(crate) const TELEPORTED: &'static str =
     "the player was stood somewhere between the last two frames, a pose or a level entered, not moved there";
 
   /// The reading of `latest` and `previous`, the frame the loop published before it, or `latest` itself while it
@@ -56,7 +56,7 @@ impl GameMovementReading {
       mode: Self::name_mode(frame.mode),
       is_noclip: frame.mode == MovementMode::Fly,
       stance: is_walking.then(|| Self::name_stance(frame.stance)),
-      pace: frame.pace.filter(|_| is_walking).map(Self::name_pace),
+      gait: frame.gait.filter(|_| is_walking).map(Self::name_gait),
       is_on_ground: frame
         .ground
         .filter(|_| is_walking)
@@ -80,7 +80,7 @@ impl GameMovementReading {
     }
 
     if !latest.state.is_moved_on_from(&previous.state) {
-      return Err(Self::PLACED);
+      return Err(Self::TELEPORTED);
     }
 
     let tick: Duration = Duration::from_secs(1) / LoopClock::DEFAULT_TICK_RATE;
@@ -106,9 +106,9 @@ impl GameMovementReading {
     }
   }
 
-  /// A pace as the reading names it.
-  fn name_pace(pace: WalkPace) -> &'static str {
-    match pace {
+  /// A gait as the reading names it.
+  fn name_gait(gait: WalkPace) -> &'static str {
+    match gait {
       WalkPace::Walk => "walk",
       WalkPace::Run => "run",
       WalkPace::Sprint => "sprint",

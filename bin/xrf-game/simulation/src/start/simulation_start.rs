@@ -155,7 +155,7 @@ impl SimulationStart<'_> {
       report.issues.push(format!("Squad [{section}] created no member"));
     } else {
       // The squad stands where its first member does (`register_member`), put there with no way between.
-      objects.place_at(id, self.place_of(place));
+      objects.teleport_to(id, self.place_of(place));
     }
 
     report.squads += 1;
@@ -260,7 +260,7 @@ impl SimulationStart<'_> {
     self.graph.get_vertex(place.game_vertex).map(|vertex| vertex.level)
   }
 
-  /// Where `place` stands, as the registry places an object (`place_at`).
+  /// Where `place` stands, as the registry teleports an object (`teleport_to`).
   fn place_of(&self, place: SimulationPlace) -> ObjectPlace {
     ObjectPlace {
       position: place.position,

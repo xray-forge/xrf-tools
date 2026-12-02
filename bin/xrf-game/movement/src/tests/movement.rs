@@ -105,7 +105,7 @@ fn faces_where_presentation_turned_it_and_flies_along_it() {
       .position
       .abs_diff_eq(Vec3::new(0.1, 0.0, 0.0), 1e-5)
   );
-  assert_eq!(objects.get_placements(player_id()), 0, "flown there, not stood there");
+  assert_eq!(objects.get_teleports(player_id()), 0, "flown there, not stood there");
   assert!(player_position(&objects).abs_diff_eq(Vec3::new(0.1, 0.0, 0.0), 1e-5));
   assert_eq!(movement.get_heading(), heading);
 }
@@ -126,16 +126,16 @@ fn stands_the_camera_where_a_command_puts_it_and_keeps_it_through_a_step() {
       .get_forward()
       .abs_diff_eq(camera.get_forward(), 1e-5)
   );
-  // A camera stood somewhere did not move there: the player placed, counted once however many steps follow.
-  assert_eq!(objects.get_placements(player_id()), 1);
+  // A camera stood somewhere did not move there: the player teleported, counted once however many steps follow.
+  assert_eq!(objects.get_teleports(player_id()), 1);
   step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut objects);
-  assert_eq!(objects.get_placements(player_id()), 1);
+  assert_eq!(objects.get_teleports(player_id()), 1);
   // In flight the player is where the camera is.
   assert!(player_position(&objects).abs_diff_eq(camera.position, 1e-5));
 }
 
 #[test]
-fn places_the_player_once_a_step_however_many_times_the_camera_was_stood() {
+fn teleports_the_player_once_a_step_however_many_times_the_camera_was_stood() {
   let mut movement: Movement = Movement::default();
   let mut objects: ObjectRegistry = objects();
   let far: MovementCamera = MovementCamera::looking_at(Vec3::new(50.0, 1.0, 2.0), Vec3::ZERO);
@@ -145,7 +145,7 @@ fn places_the_player_once_a_step_however_many_times_the_camera_was_stood() {
   movement.apply(MovementCommand::SetCamera(near));
   step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut objects);
 
-  assert_eq!(objects.get_placements(player_id()), 1);
+  assert_eq!(objects.get_teleports(player_id()), 1);
   assert!(player_position(&objects).abs_diff_eq(near.position, 1e-5));
 }
 
@@ -176,7 +176,7 @@ fn moves_a_walking_actor_where_a_command_stands_the_camera() {
   );
   assert!(player_position(&objects).distance(movement.get_feet()) < 1e-5);
   assert!(player_position(&objects).distance(pose.position) < 2.0);
-  assert_eq!(objects.get_placements(player_id()), 1);
+  assert_eq!(objects.get_teleports(player_id()), 1);
   assert!(events.is_empty(), "no stride across the gap: {events:?}");
 }
 
@@ -200,10 +200,10 @@ fn enters_another_level_at_its_start_leaving_the_walking_actor_behind() {
   assert!(movement.get_walk().actor.is_none());
   assert_eq!(movement.get_mode(), MovementMode::Walk);
 
-  // The game places the player on the level entered, so the next step walks its record on from there, putting the
+  // The game teleports the player to the level entered, so the next step moves its record on from there, putting the
   // walking actor into the new world under the start.
   step_once(&mut movement, &mut physics, &mut objects);
-  assert_eq!(objects.get_placements(player_id()), 0);
+  assert_eq!(objects.get_teleports(player_id()), 0);
   assert!(movement.get_walk().actor.is_some());
   assert!(player_position(&objects).distance(movement.get_feet()) < 1e-5);
   assert!(player_position(&objects).distance(start.position) < 2.0);

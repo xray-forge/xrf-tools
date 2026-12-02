@@ -50,7 +50,7 @@ fn reads_a_walking_actor_standing_still_on_the_ground_at_no_speed() {
   assert_eq!(reading.mode, "walk");
   assert!(!reading.is_noclip);
   assert_eq!(reading.stance, Some("standing"));
-  assert_eq!(reading.pace, Some("run"));
+  assert_eq!(reading.gait, Some("run"));
   assert_eq!(reading.is_on_ground, Some(true));
   assert!(reading.speed_m_per_s.is_some_and(|speed| speed < 1.0e-3), "{reading:?}");
   assert!(reading.speed_absent.is_none());
@@ -65,7 +65,7 @@ fn reads_a_walking_actor_running_forward_at_its_run_speed() {
   let run: f32 = walk.get_speed(walk.run);
 
   assert_eq!(reading.held, [MovementAction::Forward]);
-  assert_eq!(reading.pace, Some("run"));
+  assert_eq!(reading.gait, Some("run"));
   assert!(
     reading.speed_m_per_s.is_some_and(|speed| (speed - run).abs() < 0.05),
     "{reading:?} against {run} m/s"
@@ -81,7 +81,7 @@ fn reads_a_crouching_actor() {
   );
 
   assert_eq!(reading.stance, Some("crouching"));
-  assert_eq!(reading.pace, Some("crouch"));
+  assert_eq!(reading.gait, Some("crouch"));
   assert_eq!(reading.held, [MovementAction::Down]);
   assert_eq!(reading.is_on_ground, Some(true));
 }
@@ -102,13 +102,13 @@ fn stepped_on(
 }
 
 #[test]
-fn reads_flight_as_noclip_with_no_stance_pace_or_ground() {
+fn reads_flight_as_noclip_with_no_stance_gait_or_ground() {
   let mut stepper: LoopStepper<GameState> = stepped(state(), vec![press(MovementAction::Forward, true)], 10);
   let reading: GameMovementReading = read_next(&mut stepper, Vec::new());
 
   assert_eq!(reading.mode, "fly");
   assert!(reading.is_noclip);
-  assert_eq!((reading.stance, reading.pace, reading.is_on_ground), (None, None, None));
+  assert_eq!((reading.stance, reading.gait, reading.is_on_ground), (None, None, None));
   assert!(
     reading
       .speed_m_per_s
@@ -141,7 +141,7 @@ fn says_why_no_speed_is_read_from_one_frame_or_across_a_pose() {
   );
 
   assert_eq!(posed.speed_m_per_s, None);
-  assert_eq!(posed.speed_absent, Some(GameMovementReading::PLACED));
+  assert_eq!(posed.speed_absent, Some(GameMovementReading::TELEPORTED));
 }
 
 #[test]
@@ -154,11 +154,11 @@ fn writes_every_field_in_camel_case_null_where_it_does_not_apply() {
   assert_eq!(
     keys(&flying),
     [
+      "gait",
       "held",
       "isNoclip",
       "isOnGround",
       "mode",
-      "pace",
       "speedAbsent",
       "speedMPerS",
       "stance"
@@ -166,7 +166,7 @@ fn writes_every_field_in_camel_case_null_where_it_does_not_apply() {
   );
   assert_eq!(keys(&flying), keys(&walking));
   assert_eq!(flying["held"], json!([]), "a list is present though empty");
-  assert!(flying["stance"].is_null() && flying["pace"].is_null() && flying["isOnGround"].is_null());
+  assert!(flying["stance"].is_null() && flying["gait"].is_null() && flying["isOnGround"].is_null());
   assert_eq!(flying["speedMPerS"], 0.0);
   assert_eq!(walking["stance"], "standing");
 }

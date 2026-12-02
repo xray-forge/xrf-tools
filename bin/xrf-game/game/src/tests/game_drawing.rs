@@ -82,19 +82,19 @@ fn frame() -> LoopFrame<GameFrame> {
     position: Vec3::new(f32::from(u16::try_from(index).expect("it fits")), 0.0, 0.0),
     direction: Vec3::ZERO,
     holder: holder.map(ObjectId::of_index),
-    placements: 0,
+    teleports: 0,
   };
 
   LoopFrame {
     tick: 1,
     state: GameFrame {
       camera: MovementCamera::default(),
-      placements: 0,
+      teleports: 0,
       held: MovementInputState::default(),
       feet: FEET,
       mode: MovementMode::Fly,
       stance: WalkStance::Standing,
-      pace: None,
+      gait: None,
       ground: None,
       time_of_day: 0.0,
       elapsed: 0,

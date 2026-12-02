@@ -47,7 +47,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     position: Vec3::new(x, 0.0, 0.0),
     direction: Vec3::ZERO,
     holder: holder.map(ObjectId::of_index),
-    placements: 0,
+    teleports: 0,
   }
 }
 
@@ -57,12 +57,12 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
     tick,
     state: GameFrame {
       camera: MovementCamera::default(),
-      placements: 0,
+      teleports: 0,
       held: MovementInputState::default(),
       feet: Vec3::ZERO,
       mode: MovementMode::Fly,
       stance: WalkStance::Standing,
-      pace: None,
+      gait: None,
       ground: None,
       time_of_day: 0.0,
       elapsed: 0,

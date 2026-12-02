@@ -277,7 +277,7 @@ fn moves_with_each_field_of_the_movement() {
   assert_each_change_digests_apart(
     &base,
     &[
-      DigestChange::new("camera, with its heading and its placement", |movement| {
+      DigestChange::new("camera, with its heading and its teleport", |movement| {
         movement.apply(MovementCommand::SetCamera(MovementCamera::looking_at(
           Vec3::X,
           Vec3::ZERO,
@@ -292,8 +292,8 @@ fn moves_with_each_field_of_the_movement() {
       DigestChange::new("mode", |movement| {
         movement.apply(MovementCommand::ToggleMode);
       }),
-      // Stood where it stands: only the placement changes.
-      DigestChange::new("placement", |movement| {
+      // Stood where it stands: only the teleport changes.
+      DigestChange::new("teleport", |movement| {
         movement.apply(MovementCommand::SetCamera(start()));
       }),
       DigestChange::new("walk and strides, with the camera", |movement| {

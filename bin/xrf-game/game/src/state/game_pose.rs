@@ -11,7 +11,7 @@ pub struct GamePose {
   pub direction: Vec3,
   /// What holds it, a box or a creature, none for an object standing on its own.
   pub holder: Option<ObjectId>,
-  /// How many times it was placed rather than walked (`ObjectRegistry::get_placements`): a count that moved between
-  /// two frames says it was placed at this frame's place, not moved there.
-  pub placements: u64,
+  /// How many times it was teleported rather than moved (`ObjectRegistry::get_teleports`): a count that moved between
+  /// two frames says it was teleported to this frame's place, not moved there.
+  pub teleports: u64,
 }

@@ -39,10 +39,10 @@ use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_camera_reading::GameCameraReading;
-use crate::read::standing::game_standing::GameStanding;
-use crate::read::standing::game_standing_game::GameStandingGame;
-use crate::read::standing::game_standing_tools::GameStandingTools;
-use crate::read::standing::game_standing_view::GameStandingView;
+use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
+use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
+use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
+use crate::read::presentation_status::game_presentation_status_view::GamePresentationStatusView;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
@@ -159,12 +159,12 @@ pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
     tick,
     state: GameFrame {
       camera: MovementCamera::default(),
-      placements: 0,
+      teleports: 0,
       held: MovementInputState::default(),
       feet: Vec3::ZERO,
       mode: MovementMode::Fly,
       stance: WalkStance::Standing,
-      pace: None,
+      gait: None,
       ground: None,
       time_of_day: 9.0 * 3600.0,
       elapsed: tick * 10,
@@ -174,13 +174,13 @@ pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
   }
 }
 
-/// The running game's side of a standing: `zaton` made with seed 7, running, the cycle `w_clear1` asked, no frame
-/// yet, live and recording nothing.
-pub(crate) fn standing_game() -> GameStandingGame {
-  GameStandingGame {
+/// The running game's side of a presentation status: `zaton` made with seed 7, running, the cycle `w_clear1` asked,
+/// no frame yet, live and recording nothing.
+pub(crate) fn presentation_status_game() -> GamePresentationStatusGame {
+  GamePresentationStatusGame {
     level: String::from("zaton"),
     seed: 7,
-    pace: LoopPace::Running,
+    sim_state: LoopPace::Running,
     weather_cycle: Some(String::from("w_clear1")),
     latest: None,
     previous: None,
@@ -192,17 +192,17 @@ pub(crate) fn standing_game() -> GameStandingGame {
 
 /// Where the game stands with `game` running, or none, now: the view on the actor with no camera drawn yet, nothing
 /// drawn into it, the normal picture, tools mode off with nothing open, and the window's input playing.
-pub(crate) fn standing(game: Option<GameStandingGame>) -> GameStanding {
-  GameStanding {
+pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> GamePresentationStatus {
+  GamePresentationStatus {
     at: Instant::now(),
     game,
-    view: GameStandingView {
+    view: GamePresentationStatusView {
       followed: GameFollowed::Actor,
       camera: None,
       drawn: BTreeSet::new(),
       debug_view: GameDebugView::Final,
     },
-    tools: GameStandingTools::default(),
+    tools: GamePresentationStatusTools::default(),
     is_window_input: true,
   }
 }
@@ -289,7 +289,7 @@ pub(crate) fn silent_audio() -> AudioServer {
 pub(crate) const LEVEL: u8 = 108;
 
 /// The level the tests' spawn stands the player on: another than the one played, as a tree's spawn may put its actor,
-/// so the start's placement of the player is what puts it on the level played.
+/// so the start's teleport of the player is what puts it on the level played.
 pub(crate) const SPAWN_LEVEL: u8 = 12;
 
 /// How many stalkers stand in the field.
@@ -316,8 +316,8 @@ pub(crate) fn record(name: String, class: ClsId, position: Vec3, spawn_id: u16) 
 }
 
 /// A new game on a field of objects every 20 m along `+z` on one level, the player, whom the spawn stood on another,
-/// placed on it as a new game's start places it, flying at the origin looking along them, in a physics world holding
-/// nothing.
+/// teleported to it as a new game's start teleports it, flying at the origin looking along them, in a physics world
+/// holding nothing.
 pub(crate) fn state() -> GameState {
   state_on(
     PhysicsWorld::new().expect("a world"),
@@ -387,7 +387,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     hooks: AlifeHooks::of_defaults().expect("A-Life's hooks"),
   };
 
-  assert!(state.place_player(), "the player's record");
+  assert!(state.teleport_player(), "the player's record");
 
   state
 }

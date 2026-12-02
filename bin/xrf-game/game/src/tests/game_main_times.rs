@@ -147,14 +147,14 @@ fn records_a_build_by_its_whole_time_the_games_side_and_the_layers_own_parts() {
 }
 
 #[test]
-fn says_the_iterations_mean_and_worst_the_builds_mean_and_the_wakes_in_one_readout_line() {
+fn says_the_iterations_mean_and_worst_the_builds_mean_and_the_wakeups_in_one_readout_line() {
   assert_eq!(
     measured().create_readout_line(),
-    "Main  0.40 ms · worst  0.40 ms · build  0.90 ms ·    2 wakes/s"
+    "Main  0.40 ms · worst  0.40 ms · build  0.90 ms ·    2 wakeups/s"
   );
   assert_eq!(
     GameMainTimes::default().create_readout_line(),
-    "Main     - ms · worst     - ms · build     - ms ·    - wakes/s",
+    "Main     - ms · worst     - ms · build     - ms ·    - wakeups/s",
     "a dash in each field before a second ran, the line as wide"
   );
 }

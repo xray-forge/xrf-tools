@@ -7,8 +7,8 @@ use xrf_renderer::{RenderAntialiasing, RenderFrameReport};
 
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::game_camera_reading::GameCameraReading;
-use crate::read::standing::game_standing::GameStanding;
-use crate::read::standing::game_standing_game::GameStandingGame;
+use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
+use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::state::game_frame::GameFrame;
 use crate::time::game_clock::GameClock;
@@ -16,10 +16,10 @@ use crate::time::game_clock::GameClock;
 /// What a screenshot shows and where the game stood as it was asked, written into its file as one JSON text and
 /// answered to the bridge's capture, by the rules every reading holds: camelCase, a value not known `null` and
 /// present, why it is absent a named `...Absent` text beside it, and every number naming its unit or plainly a count,
-/// an id or a tick. Rendered from where the game stands (`GameStanding`), read on the main thread as the shot is asked,
-/// never of the loop, so a shot paused, flying or replaying is marked as it stands, in the fields the status read and
-/// the readout read too; its tick, day and elapsed time are the loop's latest frame's. No path and no user name, so
-/// the recording's file is left out.
+/// an id or a tick. Rendered from where the game stands (`GamePresentationStatus`), read on the main thread as the shot
+/// is asked, never of the loop, so a shot paused, flying or replaying is marked as it stands, in the fields the status
+/// read and the readout read too; its tick, day and elapsed time are the loop's latest frame's. No path and no user
+/// name, so the recording's file is left out.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameScreenshotMetadata {
@@ -85,32 +85,36 @@ impl GameScreenshotMetadata {
   /// Why the frame's fields are null.
   const NO_FRAME_REPORT: &'static str = "the renderer reported no frame yet";
 
-  /// What a shot of `kind` shows, with the renderer's latest frame `report`, and where the game stands, `standing`, as
+  /// What a shot of `kind` shows, with the renderer's latest frame `report`, and where the game stands, `status`, as
   /// the shot was asked.
-  pub(crate) fn of(standing: &GameStanding, report: Option<&RenderFrameReport>, kind: GameScreenshotKind) -> Self {
-    let game: Option<&GameStandingGame> = standing.game.as_ref();
-    let frame: Option<&GameFrame> = standing.get_latest().map(|latest| &latest.state);
+  pub(crate) fn of(
+    status: &GamePresentationStatus,
+    report: Option<&RenderFrameReport>,
+    kind: GameScreenshotKind,
+  ) -> Self {
+    let game: Option<&GamePresentationStatusGame> = status.game.as_ref();
+    let frame: Option<&GameFrame> = status.get_latest().map(|latest| &latest.state);
 
     Self {
       kind: kind.get_name(),
       level: game.map(|game| game.level.clone()),
       taken_at_utc: LogTimestamp::of_system_time(SystemTime::now()).to_string(),
       game_absent: game.is_none().then_some(GameConsoleState::NO_GAME),
-      tick: standing.get_latest().map(|latest| latest.tick),
+      tick: status.get_latest().map(|latest| latest.tick),
       time_of_day: frame.map(|frame| GameClock::format_time_of_day(frame.time_of_day)),
       time_of_day_s: frame.map(|frame| frame.time_of_day),
       time_factor: frame.map(|frame| frame.time_factor),
-      game_elapsed_ms: game.and_then(GameStandingGame::get_elapsed_ms),
+      game_elapsed_ms: game.and_then(GamePresentationStatusGame::get_elapsed_ms),
       seed: game.map(|game| game.seed),
-      is_paused: standing.get_pace().map(LoopPace::is_paused),
+      is_paused: status.get_sim_state().map(LoopPace::is_paused),
       is_replaying: game.map(|game| game.is_replaying),
       weather_cycle: game.and_then(|game| game.weather_cycle.clone()),
-      view: standing.view.followed.get_name(),
-      camera: standing.view.camera.as_ref().map(GameCameraReading::of),
+      view: status.view.followed.get_name(),
+      camera: status.view.camera.as_ref().map(GameCameraReading::of),
       is_developer_layer_shown: kind.is_tools(),
-      drawn: standing.view.drawn.iter().map(|kind| kind.get_name()).collect(),
+      drawn: status.view.drawn.iter().map(|kind| kind.get_name()).collect(),
       is_drawn_shown: kind.is_tools(),
-      debug_view: standing.view.debug_view.get_name(),
+      debug_view: status.view.debug_view.get_name(),
       drawn_width_px: report.map(|report| report.width),
       drawn_height_px: report.map(|report| report.height),
       render_width_px: report.map(|report| report.render_width),

@@ -36,10 +36,10 @@ use crate::read::game_status_measured::GameStatusMeasured;
 use crate::read::game_status_reading::GameStatusReading;
 use crate::read::game_status_shown::GameStatusShown;
 use crate::read::movement::game_movement_reading::GameMovementReading;
-use crate::read::standing::game_standing::GameStanding;
-use crate::read::standing::game_standing_game::GameStandingGame;
-use crate::read::standing::game_standing_tools::GameStandingTools;
-use crate::read::standing::game_standing_view::GameStandingView;
+use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
+use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
+use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
+use crate::read::presentation_status::game_presentation_status_view::GamePresentationStatusView;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
@@ -47,7 +47,9 @@ use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{CommandCount, LEVEL, create_lent, latest_frame, record, standing, standing_game, state};
+use crate::tests::fixtures::{
+  CommandCount, LEVEL, create_lent, latest_frame, presentation_status, presentation_status_game, record, state,
+};
 use crate::timing::game_main_lap::GameMainLap;
 use crate::timing::game_main_part::GameMainPart;
 use crate::timing::game_main_times::GameMainTimes;
@@ -67,10 +69,11 @@ fn start(state: GameState) -> GameLoop<GameState> {
   GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, LoopSession::default()).expect("the loop starts")
 }
 
-/// What presentation shows with `standing`, no memory read, no tick times and nothing timed on the main thread.
-fn show(standing: GameStanding) -> GameStatusShown {
+/// What presentation shows with `presentation_status`, no memory read, no tick times and nothing timed on the main
+/// thread.
+fn show(presentation_status: GamePresentationStatus) -> GameStatusShown {
   GameStatusShown {
-    standing,
+    presentation_status,
     measured: GameStatusMeasured::default(),
   }
 }
@@ -79,15 +82,15 @@ fn show(standing: GameStanding) -> GameStatusShown {
 /// nothing drawn, the normal picture, the tools off, no memory read, no tick times and nothing timed on the main
 /// thread.
 fn show_nothing() -> GameStatusShown {
-  show(standing(Some(standing_game())))
+  show(presentation_status(Some(presentation_status_game())))
 }
 
 /// What presentation shows with the view following `followed` as it stood at `at`, the rest as `show_nothing`.
 fn show_followed(followed: GameFollowed, at: Instant) -> GameStatusShown {
   let mut shown: GameStatusShown = show_nothing();
 
-  shown.standing.at = at;
-  shown.standing.view.followed = followed;
+  shown.presentation_status.at = at;
+  shown.presentation_status.view.followed = followed;
   shown
 }
 
@@ -97,16 +100,16 @@ fn show_followed(followed: GameFollowed, at: Instant) -> GameStatusShown {
 fn show_everything_known(viewpoint: &GameViewpoint) -> GameStatusShown {
   let mut shown: GameStatusShown = show_followed(viewpoint.get_followed(), Instant::now());
 
-  shown.standing.game = Some(GameStandingGame {
-    pace: LoopPace::Stepping {
+  shown.presentation_status.game = Some(GamePresentationStatusGame {
+    sim_state: LoopPace::Stepping {
       until: 4300,
       holds: vec![GamePauseReason::DEVELOPER],
     },
     latest: Some(Arc::new(latest_frame(4210))),
     record_path: Some(PathBuf::from("session.jsonl")),
-    ..standing_game()
+    ..presentation_status_game()
   });
-  shown.standing.tools = GameStandingTools {
+  shown.presentation_status.tools = GamePresentationStatusTools {
     is_on: true,
     panels: BTreeSet::from([DeveloperPanelKind::Inspector]),
     inspected: ObjectId::of_raw(3),
@@ -370,19 +373,19 @@ fn answers_the_status_read_with_the_level_tick_and_camera() {
 }
 
 #[test]
-fn answers_the_status_read_with_the_pace_running_paused_by_each_hold_and_stepping_to_its_tick() {
+fn answers_the_status_read_with_the_sim_state_running_paused_by_each_reason_and_stepping_to_its_tick() {
   let game: GameLoop<GameState> = start(state());
   let menu: LoopPauseReason = LoopPauseReason::new("menu");
-  let read_pace = |pace: LoopPace| {
+  let read_sim_state = |sim_state: LoopPace| {
     let mut shown: GameStatusShown = show_nothing();
 
-    shown.standing.game.as_mut().expect("a game").pace = pace;
-    read_status(&game, &shown)["pace"].clone()
+    shown.presentation_status.game.as_mut().expect("a game").sim_state = sim_state;
+    read_status(&game, &shown)["simState"].clone()
   };
 
   assert_eq!(
-    read_pace(LoopPace::Running),
-    json!({ "kind": "running", "holds": [], "untilTick": null })
+    read_sim_state(LoopPace::Running),
+    json!({ "kind": "running", "pauseReasons": [], "untilTick": null })
   );
 
   for holds in [
@@ -393,32 +396,32 @@ fn answers_the_status_read_with_the_pace_running_paused_by_each_hold_and_steppin
     let names: Vec<&str> = holds.iter().map(LoopPauseReason::get_name).collect();
 
     assert_eq!(
-      read_pace(LoopPace::Paused { tick: 597, holds }),
-      json!({ "kind": "paused", "holds": names, "untilTick": null }),
-      "each hold named, in the order taken"
+      read_sim_state(LoopPace::Paused { tick: 597, holds }),
+      json!({ "kind": "paused", "pauseReasons": names, "untilTick": null }),
+      "each pause reason named, in the order taken"
     );
   }
 
   assert_eq!(
-    read_pace(LoopPace::Stepping {
+    read_sim_state(LoopPace::Stepping {
       until: 4300,
       holds: vec![GamePauseReason::DEVELOPER],
     }),
-    json!({ "kind": "stepping", "holds": ["developer"], "untilTick": 4300 })
+    json!({ "kind": "stepping", "pauseReasons": ["developer"], "untilTick": 4300 })
   );
 }
 
 #[test]
-fn answers_the_status_read_with_the_pace_the_loop_published_running_paused_and_stepping() {
+fn answers_the_status_read_with_the_sim_state_the_loop_published_running_paused_and_stepping() {
   let game: GameLoop<GameState> = start(state());
-  let read_with_pace = || {
+  let read_with_sim_state = || {
     let mut shown: GameStatusShown = show_nothing();
 
-    shown.standing.game.as_mut().expect("a game").pace = game.get_feed().get_pace();
-    read_status(&game, &shown)["pace"].clone()
+    shown.presentation_status.game.as_mut().expect("a game").sim_state = game.get_feed().get_pace();
+    read_status(&game, &shown)["simState"].clone()
   };
 
-  assert_eq!(read_with_pace()["kind"], "running");
+  assert_eq!(read_with_sim_state()["kind"], "running");
 
   game
     .pause(GamePauseReason::DEVELOPER)
@@ -426,8 +429,8 @@ fn answers_the_status_read_with_the_pace_the_loop_published_running_paused_and_s
     .expect("the loop takes the pause");
 
   assert_eq!(
-    read_with_pace(),
-    json!({ "kind": "paused", "holds": ["developer"], "untilTick": null })
+    read_with_sim_state(),
+    json!({ "kind": "paused", "pauseReasons": ["developer"], "untilTick": null })
   );
 
   // Ten seconds of ticks, so the read meets the step still running.
@@ -438,8 +441,8 @@ fn answers_the_status_read_with_the_pace_the_loop_published_running_paused_and_s
     .until;
 
   assert_eq!(
-    read_with_pace(),
-    json!({ "kind": "stepping", "holds": ["developer"], "untilTick": until })
+    read_with_sim_state(),
+    json!({ "kind": "stepping", "pauseReasons": ["developer"], "untilTick": until })
   );
 }
 
@@ -501,45 +504,49 @@ fn assembles_the_status_reads_presentation_for_a_status_read_alone() {
 /// Where the game stands with every fact a renderer shows known: paused by the developer at tick 4210, the latest frame
 /// of that tick, a free camera flying at (1, 2, 3), squads drawn, a debug view shown, tools mode on with the weather
 /// panel and the inspector open on object 3, the drawer open, the window's input off, the session recorded.
-fn stand_everything() -> GameStanding {
+fn stand_everything() -> GamePresentationStatus {
   let camera: MovementCamera = MovementCamera::facing(Vec3::new(1.0, 2.0, 3.0), MovementHeading::default());
-  let mut standing: GameStanding = standing(Some(GameStandingGame {
-    pace: LoopPace::Paused {
+  let mut presentation: GamePresentationStatus = presentation_status(Some(GamePresentationStatusGame {
+    sim_state: LoopPace::Paused {
       tick: 4210,
       holds: vec![GamePauseReason::DEVELOPER],
     },
     latest: Some(Arc::new(latest_frame(4210))),
     record_path: Some(PathBuf::from("session.jsonl")),
-    ..standing_game()
+    ..presentation_status_game()
   }));
 
-  standing.view = GameStandingView {
-    followed: GameFollowed::FreeCamera(GameFreeFlight::new(camera, standing.at)),
+  presentation.view = GamePresentationStatusView {
+    followed: GameFollowed::FreeCamera(GameFreeFlight::new(camera, presentation.at)),
     camera: Some(camera),
     drawn: BTreeSet::from([GameDrawKind::Squads]),
     debug_view: GameDebugView::AiLinks,
   };
-  standing.tools = GameStandingTools {
+  presentation.tools = GamePresentationStatusTools {
     is_on: true,
     panels: BTreeSet::from([DeveloperPanelKind::Weather, DeveloperPanelKind::Inspector]),
     inspected: ObjectId::of_raw(3),
     is_drawer_open: true,
   };
-  standing.is_window_input = false;
-  standing
+  presentation.is_window_input = false;
+  presentation
 }
 
-/// One standing rendered three ways: where two renderers name a fact, they name it alike. The status's tick, day and
-/// actor's camera are the loop's own read, apart from the standing, so they are not compared.
+/// One presentation status rendered three ways: where two renderers name a fact, they name it alike. The status's
+/// tick, day and actor's camera are the loop's own read, apart from the presentation status, so they are not compared.
 #[test]
-fn renders_one_standing_alike_in_the_status_read_a_captures_metadata_and_the_readout() {
+fn renders_one_presentation_status_alike_in_the_status_read_a_captures_metadata_and_the_readout() {
   let game: GameLoop<GameState> = start(state());
-  let standing: GameStanding = stand_everything();
-  let status: Value = read_status(&game, &show(standing.clone()));
-  let metadata: Value = serde_json::to_value(GameScreenshotMetadata::of(&standing, None, GameScreenshotKind::Tools))
-    .expect("the metadata as JSON");
-  let frame: Vec<String> = GameReadoutLines::create_frame_lines(&standing);
-  let camera: Vec<String> = GameReadoutLines::create_camera_lines(&standing);
+  let presentation: GamePresentationStatus = stand_everything();
+  let status: Value = read_status(&game, &show(presentation.clone()));
+  let metadata: Value = serde_json::to_value(GameScreenshotMetadata::of(
+    &presentation,
+    None,
+    GameScreenshotKind::Tools,
+  ))
+  .expect("the metadata as JSON");
+  let frame: Vec<String> = GameReadoutLines::create_frame_lines(&presentation);
+  let camera: Vec<String> = GameReadoutLines::create_camera_lines(&presentation);
 
   for field in [
     "level",
@@ -555,8 +562,8 @@ fn renders_one_standing_alike_in_the_status_read_a_captures_metadata_and_the_rea
     assert!(!status[field].is_null(), "{field} known");
   }
 
-  // The pace: paused in each, the readout's tick the metadata's, the latest frame's.
-  assert_eq!(status["pace"]["kind"], "paused");
+  // The simulation state: paused in each, the readout's tick the metadata's, the latest frame's.
+  assert_eq!(status["simState"]["kind"], "paused");
   assert_eq!(metadata["isPaused"], true);
   assert_eq!(metadata["tick"], 4210);
   assert_eq!(frame[0], "Tick 4210 · paused");
@@ -585,7 +592,7 @@ fn renders_one_standing_alike_in_the_status_read_a_captures_metadata_and_the_rea
     )
   );
 
-  // What the status alone names of the standing.
+  // What the status alone names of the presentation status.
   assert_eq!(status["windowInput"], "off");
   assert_eq!(
     status["tools"],
@@ -598,15 +605,18 @@ fn renders_one_standing_alike_in_the_status_read_a_captures_metadata_and_the_rea
 fn stands_the_inspected_object_only_while_the_inspector_shows_it() {
   let mut panels: GamePanels = GamePanels::default();
 
-  assert_eq!(GameStandingTools::read(&panels), GameStandingTools::default());
+  assert_eq!(
+    GamePresentationStatusTools::read(&panels),
+    GamePresentationStatusTools::default()
+  );
 
   panels.inspect(ObjectId::of_raw(3).expect("an id"));
   panels.set_tools(true);
   panels.set_drawer_open(true);
 
   assert_eq!(
-    GameStandingTools::read(&panels),
-    GameStandingTools {
+    GamePresentationStatusTools::read(&panels),
+    GamePresentationStatusTools {
       is_on: true,
       panels: BTreeSet::from([DeveloperPanelKind::Inspector]),
       inspected: ObjectId::of_raw(3),
@@ -617,7 +627,7 @@ fn stands_the_inspected_object_only_while_the_inspector_shows_it() {
   panels.shut(DeveloperPanelKind::Inspector);
 
   assert_eq!(
-    GameStandingTools::read(&panels).inspected,
+    GamePresentationStatusTools::read(&panels).inspected,
     None,
     "nothing is inspected while the inspector is shut"
   );
@@ -640,13 +650,14 @@ fn reads_and_renders_where_the_game_stands_sending_a_recorded_session_nothing() 
   .expect("the loop starts");
   let mut shown: GameStatusShown = show(stand_everything());
 
-  shown.standing.game.as_mut().expect("a game").pace = game.get_feed().get_pace();
+  shown.presentation_status.game.as_mut().expect("a game").sim_state = game.get_feed().get_pace();
 
   let tick: u64 = read_status(&game, &shown)["tick"].as_u64().expect("a tick");
-  let _metadata: GameScreenshotMetadata = GameScreenshotMetadata::of(&shown.standing, None, GameScreenshotKind::Clean);
-  let _lines: Vec<String> = GameReadoutLines::create_frame_lines(&shown.standing)
+  let _metadata: GameScreenshotMetadata =
+    GameScreenshotMetadata::of(&shown.presentation_status, None, GameScreenshotKind::Clean);
+  let _lines: Vec<String> = GameReadoutLines::create_frame_lines(&shown.presentation_status)
     .into_iter()
-    .chain(GameReadoutLines::create_camera_lines(&shown.standing))
+    .chain(GameReadoutLines::create_camera_lines(&shown.presentation_status))
     .collect();
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -672,9 +683,9 @@ fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
 
   let mut shown: GameStatusShown = show_followed(viewpoint.get_followed(), now);
 
-  shown.standing.is_window_input = false;
-  shown.standing.view.drawn = BTreeSet::from([GameDrawKind::Switch, GameDrawKind::Squads]);
-  shown.standing.view.debug_view = GameDebugView::AiLinks;
+  shown.presentation_status.is_window_input = false;
+  shown.presentation_status.view.drawn = BTreeSet::from([GameDrawKind::Switch, GameDrawKind::Squads]);
+  shown.presentation_status.view.debug_view = GameDebugView::AiLinks;
   shown.measured.memory = GameMemoryReading {
     committed_bytes: Some(1_800_000_000),
     working_set_bytes: Some(1_200_000_000),
@@ -764,9 +775,9 @@ fn answers_the_status_read_with_the_main_threads_times_by_span_in_microseconds_a
   assert_eq!(names("builds"), ["build", "game side", "egui run", "tessellation"]);
 
   // Two iterations over a window of two seconds or a little more.
-  let wakes: f64 = main["wakesPerS"].as_f64().expect("a rate once a window ended");
+  let wakeups: f64 = main["wakeupsPerS"].as_f64().expect("a rate once a window ended");
 
-  assert!(wakes > 0.9 && wakes <= 1.0, "{wakes}");
+  assert!(wakeups > 0.9 && wakeups <= 1.0, "{wakeups}");
 
   for figure in ["lastUs", "meanUs", "worstUs"] {
     assert!(main["spans"][0][figure].is_number(), "{figure} of {main}");
@@ -1168,12 +1179,12 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
 
   assert_eq!(list_keys(&known_status), list_keys(&unknown));
 
-  for block in ["pace", "tools", "recording"] {
+  for block in ["simState", "tools", "recording"] {
     assert_eq!(list_keys(&known_status[block]), list_keys(&unknown[block]), "{block}");
   }
 
   assert!(
-    unknown["pace"]["untilTick"].is_null()
+    unknown["simState"]["untilTick"].is_null()
       && unknown["tools"]["inspectedId"].is_null()
       && unknown["recording"]["recordPath"].is_null()
       && unknown["recording"]["replayPath"].is_null()
@@ -1197,12 +1208,16 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
     "present and null in flight and with one frame: {known_status}"
   );
   assert_eq!(known_status["movement"]["speedAbsent"], GameMovementReading::ONE_FRAME);
-  assert_eq!(unknown["pace"]["holds"], json!([]), "a list is present though empty");
+  assert_eq!(
+    unknown["simState"]["pauseReasons"],
+    json!([]),
+    "a list is present though empty"
+  );
   assert_eq!(unknown["tools"]["panels"], json!([]), "a list is present though empty");
 
   let mut uncycled: GameStatusShown = show_nothing();
 
-  if let Some(game) = &mut uncycled.standing.game {
+  if let Some(game) = &mut uncycled.presentation_status.game {
     game.weather_cycle = None;
   }
 
@@ -1254,7 +1269,7 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
     Some(4),
     "listed though untimed"
   );
-  assert!(unread["main"]["wakesPerS"].is_null() && unread["main"]["buildsPerS"].is_null());
+  assert!(unread["main"]["wakeupsPerS"].is_null() && unread["main"]["buildsPerS"].is_null());
   assert!(unread["main"]["spans"][0]["lastUs"].is_null());
   assert!(
     unread["memory"]["workingSetBytes"].is_null(),
@@ -1347,8 +1362,8 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
   };
 
   // Two frames, so the movement's speed is a number.
-  if let Some(standing) = &mut shown.standing.game {
-    standing.previous = Some(Arc::new(latest_frame(4209)));
+  if let Some(running) = &mut shown.presentation_status.game {
+    running.previous = Some(Arc::new(latest_frame(4209)));
   }
 
   let status: Value = read_status(&game, &shown);
