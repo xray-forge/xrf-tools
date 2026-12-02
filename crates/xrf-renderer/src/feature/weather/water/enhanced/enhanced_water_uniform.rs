@@ -35,7 +35,7 @@ pub(crate) struct EnhancedWaterUniform {
   /// where they trace what the screen misses; none where they do not.
   pub trace_distance: f32,
   /// Frames a pixel the screen does not answer waits between its rays, the history held between, and the frame's count.
-  pub trace_turns: u32,
+  pub trace_interleave: u32,
   pub trace_frame: u32,
   /// How many times its turns a still, dim reflection waits, one for as often as any.
   pub dim_turns: u32,
@@ -93,7 +93,7 @@ impl EnhancedWaterUniform {
       rain,
       variation: settings.variation,
       trace_distance: trace.distance,
-      trace_turns: trace.turns,
+      trace_interleave: trace.turns,
       trace_frame: trace.frame,
       dim_turns: trace.dim_turns.max(1),
       march_steps: trace.march_steps.max(1),

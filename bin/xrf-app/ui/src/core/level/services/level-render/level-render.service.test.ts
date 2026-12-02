@@ -23,7 +23,7 @@ import {
   ERenderTextureFiltering,
   ERenderTextureGroup,
   ERenderViewportEvent,
-  RENDER_DEFAULT_PERIODIC_BUDGET,
+  RENDER_DEFAULT_TIME_SLICE_BUDGET,
   RenderFrameReport,
   RenderLevelHit,
 } from "@xrf/ipc/types/xrf-renderer";
@@ -146,7 +146,7 @@ describe("LevelRenderService", () => {
           gpu: null,
           graph: DEFAULT_RENDER_GRAPH_SETTINGS,
           isGpuTimed: false,
-          periodicBudget: RENDER_DEFAULT_PERIODIC_BUDGET,
+          timeSliceBudget: RENDER_DEFAULT_TIME_SLICE_BUDGET,
           textureFiltering: ERenderTextureFiltering.ANISOTROPIC16,
           textureLod: 0,
         },

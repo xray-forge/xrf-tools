@@ -5,8 +5,8 @@ use xrf_math::glam::Vec4;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::frame::periodic::periodic_job::PeriodicJob;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
+use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::lights::atlas::level_light_shadows::{
@@ -22,7 +22,7 @@ impl LevelLightShadows {
   /// Offers `scheduler` the faces wanting a draw this frame, the nearest lights' first, each once however many views
   /// asked for it, by their texels: one holding nothing yet or changed under within `STALE_WAIT_MOST` frames, one
   /// swaying within `SWAY_WAIT_MOST`, one its light carried at once.
-  pub(crate) fn finish(&mut self, scheduler: &mut PeriodicScheduler) {
+  pub(crate) fn finish(&mut self, scheduler: &mut TimeSliceScheduler) {
     self.candidates.sort_by(|a, b| {
       (a.order.is_away, a.order.is_current)
         .cmp(&(b.order.is_away, b.order.is_current))
@@ -44,10 +44,10 @@ impl LevelLightShadows {
         continue;
       };
       let texels: f32 = (state.tile.size as f32).powi(2);
-      let job: PeriodicJob = if wait_most == 0 {
-        PeriodicJob::new_now(&FACE_PASSES, FACE_SEED, texels)
+      let job: TimeSliceJob = if wait_most == 0 {
+        TimeSliceJob::new_now(&FACE_PASSES, FACE_SEED, texels)
       } else {
-        PeriodicJob::new_waiting(&FACE_PASSES, FACE_SEED, texels, state.waited, wait_most)
+        TimeSliceJob::new_waiting(&FACE_PASSES, FACE_SEED, texels, state.waited, wait_most)
       };
 
       self.queue.push(FaceOffer {
@@ -65,7 +65,7 @@ impl LevelLightShadows {
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    scheduler: &PeriodicScheduler,
+    scheduler: &TimeSliceScheduler,
   ) {
     let scene = frame.scene;
     let contents: usize = scene.get_contents();

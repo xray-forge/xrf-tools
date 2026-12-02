@@ -74,7 +74,7 @@ fn read(pass: &str, texture: &str) -> JitteredRead {
 /// meter's, nor anything of a view that resolves nothing.
 #[test]
 fn finds_the_reads_of_the_jittered_frame_after_a_resolve() {
-  let (view, unresolved): (GraphOwner, GraphOwner) = (GraphOwner::Part(1), GraphOwner::Part(2));
+  let (view, unresolved): (GraphOwner, GraphOwner) = (GraphOwner::View(1), GraphOwner::View(2));
   let report: GraphReport = report(
     vec![
       jittered("frame", view),
@@ -109,7 +109,7 @@ fn finds_the_reads_of_the_jittered_frame_after_a_resolve() {
 /// which show them as drawn: allowed as the gathered ones are, while the frame drawn before the resolve is still found.
 #[test]
 fn allows_the_present_the_raw_traced_targets_of_ray_reconstruction() {
-  let view: GraphOwner = GraphOwner::Part(1);
+  let view: GraphOwner = GraphOwner::View(1);
   let report: GraphReport = report(
     vec![
       jittered("frame", view),
@@ -137,7 +137,7 @@ fn allows_the_present_the_raw_traced_targets_of_ray_reconstruction() {
 /// reads it as one of its allowed targets, while any other pass after the resolve reading it is still found.
 #[test]
 fn allows_the_present_the_engines_bloom_built_before_the_resolve() {
-  let view: GraphOwner = GraphOwner::Part(1);
+  let view: GraphOwner = GraphOwner::View(1);
   let report: GraphReport = report(
     vec![
       jittered("frame", view),
@@ -167,7 +167,7 @@ fn allows_the_present_the_engines_bloom_built_before_the_resolve() {
 /// they draw anew left unjittered for the present's outline.
 #[test]
 fn allows_the_helper_marks_the_depth_they_are_tested_against() {
-  let view: GraphOwner = GraphOwner::Part(1);
+  let view: GraphOwner = GraphOwner::View(1);
   let report: GraphReport = report(
     vec![
       jittered("depth", view),
@@ -194,7 +194,7 @@ fn allows_the_helper_marks_the_depth_they_are_tested_against() {
 /// A view with no resolve, drawn and shown as it is, has no reads to find.
 #[test]
 fn finds_nothing_in_a_frame_never_resolved() {
-  let view: GraphOwner = GraphOwner::Part(1);
+  let view: GraphOwner = GraphOwner::View(1);
   let report: GraphReport = report(
     vec![jittered("frame", view)],
     vec![
@@ -207,20 +207,20 @@ fn finds_nothing_in_a_frame_never_resolved() {
   assert!(JitterGuard::list_jittered_reads(&report).is_empty());
 }
 
-/// An overhead map the view draws before its resolve from nothing jittered, as the rain shadow map, is not found when a
+/// A top-down map the view draws before its resolve from nothing jittered, as the rain shadow map, is not found when a
 /// pass after the resolve reads it.
 #[test]
-fn finds_nothing_of_an_overhead_map_drawn_before_the_resolve() {
-  let view: GraphOwner = GraphOwner::Part(1);
+fn finds_nothing_of_a_top_down_map_drawn_before_the_resolve() {
+  let view: GraphOwner = GraphOwner::View(1);
   let report: GraphReport = report(
     vec![
       jittered("frame", view),
       texture("rain shadow map", view),
-      texture("overhead depth", view),
+      texture("top-down depth", view),
       texture("resolved", view),
     ],
     vec![
-      raster(pass("overhead depth", view, &[], &[2])),
+      raster(pass("top-down depth", view, &[], &[2])),
       raster(pass("rain shadow map", view, &[2], &[1])),
       raster(pass("opaque", view, &[1], &[0])),
       tagged(pass("temporal", view, &[0], &[3]), &[JitterGuard::RESOLVES]),
@@ -235,7 +235,7 @@ fn finds_nothing_of_an_overhead_map_drawn_before_the_resolve() {
 /// the resolve.
 #[test]
 fn finds_what_a_compute_pass_wrote_from_the_jittered_frame() {
-  let view: GraphOwner = GraphOwner::Part(1);
+  let view: GraphOwner = GraphOwner::View(1);
   let report: GraphReport = report(
     vec![
       jittered("depth", view),
@@ -258,7 +258,7 @@ fn finds_what_a_compute_pass_wrote_from_the_jittered_frame() {
 /// A raster pass drawing into a jittered target and another texture makes the other jittered, as one rasterisation.
 #[test]
 fn finds_what_a_raster_pass_drew_beside_a_jittered_target() {
-  let view: GraphOwner = GraphOwner::Part(1);
+  let view: GraphOwner = GraphOwner::View(1);
   let report: GraphReport = report(
     vec![
       jittered("scene", view),
@@ -281,7 +281,7 @@ fn finds_what_a_raster_pass_drew_beside_a_jittered_target() {
 /// What the resolve writes is not found when read after it, though the resolve read the jittered frame.
 #[test]
 fn finds_nothing_of_what_the_resolve_wrote() {
-  let view: GraphOwner = GraphOwner::Part(1);
+  let view: GraphOwner = GraphOwner::View(1);
   let report: GraphReport = report(
     vec![jittered("frame", view), texture("resolved", view)],
     vec![
@@ -296,7 +296,7 @@ fn finds_nothing_of_what_the_resolve_wrote() {
 /// A read after the resolve that its pass is tagged with is not found, and the same read untagged is.
 #[test]
 fn finds_a_read_after_the_resolve_unless_its_pass_is_tagged_with_it() {
-  let view: GraphOwner = GraphOwner::Part(1);
+  let view: GraphOwner = GraphOwner::View(1);
   let report: GraphReport = report(
     vec![jittered("depth", view), texture("resolved", view)],
     vec![

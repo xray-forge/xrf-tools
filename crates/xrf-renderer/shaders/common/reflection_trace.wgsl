@@ -194,7 +194,7 @@ fn ray_walk(pyramid: texture_2d<f32>, marks: texture_2d<f32>, are_plants_met: bo
         if (are_plants_met) {
           let texel: vec2<i32> = clamp(vec2<i32>(at), vec2<i32>(0), vec2<i32>(textureDimensions(marks)) - 1);
 
-          if (has_mark(textureLoad(marks, texel, 0).a, MARK_PLANT)) {
+          if (has_gbuffer_flag(textureLoad(marks, texel, 0).a, GBUFFER_FLAG_PLANT)) {
             return RayWalk(vec3<f32>(position.xy, surface), true, END_MET_THICK, behind);
           }
         }

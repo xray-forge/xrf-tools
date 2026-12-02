@@ -3,12 +3,12 @@ use xrf_math::glam::{Mat4, Vec4};
 
 use crate::contract::feature::image::display::render_image_corrections::RenderImageCorrections;
 use crate::contract::feature::tracing::render_reflection_mode::RenderReflectionMode;
-use crate::contract::feature::tracing::render_reflection_probe::RenderReflectionProbe;
+use crate::contract::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
 use crate::contract::feature::tracing::render_reflection_settings::RenderReflectionSettings;
 use crate::contract::feature::tracing::render_trace_size::RenderTraceSize;
 use crate::contract::view::output::render_debug_view::RenderDebugView;
 use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::feature::image::exposure::reading::exposure_decisions::ExposureDecisions;
+use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::present::present_frame::PresentFrame;
 use crate::feature::image::present::present_uniform::PresentUniform;
 use crate::feature::tracing::reflections::history::reflection_history::ReflectionHistory;
@@ -136,7 +136,7 @@ fn blends_reflections_in_only_where_traced() {
   let vanilla: RenderLighting = lighting_of(XrayEngine::Vanilla);
   let ultra: RenderViewOptions = options_with(RenderReflectionSettings {
     trace_size: RenderTraceSize::Full,
-    probe: RenderReflectionProbe::Fine,
+    probe: RenderReflectionProbeResolution::R512,
     ..enhanced()
   });
 
@@ -264,12 +264,12 @@ fn writes_the_settings_the_trace_reads() {
   assert_eq!(high.has_source, 1.0);
   assert_eq!(high.distance, 150.0);
   assert_eq!(high.is_traced, 0.0, "tracing is opted into");
-  assert_eq!(high.trace_turns, 2);
+  assert_eq!(high.trace_interleave, 2);
 
   let ultra_settings: RenderReflectionSettings = RenderReflectionSettings {
     intensity: 3.0,
     trace_size: RenderTraceSize::Full,
-    probe: RenderReflectionProbe::Fine,
+    probe: RenderReflectionProbeResolution::R512,
     is_traced: true,
     trace_interval: 1,
     ..enhanced()
@@ -287,7 +287,7 @@ fn writes_the_settings_the_trace_reads() {
   assert_eq!(ultra.ratio, 1.0);
   assert_eq!(ultra.has_history, 0.0);
   assert_eq!(ultra.has_source, 0.0);
-  assert_eq!((ultra.is_traced, ultra.trace_turns), (1.0, 1));
+  assert_eq!((ultra.is_traced, ultra.trace_interleave), (1.0, 1));
 
   let asked: RenderReflectionSettings = RenderReflectionSettings {
     is_traced: true,
@@ -348,7 +348,7 @@ fn traces_every_pixel_every_frame_taken_raw() {
 
   assert_eq!(trace_of(settings).get_ratio(), 2);
   assert_eq!(raw.get_ratio(), 1);
-  assert_eq!((uniform.ratio, uniform.trace_turns), (1.0, 1));
+  assert_eq!((uniform.ratio, uniform.trace_interleave), (1.0, 1));
   assert_eq!(uniform.crossings, RenderReflectionSettings::STEPS);
   assert_eq!(uniform.distance, 150.0);
   assert_eq!(trace_of(settings).with_raw(false), trace_of(settings));

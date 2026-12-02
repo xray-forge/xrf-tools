@@ -223,7 +223,7 @@ impl BloomFeature {
     );
     add(
       EnhancedBloomPass::BUILD_PASS,
-      EnhancedBloomStage::Build,
+      EnhancedBloomStage::Prefilter,
       (blurred, empty),
       built,
       stage(half_size),
@@ -234,7 +234,7 @@ impl BloomFeature {
     for (index, (target, size)) in halved.iter().enumerate() {
       add(
         EnhancedBloomPass::HALVE_PASSES[index],
-        EnhancedBloomStage::Halve,
+        EnhancedBloomStage::Downsample,
         (source, empty),
         *target,
         stage(*size),
@@ -249,7 +249,7 @@ impl BloomFeature {
 
       add(
         EnhancedBloomPass::DOUBLE_PASSES[index],
-        EnhancedBloomStage::Double,
+        EnhancedBloomStage::Upsample,
         (source, coarser),
         *target,
         stage(*size),

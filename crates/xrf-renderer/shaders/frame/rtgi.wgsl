@@ -45,7 +45,7 @@ fn fs_rtgi(in: FullscreenVarying) -> IndirectTargets {
   let position: vec3<f32> = camera_view_position(vec2<f32>(texel) + 0.5, depth);
   let distance: f32 = -position.z;
   let to_world: mat4x4<f32> = transpose(camera.view);
-  let is_plant: bool = has_mark(textureLoad(material_target, texel, 0).a, MARK_PLANT);
+  let is_plant: bool = has_gbuffer_flag(textureLoad(material_target, texel, 0).a, GBUFFER_FLAG_PLANT);
   let bumped: vec3<f32> = normalize((to_world * vec4<f32>(octahedral_decode(textureLoad(normal_target, texel, 0).xy),
     0.0)).xyz);
   // A plant's rays go about the world's up, as its light leans it up, from over the ground about its foot.

@@ -1,6 +1,6 @@
 use crate::feature::scene::statics::cull::static_cull_permutation::StaticCullPermutation;
 
-/// View a shadow cull fills: a sun cascade, a light face kept while its casters are unchanged, the overhead water map,
+/// View a shadow cull fills: a sun cascade, a light face kept while its casters are unchanged, the top-down water map,
 /// a sun cascade keeping trees only where their shadows reach the camera, or the movable rows drawn into a sun cascade
 /// each frame. All but the last skip movable rows.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

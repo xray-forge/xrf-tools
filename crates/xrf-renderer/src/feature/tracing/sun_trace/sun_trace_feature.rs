@@ -5,7 +5,7 @@ use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
 use crate::feature::tracing::sun_trace::sun_trace_parameters::SunTraceParameters;
 use crate::feature::tracing::sun_trace::sun_trace_pass::SunTracePass;
 use crate::feature::tracing::sun_trace::sun_trace_uniform::SunTraceUniform;
-use crate::feature::tracing::view_trace::traced_scene::TracedScene;
+use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;

@@ -114,12 +114,12 @@ impl ImagePasses {
     use crate::feature::image::bloom::enhanced::enhanced_bloom_uniform::EnhancedBloomUniform;
     use crate::feature::image::camera::camera_effects_parameters::CameraEffectsParameters;
     use crate::feature::image::camera::camera_effects_uniform::CameraEffectsUniform;
+    use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
+    use crate::feature::image::exposure::exposure_buffer::ExposureBuffer;
     use crate::feature::image::exposure::exposure_parameters::ExposureParameters;
-    use crate::feature::image::exposure::exposure_state::ExposureState;
     use crate::feature::image::exposure::exposure_uniform::ExposureUniform;
     use crate::feature::image::exposure::histogram::exposure_histogram_parameters::ExposureHistogramParameters;
     use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
-    use crate::feature::image::exposure::reading::exposure_head::ExposureHead;
     use crate::feature::image::meter::meter_parameters::MeterParameters;
     use crate::feature::image::meter::meter_sample::MeterSample;
     use crate::feature::image::resolve::fsr::fsr_uniform::FsrUniform;
@@ -134,8 +134,8 @@ impl ImagePasses {
       .declare::<BloomUniform>()
       .declare::<EnhancedBloomUniform>()
       .declare::<ExposureUniform>()
+      .declare::<ExposureBuffer>()
       .declare::<ExposureState>()
-      .declare::<ExposureHead>()
       .declare::<ExposureHistogramUniform>()
       .declare::<MeterSample>()
       .declare::<TemporalUniform>()

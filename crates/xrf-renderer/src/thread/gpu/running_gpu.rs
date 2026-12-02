@@ -12,7 +12,7 @@ use crate::thread::gpu::window_surfaces::WindowSurfaces;
 pub(crate) struct RunningGpu {
   /// Frame graph state kept between frames, including the GPU timer.
   pub runtime: GraphRuntime,
-  /// GPU time per frame, which sets the periodic work budget.
+  /// GPU time per frame, which sets the time-sliced work budget.
   pub frame_span: FrameSpanTimer,
   /// Staging belt for frame writes, kept between frames; `None` while an encoder holds it.
   pub belt: Option<StagingBelt>,

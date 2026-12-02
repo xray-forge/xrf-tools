@@ -24,7 +24,7 @@ enable wgpu_binding_array;
 // whose trace meets nothing.
 
 // What a traced ray met: its distance along the ray, below none for nothing; its record, triangle and barycentrics;
-// the place its instance stands at; the point it met, in renderer space; what turns its geometry's normals into
+// the instance it met; the point it met, in renderer space; what turns its geometry's normals into
 // renderer space, the transpose of its instance's inverse; and whether the ray meets the grass's cards, so a terrain it
 // met within their reach is the bare ground between the blades they stand (`scene_surface`).
 struct SceneHit {
@@ -32,7 +32,7 @@ struct SceneHit {
   record: u32,
   primitive: u32,
   barycentrics: vec2<f32>,
-  place: u32,
+  instance: u32,
   position: vec3<f32>,
   to_world: mat3x3<f32>,
   are_cards_met: bool,
@@ -96,8 +96,8 @@ const TRACE_INSTANCE_UNEVEN: u32 = 1u;
 // keeps it unsigned.
 const TRACE_DENSITY_STEPS: f32 = 256.0;
 const TRACE_DENSITY_BIAS: f32 = 128.0;
-// No place, which a ray passes none of.
-const SCENE_NO_PLACE: u32 = 0xffffffffu;
+// No instance, which a ray passes none of.
+const SCENE_NO_INSTANCE: u32 = 0xffffffffu;
 // The grass cards' top-level instance's custom index (`GrassCards::INSTANCE`), past any of the scene's, which a hit on
 // them carries as its record; the scene's instances' mask (`StaticTrace::MASK`), which a surfaces' ray asks for alone;
 // the cards' bit a ray asking whether the light is blocked meets them by, set while the grass casts its shadows
@@ -119,7 +119,7 @@ fn trace_scene_ray(origin: vec3<f32>, direction: vec3<f32>, near: f32, far: f32,
   // hardware, without asking each one's alpha.
   let flags: u32 = select(RAY_FLAG_NONE, RAY_FLAG_FORCE_OPAQUE, cone.spread > SCENE_OPAQUE_SPREAD);
 
-  return traverse_solid(RayDesc(flags, SCENE_MASK_SCENE, near, far, origin, direction), cone, SCENE_NO_PLACE);
+  return traverse_solid(RayDesc(flags, SCENE_MASK_SCENE, near, far, origin, direction), cone, SCENE_NO_INSTANCE);
 }
 
 // The nearest of the level's static geometry or the grass's cards the view stands near its eye along a water's ray, as
@@ -130,7 +130,7 @@ fn trace_water_ray(origin: vec3<f32>, direction: vec3<f32>, near: f32, far: f32,
   let mask: u32 = SCENE_MASK_SCENE | SCENE_MASK_CARD_REFLECTIONS;
   let ray: RayDesc = RayDesc(RAY_FLAG_NONE, mask, near, far, origin, direction);
 
-  return traverse_solid(ray, cone, SCENE_NO_PLACE);
+  return traverse_solid(ray, cone, SCENE_NO_INSTANCE);
 }
 
 // Whether a ray met a grass card.
@@ -173,8 +173,8 @@ fn scene_card_grass(hit: SceneHit, width: f32) -> SceneGrassPassed {
 }
 
 // Whether anything solid of the level's static geometry, or of the grass's cards the view stands near its eye while the
-// grass casts its shadows, stands along a ray within `far` metres, the cut-out geometry at `passed` (a place, or
-// `SCENE_NO_PLACE`) aside.
+// grass casts its shadows, stands along a ray within `far` metres, the cut-out geometry at `passed` (an instance, or
+// `SCENE_NO_INSTANCE`) aside.
 fn trace_scene_blocked(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: SceneCone, passed: u32) -> bool {
   let mask: u32 = SCENE_MASK_SCENE | SCENE_MASK_CARD_SHADOWS;
   let ray: RayDesc = RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT, mask, 0.0, far, origin, direction);
@@ -223,7 +223,7 @@ fn traverse_solid(ray: RayDesc, cone: SceneCone, passed: u32) -> SceneHit {
 
   // A card met answers its triangle in the cards and the cards' index as its record, no place and no turn.
   if (hit.instance_custom_data == SCENE_GRASS_CARDS) {
-    return SceneHit(hit.t, SCENE_GRASS_CARDS, hit.primitive_index, hit.barycentrics, SCENE_NO_PLACE,
+    return SceneHit(hit.t, SCENE_GRASS_CARDS, hit.primitive_index, hit.barycentrics, SCENE_NO_INSTANCE,
       ray.origin + ray.dir * hit.t, mat3x3<f32>(), are_cards_met);
   }
 
@@ -296,7 +296,7 @@ fn scene_surface(hit: SceneHit, width: f32) -> SceneSurface {
     texture_lod(surface.tiling, triangle, slot, width, 1.0, area));
   let normal: vec4<f32> = triangle.normals[0] * weights.x + triangle.normals[1] * weights.y +
     triangle.normals[2] * weights.z;
-  let place: Place = trace_places[hit.place];
+  let place: Place = trace_places[hit.instance];
   let world_normal: vec3<f32> = normalize(hit.to_world * normal.xyz);
   var hemi: f32 = normal.w * place.info.x + place.info.y;
   var sun: f32 = 1.0;
@@ -344,7 +344,7 @@ fn scene_surface(hit: SceneHit, width: f32) -> SceneSurface {
   let local: vec3<f32> = triangle.positions[0] * weights.x + triangle.positions[1] * weights.y +
     triangle.positions[2] * weights.z;
   let is_leaf: bool = (record.flags & (TRACE_RECORD_TREE | TRACE_RECORD_CUT_OUT)) ==
-    (TRACE_RECORD_TREE | TRACE_RECORD_CUT_OUT) && (surface.flags & SURFACE_IS_STILL) == 0u;
+    (TRACE_RECORD_TREE | TRACE_RECORD_CUT_OUT) && (surface.flags & SURFACE_NO_WIND) == 0u;
   let crown: vec3<f32> = normalize(hit.to_world * normalize(local + vec3<f32>(0.0, 1e-4, 0.0)));
 
   return SceneSurface(hit.position, shaded, authored_colour(albedo), hemi, sun, surface.slice, is_leaf, crown,
@@ -446,7 +446,7 @@ fn shade_scene_hit(
   let lit: vec4<f32> = surface_light_terms(state, lut, lut_sampler, to_sun, facing, toward, met.slice);
   // A tree's own leaves do not shade it: its sun ray starts among them, and the frame lights foliage through its
   // leaves.
-  let own: u32 = select(SCENE_NO_PLACE, hit.place, (trace_records[hit.record].flags & TRACE_RECORD_TREE) != 0u);
+  let own: u32 = select(SCENE_NO_INSTANCE, hit.instance, (trace_records[hit.record].flags & TRACE_RECORD_TREE) != 0u);
   var sun: vec4<f32> = vec4<f32>(0.0);
 
   let through: vec3<f32> = select(vec3<f32>(0.0), flora_through(state, -toward, to_sun, facing), is_crown);
@@ -533,7 +533,7 @@ fn shade_scene_grass(
 
   if (lit.x > 0.0 || any(through > vec3<f32>(0.0))) {
     sun = vec4<f32>(state.sun.rgb * lit.x + through, state.sun.w * lit.y) *
-      scene_sun_lit(point, up, to_sun, SceneCone(0.0, 0.0), SCENE_NO_PLACE);
+      scene_sun_lit(point, up, to_sun, SceneCone(0.0, 0.0), SCENE_NO_INSTANCE);
   }
 
   let occlusion: f32 = mix(1.0, grass.hemi, camera.switches.z);

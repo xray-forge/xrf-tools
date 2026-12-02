@@ -99,7 +99,7 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   // light's gain with it where the light is summed (`authored_local_scale`), so the sum taken back to the engine's units
   // reads the engine's fill; without the gain a dim key light's frame read it as one over the gain, and a self-lit
   // surface's colour washed out to white.
-  if (has_mark(material.a, MARK_EMISSIVE)) {
+  if (has_gbuffer_flag(material.a, GBUFFER_FLAG_EMISSIVE)) {
     let scale: f32 = select(local_light_scale(lighting), authored_local_scale(lighting), is_light_summed(lighting));
     let fill: f32 = material.y * EMISSIVE_LIGHT * scale;
     let specular: f32 = select(0.0, fill, material.y >= 1.0);
@@ -121,12 +121,14 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   }
   // Terrain's and a marched steep surface's own sun term is what the enhanced parallax keeps from its hollows, one
   // where none marches it.
-  let relief: f32 = select(1.0, material.y, has_mark(material.a, MARK_TERRAIN) || has_mark(material.a, MARK_RELIEF));
+  let is_marched: bool =
+    has_gbuffer_flag(material.a, GBUFFER_FLAG_TERRAIN) || has_gbuffer_flag(material.a, GBUFFER_FLAG_RELIEF);
+  let relief: f32 = select(1.0, material.y, is_marched);
   var seen: f32;
 
   if (is_traced) {
     seen = textureLoad(sun_traced, texel, 0).x;
-  } else if (has_mark(material.a, MARK_PLANT)) {
+  } else if (has_gbuffer_flag(material.a, GBUFFER_FLAG_PLANT)) {
     seen = plant_sun_shadow(shadow_maps, shadow_compare, shadows, world, world_normal, dot(normal, to_light));
   } else {
     seen = sun_shadow(shadow_maps, shadow_compare, shadows, world, world_normal, dot(normal, to_light),
@@ -140,7 +142,7 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   // Foliage passes the sun through from behind.
   var through: vec3<f32> = vec3<f32>(0.0);
 
-  if (lighting.flora.x > 0.5 && has_mark(material.a, MARK_FLORA)) {
+  if (lighting.flora.x > 0.5 && has_gbuffer_flag(material.a, GBUFFER_FLAG_FLORA)) {
     through = flora_through(lighting, -camera_view_ray(position), to_light, normal);
   }
 

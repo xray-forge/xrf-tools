@@ -7,36 +7,36 @@ use crate::feature::scene::pyramid::cover_pyramid::CoverPyramid;
 use crate::feature::scene::pyramid::cover_pyramid_depth_parameters::CoverPyramidDepthParameters;
 use crate::feature::scene::pyramid::cover_pyramid_level_parameters::CoverPyramidLevelParameters;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
-use crate::scene::level::shadow::overhead_map::OverheadMap;
-use crate::scene::level::shadow::overhead_shape::OverheadShape;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
+use crate::scene::level::shadow::top_down_map::TopDownMap;
+use crate::scene::level::shadow::top_down_shape::TopDownShape;
 use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// What stands over the rain around the camera, drawn straight down as both engines draw their rain shadow map, which
-/// stops the streaks and keeps what is under it dry: one overhead map, fitted to the wet reach where the wetting
+/// stops the streaks and keeps what is under it dry: one top-down map, fitted to the wet reach where the wetting
 /// reaches past the engine's, and its pyramid of the lowest and highest under each texel, reduced whenever it is drawn.
 pub(crate) struct RainShadowMap {
-  map: OverheadMap,
+  map: TopDownMap,
   pyramid: CoverPyramid,
 }
 
 impl RainShadowMap {
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout) -> Self {
-    let shape: OverheadShape = OverheadShape::RAIN_SHADOW_MAP;
+    let shape: TopDownShape = TopDownShape::RAIN_SHADOW_MAP;
 
     Self {
-      map: OverheadMap::new(device, view_layout, shape),
+      map: TopDownMap::new(device, view_layout, shape),
       pyramid: CoverPyramid::new(device, "rain shadow map pyramid", shape.resolution),
     }
   }
 
   /// Centres it over the camera, out to `reach` metres where the wetting reaches that far and over the near square
   /// otherwise, and offers `scheduler` a draw where it moved, changed width or the scene changed under it.
-  pub(crate) fn offer(&mut self, frame: &ShadowFrame<'_>, reach: Option<f32>, scheduler: &mut PeriodicScheduler) {
+  pub(crate) fn offer(&mut self, frame: &ShadowFrame<'_>, reach: Option<f32>, scheduler: &mut TimeSliceScheduler) {
     // Twice the reach across and a twentieth more, as the camera stands up to half a step off the centre, in whole
     // 64 m.
-    let width: f32 = reach.map_or(OverheadShape::RAIN_SHADOW_MAP.width, |reach| {
+    let width: f32 = reach.map_or(TopDownShape::RAIN_SHADOW_MAP.width, |reach| {
       (reach * 2.1 / 64.0).ceil().max(2.0) * 64.0
     });
 
@@ -50,7 +50,7 @@ impl RainShadowMap {
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    scheduler: &PeriodicScheduler,
+    scheduler: &TimeSliceScheduler,
   ) {
     self.map.commit(device, encoder, frame, scheduler);
   }
@@ -67,12 +67,12 @@ impl RainShadowMap {
 
   /// The window of a cover not made yet.
   pub(crate) fn get_unmade_window() -> Vec4 {
-    OverheadMap::get_unmade_window(OverheadShape::RAIN_SHADOW_MAP)
+    TopDownMap::get_unmade_window(TopDownShape::RAIN_SHADOW_MAP)
   }
 
   /// The shape of a cover not made yet.
   pub(crate) fn get_unmade_shape() -> RainShadowShape {
-    RainShadowShape::of(OverheadShape::RAIN_SHADOW_MAP)
+    RainShadowShape::of(TopDownShape::RAIN_SHADOW_MAP)
   }
 
   pub(crate) fn get_shape(&self) -> RainShadowShape {

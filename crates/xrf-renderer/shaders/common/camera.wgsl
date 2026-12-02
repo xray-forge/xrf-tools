@@ -1,4 +1,4 @@
-#import "common/marks"
+#import "common/gbuffer_flags"
 
 // What every pass drawing a viewport knows of its camera and the frame's switches (`CameraUniform`).
 #import "generated/structs"

@@ -69,7 +69,7 @@ fn carries_each_texture_tags_and_owner_into_the_report() {
   let mut graph: FrameGraph<'_> = FrameGraph::new();
   let shared = graph.import_texture(color_texture("shared"));
 
-  graph.begin_owner(GraphOwner::Part(3));
+  graph.begin_owner(GraphOwner::View(3));
 
   let scene = graph.import_texture(color_texture("scene"));
 
@@ -89,7 +89,7 @@ fn carries_each_texture_tags_and_owner_into_the_report() {
       },
       GraphTextureReport {
         label: "scene".to_string(),
-        owner: GraphOwner::Part(3),
+        owner: GraphOwner::View(3),
         tags: vec!["first", "second"],
       },
     ]

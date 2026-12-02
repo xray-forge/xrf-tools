@@ -6,7 +6,7 @@ use xrf_renderer_core::{GraphDeclaration, GraphTexture};
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
-use crate::feature::image::exposure::reading::exposure_decisions::ExposureDecisions;
+use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::present::display::display_mode::DisplayMode;
 use crate::feature::scene::drawable::draw::drawable_kind_readied::DrawableKindReadied;
 use crate::feature::view::scene_features::SceneFeatures;
@@ -47,12 +47,12 @@ use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 mod scene_view_controls;
 mod scene_view_overlays;
-mod scene_view_periodic;
 mod scene_view_picks;
 mod scene_view_post;
 mod scene_view_prepare;
 mod scene_view_record;
 mod scene_view_reports;
+mod scene_view_time_sliced;
 
 /// A scene as one viewport draws it: the values its units share this frame (`ViewFrame`), its targets, its units shared
 /// across its frame's parts (`SceneFeatures`) and its stages (`ViewStages`), whose units draw in one part alone; each

@@ -24,8 +24,8 @@ use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::level::view::view_prepare::ViewPrepare;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 
-/// The units laid over a view's lit frame before it is resolved, each alone in that part of it: the light volumes and
-/// the sun shafts, the thunder's strike, the lens flares, the scattering fog, and the spot meter reading the frame
+/// The units laid over a view's lit frame before it is resolved, each alone in that part of it: the volumetric lights
+/// and the sun shafts, the thunder's strike, the lens flares, the scattering fog, and the spot meter reading the frame
 /// they leave. The translucent surfaces, the particles, the rain and the engine's bloom record between them.
 pub(crate) struct EffectStage {
   volumetric: VolumetricFeature,
@@ -61,8 +61,8 @@ impl EffectStage {
   }
 
   /// Takes this frame's units at the view's clock `now` and what the `level` gives it: the flares, the strike, the
-  /// shafts and the light volumes, the fog over the drawn frame at the level's time, and the meter. Answers the sun's
-  /// sprite as the sky draws it, none where no sprite is drawn.
+  /// shafts and the volumetric lights, the fog over the drawn frame at the level's time, and the meter. Answers the
+  /// sun's sprite as the sky draws it, none where no sprite is drawn.
   pub(crate) fn prepare(&mut self, frame: &ViewPrepare<'_>, level: &LevelPrepare, now: Instant) -> Option<SunSprite> {
     let (device, options, lighting) = (frame.device, frame.options, frame.lighting);
     let sun_sprite: Option<SunSprite> = self.flares.prepare(frame, now);

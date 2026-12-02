@@ -56,8 +56,8 @@ impl BloomPass {
   /// Draws one of its stages into the target the pass draws into.
   pub(crate) fn record(&self, context: &mut RasterContext<'_>, stage: BloomStage, parameters: &BloomParameters<'_>) {
     context.get_pass().set_pipeline(match stage {
-      BloomStage::Build => &self.pipelines.build,
-      BloomStage::Across | BloomStage::Down => &self.pipelines.filter,
+      BloomStage::Prefilter => &self.pipelines.build,
+      BloomStage::BlurHorizontal | BloomStage::BlurVertical => &self.pipelines.filter,
     });
     context.bind(parameters);
     context.get_pass().draw(0..3, 0..1);

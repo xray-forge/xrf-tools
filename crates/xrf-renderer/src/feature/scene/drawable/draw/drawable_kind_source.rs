@@ -15,7 +15,7 @@ use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 
 /// A drawable kind beside the static scene as a view finds it every frame, before the frame readies it, a variant a
-/// kind: what the scene group draws each kind into the G-buffer through, and what the view's trace takes of it.
+/// kind: what the scene group draws each kind into the G-buffer through, and what the view's TLAS takes of it.
 #[derive(Clone, Copy)]
 pub(crate) enum DrawableKindSource<'a> {
   /// The view's grass over the level's.
@@ -87,7 +87,7 @@ impl<'a> DrawableKindSource<'a> {
     }
   }
 
-  /// Records the kind's part of the view's trace bindings from `readied`, binding `empty` where it has none. Returns
+  /// Records the kind's part of the view's TLAS bindings from `readied`, binding `empty` where it has none. Returns
   /// `None` for kinds the trace binds nothing of, such as movable objects, which are scene geometry.
   pub(crate) fn add_trace(
     &self,

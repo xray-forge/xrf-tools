@@ -15,9 +15,9 @@ use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::frame::frame_upload::FrameUpload;
-use crate::frame::periodic::periodic_job::PeriodicJob;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
-use crate::frame::periodic::periodic_ticket::PeriodicTicket;
+use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
+use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::host::level::part::render_level_part::RenderLevelPart;
 use crate::host::level::render_level_source::RenderLevelSource;
 use crate::host::render_asset_source::RenderAssetSource;
@@ -164,7 +164,7 @@ impl LevelScene {
     FrameUpload { device, queue, encoder }: FrameUpload<'_>,
     textures: &mut TextureCache,
     weather_textures: &mut WeatherTextureCache,
-    scheduler: &mut PeriodicScheduler,
+    scheduler: &mut TimeSliceScheduler,
     frame: RenderSceneFrame,
   ) {
     let RenderSceneFrame {
@@ -285,7 +285,7 @@ impl LevelScene {
   }
 
   /// Offers `scheduler` the lights' faces its views' asks left wanting a draw this frame.
-  pub(crate) fn offer_shadows(&mut self, scheduler: &mut PeriodicScheduler) {
+  pub(crate) fn offer_shadows(&mut self, scheduler: &mut TimeSliceScheduler) {
     self.lights.offer_shadows(scheduler);
   }
 
@@ -376,7 +376,7 @@ impl LevelScene {
       textures,
       source: assets,
     }: StaticItemContext<'_>,
-    scheduler: &mut PeriodicScheduler,
+    scheduler: &mut TimeSliceScheduler,
   ) -> Vec<RenderSectorFailure> {
     if self.pending.is_empty() {
       return Vec::new();
@@ -388,7 +388,7 @@ impl LevelScene {
     } else {
       self.pending.len().min(Self::SECTORS_OFFERED)
     };
-    let tickets: Vec<PeriodicTicket> = self
+    let tickets: Vec<TimeSliceTicket> = self
       .pending
       .iter()
       .take(count)
@@ -396,9 +396,9 @@ impl LevelScene {
         let bytes: f32 = package.buffer.len() as f32;
 
         scheduler.offer(if is_opening {
-          PeriodicJob::new_now(&SECTOR_PASSES, Self::SECTOR_SEED, bytes)
+          TimeSliceJob::new_now(&SECTOR_PASSES, Self::SECTOR_SEED, bytes)
         } else {
-          PeriodicJob::new_waiting(
+          TimeSliceJob::new_waiting(
             &SECTOR_PASSES,
             Self::SECTOR_SEED,
             bytes,

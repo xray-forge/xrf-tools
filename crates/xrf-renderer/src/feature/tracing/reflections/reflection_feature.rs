@@ -28,7 +28,7 @@ use crate::feature::tracing::scene_trace::requests::trace_request_handles::Trace
 use crate::feature::tracing::scene_trace::requests::trace_request_parameters::TraceRequestParameters;
 use crate::feature::tracing::scene_trace::scene_trace_bindings::SceneTraceBindings;
 use crate::feature::tracing::scene_trace::scene_trace_request::SceneTraceRequest;
-use crate::feature::tracing::view_trace::traced_scene::TracedScene;
+use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;

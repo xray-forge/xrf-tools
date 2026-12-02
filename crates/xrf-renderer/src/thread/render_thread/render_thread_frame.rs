@@ -167,7 +167,7 @@ impl RenderThread {
     world.advance_scenes(now, feedback)
   }
 
-  /// Opens the frame's encoder and grants its periodic work and streaming against one budget, the streaming's rounds
+  /// Opens the frame's encoder and grants its time-sliced work and streaming against one budget, the streaming's rounds
   /// first, from the timers read back since; answers the encoder and the GPU's milliseconds on the latest frame read
   /// back. None without a GPU.
   fn begin_frame_work(&mut self, delta: Duration) -> Option<(FrameEncoder, Option<f32>)> {
@@ -176,12 +176,13 @@ impl RenderThread {
     let times: Vec<GraphTaggedTime> = running.runtime.timer.take_tagged();
     let spans: Vec<(u64, f32)> = running.frame_span.take();
     let span: Option<f32> = spans.last().map(|(_, span)| *span);
-    let budget: f32 = self
-      .periodic_budget
-      .update(delta, span, self.settings.frame_rate, self.settings.periodic_budget);
+    let budget: f32 =
+      self
+        .time_slice_budget
+        .update(delta, span, self.settings.frame_rate, self.settings.time_slice_budget);
 
-    self.periodic.begin(budget, &times, &spans);
-    running.frame_span.begin(&mut encoder, self.periodic.get_frame());
+    self.time_slicer.begin(budget, &times, &spans);
+    running.frame_span.begin(&mut encoder, self.time_slicer.get_frame());
 
     Some((encoder, span))
   }
@@ -226,7 +227,7 @@ impl RenderThread {
         },
         &mut gpu.textures,
         &mut gpu.weather_textures,
-        &mut self.periodic,
+        &mut self.time_slicer,
         frame,
       );
 
@@ -316,7 +317,7 @@ impl RenderThread {
     gpu.textures.update(
       &gpu.context.device,
       &gpu.context.queue,
-      &mut self.periodic,
+      &mut self.time_slicer,
       TextureUploadPace::of(is_opening),
     );
     gpu.textures.play(encoder, self.drawn_at);

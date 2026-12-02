@@ -10,7 +10,7 @@ use crate::camera::camera_frustum::CameraFrustum;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::host::level::zone_fast_mode::ZONE_FAST_DISTANCE;
 use crate::host::render_asset_source::RenderAssetSource;
 use crate::host::world::render_motion_pose::RenderMotionPose;
@@ -47,7 +47,7 @@ const VOLUME_PROJECTOR: &str = "lights\\lights_spot01";
 /// `VOLUMETRIC_SLICES`: the slices the engines' buffer holds, of which a light's shafts draw some.
 const VOLUME_SLICES: u32 = 100;
 
-/// `fDensity`: what one slice of a light's shafts adds of its light, as `light_volumes.wgsl` holds it too.
+/// `fDensity`: what one slice of a light's shafts adds of its light, as `volumetric_lights.wgsl` holds it too.
 const VOLUME_DENSITY: f32 = 1.0 / 40.0;
 
 /// The engine's own shaft quality, intensity and distance for a light whose owner sets none (`light::light`).
@@ -335,7 +335,7 @@ impl LevelLights {
   }
 
   /// Ends what every view of the scene asked of the shadows this frame: offers `scheduler` the faces wanting a draw.
-  pub(crate) fn offer_shadows(&mut self, scheduler: &mut PeriodicScheduler) {
+  pub(crate) fn offer_shadows(&mut self, scheduler: &mut TimeSliceScheduler) {
     self.shadows.finish(scheduler);
   }
 
@@ -346,7 +346,7 @@ impl LevelLights {
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    scheduler: &PeriodicScheduler,
+    scheduler: &TimeSliceScheduler,
   ) {
     self.shadows.prepare(device, encoder, frame, scheduler);
     self.shadows.begin();
@@ -391,7 +391,7 @@ pub(crate) struct LightShafts {
 
 impl LightShafts {
   /// What a metre of the shafts adds of the light where all of it reaches: the slices standing within the sphere over
-  /// its depth, spaced by the buffer's steps over the depth the quality stretches (`vs_light_volume`), each adding
+  /// its depth, spaced by the buffer's steps over the depth the quality stretches (`vs_volumetric_light`), each adding
   /// `VOLUME_DENSITY` at the colour's scale; the distance shrinks the sphere and scales the colour alike, so it falls
   /// out.
   pub(crate) fn get_density(&self) -> f32 {

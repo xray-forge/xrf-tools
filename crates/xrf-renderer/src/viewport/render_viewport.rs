@@ -578,7 +578,7 @@ impl RenderViewport {
 
   /// Whose its passes are in a frame's graph: a part of its own, which its number keeps apart from the frame's.
   pub(crate) fn get_graph_owner(&self) -> GraphOwner {
-    GraphOwner::Part(self.id.0)
+    GraphOwner::View(self.id.0)
   }
 
   /// Counts a frame presented and notes it for the next report: its `interval`, its time on the render thread (`cpu`),

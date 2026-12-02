@@ -49,7 +49,7 @@ fn cs_trace_sway(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
   let at: u32 = (slot.vertex_start + local) * VERTEX_WORDS;
   let place: Place = places[slot.place];
   let flags: u32 = surfaces[slot.surface].flags;
-  let is_still: bool = (flags & SURFACE_IS_STILL) != 0u;
+  let is_still: bool = (flags & SURFACE_NO_WIND) != 0u;
   let rigidity: f32 = select(unpack_shorts(words[at + VERTEX_EXTRA]).x / 2048.0, 0.0, is_still);
   let v: f32 = unpack_shorts(words[at + VERTEX_UV]).y / 2048.0;
   let position: vec3<f32> = vertex_position(words[at + VERTEX_POSITION], words[at + VERTEX_POSITION + 1u],

@@ -1,5 +1,5 @@
 #import "common/reflection_trace"
-#import "common/trace_turns"
+#import "common/trace_interleave"
 #import "generated/common/trace_requests"
 
 // The list a pass leaves the rays it cannot answer in for the scene pass (`TraceRequestParameters`, group 3), the

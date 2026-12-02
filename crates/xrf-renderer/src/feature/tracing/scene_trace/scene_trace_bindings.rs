@@ -1,5 +1,5 @@
 use crate::feature::tracing::scene_trace::reflection_scene_parameters::ReflectionSceneParameters;
-use crate::feature::tracing::view_trace::trace_parameters::TraceParameters;
+use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::pass::view::view_binding::ViewBinding;
 

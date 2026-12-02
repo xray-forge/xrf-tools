@@ -97,8 +97,8 @@ const WATER_DIM_STILL: f32 = 2.0;
 
 // Frames a water's pixel at `world`, its flat surface facing `normal`, waits between its rays, stretched by the list's
 // `wait` where the rays asked overrun its room.
-fn water_trace_turns(world: vec3<f32>, normal: vec3<f32>, wait: u32) -> u32 {
-  let turns: u32 = max(enhanced.trace_turns, 1u) * wait;
+fn water_trace_interleave(world: vec3<f32>, normal: vec3<f32>, wait: u32) -> u32 {
+  let turns: u32 = max(enhanced.trace_interleave, 1u) * wait;
 
   if (enhanced.dim_turns <= 1u) {
     return turns;
@@ -306,7 +306,7 @@ fn fs_water_reflection(in: WaterVarying) -> @location(0) vec4<f32> {
   // the side the eye sees, a reed's its blades, not its screen copy stretched down behind it, and a far tree's crown
   // its leaves and the gaps between them, not its silhouette.
   if (is_traced && enhanced.fully_traced != 0u && hit.w > 0.0 &&
-    (!has_mark(textureLoad(material_target, walk_pixel(hit.xy), 0).a, MARK_GRASS) ||
+    (!has_gbuffer_flag(textureLoad(material_target, walk_pixel(hit.xy), 0).a, GBUFFER_FLAG_GRASS) ||
       length(view_point(hit.xy, hit.z)) < enhanced.plant_reach)) {
     hit = vec4<f32>(0.0);
   }
@@ -345,7 +345,7 @@ fn fs_water_reflection(in: WaterVarying) -> @location(0) vec4<f32> {
 
     if (enhanced.fully_traced != 0u) {
       write_water_ray(vec2<u32>(pixel), flat_reflected, answer, share);
-    } else if (!(is_water_trace_turn(pixel, water_trace_turns(in.world, normal, trace_request_wait())) &&
+    } else if (!(is_water_trace_turn(pixel, water_trace_interleave(in.world, normal, trace_request_wait())) &&
       request_water_trace(pixel, in.world, normal, flat_reflected, -position.z, answer, share))) {
       met_distance = WATER_HELD;
     }
@@ -424,7 +424,7 @@ fn fs_water_resolve(in: WaterVarying) -> @location(0) vec4<f32> {
   let is_off: bool = is_off_screen(previous);
   // A pixel on its turn brings the only fresh ray of its turns, so it keeps of the history what as many frames would;
   // the list's wait is not read here, so a stretched turn keeps a little less.
-  let turns: u32 = water_trace_turns(in.world, normalize(in.normal), 1u);
+  let turns: u32 = water_trace_interleave(in.world, normalize(in.normal), 1u);
   let frames: f32 = select(1.0, f32(turns),
     enhanced.trace_distance > 0.0 && is_water_trace_turn(floor(in.clip.xy), turns));
   let kept: f32 =

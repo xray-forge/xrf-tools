@@ -3,9 +3,9 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 
 use crate::contract::report::texture::render_texture_state::RenderTextureState;
-use crate::frame::periodic::periodic_job::PeriodicJob;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
-use crate::frame::periodic::periodic_ticket::PeriodicTicket;
+use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
+use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::host::render_asset_source::{RenderAssetSource, get_texture_name};
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::loaded_texture::LoadedTexture;
@@ -201,7 +201,7 @@ impl TextureCache {
     &mut self,
     device: &wgpu::Device,
     queue: &wgpu::Queue,
-    scheduler: &mut PeriodicScheduler,
+    scheduler: &mut TimeSliceScheduler,
     pace: TextureUploadPace,
   ) {
     while let Ok((slot, generation, load, stamp)) = self.receiver.try_recv() {
@@ -237,12 +237,12 @@ impl TextureCache {
       self.waited = 0;
     } else if !self.uploads.is_empty() {
       let count: usize = self.uploads.len().min(UPLOADS_OFFERED);
-      let tickets: Vec<PeriodicTicket> = self
+      let tickets: Vec<TimeSliceTicket> = self
         .uploads
         .iter()
         .take(count)
         .map(|(_, _, texture)| {
-          scheduler.offer(PeriodicJob::new_waiting(
+          scheduler.offer(TimeSliceJob::new_waiting(
             &UPLOAD_PASSES,
             UPLOAD_SEED,
             texture.get_size() as f32,

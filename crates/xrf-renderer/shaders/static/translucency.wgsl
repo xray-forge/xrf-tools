@@ -343,7 +343,7 @@ fn fs_translucent_selected(in: GBufferVarying) -> @location(0) vec4<f32> {
     discard;
   }
 
-  return vec4<f32>(0.0, 0.0, 0.0, f32(MARK_SELECTED) / 255.0);
+  return vec4<f32>(0.0, 0.0, 0.0, f32(GBUFFER_FLAG_SELECTED) / 255.0);
 }
 
 // A wall mark laid into the G-buffer's albedo as `wmark` lays it: its base alone, at its top level and clamped, unlit

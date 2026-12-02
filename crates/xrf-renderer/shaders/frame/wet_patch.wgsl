@@ -161,7 +161,7 @@ const UNDER_WATER_BAND: f32 = 0.05;
 // How far a point stands under the level's water, from none at its surface to one a band below; none where no water
 // is over it or the map does not reach.
 fn under_water(world: vec3<f32>) -> f32 {
-  let surface: f32 = overhead_height(surface_water, wet.water, wet.surface_shape.x, wet.surface_shape.y, world);
+  let surface: f32 = top_down_height(surface_water, wet.water, wet.surface_shape.x, wet.surface_shape.y, world);
 
   return smoothstep(0.0, UNDER_WATER_BAND, surface - world.y);
 }
@@ -264,7 +264,7 @@ struct EngineWetTargets {
 // and on foliage and grass (`marks`), whose dark leaves the engine's weight keeps nearly matte and an even gloss lit
 // white against the sky.
 fn glossing_wetness(wetness: f32, soaked: f32, marks: f32) -> f32 {
-  let is_leafy: bool = has_mark(marks, MARK_FLORA) || has_mark(marks, MARK_PLANT);
+  let is_leafy: bool = has_gbuffer_flag(marks, GBUFFER_FLAG_FLORA) || has_gbuffer_flag(marks, GBUFFER_FLAG_PLANT);
 
   return select(soaked, wetness * WET_GLOSS_SHARE, wet.reach.x > 0.5 && !is_leafy);
 }
@@ -748,7 +748,7 @@ fn fs_wet_patch_enhanced(in: FullscreenVarying) -> WetPatchTargets {
   }
 
   let marks: f32 = textureLoad(material_target, texel, 0).a;
-  let is_terrain: bool = has_mark(marks, MARK_TERRAIN);
+  let is_terrain: bool = has_gbuffer_flag(marks, GBUFFER_FLAG_TERRAIN);
   // How far the relief the enhanced parallax marched sinks here, nought where it marched none, and how shallow water
   // over it must stand for its reflection to clear the relief, one where it marched none.
   let relief: vec2<f32> = textureLoad(relief_target, texel, 0).rg;
@@ -804,7 +804,8 @@ fn fs_wet_patch_enhanced(in: FullscreenVarying) -> WetPatchTargets {
   let face: vec3<f32> = facing_normal(world);
   let ground: vec3<f32> = ground_up(world);
   let is_ground: bool = is_terrain;
-  let is_relief_face: bool = !is_terrain && has_mark(marks, MARK_RELIEF) && relief_levelness(face) > 0.0 && reached > 0.0;
+  let is_relief_face: bool =
+    !is_terrain && has_gbuffer_flag(marks, GBUFFER_FLAG_RELIEF) && relief_levelness(face) > 0.0 && reached > 0.0;
   let up: vec3<f32> = select(face, ground, is_ground);
 
   if ((is_ground || is_relief_face) && wet.puddle_state.y > 0.0 && length(position) < wet.puddle_state.x) {

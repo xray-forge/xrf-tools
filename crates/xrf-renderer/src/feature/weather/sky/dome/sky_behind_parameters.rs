@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBinding};
 
-use crate::feature::image::exposure::reading::exposure_head::ExposureHead;
+use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// What the sky behind the fog is drawn from: the frame's lighting and exposure, the haze map, and the frame's depth,
@@ -11,7 +11,7 @@ pub(crate) struct SkyBehindParameters {
   #[uniform]
   pub lighting: UniformBinding<LightingUniform>,
   #[storage]
-  pub exposure: StorageValue<ExposureHead>,
+  pub exposure: StorageValue<ExposureState>,
   #[texture(d2, float)]
   pub haze_map: GraphTexture,
   #[texture(d2, depth)]

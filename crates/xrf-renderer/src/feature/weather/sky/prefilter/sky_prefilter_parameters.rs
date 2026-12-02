@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBinding};
 
-use crate::feature::image::exposure::reading::exposure_head::ExposureHead;
+use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::weather::sky::prefilter::sky_prefilter_uniform::SkyPrefilterUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
@@ -27,7 +27,7 @@ pub(crate) struct SkyPrefilterParameters<'a> {
   #[uniform]
   pub lighting: UniformBinding<LightingUniform>,
   #[storage]
-  pub exposure: StorageValue<ExposureHead>,
+  pub exposure: StorageValue<ExposureState>,
   #[uniform]
   pub settings: UniformBinding<SkyPrefilterUniform>,
   #[storage_texture(d2_array, rgba16float, write)]

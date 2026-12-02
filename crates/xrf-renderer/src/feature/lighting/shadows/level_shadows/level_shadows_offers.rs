@@ -13,10 +13,10 @@ use crate::feature::lighting::shadows::level_shadows::{
   SEEN_SHARES, STATIC_PASSES, SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SeenPoint, TREES_WAIT_MOST, WHOLE_PASSES,
   WHOLE_SEEDS,
 };
-use crate::feature::lighting::shadows::shadow_cut::ShadowCut;
-use crate::frame::periodic::periodic_job::PeriodicJob;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
-use crate::frame::periodic::periodic_ticket::PeriodicTicket;
+use crate::feature::lighting::shadows::shadow_view::ShadowView;
+use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
+use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
@@ -28,7 +28,7 @@ impl LevelShadows {
     view_layout: &wgpu::BindGroupLayout,
     frame: &ShadowFrame<'_>,
     count: usize,
-    scheduler: &mut PeriodicScheduler,
+    scheduler: &mut TimeSliceScheduler,
   ) {
     let scene = frame.scene;
     let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
@@ -114,7 +114,7 @@ impl LevelShadows {
       // What moves every frame is drawn with the cascade wherever it lands, which then always draws this frame: offered
       // for what it costs, a job a kind.
       for landed in self.per_frame.iter().filter(|landed| landed.cascades[index]) {
-        scheduler.offer(PeriodicJob::new_now(
+        scheduler.offer(TimeSliceJob::new_now(
           std::slice::from_ref(&landed.casters.passes[index]),
           landed.casters.seed,
           1.0,
@@ -124,9 +124,9 @@ impl LevelShadows {
       if index >= BANDED_FROM {
         cascade
           .band
-          .get_or_insert_with(|| ShadowCut::new(device, view_layout, "sun shadow band"));
+          .get_or_insert_with(|| ShadowView::new(device, view_layout, "sun shadow band"));
 
-        let ticket: Option<PeriodicTicket> = Self::offer_band(index, cascade, frame, scheduler);
+        let ticket: Option<TimeSliceTicket> = Self::offer_band(index, cascade, frame, scheduler);
 
         self.band_offers.extend(ticket.map(|ticket| (index, ticket)));
       }
@@ -139,7 +139,7 @@ impl LevelShadows {
     index: usize,
     cascade: &mut ShadowCascadeView,
     frame: &ShadowFrame<'_>,
-    scheduler: &mut PeriodicScheduler,
+    scheduler: &mut TimeSliceScheduler,
   ) -> Option<CascadeOffer> {
     let scene = frame.scene;
     let fit: SunCascade = cascade.cascade;
@@ -171,7 +171,7 @@ impl LevelShadows {
       frame,
       scheduler,
       CascadeRequest {
-        draw: CascadeDraw::Whole,
+        draw: CascadeDraw::Full,
         fit,
         is_urgent: cascade.has_drawn_moving,
       },
@@ -192,7 +192,7 @@ impl LevelShadows {
       has_moving,
       is_trees_taken,
     }: CascadeSplit<'_>,
-    scheduler: &mut PeriodicScheduler,
+    scheduler: &mut TimeSliceScheduler,
   ) -> Option<CascadeOffer> {
     let scene = frame.scene;
     let current: SunCascade = cascade.cascade;
@@ -235,8 +235,8 @@ impl LevelShadows {
     };
     let fit: SunCascade = match draw {
       CascadeDraw::Swaying | CascadeDraw::Banded(_) => static_fit,
-      CascadeDraw::Kept => cascade.drawn_fit,
-      CascadeDraw::Whole | CascadeDraw::Static => current,
+      CascadeDraw::Cached => cascade.drawn_fit,
+      CascadeDraw::Full | CascadeDraw::Static => current,
     };
 
     Some(Self::offer(
@@ -254,14 +254,14 @@ impl LevelShadows {
     index: usize,
     cascade: &ShadowCascadeView,
     frame: &ShadowFrame<'_>,
-    scheduler: &mut PeriodicScheduler,
+    scheduler: &mut TimeSliceScheduler,
     CascadeRequest { draw, fit, is_urgent }: CascadeRequest,
   ) -> CascadeOffer {
     let (passes, seed): (&'static [&'static str], f32) = match draw {
-      CascadeDraw::Whole => (&WHOLE_PASSES[index], WHOLE_SEEDS[index]),
+      CascadeDraw::Full => (&WHOLE_PASSES[index], WHOLE_SEEDS[index]),
       CascadeDraw::Static => (&STATIC_PASSES[index], WHOLE_SEEDS[index]),
       CascadeDraw::Swaying => (&SWAY_PASSES[index], SWAY_SEEDS[index]),
-      CascadeDraw::Kept => (&KEPT_PASSES[index], KEPT_SEED),
+      CascadeDraw::Cached => (&KEPT_PASSES[index], KEPT_SEED),
       CascadeDraw::Banded(_) => (&SWAY_PASSES[index], SWAY_SEEDS[index] / BANDS as f32),
     };
     // The nearest is seen closest, and a cascade never drawn or strayed past its map shows wrong until drawn.
@@ -270,10 +270,10 @@ impl LevelShadows {
       || cascade.drawn.is_none()
       || !frame.settings.is_staggered
       || !cascade.cascade.is_held_by(&cascade.drawn_fit);
-    let job: PeriodicJob = if is_now {
-      PeriodicJob::new_now(passes, seed, 1.0)
+    let job: TimeSliceJob = if is_now {
+      TimeSliceJob::new_now(passes, seed, 1.0)
     } else {
-      PeriodicJob::new_waiting(passes, seed, 1.0, cascade.waited, 1 << index)
+      TimeSliceJob::new_waiting(passes, seed, 1.0, cascade.waited, 1 << index)
     };
 
     CascadeOffer {
@@ -292,8 +292,8 @@ impl LevelShadows {
     index: usize,
     cascade: &mut ShadowCascadeView,
     frame: &ShadowFrame<'_>,
-    scheduler: &mut PeriodicScheduler,
-  ) -> Option<PeriodicTicket> {
+    scheduler: &mut TimeSliceScheduler,
+  ) -> Option<TimeSliceTicket> {
     let scene = frame.scene;
     let current: SunCascade = cascade.cascade;
     let is_static_drawn: bool = cascade.drawn_static.is_some() && current.is_held_by(&cascade.static_fit);
@@ -322,7 +322,7 @@ impl LevelShadows {
       };
     }
 
-    let job: PeriodicJob = PeriodicJob::new_waiting(
+    let job: TimeSliceJob = TimeSliceJob::new_waiting(
       &BAND_PASSES[index],
       WHOLE_SEEDS[index] / BANDS as f32,
       1.0,

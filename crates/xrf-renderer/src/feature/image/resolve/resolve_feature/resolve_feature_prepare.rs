@@ -6,7 +6,7 @@ use xrf_math::glam::{Mat4, Vec2};
 use crate::camera::camera_view::CameraView;
 use crate::contract::feature::image::resolve::render_antialiasing::RenderAntialiasing;
 use crate::contract::feature::image::resolve::render_upscaling_settings::RenderUpscalingSettings;
-use crate::feature::image::exposure::reading::pre_exposure::PreExposure;
+use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::image::resolve::dlss::dlss_resolve::DlssResolve;
 use crate::feature::image::resolve::dlss::ngx_evaluation::NgxEvaluation;
 use crate::feature::image::resolve::dlss::ray_reconstruction_resolve::RayReconstructionResolve;

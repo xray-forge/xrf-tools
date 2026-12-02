@@ -2,7 +2,7 @@ use xrf_renderer_core::UniformBinding;
 
 use crate::feature::lighting::contact_shadows::contact_shadow_uniform::ContactShadowUniform;
 use crate::feature::lighting::lights::draw::light_buffers::LightBuffers;
-use crate::feature::tracing::view_trace::traced_scene::TracedScene;
+use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::weather::wet::wet_targets::WetTargets;
 use crate::scene::level::lights::atlas::light_shadow_atlas::LightShadowAtlas;
 

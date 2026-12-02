@@ -19,7 +19,7 @@ use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 #[cfg(debug_assertions)]
 use crate::frame::jitter_guard::JitterGuard;
-use crate::frame::periodic::periodic_owner::PeriodicOwner;
+use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::frame_statistics::FrameStatistics;
 use crate::pass::build::pipeline_source::PipelineSource;
@@ -346,7 +346,7 @@ impl RenderThread {
     let ReadiedViews { frames, recorders }: ReadiedViews =
       self.ready_views(&mut running.gpu, &windows, &mut encoder, &mut phases);
 
-    self.commit_periodic(&running.gpu, &frames, &recorders, &mut encoder);
+    self.commit_time_sliced(&running.gpu, &frames, &recorders, &mut encoder);
 
     let device: &wgpu::Device = &running.gpu.context.device;
     let mut copies: FrameCopies = FrameCopies {
@@ -364,7 +364,7 @@ impl RenderThread {
     phases.compose = composing.elapsed();
 
     running.runtime.timer.set_enabled(self.settings.is_gpu_timed);
-    running.runtime.timer.set_tag(self.periodic.get_frame());
+    running.runtime.timer.set_tag(self.time_slicer.get_frame());
 
     let recording: Instant = Instant::now();
     let mut retried: Vec<CaptureRetry> = Vec::new();
@@ -400,10 +400,10 @@ impl RenderThread {
     true
   }
 
-  /// Grants the frame's periodic work: each scene's light faces offered as every view of it asked for them, under the
-  /// view recording them, then what was granted readied by each view, and each scene's light faces from its recording
-  /// view's culling.
-  fn commit_periodic(
+  /// Grants the frame's time-sliced work: each scene's light faces offered as every view of it asked for them, under
+  /// the view recording them, then what was granted readied by each view, and each scene's light faces from its
+  /// recording view's culling.
+  fn commit_time_sliced(
     &mut self,
     gpu: &GpuState,
     frames: &[ReadiedView],
@@ -412,12 +412,12 @@ impl RenderThread {
   ) {
     for recorder in recorders {
       if let Some(scene) = self.scenes.get_mut(&recorder.scene) {
-        self.periodic.set_owner(PeriodicOwner::View(recorder.viewport));
-        scene.offer_shadows(&mut self.periodic);
+        self.time_slicer.set_owner(TimeSliceOwner::View(recorder.viewport));
+        scene.offer_shadows(&mut self.time_slicer);
       }
     }
 
-    self.periodic.grant();
+    self.time_slicer.grant();
 
     for frame in frames {
       let Some(viewport) = self.viewports.get_mut(&frame.viewport) else {
@@ -433,7 +433,7 @@ impl RenderThread {
         continue;
       };
 
-      view.commit_periodic(scene, &gpu.context.device, encoder, &self.periodic);
+      view.commit_time_sliced(scene, &gpu.context.device, encoder, &self.time_slicer);
     }
 
     for recorder in recorders {
@@ -447,7 +447,7 @@ impl RenderThread {
         continue;
       };
 
-      view.commit_scene_shadows(scene, &gpu.context.device, encoder, &self.periodic);
+      view.commit_scene_shadows(scene, &gpu.context.device, encoder, &self.time_slicer);
     }
   }
 

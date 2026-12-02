@@ -10,7 +10,7 @@ use xrf_job::testing::TEST_WORKER_NAME;
 use crate::context::gpu_context::GpuContext;
 use crate::contract::report::texture::render_texture_group::RenderTextureGroup;
 use crate::contract::report::texture::render_texture_state::RenderTextureState;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::host::render_asset_source::RenderAssetSource;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
@@ -60,7 +60,7 @@ fn settle(cache: &mut TextureCache, context: &GpuContext, slot: u32) -> RenderTe
     cache.update(
       &context.device,
       &context.queue,
-      &mut PeriodicScheduler::new(),
+      &mut TimeSliceScheduler::new(),
       TextureUploadPace::Opening,
     );
 
@@ -289,7 +289,7 @@ fn a_load_landing_after_its_slot_was_freed_is_not_drawn_in_the_slots_next_textur
   cache.update(
     &context.device,
     &context.queue,
-    &mut PeriodicScheduler::new(),
+    &mut TimeSliceScheduler::new(),
     TextureUploadPace::Opening,
   );
 
@@ -413,7 +413,7 @@ fn wait_reads(
   cache.update(
     &context.device,
     &context.queue,
-    &mut PeriodicScheduler::new(),
+    &mut TimeSliceScheduler::new(),
     TextureUploadPace::Opening,
   );
 

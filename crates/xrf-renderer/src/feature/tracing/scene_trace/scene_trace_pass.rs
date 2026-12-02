@@ -14,7 +14,7 @@ use crate::feature::tracing::scene_trace::requests::water_ray_parameters::WaterR
 use crate::feature::tracing::scene_trace::requests::water_rays::WaterRays;
 use crate::feature::tracing::scene_trace::scene_trace_bindings::SceneTraceBindings;
 use crate::feature::tracing::scene_trace::scene_trace_request::SceneTraceRequest;
-use crate::feature::tracing::view_trace::trace_parameters::TraceParameters;
+use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::pass::build::pipeline_source::PipelineSource;
 
 /// The scene pass's two ways in.

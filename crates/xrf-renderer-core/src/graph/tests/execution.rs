@@ -247,11 +247,11 @@ fn sums_each_owners_passes_apart() {
   for _ in 0..4 {
     let mut graph: FrameGraph<'_> = FrameGraph::new();
 
-    graph.begin_owner(GraphOwner::Part(0));
+    graph.begin_owner(GraphOwner::View(0));
 
     let first = declare(&mut graph, &drawn);
 
-    graph.begin_owner(GraphOwner::Part(1));
+    graph.begin_owner(GraphOwner::View(1));
 
     let second = declare(&mut graph, &drawn);
     let compiled = graph.compile(&GraphCompileOptions::default()).unwrap();
@@ -272,10 +272,10 @@ fn sums_each_owners_passes_apart() {
     runtime.timer.take(owner).into_iter().map(|time| time.name).collect()
   };
 
-  assert_eq!(names(GraphOwner::Part(0), &mut runtime), ["clear + over", "copy"]);
+  assert_eq!(names(GraphOwner::View(0), &mut runtime), ["clear + over", "copy"]);
   // Taking one owner's leaves the other's to be taken.
-  assert_eq!(names(GraphOwner::Part(1), &mut runtime), ["clear + over", "copy"]);
-  assert!(names(GraphOwner::Part(0), &mut runtime).is_empty());
+  assert_eq!(names(GraphOwner::View(1), &mut runtime), ["clear + over", "copy"]);
+  assert!(names(GraphOwner::View(0), &mut runtime).is_empty());
   assert!(names(GraphOwner::Frame, &mut runtime).is_empty());
 }
 
@@ -444,12 +444,12 @@ fn times_each_encode_group_in_a_range_of_its_own() {
   for _ in 0..4 {
     let mut graph: FrameGraph<'_> = FrameGraph::new();
 
-    graph.begin_owner(GraphOwner::Part(1));
+    graph.begin_owner(GraphOwner::View(1));
     graph.begin_group("first");
 
     let first = declare(&mut graph, &drawn);
 
-    graph.begin_owner(GraphOwner::Part(2));
+    graph.begin_owner(GraphOwner::View(2));
     graph.begin_group("second");
 
     let second = declare(&mut graph, &drawn);
@@ -468,7 +468,7 @@ fn times_each_encode_group_in_a_range_of_its_own() {
     device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
   }
 
-  for owner in [GraphOwner::Part(1), GraphOwner::Part(2)] {
+  for owner in [GraphOwner::View(1), GraphOwner::View(2)] {
     let names: Vec<String> = runtime.timer.take(owner).into_iter().map(|time| time.name).collect();
 
     assert_eq!(names, ["clear + over", "copy"], "owner {owner:?}");

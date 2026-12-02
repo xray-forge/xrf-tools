@@ -24,7 +24,7 @@ const FIRE_PAIRS: u32 = 32u;
 const GOLDEN_ANGLE: f32 = 2.39996323;
 const NOTHING: f32 = -1e8;
 
-// The height a texel of the overhead depth stands at, nothing where nothing stands.
+// The height a texel of the top-down depth stands at, nothing where nothing stands.
 fn height_at(texel: vec2<i32>) -> f32 {
   let last: vec2<i32> = vec2<i32>(textureDimensions(surface)) - 1;
   let depth: f32 = textureLoad(surface, clamp(texel, vec2<i32>(0), last), 0);
@@ -64,7 +64,7 @@ fn lowest_at(place: vec2<f32>) -> f32 {
 
 // The water's height at a world place, nothing where there is none: read through the water map's own window.
 fn water_at(place: vec2<f32>) -> f32 {
-  return overhead_height(water, shape.water_window, shape.shape.x, shape.shape.y, vec3<f32>(place.x, 0.0, place.y));
+  return top_down_height(water, shape.water_window, shape.shape.x, shape.shape.y, vec3<f32>(place.x, 0.0, place.y));
 }
 
 // Whether a disc about a centre at a height is one level surface, every sample of it within reach of the centre's

@@ -9,14 +9,14 @@ use crate::feature::scene::scene_passes::ScenePasses;
 use crate::feature::tracing::tracing_passes::TracingPasses;
 use crate::feature::weather::weather_passes::WeatherPasses;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
-use crate::pass::overhead::overhead_shift_parameters::OverheadShiftParameters;
-use crate::pass::overhead::overhead_shift_uniform::OverheadShiftUniform;
+use crate::pass::toroidal_scroll::toroidal_scroll_parameters::ToroidalScrollParameters;
+use crate::pass::toroidal_scroll::toroidal_scroll_uniform::ToroidalScrollUniform;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::window::backdrop_uniform::BackdropUniform;
 use crate::pass::window::overlay_parameters::OverlayParameters;
 use crate::scene::level::lights::light_record::LightRecord;
-use crate::scene::level::lights::light_volume_record::LightVolumeRecord;
-use crate::scene::level::lights::light_volumes_uniform::LightVolumesUniform;
+use crate::scene::level::lights::volumetric_light_record::VolumetricLightRecord;
+use crate::scene::level::lights::volumetric_lights_uniform::VolumetricLightsUniform;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
 use crate::scene::level::particles::particle_vertex::ParticleVertex;
 use crate::shader::generated_modules::GeneratedModules;
@@ -36,16 +36,16 @@ pub(crate) fn list_generated_shaders() -> XrfResult<Vec<(&'static str, String)>>
     .declare::<BackdropUniform>()
     .declare::<LightingUniform>()
     .declare::<PresentUniform>()
-    .declare::<OverheadShiftUniform>()
+    .declare::<ToroidalScrollUniform>()
     .declare::<ParticleVertex>()
     .declare::<ParticleSurfaceRecord>()
     .declare::<LightRecord>()
-    .declare::<LightVolumeRecord>()
-    .declare::<LightVolumesUniform>();
+    .declare::<VolumetricLightRecord>()
+    .declare::<VolumetricLightsUniform>();
   modules
     .add::<PresentParameters<'_>>("generated/frame/present")?
     .add::<OverlayParameters>("generated/frame/overlay")?
-    .add::<OverheadShiftParameters>("generated/frame/overhead_shift")?;
+    .add::<ToroidalScrollParameters>("generated/frame/toroidal_scroll")?;
 
   ScenePasses::declare_shaders(&mut modules)?;
   LightingPasses::declare_shaders(&mut modules)?;

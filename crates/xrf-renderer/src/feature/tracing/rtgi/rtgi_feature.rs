@@ -5,7 +5,7 @@ use crate::feature::tracing::rtgi::rtgi_output::RtgiOutput;
 use crate::feature::tracing::rtgi::rtgi_parameters::RtgiParameters;
 use crate::feature::tracing::rtgi::rtgi_pass::RtgiPass;
 use crate::feature::tracing::rtgi::rtgi_uniform::RtgiUniform;
-use crate::feature::tracing::view_trace::traced_scene::TracedScene;
+use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::scene::level::view::record::view_record::ViewRecord;

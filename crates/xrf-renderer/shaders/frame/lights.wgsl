@@ -68,7 +68,7 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
   let material_texel: vec4<f32> = textureLoad(material_target, texel, 0);
   let slice: f32 = material_texel.z;
   // Foliage is lit from each light's side, as the light passes through its leaves.
-  let is_flora: bool = has_mark(material_texel.a, MARK_FLORA);
+  let is_flora: bool = has_gbuffer_flag(material_texel.a, GBUFFER_FLAG_FLORA);
   let to_eye: vec3<f32> = -camera_view_ray(pixel.position);
   var slot: u32 = 0u;
   var contacted: u32 = 0u;

@@ -2,7 +2,7 @@ use xrf_renderer_core::{
   GraphTexture, PassParameters, ShaderAtomicU32, StorageArrayMut, StorageValueMut, UniformBinding,
 };
 
-use crate::feature::image::exposure::exposure_state::ExposureState;
+use crate::feature::image::exposure::exposure_buffer::ExposureBuffer;
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
@@ -17,7 +17,7 @@ pub(crate) struct ExposureHistogramParameters {
   #[texture(d2, depth)]
   pub depth_target: GraphTexture,
   #[storage]
-  pub state: StorageValueMut<ExposureState>,
+  pub state: StorageValueMut<ExposureBuffer>,
   #[storage]
   pub bins: StorageArrayMut<ShaderAtomicU32>,
   #[uniform]

@@ -1,4 +1,4 @@
-use crate::contract::feature::tracing::render_reflection_probe::RenderReflectionProbe;
+use crate::contract::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
 use crate::feature::weather::sky::prefilter::sky_prefilter_level::SkyPrefilterLevel;
 
 /// The sky as drawn, prefiltered by roughness into a cube's mips: the first mip the sky itself, each after it the sky
@@ -10,7 +10,7 @@ pub(crate) struct SkyPrefilter {
   /// Each mip as the pass fills it, the first first.
   pub levels: Vec<SkyPrefilterLevel>,
   /// The size it was made at, which a changed setting remakes it for.
-  pub probe: RenderReflectionProbe,
+  pub probe: RenderReflectionProbeResolution,
 }
 
 impl SkyPrefilter {
@@ -20,7 +20,7 @@ impl SkyPrefilter {
 
   /// A cube `probe` texels a side with its mips, the first the reflection probe as drawn, or the sky; the last at
   /// roughness one.
-  pub(crate) fn new(device: &wgpu::Device, probe: RenderReflectionProbe) -> Self {
+  pub(crate) fn new(device: &wgpu::Device, probe: RenderReflectionProbeResolution) -> Self {
     let size: u32 = probe.get_size();
     let levels_count: u32 = probe.get_levels();
     let texture: wgpu::Texture = device.create_texture(&wgpu::TextureDescriptor {

@@ -255,9 +255,9 @@ fn fall_back(streak: u32, back: u32) -> Fall {
   // It starts `source_offset` over the camera, set back along its way so it falls through its column.
   let start: f32 = rain.fall.x / -direction.y;
   // The enhanced drops land on the level's water where it stands over the cover (`rain.water`, none for the engine's).
-  let water: f32 = select(-1e9, overhead_height(surface_water, rain.water, rain.water_shape.x, rain.water_shape.y,
+  let water: f32 = select(-1e9, top_down_height(surface_water, rain.water, rain.water_shape.x, rain.water_shape.y,
     column), rain.water.z > 0.0);
-  let covered: f32 = overhead_height(cover, rain.window, rain.cover_shape.x, rain.cover_shape.y, column);
+  let covered: f32 = top_down_height(cover, rain.window, rain.cover_shape.x, rain.cover_shape.y, column);
   let ground: f32 = max(covered, water);
   var fall: Fall;
 

@@ -128,7 +128,7 @@ fn fs_light_source(in: FullscreenVarying) -> @location(0) vec4<f32> {
     return vec4<f32>(0.0);
   }
 
-  if (has_mark(textureLoad(material_target, texel, 0).a, MARK_EMISSIVE)) {
+  if (has_gbuffer_flag(textureLoad(material_target, texel, 0).a, GBUFFER_FLAG_EMISSIVE)) {
     return vec4<f32>(0.0);
   }
 

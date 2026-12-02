@@ -1,6 +1,6 @@
 use xrf_renderer_core::ShaderPermutation;
 
-/// View the static cull fills: the camera by default, or a shadow view: a kept light face (`is_finest`), the overhead
+/// View the static cull fills: the camera by default, or a shadow view: a kept light face (`is_finest`), the top-down
 /// water map (`is_water`), a sun cascade keeping trees whose shadows reach the camera (`is_received`), or movable rows
 /// drawn each frame (`is_movable`). Other shadows skip movable rows.
 #[derive(Clone, Copy, Debug, Default, ShaderPermutation)]

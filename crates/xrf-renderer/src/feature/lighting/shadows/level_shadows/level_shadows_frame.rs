@@ -7,9 +7,9 @@ use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::level_shadows::{BANDS, LandedCasters, LevelShadows, STATIC_LAYERS};
-use crate::feature::lighting::shadows::shadow_cut::ShadowCut;
+use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
@@ -22,7 +22,7 @@ impl LevelShadows {
     device: &wgpu::Device,
     view_layout: &wgpu::BindGroupLayout,
     frame: &ShadowFrame<'_>,
-    scheduler: &mut PeriodicScheduler,
+    scheduler: &mut TimeSliceScheduler,
   ) {
     let settings = frame.settings;
     let count: usize = settings.get_cascade_count();
@@ -111,12 +111,12 @@ impl LevelShadows {
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    scheduler: &PeriodicScheduler,
+    scheduler: &TimeSliceScheduler,
   ) {
     let scene = frame.scene;
     let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
     let list_bytes: u64 = scene.cull.get_list_bytes();
-    let ready = |cut: &mut ShadowCut, encoder: &mut FrameEncoder, view: &CameraView, rect| {
+    let ready = |cut: &mut ShadowView, encoder: &mut FrameEncoder, view: &CameraView, rect| {
       cut.reserve_lists(device, list_bytes);
       scene.cull.reset_args(encoder, &cut.args);
       cut.view.write(encoder, &CameraUniform::new(view, rect, Vec4::ZERO));
@@ -167,7 +167,7 @@ impl LevelShadows {
       // A kept layer's copy shows the trees as last drawn, so their interval runs on from that draw; a banded sweep's
       // from its start, once its last band is drawn.
       match offer.draw {
-        CascadeDraw::Kept => {}
+        CascadeDraw::Cached => {}
         CascadeDraw::Banded(band) => {
           let started: LevelTime = cascade.sway_sweep.map_or(frame.sway.time, |(started, _)| started);
 
@@ -186,14 +186,14 @@ impl LevelShadows {
       cascade.drawn_fit = offer.fit;
       cascade.waited = 0;
       cascade.is_swapped = false;
-      cascade.has_drawn_moving = offer.draw != CascadeDraw::Whole && has_moving;
-      cascade.is_kept = offer.draw != CascadeDraw::Whole && self.kept.is_some() && has_moving;
+      cascade.has_drawn_moving = offer.draw != CascadeDraw::Full && has_moving;
+      cascade.is_kept = offer.draw != CascadeDraw::Full && self.kept.is_some() && has_moving;
 
       // Swaying or kept trees are drawn only where their shadows can fall in view, so they follow the camera.
       if matches!(offer.draw, CascadeDraw::Static | CascadeDraw::Swaying) {
         cascade.received_at = (cascade.is_kept || frame.settings.is_swaying(offer.index))
           .then(|| (frame.camera.position, frame.camera.get_look()));
-      } else if offer.draw == CascadeDraw::Whole {
+      } else if offer.draw == CascadeDraw::Full {
         cascade.received_at = None;
       }
 

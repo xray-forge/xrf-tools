@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec4;
 
-use crate::feature::image::exposure::reading::exposure_decisions::ExposureDecisions;
+use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::lighting::unit::daylight::Daylight;
 use crate::lighting::unit::light_units::LightUnits;

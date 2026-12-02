@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBinding};
 
-use crate::feature::image::exposure::reading::exposure_head::ExposureHead;
+use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::tracing::reflections::reflection_uniform::ReflectionUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
@@ -37,7 +37,7 @@ pub(crate) struct ReflectionParameters<'a> {
   #[uniform]
   pub reflection: UniformBinding<ReflectionUniform>,
   #[storage]
-  pub exposure: StorageValue<ExposureHead>,
+  pub exposure: StorageValue<ExposureState>,
   #[texture(d2, unfilterable)]
   pub motion_target: GraphTexture,
   #[texture(d2, float)]

@@ -25,7 +25,7 @@ use crate::feature::scene::statics::cull::static_cull_pass::StaticCullPass;
 use crate::feature::tracing::reflection_probe::reflection_probe_pass::ReflectionProbePass;
 use crate::feature::tracing::scene_trace::requests::trace_request::TraceRequest;
 use crate::feature::tracing::scene_trace::requests::water_rays::WaterRays;
-use crate::feature::tracing::view_trace::sway::trace_sway_pass::TraceSwayPass;
+use crate::feature::tracing::view_tlas::sway::trace_sway_pass::TraceSwayPass;
 use crate::feature::weather::sky::irradiance::sky_irradiance_pass::SkyIrradiancePass;
 use crate::feature::weather::sky::prefilter::sky_prefilter_pass::SkyPrefilterPass;
 use crate::feature::weather::volumetric::froxels::froxel_pass::FroxelPass;
@@ -499,7 +499,7 @@ fn the_static_draws_read_a_surface_s_flags_as_rust_sets_them() {
     ("SURFACE_IS_DOUBLED", StaticSurface::IS_DOUBLED),
     ("SURFACE_IS_MODEL", StaticSurface::IS_MODEL),
     ("SURFACE_IS_ENVIRONMENT_MAPPED", StaticSurface::IS_ENVIRONMENT_MAPPED),
-    ("SURFACE_IS_STILL", StaticSurface::IS_STILL),
+    ("SURFACE_NO_WIND", StaticSurface::IS_STILL),
     ("SURFACE_IS_TERRAIN", StaticSurface::IS_TERRAIN),
     ("SURFACE_IS_FADED_ALPHA", StaticSurface::IS_FADED_ALPHA),
     ("SURFACE_IS_SHADOWLESS", StaticSurface::IS_SHADOWLESS),
@@ -645,7 +645,7 @@ fn the_impostors_and_the_grass_write_the_material_slices_rust_gives_them() {
 #[test]
 fn the_self_lit_fill_is_stored_over_the_brightest_rust_gives() {
   let library: ShaderLibrary = ShaderLibrary::default();
-  let brightest: f32 = get_float_constant(&library, "common/marks", "EMISSIVE_LIGHT");
+  let brightest: f32 = get_float_constant(&library, "common/gbuffer_flags", "EMISSIVE_LIGHT");
 
   assert_eq!(brightest, XraySurfaceEmission::Bright.get_light());
 }

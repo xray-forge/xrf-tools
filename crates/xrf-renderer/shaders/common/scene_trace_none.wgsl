@@ -7,7 +7,7 @@ struct SceneHit {
   record: u32,
   primitive: u32,
   barycentrics: vec2<f32>,
-  place: u32,
+  instance: u32,
   position: vec3<f32>,
   to_world: mat3x3<f32>,
   are_cards_met: bool,
@@ -31,7 +31,7 @@ struct SceneCone {
 }
 
 const IS_SCENE_TRACED: bool = false;
-const SCENE_NO_PLACE: u32 = 0xffffffffu;
+const SCENE_NO_INSTANCE: u32 = 0xffffffffu;
 const SCENE_SUN_REACH: f32 = 1000.0;
 
 fn trace_scene_ray(origin: vec3<f32>, direction: vec3<f32>, near: f32, far: f32, cone: SceneCone) -> SceneHit {

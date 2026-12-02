@@ -1,7 +1,7 @@
 use xrf_renderer_core::{GraphBuffer, GraphTexture};
 
 use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
-use crate::feature::tracing::view_trace::traced_scene::TracedScene;
+use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::sky::sky_views::SkyViews;
 

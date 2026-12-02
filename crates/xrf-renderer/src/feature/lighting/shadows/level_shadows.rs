@@ -9,7 +9,7 @@ use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::casters::per_frame_casters::PerFrameCasters;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::frame::periodic::periodic_ticket::PeriodicTicket;
+use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::sun::sun_cascade::SunCascade;
 
 mod level_shadows_frame;
@@ -88,7 +88,7 @@ const STATIC_LAYERS: u32 = (2 * RENDER_MAX_SHADOW_CASCADES - BANDED_FROM) as u32
 /// scene holds.
 struct CascadeOffer {
   index: usize,
-  ticket: PeriodicTicket,
+  ticket: TimeSliceTicket,
   draw: CascadeDraw,
   fit: SunCascade,
   contents: usize,
@@ -141,7 +141,7 @@ pub(crate) struct LevelShadows {
   cascades: Vec<ShadowCascadeView>,
   /// The cascades' draws offered this frame, and their bands drawn ahead, by cascade.
   offers: Vec<CascadeOffer>,
-  band_offers: Vec<(usize, PeriodicTicket)>,
+  band_offers: Vec<(usize, TimeSliceTicket)>,
   /// The cascades this frame draws, as `commit_cascades` took them, and how; and the bands, by cascade, band and layer.
   due: Vec<(usize, CascadeDraw)>,
   bands: Vec<(usize, u32, u32)>,

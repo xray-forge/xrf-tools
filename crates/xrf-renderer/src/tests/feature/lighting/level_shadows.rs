@@ -125,7 +125,7 @@ fn draws_what_moves_every_frame_over_the_kept_layer_while_the_trees_wait() {
     ..held(1)
   };
 
-  assert_eq!(choose(moving), Some((CascadeDraw::Kept, true)));
+  assert_eq!(choose(moving), Some((CascadeDraw::Cached, true)));
   // Not kept yet: its trees drawn over its static layer with what moves, at once.
   assert_eq!(
     choose(CascadeSplitState {
@@ -153,7 +153,7 @@ fn spreads_two_kept_cascades_tree_redraws_over_frames() {
     Some((CascadeDraw::Swaying, true))
   );
   assert!(is_trees_taken);
-  assert_eq!(swayed(1).choose(&mut is_trees_taken), Some((CascadeDraw::Kept, true)));
+  assert_eq!(swayed(1).choose(&mut is_trees_taken), Some((CascadeDraw::Cached, true)));
   assert_eq!(
     CascadeSplitState {
       can_wait: false,

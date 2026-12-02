@@ -5,6 +5,6 @@ mod gpu_memory;
 mod history;
 #[cfg(debug_assertions)]
 mod jitter_guard;
-mod periodic_budget;
-mod periodic_scheduler;
 mod screen_tiles;
+mod time_slice_budget;
+mod time_slice_scheduler;

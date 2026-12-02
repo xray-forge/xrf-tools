@@ -4,17 +4,23 @@ pub(crate) enum EnhancedBloomStage {
   /// A blur of the frame at half its size, across or down.
   Blur,
   /// The bloom built from the blurred frame.
-  Build,
+  Prefilter,
   /// A halving of the bloom.
-  Halve,
+  Downsample,
   /// A doubling of the bloom, adding the halving of its size.
-  Double,
+  Upsample,
   /// The bloom finished at half the frame's size.
   Finish,
 }
 
 impl EnhancedBloomStage {
-  pub(crate) const ALL: [Self; 5] = [Self::Blur, Self::Build, Self::Halve, Self::Double, Self::Finish];
+  pub(crate) const ALL: [Self; 5] = [
+    Self::Blur,
+    Self::Prefilter,
+    Self::Downsample,
+    Self::Upsample,
+    Self::Finish,
+  ];
   pub(crate) const COUNT: usize = Self::ALL.len();
 
   /// Its place among the stages, which its pipeline is kept at.

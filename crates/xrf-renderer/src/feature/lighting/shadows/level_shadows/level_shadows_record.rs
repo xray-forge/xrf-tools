@@ -9,8 +9,8 @@ use crate::feature::lighting::shadows::level_shadows::{
   BAND_PASSES, KEPT_PASSES, LevelShadows, STATIC_PASSES, SWAY_PASSES, WHOLE_PASSES,
 };
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
-use crate::feature::lighting::shadows::shadow_cut::ShadowCut;
 use crate::feature::lighting::shadows::shadow_tile_restore_parameters::ShadowTileRestoreParameters;
+use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
@@ -28,7 +28,7 @@ use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 /// layout by layout.
 #[derive(Clone, Copy)]
 struct CutHandles<'a> {
-  cut: &'a ShadowCut,
+  cut: &'a ShadowView,
   args: GraphBuffer,
   cull: StaticCullParameters,
   layouts: [StaticDrawParameters; StaticLayout::COUNT],
@@ -76,7 +76,7 @@ impl LevelShadows {
         .as_ref()
         .map(|kept| bindings.import_view(&mut *graph, "sun kept shadow maps", &kept.view)),
     };
-    let mut import = |cut: &'a ShadowCut| -> CutHandles<'a> {
+    let mut import = |cut: &'a ShadowView| -> CutHandles<'a> {
       let args: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow draw arguments", &cut.args);
       let lists: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow lists", cut.get_lists());
 
@@ -101,7 +101,7 @@ impl LevelShadows {
     // keeps only the trees whose shadows can fall in its view.
     let culls: Vec<(&'a ViewBinding, StaticCullParameters, ShadowCull)> = due
       .iter()
-      .filter(|(_, draw, _)| *draw != CascadeDraw::Kept)
+      .filter(|(_, draw, _)| *draw != CascadeDraw::Cached)
       .map(|(index, _, handles)| {
         let kind: ShadowCull = if self.cascades[*index].received_at.is_some() {
           ShadowCull::CascadeReceived
@@ -219,7 +219,7 @@ impl LevelShadows {
     };
 
     match (draw, statics, kept) {
-      (CascadeDraw::Kept, _, Some(kept)) => {
+      (CascadeDraw::Cached, _, Some(kept)) => {
         add_layer_copy(
           &mut *graph,
           KEPT_PASSES[index][0],

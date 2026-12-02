@@ -12,7 +12,7 @@ use crate::feature::lighting::lights::lights_uniform::LightsUniform;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
-use crate::feature::tracing::view_trace::trace_parameters::TraceParameters;
+use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
@@ -570,7 +570,7 @@ fn traces_spawned_objects_where_they_stand() {
   assert!((answers[1].distance - 7.0).abs() < 1e-3, "{:?}", answers[1]);
 }
 
-/// Builds a view's top level over `trace` as `ViewTraceFeature` does: every built instance, then each movable object of
+/// Builds a view's top level over `trace` as `ViewTlasFeature` does: every built instance, then each movable object of
 /// `scene` at its position.
 fn build_view_tlas(
   device: &wgpu::Device,

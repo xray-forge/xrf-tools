@@ -12,20 +12,20 @@ use crate::feature::weather::wet::puddles::surface_window::SurfaceWindow;
 use crate::feature::weather::wet::wet_feature::WetFeature;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::pass::level_passes::LevelPasses;
-use crate::scene::level::shadow::overhead_map::OverheadMap;
-use crate::scene::level::shadow::overhead_shape::OverheadShape;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
+use crate::scene::level::shadow::top_down_map::TopDownMap;
+use crate::scene::level::shadow::top_down_shape::TopDownShape;
 use crate::scene::level::view::record::view_record::ViewRecord;
 
-/// The level's surface around the camera, which the enhanced rain places its puddles on: its overhead map without its
+/// The level's surface around the camera, which the enhanced rain places its puddles on: its top-down map without its
 /// trees, its water over the same square, and what is placed from them each time they are drawn, kept until they are
 /// drawn again: the surface's lowest heights, and a puddle site a cell where a puddle may stand whole, clear of the
 /// level's fires; and each frame, the puddle each site holds, which the wetting draws.
 pub(crate) struct LevelSurface {
-  pub map: OverheadMap,
-  pub water: OverheadMap,
+  pub map: TopDownMap,
+  pub water: TopDownMap,
   pub lowest: wgpu::TextureView,
   sites: wgpu::TextureView,
   pub puddles: wgpu::TextureView,
@@ -43,7 +43,7 @@ impl LevelSurface {
   pub(crate) const SITE_CELL: f32 = 6.0;
 
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout) -> Self {
-    let shape: OverheadShape = OverheadShape::LEVEL_SURFACE;
+    let shape: TopDownShape = TopDownShape::LEVEL_SURFACE;
     let cells: u32 = Self::get_cells(shape);
     let create = |label: &str, size: u32, format: wgpu::TextureFormat| -> wgpu::TextureView {
       device
@@ -65,8 +65,8 @@ impl LevelSurface {
     };
 
     Self {
-      map: OverheadMap::new(device, view_layout, shape),
-      water: OverheadMap::new(device, view_layout, OverheadShape::LEVEL_WATER),
+      map: TopDownMap::new(device, view_layout, shape),
+      water: TopDownMap::new(device, view_layout, TopDownShape::LEVEL_WATER),
       lowest: create("level surface lowest", shape.resolution, Self::HEIGHT_FORMAT),
       sites: create("puddle sites", cells, Self::SITES_FORMAT),
       puddles: create("puddles", cells, Self::SITES_FORMAT),
@@ -76,14 +76,14 @@ impl LevelSurface {
   }
 
   /// Cells of sites a side of a map of a shape.
-  fn get_cells(shape: OverheadShape) -> u32 {
+  fn get_cells(shape: TopDownShape) -> u32 {
     (shape.width / Self::SITE_CELL) as u32
   }
 
   /// Centres it and its water over the camera, offering `scheduler` a draw of each where it moved or the scene changed
   /// under it; both alike, as the sites read the water through the surface's window. Takes the level's `fires`,
   /// placing the sites again where they changed: a level's lights may stream in after its surface was drawn.
-  pub(crate) fn offer(&mut self, frame: &ShadowFrame<'_>, fires: &[Vec2], scheduler: &mut PeriodicScheduler) {
+  pub(crate) fn offer(&mut self, frame: &ShadowFrame<'_>, fires: &[Vec2], scheduler: &mut TimeSliceScheduler) {
     self.map.offer(frame, scheduler);
     self.water.offer(frame, scheduler);
     self.is_fire_due = self.fires != fires;
@@ -99,7 +99,7 @@ impl LevelSurface {
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    scheduler: &PeriodicScheduler,
+    scheduler: &TimeSliceScheduler,
   ) {
     self.map.commit(device, encoder, frame, scheduler);
     self.water.commit(device, encoder, frame, scheduler);
@@ -143,21 +143,21 @@ impl LevelSurface {
 
   /// The window of a surface not made yet.
   pub(crate) fn get_unmade_window() -> SurfaceWindow {
-    let shape: OverheadShape = OverheadShape::LEVEL_SURFACE;
+    let shape: TopDownShape = TopDownShape::LEVEL_SURFACE;
 
     SurfaceWindow {
-      window: OverheadMap::get_unmade_window(shape),
+      window: TopDownMap::get_unmade_window(shape),
       shape: Self::pack_shape(shape),
     }
   }
 
   /// The water's window of a surface not made yet.
   pub(crate) fn get_unmade_water_window() -> Vec4 {
-    OverheadMap::get_unmade_window(OverheadShape::LEVEL_WATER)
+    TopDownMap::get_unmade_window(TopDownShape::LEVEL_WATER)
   }
 
   /// A surface map's texels across and the metres it reaches down, beside the metres a cell of sites is across.
-  fn pack_shape(shape: OverheadShape) -> Vec4 {
+  fn pack_shape(shape: TopDownShape) -> Vec4 {
     Vec4::new(shape.resolution as f32, shape.depth, Self::SITE_CELL, 0.0)
   }
 
@@ -202,7 +202,7 @@ impl LevelSurface {
     ]
   }
 
-  /// Declares the level surface's passes: the overhead maps where due, the puddle sites placed again where either map
+  /// Declares the level surface's passes: the top-down maps where due, the puddle sites placed again where either map
   /// or the fires changed, and this frame's puddles kept. Answers the lowest heights, the puddles and the level water's
   /// depth, which the wet passes read.
   pub(crate) fn add_passes<'a>(
@@ -290,7 +290,7 @@ impl LevelSurface {
       water: water_depth,
       sites,
     };
-    let shape: OverheadShape = self.map.get_shape();
+    let shape: TopDownShape = self.map.get_shape();
     let cells: u32 = Self::get_cells(shape);
 
     graph

@@ -22,8 +22,8 @@ use crate::scene::level::lights::level_lights::{
   VOLUME_FEWEST_SLICES, VOLUME_SLICES,
 };
 use crate::scene::level::lights::light_record::LightRecord;
-use crate::scene::level::lights::light_volume_record::LightVolumeRecord;
-use crate::scene::level::lights::light_volumes_uniform::LightVolumesUniform;
+use crate::scene::level::lights::volumetric_light_record::VolumetricLightRecord;
+use crate::scene::level::lights::volumetric_lights_uniform::VolumetricLightsUniform;
 use crate::scene::texture::texture_cache::TextureCache;
 
 impl LevelLights {
@@ -43,7 +43,7 @@ impl LevelLights {
       ..
     } = asks.frame;
 
-    into.begin(settings, LightVolumesUniform::new(self.volume_textures.0, time));
+    into.begin(settings, VolumetricLightsUniform::new(self.volume_textures.0, time));
 
     let is_shadowing: bool = asks.frame.is_shadowing();
 
@@ -275,7 +275,7 @@ impl LevelLights {
     view: Mat4,
     engine: XrayEngine,
     projector: u32,
-  ) -> Option<(LightVolumeRecord, u32)> {
+  ) -> Option<(VolumetricLightRecord, u32)> {
     let LightShafts {
       is_spot,
       slices,
@@ -300,7 +300,7 @@ impl LevelLights {
     }
 
     Some((
-      LightVolumeRecord {
+      VolumetricLightRecord {
         near: Vec4::new(centre.x - radius, centre.y - radius, near, slices as f32),
         far: Vec4::new(
           centre.x + radius,

@@ -66,7 +66,7 @@ impl SceneView {
   }
 
   /// Drops what a frame that was never submitted copied out for reading back, its counts and its pick, and forgets the
-  /// periodic work it drew, which draws again.
+  /// time-sliced work it drew, which draws again.
   pub(crate) fn abandon_frame(&mut self) {
     self.features.statics.abandon_stats();
     self.features.statics.abandon_frame();
@@ -77,7 +77,7 @@ impl SceneView {
     self.stages.effects.abandon_frame();
     self.features.exposure.abandon_readback();
     self.features.pick.abandon();
-    // What the frame drew of the periodic work was never drawn.
+    // What the frame drew of the time-sliced work was never drawn.
     self.features.shadows.abandon_frame();
     self.features.reflection_probe.abandon_frame();
     self.features.sky.abandon_frame();

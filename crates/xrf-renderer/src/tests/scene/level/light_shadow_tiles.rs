@@ -8,7 +8,7 @@ use xrf_visual::{LightDescription, LightKind, LightSource};
 use crate::camera::camera_view::CameraView;
 use crate::contract::feature::lighting::render_shadow_settings::RenderShadowSettings;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::lights::atlas::level_light_shadows::LevelLightShadows;
@@ -145,7 +145,7 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
       time: at(f64::from(frame) / 30.0),
       places: &[],
     };
-    let mut scheduler: PeriodicScheduler = PeriodicScheduler::new();
+    let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
     let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
     shadows.begin();

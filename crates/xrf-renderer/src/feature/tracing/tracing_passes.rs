@@ -7,7 +7,7 @@ use crate::feature::tracing::rtao::rtao_pass::RtaoPass;
 use crate::feature::tracing::rtgi::rtgi_pass::RtgiPass;
 use crate::feature::tracing::scene_trace::scene_trace_pass::SceneTracePass;
 use crate::feature::tracing::sun_trace::sun_trace_pass::SunTracePass;
-use crate::feature::tracing::view_trace::sway::trace_sway_pass::TraceSwayPass;
+use crate::feature::tracing::view_tlas::sway::trace_sway_pass::TraceSwayPass;
 use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
@@ -102,9 +102,9 @@ impl TracingPasses {
     use crate::feature::tracing::scene_trace::requests::water_rays_uniform::WaterRaysUniform;
     use crate::feature::tracing::sun_trace::sun_trace_parameters::SunTraceParameters;
     use crate::feature::tracing::sun_trace::sun_trace_uniform::SunTraceUniform;
-    use crate::feature::tracing::view_trace::sway::trace_sway_parameters::TraceSwayParameters;
-    use crate::feature::tracing::view_trace::sway::trace_sway_slot::TraceSwaySlot;
-    use crate::feature::tracing::view_trace::trace_parameters::TraceParameters;
+    use crate::feature::tracing::view_tlas::sway::trace_sway_parameters::TraceSwayParameters;
+    use crate::feature::tracing::view_tlas::sway::trace_sway_slot::TraceSwaySlot;
+    use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 
     modules
       .declare::<TraceSwaySlot>()

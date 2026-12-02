@@ -6,16 +6,16 @@ use xrf_renderer_core::{GraphBuffer, GraphBufferAccess, GraphDeclaration, Storag
 use crate::contract::feature::image::render_exposure_settings::RenderExposureSettings;
 use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
 use crate::contract::view::render_view_options::RenderViewOptions;
+use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
+use crate::feature::image::exposure::adaptation::exposure_metering::ExposureMetering;
+use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
+use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
+use crate::feature::image::exposure::exposure_buffer::ExposureBuffer;
 use crate::feature::image::exposure::exposure_parameters::ExposureParameters;
-use crate::feature::image::exposure::exposure_state::ExposureState;
 use crate::feature::image::exposure::exposure_step::ExposureStep;
 use crate::feature::image::exposure::exposure_uniform::ExposureUniform;
 use crate::feature::image::exposure::histogram::exposure_histogram_parameters::ExposureHistogramParameters;
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
-use crate::feature::image::exposure::reading::exposure_decisions::ExposureDecisions;
-use crate::feature::image::exposure::reading::exposure_head::ExposureHead;
-use crate::feature::image::exposure::reading::exposure_metering::ExposureMetering;
-use crate::feature::image::exposure::reading::pre_exposure::PreExposure;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::jitter_guard::JitterGuard;
@@ -54,7 +54,7 @@ pub(crate) struct ExposureFeature {
   is_linear: bool,
   /// The scale linear lighting holds while it does not adapt, as last written.
   held: Option<f32>,
-  /// The state's head copied out without waiting, whose scale linear lighting's next frames write their light at.
+  /// The state copied out without waiting, whose scale linear lighting's next frames write their light at.
   readback: GpuReadback,
   /// Whether the copy on its way was made before the colour space changed, so what it brings is dropped.
   is_readback_stale: bool,
@@ -81,7 +81,7 @@ impl ExposureFeature {
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
     let state: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
       label: Some("exposure"),
-      size: size_of::<ExposureState>() as u64,
+      size: size_of::<ExposureBuffer>() as u64,
       usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
       mapped_at_creation: false,
     });
@@ -103,7 +103,7 @@ impl ExposureFeature {
       is_measuring: false,
       is_linear: false,
       held: None,
-      readback: GpuReadback::new(device, "exposure readback", size_of::<ExposureHead>() as u64),
+      readback: GpuReadback::new(device, "exposure readback", size_of::<ExposureState>() as u64),
       is_readback_stale: false,
       pre_exposure: PreExposure::NONE,
       metering: ExposureMetering::default(),
@@ -148,9 +148,9 @@ impl ExposureFeature {
     let settings: &RenderExposureSettings = &options.features.exposure;
     let is_linear: bool = options.is_light_linear();
     let is_switched: bool = is_linear != self.is_linear;
-    let read: Option<ExposureHead> = self.take_readback();
+    let read: Option<ExposureState> = self.take_readback();
     let scale: Option<f32> = read
-      .map(|head| head.adapted)
+      .map(|state| state.adapted)
       .filter(|adapted| adapted.is_finite() && *adapted > 0.0);
 
     if self.is_frozen && !is_switched {
@@ -201,14 +201,14 @@ impl ExposureFeature {
           key: ExposureHistogramUniform::get_daylit_key(held),
           ..ExposureMetering::default()
         },
-        (None, Some(head)) => ExposureMetering {
-          key: Some(head.key.exp2())
+        (None, Some(state)) => ExposureMetering {
+          key: Some(state.key.exp2())
             .filter(|key| key.is_finite() && *key > 0.0)
             .unwrap_or(self.metering.key),
-          bright: Some(head.bright.exp2())
+          bright: Some(state.bright.exp2())
             .filter(|bright| bright.is_finite() && *bright > 0.0)
             .or(self.metering.bright),
-          land: Some(head.key - head.adapted.log2())
+          land: Some(state.key - state.adapted.log2())
             .filter(|land| land.is_finite())
             .or(self.metering.land),
         },
@@ -332,19 +332,19 @@ impl ExposureFeature {
     self.readback.abandon();
   }
 
-  /// The head a copy brought back since the last frame, none from a copy made before the colour space changed. Any
+  /// The state a copy brought back since the last frame, none from a copy made before the colour space changed. Any
   /// scale it holds writes the light right, since the passes divide it out again (`frame_scale`); the latest keeps the
   /// light near the range it is shown in.
-  fn take_readback(&mut self) -> Option<ExposureHead> {
-    let head: XrfResult<ExposureHead> = self
+  fn take_readback(&mut self) -> Option<ExposureState> {
+    let state: XrfResult<ExposureState> = self
       .readback
-      .take(|bytes| bytemuck::pod_read_unaligned::<ExposureHead>(&bytes[..size_of::<ExposureHead>()]))?;
+      .take(|bytes| bytemuck::pod_read_unaligned::<ExposureState>(&bytes[..size_of::<ExposureState>()]))?;
 
     if std::mem::take(&mut self.is_readback_stale) {
       return None;
     }
 
-    head.ok()
+    state.ok()
   }
 
   /// Adds the adaptation into the exposure's state the lit passes share: the frame's luminance measured from the high
@@ -420,8 +420,8 @@ impl ExposureFeature {
       .record(move |context| passes.image.exposure.record(context, &parameters));
   }
 
-  /// Copies the head of the exposure's state (`source`) out with the frame `encoder` records, unless a copy is still on
-  /// its way.
+  /// Copies the exposure's state out of its buffer (`source`) with the frame `encoder` records, unless a copy is still
+  /// on its way.
   pub(crate) fn record_readback(&self, encoder: &mut wgpu::CommandEncoder, source: &wgpu::Buffer) {
     if self.readback.is_free() {
       encoder.copy_buffer_to_buffer(
@@ -429,7 +429,7 @@ impl ExposureFeature {
         0,
         self.readback.get_buffer(),
         0,
-        size_of::<ExposureHead>() as u64,
+        size_of::<ExposureState>() as u64,
       );
       self.readback.mark_recorded();
     }
@@ -437,7 +437,7 @@ impl ExposureFeature {
 
   /// Writes the state's scale and the scale the last frame used as `scale`.
   fn reset(&self, queue: &wgpu::Queue, scale: f32) {
-    let state: ExposureState = ExposureState {
+    let state: ExposureBuffer = ExposureBuffer {
       adapted: scale,
       used: scale,
       key: ExposureHistogramUniform::get_daylit_key(scale).log2(),

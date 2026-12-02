@@ -362,7 +362,7 @@ impl RenderThread {
         let encoder: &mut wgpu::CommandEncoder = context.get_encoder();
 
         shot.get_picture().encode(encoder, picture);
-        shot.encode_marks(encoder, material);
+        shot.encode_gbuffer_flags(encoder, material);
       });
   }
 

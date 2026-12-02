@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBinding};
 
-use crate::feature::image::exposure::reading::exposure_head::ExposureHead;
+use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// What the combine reads: the G-buffer and the light gathered over it, its specular split at the anchored levels, the
@@ -29,7 +29,7 @@ pub(crate) struct CombineParameters<'a> {
   #[uniform]
   pub lighting: UniformBinding<LightingUniform>,
   #[storage]
-  pub exposure: StorageValue<ExposureHead>,
+  pub exposure: StorageValue<ExposureState>,
   #[texture(d2, unfilterable)]
   pub occlusion_target: GraphTexture,
   /// The sky the distance fog fades into, at half the frame's size.

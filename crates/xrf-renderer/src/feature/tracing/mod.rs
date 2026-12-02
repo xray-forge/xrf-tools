@@ -6,4 +6,4 @@ pub(crate) mod rtgi;
 pub(crate) mod scene_trace;
 pub(crate) mod sun_trace;
 pub(crate) mod tracing_passes;
-pub(crate) mod view_trace;
+pub(crate) mod view_tlas;

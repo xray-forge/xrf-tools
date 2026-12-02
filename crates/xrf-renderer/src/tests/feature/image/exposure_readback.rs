@@ -2,14 +2,14 @@ use std::time::Instant;
 
 use crate::contract::feature::lighting::model::render_color_space::RenderColorSpace;
 use crate::contract::view::render_view_options::RenderViewOptions;
+use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
+use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::image::exposure::exposure_feature::ExposureFeature;
-use crate::feature::image::exposure::reading::exposure_decisions::ExposureDecisions;
-use crate::feature::image::exposure::reading::exposure_head::ExposureHead;
 use crate::tests::support::test_context::create_test_context;
 
-/// Puts a head metering `adapted` into the exposure's state and copies it out as a frame does, asking for it back.
+/// Puts a state metering `adapted` into the exposure's state and copies it out as a frame does, asking for it back.
 fn copy_out(device: &wgpu::Device, queue: &wgpu::Queue, exposure: &ExposureFeature, adapted: f32) {
-  let head: ExposureHead = ExposureHead {
+  let state: ExposureState = ExposureState {
     adapted,
     used: adapted,
     key: -2.0,
@@ -17,15 +17,15 @@ fn copy_out(device: &wgpu::Device, queue: &wgpu::Queue, exposure: &ExposureFeatu
   };
   let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
 
-  queue.write_buffer(&exposure.state, 0, bytemuck::bytes_of(&head));
+  queue.write_buffer(&exposure.state, 0, bytemuck::bytes_of(&state));
   exposure.record_readback(&mut encoder, &exposure.state);
   queue.submit([encoder.finish()]);
   exposure.request_readback();
 }
 
-/// A change of colour space starts the physical exposure afresh: a head copied out under the other model, back by the
+/// A change of colour space starts the physical exposure afresh: a state copied out under the other model, back by the
 /// switch or still on its way then, never sets the scale the light is written at or what the pictures are shown by,
-/// while a head copied out since is taken as before. Skipped, and says so, on a machine with no adapter at all.
+/// while a state copied out since is taken as before. Skipped, and says so, on a machine with no adapter at all.
 #[test]
 fn a_color_space_switch_drops_what_was_metered_before_it() {
   let Some(context) = create_test_context("to read back with") else {

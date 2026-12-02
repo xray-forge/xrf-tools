@@ -7,7 +7,7 @@ use crate::contract::report::frame::render_pool_use::RenderPoolUse;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
-use crate::frame::periodic::periodic_ticket::PeriodicTicket;
+use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::lamp::light_shadow_size::LIGHT_SHADOW_MIN_SIZE;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::lights::atlas::light_face_rank::LightFaceRank;
@@ -72,7 +72,7 @@ struct FaceCandidate {
 #[derive(Clone, Copy, Debug)]
 struct FaceOffer {
   key: FaceKey,
-  ticket: PeriodicTicket,
+  ticket: TimeSliceTicket,
 }
 
 /// A face this frame draws: its slot, its square, how it is drawn and the drawable kinds whose casters go over it.

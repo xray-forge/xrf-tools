@@ -18,7 +18,7 @@ use crate::feature::effects::rain::shadow::rain_shadow_shape::RainShadowShape;
 use crate::feature::effects::weather_built::WeatherBuilt;
 use crate::feature::effects::weather_model_buffers::WeatherModelBuffers;
 use crate::feature::image::image_chain::ImageChain;
-use crate::feature::view::overhead_windows::OverheadWindows;
+use crate::feature::view::top_down_windows::TopDownWindows;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::jitter_guard::JitterGuard;
@@ -71,7 +71,7 @@ impl FallingRainFeature {
     }: &ViewPrepare<'_>,
     gust: AmbientGust,
     time: ViewTime,
-    windows: OverheadWindows,
+    windows: TopDownWindows,
   ) -> Option<RainUniform> {
     let rainfall: Option<RenderRainfall> = lighting.rain.filter(|_| options.mode.is_lit);
     let settings: &RenderRainSettings = &options.features.rain;
@@ -174,7 +174,7 @@ impl FallingRainFeature {
   }
 
   /// Follows the rain shadow map to where it stands once it has moved, as the drops read it.
-  pub(crate) fn follow_cover(&mut self, windows: OverheadWindows) {
+  pub(crate) fn follow_cover(&mut self, windows: TopDownWindows) {
     let RainShadowShape { texels, reach } = windows.cover_shape;
 
     self.uniform.window = windows.cover;
@@ -189,8 +189,8 @@ impl FallingRainFeature {
 
   /// Follows the level water's and the level surface's maps where `windows` gives them, none where the surfaces are not
   /// drawn, which the enhanced drops land on.
-  pub(crate) fn follow_surfaces(&mut self, windows: Option<OverheadWindows>) {
-    let landing: Option<OverheadWindows> = windows.filter(|_| self.uniform.is_enhanced != 0);
+  pub(crate) fn follow_surfaces(&mut self, windows: Option<TopDownWindows>) {
+    let landing: Option<TopDownWindows> = windows.filter(|_| self.uniform.is_enhanced != 0);
 
     self.uniform.water = landing.map_or(Vec4::ZERO, |it| it.water);
     self.uniform.surface = landing.map_or(Vec4::ZERO, |it| it.surface);

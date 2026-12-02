@@ -20,8 +20,8 @@ use crate::feature::tracing::reflection_probe::reflection_probe_cube::Reflection
 use crate::feature::tracing::reflections::reflection_source::ReflectionSource;
 use crate::feature::tracing::reflections::reflections_recorded::ReflectionsRecorded;
 use crate::feature::tracing::rtgi::rtgi_output::RtgiOutput;
-use crate::feature::tracing::view_trace::traced_scene::TracedScene;
-use crate::feature::tracing::view_trace::view_trace_feature::ViewTraceFeature;
+use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
+use crate::feature::tracing::view_tlas::view_tlas_feature::ViewTlasFeature;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::sky::sky_views::SkyViews;
 use crate::feature::weather::water::water_inputs::WaterInputs;
@@ -281,7 +281,7 @@ impl SceneView {
     // trace's shaders bind it regardless.
     let mut kinds_traced: Vec<DrawableKindTraced> = Vec::new();
 
-    if let Some(trace) = ViewTraceFeature::get_scene_trace(scene, record.passes) {
+    if let Some(trace) = ViewTlasFeature::get_scene_trace(scene, record.passes) {
       for kind in DrawableKindSource::list(&self.features.grass, &self.features.movable, scene, record.passes) {
         kinds_traced.extend(kind.add_trace(
           GraphDeclaration::new(graph, bindings, runtime),
@@ -293,7 +293,7 @@ impl SceneView {
     }
 
     // The scene's trace, which RTAO, the reflections and the water trace their rays through.
-    let traced: Option<TracedScene<'_>> = self.features.view_trace.add_scene_trace(
+    let traced: Option<TracedScene<'_>> = self.features.view_tlas.add_scene_trace(
       scene,
       GraphDeclaration::new(graph, bindings, runtime),
       record,

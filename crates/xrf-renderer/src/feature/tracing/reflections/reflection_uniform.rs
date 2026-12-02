@@ -28,7 +28,7 @@ pub(crate) struct ReflectionUniform {
   /// can.
   pub is_traced: f32,
   /// Frames such a pixel waits between its rays, the last answer reprojected in between.
-  pub trace_turns: u32,
+  pub trace_interleave: u32,
   /// The share of what it reflects a pixel's specular shows at most, below which it is not traced.
   pub trace_floor: f32,
   /// What this frame turns each pixel's noise by, each way.
@@ -57,7 +57,7 @@ impl ReflectionUniform {
       ratio: trace.get_ratio() as f32,
       has_source: f32::from(u8::from(frame.has_source)),
       is_traced: f32::from(u8::from(settings.is_traced && frame.can_trace)),
-      trace_turns: if trace.is_raw { 1 } else { settings.get_trace_interval() },
+      trace_interleave: if trace.is_raw { 1 } else { settings.get_trace_interval() },
       trace_floor: if settings.is_dry_traced || frame.is_wet {
         Self::TRACE_FLOOR
       } else {

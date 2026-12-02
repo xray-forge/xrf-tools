@@ -1,4 +1,4 @@
-use crate::scene::level::shadow::overhead_shape::OverheadShape;
+use crate::scene::level::shadow::top_down_shape::TopDownShape;
 
 /// A rain shadow map's texels across and the metres it reaches down, as the rain and the wetting read it.
 #[derive(Clone, Copy, Debug)]
@@ -9,7 +9,7 @@ pub(crate) struct RainShadowShape {
 
 impl RainShadowShape {
   /// The shape of a cover drawn as `shape`.
-  pub(crate) fn of(shape: OverheadShape) -> Self {
+  pub(crate) fn of(shape: TopDownShape) -> Self {
     Self {
       texels: shape.resolution as f32,
       reach: shape.depth,

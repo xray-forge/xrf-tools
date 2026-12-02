@@ -134,8 +134,12 @@ fn fs_calibration(in: CalibrationVarying) -> CalibrationOutput {
   out.albedo = vec4<f32>(albedo, surface.a);
   out.normal = octahedral_encode(normal);
   // Open to the whole sky and lit by the baked sun, as a prop standing in the open is.
-  out.material = vec4<f32>(1.0, 1.0, calibration.slices[in.prop], encode_marks(false, false, false, false, false, false,
-    false));
+  out.material = vec4<f32>(
+    1.0,
+    1.0,
+    calibration.slices[in.prop],
+    encode_gbuffer_flags(false, false, false, false, false, false, false),
+  );
   out.motion = camera_motion(world, world);
   out.relief = vec2<f32>(0.0);
 

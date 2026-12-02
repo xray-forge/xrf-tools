@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_renderer_derive::RenderSettingSchema;
 
 use crate::contract::feature::tracing::render_reflection_mode::RenderReflectionMode;
-use crate::contract::feature::tracing::render_reflection_probe::RenderReflectionProbe;
+use crate::contract::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
 use crate::contract::feature::tracing::render_trace_size::RenderTraceSize;
 
 /// What the frame reflects, in three parts: the surfaces' screen-space reflections (the ground, puddles, wet and glossy
@@ -34,7 +34,7 @@ pub struct RenderReflectionSettings {
   #[setting(min = 16, max = 128, recommended = [32, 128], wasted_above = 96)]
   pub steps: u32,
   /// How fine the reflection probe a ray meeting nothing on the screen reads is.
-  pub probe: RenderReflectionProbe,
+  pub probe: RenderReflectionProbeResolution,
   /// How far the sky's highlights are scaled at its white as light for the traced reflections, one as the engine's sky
   /// picture shows them.
   #[setting(min = 0.5, max = 3)]
@@ -88,7 +88,7 @@ impl Default for RenderReflectionSettings {
       reach: 300.0,
       trace_size: RenderTraceSize::Half,
       steps: Self::STEPS,
-      probe: RenderReflectionProbe::Fine,
+      probe: RenderReflectionProbeResolution::R512,
       sky_gain: 1.25,
       is_grass_reflected: false,
       trace_roughness: Self::TRACE_ROUGHNESS,

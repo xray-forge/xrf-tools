@@ -8,7 +8,7 @@
 // card covers, which their motion does not carry, so their locks are taken off and their history clamped as AMD
 // advises for such surfaces. A plant standing still keeps its locks.
 
-#import "common/marks"
+#import "common/gbuffer_flags"
 @group(0) @binding(1) var dilated_depth: texture_2d<f32>;
 @group(0) @binding(2) var dilated_motion: texture_2d<f32>;
 // The reconstructed depth of the frame before, a depth's bits a drawn texel.
@@ -183,9 +183,10 @@ fn thin_feature(position: vec2<f32>) -> f32 {
 
 // `DilateTransparencyAndCompositionMasks`: the mask where the drawn texel is a plant the wind moved.
 fn transparency_and_composition(texel: vec2<i32>) -> f32 {
-  let marks: f32 = textureLoad(material_target, texel, 0).a;
+  let flags: f32 = textureLoad(material_target, texel, 0).a;
+  let is_moved_plant: bool = has_gbuffer_flag(flags, GBUFFER_FLAG_PLANT) && has_gbuffer_flag(flags, GBUFFER_FLAG_MOVED);
 
-  return select(0.0, PLANT_COMPOSITION, has_mark(marks, MARK_PLANT) && has_mark(marks, MARK_MOVED));
+  return select(0.0, PLANT_COMPOSITION, is_moved_plant);
 }
 
 @fragment

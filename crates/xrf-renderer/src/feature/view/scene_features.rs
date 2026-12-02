@@ -17,7 +17,7 @@ use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::feature::scene::wind::wind_feature::WindFeature;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
 use crate::feature::tracing::reflections::reflection_feature::ReflectionFeature;
-use crate::feature::tracing::view_trace::view_trace_feature::ViewTraceFeature;
+use crate::feature::tracing::view_tlas::view_tlas_feature::ViewTlasFeature;
 use crate::feature::view::view_units::view_units;
 use crate::feature::weather::sky::sky_feature::SkyFeature;
 use crate::feature::weather::water::water_feature::WaterFeature;
@@ -37,8 +37,8 @@ pub(crate) struct SceneFeatures {
   /// The level's surface around the camera without its trees, which the puddles are seated on, while the enhanced
   /// wetting draws them.
   pub level_surface: Option<LevelSurface>,
-  /// The layout the overhead maps' views are made with when they are wanted again.
-  pub overhead_layout: wgpu::BindGroupLayout,
+  /// The layout the top-down maps' views are made with when they are wanted again.
+  pub top_down_layout: wgpu::BindGroupLayout,
   /// The level around the camera as a cube, a face a frame, which a reflection meeting nothing on the screen reads.
   pub reflection_probe: ReflectionProbeCube,
   /// The level's local lights as the view lights its frame with them.
@@ -63,7 +63,7 @@ pub(crate) struct SceneFeatures {
   pub water: WaterFeature,
   pub translucency: TranslucencyFeature,
   /// The scene as the view's rays meet it, which the lighting, the reflections and the water trace through.
-  pub view_trace: ViewTraceFeature,
+  pub view_tlas: ViewTlasFeature,
   pub wet: WetFeature,
   pub sky: SkyFeature,
   pub statics: StaticsFeature,
@@ -77,7 +77,7 @@ impl SceneFeatures {
       shadows: LevelShadows::default(),
       rain_shadow_map: None,
       level_surface: None,
-      overhead_layout: view_layout.clone(),
+      top_down_layout: view_layout.clone(),
       reflection_probe: ReflectionProbeCube::new(device, view_layout),
       lights: LightsFeature::new(device),
       overlays: OverlaysFeature::default(),
@@ -93,7 +93,7 @@ impl SceneFeatures {
       reflections: ReflectionFeature::default(),
       water: WaterFeature::default(),
       translucency: TranslucencyFeature::default(),
-      view_trace: ViewTraceFeature::default(),
+      view_tlas: ViewTlasFeature::default(),
       wet: WetFeature::default(),
       sky: SkyFeature::default(),
       pick: PickFeature::default(),
@@ -118,7 +118,7 @@ view_units!(SceneFeatures {
   reflections,
   water,
   translucency,
-  view_trace,
+  view_tlas,
   wet,
   sky,
   pick,

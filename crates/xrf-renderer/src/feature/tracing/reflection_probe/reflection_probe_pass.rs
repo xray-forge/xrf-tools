@@ -42,7 +42,7 @@ impl ReflectionProbePass {
     if let Err(error) = self.pipeline.refresh(source.cache, || {
       Self::create_pipeline(source, &self.view_layout, &self.layout)
     }) {
-      log::error!("ReflectionProbe rejected, resolving with the last one: {error}");
+      log::error!("Reflection probe rejected, resolving with the last one: {error}");
     }
   }
 

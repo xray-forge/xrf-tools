@@ -86,7 +86,9 @@ fn reflection_texel(material: texture_2d<f32>, depth: texture_depth_2d, pixel: v
     let index: i32 = (start + step) % cells;
     let texel: vec2<i32> = min(first + vec2<i32>(index % side, index / side), last);
 
-    if (textureLoad(depth, texel, 0) > 0.0 && !has_mark(textureLoad(material, texel, 0).a, MARK_PLANT)) {
+    let is_plant: bool = has_gbuffer_flag(textureLoad(material, texel, 0).a, GBUFFER_FLAG_PLANT);
+
+    if (textureLoad(depth, texel, 0) > 0.0 && !is_plant) {
       return texel;
     }
   }

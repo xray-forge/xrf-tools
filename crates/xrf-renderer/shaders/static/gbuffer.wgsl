@@ -133,7 +133,7 @@ fn vs_tree(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) in
   let position: vec3<f32> = static_position(at);
   // The coordinate's second pair carries the rigidity, scaled as `consts.x` scales it; an object stored as a tree
   // stands still, as `tree_s` draws it.
-  let is_still: bool = (surfaces[pulled.surface].flags & SURFACE_IS_STILL) != 0u;
+  let is_still: bool = (surfaces[pulled.surface].flags & SURFACE_NO_WIND) != 0u;
   let rigidity: f32 = select(unpack_shorts(words[at + VERTEX_EXTRA]).x / 2048.0, 0.0, is_still);
   let uv: vec2<f32> = unpack_shorts(words[at + VERTEX_UV]) / 2048.0;
   // The enhanced motion swings a trunk and tosses a cut-out branch or leaf, as `tree_branch` draws those.
@@ -1088,7 +1088,7 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
   // Its alpha holds the marks: what is selected, which the present pass outlines, what is self-lit, foliage and
   // terrain.
   out.material = vec4<f32>(hemi, sun, surface.slice,
-    encode_marks(is_selected(in.entry), is_emissive, is_flora, is_terrain, at.is_relief,
+    encode_gbuffer_flags(is_selected(in.entry), is_emissive, is_flora, is_terrain, at.is_relief,
       in.flora.z > 0.5, is_moved(in.moved)));
   out.motion = camera_motion(in.world, in.world + in.moved);
   // The clearance stored from one down, so a target cleared to none reads as clear.

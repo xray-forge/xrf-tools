@@ -11,7 +11,7 @@ use crate::contract::view::render_texture_filtering::RenderTextureFiltering;
 /// GPU milliseconds a frame gives the work drawn once in so many frames that may wait, unless the settings say
 /// otherwise.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
-pub(crate) const RENDER_DEFAULT_PERIODIC_BUDGET: f32 = 0.5;
+pub(crate) const RENDER_DEFAULT_TIME_SLICE_BUDGET: f32 = 0.5;
 
 /// What every viewport of the renderer draws with.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -36,10 +36,10 @@ pub struct RenderSettings {
   #[setting(skip)]
   pub gpu: Option<RenderGpu>,
   /// Milliseconds of GPU time each frame gives at least the work drawn once in so many frames that may wait: the
-  /// shadows' cascades and faces, the overhead maps, the reflection probe's faces, the sky's refill. A frame held to a
-  /// cap or the display's refresh gives it what headroom it leaves, up to `PeriodicBudget::CEILING`.
+  /// shadows' cascades and faces, the top-down maps, the reflection probe's faces, the sky's refill. A frame held to a
+  /// cap or the display's refresh gives it what headroom it leaves, up to `TimeSliceBudget::CEILING`.
   #[setting(skip)]
-  pub periodic_budget: f32,
+  pub time_slice_budget: f32,
   /// How the level's surfaces sample their textures, which every viewport shares.
   pub texture_filtering: RenderTextureFiltering,
   /// `texture_lod`, nought to four: how much coarser than stored the textures load, the engine's texture quality,
@@ -56,7 +56,7 @@ impl Default for RenderSettings {
       graph: RenderGraphSettings::default(),
       backend: None,
       gpu: None,
-      periodic_budget: RENDER_DEFAULT_PERIODIC_BUDGET,
+      time_slice_budget: RENDER_DEFAULT_TIME_SLICE_BUDGET,
       texture_filtering: RenderTextureFiltering::default(),
       texture_lod: 0,
     }

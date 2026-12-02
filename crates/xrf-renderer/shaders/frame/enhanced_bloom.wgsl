@@ -46,7 +46,7 @@ fn self_lit(texel: vec2<i32>) -> f32 {
   let last: vec2<i32> = vec2<i32>(bloom.size.zw) - 1;
   let material: vec4<f32> = textureLoad(material_target, clamp(texel, vec2<i32>(0), last), 0);
 
-  return select(0.0, material.y, has_mark(material.a, MARK_EMISSIVE));
+  return select(0.0, material.y, has_gbuffer_flag(material.a, GBUFFER_FLAG_EMISSIVE));
 }
 
 // A blur at half the frame's size, one way: seven unfiltered reads a half-size texel apart, weighed by the Gaussian.

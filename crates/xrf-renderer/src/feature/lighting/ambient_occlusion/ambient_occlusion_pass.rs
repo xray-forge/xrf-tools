@@ -55,8 +55,8 @@ impl AmbientOcclusionPass {
   ) {
     let pipeline: &wgpu::RenderPipeline = match stage {
       AmbientOcclusionStage::Search => &self.pipelines.search,
-      AmbientOcclusionStage::DenoiseAcross => &self.pipelines.denoises[0],
-      AmbientOcclusionStage::DenoiseBack => &self.pipelines.denoises[1],
+      AmbientOcclusionStage::DenoiseHorizontal => &self.pipelines.denoises[0],
+      AmbientOcclusionStage::DenoiseVertical => &self.pipelines.denoises[1],
     };
 
     context.bind(parameters);

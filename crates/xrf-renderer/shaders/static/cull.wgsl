@@ -21,7 +21,7 @@ override IS_SHADOW: bool = false;
 // and nothing too small for the camera is dropped, so no move of the camera is drawn into it.
 override IS_FINEST: bool = false;
 
-// Whether the shadow is an overhead map of the level's water, which keeps its water alone.
+// Whether the shadow is a top-down map of the level's water, which keeps its water alone.
 override IS_WATER: bool = false;
 
 // Whether a sun cascade's trees are kept only where their shadows can fall in the camera's view (`params.receivers`):

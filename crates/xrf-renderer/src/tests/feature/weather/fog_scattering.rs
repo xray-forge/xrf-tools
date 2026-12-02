@@ -5,7 +5,7 @@ use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use crate::contract::feature::weather::fog::render_fog_mode::RenderFogMode;
 use crate::contract::feature::weather::fog::render_fog_settings::RenderFogSettings;
 use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::feature::image::exposure::reading::exposure_decisions::ExposureDecisions;
+use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::weather::fog::fog_feature::FogFeature;
 use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
 use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;

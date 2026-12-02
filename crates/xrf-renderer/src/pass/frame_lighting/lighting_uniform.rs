@@ -7,7 +7,7 @@ use crate::contract::feature::lighting::ambient_occlusion::render_ambient_occlus
 use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
 use crate::contract::feature::weather::fog::render_fog_settings::RenderFogSettings;
 use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::feature::image::exposure::reading::pre_exposure::PreExposure;
+use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::lighting::bitmask::bitmask_search::BitmaskSearch;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
 use crate::lighting::lamp::light_specular::get_light_specular;

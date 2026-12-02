@@ -10,9 +10,9 @@ use crate::contract::viewport::render_retain_id::RenderRetainId;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 #[cfg(debug_assertions)]
 use crate::frame::jitter_guard::JitterGuard;
-use crate::frame::periodic::periodic_budget::PeriodicBudget;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
 use crate::frame::readback::gpu_memory::GpuMemory;
+use crate::frame::time_slicing::time_slice_budget::TimeSliceBudget;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_clock::FrameClock;
 use crate::frame::timing::frame_pacer::FramePacer;
 use crate::host::render_bundle::RenderBundle;
@@ -90,8 +90,8 @@ pub(crate) struct RenderThread {
   allocator_report: Option<(Instant, Option<GpuMemory>)>,
   /// What every view and scene draws once in so many frames, granted once a frame within the budget the frames'
   /// headroom leaves.
-  periodic: PeriodicScheduler,
-  periodic_budget: PeriodicBudget,
+  time_slicer: TimeSliceScheduler,
+  time_slice_budget: TimeSliceBudget,
   /// Why the GPU last failed to start, and when it is tried again.
   failure: Option<RetryBackoff>,
   /// Why a window last could not be drawn into, and when it is tried again, by its key.
@@ -152,8 +152,8 @@ impl RenderThread {
       #[cfg(debug_assertions)]
       jitter_guard: JitterGuard::default(),
       allocator_report: None,
-      periodic: PeriodicScheduler::new(),
-      periodic_budget: PeriodicBudget::default(),
+      time_slicer: TimeSliceScheduler::new(),
+      time_slice_budget: TimeSliceBudget::default(),
       failure: None,
       window_failures: HashMap::new(),
       hosts: HashMap::new(),

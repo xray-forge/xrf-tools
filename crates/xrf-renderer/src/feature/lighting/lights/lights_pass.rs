@@ -14,7 +14,7 @@ use crate::feature::lighting::lights::tracing::light_tracing_parameters::LightTr
 use crate::feature::lighting::lights::visibility::light_binning_parameters::LightBinningParameters;
 use crate::feature::lighting::lights::visibility::light_shadowing_parameters::LightShadowingParameters;
 use crate::feature::lighting::lights::visibility::light_visibility_parameters::LightVisibilityParameters;
-use crate::feature::tracing::view_trace::trace_parameters::TraceParameters;
+use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;

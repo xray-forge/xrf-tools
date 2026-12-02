@@ -9,7 +9,7 @@
 // `accum_volumetric_sun` and `combine_volumetric`: the light the air scatters towards the camera where the sun reaches
 // it, stepped along each ray from what it shows back to the camera through the sun's shadow, the steps jittered a pixel
 // apart, at half the frame's size and brought up by depth; the sky as dense as the whole ray. Weighted towards the sun,
-// in its colour, added to what the local lights' shafts gathered (`frame/light_volumes`), as both add up in
+// in its colour, added to what the local lights' shafts gathered (`frame/volumetric_lights`), as both add up in
 // `rt_Generic_2`, tonemapped together and added to the frame. Where the enhanced volume draws, neither: what its
 // froxels gathered along the view up to the pixel's depth, the sky's at its far end, added the same way. At the authored
 // levels all of them join the frame's display values as the engine's do (`fs_sun_shafts_over`).
@@ -69,9 +69,9 @@ fn fs_sun_shafts_march(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(shafts_gathered(texel, depth, density, steps, gradient_noise(in.clip.xy)), 0.0, 0.0, 0.0);
 }
 
-// A half-size target brought up to a frame pixel, the march's or the light volumes': the four half-size texels about it
-// by their bilinear share and how near the distance each one's frame texel shows lies to the pixel's, so the shafts
-// keep to the edges the depth draws.
+// A half-size target brought up to a frame pixel, the march's or the volumetric lights': the four half-size texels
+// about it by their bilinear share and how near the distance each one's frame texel shows lies to the pixel's, so the
+// shafts keep to the edges the depth draws.
 fn half_upsampled(source: texture_2d<f32>, pixel: vec2<f32>, distance: f32) -> vec4<f32> {
   let last: vec2<i32> = vec2<i32>(textureDimensions(source)) - 1;
   let at: vec2<f32> = pixel * 0.5 - 0.25;
@@ -99,7 +99,7 @@ fn half_upsampled(source: texture_2d<f32>, pixel: vec2<f32>, distance: f32) -> v
 
 // What the composite adds at a pixel: the sun's shafts, the shadowed lights' and the froxels' gathered light as light,
 // or where `is_display_added` as the engine's display value they add to the frame's (`shaft`; the lights' shafts and
-// the froxels gather it so at the authored levels, `light_volumes`, `froxel_inject`).
+// the froxels gather it so at the authored levels, `volumetric_lights`, `froxel_inject`).
 struct Composited {
   light: vec3<f32>,
   shaft: vec3<f32>,
@@ -115,7 +115,7 @@ fn composited(pixel: vec2<f32>, is_display_added: bool) -> Composited {
   // The distance along the view the pixel shows, the sky's far off.
   let distance: f32 = select(1e6, -camera_view_position(pixel, max(depth, 1e-7)).z, depth > 0.0);
 
-  // An empty texel stands in for a march or a light volume not drawn this frame.
+  // An empty texel stands in for a march or a volumetric light not drawn this frame.
   if (density > 0.0 && steps >= 1.0 && textureDimensions(shafts).x > 1u) {
     var shown: f32 = density;
 
@@ -133,8 +133,8 @@ fn composited(pixel: vec2<f32>, is_display_added: bool) -> Composited {
     }
   }
 
-  if (textureDimensions(light_volumes).x > 1u) {
-    let gathered: vec3<f32> = half_upsampled(light_volumes, floor(pixel), distance).rgb;
+  if (textureDimensions(volumetric_lights).x > 1u) {
+    let gathered: vec3<f32> = half_upsampled(volumetric_lights, floor(pixel), distance).rgb;
 
     if (is_display_added) {
       shaft += gathered;

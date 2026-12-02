@@ -131,13 +131,13 @@ fn world_offset(position: vec3<f32>) -> vec3<f32> {
 }
 
 // Whether a pixel the screen leaves unanswered traces against the level's geometry this frame: once in its
-// `trace_turns`, `scale` times as many for a still, dim reflection, stretched by the list's wait where the rays asked
-// overrun it; each pixel's turn its own (`trace_turn_of`), so a held pixel has traced ones about it, which the resolve
-// clips it to. Tiles turning together kept a held tile's lag from its traced neighbours as a chequer in motion. Under
-// ray budgets each quad's turn is its own (`is_on_quad_trace_turn`): it traces one pixel a frame, which asks the scene
-// for the quad.
+// `trace_interleave`, `scale` times as many for a still, dim reflection, stretched by the list's wait where the rays
+// asked overrun it; each pixel's turn its own (`trace_turn_of`), so a held pixel has traced ones about it, which the
+// resolve clips it to. Tiles turning together kept a held tile's lag from its traced neighbours as a chequer in motion.
+// Under ray budgets each quad's turn is its own (`is_on_quad_trace_turn`): it traces one pixel a frame, which asks the
+// scene for the quad.
 fn is_trace_turn(pixel: vec2<f32>, scale: u32) -> bool {
-  let turns: u32 = max(reflection.trace_turns, 1u) * scale * trace_request_wait();
+  let turns: u32 = max(reflection.trace_interleave, 1u) * scale * trace_request_wait();
 
   if (quad_scale > 0u) {
     return is_on_quad_trace_turn(vec2<u32>(pixel), turns, reflection.frame);
@@ -539,7 +539,7 @@ fn trace_start(pixel: vec2<f32>) -> TraceStart {
   let material: vec4<f32> = textureLoad(material_target, texel, 0);
 
   // Grass and leaves reflect the environment as `hmodel` does, and are never traced.
-  if (has_mark(material.a, MARK_PLANT)) {
+  if (has_gbuffer_flag(material.a, GBUFFER_FLAG_PLANT)) {
     return untraced_start(END_UNTRACED);
   }
 
@@ -683,7 +683,7 @@ fn trace_pixel(pixel: vec2<f32>) -> TraceTargets {
   // Uncertain a little behind a surface: that surface's colour is the probable answer, the sky's the further behind.
   if (walk.end == END_UNCERTAIN) {
     let behind_texel: vec2<i32> = walk_texel(walk.position.xy);
-    let is_plant: bool = has_mark(textureLoad(material_target, behind_texel, 0).a, MARK_PLANT);
+    let is_plant: bool = has_gbuffer_flag(textureLoad(material_target, behind_texel, 0).a, GBUFFER_FLAG_PLANT);
     let probable: f32 = probable_behind(walk.behind, thickness, distance_met, is_plant);
 
     if (probable > 0.0) {
@@ -919,7 +919,7 @@ fn material_at(texel: vec2<i32>) -> SurfaceMaterial {
 fn traced_geometry(texel: vec2<i32>) -> TracedSurface {
   let depth: f32 = max(textureLoad(depth_target, texel, 0), 1e-7);
   let normal: vec3<f32> = world_direction(octahedral_decode(textureLoad(normal_target, texel, 0).xy));
-  let is_level: bool = has_mark(textureLoad(material_target, texel, 0).a, MARK_TERRAIN) &&
+  let is_level: bool = has_gbuffer_flag(textureLoad(material_target, texel, 0).a, GBUFFER_FLAG_TERRAIN) &&
     (normal.y > LEVEL_UP || load_frame_target(wet_surface, texel).g > PUDDLE_LEAST);
   let uv: vec2<f32> = (vec2<f32>(texel) + 0.5) / camera.viewport.xy;
   let world: vec3<f32> = camera_unproject(vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0), depth);

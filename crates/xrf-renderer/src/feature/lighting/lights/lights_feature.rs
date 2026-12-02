@@ -23,14 +23,14 @@ use crate::feature::lighting::lights::tracing::light_tracing_parameters::LightTr
 use crate::feature::lighting::lights::visibility::light_binning_parameters::LightBinningParameters;
 use crate::feature::lighting::lights::visibility::light_shadowing_parameters::LightShadowingParameters;
 use crate::feature::lighting::lights::visibility::light_visibility_parameters::LightVisibilityParameters;
-use crate::feature::tracing::view_trace::traced_scene::TracedScene;
+use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::stats_readback::StatsReadback;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::lights::light_record::LightRecord;
-use crate::scene::level::lights::light_volume_record::LightVolumeRecord;
-use crate::scene::level::lights::light_volumes_uniform::LightVolumesUniform;
+use crate::scene::level::lights::volumetric_light_record::VolumetricLightRecord;
+use crate::scene::level::lights::volumetric_lights_uniform::VolumetricLightsUniform;
 use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// Clusters the view is cut into, and lights one holds at most.
@@ -49,10 +49,10 @@ pub(crate) struct LightsFeature {
   records: Vec<LightRecord>,
   pub record_buffer: wgpu::Buffer,
   /// The shafts the shadowed lights draw this frame, the slices each draws beside it, and what they all share.
-  volumes: Vec<LightVolumeRecord>,
+  volumes: Vec<VolumetricLightRecord>,
   volume_slices: Vec<u32>,
   pub volume_buffer: wgpu::Buffer,
-  volumes_uniform: LightVolumesUniform,
+  volumes_uniform: VolumetricLightsUniform,
   pub counts: wgpu::Buffer,
   pub items: wgpu::Buffer,
   /// What the passes bin and light the records with this frame.
@@ -86,10 +86,10 @@ impl LightsFeature {
       volumes: Vec::with_capacity(Self::MAX_LIGHTS),
       volume_slices: Vec::with_capacity(Self::MAX_LIGHTS),
       volume_buffer: storage(
-        "light volumes",
-        (Self::MAX_LIGHTS * size_of::<LightVolumeRecord>()) as u64,
+        "volumetric lights",
+        (Self::MAX_LIGHTS * size_of::<VolumetricLightRecord>()) as u64,
       ),
-      volumes_uniform: LightVolumesUniform::default(),
+      volumes_uniform: VolumetricLightsUniform::default(),
       // The clusters' counts, then the binning's two words of overflow.
       counts: device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("light cluster counts"),
@@ -107,7 +107,7 @@ impl LightsFeature {
   }
 
   /// Starts this frame's lights as the view asks for them (`settings`), their shafts sharing `volumes`: none written.
-  pub(crate) fn begin(&mut self, settings: RenderLightsSettings, volumes: LightVolumesUniform) {
+  pub(crate) fn begin(&mut self, settings: RenderLightsSettings, volumes: VolumetricLightsUniform) {
     self.settings = settings;
     self.records.clear();
     self.volumes.clear();
@@ -142,7 +142,7 @@ impl LightsFeature {
   }
 
   /// Adds the shafts a written record draws, and the slices they draw.
-  pub(crate) fn push_volume(&mut self, volume: LightVolumeRecord, slices: u32) {
+  pub(crate) fn push_volume(&mut self, volume: VolumetricLightRecord, slices: u32) {
     self.volumes.push(volume);
     self.volume_slices.push(slices);
   }
@@ -173,7 +173,7 @@ impl LightsFeature {
   }
 
   /// What this frame's shafts share.
-  pub(crate) fn get_volumes_uniform(&self) -> &LightVolumesUniform {
+  pub(crate) fn get_volumes_uniform(&self) -> &VolumetricLightsUniform {
     &self.volumes_uniform
   }
 

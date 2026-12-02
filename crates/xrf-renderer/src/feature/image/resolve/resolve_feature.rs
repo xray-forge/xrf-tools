@@ -9,7 +9,7 @@ use crate::contract::feature::image::resolve::render_upscaling_settings::RenderU
 use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 use crate::contract::view::output::render_debug_view::RenderDebugView;
 use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::feature::image::exposure::reading::pre_exposure::PreExposure;
+use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::image::resolve::resolve::Resolve;
 use crate::feature::image::resolve::temporal_jitter::TemporalJitter;
 use crate::feature::image::resolve::upscale::upscale_stage::UpscaleStage;

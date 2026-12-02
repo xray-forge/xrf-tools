@@ -7,9 +7,9 @@ use xrf_renderer_core::{
 
 use crate::camera::camera_frustum::CameraFrustum;
 use crate::camera::camera_view::CameraView;
-use crate::contract::feature::tracing::render_reflection_probe::RenderReflectionProbe;
+use crate::contract::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
 use crate::contract::viewport::render_rect::RenderRect;
-use crate::feature::lighting::shadows::shadow_cut::ShadowCut;
+use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::lighting::shadows::static_shadow_pass::StaticShadowPass;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
@@ -24,11 +24,11 @@ use crate::feature::tracing::reflection_probe::reflection_probe_uniform::Reflect
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::frame::periodic::periodic_job::PeriodicJob;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
-use crate::frame::periodic::periodic_ticket::PeriodicTicket;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_targets::ViewTargets;
+use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
+use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
 use crate::scene::level::view::record::view_record::ViewRecord;
@@ -38,8 +38,8 @@ use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 /// reflection that meets nothing on the screen reads the trees and the hills around it rather than the sky alone.
 pub(crate) struct ReflectionProbeCube {
   /// What culls and draws a face whole, and the camera it is lit by; and what culls and draws a band.
-  cut: ShadowCut,
-  band: ShadowCut,
+  cut: ShadowView,
+  band: ShadowView,
   /// The faces' G-buffers, while the cube is in use.
   faces: Option<ReflectionProbeFaces>,
   /// The face this frame lights, or last lit, and the sun's direction for it.
@@ -62,7 +62,7 @@ pub(crate) struct ReflectionProbeCube {
   /// Frames prepared since it was made.
   frame: u32,
   /// What this frame offered.
-  offer: Option<(PeriodicTicket, CubeOffer)>,
+  offer: Option<(TimeSliceTicket, CubeOffer)>,
 }
 
 /// The passes that draw a face whole, a band of one, and that light one again, as the timer names them.
@@ -130,12 +130,12 @@ impl ReflectionProbeCube {
 
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout) -> Self {
     Self {
-      cut: ShadowCut::new(device, view_layout, "reflection_probe"),
-      band: ShadowCut::new(device, view_layout, "reflection_probe band"),
+      cut: ShadowView::new(device, view_layout, "reflection_probe"),
+      band: ShadowView::new(device, view_layout, "reflection_probe band"),
       faces: None,
       face: 5,
       to_sun: Vec3::Y,
-      size: RenderReflectionProbe::Fine.get_size(),
+      size: RenderReflectionProbeResolution::R512.get_size(),
       is_due: false,
       is_redrawn: false,
       band_due: None,
@@ -181,8 +181,8 @@ impl ReflectionProbeCube {
     &mut self,
     device: &wgpu::Device,
     frame: &ShadowFrame<'_>,
-    probe: RenderReflectionProbe,
-    scheduler: &mut PeriodicScheduler,
+    probe: RenderReflectionProbeResolution,
+    scheduler: &mut TimeSliceScheduler,
   ) {
     let size: u32 = probe.get_size();
     let drawn: u32 = Self::get_drawn_size(size);
@@ -224,7 +224,7 @@ impl ReflectionProbeCube {
           is_redrawn: false,
           position: redraw.position,
         },
-        PeriodicJob::new_now(&LIGHT_PASSES, Self::LIGHT_SEED, 1.0),
+        TimeSliceJob::new_now(&LIGHT_PASSES, Self::LIGHT_SEED, 1.0),
       );
 
       return;
@@ -240,7 +240,7 @@ impl ReflectionProbeCube {
           is_redrawn: true,
           position: camera,
         },
-        PeriodicJob::new_now(&DRAW_PASSES, Self::DRAW_SEED, texels),
+        TimeSliceJob::new_now(&DRAW_PASSES, Self::DRAW_SEED, texels),
       );
 
       return;
@@ -279,7 +279,7 @@ impl ReflectionProbeCube {
     self.redraw = redraw;
 
     if let Some(redraw) = redraw {
-      let job: PeriodicJob = PeriodicJob::new_waiting(
+      let job: TimeSliceJob = TimeSliceJob::new_waiting(
         &BAND_PASSES,
         Self::DRAW_SEED,
         texels / Self::BANDS as f32,
@@ -309,7 +309,7 @@ impl ReflectionProbeCube {
           is_redrawn: false,
           position,
         },
-        PeriodicJob::new_now(&LIGHT_PASSES, Self::LIGHT_SEED, 1.0),
+        TimeSliceJob::new_now(&LIGHT_PASSES, Self::LIGHT_SEED, 1.0),
       );
     }
   }
@@ -322,8 +322,8 @@ impl ReflectionProbeCube {
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
-    probe: RenderReflectionProbe,
-    scheduler: &PeriodicScheduler,
+    probe: RenderReflectionProbeResolution,
+    scheduler: &TimeSliceScheduler,
   ) {
     let Some((ticket, offer)) = self.offer.take() else {
       return;
@@ -442,8 +442,8 @@ impl ReflectionProbeCube {
   }
 
   /// Offers `scheduler` a face's draw (`offer`) as `job`.
-  fn offer_face(&mut self, scheduler: &mut PeriodicScheduler, offer: CubeOffer, job: PeriodicJob) {
-    let ticket: PeriodicTicket = scheduler.offer(job);
+  fn offer_face(&mut self, scheduler: &mut TimeSliceScheduler, offer: CubeOffer, job: TimeSliceJob) {
+    let ticket: TimeSliceTicket = scheduler.offer(job);
 
     self.offer = Some((ticket, offer));
   }
@@ -574,7 +574,7 @@ impl ReflectionProbeCube {
       cull: params,
       ..
     }: ViewRecord<'a>,
-    cut: &'a ShadowCut,
+    cut: &'a ShadowView,
     names: &'static [&'static str],
     (band, layer): (Option<u32>, u32),
     [albedo, normal, material, depth]: [GraphTexture; 4],

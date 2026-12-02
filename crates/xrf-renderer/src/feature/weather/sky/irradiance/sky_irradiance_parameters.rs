@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, StorageValueMut, UniformBinding};
 
-use crate::feature::image::exposure::reading::exposure_head::ExposureHead;
+use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
@@ -29,7 +29,7 @@ pub(crate) struct SkyIrradianceParameters<'a> {
   #[uniform]
   pub lighting: UniformBinding<LightingUniform>,
   #[storage]
-  pub exposure: StorageValue<ExposureHead>,
+  pub exposure: StorageValue<ExposureState>,
   #[storage]
   pub harmonics: StorageValueMut<SkyHarmonics>,
 }

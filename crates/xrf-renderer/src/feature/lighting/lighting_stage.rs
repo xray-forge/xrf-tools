@@ -17,7 +17,7 @@ use crate::feature::lighting::sun::sun_feature::SunFeature;
 use crate::feature::tracing::rtgi::rtgi_feature::RtgiFeature;
 use crate::feature::tracing::rtgi::rtgi_output::RtgiOutput;
 use crate::feature::tracing::sun_trace::sun_trace_feature::SunTraceFeature;
-use crate::feature::tracing::view_trace::traced_scene::TracedScene;
+use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::view::view_units::view_units;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::scene::level::view::record::view_record::ViewRecord;

@@ -2,15 +2,15 @@
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum BloomStage {
   /// Built from the high target.
-  Build,
+  Prefilter,
   /// Blurred across.
-  Across,
+  BlurHorizontal,
   /// Blurred down.
-  Down,
+  BlurVertical,
 }
 
 impl BloomStage {
-  pub(crate) const ALL: [Self; 3] = [Self::Build, Self::Across, Self::Down];
+  pub(crate) const ALL: [Self; 3] = [Self::Prefilter, Self::BlurHorizontal, Self::BlurVertical];
 
   /// Its place among the stages, which its pipeline is kept at.
   pub(crate) const fn get_index(self) -> usize {
@@ -20,9 +20,9 @@ impl BloomStage {
   /// The stage's pass, as the frame graph names it.
   pub(crate) const fn get_name(self) -> &'static str {
     match self {
-      Self::Build => "bloom build",
-      Self::Across => "bloom across",
-      Self::Down => "bloom down",
+      Self::Prefilter => "bloom prefilter",
+      Self::BlurHorizontal => "bloom blur horizontal",
+      Self::BlurVertical => "bloom blur vertical",
     }
   }
 }

@@ -3,7 +3,7 @@ use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
 use crate::context::gpu_requirements::can_trace;
 use crate::feature::tracing::sun_trace::sun_trace_parameters::SunTraceParameters;
-use crate::feature::tracing::view_trace::trace_parameters::TraceParameters;
+use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;

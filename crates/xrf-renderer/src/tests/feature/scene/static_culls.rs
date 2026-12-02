@@ -244,7 +244,7 @@ fn cull_shadow(
   scene.prepare_draws(device, queue, &mut encoder);
 
   let scene: &StaticScene = scene;
-  // A shadow cut's own, its arguments read back.
+  // A shadow view's own, its arguments read back.
   let buffer = |label: &'static str, size: u64, usage: wgpu::BufferUsages| {
     device.create_buffer(&wgpu::BufferDescriptor {
       label: Some(label),

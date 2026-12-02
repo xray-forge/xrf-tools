@@ -3,7 +3,7 @@ use xrf_math::glam::{Vec3, Vec4};
 use crate::contract::feature::image::display::render_display_transform::RenderDisplayTransform;
 use crate::contract::feature::image::display::render_grading_settings::RenderGradingSettings;
 use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::feature::image::exposure::reading::exposure_metering::ExposureMetering;
+use crate::feature::image::exposure::adaptation::exposure_metering::ExposureMetering;
 use crate::feature::image::present::display::display_curves::{
   agx, get_graded, get_key_match, get_least_shown, pbr_neutral,
 };
@@ -72,7 +72,7 @@ impl DisplayMode {
   }
 
   /// The stops linear lighting is lifted by after its grading, before the transform: each transform's anchor, which
-  /// shows the land's colour (`ANCHOR_HUE`) at the frame's exposed `key` (`ExposureHead::key`), graded by `contrast`,
+  /// shows the land's colour (`ANCHOR_HUE`) at the frame's exposed `key` (`ExposureState::key`), graded by `contrast`,
   /// at the display value the engine's curve shows it at, and nothing else of the engine's look, so each keeps its own
   /// contrast about it. None for the engine's curve and the engine's own showing.
   #[cfg(test)]
@@ -81,7 +81,7 @@ impl DisplayMode {
   }
 
   /// The stops the frame is lifted by: the anchor at its exposed `key` (`get_anchor_stops`), and, as the key falls under
-  /// the least the transform shows, never more than shows its exposed `bright` end (`ExposureHead::bright`) as bright
+  /// the least the transform shows, never more than shows its exposed `bright` end (`ExposureState::bright`) as bright
   /// as the engine's curve does. A night's land under AgX's black is held at it while what the moon lights rides the
   /// lift, through AgX's steeper middle, into its shoulder; matched there, the bright end shows as the engine's and the
   /// land, which AgX cannot show as the engine does, sinks towards its black. Over the transform's range the key rules

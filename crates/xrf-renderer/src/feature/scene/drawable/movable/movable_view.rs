@@ -3,7 +3,7 @@ use xrf_renderer_core::{GraphBuffer, GraphDeclaration, StorageArray, StorageArra
 
 use crate::contract::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 use crate::feature::lighting::shadows::level_shadows::LevelShadows;
-use crate::feature::lighting::shadows::shadow_cut::ShadowCut;
+use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::casters::per_frame_casters::PerFrameCasters;
 use crate::feature::scene::drawable::movable::movable_cut::MovableCut;
 use crate::feature::scene::drawable::movable::movable_shadow_casters::MovableShadowCasters;
@@ -19,7 +19,7 @@ pub(crate) struct MovableView {
   view_layout: wgpu::BindGroupLayout,
   /// Farthest movable object reach from the eye, while any exists and sun cascades shadow the view.
   reach: Option<f32>,
-  cuts: Vec<ShadowCut>,
+  cuts: Vec<ShadowView>,
   /// Number of cuts readied this frame, nearest cascades first.
   readied: usize,
 }
@@ -76,7 +76,7 @@ impl MovableView {
     while self.cuts.len() < count {
       self
         .cuts
-        .push(ShadowCut::new(device, &self.view_layout, "sun shadow movable"));
+        .push(ShadowView::new(device, &self.view_layout, "sun shadow movable"));
     }
 
     for cut in &mut self.cuts[..count] {

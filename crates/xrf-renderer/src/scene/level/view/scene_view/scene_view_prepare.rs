@@ -19,8 +19,8 @@ use crate::feature::scene::grass::grass_view_frame::GrassViewFrame;
 use crate::feature::scene::grass::slots::grass_slot_value::GrassSlotValue;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
 use crate::feature::tracing::sun_trace::sun_trace_feature::SunTraceFeature;
-use crate::feature::view::overhead_windows::OverheadWindows;
 use crate::feature::view::scene_features::SceneFeatures;
+use crate::feature::view::top_down_windows::TopDownWindows;
 use crate::feature::weather::fog::fog_feature::FogFeature;
 use crate::feature::weather::water::water_frame::WaterFrame;
 use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
@@ -80,7 +80,7 @@ impl SceneView {
 
     // The falling rain while the weather rains and the view shows it, then the wet surfaces, which follow it; the
     // ambient effects blow the wind the rain reads this frame.
-    let windows: OverheadWindows = self.get_overhead_windows();
+    let windows: TopDownWindows = self.get_top_down_windows();
     let falling: Option<RainUniform> = self.features.rain.prepare(frame, level.gust, time, windows);
 
     self.features.rain.follow_display(self.shared.display);
@@ -236,7 +236,7 @@ impl SceneView {
     lights
   }
 
-  /// The view's own units: the reflections, the view's trace, the translucent surfaces in the `level`'s sight, the
+  /// The view's own units: the reflections, the view's TLAS, the translucent surfaces in the `level`'s sight, the
   /// scene's stage and the image's.
   pub(super) fn prepare_view(
     &mut self,
@@ -255,7 +255,7 @@ impl SceneView {
       kind.list_trace_instances(&mut trace_instances);
     }
 
-    self.features.view_trace.prepare(
+    self.features.view_tlas.prepare(
       frame,
       &mut *encoder,
       scene.trace.as_ref(),
@@ -285,10 +285,10 @@ impl SceneView {
     self.stages.lighting.prepare(frame, &self.shared);
   }
 
-  /// Writes where the rain shadow map and the level's surface now stand into what reads them, once `commit_periodic`
+  /// Writes where the rain shadow map and the level's surface now stand into what reads them, once `commit_time_sliced`
   /// has moved them: written before, a frame redrawing one would read it through where it stood the frame before.
-  pub(super) fn follow_overhead_maps(&mut self) {
-    let windows: OverheadWindows = self.get_overhead_windows();
+  pub(super) fn follow_top_down_maps(&mut self) {
+    let windows: TopDownWindows = self.get_top_down_windows();
 
     self.features.rain.follow_cover(windows);
     self.features.wet.follow(windows);
@@ -296,14 +296,14 @@ impl SceneView {
   }
 
   /// Follows the rain to the level water's and surface's maps, which the enhanced drops land on while they are drawn.
-  fn follow_rain_surfaces(&mut self, windows: OverheadWindows) {
+  fn follow_rain_surfaces(&mut self, windows: TopDownWindows) {
     let is_drawn: bool = self.features.level_surface.is_some() && self.features.wet.is_enhanced();
 
     self.features.rain.follow_surfaces(is_drawn.then_some(windows));
   }
 
   /// Where the rain shadow map and the level's surface stand now.
-  fn get_overhead_windows(&self) -> OverheadWindows {
+  fn get_top_down_windows(&self) -> TopDownWindows {
     let cover: Option<&RainShadowMap> = self.features.rain_shadow_map.as_ref();
     let surface: Option<&LevelSurface> = self.features.level_surface.as_ref();
     let SurfaceWindow {
@@ -311,7 +311,7 @@ impl SceneView {
       shape: surface_shape,
     } = surface.map_or(LevelSurface::get_unmade_window(), LevelSurface::get_window);
 
-    OverheadWindows {
+    TopDownWindows {
       cover: cover.map_or(RainShadowMap::get_unmade_window(), RainShadowMap::get_window),
       cover_shape: cover.map_or(RainShadowMap::get_unmade_shape(), RainShadowMap::get_shape),
       surface: surface_window,

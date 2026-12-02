@@ -8,12 +8,6 @@ export const RENDER_CUBE_MOST_PIXELS: number = 2048;
 /** Times over a cubemap's face is drawn at most. */
 export const RENDER_CUBE_MOST_SUPERSAMPLING: number = 4;
 
-/**
- * GPU milliseconds a frame gives the work drawn once in so many frames that may wait, unless the settings say
- * otherwise.
- */
-export const RENDER_DEFAULT_PERIODIC_BUDGET: number = 0.5;
-
 /** What every viewport draws with until the settings set it. */
 export const RENDER_DEFAULT_SETTINGS: RenderSettings = {
   backend: null,
@@ -21,10 +15,16 @@ export const RENDER_DEFAULT_SETTINGS: RenderSettings = {
   gpu: null,
   graph: { isCulling: true, isGrouping: true, isMerging: true, isPooling: true },
   isGpuTimed: false,
-  periodicBudget: 0.5,
   textureFiltering: "anisotropic8",
   textureLod: 0,
+  timeSliceBudget: 0.5,
 };
+
+/**
+ * GPU milliseconds a frame gives the work drawn once in so many frames that may wait, unless the settings say
+ * otherwise.
+ */
+export const RENDER_DEFAULT_TIME_SLICE_BUDGET: number = 0.5;
 
 /**
  * Each feature as a view draws it until the settings set it: the engine's own, with the enhanced features' strengths
@@ -155,7 +155,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     isWaterFullyTraced: false,
     isWaterReflected: true,
     mode: "engine",
-    probe: "fine",
+    probe: "r512",
     reach: 300.0,
     skyGain: 1.25,
     steps: 96,
@@ -405,7 +405,7 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
     isWaterFullyTraced: { kind: "flag" },
     isWaterReflected: { kind: "flag" },
     mode: { kind: "choice", values: ["engine", "enhanced"] },
-    probe: { kind: "choice", values: ["coarse", "fine", "finest"] },
+    probe: { kind: "choice", values: ["r256", "r512", "r1024"] },
     reach: { isInteger: true, kind: "number", max: 1000.0, min: 25.0, recommended: null, wastedAbove: null },
     skyGain: { isInteger: false, kind: "number", max: 3.0, min: 0.5, recommended: null, wastedAbove: null },
     steps: { isInteger: true, kind: "number", max: 128.0, min: 16.0, recommended: [32.0, 128.0], wastedAbove: 96.0 },
@@ -2355,17 +2355,17 @@ export type RenderReflectionMode = `${ERenderReflectionMode}`;
  * screen: texels a side of each of its six faces. Finer is sharper far reflections for more memory and a larger face
  * drawn and resolved each frame.
  */
-export enum ERenderReflectionProbe {
+export enum ERenderReflectionProbeResolution {
   /** 256 texels a side: 12 MB, a soft probe. */
-  COARSE = "coarse",
+  R256 = "r256",
   /** 512 texels a side: 50 MB, a seventh of the frame's detail at the default field of view. */
-  FINE = "fine",
+  R512 = "r512",
   /** 1,024 texels a side: 200 MB, a planar reflection's spend. */
-  FINEST = "finest",
+  R1024 = "r1024",
 }
 
-/** Every `ERenderReflectionProbe` as the spelling it crosses IPC as, for a value no member has narrowed. */
-export type RenderReflectionProbe = `${ERenderReflectionProbe}`;
+/** Every `ERenderReflectionProbeResolution` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type RenderReflectionProbeResolution = `${ERenderReflectionProbeResolution}`;
 
 /**
  * What the frame reflects, in three parts: the surfaces' screen-space reflections (the ground, puddles, wet and glossy
@@ -2389,7 +2389,7 @@ export type RenderReflectionSettings = {
   /** Cells of the depth pyramid a surface's ray crosses at most, half of them for a rough one. */
   steps: number;
   /** How fine the reflection probe a ray meeting nothing on the screen reads is. */
-  probe: RenderReflectionProbe;
+  probe: RenderReflectionProbeResolution;
   /**
    * How far the sky's highlights are scaled at its white as light for the traced reflections, one as the engine's sky
    * picture shows them.
@@ -2578,10 +2578,10 @@ export type RenderSettings = {
   gpu: RenderGpu | null;
   /**
    * Milliseconds of GPU time each frame gives at least the work drawn once in so many frames that may wait: the
-   * shadows' cascades and faces, the overhead maps, the reflection probe's faces, the sky's refill. A frame held to a
-   * cap or the display's refresh gives it what headroom it leaves, up to `PeriodicBudget::CEILING`.
+   * shadows' cascades and faces, the top-down maps, the reflection probe's faces, the sky's refill. A frame held to a
+   * cap or the display's refresh gives it what headroom it leaves, up to `TimeSliceBudget::CEILING`.
    */
-  periodicBudget: number | null;
+  timeSliceBudget: number | null;
   /** How the level's surfaces sample their textures, which every viewport shares. */
   textureFiltering: RenderTextureFiltering;
   /**

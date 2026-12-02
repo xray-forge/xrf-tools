@@ -52,7 +52,7 @@ fn traced_seen(pixel: LitPixel, record: LightRecord, is_plant: bool, drawn: vec2
 
   let cone: SceneCone = SceneCone(camera_pixel_footprint(distance), bulb / max(length_to, 1e-3));
 
-  return select(1.0, 0.0, trace_scene_blocked(origin, toward / length_to, reach, cone, SCENE_NO_PLACE));
+  return select(1.0, 0.0, trace_scene_blocked(origin, toward / length_to, reach, cone, SCENE_NO_INSTANCE));
 }
 
 @compute @workgroup_size(8, 8)
@@ -72,7 +72,7 @@ fn cs_visibility_traced(@builtin(global_invocation_id) id: vec3<u32>) {
 
   let pixel: LitPixel = lit_pixel_by(clip, texel, depth, 0u, 0.0);
   let marks: f32 = textureLoad(material_target, texel, 0).a;
-  let is_plant: bool = has_mark(marks, MARK_PLANT) || has_mark(marks, MARK_FLORA);
+  let is_plant: bool = has_gbuffer_flag(marks, GBUFFER_FLAG_PLANT) || has_gbuffer_flag(marks, GBUFFER_FLAG_FLORA);
   let start: vec2<f32> = fract(gradient_noise_2(clip) +
     light_trace.noise.xy);
   var seen: array<f32, VISIBILITY_SLOTS> = array<f32, VISIBILITY_SLOTS>(1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0);

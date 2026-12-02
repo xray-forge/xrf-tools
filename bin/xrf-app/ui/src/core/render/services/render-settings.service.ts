@@ -2,7 +2,7 @@ import { Injectable, OnDeprovision, OnProvision } from "@wirestate/core";
 import { BoundAction, comparer, Computed, Observable, reaction, RefObservable, runInAction } from "@wirestate/mobx";
 import { renderCommands } from "@xrf/ipc/commands/render";
 import {
-  RENDER_DEFAULT_PERIODIC_BUDGET,
+  RENDER_DEFAULT_TIME_SLICE_BUDGET,
   RenderBackendAvailability,
   RenderGraphSettings,
   RenderSettings,
@@ -108,7 +108,7 @@ export class RenderSettingsService {
    * unless set to measure another, for the session only.
    */
   @Observable()
-  public periodicBudget: number = RENDER_DEFAULT_PERIODIC_BUDGET;
+  public timeSliceBudget: number = RENDER_DEFAULT_TIME_SLICE_BUDGET;
 
   /** What each graphics API can do on this machine, as the renderer last probed it; none before it was. */
   @RefObservable()
@@ -188,7 +188,7 @@ export class RenderSettingsService {
       frameRate: toRenderFrameRate(this.frameRateLimit, this.isVsync),
       graph: { ...this.graph },
       isGpuTimed: this.isGpuTimed || this.gpuTimingHolds > 0,
-      periodicBudget: this.periodicBudget,
+      timeSliceBudget: this.timeSliceBudget,
       // The one texture cache every viewport samples is filtered and loaded alike for all of them.
       textureFiltering: this.rendererFeatures.textureFiltering,
       textureLod: this.rendererFeatures.textureLod,
@@ -287,10 +287,10 @@ export class RenderSettingsService {
   }
 
   @BoundAction()
-  public setPeriodicBudget(periodicBudget: number): void {
-    this.log.info("Set periodic budget:", periodicBudget);
+  public setTimeSliceBudget(timeSliceBudget: number): void {
+    this.log.info("Set time-slice budget:", timeSliceBudget);
 
-    this.periodicBudget = Math.max(0, periodicBudget);
+    this.timeSliceBudget = Math.max(0, timeSliceBudget);
   }
 
   @BoundAction()

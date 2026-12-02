@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, UniformBinding};
 
-use crate::feature::image::exposure::reading::exposure_head::ExposureHead;
+use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// What the reflections' scene pass reads and writes, whichever way its rays come in (`SceneListParameters` or
@@ -16,7 +16,7 @@ pub(crate) struct ReflectionSceneParameters<'a> {
   pub lut_sampler: &'a wgpu::Sampler,
   /// The exposure a water's hit is tonemapped at.
   #[storage]
-  pub exposure: StorageValue<ExposureHead>,
+  pub exposure: StorageValue<ExposureState>,
   /// The surfaces' traced reflection, or the water's reflection.
   #[storage_texture(d2, rgba16float, write)]
   pub traced_out: GraphTexture,

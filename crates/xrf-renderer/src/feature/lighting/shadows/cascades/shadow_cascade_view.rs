@@ -1,7 +1,7 @@
 use xrf_math::glam::Vec3;
 
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
-use crate::feature::lighting::shadows::shadow_cut::ShadowCut;
+use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::scene::level::level_time::LevelTime;
 
@@ -9,7 +9,7 @@ use crate::scene::level::level_time::LevelTime;
 /// and, while it keeps a static layer, which layer that is, what it was drawn at, and the next one drawn ahead.
 pub(crate) struct ShadowCascadeView {
   pub cascade: SunCascade,
-  pub cut: ShadowCut,
+  pub cut: ShadowView,
   /// The version and what the scene held when its map was last drawn, or none before it was drawn.
   pub drawn: Option<(u64, usize)>,
   /// The level's clock its map was last drawn at.
@@ -36,7 +36,7 @@ pub(crate) struct ShadowCascadeView {
   pub static_fit: SunCascade,
   /// Its next static layer, while one is drawn ahead, and the cut its bands are culled and drawn by.
   pub prefetch: Option<ShadowPrefetch>,
-  pub band: Option<ShadowCut>,
+  pub band: Option<ShadowView>,
   /// Whether its static layer was just replaced by the one drawn ahead, which its map has yet to show.
   pub is_swapped: bool,
 }
@@ -45,7 +45,7 @@ impl ShadowCascadeView {
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout, index: usize) -> Self {
     Self {
       cascade: SunCascade::default(),
-      cut: ShadowCut::new(device, view_layout, "sun shadow"),
+      cut: ShadowView::new(device, view_layout, "sun shadow"),
       drawn: None,
       drawn_at: LevelTime::default(),
       drawn_fit: SunCascade::default(),

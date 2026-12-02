@@ -55,7 +55,7 @@ fn trace_occlusion(clip: vec2<f32>) -> vec4<f32> {
   // A plant's rays go about the world's up: from a blade's own normal, which its depth gives at random as it sways,
   // they met the ground it grows from and whole tufts flickered between dark and lit; about the up only what stands
   // over it occludes it, as its light leans it up.
-  let is_plant: bool = has_mark(textureLoad(material_target, texel, 0).a, MARK_PLANT);
+  let is_plant: bool = has_gbuffer_flag(textureLoad(material_target, texel, 0).a, GBUFFER_FLAG_PLANT);
   let normal: vec3<f32> = select(normalize((to_world * vec4<f32>(surface, 0.0)).xyz), vec3<f32>(0.0, 1.0, 0.0), is_plant);
   let lift: f32 = select(LIFT, PLANT_LIFT, is_plant) + distance * LIFT_PER_METRE;
   let origin: vec3<f32> = camera.position.xyz + (to_world * vec4<f32>(position, 0.0)).xyz + normal * lift;
@@ -78,7 +78,7 @@ fn trace_occlusion(clip: vec2<f32>) -> vec4<f32> {
     let direction: vec3<f32> = normalize(across * (radius * cos(angle)) + along * (radius * sin(angle)) +
       normal * sqrt(max(1.0 - sample.x, 0.0)));
 
-    open += select(1.0, 0.0, trace_scene_blocked(origin, direction, occlusion.radius, cone, SCENE_NO_PLACE));
+    open += select(1.0, 0.0, trace_scene_blocked(origin, direction, occlusion.radius, cone, SCENE_NO_INSTANCE));
   }
 
   return vec4<f32>(open / f32(occlusion.rays), distance, 0.0, 1.0);

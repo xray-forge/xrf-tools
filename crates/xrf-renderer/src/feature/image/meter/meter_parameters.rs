@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, StorageValueMut, UniformBinding};
 
-use crate::feature::image::exposure::reading::exposure_head::ExposureHead;
+use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::image::meter::meter_sample::MeterSample;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
@@ -20,7 +20,7 @@ pub(crate) struct MeterParameters {
   #[uniform]
   pub lighting: UniformBinding<LightingUniform>,
   #[storage]
-  pub exposure: StorageValue<ExposureHead>,
+  pub exposure: StorageValue<ExposureState>,
   #[storage]
   pub sample: StorageValueMut<MeterSample>,
 }

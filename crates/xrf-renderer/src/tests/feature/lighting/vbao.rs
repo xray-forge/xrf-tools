@@ -8,7 +8,7 @@ use crate::contract::feature::lighting::ambient_occlusion::render_ambient_occlus
   RENDER_MAX_AMBIENT_OCCLUSION_ACCUMULATION, RenderAmbientOcclusionVbaoSettings,
 };
 use crate::contract::view::render_view_options::RenderViewOptions;
-use crate::feature::image::exposure::reading::exposure_decisions::ExposureDecisions;
+use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::lighting::bitmask::vbao::vbao_frame::VbaoFrame;
 use crate::feature::lighting::bitmask::vbao::vbao_light::VbaoLight;
 use crate::feature::lighting::bitmask::vbao::vbao_uniform::VbaoUniform;

@@ -18,7 +18,7 @@ use crate::feature::lighting::bitmask::vbao::vbao_light::VbaoLight;
 use crate::feature::lighting::bitmask::vbao::vbao_parameters::VbaoParameters;
 use crate::feature::lighting::bitmask::vbao::vbao_pass::VbaoPass;
 use crate::feature::lighting::bitmask::vbao::vbao_uniform::VbaoUniform;
-use crate::feature::tracing::view_trace::traced_scene::TracedScene;
+use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;

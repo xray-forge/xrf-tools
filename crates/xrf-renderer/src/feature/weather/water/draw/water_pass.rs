@@ -15,7 +15,7 @@ use crate::feature::tracing::scene_trace::requests::water_rays::WaterRays;
 use crate::feature::tracing::scene_trace::requests::water_rays_uniform::WaterRaysUniform;
 use crate::feature::tracing::scene_trace::scene_trace_bindings::SceneTraceBindings;
 use crate::feature::tracing::scene_trace::scene_trace_request::SceneTraceRequest;
-use crate::feature::tracing::view_trace::traced_scene::TracedScene;
+use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::weather::water::draw::traced_water::TracedWater;
 use crate::feature::weather::water::draw::water_depth_parameters::WaterDepthParameters;
 use crate::feature::weather::water::draw::water_draw::WaterDraw;
@@ -124,7 +124,7 @@ impl WaterPass {
   }
 
   /// Draws the water a view's list holds into the depth the pass draws into, its waves lifted as the frame's: an
-  /// overhead map's view, its own lists and arguments.
+  /// top-down map's view, its own lists and arguments.
   pub(crate) fn record_depth(
     &self,
     context: &mut RasterContext<'_>,

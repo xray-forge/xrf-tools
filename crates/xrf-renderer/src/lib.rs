@@ -88,7 +88,7 @@ pub use crate::contract::feature::scene::render_parallax_settings::RenderParalla
 pub use crate::contract::feature::scene::render_terrain_settings::RenderTerrainSettings;
 pub use crate::contract::feature::scene::render_terrain_tiling::RenderTerrainTiling;
 pub use crate::contract::feature::tracing::render_reflection_mode::RenderReflectionMode;
-pub use crate::contract::feature::tracing::render_reflection_probe::RenderReflectionProbe;
+pub use crate::contract::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
 pub use crate::contract::feature::tracing::render_reflection_settings::RenderReflectionSettings;
 pub use crate::contract::feature::tracing::render_trace_size::RenderTraceSize;
 pub use crate::contract::feature::weather::fog::render_fog_colour::RenderFogColour;

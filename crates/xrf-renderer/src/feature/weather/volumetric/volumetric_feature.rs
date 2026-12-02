@@ -14,8 +14,8 @@ use crate::feature::weather::volumetric::froxels::froxel_integrate_parameters::F
 use crate::feature::weather::volumetric::froxels::froxel_uniform::FroxelUniform;
 use crate::feature::weather::volumetric::froxels::froxel_volume::FroxelVolume;
 use crate::feature::weather::volumetric::froxels::froxels::Froxels;
-use crate::feature::weather::volumetric::light_volumes::light_volume_parameters::LightVolumeParameters;
-use crate::feature::weather::volumetric::light_volumes::light_volume_pass::LightVolumePass;
+use crate::feature::weather::volumetric::volumetric_lights::volumetric_light_parameters::VolumetricLightParameters;
+use crate::feature::weather::volumetric::volumetric_lights::volumetric_light_pass::VolumetricLightPass;
 use crate::feature::weather::volumetric::volumetric_shafts::VolumetricShafts;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
@@ -94,13 +94,13 @@ impl VolumetricFeature {
     lights: &'a LightsFeature,
     atlas: LightShadowAtlas<'a>,
   ) -> VolumetricShafts {
-    let light_volumes: Option<GraphTexture> =
-      self.add_light_volume_passes(GraphDeclaration::new(graph, bindings, runtime), record, lights, atlas);
+    let volumetric_lights: Option<GraphTexture> =
+      self.add_volumetric_light_passes(GraphDeclaration::new(graph, bindings, runtime), record, lights, atlas);
     let froxels: Option<Froxels> =
       self.add_froxel_passes(GraphDeclaration::new(graph, bindings, runtime), record, lights, atlas);
 
     VolumetricShafts {
-      light_volumes,
+      volumetric_lights,
       is_froxeled: self.is_froxeled(),
       froxels,
     }
@@ -108,7 +108,7 @@ impl VolumetricFeature {
 
   /// Adds the shadowed lights' shafts at half the frame's size, added up over the frame's depth for the sun shafts'
   /// composite; answers them, none where the froxels draw instead or no light draws shafts.
-  fn add_light_volume_passes<'a>(
+  fn add_volumetric_light_passes<'a>(
     &self,
     GraphDeclaration {
       graph,
@@ -133,19 +133,23 @@ impl VolumetricFeature {
 
     let (width, height) = (handles.size.0.div_ceil(2), handles.size.1.div_ceil(2));
     let target: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
-      "light volumes",
+      "volumetric lights",
       width,
       height,
-      LightVolumePass::FORMAT,
+      VolumetricLightPass::FORMAT,
     ));
     let depth: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
-      "light volumes depth",
+      "volumetric lights depth",
       width,
       height,
       ViewTargets::DEPTH,
     ));
-    let parameters: LightVolumeParameters<'_> = LightVolumeParameters {
-      light_volumes: StorageArray::new(bindings.import_buffer(&mut *graph, "light volumes", &lights.volume_buffer)),
+    let parameters: VolumetricLightParameters<'_> = VolumetricLightParameters {
+      volumetric_lights: StorageArray::new(bindings.import_buffer(
+        &mut *graph,
+        "volumetric lights",
+        &lights.volume_buffer,
+      )),
       records: StorageArray::new(bindings.import_buffer(&mut *graph, "light records", &lights.record_buffer)),
       shadow_atlas: bindings.import_view(&mut *graph, "light shadow atlas", atlas.view),
       shadow_sampler: atlas.sampler,
@@ -156,17 +160,17 @@ impl VolumetricFeature {
     let slices: &'a [u32] = lights.get_volume_slices();
 
     graph
-      .add_raster_pass("light volumes depth")
+      .add_raster_pass("volumetric lights depth")
       .parameters(&parameters)
       .depth(GraphDepthAttachment::new(depth, wgpu::LoadOp::Clear(0.0)))
       .record(move |context| {
         passes
           .weather
-          .light_volumes
+          .volumetric_lights
           .record_depth(context, view, &parameters, textures);
       });
     graph
-      .add_raster_pass("light volumes")
+      .add_raster_pass("volumetric lights")
       .parameters(&parameters)
       .color(GraphColorAttachment::new(
         target,
@@ -176,7 +180,7 @@ impl VolumetricFeature {
       .record(move |context| {
         passes
           .weather
-          .light_volumes
+          .volumetric_lights
           .record(context, view, &parameters, textures, slices);
       });
 

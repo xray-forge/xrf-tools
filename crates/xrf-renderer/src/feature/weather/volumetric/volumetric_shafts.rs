@@ -6,7 +6,7 @@ use crate::feature::weather::volumetric::froxels::froxels::Froxels;
 /// draws; whether the froxels stand in for both shafts; and the froxels, where they draw.
 #[derive(Clone, Copy)]
 pub(crate) struct VolumetricShafts {
-  pub light_volumes: Option<GraphTexture>,
+  pub volumetric_lights: Option<GraphTexture>,
   pub is_froxeled: bool,
   pub froxels: Option<Froxels>,
 }

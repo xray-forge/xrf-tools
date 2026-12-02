@@ -8,7 +8,7 @@ use crate::feature::scene::statics::draw::static_draw_permutation::StaticDrawPer
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
 use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::build::pipeline_source::PipelineSource;
-use crate::pass::overhead::overhead_shift_parameters::OverheadShiftParameters;
+use crate::pass::toroidal_scroll::toroidal_scroll_parameters::ToroidalScrollParameters;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 
@@ -42,7 +42,7 @@ impl StaticShadowPass {
 
     let writer_layouts: [wgpu::BindGroupLayout; 2] = [
       ShadowTileRestoreParameters::create_layout(device),
-      OverheadShiftParameters::create_layout(device),
+      ToroidalScrollParameters::create_layout(device),
     ];
     let pipelines: StaticShadowPipelines =
       Self::create_pipelines(source, view_layout, layout, texture_layout, &writer_layouts)?;
@@ -109,9 +109,9 @@ impl StaticShadowPass {
     self.record_casters(context, draw, args, casters);
   }
 
-  /// Shifts the whole of an overhead map that moved from its copy, each texel taking its old self's depth where the map
+  /// Shifts the whole of a top-down map that moved from its copy, each texel taking its old self's depth where the map
   /// covered it before.
-  pub(crate) fn record_shift(&self, context: &mut RasterContext<'_>, shift: &OverheadShiftParameters) {
+  pub(crate) fn record_shift(&self, context: &mut RasterContext<'_>, shift: &ToroidalScrollParameters) {
     context.get_pass().set_pipeline(&self.pipelines.writers[1]);
     context.bind(shift);
     context.get_pass().draw(0..3, 0..1);
@@ -206,8 +206,8 @@ impl StaticShadowPass {
       )?,
       Self::create_depth_writer(
         source,
-        "frame/overhead_shift",
-        "overhead shift",
+        "frame/toroidal_scroll",
+        "toroidal scroll",
         "vs_fullscreen",
         "fs_shift",
         &writer_layouts[1],
@@ -264,7 +264,7 @@ struct StaticShadowPipelines {
   batches: Vec<wgpu::RenderPipeline>,
   /// Clears a tile of an atlas to the far plane, leaving the rest of it.
   clear: wgpu::RenderPipeline,
-  /// Restores a tile of the light atlas from the static atlas, leaving the rest of it; and shifts an overhead map that
+  /// Restores a tile of the light atlas from the static atlas, leaving the rest of it; and shifts a top-down map that
   /// moved, from its copy.
   writers: [wgpu::RenderPipeline; 2],
 }

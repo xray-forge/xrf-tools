@@ -1,7 +1,7 @@
 #import "common/screen_plane"
 #import "common/noise"
 #import "common/camera"
-#import "common/marks"
+#import "common/gbuffer_flags"
 #import "generated/structs"
 
 // Contact shadows' march, as the sun's contact pass and the local lights take it: from a drawn pixel a ray towards a
@@ -50,7 +50,7 @@ fn contact_view_ray(pixel: vec2<f32>) -> vec3<f32> {
 // How much a read hides as a caster by what it shows: whole, but grass only within the metres from the eye the grass
 // casts to (`contact.grass.x`, none where it casts none), fading out from `contact.grass.y`.
 fn contact_grass_weight(contact: ContactShadows, marks: f32, distance: f32) -> f32 {
-  if (!has_mark(marks, MARK_GRASS)) {
+  if (!has_gbuffer_flag(marks, GBUFFER_FLAG_GRASS)) {
     return 1.0;
   }
 
@@ -59,7 +59,7 @@ fn contact_grass_weight(contact: ContactShadows, marks: f32, distance: f32) -> f
 
 // How much of a light the point a pixel shows keeps past what stands within `ray_length` metres of it along
 // `direction`, in view space and of unit length, from none to all. `plane_normal` is `screen_plane_normal`'s. Grass
-// (`MARK_GRASS` in `material_target`) hides it only as far as the grass casts (`contact_grass_weight`).
+// (`GBUFFER_FLAG_GRASS` in `material_target`) hides it only as far as the grass casts (`contact_grass_weight`).
 // `falloff` weakens a hit by how far behind what the depth shows the ray passes: zero counts every hit inside the
 // thickness whole, one counts the front half of the thickness whole and fades the back half out to none, as fewer
 // occluders are that thick. `step_pixels` spaces the reads that many drawn pixels apart, as few as the span needs and

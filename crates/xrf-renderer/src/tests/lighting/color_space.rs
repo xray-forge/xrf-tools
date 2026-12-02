@@ -11,12 +11,12 @@ use crate::contract::feature::lighting::model::render_light_scales::RenderLightS
 use crate::contract::feature::weather::fog::render_fog_colour::RenderFogColour;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_rect::RenderRect;
+use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
+use crate::feature::image::exposure::adaptation::exposure_metering::ExposureMetering;
+use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::image::exposure::exposure_step::ExposureStep;
 use crate::feature::image::exposure::exposure_uniform::ExposureUniform;
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
-use crate::feature::image::exposure::reading::exposure_decisions::ExposureDecisions;
-use crate::feature::image::exposure::reading::exposure_metering::ExposureMetering;
-use crate::feature::image::exposure::reading::pre_exposure::PreExposure;
 use crate::feature::image::present::display::display_mode::DisplayMode;
 use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::lighting::lamp::light_specular::get_light_specular;

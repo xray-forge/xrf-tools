@@ -8,7 +8,7 @@ use crate::contract::feature::effects::render_rain_settings::RenderRainSettings;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::drop_rings::DropRings;
 use crate::feature::effects::rain::shadow::rain_shadow_shape::RainShadowShape;
-use crate::feature::view::overhead_windows::OverheadWindows;
+use crate::feature::view::top_down_windows::TopDownWindows;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::water::enhanced::enhanced_water_maps::EnhancedWaterMaps;
@@ -41,7 +41,7 @@ pub(crate) struct WetFeature {
 }
 
 impl WetFeature {
-  /// Prepares this frame's wetting from the level's wetness on `clock`, over the overhead maps where they stand
+  /// Prepares this frame's wetting from the level's wetness on `clock`, over the top-down maps where they stand
   /// (`windows`); dry for an orthographic view, which has no eye for the maps to stand about. The drift steps on
   /// whatever it draws.
   pub(crate) fn prepare(
@@ -57,7 +57,7 @@ impl WetFeature {
     level: &LevelWetness,
     falling: Option<&RainUniform>,
     clock: WetClock,
-    windows: OverheadWindows,
+    windows: TopDownWindows,
     noise_frame: u32,
   ) {
     self.views = None;
@@ -136,8 +136,8 @@ impl WetFeature {
     self.uniform.rings_aim = rings.aim.extend(0.0).extend(0.0);
   }
 
-  /// Follows the overhead maps to where they stand once they have moved, as the wet surfaces read them.
-  pub(crate) fn follow(&mut self, windows: OverheadWindows) {
+  /// Follows the top-down maps to where they stand once they have moved, as the wet surfaces read them.
+  pub(crate) fn follow(&mut self, windows: TopDownWindows) {
     let RainShadowShape { texels, reach } = windows.cover_shape;
 
     self.uniform.cover = windows.cover;

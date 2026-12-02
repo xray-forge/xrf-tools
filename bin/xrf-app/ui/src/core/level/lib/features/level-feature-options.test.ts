@@ -170,7 +170,7 @@ describe("level feature options", () => {
       intensity: 1.5,
       isGrassReflected: true,
       isTraced: false,
-      probe: "fine",
+      probe: "r512",
       reach: 300,
       skyGain: 2,
       traceInterval: 4,

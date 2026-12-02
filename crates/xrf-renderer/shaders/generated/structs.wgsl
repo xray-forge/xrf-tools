@@ -89,7 +89,7 @@ struct Present {
   grain: vec4<f32>,
 }
 
-struct OverheadShift {
+struct ToroidalScroll {
   offset: vec4<f32>,
 }
 
@@ -119,14 +119,14 @@ struct LightRecord {
   scatter: vec4<f32>,
 }
 
-struct LightVolume {
+struct VolumetricLight {
   near: vec4<f32>,
   far: vec4<f32>,
   color: vec4<f32>,
   frustum: vec4<f32>,
 }
 
-struct LightVolumes {
+struct VolumetricLights {
   noise: u32,
   scroll: f32,
   scroll_down: f32,
@@ -442,7 +442,7 @@ struct Reflections {
   ratio: f32,
   has_source: f32,
   is_traced: f32,
-  trace_turns: u32,
+  trace_interleave: u32,
   trace_floor: f32,
   noise_x: f32,
   noise_y: f32,
@@ -503,7 +503,7 @@ struct EnhancedWater {
   rain: f32,
   variation: f32,
   trace_distance: f32,
-  trace_turns: u32,
+  trace_interleave: u32,
   trace_frame: u32,
   dim_turns: u32,
   march_steps: u32,
@@ -646,7 +646,7 @@ struct ExposureParams {
   blend: f32,
 }
 
-struct ExposureState {
+struct ExposureBuffer {
   adapted: f32,
   used: f32,
   key: f32,

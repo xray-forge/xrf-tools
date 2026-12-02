@@ -5,8 +5,8 @@ use xrf_renderer::{
   RENDER_MAX_CONTACT_SHADOW_LIGHTS, RENDER_MAX_SHADOW_FILTER, RenderAmbientOcclusionMethod, RenderAntialiasing,
   RenderBloomMode, RenderContactShadowMode, RenderDebandingMode, RenderFogMode, RenderFoliageMode, RenderGlassMode,
   RenderIndirectLightMode, RenderLightShadowFilter, RenderParallaxMode, RenderRainDropsMode, RenderRainMode,
-  RenderReflectionMode, RenderReflectionProbe, RenderTerrainTiling, RenderTextureFiltering, RenderTonemapMode,
-  RenderTraceSize, RenderViewFeatures, RenderVolumetricMode, RenderWaterMode,
+  RenderReflectionMode, RenderReflectionProbeResolution, RenderTerrainTiling, RenderTextureFiltering,
+  RenderTonemapMode, RenderTraceSize, RenderViewFeatures, RenderVolumetricMode, RenderWaterMode,
 };
 
 use crate::game_settings::GameSettings;
@@ -102,7 +102,7 @@ impl GamePreset {
     view.reflections.mode = RenderReflectionMode::Enhanced;
     view.reflections.is_grass_reflected = true;
     view.reflections.is_traced = true;
-    view.reflections.probe = RenderReflectionProbe::Finest;
+    view.reflections.probe = RenderReflectionProbeResolution::R1024;
     view.reflections.steps = 96;
     view.reflections.trace_interval = 1;
     view.reflections.trace_roughness = defaults.reflections.trace_roughness;

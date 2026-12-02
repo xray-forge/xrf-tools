@@ -7,7 +7,7 @@ import {
   ERenderLightLevel,
   ERenderScale,
   ERenderTextureFiltering,
-  RENDER_DEFAULT_PERIODIC_BUDGET,
+  RENDER_DEFAULT_TIME_SLICE_BUDGET,
 } from "@xrf/ipc/types/xrf-renderer";
 
 import { DEFAULT_RENDER_FEATURE_CHOICE } from "@/core/render/lib/settings/choice/render-feature-choice";
@@ -149,16 +149,16 @@ describe("RenderSettingsService", () => {
   });
 
   // The budget is the renderer's own unless set for a session's measurement.
-  it("gives periodic work the renderer's budget until set, for the session only", () => {
+  it("gives time-sliced work the renderer's budget until set, for the session only", () => {
     const { service } = mockInjectedService(RenderSettingsService);
 
-    expect(service.renderSettings.periodicBudget).toBe(RENDER_DEFAULT_PERIODIC_BUDGET);
+    expect(service.renderSettings.timeSliceBudget).toBe(RENDER_DEFAULT_TIME_SLICE_BUDGET);
 
-    service.setPeriodicBudget(0.8);
+    service.setTimeSliceBudget(0.8);
 
-    expect(service.renderSettings.periodicBudget).toBe(0.8);
-    expect(mockInjectedService(RenderSettingsService).service.renderSettings.periodicBudget).toBe(
-      RENDER_DEFAULT_PERIODIC_BUDGET
+    expect(service.renderSettings.timeSliceBudget).toBe(0.8);
+    expect(mockInjectedService(RenderSettingsService).service.renderSettings.timeSliceBudget).toBe(
+      RENDER_DEFAULT_TIME_SLICE_BUDGET
     );
   });
 

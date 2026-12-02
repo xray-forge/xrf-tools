@@ -2,10 +2,10 @@ import { formatCount, formatNumber, formatPercent } from "@xrf/format";
 import {
   ERenderAntialiasing,
   ERenderReflectionMode,
-  ERenderReflectionProbe,
+  ERenderReflectionProbeResolution,
   ERenderWaterMode,
   RenderReflectionMode,
-  RenderReflectionProbe,
+  RenderReflectionProbeResolution,
 } from "@xrf/ipc/types/xrf-renderer";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
@@ -33,18 +33,19 @@ export function explainRenderReflectionMode(mode: RenderReflectionMode): string 
   return RENDER_REFLECTION_MODE_DESCRIPTIONS[mode];
 }
 
-const RENDER_REFLECTION_PROBE_NAMES: Readonly<Record<RenderReflectionProbe, string>> = {
-  [ERenderReflectionProbe.COARSE]: "256",
-  [ERenderReflectionProbe.FINE]: "512",
-  [ERenderReflectionProbe.FINEST]: "1024",
+const RENDER_REFLECTION_PROBE_RESOLUTION_NAMES: Readonly<Record<RenderReflectionProbeResolution, string>> = {
+  [ERenderReflectionProbeResolution.R256]: "256",
+  [ERenderReflectionProbeResolution.R512]: "512",
+  [ERenderReflectionProbeResolution.R1024]: "1024",
 };
 
 /** The reflection probe sizes, coarsest first. */
-export const RENDER_REFLECTION_PROBE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderReflectionProbe>> =
-  Object.values(ERenderReflectionProbe).map((value: RenderReflectionProbe) => ({
-    label: RENDER_REFLECTION_PROBE_NAMES[value],
-    value,
-  }));
+export const RENDER_REFLECTION_PROBE_RESOLUTION_OPTIONS: ReadonlyArray<
+  IChoiceFormRowOption<RenderReflectionProbeResolution>
+> = Object.values(ERenderReflectionProbeResolution).map((value: RenderReflectionProbeResolution) => ({
+  label: RENDER_REFLECTION_PROBE_RESOLUTION_NAMES[value],
+  value,
+}));
 
 /** @returns What a surface's share of reflection is scaled by. */
 export function formatReflectionIntensity(intensity: number): string {
@@ -165,7 +166,7 @@ export const RENDER_REFLECTION_SETTINGS: TRenderSettings<TRenderReflectionSettin
       "How fine the cube is, in texels a side, that a ray meeting nothing on the screen reads; finer takes more memory.",
     isInert: isEngineReflection,
     label: "Reflection probe",
-    options: RENDER_REFLECTION_PROBE_OPTIONS,
+    options: RENDER_REFLECTION_PROBE_RESOLUTION_OPTIONS,
   },
   reach: {
     control: ERenderSettingControl.SLIDER,

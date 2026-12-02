@@ -4,7 +4,7 @@ use xrf_renderer_core::{
 };
 
 use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
-use crate::contract::feature::tracing::render_reflection_probe::RenderReflectionProbe;
+use crate::contract::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
 use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 use crate::feature::effects::flares::sun_sprite::SunSprite;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
@@ -20,10 +20,10 @@ use crate::feature::weather::sky::prefilter::sky_prefilter_pass::SkyPrefilterPas
 use crate::feature::weather::sky::prefilter::sky_prefilter_uniform::SkyPrefilterUniform;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::sky::sky_views::SkyViews;
-use crate::frame::periodic::periodic_job::PeriodicJob;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
-use crate::frame::periodic::periodic_ticket::PeriodicTicket;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
+use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
+use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::unit::daylight::Daylight;
 use crate::lighting::unit::light_units::LightUnits;
 use crate::lighting::weather::render_sky::RenderSky;
@@ -63,7 +63,7 @@ pub(crate) struct SkyFeature {
   is_filled: bool,
   /// The refill offered this frame, whether this frame fills the cube, frames a refill has waited, and frames since
   /// the last fill before the next is offered.
-  refill: Option<PeriodicTicket>,
+  refill: Option<TimeSliceTicket>,
   is_refilled: bool,
   waited: u32,
   rested: u32,
@@ -152,7 +152,7 @@ impl SkyFeature {
       return;
     }
 
-    let probe: RenderReflectionProbe = options.features.reflections.probe;
+    let probe: RenderReflectionProbeResolution = options.features.reflections.probe;
 
     if self.prefilter.as_ref().is_some_and(|it| it.probe != probe) {
       self.prefilter = None;
@@ -164,7 +164,7 @@ impl SkyFeature {
   }
 
   /// Offers `scheduler` a refill of the prefiltered cube, while one is kept.
-  pub(crate) fn offer_refill(&mut self, scheduler: &mut PeriodicScheduler) {
+  pub(crate) fn offer_refill(&mut self, scheduler: &mut TimeSliceScheduler) {
     if self.prefilter.is_none() {
       return;
     }
@@ -175,8 +175,8 @@ impl SkyFeature {
       return;
     }
 
-    let job: PeriodicJob = if self.is_filled {
-      PeriodicJob::new_waiting(
+    let job: TimeSliceJob = if self.is_filled {
+      TimeSliceJob::new_waiting(
         &SkyPrefilterPass::PASSES,
         Self::REFILL_SEED,
         1.0,
@@ -184,14 +184,14 @@ impl SkyFeature {
         Self::REFILL_WAIT_MOST,
       )
     } else {
-      PeriodicJob::new_now(&SkyPrefilterPass::PASSES, Self::REFILL_SEED, 1.0)
+      TimeSliceJob::new_now(&SkyPrefilterPass::PASSES, Self::REFILL_SEED, 1.0)
     };
 
     self.refill = Some(scheduler.offer(job));
   }
 
   /// Takes the refill `scheduler` granted; one not granted waits a frame more.
-  pub(crate) fn commit_refill(&mut self, scheduler: &PeriodicScheduler) {
+  pub(crate) fn commit_refill(&mut self, scheduler: &TimeSliceScheduler) {
     let Some(ticket) = self.refill.take() else {
       return;
     };

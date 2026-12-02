@@ -56,7 +56,7 @@ impl BurstShot {
   }
 
   /// Copies the marks out of `material`, the frame's material target, beside the picture.
-  pub(crate) fn encode_marks(&self, encoder: &mut wgpu::CommandEncoder, material: &wgpu::Texture) {
+  pub(crate) fn encode_gbuffer_flags(&self, encoder: &mut wgpu::CommandEncoder, material: &wgpu::Texture) {
     let (width, height): (u32, u32) = self.material_size;
 
     encoder.copy_texture_to_buffer(

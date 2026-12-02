@@ -22,7 +22,7 @@ pub(crate) struct SunShaftsFeature {
   is_shafted: bool,
   /// Whether they, the lights' shafts and the froxels' gathered light are added to the frame's display values as the
   /// engine adds its shafts, at the authored levels of linear lighting (`SunShaftsDraw::Over`), rather than added as
-  /// light; the lights' shafts and the froxels gather display values there (`light_volumes`, `froxel_inject`).
+  /// light; the lights' shafts and the froxels gather display values there (`volumetric_lights`, `froxel_inject`).
   is_display_added: bool,
 }
 
@@ -55,7 +55,7 @@ impl SunShaftsFeature {
       ..
     }: ViewRecord<'a>,
     VolumetricShafts {
-      light_volumes,
+      volumetric_lights,
       is_froxeled,
       froxels,
     }: VolumetricShafts,
@@ -63,7 +63,7 @@ impl SunShaftsFeature {
   ) {
     let is_shafted: bool = self.is_shafted && !is_froxeled;
 
-    if !(is_shafted || light_volumes.is_some() || froxels.is_some()) {
+    if !(is_shafted || volumetric_lights.is_some() || froxels.is_some()) {
       return;
     }
 
@@ -86,14 +86,14 @@ impl SunShaftsFeature {
       lighting: lit.lighting,
       exposure: StorageValue::new(lit.exposure),
       shafts: empty,
-      light_volumes: empty,
+      volumetric_lights: empty,
       scene_before: empty,
       froxels: froxel_uniform,
       froxel_integrated: no_froxels,
       froxel_sampler: passes.weather.froxels.get_sampler(),
     };
     let mut parameters: SunShaftsParameters<'_> = SunShaftsParameters {
-      light_volumes: light_volumes.unwrap_or(empty),
+      volumetric_lights: volumetric_lights.unwrap_or(empty),
       froxel_integrated,
       ..march
     };

@@ -44,7 +44,7 @@ impl CascadeSplitState {
     }
 
     if is_kept && !is_trees_due {
-      return Some((CascadeDraw::Kept, true));
+      return Some((CascadeDraw::Cached, true));
     }
 
     let has_moved: bool = self.has_moving || self.has_drawn_moving;

@@ -4,7 +4,7 @@ use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 use crate::context::gpu_requirements::can_trace;
 use crate::feature::lighting::bitmask::vbao::vbao_pass::VbaoPass;
 use crate::feature::tracing::rtgi::rtgi_parameters::RtgiParameters;
-use crate::feature::tracing::view_trace::trace_parameters::TraceParameters;
+use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;

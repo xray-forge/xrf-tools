@@ -15,8 +15,8 @@ use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::contract::viewport::render_viewport_id::RenderViewportId;
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::frame::periodic::periodic_owner::PeriodicOwner;
-use crate::frame::periodic::periodic_scheduler::PeriodicScheduler;
+use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
+use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::host::weather::render_level_weather::RenderLevelWeather;
 use crate::host::world::render_scene_id::RenderSceneId;
@@ -136,14 +136,14 @@ impl RenderThread {
       };
       let scene: Option<&LevelScene> = scene_id.and_then(|scene| self.scenes.get(&scene));
 
-      self.periodic.set_owner(PeriodicOwner::View(*id));
+      self.time_slicer.set_owner(TimeSliceOwner::View(*id));
 
       let view: Option<PreparedView> = Self::ready_view(
         &mut ViewWork {
           gpu: &mut *gpu,
           shaders: &self.shaders,
           encoder: &mut *encoder,
-          periodic: &mut self.periodic,
+          time_slicer: &mut self.time_slicer,
           phases: &mut *phases,
         },
         viewport,
@@ -153,7 +153,7 @@ impl RenderThread {
 
       // A view that draws nothing this frame draws none of what it offered.
       if view.as_ref().is_none_or(|view| view.frame.is_none()) {
-        self.periodic.withdraw(PeriodicOwner::View(*id));
+        self.time_slicer.withdraw(TimeSliceOwner::View(*id));
       }
 
       prepared.extend(view);
@@ -554,8 +554,9 @@ impl RenderThread {
   }
 
   /// Prepares one view of a scene for its frame: writes its camera, its jitter and motion with it, asks for the
-  /// textures its weather draws with and its overlays where it has them, prepares its features and offers its periodic
-  /// work; what loading and preparing take is added to the frame's phases. Answers what it asks of the scene.
+  /// textures its weather draws with and its overlays where it has them, prepares its features and offers its
+  /// time-sliced work; what loading and preparing take is added to the frame's phases. Answers what it asks of the
+  /// scene.
   fn prepare_scene_view(
     work: &mut ViewWork<'_>,
     scene: &LevelScene,
@@ -566,7 +567,7 @@ impl RenderThread {
     let gpu: &mut GpuState = &mut *work.gpu;
     let shaders: &ShaderLibrary = work.shaders;
     let encoder: &mut FrameEncoder = &mut *work.encoder;
-    let periodic: &mut PeriodicScheduler = &mut *work.periodic;
+    let time_slicer: &mut TimeSliceScheduler = &mut *work.time_slicer;
     let phases: &mut FramePhases = &mut *work.phases;
     let SceneViewFraming {
       view,
@@ -659,7 +660,7 @@ impl RenderThread {
           weather_rate,
         },
       );
-      view_state.offer_periodic(scene, device, periodic, &gpu.view_layout);
+      view_state.offer_time_sliced(scene, device, time_slicer, &gpu.view_layout);
 
       asks
     };

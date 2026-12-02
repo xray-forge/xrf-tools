@@ -1,8 +1,8 @@
 #import "common/noise"
 
-// Overhead maps of the level around the camera, as `scene/level/shadow/overhead_map.rs` draws them straight down: for each
-// column, how high the first thing over it stands. The rain shadow map is one; the level's surface without its trees is
-// another.
+// Top-down maps of the level around the camera, as `scene/level/shadow/top_down_map.rs` draws them straight down: for
+// each column, how high the first thing over it stands. The rain shadow map is one; the level's surface without its
+// trees is another.
 
 // Metres a point may stand under the first thing over its column and still take the rain: the depth's own error, never
 // an overhang's height, as the engine's comparison has a few millimetres, so a pipe or a wall's top just under a
@@ -28,10 +28,10 @@ const SLANT_TAPS: u32 = 24u;
 const COVER_TAPS: u32 = 12u;
 const COVER_GOLDEN_ANGLE: f32 = 2.3999632;
 
-// The height of the first thing over a column in an overhead map, in renderer space: read from its depth, reversed,
+// The height of the first thing over a column in a top-down map, in renderer space: read from its depth, reversed,
 // straight down from the height it is seen from; nothing at all outside it. `window` is its centre in `x` and `z`, its
 // half width, and the height it is seen from; `resolution` its texels across and `reach` the metres it reaches down.
-fn overhead_height(map: texture_depth_2d, window: vec4<f32>, resolution: f32, reach: f32, column: vec3<f32>) -> f32 {
+fn top_down_height(map: texture_depth_2d, window: vec4<f32>, resolution: f32, reach: f32, column: vec3<f32>) -> f32 {
   let uv: vec2<f32> = vec2<f32>(column.x - window.x, column.z - window.y) / (window.z * 2.0) + 0.5;
 
   if (any(uv < vec2<f32>(0.0)) || any(uv >= vec2<f32>(1.0))) {
@@ -43,11 +43,11 @@ fn overhead_height(map: texture_depth_2d, window: vec4<f32>, resolution: f32, re
   return window.w - (1.0 - textureLoad(map, texel, 0)) * reach;
 }
 
-// How open a point is to what falls straight down, by an overhead map laid out as `overhead_height` reads one: each of
+// How open a point is to what falls straight down, by a top-down map laid out as `top_down_height` reads one: each of
 // the four texels about it open where the point stands no more than `bias` metres under the first thing over that
 // column, weighed by how near the point is to each, so a cover's edge softens over a texel and never steps; open where
 // the map does not reach.
-fn overhead_open(
+fn top_down_open(
   map: texture_depth_2d,
   window: vec4<f32>,
   resolution: f32,
@@ -77,9 +77,9 @@ fn overhead_open(
   return mix(mix(open.x, open.y, weight.x), mix(open.z, open.w, weight.x), weight.y);
 }
 
-// How much reaches a point of what falls straight down, from none to one, by an overhead map and its pyramid
+// How much reaches a point of what falls straight down, from none to one, by a top-down map and its pyramid
 // (`feature/scene/pyramid/cover_pyramid.rs`), `shape` its texels across and the metres it reaches down, the point's surface
-// facing `normal`. Where the point stands open, all of it, weighed over the four texels about it as `overhead_open`
+// facing `normal`. Where the point stands open, all of it, weighed over the four texels about it as `top_down_open`
 // weighs them. Where something stands over a surface facing up, twice the share of the sky within `creep` metres of it
 // open down to no more than `COVER_CREEP_DROP` under it, at most all: under a cover's edge as wet as the open ground
 // beside it, dry `creep` under it, and wet throughout under a cover narrower than twice `creep`, as a long rain runs
@@ -100,7 +100,7 @@ fn cover_reached(
   let slope: f32 = select(COVER_SLOPE_MOST, min(across / max(normal.y, 1e-3), COVER_SLOPE_MOST), normal.y > 0.0);
   let point: vec3<f32> = surface + vec3<f32>(normal.x, 0.0, normal.z) * (texel * COVER_OUT_TEXELS);
   let bias: f32 = COVER_BIAS + texel * slope * max(COVER_SLOPE_TEXELS - COVER_OUT_TEXELS * across, 0.0);
-  let own: f32 = overhead_open(map, window, shape.x, shape.y, point, bias);
+  let own: f32 = top_down_open(map, window, shape.x, shape.y, point, bias);
   let spread: f32 = creep * smoothstep(COVER_CREEP_UP.x, COVER_CREEP_UP.y, normal.y);
 
   let slanted: f32 = select(slanted_reached(map, window, shape, point), 0.0, own >= 1.0);
@@ -148,7 +148,7 @@ fn cover_reached(
     let turn: f32 = f32(tap) * COVER_GOLDEN_ANGLE + noise * 6.2831853;
     let column: vec3<f32> = point + vec3<f32>(cos(turn) * along, 0.0, sin(turn) * along);
 
-    let landing: f32 = overhead_height(map, window, shape.x, shape.y, column);
+    let landing: f32 = top_down_height(map, window, shape.x, shape.y, column);
 
     open += select(0.0, 1.0, landing <= limit && landing >= deepest);
   }
@@ -163,7 +163,7 @@ fn cover_reached(
 // pixel, so the share steps finely rather than grains. Only past a height no room's ceiling reaches, as the map sees no
 // walls.
 fn slanted_reached(map: texture_depth_2d, window: vec4<f32>, shape: vec2<f32>, point: vec3<f32>) -> f32 {
-  let cover: f32 = overhead_height(map, window, shape.x, shape.y, point);
+  let cover: f32 = top_down_height(map, window, shape.x, shape.y, point);
   let reach: f32 = (cover - point.y - COVER_SLANT_FROM) * COVER_SLANT;
 
   if (reach <= 0.0) {
@@ -177,7 +177,7 @@ fn slanted_reached(map: texture_depth_2d, window: vec4<f32>, shape: vec2<f32>, p
     let turn: f32 = f32(tap) * COVER_GOLDEN_ANGLE;
     let column: vec3<f32> = point + vec3<f32>(cos(turn) * along, 0.0, sin(turn) * along);
 
-    open += select(0.0, 1.0, overhead_height(map, window, shape.x, shape.y, column) < point.y + COVER_SLANT_FROM);
+    open += select(0.0, 1.0, top_down_height(map, window, shape.x, shape.y, column) < point.y + COVER_SLANT_FROM);
   }
 
   return saturate(2.0 * open / f32(SLANT_TAPS));

@@ -9,7 +9,7 @@
 // anew each frame, traced against the level's static geometry and its spawned models, cut-out leaves by their alpha;
 // one where it meets nothing, which the sun's pass takes in its cascades' place, the noise of its soft edges left to
 // DLSS ray reconstruction. Trees stand swayed and the grass near the eye stands as cards where the view's own top level
-// holds them (`ViewTraceFeature`, `GrassCards`).
+// holds them (`ViewTlasFeature`, `GrassCards`).
 
 // The G-buffer's normals, material and depth, and the sun traced towards.
 #import "generated/frame/sun_trace"
@@ -35,7 +35,7 @@ fn fs_sun_trace(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let position: vec3<f32> = camera_view_position(in.clip.xy, depth);
   let normal: vec3<f32> = octahedral_decode(textureLoad(normal_target, texel, 0).xy);
   let marks: f32 = textureLoad(material_target, texel, 0).a;
-  let is_plant: bool = has_mark(marks, MARK_PLANT) || has_mark(marks, MARK_FLORA);
+  let is_plant: bool = has_gbuffer_flag(marks, GBUFFER_FLAG_PLANT) || has_gbuffer_flag(marks, GBUFFER_FLAG_FLORA);
 
   // A surface facing away from the sun takes none of it, as the sun's pass lights it; a plant passes it through.
   if (!is_plant && dot(normal, sun_trace.to_sun.xyz) <= 0.0) {
@@ -60,7 +60,7 @@ fn fs_sun_trace(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let direction: vec3<f32> = normalize(to_sun + (across * cos(angle) + along * sin(angle)) * radius);
   // What the ray's cone covers where it starts, a pixel's footprint, widening as the disc does.
   let cone: SceneCone = SceneCone(camera_pixel_footprint(distance), sun_trace.spread);
-  let is_blocked: bool = trace_scene_blocked(world + lift, direction, SCENE_SUN_REACH, cone, SCENE_NO_PLACE);
+  let is_blocked: bool = trace_scene_blocked(world + lift, direction, SCENE_SUN_REACH, cone, SCENE_NO_INSTANCE);
 
   return vec4<f32>(select(1.0, 0.0, is_blocked));
 }
