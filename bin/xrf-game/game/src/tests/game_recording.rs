@@ -570,7 +570,7 @@ fn refuses_a_recording_of_another_format_or_without_a_header() {
 /// into a mismatch.
 #[test]
 fn refuses_a_recording_of_an_earlier_format_saying_why() {
-  for version in [1, 2, 3, 4] {
+  for version in [1, 2, 3, 4, 5] {
     let old: PathBuf = recording_file(&format!("format-{version}"));
 
     std::fs::write(
@@ -586,7 +586,7 @@ fn refuses_a_recording_of_an_earlier_format_saying_why() {
 
     assert!(
       refusal.contains(&format!(
-        "the recording is of format {version}, and this build replays format 5"
+        "the recording is of format {version}, and this build replays format 6"
       )),
       "{refusal}"
     );

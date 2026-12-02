@@ -47,9 +47,8 @@ impl GameRead for GameGotoRead {
 
     GameGotoReport {
       id: self.id,
-      // The level the game plays, as A-Life's switch weighs it: the player's own record may still name the level the
-      // spawn stood it on.
-      actor_level: state.level.graph_level,
+      // Read from the registry the object's own level is, so the two are compared within one table.
+      actor_level: objects.get_level(state.progress.player),
       object: Self::copy(objects, self.id),
     }
   }

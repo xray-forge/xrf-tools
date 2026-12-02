@@ -3,7 +3,7 @@ use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopSpans, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{Movement, MovementContext, MovementEvent, WalkState};
-use xrf_game_objects::{ObjectRecord, ObjectRegistry, StateDigest, StateHasher};
+use xrf_game_objects::{ObjectPlace, ObjectRecord, ObjectRegistry, StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 
 use crate::state::game_command::GameCommand;
@@ -37,6 +37,24 @@ impl GameState {
 
   /// A-Life's switch, schedule and hooks.
   pub(crate) const ALIFE: LoopSpan = LoopSpan::new(2, "alife");
+
+  /// Places the player's record where movement stands its feet, on the graph level the game plays (none where the game
+  /// graph holds no such level), with no way between: a new game's start and a level entered stand the player there
+  /// whatever level the spawn or the level left stood it on, so the registry's level index, and every reader asking
+  /// where the actor is, agree with the level played. A level's start names no game or level vertex, so the record
+  /// holds none. `false`, and nothing placed, where the game holds no record of its player.
+  pub(crate) fn place_player(&mut self) -> bool {
+    // todo: find the game and level vertices the player stands on once a system or a save reads them.
+    self.progress.objects.place_at(
+      self.progress.player,
+      ObjectPlace {
+        position: self.movement.get_feet(),
+        level: self.level.graph_level,
+        game_vertex: None,
+        level_vertex: None,
+      },
+    )
+  }
 }
 
 impl StateDigest for GameState {
@@ -78,6 +96,8 @@ impl LoopState for GameState {
         );
         self.level = entry.level;
         self.movement.enter_level(entry.start);
+        // A game holding no record of its player faults at its next step, whose write needs it.
+        self.place_player();
 
         LoopOutcome::Taken
       }

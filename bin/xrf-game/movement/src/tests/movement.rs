@@ -200,7 +200,11 @@ fn enters_another_level_at_its_start_leaving_the_walking_actor_behind() {
   assert!(movement.get_walk().actor.is_none());
   assert_eq!(movement.get_mode(), MovementMode::Walk);
 
-  // The next step places the player at the level's start.
+  // The game places the player on the level entered, so the next step walks its record on from there, putting the
+  // walking actor into the new world under the start.
   step_once(&mut movement, &mut physics, &mut objects);
-  assert_eq!(objects.get_placements(player_id()), 1);
+  assert_eq!(objects.get_placements(player_id()), 0);
+  assert!(movement.get_walk().actor.is_some());
+  assert!(player_position(&objects).distance(movement.get_feet()) < 1e-5);
+  assert!(player_position(&objects).distance(start.position) < 2.0);
 }

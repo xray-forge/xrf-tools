@@ -72,9 +72,8 @@ impl GameRead for GameFindRead {
     let objects: &ObjectRegistry = &state.progress.objects;
     let records: &IdMap<ObjectRecord> = objects.get_records();
     let player: ObjectId = state.progress.player;
-    // The level the game plays, as A-Life's switch weighs it: the player's own record may still name the level the
-    // spawn stood it on.
-    let actor_level: Option<u8> = state.level.graph_level;
+    // The actor's level and place both come from its record, out of the table every row's level is read from.
+    let actor_level: Option<u8> = objects.get_level(player);
     // Measured from only where the actor stands on a level: an object on none is on no level the actor shares.
     let actor: Option<Vec3> = records
       .get(player)

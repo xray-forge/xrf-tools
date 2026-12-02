@@ -20,7 +20,8 @@ use crate::movement_context::MovementContext;
 /// The player's movement: the camera, which way presentation faces it and what the player holds, the mode they move in
 /// and how each mode moves, and what walking keeps between steps (its actor in the physics world, its strides). How
 /// many times the camera was stood somewhere rather than moved there is the registry's count of the player's
-/// placements, which each step's write of its record keeps.
+/// placements: a step's write of its record counts a pose, and the game counts a new game's start and a level entered
+/// as it places the record on the level played.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Movement {
   camera: MovementCamera,
@@ -30,8 +31,8 @@ pub struct Movement {
   modes: MovementModes,
   walk: WalkState,
   strides: WalkStrides,
-  /// Whether the camera was stood somewhere (a pose, a level entered) since the last step, which the walking step
-  /// takes its actor along to and the step writes the player's record as a placement for.
+  /// Whether the camera was posed somewhere since the last step, which the walking step takes its actor along to and
+  /// the step writes the player's record as a placement for.
   is_placed: bool,
 }
 
@@ -88,10 +89,13 @@ impl Movement {
     }
   }
 
-  /// Moves into another level's physics world, standing at `camera`: what walking kept of the level left (its actor
-  /// in that world, its strides) goes with it, and the next walking step puts the actor into the new world.
+  /// Moves into another level's physics world, standing at `camera`, facing as it does: what walking kept of the level
+  /// left (its actor in that world, its strides) goes with it, and the next walking step puts the actor into the new
+  /// world. The player's record is placed on the level entered by the game, which alone knows that level, as it is at
+  /// a new game's start, so the next step walks it on from there rather than counting the placement again.
   pub fn enter_level(&mut self, camera: MovementCamera) {
-    self.stand(camera);
+    self.camera = camera;
+    self.heading = camera.get_heading();
     self.walk = WalkState::default();
     self.strides = WalkStrides::default();
   }
@@ -193,7 +197,7 @@ impl LoopSystem for Movement {
     }
 
     let is_placed: bool = std::mem::take(&mut self.is_placed);
-    // Movement follows no graph vertex or level of its own: the player keeps those it stood on.
+    // Movement follows no graph vertex or level of its own: the player keeps those the game placed it on.
     let place: ObjectPlace = objects
       .get_place(player)
       .map(|standing| ObjectPlace {

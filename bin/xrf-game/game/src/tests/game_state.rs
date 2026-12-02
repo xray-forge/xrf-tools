@@ -14,6 +14,11 @@ use xrf_physics::PhysicsWorld;
 use xrf_world::{WorldFedCamera, WorldFedView, WorldViewFeed};
 
 use crate::input::game_look::GameLook;
+use crate::read::find::game_find_read::GameFindRead;
+use crate::read::find::game_find_report::GameFindReport;
+use crate::read::find::game_goto_read::GameGotoRead;
+use crate::read::find::game_goto_report::GameGotoReport;
+use crate::read::game_read::GameRead;
 use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_level_entry::GameLevelEntry;
@@ -21,7 +26,7 @@ use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_view_feed::GameViewFeed;
-use crate::tests::fixtures::{LEVEL, player_id, state};
+use crate::tests::fixtures::{LEVEL, SPAWN_LEVEL, player_id, state};
 use crate::view::game_viewpoint::GameViewpoint;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
@@ -97,8 +102,8 @@ fn counts_the_players_placements_in_the_registry_and_poses_each_object_with_its_
   stepper.step([press_forward()]).expect("a step");
   stepper.step([]).expect("a step");
 
-  // Flown, never stood: walked, so counted nowhere.
-  assert_eq!(stepper.get_state().progress.objects.get_placements(player_id()), 0);
+  // Placed once at the start, then flown, never stood: walked, so counted nowhere.
+  assert_eq!(stepper.get_state().progress.objects.get_placements(player_id()), 1);
 
   stepper
     .step([GameCommand::Movement(MovementCommand::SetCamera(camera))])
@@ -107,14 +112,14 @@ fn counts_the_players_placements_in_the_registry_and_poses_each_object_with_its_
   let frame: LoopFrame<GameFrame> = stepper.get_frame();
   let objects: &ObjectRegistry = &stepper.get_state().progress.objects;
 
-  assert_eq!(objects.get_placements(player_id()), 1);
-  assert_eq!(frame.state.placements, 1);
+  assert_eq!(objects.get_placements(player_id()), 2);
+  assert_eq!(frame.state.placements, 2);
   // Stood there and flown on a step, forward still held: the player's record went with the camera.
   assert!(objects.get_place(player_id()).is_some_and(|place| {
     place.position.abs_diff_eq(frame.state.feet, 1e-5) && place.position.distance(camera.position) < 0.2
   }));
 
-  // An online object placed by another hand is posed with its count, the rest with none.
+  // An online object placed by another hand is posed with its count, the rest but the player with none.
   let mut state: GameState = state();
   let placed: ObjectId = ObjectId::of_index(3);
   let place: ObjectPlace = ObjectPlace {
@@ -137,7 +142,8 @@ fn counts_the_players_placements_in_the_registry_and_poses_each_object_with_its_
     .filter(|(_, placements)| *placements != 0)
     .collect();
 
-  assert_eq!(counts, [(3, 1)]);
+  // The player online beside it carries its own count from the start's placement.
+  assert_eq!(counts, [(3, 1), (50, 1)]);
 }
 
 #[test]
@@ -498,4 +504,118 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
   let later: Seen = read_until(&game_loop, |seen| seen.tick > after.tick + 5);
 
   assert_eq!(later.graph_level, Some(LEVEL + 1));
+}
+
+/// Whether the registry's level index of `level` holds the player.
+fn holds_player(objects: &ObjectRegistry, level: u8) -> bool {
+  objects.get_level_objects(level).any(|id| id == player_id())
+}
+
+#[test]
+fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawns() {
+  let started: GameState = state();
+  let place: ObjectPlace = started.progress.objects.get_place(player_id()).expect("a place");
+
+  // Where movement stands its feet, on the level played, on no vertex the start names, placed with no way between.
+  assert_near(place.position, started.movement.get_feet());
+  assert_eq!(place.level, Some(LEVEL));
+  assert_eq!((place.game_vertex, place.level_vertex), (None, None));
+  assert!(holds_player(&started.progress.objects, LEVEL));
+  assert!(!holds_player(&started.progress.objects, SPAWN_LEVEL));
+  assert_eq!(started.progress.objects.get_placements(player_id()), 1);
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), started);
+
+  stepper.step([press_forward()]).expect("a step");
+  stepper.step([]).expect("a step");
+
+  let objects: &ObjectRegistry = &stepper.get_state().progress.objects;
+
+  // Kept on the level played as it flies, walked there, never placed again.
+  assert_eq!(objects.get_level(player_id()), Some(LEVEL));
+  assert!(holds_player(objects, LEVEL));
+  assert_eq!(objects.get_placements(player_id()), 1);
+
+  // The actor's level is the level played: its own row and the field's stand on it, and `goto` shows an object there.
+  let found: GameFindReport = GameFindRead {
+    text: String::from("actor"),
+    rows: GameFindRead::ROWS,
+  }
+  .read(&stepper);
+
+  assert_eq!(found.actor_level, Some(LEVEL));
+  assert!(found.rows.iter().all(|row| row.is_on_actor_level));
+  assert!(found.rows.iter().any(|row| row.id == player_id()));
+
+  let stalker: GameFindReport = GameFindRead {
+    text: String::from("stalker_2"),
+    rows: GameFindRead::ROWS,
+  }
+  .read(&stepper);
+
+  assert!(stalker.rows[0].is_on_actor_level && stalker.rows[0].distance_m.is_some());
+
+  let shown: GameGotoReport = GameGotoRead {
+    id: ObjectId::of_index(2),
+  }
+  .read(&stepper);
+
+  assert_eq!(shown.actor_level, Some(LEVEL));
+  assert!(shown.find_shown().is_ok(), "{:?}", shown.find_shown());
+}
+
+#[test]
+fn places_the_players_record_on_the_level_entered_counting_it_once() {
+  let mut stepper: LoopStepper<GameState> = stepper();
+  let start: MovementCamera = MovementCamera::looking_at(Vec3::new(30.0, 4.0, -7.0), Vec3::new(30.0, 4.0, 1.0));
+
+  stepper.step([]).expect("a step");
+
+  let before: LoopFrame<GameFrame> = stepper.get_frame();
+
+  stepper
+    .step([GameCommand::ReplaceLevel(Box::new(GameLevelEntry {
+      level: GameLevelState {
+        physics: PhysicsWorld::new().expect("a world"),
+        graph_level: Some(LEVEL + 1),
+      },
+      start,
+    }))])
+    .expect("a step");
+
+  let entered: LoopFrame<GameFrame> = stepper.get_frame();
+  let objects: &ObjectRegistry = &stepper.get_state().progress.objects;
+
+  assert_eq!(objects.get_level(player_id()), Some(LEVEL + 1));
+  assert!(holds_player(objects, LEVEL + 1));
+  assert!(!holds_player(objects, LEVEL));
+  assert_eq!(entered.state.placements, before.state.placements + 1);
+  assert!(
+    !entered.state.is_moved_on_from(&before.state),
+    "stood there, not moved there"
+  );
+  assert_near(
+    objects.get_place(player_id()).expect("a place").position,
+    start.position,
+  );
+}
+
+#[test]
+fn stands_the_player_on_no_level_where_the_graph_holds_none_and_the_switch_rests() {
+  let mut game: GameState = state();
+
+  game.level.graph_level = None;
+  assert!(game.place_player());
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+
+  stepper.step([]).expect("a step");
+
+  let state: &GameState = stepper.get_state();
+  let objects: &ObjectRegistry = &state.progress.objects;
+
+  assert_eq!(objects.get_level(player_id()), None);
+  assert!(!holds_player(objects, LEVEL) && !holds_player(objects, SPAWN_LEVEL));
+  assert_eq!(state.progress.alife.get_last_switch().tick, None, "the switch rests");
+  assert!(objects.get_online().is_empty());
 }

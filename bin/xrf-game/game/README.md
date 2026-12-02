@@ -267,7 +267,8 @@ A-Life, the player's object), the player's movement, and the hook registry its s
 (`xrf-game-hooks`, every point registered with its system's own behaviour at the game's start, which a script will
 override by name). The level, built again for each: `GameLevelState` (the physics
 world, the game graph's level) and what the world shows of it. `GameCommand::ReplaceLevel` hands the loop a level built
-beside it in whole; the game goes on over it.
+beside it in whole; the game goes on over it, the player stood at the level's start and its record placed on the level
+entered (`GameState::place_player`).
 
 The arguments build a `GameLoadRequest` (the tree, the level, a new game and its seed, how the player moves), and the
 load runs on a thread of its own (`GameOpening`) while the main thread starts the shell and draws the loading view:
@@ -275,7 +276,10 @@ the flow (`GameFlow`) is Loading from the launch, the game starts under the view
 level is streamed. `GameSession` opens what the load asks on the mounted tree: the level, the sound (`GameSound`:
 Steam Audio from `.sdks` or beside the executable, dry without it), what the world shows, and a new game's
 `GameState`: every object of the tree's `all.spawn` in the object registry (`xrf-game-objects`), the spawn's actor as
-the player's object, the player's movement at the level's start, and A-Life (`xrf-game-alife`) by the tree's
+the player's object, the player's movement at the level's start, the player's record placed there on the graph level
+opened whatever level the spawn stood it on (`GameState::place_player`, before the loop's first frame, with no game or
+level vertex, as the start names none; on no level where the game graph holds none of that name, where A-Life's switch
+rests), and A-Life (`xrf-game-alife`) by the tree's
 `[alife]`, which switches the level's objects online around the player's feet; the game's day runs by `[alife]`'s
 `start_time` and `time_factor` (`GameClock`). The spawn is read once for its objects, its game graph and its patrols
 (`GameTree::read_spawn`, `GameSpawn`); every config the game reads (`[alife]`, `[actor]`, `[hud_sound]`, the controls,
@@ -294,7 +298,8 @@ stepping the session's state.
 
 What the loop publishes (`GameFrame`) is the player's camera with the count of times it was stood somewhere (the
 registry's count of the player's placements: movement writes the player's place each step as a walk, or as a
-placement where the camera was stood somewhere since), what the actor holds as the loop took it, its feet, the game's
+placement where the camera was posed somewhere since, and the game places it at a new game's start and a level
+entered), what the actor holds as the loop took it, its feet, the game's
 day and every online object's pose, in id order, each with its own count of placements (`GamePose::placements`); a
 frame is never digested. `GameState::release` releases an object and hands what the registry let go to every table
 the state keeps by id, naming each of its fields so a table added does not build until it forgets released objects. What happens once is an event (`GameEvent`: the player's steps, played in order by
@@ -514,9 +519,10 @@ and is stepped through with `step`; pauses and steps are never recorded, and a c
 at the tick that took it.
 
 A recording is a debugging aid, not a save: one of another format version is refused, and a build whose steps changed
-parts from an older recording at the first digest. The format is 5: the digest hashes the state's values rather than
-their `Debug` text, so format 4 is refused by name, as formats 1 to 3 are (format 4 had the object registry count each
-object's placements, where format 3 had movement count its camera's). A
+parts from an older recording at the first digest. The format is 6: a new game's start places the player's record on
+the level played, which moves the level index and the player's placements, so format 5 is refused by name, as
+formats 1 to 4 are (format 5 hashed the state's values rather than their `Debug` text; format 4 had the object
+registry count each object's placements, where format 3 had movement count its camera's). A
 level change is not recorded yet; a recording ends at one.
 
 ## Files

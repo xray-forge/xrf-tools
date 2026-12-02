@@ -5,7 +5,10 @@ faces it, what the player holds, and the `MovementMode` that turns that into mot
 physics world (`xrf-physics`), which its context (`MovementContext`) hands it each step with the object registry, the
 player's id in it and where it tells its events. Each step writes the player's place where its feet stand, keeping
 the graph level and vertices its record holds: a walk (`ObjectRegistry::walk_to`), or a placement (`place_at`, counted
-by the registry) where the camera was stood somewhere since the last step, however many times.
+by the registry) where the camera was posed somewhere since the last step, however many times. Movement knows no
+graph level: the game places the player's record on the level it plays at a new game's start and as a level is
+entered (`Movement::enter_level` stands the camera at the level's start and leaves that placement to the game), and
+the steps keep it there.
 
 - `MovementCamera` stands in the engine's space, looking along `+z` unturned as X-Ray's camera does; `looking_at` and
   `facing` turn and pitch it without roll (`MovementHeading`: yaw from `+z` towards `+x`, pitch down, held short of
@@ -40,8 +43,8 @@ by the registry) where the camera was stood somewhere since the last step, howev
 - `Movement::get_footing` reports what the walking actor stands on after each step (`MovementFooting`: its feet, the
   ground's game material, its `WalkPace` and speed). `WalkStrides` counts the feet along the ground every tick and tells
   a `MovementEvent::Step` each stride of the pace (a stand-in for X-Ray's leg animation cycle), which the game plays its
-  footsteps by. The registry's count of the player's placements (a pose, a level entered) is what presentation tells a
-  camera stood at its place from one moved there by.
+  footsteps by. The registry's count of the player's placements (a pose, counted by a step; a new game's start and a
+  level entered, counted by the game) is what presentation tells a camera stood at its place from one moved there by.
 - A step's fault (the physics world refusing the actor) is answered, not logged and stepped through: the loop stops on
   it.
 

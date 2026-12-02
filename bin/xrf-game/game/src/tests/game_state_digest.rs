@@ -50,7 +50,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// The recording format and the digest of the flight below at its end, pinned together: a change to what the digest
 /// reads or to how a step moves the state parts every recording made before it, so the format goes up with the value.
-const PINNED: (u32, &str) = (5, "a668f6e1493a4867");
+const PINNED: (u32, &str) = (6, "47eee9838754e03f");
 
 /// How many ticks the pinned flight lasts: A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;

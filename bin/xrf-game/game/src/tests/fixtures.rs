@@ -285,8 +285,12 @@ pub(crate) fn silent_audio() -> AudioServer {
   AudioServer::start_on(engine, None, |_: AudioEvent| {}).expect("the audio control starts")
 }
 
-/// The level the tests' objects stand on.
+/// The level the tests' objects stand on, which the game plays.
 pub(crate) const LEVEL: u8 = 108;
+
+/// The level the tests' spawn stands the player on: another than the one played, as a tree's spawn may put its actor,
+/// so the start's placement of the player is what puts it on the level played.
+pub(crate) const SPAWN_LEVEL: u8 = 12;
 
 /// How many stalkers stand in the field.
 pub(crate) const STALKERS: u16 = 50;
@@ -311,8 +315,9 @@ pub(crate) fn record(name: String, class: ClsId, position: Vec3, spawn_id: u16) 
   }
 }
 
-/// A new game on a field of objects every 20 m along `+z` on one level, the player flying at the origin looking along
-/// them, in a physics world holding nothing.
+/// A new game on a field of objects every 20 m along `+z` on one level, the player, whom the spawn stood on another,
+/// placed on it as a new game's start places it, flying at the origin looking along them, in a physics world holding
+/// nothing.
 pub(crate) fn state() -> GameState {
   state_on(
     PhysicsWorld::new().expect("a world"),
@@ -355,13 +360,18 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
   }
 
   let player: Option<ObjectId> = objects.create(
-    record(String::from("actor"), ClsId::SActor, Vec3::ZERO, STALKERS),
-    Some(LEVEL),
+    record(
+      String::from("actor"),
+      ClsId::SActor,
+      Vec3::new(-500.0, 0.0, -500.0),
+      STALKERS,
+    ),
+    Some(SPAWN_LEVEL),
   );
 
   assert_eq!(player, Some(player_id()));
 
-  GameState {
+  let mut state: GameState = GameState {
     progress: GameProgress {
       seed: 7,
       time: GameTime::new(GameClock::default()),
@@ -375,7 +385,11 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     },
     movement,
     hooks: AlifeHooks::of_defaults().expect("A-Life's hooks"),
-  }
+  };
+
+  assert!(state.place_player(), "the player's record");
+
+  state
 }
 
 /// What a shot of `kind` on `zaton` shows, the game standing at tick 597 and the renderer having reported no frame, as
