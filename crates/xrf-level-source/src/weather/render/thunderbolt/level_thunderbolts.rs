@@ -10,22 +10,22 @@ use crate::weather::render::{
   LevelThunderbolt, LevelThunderboltGradient, LevelThunderboltModel, LevelThunderboltSettings,
 };
 
-/// What the game's weather strikes with: every collection, the bolts they name as the engine loads them, the models and
-/// colour animations those share, and where bolts strike.
+/// Game thunderbolt data: collections, bolts as the engine loads them, shared models and colour animations, and strike
+/// settings.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelThunderbolts {
-  /// Every collection of the game, which a keyframe set by hand may strike with as well as the level's own.
+  /// Every collection, available to hand-set keyframes besides the level's own.
   pub collections: Vec<ThunderboltCollection>,
   /// Every bolt the collections name that the game has.
   pub bolts: Vec<LevelThunderbolt>,
   pub models: Vec<LevelThunderboltModel>,
   pub animators: Vec<LightAnimatorDescription>,
-  /// None where the game has neither `[environment]` nor `[thunderbolt_common]`, which strikes nothing.
+  /// Strike settings; `None` without `[environment]` and `[thunderbolt_common]`, which strikes nothing.
   pub settings: Option<LevelThunderboltSettings>,
 }
 
 impl LevelThunderbolts {
-  /// Every collection and bolt of the catalog, their models read and their textures found in the level's search.
+  /// Reads every catalog collection and bolt, with models read and textures found through the level's search.
   pub fn read(source: &LevelWeatherSource<'_>) -> Self {
     let catalog = source.catalog;
     let mut reader: LevelBoltReader<'_, '_> = LevelBoltReader::open(source);
@@ -59,7 +59,7 @@ impl LevelThunderbolts {
 }
 
 impl From<LevelThunderbolts> for RenderThunder {
-  /// What the level's weather strikes with as the renderer takes it, every texture by reference.
+  /// Converts for the renderer, with textures by reference.
   fn from(thunder: LevelThunderbolts) -> Self {
     let gradient = |gradient: LevelThunderboltGradient| RenderThunderboltGradient {
       opacity: gradient.opacity,

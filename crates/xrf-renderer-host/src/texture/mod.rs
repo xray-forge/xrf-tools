@@ -1,4 +1,4 @@
-//! Where a render source's texture references resolve, and the files they are read from.
+//! Texture reference resolution for render sources and the files they read.
 
 pub(crate) mod resolved_texture;
 pub(crate) mod texture_resolver;

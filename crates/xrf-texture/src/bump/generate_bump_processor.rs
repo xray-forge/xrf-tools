@@ -55,13 +55,13 @@ impl GenerateBumpProcessor {
     Self::generate_into(options, &mut TextureDiskWriter)
   }
 
-  /// Generates the pair and hands both halves to `writer`, the bump first; a cancelled run hands it neither.
+  /// Generates the pair and passes both halves to `writer`, bump first; a cancelled run passes neither. A too-dark
+  /// gloss is reported by [`GenerateBumpResult::is_gloss_too_dark`].
   ///
   /// # Errors
   ///
-  /// Returns an error when the height holds no texel, a normal map or gloss mask differs from it in size, either half
-  /// cannot be encoded, or `writer` refuses one. A gloss too dark to use is reported by
-  /// [`GenerateBumpResult::is_gloss_too_dark`], not refused.
+  /// Returns an error when the height is empty, a normal map or gloss mask differs in size, encoding fails, or `writer`
+  /// refuses a half.
   pub fn generate_into(
     options: &GenerateBumpOptions,
     writer: &mut dyn TextureFileWriter,

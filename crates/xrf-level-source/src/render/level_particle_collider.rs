@@ -4,14 +4,13 @@ use xrf_geometry::{BvhTracer, Ray, TraceHit, Tracer};
 use xrf_math::glam::Vec3;
 use xrf_particles::{ParticleCollider, ParticleContact};
 
-/// The level's collision form as colliding particle effects meet it: `CObjectSpace::RayPick` over the level's static
-/// form, in engine space as the simulation runs.
+/// Level collision form for colliding particle effects: `CObjectSpace::RayPick` over the static form, in engine space.
 pub struct LevelParticleCollider {
   tracer: Arc<BvhTracer>,
 }
 
 impl LevelParticleCollider {
-  /// Effects colliding with the form `tracer` traces.
+  /// Creates a collider over the form `tracer` traces.
   pub(crate) fn new(tracer: Arc<BvhTracer>) -> Self {
     Self { tracer }
   }

@@ -3,7 +3,7 @@ use xrf_visual::DetailsPackage;
 
 use crate::parts::LevelTextureReference;
 
-/// A level's grass, packed and dressed.
+/// Packed and dressed level grass.
 pub struct PackedLevelDetails {
   pub package: DetailsPackage,
   pub surfaces: Vec<XraySurfaceDescriptor>,

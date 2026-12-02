@@ -1,16 +1,14 @@
 use xrf_extension::XrayExtension;
 use xrf_ltx::Ltx;
 
-/// The character files the engine loads, named as `system.ltx` lists them: `specific_characters_files` and `files` of
-/// `[profiles]`, each a name under the gameplay prefix without its `.xml`.
-///
-/// `CXML_IdToIndex::InitInternal` reads these and only these, in list order, so a file the lists leave out declares
-/// nothing to the engine whatever its name.
+/// Character files the engine loads, as `system.ltx` lists them in `[profiles]`: `specific_characters_files` and
+/// `files`, each a name under the gameplay prefix without `.xml`. The engine reads only these, in list order
+/// (`CXML_IdToIndex::InitInternal`).
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct CharacterListedFiles {
-  /// The character descriptions, `specific_characters_files`, in list order.
+  /// Character descriptions (`specific_characters_files`) in list order.
   pub characters: Vec<String>,
-  /// The profile lists, `files`, in list order.
+  /// Profile lists (`files`) in list order.
   pub profiles: Vec<String>,
 }
 
@@ -19,8 +17,8 @@ impl CharacterListedFiles {
   const FILES_KEY: &'static str = "files";
   const CHARACTERS_FILES_KEY: &'static str = "specific_characters_files";
 
-  /// The lists a resolved `system.ltx` holds, or `None` for one listing neither. A list it leaves out is empty, as the
-  /// engine reads it.
+  /// Reads the lists from a resolved `system.ltx`; `None` when it has neither. A missing list is empty, as in the
+  /// engine.
   pub fn from_system_ltx(system: &Ltx) -> Option<Self> {
     let list = |key: &str| -> Option<Vec<String>> {
       system
@@ -37,7 +35,7 @@ impl CharacterListedFiles {
     })
   }
 
-  /// Splits one list value the way the engine reads it: comma separated, each name trimmed, empty names skipped.
+  /// Splits a list value as the engine does: comma separated, trimmed, empty names skipped.
   pub fn split_list(value: &str) -> Vec<String> {
     value
       .split(',')
@@ -47,7 +45,7 @@ impl CharacterListedFiles {
       .collect()
   }
 
-  /// The logical path the engine opens a listed name at: `<prefix>\<name>.xml`.
+  /// Returns the logical path of a listed name: `<prefix>\<name>.xml`.
   pub fn resolve_logical_path(prefix: &str, name: &str) -> String {
     format!("{prefix}\\{name}.{}", XrayExtension::Xml)
   }

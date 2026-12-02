@@ -8,8 +8,8 @@ use xrf_error::{XrfError, XrfResult};
 use crate::file::log_file::LogFile;
 use crate::file::log_run_name::LogRunName;
 
-/// This run's log, named for the run ([`LogRunName`]), made under the first of an application's logs directories that
-/// takes it, with the last runs kept beside it; a run is kept or pruned whole, its companion files with its log.
+/// This run's log ([`LogRunName`]) in the first writable logs directory, with recent runs kept beside it. Runs are kept
+/// or pruned whole, companion files included.
 pub struct LogRun {
   pub log: LogFile,
   name: LogRunName,
@@ -17,14 +17,14 @@ pub struct LogRun {
 }
 
 impl LogRun {
-  /// How many runs a directory keeps, this run's included.
+  /// Runs a directory keeps, this run included.
   pub const KEPT_RUNS: usize = 10;
 
-  /// Opens this run's log for `application` in the first of `directories` that takes it, made where missing.
+  /// Opens this run's log for `application` in the first of `directories` that accepts it, creating it when missing.
   ///
   /// # Errors
   ///
-  /// Returns why each directory refused the log, where none took it.
+  /// Returns each directory's error when none accepts the log.
   pub fn open(application: &'static str, directories: &[PathBuf]) -> XrfResult<Self> {
     let name: LogRunName = LogRunName::new(application, SystemTime::now(), std::process::id());
     let mut refusals: Vec<String> = Vec::new();
@@ -39,22 +39,20 @@ impl LogRun {
     Err(XrfError::new_io_error(refusals.join("; "), ErrorKind::Other))
   }
 
-  /// Creates a companion file of the run beside its log, named for the run ending `suffix`, such as `.ui.log`, which
-  /// the run's pruning takes with its log.
+  /// Creates a companion file beside the run's log, named with `suffix` such as `.ui.log`, pruned with the log.
   ///
   /// # Errors
   ///
-  /// Returns the filesystem's error where the file cannot be made.
+  /// Returns the filesystem error when the file cannot be created.
   pub fn create_companion(&self, suffix: &str) -> io::Result<LogFile> {
     LogFile::create(self.directory.join(self.name.format_companion(suffix)))
   }
 
-  /// Creates the log of the run `name` in `directory`, made where missing, after pruning the oldest runs beyond what it
-  /// keeps.
+  /// Creates run `name`'s log in `directory`, creating it when missing, after pruning old runs.
   ///
   /// # Errors
   ///
-  /// Returns the filesystem's error where the directory or the log cannot be made.
+  /// Returns the filesystem error when the directory or log cannot be created.
   pub(crate) fn create_in(directory: &Path, name: LogRunName) -> io::Result<Self> {
     fs::create_dir_all(directory)?;
     Self::prune(directory, name);
@@ -66,9 +64,8 @@ impl LogRun {
     })
   }
 
-  /// Removes the oldest runs of the application `about` names so that, with the run about to be made, at most
-  /// [`Self::KEPT_RUNS`] remain, each run's log and companions together; a run is counted by its log alone. A file that
-  /// will not go, such as one a running instance holds, stays: the next run tries again.
+  /// Removes the oldest runs of `about`'s application so at most [`Self::KEPT_RUNS`] remain with the new run. Files
+  /// that cannot be removed, such as ones a running instance holds, stay for the next run to retry.
   fn prune(directory: &Path, about: LogRunName) {
     let Ok(entries) = fs::read_dir(directory) else {
       return;

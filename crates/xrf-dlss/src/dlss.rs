@@ -138,8 +138,7 @@ impl Dlss {
 mod tests {
   use super::Dlss;
 
-  /// The build script alone says a build has DLSS, so one asked for it on a target the SDK ships for and left without
-  /// would build and pass with DLSS silently gone.
+  /// Only the build script enables DLSS, so a supported target missing the SDK would silently build without it.
   #[test]
   fn is_built_where_the_sdk_is_asked_for_and_ships() {
     let is_shipped: bool = cfg!(all(target_arch = "x86_64", any(windows, target_os = "linux")));

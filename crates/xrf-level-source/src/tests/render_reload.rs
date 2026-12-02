@@ -1,4 +1,4 @@
-//! What the renderer reads again of a shown level whose next snapshot let parts go, and what its scene is shared by.
+//! Renderer reloads after a snapshot drops parts, and scene sharing.
 
 use xrf_renderer::{LevelPart, LevelParts};
 use xrf_session::{SessionId, SessionPart};
@@ -11,7 +11,7 @@ use crate::parts::{
 use crate::render::LevelRenderParts;
 use crate::sound::LevelSoundFilesPart;
 
-/// The set of `parts`.
+/// Collects `parts` into a set.
 fn parts(parts: &[LevelPart]) -> LevelParts {
   parts.iter().copied().collect()
 }

@@ -1,7 +1,6 @@
 use serde::Serialize;
 
-/// One way a patrol goes on from a point: the point it leads to, by index along the path, and how likely it is taken
-/// among the point's others.
+/// Patrol link from a point: the target point index and its probability among the point's links.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

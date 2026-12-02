@@ -1,10 +1,10 @@
-/// How much sky and light reach one spawned object from each way, as the game estimates it for a dynamic object.
+/// Estimated sky and light reaching a spawned object from each direction, as the game does for dynamic objects.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelSpawnObjectHemi {
-  /// The object, by its place among the level's spawned objects.
+  /// Object index among the level's spawned objects.
   pub index: u32,
-  /// The faces toward `+x +y +z`, then toward `-x -y -z`, in renderer space.
+  /// Faces toward `+x +y +z`, then `-x -y -z`, in renderer space.
   pub cube: [f32; 6],
-  /// Its scalar sky share, `hemi_value`, which a forward-drawn model is lit by.
+  /// Scalar sky share, `hemi_value`, lighting forward-drawn models.
   pub sky: f32,
 }

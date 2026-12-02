@@ -1,4 +1,4 @@
-//! What a level's texture references come to, beside the level and in the shared tree.
+//! Texture reference resolution beside the level and in the shared tree.
 
 use std::collections::BTreeSet;
 
@@ -16,14 +16,14 @@ use crate::parts::{LevelSurfacesPart, LevelTextureReference, LevelTexturesPart};
 const LEVEL: &str = "k00_marsh";
 const DIRECTORY: &str = "levels\\k00_marsh";
 
-/// The level's own directory as the engine mounts it, or the shared tree alone for a level with none.
+/// Creates the scope of the level directory as mounted, or the shared tree alone.
 fn new_scope(directory: Option<&str>) -> XrayTextureScope {
   directory.map_or_else(XrayTextureScope::shared, |directory| {
     XrayTextureScope::of_level(XrayLogicalPath::new(directory).expect("a level directory"))
   })
 }
 
-/// The level's surfaces and the textures they bind, as an open resolves both.
+/// Resolves the level's surfaces and their textures as an open does.
 fn new_opened(
   tree: &FixtureTree,
   level: &LevelFile,
@@ -254,7 +254,7 @@ fn resolves_the_bump_pair_and_detail_a_models_surface_binds_beside_its_base() {
   );
 }
 
-/// Where a surface's bump pair resolved, as its descriptor reported it.
+/// Returns the bump pair paths the surface descriptor resolved.
 fn get_bump_paths(surface: &XraySurfaceDescriptor) -> (Option<&str>, Option<&str>) {
   surface.bump.as_ref().map_or((None, None), |bump| {
     (
@@ -268,7 +268,7 @@ fn get_located_path(resolution: &XrayResolution) -> Option<&str> {
   resolution.get_asset().map(|asset| asset.get_logical_path().as_str())
 }
 
-/// A tree whose ground declares the bump pair `grnd\grnd_dirt_bump`, the engine's dummies beside it.
+/// Creates a tree whose ground declares bump pair `grnd\grnd_dirt_bump`, with the engine's dummies.
 fn new_bumped_tree(name: &str) -> FixtureTree {
   FixtureTree::new(name)
     .with_shader_library(&[ShaderBlenderFixture::of(ShaderBlenderClass::DEFAULT, "levels\\ground")])

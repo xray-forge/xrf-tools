@@ -10,13 +10,12 @@ use xrf_vfs::XraySearch;
 use crate::level::{LevelSource, SelectedLevel};
 use crate::report::LevelReport;
 
-/// What a change event calls a level's placements when they go stale.
+/// Change event name of the placements part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_PLACEMENTS_PART: &str = "placements";
 
-/// What the level places beside its spawn, each of its companion files as read, `None` where the level has none or it
-/// cannot be read (which the report says): planted particles, static sounds, sound environments, fog volumes,
-/// environment modifiers and respawn points.
+/// Level placements beside the spawn, one per companion file; `None` when missing or unreadable (reported). Covers
+/// particles, static sounds, sound environments, fog volumes, environment modifiers and respawn points.
 #[derive(Debug, Default)]
 pub struct LevelPlacements {
   pub particles: Option<LevelPsStaticFile>,
@@ -27,7 +26,7 @@ pub struct LevelPlacements {
   pub game: Option<LevelGameFile>,
 }
 
-/// A level's placements, read once the level objects are described and kept with the level.
+/// Level placements, read when the level objects are described and kept.
 pub struct LevelPlacementsPart;
 
 impl SessionPart for LevelPlacementsPart {
@@ -37,7 +36,7 @@ impl SessionPart for LevelPlacementsPart {
 }
 
 impl LevelPlacementsPart {
-  /// The open level's placements, each file read through `search` the first time they are asked for.
+  /// Returns the open level's placements, each file read through `search` on first request.
   pub(crate) fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> Arc<LevelPlacements> {
     current.parts.get_or_record::<Self>(search, |search| {
       let source: &LevelSource = &current.source;
@@ -65,7 +64,7 @@ impl LevelPlacementsPart {
     })
   }
 
-  /// One companion file, `None` where the level has none, and where it cannot be read, which the report says.
+  /// Reads one companion file; `None` when missing or unreadable, which is reported.
   fn read<T>(
     source: &LevelSource,
     search: &XraySearch,

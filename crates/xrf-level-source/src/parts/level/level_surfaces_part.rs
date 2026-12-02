@@ -7,13 +7,12 @@ use xrf_vfs::{XrayInputRecord, XraySearch};
 
 use crate::level::SelectedLevel;
 
-/// What a change event calls how a level's surfaces are drawn when it goes stale.
+/// Change event name of the surfaces part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_SURFACES_PART: &str = "surfaces";
 
-/// How the renderer draws each entry of a level's shader table, in its order, resolved through the descriptors the
-/// entries name, so a change to those moves the surfaces and not the level. The shader id a packed surface carries
-/// indexes it.
+/// How the renderer draws each shader table entry, in order, resolved through the descriptors the entries name. A
+/// packed surface's shader id indexes it.
 pub struct LevelSurfacesPart;
 
 impl SessionPart for LevelSurfacesPart {
@@ -23,7 +22,7 @@ impl SessionPart for LevelSurfacesPart {
 }
 
 impl LevelSurfacesPart {
-  /// The store with `surfaces` kept as the level's surfaces part, resolved from `inputs` as the level opened.
+  /// Returns `parts` with `surfaces` kept as the surfaces part, resolved from `inputs` at open.
   pub(crate) fn with(
     parts: SessionParts,
     surfaces: Arc<Vec<XraySurfaceDescriptor>>,
@@ -32,7 +31,7 @@ impl LevelSurfacesPart {
     parts.with::<Self>(surfaces, inputs)
   }
 
-  /// The open level's surfaces, resolved the first time anything asks and kept.
+  /// Returns the open level's surfaces, resolved on first request and kept.
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> Arc<Vec<XraySurfaceDescriptor>> {
     current.parts.get_or_record::<Self>(search, |search| {
       Arc::new(Self::resolve(
@@ -43,13 +42,12 @@ impl LevelSurfacesPart {
     })
   }
 
-  /// The open level's surfaces where they were resolved already; asking resolves nothing.
+  /// Returns the open level's surfaces if already resolved.
   pub fn find(current: &SessionSnapshot<SelectedLevel>) -> Option<Arc<Vec<XraySurfaceDescriptor>>> {
     current.parts.get::<Self>()
   }
 
-  /// Describes how the renderer draws every entry of the level's shader table, in the table's own order, its textures
-  /// read within `scope`.
+  /// Resolves every shader table entry in order, reading textures within `scope`.
   pub(crate) fn resolve(
     level: &LevelFile,
     search: &XraySearch,

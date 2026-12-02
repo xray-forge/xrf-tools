@@ -13,21 +13,21 @@ use crate::weather::{
   EnvironmentCycleEntry, LevelWeatherCycle, LevelWeatherDescription, LevelWeatherSource, LevelWeatherTexture,
 };
 
-/// The game's environment configs as the open level's engine reads them, and which of its cycles the level plays; kept
-/// as the level's environment part (`LevelEnvironmentPart`).
+/// Game environment configs as the level's engine reads them, and the cycles the level plays; kept as
+/// `LevelEnvironmentPart`.
 pub struct LevelEnvironment {
   pub catalog: Arc<EnvironmentCatalog>,
   pub weather: LevelWeather,
 }
 
 impl LevelEnvironment {
-  /// Everything the viewer plays the level's weather from; the level's own file is read in the search, recorded as the
-  /// level's weather part.
+  /// Describes everything the viewer plays the level's weather from, recording the level file reads in the weather
+  /// part.
   pub fn describe(&self, current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> LevelWeatherDescription {
     LevelWeatherPart::record(current, search, |search| self.describe_recorded(current, search))
   }
 
-  /// The description, every read through `search`.
+  /// Builds the description, reading everything through `search`.
   fn describe_recorded(&self, current: &SelectedLevel, search: &XraySearch) -> LevelWeatherDescription {
     let catalog: &EnvironmentCatalog = &self.catalog;
     let offered: Vec<&WeatherCycle> = self.list_offered();
@@ -59,11 +59,11 @@ impl LevelEnvironment {
     }
   }
 
-  /// Any cycle or effect of the game as the level's engine loads it, whether the level offers it or not.
+  /// Reads any game cycle or effect as the level's engine loads it, offered by the level or not.
   ///
   /// # Errors
   ///
-  /// Returns that the game has no cycle or effect `id` names.
+  /// Returns an error when the game has no cycle or effect `id`.
   pub fn read_cycle(&self, id: &WeatherCycleId) -> XrfResult<LevelWeatherCycle> {
     self
       .catalog
@@ -78,7 +78,7 @@ impl LevelEnvironment {
       })
   }
 
-  /// What the level's cycles are read against, its textures found in the search.
+  /// Returns the source the level's cycles are read against, with textures found in `search`.
   pub(crate) fn get_source<'a>(&'a self, current: &SelectedLevel, search: &'a XraySearch) -> LevelWeatherSource<'a> {
     LevelWeatherSource {
       catalog: &self.catalog,
@@ -87,7 +87,7 @@ impl LevelEnvironment {
     }
   }
 
-  /// Every texture of one kind the catalog's cycles and effects name, each once by name, with how many keyframes do.
+  /// Lists each texture of `key` the cycles and effects name, once, with its keyframe count.
   fn list_textures(&self, source: &LevelWeatherSource<'_>, key: WeatherKey) -> Vec<LevelWeatherTexture> {
     self
       .catalog
@@ -100,7 +100,7 @@ impl LevelEnvironment {
       .collect()
   }
 
-  /// The cycles the level's weather resolves to that the game has, each once, in the order offered.
+  /// Lists the offered cycles the game has, each once, in offer order.
   fn list_offered(&self) -> Vec<&WeatherCycle> {
     let mut offered: Vec<&WeatherCycle> = Vec::new();
 
@@ -115,8 +115,7 @@ impl LevelEnvironment {
     offered
   }
 
-  /// The level's `level.env_mod`, none where it has none; one that will not read is said and left out, since the
-  /// weather plays without it.
+  /// Reads the level's `level.env_mod`; empty when missing, and logged and skipped when unreadable.
   pub fn read_modifiers(current: &SelectedLevel, search: &XraySearch) -> Vec<LevelEnvModifier> {
     current
       .source

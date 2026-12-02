@@ -3,27 +3,23 @@ use log::Record;
 
 use crate::line::log_timestamp::LogTimestamp;
 
-/// The layout every log line takes, the backend's and the UI log's alike, so the two files read side by side:
-/// env_logger's default format, stamped to the millisecond.
+/// Line layout shared by the backend and UI logs: env_logger's default format with millisecond stamps.
 pub struct LogLayout;
 
 impl LogLayout {
-  /// What starts each further line of a record, as env_logger's default format indents it.
+  /// Prefix of each continuation line, as env_logger indents them.
   const CONTINUATION: &'static str = "\n    ";
 
-  /// The indent [`Self::CONTINUATION`] starts each further line with, which tells a record's further line from the
-  /// first line of the next.
+  /// Indent of continuation lines, which tells them apart from the next record's first line.
   pub(crate) const INDENT: &'static str = "    ";
 
-  /// Lays `logger`'s records out in env_logger's default format with millisecond stamps, so records a burst writes
-  /// within one second stay ordered by their stamps.
+  /// Configures `logger` with env_logger's default format and millisecond stamps, so bursts stay ordered.
   pub fn configure(logger: &mut Builder) {
     logger.default_format().format_timestamp_millis();
   }
 
-  /// The line [`Self::configure`] has env_logger write for `record` at `timestamp`:
-  /// `[<time to the millisecond> <level> <target>] <text>`, each further line of the text indented, without styles, as
-  /// a file target gets it.
+  /// Formats `record` at `timestamp` as [`Self::configure`] does for a file: `[<time> <level> <target>] <text>`, with
+  /// continuation lines indented and no styles.
   pub fn format_line(record: &Record<'_>, timestamp: &LogTimestamp) -> String {
     let text: String = record.args().to_string();
     let mut line: String = format!("[{timestamp} {:<5} {}] ", record.level(), record.target());

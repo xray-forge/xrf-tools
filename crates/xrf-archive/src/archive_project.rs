@@ -12,11 +12,8 @@ use crate::archive_volume_discovery::ArchiveVolumeDiscovery;
 use crate::payload::{ArchiveOpenVolumes, ArchiveSharedPayload};
 use crate::volume::{ArchiveDescriptor, ArchiveEntryNaming, ArchiveFileDescriptor, ArchiveReader};
 
-/// One volume set at a path the caller names, merged into a single name table.
-///
-/// Entries merge by where the engine registers them, which is their volume's entry point and their authored name: two
-/// volumes holding `common.ltx` under different entry points hold two files, and both stay in the table, each named
-/// where it registers ([`ArchiveDescriptor::join_entry_name`]).
+/// One volume set at a caller-given path, merged into a single name table. Entries merge by their registered path, so
+/// the same authored name under two entry points stays two entries ([`ArchiveDescriptor::join_entry_name`]).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

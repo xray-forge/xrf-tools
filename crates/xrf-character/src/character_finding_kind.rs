@@ -1,10 +1,10 @@
-/// Why a character file, or a declaration in one, did not read as the engine would load it.
+/// Reason a character file or declaration does not load as the engine would.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CharacterFindingKind {
-  /// A file that did not open or parse, its includes spliced in.
+  /// File that failed to open or parse, includes spliced in.
   Unreadable,
-  /// A file `system.ltx` lists that the tree does not hold.
+  /// File `system.ltx` lists but the tree lacks.
   Missing,
-  /// A second declaration of an id, which the engine ignores for the first.
+  /// Repeated id, which the engine ignores in favour of the first.
   Duplicate,
 }

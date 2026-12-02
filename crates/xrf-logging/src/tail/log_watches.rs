@@ -8,22 +8,19 @@ use crate::tail::log_entry::LogEntry;
 use crate::tail::log_watch::LogWatch;
 use crate::tail::log_watch_slot::LogWatchSlot;
 
-/// The watches armed on the process's logger, each waiting for the first record whose message or target holds its
-/// text, logged after it was armed. The logger shows them every record it takes, the ones its levels let pass, so a
-/// watch sees what the log file gets and no more; while none is armed a record costs one atomic read.
+/// Watches armed on the process logger, each waiting for the first later record whose message or target contains its
+/// text. They see only records the levels pass; with none armed a record costs one atomic read.
 #[derive(Debug, Default)]
 pub struct LogWatches {
-  /// How many watches are armed and not yet met, read before anything else for every record.
+  /// Number of armed, unmatched watches.
   armed: AtomicUsize,
   next: AtomicU64,
   slots: Mutex<Vec<LogWatchSlot>>,
 }
 
 impl LogWatches {
-  /// Arms a watch for the first record from now whose message or target holds `text`, as written, case and all,
-  /// leaving out every record of the target `left_out` names exactly, where it names one (as the echo of a line the
-  /// waiter itself runs would otherwise meet its own text); `waker` is woken once one does. Dropping the watch disarms
-  /// it.
+  /// Arms a watch for the first later record whose message or target contains `text`, case-sensitive, skipping target
+  /// `left_out` so a waiter's own echo does not match. `waker` is woken on a match; dropping the watch disarms it.
   pub fn arm(self: &Arc<Self>, text: &str, left_out: Option<&str>, waker: Waker) -> LogWatch {
     let id: u64 = self.next.fetch_add(1, Ordering::Relaxed);
     let mut slots: MutexGuard<'_, Vec<LogWatchSlot>> = self.lock();
@@ -43,14 +40,13 @@ impl LogWatches {
     LogWatch::new(Arc::clone(self), id)
   }
 
-  /// How many watches wait for a record.
+  /// Returns the number of waiting watches.
   pub fn count_armed(&self) -> usize {
     self.armed.load(Ordering::Acquire)
   }
 
-  /// Shows the watches a record the logger took: each armed one whose text the record's message or target holds, and
-  /// that does not leave the record's target out, keeps it and its waker is woken, outside the lock, as waking may log.
-  /// Nothing is read or written while none is armed.
+  /// Matches `record` against armed watches, storing it and waking their wakers outside the lock, since waking may log.
+  /// Does nothing while none is armed.
   pub fn see(&self, record: &Record<'_>) {
     if self.armed.load(Ordering::Acquire) == 0 {
       return;
@@ -82,12 +78,12 @@ impl LogWatches {
     }
   }
 
-  /// The record the watch `id` met, once; none before.
+  /// Takes the record watch `id` matched, once.
   pub(crate) fn take_met(&self, id: u64) -> Option<LogEntry> {
     self.lock().iter_mut().find(|slot| slot.id == id)?.met.take()
   }
 
-  /// Disarms the watch `id`, met or not.
+  /// Disarms watch `id`.
   pub(crate) fn disarm(&self, id: u64) {
     let mut slots: MutexGuard<'_, Vec<LogWatchSlot>> = self.lock();
 

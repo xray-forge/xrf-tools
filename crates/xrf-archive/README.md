@@ -46,13 +46,11 @@ Volumes merge in path order. When two volumes mount the same entry at the same p
 directory named `patches` has no special priority here. To apply the archive-directory declaration order from
 `fsgame.ltx`, open the installation through `xrf-vfs`.
 
-An entry's `name` is where the engine registers it, which is its volume's entry point joined with its authored name.
-Below gamedata, where nearly every entry registers, the name is the path there: a volume mounted at
-`$fs_root$\gamedata\` names its entries as authored, and `common.ltx` in a volume mounted at
-`$fs_root$\gamedata\configs\` is `configs\common.ltx`. Anywhere else the name is the registered path behind
-`$fs_root$\`, such as `$fs_root$\levels\l01_escape\level`, which no path below gamedata can spell. A name depends on
-nothing but its own volume, so it is the same in whatever set the volume is read. `entry.authored_name` always keeps
-the name as the volume records it.
+An entry's `name` is where the engine registers it: its volume's entry point joined with its authored name. Below
+gamedata, where nearly every entry registers, the name is the path from there, so `common.ltx` in a volume mounted at
+`$fs_root$\gamedata\configs\` is `configs\common.ltx`. Elsewhere the name is the registered path behind `$fs_root$\`,
+such as `$fs_root$\levels\l01_escape\level`. A name depends only on its own volume, so it is the same in any set.
+`entry.authored_name` keeps the name as the volume records it.
 
 Entry names are decoded from Windows-1251. Reads by name use an exact lookup: they do not fold case, replace
 separators, or add a volume's unpack root. Use a name from `project.files` when its spelling is unknown; use `xrf-vfs`
@@ -80,13 +78,13 @@ Each volume records where it unpacks to:
 - `ArchiveDescriptor::output_root_path` is the metadata's `[header] entry_point` without its leading alias: everything
   up to the first `\` is removed, whatever it spells, so `$fs_root$\gamedata\` becomes `gamedata\`. It is empty for a
   volume with no metadata chunk. It is an unpack root, not a prefix to pass to `read_file_bytes`.
-- `ArchiveDescriptor::mount_prefix` is what the engine puts before every entry name under `$fs_root$`: the same text as
-  written, or `gamedata\` for the `gamedata` literal and a volume without metadata, which `output_root_path` cannot
-  tell apart from `$fs_root$\`. The engine concatenates it with each name, so `$fs_root$\gamedata` without a trailing
-  `\` registers `configs\system.ltx` at `gamedataconfigs\system.ltx`, outside gamedata, and the packer refuses to write
-  one. `join_registered_path` gives one entry's place there and `join_entry_name` the name the project lists it under;
-  a volume mounted at `$fs_root$\` can hold `gamedata\configs\system.ltx` (named `configs\system.ltx`) beside
-  `bin\xrcore.dll` (named `$fs_root$\bin\xrcore.dll`).
+- `ArchiveDescriptor::mount_prefix` is the prefix the engine puts before every entry name under `$fs_root$`: the entry
+  point as written, or `gamedata\` for the `gamedata` literal and volumes without metadata, which `output_root_path`
+  cannot tell apart from `$fs_root$\`. The engine concatenates prefix and name, so `$fs_root$\gamedata` without a
+  trailing `\` registers `configs\system.ltx` at `gamedataconfigs\system.ltx`; the packer refuses such headers.
+  `join_registered_path` returns an entry's registered path and `join_entry_name` its project name. For example, a
+  volume mounted at `$fs_root$\` lists `gamedata\configs\system.ltx` as `configs\system.ltx` and `bin\xrcore.dll` as
+  `$fs_root$\bin\xrcore.dll`.
 - `ArchiveMetadata::read_header` reads the metadata as the engine's INI loader does: `;` and `//` comments outside
   quotes are dropped, a section name ends at its first `]` and ignores case, and a value loses all whitespace outside
   quotes. A metadata chunk without an `entry_point` fails the open.

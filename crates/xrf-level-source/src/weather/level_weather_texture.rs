@@ -2,13 +2,13 @@ use serde::Serialize;
 
 use crate::parts::LevelTextureReference;
 
-/// A texture the game's weather names, which a hand-set keyframe may be given.
+/// Weather texture available to hand-set keyframes.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelWeatherTexture {
-  /// The reference, and what it resolves to beside the level.
+  /// Reference and its resolution beside the level.
   pub texture: LevelTextureReference,
-  /// How many keyframes of the cycles and effects name it.
+  /// Number of cycle and effect keyframes naming it.
   pub uses: u32,
 }

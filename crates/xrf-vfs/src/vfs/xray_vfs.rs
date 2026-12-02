@@ -18,7 +18,7 @@ use crate::source::{XrayAssetSource, XrayDirectorySource, XrayFileStamp, XraySou
 use crate::vfs::cache::{XrayAssetCache, XrayCacheKey, XrayCachePolicy, XrayCacheStats};
 use crate::vfs::trace::XrayReadTrace;
 
-/// The mount a planned source produced, and the data root it was opened under.
+/// Mount a planned source produced and its data root.
 #[derive(Clone, Debug)]
 struct PlannedOpening {
   id: XrayMountId,
@@ -40,8 +40,7 @@ pub struct XrayVfs {
   /// Where in `skipped` each planned source that failed to open sits, by its path and then its kind, so a failure is
   /// settled rather than retried and a lookup borrows the path it is asked about.
   failed: HashMap<PathBuf, Vec<(XraySourceKind, usize)>>,
-  /// Paths already mounted from a plan, each under every data root it was opened for, so a later plan naming the same
-  /// source reuses it.
+  /// Mounts opened from plans, per data root, so later plans naming the same source reuse them.
   planned: HashMap<PathBuf, Vec<PlannedOpening>>,
   /// The revision of the last change this snapshot holds.
   revision: XrayRevision,
@@ -205,9 +204,8 @@ impl XrayVfs {
     }
   }
 
-  /// The mount already opened from a planned path, when its kind still matches and, for an archive, it was opened under
-  /// the same data root: the root decides which of an archive's entries the mount answers for, and nothing a loose
-  /// directory indexes.
+  /// Returns the mount already opened for a planned path when its kind matches and, for an archive, its data root
+  /// matches.
   pub(crate) fn planned_mount(&self, planned: &XrayPlannedMount) -> Option<XrayMountId> {
     self
       .planned
@@ -223,7 +221,7 @@ impl XrayVfs {
       })
   }
 
-  /// Remembers which mount a planned source produced, beside what the same path produced under another data root.
+  /// Records the mount a planned source produced, beside mounts of the same path under other data roots.
   pub(crate) fn record_planned(&mut self, planned: &XrayPlannedMount, id: XrayMountId) {
     self
       .planned

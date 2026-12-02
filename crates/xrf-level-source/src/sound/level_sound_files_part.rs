@@ -7,14 +7,12 @@ use xrf_vfs::XraySearch;
 use crate::level::SelectedLevel;
 use crate::sound::{LevelSoundFileEntry, LevelSoundFiles};
 
-/// The part name a change event uses when the sound files a level reads go stale.
+/// Change event name of the sound files part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_SOUND_FILES_PART: &str = "soundFiles";
 
-/// The sound files a level names, each read on first ask and kept for the snapshot, shared by helpers, sounds and
-/// weather. Every file read is recorded, so changing, adding or removing one invalidates this part and the renderer
-/// parts read from it; each kept result carries the file's answer, so one a reader of an older snapshot files late
-/// serves no later snapshot.
+/// Sound files a level names, each read on first request and kept per snapshot, shared by helpers, sounds and weather.
+/// Every read is recorded, so file changes invalidate this part and the renderer parts read from it.
 pub(crate) struct LevelSoundFilesPart;
 
 impl SessionPart for LevelSoundFilesPart {
@@ -27,7 +25,7 @@ impl SessionPart for LevelSoundFilesPart {
 }
 
 impl LevelSoundFilesPart {
-  /// Run `read` with the open level's sound files, recording its reads as this part's inputs.
+  /// Runs `read` with the open level's sound files, recording reads as this part's inputs.
   pub(crate) fn with_files<T>(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,

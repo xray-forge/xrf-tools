@@ -1,4 +1,4 @@
-//! A run's log files: their names, where they are made, and the runs kept beside them.
+//! Run log files: names, locations and retention.
 
 pub(crate) mod log_file;
 pub(crate) mod log_run;

@@ -7,7 +7,7 @@ use xrf_visual::VisualBounds;
 
 use crate::parts::{LevelSpawn, LevelStart, LevelStartOrigin, LevelStartPart};
 
-/// A level 200 m across and 100 m along, centred on the origin, in renderer space.
+/// Creates renderer-space bounds 200 m across and 100 m along, centred on the origin.
 fn new_bounds() -> VisualBounds {
   VisualBounds {
     bounding_box: Aabb {

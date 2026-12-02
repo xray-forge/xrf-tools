@@ -1,5 +1,4 @@
-//! A level's thunderbolts as the engine loads them: each bolt, its colour gradient and model, and the settings that
-//! space them, read through one bolt reader.
+//! Level thunderbolts as the engine loads them: bolts, gradients, models and strike settings.
 
 mod level_bolt_reader;
 mod level_thunderbolt;

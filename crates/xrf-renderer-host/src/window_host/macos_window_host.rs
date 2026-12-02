@@ -14,11 +14,8 @@ use objc2_quartz_core::{CALayer, CAMetalLayer};
 use xrf_renderer::{RenderWindowHost, SurfaceTargetUnsafe};
 
 define_class!(
-  /// The view under a window's other views that viewports are drawn in, backed by a Metal layer.
-  ///
-  /// Backed rather than hosting one, so AppKit keeps the layer's bounds in step with the view. Its scale it leaves at 1
-  /// for a layer the view makes, so the view gives it the window's backing scale whenever that changes, as `MTKView`
-  /// does: the swapchain is sized in the device pixels the page measures viewports in.
+  /// Layer-backed Metal view under the window's other views that viewports draw in. Backing keeps the layer's bounds in
+  /// sync, and the view updates its scale to the window's backing scale as `MTKView` does.
   // SAFETY: `NSView` asks nothing of a subclass that overrides `makeBackingLayer` and `viewDidChangeBackingProperties`,
   // calling the latter's own first, and this one has no `Drop`.
   #[unsafe(super(NSView))]
@@ -43,7 +40,7 @@ define_class!(
 );
 
 impl RendererView {
-  /// Gives the layer the backing scale of the window the view is in, none while it is in none.
+  /// Sets the layer's scale to the window's backing scale, if the view is in a window.
   fn follow_backing_scale(&self) {
     if let (Some(layer), Some(window)) = (self.layer(), self.window()) {
       layer.setContentsScale(window.backingScaleFactor());
@@ -51,11 +48,9 @@ impl RendererView {
   }
 }
 
-/// A macOS window viewports are drawn into, through the Metal layer of a view of its own under the window's other views.
-///
-/// A webview above it shows the view through the pixels its page leaves transparent, as WebView2 shows the swapchain on
-/// Windows. wgpu makes a Metal surface from a view on the main thread only, and from a layer on any, so the view is made
-/// and placed when a host attaches and the render thread is handed its layer.
+/// macOS window viewports draw into through the Metal layer of a view under the window's other views. A webview above
+/// shows it through transparent pixels; the view is created on the main thread when a host attaches, since wgpu needs
+/// that there.
 pub(crate) struct MacosWindowHost {
   window: NonZeroIsize,
   view: NonZeroIsize,
@@ -63,12 +58,11 @@ pub(crate) struct MacosWindowHost {
 }
 
 impl MacosWindowHost {
-  /// The host of the `NSWindow` at `window`, its renderer view placed under the window's other views by the first
-  /// attach and found by every later one.
+  /// Attaches to the `NSWindow` at `window`, placing the renderer view on first attach and finding it afterwards.
   ///
   /// # Errors
   ///
-  /// Returns an error off the main thread, where AppKit cannot be touched, and for a window with no content view.
+  /// Returns an error off the main thread or for a window without a content view.
   pub(crate) fn attach(window: NonZeroIsize) -> Result<Self, String> {
     let marker: MainThreadMarker =
       MainThreadMarker::new().ok_or_else(|| "A native viewport attaches on the main thread only".to_string())?;

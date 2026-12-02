@@ -9,12 +9,12 @@ use crate::level::{LevelSource, SelectedLevel};
 use crate::parts::{LevelSpawn, LevelSpawnPart, LevelStart, LevelStartOrigin};
 use crate::report::LevelReport;
 
-/// What a change event calls where a level opens when it goes stale.
+/// Change event name of the start part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_START_PART: &str = "start";
 
-/// Where the level opens: where the game has a player arrive or spawns its actor, under the open sky. Decided over its
-/// spawn and what of `level.cform` stands over each eye, so a change to either moves the start alone and not the level.
+/// Where the level opens: an arrival or actor spawn under the open sky. Decided from the spawn and `level.cform`, so a
+/// change to either updates only this part.
 pub struct LevelStartPart;
 
 impl SessionPart for LevelStartPart {
@@ -24,15 +24,15 @@ impl SessionPart for LevelStartPart {
 }
 
 impl LevelStartPart {
-  /// Metres an actor's eye stands above the ground under it.
+  /// Actor eye height above the ground, in metres.
   pub(crate) const ACTOR_EYE_HEIGHT: f32 = 1.7;
 
-  /// The store with `start` kept as the level's start part, decided from `inputs` as the level opened.
+  /// Returns `parts` with `start` kept as the start part, decided from `inputs` at open.
   pub(crate) fn with(parts: SessionParts, start: Option<LevelStart>, inputs: XrayInputRecord) -> SessionParts {
     parts.with::<Self>(start, inputs)
   }
 
-  /// Where the open level opens, decided the first time anything asks and kept; `None` leaves it to the viewer.
+  /// Returns where the open level opens, decided on first request and kept; `None` leaves it to the viewer.
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> Option<LevelStart> {
     current.parts.get_or_record::<Self>(search, |search| {
       let spawn = LevelSpawnPart::get(current, search).ok();
@@ -48,8 +48,7 @@ impl LevelStartPart {
     })
   }
 
-  /// Whether nothing of the collision form stands over each eye `list_eyes` lists of `spawn`; every one for a level
-  /// without a readable form, which covers nothing.
+  /// Returns whether each eye of `spawn` is under the open sky; all are when the collision form is unreadable.
   pub(crate) fn find_open(source: &LevelSource, search: &XraySearch, spawn: &LevelSpawn) -> Vec<bool> {
     let eyes: Vec<Vector3d> = Self::list_eyes(spawn);
 
@@ -68,13 +67,12 @@ impl LevelStartPart {
       .unwrap_or_else(|| vec![true; eyes.len()])
   }
 
-  /// The eyes a level may open at, in the engine's space: where each of its arrivals and its actor's spawn stand.
+  /// Lists the engine-space eyes a level may open at: arrivals and the actor spawn.
   pub(crate) fn list_eyes(spawn: &LevelSpawn) -> Vec<Vector3d> {
     Self::list_candidates(spawn).map(|(eye, _, _)| eye).collect()
   }
 
-  /// The start of a level: of the eyes `list_eyes` lists, the one nearest its centre that `open` says is under the open
-  /// sky; none of them leaves it to the viewer.
+  /// Picks the open-sky eye nearest the level's centre; `None` leaves the start to the viewer.
   pub(crate) fn resolve(
     spawn: Option<&LevelSpawn>,
     bounds: Option<&VisualBounds>,
@@ -89,7 +87,7 @@ impl LevelStartPart {
       .map(|(eye, heading, origin)| LevelStart::of(&eye, heading, origin))
   }
 
-  /// Each arrival, then the actor's spawn, as an eye, a heading and what it is.
+  /// Lists each arrival, then the actor spawn, as eye, heading and origin.
   fn list_candidates(spawn: &LevelSpawn) -> impl Iterator<Item = (Vector3d, f32, LevelStartOrigin)> {
     let arrivals = spawn.arrivals.iter().map(|arrival| {
       (
@@ -117,12 +115,12 @@ impl LevelStartPart {
     arrivals.chain(actors)
   }
 
-  /// An actor's eye above a place, in the engine's space.
+  /// Returns the engine-space actor eye above `position`.
   fn get_eye(position: &Vector3d) -> Vector3d {
     Vector3d::new(position.x, position.y + Self::ACTOR_EYE_HEIGHT, position.z)
   }
 
-  /// The middle of an extent in the renderer's space, as the engine's x and z: the conversion is its own inverse.
+  /// Returns a renderer-space extent's centre as engine `x` and `z`; the conversion is its own inverse.
   fn get_engine_centre(bounds: &VisualBounds) -> (f32, f32) {
     let VisualBounds { bounding_box, .. } = bounds;
     let centre: Vector3d = convert_vector(&Vector3d::new(

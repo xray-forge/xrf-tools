@@ -6,11 +6,11 @@ use xrf_renderer::RenderParticlePlacement;
 
 use crate::parts::LevelTextureReference;
 
-/// A level's particle systems as the renderer takes them.
+/// Level particle systems for the renderer.
 pub struct PackedLevelParticles {
   pub library: ParticleLibrary,
   pub placements: Vec<RenderParticlePlacement>,
-  /// How each effect a placement can play draws, by its name.
+  /// Surface of each playable effect, by name.
   pub surfaces: HashMap<String, XraySurfaceDescriptor>,
   pub textures: Vec<LevelTextureReference>,
 }

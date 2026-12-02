@@ -54,10 +54,9 @@ impl XrayTransaction {
     )
   }
 
-  /// Writes the file `staged` stands beside with what its writer streamed into it, as [`Self::with_file_write`] writes
-  /// bytes, for a file too large to hold in memory. The writer stages it under [`StagedFile::name_sibling`] in the
-  /// target's directory, which it creates where missing; the commit refuses any other place. The first commit that
-  /// tries the transaction spends it: published when the commit lands, removed when it fails.
+  /// Writes a file streamed into `staged`, for content too large to hold in memory. It must be staged under
+  /// [`StagedFile::name_sibling`] beside the target; the first commit spends it, publishing it on success and removing
+  /// it on failure.
   pub fn with_staged_file_write(self, staged: StagedFile) -> Self {
     let target: PathBuf = staged.get_target().to_path_buf();
 

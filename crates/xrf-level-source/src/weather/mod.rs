@@ -1,6 +1,5 @@
-//! A level's weather as the page describes it and the world plays it: the cycles and effects of the game, the textures
-//! they name, what the level plays, where its weather's files are found, which the world's reads share, and the
-//! weather and ambients converted to what the world takes; `render` holds what only the renderer reads.
+//! Level weather as the page describes it and the world plays it: game cycles and effects, their textures, the level's
+//! choice, file lookup, and world conversion. `render` holds renderer-only data.
 
 mod environment_cycle_entry;
 mod level_weather_cycle;

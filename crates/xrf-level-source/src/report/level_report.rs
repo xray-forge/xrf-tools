@@ -15,17 +15,17 @@ use crate::level::{LevelEntry, LevelSource, SelectedLevel};
 use crate::objects::LevelObjectsDescription;
 use crate::parts::{LevelStart, LevelTextureReference};
 
-/// What reading and showing a level says to the log, in one place rather than beside each caller that says it.
+/// Log messages for reading and showing levels.
 pub struct LevelReport;
 
 impl LevelReport {
-  /// How many names a log line about a set of them carries before it stops listing and starts counting.
+  /// Names listed in a log line before switching to a count.
   const LISTED_NAMES: usize = 6;
 
-  /// Bytes past which a packed sector is worth saying something about.
+  /// Packed sector size past which it is logged.
   const LARGE_SECTOR_BYTES: usize = 256 * 1024 * 1024;
 
-  /// How many levels the roots hold, and how many of them draw.
+  /// Logs how many levels the roots hold and how many draw.
   pub fn listed_levels(entries: &[LevelEntry], started: Instant) {
     log::info!(
       "Listed {} levels in {}, {} of them with render geometry",
@@ -35,23 +35,22 @@ impl LevelReport {
     );
   }
 
-  /// That an open has begun, before anything is read.
+  /// Logs that an open has begun.
   pub fn opening(source: &LevelSource) {
     log::info!("Opening level: {}", source.get_label());
   }
 
-  /// That a level's bundle was read, and the engine its configs are read as.
+  /// Logs that a bundle was read and the engine its configs are read as.
   pub fn reading(source: &LevelSource, engine: &XrayEngineResolution) {
     log::info!("Reading level {} as {}", source.get_label(), engine.describe());
   }
 
-  /// That a level is shown in a viewport.
+  /// Logs that a level is shown in a viewport.
   pub fn showing(source: &LevelSource, viewport: RenderViewportId) {
     log::info!("Showing level {} in native viewport {viewport}", source.get_label());
   }
 
-  /// What one open came to, its surfaces and their textures as the open resolved them, and what about it is worth a
-  /// warning.
+  /// Logs an open's result, its surfaces and textures, and any warnings.
   pub fn opened(
     opened: &SessionSnapshot<SelectedLevel>,
     surfaces: &[XraySurfaceDescriptor],
@@ -78,7 +77,7 @@ impl LevelReport {
     Self::surfaces(source, &Self::named_surfaces(selected, surfaces));
   }
 
-  /// The surfaces the table actually dresses something with, each beside the shader it names.
+  /// Lists surfaces the table uses, each with its shader.
   fn named_surfaces<'a>(
     selected: &'a SelectedLevel,
     surfaces: &'a [XraySurfaceDescriptor],
@@ -98,7 +97,7 @@ impl LevelReport {
       .collect()
   }
 
-  /// Says how a level divides, because a level whose sectors are few and huge is one a viewer cannot stream.
+  /// Logs the sector split, since few huge sectors cannot stream.
   fn sectors(source: &LevelSource, outlines: &[SectorOutline]) {
     if outlines.is_empty() {
       return;
@@ -115,7 +114,7 @@ impl LevelReport {
     );
   }
 
-  /// Says which references the roots answer nothing for, and names a few.
+  /// Logs unresolved references, naming a few.
   fn unresolved(source: &LevelSource, textures: &[LevelTextureReference]) {
     let unresolved: Vec<&str> = textures
       .iter()
@@ -136,8 +135,7 @@ impl LevelReport {
     );
   }
 
-  /// Says how many surfaces read alpha, how many are detailed, and how many neither the library nor a script could say
-  /// anything about.
+  /// Logs how many surfaces read alpha, are detailed, or are unknown to both library and scripts.
   fn surfaces(source: &LevelSource, surfaces: &[(&str, &XraySurfaceDescriptor)]) {
     let alpha: usize = surfaces
       .iter()
@@ -173,7 +171,7 @@ impl LevelReport {
     }
   }
 
-  /// Where a level opens, and what that was taken from.
+  /// Logs where a level opens and the source of that start.
   pub(crate) fn start(source: &LevelSource, start: Option<&LevelStart>) {
     match start {
       Some(start) => log::info!(
@@ -189,7 +187,7 @@ impl LevelReport {
     }
   }
 
-  /// Says what one sector came to, and says it louder when it came to too much.
+  /// Logs a packed sector, louder when it is too large.
   pub(crate) fn packed_sector(package: &SectorPackage, started: Instant) {
     let description: &SectorDescription = &package.description;
     let instances: u32 = description
@@ -228,7 +226,7 @@ impl LevelReport {
     }
   }
 
-  /// What a level's share of the spawn came to, and how much of the spawn could not be read at all.
+  /// Logs a level's spawn share and how much of the spawn was unreadable.
   pub(crate) fn spawn(level: &str, file: &str, read: &SpawnLevelObjects, started: Instant) {
     log::info!(
       "Read the spawn of {level} in {}: {} of {} objects, {} arrivals",
@@ -249,19 +247,19 @@ impl LevelReport {
     }
   }
 
-  /// How many of a level's spawned objects are left out as a new game releases them.
+  /// Logs how many spawned objects are left out as new game releases.
   pub(crate) fn new_game_releases(level: &str, released: usize) {
     if released > 0 {
       log::info!("Marked {released} spawned objects of {level} that a new game releases");
     }
   }
 
-  /// That a list of the objects a new game releases could not be read, so they are drawn.
+  /// Logs that the new game release list is unreadable, so those objects are drawn.
   pub(crate) fn unreadable_releases(file: &str, error: &impl Display) {
     log::warn!("Objects '{file}' releases on a new game are kept, as it is unreadable: {error}");
   }
 
-  /// How many of the resolved configs' sections a level keeps, which is the ones its spawned objects name.
+  /// Logs how many resolved sections the level keeps.
   pub(crate) fn sections(source: &LevelSource, kept: usize, resolved: usize, read_in: Duration) {
     log::info!(
       "Read the configs of {} in {}: kept {kept} of {resolved} sections",
@@ -270,7 +268,7 @@ impl LevelReport {
     );
   }
 
-  /// Which sections the level's spawned objects name that the configs lack, whose objects light and play nothing.
+  /// Logs named sections missing from the configs, whose objects light and play nothing.
   pub(crate) fn missing_sections_named(source: &LevelSource, missing: &[&str]) {
     if missing.is_empty() {
       return;
@@ -284,22 +282,22 @@ impl LevelReport {
     );
   }
 
-  /// That the configs could not be read, so zones light nothing and lamps keep their spawned flags.
+  /// Logs that configs are unreadable, so zones are unlit and lamps keep their spawn flags.
   pub(crate) fn missing_sections(error: &impl Display) {
     log::warn!("No zone or artefact lights, no lamp sections, and no artefact hidden until detected: {error}");
   }
 
-  /// That the light animation library could not be read, so no light is animated.
+  /// Logs that the light animation library is unreadable, so no light animates.
   pub(crate) fn unreadable_animations(file: &str, error: &impl Display) {
     log::warn!("No light is animated, as '{file}' is unreadable: {error}");
   }
 
-  /// That the spawn could not be read, so the level keeps its own lights alone.
+  /// Logs that the spawn is unreadable, so only the level's own lights remain.
   pub(crate) fn missing_spawned_lights(source: &LevelSource, error: &impl Display) {
     log::warn!("No spawned lights for {}: {error}", source.get_label());
   }
 
-  /// What a level's lights came to, and how many are artefacts' a detector must reveal.
+  /// Logs a level's lights and how many belong to detector-hidden artefacts.
   pub(crate) fn lights(source: &LevelSource, lights: &LightsDescription, started: Instant) {
     log::info!(
       "Collected lights of {} in {}: {} lights ({} of artefacts a detector reveals), {} animators, {} projectors",
@@ -316,37 +314,37 @@ impl LevelReport {
     );
   }
 
-  /// That the spawn could not be read, so the level lists no object.
+  /// Logs that the spawn is unreadable, so no object is listed.
   pub(crate) fn missing_level_objects(source: &LevelSource, error: &impl Display) {
     log::warn!("No level objects for {}: {error}", source.get_label());
   }
 
-  /// That the spawn's graph could not be read, so the level lists no patrol path or graph point.
+  /// Logs that the spawn graph is unreadable, so no patrol or graph point is listed.
   pub(crate) fn missing_level_graph(source: &LevelSource, error: &impl Display) {
     log::warn!("No patrol paths or graph points for {}: {error}", source.get_label());
   }
 
-  /// That one of the level's companion files could not be read, so nothing it places is listed.
+  /// Logs that a companion file is unreadable, so its placements are not listed.
   pub(crate) fn unreadable_placements(source: &LevelSource, error: &impl Display) {
     log::warn!("Placements of {} left out: {error}", source.get_label());
   }
 
-  /// That a spawned visual could not be read, so it is not drawn.
+  /// Logs that a spawned visual is unreadable and not drawn.
   pub(crate) fn undrawn_visual(name: &str, error: &impl Display) {
     log::warn!("Spawned visual '{name}' is not drawn: {error}");
   }
 
-  /// That a spawned visual's rest cycle holds no frame, so it stands in its bind pose.
+  /// Logs that a visual's rest cycle is empty, so it stands in bind pose.
   pub(crate) fn empty_rest_motion(name: &str, motion: &str) {
     log::debug!("Spawned visual '{name}' has an empty '{motion}' cycle, so it stands in its bind pose");
   }
 
-  /// That a spawned visual's rest cycle could not be baked, so it stands in its bind pose.
+  /// Logs that a visual's rest cycle failed to bake, so it stands in bind pose.
   pub(crate) fn bind_rest_pose(name: &str, error: &impl Display) {
     log::debug!("Spawned visual '{name}' stands in its bind pose: {error}");
   }
 
-  /// What a level's objects came to: how many there are, and how many visuals they are drawn as.
+  /// Logs the object count and the visuals they are drawn as.
   pub(crate) fn level_objects(source: &LevelSource, objects: &LevelObjectsDescription, started: Instant) {
     log::info!(
       "Described the objects of {} in {}: {} objects, {} visuals",
@@ -357,7 +355,7 @@ impl LevelReport {
     );
   }
 
-  /// What the estimate of how a level lights its spawned objects was built from, and how long building it took.
+  /// Logs the hemi estimator's inputs and build time.
   pub(crate) fn hemi(source: &LevelSource, lights: usize, started: Instant) {
     log::info!(
       "Built the spawned objects' lighting of {} in {}: {lights} compiled point lights",
@@ -366,7 +364,7 @@ impl LevelReport {
     );
   }
 
-  /// That the collision form was read and its rays' hierarchy built.
+  /// Logs that the collision form was read and its ray hierarchy built.
   pub(crate) fn collision(source: &LevelSource, triangles: usize, read: Duration, started: Instant) {
     log::info!(
       "Built the collision form of {} in {} ({} reading it): {triangles} triangles",
@@ -376,7 +374,7 @@ impl LevelReport {
     );
   }
 
-  /// That the collision form could not be read, so every spawned object is lit as if under the open sky.
+  /// Logs that the collision form is unreadable, so objects are lit as under open sky.
   pub(crate) fn missing_hemi(source: &LevelSource, error: &impl Display) {
     log::warn!(
       "Spawned objects of {} are lit as under the open sky: {error}",
@@ -384,7 +382,7 @@ impl LevelReport {
     );
   }
 
-  /// That the compiled lights could not be read, so they light no spawned object.
+  /// Logs that compiled lights are unreadable, so they light no spawned object.
   pub(crate) fn unreadable_lights(source: &LevelSource, error: &impl Display) {
     log::warn!(
       "Compiled lights of {} light no spawned object: {error}",
@@ -392,12 +390,12 @@ impl LevelReport {
     );
   }
 
-  /// That the game material library could not be read, so every collision triangle is solid ground.
+  /// Logs that the material library is unreadable, so all collision is solid.
   pub(crate) fn unreadable_materials(file: &str, error: &impl Display) {
     log::warn!("Every collision triangle is taken as solid ground, as '{file}' is unreadable: {error}");
   }
 
-  /// Names the first few of a set and says how many more there are, for a log line that has to stay one line.
+  /// Names the first few of `names` and counts the rest, for a one-line log.
   fn name_a_few(names: &[&str]) -> String {
     let listed: String = names
       .iter()
@@ -412,7 +410,7 @@ impl LevelReport {
     }
   }
 
-  /// That the level's particle systems were placed and the effects they reach described.
+  /// Logs placed particle systems and their described effects.
   pub(crate) fn particles(
     source: &LevelSource,
     library: &ParticleLibrary,
@@ -429,7 +427,7 @@ impl LevelReport {
     );
   }
 
-  /// That placements name effects or groups the particle library lacks, which play nothing.
+  /// Logs effects or groups missing from the particle library, which play nothing.
   pub(crate) fn unknown_particles(names: &[&str]) {
     log::warn!(
       "{} particle systems are not in the library and play nothing: {}",
@@ -438,22 +436,22 @@ impl LevelReport {
     );
   }
 
-  /// That the level's zones play no particles, their spawn being unreadable.
+  /// Logs that zones play no particles because the spawn is unreadable.
   pub(crate) fn missing_zone_particles(source: &LevelSource, error: &impl Display) {
     log::warn!("Zones of {} play no particles: {error}", source.get_label());
   }
 
-  /// That the level's zones play no sound because their spawn or sound configs are unreadable.
+  /// Logs that zones play no sound because the spawn or sound configs are unreadable.
   pub(crate) fn missing_zone_sounds(source: &LevelSource, error: &impl Display) {
     log::warn!("Zones of {} play no sound: {error}", source.get_label());
   }
 
-  /// That the collision form could not be read, so no particle effect collides with anything.
+  /// Logs that the collision form is unreadable, so particles collide with nothing.
   pub(crate) fn missing_particle_collision(source: &LevelSource, error: &impl Display) {
     log::warn!("Particles of {} collide with nothing: {error}", source.get_label());
   }
 
-  /// That a level's surfaces could not be resolved for its drawing, so every surface draws flat.
+  /// Logs that surfaces could not be resolved, so every surface draws flat.
   pub(crate) fn unresolved_surfaces(source: &LevelSource, error: &impl Display) {
     log::warn!(
       "The surfaces of level {} cannot be resolved, so they draw flat: {error}",
@@ -461,7 +459,7 @@ impl LevelReport {
     );
   }
 
-  /// That a shown level stays as it is drawn while its session reads it again.
+  /// Logs that a shown level keeps its picture while its session re-reads it.
   pub fn follow_deriving(source: &LevelSource) {
     log::info!(
       "Level {} stays as drawn while its session reads it again",
@@ -469,7 +467,7 @@ impl LevelReport {
     );
   }
 
-  /// That a shown level stays as it is drawn, its session having kept the snapshot at `revision`.
+  /// Logs that a shown level keeps its picture since the session kept the snapshot at `revision`.
   pub fn follow_kept(source: &LevelSource, revision: impl Display) {
     log::info!(
       "Level {} stays as drawn: its session kept revision {revision}",
@@ -477,7 +475,7 @@ impl LevelReport {
     );
   }
 
-  /// That a shown level's scene followed its session to `revision`, streamed afresh or reloading what `reload` names.
+  /// Logs that a shown level's scene followed its session to `revision`, restreamed or reloading `reload`.
   pub fn followed(
     source: &LevelSource,
     revision: impl Display,
@@ -494,17 +492,17 @@ impl LevelReport {
     );
   }
 
-  /// That a level's `level.env_mod` could not be read, so its weather plays without its local overrides.
+  /// Logs that `level.env_mod` is unreadable, so weather plays without local overrides.
   pub(crate) fn unreadable_modifiers(source: &LevelSource, error: &impl Display) {
     log::warn!("Level {} weather modifiers were not read: {error}", source.get_label());
   }
 
-  /// That a level's `level.ltx` could not be read, so it places no map.
+  /// Logs that `level.ltx` is unreadable, so no map is placed.
   pub(crate) fn unreadable_map(source: &LevelSource, error: &impl Display) {
     log::warn!("Level {} places no map: {error}", source.get_label());
   }
 
-  /// That a level's collision form could not be read for its start, so every eye is taken as under the open sky.
+  /// Logs that the collision form is unreadable for the start, so every eye counts as under open sky.
   pub(crate) fn unreadable_open_sky(source: &LevelSource, error: &impl Display) {
     log::warn!(
       "Level {} takes every start as under the open sky: {error}",
@@ -512,13 +510,12 @@ impl LevelReport {
     );
   }
 
-  /// That the game's console is read from an installation's own `user.ltx`.
+  /// Logs that the console is read from an installation's `user.ltx`.
   pub(crate) fn console_read(path: &Path) {
     log::info!("Reading the game's console from {}", path.display());
   }
 
-  /// That an installation's console, or the fsgame file naming where it is, is there and will not read, so the game's
-  /// shipped defaults stand alone.
+  /// Logs that the installation's console or its fsgame file is unreadable, so only the shipped defaults apply.
   pub(crate) fn unreadable_console(path: &Path, error: &impl Display) {
     log::warn!(
       "The game's console is its shipped defaults alone, as {} does not read: {error}",
@@ -526,17 +523,17 @@ impl LevelReport {
     );
   }
 
-  /// That rain draws no splashes, its model not reading.
+  /// Logs that the rain model is unreadable, so rain draws no splashes.
   pub(crate) fn undrawn_rain(error: &impl Display) {
     log::warn!("Rain splashes are not drawn: {error}");
   }
 
-  /// That thunderbolts are not coloured, the colour animation library not reading.
+  /// Logs that the colour animation library is unreadable, so thunderbolts are uncoloured.
   pub(crate) fn uncoloured_thunderbolts(file: &str, error: &impl Display) {
     log::warn!("Thunderbolts are not coloured, '{file}' does not read: {error}");
   }
 
-  /// That a thunderbolt's model is not drawn.
+  /// Logs that a thunderbolt model is not drawn.
   pub(crate) fn undrawn_thunderbolt_model(name: &str, error: &impl Display) {
     log::warn!("Thunderbolt model '{name}' is not drawn: {error}");
   }

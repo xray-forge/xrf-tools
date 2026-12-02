@@ -5,9 +5,8 @@ use xrf_world::{WorldSoundFrame, WorldSoundSink};
 
 use crate::sound::{BurstSoundFrame, BurstSoundTee};
 
-/// Carries a shown level's sound from the world to the audio's control thread. Frames are the audio's own and pass to
-/// the scene's inbox as filled; frames handed back return to the world for refilling. During a burst, frames also go
-/// to the tee and are silenced on the device.
+/// Carries a shown level's sound from the world to the audio control thread. Filled frames go to the scene inbox,
+/// returned frames go back for refilling, and burst frames also go to the tee and are muted on the device.
 pub(crate) struct LevelSoundSink {
   inbox: AudioSceneInbox,
   tee: BurstSoundTee,
@@ -22,7 +21,8 @@ pub(crate) struct LevelSoundSink {
 }
 
 impl LevelSoundSink {
-  /// A sink into `inbox`, reading sounds through `assets` and walls from `geometry`, copying burst frames to `tee`.
+  /// Creates a sink into `inbox`, reading sounds through `assets` and walls from `geometry`, copying burst frames to
+  /// `tee`.
   pub(crate) fn new(
     inbox: AudioSceneInbox,
     tee: BurstSoundTee,

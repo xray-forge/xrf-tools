@@ -207,8 +207,7 @@ impl XraySearch {
       .collect()
   }
 
-  /// Files any source this search reaches holds where the engine registers them outside the gamedata directory, per
-  /// volume: held, and reached by no lookup here or in the game.
+  /// Returns per volume the files registered outside the gamedata directory, which no lookup reaches.
   pub fn list_outside_entries(&self) -> Vec<XrayOutsideEntries> {
     self
       .list_sources()

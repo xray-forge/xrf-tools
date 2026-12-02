@@ -1,14 +1,13 @@
 use std::fs::File;
 use std::io::{self, Write};
 
-/// Where every log record goes: the console, and the log file where one opened. A record is written to the file as it
-/// comes, unbuffered, so a log read after a freeze or a crash holds everything before it.
+/// Log record destination: the console and, when open, the log file, written unbuffered so crashes lose nothing.
 pub(crate) struct LogSink {
   file: Option<File>,
 }
 
 impl LogSink {
-  /// A sink writing to the console, and to `file` where the run has one.
+  /// Creates a sink writing to the console and `file`.
   pub(crate) fn new(file: Option<File>) -> Self {
     Self { file }
   }

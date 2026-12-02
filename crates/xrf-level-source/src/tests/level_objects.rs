@@ -111,7 +111,7 @@ fn describe(objects: Vec<AlifeObject>) -> LevelObjectsDescription {
   LevelObjectsDescription::describe(&LevelObjectSources::of_spawn(&new_spawn(objects)))
 }
 
-/// An object as the listing tests read it: its spawn index, name, kind, visual and story id.
+/// Listed object fields under test: spawn index, name, kind, visual and story id.
 type ListedObject<'a> = (u32, &'a str, LevelObjectKind, Option<u32>, Option<u32>);
 
 fn get_index(object: &LevelObject) -> u32 {
@@ -121,7 +121,7 @@ fn get_index(object: &LevelObject) -> u32 {
   }
 }
 
-/// A patrol of three points, the first leading to both others and once past its points, and two graph points.
+/// Creates a three-point patrol, the first linking to both others and past the points, plus two graph points.
 fn new_graph() -> SpawnLevelGraph {
   SpawnLevelGraph {
     levels: Vec::new(),

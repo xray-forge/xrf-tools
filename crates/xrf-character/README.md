@@ -1,15 +1,15 @@
 # xrf-character
 
-Reads S.T.A.L.K.E.R. NPC profiles and specific characters: who an NPC is spawned as, the model it is drawn with, its
-community, rank and reputation, and the dialogs it offers. `xrf-dialog` reads its talk partners through it, and the
-native game picks a stalker's character from it.
+Reads S.T.A.L.K.E.R. NPC profiles and specific characters: who an NPC spawns as, its model, community, rank,
+reputation and dialogs. `xrf-dialog` reads talk partners through it, and the native game picks stalker characters from
+it.
 
-Both live under `configs\gameplay`, in the files `system.ltx` lists under `[profiles]`:
+Both kinds of file live under `configs\gameplay` and are listed in `system.ltx` under `[profiles]`:
 
-- `files` names the profile lists (`npc_profile*.xml`), each `character` a profile: a pinned `specific_character`, or a
-  `class` with an optional `rank` and `reputation` to pick one by.
-- `specific_characters_files` names the character descriptions (`character_desc*.xml`), each `specific_character` one
-  character: its `class`, `community`, `visual`, `rank`, `reputation`, dialogs, and the `no_random` and `team_default`
+- `files` lists the profile lists (`npc_profile*.xml`). Each `character` element is a profile: a pinned
+  `specific_character`, or a `class` with optional `rank` and `reputation` to pick one by.
+- `specific_characters_files` lists the character descriptions (`character_desc*.xml`). Each `specific_character`
+  element has a `class`, `community`, `visual`, `rank`, `reputation`, dialogs, and the `no_random` and `team_default`
   flags.
 
 ## Read a tree's characters
@@ -29,22 +29,21 @@ fn read_characters(search: &XraySearch, system: &Ltx) -> (Characters, Vec<Charac
 }
 ```
 
-- Files are read with their `#include` lines expanded relative to `configs`, the engine's `$game_config$`. Anomaly
-  writes most characters' class, community, rank and reputation in a shared part under `gameplay\profiles`, which
-  `read_listed` reads from the tree once however many characters include it (Anomaly's 1,797 characters read in about
-  0.18 s so, against 1.6 s reading a part for each). `read_file` reads one file; `read_bytes` reads one from its bytes,
-  each include through a reader the caller gives.
-- The first declaration of an id is kept, as the engine's id index keeps it, and characters stand in that read order,
-  which is the engine's character index order a pick walks.
-- A `rank` or `reputation` reads as a `CharacterRange`: both `min` and `max` attributes, ordered, or else the element's
-  text as one value. The extended engine reads a character's either way; the vanilla engine reads only the text.
-- `resolve_profile` answers every character a profile may pick, and `is_profile_resolvable` whether the engine can
-  spawn an NPC of it at all.
+- Files are read with `#include` lines expanded relative to `configs` (`$game_config$`). `read_listed` reads each
+  shared include once, which matters for Anomaly, where most characters include a shared part under
+  `gameplay\profiles`. `read_file` reads one file, and `read_bytes` reads one from bytes with a caller-provided include
+  reader.
+- The first declaration of an id wins, as in the engine, and characters keep that read order, which is the order the
+  engine picks in.
+- `rank` and `reputation` read as a `CharacterRange`: ordered `min` and `max` attributes when both exist, otherwise the
+  element text as a single value. The extended engine accepts either form; the vanilla engine reads only the text.
+- `resolve_profile` returns every character a profile may pick, and `is_profile_resolvable` says whether the engine
+  can spawn an NPC of it.
 
 ## Findings
 
-Reading never fails on content. A file that does not open or parse, a listed file the tree does not hold, and an id
-declared again each become a `CharacterFinding` with its `CharacterFindingKind`, and reading goes on.
+Content never fails a read. Unreadable files, listed files missing from the tree, and repeated ids each become a
+`CharacterFinding` with a `CharacterFindingKind`, and reading continues.
 
 ## Checks
 

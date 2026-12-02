@@ -1,4 +1,4 @@
-//! A level drawn by the native renderer and played by the world: its source, its session parts and its audio.
+//! Level rendering and world play: source, session parts and audio.
 
 mod level_audio;
 mod level_particle_collider;

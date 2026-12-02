@@ -5,14 +5,14 @@ use xrf_spawn::{AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact};
 
 use crate::spawn::LevelSpawnRelease;
 
-/// What a spawned object is, by the engine class its spawn stores: what the viewer groups and toggles it by.
+/// Spawned object category by engine class, by which the viewer groups and toggles objects.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LevelSpawnCategory {
   /// Physics objects, breakables, inventory boxes, vehicles, and zones drawn as a model.
   Props,
-  /// Every inventory item but a weapon.
+  /// Inventory items except weapons.
   Items,
   /// Firearms and grenades.
   Weapons,
@@ -21,7 +21,7 @@ pub enum LevelSpawnCategory {
 }
 
 impl LevelSpawnCategory {
-  /// The category an object is drawn in, or `None` for a class the viewer draws nothing of.
+  /// Returns an object's draw category; `None` for classes the viewer does not draw.
   pub fn of(inherited: &AlifeObjectInherited) -> Option<Self> {
     match inherited {
       AlifeObjectInherited::CseAlifeObjectPhysic(_)
@@ -77,15 +77,13 @@ impl LevelSpawnCategory {
     }
   }
 
-  /// What an object is drawn in and as, or `None` for one drawn as nothing: the one rule every reader of the drawn
-  /// objects goes by.
+  /// Returns an object's category and visual; `None` when drawn as nothing. Every drawn-object reader uses this rule.
   pub fn get_drawn_visual(object: &AlifeObject) -> Option<(Self, &str)> {
     Some((Self::of(&object.inherited)?, object.inherited.get_visual()?))
   }
 
-  /// The group `object`, drawn in this category, is shown in: the category, whether a new game releases it
-  /// (`release`), and whether its section in `sections` hides it until a detector reveals it; none is so marked
-  /// without them.
+  /// Returns the group `object` is shown in: this category, whether a new game releases it, and whether `sections`
+  /// hides it until a detector reveals it.
   pub fn get_group(
     self,
     object: &AlifeObject,
@@ -99,7 +97,7 @@ impl LevelSpawnCategory {
     }
   }
 
-  /// Whether `object` is an artefact its section, read from `sections`, hides until a detector reveals it.
+  /// Returns whether `object` is an artefact its section hides until a detector reveals it.
   fn is_detector_hidden(object: &AlifeObject, sections: Option<&Ltx>) -> bool {
     matches!(object.inherited, AlifeObjectInherited::CseAlifeItemArtefact(_))
       && sections

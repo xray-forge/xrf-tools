@@ -1,8 +1,8 @@
-/// What a character file declares: specific characters or profiles.
+/// Kind of declarations a character file holds.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CharacterFileKind {
-  /// A character description, declaring `specific_character` elements.
+  /// Character description declaring `specific_character` elements.
   Characters,
-  /// A profile list, declaring profile `character` elements.
+  /// Profile list declaring `character` elements.
   Profiles,
 }

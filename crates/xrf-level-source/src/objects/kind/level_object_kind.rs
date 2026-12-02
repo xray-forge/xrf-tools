@@ -4,7 +4,7 @@ use xrf_spawn::{AlifeObject, AlifeObjectInherited};
 use crate::objects::{LEVEL_OBJECT_KINDS, LevelObjectGroup, LevelObjectKindEntry};
 use crate::spawn::LevelSpawnCategory;
 
-/// What a level object is, which the viewer lists, shows and draws helpers by.
+/// Level object kind, by which the viewer lists, shows and draws helpers.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,7 +13,7 @@ pub enum LevelObjectKind {
   Items,
   Weapons,
   Lamps,
-  /// Where the actor starts.
+  /// Actor start.
   Actor,
   Stalkers,
   /// Monsters, crows and phantoms.
@@ -28,29 +28,29 @@ pub enum LevelObjectKind {
   /// Ladders.
   Climbables,
   SmartCovers,
-  /// Patrol paths, and the points along them.
+  /// Patrol paths and their points.
   Patrols,
-  /// The game graph's vertices on the level.
+  /// Game graph vertices on the level.
   GraphPoints,
-  /// Particle systems `level.ps_static` plants for a single player game.
+  /// Single-player particle systems from `level.ps_static`.
   StaticParticles,
-  /// Sounds `level.snd_static` plays where they stand.
+  /// Static sounds from `level.snd_static`.
   StaticSounds,
-  /// The reverb environments' boxes of `level.snd_env`.
+  /// Reverb environment boxes from `level.snd_env`.
   SoundEnvironments,
-  /// The volumetric fog's boxes of `level.fog_vol`.
+  /// Volumetric fog boxes from `level.fog_vol`.
   FogVolumes,
-  /// The spheres of `level.env_mod` that move the weather toward their own.
+  /// Weather modifier spheres from `level.env_mod`.
   EnvModifiers,
-  /// Where a multiplayer game respawns actors, artefacts and items (`level.game`); a single player game reads none.
+  /// Multiplayer respawn points from `level.game`, unused in single player.
   RespawnPoints,
-  /// The level's static lights, the sun aside.
+  /// Static lights, the sun excluded.
   Lights,
 }
 
 impl LevelObjectKind {
-  /// The kind a spawned object is listed as, or `None` for one the level holds nothing of: a lamp the engine spawns
-  /// on R1 alone, an object drawn as a visual it does not name, or a graph point, which the game graph keeps.
+  /// Returns a spawned object's kind; `None` for R1-only lamps, objects drawn as an unnamed visual, and graph points,
+  /// which the game graph holds.
   pub fn of(object: &AlifeObject) -> Option<Self> {
     let inherited: &AlifeObjectInherited = &object.inherited;
 
@@ -113,12 +113,12 @@ impl LevelObjectKind {
     }
   }
 
-  /// Its row of the kind table, which lists every kind in the order they are declared.
+  /// Returns the kind's row in the kind table.
   pub fn get_entry(self) -> &'static LevelObjectKindEntry {
     &LEVEL_OBJECT_KINDS[self as usize]
   }
 
-  /// The family it is listed under.
+  /// Returns the family the kind is listed under.
   pub fn get_group(self) -> LevelObjectGroup {
     self.get_entry().group
   }

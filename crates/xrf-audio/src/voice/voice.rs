@@ -78,8 +78,8 @@ impl Voice {
     Self { at, ..self }
   }
 
-  /// Makes a placed voice's effects again for the mixer's new `rate`, so it is never heard through effects tuned to
-  /// another; one whose effects `acoustics` cannot make at that rate keeps those it has.
+  /// Rebuilds a placed voice's effects for the mixer's new `rate`; keeps the old effects when `acoustics` cannot make
+  /// new ones.
   pub(crate) fn follow_rate(&mut self, acoustics: &AudioAcoustics, rate: u32) {
     if self.spatial.is_some()
       && let Some(spatial) = VoiceSpatial::for_acoustics(acoustics, rate)

@@ -2,11 +2,8 @@ use xrf_audio::AudioServer;
 
 use crate::sound::BurstSoundTee;
 
-/// Where shown levels are heard: the application's audio server, and the tee that copies sound frames to a running
-/// burst. A clone shares both.
-///
-/// The server always runs: without an output device it plays to nothing and says why in its output status, so showing,
-/// recording and bursts behave the same either way.
+/// Audio for shown levels: the application's audio server and the tee copying frames to a running burst. The server
+/// always runs, playing to nothing without a device, so behaviour is the same either way.
 #[derive(Clone)]
 pub struct LevelAudio {
   pub server: AudioServer,

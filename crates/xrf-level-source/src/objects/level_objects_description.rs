@@ -18,8 +18,7 @@ use crate::objects::{
 use crate::parts::{LevelGraphPart, LevelPlacements, LevelPlacementsPart, LevelSpawn, LevelSpawnPart};
 use crate::report::LevelReport;
 
-/// Every level object of a level, in the order its sources keep them, and the visuals they are drawn as, each named
-/// once.
+/// Every object of a level in source order, with the visuals they are drawn as, each listed once.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -29,9 +28,8 @@ pub struct LevelObjectsDescription {
 }
 
 impl LevelObjectsDescription {
-  /// The open level's objects, read through `search`, with how long that took: the spawn's, then the graph's where it
-  /// can be read, its patrols and points left out with a warning where it cannot, then its placements and static
-  /// lights.
+  /// Reads the open level's objects through `search`, with the time taken: spawn, then graph (skipped with a warning
+  /// when unreadable), then placements and static lights.
   ///
   /// # Errors
   ///
@@ -60,9 +58,8 @@ impl LevelObjectsDescription {
     Ok(described)
   }
 
-  /// Every object of a level's spawn the level holds, in the spawn's order, each visual named once; then, of its graph,
-  /// every patrol path starting on it followed by its points, and its graph points; then what its companion files
-  /// place, file by file, and its static lights.
+  /// Describes the objects in order: spawn objects, patrol paths with their points, graph points, then placements and
+  /// static lights.
   pub fn describe(sources: &LevelObjectSources<'_>) -> Self {
     let spawn: &LevelSpawn = sources.spawn;
     let mut visuals: Vec<String> = Vec::new();
@@ -130,7 +127,7 @@ impl LevelObjectsDescription {
     Self { visuals, objects }
   }
 
-  /// A patrol path, standing at its first point, then each of its points as a part of it.
+  /// Adds a patrol path at its first point, then its points as children.
   fn add_patrol(objects: &mut Vec<LevelObject>, path: u32, patrol: &Patrol) {
     let id: LevelObjectId = LevelObjectId::Patrol { path };
     let place: VisualTransform = patrol.points.first().map_or_else(
@@ -157,7 +154,7 @@ impl LevelObjectsDescription {
     }));
   }
 
-  /// Unturned at a point of engine space, in renderer space.
+  /// Returns an unrotated transform at an engine-space point, in renderer space.
   pub(super) fn get_place(position: &Vector3d) -> VisualTransform {
     VisualTransform {
       i: Vector3d::new(1.0, 0.0, 0.0),

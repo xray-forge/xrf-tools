@@ -1,4 +1,4 @@
-//! What a level object is: its kind, the group the kind is listed under, and the kind table every view reads.
+//! Level object kinds, their groups, and the kind table.
 
 mod level_object_group;
 mod level_object_kind;

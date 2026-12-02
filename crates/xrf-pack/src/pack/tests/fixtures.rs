@@ -79,7 +79,7 @@ pub(crate) fn pack_volume(
   result.volumes.first().expect("one volume written").clone()
 }
 
-/// A search over the volumes under `root`, as the explorer and the game tools mount them.
+/// Mounts the volumes under `root` as the explorer and game tools do.
 pub(crate) fn mount(root: &Path, mode: XrayMountMode) -> XraySearch {
   let mut vfs: XrayVfs = XrayVfs::new();
   let steps: Vec<XraySearchStep> = XrayRoots::one(root.to_path_buf(), mode)
@@ -91,8 +91,7 @@ pub(crate) fn mount(root: &Path, mode: XrayMountMode) -> XraySearch {
   XraySearch::new(vfs).with_steps(steps)
 }
 
-/// The bytes a search over the volumes under `root` answers an engine path with, as the explorer and the game tools
-/// read it, or `None` when nothing is mounted there.
+/// Reads `logical_path` from the volumes mounted under `root`; `None` when nothing is there.
 pub(crate) fn read_mounted(root: &Path, logical_path: &str) -> Option<Vec<u8>> {
   let search: XraySearch = mount(root, XrayMountMode::Volumes);
   let asset: XrayAsset = search.find(logical_path).expect("lookup succeeds")?;

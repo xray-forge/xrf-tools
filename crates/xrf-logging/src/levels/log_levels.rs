@@ -11,38 +11,32 @@ use crate::levels::log_levels_seen::LogLevelsSeen;
 use crate::levels::log_levels_state::LogLevelsState;
 use crate::log_filter::LogFilter;
 
-/// Every filter any `LogLevels` made, counted across the process, so a generation names one filter of one instance and
-/// a thread's kept filter can never be taken for another instance's.
+/// Process-wide filter generation counter, so a thread's cached filter never matches another instance's.
 static GENERATIONS: AtomicU64 = AtomicU64::new(0);
 
 thread_local! {
-  /// The filter this thread last decided a record by, with its generation.
+  /// Filter this thread last used, with its generation.
   static SEEN: RefCell<Option<LogLevelsSeen>> = const { RefCell::new(None) };
 }
 
-/// Which records the process's logger takes: the rules it started with (`RUST_LOG`, else the build's default), and the
-/// levels set over them while it runs, for every target or for the targets a name starts.
-///
-/// Until a level is set, a record is decided by the start's filter alone, as before anything could change. Once one
-/// is, each record costs one atomic read beside the filter: each logging thread keeps the filter it last read with its
-/// generation and takes the new one under the lock only once after a change, so no record waits on a lock.
+/// Levels the process logger accepts: the start rules (`RUST_LOG` or the build default) plus levels set at runtime.
+/// After a change each thread re-reads the filter once under the lock, so a record costs one atomic read.
 #[derive(Debug)]
 pub struct LogLevels {
   rules: LogFilter,
   start: Filter,
-  /// The generation of the filter in `state`, none (0) until a level is set.
+  /// Generation of the filter in `state`; 0 until a level is set.
   generation: AtomicU64,
   state: Mutex<LogLevelsState>,
-  /// Whether the process's logger decides by these levels, so a change also moves the level `log` lets through first.
+  /// Whether the process logger uses these levels, so changes also update `log`'s max level.
   is_installed: AtomicBool,
 }
 
 impl LogLevels {
-  /// How many changes may stand at once: a person sets a few; more is a script gone wrong, and each costs every record
-  /// a directive.
+  /// Maximum standing changes; each adds a directive every record is checked against.
   pub const MOST_CHANGES: usize = 64;
 
-  /// The levels of a logger starting with `rules`, nothing set over them.
+  /// Creates levels starting from `rules` with no changes.
   pub fn new(rules: LogFilter) -> Self {
     let start: Filter = rules.build_filter();
 
@@ -59,17 +53,17 @@ impl LogLevels {
     }
   }
 
-  /// The rules the logger started with.
+  /// Returns the start rules.
   pub fn get_rules(&self) -> &LogFilter {
     &self.rules
   }
 
-  /// The changes standing, in the order they were made.
+  /// Returns the standing changes in the order made.
   pub fn list_changes(&self) -> Vec<LogLevelChange> {
     self.lock().changes.clone()
   }
 
-  /// The lowest level a record of `target` passes at now, `Off` where none does.
+  /// Returns the lowest level `target` currently passes at; `Off` when none.
   pub fn find_level(&self, target: &str) -> LevelFilter {
     Level::iter()
       .filter(|level| self.enabled(&Metadata::builder().target(target).level(*level).build()))
@@ -77,12 +71,11 @@ impl LogLevels {
       .map_or(LevelFilter::Off, |level| level.to_level_filter())
   }
 
-  /// Lets records of every target whose name starts with `target`, or of every target where it is none, through at
-  /// `level` or above from now; `level` none takes that change back, leaving the start's rule for them.
+  /// Sets `level` for targets starting with `target`, or all targets when `None`; a `None` level removes the change.
   ///
   /// # Errors
   ///
-  /// Returns that [`Self::MOST_CHANGES`] stand already where `target` is not one of them.
+  /// Returns an error when [`Self::MOST_CHANGES`] already stand and `target` is not one of them.
   pub fn set(&self, target: Option<&str>, level: Option<LevelFilter>) -> XrfResult<()> {
     let mut state: MutexGuard<'_, LogLevelsState> = self.lock();
 
@@ -117,7 +110,7 @@ impl LogLevels {
     Ok(())
   }
 
-  /// Marks these levels as the process logger's and lets `log` pass records up to the most verbose level they take.
+  /// Marks these levels as the process logger's and raises `log`'s max level to the most verbose they accept.
   pub(crate) fn install(&self) {
     let state: MutexGuard<'_, LogLevelsState> = self.lock();
 
@@ -125,19 +118,19 @@ impl LogLevels {
     log::set_max_level(state.filter.filter());
   }
 
-  /// Whether a record described by `metadata` passes.
+  /// Returns whether a record with `metadata` passes.
   pub(crate) fn enabled(&self, metadata: &Metadata<'_>) -> bool {
     self.decide(|filter| filter.enabled(metadata))
   }
 
-  /// Whether `record` passes, its message filter included.
+  /// Returns whether `record` passes, including its message filter.
   pub(crate) fn matches(&self, record: &Record<'_>) -> bool {
     self.decide(|filter| filter.matches(record))
   }
 
-  /// Decides by the filter standing: the start's until a level is set, else the one this thread kept while its
-  /// generation still stands, else the new one taken under the lock and kept. A thread that cannot keep one, as it
-  /// exits or as a record's message logs another record while it is decided, takes the standing one from the lock.
+  /// Decides with the current filter: the start filter until a level is set, else this thread's cached filter while its
+  /// generation holds, else the new one taken under the lock. Threads that cannot cache, such as exiting ones, read it
+  /// under the lock.
   fn decide(&self, by: impl Fn(&Filter) -> bool) -> bool {
     let generation: u64 = self.generation.load(Ordering::Acquire);
 

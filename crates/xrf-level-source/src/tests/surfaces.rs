@@ -1,5 +1,4 @@
-//! What a level's shader table comes to, which is what decides whether its foliage is cut out or drawn as a card,
-//! and what its ground is detailed with.
+//! Shader table resolution, which decides foliage cutout versus cards and ground detail.
 
 use xrf_level::LevelFile;
 use xrf_material::fixtures::{FixtureTree, ThmFixture};

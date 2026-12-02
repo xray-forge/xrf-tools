@@ -1,4 +1,4 @@
-//! Where a processor puts each texture file it writes.
+//! Destinations for texture files a processor writes.
 
 mod texture_disk_writer;
 mod texture_file_writer;

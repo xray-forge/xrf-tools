@@ -14,10 +14,10 @@ use crate::read::log_record::LogRecord;
 use crate::read::log_records::LogRecords;
 use crate::tests::panic_on_drop::PanicOnDrop;
 
-/// Where the child test makes its log, given by the parent: set, the child installs the logger and panics.
+/// Log folder the parent passes to the child test; when set, the child installs the logger and panics.
 const CHILD_DIRECTORY: &str = "XRF_LOGGING_PANIC_TEST_DIRECTORY";
 
-/// A backtrace as std writes one for a panic on a spawned thread, the hook's capture on top.
+/// Std backtrace of a panic on a spawned thread, with the hook's capture on top.
 const WRITTEN: &str = "   0: std::backtrace_rs::backtrace::win64::trace
              at /rustc/abc/library/std/src/../../backtrace/src/backtrace/win64.rs:85
    1: std::backtrace::Backtrace::force_capture
@@ -46,8 +46,8 @@ const WRITTEN: &str = "   0: std::backtrace_rs::backtrace::win64::trace
   17: BaseThreadInitThunk
   18: RtlUserThreadStart";
 
-/// A backtrace as std writes one in its full format, with addresses, in a release build stripped of its symbols: std's
-/// frames named, built with theirs, the program's own unknown or named by the nearest name the system exports.
+/// Std full-format backtrace of a stripped release build: std frames named, own frames unknown or named by system
+/// exports.
 const UNRESOLVED: &str = "   0:     0x7ff6d1a21b2c - std::panicking::panic_handler
    1:     0x7ff6d1a21c00 - core::panicking::panic_fmt
    2:     0x7ff6d1a3e4f0 - _guard_xfg_dispatch_icall_nop
@@ -56,8 +56,7 @@ const UNRESOLVED: &str = "   0:     0x7ff6d1a21b2c - std::panicking::panic_handl
    5:     0x7ffb2c1e7374 - BaseThreadInitThunk
    6:     0x7ffb2d6dcc91 - RtlUserThreadStart";
 
-/// Runs the ignored child test `name` in a process of its own, its log made in a folder of its own, and answers the
-/// records its log holds.
+/// Runs ignored child test `name` in its own process and log folder, and returns its log records.
 fn run_child(name: &str) -> Vec<LogRecord> {
   let directory: PathBuf = std::env::temp_dir().join(format!("xrf-logging-{name}-{}", std::process::id()));
 
@@ -86,7 +85,7 @@ fn run_child(name: &str) -> Vec<LogRecord> {
   records
 }
 
-/// Installs the process's logger into the folder the parent test gives, answering whether it gave one.
+/// Installs the logger into the parent's folder, returning whether one was given.
 fn install_child_logger() -> bool {
   let Some(directory) = std::env::var_os(CHILD_DIRECTORY) else {
     return false;
@@ -201,8 +200,7 @@ fn logs_a_panic_in_a_threads_teardown_with_its_name_as_std_drops_its_handle_afte
   assert!(panics[1].contains(": the teardown's reason\n"), "{}", panics[1]);
 }
 
-/// The child the test above runs: installs the process's logger into the folder it is given and panics on a named
-/// thread. Run alone it finds no folder and does nothing.
+/// Child of the test above: installs the logger and panics on a named thread. Does nothing when run alone.
 #[test]
 #[ignore = "run by the test above as a process of its own, since a process installs one logger"]
 fn panics_with_the_logger_installed() {
@@ -220,13 +218,12 @@ fn panics_with_the_logger_installed() {
 }
 
 thread_local! {
-  /// Panics as the thread holding it ends: a thread's local data is destroyed last taken first, so after the logger's.
+  /// Panics at thread teardown, after the logger's thread-local data is destroyed.
   static DOOMED: PanicOnDrop = const { PanicOnDrop("the teardown's reason") };
 }
 
-/// The child the teardown test runs: on a named thread, takes a value that panics as the thread's local data is
-/// destroyed, then panics once while the thread lives, so the logger's own local data is destroyed before the value's.
-/// The panic in the teardown then aborts the process once logged. Run alone it finds no folder and does nothing.
+/// Child of the teardown test: panics once on a named thread, then again during thread-local teardown, which aborts
+/// after logging. Does nothing when run alone.
 #[test]
 #[ignore = "run by the teardown test as a process of its own, since a process installs one logger and this one aborts"]
 fn panics_in_a_threads_teardown() {

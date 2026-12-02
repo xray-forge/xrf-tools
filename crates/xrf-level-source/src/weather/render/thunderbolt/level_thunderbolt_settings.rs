@@ -1,27 +1,27 @@
 use xrf_engine_target::XrayEngine;
 use xrf_environment::{ThunderboltSettings, ThunderboltSettingsKey};
 
-/// Where bolts strike and how far they light the scene, as `CEffect_Thunderbolt` loads them: angles in radians.
+/// Thunderbolt strike placement and scene lighting as `CEffect_Thunderbolt` loads them, angles in radians.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelThunderboltSettings {
-  /// Above the horizon, the least and the most.
+  /// Minimum and maximum altitude above the horizon.
   pub altitude: [f32; 2],
-  /// Either way of the heading opposite the sun.
+  /// Spread either side of the heading opposite the sun.
   pub delta_longitude: f32,
-  /// The nearest a bolt strikes, of the far plane.
+  /// Minimum strike distance as a fraction of the far plane.
   pub min_distance: f32,
-  /// The most a bolt leans off the vertical.
+  /// Maximum tilt off the vertical.
   pub tilt: f32,
-  /// The chance a strike is followed at once by another, clamped to a unit.
+  /// Chance of an immediate second strike, clamped to `0..=1`.
   pub second_probability: f32,
-  /// How much of the strike's colour each is lit by.
+  /// Share of the strike colour lighting the sky.
   pub sky_color: f32,
   pub sun_color: f32,
   pub fog_color: f32,
 }
 
 impl LevelThunderboltSettings {
-  /// The settings once loaded: an altitude of one number is both bounds.
+  /// Loads the settings; a single altitude value sets both bounds.
   pub fn of(settings: &ThunderboltSettings, engine: XrayEngine) -> Self {
     let number = |key: ThunderboltSettingsKey| settings.get_number(key, engine);
 

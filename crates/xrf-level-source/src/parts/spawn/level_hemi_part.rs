@@ -16,12 +16,11 @@ use crate::parts::{LevelCollisionPart, LevelSpawn, LevelSpawnObjectHemi, LevelSp
 use crate::report::LevelReport;
 use crate::spawn::LevelSpawnCategory;
 
-/// What a change event calls a level's hemisphere lighting when it goes stale.
+/// Change event name of the hemisphere lighting part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_HEMI_PART: &str = "hemi";
 
-/// How the level lights its spawned objects and the camera: `CROS_impl`'s estimate, over its collision form and its
-/// compiled lights.
+/// Spawned object and camera lighting: `CROS_impl`'s estimate over the collision form and compiled lights.
 pub struct LevelHemiPart;
 
 impl SessionPart for LevelHemiPart {
@@ -31,22 +30,21 @@ impl SessionPart for LevelHemiPart {
 }
 
 impl LevelHemiPart {
-  /// The compiled lights, whose point lights light the level's dynamic objects (`CLight_DB::LoadHemi`).
+  /// Compiled lights whose point lights light dynamic objects (`CLight_DB::LoadHemi`).
   pub(crate) const LIGHTS_FILE: &'static str = "build.lights";
 
-  /// The open level's estimator, built the first time anything asks and kept.
+  /// Returns the open level's estimator, built on first request and kept.
   ///
   /// # Errors
   ///
-  /// Returns why the collision form cannot be read, which every later ask answers with again.
+  /// Returns the collision form read error, repeated on later requests.
   pub(crate) fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<HemiEstimator>> {
     current.parts.get_or_record::<Self>(search, |search| {
       Self::read(current, search).inspect_err(|error| LevelReport::missing_hemi(&current.source, error))
     })
   }
 
-  /// The cube of every spawned object the viewer draws standing as one of `spheres`' visuals, where it stands, in
-  /// renderer space.
+  /// Estimates the renderer-space light cube of every drawn spawned object standing as one of `spheres`' visuals.
   pub(crate) fn estimate_spawn(
     estimator: &HemiEstimator,
     spawn: &LevelSpawn,
@@ -73,7 +71,7 @@ impl LevelHemiPart {
       .collect()
   }
 
-  /// How the level lights each object standing as one of the visuals read, none where its spawn cannot be read.
+  /// Estimates the lighting of each object standing as a read visual; empty when the spawn is unreadable.
   pub(crate) fn estimate_visuals(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
@@ -101,7 +99,7 @@ impl LevelHemiPart {
     Ok(Arc::new(estimator))
   }
 
-  /// The compiled lights `CLight_DB::LoadHemi` reads, none for a level without `build.lights` or with one unreadable.
+  /// Reads the compiled lights `CLight_DB::LoadHemi` uses; empty when `build.lights` is missing or unreadable.
   fn read_lights(source: &LevelSource, search: &XraySearch) -> Vec<LevelLight> {
     let file: XrfResult<Option<LevelLightsFile>> = source
       .read_optional_file(search, Self::LIGHTS_FILE)

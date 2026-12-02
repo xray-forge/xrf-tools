@@ -46,8 +46,7 @@ pub(crate) fn create_volumes(scope: &str, name: &str, files: &[(&str, &[u8])]) -
   create_volumes_at(scope, name, None, files)
 }
 
-/// Packs a scratch tree under `entry_point`, or the packer's default where it is `None`, and returns the archive
-/// directory.
+/// Packs a scratch tree under `entry_point`, or the default when `None`, and returns the archive directory.
 pub(crate) fn create_volumes_at(
   scope: &str,
   name: &str,

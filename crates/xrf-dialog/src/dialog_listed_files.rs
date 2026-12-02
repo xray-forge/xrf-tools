@@ -1,12 +1,9 @@
 use xrf_character::CharacterListedFiles;
 use xrf_ltx::Ltx;
 
-/// The dialog and partner files the engine loads, named as `system.ltx` lists them: the `files` of `[dialogs]` and
-/// `[info_portions]`, and the character files `CharacterListedFiles` reads from `[profiles]`, each a name under the
-/// dialogs prefix without its `.xml`.
-///
-/// `CXML_IdToIndex::InitInternal` reads these and only these, in list order, so a file the lists leave out declares
-/// nothing to the engine whatever its name.
+/// Dialog and partner files the engine loads, as `system.ltx` lists them: `[dialogs]` and `[info_portions]` `files`,
+/// and the character files of `[profiles]`. The engine reads only these, in list order
+/// (`CXML_IdToIndex::InitInternal`).
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct DialogListedFiles {
   pub dialogs: Vec<String>,

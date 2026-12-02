@@ -9,14 +9,12 @@ use xrf_vfs::{XrayInputRecord, XraySearch};
 use crate::level::SelectedLevel;
 use crate::parts::{LevelSurfacesPart, LevelTextureReference};
 
-/// What a change event calls what a level's surfaces' textures resolved to when it goes stale.
+/// Change event name of the textures part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_TEXTURES_PART: &str = "textures";
 
-/// What every texture a level's surfaces bind resolved to: base textures, lightmaps, detail textures, bump pairs, and
-/// the companion an impostor's atlas is bound with. Resolved over the surfaces, whose inputs it records with its own
-/// lookups, so a change to the surfaces moves it too, and a texture file come or gone moves it alone: the scene stays,
-/// and the texture watcher loads the file afresh.
+/// Resolution of every texture the level's surfaces bind: base, lightmap, detail, bump pairs and impostor companions.
+/// It records the surfaces' inputs with its own lookups, so a texture file change updates only this part.
 pub struct LevelTexturesPart;
 
 impl SessionPart for LevelTexturesPart {
@@ -26,14 +24,14 @@ impl SessionPart for LevelTexturesPart {
 }
 
 impl LevelTexturesPart {
-  /// The shader an impostor is drawn with, whose atlas is bound beside a companion of its own.
+  /// Impostor shader, whose atlas binds a companion texture.
   const IMPOSTOR_SHADER: &'static str = "details\\lod";
 
-  /// What `details_lod.s` appends to the atlas for its `s_hemi`: a normal in colour, the hemisphere term in alpha.
+  /// Suffix `details_lod.s` appends to the atlas for `s_hemi`: normal in colour, hemisphere term in alpha.
   const IMPOSTOR_COMPANION_SUFFIX: &'static str = "_nm";
 
-  /// The store with `textures` kept as the level's textures part, resolved from `inputs` as the level opened: the
-  /// surfaces' inputs among them.
+  /// Returns `parts` with `textures` kept as the textures part, resolved from `inputs` at open, surface inputs
+  /// included.
   pub(crate) fn with(
     parts: SessionParts,
     textures: Arc<Vec<LevelTextureReference>>,
@@ -42,7 +40,7 @@ impl LevelTexturesPart {
     parts.with::<Self>(textures, inputs)
   }
 
-  /// The open level's textures, resolved the first time anything asks and kept, over its surfaces part.
+  /// Returns the open level's textures, resolved on first request over its surfaces and kept.
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> Arc<Vec<LevelTextureReference>> {
     current.parts.get_or_record::<Self>(search, |search| {
       let surfaces: Arc<Vec<XraySurfaceDescriptor>> = LevelSurfacesPart::get(current, search);
@@ -56,12 +54,12 @@ impl LevelTexturesPart {
     })
   }
 
-  /// The open level's textures where they were resolved already; asking resolves nothing.
+  /// Returns the open level's textures if already resolved.
   pub fn find(current: &SessionSnapshot<SelectedLevel>) -> Option<Arc<Vec<LevelTextureReference>>> {
     current.parts.get::<Self>()
   }
 
-  /// Resolves every texture a level's `surfaces` bind within `scope`.
+  /// Resolves every texture `surfaces` bind within `scope`.
   pub(crate) fn resolve(
     level: &LevelFile,
     surfaces: &[XraySurfaceDescriptor],

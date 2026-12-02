@@ -14,7 +14,7 @@ use crate::objects::{
 };
 use crate::parts::{LevelPlacements, LevelSpawn};
 
-/// An `Fmatrix` scaling by `scale` and standing at `at`, engine space.
+/// Creates an engine-space `Fmatrix` scaling by `scale` at `at`.
 fn new_matrix(scale: f32, at: [f32; 3]) -> Matrix4x4 {
   Matrix4x4 {
     values: [
@@ -44,9 +44,8 @@ fn new_light(kind: u32, at: Vector3d) -> LevelDynamicLight {
   }
 }
 
-/// One of each placement: a system planted for every game and one for multiplayer alone, a sound, a box of reverb
-/// 2 by 4 by 6 metres about `(10, 0, 0)`, a fog volume three metres across with an obstacle a metre off its centre, an
-/// environment modifier and a respawn point.
+/// Creates one of each placement: an all-games and a multiplayer-only system, a sound, a 2 × 4 × 6 m reverb box at
+/// `(10, 0, 0)`, a 3 m fog volume with an off-centre obstacle, a modifier and a respawn point.
 fn new_placements() -> LevelPlacements {
   let window = |from: u32, to: u32| LevelSndStaticWindow { from, to };
   let corners: Vec<Vector3d> = (0..8)

@@ -1,5 +1,4 @@
-//! What a level's weather plays with that only the renderer reads: rain, wet surfaces, thunderbolts and the suns' lens
-//! flares as the engine loads them, and the models they draw.
+//! Renderer-only weather data as the engine loads it: rain, wet surfaces, thunderbolts, lens flares and their models.
 
 mod level_lens_flares;
 mod level_rain;

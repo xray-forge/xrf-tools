@@ -1,4 +1,4 @@
-//! The native windows viewports are drawn into: one host for each platform the renderer presents on.
+//! Native window hosts viewports draw into, one per platform.
 
 pub(crate) mod hosted_window;
 #[cfg(target_os = "macos")]

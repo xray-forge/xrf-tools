@@ -205,7 +205,7 @@ impl SpawnGraphsChunk {
       .collect()
   }
 
-  /// The edges leaving `vertex`, found by its edge offset as `CGameGraph::begin` finds them, none for an offset off the
+  /// Returns the edges leaving `vertex` by its edge offset (`CGameGraph::begin`); `None` when the offset is outside the
   /// edge table.
   pub fn get_edges(&self, vertex: &GraphVertex) -> Option<&[GraphEdge]> {
     let [edge_table, _] = self.get_tables();

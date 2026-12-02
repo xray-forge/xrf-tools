@@ -40,22 +40,21 @@ struct XrayArchiveIndex {
   outside: Vec<XrayOutsideEntries>,
 }
 
-/// What an index keys each archived file by.
+/// Key an index uses for archived files.
 enum IndexKey<'a> {
-  /// Its logical path under one installation's gamedata, as a mount answers for it: a file registered elsewhere has
-  /// none.
+  /// Logical path under one installation's gamedata; files registered elsewhere have none.
   Logical(&'a ArchiveDataRoot),
-  /// Its name in the project, which every file has, as a report about the volumes themselves addresses it.
+  /// Project name, which every file has.
   Name,
 }
 
-/// Where the engine puts one archived file, seen from the gamedata directory.
+/// Place of an archived file relative to the gamedata directory.
 enum EntryPlace {
-  /// Under it, at this engine identity.
+  /// Inside it, at this engine identity.
   Logical(String),
   /// Outside it, at this normalized path relative to `$fs_root$`.
   Outside(String),
-  /// Nowhere a path can name: the authored name is not a valid X-Ray path.
+  /// Nowhere, since the authored name is not a valid X-Ray path.
   Unnamed,
 }
 
@@ -77,16 +76,16 @@ impl IndexedEntry {
 }
 
 impl XrayArchiveSource {
-  /// Opens a volume set, or a single volume, at a path, as an installation keeping its gamedata at `gamedata` sees it.
+  /// Opens a volume set or single volume at `path`, with gamedata at `gamedata`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the path holds no volume, or a volume cannot be read.
+  /// Returns an error when the path holds no volume or a volume cannot be read.
   pub fn read(path: impl AsRef<Path>) -> XrfResult<Self> {
     Self::read_within(path, &ArchiveDataRoot::default())
   }
 
-  /// Opens a volume set, or a single volume, at a path, as an installation keeping its gamedata at `data_root` sees it.
+  /// Opens a volume set or single volume at `path`, with gamedata at `data_root`.
   pub(crate) fn read_within(path: impl AsRef<Path>, data_root: &ArchiveDataRoot) -> XrfResult<Self> {
     let path: &Path = path.as_ref();
     let source: Self = Self::from_project(ArchiveProject::new_shallow(path)?, label_from_path(path), data_root);
@@ -108,8 +107,8 @@ impl XrayArchiveSource {
     Ok(source)
   }
 
-  /// Every engine path a volume set answers with more than one copy, and every copy it cannot reach, each named as the
-  /// project names it: files registered outside gamedata included, behind `$fs_root$\`.
+  /// Returns every engine path with several copies, and every unreachable copy, by project name, including files
+  /// outside gamedata behind `$fs_root$\`.
   pub fn describe_overrides_of(project: &ArchiveProject) -> (Vec<XrayShadowingEntry>, Vec<XrayPathCollision>) {
     let index: XrayArchiveIndex = Self::index(project, &IndexKey::Name);
     let mut overrides: Vec<XrayShadowingEntry> = Vec::new();
@@ -304,8 +303,7 @@ impl XrayArchiveSource {
     (collisions, shadowed)
   }
 
-  /// Where the engine registers one entry, as its volume's entry point and its authored name place it, keyed as `key`
-  /// asks.
+  /// Returns where the engine registers an entry, keyed as `key` asks.
   fn find_place(project: &ArchiveProject, key: &IndexKey<'_>, descriptor: &ArchiveFileDescriptor) -> EntryPlace {
     match key {
       IndexKey::Name => match XrayLogicalPath::normalize(&descriptor.name) {
@@ -359,7 +357,7 @@ impl XrayArchiveSource {
     }
   }
 
-  /// An entry no path can name, logged where it is left out.
+  /// Logs and returns a skipped entry that no path can name.
   fn skip(descriptor: &ArchiveFileDescriptor, error: &XrfError) -> EntryPlace {
     log::warn!("Skipping archive entry '{}': {error}", descriptor.name);
 
@@ -373,7 +371,7 @@ impl XrayArchiveSource {
     }
   }
 
-  /// The file of one volume of the set, or the set's root where the position names none.
+  /// Returns the file of volume `volume`, or the set's root when there is none.
   fn resolve_volume_path(project: &ArchiveProject, volume: u32) -> PathBuf {
     project
       .archives
@@ -771,7 +769,7 @@ mod tests {
     assert_eq!(source.list_entries(None).count(), 6);
   }
 
-  /// A set whose volumes put `mount_prefixes` before their entry names, in the order `volumes` names them.
+  /// Creates a set whose volumes use `mount_prefixes`, in `volumes` order.
   fn source_mounted_at(
     volumes: &[&str],
     mount_prefixes: &[&str],

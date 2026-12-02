@@ -10,8 +10,8 @@ use crate::texture::texture_resolver::TextureResolver;
 
 const REFERENCE: &str = "prop\\prop_fence";
 
-/// A reference is resolved once, a texture it found nothing for included, until its file name is forgotten: then the
-/// next read finds what a commit added since.
+/// A resolved reference, including a miss, stays cached until its file name is forgotten; the next read then sees new
+/// files.
 #[test]
 fn resolves_a_reference_once_and_again_after_forget() {
   let root: PathBuf = GeneratedResources::path("render/texture_resolver");

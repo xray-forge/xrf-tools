@@ -7,12 +7,12 @@ use xrf_vfs::XraySearch;
 use crate::level::SelectedLevel;
 use crate::visuals::{SpawnVisualReader, SpawnVisuals};
 
-/// The part name a change event uses when a level's spawned visuals go stale.
+/// Change event name of the spawned visuals part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_SPAWN_VISUALS_PART: &str = "spawnVisuals";
 
-/// The visuals of a level's spawned objects, each read on first ask and kept with its failure, shared by drawn models
-/// and bone-placed lights. Read through [`Self::with_reader`].
+/// Visuals of a level's spawned objects, each read on first request and kept with any failure, shared by models and
+/// bone-placed lights. Read through [`Self::with_reader`].
 pub struct LevelSpawnVisualsPart;
 
 impl SessionPart for LevelSpawnVisualsPart {
@@ -25,8 +25,8 @@ impl SessionPart for LevelSpawnVisualsPart {
 }
 
 impl LevelSpawnVisualsPart {
-  /// Run `read` with a reader of the open level's spawned visuals, recording its reads as this part's inputs. The
-  /// reader looks beside the level first and resolves textures in the level's scope.
+  /// Runs `read` with a reader of the open level's spawned visuals, recording reads as this part's inputs. The reader
+  /// looks beside the level first and resolves textures in the level's scope.
   pub(crate) fn with_reader<T>(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,

@@ -7,12 +7,12 @@ use xrf_vfs::XraySearch;
 use crate::console::LevelConsoleDefaults;
 use crate::level::SelectedLevel;
 
-/// What a change event calls a level's console defaults when they go stale.
+/// Change event name of the console defaults part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_CONSOLE_PART: &str = "console";
 
-/// What the open level's game runs its console with, of how levels are lit and exposed: its `user.ltx` over its
-/// shipped defaults, so a commit to the shipped file moves the defaults and not the level.
+/// Console lighting and exposure settings of the open level's game: `user.ltx` over the shipped defaults, so a commit
+/// to the shipped file updates only this part.
 pub struct LevelConsolePart;
 
 impl SessionPart for LevelConsolePart {
@@ -25,15 +25,12 @@ impl SessionPart for LevelConsolePart {
 }
 
 impl LevelConsolePart {
-  /// The open level's console defaults, read the first time anything asks and kept with the level.
-  ///
-  /// The shipped defaults are read through the recording search, so a commit to them reads them again. The
-  /// installation's `user.ltx` lies in its user data folder, outside every mounted root, so no record can hold it: it is
-  /// read with them, and an edit of it alone is seen on the next open.
+  /// Returns the open level's console defaults, read on first request and kept. Shipped defaults are read through the
+  /// recording search; `user.ltx` lies outside the mounted roots, so its edits show on the next open.
   ///
   /// # Errors
   ///
-  /// Returns the reason the shipped defaults cannot be read, which every later ask answers with again.
+  /// Returns the read error of the shipped defaults, repeated on later requests.
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<LevelConsoleDefaults>> {
     current.parts.get_or_record::<Self>(search, |search| {
       LevelConsoleDefaults::read(search, &current.roots)

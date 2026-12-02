@@ -1,7 +1,7 @@
-/// A texture reference resolved by its render source rather than by the resolver, as a level resolves its own at open.
+/// Texture reference resolved by its render source, as a level resolves its own at open.
 pub struct ResolvedTexture {
-  /// The reference as the source's surfaces spell it.
+  /// Reference as the source's surfaces spell it.
   pub reference: String,
-  /// The file it resolved to, or `None` for a reference resolving to nothing.
+  /// Resolved file, or `None` when the reference resolves to nothing.
   pub logical_path: Option<String>,
 }

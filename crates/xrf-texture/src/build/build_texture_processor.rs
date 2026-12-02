@@ -19,7 +19,7 @@ use crate::output::{TextureDiskWriter, TextureFileWriter};
 pub struct BuildTextureProcessor {}
 
 impl BuildTextureProcessor {
-  /// Builds the texture and writes it at its destination, answering what it did and what it left out.
+  /// Builds the texture and writes it to its destination, reporting what was left out.
   ///
   /// # Errors
   ///
@@ -28,13 +28,13 @@ impl BuildTextureProcessor {
     Self::build_into(options, &mut TextureDiskWriter)
   }
 
-  /// Builds the texture and hands each file it makes to `writer`, the texture or a bump descriptor's pair.
+  /// Builds the texture and passes each output file to `writer`: the texture, or a bump pair. Unimplemented recipe
+  /// fields are reported in the result ([`crate::BuildTextureOmission`]).
   ///
   /// # Errors
   ///
-  /// Returns an error when the descriptor is one [`BuildTextureRecipe::of`] refuses, when the source has no pixels or
-  /// is not the shape its layout and mip chain need, or when `writer` refuses the encoded texture. A recipe field that
-  /// is merely not implemented is reported in the result instead; see [`crate::BuildTextureOmission`].
+  /// Returns an error when [`BuildTextureRecipe::of`] refuses the descriptor, the source does not fit its layout and
+  /// mips, or `writer` refuses the texture.
   pub fn build_into(
     options: &BuildTextureOptions,
     writer: &mut dyn TextureFileWriter,
@@ -78,14 +78,12 @@ impl BuildTextureProcessor {
     })
   }
 
-  /// The pair a bump descriptor builds, `DXTCompressBump`: the gloss read from the source's own alpha, the normals from
-  /// its colour or from the external map the descriptor names, and both halves DXT5 with a box chain.
+  /// Builds a bump pair (`DXTCompressBump`): gloss from the source alpha, normals from its colour or the named external
+  /// map, both DXT5 with a box chain.
   ///
   /// # Errors
   ///
-  /// Returns an error when the descriptor names an external normal map the build was not given, or was given one it
-  /// does not name, when that map is one [`crate::BuildTextureNormalMap::accept`] refuses, or when `writer` refuses
-  /// either half.
+  /// Returns an error when the external normal map is missing, unexpected or refused, or `writer` refuses either half.
   fn build_bump_pair(
     options: &BuildTextureOptions,
     pair: &BuildTextureBumpPair,

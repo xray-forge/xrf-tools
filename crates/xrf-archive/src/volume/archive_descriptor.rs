@@ -19,11 +19,10 @@ pub struct ArchiveDescriptor {
   pub entries: usize,
   /// Root the volume unpacks under, from `[header] entry_point` with its alias stripped.
   pub output_root_path: PathBuf,
-  /// What the engine puts before every one of this volume's entry names under `$fs_root$`, backslash separated: the
-  /// entry point without its alias, which always stands for `$fs_root$` there, kept as written, or `gamedata\` for the
-  /// `gamedata` literal and a volume without metadata (`ArchiveMetadata::resolve_mount_prefix`). Ends in a separator
-  /// unless the entry point did not, in which case its last directory joins every name. Unlike `output_root_path`, it tells
-  /// a volume without metadata apart from an entry point of `$fs_root$\` itself.
+  /// Backslash prefix the engine puts before every entry name under `$fs_root$`
+  /// (`ArchiveMetadata::resolve_mount_prefix`). It is the entry point without its alias, or `gamedata\` for the
+  /// `gamedata` literal and volumes without metadata. Unlike `output_root_path`, it tells a volume without metadata
+  /// from an entry point of `$fs_root$\`.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub mount_prefix: String,
@@ -36,11 +35,10 @@ pub struct ArchiveDescriptor {
 }
 
 impl ArchiveDescriptor {
-  /// The directory under `$fs_root$` the engine keeps its gamedata in unless an installation declares another, and where
-  /// a volume without metadata registers its entries.
+  /// Default gamedata directory under `$fs_root$`, where volumes without metadata register entries.
   pub const GAMEDATA_DIRECTORY: &'static str = "gamedata";
 
-  /// The alias an entry name registered outside [`Self::GAMEDATA_DIRECTORY`] begins with.
+  /// Alias prefixing entry names registered outside [`Self::GAMEDATA_DIRECTORY`].
   pub const FS_ROOT_ALIAS: &'static str = "$fs_root$";
 
   /// Whether a path names an archive volume by its extension alone, matching `.db*` and `.xdb*` without case.
@@ -52,8 +50,8 @@ impl ArchiveDescriptor {
     })
   }
 
-  /// Where the engine registers one of this volume's entries, relative to `$fs_root$`: the mount prefix, then the name
-  /// as authored, concatenated (`fs_entry_point + header.name`, `CLocatorAPI::ProcessArchive`).
+  /// Returns the path relative to `$fs_root$` where the engine registers an entry: the mount prefix plus the authored
+  /// name (`CLocatorAPI::ProcessArchive`).
   pub fn join_registered_path(&self, authored_name: &str) -> String {
     let mut registered: String = String::with_capacity(self.mount_prefix.len() + authored_name.len());
 
@@ -63,9 +61,8 @@ impl ArchiveDescriptor {
     registered
   }
 
-  /// The name an archive project lists one of this volume's entries under, which is where the engine registers it: the
-  /// path below [`Self::GAMEDATA_DIRECTORY`] where it registers there, as nearly every entry does, and otherwise its
-  /// registered path behind [`Self::FS_ROOT_ALIAS`], which no path below gamedata can spell.
+  /// Returns an entry's project name: its path below [`Self::GAMEDATA_DIRECTORY`], or its registered path behind
+  /// [`Self::FS_ROOT_ALIAS`] when outside gamedata.
   pub fn join_entry_name<'a>(&self, authored_name: &'a str) -> Cow<'a, str> {
     ArchiveEntryNaming::of(self).name(authored_name)
   }

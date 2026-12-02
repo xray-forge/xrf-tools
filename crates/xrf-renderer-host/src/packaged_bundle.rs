@@ -3,14 +3,14 @@ use std::path::{Path, PathBuf};
 use xrf_error::{XrfError, XrfResult};
 use xrf_renderer::{RENDER_BUNDLE_SOURCE, RenderBundle};
 
-/// The renderer's bundle as the application ships it: `resources/renderer` in its resources, or the renderer's
-/// checkout where nothing was packaged, as a development build runs.
+/// Renderer bundle as shipped: `resources/renderer` in the application resources, or the renderer checkout in
+/// development builds.
 pub struct PackagedBundle {
   root: PathBuf,
 }
 
 impl PackagedBundle {
-  /// Where a packaged application keeps the bundle in its resources, as its packaging maps it.
+  /// Bundle path inside a packaged application's resources.
   pub(crate) const PACKAGED: &'static str = "resources/renderer";
 
   pub fn locate(resource_dir: Option<&Path>) -> Self {

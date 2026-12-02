@@ -58,7 +58,7 @@ particles = artefact\af_acidic_idle
   .expect("the sections to parse and inherit")
 }
 
-/// A pose whose root bone stands `height` metres over the visual's origin, as an artefact's `link` stands at its middle.
+/// Creates a pose with the root bone `height` metres above the origin, as an artefact's `link` bone.
 fn root_at(height: f32) -> Arc<VisualRestPose> {
   Arc::new(VisualRestPose {
     names: vec![String::from("link")],

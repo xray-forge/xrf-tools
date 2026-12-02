@@ -15,33 +15,28 @@ use crate::tail::log_tail::LogTail;
 use crate::tail::log_tee::LogTee;
 use crate::tail::log_watches::LogWatches;
 
-/// How a process starts logging: its logger, writing to the console and to this run's log file, panics included.
+/// Process logging setup: console and run log file, panics included.
 pub struct LogSetup {
-  /// The application's name, which its log files are named by and its first line says, such as `xrf-app`.
+  /// Application name used for log files and the first line, such as `xrf-app`.
   pub application: &'static str,
   pub version: String,
-  /// Where the run's log may be made, best first.
+  /// Candidate log directories, best first.
   pub directories: Vec<PathBuf>,
-  /// Which records the logger takes: the rules it starts with, and the levels set over them while it runs by whoever
-  /// holds them too.
+  /// Levels the logger accepts, shared with whoever changes them at runtime.
   pub levels: Arc<LogLevels>,
-  /// Where the application's own viewer takes the records it shows, beside the console and the file; none for one
-  /// that shows none.
+  /// Tail feeding the application's own log viewer, if any.
   pub tail: Option<Arc<LogTail>>,
-  /// The watches the application arms to wait for a record, shown every record the levels pass; none for one that
-  /// waits for none.
+  /// Watches waiting for records, if any.
   pub watches: Option<Arc<LogWatches>>,
 }
 
 impl LogSetup {
-  /// Installs the process's logger and answers this run, none where no directory took its log.
-  ///
-  /// Records pass the levels and go to the console and to this run's log file. The first line names the application at
-  /// its version and the file, or why no file opened.
+  /// Installs the process logger and returns this run, or `None` when no directory accepted the log. The first line
+  /// names the application, its version and the log file or why none opened.
   ///
   /// # Panics
   ///
-  /// Where the process already has a logger: call it once, before anything logs, so nothing logged early is lost.
+  /// Panics when the process already has a logger; call it once before anything logs.
   pub fn install(self) -> Option<LogRun> {
     let Self {
       application,
@@ -79,8 +74,8 @@ impl LogSetup {
     }
   }
 
-  /// Installs the process's logger, deciding by `levels`, writing to the console and to `file` where the run has one,
-  /// each record also kept by `tail` and shown `watches` where there are, and has it log panics.
+  /// Installs the process logger with `levels`, writing to the console and `file`, feeding `tail` and `watches`, and
+  /// logging panics.
   fn start(levels: Arc<LogLevels>, file: Option<File>, tail: Option<Arc<LogTail>>, watches: Option<Arc<LogWatches>>) {
     let mut builder: Builder = env_logger::builder();
 
@@ -105,10 +100,8 @@ impl LogSetup {
     Self::log_panics();
   }
 
-  /// Writes a panic to the log, with its thread and backtrace (`LogPanic`), flushed, before the default hook reports
-  /// it: a release build without a console would lose it, one that aborts on panic stops before any later flush, and
-  /// a process whose standard error nobody reads, as the game's under the bridge, keeps the default hook's backtrace to
-  /// itself.
+  /// Logs panics with thread and backtrace, flushed, before the default hook runs, so release builds without a console
+  /// still record them.
   fn log_panics() {
     let default = panic::take_hook();
 

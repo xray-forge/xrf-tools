@@ -1,34 +1,33 @@
 use crate::data::lights::light_motion::LightMotion;
 use crate::data::lights::zone_sphere::ZoneSphere;
 
-/// What gives a light, with what only that source has: the object or file it belongs to, which decides how it is
-/// switched, moved and how large it glows.
+/// Light source, which decides how the light switches, moves and how large it glows.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LightSource {
   /// A hanging lamp's main or ambient light (`CHangingLamp`).
   Lamp,
-  /// One of the level file's own lights, which the engine draws only with `r2_allow_r1_lights`.
+  /// Level file light, drawn only with `r2_allow_r1_lights`.
   Level,
   /// An anomalous zone's idle light (`CCustomZone::StartIdleLight`).
   Zone {
-    /// The motion carrying a torrid zone, which moves its light each frame. None for a zone that stands.
+    /// Motion moving a torrid zone's light each frame; `None` for a static zone.
     motion: Option<LightMotion>,
-    /// Its zone's sphere in renderer space, offset from the light: a torrid zone's, whose light goes out while the
-    /// camera stands far from it (`o_switch_2_slow`, `CTorridZone::light_in_slow_mode`). None for one always on.
+    /// Torrid zone sphere in renderer space, relative to the light; the light goes out while the camera is far
+    /// (`CTorridZone::light_in_slow_mode`). `None` for an always-on light.
     sphere: Option<ZoneSphere>,
   },
-  /// A campfire's idle light (`CZoneCampfire`), which its switching fades, by the spawned object's id.
+  /// Campfire idle light (`CZoneCampfire`), faded by switching, with the spawned object id.
   Campfire { id: u16 },
   /// An artefact's trail light (`CArtefact::StartLights`).
   Artefact {
-    /// Whether its artefact lies hidden until a detector reveals it, and its light with it: lit only while a view shows
-    /// those artefacts.
+    /// Whether the artefact stays hidden until a detector reveals it; its light shows only while a view shows such
+    /// artefacts.
     is_detector_hidden: bool,
   },
 }
 
 impl LightSource {
-  /// The spawned campfire whose switching fades the light, None for any other source.
+  /// Returns the spawned campfire id whose switching fades the light.
   pub fn get_campfire(&self) -> Option<u16> {
     match self {
       Self::Campfire { id } => Some(*id),
@@ -36,7 +35,7 @@ impl LightSource {
     }
   }
 
-  /// The motion carrying a torrid zone's light, None for any light that stands.
+  /// Returns the motion moving a torrid zone's light.
   pub fn get_motion(&self) -> Option<&LightMotion> {
     match self {
       Self::Zone { motion, .. } => motion.as_ref(),
@@ -44,7 +43,7 @@ impl LightSource {
     }
   }
 
-  /// The sphere a torrid zone's light goes out by, None for any light always on.
+  /// Returns the sphere that switches a torrid zone's light.
   pub fn get_zone_sphere(&self) -> Option<&ZoneSphere> {
     match self {
       Self::Zone { sphere, .. } => sphere.as_ref(),
@@ -52,7 +51,7 @@ impl LightSource {
     }
   }
 
-  /// Whether the light is a detector-hidden artefact's.
+  /// Returns whether the light belongs to a detector-hidden artefact.
   pub fn is_detector_hidden(&self) -> bool {
     matches!(
       self,

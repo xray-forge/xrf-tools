@@ -1,4 +1,4 @@
-//! Which records the process's logger takes, and the levels set over its start while it runs.
+//! Records the process logger accepts, and runtime level changes.
 
 pub(crate) mod log_level_change;
 pub(crate) mod log_levels;

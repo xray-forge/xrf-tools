@@ -1,4 +1,4 @@
-//! What reading and showing a level says to the log.
+//! Log messages for reading and showing levels.
 
 mod level_report;
 

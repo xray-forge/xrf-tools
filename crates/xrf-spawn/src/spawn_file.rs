@@ -150,12 +150,12 @@ impl SpawnFile {
     )?)
   }
 
-  /// Every alife object a spawn file places, each with the level its game vertex stands on, reading nothing of the file
-  /// but its objects and the head of its graph; an object no reader takes is skipped with its reason.
+  /// Reads every alife object a spawn file places, with its level, reading only the objects chunk and the graph header.
+  /// Objects no reader handles are skipped with a reason.
   ///
   /// # Errors
   ///
-  /// Returns an error when the objects chunk or the head of the graph is missing or cannot be read.
+  /// Returns an error when the objects chunk or the graph header is missing or unreadable.
   pub fn read_objects_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<SpawnPlacedObjects> {
     let levels: GraphVertexLevels = Self::read_vertex_levels_from_chunks(chunks)?;
     let mut objects: Vec<SpawnPlacedObject> = Vec::new();

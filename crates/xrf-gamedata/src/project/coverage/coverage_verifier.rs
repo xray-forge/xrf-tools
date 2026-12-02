@@ -11,18 +11,8 @@ use crate::project::gamedata_project::GamedataProject;
 use crate::project::gamedata_project_verify_options::GamedataProjectVerifyOptions;
 use crate::project::gamedata_verification_rule::GamedataVerificationRule;
 
-/// Judges whether the run saw everything the project declared, which no content check can tell.
-///
-/// Mounting tolerates a source it cannot open so one corrupt volume does not cost a tool the rest of an installation.
-/// That tolerance is only honest while it is visible: every count below is measured over what actually mounted, so a
-/// skipped source turns its assets into missing content or into nothing at all. This is where the record mounting kept
-/// becomes a verdict, beside the selection rather than inside it — folding it into a content check would let
-/// `--checks ltx` return success over an installation whose whole archive set went unread.
-///
-/// Reports sources a plan named and then failed to open, and archived files a volume registers outside the gamedata
-/// directory, which mounted but answer no lookup. An `fsgame.ltx` alias omitted during planning is not the same fact: a
-/// real installation declares some thirty-five aliases, of which around ten are ever mounted, and the rest resolve
-/// inside the gamedata root already mounted or name writable state that was never an asset source.
+/// Checks whether the run saw everything the project declared. Reports sources that failed to open and archived files
+/// registered outside the gamedata directory, which mount but answer no lookup.
 pub(crate) struct CoverageVerifier<'a> {
   options: &'a GamedataProjectVerifyOptions,
   project: &'a GamedataProject,
@@ -80,7 +70,7 @@ impl CoverageVerifier<'_> {
     )
   }
 
-  /// Names the volume as the subject, and how many of its files register outside gamedata and under what.
+  /// Builds the finding for a volume with files registered outside gamedata.
   fn outside_entries_finding(outside: &XrayOutsideEntries) -> Finding {
     GamedataFindingFactory::for_asset(
       GamedataVerificationRule::CoverageOutsideGamedata,

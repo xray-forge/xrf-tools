@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_environment::{EnvironmentCatalog, WeatherCycle, WeatherCycleKind};
 
-/// One cycle or effect of a catalog, as a list shows it.
+/// Catalog cycle or effect as a list shows it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -10,12 +10,12 @@ pub struct EnvironmentCycleEntry {
   pub file: String,
   pub kind: WeatherCycleKind,
   pub keyframes: u32,
-  /// Findings in its config.
+  /// Number of findings in its config.
   pub findings: u32,
 }
 
 impl EnvironmentCycleEntry {
-  /// What a list shows of `cycle`, its findings counted out of `catalog`'s.
+  /// Creates the list entry of `cycle`, counting its findings in `catalog`.
   pub(crate) fn of(cycle: &WeatherCycle, catalog: &EnvironmentCatalog) -> Self {
     Self {
       file: cycle.file.clone(),

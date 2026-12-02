@@ -1,8 +1,8 @@
-/// What a level's start was taken from.
+/// Source of a level's start.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LevelStartOrigin {
-  /// Where a changer of another level leading here puts the actor.
+  /// Actor position of another level's changer leading here.
   Arrival,
-  /// Where the level's own actor is spawned.
+  /// Level's own actor spawn.
   Actor,
 }

@@ -4,41 +4,38 @@ use xrf_env_flags::EnvFlags;
 
 use crate::levels::log_level_change::LogLevelChange;
 
-/// The filter rules every log of the application shares, read once, so the backend's records and the UI's answer to
-/// one `RUST_LOG`.
+/// Filter rules shared by every log of the application, read once from `RUST_LOG`.
 #[derive(Debug)]
 pub struct LogFilter {
-  /// The directives in `RUST_LOG`'s syntax, none where it is not set.
+  /// Directives in `RUST_LOG` syntax, if set.
   directives: Option<String>,
 }
 
 impl LogFilter {
-  /// The level every record is filtered at where no directive is given. Debug builds trace every command dispatch;
-  /// release keeps the info lines the commands write, which is what makes a user's log useful in a bug report.
+  /// Level without directives: trace in debug builds, info in release so user logs help bug reports.
   const DEFAULT_LEVEL: LevelFilter = match cfg!(debug_assertions) {
     true => LevelFilter::Debug,
     false => LevelFilter::Info,
   };
 
-  /// Dependencies held to warnings where no directive is given: the GPU stack logs at debug for every shader it
-  /// compiles, naga each overload it weighs, millions of lines that slow the render thread and bury the log. A
-  /// `RUST_LOG` directive naming one brings it back.
+  /// Dependencies held at warn without directives, since the GPU stack and naga flood debug output. A `RUST_LOG`
+  /// directive naming one overrides it.
   const QUIET_TARGETS: [&'static str; 4] = ["naga", "wgpu", "wgpu_core", "wgpu_hal"];
 
-  /// The rules `RUST_LOG` sets.
+  /// Reads the rules from `RUST_LOG`.
   pub fn from_environment() -> Self {
     Self {
       directives: EnvFlags::RUST_LOG.read_text(),
     }
   }
 
-  /// The default rules, as with no `RUST_LOG`.
+  /// Returns the default rules, as without `RUST_LOG`.
   #[cfg(any(test, feature = "fixtures"))]
   pub fn without_directives() -> Self {
     Self { directives: None }
   }
 
-  /// The rules `directives` set, spelled as `RUST_LOG` spells them.
+  /// Creates rules from `directives` in `RUST_LOG` syntax.
   #[cfg(any(test, feature = "fixtures"))]
   pub fn from_directives(directives: &str) -> Self {
     Self {
@@ -46,17 +43,13 @@ impl LogFilter {
     }
   }
 
-  /// The filter the directives make, else [`Self::DEFAULT_LEVEL`] with [`Self::QUIET_TARGETS`] at warnings: the one the
-  /// process's logger starts with. It only answers whether a record passes, so a log written apart from the process's
-  /// logger follows the same rules.
+  /// Builds the start filter: the directives, else [`Self::DEFAULT_LEVEL`] with [`Self::QUIET_TARGETS`] at warn.
   pub fn build_filter(&self) -> Filter {
     self.build_filter_with(&[])
   }
 
-  /// The filter [`Self::build_filter`] makes with `changes` laid over it, each the level of every target its name
-  /// starts, or of every target where it names none. A change replaces a directive of the same name and leaves the
-  /// rest, so the longest name matching a target still decides it: every target lowered to debug leaves naga at
-  /// warnings unless naga is named.
+  /// Builds the filter with `changes` over it. A change replaces a same-named directive, so the longest matching name
+  /// still decides: lowering every target to debug leaves naga at warn unless named.
   pub fn build_filter_with(&self, changes: &[LogLevelChange]) -> Filter {
     let mut filter: env_filter::Builder = env_filter::Builder::new();
 
@@ -80,7 +73,7 @@ impl LogFilter {
     filter.build()
   }
 
-  /// The rules as a person reads them: `RUST_LOG` as written, else the default level and the targets held to warnings.
+  /// Describes the rules for people: `RUST_LOG` as written, else the default level and quiet targets.
   pub fn describe(&self) -> String {
     match &self.directives {
       Some(directives) => format!("RUST_LOG '{directives}'"),
@@ -92,9 +85,8 @@ impl LogFilter {
     }
   }
 
-  /// The name each directive gives, cut as env_filter cuts it: every comma-separated directive before a `/` message
-  /// filter, trimmed, up to its `=`. A directive that is a bare level gives that level, which names no target anyone
-  /// logs at. env_filter keeps its own cut private, so a change to its directive syntax must be followed here.
+  /// Returns each directive's target name, parsed as env_filter does: before any `/` filter and `=`, trimmed. Must
+  /// follow env_filter's private directive syntax.
   pub fn list_names(&self) -> Vec<&str> {
     self
       .directives

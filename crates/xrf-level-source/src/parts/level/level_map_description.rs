@@ -2,13 +2,13 @@ use serde::Serialize;
 
 use crate::parts::LevelMapArea;
 
-/// Where the PDA lays the level's map over it, as the level's `level.ltx` places it in `[level_map]`.
+/// PDA map placement from `[level_map]` in the level's `level.ltx`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelMapDescription {
-  /// The ground the map covers, as `bound_rect` places it.
+  /// Ground the map covers (`bound_rect`).
   pub area: LevelMapArea,
-  /// The map's texture, as `texture` names it, where it names one.
+  /// Map texture (`texture`), if named.
   pub texture: Option<String>,
 }

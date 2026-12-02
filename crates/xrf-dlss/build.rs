@@ -1,6 +1,5 @@
-/// Built with the SDK for a target NVIDIA ships it for, binds NGX's C API, compiles its inline helpers, links its
-/// library, records where its runtime library lies, which a build that ships none loads, and sets `xrf_dlss_sdk`, which
-/// the crate's code is gated on: a target with no SDK builds as one without the feature does.
+/// Binds and links NGX on targets NVIDIA ships the SDK for, and sets the `xrf_dlss_sdk` cfg. Other targets build
+/// without DLSS.
 fn main() {
   println!("cargo:rustc-check-cfg=cfg(xrf_dlss_sdk)");
   println!("cargo:rerun-if-env-changed=DLSS_SDK");

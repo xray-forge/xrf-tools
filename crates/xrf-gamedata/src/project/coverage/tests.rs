@@ -185,7 +185,7 @@ fn marks_a_run_incomplete_whose_selected_check_passed() {
   fs::remove_dir_all(root).expect("cleanup");
 }
 
-/// Files registered outside gamedata mounted but answer no lookup, so the run saw less than the volumes hold.
+/// Files registered outside gamedata answer no lookup, so the run saw less than the volumes hold.
 #[test]
 fn marks_a_run_incomplete_whose_volumes_hold_files_outside_gamedata() {
   let outside: GamedataCoverageVerificationResult = GamedataCoverageVerificationResult {

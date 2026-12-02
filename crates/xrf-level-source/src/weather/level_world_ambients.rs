@@ -7,15 +7,14 @@ use xrf_environment::{
 };
 use xrf_world::{WorldAmbient, WorldAmbientEffect, WorldSound, WorldSoundChannel, WorldWindBlast};
 
-/// A level's ambients and the effects they play near the camera, as the world takes them.
+/// Level ambients and their near-camera effects, as the world takes them.
 pub(crate) struct LevelWorldAmbients;
 
 impl LevelWorldAmbients {
-  /// A wind blast's ramp longer than this is read as this: past it a config holds no time a game could play out, and an
-  /// infinite one would not fit a `Duration` at all.
+  /// Maximum wind blast ramp in seconds; longer or infinite configs clamp to it so they fit a `Duration`.
   const LONGEST_BLAST_RAMP: f32 = 3600.0;
 
-  /// Every ambient a keyframe may name, as it plays on a level: its own file's section over a shared one of the name.
+  /// Reads every ambient a keyframe may name on `level`: the level file's section over a shared one.
   pub(crate) fn read_ambients(catalog: &EnvironmentCatalog, level: &str) -> HashMap<String, WorldAmbient> {
     catalog
       .ambients
@@ -40,7 +39,7 @@ impl LevelWorldAmbients {
       .collect()
   }
 
-  /// Every effect an ambient may play, `CEnvAmbient::create_effect`.
+  /// Reads every effect an ambient may play (`CEnvAmbient::create_effect`).
   pub(crate) fn read_effects(
     catalog: &EnvironmentCatalog,
     read_sound: &mut dyn FnMut(&str) -> WorldSound,
@@ -60,7 +59,7 @@ impl LevelWorldAmbients {
       .collect()
   }
 
-  /// Every sound channel an ambient may play, `CEnvAmbient::SSndChannel::load`.
+  /// Reads every sound channel an ambient may play (`CEnvAmbient::SSndChannel::load`).
   pub(crate) fn read_channels(
     catalog: &EnvironmentCatalog,
     read_sound: &mut dyn FnMut(&str) -> WorldSound,
@@ -84,8 +83,8 @@ impl LevelWorldAmbients {
       .collect()
   }
 
-  /// `m_sound_dist`: OpenXRay's `sound_dist` sorted nearest first, with either distance key overriding its end; else
-  /// the two distance keys.
+  /// Returns `m_sound_dist`: OpenXRay's `sound_dist` sorted nearest first, each end overridable by its distance key;
+  /// else the two distance keys.
   fn get_channel_distance(channel: &SoundChannel, engine: XrayEngine) -> [f32; 2] {
     if engine == XrayEngine::Vanilla && channel.has(SoundChannelKey::SoundDist) {
       let [a, b] = channel.get_vector::<2>(SoundChannelKey::SoundDist, engine);
@@ -108,9 +107,8 @@ impl LevelWorldAmbients {
     ]
   }
 
-  /// `m_sound_period` in milliseconds. OpenXRay reads `sound_period` in seconds, four values (pre-Clear Sky) or two
-  /// used for both halves (Shadow of Chernobyl), each overridden in seconds by a written `period0`..`period3`; else the
-  /// four keys in milliseconds, as Call of Pripyat and Monolith write them.
+  /// Returns `m_sound_period` in milliseconds. OpenXRay reads `sound_period` in seconds (four values, or two for both
+  /// halves), each overridable by `period0`..`period3`; other engines read the four keys in milliseconds.
   fn get_channel_period(channel: &SoundChannel, engine: XrayEngine) -> [u32; 4] {
     const KEYS: [SoundChannelKey; 4] = [
       SoundChannelKey::Period0,
@@ -149,7 +147,7 @@ impl LevelWorldAmbients {
     }
   }
 
-  /// The particles every effect of the catalog plays, which the level's particle surfaces must describe as well.
+  /// Lists the particles every catalog effect plays, which the level's particle surfaces must describe too.
   pub(crate) fn list_particles(catalog: &EnvironmentCatalog) -> Vec<String> {
     catalog
       .ambient_effects
@@ -159,8 +157,7 @@ impl LevelWorldAmbients {
       .collect()
   }
 
-  /// One effect: its life in whole milliseconds as the engine floors it, and a blast only where `wind_blast_strength`
-  /// is written, which otherwise stands at none from straight ahead.
+  /// Reads one effect: its life floored to whole milliseconds, and a blast only when `wind_blast_strength` is written.
   fn read_effect(effect: &AmbientEffect, catalog: &EnvironmentCatalog) -> WorldAmbientEffect {
     let engine: XrayEngine = catalog.engine;
     let wind_blast: WorldWindBlast = if effect.has(AmbientEffectKey::WindBlastStrength) {
@@ -186,12 +183,12 @@ impl LevelWorldAmbients {
     }
   }
 
-  /// Seconds as the engine keeps them in whole milliseconds, `iFloor(seconds * 1000)`.
+  /// Floors `seconds` to whole milliseconds, as `iFloor(seconds * 1000)` does.
   fn floor_milliseconds(seconds: f32) -> Duration {
     Duration::from_millis((seconds * 1000.0).floor().max(0.0) as u64)
   }
 
-  /// Seconds of a wind blast's ramp, none for a negative or unreadable value.
+  /// Returns a wind blast ramp duration; zero for negative or invalid values.
   fn get_ramp_duration(seconds: f32) -> Duration {
     if seconds.is_nan() {
       Duration::ZERO

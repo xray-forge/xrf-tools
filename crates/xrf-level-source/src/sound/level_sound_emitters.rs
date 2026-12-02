@@ -17,22 +17,22 @@ use crate::parts::{LevelPlacements, LevelPlacementsPart, LevelSectionsPart, Leve
 use crate::report::LevelReport;
 use crate::sound::LevelSoundFiles;
 
-/// A level's point sounds, independent of weather: static sounds (`level.snd_static`) and zone sounds (`CCustomZone`'s
-/// `idle_sound`, `CZoneCampfire`'s `disabled_sound`), each named by its level object's place in the listing.
+/// Level point sounds independent of weather: static sounds (`level.snd_static`) and zone sounds (`idle_sound`, a
+/// campfire's `disabled_sound`), named by their object's listing index.
 pub(crate) struct LevelSoundEmitters {
   pub statics: Vec<WorldStaticSound>,
   pub zones: Vec<WorldZoneSound>,
 }
 
 impl LevelSoundEmitters {
-  /// Amber sRGB, distinct from every kind's colour.
+  /// Amber sRGB helper colour, distinct from every kind colour.
   const HELPER_COLOR: [f32; 3] = [1.0, 0.7, 0.0];
 
-  /// Metres from the camera past which an emitter's spheres fade out.
+  /// Camera distance in metres past which emitter spheres fade out.
   const HELPER_DRAW_DISTANCE: f32 = 300.0;
 
-  /// Read the level's sound emitters, each named by its place among `objects` when listed. An unreadable spawn or
-  /// configs leaves no zone sounds.
+  /// Reads the level's sound emitters, named by their index in `objects`. Without a readable spawn or configs there are
+  /// no zone sounds.
   pub(crate) fn read(
     level: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
@@ -73,8 +73,8 @@ impl LevelSoundEmitters {
     Self { statics, zones }
   }
 
-  /// Each emitter's helper: spheres at its sound's minimum and maximum distance, carried along a torrid zone's motion as
-  /// its sound is, skipped for an unnamed emitter or a missing sound file.
+  /// Builds each emitter's helper spheres at its minimum and maximum distance, following torrid zone motion. Skips
+  /// unnamed emitters and missing files.
   pub(crate) fn to_helpers(&self) -> Vec<RenderHelperObject> {
     let statics = self
       .statics
@@ -129,8 +129,7 @@ impl LevelSoundEmitters {
     }
   }
 
-  /// `CCustomZone::Load`: each zone a new game keeps whose section names an `idle_sound`, and each campfire, in spawn
-  /// order.
+  /// Reads each kept zone with an `idle_sound`, and each campfire, in spawn order (`CCustomZone::Load`).
   fn read_zones(
     spawn: &LevelSpawn,
     sections: &Ltx,

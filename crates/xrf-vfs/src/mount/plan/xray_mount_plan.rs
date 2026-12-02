@@ -25,7 +25,7 @@ enum VolumeScan {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct XrayMountPlan {
   mounts: Vec<XrayPlannedMount>,
-  /// Where the installation behind this plan keeps its gamedata, the default for a path that is not one.
+  /// Gamedata location of the installation; the default when the path is not one.
   data_root: ArchiveDataRoot,
 }
 

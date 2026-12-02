@@ -27,7 +27,7 @@ pub(crate) struct VoiceEffects {
   fading: Box<[f32]>,
   /// How the last block reached the ears, none before the first.
   last_ears: Option<AudioSpatialization>,
-  /// The mixer rate the effects are tuned to.
+  /// Mixer rate the effects are tuned to.
   rate: u32,
 }
 
@@ -41,8 +41,8 @@ impl std::fmt::Debug for VoiceEffects {
 }
 
 impl VoiceEffects {
-  /// The effects `acoustics` give a placed voice at the mixer's `rate`, none where they cannot be made, when the voice
-  /// plays dry.
+  /// Creates the effects `acoustics` give a placed voice at `rate`; `None` when they cannot be made and the voice plays
+  /// dry.
   pub(crate) fn for_acoustics(acoustics: &AudioAcoustics, rate: u32) -> Option<Box<Self>> {
     acoustics
       .get_steam()?

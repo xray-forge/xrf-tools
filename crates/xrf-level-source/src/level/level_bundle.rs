@@ -5,18 +5,18 @@ use xrf_vfs::XraySearch;
 
 use crate::level::LevelSource;
 
-/// One compiled level's `level` bundle as it is read: the level and its visuals.
+/// Compiled level's `level` bundle: the level and its visuals.
 pub struct LevelBundle {
   pub level: LevelFile,
   pub visuals: LevelVisualsChunk,
 }
 
 impl LevelBundle {
-  /// Reads a level's bundle, whichever way its source names it.
+  /// Reads the level's bundle from `source`.
   ///
   /// # Errors
   ///
-  /// Returns why the bundle cannot be read, or that it carries no visuals.
+  /// Returns an error when the bundle cannot be read or has no visuals.
   pub(crate) fn read(source: &LevelSource, search: &XraySearch) -> XrfResult<Self> {
     let bundle: Vec<u8> = source.read_file(search, LevelFile::FILE_NAME)?;
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_vec(bundle)

@@ -3,21 +3,21 @@ use xrf_spawn::{AlifeObjectInherited, AlifeObjectSpaceRestrictor};
 
 use crate::objects::{LevelObjectShape, LevelRestriction};
 
-/// What a logic volume covers and does: its shapes, whom it restricts, and the level a changer leads to.
+/// Logic volume: shapes, restriction, and a level changer's destination.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelObjectVolume {
-  /// In the object's own space, renderer space; none for a volume the spawn gives no shape.
+  /// Shapes in renderer space relative to the object; empty when the spawn gives none.
   pub shapes: Vec<LevelObjectShape>,
   pub restriction: LevelRestriction,
-  /// The level a level changer leads to, by name.
+  /// Level changer destination, by name.
   pub destination: Option<String>,
 }
 
 impl LevelObjectVolume {
-  /// The volume of a spawned object; `None` unless it is a smart terrain, space restrictor, team base, anomalous or
-  /// torrid zone, level changer or ladder.
+  /// Returns a spawned object's volume; `None` unless it is a smart terrain, restrictor, team base, anomalous or torrid
+  /// zone, level changer or ladder.
   pub fn of(inherited: &AlifeObjectInherited) -> Option<Self> {
     let (restrictor, destination): (&AlifeObjectSpaceRestrictor, Option<&String>) = match inherited {
       AlifeObjectInherited::SeSmartTerrain(terrain) => (&terrain.base.base, None),

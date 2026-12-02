@@ -1,9 +1,8 @@
-/// One line read from a log file: where it starts, its text, and whether a line ending closed it or the file ended
-/// within it, as where its writer is still writing or died mid-write.
+/// Line read from a log file: its offset, its text and whether a line ending closed it.
 pub(crate) struct LogLineRead {
-  /// Where the line starts in the file.
+  /// Byte offset of the line start.
   pub(crate) start: u64,
-  /// Its text, its line ending left off.
+  /// Text without its line ending.
   pub(crate) text: String,
   /// Whether a line ending closed it.
   pub(crate) is_ended: bool,

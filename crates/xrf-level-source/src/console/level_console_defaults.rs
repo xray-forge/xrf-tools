@@ -10,13 +10,13 @@ use xrf_vfs::{FsgameFile, XrayRoots, XraySearch};
 
 use crate::report::LevelReport;
 
-/// What a game's console sets of how its levels are lit, exposed and corrected: its installation's `user.ltx` over its
-/// shipped defaults (Anomaly's `default_controls.ltx`); each `None` it leaves to the engine.
+/// Console lighting, exposure and colour settings: the installation's `user.ltx` over the shipped defaults (Anomaly's
+/// `default_controls.ltx`). `None` leaves a setting to the engine.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelConsoleDefaults {
-  /// Whether the game ships console defaults at all.
+  /// Whether the game ships console defaults.
   pub is_shipped: bool,
   /// `r2_tonemap`.
   pub is_tonemapped: Option<bool>,
@@ -41,21 +41,20 @@ pub struct LevelConsoleDefaults {
 }
 
 impl LevelConsoleDefaults {
-  /// The shipped console defaults, one command a line: Anomaly's, which its first run writes into `user.ltx`.
+  /// Shipped console defaults, one command per line, which Anomaly copies into `user.ltx` on first run.
   const SHIPPED: &'static str = "configs/default_controls.ltx";
 
-  /// The console an installation runs with, in its user data folder.
+  /// Installation console file in the user data folder.
   const USER_CONSOLE: &'static str = "user.ltx";
 
-  /// The alias `fsgame.ltx` names the user data folder by.
+  /// `fsgame.ltx` alias of the user data folder.
   const APP_DATA_ROOT: &'static str = "$app_data_root$";
 
-  /// The console the game runs with: its installation's `user.ltx` over its shipped defaults, each command `user.ltx`
-  /// leaves out taken from the shipped ones.
+  /// Reads the game's console: `user.ltx` over the shipped defaults, which fill commands it leaves out.
   ///
   /// # Errors
   ///
-  /// Returns an error when the shipped file is there and cannot be read.
+  /// Returns an error when the shipped file exists but cannot be read.
   pub(crate) fn read(search: &XraySearch, roots: &XrayRoots) -> XrfResult<Self> {
     let shipped: Self = Self::read_shipped(search)?;
 
@@ -68,11 +67,11 @@ impl LevelConsoleDefaults {
     Ok(Self::parse(&text).over(shipped))
   }
 
-  /// The game's shipped console defaults; nothing shipped where it has no such file.
+  /// Reads the shipped console defaults; empty when the game ships none.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file is there and cannot be read.
+  /// Returns an error when the file exists but cannot be read.
   pub(crate) fn read_shipped(search: &XraySearch) -> XrfResult<Self> {
     let Some(asset) = search.find(Self::SHIPPED)? else {
       return Ok(Self::default());
@@ -85,10 +84,8 @@ impl LevelConsoleDefaults {
     })
   }
 
-  /// Read the drawing commands of a console file, such as `r2_sun_lumscale 2.0`.
-  ///
-  /// An unreadable or out-of-range command stays unset, as the engine keeps its own value on refusing one
-  /// (`CCC_Float::Execute`, `CCC_Vector3::Execute`).
+  /// Parses a console file's drawing commands, such as `r2_sun_lumscale 2.0`. Invalid or out-of-range commands stay
+  /// unset, as the engine keeps its value (`CCC_Float::Execute`).
   pub(crate) fn parse(text: &str) -> Self {
     let mut defaults: Self = Self::default();
 
@@ -125,7 +122,7 @@ impl LevelConsoleDefaults {
     defaults
   }
 
-  /// A console number within `range`, widened by `EPS` as the engine's console does; none outside it or for NaN.
+  /// Parses a console number within `range` widened by `EPS`, as the engine does; `None` outside it or for NaN.
   fn parse_number(value: &str, range: &RangeInclusive<f32>) -> Option<f32> {
     value
       .parse::<f32>()
@@ -133,8 +130,8 @@ impl LevelConsoleDefaults {
       .filter(|number| *number >= range.start() - EPS && *number <= range.end() + EPS)
   }
 
-  /// The `user.ltx` of the first installation the roots sit in, found where its `fsgame.ltx` puts the user data folder;
-  /// none for a bare data folder or one never run, and none, said, for a file that is there and will not read.
+  /// Reads the `user.ltx` of the first installation the roots belong to, located through its `fsgame.ltx`. `None` for
+  /// bare data folders or unrun games; an unreadable file is logged.
   fn read_user_console(roots: &XrayRoots) -> Option<(PathBuf, String)> {
     // todo: Read an Enhanced Edition's `user.ltx`, which sits at its installation root while its fsgame file leaves
     // `$app_data_root$` for the engine to declare.
@@ -160,7 +157,7 @@ impl LevelConsoleDefaults {
       .map(|text| (path, text))
   }
 
-  /// A console switch: `on` or `off`, `1` or `0`.
+  /// Parses a console switch: `on`, `off`, `1` or `0`.
   fn parse_switch(value: &str) -> Option<bool> {
     match value.to_ascii_lowercase().as_str() {
       "on" | "1" | "true" => Some(true),
@@ -169,7 +166,7 @@ impl LevelConsoleDefaults {
     }
   }
 
-  /// A console colour vector `(r, g, b)`, each channel within 0..=1 as for `r__color_grading`; none outside it.
+  /// Parses a console colour `(r, g, b)` with channels in `0..=1`, as for `r__color_grading`.
   fn parse_vector(value: &str) -> Option<[f32; 3]> {
     let parts: Vec<f32> = value
       .trim_matches(|it| it == '(' || it == ')')
@@ -184,7 +181,7 @@ impl LevelConsoleDefaults {
       .filter(|parts: &[f32; 3]| parts.iter().all(|part| (0.0..=1.0).contains(part)))
   }
 
-  /// These commands over `base`'s: each one these leave unset taken from it.
+  /// Returns these commands over `base`, which fills those left unset.
   pub(crate) fn over(self, base: Self) -> Self {
     Self {
       is_shipped: self.is_shipped || base.is_shipped,

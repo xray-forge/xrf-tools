@@ -1,14 +1,12 @@
 use std::path::PathBuf;
 
-/// Entries of one archive volume the engine registers outside the gamedata directory, so no lookup reaches them: the
-/// tools search what `$game_data$` aliases reach, as the game does.
+/// Entries of one volume registered outside the gamedata directory, which no lookup reaches.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct XrayOutsideEntries {
-  /// The volume file holding them.
+  /// Volume file holding them.
   pub volume: PathBuf,
-  /// How many files of the volume register outside, copies a later volume replaced included.
+  /// Number of files registered outside, including ones a later volume replaced.
   pub count: usize,
-  /// The first component of each one's engine path relative to `$fs_root$`, deduplicated and sorted: `levels` or `bin`,
-  /// enough for a person to tell where the volume puts them.
+  /// Sorted unique first components of their paths relative to `$fs_root$`, such as `levels` or `bin`.
   pub directories: Vec<String>,
 }

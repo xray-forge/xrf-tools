@@ -8,12 +8,11 @@ use crate::level::{LevelSource, SelectedLevel};
 use crate::parts::{LevelMapArea, LevelMapDescription};
 use crate::report::LevelReport;
 
-/// What a change event calls where a level's map lies when it goes stale.
+/// Change event name of the map part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_MAP_PART: &str = "levelMap";
 
-/// Where the level's map lies, read from its `level.ltx` alone, so an edit of the config moves the map and not the
-/// level.
+/// Level map placement, read from `level.ltx` alone, so config edits update only this part.
 pub struct LevelMapPart;
 
 impl SessionPart for LevelMapPart {
@@ -26,30 +25,30 @@ impl SessionPart for LevelMapPart {
 }
 
 impl LevelMapPart {
-  /// The level's own config, whose `[level_map]` places its map.
+  /// Level config whose `[level_map]` places the map.
   pub(crate) const FILE: &'static str = "level.ltx";
 
-  /// The section of `level.ltx` placing the map.
+  /// Section placing the map.
   const SECTION: &'static str = "level_map";
 
-  /// The map's two corners, read as `r_fvector4` reads them: `min x, min z, max x, max z`.
+  /// Map corners as `r_fvector4` reads them: `min x, min z, max x, max z`.
   const BOUND_RECT_FIELD: &'static str = "bound_rect";
 
   const TEXTURE_FIELD: &'static str = "texture";
 
-  /// The store with `map` kept as the level's map part, read from `inputs` as the level opened.
+  /// Returns `parts` with `map` kept as the map part, read from `inputs` at open.
   pub(crate) fn with(parts: SessionParts, map: Option<LevelMapDescription>, inputs: XrayInputRecord) -> SessionParts {
     parts.with::<Self>(map, inputs)
   }
 
-  /// Where the open level's map lies, read the first time anything asks and kept; `None` where its config places none.
+  /// Returns the open level's map, read on first request and kept; `None` when its config places none.
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> Option<LevelMapDescription> {
     current
       .parts
       .get_or_record::<Self>(search, |search| Self::read(&current.source, search))
   }
 
-  /// The level's map, or `None` where its config is missing, places no map or cannot be read; a failure is logged.
+  /// Reads the level map; `None` when the config is missing, places no map or is unreadable, which is logged.
   pub(crate) fn read(source: &LevelSource, search: &XraySearch) -> Option<LevelMapDescription> {
     let bytes: Vec<u8> = source
       .read_optional_file(search, Self::FILE)
@@ -65,11 +64,11 @@ impl LevelMapPart {
       .flatten()
   }
 
-  /// The map a level config's text places, or `None` where it has no `[level_map]`.
+  /// Parses the map a level config places; `None` without `[level_map]`.
   ///
   /// # Errors
   ///
-  /// Returns an error for text that is no config, or a `bound_rect` that is not four numbers spanning an area.
+  /// Returns an error for invalid config text or a `bound_rect` that is not four numbers spanning an area.
   pub(crate) fn parse(text: &str) -> XrfResult<Option<LevelMapDescription>> {
     let ltx: Ltx = Ltx::read_from_str(text)?;
     let Some(section) = ltx.section(Self::SECTION) else {

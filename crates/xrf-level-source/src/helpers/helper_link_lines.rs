@@ -1,16 +1,16 @@
 use xrf_math::glam::Vec3;
 
-/// A path link as helpers draw it: a line with an arrowhead at its target.
+/// Path link drawn as a line with an arrowhead at its target.
 pub struct HelperLinkLines;
 
 impl HelperLinkLines {
-  /// Arrowhead barbs: the longest in metres, the longest as a share of the link, and the angle off the link.
+  /// Arrowhead barb limits: maximum length in metres, maximum share of the link, and angle off the link.
   const ARROW_LENGTH: f32 = 0.6;
   const ARROW_SHARE: f32 = 0.25;
   const ARROW_ANGLE: f32 = 0.45;
 
-  /// The line from `from` to `to` and two arrowhead barbs at `to`, turned about the vertical; none for a zero-length
-  /// link.
+  /// Returns the line from `from` to `to` and two arrowhead barbs at `to`, rotated about the vertical; empty for a
+  /// zero-length link.
   pub fn list(from: Vec3, to: Vec3) -> Vec<[[f32; 3]; 2]> {
     let span: Vec3 = to - from;
     let length: f32 = span.length();

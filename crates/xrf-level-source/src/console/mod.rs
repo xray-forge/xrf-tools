@@ -1,4 +1,4 @@
-//! What a game runs its console with, of how its levels are lit and exposed.
+//! Console settings for level lighting and exposure.
 
 mod level_console_defaults;
 

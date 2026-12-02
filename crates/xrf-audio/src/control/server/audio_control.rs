@@ -37,7 +37,7 @@ pub(crate) struct AudioControl {
   position_interval: Duration,
   /// Whether placed sounds are heard for headphones or speakers.
   spatialization: AudioSpatialization,
-  /// The gains the mixer was last handed whole, as it starts before any is set.
+  /// Gains last sent to the mixer.
   gains: AudioGains,
   /// How long passes between two ticks at most, and how the scenes' acoustics keep up.
   tick: Duration,

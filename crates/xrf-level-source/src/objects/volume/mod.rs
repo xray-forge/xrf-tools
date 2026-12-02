@@ -1,4 +1,4 @@
-//! What a logic volume covers: its shapes in its own space and whom it restricts.
+//! Logic volume shapes and restrictions.
 
 mod level_object_shape;
 mod level_object_volume;

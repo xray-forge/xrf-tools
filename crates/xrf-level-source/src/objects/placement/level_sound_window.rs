@@ -1,8 +1,8 @@
 use serde::Serialize;
 use xrf_level::LevelSndStaticWindow;
 
-/// One of a static sound's windows, in milliseconds, as `SStaticSound` compares a clock against it: from and to, both
-/// nought for the sound's own default (all day, its whole length, looped without a pause).
+/// Static sound window in milliseconds, compared against a clock by `SStaticSound`. Both ends zero mean the default:
+/// all day, full length, looped without pause.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

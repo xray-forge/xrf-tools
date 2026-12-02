@@ -1,11 +1,11 @@
 use xrf_audio::{AudioAcousticsReport, AudioEmitterReport, AudioSceneReport};
 use xrf_world::{WorldSoundAcousticsReport, WorldSoundRefusal, WorldSoundReport};
 
-/// A level's sound report: what the world schedules, joined with how the audio hears it.
+/// Level sound report: world scheduling joined with audio playback.
 pub struct LevelSoundReport;
 
 impl LevelSoundReport {
-  /// Add to the world's `report` how the audio hears each sound, what it refused, and how its acoustics run.
+  /// Adds to `report` how the audio plays each sound, what it refused, and how acoustics run.
   pub fn join(mut report: WorldSoundReport, heard: AudioSceneReport) -> WorldSoundReport {
     for voice in &mut report.voices {
       if let Some(emitter) = heard.emitters.iter().find(|emitter| emitter.id == voice.id) {

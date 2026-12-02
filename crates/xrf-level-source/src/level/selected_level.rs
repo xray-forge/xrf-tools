@@ -8,30 +8,24 @@ use xrf_visual::SectorOutline;
 
 use crate::level::{LevelSource, LevelSunDescription, SelectedLevelDescription};
 
-/// The level a viewer has open as the open read it: what names it, and the `level` bundle every part reads, which a
-/// later call reads without opening it again.
-///
-/// What is read from other files, such as its map, geometry, surfaces, spawn, collision form or environment, is kept as
-/// its session snapshot's parts by the part type that reads it (`crate::parts`), rather than here, so a change
-/// to one of them moves that part and not the level.
+/// Open level: its address and `level` bundle, reused by later reads. Data from other files is kept as session parts
+/// (`crate::parts`), so a change to one of them updates only that part.
 pub struct SelectedLevel {
   pub source: LevelSource,
-  /// The roots the level was opened in, kept so a later read searches what the open searched.
+  /// Roots the level was opened in, reused by later reads.
   pub roots: XrayRoots,
-  /// The rules the game's configs are resolved with, as the open was asked to read them.
+  /// Config resolution rules requested at open.
   pub dialect: Arc<dyn LtxDialect>,
-  /// The engine the game's configs are read as, where the engines read them differently, and what decided it.
+  /// Engine the configs are read as, and what decided it.
   pub engine: XrayEngineResolution,
   pub level: LevelFile,
   pub visuals: LevelVisualsChunk,
-  /// What each sector is and where, taken at open from what the visuals declare, so a viewer can decide what to
-  /// stream before reading any geometry.
+  /// Sector outlines from the visuals, so a viewer can plan streaming before reading geometry.
   pub outlines: Vec<SectorOutline>,
 }
 
 impl SelectedLevel {
-  /// What the viewer is shown of the open level itself, its root, which reads nothing: each part it shows beside it has
-  /// a query of its own.
+  /// Describes the open level root without reading anything; its parts have their own queries.
   pub fn describe(&self) -> SelectedLevelDescription {
     let level: &LevelFile = &self.level;
 
@@ -52,7 +46,7 @@ impl SelectedLevel {
     }
   }
 
-  /// The sectors the level names, which is what the outlines were taken from.
+  /// Returns the level's sectors, the source of the outlines.
   pub fn get_sectors(&self) -> &[LevelSector] {
     self.level.get_sectors()
   }

@@ -5,9 +5,8 @@ use log::Level;
 use crate::line::log_layout::LogLayout;
 use crate::read::log_record_head::LogRecordHead;
 
-/// One record read back from a log file: its first line and every further line, where it lies in the file, and its
-/// parts. Shown (`Display`), it reads as it was written, a record whose further lines ran past
-/// [`Self::MOST_LINES`] ending in how many were left out.
+/// Record read back from a log file: its lines, file span and parts. `Display` writes it as logged, with a count of
+/// lines past [`Self::MOST_LINES`].
 #[derive(Clone, Debug)]
 pub struct LogRecord {
   start: u64,
@@ -15,20 +14,20 @@ pub struct LogRecord {
   timestamp: String,
   level: Level,
   target: String,
-  /// The message, its further lines without their indent.
+  /// Message with continuation lines unindented.
   text: String,
-  /// The record's lines as written.
+  /// Record lines as written.
   written: String,
   lines: usize,
-  /// The further lines past `MOST_LINES`, left out.
+  /// Number of lines cut past `MOST_LINES`.
   cut: usize,
 }
 
 impl LogRecord {
-  /// How many lines a record keeps: a backtrace's few hundred fit, a dump of thousands is cut.
+  /// Maximum lines kept per record; backtraces fit, large dumps are cut.
   pub const MOST_LINES: usize = 400;
 
-  /// The record `head` begins, its first line `line` lying from `start` to `end` in the file.
+  /// Creates the record `head` starts, its first line spanning `start` to `end`.
   pub(crate) fn new(head: &LogRecordHead<'_>, start: u64, end: u64, line: &str) -> Self {
     Self {
       start,
@@ -43,7 +42,7 @@ impl LogRecord {
     }
   }
 
-  /// Adds `line`, a further line of the record ending at `end` in the file.
+  /// Adds a continuation `line` ending at `end`.
   pub(crate) fn push_line(&mut self, line: &str, end: u64) {
     self.end = end;
 
@@ -60,37 +59,37 @@ impl LogRecord {
     self.lines += 1;
   }
 
-  /// Where its first line starts in the file.
+  /// Returns the byte offset of the first line.
   pub fn get_start(&self) -> u64 {
     self.start
   }
 
-  /// Where the line after its last starts in the file.
+  /// Returns the byte offset after the last line.
   pub fn get_end(&self) -> u64 {
     self.end
   }
 
-  /// When it was logged, as its line stamps it.
+  /// Returns the logged timestamp.
   pub fn get_timestamp(&self) -> &str {
     &self.timestamp
   }
 
-  /// The level it was logged at.
+  /// Returns the level.
   pub fn get_level(&self) -> Level {
     self.level
   }
 
-  /// Its target, the module path that logged it unless named.
+  /// Returns the target, the logging module path unless named.
   pub fn get_target(&self) -> &str {
     &self.target
   }
 
-  /// Its message, every line of it, without the indent its further lines are written with.
+  /// Returns the full message, continuation lines unindented.
   pub fn get_text(&self) -> &str {
     &self.text
   }
 
-  /// How many lines it shows, the note of lines left out included.
+  /// Returns the number of shown lines, including the cut note.
   pub fn count_lines(&self) -> usize {
     self.lines + usize::from(self.cut > 0)
   }

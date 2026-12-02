@@ -30,8 +30,7 @@ pub struct LightDescription {
   pub animator_scale: f32,
   /// Whether it casts shadows, which also has it fade and drop out with distance as the engine's shadowed lights do.
   pub is_shadowed: bool,
-  /// What gives it, with what only that source has: a lamp, the level file, a zone with its motion and sphere, a
-  /// campfire, or an artefact hidden or not.
+  /// Light source with its source-specific data.
   pub source: LightSource,
   /// What its owner sets of its shafts; None for a light whose owner never does (the level file's own lights, a zone's
   /// idle light that does not ask for them), which even Monolith's forcing leaves without.

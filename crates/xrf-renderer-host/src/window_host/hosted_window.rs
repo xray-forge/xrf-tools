@@ -15,22 +15,20 @@ use xrf_renderer::raw_window_handle::RawWindowHandle;
 #[cfg(windows)]
 use crate::window_host::window_host_builder::WindowHostBuilder;
 
-/// A window viewports are drawn into, owned for as long as the render thread may present into it: the safe way to host
-/// a window this process owns, where `WindowHostBuilder` takes the caller's word for a window it only names.
-///
-/// Drop it on the window's own thread once `RenderQueue::wait_handled` answered the detach of every viewport drawn into
-/// it: it drops the window there. Dropped while a host of it is still held, it leaks the window instead, and logs so.
+/// Owned window viewports draw into, kept alive while the render thread may present into it. Drop it on the window's
+/// thread after `RenderQueue::wait_handled` confirms every viewport detached; dropping it while a host is held leaks
+/// the window and logs.
 pub struct HostedWindow<W: HasWindowHandle> {
   window: ManuallyDrop<W>,
   host: Arc<dyn RenderWindowHost>,
 }
 
 impl<W: HasWindowHandle> HostedWindow<W> {
-  /// Holds `window`, reading its native handle once: a window's handle stays the same for its life.
+  /// Wraps `window`, reading its native handle once.
   ///
   /// # Errors
   ///
-  /// Returns why the window cannot be drawn in: its handle is unavailable, or of a platform no host is made for here.
+  /// Returns why the window cannot be drawn in: its handle is unavailable or its platform unsupported.
   pub fn new(window: W) -> Result<Self, String> {
     let host: Arc<dyn RenderWindowHost> = Self::create_host(&window)?;
 
@@ -40,7 +38,7 @@ impl<W: HasWindowHandle> HostedWindow<W> {
     })
   }
 
-  /// The host to attach this window's viewports with.
+  /// Returns the host to attach this window's viewports with.
   pub fn get_host(&self) -> Arc<dyn RenderWindowHost> {
     Arc::clone(&self.host)
   }

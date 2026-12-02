@@ -11,12 +11,11 @@ use crate::level::SelectedLevel;
 use crate::parts::{LevelSpawnPart, LevelSpawnVisualsPart, LevelTextureReference, PackedLevelLights};
 use crate::report::LevelReport;
 
-/// What a change event calls what a level's lights were read from when it goes stale.
+/// Change event name of the lights part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_LIGHTS_PART: &str = "lights";
 
-/// What a level's lights were read from, those its spawned objects carry and its own: the colour animations and the
-/// projectors' textures with the parts they ask for; the renderer holds the lights themselves.
+/// Inputs of a level's own and spawned lights: colour animations and projector textures; the renderer holds the lights.
 pub struct LevelLightsPart;
 
 impl SessionPart for LevelLightsPart {
@@ -28,9 +27,8 @@ impl SessionPart for LevelLightsPart {
 }
 
 impl LevelLightsPart {
-  /// Collects the open level's lights, what they are read from recorded as its lights part. Where its spawn cannot be
-  /// read the level keeps its own lights alone, and without configs its zones light nothing and its lamps keep their
-  /// spawned flags.
+  /// Collects the open level's lights, recording their inputs. Without a readable spawn only the level's own lights
+  /// remain; without configs zones are unlit and lamps keep their spawn flags.
   pub(crate) fn pack(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
@@ -41,7 +39,7 @@ impl LevelLightsPart {
       .record_read::<Self, _>(search, |search| Self::pack_recorded(current, search, sections))
   }
 
-  /// The lights packed, every read through `search`.
+  /// Packs the lights, reading everything through `search`.
   fn pack_recorded(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,

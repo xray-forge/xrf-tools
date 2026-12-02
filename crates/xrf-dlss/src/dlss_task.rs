@@ -59,7 +59,7 @@ impl DlssTask {
     self.is_launched
   }
 
-  /// Whether its start ended, so `get` answers without waiting.
+  /// Returns whether the start finished, so `get` does not wait.
   pub fn is_started(&self) -> bool {
     self.started.get().is_some()
       || self

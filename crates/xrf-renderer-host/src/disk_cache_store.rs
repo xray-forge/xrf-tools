@@ -1,17 +1,16 @@
 use xrf_cache::{AppCache, AppCacheStore};
 use xrf_renderer::RenderCacheStore;
 
-/// The renderer's cache as one client of an application's caches, which mark what it reads used and tidy what it stops
-/// reading.
+/// Renderer cache as a client of the application caches, which track use and tidy unused entries.
 pub struct DiskCacheStore {
   store: AppCacheStore,
 }
 
 impl DiskCacheStore {
-  /// The client's name, its folder within the caches: every host keeps the driver's compiled pipelines under it.
+  /// Client name and folder for the driver's compiled pipelines.
   pub const CLIENT: &'static str = "renderer";
 
-  /// The renderer's cache within `cache`.
+  /// Creates the renderer cache within `cache`.
   pub fn new(cache: &AppCache) -> Self {
     Self {
       store: cache.get_store(Self::CLIENT),

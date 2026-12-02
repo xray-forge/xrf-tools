@@ -3,8 +3,8 @@ use xrf_audio_scene::AudioBus;
 
 use crate::control::server::audio_gains::AudioGains;
 
-/// How loud each category plays under the master, each from 0 (silent) to 1 (as recorded), linear as a media element's
-/// volume is: what a host keeps between runs and turns into the mixer's gains.
+/// Linear volume per category under the master, from 0 (silent) to 1 (as recorded). Hosts persist it and turn it into
+/// mixer gains.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -12,11 +12,11 @@ pub struct AudioVolumes {
   pub master: f32,
   /// A level's music tracks.
   pub music: f32,
-  /// Static sounds, the weather's ambient channels, rain, thunder and ambient effects.
+  /// Static sounds, weather ambience, rain, thunder and ambient effects.
   pub ambience: f32,
-  /// Sounds at the world's objects: anomalies and campfires.
+  /// Sounds of world objects, such as anomalies and campfires.
   pub world: f32,
-  /// Sounds a tool previews, such as an archived sound.
+  /// Tool previews, such as an archived sound.
   pub previews: f32,
 }
 
@@ -30,7 +30,7 @@ impl AudioVolumes {
     }
   }
 
-  /// The mixer's gains at these volumes: the master's and each bus's, as they are.
+  /// Returns the master and bus gains for these volumes.
   pub fn get_gains(&self) -> AudioGains {
     AudioGains {
       master: self.master,
@@ -38,7 +38,7 @@ impl AudioVolumes {
     }
   }
 
-  /// The volumes held to `[0, 1]`, one that is not a number at full volume.
+  /// Returns the volumes clamped to `[0, 1]`, with NaN as full volume.
   pub fn clamp(&self) -> Self {
     let clamp = |volume: f32| {
       if volume.is_finite() {
@@ -59,7 +59,7 @@ impl AudioVolumes {
 }
 
 impl Default for AudioVolumes {
-  /// Every volume full, as the mixer starts, so a host that sets none hears what it heard before.
+  /// Every volume full, as the mixer starts.
   fn default() -> Self {
     Self {
       master: 1.0,

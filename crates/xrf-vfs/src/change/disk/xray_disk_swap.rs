@@ -21,14 +21,12 @@ pub(crate) struct XrayDiskSwap {
 }
 
 impl XrayDiskSwap {
-  /// Stages `content` beside `target`, creating the directories above it, or takes the file its writer staged there;
-  /// for `None`, marks `target` to be deleted.
+  /// Stages `content` beside `target`, creating parent directories, or takes the writer's staged file; `None` marks
+  /// `target` for deletion. Dropping the swap removes what it staged.
   ///
   /// # Errors
   ///
-  /// Returns an error when a directory or the staged file cannot be created, written or synced, or when a staged write
-  /// was spent by an earlier commit or stands beside another file. What was staged before, the directories made for it
-  /// and a staged write taken here are removed when the swap is dropped.
+  /// Returns an error when staging fails, or a staged write was already spent or sits beside another file.
   pub(crate) fn stage(&mut self, target: PathBuf, content: Option<&XrayWriteContent>) -> XrfResult<()> {
     let staged: Option<StagedFile> = match content {
       Some(XrayWriteContent::Bytes(bytes)) => {
@@ -91,7 +89,7 @@ impl XrayDiskSwap {
     Ok(())
   }
 
-  /// The file a writer staged for `target`, taken out of its transaction so no other commit publishes it.
+  /// Takes the file a writer staged for `target` out of its transaction, so no other commit publishes it.
   fn take_staged(target: &Path, slot: &Mutex<Option<StagedFile>>) -> XrfResult<StagedFile> {
     // A panicked commit leaves the slot whole: it holds the staged file or nothing.
     let staged: StagedFile = slot

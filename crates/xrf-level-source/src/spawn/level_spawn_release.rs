@@ -9,23 +9,22 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::report::LevelReport;
 
-/// Why a new game releases a spawned object before the actor first stands on its level, as Anomaly's
-/// `game_setup.script` does: the config and section naming it.
+/// Reason a new game releases a spawned object before the actor first enters its level, as Anomaly's
+/// `game_setup.script` does.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LevelSpawnRelease {
-  /// `configs/plugins/new_game_setup.ltx`, `[remove_objects]`: removed outright.
+  /// Removed outright by `[remove_objects]` in `configs/plugins/new_game_setup.ltx`.
   RemoveObjects,
-  /// `configs/items/settings/dynamic_item_spawn.ltx`, `[replace_items]`: replaced by an item the script places, which
-  /// the viewer does not place.
+  /// Replaced by a script-placed item via `[replace_items]` in `configs/items/settings/dynamic_item_spawn.ltx`; the
+  /// viewer does not place the replacement.
   ReplaceItems,
 }
 
 impl LevelSpawnRelease {
-  /// The configs listing the objects a new game releases, below `configs` as `game_setup.script` names them to
-  /// `ini_file`, and the section of each holding their names: the objects it removes outright, and the items it
-  /// replaces with ones of its own.
+  /// Release configs below `configs`, as `game_setup.script` passes them to `ini_file`, with the section listing names
+  /// and the release reason.
   const RELEASES: [(&'static str, &'static str, Self); 2] = [
     ("plugins\\new_game_setup.ltx", "remove_objects", Self::RemoveObjects),
     (
@@ -35,11 +34,8 @@ impl LevelSpawnRelease {
     ),
   ];
 
-  /// The spawned objects a new game releases by name, and why; none of a list the game does not have, or cannot be
-  /// read. Anomaly's `game_setup.script` takes them off the levels before the actor first stands on one, so a level
-  /// viewer marks them and draws them only when asked.
-  ///
-  /// Each list is resolved under `project`'s dialect, as `ini_file` reads it, so a DLTX `mod_` file changing it counts.
+  /// Reads the spawned objects a new game releases by name, with reasons; missing or unreadable lists are skipped.
+  /// Lists resolve under `project`'s dialect, so DLTX `mod_` files count.
   pub fn read_new_game(project: &LtxProject) -> HashMap<String, Self> {
     let mut released: HashMap<String, Self> = HashMap::new();
 
@@ -57,8 +53,8 @@ impl LevelSpawnRelease {
     released
   }
 
-  /// Why a new game releases `object`, by its name among `released`; none for one it keeps. Anomaly's
-  /// `game_setup.script` replaces no inventory box's item: a box only goes when it is removed outright.
+  /// Returns why a new game releases `object`, by its name in `released`. Inventory box items are never replaced, only
+  /// removed outright.
   pub fn find(released: &HashMap<String, Self>, object: &AlifeObject) -> Option<Self> {
     released
       .get(&object.header.name)
@@ -66,7 +62,7 @@ impl LevelSpawnRelease {
       .filter(|release| *release != Self::ReplaceItems || object.clsid != ClsId::SInvBox)
   }
 
-  /// The names one section of a config lists, as keys; none where the section is missing.
+  /// Lists the keys of `section` in `ltx`; empty when the section is missing.
   pub fn list_released(ltx: &Ltx, section: &str) -> Vec<String> {
     ltx
       .section(section)
@@ -74,7 +70,7 @@ impl LevelSpawnRelease {
       .unwrap_or_default()
   }
 
-  /// The names one list holds once the dialect has applied what patches it; none where the game has no such list.
+  /// Reads one list's names after dialect patches; empty when the game lacks the list.
   fn read_released(project: &LtxProject, file: &str, section: &str) -> XrfResult<Vec<String>> {
     let path: XrayLogicalPath = project.config_path(file)?;
 

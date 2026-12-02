@@ -18,9 +18,8 @@ pub struct ArchiveFileDescriptor {
   pub crc: u32,
   /// Whether the entry names a directory rather than a file with bytes.
   pub is_directory: bool,
-  /// Entry name within its project, which is where the engine registers it
-  /// ([`crate::ArchiveDescriptor::join_entry_name`]): its path below gamedata, as nearly every entry's is, or its path
-  /// behind `$fs_root$\` elsewhere. A volume mounted at gamedata itself names each entry as authored.
+  /// Entry name within its project ([`crate::ArchiveDescriptor::join_entry_name`]): its path below gamedata, or behind
+  /// `$fs_root$\` when outside it.
   #[cfg_attr(feature = "typescript-bindings", specta(type = String))]
   pub name: Arc<str>,
   /// Byte offset of the payload inside its volume.
@@ -55,7 +54,7 @@ impl ArchiveFileDescriptor {
     self
   }
 
-  /// The same entry, named as the volume holding it names its entries.
+  /// Returns the entry renamed by its volume's `naming`.
   pub(crate) fn named_by(mut self, naming: &ArchiveEntryNaming) -> Self {
     // Shared with the authored name where the volume mounts at gamedata itself, which is nearly every entry.
     match naming.name(&self.authored_name) {
@@ -107,7 +106,7 @@ mod tests {
     assert_eq!(descriptor.in_volume(3).volume, 3);
   }
 
-  /// How a volume putting `mount_prefix` before its entries names them.
+  /// Returns the naming of a volume with `mount_prefix`.
   fn naming(mount_prefix: &str) -> ArchiveEntryNaming {
     ArchiveEntryNaming::of(&ArchiveDescriptor {
       created_at: None,

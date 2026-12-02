@@ -12,12 +12,11 @@ use crate::level::{LevelConfigs, LevelSource, SelectedLevel};
 use crate::parts::{LevelSpawn, LevelSpawnPart};
 use crate::report::LevelReport;
 
-/// What a change event calls a level's sections when they go stale.
+/// Change event name of the sections part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_SECTIONS_PART: &str = "sections";
 
-/// The sections of the game's resolved `system.ltx` a level's spawned objects name, which their lights are read from:
-/// the game's configs as a level reads them.
+/// Sections of the resolved `system.ltx` the level's spawned objects name, which their lights are read from.
 pub struct LevelSectionsPart;
 
 impl SessionPart for LevelSectionsPart {
@@ -27,12 +26,12 @@ impl SessionPart for LevelSectionsPart {
 }
 
 impl LevelSectionsPart {
-  /// The sections the open level's spawned objects name and [`XrayReducedTextures::SECTION`], kept with the level:
-  /// read as it opened, or the first time anything asks where the open did not.
+  /// Returns the sections the open level's objects name plus [`XrayReducedTextures::SECTION`], read at open or on first
+  /// request.
   ///
   /// # Errors
   ///
-  /// Returns the reason the spawn or the configs cannot be read, which every later ask answers with again.
+  /// Returns the spawn or config read error, repeated on later requests.
   pub(crate) fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<Ltx>> {
     current.parts.get_or_record::<Self>(search, |search| {
       let spawn: Arc<LevelSpawn> = LevelSpawnPart::get(current, search)?;
@@ -41,21 +40,22 @@ impl LevelSectionsPart {
     })
   }
 
-  /// The open level's sections where they were read, as the open reads them; asking reads nothing.
+  /// Returns the open level's sections if already read.
   pub(crate) fn find(current: &SessionSnapshot<SelectedLevel>) -> Option<Arc<Ltx>> {
     current.parts.get::<Self>()?.ok()
   }
 
-  /// `parts` with the sections an open read from `inputs` kept as the level's.
+  /// Returns `parts` with the sections read at open from `inputs`.
   pub(crate) fn with(parts: SessionParts, sections: XrfResult<Arc<Ltx>>, inputs: XrayInputRecord) -> SessionParts {
     parts.with::<Self>(sections, inputs)
   }
 
-  /// The sections a level's spawned objects name, plus [`XrayReducedTextures::SECTION`], from the resolved configs.
+  /// Reads the sections the level's spawned objects name, plus [`XrayReducedTextures::SECTION`], from the resolved
+  /// configs.
   ///
   /// # Errors
   ///
-  /// Returns the reason the configs cannot be read.
+  /// Returns an error when the configs cannot be read.
   pub(crate) fn read(
     source: &LevelSource,
     search: &XraySearch,
@@ -68,13 +68,12 @@ impl LevelSectionsPart {
     Ok(Self::keep(source, &resolved, started.elapsed(), spawn))
   }
 
-  /// `system.ltx` with includes merged and parents resolved, in the level's dialect.
-  ///
-  /// It needs nothing of the spawn, so an open reads it beside the spawn: it is the open's longest read.
+  /// Resolves `system.ltx` with includes merged and parents resolved, in the level's dialect. It does not need the
+  /// spawn, so an open reads it in parallel as its longest read.
   ///
   /// # Errors
   ///
-  /// Returns the reason the configs cannot be read.
+  /// Returns an error when the configs cannot be read.
   pub(crate) fn resolve(
     source: &LevelSource,
     search: &XraySearch,
@@ -88,8 +87,8 @@ impl LevelSectionsPart {
     })
   }
 
-  /// Keep the sections `spawn`'s objects name, plus [`XrayReducedTextures::SECTION`], out of `resolved`; `read_in` is
-  /// how long the resolve took.
+  /// Keeps the sections `spawn`'s objects name, plus [`XrayReducedTextures::SECTION`], from `resolved`; `read_in` is
+  /// the resolve time.
   pub(crate) fn keep(
     source: &LevelSource,
     resolved: &LtxResolution,

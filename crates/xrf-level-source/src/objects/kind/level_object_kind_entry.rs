@@ -4,8 +4,7 @@ use xrf_renderer::RenderHelperIcon;
 use crate::helpers::HelperColor;
 use crate::objects::{LevelObjectGroup, LevelObjectKind};
 
-/// One kind's row of the kind table: what the Outliner, the Show popover, the helpers and the map all name, colour,
-/// picture and switch it by.
+/// Kind table row: the name, colour, icon and switches every view uses for a kind.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,26 +12,25 @@ pub struct LevelObjectKindEntry {
   pub kind: LevelObjectKind,
   pub group: LevelObjectGroup,
   pub label: &'static str,
-  /// Its helpers' colour, `#rrggbb` in sRGB.
+  /// Helper colour, `#rrggbb` sRGB.
   pub color: &'static str,
-  /// The icon its objects' helpers draw where they stand, for a kind whose objects have no shape of their own.
+  /// Icon drawn at objects that have no shape of their own.
   pub icon: Option<RenderHelperIcon>,
-  /// Metres from the camera past which its helpers fade out.
+  /// Camera distance in metres past which helpers fade out.
   pub draw_distance: f32,
-  /// Whether its objects have a picture of their own, which the Visible switch shows or hides.
+  /// Whether objects have their own picture, toggled by the Visible switch.
   pub is_drawn: bool,
-  /// Whether its helpers are drawn until the viewer is told otherwise.
+  /// Whether helpers are drawn by default.
   pub is_helped_by_default: bool,
 }
 
 impl LevelObjectKindEntry {
-  /// The colour as sRGB floats from 0 to 1, a channel not written as two hex digits read as zero.
+  /// Returns the colour as sRGB floats in `0..=1`; invalid channels read as zero.
   pub fn get_rgb(&self) -> [f32; 3] {
     HelperColor::parse_rgb(self.color)
   }
 
-  /// What every spawned visual's row shares, its own kind, label and colour aside: drawn as its model, its helper off
-  /// until asked.
+  /// Shared row of spawned visuals: drawn as a model, helper off by default.
   const SPAWNED: Self = Self {
     kind: LevelObjectKind::Props,
     group: LevelObjectGroup::Spawned,
@@ -44,8 +42,7 @@ impl LevelObjectKindEntry {
     is_helped_by_default: false,
   };
 
-  /// What every character's row shares, its own kind, label, colour and icon aside: no picture, its icon off until
-  /// asked.
+  /// Shared row of characters: no picture, icon off by default.
   const CHARACTER: Self = Self {
     kind: LevelObjectKind::Actor,
     group: LevelObjectGroup::Characters,
@@ -57,8 +54,7 @@ impl LevelObjectKindEntry {
     is_helped_by_default: false,
   };
 
-  /// What every logic volume's row shares, its own kind, label, colour and draw distance aside: no picture, its outline
-  /// drawn once helpers are.
+  /// Shared row of logic volumes: no picture, outline drawn with helpers.
   const VOLUME: Self = Self {
     kind: LevelObjectKind::SmartTerrains,
     group: LevelObjectGroup::Volumes,
@@ -70,8 +66,7 @@ impl LevelObjectKindEntry {
     is_helped_by_default: true,
   };
 
-  /// What every placement's row shares, its own kind, label, colour and icon aside: no picture, its helper off until
-  /// asked.
+  /// Shared row of placements: no picture, helper off by default.
   const PLACEMENT: Self = Self {
     kind: LevelObjectKind::StaticParticles,
     group: LevelObjectGroup::Placements,
@@ -84,9 +79,7 @@ impl LevelObjectKindEntry {
   };
 }
 
-/// Every kind of level object, in the order `LevelObjectKind` declares them: smart terrains orange, restrictors blue,
-/// anomalies red, level changers green, patrols yellow and graph points pale grey as the map has drawn them, the
-/// spawned visuals teal, characters magenta, smart covers cyan, placements muted violet and cyan, lights warm white.
+/// Every level object kind, in `LevelObjectKind` order.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   LevelObjectKindEntry {
@@ -262,8 +255,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   },
 ];
 
-/// The helper kind bit, after the kind table's, that switches the sound emitter helpers: each static and zone sound's
-/// spheres at its minimum and maximum distance.
+/// Helper kind bit, after the kind table's, toggling sound emitter spheres at minimum and maximum distance.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const LEVEL_SOUND_EMITTERS_HELPER_KIND: u32 = LEVEL_OBJECT_KINDS.len() as u32;
 

@@ -3,8 +3,7 @@ use std::{fmt, thread};
 
 use crate::panic::log_backtrace::LogBacktrace;
 
-/// A panic as its log record says it: the thread, the place, the message, and the backtrace of the code that panicked,
-/// so a log read after a crash names where and how without the console a release build lacks.
+/// Panic as logged: thread, location, message and backtrace of the panicking code.
 #[derive(Clone, Debug)]
 pub struct LogPanic {
   thread: String,
@@ -14,10 +13,10 @@ pub struct LogPanic {
 }
 
 impl LogPanic {
-  /// What a panic's record starts with, so a reader of the log finds it.
+  /// Prefix of a panic record.
   pub const PREFIX: &'static str = "Panicked on thread ";
 
-  /// The panic `info` describes, on the calling thread, its backtrace captured (`LogBacktrace::capture`).
+  /// Captures the panic `info` on the calling thread, with its backtrace.
   pub fn capture(info: &PanicHookInfo<'_>) -> Self {
     // std drops a thread's handle only after its local data, so a panic in a local value's drop still reads the name.
     // todo: read the name through a call that cannot panic once std has one: code a foreign library runs at a

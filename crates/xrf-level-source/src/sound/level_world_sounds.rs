@@ -11,14 +11,14 @@ use crate::level::{LevelConfigs, SelectedLevel};
 use crate::objects::LevelObjectsDescription;
 use crate::sound::{LevelSoundEmitters, LevelSoundFiles, LevelSoundFilesPart};
 
-/// A level's weather-independent sounds for the world (`CLevelSoundManager::Load`, `CCustomZone::Load`): its emitters
-/// (`LevelSoundEmitters`) and the music tracks its `game.ltx` section names by `music_tracks`.
+/// Level sounds independent of weather (`CLevelSoundManager::Load`, `CCustomZone::Load`): emitters and the
+/// `music_tracks` its `game.ltx` section names.
 pub(crate) struct LevelWorldSounds;
 
 impl LevelWorldSounds {
   const GAME: &'static str = "game.ltx";
 
-  /// Read the level's sounds; emitters are unnamed when the object listing cannot be read.
+  /// Reads the level's sounds; emitters are unnamed when the object listing is unreadable.
   ///
   /// # Errors
   ///
@@ -42,7 +42,7 @@ impl LevelWorldSounds {
     })
   }
 
-  /// The level's music tracks in config order; none without `game.ltx` or a `music_tracks` section.
+  /// Reads the level's music tracks in config order; empty without `game.ltx` or a `music_tracks` section.
   fn read_music(
     level: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
@@ -80,8 +80,8 @@ impl LevelWorldSounds {
     )
   }
 
-  /// `SMusicTrack::Load`: `from_hour, to_hour, volume, pause_from_s, pause_to_s` as [`Self::scan_track`] reads them;
-  /// a pause with equal ends widens by one second.
+  /// Reads a track as `SMusicTrack::Load` does: `from_hour, to_hour, volume, pause_from_s, pause_to_s` via
+  /// [`Self::scan_track`]. A pause with equal ends widens by one second.
   fn read_track(track: &str, parameters: &str, files: &LevelSoundFiles<'_>) -> WorldMusicTrack {
     let ([from_hour, to_hour], volume, mut pause) = Self::scan_track(parameters);
 
@@ -103,10 +103,9 @@ impl LevelWorldSounds {
     }
   }
 
-  /// A track's hours, volume and pause seconds as `sscanf(params, "%d,%d,%f,%d,%d", ...)` stores them: in turn until a
-  /// value or the comma after it does not scan, each the longest number its conversion takes (`12abc` is 12), every
-  /// later one keeping its default of 0, or 1 for the volume. Only spaces before a number are skipped, so `1 ,2` stops
-  /// at the space.
+  /// Scans a track's hours, volume and pause seconds as `sscanf(params, "%d,%d,%f,%d,%d", ...)` does. Scanning stops at
+  /// the first value or comma that fails, leaving later values at their defaults (0, or 1 for volume); only leading
+  /// spaces are skipped.
   pub(crate) fn scan_track(parameters: &str) -> ([i64; 2], f32, [i64; 2]) {
     let mut hours: [i64; 2] = [0, 0];
     let mut volume: f32 = 1.0;
@@ -118,7 +117,7 @@ impl LevelWorldSounds {
     (hours, volume, pause)
   }
 
-  /// Stores each value of `parameters` in turn, none once one does not scan.
+  /// Stores each value of `parameters` in turn, stopping at the first that fails to scan.
   fn scan_values(parameters: &str, hours: &mut [i64; 2], volume: &mut f32, pause: &mut [i64; 2]) -> Option<()> {
     let mut rest: &str;
 
@@ -131,7 +130,7 @@ impl LevelWorldSounds {
     Some(())
   }
 
-  /// `%d`: spaces skipped, a sign, then digits, at least one; a number past `i64` saturates.
+  /// Scans `%d`: leading spaces, a sign, then at least one digit; values past `i64` saturate.
   fn scan_integer(text: &str) -> Option<(i64, &str)> {
     let text: &str = text.trim_start();
     let signed: usize = usize::from(text.starts_with(['+', '-']));
@@ -149,8 +148,8 @@ impl LevelWorldSounds {
     Some((value, rest))
   }
 
-  /// `%f`: spaces skipped, a sign, digits with at most one point and at least one digit, then an exponent where digits
-  /// follow its `e`; or `inf`, `infinity` or `nan` in any case.
+  /// Scans `%f`: leading spaces, a sign, digits with at most one point, and an optional exponent; or `inf`, `infinity`
+  /// or `nan` in any case.
   fn scan_float(text: &str) -> Option<(f32, &str)> {
     let text: &str = text.trim_start();
     let bytes: &[u8] = text.as_bytes();

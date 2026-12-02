@@ -15,7 +15,7 @@ use crate::specific_character::SpecificCharacter;
 
 const PREFIX: &str = r"configs\gameplay";
 
-/// A shared part as Anomaly writes one under `gameplay\profiles`, carrying class, community, rank and reputation.
+/// Shared part as Anomaly writes it under `gameplay\profiles`.
 const STALKER_PART: &str = "<class>sim_default_stalker_0</class>\r\n<community>Stalker</community>\r\n<rank min=\"500\" \
                             max=\"3000\" />\r\n<reputation min=\"-500\" max=\"600\" />\r\n";
 
@@ -41,7 +41,7 @@ const PROFILES: &str = r#"<xml>
 </xml>
 "#;
 
-/// Lay out a gameplay folder with the shared stalker part beside the given files, and return its root.
+/// Lays out a gameplay folder with the shared part and `files`, and returns its root.
 fn lay_out(name: &str, files: &[(&str, &str)]) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("character/{name}"))?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
@@ -65,7 +65,7 @@ fn open(root: &Path) -> XrfResult<XraySearch> {
     .open()
 }
 
-/// Lay out a gameplay folder and read the listed files from it, under a root of its own since tests run in parallel.
+/// Lays out a gameplay folder under its own root and reads the listed files from it.
 fn read_listed(
   name: &str,
   files: &[(&str, &str)],

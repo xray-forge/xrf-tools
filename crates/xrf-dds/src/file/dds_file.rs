@@ -250,7 +250,7 @@ impl DdsFile {
     Ok(bytes)
   }
 
-  /// Writes the whole file, header and payload, into `out` as it goes, for a writer that stages it without a copy.
+  /// Streams the whole file, header and payload, into `out`.
   ///
   /// # Errors
   ///

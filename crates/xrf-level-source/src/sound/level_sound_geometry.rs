@@ -12,9 +12,8 @@ use crate::level::SelectedLevel;
 use crate::parts::LevelCollisionPart;
 use crate::report::LevelReport;
 
-/// The geometry a shown level's sound travels through: its collision triangles, each with its game material's
-/// acoustics (`SGameMtl::MtlAcoustics`, or the engine's predefined set by name), read on the audio simulation's thread
-/// when it asks. Passable faces, such as bushes, let sound through and are left out.
+/// Geometry sound travels through: collision triangles with their material acoustics (`SGameMtl::MtlAcoustics` or the
+/// engine's named set), read on the audio simulation thread. Passable faces such as bushes are left out.
 pub(crate) struct LevelSoundGeometry {
   level: Arc<SessionSnapshot<SelectedLevel>>,
   host: Arc<XrayVfsHost>,
@@ -25,7 +24,7 @@ impl LevelSoundGeometry {
     Self { level, host }
   }
 
-  /// The game materials by id; empty when the library cannot be read, so every face takes the default.
+  /// Reads game materials by id; empty when the library is unreadable, so faces use the default.
   fn read_materials(search: &XraySearch) -> HashMap<u16, GameMtlMaterial> {
     match search
       .read(GameMtlFile::FILE_NAME)

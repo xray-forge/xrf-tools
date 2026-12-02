@@ -1,6 +1,5 @@
-//! Volumes of one set mounted under different entry points: the engine registers each entry under its own volume's
-//! entry point, so two volumes holding the same authored name there hold two files, not a base and its patch, and an
-//! entry registered outside gamedata is one no lookup reaches.
+//! Volumes of one set under different entry points. The engine registers each entry under its volume's entry point, so
+//! the same authored name in two volumes is two files, and an entry outside gamedata is unreachable.
 
 use std::fs;
 use std::path::PathBuf;
@@ -18,7 +17,7 @@ use crate::unpack::{ArchiveUnpackResult, ArchiveUnpacker};
 const CONFIGS: &[u8] = b"[configs]\n";
 const SCRIPTS: &[u8] = b"[scripts]\n";
 
-/// Pack `files` into a volume of their own under `entry_point`, beside the set's other volumes, and return it.
+/// Packs `files` into their own volume under `entry_point` and returns it.
 fn pack_at(scope: &str, name: &str, entry_point: &str, files: &[(&str, &[u8])]) -> PathBuf {
   pack_volume(&format!("entry_points/{scope}"), name, files, |config| {
     config.volume_settings.header =
@@ -26,7 +25,7 @@ fn pack_at(scope: &str, name: &str, entry_point: &str, files: &[(&str, &[u8])]) 
   })
 }
 
-/// One volume's files registered outside gamedata, as a search reports them.
+/// Volume files registered outside gamedata, as a search reports them.
 fn outside(volume: PathBuf, count: usize, directories: &[&str]) -> XrayOutsideEntries {
   XrayOutsideEntries {
     volume,

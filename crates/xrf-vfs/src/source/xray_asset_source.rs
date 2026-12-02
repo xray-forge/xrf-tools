@@ -126,7 +126,7 @@ pub trait XrayAssetSource: Debug + Send + Sync {
     &[]
   }
 
-  /// Files this source holds that the engine registers outside the gamedata directory, per volume.
+  /// Returns per volume the files registered outside the gamedata directory.
   fn list_outside(&self) -> &[XrayOutsideEntries] {
     &[]
   }

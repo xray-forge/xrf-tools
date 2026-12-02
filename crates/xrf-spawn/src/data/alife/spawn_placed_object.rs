@@ -1,10 +1,9 @@
 use crate::data::alife::alife_object::AlifeObject;
 
-/// An object of a spawn and the level it stands on.
+/// Spawn object with its level.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpawnPlacedObject {
   pub object: AlifeObject,
-  /// The id of the graph level its game vertex stands on (`GraphLevel::id`), none for an object with no game vertex or
-  /// one the graph does not hold.
+  /// Graph level id of its game vertex (`GraphLevel::id`); `None` without a game vertex or when the graph lacks it.
   pub level: Option<u8>,
 }

@@ -24,7 +24,7 @@ impl FsgameFile {
   /// Alias for the installation directory that anchors resolved paths.
   pub const ROOT_ALIAS: &'static str = "$fs_root$";
 
-  /// Alias for the gamedata directory, which every logical path is relative to.
+  /// Alias of the gamedata directory, the base of every logical path.
   pub const DATA_ALIAS: &'static str = "$game_data$";
 
   /// The fsgame file a directory declares an installation with, if it holds one.
@@ -147,8 +147,7 @@ impl FsgameFile {
     None
   }
 
-  /// Where this installation keeps its gamedata under `$fs_root$`, or the engine's default where it declares no
-  /// `$game_data$`.
+  /// Returns the gamedata location under `$fs_root$`, or the engine default without a `$game_data$` declaration.
   pub fn find_data_root(&self) -> ArchiveDataRoot {
     let Some(data) = self.resolve(Self::DATA_ALIAS) else {
       return ArchiveDataRoot::default();
@@ -158,11 +157,8 @@ impl FsgameFile {
       .map_or_else(ArchiveDataRoot::outside, |directory| ArchiveDataRoot::at(&directory))
   }
 
-  /// `path` relative to `root`, directories compared without case, as backslash-separated directories; `None` where it
-  /// does not lie below `root` or names a `.` or `..`.
-  ///
-  /// Both are split as text on either separator: `Path::components` drops a `.` inside a path wherever `\` separates,
-  /// while the engine keeps it in the joined text, so no lookup reaches what registers below such a path.
+  /// Returns `path` relative to `root` as backslash directories, compared without case; `None` when outside `root` or
+  /// containing `.` or `..`. Paths split as text, since `Path::components` drops `.` that the engine keeps.
   fn find_directory_below(root: &Path, path: &Path) -> Option<String> {
     let root: Cow<'_, str> = root.to_string_lossy();
     let path: Cow<'_, str> = path.to_string_lossy();

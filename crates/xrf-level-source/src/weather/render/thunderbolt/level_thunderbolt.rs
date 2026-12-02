@@ -1,12 +1,12 @@
 use crate::weather::render::LevelThunderboltGradient;
 
-/// A `thunderbolts.ltx` section as `SThunderboltDesc` loads it.
+/// `thunderbolts.ltx` section as `SThunderboltDesc` loads it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelThunderbolt {
   pub name: String,
-  /// Its `lightning_model`, by index among the bolts' models; none where the model does not read.
+  /// `lightning_model` index among bolt models; `None` when unreadable.
   pub model: Option<u32>,
-  /// Its `color_anim`, by index among the bolts' animators; none where `lanims.xr` has no such animation.
+  /// `color_anim` index among bolt animators; `None` when `lanims.xr` lacks it.
   pub color: Option<u32>,
   pub top: LevelThunderboltGradient,
   pub center: LevelThunderboltGradient,

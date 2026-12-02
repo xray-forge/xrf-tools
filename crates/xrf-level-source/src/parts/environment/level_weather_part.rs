@@ -3,12 +3,12 @@ use xrf_vfs::XraySearch;
 
 use crate::level::SelectedLevel;
 
-/// What a change event calls what a level's weather plays with beyond its environment when it goes stale.
+/// Change event name of the weather part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_WEATHER_PART: &str = "weather";
 
-/// What a level's weather plays with beyond the environment's configs: `level.env_mod`, the rain's and the bolts'
-/// models and animations, and the textures its cycles name; whoever read them holds what was read.
+/// Weather inputs beyond the environment configs: `level.env_mod`, rain and thunderbolt models and animations, and
+/// cycle textures. Readers hold the read data.
 pub struct LevelWeatherPart;
 
 impl SessionPart for LevelWeatherPart {
@@ -20,10 +20,10 @@ impl SessionPart for LevelWeatherPart {
 }
 
 impl LevelWeatherPart {
-  /// The level's local weather overrides.
+  /// Level-local weather overrides file.
   pub(crate) const ENV_MOD_FILE: &'static str = "level.env_mod";
 
-  /// Runs `read` of what the open level's weather plays with through a search recording into its weather part.
+  /// Runs `read` through a search recording into the open level's weather part.
   pub fn record<T>(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,

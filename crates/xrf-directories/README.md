@@ -1,21 +1,20 @@
 # xrf-directories
 
-Where a native application keeps its own files: `appdata` beside its executable when that directory accepts files, as
-a portable install keeps everything together and X-Ray keeps its own `appdata`, else its own local data directory.
-The desktop app and the game both resolve their folders through it.
+Resolves where a native application keeps its own files: `appdata` beside the executable when that directory is
+writable, as in a portable install, otherwise the system's local data directory. The desktop app and the game both
+use it.
 
 ## Use
 
-- `DataDirectories::for_identifier(identifier)` takes the application's local data directory from its bundle
-  identifier (`com.xrf.tools`, `com.xrf.game`), so the folders are known before anything else runs; `new(local_data)`
-  names one directly.
-- `get_app_data_directories()` lists where the application's own files may go, best first, and
-  `get_logs_directories()` the `logs` folder in each, which applications sharing an `appdata` share.
-- `get_writable_executable_directory()` decides once a run whether the executable's directory accepts files, by
-  writing and removing a probe of the process's own, so every caller addresses the same folders.
+- `DataDirectories::for_identifier(identifier)` takes the local data directory from the bundle identifier
+  (`com.xrf.tools`, `com.xrf.game`), so folders are known before anything else runs. `new(local_data)` sets it
+  directly.
+- `get_app_data_directories()` lists candidate data directories, best first. `get_logs_directories()` lists the `logs`
+  folder in each; applications sharing an `appdata` share it.
+- `get_writable_executable_directory()` checks once per run whether the executable's directory is writable, by writing
+  and removing a probe file, so every caller gets the same answer.
 
-What an application keeps in those folders (its preferences, settings, caches, saved files) is the application's own
-to name.
+Each application decides what it stores in these folders.
 
 ## Checks
 

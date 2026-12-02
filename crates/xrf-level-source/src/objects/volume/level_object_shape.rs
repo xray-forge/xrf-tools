@@ -4,7 +4,7 @@ use xrf_spawn::Shape;
 
 use crate::objects::LevelObject;
 
-/// One shape of a logic volume in its object's own space, renderer space: what `CCF_Shape` tests against.
+/// Logic volume shape in renderer space relative to its object, as `CCF_Shape` tests it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -13,7 +13,7 @@ pub enum LevelObjectShape {
     center: Vector3d,
     radius: f32,
   },
-  /// The unit cube about the origin taken through `axes` and moved to `center`.
+  /// Unit cube transformed by `axes` and moved to `center`.
   Box {
     axes: [Vector3d; 3],
     center: Vector3d,
@@ -21,8 +21,8 @@ pub enum LevelObjectShape {
 }
 
 impl From<&Shape> for LevelObjectShape {
-  /// The spawn's shape, engine space, mirrored as the object's transform is: the unit cube is symmetric, so a box keeps
-  /// its corners with each axis mirrored.
+  /// Converts an engine-space spawn shape, mirrored as the object transform is; the symmetric unit cube keeps its
+  /// corners.
   fn from(shape: &Shape) -> Self {
     match shape {
       Shape::Sphere(sphere) => Self::Sphere {

@@ -35,31 +35,30 @@ use crate::sound::{
 };
 use crate::weather::LevelWorldWeather;
 
-/// A level's shader table as it is drawn, and the textures its surfaces bind.
+/// Drawn shader table and the textures its surfaces bind.
 struct DrawnSurfaces {
   surfaces: Arc<Vec<XraySurfaceDescriptor>>,
   textures: Arc<Vec<LevelTextureReference>>,
 }
 
-/// The open level as the world plays it and the native renderer draws it: sectors packed when its loader asks, textures
-/// read from the roots the level was opened in. How its session parts feed the scene is `LevelRenderParts`'.
+/// Open level for the world and native renderer: sectors packed on loader request, textures read from the open's roots.
+/// `LevelRenderParts` maps its session parts to the scene.
 pub struct LevelRenderSource {
   level: Arc<SessionSnapshot<SelectedLevel>>,
   host: Arc<XrayVfsHost>,
-  /// How the level's shader table is drawn, as its surfaces part holds it for the snapshot drawn.
+  /// Shader table surfaces of the drawn snapshot.
   surfaces: Arc<Vec<XraySurfaceDescriptor>>,
-  /// Where each texture reference the level's surfaces bind resolved to at open, each projector its lights name once
-  /// they are read, and anything else once asked for, as the weather's skies are; shared by the session's next
-  /// sources, which keep its resolutions, a texture's file come since being loaded afresh by the texture watcher.
+  /// Texture resolutions: surface textures at open, light projectors once read, others on request. Shared by the
+  /// session's later sources.
   textures: Arc<TextureResolver>,
-  /// The textures the game loads a step coarser at the same texture quality, out of the sections read as it opened.
+  /// Textures the game loads one step coarser, from the sections read at open.
   reduced: XrayReducedTextures,
   audio: LevelAudio,
 }
 
 impl LevelRenderSource {
-  /// What the viewer draws a level surface with, which is what a pack is worth carrying: the tangent frame too, whose
-  /// fourth bytes are the low bytes of the base coordinate, and the vertex colour water is lit by.
+  /// Vertex attributes a level surface is drawn with, including the tangent frame, whose fourth bytes hold the base
+  /// coordinate's low bytes, and water's vertex colour.
   const DRAWN_ATTRIBUTES: SectorAttributes = SectorAttributes {
     binormals: true,
     colors: true,
@@ -69,7 +68,7 @@ impl LevelRenderSource {
     uvs: true,
   };
 
-  /// A source drawing `level` with its parts' surfaces and textures, playing its sound through `audio`.
+  /// Creates a source drawing `level` with its parts' surfaces and textures, playing sound through `audio`.
   pub fn new(level: Arc<SessionSnapshot<SelectedLevel>>, host: Arc<XrayVfsHost>, audio: LevelAudio) -> Self {
     let DrawnSurfaces { surfaces, textures } = Self::find_surfaces(&level, &host);
     let resolver: TextureResolver = TextureResolver::new(
@@ -88,8 +87,8 @@ impl LevelRenderSource {
     }
   }
 
-  /// The level's surfaces and their textures as its parts hold them, resolved where a commit let them go; none where
-  /// its roots cannot be searched, which draws every surface flat.
+  /// Returns the level's surfaces and textures from its parts, resolving any a commit dropped; empty when the roots
+  /// cannot be searched, which draws surfaces flat.
   fn find_surfaces(level: &SessionSnapshot<SelectedLevel>, host: &XrayVfsHost) -> DrawnSurfaces {
     if let (Some(surfaces), Some(textures)) = (LevelSurfacesPart::find(level), LevelTexturesPart::find(level)) {
       return DrawnSurfaces { surfaces, textures };
@@ -111,8 +110,7 @@ impl LevelRenderSource {
     }
   }
 
-  /// The textures the sections the level holds already reduce, so no texture load waits on the configs; none where
-  /// they are not read, or could not be.
+  /// Returns the reduced textures from already-held sections, so texture loads never wait on configs.
   fn find_reduced(level: &SessionSnapshot<SelectedLevel>) -> Option<XrayReducedTextures> {
     LevelSectionsPart::find(level)
       .as_ref()
@@ -120,8 +118,8 @@ impl LevelRenderSource {
       .map(|section| XrayReducedTextures::new(section.iter().map(|(key, _)| key)))
   }
 
-  /// The same level drawn from `next`, a later snapshot of its session sharing its value and its surfaces, with the
-  /// textures resolved so far, and the reduced ones known until `next` holds sections of its own.
+  /// Returns a source drawing `next`, a later snapshot sharing value and surfaces, keeping resolved and reduced
+  /// textures until `next` has its own sections.
   pub fn follow(&self, next: Arc<SessionSnapshot<SelectedLevel>>) -> Self {
     Self {
       reduced: Self::find_reduced(&next).unwrap_or_else(|| self.reduced.clone()),
@@ -133,23 +131,23 @@ impl LevelRenderSource {
     }
   }
 
-  /// The snapshot it draws.
+  /// Returns the drawn snapshot.
   pub fn get_level(&self) -> &Arc<SessionSnapshot<SelectedLevel>> {
     &self.level
   }
 
-  /// Whether it reads its textures through the same resolver as `other`, as a source following another does.
+  /// Returns whether it shares `other`'s texture resolver, as a following source does.
   #[cfg(any(test, feature = "fixtures"))]
   pub fn shares_textures_with(&self, other: &Self) -> bool {
     Arc::ptr_eq(&self.textures, &other.textures)
   }
 
-  /// A search over the roots the level opened with, which every read the renderer asks for goes through.
+  /// Returns a search over the open's roots for renderer reads.
   fn search(&self) -> XrfResult<XraySearch> {
     self.host.search(&self.level.roots)
   }
 
-  /// The sections a level's spawned objects name, none where its spawn or the configs cannot be read.
+  /// Reads the sections the level's spawned objects name; `None` when spawn or configs are unreadable.
   fn read_sections(level: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> Option<Arc<Ltx>> {
     LevelSectionsPart::get(level, search)
       .inspect_err(LevelReport::missing_sections)
@@ -194,8 +192,7 @@ impl RenderLevelSource for LevelRenderSource {
 }
 
 impl WorldLevelSource for LevelRenderSource {
-  /// The level's session: every source of one opening shares a scene, its next snapshots' included, and a level opened
-  /// again streams afresh.
+  /// Returns the session scene key: all sources of one opening share a scene, and reopening restreams it.
   fn get_scene_key(&self) -> Option<String> {
     Some(LevelRenderParts::format_scene_key(self.level.session_id))
   }
@@ -275,7 +272,7 @@ impl WorldLevelSource for LevelRenderSource {
     Ok(spawn.get_render(Self::read_sections(&self.level, &search).as_deref()))
   }
 
-  /// The level objects' helpers, the sound emitters' spheres among them.
+  /// Reads the level object helpers, sound emitter spheres included.
   fn read_helpers(&self) -> XrfResult<RenderLevelHelpers> {
     let search: XraySearch = self.search()?;
     // The objects the page lists, in its order: each helper is named by its object's place among them.
@@ -311,7 +308,7 @@ impl WorldLevelSource for LevelRenderSource {
     }))
   }
 
-  /// The level's hemi estimator, apart from its particles; its failure is reported where the estimator is built.
+  /// Returns the level's hemi estimator; failures are reported where it is built.
   fn read_hemi(&self) -> Option<Arc<HemiEstimator>> {
     let search: XraySearch = self
       .search()
@@ -340,8 +337,8 @@ impl WorldLevelSource for LevelRenderSource {
     }
   }
 
-  /// A scene on the audio's control thread, its sounds read from the roots the level opened in and shaped by its
-  /// collision form.
+  /// Opens a sound scene on the audio control thread, reading sounds from the open's roots and shaped by the collision
+  /// form.
   fn open_sound(&self) -> Option<Box<dyn WorldSoundSink>> {
     let assets: Arc<dyn AudioAssetSource> = Arc::new(LevelSoundAssets::new(
       Arc::clone(&self.host),

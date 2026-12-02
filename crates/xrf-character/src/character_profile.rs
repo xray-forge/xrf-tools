@@ -3,10 +3,8 @@ use xrf_xml::XmlElementSpan;
 use crate::character_range::CharacterRange;
 use crate::character_text::CharacterText;
 
-/// An NPC profile: the specific character an NPC is spawned as, or the class, rank and reputation one is picked by.
-///
-/// Read the way `CCharacterInfo::load_shared` reads one. A pinned character makes the rest irrelevant, and the engine
-/// reads them only for a profile pinning none.
+/// NPC profile: a pinned specific character, or the class, rank and reputation to pick one by. Read as
+/// `CCharacterInfo::load_shared` does.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CharacterProfile {
   id: String,
@@ -18,7 +16,7 @@ pub struct CharacterProfile {
 }
 
 impl CharacterProfile {
-  /// The element a profile list declares each profile with.
+  /// Element declaring each profile.
   pub(crate) const ELEMENT: &'static str = "character";
   const ID_ATTRIBUTE: &'static str = "id";
   const SPECIFIC_CHARACTER_ELEMENT: &'static str = "specific_character";
@@ -26,8 +24,7 @@ impl CharacterProfile {
   const RANK_ELEMENT: &'static str = "rank";
   const REPUTATION_ELEMENT: &'static str = "reputation";
 
-  /// Read one profile `character` of the file at a logical path, or `None` for one with no id or an empty one, which
-  /// the engine skips.
+  /// Reads one profile `character` element; `None` for a missing or empty id, which the engine skips.
   pub(crate) fn read(element: &XmlElementSpan, logical_path: &str) -> Option<Self> {
     let id: &str = element.attribute(Self::ID_ATTRIBUTE).filter(|id| !id.is_empty())?;
 
@@ -41,32 +38,32 @@ impl CharacterProfile {
     })
   }
 
-  /// The id `profile_name()` answers for an NPC spawned with this profile.
+  /// Returns the id `profile_name()` reports for an NPC of this profile.
   pub fn get_id(&self) -> &str {
     &self.id
   }
 
-  /// The logical path of the file declaring the profile.
+  /// Returns the logical path of the declaring file.
   pub fn get_logical_path(&self) -> &str {
     &self.logical_path
   }
 
-  /// The character every NPC of this profile is, when the profile pins one.
+  /// Returns the pinned character, if any.
   pub fn get_specific_character(&self) -> Option<&str> {
     self.specific_character.as_deref()
   }
 
-  /// The class a character is picked from otherwise. `None` admits every character a profile may pick.
+  /// Returns the class to pick a character from; `None` admits any.
   pub fn get_class(&self) -> Option<&str> {
     self.class.as_deref()
   }
 
-  /// The rank a picked character's has to lie near, drawn once from a range. `None` admits any rank.
+  /// Returns the rank range a picked character must be near; `None` admits any.
   pub fn get_rank(&self) -> Option<CharacterRange> {
     self.rank
   }
 
-  /// The reputation a picked character's has to lie near, drawn once from a range. `None` admits any reputation.
+  /// Returns the reputation range a picked character must be near; `None` admits any.
   pub fn get_reputation(&self) -> Option<CharacterRange> {
     self.reputation
   }

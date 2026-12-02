@@ -8,7 +8,7 @@ use crate::tail::log_entry::LogEntry;
 use crate::tail::log_watch::LogWatch;
 use crate::tail::log_watches::LogWatches;
 
-/// Counts the wakes it is asked for.
+/// Waker counting its wakes.
 #[derive(Default)]
 struct CountingWake(AtomicUsize);
 
@@ -22,7 +22,7 @@ impl Wake for CountingWake {
   }
 }
 
-/// Shows `watches` a record of `target` saying `message`, as the logger shows it each record it takes.
+/// Shows `watches` a record of `target` saying `message`.
 fn see(watches: &LogWatches, target: &str, message: &str) {
   watches.see(
     &Record::builder()

@@ -4,33 +4,28 @@ use crate::read::log_line_read::LogLineRead;
 use crate::read::log_record::LogRecord;
 use crate::read::log_record_head::LogRecordHead;
 
-/// The records of a log file read from a place in it, in order, each its first line and every further line: a reader of
-/// a log keeps or drops a record whole. It holds one record at a time, a line held to [`Self::LONGEST_LINE`], so a log
-/// of any size is read in bounded memory. Lines before the first record's first line, as where a read starts within a
-/// record, are skipped. A last line not yet ended is shown, marked so, as the last of its record, and that record left
-/// for a later read, which shows it again with whatever was written since: a game that died mid-write still shows what
-/// it wrote.
+/// Records of a log file read from an offset, each whole, in bounded memory ([`Self::LONGEST_LINE`]). Lines before the
+/// first record are skipped. An unended last line is shown marked, and its record is read again later with what was
+/// written since.
 pub struct LogRecords<R: BufRead> {
   reader: R,
-  /// Where the next byte read lies in the file.
+  /// Byte offset of the next read.
   offset: u64,
-  /// Where a later read starts: the line after the last whole line read, or the start of a record whose last line is
-  /// not ended.
+  /// Offset a later read starts at: after the last whole line, or at the start of a record with an unended line.
   end: u64,
-  /// The record read last, until a line shows it ended.
+  /// Last record read, held until a following line ends it.
   pending: Option<LogRecord>,
   line: Vec<u8>,
 }
 
 impl<R: BufRead> LogRecords<R> {
-  /// How much of a line is kept: a record's first line and its further lines are rarely past a few hundred bytes, and
-  /// a line past this is a dump nobody reads whole.
+  /// Maximum bytes kept per line; longer lines are cut.
   pub const LONGEST_LINE: usize = 16 * 1024;
 
-  /// What a line the file ends within is shown with.
+  /// Marker appended to a line the file ends within.
   pub const NOT_ENDED: &'static str = " [line not ended yet]";
 
-  /// The records `reader` reads, its first byte lying at `offset` in the file.
+  /// Creates records over `reader`, whose first byte is at `offset`.
   pub fn new(reader: R, offset: u64) -> Self {
     Self {
       reader,
@@ -41,18 +36,17 @@ impl<R: BufRead> LogRecords<R> {
     }
   }
 
-  /// Where a later read starts: past every record answered once the records are read out, so it answers only records
-  /// logged after, but before a record whose last line was not ended, so it answers that one again whole.
+  /// Returns the offset a later read starts at: past every returned record, or at a record whose last line was unended.
   pub fn get_end(&self) -> u64 {
     self.end
   }
 
-  /// The next line, its line ending left off and its text past [`Self::LONGEST_LINE`] cut; one the file ends within
-  /// marked [`Self::NOT_ENDED`]; none at the end of the file.
+  /// Reads the next line without its ending, cut at [`Self::LONGEST_LINE`] and marked [`Self::NOT_ENDED`] when the file
+  /// ends within it; `None` at end of file.
   ///
   /// # Errors
   ///
-  /// Returns why the file could not be read.
+  /// Returns the read error.
   fn read_line(&mut self) -> io::Result<Option<LogLineRead>> {
     let start: u64 = self.offset;
     let mut length: usize = 0;
@@ -103,7 +97,7 @@ impl<R: BufRead> LogRecords<R> {
 impl<R: BufRead> Iterator for LogRecords<R> {
   type Item = LogRecord;
 
-  /// The next record; a file that fails to read ends the records there.
+  /// Returns the next record; a read failure ends the records.
   fn next(&mut self) -> Option<LogRecord> {
     loop {
       let Ok(Some(line)) = self.read_line() else {

@@ -6,22 +6,22 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_material::XrayTextureScope;
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayRootProbe, XraySearch};
 
-/// Where a compiled level is read from.
+/// Location a compiled level is read from.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LevelSource {
-  /// A compiled level directory on disk, named by its filesystem path.
+  /// Compiled level directory on disk.
   Directory { path: String },
-  /// A level of the mounted roots, named by its engine identity.
+  /// Level in the mounted roots, by engine identity.
   Asset { logical_path: String },
 }
 
 impl LevelSource {
-  /// The directory every installation keeps its levels under.
+  /// Directory installations keep levels under.
   pub const LEVELS_DIRECTORY: &'static str = "levels";
 
-  /// The address as given, a path or an engine identity, for messages and the log.
+  /// Returns the address as given, for messages and logs.
   pub fn get_label(&self) -> &str {
     match self {
       Self::Directory { path } => path,
@@ -37,8 +37,7 @@ impl LevelSource {
     }
   }
 
-  /// The level's engine identity: the directory its own files are addressed under, for a directory the path its
-  /// implied root gives it, which its files are read by, else `levels\<name>`.
+  /// Returns the level's engine identity: for a directory, the path its implied root gives; otherwise `levels\<name>`.
   pub fn get_logical_directory(&self) -> Option<XrayLogicalPath> {
     match self {
       Self::Asset { logical_path } => XrayLogicalPath::new(logical_path).ok(),
@@ -55,47 +54,46 @@ impl LevelSource {
     }
   }
 
-  /// Where its surfaces' textures and descriptors are read: beside the level, which the engine mounts as `$level$`,
-  /// then the shared tree; the shared tree alone for a level with no engine identity.
+  /// Returns where surface textures are read: beside the level (`$level$`), then the shared tree; only the shared tree
+  /// without an engine identity.
   pub fn get_texture_scope(&self) -> XrayTextureScope {
     self
       .get_logical_directory()
       .map_or_else(XrayTextureScope::shared, XrayTextureScope::of_level)
   }
 
-  /// The level's name, the last component of its engine identity, which the game graph knows it by.
+  /// Returns the level name, the last component of its engine identity, as the game graph knows it.
   pub fn get_name(&self) -> Option<String> {
     self.get_logical_directory().map(|path| path.file_name().to_owned())
   }
 
-  /// The level's name, for a read that finds the level's share of a game-wide file by it, as the spawn and its graph.
+  /// Returns the level name for reading its share of game-wide files, such as the spawn.
   ///
   /// # Errors
   ///
-  /// Returns that the level has no engine identity to take a name from.
+  /// Returns an error when the level has no engine identity.
   pub fn require_name(&self) -> XrfResult<String> {
     self.get_name().ok_or_else(|| {
       XrfError::new_not_found_error(format!("Level {} has no name the game knows it by", self.get_label()))
     })
   }
 
-  /// One of the level's files, from disk or out of the mounted roots.
+  /// Reads a level file from disk or the mounted roots.
   ///
   /// # Errors
   ///
-  /// Returns why the file was refused or could not be read, or that the level has none.
+  /// Returns an error when the file is refused, unreadable or missing.
   pub fn read_file(&self, search: &XraySearch, file: &str) -> XrfResult<Vec<u8>> {
     self
       .read_optional_file(search, file)?
       .ok_or_else(|| XrfError::new_not_found_error(format!("Level '{}' has no '{file}'", self.get_label())))
   }
 
-  /// One of the level's files through `search`, or `None` where the level has none: only a file that is not there, not
-  /// one that cannot be read.
+  /// Reads a level file through `search`; `None` only when it is missing.
   ///
   /// # Errors
   ///
-  /// Returns why the file was refused or could not be read.
+  /// Returns an error when the file is refused or unreadable.
   pub fn read_optional_file(&self, search: &XraySearch, file: &str) -> XrfResult<Option<Vec<u8>>> {
     let logical_path: XrayLogicalPath = self.to_file_logical_path(file)?;
     let found: Option<XrayAsset> = search
@@ -108,14 +106,13 @@ impl LevelSource {
       .map_err(|error| XrfError::new_read_error(format!("Failed to read level file '{logical_path}': {error}")))
   }
 
-  /// A level file's engine identity, which the search reads it by: a level opened as a directory is read by the logical
-  /// path its implied root gives it, which the open's roots, centred on it, search first, so its reads are recorded as
-  /// an archived level's are.
+  /// Returns a level file's engine identity. A directory level uses its implied root's logical path, so its reads are
+  /// recorded like an archived level's.
   ///
   /// # Errors
   ///
-  /// Returns why the file was refused: a name that would leave the level's directory (a root, a drive, `.` or `..`, as
-  /// a spawn's motion names can be written), or a directory under no root a search would mount.
+  /// Returns an error for names that leave the level directory (a root, a drive, `.` or `..`) or a directory under no
+  /// mountable root.
   pub fn to_file_logical_path(&self, file: &str) -> XrfResult<XrayLogicalPath> {
     let directory: XrayLogicalPath = match self {
       Self::Asset { logical_path } => XrayLogicalPath::new(logical_path)
@@ -140,7 +137,7 @@ impl LevelSource {
     })
   }
 
-  /// The error of one of its files that was read but could not be taken for what it holds.
+  /// Creates the error for a level file that was read but could not be parsed.
   pub fn create_read_error(&self, file: &str, error: &impl Display) -> XrfError {
     XrfError::new_read_error(format!(
       "Failed to read '{file}' of level '{}': {error}",

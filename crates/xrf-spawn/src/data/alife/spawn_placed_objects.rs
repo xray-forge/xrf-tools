@@ -2,13 +2,12 @@ use crate::data::alife::spawn_placed_object::SpawnPlacedObject;
 use crate::data::alife::spawn_skipped_object::SpawnSkippedObject;
 use crate::data::graph::graph_level::GraphLevel;
 
-/// Every object a spawn places, on every level, each with the level it stands on, and what of the spawn could not be
-/// read: what a new game is built from.
+/// All objects a spawn places, with their levels and the objects that failed to read. A new game is built from it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpawnPlacedObjects {
-  /// The game graph's levels, which the objects' level ids name.
+  /// Game graph levels the object level ids refer to.
   pub levels: Vec<GraphLevel>,
-  /// The objects read, in the spawn's order.
+  /// Objects read, in spawn order.
   pub objects: Vec<SpawnPlacedObject>,
   /// Objects the spawn declares.
   pub total: u32,

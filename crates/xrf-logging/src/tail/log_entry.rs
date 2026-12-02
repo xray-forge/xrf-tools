@@ -1,7 +1,6 @@
 use log::Level;
 
-/// One record a tail kept: its level, its target (the module that logged it, as `xrf_game::session::game_session`) and
-/// its message, as the record's arguments write it.
+/// Record kept by a tail: level, target module and message.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LogEntry {
   pub level: Level,

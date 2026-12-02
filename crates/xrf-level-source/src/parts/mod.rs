@@ -1,9 +1,6 @@
-//! What an open level reads beside its own bundle, each kept as a part of its session with what it was read from, so a
-//! change to that moves the part and not the level. One part type to a file, owning how its value is read and kept,
-//! its value beside it: read from the level's own files (`level`), from the game's spawn and what it names (`spawn`),
-//! for what the renderer draws beside the sectors (`drawn`), from the game's environment (`environment`), and from the
-//! game's console defaults (`console`). Code names a part by its type's `SessionPart::NAME`; each file's `LEVEL_*_PART`
-//! constant is that name as the generated bindings carry it.
+//! Data an open level reads beside its bundle, each kept as a session part with its inputs, so a change updates only
+//! that part. Parts are grouped by source: `level`, `spawn`, `drawn`, `environment` and `console`. Each `LEVEL_*_PART`
+//! constant is its part's `SessionPart::NAME` for the generated bindings.
 
 mod console;
 mod drawn;

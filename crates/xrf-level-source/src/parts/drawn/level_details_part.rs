@@ -12,12 +12,12 @@ use crate::level::{LevelSource, SelectedLevel};
 use crate::parts::{LevelCollisionPart, LevelTextureReference, PackedLevelDetails};
 use crate::report::LevelReport;
 
-/// What a change event calls what a level's grass was read from when it goes stale.
+/// Change event name of the grass part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_DETAILS_PART: &str = "details";
 
-/// What a level's grass was read from: `level.details`, the collision form it is planted onto, the game materials and
-/// the shaders and textures that dress it; the renderer holds the grass itself.
+/// Inputs of a level's grass: `level.details`, its collision form, game materials, shaders and textures; the renderer
+/// holds the grass.
 pub struct LevelDetailsPart;
 
 impl SessionPart for LevelDetailsPart {
@@ -29,12 +29,11 @@ impl SessionPart for LevelDetailsPart {
 }
 
 impl LevelDetailsPart {
-  /// Packs the open level's grass, what it is read from recorded as its details part, or answers `None` for a level
-  /// with no detail library.
+  /// Packs the open level's grass, recording its inputs; `None` without a detail library.
   ///
   /// # Errors
   ///
-  /// Returns why the detail library or the collision form it is planted onto cannot be read.
+  /// Returns an error when the detail library or collision form cannot be read.
   pub(crate) fn pack(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
@@ -44,7 +43,7 @@ impl LevelDetailsPart {
       .record_read::<Self, _>(search, |search| Self::pack_recorded(&current.source, search))
   }
 
-  /// The grass packed, every read through `search`.
+  /// Packs the grass, reading everything through `search`.
   fn pack_recorded(source: &LevelSource, search: &XraySearch) -> XrfResult<Option<PackedLevelDetails>> {
     let Some(details) = source.read_optional_file(search, LevelDetailsFile::FILE_NAME)? else {
       return Ok(None);
@@ -81,8 +80,8 @@ impl LevelDetailsPart {
     }))
   }
 
-  /// The ids of the game materials a planting falls through, none where the library cannot be read: the engine would
-  /// have refused to load the level at all without one.
+  /// Returns the ids of game materials grass falls through; empty when the library is unreadable, which the engine
+  /// would refuse anyway.
   fn read_passable_materials(search: &XraySearch) -> HashSet<u16> {
     let materials: GameMtlFile = match search
       .read(GameMtlFile::FILE_NAME)

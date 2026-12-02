@@ -13,10 +13,8 @@ use crate::character_listed_files::CharacterListedFiles;
 use crate::character_profile::CharacterProfile;
 use crate::specific_character::SpecificCharacter;
 
-/// The specific characters and profiles a game tree declares, each kept by id in the order its file was read.
-///
-/// Built by reading character files into it, each read answering what it found wrong; a file that does not read
-/// declares nothing and the rest still read.
+/// Specific characters and profiles a game tree declares, by id in file read order. An unreadable file declares nothing
+/// and the rest still read.
 #[derive(Debug, Default)]
 pub struct Characters {
   characters: OrderedMap<String, SpecificCharacter>,
@@ -24,10 +22,8 @@ pub struct Characters {
 }
 
 impl Characters {
-  /// Read exactly the files `system.ltx` lists under a prefix, characters then profiles, each in list order, as the
-  /// engine's id index does.
-  ///
-  /// A listed file the tree does not hold, or one that does not read, becomes a finding.
+  /// Reads exactly the files `system.ltx` lists under `prefix`, characters then profiles, in list order. A missing or
+  /// unreadable file becomes a finding.
   pub fn read_listed(
     &mut self,
     search: &XraySearch,
@@ -77,8 +73,8 @@ impl Characters {
     findings
   }
 
-  /// Read one character file of a kind with its includes spliced in, `#include` lines resolved against the search, and
-  /// answer what it found wrong: the file not reading, or ids declared again.
+  /// Reads one character file of `kind` with its includes spliced in, and returns findings for read failures and
+  /// repeated ids.
   pub fn read_file(
     &mut self,
     search: &XraySearch,
@@ -91,7 +87,7 @@ impl Characters {
     }
   }
 
-  /// The finding a file that does not open or parse becomes.
+  /// Returns the finding for a file that failed to open or parse.
   fn find_unreadable(logical_path: &str, error: &XrfError) -> CharacterFinding {
     CharacterFinding {
       kind: CharacterFindingKind::Unreadable,
@@ -100,8 +96,8 @@ impl Characters {
     }
   }
 
-  /// Read one character file of a kind from its bytes, as `read_file` does once it has them, each `#include` read by
-  /// `read_include` from its logical path; `logical_path` names the file in what it declares and in findings.
+  /// Reads one character file of `kind` from its bytes, with `read_include` reading each `#include`; `logical_path`
+  /// names the file in declarations and findings.
   pub fn read_bytes(
     &mut self,
     logical_path: &str,
@@ -148,7 +144,7 @@ impl Characters {
     }
   }
 
-  /// Keep the first declaration of an id, as the engine's id index does, and answer a finding for any other.
+  /// Keeps the first declaration of an id, as the engine does, and returns a finding for repeats.
   fn insert<T>(
     map: &mut OrderedMap<String, T>,
     label: &str,
@@ -173,30 +169,28 @@ impl Characters {
     }
   }
 
-  /// Specific characters by id, in the order their files were read, which is the engine's character index order.
+  /// Returns specific characters by id in file read order, the engine's index order.
   pub fn get_characters(&self) -> &OrderedMap<String, SpecificCharacter> {
     &self.characters
   }
 
-  /// Profiles by id, in the order their files were read.
+  /// Returns profiles by id in file read order.
   pub fn get_profiles(&self) -> &OrderedMap<String, CharacterProfile> {
     &self.profiles
   }
 
-  /// The specific character declared with an id, the first declaration where there are several.
+  /// Returns the first specific character declared with `id`.
   pub fn find_character(&self, id: &str) -> Option<&SpecificCharacter> {
     self.characters.get(id)
   }
 
-  /// The profile declared with an id, the first declaration where there are several.
+  /// Returns the first profile declared with `id`.
   pub fn find_profile(&self, id: &str) -> Option<&CharacterProfile> {
     self.profiles.get(id)
   }
 
-  /// The characters an NPC of a profile can be: the pinned one, or every character the profile may pick by class.
-  ///
-  /// The engine picks one of the candidates at spawn and narrows them by rank, reputation and the characters already in
-  /// use first when it can, so this answers every character the NPC may be.
+  /// Returns every character an NPC of `profile` may be: the pinned one, or every character of its class. The engine
+  /// narrows these at spawn by rank, reputation and characters in use.
   pub fn resolve_profile(&self, profile: &CharacterProfile) -> Vec<&SpecificCharacter> {
     if let Some(id) = profile.get_specific_character() {
       return self.characters.get(id).into_iter().collect();
@@ -214,11 +208,8 @@ impl Characters {
       .collect()
   }
 
-  /// Whether an NPC of a profile can be spawned at all, as `CSE_ALifeTraderAbstract::specific_character` decides.
-  ///
-  /// A pinned character has to be declared. A profile picking by class falls back to a `team_default` character of the
-  /// class when rank, reputation and characters already in use rule the others out, and the engine asserts on a class
-  /// without one, so at least one has to be there whether or not the fallback is ever taken.
+  /// Returns whether an NPC of `profile` can spawn (`CSE_ALifeTraderAbstract::specific_character`). A pinned character
+  /// must exist; a class profile needs a `team_default` character of its class, or the engine asserts.
   pub fn is_profile_resolvable(&self, profile: &CharacterProfile) -> bool {
     if profile.get_specific_character().is_some() {
       return !self.resolve_profile(profile).is_empty();

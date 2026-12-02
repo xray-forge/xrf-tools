@@ -1,24 +1,23 @@
 use serde::Serialize;
 use xrf_spawn::{AlifeObject, AlifeObjectAbstract};
 
-/// What the viewer shows of one spawned object beyond where it stands: what the game knows it by and what it carries.
+/// Spawned object data the viewer shows beyond position: ids and custom data.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSpawnObjectDetails {
-  /// Its ALife id in the spawn.
+  /// ALife id in the spawn.
   pub id: u16,
-  /// The game graph vertex it stands at, which places it among the levels; none for an object without the abstract
-  /// part that carries it.
+  /// Game graph vertex, which places it among levels; `None` without an abstract part.
   pub game_vertex_id: Option<u16>,
-  /// The level graph vertex it stands at, which places it on the level's AI map; none where it has none.
+  /// Level graph vertex on the AI map, if any.
   pub level_vertex_id: Option<u32>,
-  /// Its `custom_data`, the logic and settings a script reads, empty where it has none.
+  /// Script `custom_data`; empty when absent.
   pub custom_data: String,
 }
 
 impl LevelSpawnObjectDetails {
-  /// What `object` carries, its vertices none where it has no abstract part rather than the engine's invalid values.
+  /// Reads `object`'s details, with vertices `None` rather than engine invalid values when it has no abstract part.
   pub fn of(object: &AlifeObject) -> Self {
     let base: Option<&AlifeObjectAbstract> = object.inherited.get_abstract();
 

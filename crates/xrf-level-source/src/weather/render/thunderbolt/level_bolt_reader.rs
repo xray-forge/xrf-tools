@@ -9,7 +9,7 @@ use crate::report::LevelReport;
 use crate::weather::LevelWeatherSource;
 use crate::weather::render::{LevelThunderbolt, LevelThunderboltGradient, LevelThunderboltModel, LevelWeatherModel};
 
-/// Reads bolts, adding each model and colour animation once however many bolts name it, a missing one looked for once.
+/// Reads bolts, adding each model and colour animation once and looking up missing ones once.
 pub(super) struct LevelBoltReader<'s, 'a> {
   source: &'s LevelWeatherSource<'a>,
   resolver: XraySurfaceResolver,
@@ -20,7 +20,7 @@ pub(super) struct LevelBoltReader<'s, 'a> {
   animator_indices: HashMap<String, Option<u32>>,
 }
 
-/// The keys one of a bolt's two gradients is written under.
+/// Keys of one of a bolt's two gradients.
 #[derive(Clone, Copy)]
 struct GradientKeys {
   opacity: ThunderboltKey,
@@ -30,7 +30,7 @@ struct GradientKeys {
 }
 
 impl<'s, 'a> LevelBoltReader<'s, 'a> {
-  /// The keys a bolt's top gradient is written under.
+  /// Top gradient keys.
   const TOP_KEYS: GradientKeys = GradientKeys {
     opacity: ThunderboltKey::GradientTopOpacity,
     radius: ThunderboltKey::GradientTopRadius,
@@ -38,7 +38,7 @@ impl<'s, 'a> LevelBoltReader<'s, 'a> {
     texture: ThunderboltKey::GradientTopTexture,
   };
 
-  /// The keys a bolt's centre gradient is written under.
+  /// Centre gradient keys.
   const CENTER_KEYS: GradientKeys = GradientKeys {
     opacity: ThunderboltKey::GradientCenterOpacity,
     radius: ThunderboltKey::GradientCenterRadius,
@@ -46,7 +46,7 @@ impl<'s, 'a> LevelBoltReader<'s, 'a> {
     texture: ThunderboltKey::GradientCenterTexture,
   };
 
-  /// A reader over the level's weather source, its colour animations read once.
+  /// Opens a reader over the level's weather source, reading colour animations once.
   pub(super) fn open(source: &'s LevelWeatherSource<'a>) -> Self {
     Self {
       animations: source
@@ -64,7 +64,7 @@ impl<'s, 'a> LevelBoltReader<'s, 'a> {
     }
   }
 
-  /// One bolt as the engine loads it, its model and colour animation added once.
+  /// Reads a bolt as the engine loads it, adding its model and colour animation once.
   pub(super) fn read_bolt(&mut self, name: &str, bolt: &Thunderbolt) -> LevelThunderbolt {
     let engine = self.source.catalog.engine;
 
@@ -77,7 +77,7 @@ impl<'s, 'a> LevelBoltReader<'s, 'a> {
     }
   }
 
-  /// `CreateModel`: the model under `meshes`.
+  /// Finds the model under `meshes`, as `CreateModel` does.
   fn find_model(&mut self, name: &str) -> Option<u32> {
     if name.is_empty() {
       return None;
@@ -107,7 +107,7 @@ impl<'s, 'a> LevelBoltReader<'s, 'a> {
     found
   }
 
-  /// `LALib.FindItem`: the animation by its exact name.
+  /// Finds an animation by exact name, as `LALib.FindItem` does.
   fn find_animator(&mut self, name: &str) -> Option<u32> {
     if let Some(index) = self.animator_indices.get(name) {
       return *index;

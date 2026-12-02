@@ -8,9 +8,9 @@ with an upscaler or a ray reconstructor in place of its own upscaling.
 
 ## The `sdk` feature
 
-A build has DLSS when `sdk` is on and the target is one NGX's static library ships for: x86-64 Windows or Linux. Any
-other build keeps the same types but no device has DLSS, so code using them compiles everywhere, and a binary that turns
-the feature on builds for every target:
+A build has DLSS when `sdk` is on and the target is x86-64 Windows or Linux, the targets NGX's static library ships for.
+Other builds keep the same types without DLSS, so code using them compiles, and binaries enabling the feature build,
+for every target:
 
 - `DlssInstance` starts plain devices.
 - `request_device` always answers a `DlssTask` with no DLSS.
@@ -23,9 +23,9 @@ Building with DLSS needs NVIDIA's DLSS SDK (`DLSS_SDK`), the Vulkan headers (`VU
 (`LIBCLANG_PATH`). `cargo make fetch-sdks` places them under `.sdks/`, where `.cargo/config.toml` points those
 variables, as [DEVELOPMENT.md](../../DEVELOPMENT.md) describes.
 
-The build script binds NGX's C API with bindgen, compiles its inline helpers, links the static library, records where
-the SDK's runtime library lies, and sets the `xrf_dlss_sdk` cfg the crate's code is gated on. A target gains DLSS in
-that script's table, in the manifest's dependency on `ash`, and in what `cli/sdks/fetch.mjs` checks out for it.
+The build script binds NGX's C API with bindgen, compiles its inline helpers, links the static library, records the
+SDK runtime library's location, and sets the `xrf_dlss_sdk` cfg that gates the crate's code. Adding a target means
+updating that script's table, the manifest's `ash` dependency, and what `cli/sdks/fetch.mjs` fetches.
 
 The NGX glue is derived from dlss_wgpu (MIT OR Apache-2.0, `LICENSE-dlss_wgpu-MIT` and `LICENSE-dlss_wgpu-APACHE`).
 

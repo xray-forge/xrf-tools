@@ -1,20 +1,18 @@
-/// Philox4x64-10, the counter-based generator of Salmon et al., "Parallel random numbers: as easy as 1, 2, 3" (SC11,
-/// the Random123 library), which C++26 adopts as `std::philox4x64`: a keyed bijection from a 256-bit counter to 256
-/// random bits. The same key and counter give the same bits on every machine, thread and run, and no state is kept
-/// between calls.
+/// Philox4x64-10 counter-based generator (Random123, C++26 `std::philox4x64`): a keyed bijection from a 256-bit counter
+/// to 256 random bits. It keeps no state, so the same key and counter give the same bits everywhere.
 pub struct Philox4x64;
 
 impl Philox4x64 {
-  /// The rounds Random123 and C++26 settle on for 64-bit words.
+  /// Round count for 64-bit words, as in Random123 and C++26.
   const ROUNDS: usize = 10;
 
-  /// The round multipliers.
+  /// Round multipliers.
   const MULTIPLIERS: [u64; 2] = [0xd2e7_470e_e14c_6c93, 0xca5a_8263_9512_1157];
 
-  /// What the key grows by each round, the golden ratio's and `sqrt(3) − 1`'s bits.
+  /// Per-round key increments: the bits of the golden ratio and `sqrt(3) − 1`.
   const KEY_STEPS: [u64; 2] = [0x9e37_79b9_7f4a_7c15, 0xbb67_ae85_84ca_a73b];
 
-  /// The four random words of `counter` under `key`.
+  /// Returns the four random words of `counter` under `key`.
   pub fn generate(counter: [u64; 4], key: [u64; 2]) -> [u64; 4] {
     let mut words: [u64; 4] = counter;
     let mut key: [u64; 2] = key;
@@ -36,7 +34,7 @@ impl Philox4x64 {
     words
   }
 
-  /// The full product of `a` and `b`, its high word first.
+  /// Returns the full product of `a` and `b`, high word first.
   fn multiply(a: u64, b: u64) -> [u64; 2] {
     let product: u128 = u128::from(a) * u128::from(b);
 

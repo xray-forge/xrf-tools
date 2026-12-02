@@ -1,18 +1,17 @@
-/// Where a stream of random numbers sits, beside the seed: what it is for, for which thing, at which step. Two streams
-/// differing in any part are unrelated, so whoever draws, in whatever order and on whatever thread, draws the same.
+/// Stream address beside the seed: what the numbers decide, for which entity, at which step. Streams differing in any
+/// part are independent, so draw order and threads do not matter.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct RandomAddress {
-  /// What the numbers decide, one per kind of decision ([`RandomAddress::domain`] names one).
+  /// Kind of decision the numbers make ([`RandomAddress::domain`] names one).
   pub domain: u64,
-  /// The thing deciding: an object's id, a cell, none.
+  /// Deciding entity, such as an object id or a cell; zero for none.
   pub entity: u64,
-  /// When: a simulation's tick.
+  /// Simulation tick.
   pub step: u64,
 }
 
 impl RandomAddress {
-  /// The domain `name` stands for: its 64-bit FNV-1a hash, so a domain is named where it is used, not numbered in a
-  /// list every user must share; two names meet by chance about once in four billion pairs.
+  /// Returns the domain for `name`, its 64-bit FNV-1a hash, so domains need no shared list.
   pub const fn domain(name: &str) -> u64 {
     let bytes: &[u8] = name.as_bytes();
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;

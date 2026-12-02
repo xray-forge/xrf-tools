@@ -4,11 +4,11 @@ use xrf_renderer::{RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
 use crate::helpers::HelperLinkLines;
 use crate::objects::{LevelObject, LevelObjectId, LevelObjectKindEntry, LevelObjectShape, LevelObjectsDescription};
 
-/// What each level object is drawn as among the helpers.
+/// Helper look of each level object.
 struct HelperLook;
 
 impl HelperLook {
-  /// What `object` is drawn as, in its own space; none for an object drawing no helper.
+  /// Returns `object`'s helper shapes in its own space; empty when it draws none.
   fn list_shapes(object: &LevelObject) -> Vec<RenderHelperShape> {
     if let (LevelObjectId::Spawn { index }, Some(spawn)) = (object.id, &object.spawn)
       && object.kind.get_entry().is_drawn
@@ -42,10 +42,8 @@ impl HelperLook {
 }
 
 impl From<&LevelObjectsDescription> for RenderLevelHelpers {
-  /// The level objects the renderer draws helpers for, each by its place among the listing's objects, switched by its
-  /// kind's place in the kind table, in its kind's colour: a drawn spawned object by its model, the volumes and the
-  /// placements covering a space by their shapes, a patrol path by its links, and what stands at a point by its kind's
-  /// icon.
+  /// Builds the helpers for the listed objects, switched by kind and drawn in the kind colour: models, volume shapes,
+  /// path links or kind icons.
   fn from(description: &LevelObjectsDescription) -> Self {
     Self {
       objects: description

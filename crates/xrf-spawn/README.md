@@ -40,8 +40,8 @@ and level counts against the chunks. The game graph is most of a set's bytes, so
 - `read_graphs_from_path` reads only the game graph (`SpawnGraphsChunk`): levels, vertices, edges, level points and
   cross tables. It parses no alife object, so it works on sets holding classes this crate cannot read.
   `SpawnGraphsChunk::get_edges` finds a vertex's edges by its stored offset, as `CGameGraph::begin` does.
-- `read_objects_from_chunks` reads every object the set places, each with the id of the graph level it stands on
-  (`SpawnPlacedObjects`, with the graph's levels), continuing past unreadable ones: what a new game is built from.
+- `read_objects_from_chunks` reads every object the set places with its graph level id (`SpawnPlacedObjects`, with the
+  graph's levels), continuing past unreadable ones. A new game is built from it.
 - `read_level_objects_from_chunks` reads the objects one level places, continuing past unreadable ones (each listed
   with its index and reason), and the level changers arriving there.
 - `read_level_graph_from_chunks` reads one level's game vertices and the patrols whose first point is on it.
@@ -57,9 +57,9 @@ and level counts against the chunks. The game graph is most of a set's bytes, so
   section vanilla Call of Pripyat's configs declare (679) as its class's payload, and every one of Clear Sky's (458)
   but two multiplayer weapons. `LevelSpawnObject::read_alife_object_by` takes the configs' classes; `all.spawn` and LTX
   imports use the table.
-- `AlifeObjectInherited::get_class` names the server class (`AlifeClass`); `get_abstract` reaches the abstract object
-  every class but a graph point inherits (game vertex, flags, story id), `get_creature` the creature a living class
-  inherits (health).
+- `AlifeObjectInherited::get_class` returns the server class (`AlifeClass`). `get_abstract` returns the abstract part
+  every class except graph points inherits (game vertex, flags, story id), and `get_creature` the creature part of
+  living classes (health).
 - Script fields at the end are read from the object's remaining bytes.
 - Stored values are kept as written, not normalized the way the engine's `STATE_Read` would. `LastSpawnTime` keeps its
   three states (`Absent`, `Unset`, `Set`) apart.

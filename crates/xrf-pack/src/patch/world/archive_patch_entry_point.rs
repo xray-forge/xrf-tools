@@ -5,22 +5,16 @@ use xrf_vfs::XrayVfs;
 
 use crate::patch::world::ArchivePatchRole;
 
-/// Where a volume set must register for a patch over it to override anything.
+/// Entry point a volume set needs for a patch over it to override anything.
 pub(crate) struct ArchivePatchEntryPoint;
 
 impl ArchivePatchEntryPoint {
-  /// Refuse a mounted world holding a volume that does not register its entries at the gamedata root itself.
-  ///
-  /// Judged by where each volume registers (`ArchiveDescriptor::mount_prefix`) rather than by the unpack root its header
-  /// spells: `$fs_root$\` and a volume without metadata both unpack at the root, while only the second registers in
-  /// gamedata.
-  ///
-  /// Every offender is named. The fix is to repack that volume or leave it out, and neither is possible without
-  /// knowing which one it is.
+  /// Refuses a mounted world with a volume not registered at the gamedata root, judged by
+  /// `ArchiveDescriptor::mount_prefix`.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming each volume and where it registers.
+  /// Returns an invalid error naming each offending volume and where it registers.
   pub(crate) fn require_gamedata(vfs: &XrayVfs, role: ArchivePatchRole) -> XrfResult {
     let gamedata: ArchiveDataRoot = ArchiveDataRoot::default();
     let wrong: Vec<String> = vfs

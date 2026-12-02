@@ -3,10 +3,10 @@ use std::path::Path;
 use xrf_dds::DdsFile;
 use xrf_error::XrfResult;
 
-/// Where a processor puts each texture file it writes, once the file is whole: written at its path, or staged for its
-/// caller to publish with whatever else it writes, so a pair lands together or not at all.
+/// Destination of finished texture files: written at their path, or staged for the caller to publish so a pair lands
+/// together.
 pub trait TextureFileWriter {
-  /// Takes `file`, to stand at `path` once written.
+  /// Writes or stages `file` for `path`.
   ///
   /// # Errors
   ///

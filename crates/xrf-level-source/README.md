@@ -1,59 +1,53 @@
 # xrf-level-source
 
-A compiled level as a host opens it and as [xrf-world](../xrf-world/README.md) plays it: a minimal root and the parts
-read apart from it, each kept with what it was read from, and the `WorldLevelSource` the world streams and
-[xrf-renderer](../xrf-renderer/README.md) draws. It knows no application shell: the desktop app opens levels as its
-documents through it, and any other native host shows a level from the same pieces. The level files themselves are
-read by `xrf-level`, the spawn by `xrf-spawn` and the weather by `xrf-environment`.
+Opens a compiled level for a host and provides the `WorldLevelSource` that [xrf-world](../xrf-world/README.md) plays
+and [xrf-renderer](../xrf-renderer/README.md) draws. An open level is a small root plus parts read separately, each
+kept with its inputs. The crate has no application shell: the desktop app opens levels as documents through it, and
+other native hosts can use the same pieces. Level files are parsed by `xrf-level`, the spawn by `xrf-spawn`, and
+weather by `xrf-environment`.
 
-## Opening and showing a level
+## Open and show a level
 
-1. `OpenedLevel::read(search, source, roots, dialect, engine)` reads the level a `LevelSource` names, through a search
-   of the [xrf-vfs](../xrf-vfs/README.md) host, and answers a `SessionDerived<SelectedLevel>`: the root, what it was
-   read from, and the parts read on the way.
-2. A host keeps that as an [xrf-session](../xrf-session/README.md) `SessionSnapshot<SelectedLevel>`.
-3. `LevelRenderSource::new(snapshot, host, audio)` is the source the world shows, every read it makes going through
-   the shared `XrayVfsHost`; `follow(next)` draws a later snapshot of the same session with the textures resolved so
-   far.
+1. `OpenedLevel::read(search, source, roots, dialect, engine)` reads the level a `LevelSource` names through an
+   [xrf-vfs](../xrf-vfs/README.md) search. It returns a `SessionDerived<SelectedLevel>`: the root, its inputs, and the
+   parts read along the way.
+2. The host keeps it as an [xrf-session](../xrf-session/README.md) `SessionSnapshot<SelectedLevel>`.
+3. `LevelRenderSource::new(snapshot, host, audio)` creates the source the world shows, reading through the shared
+   `XrayVfsHost`. `follow(next)` draws a later snapshot of the same session, keeping resolved textures.
 
-`OpenedLevel::derive(snapshot, host)` reads an open level again over what it was opened with, for a host that follows
-its files.
+`OpenedLevel::derive(snapshot, host)` re-reads an open level with its original inputs, for hosts that follow file
+changes.
 
 ## Layout
 
-- `level`: a level as a document: where it is read from (`LevelSource`), its `level` bundle, how an open reads it and
-  reads it again (`OpenedLevel`), and what a host is shown of one.
-- `parts`: what an open level reads beside its bundle, each a part of its session with its value beside it, one part
-  type to a file (`Level<Part>Part`): from the level's own files (`level`), the game's spawn and what it names
-  (`spawn`), what the renderer draws beside the sectors (`drawn`), the game's environment (`environment`) and its
-  console defaults (`console`). A change to what a part read moves that part and not the level.
-- `objects`: a level's objects (`LevelObject`) as an outliner, picks and helpers address them (`LevelObjectId`), read
-  from its share of the spawn, its companion files and its static lights.
-- `spawn`, `weather`, `console`: a level's spawn objects and why a new game releases one, its weather cycles and
-  effects (with `weather/render` holding the rain, wet surfaces and thunderbolts only the renderer reads), and the
-  console values it is lit and exposed with.
-- `sound`: a shown level's sound: its static and zone emitters and music (`LevelWorldSounds`), the sound files it names
-  (`LevelSoundFilesPart`), the collision geometry with each material's acoustics (`LevelSoundGeometry`), the sink that
-  carries the world's sound to the audio thread, and the tee a host arms to copy a burst's frames (`BurstSoundTee`).
-- `render`: a level drawn by the native renderer: its render source, which of its parts feed the scene
-  (`LevelRenderParts`), its audio (`LevelAudio`) and its particle collider.
-- `visuals`: spawned objects' visuals: `SpawnVisualReader` reads each beside the level, then in the shared meshes,
-  packed, posed in the idle rest pose and dressed, into the `SpawnVisuals` a session hands it.
-- `helpers`: how helpers look: a link's arrowed lines and a kind's colour.
-- `report`: what reading and showing a level writes to the log.
+- `level`: the level as a document: its source (`LevelSource`), its `level` bundle, open and re-read
+  (`OpenedLevel`), and its host description.
+- `parts`: data read beside the bundle, one session part type per file (`Level<Part>Part`), grouped by source:
+  `level`, `spawn`, `drawn`, `environment` and `console`. A change to a part's inputs updates only that part.
+- `objects`: level objects (`LevelObject`) addressed by `LevelObjectId` for the Outliner, picks and helpers, read from
+  the spawn, companion files and static lights.
+- `spawn`, `weather`, `console`: spawn objects and new game releases, weather cycles and effects (`weather/render`
+  holds renderer-only rain, wet surfaces and thunderbolts), and console lighting settings.
+- `sound`: static and zone emitters and music (`LevelWorldSounds`), sound files (`LevelSoundFilesPart`), collision
+  geometry with material acoustics (`LevelSoundGeometry`), the sink to the audio thread, and the burst tee
+  (`BurstSoundTee`).
+- `render`: the render source, the part-to-scene mapping (`LevelRenderParts`), audio (`LevelAudio`) and the particle
+  collider.
+- `visuals`: `SpawnVisualReader` reads spawned visuals beside the level, then in shared meshes, packed, posed at rest
+  and dressed, into a session's `SpawnVisuals`.
+- `helpers`: helper link lines and kind colours.
+- `report`: log messages for reading and showing levels.
 
 ## Errors
 
-Every reader answers `XrfResult`, the error's kind saying what went wrong: a read that failed (`Read`), a file or name
-that is not there (`NotFound`), a name or input refused (`Invalid`). A host showing one to a person turns it to text
-where it crosses, as the app's levels plugin does into its `TauriResult`; the renderer's and the world's traits take it
-as it is.
+Readers return `XrfResult`, whose kind says what failed: a read (`Read`), a missing file or name (`NotFound`), or a
+refused input (`Invalid`). Hosts convert errors to text at their boundary, as the app's levels plugin does into
+`TauriResult`; the renderer and world traits take them as they are.
 
 ## Features
 
-- `typescript-bindings` derives the Specta types and registers the constants of what crosses to a page.
-- `fixtures` exposes the test builders a host's tests share with this crate's (`fixtures`: levels, searches, catalogs
-  and spawned objects).
+- `typescript-bindings` derives Specta types and registers constants for the app's page.
+- `fixtures` exposes the test builders (`fixtures`: levels, searches, catalogs and spawned objects) to host tests.
 
 ## Checks
 

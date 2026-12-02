@@ -54,13 +54,12 @@ impl StagedFile {
     Self::stage_with(target, staged, |file| file.write_all(contents))
   }
 
-  /// Stages what `write` streams into the open file at `staged`, a name from [`Self::name_sibling`], then syncs it, as
-  /// [`Self::stage`] does with bytes held whole: for a writer too large to hold its file in memory.
+  /// Stages a file streamed by `write` into `staged`, a [`Self::name_sibling`] name, then syncs it. Use it instead of
+  /// [`Self::stage`] when the content is too large to hold in memory.
   ///
   /// # Errors
   ///
-  /// Returns an IO error, with nothing left at `staged`, when it cannot be created, `write` fails, or it cannot be
-  /// synced.
+  /// Returns an IO error, leaving nothing at `staged`, when the file cannot be created, written or synced.
   pub fn stage_with(target: &Path, staged: &Path, write: impl FnOnce(&mut File) -> IoResult<()>) -> IoResult<Self> {
     let result: IoResult<()> = (|| -> IoResult<()> {
       let mut staged_file: File = OpenOptions::new().write(true).create_new(true).open(staged)?;
@@ -93,14 +92,12 @@ impl StagedFile {
     })
   }
 
-  /// Stages a file a writer already wrote elsewhere on `target`'s volume, moving it beside `target` under a
-  /// [`Self::name_sibling`] name and syncing it there, as [`Self::stage`] leaves its own: for a writer that builds a
-  /// whole tree in a folder of its own and publishes it file by file. A replacement inherits `target`'s permissions.
+  /// Stages a file already written elsewhere on `target`'s volume by moving it beside `target` under a
+  /// [`Self::name_sibling`] name and syncing it. A replacement inherits `target`'s permissions.
   ///
   /// # Errors
   ///
-  /// Returns an IO error, with `written` where it was, when it cannot be moved; or, with nothing left staged, when it
-  /// cannot be synced or given `target`'s permissions.
+  /// Returns an IO error when the file cannot be moved, synced or given `target`'s permissions.
   pub fn adopt(target: &Path, written: &Path) -> IoResult<Self> {
     let staged: PathBuf = Self::name_sibling(target, "staged")?;
 

@@ -3,8 +3,8 @@ use std::thread;
 use crate::stream::random_address::RandomAddress;
 use crate::stream::random_stream::RandomStream;
 
-/// C++26's check of `std::philox4x64` (`[rand.predef]`, LWG 4134): the 10000th word of the engine seeded with its
-/// default seed, which this stream is at the zero address.
+/// C++26's `std::philox4x64` check (LWG 4134): the 10000th word under the default seed, which this stream gives at the
+/// zero address.
 #[test]
 fn draws_cpp26s_philox4x64_at_the_zero_address() {
   let mut stream: RandomStream = RandomStream::new(20_111_115, RandomAddress::default());

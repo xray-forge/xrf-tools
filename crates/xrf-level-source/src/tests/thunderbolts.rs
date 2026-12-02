@@ -1,4 +1,4 @@
-//! What the game's weather strikes with, as the open level finds it.
+//! Thunderbolts the game's weather strikes with, as the open level finds them.
 
 use xrf_environment::{EnvironmentCatalog, EnvironmentValue, Thunderbolt, ThunderboltCollection, ThunderboltKey};
 use xrf_material::XrayTextureScope;

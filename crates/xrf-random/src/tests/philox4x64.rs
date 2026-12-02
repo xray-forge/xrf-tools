@@ -1,6 +1,6 @@
 use crate::philox::philox4x64::Philox4x64;
 
-/// Random123's known answers for Philox4x64-10 (`tests/kat_vectors`): counter, key, output.
+/// Random123's Philox4x64-10 known answers (`tests/kat_vectors`).
 #[test]
 fn answers_random123s_known_vectors() {
   assert_eq!(

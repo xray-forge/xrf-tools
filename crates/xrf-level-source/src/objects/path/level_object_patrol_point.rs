@@ -1,8 +1,8 @@
 use serde::Serialize;
 use xrf_spawn::PatrolPoint;
 
-/// What the spawn records of one patrol point beyond its name and place: its flags, which a logic scheme reads, and
-/// the level and game graph vertices it stands at.
+/// Patrol point spawn data beyond name and position: the flags logic schemes read, and its level and game graph
+/// vertices.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

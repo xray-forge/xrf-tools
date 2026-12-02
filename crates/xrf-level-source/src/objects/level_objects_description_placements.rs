@@ -10,17 +10,15 @@ use crate::objects::{
 use crate::parts::LevelPlacements;
 
 impl LevelObjectsDescription {
-  /// `eGameIDSingle`: the bit a planted system's game types hold for `CLevel::Load_GameSpecific_After` to plant it in a
-  /// single player game.
+  /// `eGameIDSingle`, the game type bit that plants a system in single player (`CLevel::Load_GameSpecific_After`).
   const SINGLE_PLAYER: u16 = 1;
 
-  /// Corners and faces a box of `level.snd_env` takes: the editor writes each volume as a whole box.
+  /// Corners of a `level.snd_env` box; the editor writes each volume as a whole box.
   const SOUND_BOX_CORNERS: usize = 8;
   const SOUND_BOX_FACES: usize = 12;
 
-  /// What the level's companion files place, file by file in their own order: the systems planted for a single player
-  /// game, the static sounds, the sound environments' boxes, the fog volumes, the environment modifiers and the
-  /// respawn points.
+  /// Adds companion file placements in file order: single-player particles, static sounds, sound environment boxes, fog
+  /// volumes, environment modifiers and respawn points.
   pub(super) fn add_placements(objects: &mut Vec<LevelObject>, placements: &LevelPlacements) {
     for (index, planted) in placements
       .particles
@@ -153,7 +151,7 @@ impl LevelObjectsDescription {
     }
   }
 
-  /// The bundle's static lights, the sun aside, which the environment drives rather than the level.
+  /// Adds the bundle's static lights, except the sun, which the environment drives.
   pub(super) fn add_lights(objects: &mut Vec<LevelObject>, lights: &[LevelDynamicLight]) {
     objects.extend(
       lights
@@ -172,8 +170,8 @@ impl LevelObjectsDescription {
     );
   }
 
-  /// A box from its eight corners in engine space: the two shortest edges from a corner, and the corner standing most
-  /// squarely off both; `None` for corners spanning no box.
+  /// Finds a box from its eight engine-space corners: the two shortest edges from a corner and the most perpendicular
+  /// third. `None` when the corners span no box.
   fn find_corner_box(corners: &[Vector3d]) -> Option<CornerBox> {
     let points: Vec<Vec3> = corners
       .iter()
@@ -198,7 +196,7 @@ impl LevelObjectsDescription {
     })
   }
 
-  /// A fog volume: the unit cube its matrix stands, and each obstacle's cube cutting it, about the volume's centre.
+  /// Places a fog volume: its matrix's unit cube and each obstacle's cube, about the volume's centre.
   fn place_fog_volume(volume: &LevelFogVolume) -> PlacementSpace {
     let center: Vec3 = Vec3::from(LevelObject::convert_to_renderer_space(&Self::get_matrix_row(
       &volume.transform,
@@ -222,14 +220,14 @@ impl LevelObjectsDescription {
     }
   }
 
-  /// One of an `Fmatrix`'s rows, `i`, `j`, `k` or `c` by index.
+  /// Returns `Fmatrix` row `i`, `j`, `k` or `c` by index.
   fn get_matrix_row(matrix: &Matrix4x4, row: usize) -> Vector3d {
     let at: usize = row * 4;
 
     Vector3d::new(matrix.values[at], matrix.values[at + 1], matrix.values[at + 2])
   }
 
-  /// Unturned at a point already in renderer space.
+  /// Returns an unrotated transform at a renderer-space point.
   fn get_renderer_place(center: Vec3) -> VisualTransform {
     VisualTransform {
       c: Vector3d::from(center),
@@ -238,8 +236,7 @@ impl LevelObjectsDescription {
   }
 }
 
-/// One record of a companion file as the level object it lists: the file and its place in it, the kind and name it is
-/// listed by, where it stands and what it covers, and what the file records of it.
+/// Companion file record as a level object: file and index, kind and name, placement and space, and file data.
 struct PlacementRecord {
   file: LevelPlacementFile,
   index: usize,
@@ -269,14 +266,14 @@ impl From<PlacementRecord> for LevelObject {
   }
 }
 
-/// Where a placement stands, its `XFORM` in renderer space, and the shapes it covers in that space, none at a point.
+/// Placement `XFORM` in renderer space and the shapes it covers there; none at a point.
 struct PlacementSpace {
   transform: VisualTransform,
   shapes: Vec<LevelObjectShape>,
 }
 
 impl PlacementSpace {
-  /// Standing at `transform`'s point, covering no space.
+  /// Creates a point placement at `transform`.
   fn at(transform: VisualTransform) -> Self {
     Self {
       transform,
@@ -285,21 +282,20 @@ impl PlacementSpace {
   }
 }
 
-/// A box of `level.snd_env` in renderer space: its centre, and its three edges.
+/// `level.snd_env` box in renderer space: centre and three edges.
 struct CornerBox {
   center: Vec3,
   axes: [Vector3d; 3],
 }
 
-/// The reverb environments a sound box joins, outside it and inside it, by name.
+/// Reverb environments outside and inside a sound box, by name.
 struct SoundEnvironmentPair {
   outer: String,
   inner: String,
 }
 
 impl SoundEnvironmentPair {
-  /// The environments outside and inside box `index` of `file`: its first face's front and back, as the editor writes
-  /// them.
+  /// Reads the environments of box `index` in `file`: its first face's front and back, as the editor writes them.
   fn of(file: &LevelSndEnvFile, index: usize) -> Self {
     let face = file.faces.get(index * LevelObjectsDescription::SOUND_BOX_FACES);
     let name = |name: Option<&str>| name.unwrap_or("unnamed").to_owned();

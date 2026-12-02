@@ -8,9 +8,8 @@ use crate::parts::LevelSpawn;
 use crate::spawn::LevelSpawnCategory;
 
 impl LevelSpawn {
-  /// The objects of the spawn the renderer draws, in the spawn's order, each visual named once in the order first
-  /// stood, and each artefact `sections` says lies hidden until a detector reveals it marked so; none is marked without
-  /// them.
+  /// Returns the spawn objects the renderer draws, in spawn order, with each visual listed once and detector-hidden
+  /// artefacts marked from `sections`.
   pub(crate) fn get_render(&self, sections: Option<&Ltx>) -> RenderLevelSpawn {
     let mut visuals: Vec<String> = Vec::new();
     let mut indices: HashMap<&str, u32> = HashMap::new();

@@ -5,19 +5,19 @@ use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_renderer_host::ResolvedTexture;
 use xrf_vfs::{XrayResolution, XraySearch};
 
-/// One texture a level's shader table names, and what it came to.
+/// Texture named by a level's shader table, and its resolution.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelTextureReference {
-  /// The reference as the shader table spells it, which is what a surface names.
+  /// Reference as the shader table spells it.
   pub reference: String,
-  /// What it resolved to, or `None` for a reference the roots hold nothing for.
+  /// Resolved file, or `None` when the roots hold nothing.
   pub logical_path: Option<String>,
 }
 
 impl LevelTextureReference {
-  /// A reference as `scope` finds it through `search`, as the engine's loader finds it.
+  /// Locates `reference` within `scope` through `search`, as the engine loader does.
   pub fn locate(scope: &XrayTextureScope, search: &XraySearch, reference: String) -> Self {
     Self {
       logical_path: scope.locate_texture(search, &reference),
@@ -25,8 +25,8 @@ impl LevelTextureReference {
     }
   }
 
-  /// The textures a run of surfaces binds: `references`, those named for it, then each surface's detail, the files its
-  /// script binds, and its bump pair, found as its descriptor found it.
+  /// Resolves the textures a run of surfaces binds: `references`, then each surface's detail, script-bound files and
+  /// bump pair.
   pub fn resolve_bound(
     mut references: BTreeSet<String>,
     surfaces: &[XraySurfaceDescriptor],
@@ -70,7 +70,7 @@ impl LevelTextureReference {
       .collect()
   }
 
-  /// The logical path a lookup landed on.
+  /// Returns the logical path a lookup landed on.
   fn get_located_path(resolution: &XrayResolution) -> Option<String> {
     resolution
       .get_asset()
@@ -79,7 +79,7 @@ impl LevelTextureReference {
 }
 
 impl From<&LevelTextureReference> for ResolvedTexture {
-  /// The reference as the renderer's texture resolver takes it, resolved already.
+  /// Converts to a resolved reference for the renderer's texture resolver.
   fn from(texture: &LevelTextureReference) -> Self {
     Self {
       reference: texture.reference.clone(),

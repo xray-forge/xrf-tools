@@ -13,11 +13,11 @@ use crate::parts::LevelSpawn;
 use crate::report::LevelReport;
 use crate::spawn::LevelSpawnRelease;
 
-/// What a change event calls a level's spawn when it goes stale.
+/// Change event name of the spawn part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_SPAWN_PART: &str = "spawn";
 
-/// What the game spawns on a level, out of the one spawn it keeps for every level.
+/// Level's share of the game-wide spawn.
 pub struct LevelSpawnPart;
 
 impl SessionPart for LevelSpawnPart {
@@ -27,43 +27,42 @@ impl SessionPart for LevelSpawnPart {
 }
 
 impl LevelSpawnPart {
-  /// Where the game keeps its spawn (`$game_spawn$`).
+  /// Spawn directory (`$game_spawn$`).
   const SPAWNS_DIRECTORY: &'static str = "spawns";
 
-  /// The game's spawn, which places what every level starts with.
+  /// Game-wide spawn file.
   const SPAWN_FILE: &'static str = "all.spawn";
 
-  /// The open level's spawned objects, read as it opened and kept with the level.
+  /// Returns the open level's spawned objects, read at open and kept.
   ///
   /// # Errors
   ///
-  /// Returns the reason when the spawn cannot be read or the level has no name to find its objects by, which every
-  /// later ask answers with again.
+  /// Returns an error, repeated on later requests, when the spawn cannot be read or the level has no name.
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<LevelSpawn>> {
     current.parts.get_or_record::<Self>(search, |search| {
       Self::read(&current.source, search, &LevelConfigs::of(current))
     })
   }
 
-  /// `parts` with the spawn an open read from `inputs` kept as the level's.
+  /// Returns `parts` with the spawn read at open from `inputs`.
   pub(crate) fn with(parts: SessionParts, spawn: XrfResult<Arc<LevelSpawn>>, inputs: XrayInputRecord) -> SessionParts {
     parts.with::<Self>(spawn, inputs)
   }
 
-  /// The spawned objects of a level, read by its name, with the objects a new game releases read through `configs`.
+  /// Reads a level's spawned objects by its name, with new game releases read through `configs`.
   ///
   /// # Errors
   ///
-  /// Returns the reason when the spawn cannot be read or the level has no name to find its objects by.
+  /// Returns an error when the spawn cannot be read or the level has no name.
   pub(crate) fn read(source: &LevelSource, search: &XraySearch, configs: &LevelConfigs) -> XrfResult<Arc<LevelSpawn>> {
     Self::read_level(search, configs, &source.require_name()?).map(Arc::new)
   }
 
-  /// The game's spawn's root chunks, and the path it was read by.
+  /// Reads the spawn's root chunks and the path it was read by.
   ///
   /// # Errors
   ///
-  /// Returns why the spawn cannot be named or read.
+  /// Returns an error when the spawn cannot be named or read.
   pub(crate) fn read_chunks(
     search: &XraySearch,
   ) -> XrfResult<(XrayLogicalPath, Vec<ChunkReader<InMemoryChunkDataSource>>)> {
@@ -79,8 +78,7 @@ impl LevelSpawnPart {
     Ok((path, chunks))
   }
 
-  /// The objects standing on a level when a new game starts, by the level each game vertex belongs to, reading nothing
-  /// of the spawn but its objects and the head of its graph.
+  /// Reads the objects on `level` at a new game, by game vertex level, reading only the objects chunk and graph header.
   fn read_level(search: &XraySearch, configs: &LevelConfigs, level: &str) -> XrfResult<LevelSpawn> {
     let started: Instant = Instant::now();
     let (path, chunks): (XrayLogicalPath, Vec<ChunkReader<InMemoryChunkDataSource>>) = Self::read_chunks(search)?;

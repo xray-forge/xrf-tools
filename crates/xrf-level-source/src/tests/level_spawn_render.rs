@@ -1,5 +1,4 @@
-//! Holds the groups the drawn spawn stands each object in: its category, its release, and whether its artefact's
-//! section hides it until a detector reveals it.
+//! Groups of drawn spawn objects: category, release, and detector-hidden artefacts.
 
 use std::collections::HashMap;
 
@@ -11,7 +10,7 @@ use crate::fixtures::{new_artefact, new_item_base, new_object};
 use crate::parts::LevelSpawn;
 use crate::spawn::LevelSpawnRelease;
 
-/// A plain item whose section would hide it were it an artefact.
+/// Creates a plain item whose section would hide it if it were an artefact.
 fn new_item(name: &str, section: &str) -> AlifeObject {
   new_object(
     name,
@@ -38,8 +37,7 @@ af_rank = 0
   .expect("the sections to parse and inherit")
 }
 
-/// The spawn's objects: a ranked artefact, a junk one, an item of the ranked section, and a ranked artefact a new game
-/// releases.
+/// Creates a spawn with a ranked artefact, a junk one, an item of the ranked section, and a released ranked artefact.
 fn new_spawn() -> LevelSpawn {
   LevelSpawn {
     arrivals: Vec::new(),

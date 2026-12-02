@@ -8,13 +8,12 @@ use xrf_vfs::{XrayInputRecord, XraySearch};
 
 use crate::level::{LevelSource, SelectedLevel};
 
-/// What a change event calls a level's render geometry when it goes stale.
+/// Change event name of the render geometry part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_GEOMETRY_PART: &str = "geometry";
 
-/// The render geometry a level's sectors are packed from, `level.geom` read whole and served by range, so a change to
-/// it moves the geometry and not the level. Shared rather than locked: a range is read without moving the source, so
-/// sectors pack side by side.
+/// Render geometry sectors are packed from: `level.geom` read whole and served by range. It is shared rather than
+/// locked, so sectors pack in parallel.
 pub struct LevelGeometryPart;
 
 impl SessionPart for LevelGeometryPart {
@@ -24,7 +23,7 @@ impl SessionPart for LevelGeometryPart {
 }
 
 impl LevelGeometryPart {
-  /// The store with `geometry` kept as the level's geometry part, read from `inputs` as the level opened.
+  /// Returns `parts` with `geometry` kept as the geometry part, read from `inputs` at open.
   pub(crate) fn with(
     parts: SessionParts,
     geometry: Arc<LevelGeomSource<InMemoryChunkDataSource>>,
@@ -33,11 +32,11 @@ impl LevelGeometryPart {
     parts.with::<Self>(Ok(geometry), inputs)
   }
 
-  /// The open level's render geometry, read the first time anything asks and kept.
+  /// Returns the open level's render geometry, read on first request and kept.
   ///
   /// # Errors
   ///
-  /// Returns why `level.geom` could not be read, which every later ask answers with again.
+  /// Returns the `level.geom` read error, repeated on later requests.
   pub(crate) fn get(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
@@ -47,11 +46,11 @@ impl LevelGeometryPart {
       .get_or_record::<Self>(search, |search| Self::read(&current.source, search).map(Arc::new))
   }
 
-  /// Reads a level's render geometry, its payloads left on the heap where they were read.
+  /// Reads a level's render geometry, keeping payloads in memory.
   ///
   /// # Errors
   ///
-  /// Returns why `level.geom` could not be read.
+  /// Returns an error when `level.geom` cannot be read.
   pub(crate) fn read(source: &LevelSource, search: &XraySearch) -> XrfResult<LevelGeomSource<InMemoryChunkDataSource>> {
     LevelGeomSource::open_from_bytes(source.read_file(search, LevelGeomFile::FILE_NAME)?)
       .map_err(|error| source.create_read_error(LevelGeomFile::FILE_NAME, &error))

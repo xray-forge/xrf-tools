@@ -1,4 +1,4 @@
-//! A level's ambients and their effects, as the world takes them.
+//! Level ambients and their effects, as the world takes them.
 
 use std::time::Duration;
 

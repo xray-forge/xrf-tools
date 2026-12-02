@@ -9,11 +9,11 @@ use xrf_vfs::{XrayLogicalPath, XraySearch};
 use crate::level::SelectedLevel;
 use crate::parts::LevelSpawnPart;
 
-/// What a change event calls a level's graph when it goes stale.
+/// Change event name of the graph part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_GRAPH_PART: &str = "graph";
 
-/// A level's graph points and patrols and every level's place in the world, which its level maps' annotations draw.
+/// Level graph points, patrols and every level's world placement, drawn by map annotations.
 pub struct LevelGraphPart;
 
 impl SessionPart for LevelGraphPart {
@@ -23,13 +23,11 @@ impl SessionPart for LevelGraphPart {
 }
 
 impl LevelGraphPart {
-  /// The open level's graph points and patrols and every level's place in the world: read from the spawn the first
-  /// time they are drawn, rather than with its objects on every level opened, and kept with the level.
+  /// Returns the open level's graph points, patrols and level placements, read from the spawn on first draw and kept.
   ///
   /// # Errors
   ///
-  /// Returns the reason when the spawn's graph or patrols cannot be read or the level has no name to find them by,
-  /// which every later ask answers with again.
+  /// Returns an error, repeated on later requests, when the graph or patrols cannot be read or the level has no name.
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<SpawnLevelGraph>> {
     current.parts.get_or_record::<Self>(search, |search| {
       let level: String = current.source.require_name()?;

@@ -10,16 +10,14 @@ use windows::Win32::UI::WindowsAndMessaging::{GWLP_HINSTANCE, GetClientRect, Get
 use xrf_renderer::raw_window_handle::{RawDisplayHandle, RawWindowHandle, Win32WindowHandle, WindowsDisplayHandle};
 use xrf_renderer::{RenderWindowHost, SurfaceTargetUnsafe};
 
-/// A Win32 window viewports are drawn into, read straight from its handle on the render thread.
-///
-/// The swapchain sits on the window itself, under any child window it has: a webview's shows it through the pixels its
-/// page leaves transparent.
+/// Win32 window viewports draw into, read from its handle on the render thread. The swapchain sits on the window
+/// itself, under any child window such as a webview.
 pub(super) struct Win32WindowHost {
   hwnd: NonZeroIsize,
 }
 
 impl Win32WindowHost {
-  /// A host over the window `hwnd` names.
+  /// Creates a host over the window `hwnd`.
   pub(super) fn new(hwnd: NonZeroIsize) -> Self {
     Self { hwnd }
   }

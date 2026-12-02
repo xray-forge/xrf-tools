@@ -1,4 +1,4 @@
-//! What a patrol path is drawn and described by: its points and their links, and what a point records.
+//! Patrol path points, links and point data.
 
 mod level_object_patrol;
 mod level_object_patrol_point;

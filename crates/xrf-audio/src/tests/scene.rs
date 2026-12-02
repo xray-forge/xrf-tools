@@ -571,7 +571,7 @@ fn lets_go_of_unheld_sounds_past_the_banks_budget() {
   assert!(matches!(held, BankedSound::Decoded(_)));
 }
 
-/// A single sound's file, which a test makes come, change or go, each time under a new version.
+/// Sound file a test can create, change or remove, each under a new version.
 struct ChangingSound(Mutex<(Option<Arc<[u8]>>, u64)>);
 
 impl ChangingSound {

@@ -5,10 +5,8 @@ use std::time::{Duration, SystemTime};
 
 use xrf_utils::StagedFile;
 
-/// One client's cache in an application's caches: a folder of entries, each a file written whole or not at all. An
-/// entry's modification time is when it was last used: set when it is written, and moved on when it is read, so a tidy
-/// of the caches by last use removes what goes unused, as Bazel's disk cache and ccache do, with no index to keep in
-/// step across processes.
+/// One client's cache: a folder of entries, each written atomically. An entry's modification time is its last use, set
+/// on write and refreshed on read, so tidies need no shared index.
 #[derive(Clone, Debug)]
 pub struct AppCacheStore {
   name: String,
@@ -16,10 +14,10 @@ pub struct AppCacheStore {
 }
 
 impl AppCacheStore {
-  /// How stale an entry's last use may stand before a read moves it on, so a busy entry is not touched on every read.
+  /// Minimum age of the last use before a read refreshes it, so busy entries are not touched on every read.
   const USE_RESOLUTION: Duration = Duration::from_secs(60 * 60);
 
-  /// The cache of the client `name`, kept in `directory`, which is made when the first entry is written.
+  /// Creates client `name`'s cache in `directory`, made on the first write.
   pub fn new(name: &str, directory: PathBuf) -> Self {
     Self {
       name: name.to_owned(),
@@ -27,12 +25,12 @@ impl AppCacheStore {
     }
   }
 
-  /// The client's name, its folder within the caches.
+  /// Returns the client's name, which is also its folder name.
   pub fn get_name(&self) -> &str {
     &self.name
   }
 
-  /// The entry `entry`'s bytes, marked used, or none where it is not kept or cannot be read.
+  /// Reads `entry` and marks it used; `None` when it is missing or unreadable.
   pub fn read(&self, entry: &str) -> Option<Vec<u8>> {
     let path: PathBuf = self.directory.join(entry);
     let bytes: Vec<u8> = fs::read(&path).ok()?;
@@ -54,11 +52,11 @@ impl AppCacheStore {
     Some(bytes)
   }
 
-  /// Keeps `bytes` as the entry `entry`, replacing what was kept, its folder made where missing.
+  /// Writes `bytes` as `entry`, replacing any previous entry and creating the folder when missing.
   ///
   /// # Errors
   ///
-  /// Returns an IO error where the entry cannot be written whole.
+  /// Returns an IO error when the entry cannot be written whole.
   pub fn write(&self, entry: &str, bytes: &[u8]) -> IoResult<()> {
     StagedFile::write_creating_directories(&self.directory.join(entry), bytes)?;
 
@@ -67,7 +65,7 @@ impl AppCacheStore {
     Ok(())
   }
 
-  /// Moves an entry's last use to now; one that cannot be touched keeps the last, and goes a little sooner.
+  /// Sets an entry's last use to now; a failed touch only makes it expire sooner.
   fn mark_used(path: &Path) {
     let marked: IoResult<()> = OpenOptions::new()
       .write(true)

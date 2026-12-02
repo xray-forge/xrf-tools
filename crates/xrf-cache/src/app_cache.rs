@@ -9,16 +9,15 @@ use crate::app_cache_policy::AppCachePolicy;
 use crate::app_cache_store::AppCacheStore;
 use crate::app_cache_tidy::AppCacheTidy;
 
-/// An application's caches, one folder for every client (the renderer's pipelines, and whatever else rebuilds from
-/// nothing), tidied as one: entries unused past the policy's age go, then the least recently used until every cache
-/// together fits its size limit. A tidy runs at most once a day unless forced, and only while no other instance of the
-/// application holds the caches, as Cargo's cache cleanup skips a locked cache rather than wait.
+/// Application caches, one folder per client, tidied together. A tidy removes entries unused past the policy's age,
+/// then the least recently used until all caches fit the size limit. It runs at most once a day unless forced, and only
+/// while no other instance holds the caches.
 #[derive(Clone, Debug)]
 pub struct AppCache {
   root: PathBuf,
 }
 
-/// One entry found by a tidy: its file, its size and its last use.
+/// Cache entry found by a tidy, with its size and last use.
 struct AppCacheEntry {
   path: PathBuf,
   bytes: u64,
@@ -26,32 +25,31 @@ struct AppCacheEntry {
 }
 
 impl AppCache {
-  /// The file one tidy at a time holds locked.
+  /// Lock file held by the running tidy.
   const LOCK_FILE: &'static str = ".lock";
-  /// The file whose modification time is when the caches were last tidied.
+  /// File whose modification time marks the last tidy.
   const TIDIED_FILE: &'static str = ".tidied";
-  /// How long after a tidy the next is due.
+  /// Interval between tidies.
   const TIDY_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 
-  /// Whether a file at the caches' root named `name` is the caches' own bookkeeping, not anything a client keeps.
+  /// Returns whether `name` is a bookkeeping file at the caches' root rather than client data.
   pub fn is_own_file(name: &str) -> bool {
     name == Self::LOCK_FILE || name == Self::TIDIED_FILE
   }
 
-  /// The caches kept in `root`, made when the first entry is written. `root` is a folder of caches and nothing else: a
-  /// tidy removes files within its client folders, so it must never be a folder holding an application's saved files,
-  /// logs or exports.
+  /// Creates the caches in `root`, made on the first write. A tidy deletes files in `root`'s client folders, so `root`
+  /// must hold caches only.
   pub fn new(root: PathBuf) -> Self {
     Self { root }
   }
 
-  /// The cache of the client `name`, its folder within the caches.
+  /// Returns the cache of client `name`.
   pub fn get_store(&self, name: &str) -> AppCacheStore {
     AppCacheStore::new(name, self.root.join(name))
   }
 
-  /// Tidies the caches by `policy` where a tidy is due, or now where `is_forced`; a tidy another instance holds, or
-  /// one that cannot take the lock, is left to it and says it was not done.
+  /// Tidies the caches by `policy` when a tidy is due or `is_forced`. Skips the tidy when another instance holds the
+  /// lock.
   pub fn tidy(&self, policy: AppCachePolicy, is_forced: bool) -> AppCacheTidy {
     if !is_forced && !self.is_tidy_due() {
       return AppCacheTidy::default();
@@ -81,7 +79,7 @@ impl AppCache {
     tidy
   }
 
-  /// Whether no tidy ran within the interval, or none ever did.
+  /// Returns whether no tidy ran within the interval.
   fn is_tidy_due(&self) -> bool {
     fs::metadata(self.root.join(Self::TIDIED_FILE))
       .and_then(|metadata| metadata.modified())
@@ -90,7 +88,7 @@ impl AppCache {
       .is_none_or(|age| age >= Self::TIDY_INTERVAL)
   }
 
-  /// The caches' lock, held while the returned file lives; none where another holds it or it cannot be made.
+  /// Takes the caches' lock, held while the returned file lives; `None` when another instance holds it.
   fn try_lock(&self) -> Option<File> {
     let file: IoResult<File> = fs::create_dir_all(&self.root).and_then(|()| {
       OpenOptions::new()
@@ -122,8 +120,8 @@ impl AppCache {
     }
   }
 
-  /// Removes from `entries` what went unused past the policy's age as of `now`, then the least recently used until the
-  /// rest fit its size limit; an entry that cannot be removed counts as kept.
+  /// Removes entries unused past the policy's age, then the least recently used until the rest fit the size limit. An
+  /// entry that cannot be removed counts as kept.
   fn tidy_entries(mut entries: Vec<AppCacheEntry>, policy: AppCachePolicy, now: SystemTime) -> AppCacheTidy {
     let unused: Duration = Duration::from_secs(u64::from(policy.unused_days) * 24 * 60 * 60);
     let mut tidy: AppCacheTidy = AppCacheTidy {
@@ -152,8 +150,7 @@ impl AppCache {
     tidy
   }
 
-  /// Every entry of every client's cache, a file within a client's folder; the caches' own files at their root and the
-  /// staged writes still on their way are not entries.
+  /// Lists every client entry, skipping bookkeeping files and staged writes.
   fn list_entries(&self) -> Vec<AppCacheEntry> {
     let Ok(clients) = fs::read_dir(&self.root) else {
       return Vec::new();

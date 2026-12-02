@@ -5,15 +5,14 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::sound::BurstSoundFrame;
 
-/// Copies a burst's sound frames off the live scene: armed for one burst at a time, every shown level's sink sends it
-/// the frames the world marks as a burst's. A clone shares it.
+/// Copies burst sound frames off the live scene, armed for one burst at a time. Clones share it.
 #[derive(Clone, Default)]
 pub struct BurstSoundTee {
   armed: Arc<Mutex<Option<Sender<BurstSoundFrame>>>>,
 }
 
 impl BurstSoundTee {
-  /// Receive every burst frame sent from now until disarmed.
+  /// Receives every burst frame from now until disarmed.
   ///
   /// # Errors
   ///
@@ -32,17 +31,17 @@ impl BurstSoundTee {
     Ok(frames)
   }
 
-  /// Stop sending, closing the armed burst's receiver.
+  /// Stops sending and closes the armed burst's receiver.
   pub fn disarm(&self) {
     *self.lock() = None;
   }
 
-  /// Whether a burst is armed; sinks copy frames only then.
+  /// Returns whether a burst is armed; sinks copy frames only then.
   pub fn is_armed(&self) -> bool {
     self.lock().is_some()
   }
 
-  /// Hand `frame` to the armed burst, if any.
+  /// Sends `frame` to the armed burst, if any.
   pub fn send(&self, frame: BurstSoundFrame) {
     if let Some(sender) = self.lock().as_ref() {
       // A dropped burst's receiver is gone; it disarms as it goes.

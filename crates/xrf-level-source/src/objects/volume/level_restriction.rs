@@ -1,22 +1,20 @@
 use serde::Serialize;
 
-/// Whom a logic volume keeps where, `RestrictionSpace::ERestrictorTypes` with the default and the scripted kinds
-/// folded together.
+/// Logic volume restriction (`RestrictionSpace::ERestrictorTypes`), with default and scripted kinds merged.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LevelRestriction {
-  /// Restricts no one by itself.
+  /// No restriction.
   None,
-  /// Keeps those it restricts outside it.
+  /// Keeps restricted objects out.
   Out,
-  /// Keeps those it restricts inside it.
+  /// Keeps restricted objects in.
   In,
 }
 
 impl From<u8> for LevelRestriction {
-  /// `eDefaultRestrictorTypeOut` and `eRestrictorTypeOut` (1, 5) keep out, `eDefaultRestrictorTypeIn` and
-  /// `eRestrictorTypeIn` (2, 4) keep in, and every other value restricts nothing.
+  /// Maps restrictor types 1 and 5 to `Out`, 2 and 4 to `In`, and anything else to `None`.
   fn from(restrictor_type: u8) -> Self {
     match restrictor_type {
       1 | 5 => Self::Out,

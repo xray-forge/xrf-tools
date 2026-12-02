@@ -3,11 +3,8 @@ use xrf_xml::XmlElementSpan;
 use crate::character_range::CharacterRange;
 use crate::character_text::CharacterText;
 
-/// A specific character: who an NPC is, what it looks like, and the dialogs it offers.
-///
-/// Read the way `CSpecificCharacter::load_shared` reads one, after its includes are spliced in: shipped characters take
-/// most of their dialogs from `#include "gameplay\character_dialogs.xml"`, and Anomaly's their class, community, rank
-/// and reputation from a shared part under `gameplay\profiles`.
+/// Specific character: identity, look and dialogs of an NPC. Read as `CSpecificCharacter::load_shared` does, after
+/// includes are spliced in.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SpecificCharacter {
   id: String,
@@ -24,7 +21,7 @@ pub struct SpecificCharacter {
 }
 
 impl SpecificCharacter {
-  /// The element a character description declares each character with.
+  /// Element declaring each character.
   pub(crate) const ELEMENT: &'static str = "specific_character";
   const ID_ATTRIBUTE: &'static str = "id";
   const CLASS_ELEMENT: &'static str = "class";
@@ -37,8 +34,7 @@ impl SpecificCharacter {
   const NO_RANDOM_ATTRIBUTE: &'static str = "no_random";
   const TEAM_DEFAULT_ATTRIBUTE: &'static str = "team_default";
 
-  /// Read one `specific_character` of the file at a logical path, or `None` for one with no id or an empty one, which
-  /// the engine skips.
+  /// Reads one `specific_character` element; `None` for a missing or empty id, which the engine skips.
   pub(crate) fn read(element: &XmlElementSpan, logical_path: &str) -> Option<Self> {
     let id: &str = element.attribute(Self::ID_ATTRIBUTE).filter(|id| !id.is_empty())?;
 
@@ -59,66 +55,65 @@ impl SpecificCharacter {
     })
   }
 
-  /// Whether a flag attribute reads as `1`, the only value the engine takes as set.
+  /// Returns whether a flag attribute is `1`, the only value the engine treats as set.
   fn is_flag_set(element: &XmlElementSpan, attribute: &str) -> bool {
     element
       .attribute(attribute)
       .is_some_and(|value| xrf_utils::read_engine_integer(value) == 1)
   }
 
-  /// The id `specific_character()` answers for an NPC that is this character.
+  /// Returns the id `specific_character()` reports for an NPC of this character.
   pub fn get_id(&self) -> &str {
     &self.id
   }
 
-  /// The logical path of the file declaring the character, the one including it where it sits in an included part.
+  /// Returns the logical path of the declaring file, or of the including file for an included part.
   pub fn get_logical_path(&self) -> &str {
     &self.logical_path
   }
 
-  /// The class a profile picks the character by, lowercased as the engine stores it.
+  /// Returns the class profiles pick the character by, lowercased.
   pub fn get_class(&self) -> Option<&str> {
     self.class.as_deref()
   }
 
-  /// The community an NPC of the character joins when its spawn names none, lowercased as the engine stores it.
+  /// Returns the community an NPC joins when its spawn names none, lowercased.
   pub fn get_community(&self) -> Option<&str> {
     self.community.as_deref()
   }
 
-  /// The model an NPC of the character is drawn with, as written: a path under `meshes`, which Anomaly writes without
-  /// its `.ogf`. `None` leaves the NPC's own section visual.
+  /// Returns the model path under `meshes` as written, often without `.ogf`; `None` keeps the section's visual.
   pub fn get_visual(&self) -> Option<&str> {
     self.visual.as_deref()
   }
 
-  /// The rank an NPC of the character takes, drawn from a range when its spawn states none.
+  /// Returns the rank, drawn from the range when the spawn sets none.
   pub fn get_rank(&self) -> Option<CharacterRange> {
     self.rank
   }
 
-  /// The reputation an NPC of the character takes, drawn from a range when its spawn states none.
+  /// Returns the reputation, drawn from the range when the spawn sets none.
   pub fn get_reputation(&self) -> Option<CharacterRange> {
     self.reputation
   }
 
-  /// The dialog the character opens a talk with, saying its phrase `0`, until a script sets another.
+  /// Returns the dialog that opens a talk until a script sets another.
   pub fn get_start_dialog(&self) -> Option<&str> {
     self.start_dialog.as_deref()
   }
 
-  /// Dialogs the actor may open with the character, in declaration order.
+  /// Returns dialogs the actor may open, in declaration order.
   pub fn get_actor_dialogs(&self) -> &[String] {
     &self.actor_dialogs
   }
 
-  /// Whether a profile naming only a class may pick the character, which `no_random` turns off.
+  /// Returns whether class profiles may pick the character; `no_random` turns this off.
   pub fn is_random(&self) -> bool {
     self.is_random
   }
 
-  /// Whether `team_default` marks the character as one a profile of its class falls back to. A profile picking by
-  /// class needs at least one, or the engine asserts when it spawns an NPC of it.
+  /// Returns whether `team_default` marks the character as its class's fallback. A class profile needs at least one, or
+  /// the engine asserts.
   pub fn is_team_default(&self) -> bool {
     self.is_team_default
   }

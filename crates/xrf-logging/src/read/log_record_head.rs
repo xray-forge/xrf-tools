@@ -1,7 +1,6 @@
 use log::Level;
 
-/// The first line of a record as `LogLayout` writes it, read back: `[<time> <level> <target>] <text>`, the level padded
-/// to five letters.
+/// Parsed first line of a record as `LogLayout` writes it: `[<time> <level> <target>] <text>`, level padded to five.
 pub(crate) struct LogRecordHead<'a> {
   pub(crate) timestamp: &'a str,
   pub(crate) level: Level,
@@ -10,15 +9,14 @@ pub(crate) struct LogRecordHead<'a> {
 }
 
 impl<'a> LogRecordHead<'a> {
-  /// How wide the layout pads a level's name, the longest's width.
+  /// Padded level width.
   const LEVEL_WIDTH: usize = 5;
 
-  /// What ends the bracketed part of a head.
+  /// End of the bracketed head.
   const HEAD_END: &'static str = "] ";
 
-  /// The head `line` is, none where it is no record's first line. A further line is written indented, so a line that
-  /// starts with the bracket is a head wherever its time and level read; its target runs to the first `] ` after them,
-  /// spaces and all, as `log` takes any text for a target.
+  /// Parses `line` as a record head; `None` for continuation lines, which are indented. The target runs to the first `]
+  /// ` after the level, spaces included.
   pub(crate) fn parse(line: &'a str) -> Option<Self> {
     let (timestamp, rest) = line.strip_prefix('[')?.split_once(' ')?;
 

@@ -15,18 +15,13 @@ pub(crate) struct DirectoryAssetIndex {
 }
 
 impl DirectoryAssetIndex {
-  /// Recursively indexes files below `root` in relative-path order, after settling what a commit cut short left there.
-  ///
-  /// Directory paths, symbolic links to directories, and the hidden siblings a write stages or sets aside beside a
-  /// file (`.<name>.xrf-…`), with everything inside a sibling folder, are not added as assets.
-  ///
-  /// An entry the walk cannot read — a permission-denied subdirectory, a broken link — is warned about and skipped
-  /// rather than failing the index. Aborting would discard the whole mount over one unreadable corner of a tree, and the
-  /// mount being absent then reads downstream as content that is missing.
+  /// Indexes files below `root` recursively in relative-path order, after cleaning up interrupted commits. Directories,
+  /// directory links and hidden staging siblings (`.<name>.xrf-…`) are skipped; unreadable entries are warned about and
+  /// skipped.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file path cannot be made relative to `root`, which would mean the walk left its own root.
+  /// Returns an error when a file path cannot be made relative to `root`.
   pub(crate) fn read(root: impl AsRef<Path>) -> XrfResult<Self> {
     let root: &Path = root.as_ref();
     let (index, journals): (Self, Vec<PathBuf>) = Self::walk(root)?;

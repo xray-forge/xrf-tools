@@ -7,11 +7,11 @@ use xrf_world::{WorldSound, WorldSoundInfo};
 
 use crate::sound::LevelSoundFileEntry;
 
-/// The sounds a level names, each file read once per snapshot (`LevelSoundFilesPart`) for what the engine reads on
-/// load: length, channels and source parameters. An Ogg file's length is its last page's, so it is read whole.
+/// Sounds a level names, each read once per snapshot (`LevelSoundFilesPart`) for length, channels and source
+/// parameters. Ogg files are read whole, since their length is on the last page.
 pub(crate) struct LevelSoundFiles<'a> {
   search: &'a XraySearch,
-  /// Each file's result by its reference, kept by the part for every reader of the snapshot and carried with it.
+  /// Results by reference, kept by the part for every reader and carried to later snapshots.
   known: &'a Mutex<HashMap<String, LevelSoundFileEntry>>,
 }
 
@@ -20,16 +20,13 @@ impl<'a> LevelSoundFiles<'a> {
     Self { search, known }
   }
 
-  /// The path the engine finds a sound reference at: an Ogg file under `$game_sounds$`.
+  /// Returns the Ogg path under `$game_sounds$` for a sound reference.
   pub(crate) fn resolve_path(reference: &str) -> String {
     format!("sounds\\{}.ogg", reference.trim())
   }
 
-  /// The sound `reference` names, without info when its file is missing or not a sound the engine loads.
-  ///
-  /// A kept result serves only a reader whose snapshot answers the file as it was answered when read. The map is carried
-  /// into later snapshots, so a reader of an older one, still reading a file a later one changed, may file what it read
-  /// there: the later snapshot reads the file again rather than take the old content.
+  /// Returns the sound `reference` names, without info when missing or not loadable. A kept result is reused only when
+  /// the reader's snapshot answers the file the same way, so stale reads from older snapshots never serve newer ones.
   pub(crate) fn get(&self, reference: &str) -> WorldSound {
     let reference: &str = reference.trim();
     let answer: Option<XrayInputAnswer> = self.search.answer_file(&Self::resolve_path(reference));

@@ -6,10 +6,8 @@ use xrf_test_utils::GeneratedResources;
 
 use crate::source::XrayFileStamp;
 
-/// A file of `contents` in a folder of its own, last modified `modified_ms` after the Unix epoch.
-///
-/// Each name gets its own folder because making one clears it, and the tests run in parallel: a shared folder lets
-/// one test remove another's file between its write and its open.
+/// Creates a file of `contents` in its own folder, modified `modified_ms` after the Unix epoch. Own folders keep
+/// parallel tests from removing each other's files.
 fn stamp_of(name: &str, contents: &str, modified_ms: u64) -> XrayFileStamp {
   let directory: PathBuf =
     GeneratedResources::create_dir(&format!("vfs/file_stamp/{name}")).expect("the folder is made");
@@ -30,8 +28,7 @@ fn stamp_of(name: &str, contents: &str, modified_ms: u64) -> XrayFileStamp {
   XrayFileStamp::of(&metadata)
 }
 
-/// The fingerprint folds the modification time in milliseconds, turned by 24 bits, over the size: what a render
-/// source's texture stamp has always been, so a texture drawn before is not taken for a changed one.
+/// The fingerprint folds the millisecond time, rotated by 24 bits, over the size, matching the old texture stamp.
 #[test]
 fn folds_the_time_and_the_size_into_a_fingerprint() {
   let modified_ms: u64 = 1_700_000_000_123;

@@ -19,14 +19,12 @@ use crate::parts::{
 };
 use crate::report::LevelReport;
 
-/// How a compiled level is read through the shared asset state: what an open commits, and what a commit's follow
-/// derives again once it moved a file the level was read from.
+/// Reads a compiled level through the shared asset state, on open and again after a commit changes its files.
 pub struct OpenedLevel;
 
 impl OpenedLevel {
-  /// Reads the level `source` names through `search`, recording what the level itself is read from as its inputs and
-  /// keeping its geometry, surfaces, textures, map, spawn, the sections it names and where it starts as parts with their
-  /// own; `engine` decides the engine its configs are read as, through the same recording search.
+  /// Reads the level `source` names through `search`, recording its bundle as inputs. Geometry, surfaces, textures,
+  /// map, spawn, sections and start are kept as parts with their own inputs; `engine` decides how configs are read.
   pub fn read(
     search: XraySearch,
     source: LevelSource,
@@ -61,8 +59,8 @@ impl OpenedLevel {
     })
   }
 
-  /// The open level read again over the source, roots and dialect it was opened with, as the engine it was read as,
-  /// through `host`, which mounts its roots where they are not yet.
+  /// Re-reads the open level with its original source, roots, dialect and engine through `host`, mounting roots as
+  /// needed.
   pub fn derive(
     current: &SessionSnapshot<SelectedLevel>,
     host: &XrayVfsHost,
@@ -76,11 +74,8 @@ impl OpenedLevel {
     )
   }
 
-  /// Reads the level, its geometry and its spawn side by side, outlines its sectors, decides where it opens, and keeps
-  /// each read as its part as it returns.
-  ///
-  /// `search` records what the level itself is read from: its bundle. The geometry, the surfaces, the textures, the
-  /// map, the spawn, the sections and the start, kept as parts, record their own.
+  /// Reads the level, geometry and spawn in parallel, outlines sectors, decides the start, and keeps each read as a
+  /// part. `search` records only the bundle; parts record their own reads.
   fn open(
     source: &LevelSource,
     search: &XraySearch,

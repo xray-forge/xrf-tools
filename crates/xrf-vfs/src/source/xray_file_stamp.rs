@@ -19,8 +19,8 @@ impl XrayFileStamp {
     }
   }
 
-  /// The stamp folded into one number, which changes whenever the size or the modification time does: the time in
-  /// milliseconds since the Unix epoch, zero where there is none, turned away from the size's low bits.
+  /// Returns the stamp as one number that changes with the size or modification time: milliseconds since the epoch,
+  /// zero when unknown, rotated away from the size's low bits.
   pub fn get_fingerprint(&self) -> u64 {
     let modified_ms: u64 = self
       .modified

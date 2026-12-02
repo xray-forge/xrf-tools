@@ -9,8 +9,7 @@ use xrf_vfs::{XrayAssetContainer, XrayAssetType, XrayFileStamp, XrayRoots, XrayS
 
 use crate::texture::resolved_texture::ResolvedTexture;
 
-/// Where one texture reference resolved: the file name the renderer reloads it by, and its logical path, `None` for
-/// one resolving to nothing.
+/// Resolved texture reference: the file name the renderer reloads it by and its logical path, if any.
 struct LocatedTexture {
   name: String,
   logical_path: Option<String>,
@@ -25,18 +24,18 @@ impl LocatedTexture {
   }
 }
 
-/// Where a render source's texture references are found and read from: its roots and texture scope, and the file each
-/// reference resolved to, known ahead (as a level resolves its own at open) or once first asked for.
+/// Resolver of a render source's texture references over its roots and texture scope. Files are resolved up front or on
+/// first request.
 pub struct TextureResolver {
   roots: XrayRoots,
   scope: XrayTextureScope,
-  /// What tells its textures apart from another source's in the renderer's cache.
+  /// Key separating this source's textures from others in the renderer cache.
   scope_key: String,
   located: RwLock<HashMap<String, LocatedTexture>>,
 }
 
 impl TextureResolver {
-  /// A resolver over `roots` and `scope`, the references in `known` already resolved to their logical paths.
+  /// Creates a resolver over `roots` and `scope`, with `known` references already resolved.
   pub fn new(roots: XrayRoots, scope: XrayTextureScope, known: impl IntoIterator<Item = ResolvedTexture>) -> Self {
     Self {
       scope_key: Self::format_scope_key(&roots, &scope),
@@ -46,23 +45,23 @@ impl TextureResolver {
     }
   }
 
-  /// What tells its textures apart from another source's in the renderer's cache: its roots and scope.
+  /// Returns the key separating this source's textures in the renderer cache.
   pub fn get_scope_key(&self) -> &str {
     &self.scope_key
   }
 
-  /// Takes references resolved elsewhere, as a level's lights, details, particles and spawned models resolve theirs.
+  /// Adds references resolved elsewhere, such as a level's lights, details, particles and spawned models.
   pub fn extend(&self, known: impl IntoIterator<Item = ResolvedTexture>) {
     self.write_located().extend(Self::locate_known(known));
   }
 
-  /// Forgets where the textures of these file names resolved, found or not, so the next read finds them afresh.
+  /// Forgets how these file names resolved, so the next read resolves them again.
   pub fn forget(&self, names: &[String]) {
     self.write_located().retain(|_, located| !names.contains(&located.name));
   }
 
-  /// A stamp of the loose file a texture read from, its size and modification time folded, which changes whenever the
-  /// file does; none for one never read, read from an archive, or gone.
+  /// Returns a stamp of the loose file a texture was read from, from its size and modification time; `None` when
+  /// unread, archived or gone.
   pub fn get_stamp(&self, host: &XrayVfsHost, reference: &str) -> Option<u64> {
     let logical_path: String = self
       .read_located()
@@ -84,8 +83,8 @@ impl TextureResolver {
     stamp.map(|stamp| stamp.get_fingerprint())
   }
 
-  /// A texture's bytes, resolved as the engine's loader resolves it the first time it is asked for, from one search of
-  /// its roots; none where it resolves to nothing.
+  /// Reads a texture's bytes, resolving it as the engine loader does on first request; `None` when it resolves to
+  /// nothing.
   ///
   /// # Errors
   ///
@@ -120,9 +119,8 @@ impl TextureResolver {
     }
   }
 
-  /// The frame list that makes a texture a sequence, `textures\<reference>.seq`, found in the shared tree alone as
-  /// `CTexture::Load` looks for it (`$game_textures$`), never beside the level; none where there is none, or the
-  /// reference is one no path can name.
+  /// Reads a texture's frame list, `textures\<reference>.seq`, from the shared tree only (`$game_textures$`), as
+  /// `CTexture::Load` does; `None` when missing or unnameable.
   ///
   /// # Errors
   ///
@@ -141,15 +139,15 @@ impl TextureResolver {
     logical_path.map(|path| search.read(&path)).transpose()
   }
 
-  /// A search of its roots through `host`, a failure told as an asset error.
+  /// Returns a search over the roots, with failures as asset errors.
   fn search(&self, host: &XrayVfsHost) -> XrfResult<XraySearch> {
     host
       .search(&self.roots)
       .map_err(|error| XrfError::new_asset_error(error.to_string()))
   }
 
-  /// Its roots and scope as one key: the subject asset, each root's path and how it mounts, in order, then the level's
-  /// directory. Paths are written as the host holds them, so two keys match only where every part reads alike.
+  /// Formats roots and scope as one key: subject asset, each root's path and mount mode in order, then the level
+  /// directory.
   fn format_scope_key(roots: &XrayRoots, scope: &XrayTextureScope) -> String {
     let mut key: String = format!("{:?}", roots.asset);
 

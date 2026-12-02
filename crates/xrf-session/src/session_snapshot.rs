@@ -14,26 +14,25 @@ use crate::session_parts::SessionParts;
 #[serde(rename_all = "camelCase")]
 pub struct SessionSnapshot<T> {
   pub session_id: SessionId,
-  /// The project revision the snapshot is current at: what a change moved it to, or where an open left it.
+  /// Project revision the snapshot is current at.
   pub revision: XrayRevision,
-  /// Shared with the snapshots a change moves the session to while what it was read from stays current, so a commit
-  /// that touched none of it copies nothing.
+  /// Shared with later snapshots while its inputs stay current, so unrelated commits copy nothing.
   // Written as the value itself, and described so: Specta cannot expand a generic `Arc<T>`.
   #[cfg_attr(feature = "typescript-bindings", specta(type = T))]
   pub value: Arc<T>,
-  /// What the open read to derive the value, where it recorded its reads; empty where it did not.
+  /// Inputs the open read to derive the value; empty when reads were not recorded.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub inputs: XrayInputRecord,
-  /// What features derive from the value, built the first time anything asks and let go with the snapshot: a
-  /// next snapshot carries those whose inputs are current, and one derived again starts without any.
+  /// Parts derived from the value, built on first request and dropped with the snapshot. Later snapshots carry those
+  /// whose inputs stay current.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub parts: SessionParts,
 }
 
 impl<T> SessionSnapshot<T> {
-  /// The value as `session_id` opened it, keeping no inputs and no parts yet.
+  /// Creates the snapshot of `value` opened by `session_id`, with no inputs or parts.
   pub fn new(session_id: SessionId, value: T) -> Self {
     Self {
       session_id,
@@ -49,8 +48,7 @@ impl<T> SessionSnapshot<T> {
     self.answer(describe(&self.value))
   }
 
-  /// `value`, read from this snapshot or its parts, under the snapshot's identity and revision, so its receiver can tell an
-  /// answer older than what it holds.
+  /// Wraps `value` with this snapshot's identity and revision, so the receiver can detect a stale answer.
   pub fn answer<U>(&self, value: U) -> SessionSnapshot<U> {
     SessionSnapshot {
       revision: self.revision,
@@ -58,8 +56,8 @@ impl<T> SessionSnapshot<T> {
     }
   }
 
-  /// The snapshot a derivation of this one publishes at `revision`: same identity, the derived value, and only the
-  /// parts the derivation read.
+  /// Returns the snapshot a derivation publishes at `revision`: same identity, the derived value, and only the parts it
+  /// read.
   pub fn with_derived(&self, revision: XrayRevision, derived: SessionDerived<T>) -> Self {
     Self {
       session_id: self.session_id,

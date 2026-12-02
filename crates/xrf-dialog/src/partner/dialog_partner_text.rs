@@ -1,8 +1,6 @@
 use xrf_xml::XmlElementSpan;
 
-/// The text values an info portion writes as child elements.
-///
-/// Trimmed, and an empty one is no value at all, as `xrf-character` treats the text of characters and profiles.
+/// Text values an info portion writes as child elements, trimmed, with empty text as no value.
 pub(crate) struct DialogPartnerText;
 
 impl DialogPartnerText {

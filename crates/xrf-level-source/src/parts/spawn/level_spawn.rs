@@ -4,24 +4,23 @@ use xrf_spawn::{AlifeObject, SpawnLevelArrival};
 
 use crate::spawn::LevelSpawnRelease;
 
-/// The objects the game spawns on a level, out of its one spawn for every level: what a level's lamps, and any other
-/// spawned thing a view shows, are read from.
+/// Objects the game spawns on a level, taken from the game-wide spawn.
 pub struct LevelSpawn {
-  /// Every object of the level, those a new game releases included.
+  /// Every object on the level, including those a new game releases.
   pub objects: Vec<AlifeObject>,
-  /// Where the changers of every level leading here put the actor, which is where the level opens.
+  /// Actor positions of level changers leading here, where the level opens.
   pub arrivals: Vec<SpawnLevelArrival>,
-  /// The objects a new game releases, by their index among `objects`, and why.
+  /// Objects a new game releases, by index in `objects`, with the reason.
   pub releases: HashMap<usize, LevelSpawnRelease>,
 }
 
 impl LevelSpawn {
-  /// Why a new game releases the object at `index`, or `None` for one it keeps.
+  /// Returns why a new game releases the object at `index`, if it does.
   pub fn get_release(&self, index: usize) -> Option<LevelSpawnRelease> {
     self.releases.get(&index).copied()
   }
 
-  /// The objects a new game keeps: what lights a level and where its actor stands.
+  /// Lists the objects a new game keeps.
   pub fn list_kept(&self) -> impl Iterator<Item = &AlifeObject> {
     self
       .objects

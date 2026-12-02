@@ -11,7 +11,7 @@ use xrf_spawn::{
 };
 use xrf_vfs::{XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
 
-/// A level whose shader table holds exactly these raw entries.
+/// Creates a level whose shader table holds exactly `entries`.
 pub fn new_level(entries: &[&str]) -> LevelFile {
   LevelFile {
     header: LevelHeaderChunk {
@@ -28,7 +28,7 @@ pub fn new_level(entries: &[&str]) -> LevelFile {
   }
 }
 
-/// A search over `tree` alone, mounted as the game's root.
+/// Mounts `tree` alone as the game's root.
 pub fn mount_search(tree: &FixtureTree) -> XraySearch {
   let mut vfs: XrayVfs = XrayVfs::new();
   let id: XrayMountId = vfs.mount_directory("", tree.root()).expect("tree mounts");
@@ -36,7 +36,7 @@ pub fn mount_search(tree: &FixtureTree) -> XraySearch {
   XraySearch::new(vfs).with_step("tree", XrayLookupScope::only([id]))
 }
 
-/// A catalog of nothing, the vanilla engine's, for a test to fill what it reads.
+/// Creates an empty vanilla catalog for a test to fill.
 pub fn new_catalog() -> EnvironmentCatalog {
   EnvironmentCatalog {
     ambient_effects: Vec::new(),
@@ -57,7 +57,7 @@ pub fn new_catalog() -> EnvironmentCatalog {
   }
 }
 
-/// An object's abstract part with `story_id`, on no vertex.
+/// Creates an abstract part with `story_id` and no vertex.
 pub fn new_abstract(story_id: u32) -> AlifeObjectAbstract {
   AlifeObjectAbstract {
     game_vertex_id: 0,
@@ -71,7 +71,7 @@ pub fn new_abstract(story_id: u32) -> AlifeObjectAbstract {
   }
 }
 
-/// An artefact named `name` of `section`, at `1, 2, 3`, drawn as Medusa.
+/// Creates artefact `name` of `section` at `1, 2, 3`, drawn as Medusa.
 pub fn new_artefact(name: &str, section: &str) -> AlifeObject {
   new_object(
     name,
@@ -83,7 +83,7 @@ pub fn new_artefact(name: &str, section: &str) -> AlifeObject {
   )
 }
 
-/// An item drawn as `visual`, whole, with no story id and no physics state.
+/// Creates an intact item drawn as `visual`, with no story id or physics state.
 pub fn new_item_base(visual: &str) -> AlifeObjectItem {
   AlifeObjectItem {
     base: AlifeObjectDynamicVisual {
@@ -97,7 +97,7 @@ pub fn new_item_base(visual: &str) -> AlifeObjectItem {
   }
 }
 
-/// A spawned object named `name` of `section`, at `1, 2, 3` facing nowhere in particular.
+/// Creates spawned object `name` of `section` at `1, 2, 3`.
 pub fn new_object(name: &str, section: &str, clsid: ClsId, inherited: AlifeObjectInherited) -> AlifeObject {
   AlifeObject {
     header: SpawnPacketHeader {

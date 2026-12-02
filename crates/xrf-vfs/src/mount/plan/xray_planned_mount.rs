@@ -17,6 +17,6 @@ pub(crate) struct XrayPlannedMount {
   pub origin: String,
   /// Logical prefixes this source omits when indexed.
   pub ignored: Vec<String>,
-  /// Where the installation that declared it keeps its gamedata, which decides what of an archive is reachable.
+  /// Gamedata location of the declaring installation, which decides what of an archive is reachable.
   pub data_root: ArchiveDataRoot,
 }

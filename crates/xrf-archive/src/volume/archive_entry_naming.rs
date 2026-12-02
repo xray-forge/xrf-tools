@@ -2,18 +2,17 @@ use std::borrow::Cow;
 
 use crate::volume::{ArchiveDataRoot, ArchiveDescriptor};
 
-/// How one volume names its entries in a project ([`ArchiveDescriptor::join_entry_name`]): where the engine registers
-/// each, seen from the default gamedata ([`ArchiveDataRoot`]) — the path below it, or the registered path behind
-/// `$fs_root$\` elsewhere.
+/// Naming of one volume's entries in a project ([`ArchiveDescriptor::join_entry_name`]), relative to the default
+/// gamedata ([`ArchiveDataRoot`]).
 pub(crate) struct ArchiveEntryNaming {
-  /// The volume's mount prefix in lower case, as the engine folds every registered path.
+  /// Volume mount prefix in lower case.
   prefix: String,
-  /// The name prefix every entry of the volume takes, when its mount prefix decides it: empty at gamedata itself.
+  /// Name prefix shared by all entries when the mount prefix decides it; empty at gamedata itself.
   shared: Option<String>,
 }
 
 impl ArchiveEntryNaming {
-  /// How `volume` names its entries, from what it puts before them ([`ArchiveDescriptor::mount_prefix`]).
+  /// Creates the naming of `volume` from its mount prefix.
   pub(crate) fn of(volume: &ArchiveDescriptor) -> Self {
     let prefix: String = volume.mount_prefix.to_lowercase();
     let is_whole_directories: bool = prefix.ends_with('\\') && ArchiveDataRoot::is_spelled(&prefix);
@@ -27,7 +26,7 @@ impl ArchiveEntryNaming {
     Self { prefix, shared }
   }
 
-  /// The name one entry authored as `authored_name` is listed under.
+  /// Returns the project name of an entry authored as `authored_name`.
   pub(crate) fn name<'a>(&self, authored_name: &'a str) -> Cow<'a, str> {
     if let Some(shared) = &self.shared
       && ArchiveDataRoot::is_spelled(authored_name)
@@ -63,7 +62,7 @@ mod tests {
   use super::ArchiveEntryNaming;
   use crate::volume::ArchiveDescriptor;
 
-  /// The name a volume putting `prefix` before its entries gives one entry.
+  /// Returns the name an entry gets in a volume with `prefix`.
   fn name(prefix: &str, authored_name: &str) -> String {
     let volume: ArchiveDescriptor = ArchiveDescriptor {
       created_at: None,

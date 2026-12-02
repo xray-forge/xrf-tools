@@ -52,7 +52,7 @@ impl ArchiveMetadata {
     items
   }
 
-  /// The `[header] entry_point` of decoded metadata `text` as written, or `None` when the header names no entry point.
+  /// Returns the `[header] entry_point` of decoded metadata `text` as written, if any.
   pub(crate) fn find_entry_point(text: &str) -> Option<String> {
     Self::read_header(text)?
       .into_iter()
@@ -60,13 +60,13 @@ impl ArchiveMetadata {
       .map(|item| item.value)
   }
 
-  /// An entry point without its leading `$alias$\`, the root alias an unpack does not recreate.
+  /// Returns `entry_point` without its leading `$alias$\`.
   pub(crate) fn find_root_path(entry_point: &str) -> String {
     Self::strip_root_alias(entry_point).to_owned()
   }
 
-  /// The text the engine puts before every entry name of a volume under `$fs_root$`, given its entry point or `None`
-  /// for a volume without metadata (`CLocatorAPI::ProcessArchive`).
+  /// Returns the prefix the engine puts before a volume's entry names under `$fs_root$`, given its entry point or
+  /// `None` without metadata (`CLocatorAPI::ProcessArchive`).
   pub(crate) fn resolve_mount_prefix(entry_point: Option<&str>) -> String {
     match entry_point {
       Some(entry_point) if !entry_point.eq_ignore_ascii_case(ArchiveDescriptor::GAMEDATA_DIRECTORY) => {
@@ -107,11 +107,9 @@ impl ArchiveMetadata {
       .collect()
   }
 
-  /// Whether `CLocatorAPI::LoadArchive` can mount an entry point where its entries can be found: the `gamedata`
-  /// literal, without case, or a value opening with `$` that holds a `\`, its path after the alias ending in a
-  /// separator with one between each directory. Any other value trips its leading-`$` assertion, a `$` value with no
-  /// `\` makes it take the whole value as the alias and read past the end of it, one ending without a separator joins
-  /// its last directory onto every entry name, and a doubled separator registers a path no lookup spells.
+  /// Returns whether `CLocatorAPI::LoadArchive` can mount `entry_point` reachably: the `gamedata` literal in any case,
+  /// or `$alias$\` followed by single-separated directories ending in a separator. Other values crash the engine or
+  /// register unreachable paths.
   pub fn is_mountable_entry_point(entry_point: &str) -> bool {
     if entry_point.eq_ignore_ascii_case(ArchiveDescriptor::GAMEDATA_DIRECTORY) {
       return true;

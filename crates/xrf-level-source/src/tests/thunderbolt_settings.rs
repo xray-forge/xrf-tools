@@ -1,4 +1,4 @@
-//! Where bolts strike, as `CEffect_Thunderbolt`'s constructor loads it.
+//! Thunderbolt strike settings, as `CEffect_Thunderbolt`'s constructor loads them.
 
 use xrf_engine_target::XrayEngine;
 use xrf_environment::{EnvironmentValue, ThunderboltSettings, ThunderboltSettingsKey};

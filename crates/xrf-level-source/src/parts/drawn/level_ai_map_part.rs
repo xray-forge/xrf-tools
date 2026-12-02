@@ -6,11 +6,11 @@ use xrf_vfs::XraySearch;
 
 use crate::level::{LevelSource, SelectedLevel};
 
-/// The part name a change event uses when a level's AI map goes stale.
+/// Change event name of the AI map part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_AI_MAP_PART: &str = "aiMap";
 
-/// The inputs of a level's AI map, `level.ai`; the renderer holds the map itself.
+/// Inputs of a level's AI map, `level.ai`; the renderer holds the map.
 pub struct LevelAiMapPart;
 
 impl SessionPart for LevelAiMapPart {
@@ -22,11 +22,11 @@ impl SessionPart for LevelAiMapPart {
 }
 
 impl LevelAiMapPart {
-  /// Read the open level's AI map for the renderer, recording its inputs; `None` for a level without one.
+  /// Reads the open level's AI map for the renderer, recording its inputs; `None` when the level has none.
   ///
   /// # Errors
   ///
-  /// Returns why the map cannot be read.
+  /// Returns an error when the map cannot be read.
   pub(crate) fn read(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
@@ -46,7 +46,7 @@ impl LevelAiMapPart {
     Ok(Some(Self::describe(&file.header, &nodes)))
   }
 
-  /// Pack `header` and `nodes` into the renderer's debug-view map.
+  /// Packs `header` and `nodes` into the renderer's debug-view map.
   fn describe(header: &LevelAiHeader, nodes: &LevelAiNodes) -> RenderLevelAiMap {
     let pack_cover = |cover: [u8; 4]| {
       cover.iter().zip([0, 4, 8, 12]).fold(0u16, |packed, (value, shift)| {

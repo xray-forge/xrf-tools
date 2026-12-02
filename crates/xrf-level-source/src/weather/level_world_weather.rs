@@ -15,12 +15,11 @@ use crate::sound::{LevelSoundFiles, LevelSoundFilesPart};
 use crate::weather::LevelWorldAmbients;
 use crate::weather::render::{LevelLensFlares, LevelRain, LevelThunderbolts, LevelWetSurfaces};
 
-/// What a level's weathers play with as the world takes them, what the renderer draws them with among it.
+/// Level weather inputs for the world, including what the renderer draws.
 pub(crate) struct LevelWorldWeather;
 
 impl LevelWorldWeather {
-  /// The level's weather as the world takes it, the environment's catalog read already and the rest read through
-  /// `search`.
+  /// Reads the level's weather for the world, using the read catalog and reading the rest through `search`.
   pub(crate) fn read(
     level: &SessionSnapshot<SelectedLevel>,
     environment: &LevelEnvironment,
@@ -78,10 +77,10 @@ impl LevelWorldWeather {
     }
   }
 
-  /// The rain's loop, `CEffect_Rain::snd_Ambient`.
+  /// Rain loop sound (`CEffect_Rain::snd_Ambient`).
   const RAIN_SOUND: &'static str = "ambient\\rain";
 
-  /// Each bolt's `sound`, by the bolt's section; bolts naming none are skipped.
+  /// Reads each bolt's `sound` by section, skipping bolts without one.
   fn read_thunder_sounds(
     catalog: &EnvironmentCatalog,
     thunder: &LevelThunderbolts,
@@ -100,8 +99,8 @@ impl LevelWorldWeather {
       .collect()
   }
 
-  /// A `level.env_mod` volume as the mixer weighs it: one from a file before the flag word adds every value, as the
-  /// engine's `use_flags.one()` before the read leaves it.
+  /// Converts a `level.env_mod` volume for the mixer; version 1 files before the flag word apply every value, as
+  /// `use_flags.one()` does.
   fn get_modifier(modifier: &LevelEnvModifier) -> WeatherModifier {
     let to_array = |vector: &Vector3d<f32>| [vector.x, vector.y, vector.z];
 
@@ -119,7 +118,7 @@ impl LevelWorldWeather {
     }
   }
 
-  /// Every lens flare of the game as the renderer draws it, by section, each read as its engine reads it.
+  /// Reads every game lens flare by section, as its engine reads it.
   fn read_suns(catalog: &EnvironmentCatalog) -> HashMap<String, RenderLensFlare> {
     catalog
       .suns

@@ -5,21 +5,21 @@ use xrf_vfs::{XrayDirectoryListing, XrayLogicalPath, XraySearch};
 
 use crate::level::LevelSource;
 
-/// One compiled level the roots hold, as a picker lists it.
+/// Compiled level the roots hold, as a picker lists it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelEntry {
-  /// The name the installation knows the level by, which is its directory under `levels`.
+  /// Level name, its directory under `levels`.
   pub name: String,
-  /// Its engine identity, which is what opening it takes.
+  /// Engine identity used to open the level.
   pub logical_path: String,
-  /// Whether `level.geom` sits beside the bundle; a level without it draws nothing.
+  /// Whether `level.geom` exists beside the bundle; without it the level draws nothing.
   pub has_geometry: bool,
 }
 
 impl LevelEntry {
-  /// Every compiled level `search` reaches: each directory under `levels` holding a bundle, loose or archived alike.
+  /// Lists every compiled level `search` reaches: each `levels` directory holding a bundle, loose or archived.
   ///
   /// # Errors
   ///
@@ -47,7 +47,7 @@ impl LevelEntry {
     )
   }
 
-  /// Whether one of a level's files is there, treating an unreadable path as absent rather than failing the listing.
+  /// Returns whether a level file exists, treating unreadable paths as absent.
   fn is_present(search: &XraySearch, logical_path: &XrayLogicalPath, file: &str) -> bool {
     logical_path
       .join(file)

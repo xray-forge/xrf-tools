@@ -8,38 +8,37 @@ use xrf_vfs::{XrayInputRecord, XraySearch, XrayVfs};
 
 use crate::session_part::SessionPart;
 
-/// The parts a snapshot keeps, each built the first time anything asks and kept until the snapshot is let go, with the
-/// inputs its build read.
+/// Parts a snapshot keeps, each built on first request and kept with the inputs its build read.
 pub struct SessionParts {
   slots: Mutex<HashMap<TypeId, SessionPartSlot>>,
 }
 
-/// One part's place: its cell, and what was read for it.
+/// One part's cell and its recorded inputs.
 #[derive(Clone)]
 struct SessionPartSlot {
   cell: Arc<dyn Any + Send + Sync>,
   inputs: XrayInputRecord,
-  /// The part's [`SessionPart::NAME`], which a report and a change event name it by.
+  /// Part's [`SessionPart::NAME`], used by reports and change events.
   name: &'static str,
-  /// Whether the cell holds a value, asked of the erased cell by the one function that knows its type.
+  /// Returns whether the type-erased cell holds a value.
   is_built: fn(&(dyn Any + Send + Sync)) -> bool,
 }
 
-/// One part's value: empty until it is built, then what it keeps.
+/// Part value, empty until built.
 enum SessionPartCell<V> {
   Plain(OnceLock<V>),
   Pooled(PoolOnceLock<V>),
 }
 
 impl SessionParts {
-  /// No part built or kept yet.
+  /// Creates an empty store.
   pub fn new() -> Self {
     Self {
       slots: Mutex::new(HashMap::new()),
     }
   }
 
-  /// The store with `value` kept as the part `K` already, read from `inputs`, for a part the opening read on its way.
+  /// Returns the store with `value` already kept as part `K`, read from `inputs`.
   pub fn with<K: SessionPart>(self, value: K::Value, inputs: XrayInputRecord) -> Self {
     // A kept part is never built, so even a pooled one takes a plain cell rather than a thread to fill it on.
     self.lock().entry(TypeId::of::<K>()).or_insert_with(|| SessionPartSlot {
@@ -52,10 +51,8 @@ impl SessionParts {
     self
   }
 
-  /// The store a next snapshot starts with over `vfs`: every built part whose inputs are all current there, its value
-  /// shared and its inputs copied, so a reader of this store records nothing into the next; and the names of the parts
-  /// not carried, sorted. A part asked for and still building is not carried, since what it reads is not known yet, and
-  /// is named, so whoever waits on its answer asks the next snapshot again.
+  /// Returns the store for the next snapshot over `vfs`, with every built part whose inputs are still current, plus the
+  /// sorted names of parts not carried. A part still building is not carried and is named, so its waiters ask again.
   pub fn to_current(&self, vfs: &XrayVfs) -> (Self, Vec<&'static str>) {
     let mut carried: HashMap<TypeId, SessionPartSlot> = HashMap::new();
     let mut stale: Vec<&'static str> = Vec::new();
@@ -84,7 +81,7 @@ impl SessionParts {
     )
   }
 
-  /// The names of every part built, sorted: what goes stale at once when the value they derive from is derived again.
+  /// Returns the sorted names of built parts, which go stale when their value is derived again.
   pub fn list_built(&self) -> Vec<&'static str> {
     let mut built: Vec<&'static str> = self
       .lock()
@@ -97,21 +94,20 @@ impl SessionParts {
     built
   }
 
-  /// The part `K`, built by `build` the first time anything asks, for a part that reads nothing of the project.
+  /// Returns part `K`, built by `build` on first request, for a part that reads nothing of the project.
   ///
   /// # Panics
   ///
-  /// Panics where `build` panics, leaving the part unbuilt.
+  /// Panics when `build` panics, leaving the part unbuilt.
   pub fn get_or_init<K: SessionPart>(&self, build: impl FnOnce() -> K::Value + Send) -> K::Value {
     self.get_slot::<K>().0.get_or_init(build)
   }
 
-  /// The part `K`, built by `build` the first time anything asks through a search recording what it reads into the
-  /// part's inputs.
+  /// Returns part `K`, built by `build` on first request through a search that records its reads as the part's inputs.
   ///
   /// # Panics
   ///
-  /// Panics where `build` panics, leaving the part unbuilt.
+  /// Panics when `build` panics, leaving the part unbuilt.
   pub fn get_or_record<K: SessionPart>(
     &self,
     search: &XraySearch,
@@ -125,10 +121,8 @@ impl SessionParts {
     value
   }
 
-  /// Runs `read` through a search recording into the inputs of the part `K`, for a part whose values are read after it
-  /// is built, one key at a time.
-  ///
-  /// As [`Self::get_or_record`], the part's inputs join the asker's where `search` records.
+  /// Runs `read` through a search recording into part `K`'s inputs, for parts read one key at a time after building.
+  /// The inputs also join the caller's when `search` records.
   pub fn record<K: SessionPart, T>(&self, search: &XraySearch, read: impl FnOnce(&XraySearch) -> T) -> T {
     let inputs: XrayInputRecord = self.get_slot::<K>().1;
     let read: T = read(&search.clone().with_recording(&inputs));
@@ -138,10 +132,8 @@ impl SessionParts {
     read
   }
 
-  /// Runs `read` through a search recording into the inputs of the part `K`, which keeps nothing but them: for a read
-  /// whose asker holds what it read, so a commit to any of it still names the part stale. The part counts as built
-  /// from the first read on, so it is carried or reported while that read goes on. Such a part opts out of pooling: its
-  /// empty value is no build to hand a thread.
+  /// Runs `read` through a search recording into the inputs of part `K`, which keeps only those inputs, so commits to
+  /// them mark it stale. The part counts as built from the first read and is never pooled.
   pub fn record_read<K: SessionPart<Value = ()>, T>(
     &self,
     search: &XraySearch,
@@ -152,18 +144,18 @@ impl SessionParts {
     self.record::<K, T>(search, read)
   }
 
-  /// The part `K`, where it was built; asking builds nothing.
+  /// Returns part `K` if already built, without building it.
   pub fn get<K: SessionPart>(&self) -> Option<K::Value> {
     self.find_slot::<K>()?.0.get()
   }
 
-  /// The inputs the part `K` was built from, where anything asked for it.
+  /// Returns the inputs part `K` was built from, if requested.
   #[cfg(any(test, feature = "fixtures"))]
   pub fn get_inputs<K: SessionPart>(&self) -> Option<XrayInputRecord> {
     self.find_slot::<K>().map(|(_, inputs)| inputs)
   }
 
-  /// Every part asked for, by its key's type name, with the inputs it was built from.
+  /// Returns every requested part by key type name, with its inputs.
   #[cfg(any(test, feature = "fixtures"))]
   pub fn list_inputs(&self) -> Vec<(&'static str, XrayInputRecord)> {
     self
@@ -207,7 +199,7 @@ impl SessionParts {
     (cell, slot.inputs)
   }
 
-  /// The slots, whatever a panicking ask left: a slot is only ever added whole.
+  /// Locks the slots, ignoring poisoning since slots are only added whole.
   fn lock(&self) -> MutexGuard<'_, HashMap<TypeId, SessionPartSlot>> {
     self.slots.lock().unwrap_or_else(PoisonError::into_inner)
   }
@@ -230,7 +222,7 @@ impl<V: Clone + Send> SessionPartCell<V> {
 }
 
 impl<V: Send + Sync + 'static> SessionPartCell<V> {
-  /// Whether `cell`, a slot's erased cell of this type, holds a value.
+  /// Returns whether `cell`, a type-erased cell of this type, holds a value.
   fn is_built_erased(cell: &(dyn Any + Send + Sync)) -> bool {
     match cell.downcast_ref::<Self>() {
       Some(Self::Plain(cell)) => cell.get().is_some(),

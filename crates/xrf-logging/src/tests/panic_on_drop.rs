@@ -1,5 +1,4 @@
-/// A value that panics as it is dropped, with its message: held in a thread's local data, it panics during the thread's
-/// teardown.
+/// Value that panics with its message on drop; in thread-local data it panics during teardown.
 pub(crate) struct PanicOnDrop(pub &'static str);
 
 impl Drop for PanicOnDrop {

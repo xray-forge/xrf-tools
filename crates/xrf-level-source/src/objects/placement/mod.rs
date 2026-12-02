@@ -1,4 +1,4 @@
-//! What the level's companion files place: each record's file, the shapes it covers, and what its file records of it.
+//! Companion file placements: source file, shapes and file data.
 
 mod level_object_placement;
 mod level_placement_details;

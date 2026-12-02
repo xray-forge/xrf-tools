@@ -9,12 +9,11 @@ use xrf_vfs::XraySearch;
 use crate::level::{LevelConfigs, SelectedLevel};
 use crate::parts::LevelEnvironment;
 
-/// What a change event calls a level's environment when it goes stale.
+/// Change event name of the environment part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_ENVIRONMENT_PART: &str = "environment";
 
-/// The game's environment configs as the open level's engine reads them, and which of its cycles the level plays: what
-/// its weather is played from.
+/// Game environment configs as the level's engine reads them, and the cycles the level plays.
 pub struct LevelEnvironmentPart;
 
 impl SessionPart for LevelEnvironmentPart {
@@ -24,11 +23,11 @@ impl SessionPart for LevelEnvironmentPart {
 }
 
 impl LevelEnvironmentPart {
-  /// The open level's environment, read through `search` the first time anything asks and kept with the level.
+  /// Returns the open level's environment, read through `search` on first request and kept.
   ///
   /// # Errors
   ///
-  /// Returns the reason the configs cannot be read, which every later ask answers with again.
+  /// Returns the config read error, repeated on later requests.
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<LevelEnvironment>> {
     current.parts.get_or_record::<Self>(search, |search| {
       let project: LtxProject = LevelConfigs::of(current).open(search)?;

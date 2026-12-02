@@ -223,7 +223,7 @@ fn rejects_contents_declaring_nothing() {
   );
 }
 
-/// Where an installation declaring `declaration` beside `$fs_root$` keeps its gamedata.
+/// Returns the gamedata location of an installation declaring `declaration`.
 fn data_root_of(declaration: &str) -> ArchiveDataRoot {
   FsgameFile::parse("/game", &format!("$fs_root$ = false| false|\n{declaration}\n"))
     .expect("fsgame parses")

@@ -8,7 +8,7 @@ use crate::line::log_timestamp::LogTimestamp;
 use crate::read::log_record::LogRecord;
 use crate::read::log_records::LogRecords;
 
-/// The line the logger writes for a record of `level` by `target` saying `text`.
+/// Formats the logger's line for a `level` record by `target` saying `text`.
 fn line(level: Level, target: &str, text: fmt::Arguments<'_>) -> String {
   LogLayout::format_line(
     &Record::builder().level(level).target(target).args(text).build(),

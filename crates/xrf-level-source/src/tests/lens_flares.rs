@@ -1,4 +1,4 @@
-//! A `suns.ltx` section as the renderer draws it, as `CLensFlareDescriptor` reads it.
+//! `suns.ltx` sections as the renderer draws them, read as `CLensFlareDescriptor` does.
 
 use xrf_engine_target::XrayEngine;
 use xrf_environment::{EnvironmentValue, LensFlare, LensFlareKey};

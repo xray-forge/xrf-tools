@@ -16,41 +16,37 @@ import { ClsId } from "#/types/xrf-spawn";
 import { XrayRoots } from "#/types/xrf-vfs";
 import { SectorOutline, VisualBounds, VisualTransform } from "#/types/xrf-visual";
 
-/** The part name a change event uses when a level's AI map goes stale. */
+/** Change event name of the AI map part. */
 export const LEVEL_AI_MAP_PART = "aiMap" as const;
 
-/** What a change event calls a level's collision form when it goes stale. */
+/** Change event name of the collision part. */
 export const LEVEL_COLLISION_PART = "collision" as const;
 
-/** What a change event calls a level's console defaults when they go stale. */
+/** Change event name of the console defaults part. */
 export const LEVEL_CONSOLE_PART = "console" as const;
 
-/** What a change event calls what a level's grass was read from when it goes stale. */
+/** Change event name of the grass part. */
 export const LEVEL_DETAILS_PART = "details" as const;
 
-/** What a change event calls a level's environment when it goes stale. */
+/** Change event name of the environment part. */
 export const LEVEL_ENVIRONMENT_PART = "environment" as const;
 
-/** What a change event calls a level's render geometry when it goes stale. */
+/** Change event name of the render geometry part. */
 export const LEVEL_GEOMETRY_PART = "geometry" as const;
 
-/** What a change event calls a level's graph when it goes stale. */
+/** Change event name of the graph part. */
 export const LEVEL_GRAPH_PART = "graph" as const;
 
-/** What a change event calls a level's hemisphere lighting when it goes stale. */
+/** Change event name of the hemisphere lighting part. */
 export const LEVEL_HEMI_PART = "hemi" as const;
 
-/** What a change event calls what a level's lights were read from when it goes stale. */
+/** Change event name of the lights part. */
 export const LEVEL_LIGHTS_PART = "lights" as const;
 
-/** What a change event calls where a level's map lies when it goes stale. */
+/** Change event name of the map part. */
 export const LEVEL_MAP_PART = "levelMap" as const;
 
-/**
- * Every kind of level object, in the order `LevelObjectKind` declares them: smart terrains orange, restrictors blue,
- * anomalies red, level changers green, patrols yellow and graph points pale grey as the map has drawn them, the
- * spawned visuals teal, characters magenta, smart covers cyan, placements muted violet and cyan, lights warm white.
- */
+/** Every level object kind, in `LevelObjectKind` order. */
 export const LEVEL_OBJECT_KINDS: Array<LevelObjectKindEntry> = [
   {
     color: "#26a69a",
@@ -294,61 +290,58 @@ export const LEVEL_OBJECT_KINDS: Array<LevelObjectKindEntry> = [
   },
 ];
 
-/** What a change event calls what a level's object motions were read from when it goes stale. */
+/** Change event name of the object motions part. */
 export const LEVEL_OBJECT_MOTIONS_PART = "objectMotions" as const;
 
-/** What a change event calls what a level's particle systems were read from when it goes stale. */
+/** Change event name of the particles part. */
 export const LEVEL_PARTICLES_PART = "particles" as const;
 
-/** What a change event calls a level's placements when they go stale. */
+/** Change event name of the placements part. */
 export const LEVEL_PLACEMENTS_PART = "placements" as const;
 
-/** What a change event calls a level's sections when they go stale. */
+/** Change event name of the sections part. */
 export const LEVEL_SECTIONS_PART = "sections" as const;
 
-/**
- * The helper kind bit, after the kind table's, that switches the sound emitter helpers: each static and zone sound's
- * spheres at its minimum and maximum distance.
- */
+/** Helper kind bit, after the kind table's, toggling sound emitter spheres at minimum and maximum distance. */
 export const LEVEL_SOUND_EMITTERS_HELPER_KIND: number = 24;
 
-/** The part name a change event uses when the sound files a level reads go stale. */
+/** Change event name of the sound files part. */
 export const LEVEL_SOUND_FILES_PART = "soundFiles" as const;
 
-/** What a change event calls a level's spawn when it goes stale. */
+/** Change event name of the spawn part. */
 export const LEVEL_SPAWN_PART = "spawn" as const;
 
-/** The part name a change event uses when a level's spawned visuals go stale. */
+/** Change event name of the spawned visuals part. */
 export const LEVEL_SPAWN_VISUALS_PART = "spawnVisuals" as const;
 
-/** What a change event calls where a level opens when it goes stale. */
+/** Change event name of the start part. */
 export const LEVEL_START_PART = "start" as const;
 
-/** What a change event calls how a level's surfaces are drawn when it goes stale. */
+/** Change event name of the surfaces part. */
 export const LEVEL_SURFACES_PART = "surfaces" as const;
 
-/** What a change event calls what a level's surfaces' textures resolved to when it goes stale. */
+/** Change event name of the textures part. */
 export const LEVEL_TEXTURES_PART = "textures" as const;
 
-/** What a change event calls what a level's weather plays with beyond its environment when it goes stale. */
+/** Change event name of the weather part. */
 export const LEVEL_WEATHER_PART = "weather" as const;
 
-/** One cycle or effect of a catalog, as a list shows it. */
+/** Catalog cycle or effect as a list shows it. */
 export type EnvironmentCycleEntry = {
   name: string;
   file: string;
   kind: WeatherCycleKind;
   keyframes: number;
-  /** Findings in its config. */
+  /** Number of findings in its config. */
   findings: number;
 };
 
 /**
- * What a game's console sets of how its levels are lit, exposed and corrected: its installation's `user.ltx` over its
- * shipped defaults (Anomaly's `default_controls.ltx`); each `None` it leaves to the engine.
+ * Console lighting, exposure and colour settings: the installation's `user.ltx` over the shipped defaults (Anomaly's
+ * `default_controls.ltx`). `None` leaves a setting to the engine.
  */
 export type LevelConsoleDefaults = {
-  /** Whether the game ships console defaults at all. */
+  /** Whether the game ships console defaults. */
   isShipped: boolean;
   /** `r2_tonemap`. */
   isTonemapped: boolean | null;
@@ -372,80 +365,77 @@ export type LevelConsoleDefaults = {
   bloomStrength: number | null;
 };
 
-/** One compiled level the roots hold, as a picker lists it. */
+/** Compiled level the roots hold, as a picker lists it. */
 export type LevelEntry = {
-  /** The name the installation knows the level by, which is its directory under `levels`. */
+  /** Level name, its directory under `levels`. */
   name: string;
-  /** Its engine identity, which is what opening it takes. */
+  /** Engine identity used to open the level. */
   logicalPath: string;
-  /** Whether `level.geom` sits beside the bundle; a level without it draws nothing. */
+  /** Whether `level.geom` exists beside the bundle; without it the level draws nothing. */
   hasGeometry: boolean;
 };
 
-/** The ground a level map covers, engine space: its least and greatest `x` and `z`, as `bound_rect` places it. */
+/** Ground a level map covers in engine space: minimum and maximum `x` and `z`, as `bound_rect` sets them. */
 export type LevelMapArea = {
-  /** The first corner, the least `x` and `z`. */
+  /** Minimum `x`. */
   minX: number | null;
   minZ: number | null;
-  /** The second corner, the greatest `x` and `z`. */
+  /** Maximum `x`. */
   maxX: number | null;
   maxZ: number | null;
 };
 
-/** Where the PDA lays the level's map over it, as the level's `level.ltx` places it in `[level_map]`. */
+/** PDA map placement from `[level_map]` in the level's `level.ltx`. */
 export type LevelMapDescription = {
-  /** The ground the map covers, as `bound_rect` places it. */
+  /** Ground the map covers (`bound_rect`). */
   area: LevelMapArea;
-  /** The map's texture, as `texture` names it, where it names one. */
+  /** Map texture (`texture`), if named. */
   texture: string | null;
 };
 
-/**
- * One discrete thing placed in a level: what it is, where it stands, what it belongs to, and what its source records
- * of it.
- */
+/** Discrete thing placed in a level: kind, transform, parent and source data. */
 export type LevelObject = {
   id: LevelObjectId;
   kind: LevelObjectKind;
   name: string;
-  /** Where it stands, its `XFORM` in renderer space; its shapes stand in the space it gives. */
+  /** `XFORM` in renderer space; shapes are relative to it. */
   transform: VisualTransform;
-  /** The object it is a part of, as a patrol point is of its path, listed before it. */
+  /** Parent object, listed before it, as a path is for its points. */
   parent: LevelObjectId | null;
-  /** What the spawn records of it, for an object the spawn places. */
+  /** Spawn data, for spawned objects. */
   spawn: LevelObjectSpawn | null;
-  /** What it covers, for a logic volume. */
+  /** Covered space, for logic volumes. */
   volume: LevelObjectVolume | null;
-  /** Its points and their links, for a patrol path. */
+  /** Points and links, for patrol paths. */
   patrol: LevelObjectPatrol | null;
-  /** What the spawn records of it, for a patrol point. */
+  /** Spawn data, for patrol points. */
   patrolPoint: LevelObjectPatrolPoint | null;
-  /** What its companion file records of it, for a placement. */
+  /** Companion file data, for placements. */
   placement: LevelObjectPlacement | null;
-  /** What the bundle records of it, for a static light. */
+  /** Bundle data, for static lights. */
   light: LevelObjectLight | null;
 };
 
-/** The family a level object's kind belongs to, which the Outliner and the Show popover nest kinds under. */
+/** Family of level object kinds, used for nesting in the Outliner and Show popover. */
 export enum ELevelObjectGroup {
-  /** The spawn's objects drawn as a model. */
+  /** Spawn objects drawn as models. */
   SPAWNED = "spawned",
-  /** Who the spawn places, drawn as nothing: the actor's start, stalkers, creatures, traders and squads. */
+  /** Spawned characters drawn as nothing: actor start, stalkers, creatures, traders and squads. */
   CHARACTERS = "characters",
-  /** The logic volumes: smart terrains, restrictors, anomalies, level changers and ladders. */
+  /** Logic volumes: smart terrains, restrictors, anomalies, level changers and ladders. */
   VOLUMES = "volumes",
-  /** The smart covers. */
+  /** Smart covers. */
   COVERS = "covers",
-  /** The patrol paths and their points. */
+  /** Patrol paths and their points. */
   PATHS = "paths",
-  /** The game graph's points. */
+  /** Game graph points. */
   NAVIGATION = "navigation",
   /**
-   * What the level's companion files place: planted particles, static sounds, sound environments, fog volumes,
-   * environment modifiers and respawn points.
+   * Companion file placements: particles, static sounds, sound environments, fog volumes, environment modifiers and
+   * respawn points.
    */
   PLACEMENTS = "placements",
-  /** The level's static lights. */
+  /** Static lights. */
   LIGHTS = "lights",
 }
 
@@ -454,45 +444,45 @@ export type LevelObjectGroup = `${ELevelObjectGroup}`;
 
 /** Every `source` the `LevelObjectId` union is told apart by, so a switch or a comparison names one. */
 export enum ELevelObjectId {
-  /** An object of the level's spawn, by its index among them. */
+  /** Spawn object by index. */
   SPAWN = "spawn",
-  /** A patrol path starting on the level, by its index among them in the spawn's order. */
+  /** Patrol path starting on the level, by index in spawn order. */
   PATROL = "patrol",
-  /** One point of a patrol path, by its index along the path. */
+  /** Patrol point by index along its path. */
   PATROL_POINT = "patrolPoint",
-  /** A game graph vertex on the level, by its id. */
+  /** Game graph vertex on the level, by id. */
   GRAPH_POINT = "graphPoint",
-  /** A record of one of the level's companion files, by its index among the file's records. */
+  /** Companion file record by index. */
   PLACEMENT = "placement",
-  /** One of the level's static lights, by its index among the bundle's. */
+  /** Static light by index in the bundle. */
   LIGHT = "light",
 }
 
 /**
- * What names one level object for as long as its level is open, by where it is read from: the selection, a pick, the
- * Outliner's rows and the renderer's helpers all address objects by it.
+ * Level object id while the level is open, derived from its source; used by selection, picks, the Outliner and
+ * helpers.
  */
 export type LevelObjectId =
-  /** An object of the level's spawn, by its index among them. */
+  /** Spawn object by index. */
   | { source: "spawn"; index: number }
-  /** A patrol path starting on the level, by its index among them in the spawn's order. */
+  /** Patrol path starting on the level, by index in spawn order. */
   | { source: "patrol"; path: number }
-  /** One point of a patrol path, by its index along the path. */
+  /** Patrol point by index along its path. */
   | { source: "patrolPoint"; path: number; point: number }
-  /** A game graph vertex on the level, by its id. */
+  /** Game graph vertex on the level, by id. */
   | { source: "graphPoint"; vertex: number }
-  /** A record of one of the level's companion files, by its index among the file's records. */
+  /** Companion file record by index. */
   | { source: "placement"; file: LevelPlacementFile; index: number }
-  /** One of the level's static lights, by its index among the bundle's. */
+  /** Static light by index in the bundle. */
   | { source: "light"; index: number };
 
-/** What a level object is, which the viewer lists, shows and draws helpers by. */
+/** Level object kind, by which the viewer lists, shows and draws helpers. */
 export enum ELevelObjectKind {
   PROPS = "props",
   ITEMS = "items",
   WEAPONS = "weapons",
   LAMPS = "lamps",
-  /** Where the actor starts. */
+  /** Actor start. */
   ACTOR = "actor",
   STALKERS = "stalkers",
   /** Monsters, crows and phantoms. */
@@ -507,71 +497,68 @@ export enum ELevelObjectKind {
   /** Ladders. */
   CLIMBABLES = "climbables",
   SMART_COVERS = "smartCovers",
-  /** Patrol paths, and the points along them. */
+  /** Patrol paths and their points. */
   PATROLS = "patrols",
-  /** The game graph's vertices on the level. */
+  /** Game graph vertices on the level. */
   GRAPH_POINTS = "graphPoints",
-  /** Particle systems `level.ps_static` plants for a single player game. */
+  /** Single-player particle systems from `level.ps_static`. */
   STATIC_PARTICLES = "staticParticles",
-  /** Sounds `level.snd_static` plays where they stand. */
+  /** Static sounds from `level.snd_static`. */
   STATIC_SOUNDS = "staticSounds",
-  /** The reverb environments' boxes of `level.snd_env`. */
+  /** Reverb environment boxes from `level.snd_env`. */
   SOUND_ENVIRONMENTS = "soundEnvironments",
-  /** The volumetric fog's boxes of `level.fog_vol`. */
+  /** Volumetric fog boxes from `level.fog_vol`. */
   FOG_VOLUMES = "fogVolumes",
-  /** The spheres of `level.env_mod` that move the weather toward their own. */
+  /** Weather modifier spheres from `level.env_mod`. */
   ENV_MODIFIERS = "envModifiers",
-  /** Where a multiplayer game respawns actors, artefacts and items (`level.game`); a single player game reads none. */
+  /** Multiplayer respawn points from `level.game`, unused in single player. */
   RESPAWN_POINTS = "respawnPoints",
-  /** The level's static lights, the sun aside. */
+  /** Static lights, the sun excluded. */
   LIGHTS = "lights",
 }
 
 /** Every `ELevelObjectKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type LevelObjectKind = `${ELevelObjectKind}`;
 
-/**
- * One kind's row of the kind table: what the Outliner, the Show popover, the helpers and the map all name, colour,
- * picture and switch it by.
- */
+/** Kind table row: the name, colour, icon and switches every view uses for a kind. */
 export type LevelObjectKindEntry = {
   kind: LevelObjectKind;
   group: LevelObjectGroup;
   label: string;
-  /** Its helpers' colour, `#rrggbb` in sRGB. */
+  /** Helper colour, `#rrggbb` sRGB. */
   color: string;
-  /** The icon its objects' helpers draw where they stand, for a kind whose objects have no shape of their own. */
+  /** Icon drawn at objects that have no shape of their own. */
   icon: RenderHelperIcon | null;
-  /** Metres from the camera past which its helpers fade out. */
+  /** Camera distance in metres past which helpers fade out. */
   drawDistance: number | null;
-  /** Whether its objects have a picture of their own, which the Visible switch shows or hides. */
+  /** Whether objects have their own picture, toggled by the Visible switch. */
   isDrawn: boolean;
-  /** Whether its helpers are drawn until the viewer is told otherwise. */
+  /** Whether helpers are drawn by default. */
   isHelpedByDefault: boolean;
 };
 
 /**
- * What the bundle records of one static light (`CLight_DB::Load`): whether it was authored as a spot, its colour and
- * its range in metres. Every engine lights a spot as a point of that range and colour, its cone unread.
+ * Static light from the bundle (`CLight_DB::Load`): spot flag, colour and range in metres. Engines light spots as
+ * points, ignoring the cone.
  */
 export type LevelObjectLight = {
   isSpot: boolean;
-  /** The diffuse colour, linear, as authored. */
+  /** Linear diffuse colour as authored. */
   color: [number | null, number | null, number | null];
   range: number | null;
 };
 
-/** What a patrol path is drawn and described by: its points where they stand and the links between them. */
+/** Patrol path points and the links between them. */
 export type LevelObjectPatrol = {
-  /** Every point where it stands, renderer space, by index along the path. */
+  /** Point positions in renderer space, by index along the path. */
   points: Array<Vector3d>;
-  /** The links between them, those reaching past its points left out. */
+  /** Links between points, excluding those reaching past the points. */
   links: Array<LevelPatrolLink>;
 };
 
 /**
- * What the spawn records of one patrol point beyond its name and place: its flags, which a logic scheme reads, and
- * the level and game graph vertices it stands at.
+ * Patrol point spawn data beyond name and position: the flags logic schemes read, and its level and game graph
+ * vertices.
  */
 export type LevelObjectPatrolPoint = {
   flags: number;
@@ -580,8 +567,8 @@ export type LevelObjectPatrolPoint = {
 };
 
 /**
- * What one of the level's companion files records of a placement: the shapes it covers in its object's own space,
- * renderer space, none for one placed at a point, and what its file records of it.
+ * Companion file data of a placement: its shapes in renderer space relative to the object, none at a point, and its
+ * file details.
  */
 export type LevelObjectPlacement = {
   shapes: Array<LevelObjectShape>;
@@ -591,53 +578,44 @@ export type LevelObjectPlacement = {
 /** Every `kind` the `LevelObjectShape` union is told apart by, so a switch or a comparison names one. */
 export enum ELevelObjectShape {
   SPHERE = "sphere",
-  /** The unit cube about the origin taken through `axes` and moved to `center`. */
+  /** Unit cube transformed by `axes` and moved to `center`. */
   BOX = "box",
 }
 
-/** One shape of a logic volume in its object's own space, renderer space: what `CCF_Shape` tests against. */
+/** Logic volume shape in renderer space relative to its object, as `CCF_Shape` tests it. */
 export type LevelObjectShape =
   | { kind: "sphere"; center: Vector3d; radius: number | null }
-  /** The unit cube about the origin taken through `axes` and moved to `center`. */
+  /** Unit cube transformed by `axes` and moved to `center`. */
   | { kind: "box"; axes: [Vector3d, Vector3d, Vector3d]; center: Vector3d };
 
-/**
- * What the spawn records of a level object it places: its section, class and story id, why a new game releases it,
- * and the visual it is drawn as.
- */
+/** Spawn data of a placed object: section, class, story id, release reason and visual. */
 export type LevelObjectSpawn = {
   section: string;
   clsid: ClsId;
-  /** Absent for an object without one (`INVALID_STORY_ID`). */
+  /** Story id; `None` for `INVALID_STORY_ID`. */
   storyId: number | null;
-  /** Why a new game releases it, absent for an object it keeps; a released one is drawn only when asked. */
+  /** Reason a new game releases it, if any; released objects are drawn only on request. */
   release: LevelSpawnRelease | null;
-  /** The visual it is drawn as, by its index among the description's visuals; none for one drawn as nothing. */
+  /** Visual index in the description; `None` when drawn as nothing. */
   visual: number | null;
 };
 
-/** What a logic volume covers and does: its shapes, whom it restricts, and the level a changer leads to. */
+/** Logic volume: shapes, restriction, and a level changer's destination. */
 export type LevelObjectVolume = {
-  /** In the object's own space, renderer space; none for a volume the spawn gives no shape. */
+  /** Shapes in renderer space relative to the object; empty when the spawn gives none. */
   shapes: Array<LevelObjectShape>;
   restriction: LevelRestriction;
-  /** The level a level changer leads to, by name. */
+  /** Level changer destination, by name. */
   destination: string | null;
 };
 
-/**
- * Every level object of a level, in the order its sources keep them, and the visuals they are drawn as, each named
- * once.
- */
+/** Every object of a level in source order, with the visuals they are drawn as, each listed once. */
 export type LevelObjectsDescription = {
   visuals: Array<string>;
   objects: Array<LevelObject>;
 };
 
-/**
- * One way a patrol goes on from a point: the point it leads to, by index along the path, and how likely it is taken
- * among the point's others.
- */
+/** Patrol link from a point: the target point index and its probability among the point's links. */
 export type LevelPatrolLink = {
   from: number;
   to: number;
@@ -646,38 +624,28 @@ export type LevelPatrolLink = {
 
 /** Every `kind` the `LevelPlacementDetails` union is told apart by, so a switch or a comparison names one. */
 export enum ELevelPlacementDetails {
-  /** A planted particle system, by the effect or group it plays. */
+  /** Planted particle system, by effect or group. */
   PARTICLES = "particles",
-  /**
-   * A static sound (`SStaticSound`): the sound, its volume and frequency, and its windows: the game day's hours it
-   * plays in, how long each play lasts and the pause between.
-   */
+  /** Static sound (`SStaticSound`): sound, volume, frequency, and its windows of game hours, play length and pause. */
   SOUND = "sound",
-  /** A reverb environment's box: the environment outside it and inside it, by name. */
+  /** Reverb environment box: the environments outside and inside, by name. */
   SOUND_ENVIRONMENT = "soundEnvironment",
-  /** A volumetric fog body: the profile under `$game_config$` it is drawn by, and how many obstacles cut it. */
+  /** Volumetric fog body: its profile under `$game_config$` and its obstacle count. */
   FOG_VOLUME = "fogVolume",
   /**
-   * An environment modifier (`CEnvModifier`): how strongly it pulls the weather at its centre, fading to none at its
-   * radius, toward its far plane, fog colour and density, ambient, sky and hemisphere colours, and which of those it
-   * moves, by name.
+   * Environment modifier (`CEnvModifier`): its strength at the centre, fading to none at its radius, and the weather
+   * values it pulls toward.
    */
   ENV_MODIFIER = "envModifier",
-  /**
-   * A multiplayer respawn point: what it respawns, its team, the game types it serves as a bit mask, and the item
-   * preset it spawns, empty for any other.
-   */
+  /** Multiplayer respawn point: what it respawns, team, game type mask, and item preset (empty for others). */
   RESPAWN_POINT = "respawnPoint",
 }
 
-/** What a placement's file records of it beyond where it stands and the shapes it covers. */
+/** Placement data beyond position and shapes. */
 export type LevelPlacementDetails =
-  /** A planted particle system, by the effect or group it plays. */
+  /** Planted particle system, by effect or group. */
   | { kind: "particles"; effect: string }
-  /**
-   * A static sound (`SStaticSound`): the sound, its volume and frequency, and its windows: the game day's hours it
-   * plays in, how long each play lasts and the pause between.
-   */
+  /** Static sound (`SStaticSound`): sound, volume, frequency, and its windows of game hours, play length and pause. */
   | {
       kind: "sound";
       sound: string;
@@ -687,14 +655,13 @@ export type LevelPlacementDetails =
       play: LevelSoundWindow;
       pause: LevelSoundWindow;
     }
-  /** A reverb environment's box: the environment outside it and inside it, by name. */
+  /** Reverb environment box: the environments outside and inside, by name. */
   | { kind: "soundEnvironment"; outer: string; inner: string }
-  /** A volumetric fog body: the profile under `$game_config$` it is drawn by, and how many obstacles cut it. */
+  /** Volumetric fog body: its profile under `$game_config$` and its obstacle count. */
   | { kind: "fogVolume"; profile: string; obstacles: number }
   /**
-   * An environment modifier (`CEnvModifier`): how strongly it pulls the weather at its centre, fading to none at its
-   * radius, toward its far plane, fog colour and density, ambient, sky and hemisphere colours, and which of those it
-   * moves, by name.
+   * Environment modifier (`CEnvModifier`): its strength at the centre, fading to none at its radius, and the weather
+   * values it pulls toward.
    */
   | {
       kind: "envModifier";
@@ -707,13 +674,10 @@ export type LevelPlacementDetails =
       hemiColor: [number | null, number | null, number | null];
       affects: Array<string>;
     }
-  /**
-   * A multiplayer respawn point: what it respawns, its team, the game types it serves as a bit mask, and the item
-   * preset it spawns, empty for any other.
-   */
+  /** Multiplayer respawn point: what it respawns, team, game type mask, and item preset (empty for others). */
   | { kind: "respawnPoint"; role: string; team: number; gameTypes: number; profile: string };
 
-/** Which of the level's companion files a placement is read from. */
+/** Companion file a placement is read from. */
 export enum ELevelPlacementFile {
   /** `level.ps_static`. */
   PARTICLES = "particles",
@@ -725,23 +689,20 @@ export enum ELevelPlacementFile {
   FOG_VOLUMES = "fogVolumes",
   /** `level.env_mod`. */
   ENV_MODIFIERS = "envModifiers",
-  /** `level.game`'s respawn points. */
+  /** Respawn points of `level.game`. */
   RESPAWN_POINTS = "respawnPoints",
 }
 
 /** Every `ELevelPlacementFile` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type LevelPlacementFile = `${ELevelPlacementFile}`;
 
-/**
- * Whom a logic volume keeps where, `RestrictionSpace::ERestrictorTypes` with the default and the scripted kinds
- * folded together.
- */
+/** Logic volume restriction (`RestrictionSpace::ERestrictorTypes`), with default and scripted kinds merged. */
 export enum ELevelRestriction {
-  /** Restricts no one by itself. */
+  /** No restriction. */
   NONE = "none",
-  /** Keeps those it restricts outside it. */
+  /** Keeps restricted objects out. */
   OUT = "out",
-  /** Keeps those it restricts inside it. */
+  /** Keeps restricted objects in. */
   IN = "in",
 }
 
@@ -749,8 +710,8 @@ export enum ELevelRestriction {
 export type LevelRestriction = `${ELevelRestriction}`;
 
 /**
- * One of a static sound's windows, in milliseconds, as `SStaticSound` compares a clock against it: from and to, both
- * nought for the sound's own default (all day, its whole length, looped without a pause).
+ * Static sound window in milliseconds, compared against a clock by `SStaticSound`. Both ends zero mean the default:
+ * all day, full length, looped without pause.
  */
 export type LevelSoundWindow = {
   from: number;
@@ -759,44 +720,41 @@ export type LevelSoundWindow = {
 
 /** Every `kind` the `LevelSource` union is told apart by, so a switch or a comparison names one. */
 export enum ELevelSource {
-  /** A compiled level directory on disk, named by its filesystem path. */
+  /** Compiled level directory on disk. */
   DIRECTORY = "directory",
-  /** A level of the mounted roots, named by its engine identity. */
+  /** Level in the mounted roots, by engine identity. */
   ASSET = "asset",
 }
 
-/** Where a compiled level is read from. */
+/** Location a compiled level is read from. */
 export type LevelSource =
-  /** A compiled level directory on disk, named by its filesystem path. */
+  /** Compiled level directory on disk. */
   | { kind: "directory"; path: string }
-  /** A level of the mounted roots, named by its engine identity. */
+  /** Level in the mounted roots, by engine identity. */
   | { kind: "asset"; logicalPath: string };
 
-/** What the viewer shows of one spawned object beyond where it stands: what the game knows it by and what it carries. */
+/** Spawned object data the viewer shows beyond position: ids and custom data. */
 export type LevelSpawnObjectDetails = {
-  /** Its ALife id in the spawn. */
+  /** ALife id in the spawn. */
   id: number;
-  /**
-   * The game graph vertex it stands at, which places it among the levels; none for an object without the abstract
-   * part that carries it.
-   */
+  /** Game graph vertex, which places it among levels; `None` without an abstract part. */
   gameVertexId: number | null;
-  /** The level graph vertex it stands at, which places it on the level's AI map; none where it has none. */
+  /** Level graph vertex on the AI map, if any. */
   levelVertexId: number | null;
-  /** Its `custom_data`, the logic and settings a script reads, empty where it has none. */
+  /** Script `custom_data`; empty when absent. */
   customData: string;
 };
 
 /**
- * Why a new game releases a spawned object before the actor first stands on its level, as Anomaly's
- * `game_setup.script` does: the config and section naming it.
+ * Reason a new game releases a spawned object before the actor first enters its level, as Anomaly's
+ * `game_setup.script` does.
  */
 export enum ELevelSpawnRelease {
-  /** `configs/plugins/new_game_setup.ltx`, `[remove_objects]`: removed outright. */
+  /** Removed outright by `[remove_objects]` in `configs/plugins/new_game_setup.ltx`. */
   REMOVE_OBJECTS = "removeObjects",
   /**
-   * `configs/items/settings/dynamic_item_spawn.ltx`, `[replace_items]`: replaced by an item the script places, which
-   * the viewer does not place.
+   * Replaced by a script-placed item via `[replace_items]` in `configs/items/settings/dynamic_item_spawn.ltx`; the
+   * viewer does not place the replacement.
    */
   REPLACE_ITEMS = "replaceItems",
 }
@@ -804,36 +762,36 @@ export enum ELevelSpawnRelease {
 /** Every `ELevelSpawnRelease` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type LevelSpawnRelease = `${ELevelSpawnRelease}`;
 
-/** Where a level opens, in renderer space: an actor's eye where the game puts one on the level. */
+/** Renderer-space camera start of a level: an actor's eye where the game places one. */
 export type LevelStart = {
-  /** Where the camera stands. */
+  /** Camera position. */
   position: Vector3d;
-  /** Which way it looks, level with the horizon. */
+  /** Horizontal view direction. */
   direction: Vector3d;
 };
 
-/** The sun xrLC compiled the level against, as the light chunk records it. */
+/** Sun xrLC compiled the level against, from the light chunk. */
 export type LevelSunDescription = {
-  /** Where the light travels, in the level's own axes. */
+  /** Light direction in level axes. */
   direction: Vector3d;
-  /** Its diffuse colour, as the compiler stored it. */
+  /** Diffuse colour as compiled. */
   color: [number | null, number | null, number | null];
 };
 
-/** One texture a level's shader table names, and what it came to. */
+/** Texture named by a level's shader table, and its resolution. */
 export type LevelTextureReference = {
-  /** The reference as the shader table spells it, which is what a surface names. */
+  /** Reference as the shader table spells it. */
   reference: string;
-  /** What it resolved to, or `None` for a reference the roots hold nothing for. */
+  /** Resolved file, or `None` when the roots hold nothing. */
   logicalPath: string | null;
 };
 
-/** One cycle or effect as the engine loads it, which a viewer mixes, and what is wrong in its config. */
+/** Cycle or effect as the engine loads it, with its config findings. */
 export type LevelWeatherCycle = {
   name: string;
   file: string;
   kind: WeatherCycleKind;
-  /** Sorted by time, a keyframe whose name the engine refuses left out. */
+  /** Keyframes sorted by time, excluding names the engine refuses. */
   keyframes: Array<WeatherDescriptor>;
   findings: Array<EnvironmentFinding>;
 };
@@ -841,71 +799,64 @@ export type LevelWeatherCycle = {
 /** Everything a viewer plays the open level's weather from, as its engine loads it. */
 export type LevelWeatherDescription = {
   engine: XrayEngine;
-  /** What the level's `weathers` resolves to. */
+  /** Resolved `weathers` of the level. */
   weather: LevelWeather;
-  /** The cycles it resolves to that the game has, in the order it offers them. */
+  /** Resolved cycles the game has, in offer order. */
   offered: Array<LevelWeatherCycle>;
-  /** Every cycle of the game, which a viewer offers after the level's own. */
+  /** Every game cycle, offered after the level's own. */
   cycles: Array<EnvironmentCycleEntry>;
-  /** Every weather effect, which the game plays over a cycle. */
+  /** Every weather effect, played over a cycle. */
   effects: Array<LevelWeatherCycle>;
-  /** Every thunderbolt collection of the game, which a keyframe set by hand may strike with as well as the level's own. */
+  /** Every thunderbolt collection, available to hand-set keyframes besides the level's own. */
   thunderboltCollections: Array<ThunderboltCollection>;
-  /** Monolith's table of where the sun stands, midnight first; none on OpenXRay. */
+  /** Monolith's sun position table, midnight first; `None` on OpenXRay. */
   sunTable: Array<SunPosition> | null;
-  /** The level's local overrides, `level.env_mod`; none where it has none. */
+  /** Level-local overrides from `level.env_mod`; empty when absent. */
   modifiers: Array<LevelEnvModifier>;
-  /** Every sky the cycles and effects name, by reference, for a hand-set keyframe to be given. */
+  /** Every sky the cycles and effects name, for hand-set keyframes. */
   skies: Array<LevelWeatherTexture>;
   /** Every clouds texture they name. */
   clouds: Array<LevelWeatherTexture>;
-  /**
-   * Every lens flare of the game a keyframe can name by `sun`: `suns.ltx`'s sections, and on OpenXRay any `system.ltx`
-   * one a keyframe names in their place.
-   */
+  /** Every lens flare a keyframe can name by `sun`: `suns.ltx` sections, plus any `system.ltx` section on OpenXRay. */
   suns: Array<string>;
 };
 
-/** A texture the game's weather names, which a hand-set keyframe may be given. */
+/** Weather texture available to hand-set keyframes. */
 export type LevelWeatherTexture = {
-  /** The reference, and what it resolves to beside the level. */
+  /** Reference and its resolution beside the level. */
   texture: LevelTextureReference;
-  /** How many keyframes of the cycles and effects name it. */
+  /** Number of cycle and effect keyframes naming it. */
   uses: number;
 };
 
 /**
- * What the viewer is showing, paired with where it came from: the level itself, its root. What is read of it from
- * other files - where it starts, its map, its surfaces and their textures - each has a query of its own
- * (`describe_start`, `describe_level_map`, `describe_surfaces`, `describe_textures`), read again apart from it.
+ * Open level root shown by the viewer. Data read from other files has its own queries (`describe_start`,
+ * `describe_level_map`, `describe_surfaces`, `describe_textures`).
  */
 export type SelectedLevelDescription = {
   source: LevelSource;
-  /** The roots the level and its textures were resolved in, centred on the level itself. */
+  /** Roots the level and its textures resolved in, centred on the level. */
   roots: XrayRoots;
-  /** The engine everything engine-dependent about the level follows, and what decided it. */
+  /** Engine for engine-dependent behaviour, and what decided it. */
   engine: XrayEngineResolution;
-  /** The compiler version the header records, which decides how the level's chunks are laid out. */
+  /** Compiler version from the header, which decides the chunk layout. */
   xrlcVersion: number;
-  /** The quality the compiler built the level at, as its header records it. */
+  /** Compiler quality from the header. */
   xrlcQuality: number;
-  /** Visuals the level declares, the hierarchy's inner nodes with them. */
+  /** Declared visuals, including hierarchy inner nodes. */
   visuals: number;
-  /** Visuals that draw something themselves, the hierarchy's leaves. */
+  /** Visuals that draw themselves, the hierarchy leaves. */
   drawables: number;
-  /** Entries of the shader table, each a shader and the textures it binds. */
+  /** Shader table entries, each a shader and its textures. */
   shaderEntries: number;
-  /** Portals joining the level's sectors. */
+  /** Portals joining sectors. */
   portals: number;
-  /** Lights the level places, its sun among them. */
+  /** Placed lights, the sun included. */
   lights: number;
-  /**
-   * The directional light the level names its sun, which is what its baked occlusion was computed for; none for a
-   * level naming no sun.
-   */
+  /** Sun light the baked occlusion was computed for, if the level names one. */
   sun: LevelSunDescription | null;
-  /** What each sector is and where, as the visuals declare them. */
+  /** Sector outlines from the visuals. */
   sectors: Array<SectorOutline>;
-  /** Extent every sector together covers, which is where a camera is framed from. */
+  /** Combined sector bounds, used to frame the camera. */
   bounds: VisualBounds | null;
 };

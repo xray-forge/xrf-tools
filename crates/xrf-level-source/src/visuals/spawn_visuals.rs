@@ -7,12 +7,11 @@ use xrf_job::PoolOnceLock;
 use crate::visuals::SpawnVisual;
 use crate::visuals::spawn_visual_key::SpawnVisualKey;
 
-/// One visual's slot: empty until read, then the visual or its failure. The renderer's loaders are pool workers, so one
-/// waiting on another's read keeps working the pool rather than blocking it.
+/// One visual's slot: empty until read, then the visual or its failure. Loaders are pool workers, so waiting on another
+/// read keeps working the pool.
 type Cell = Arc<PoolOnceLock<XrfResult<Arc<SpawnVisual>>>>;
 
-/// A session's spawned visuals, each read on first ask and kept, by name and the motion posing it: one visual posed by
-/// two motions is two.
+/// Session cache of spawned visuals by name and posing motion; one visual posed by two motions is two entries.
 pub struct SpawnVisuals {
   cells: Mutex<HashMap<SpawnVisualKey, Cell>>,
 }
@@ -24,11 +23,11 @@ impl SpawnVisuals {
     }
   }
 
-  /// The visual `key` names, read by `read` on first ask; a concurrent ask waits for that read.
+  /// Returns the visual `key` names, read by `read` on first request; concurrent requests wait for that read.
   ///
   /// # Errors
   ///
-  /// Returns why the visual cannot be read, as every later ask does too.
+  /// Returns the read error, repeated on later requests.
   pub(crate) fn get_or_read(
     &self,
     key: SpawnVisualKey,
@@ -39,7 +38,7 @@ impl SpawnVisuals {
     cell.get_or_init(read).clone()
   }
 
-  /// The cells, whole even after a panic: the lock guards only inserting an empty cell.
+  /// Locks the cells, ignoring poisoning since the lock only guards inserting empty cells.
   fn lock(&self) -> MutexGuard<'_, HashMap<SpawnVisualKey, Cell>> {
     self.cells.lock().unwrap_or_else(PoisonError::into_inner)
   }

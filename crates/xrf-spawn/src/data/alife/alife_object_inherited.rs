@@ -339,8 +339,7 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// The creature every living class inherits (`CSE_ALifeCreatureAbstract`), which carries its health; `None` for
-  /// anything else.
+  /// Returns the creature part every living class inherits (`CSE_ALifeCreatureAbstract`), which holds health.
   pub fn get_creature(&self) -> Option<&AlifeObjectCreature> {
     match self {
       Self::SeActor(object) => Some(&object.base.base),

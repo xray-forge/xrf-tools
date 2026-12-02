@@ -247,7 +247,7 @@ impl GamedataProject {
     self.search.get_vfs().get_skipped_mounts()
   }
 
-  /// Archived files the engine registers outside the gamedata directory, per volume, which no check reaches.
+  /// Returns per volume the archived files registered outside the gamedata directory, which no check reaches.
   pub fn outside_entries(&self) -> Vec<XrayOutsideEntries> {
     self.search.list_outside_entries()
   }

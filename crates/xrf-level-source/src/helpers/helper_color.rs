@@ -1,8 +1,8 @@
-/// A helper's `#rrggbb` sRGB colour from a kind table, read for the renderer.
+/// Helper `#rrggbb` sRGB colour parsing for the renderer.
 pub struct HelperColor;
 
 impl HelperColor {
-  /// `color` as sRGB floats from 0 to 1; a channel that is not two hex digits reads as zero.
+  /// Parses `color` as sRGB floats in `0..=1`; invalid channels read as zero.
   pub fn parse_rgb(color: &str) -> [f32; 3] {
     let channel = |at: usize| -> f32 {
       color

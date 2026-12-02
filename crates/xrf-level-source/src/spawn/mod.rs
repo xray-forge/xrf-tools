@@ -1,5 +1,4 @@
-//! What a level's spawn draws and says of its objects: the category each is drawn in, the objects the renderer stands,
-//! one object's details, and why a new game releases one.
+//! Spawn drawing and object data: draw categories, rendered objects, object details and new game releases.
 
 mod level_spawn_category;
 mod level_spawn_object_details;

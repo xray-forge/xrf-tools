@@ -694,7 +694,7 @@ fn refuses_a_file_no_writable_mount_holds_writing_nothing() {
   assert!(!outside.exists());
 }
 
-/// What a writer streams beside `target` in two pieces, staged for a transaction.
+/// Streams two pieces beside `target` and stages them for a transaction.
 fn stream_beside(target: &Path, first: &str, second: &str) -> StagedFile {
   StagedFile::stage_with(
     target,

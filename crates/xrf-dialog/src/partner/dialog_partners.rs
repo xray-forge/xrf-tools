@@ -26,11 +26,9 @@ struct NamedPartnerFile {
   reader: PartnerReader,
 }
 
-/// The talk partners a game tree declares: characters, the profiles naming them, and the info portions opening dialogs.
-///
-/// Answers which dialogs reach the actor when it talks to an NPC, the way `CActor::UpdateAvailableDialogs` gathers
-/// them. Characters and profiles are read by `xrf-character`. A file that cannot be read becomes a finding, as it does
-/// for `DialogProject`.
+/// Talk partners a game tree declares: characters, their profiles, and the info portions that open dialogs. Answers
+/// which dialogs reach the actor when talking to an NPC, as `CActor::UpdateAvailableDialogs` does. An unreadable file
+/// becomes a finding.
 #[derive(Debug, Default)]
 pub struct DialogPartners {
   characters: Characters,
@@ -190,12 +188,12 @@ impl DialogPartners {
     self.characters.find_profile(id)
   }
 
-  /// The characters an NPC of a profile can be, as `Characters::resolve_profile` answers them.
+  /// Returns the characters an NPC of `profile` can be.
   pub fn resolve_profile(&self, profile: &CharacterProfile) -> Vec<&SpecificCharacter> {
     self.characters.resolve_profile(profile)
   }
 
-  /// Whether an NPC of a profile can be spawned at all, as `Characters::is_profile_resolvable` answers it.
+  /// Returns whether an NPC of `profile` can spawn at all.
   pub fn is_profile_resolvable(&self, profile: &CharacterProfile) -> bool {
     self.characters.is_profile_resolvable(profile)
   }
@@ -266,7 +264,7 @@ impl DialogPartners {
     self.add_character_findings(findings);
   }
 
-  /// Report what reading characters found under the rule a dialog partner finding of its kind carries.
+  /// Reports character findings under the matching dialog partner rule.
   fn add_character_findings(&mut self, findings: Vec<CharacterFinding>) {
     self.findings.extend(findings.into_iter().map(|finding| {
       let rule: &str = match finding.kind {
@@ -279,8 +277,7 @@ impl DialogPartners {
     }));
   }
 
-  /// Parse one info portion file with its includes spliced in and keep its info portions, or record why it did not
-  /// read.
+  /// Reads one info portion file with its includes and keeps its info portions, or records why it failed.
   fn read_info_portions(&mut self, search: &XraySearch, logical_path: &str) {
     let document: XrfResult<XmlSourceDocument> = search
       .read(logical_path)

@@ -3,15 +3,14 @@ use xrf_level::LevelEnvModifier;
 
 use crate::objects::LevelSoundWindow;
 
-/// What a placement's file records of it beyond where it stands and the shapes it covers.
+/// Placement data beyond position and shapes.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LevelPlacementDetails {
-  /// A planted particle system, by the effect or group it plays.
+  /// Planted particle system, by effect or group.
   Particles { effect: String },
-  /// A static sound (`SStaticSound`): the sound, its volume and frequency, and its windows: the game day's hours it
-  /// plays in, how long each play lasts and the pause between.
+  /// Static sound (`SStaticSound`): sound, volume, frequency, and its windows of game hours, play length and pause.
   Sound {
     sound: String,
     volume: f32,
@@ -20,13 +19,12 @@ pub enum LevelPlacementDetails {
     play: LevelSoundWindow,
     pause: LevelSoundWindow,
   },
-  /// A reverb environment's box: the environment outside it and inside it, by name.
+  /// Reverb environment box: the environments outside and inside, by name.
   SoundEnvironment { outer: String, inner: String },
-  /// A volumetric fog body: the profile under `$game_config$` it is drawn by, and how many obstacles cut it.
+  /// Volumetric fog body: its profile under `$game_config$` and its obstacle count.
   FogVolume { profile: String, obstacles: u32 },
-  /// An environment modifier (`CEnvModifier`): how strongly it pulls the weather at its centre, fading to none at its
-  /// radius, toward its far plane, fog colour and density, ambient, sky and hemisphere colours, and which of those it
-  /// moves, by name.
+  /// Environment modifier (`CEnvModifier`): its strength at the centre, fading to none at its radius, and the weather
+  /// values it pulls toward.
   EnvModifier {
     power: f32,
     far_plane: f32,
@@ -37,8 +35,7 @@ pub enum LevelPlacementDetails {
     hemi_color: [f32; 3],
     affects: Vec<String>,
   },
-  /// A multiplayer respawn point: what it respawns, its team, the game types it serves as a bit mask, and the item
-  /// preset it spawns, empty for any other.
+  /// Multiplayer respawn point: what it respawns, team, game type mask, and item preset (empty for others).
   RespawnPoint {
     role: String,
     team: u8,

@@ -148,8 +148,8 @@ impl ArchiveUnpacker {
     })
   }
 
-  /// The entries a bulk write takes, lowest precedence first: every directory record, and for each engine path the one
-  /// file the engine resolves it to.
+  /// Returns the entries a bulk write takes, lowest precedence first: every directory record, and the file the engine
+  /// resolves for each path.
   fn resolve_entries(project: &ArchiveProject) -> Vec<&ArchiveFileDescriptor> {
     let mut resolved: Vec<&ArchiveFileDescriptor> = Vec::with_capacity(project.files.len());
     let mut winners: HashMap<String, &ArchiveFileDescriptor> = HashMap::new();
@@ -236,8 +236,7 @@ impl ArchiveUnpacker {
     )
   }
 
-  /// Where one archived entry lands, relative to a destination root: its authored name under its own volume's unpack
-  /// root, the entry point as its header spells it, rather than the name the project lists it under.
+  /// Returns where an entry lands relative to a destination root: its authored name under its volume's unpack root.
   fn build_relative_path(unpack_root: &Path, descriptor: &ArchiveFileDescriptor) -> XrfResult<HostRelativePath> {
     Ok(parse_host_relative(&unpack_root.to_string_lossy())?.join_path(&parse_host_relative(&descriptor.authored_name)?))
   }

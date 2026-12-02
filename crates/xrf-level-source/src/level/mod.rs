@@ -1,5 +1,4 @@
-//! A level as a document: where it is read from, its `level` bundle, how an open reads it and a commit reads it again,
-//! and what a host is shown of one.
+//! Level as a document: its source, `level` bundle, open and re-read, and host description.
 
 mod level_bundle;
 mod level_configs;

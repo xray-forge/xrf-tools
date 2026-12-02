@@ -1,5 +1,4 @@
-//! A spawned visual is read once by its name and the motion posing it: every object asking for it shares that read and
-//! what it reported, and the same visual posed by another motion is read apart.
+//! Spawned visuals are read once per name and motion and shared with their report; another motion reads separately.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 

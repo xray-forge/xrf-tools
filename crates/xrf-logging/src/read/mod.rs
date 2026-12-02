@@ -1,4 +1,4 @@
-//! A log file read back as its records, for a reader apart from the process that wrote it, as the game's bridge.
+//! Log files read back as records by another process, such as the game bridge.
 
 pub(crate) mod log_line_read;
 pub(crate) mod log_record;

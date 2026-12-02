@@ -8,11 +8,8 @@ export type SessionId = string;
 /** An immutable value addressed by the opening that produced it; a held snapshot survives close. */
 export type SessionSnapshot<T> = {
   sessionId: SessionId;
-  /** The project revision the snapshot is current at: what a change moved it to, or where an open left it. */
+  /** Project revision the snapshot is current at. */
   revision: XrayRevision;
-  /**
-   * Shared with the snapshots a change moves the session to while what it was read from stays current, so a commit
-   * that touched none of it copies nothing.
-   */
+  /** Shared with later snapshots while its inputs stay current, so unrelated commits copy nothing. */
   value: T;
 };

@@ -184,10 +184,9 @@ Every listing holds one entry per logical path: the copy the earliest step answe
 About the sources:
 
 - `list_collisions` reports names that fold to one logical path within a single source.
-- `list_outside_entries` reports, per volume, the archived files the engine registers outside the gamedata directory.
-  A volume's entries register under `$fs_root$` at its entry point, whatever alias the entry point spells; only those
-  landing under the directory `$game_data$` names have a logical path. That directory comes from an installation's
-  fsgame file, and is `gamedata` for volumes opened without one.
+- `list_outside_entries` reports, per volume, archived files the engine registers outside the gamedata directory.
+  Entries register under `$fs_root$` at their volume's entry point, and only those under the `$game_data$` directory
+  have a logical path. That directory comes from the installation's fsgame file, or is `gamedata` without one.
 - `list_sources` lists the mounts a search reaches and the step that reaches each.
 - `list_roots` and `list_containers` name the same sources by root path, or by individual volume.
 

@@ -3,29 +3,25 @@ use std::fmt;
 
 use crate::panic::log_backtrace_frame::LogBacktraceFrame;
 
-/// A backtrace as a panic's record shows it: the frames of the code that panicked, std's frames handling the panic
-/// above them and starting the thread below them cut and counted, each frame as std writes it. Where no frame is named
-/// as the program's own, as in a build without symbols, nothing tells the code's frames from std's and the system's,
-/// so every frame is kept, each with its address, and the record says why.
+/// Panic backtrace trimmed to the panicking code's frames, with std's handling and thread-start frames cut and counted.
+/// Without symbols every frame is kept with its address.
 #[derive(Clone, Debug)]
 pub struct LogBacktrace {
   /// Every frame std wrote, top first.
   frames: Vec<LogBacktraceFrame>,
-  /// How many frames above the shown ones handled the panic.
+  /// Number of panic-handling frames above the shown ones.
   handling: usize,
-  /// How many frames below the shown ones started the thread.
+  /// Number of thread-start frames below the shown ones.
   start: usize,
-  /// Whether no frame is named as the program's own, so none is cut.
+  /// Whether no frame is the program's own, so none is cut.
   is_unresolved: bool,
-  /// What std wrote where it captured no frame, as `unsupported backtrace`.
+  /// Text std wrote when it captured no frame, such as `unsupported backtrace`.
   unread: Option<String>,
 }
 
 impl LogBacktrace {
-  /// The calling thread's backtrace, captured whatever `RUST_BACKTRACE` says. It resolves every symbol, which takes
-  /// tens to hundreds of milliseconds on Windows the first time, loading the debug information: a cost paid on a panic
-  /// alone. Where no frame is named as the program's own it is written again in std's full format, which gives each
-  /// frame's address, so the build's symbols, kept apart, can still name them.
+  /// Captures the calling thread's backtrace regardless of `RUST_BACKTRACE`. Resolving symbols can take hundreds of
+  /// milliseconds on Windows the first time; without own frames it uses std's full format with addresses.
   pub fn capture() -> Self {
     let backtrace: Backtrace = Backtrace::force_capture();
     let shown: Self = Self::of_text(&backtrace.to_string());
@@ -37,7 +33,7 @@ impl LogBacktrace {
     }
   }
 
-  /// The backtrace std wrote as `text`, its frames numbered as it numbers them.
+  /// Parses a backtrace std wrote as `text`.
   pub fn of_text(text: &str) -> Self {
     let mut frames: Vec<LogBacktraceFrame> = Vec::new();
 
@@ -83,8 +79,7 @@ impl LogBacktrace {
     }
   }
 
-  /// How many frames the top cut takes: std's and the logger's own down to the panic's handling, then std's below it,
-  /// as `Result::expect`, until the first frame of the code that panicked.
+  /// Counts the top frames to cut: std and logger frames down to the first frame of the panicking code.
   fn count_handling(frames: &[LogBacktraceFrame]) -> usize {
     let mut is_handled: bool = false;
 
@@ -99,9 +94,8 @@ impl LogBacktrace {
       .count()
   }
 
-  /// How many frames the bottom cut takes of `frames`, those below the handling: the frame std starts the thread's
-  /// code below, every frame under it and std's just above it; where no frame is marked so, the system's frames at the
-  /// bottom.
+  /// Counts the bottom frames to cut: the thread-start frame and everything below it, or the trailing system frames
+  /// when unmarked.
   fn count_start(frames: &[LogBacktraceFrame]) -> usize {
     let below: usize = match frames.iter().position(LogBacktraceFrame::is_start) {
       Some(index) => frames.len() - index,
@@ -118,7 +112,7 @@ impl LogBacktrace {
         .count()
   }
 
-  /// The function a numbered line of std's names, as `xrf_game::main` in `  12: xrf_game::main`.
+  /// Returns the function a numbered std line names, such as `xrf_game::main` in `  12: xrf_game::main`.
   fn read_numbered(line: &str) -> Option<&str> {
     let (number, symbol) = line.trim_start().split_once(": ")?;
 

@@ -10,13 +10,12 @@ use xrf_vfs::XraySearch;
 use crate::level::{LevelSource, SelectedLevel};
 use crate::report::LevelReport;
 
-/// What a change event calls a level's collision form when it goes stale.
+/// Change event name of the collision part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_COLLISION_PART: &str = "collision";
 
-/// The level's collision form as rays test it, read once and shared by everything that traces it: it lights spawned
-/// objects and collides particles. It must stay pooled, as parts are by default: its tracer orders the form's
-/// triangles over Rayon.
+/// Level collision form for ray tracing, shared by object lighting and particle collision. It must stay pooled, since
+/// its tracer sorts triangles over Rayon.
 pub struct LevelCollisionPart;
 
 impl SessionPart for LevelCollisionPart {
@@ -26,22 +25,22 @@ impl SessionPart for LevelCollisionPart {
 }
 
 impl LevelCollisionPart {
-  /// The open level's collision form in its tracer's hierarchy, built the first time anything asks and kept.
+  /// Returns the open level's collision tracer, built on first request and kept.
   ///
   /// # Errors
   ///
-  /// Returns why the collision form cannot be read, which every later ask answers with again.
+  /// Returns the collision form read error, repeated on later requests.
   pub(crate) fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<BvhTracer>> {
     current
       .parts
       .get_or_record::<Self>(search, |search| Self::read(&current.source, search))
   }
 
-  /// The level's collision form as the grass is planted onto it, every triangle with its material.
+  /// Reads the level's collision form with each triangle's material, for grass planting.
   ///
   /// # Errors
   ///
-  /// Returns why the collision form cannot be read.
+  /// Returns an error when the collision form cannot be read.
   pub(crate) fn read_geometry(source: &LevelSource, search: &XraySearch) -> XrfResult<LevelCformGeometry> {
     LevelCformFile::read_geometry_from_bytes(source.read_file(search, LevelCformFile::FILE_NAME)?)
       .map_err(|error| source.create_read_error(LevelCformFile::FILE_NAME, &error))

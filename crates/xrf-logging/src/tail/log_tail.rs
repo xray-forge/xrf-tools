@@ -7,19 +7,18 @@ use log::{Level, Record};
 use crate::tail::log_entry::LogEntry;
 use crate::tail::log_taken::LogTaken;
 
-/// The last records logged at or above a level, kept as entries (level, target, message) for a viewer inside the
-/// application, such as the game's console, which takes them as they come. It holds at most its capacity between two
-/// takes, letting the oldest go and counting them; the log file keeps them all. Its level may be lowered and raised
-/// while the application runs, as its viewer asks for more or less, so a record below it costs one atomic read.
+/// Last records at or above a level, kept for an in-app viewer such as the game console. It holds at most `capacity`
+/// between takes, dropping and counting the oldest. The level can change at runtime; records below it cost one atomic
+/// read.
 #[derive(Debug)]
 pub struct LogTail {
-  /// The lowest level kept, as `Level as usize`: 1 for errors to 5 for traces.
+  /// Lowest level kept, as `Level as usize`: 1 for error to 5 for trace.
   level: AtomicUsize,
   capacity: usize,
   queue: Mutex<LogTailQueue>,
 }
 
-/// What the tail holds between two takes.
+/// Tail contents between takes.
 #[derive(Debug, Default)]
 struct LogTailQueue {
   entries: VecDeque<LogEntry>,
@@ -27,7 +26,7 @@ struct LogTailQueue {
 }
 
 impl LogTail {
-  /// A tail of the records at `level` or above, holding at most `capacity` entries not yet taken.
+  /// Creates a tail of records at `level` or above, holding at most `capacity` untaken entries.
   pub fn new(level: Level, capacity: usize) -> Self {
     Self {
       level: AtomicUsize::new(level as usize),
@@ -39,19 +38,19 @@ impl LogTail {
     }
   }
 
-  /// The lowest level it keeps.
+  /// Returns the lowest level kept.
   pub fn get_level(&self) -> Level {
     Level::iter()
       .find(|level| *level as usize == self.level.load(Ordering::Relaxed))
       .unwrap_or(Level::Trace)
   }
 
-  /// Keeps records at `level` or above from now; a record the logger itself filters out never reaches it.
+  /// Keeps records at `level` or above from now; records the logger filters never arrive.
   pub fn set_level(&self, level: Level) {
     self.level.store(level as usize, Ordering::Relaxed);
   }
 
-  /// The entries kept since the last take, oldest first, and how many were let go meanwhile.
+  /// Takes the entries since the last take, oldest first, with the count dropped meanwhile.
   pub fn take(&self) -> LogTaken {
     let mut queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
 
@@ -61,8 +60,7 @@ impl LogTail {
     }
   }
 
-  /// Keeps `record` where it is at the tail's level or above, its message written once; the oldest entry is let go
-  /// and counted where it is full.
+  /// Keeps `record` when at the tail's level, dropping and counting the oldest when full.
   pub(crate) fn keep(&self, record: &Record<'_>) {
     if record.level() as usize > self.level.load(Ordering::Relaxed) || self.capacity == 0 {
       return;

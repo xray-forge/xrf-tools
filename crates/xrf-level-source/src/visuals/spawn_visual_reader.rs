@@ -15,24 +15,23 @@ use crate::report::LevelReport;
 use crate::visuals::spawn_visual_key::SpawnVisualKey;
 use crate::visuals::{SpawnVisual, SpawnVisuals};
 
-/// Reads spawned objects' visuals through one search into a session's [`SpawnVisuals`], opening the shader library
-/// once, and only when a visual is read.
+/// Reads spawned visuals through one search into a session's [`SpawnVisuals`], opening the shader library lazily.
 pub struct SpawnVisualReader {
   visuals: Arc<SpawnVisuals>,
   search: XraySearch,
-  /// The level's own directory, the engine's `$level$`, holding its compiled breakables; none for a scene.
+  /// Level directory (`$level$`) holding compiled breakables; `None` for a scene.
   level: Option<XrayLogicalPath>,
   scope: XrayTextureScope,
-  /// Opened on the first read, which may run on a pool worker.
+  /// Shader resolver, opened on first read, possibly on a pool worker.
   resolver: OnceLock<XraySurfaceResolver>,
 }
 
 impl SpawnVisualReader {
-  /// The cycle a lamp plays from spawn (`CHangingLamp::net_Spawn`); its first frame is the rest pose.
+  /// Cycle a lamp plays from spawn (`CHangingLamp::net_Spawn`); its first frame is the rest pose.
   const IDLE_MOTION: &'static str = "idle";
 
-  /// A reader into `visuals`, resolving textures in `scope` and finding visuals in the shared meshes alone until
-  /// [`Self::beside`] names a level's directory.
+  /// Creates a reader into `visuals`, resolving textures in `scope` and searching only shared meshes until
+  /// [`Self::beside`] sets a level directory.
   pub fn new(visuals: Arc<SpawnVisuals>, search: XraySearch, scope: XrayTextureScope) -> Self {
     Self {
       visuals,
@@ -43,26 +42,26 @@ impl SpawnVisualReader {
     }
   }
 
-  /// The same reader looking in the level directory `level` first, as the engine does.
+  /// Returns the reader searching level directory `level` first, as the engine does.
   pub(crate) fn beside(self, level: Option<XrayLogicalPath>) -> Self {
     Self { level, ..self }
   }
 
-  /// A spawned object's visual, read and packed on first ask and kept, posed by its `idle` cycle's first frame.
+  /// Returns a spawned visual posed by its `idle` cycle's first frame, read and packed on first request and kept.
   ///
   /// # Errors
   ///
-  /// Returns why it cannot be read; the failure is reported once and kept, not retried.
+  /// Returns the read error, reported once and kept without retry.
   pub fn get(&self, name: &str) -> XrfResult<Arc<SpawnVisual>> {
     self.get_posed(name, Self::IDLE_MOTION)
   }
 
-  /// A spawned object's visual posed by the first frame of `motion`, else by its bind pose, said once a visual and
-  /// motion; read and packed on first ask and kept apart from the same visual posed by another motion.
+  /// Returns a spawned visual posed by the first frame of `motion`, else its bind pose (logged once), read on first
+  /// request and kept per motion.
   ///
   /// # Errors
   ///
-  /// Returns why it cannot be read; the failure is reported once and kept, not retried.
+  /// Returns the read error, reported once and kept without retry.
   pub fn get_posed(&self, name: &str, motion: &str) -> XrfResult<Arc<SpawnVisual>> {
     let key: SpawnVisualKey = SpawnVisualKey {
       name: name.to_owned(),
@@ -77,13 +76,13 @@ impl SpawnVisualReader {
     })
   }
 
-  /// Whether [`Self::get`] would find a file for `name`, without reading it.
+  /// Returns whether [`Self::get`] would find a file for `name`, without reading it.
   pub fn is_found(&self, name: &str) -> bool {
     self.find_asset(name).is_ok()
   }
 
-  /// Whether the file found for `name` reads and holds geometry [`Self::get`] packs, decided from the parsed file, which
-  /// the read shares, without packing it. A visual of static vertices alone packs to nothing.
+  /// Returns whether `name`'s file parses and holds geometry [`Self::get`] packs, without packing it. Static vertices
+  /// alone pack to nothing.
   pub fn is_drawable(&self, name: &str) -> bool {
     self
       .read_file(name)
@@ -127,15 +126,15 @@ impl SpawnVisualReader {
     })
   }
 
-  /// The visual's file, parsed through the search's cache, shared with other levels, scenes and the model viewer.
+  /// Reads the visual's file through the search's cache, shared with other levels, scenes and the model viewer.
   fn read_file(&self, name: &str) -> XrfResult<Arc<OgfFile>> {
     let asset: XrayAsset = self.find_asset(name)?;
 
     self.search.read_parsed(&asset, OgfFile::read_from_bytes)
   }
 
-  /// `CModelPool::Instance_Load`: the level directory first, then the shared meshes; a name no level path can spell
-  /// goes to the shared meshes alone, as a texture's does.
+  /// Finds a visual as `CModelPool::Instance_Load` does: the level directory first, then shared meshes; names no level
+  /// path can spell go to shared meshes only.
   fn find_asset(&self, name: &str) -> XrfResult<XrayAsset> {
     let beside: Option<XrayAsset> = self
       .level
@@ -152,7 +151,7 @@ impl SpawnVisualReader {
     }
   }
 
-  /// Why the pieces of a visual that packed nothing were skipped, each reason once.
+  /// Describes why a visual's pieces packed nothing, each reason once.
   fn describe_skips(package: &VisualPackage) -> String {
     let reasons: BTreeSet<&str> = package
       .description
@@ -168,7 +167,8 @@ impl SpawnVisualReader {
     }
   }
 
-  /// `PlayCycle(motion)` then `CalculateBones`: the cycle's first frame, else the bind pose.
+  /// Finds the rest pose as `PlayCycle(motion)` then `CalculateBones` does: the cycle's first frame, else the bind
+  /// pose.
   fn find_rest_pose(
     search: &XraySearch,
     name: &str,

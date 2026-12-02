@@ -2,10 +2,10 @@ use xrf_material::XraySurfaceDraw;
 
 use crate::weather::render::LevelWeatherModel;
 
-/// A thunderbolt's `lightning_model`, and how the shader it names composites it.
+/// Thunderbolt `lightning_model` and how its shader composites it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelThunderboltModel {
-  /// The model as its file names it, under `meshes`.
+  /// Model name under `meshes`, as written.
   pub name: String,
   pub mesh: LevelWeatherModel,
   pub draw: XraySurfaceDraw,

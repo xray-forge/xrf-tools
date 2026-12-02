@@ -7,10 +7,9 @@ use crate::levels::log_levels::LogLevels;
 use crate::tail::log_tail::LogTail;
 use crate::tail::log_watches::LogWatches;
 
-/// The process's logger: its levels decide which records pass, `logger` writes each that does, the tail, where the
-/// application has one, keeps it too, and the watches armed, where it has them, are shown it.
+/// Process logger: levels decide, `logger` writes, and the tail and watches see each passing record.
 pub(crate) struct LogTee {
-  /// Lays records out and writes them; it lets every record through, its levels having decided.
+  /// Record writer; passes everything, since the levels already decided.
   pub(crate) logger: Logger,
   pub(crate) levels: Arc<LogLevels>,
   pub(crate) tail: Option<Arc<LogTail>>,

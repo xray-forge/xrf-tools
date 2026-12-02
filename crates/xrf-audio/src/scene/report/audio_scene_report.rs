@@ -3,8 +3,8 @@ use crate::scene::report::audio_acoustics_report::AudioAcousticsReport;
 use crate::scene::report::audio_emitter_report::AudioEmitterReport;
 use crate::scene::report::audio_scene_refusal::AudioSceneRefusal;
 
-/// How the control thread plays a scene as of its last tick: each emitter's gain and whether it holds a voice, the
-/// sounds it could not play, its targets, the mixer's load and gains, and how its acoustics run.
+/// Scene playback state as of the last control tick: emitter gains and voices, unplayable sounds, targets, mixer load
+/// and gains, and acoustics.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AudioSceneReport {
   pub emitters: Vec<AudioEmitterReport>,
@@ -14,7 +14,7 @@ pub struct AudioSceneReport {
   pub targets: u32,
   /// The mixer's share of the device's period, as last measured.
   pub mixer_load: f32,
-  /// The master and bus gains the control thread last handed the mixer, which every scene plays under.
+  /// Master and bus gains last sent to the mixer.
   pub gains: AudioGains,
   pub acoustics: AudioAcousticsReport,
 }

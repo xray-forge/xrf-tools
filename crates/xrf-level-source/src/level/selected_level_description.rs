@@ -5,37 +5,35 @@ use xrf_visual::{SectorOutline, VisualBounds};
 
 use crate::level::{LevelSource, LevelSunDescription};
 
-/// What the viewer is showing, paired with where it came from: the level itself, its root. What is read of it from
-/// other files - where it starts, its map, its surfaces and their textures - each has a query of its own
-/// (`describe_start`, `describe_level_map`, `describe_surfaces`, `describe_textures`), read again apart from it.
+/// Open level root shown by the viewer. Data read from other files has its own queries (`describe_start`,
+/// `describe_level_map`, `describe_surfaces`, `describe_textures`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SelectedLevelDescription {
   pub source: LevelSource,
-  /// The roots the level and its textures were resolved in, centred on the level itself.
+  /// Roots the level and its textures resolved in, centred on the level.
   pub roots: XrayRoots,
-  /// The engine everything engine-dependent about the level follows, and what decided it.
+  /// Engine for engine-dependent behaviour, and what decided it.
   pub engine: XrayEngineResolution,
-  /// The compiler version the header records, which decides how the level's chunks are laid out.
+  /// Compiler version from the header, which decides the chunk layout.
   pub xrlc_version: u16,
-  /// The quality the compiler built the level at, as its header records it.
+  /// Compiler quality from the header.
   pub xrlc_quality: u16,
-  /// Visuals the level declares, the hierarchy's inner nodes with them.
+  /// Declared visuals, including hierarchy inner nodes.
   pub visuals: u32,
-  /// Visuals that draw something themselves, the hierarchy's leaves.
+  /// Visuals that draw themselves, the hierarchy leaves.
   pub drawables: u32,
-  /// Entries of the shader table, each a shader and the textures it binds.
+  /// Shader table entries, each a shader and its textures.
   pub shader_entries: u32,
-  /// Portals joining the level's sectors.
+  /// Portals joining sectors.
   pub portals: u32,
-  /// Lights the level places, its sun among them.
+  /// Placed lights, the sun included.
   pub lights: u32,
-  /// The directional light the level names its sun, which is what its baked occlusion was computed for; none for a
-  /// level naming no sun.
+  /// Sun light the baked occlusion was computed for, if the level names one.
   pub sun: Option<LevelSunDescription>,
-  /// What each sector is and where, as the visuals declare them.
+  /// Sector outlines from the visuals.
   pub sectors: Vec<SectorOutline>,
-  /// Extent every sector together covers, which is where a camera is framed from.
+  /// Combined sector bounds, used to frame the camera.
   pub bounds: Option<VisualBounds>,
 }

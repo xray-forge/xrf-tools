@@ -10,7 +10,7 @@ use crate::project::gamedata_verification_status::GamedataVerificationStatus;
 pub(crate) struct GamedataCoverageVerificationResult {
   pub(crate) duration: Duration,
   pub(crate) skipped_mounts_count: usize,
-  /// Archived files registered outside the gamedata directory, summed over every volume holding one.
+  /// Archived files registered outside the gamedata directory, summed over all volumes.
   pub(crate) outside_entries_count: usize,
   pub(crate) findings: Vec<Finding>,
 }
@@ -20,13 +20,8 @@ impl GamedataCheckResult for GamedataCoverageVerificationResult {
     Some(self.duration)
   }
 
-  /// `Incomplete` rather than `Failed`: nothing here judged content wrong, the run simply did not see all of it.
-  ///
-  /// A skipped source makes its assets look missing to some checks and uncounted by the rest, so no other verdict in the
-  /// report means what it says; a file registered outside gamedata is one no check reads, though an alias rooted
-  /// outside gamedata may still reach it in the game. Full coverage answers `Skipped` for the reason the collisions
-  /// check does — this reports an omission list rather than a certification, and `Passed` would lift the aggregate of a
-  /// run that judged nothing.
+  /// Returns `Incomplete` when coverage is missing, since no content was judged wrong, and `Skipped` on full coverage,
+  /// since this check certifies nothing.
   fn get_status(&self) -> GamedataVerificationStatus {
     if self.skipped_mounts_count == 0 && self.outside_entries_count == 0 {
       GamedataVerificationStatus::Skipped

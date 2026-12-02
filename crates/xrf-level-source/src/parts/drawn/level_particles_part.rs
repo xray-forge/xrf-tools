@@ -23,12 +23,12 @@ use crate::parts::{
 use crate::report::LevelReport;
 use crate::weather::LevelWorldAmbients;
 
-/// What a change event calls what a level's particle systems were read from when it goes stale.
+/// Change event name of the particles part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_PARTICLES_PART: &str = "particles";
 
-/// What a level's particle systems were read from: the game's library, `level.ps_static`, and the shaders and textures
-/// their effects draw with, with the parts they ask for; the renderer holds the systems themselves.
+/// Inputs of a level's particle systems: the game library, `level.ps_static`, and effect shaders and textures; the
+/// renderer holds the systems.
 pub struct LevelParticlesPart;
 
 impl SessionPart for LevelParticlesPart {
@@ -40,18 +40,18 @@ impl SessionPart for LevelParticlesPart {
 }
 
 impl LevelParticlesPart {
-  /// `eGameIDSingle`: the game type a planted system must name to play in a single player game.
+  /// `eGameIDSingle`, the game type a planted system needs to play in single player.
   const SINGLE_PLAYER: u16 = 1;
 
-  /// The height `CLevel::Load_GameSpecific_After` lifts every planted system by.
+  /// Height `CLevel::Load_GameSpecific_After` lifts planted systems by.
   const PLANTED_LIFT: f32 = 0.01;
 
-  /// Reads the game's particle library and places what the open level plants and what its zones and artefacts play,
-  /// each effect any of them reaches described, what it reads recorded as the level's particles part.
+  /// Reads the particle library and places the level's planted, zone and artefact systems with every reached effect,
+  /// recording inputs.
   ///
   /// # Errors
   ///
-  /// Returns why the library cannot be read; a level without `level.ps_static` or a spawn plants nothing of it.
+  /// Returns an error when the library cannot be read; a missing `level.ps_static` or spawn plants nothing.
   pub(crate) fn pack(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
@@ -62,7 +62,7 @@ impl LevelParticlesPart {
       .record_read::<Self, _>(search, |search| Self::pack_recorded(current, search, sections))
   }
 
-  /// One system `level.ps_static` plants, lifted off the ground it stands on.
+  /// Places a `level.ps_static` system, lifted off the ground.
   pub(crate) fn place_planted(placement: &LevelPsStaticPlacement) -> RenderParticlePlacement {
     let mut transform: [f32; 16] = placement.transform.values;
 
@@ -79,7 +79,7 @@ impl LevelParticlesPart {
     }
   }
 
-  /// The particle systems packed, every read through `search`.
+  /// Packs the particle systems, reading everything through `search`.
   fn pack_recorded(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
@@ -147,7 +147,7 @@ impl LevelParticlesPart {
       .map_err(|error| XrfError::new_read_error(format!("Failed to read '{}': {error}", ParticlesFile::FILE_NAME)))
   }
 
-  /// `CLevel::Load_GameSpecific_After`: each system the level plants for a single player game, lifted a centimetre.
+  /// Reads the single-player systems the level plants, lifted a centimetre (`CLevel::Load_GameSpecific_After`).
   fn read_planted(source: &LevelSource, search: &XraySearch) -> XrfResult<Vec<RenderParticlePlacement>> {
     let Some(bytes) = source.read_optional_file(search, LevelPsStaticFile::FILE_NAME)? else {
       return Ok(Vec::new());
@@ -169,8 +169,8 @@ impl LevelParticlesPart {
     )
   }
 
-  /// `CCustomZone::PlayIdleParticles`: a zone whose section names idle particles plays them at its `XFORM`, a torrid
-  /// zone moving it along its motion, and a campfire switches between them and its own.
+  /// Places a zone's idle particles at its `XFORM` (`CCustomZone::PlayIdleParticles`); torrid zones move them along
+  /// their motion, and campfires switch them.
   fn place_zone(object: &AlifeObject, sections: &Ltx) -> Option<RenderParticlePlacement> {
     let (motion, zone): (Option<&AlifeObjectMotion>, &AlifeObjectCustomZone) = match &object.inherited {
       AlifeObjectInherited::CseAlifeAnomalousZone(zone) => (None, &zone.base.base),
@@ -212,15 +212,9 @@ impl LevelParticlesPart {
     })
   }
 
-  /// `CArtefact::net_Spawn` and `SwitchAfParticles`: an artefact whose section names `particles` plays them at its
-  /// visual's root bone (`GetBonePos`), turned upright as `CParticlesPlayer::StartParticles` turns them for the
-  /// direction up, its basis the engine's `generate_orthonormal_basis` of it whatever the artefact's own turn; none
-  /// while anything holds it (`OnH_A_Chield`).
-  ///
-  /// # Arguments
-  ///
-  /// * `pose_visual` - The rest pose of a visual by the name an object gives it, `None` for one that cannot be read,
-  ///   whose effect then plays at the object's origin.
+  /// Places an artefact's `particles` at its visual's root bone, upright as `CParticlesPlayer::StartParticles` orients
+  /// them (`CArtefact::net_Spawn`). Returns `None` while held; `pose_visual` returns a visual's rest pose, and without
+  /// one the effect plays at the object origin.
   pub(crate) fn place_artefact(
     object: &AlifeObject,
     sections: &Ltx,
@@ -260,16 +254,15 @@ impl LevelParticlesPart {
     })
   }
 
-  /// The engine-space transform at `position` whose third axis points up, its first and second as
-  /// `generate_orthonormal_basis` makes them for that direction: `i` along `+x`, `j` along `-z`; column by column.
+  /// Returns the column-major engine transform at `position` with its third axis up, as `generate_orthonormal_basis`
+  /// builds it: `i` along `+x`, `j` along `-z`.
   fn get_upright_transform(position: &Vector3d) -> [f32; 16] {
     [
       1.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, position.x, position.y, position.z, 1.0,
     ]
   }
 
-  /// Every effect a placement or an ambient can play: the effects they name, each effect of the groups they name, and
-  /// the children those effects start.
+  /// Lists every effect placements and ambients can play: named effects, group members, and the children they start.
   fn list_reached_effects(
     library: &ParticleLibrary,
     placements: &[RenderParticlePlacement],

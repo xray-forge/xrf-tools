@@ -70,9 +70,8 @@ export type ArchiveFileDescriptor = {
   /** Whether the entry names a directory rather than a file with bytes. */
   isDirectory: boolean;
   /**
-   * Entry name within its project, which is where the engine registers it
-   * ([`crate::ArchiveDescriptor::join_entry_name`]): its path below gamedata, as nearly every entry's is, or its path
-   * behind `$fs_root$\` elsewhere. A volume mounted at gamedata itself names each entry as authored.
+   * Entry name within its project ([`crate::ArchiveDescriptor::join_entry_name`]): its path below gamedata, or behind
+   * `$fs_root$\` when outside it.
    */
   name: string;
   /** Byte offset of the payload inside its volume. */
@@ -86,11 +85,8 @@ export type ArchiveFileDescriptor = {
 };
 
 /**
- * One volume set at a path the caller names, merged into a single name table.
- *
- * Entries merge by where the engine registers them, which is their volume's entry point and their authored name: two
- * volumes holding `common.ltx` under different entry points hold two files, and both stay in the table, each named
- * where it registers ([`ArchiveDescriptor::join_entry_name`]).
+ * One volume set at a caller-given path, merged into a single name table. Entries merge by their registered path, so
+ * the same authored name under two entry points stays two entries ([`ArchiveDescriptor::join_entry_name`]).
  */
 export type ArchiveProject = {
   /**

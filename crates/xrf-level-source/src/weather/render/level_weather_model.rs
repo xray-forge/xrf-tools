@@ -3,20 +3,20 @@ use xrf_renderer::RenderWeatherModel;
 
 use crate::parts::LevelTextureReference;
 
-/// A detail model the weather draws, rain's splash or a thunderbolt: its mesh and the texture it draws with.
+/// Weather detail model, such as a rain splash or thunderbolt: mesh and texture.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelWeatherModel {
   pub texture: LevelTextureReference,
-  /// Three floats a vertex, in engine space.
+  /// Three floats per vertex, in engine space.
   pub positions: Vec<f32>,
-  /// Two floats a vertex.
+  /// Two floats per vertex.
   pub uvs: Vec<f32>,
-  /// A triangle list.
+  /// Triangle list.
   pub indices: Vec<u16>,
 }
 
 impl LevelWeatherModel {
-  /// The model's mesh, its texture located as the level locates its own.
+  /// Creates the model's mesh with `texture` located as the level locates its own.
   pub fn of(model: &DetailModel, texture: LevelTextureReference) -> Self {
     Self {
       indices: model.indices.clone(),
@@ -36,7 +36,7 @@ impl LevelWeatherModel {
 }
 
 impl From<LevelWeatherModel> for RenderWeatherModel {
-  /// The model as the renderer takes it, its texture by reference.
+  /// Converts for the renderer, with the texture by reference.
   fn from(model: LevelWeatherModel) -> Self {
     Self {
       texture: model.texture.reference,
