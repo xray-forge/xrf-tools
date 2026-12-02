@@ -11,7 +11,7 @@ use xrf_error::XrfResult;
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks, AlifeSettings};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::DeveloperViewClick;
-use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopPace, LoopSession, LoopStepper, LoopWitness};
+use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopPace, LoopSession, LoopStepper};
 use xrf_game_movement::{
   Movement, MovementCamera, MovementInputState, MovementMode, MovementModes, WalkMode, WalkStance,
 };
@@ -27,12 +27,12 @@ use xrf_renderer::{RenderCapture, RenderPick};
 use xrf_spawn::ClsId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
+use crate::console::context::game_console_game::GameConsoleGame;
+use crate::console::context::game_console_music::GameConsoleMusic;
+use crate::console::context::game_console_play::GameConsolePlay;
+use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console::GameConsole;
-use crate::console::lent::game_console_game::GameConsoleGame;
-use crate::console::lent::game_console_music::GameConsoleMusic;
-use crate::console::lent::game_console_play::GameConsolePlay;
-use crate::console::lent::game_console_weather::GameConsoleWeather;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
@@ -71,12 +71,12 @@ use crate::weather::game_weather_view::GameWeatherView;
 /// record.
 pub(crate) struct CommandCount(pub Arc<AtomicUsize>);
 
-impl LoopWitness<GameState> for CommandCount {
-  fn see_commands(&mut self, _: u64, commands: &[GameCommand]) {
+impl LoopObserver<GameState> for CommandCount {
+  fn on_commands(&mut self, _: u64, commands: &[GameCommand]) {
     self.0.fetch_add(commands.len(), Ordering::Relaxed);
   }
 
-  fn see_step(&mut self, _: &LoopStepper<GameState>) {}
+  fn on_step(&mut self, _: &LoopStepper<GameState>) {}
 }
 
 /// Unchanged actor viewpoint for lends that read nothing of it.
@@ -130,8 +130,8 @@ impl GameSoundView for StillView {
 pub(crate) fn create_lent<'a>(
   settings: &'a GameSettingsStore,
   frame_times: &'a Mutex<GameFrameTimes>,
-) -> GamePanelLent<'a> {
-  GamePanelLent {
+) -> GamePanelContext<'a> {
+  GamePanelContext {
     settings,
     frame_times,
     weather_view: &StillView,

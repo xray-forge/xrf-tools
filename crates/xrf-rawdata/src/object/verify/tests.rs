@@ -7,7 +7,7 @@ use crate::object::compile::object_compile_source::ObjectCompileSource;
 use crate::object::compile::object_compiler::ObjectCompiler;
 use crate::object::decompile::tests::fixtures::{UP, assemble, chain, corner, object, surface, with_links};
 use crate::object::verify::material_vertex::MaterialVertex;
-use crate::object::verify::object_geometry_census::ObjectGeometryCensus;
+use crate::object::verify::object_geometry_stats::ObjectGeometryStats;
 use crate::object::verify::object_verification::ObjectVerification;
 use crate::object::verify::object_verifier::ObjectVerifier;
 use crate::object::verify::ogf_material_comparison::OgfMaterialComparison;
@@ -57,8 +57,8 @@ fn finds_nothing_against_its_own_export() -> XrfResult {
 
   assert!(verification.is_equivalent(), "{verification:?}");
   assert_eq!(
-    verification.census,
-    ObjectGeometryCensus {
+    verification.stats,
+    ObjectGeometryStats {
       children: 1,
       reference_children: 1,
       vertices: 6,
@@ -157,7 +157,7 @@ fn finds_a_child_drawn_with_another_texture() -> XrfResult {
       "the reference's wood\\wood_plank7 / models\\model is not compiled",
     ]
   );
-  assert_eq!(verification.census.faces_matched, 0);
+  assert_eq!(verification.stats.faces_matched, 0);
 
   Ok(())
 }
@@ -187,9 +187,9 @@ fn takes_a_surface_split_by_breakable_part_for_the_one_child_it_was() -> XrfResu
   assert!(verification.geometry.is_empty(), "{:?}", verification.geometry);
   assert_eq!(
     (
-      verification.census.children,
-      verification.census.reference_children,
-      verification.census.faces_matched
+      verification.stats.children,
+      verification.stats.reference_children,
+      verification.stats.faces_matched
     ),
     (2, 1, 2)
   );

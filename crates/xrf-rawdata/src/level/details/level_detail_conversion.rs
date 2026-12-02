@@ -11,7 +11,7 @@ use crate::level::details::level_detail_decompile::LevelDetailDecompile;
 use crate::level::details::level_detail_library::LevelDetailLibrary;
 use crate::level::details::level_detail_match::LevelDetailMatch;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A level's `level.details` back into the detail object tool (`EDetailManager`): each model as the library detail
 /// object drawing it, and the slot grid as stored with its light zeroed, as `EDetailManager::Export` leaves it.
@@ -37,7 +37,7 @@ impl LevelDetailConversion {
     library: &LevelDetailLibrary,
     atlas: Option<&LevelDetailAtlas>,
   ) -> XrfResult<LevelDetailDecompile> {
-    let mut refused: Vec<LevelSceneRefusal> = Vec::new();
+    let mut findings: Vec<LevelSceneFinding> = Vec::new();
     let mut objects: Vec<EditableDetailObject> = Vec::new();
     let mut found: Vec<LevelDetailMatch<'_>> = Vec::new();
     // Each model's place among the tool's objects, where it was found.
@@ -52,7 +52,7 @@ impl LevelDetailConversion {
           u8::try_from(objects.len() - 1).ok()
         }
         None => {
-          refused.push(LevelSceneRefusal {
+          findings.push(LevelSceneFinding {
             file: String::from(LevelDetailsFile::FILE_NAME),
             object: format!("detail object {index}"),
             reason: format!(
@@ -67,13 +67,13 @@ impl LevelDetailConversion {
       })
       .collect();
     let textures: Vec<LevelSceneTextureFile> =
-      atlas.map_or_else(Vec::new, |atlas| Self::cut_textures(atlas, &found, &mut refused));
+      atlas.map_or_else(Vec::new, |atlas| Self::cut_textures(atlas, &found, &mut findings));
 
     if objects.is_empty() {
       return Ok(LevelDetailDecompile {
         tool: None,
         textures,
-        refused,
+        findings,
       });
     }
 
@@ -116,7 +116,7 @@ impl LevelDetailConversion {
         layout: ChunkLayout::default(),
       }),
       textures,
-      refused,
+      findings,
     })
   }
 
@@ -125,7 +125,7 @@ impl LevelDetailConversion {
   fn cut_textures(
     atlas: &LevelDetailAtlas,
     found: &[LevelDetailMatch<'_>],
-    refused: &mut Vec<LevelSceneRefusal>,
+    findings: &mut Vec<LevelSceneFinding>,
   ) -> Vec<LevelSceneTextureFile> {
     let mut textures: Vec<LevelSceneTextureFile> = Vec::new();
 
@@ -163,7 +163,7 @@ impl LevelDetailConversion {
       }
 
       if let Some(error) = first_error {
-        refused.push(LevelSceneRefusal {
+        findings.push(LevelSceneFinding {
           file: String::from(LevelBuildDetails::ATLAS_FILE_NAME),
           object: String::from(name),
           reason: format!("The detail texture was not cut from the atlas, so a build needs the library's own: {error}"),

@@ -54,7 +54,7 @@ impl LevelBuildClimbables {
   pub(crate) fn into_export(self) -> LevelBuildClimbableExport {
     let mut export: LevelBuildClimbableExport = LevelBuildClimbableExport {
       entities: Vec::new(),
-      refused: Vec::new(),
+      findings: Vec::new(),
     };
 
     let groups: LevelBuildPartGroups = self.parts.group();
@@ -64,7 +64,7 @@ impl LevelBuildClimbables {
 
       match self.get_entity(&groups, &name, part) {
         Ok(entity) => export.entities.push(entity),
-        Err(reason) => export.refused.push((name, reason)),
+        Err(reason) => export.findings.push((name, reason)),
       }
     }
 

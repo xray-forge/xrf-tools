@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { LevelDecompileResult } from "@xrf/ipc/types/xrf-app-levels";
-import { LevelDecompileReport, LevelDecompileRequest, LevelSceneRefusal } from "@xrf/ipc/types/xrf-rawdata";
+import { LevelDecompileReport, LevelDecompileRequest, LevelSceneFinding } from "@xrf/ipc/types/xrf-rawdata";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
@@ -20,8 +20,8 @@ const REQUEST: LevelDecompileRequest = {
   isForced: false,
 };
 
-function result(refused: Array<LevelSceneRefusal> = []): LevelDecompileResult {
-  return { outcome: "completed", report: { refused } as LevelDecompileReport };
+function result(findings: Array<LevelSceneFinding> = []): LevelDecompileResult {
+  return { outcome: "completed", report: { findings } as LevelDecompileReport };
 }
 
 function outcome(patch: Partial<IJobOutcome<LevelDecompileResult>>): IJobOutcome<LevelDecompileResult> {
@@ -38,8 +38,8 @@ describe("describeDecompileOutcome", () => {
   });
 
   it("warns where the scene left something out, and says how much", () => {
-    const refusal: LevelSceneRefusal = { file: "level.spawn", object: "team_base", reason: "Unknown section" };
-    const notice: IJobNotice = describeDecompileOutcome(REQUEST, outcome({ result: result([refusal, refusal]) }));
+    const finding: LevelSceneFinding = { file: "level.spawn", object: "team_base", reason: "Unknown section" };
+    const notice: IJobNotice = describeDecompileOutcome(REQUEST, outcome({ result: result([finding, finding]) }));
 
     expect(notice.severity).toBe(ENotificationSeverity.WARNING);
     expect(notice.details).toContain("2 pieces");

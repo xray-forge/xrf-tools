@@ -1,8 +1,8 @@
 use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 
+use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::console::lent::game_console_weather::GameConsoleWeather;
 
 /// Console commands for level weather: what plays, what the level offers, and setting cycles or effects by X-Ray script
 /// names. They belong to presentation and are neither recorded nor saved.

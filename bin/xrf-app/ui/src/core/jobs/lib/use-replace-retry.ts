@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
 
-import { isReplaceRefusal } from "./replace-refusal";
+import { isReplaceError } from "./replace-error";
 
 /** One start of a run that refuses, unforced, to replace files already there. */
 export interface IReplaceRetryStart<T> {
@@ -38,7 +38,7 @@ export function useReplaceRetry<T>(
       const completion: Nullable<TCommandCompletion<unknown>> = await start({ request, isForced: false });
       const error: Nullable<Error> = completion?.error ?? null;
 
-      if (error !== null && isReplaceRefusal(error)) {
+      if (error !== null && isReplaceError(error)) {
         setHeld({ request, refusal: error.message });
       }
     },

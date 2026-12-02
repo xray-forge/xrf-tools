@@ -8,5 +8,5 @@ pub(crate) struct LevelBuildBreakableExport {
   pub(crate) parts: Vec<LevelBuildBreakablePart>,
   pub(crate) entities: Vec<AlifeObject>,
   /// Each part refused, by its name, with why.
-  pub(crate) refused: Vec<(String, String)>,
+  pub(crate) findings: Vec<(String, String)>,
 }

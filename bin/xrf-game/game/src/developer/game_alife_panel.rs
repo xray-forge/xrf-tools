@@ -2,14 +2,14 @@ use std::time::{Duration, Instant};
 
 use xrf_game_alife::AlifeStatus;
 use xrf_game_developer::{
-  DeveloperAlife, DeveloperAlifeAsk, DeveloperAlifePanel, DeveloperAnswerAge, DeveloperPanel, DeveloperTable,
+  DeveloperAlife, DeveloperAlifePanel, DeveloperAlifeRequest, DeveloperAnswerAge, DeveloperPanel, DeveloperTable,
   DeveloperTableColumn,
 };
 use xrf_game_objects::ObjectId;
 
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::read::alife::game_alife_lists::GameAlifeLists;
 use crate::read::alife::game_alife_near_object::GameAlifeNearObject;
@@ -155,10 +155,10 @@ impl GamePanelSource for GameAlifePanel {
   }
 
   /// Fills the panel: shows an arrived read, asks the next when due (not without a game), and shows the data's age.
-  fn fill(&mut self, lent: &GamePanelLent<'_>) {
-    let now: Instant = lent.now;
+  fn fill(&mut self, context: &GamePanelContext<'_>) {
+    let now: Instant = context.now;
 
-    self.show_events(lent.alife_history);
+    self.show_events(context.alife_history);
 
     let alife: &mut DeveloperAlife = self.view.get_alife_mut();
 
@@ -168,7 +168,7 @@ impl GamePanelSource for GameAlifePanel {
       Self::show_report(alife, report);
     }
 
-    if let Some(game_loop) = lent.game_loop {
+    if let Some(game_loop) = context.game_loop {
       self.read.ask_if_due(game_loop, GameAlifeRead::PANEL, now);
     }
 
@@ -189,15 +189,15 @@ impl GamePanelSource for GameAlifePanel {
 
   /// Takes clicked rows as console lines inspecting their objects.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
-    let asked: Vec<DeveloperAlifeAsk> = self.view.get_alife_mut().take_asked();
+    let asked: Vec<DeveloperAlifeRequest> = self.view.get_alife_mut().take_asked();
     let lists: Option<&GameAlifeLists> = self.read.get_report().and_then(|report| report.lists.as_ref());
 
     asked
       .into_iter()
       .filter_map(|ask| match ask {
-        DeveloperAlifeAsk::Object(row) => lists?.objects.get(row).map(|object| object.id),
-        DeveloperAlifeAsk::Squad(row) => lists?.squads.get(row).map(|squad| squad.id),
-        DeveloperAlifeAsk::Event(row) => self.event_objects.get(row).copied(),
+        DeveloperAlifeRequest::Object(row) => lists?.objects.get(row).map(|object| object.id),
+        DeveloperAlifeRequest::Squad(row) => lists?.squads.get(row).map(|squad| squad.id),
+        DeveloperAlifeRequest::Event(row) => self.event_objects.get(row).copied(),
       })
       .map(|id| GamePanelAsk::Console(GamePanelCommands::create_inspect_line(id)))
       .collect()

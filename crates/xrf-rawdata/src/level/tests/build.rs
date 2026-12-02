@@ -480,7 +480,7 @@ fn makes_a_ladder_of_a_climbable_part_at_its_box_turned_to_face_its_faces() -> X
   );
   assert!(half[thin] < 1e-6, "a flat part's box is flat: {half:?}");
   assert!(facing.y > 0.999, "its thin axis faces up, as the quad does: {facing:?}");
-  assert!(export.refused.is_empty());
+  assert!(export.findings.is_empty());
 
   Ok(())
 }
@@ -563,7 +563,7 @@ fn makes_a_breakable_of_a_breakable_part_in_the_frame_of_its_box() -> XrfResult 
     );
   }
 
-  assert!(export.refused.is_empty());
+  assert!(export.findings.is_empty());
 
   Ok(())
 }
@@ -700,7 +700,11 @@ fn refuses_a_climbable_part_whose_faces_share_no_edge() -> XrfResult {
 
   assert!(export.entities.is_empty());
   assert_eq!(
-    export.refused.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>(),
+    export
+      .findings
+      .iter()
+      .map(|(name, _)| name.as_str())
+      .collect::<Vec<_>>(),
     ["clmbl#0"],
     "the two triangles meet at a point alone, so the part holds faces of no edge shared"
   );

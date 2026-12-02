@@ -254,6 +254,15 @@ export type WorldSoundChannelReport = {
   wait: number;
 };
 
+/** A sound a scene could not play, and why: its file is missing, it cannot be decoded, or no voice was left for it. */
+export type WorldSoundFinding = {
+  /** The sound's reference. */
+  sound: string;
+  /** What would have played it, none where the audio refused it by its sound alone. */
+  kind: WorldSoundKind | null;
+  reason: string;
+};
+
 /** What plays a sound in a level. */
 export enum EWorldSoundKind {
   /** One of the level's static sounds, `level.snd_static`. */
@@ -298,18 +307,9 @@ export type WorldSoundMusicReport = {
   tracks: Array<string>;
 };
 
-/** A sound a scene could not play, and why: its file is missing, it cannot be decoded, or no voice was left for it. */
-export type WorldSoundRefusal = {
-  /** The sound's reference. */
-  sound: string;
-  /** What would have played it, none where the audio refused it by its sound alone. */
-  kind: WorldSoundKind | null;
-  reason: string;
-};
-
 /**
  * What a viewport's scene plays and why: each sound and how it is heard, the music, the ambient's channels, and what
- * could not play. The world fills what it schedules; the host's audio fills the gains and its own refusals.
+ * could not play. The world fills what it schedules; the host's audio fills the gains and its own findings.
  */
 export type WorldSoundReport = {
   /** Whether the scene is heard: its viewport, or another showing it, is the one listening. */
@@ -323,7 +323,8 @@ export type WorldSoundReport = {
   /** The ambient whose channels play, none while the weather names none. */
   ambient: string | null;
   channels: Array<WorldSoundChannelReport>;
-  refused: Array<WorldSoundRefusal>;
+  /** The sounds it could not play, and why. */
+  findings: Array<WorldSoundFinding>;
   /** Voices realized on the device, and the engine's targets for them. */
   realVoices: number;
   targets: number;
@@ -427,7 +428,7 @@ export type WorldToggles = {
   isSpawnedDetectorHidden: boolean;
   /**
    * Spawned objects hidden individually regardless of group, by pick name in ascending order: a level spawn object's
-   * index, or a fed object's feed-given name.
+   * index, or a hosted object's provider-given name.
    */
   hiddenSpawnObjects: Array<number>;
   /** What of the level's sound is heard while the viewport listens. */

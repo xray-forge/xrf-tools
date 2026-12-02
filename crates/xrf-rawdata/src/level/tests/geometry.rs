@@ -21,17 +21,17 @@ use crate::level::build::level_build_atlas::LevelBuildAtlas;
 use crate::level::build::level_build_textures::LevelBuildTextures;
 use crate::level::geometry::level_collision_index::LevelCollisionIndex;
 use crate::level::geometry::level_decal_index::LevelDecalIndex;
-use crate::level::geometry::level_geometry_census::LevelGeometryCensus;
 use crate::level::geometry::level_geometry_conversion::LevelGeometryConversion;
 use crate::level::geometry::level_geometry_decompile::LevelGeometryDecompile;
 use crate::level::geometry::level_geometry_sources::LevelGeometrySources;
+use crate::level::geometry::level_geometry_stats::LevelGeometryStats;
 use crate::level::instance::level_instance_library::LevelInstanceLibrary;
 use crate::level::level_decompile_context::LevelDecompileContext;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
 use crate::level::surfaces::level_compiler_shader_reason::LevelCompilerShaderReason;
 use crate::level::surfaces::level_shader_pairings::LevelShaderPairings;
-use crate::level::surfaces::level_surface_census::LevelSurfaceCensus;
 use crate::level::surfaces::level_surface_inference::LevelSurfaceInference;
+use crate::level::surfaces::level_surface_stats::LevelSurfaceStats;
 use crate::level::tests::fixtures::GUID;
 use crate::level::tests::impostor::{bounds, lod as stood_lod, strip};
 use crate::level::trees::level_lod_strip::LevelLodStrip;
@@ -235,11 +235,11 @@ fn decompiles_each_sector_into_a_shell_with_its_sector_and_portals() -> XrfResul
     ["levels\\test\\test_sector_0", "levels\\test\\test_sector_1"]
   );
   assert_eq!(
-    decompiled.census,
-    LevelGeometryCensus {
+    decompiled.stats,
+    LevelGeometryStats {
       static_triangles: 4,
       faces: 4,
-      ..LevelGeometryCensus::default()
+      ..LevelGeometryStats::default()
     }
   );
 
@@ -318,13 +318,13 @@ fn places_library_objects_found_in_the_shells_and_counts_their_triangles() -> Xr
   )?;
 
   assert_eq!(
-    decompiled.census,
-    LevelGeometryCensus {
+    decompiled.stats,
+    LevelGeometryStats {
       static_triangles: 4,
       instances: 2,
       instance_objects: 1,
       instance_triangles: 4,
-      ..LevelGeometryCensus::default()
+      ..LevelGeometryStats::default()
     }
   );
   assert!(decompiled.objects.is_empty(), "no shell is left to write");
@@ -377,9 +377,9 @@ fn keeps_each_sector_a_library_object_spans_by_the_meshes_it_holds() -> XrfResul
     None,
   )?;
 
-  assert_eq!(decompiled.census.instances, 1);
-  assert_eq!(decompiled.census.empty_sectors, 0);
-  assert!(decompiled.refused.is_empty(), "{:?}", decompiled.refused);
+  assert_eq!(decompiled.stats.instances, 1);
+  assert_eq!(decompiled.stats.empty_sectors, 0);
+  assert!(decompiled.findings.is_empty(), "{:?}", decompiled.findings);
   assert!(decompiled.objects.is_empty(), "no shell is left to write");
 
   let placed: &str = decompiled.scene_objects.objects[0].object.name.as_str();
@@ -424,11 +424,11 @@ fn leaves_sectors_and_portals_out_where_a_sector_draws_no_static_geometry() -> X
     1,
     "the drawing sector's shell is still written"
   );
-  assert_eq!(decompiled.census.empty_sectors, 1);
+  assert_eq!(decompiled.stats.empty_sectors, 1);
   assert!(decompiled.sectors.objects.is_empty());
   assert!(decompiled.portals.objects.is_empty());
-  assert_eq!(decompiled.refused.len(), 1);
-  assert_eq!(decompiled.refused[0].object, "sector 1");
+  assert_eq!(decompiled.findings.len(), 1);
+  assert_eq!(decompiled.findings[0].object, "sector 1");
 
   Ok(())
 }
@@ -483,9 +483,9 @@ fn folds_tree_visuals_into_models_and_their_placements() -> XrfResult {
 
   assert_eq!(
     (
-      decompiled.census.tree_models,
-      decompiled.census.tree_placements,
-      decompiled.census.tree_triangles
+      decompiled.stats.tree_models,
+      decompiled.stats.tree_placements,
+      decompiled.stats.tree_triangles
     ),
     (2, 3, 10)
   );
@@ -615,7 +615,7 @@ fn names_the_strips_of_a_library_trees_impostor_for_it() -> XrfResult {
     ["trees\\pine"]
   );
   assert_eq!(
-    (decompiled.census.library_tree_models, decompiled.census.tree_impostors),
+    (decompiled.stats.library_tree_models, decompiled.stats.tree_impostors),
     (1, 1)
   );
   assert_eq!(
@@ -703,14 +703,14 @@ fn fits_no_impostor_box_for_a_model_a_library_tree_stands_for() -> XrfResult {
 
   assert_eq!(
     alone
-      .refused
+      .findings
       .iter()
-      .map(|refusal| refusal.object.as_str())
+      .map(|finding| finding.object.as_str())
       .collect::<Vec<_>>(),
     ["levels\\test\\test_tree_0"],
     "the placement lets no box through"
   );
-  assert_eq!((alone.census.tree_models, alone.census.tree_impostors), (1, 1));
+  assert_eq!((alone.stats.tree_models, alone.stats.tree_impostors), (1, 1));
 
   let model: &EditableObjectFile = &alone
     .objects
@@ -726,12 +726,12 @@ fn fits_no_impostor_box_for_a_model_a_library_tree_stands_for() -> XrfResult {
   let decompiled: LevelGeometryDecompile =
     decompile_from(&level((0, 1)), visuals(), None, None, Some(&library), Some(&atlas))?;
 
-  assert!(decompiled.refused.is_empty(), "{:?}", decompiled.refused);
+  assert!(decompiled.findings.is_empty(), "{:?}", decompiled.findings);
   assert_eq!(
     (
-      decompiled.census.library_tree_models,
-      decompiled.census.tree_models,
-      decompiled.census.tree_impostors
+      decompiled.stats.library_tree_models,
+      decompiled.stats.tree_models,
+      decompiled.stats.tree_impostors
     ),
     (1, 0, 1)
   );
@@ -852,23 +852,23 @@ fn dresses_surfaces_from_the_collision_faces_they_lie_on() -> XrfResult {
     "vertex lit, as their vertices keep no lightmap coordinates, and colliding"
   );
 
-  let census: LevelSurfaceCensus = inference.into_census();
+  let stats: LevelSurfaceStats = inference.into_stats();
 
   assert_eq!(
     (
-      census.exact_triangles,
-      census.traced_triangles,
-      census.uncollided_triangles
+      stats.exact_triangles,
+      stats.traced_triangles,
+      stats.uncollided_triangles
     ),
     (2, 2, 0)
   );
   assert_eq!(
-    census.compiler_shaders.len(),
+    stats.compiler_shaders.len(),
     1,
     "one engine shader, one kind of evidence"
   );
   assert_eq!(
-    census.compiler_shaders[0].reason,
+    stats.compiler_shaders[0].reason,
     LevelCompilerShaderReason::CommonestFit
   );
 
@@ -899,9 +899,9 @@ fn counts_the_collision_a_trees_triangles_lie_on_as_the_trees_where_surfaces_are
     Some(&mut inference()),
   )?;
 
-  assert_eq!(decompiled.census.tree_triangles, 2);
+  assert_eq!(decompiled.stats.tree_triangles, 2);
   assert_eq!(
-    decompiled.census.tree_collision_faces, 2,
+    decompiled.stats.tree_collision_faces, 2,
     "the trunk's faces are the tree's, though the tree is dressed from them"
   );
 
@@ -920,7 +920,7 @@ fn gives_a_surface_on_no_collision_face_a_compiler_shader_of_no_collision() -> X
       String::from(SurfaceDress::DEFAULT_SETTING)
     )]
   );
-  assert_eq!(inference.into_census().uncollided_triangles, 2);
+  assert_eq!(inference.into_stats().uncollided_triangles, 2);
 
   Ok(())
 }
@@ -958,10 +958,7 @@ fn gathers_collision_no_render_triangle_draws_into_its_own_object_by_sector() ->
     "the sector its faces lie in names its mesh"
   );
   assert_eq!(
-    (
-      decompiled.census.collision_faces,
-      decompiled.census.collision_only_faces
-    ),
+    (decompiled.stats.collision_faces, decompiled.stats.collision_only_faces),
     (4, 1)
   );
   assert!(
@@ -1020,9 +1017,9 @@ fn drops_the_static_copies_of_wall_marks() -> XrfResult {
 
   assert_eq!(
     (
-      decompiled.census.static_triangles,
-      decompiled.census.faces,
-      decompiled.census.decal_triangles
+      decompiled.stats.static_triangles,
+      decompiled.stats.faces,
+      decompiled.stats.decal_triangles
     ),
     (4, 3, 1),
     "the decal's copy is counted, not written"

@@ -20,7 +20,7 @@ use crate::level::trees::level_tree_impostors::LevelTreeImpostors;
 use crate::level::trees::level_tree_placement::LevelTreePlacement;
 use crate::level::trees::level_tree_visual::LevelTreeVisual;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A level's trees folded back into the multi-use objects the Build placed them from (`SceneBuilder::BuildMUObject`).
 ///
@@ -94,7 +94,7 @@ impl LevelTreeConversion {
       placements: Vec::with_capacity(placements.len()),
       impostors: Vec::new(),
       frames: Vec::new(),
-      refused: Vec::new(),
+      findings: Vec::new(),
     };
     // Each model's reference and mesh, by its subdivisions.
     let mut models: BTreeMap<Vec<[u32; 4]>, (String, String)> = BTreeMap::new();
@@ -138,7 +138,7 @@ impl LevelTreeConversion {
                   placement,
                 });
               }
-              Err(error) => decompile.refused.push(LevelSceneRefusal {
+              Err(error) => decompile.findings.push(LevelSceneFinding {
                 file: String::from(LevelTreeImpostorAtlas::COLOR_FILE_NAME),
                 object: reference.clone(),
                 reason: format!("The impostor did not cut, so the model comes back without one: {error}"),
@@ -193,7 +193,7 @@ impl LevelTreeConversion {
       };
 
       if !Self::fit_impostor_box(&mut model.decompile.object, lod, &frame.placement) {
-        trees.refused.push(LevelSceneRefusal {
+        trees.findings.push(LevelSceneFinding {
           file: String::from(LevelFile::FILE_NAME),
           object: frame.reference,
           reason: String::from(

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_game_loop::LoopFrame;
 use xrf_world::WorldWeatherReport;
 
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::state::game_frame::GameFrame;
 
 /// Current day and weather read without waiting from what a build lends: the latest loop frame with time of day, factor
@@ -22,10 +22,12 @@ impl GameWeatherShown {
   pub(crate) const UNREPORTED: &'static str = "Not reported yet: the world is still reading the cycle";
 
   /// Reads the day and weather from `lent`; the report only while a game runs, since the view reports none otherwise.
-  pub(crate) fn read(lent: &GamePanelLent<'_>) -> Self {
+  pub(crate) fn read(context: &GamePanelContext<'_>) -> Self {
     Self {
-      frame: lent.game_loop.and_then(|game_loop| game_loop.get_feed().get_latest()),
-      report: lent.weather.and_then(|_| lent.weather_view.get_weather_report()),
+      frame: context
+        .game_loop
+        .and_then(|game_loop| game_loop.get_snapshots().get_latest()),
+      report: context.weather.and_then(|_| context.weather_view.get_weather_report()),
     }
   }
 }

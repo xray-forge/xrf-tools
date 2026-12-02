@@ -6,8 +6,8 @@ use xrf_level::{LevelDetailsFile, LevelDetailsSlot};
 use crate::detail::detail_light_request::DetailLightRequest;
 use crate::detail::detail_lighting::DetailLighting;
 use crate::detail::detail_slot_counts::DetailSlotCounts;
-use crate::detail::detail_slot_fate::DetailSlotFate;
 use crate::detail::detail_slot_lighter::DetailSlotLighter;
+use crate::detail::detail_slot_outcome::DetailSlotOutcome;
 use crate::detail::detail_slot_stage::DetailSlotStage;
 use crate::light::source::light_sources::LightSources;
 use crate::ray::ray_device::RayDevice;
@@ -40,20 +40,20 @@ impl DetailLighter {
     };
     let scope: JobScope = job.enter(Self::PROGRESS_SLOTS, Some(details.slots.len() as u64));
     let device: RayDevice = RayDevice::start(&request.tracing, request.scene, "the details' shadow rays")?;
-    let fates: Vec<DetailSlotFate> = Self::light_on(&device, &lighter, details, job, &scope)?;
+    let outcomes: Vec<DetailSlotOutcome> = Self::light_on(&device, &lighter, details, job, &scope)?;
     let mut counts: DetailSlotCounts = DetailSlotCounts::default();
     let slots: Vec<[u32; LevelDetailsSlot::WORDS]> = details
       .slots
       .iter()
-      .zip(&fates)
-      .map(|(words, fate)| {
+      .zip(&outcomes)
+      .map(|(words, outcome)| {
         let cleared: [u32; LevelDetailsSlot::WORDS] = LevelDetailsSlot::with_bare_corners_cleared(*words);
 
-        match fate {
-          DetailSlotFate::Unplanted => counts.unplanted += 1,
-          DetailSlotFate::Emptied => counts.emptied += 1,
-          DetailSlotFate::Untouched => counts.untouched += 1,
-          DetailSlotFate::Lit(light) => {
+        match outcome {
+          DetailSlotOutcome::Unplanted => counts.unplanted += 1,
+          DetailSlotOutcome::Emptied => counts.emptied += 1,
+          DetailSlotOutcome::Untouched => counts.untouched += 1,
+          DetailSlotOutcome::Lit(light) => {
             counts.lit += 1;
 
             return LevelDetailsSlot::with_light(cleared, *light);
@@ -75,14 +75,14 @@ impl DetailLighter {
     })
   }
 
-  /// Every slot's fate, its shadow rays traced on `device`.
+  /// Every slot's outcome, its shadow rays traced on `device`.
   fn light_on(
     device: &RayDevice,
     lighter: &DetailSlotLighter<'_>,
     details: &LevelDetailsFile,
     job: &JobHandle,
     scope: &JobScope,
-  ) -> XrfResult<Vec<DetailSlotFate>> {
+  ) -> XrfResult<Vec<DetailSlotOutcome>> {
     #[cfg(feature = "gpu")]
     if let Some(tracer) = device.get_gpu() {
       return crate::detail::gpu::detail_gpu_lighting::DetailGpuLighting { tracer }.light(details, lighter, job, scope);
@@ -94,13 +94,13 @@ impl DetailLighter {
     Self::light_on_cpu(lighter, details, job, scope)
   }
 
-  /// Every slot's fate, each lit whole on a CPU thread: planned, its rays traced as packets, finished.
+  /// Every slot's outcome, each lit whole on a CPU thread: planned, its rays traced as packets, finished.
   fn light_on_cpu(
     lighter: &DetailSlotLighter<'_>,
     details: &LevelDetailsFile,
     job: &JobHandle,
     scope: &JobScope,
-  ) -> XrfResult<Vec<DetailSlotFate>> {
+  ) -> XrfResult<Vec<DetailSlotOutcome>> {
     details
       .slots
       .par_iter()
@@ -108,33 +108,33 @@ impl DetailLighter {
       .map(|(cell, words)| {
         job.check_cancelled()?;
 
-        let fate: DetailSlotFate = match Self::plan(lighter, cell, words) {
-          DetailSlotStage::Met(fate) => fate,
-          DetailSlotStage::Planned(plan) => DetailSlotFate::Lit(lighter.finish(&plan, &lighter.trace(&plan))),
+        let outcome: DetailSlotOutcome = match Self::plan(lighter, cell, words) {
+          DetailSlotStage::Met(outcome) => outcome,
+          DetailSlotStage::Planned(plan) => DetailSlotOutcome::Lit(lighter.finish(&plan, &lighter.trace(&plan))),
         };
 
         scope.advance();
 
-        Ok(fate)
+        Ok(outcome)
       })
       .collect()
   }
 
-  /// The slot of `words` in grid cell `cell`: its fate where that needs no ray, else its plan.
+  /// The slot of `words` in grid cell `cell`: its outcome where that needs no ray, else its plan.
   pub fn plan(lighter: &DetailSlotLighter<'_>, cell: usize, words: &[u32; LevelDetailsSlot::WORDS]) -> DetailSlotStage {
     if !LevelDetailsSlot::of(words).is_planted() {
-      return DetailSlotStage::Met(DetailSlotFate::Unplanted);
+      return DetailSlotStage::Met(DetailSlotOutcome::Unplanted);
     }
 
     let slot: LevelDetailsSlot = LevelDetailsSlot::of(&LevelDetailsSlot::with_bare_corners_cleared(*words));
 
     if !slot.is_planted() {
-      return DetailSlotStage::Met(DetailSlotFate::Emptied);
+      return DetailSlotStage::Met(DetailSlotOutcome::Emptied);
     }
 
     lighter
       .plan(cell, &slot)
-      .map_or(DetailSlotStage::Met(DetailSlotFate::Untouched), |plan| {
+      .map_or(DetailSlotStage::Met(DetailSlotOutcome::Untouched), |plan| {
         DetailSlotStage::Planned(Box::new(plan))
       })
   }

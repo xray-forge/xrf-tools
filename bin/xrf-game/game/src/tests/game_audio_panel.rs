@@ -4,18 +4,18 @@ use std::time::{Duration, Instant};
 use xrf_audio::{AudioAcousticsReport, AudioEmitterReport, AudioSceneReport, AudioServer, AudioVolumes};
 use xrf_error::XrfResult;
 use xrf_game_console::ConsoleReply;
-use xrf_game_developer::{DeveloperAnswerAge, DeveloperAudio, DeveloperAudioAsk};
+use xrf_game_developer::{DeveloperAnswerAge, DeveloperAudio, DeveloperAudioRequest};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer::RenderSceneId;
 use xrf_world::{
-  WorldMusicCommand, WorldSceneSound, WorldSoundAcousticsReport, WorldSoundChannelReport, WorldSoundKind,
-  WorldSoundMusicReport, WorldSoundRefusal, WorldSoundReport, WorldSoundVoiceReport,
+  WorldMusicCommand, WorldSceneSound, WorldSoundAcousticsReport, WorldSoundChannelReport, WorldSoundFinding,
+  WorldSoundKind, WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,
 };
 
 use crate::console::game_console::GameConsole;
 use crate::developer::game_audio_panel::GameAudioPanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
@@ -52,7 +52,7 @@ impl GameSoundView for PlayingView {
           channel: String::from("zat_birds"),
           wait: Duration::from_millis(2500),
         }],
-        refused: vec![WorldSoundRefusal {
+        findings: vec![WorldSoundFinding {
           sound: String::from("ambient\\gone"),
           kind: Some(WorldSoundKind::Static),
           reason: String::from("the file is missing"),
@@ -168,7 +168,7 @@ fn fill_with(
   let store: GameSettingsStore = GameSettingsStore::new(settings, Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
-  panel.fill(&GamePanelLent {
+  panel.fill(&GamePanelContext {
     sound_view: view,
     audio,
     now,
@@ -247,8 +247,8 @@ fn makes_a_track_picked_and_auto_the_console_lines_that_set_them() {
   let mut panel: GameAudioPanel = GameAudioPanel::default();
   let audio = panel.get_view_mut().get_audio_mut();
 
-  audio.ask(DeveloperAudioAsk::Track(Some(String::from("zaton_2"))));
-  audio.ask(DeveloperAudioAsk::Track(None));
+  audio.ask(DeveloperAudioRequest::Track(Some(String::from("zaton_2"))));
+  audio.ask(DeveloperAudioRequest::Track(None));
 
   let lines: Vec<String> = panel
     .take_asks()
@@ -267,7 +267,7 @@ fn makes_each_volume_let_go_the_console_line_that_sets_it_and_the_console_takes_
   let mut console: GameConsole = console();
 
   for (name, value) in [("music", 0.25), ("master", 0.333)] {
-    panel.get_view_mut().get_audio_mut().ask(DeveloperAudioAsk::Volume {
+    panel.get_view_mut().get_audio_mut().ask(DeveloperAudioRequest::Volume {
       name: String::from(name),
       value,
     });
@@ -428,7 +428,7 @@ fn lists_the_voices_loudest_first_those_not_heard_after_with_every_section_made(
       "Gains master 1.00, music 0.25, ambience 1.00, world 1.00, previews 1.00"
     ]
   );
-  assert_eq!(shown.refused, ["ambient\\gone (static): the file is missing"]);
+  assert_eq!(shown.findings, ["ambient\\gone (static): the file is missing"]);
   assert_eq!(
     shown.acoustics,
     [

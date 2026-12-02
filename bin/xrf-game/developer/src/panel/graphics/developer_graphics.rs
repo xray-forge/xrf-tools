@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_renderer::RenderFrameReport;
 
 use crate::panel::graphics::developer_frame_strip::DeveloperFrameStrip;
-use crate::panel::graphics::developer_graphics_ask::DeveloperGraphicsAsk;
+use crate::panel::graphics::developer_graphics_request::DeveloperGraphicsRequest;
 use crate::panel::graphics::developer_setting::DeveloperSetting;
 use crate::panel::table::developer_table::DeveloperTable;
 use crate::readout::developer_process_memory::DeveloperProcessMemory;
@@ -20,7 +20,7 @@ pub struct DeveloperGraphics {
   main: DeveloperTable,
   settings: Vec<DeveloperSetting>,
   is_gpu_timed: bool,
-  asked: Vec<DeveloperGraphicsAsk>,
+  asked: Vec<DeveloperGraphicsRequest>,
 }
 
 impl DeveloperGraphics {
@@ -93,12 +93,12 @@ impl DeveloperGraphics {
   }
 
   /// Queues `ask` after earlier requests.
-  pub fn ask(&mut self, ask: DeveloperGraphicsAsk) {
+  pub fn ask(&mut self, ask: DeveloperGraphicsRequest) {
     self.asked.push(ask);
   }
 
   /// Takes the panel's setting requests since the last take, in order.
-  pub fn take_asked(&mut self) -> Vec<DeveloperGraphicsAsk> {
+  pub fn take_asked(&mut self) -> Vec<DeveloperGraphicsRequest> {
     std::mem::take(&mut self.asked)
   }
 }

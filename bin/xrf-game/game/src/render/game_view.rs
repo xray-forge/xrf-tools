@@ -17,7 +17,7 @@ use xrf_renderer::{
 };
 use xrf_renderer_host::DiskCacheStore;
 use xrf_world::{
-  World, WorldLevelSource, WorldMusicCommand, WorldObjectFeed, WorldSceneSound, WorldSoundCues, WorldViewFeed,
+  World, WorldLevelSource, WorldMusicCommand, WorldObjectProvider, WorldSceneSound, WorldSoundCues, WorldViewProvider,
   WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
 };
 
@@ -259,20 +259,20 @@ impl GameView {
     self.is_layered.store(true, Ordering::Release);
   }
 
-  /// Shows `level` with the camera and day from `feed` and the objects from `objects` instead of the level spawn.
+  /// Shows `level` with the camera and day from `view` and the objects from `objects` instead of the level spawn.
   /// Returns the one-off sound target for the level, or `None` when the view was detached. Done under one lock, so no
   /// frame shows the level without them.
   pub fn show(
     &self,
     level: Arc<dyn WorldLevelSource>,
-    feed: Arc<dyn WorldViewFeed>,
-    objects: Arc<dyn WorldObjectFeed>,
+    view: Arc<dyn WorldViewProvider>,
+    objects: Arc<dyn WorldObjectProvider>,
   ) -> Option<WorldSoundCues> {
     let mut world: MutexGuard<'_, World> = self.lock_world();
 
     world.show_level(Self::VIEWPORT, Some(level));
-    world.set_view_feed(Self::VIEWPORT, feed);
-    world.set_object_feed(Self::VIEWPORT, objects);
+    world.set_view_provider(Self::VIEWPORT, view);
+    world.set_object_provider(Self::VIEWPORT, objects);
     world.open_sound_cues(Self::VIEWPORT)
   }
 

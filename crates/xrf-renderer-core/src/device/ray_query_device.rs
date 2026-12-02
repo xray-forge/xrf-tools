@@ -8,7 +8,7 @@ use std::path::Path;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::device::gpu_adapters::GpuAdapters;
-use crate::device::ray_query_ask::RayQueryAsk;
+use crate::device::ray_query_device_descriptor::RayQueryDeviceDescriptor;
 use crate::device::render_gpu::RenderGpu;
 
 /// A GPU device without a window that traces rays in compute shaders (`EXPERIMENTAL_RAY_QUERY`), for tools tracing
@@ -26,24 +26,24 @@ pub struct RayQueryDevice {
 impl RayQueryDevice {
   pub const FEATURES: wgpu::Features = wgpu::Features::EXPERIMENTAL_RAY_QUERY;
 
-  /// Starts a device as `ask` asks: on D3D12 where it names DXC and the adapter traces there, else on Vulkan; on the
-  /// GPU it names where that GPU traces rays, else the high-performance one.
+  /// Starts a device as `descriptor` asks: on D3D12 where it names DXC and the adapter traces there, else on Vulkan; on
+  /// the GPU it names where that GPU traces rays, else the high-performance one.
   ///
   /// The adapter's own limits are asked for, so a tool can bind buffers as large as the device allows.
   ///
   /// # Errors
   ///
   /// Returns an error naming why each backend tried could not trace rays.
-  pub fn request(ask: RayQueryAsk<'_>) -> XrfResult<Self> {
-    let d3d12: Option<XrfResult<Self>> = ask
+  pub fn request(descriptor: RayQueryDeviceDescriptor<'_>) -> XrfResult<Self> {
+    let d3d12: Option<XrfResult<Self>> = descriptor
       .dxc
-      .map(|dxc| Self::request_on(wgpu::Backends::DX12, Some(dxc), ask.gpu));
+      .map(|dxc| Self::request_on(wgpu::Backends::DX12, Some(dxc), descriptor.gpu));
 
     match d3d12 {
       Some(Ok(device)) => Ok(device),
-      Some(Err(d3d12)) => Self::request_on(wgpu::Backends::VULKAN, None, ask.gpu)
+      Some(Err(d3d12)) => Self::request_on(wgpu::Backends::VULKAN, None, descriptor.gpu)
         .map_err(|vulkan| XrfError::new_unexpected_error(format!("{d3d12}; {vulkan}"))),
-      None => Self::request_on(wgpu::Backends::VULKAN, None, ask.gpu),
+      None => Self::request_on(wgpu::Backends::VULKAN, None, descriptor.gpu),
     }
   }
 

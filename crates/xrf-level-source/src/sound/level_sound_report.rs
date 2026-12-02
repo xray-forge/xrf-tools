@@ -1,5 +1,5 @@
 use xrf_audio::{AudioAcousticsReport, AudioEmitterReport, AudioSceneReport};
-use xrf_world::{WorldSoundAcousticsReport, WorldSoundRefusal, WorldSoundReport};
+use xrf_world::{WorldSoundAcousticsReport, WorldSoundFinding, WorldSoundReport};
 
 /// Level sound report: world scheduling joined with audio playback.
 pub struct LevelSoundReport;
@@ -53,11 +53,11 @@ impl LevelSoundReport {
     });
 
     report
-      .refused
-      .extend(heard.refused.into_iter().map(|refusal| WorldSoundRefusal {
-        sound: refusal.sound,
+      .findings
+      .extend(heard.findings.into_iter().map(|finding| WorldSoundFinding {
+        sound: finding.sound,
         kind: None,
-        reason: refusal.reason,
+        reason: finding.reason,
       }));
     report.real_voices = heard.real_voices;
     report.targets = heard.targets;

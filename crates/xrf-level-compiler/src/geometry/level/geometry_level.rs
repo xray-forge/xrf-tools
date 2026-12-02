@@ -20,8 +20,8 @@ use crate::geometry::collision::geometry_ray_model::GeometryRayModel;
 use crate::geometry::hierarchy::geometry_bounds::GeometryBounds;
 use crate::geometry::hierarchy::geometry_hierarchy::GeometryHierarchy;
 use crate::geometry::hierarchy::geometry_node_kind::GeometryNodeKind;
-use crate::geometry::level::geometry_level_census::GeometryLevelCensus;
 use crate::geometry::level::geometry_level_request::GeometryLevelRequest;
+use crate::geometry::level::geometry_level_stats::GeometryLevelStats;
 use crate::geometry::level::geometry_packed_visual::GeometryPackedVisual;
 use crate::geometry::level::geometry_shader_table::GeometryShaderTable;
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
@@ -68,7 +68,7 @@ pub(crate) struct GeometryLevel {
   /// the bake did not light it.
   pub(crate) implicit_maps: Vec<ImplicitMap>,
   /// What the compile made, for its report.
-  pub(crate) census: GeometryLevelCensus,
+  pub(crate) stats: GeometryLevelStats,
   /// How the light was baked, for the light step's report; none for the neutral light.
   pub(crate) light: Option<LightBake>,
 }
@@ -327,7 +327,7 @@ impl GeometryLevel {
       });
     }
 
-    let census: GeometryLevelCensus = GeometryLevelCensus {
+    let stats: GeometryLevelStats = GeometryLevelStats {
       visuals: visuals.visuals.len(),
       triangles: visuals.visuals.iter().map(GeometryVisual::get_triangle_count).sum(),
       progressive: visuals
@@ -399,7 +399,7 @@ impl GeometryLevel {
       lights,
       lightmaps,
       implicit_maps,
-      census,
+      stats,
       light,
     })
   }

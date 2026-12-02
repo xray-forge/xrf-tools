@@ -14,7 +14,7 @@ use crate::host::world_level_source::WorldLevelSource;
 use crate::level::effects::campfire::Campfire;
 use crate::level::effects::level_campfires::LevelCampfires;
 use crate::sound::level::level_sound::LevelSound;
-use crate::sound::level::sound_drive::SoundDrive;
+use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::schedule::zone_states::ZoneStates;
 use crate::sound::weather::rain_frame::RainFrame;
 use crate::tests::fixtures::{SilentSink, TestLevelSource};
@@ -49,7 +49,7 @@ impl ZoneStates for NoZones {
 }
 
 fn advance(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, now: Duration) {
-  let drive: SoundDrive<'_> = SoundDrive {
+  let context: SoundUpdateContext<'_> = SoundUpdateContext {
     scene: RenderSceneId(1),
     at: opened + now,
     is_audible: true,
@@ -65,7 +65,7 @@ fn advance(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, now: Du
     burst: None,
   };
 
-  sound.advance(now, None, &drive, None, zones);
+  sound.advance(now, None, &context, None, zones);
 }
 
 fn step() -> WorldSoundCue {

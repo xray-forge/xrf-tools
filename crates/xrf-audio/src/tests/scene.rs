@@ -387,8 +387,8 @@ fn refuses_a_sound_whose_file_is_missing() {
   let report: AudioSceneReport = report(&session);
 
   assert_eq!(report.real_voices, 0);
-  assert_eq!(report.refused.len(), 1);
-  assert_eq!(report.refused[0].sound, "ambient\\gone");
+  assert_eq!(report.findings.len(), 1);
+  assert_eq!(report.findings[0].sound, "ambient\\gone");
 }
 
 #[test]

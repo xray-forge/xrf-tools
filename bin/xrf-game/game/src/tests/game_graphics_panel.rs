@@ -1,14 +1,14 @@
 use std::sync::{Arc, Mutex};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_developer::{DeveloperGraphics, DeveloperGraphicsAsk, DeveloperProcessMemory, DeveloperSetting};
+use xrf_game_developer::{DeveloperGraphics, DeveloperGraphicsRequest, DeveloperProcessMemory, DeveloperSetting};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer::RenderFrameReport;
 
 use crate::console::game_console::GameConsole;
 use crate::developer::game_graphics_panel::GameGraphicsPanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
@@ -31,8 +31,8 @@ fn lend<'a>(
   store: &'a GameSettingsStore,
   frame_times: &'a Mutex<GameFrameTimes>,
   report: Option<Arc<RenderFrameReport>>,
-) -> GamePanelLent<'a> {
-  GamePanelLent {
+) -> GamePanelContext<'a> {
+  GamePanelContext {
     frame_report: report,
     ..create_lent(store, frame_times)
   }
@@ -92,7 +92,7 @@ fn fills_the_processs_commit_and_working_set_as_last_read_and_none_once_a_read_f
   let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
-  panel.fill(&GamePanelLent {
+  panel.fill(&GamePanelContext {
     process_memory: Some(GameProcessMemory {
       committed: 1_234,
       working_set: Some(567),
@@ -123,7 +123,7 @@ fn fills_the_main_threads_table_from_its_times_with_every_part_listed() {
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
   let times: GameMainTimes = GameMainTimes::default();
 
-  panel.fill(&GamePanelLent {
+  panel.fill(&GamePanelContext {
     main_times: &times,
     ..lend(&store, &frame_times, None)
   });
@@ -168,12 +168,12 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
   let mut console: GameConsole = console();
   let graphics: &mut DeveloperGraphics = panel.get_view_mut().get_graphics_mut();
 
-  graphics.ask(DeveloperGraphicsAsk::GpuTimed { is_timed: true });
-  graphics.ask(DeveloperGraphicsAsk::Setting(DeveloperSetting {
+  graphics.ask(DeveloperGraphicsRequest::GpuTimed { is_timed: true });
+  graphics.ask(DeveloperGraphicsRequest::Setting(DeveloperSetting {
     path: String::from("render.texture_lod"),
     value: String::from("2"),
   }));
-  graphics.ask(DeveloperGraphicsAsk::Setting(DeveloperSetting {
+  graphics.ask(DeveloperGraphicsRequest::Setting(DeveloperSetting {
     path: String::from("render.texture_lod"),
     value: String::from("sharp"),
   }));
@@ -220,7 +220,7 @@ fn carries_a_value_holding_spaces_to_the_setting_whole() {
   panel
     .get_view_mut()
     .get_graphics_mut()
-    .ask(DeveloperGraphicsAsk::Setting(DeveloperSetting {
+    .ask(DeveloperGraphicsRequest::Setting(DeveloperSetting {
       path: String::from("input.bindings.forward"),
       value: String::from("Left Shift"),
     }));

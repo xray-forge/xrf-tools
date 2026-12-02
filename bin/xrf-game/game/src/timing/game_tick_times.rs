@@ -5,8 +5,8 @@ use xrf_game_loop::{GameLoop, LoopTiming, LoopTimings};
 
 use crate::state::game_state::GameState;
 
-/// Loop tick costs read once from what the loop publishes beside its pace (`LoopFeed::get_timings`), never from the
-/// state: whole tick, step, each system and frame assembly, with latest, mean and worst over the last second and
+/// Loop tick costs read once from what the loop publishes beside its pace (`LoopSnapshots::get_timings`), never from
+/// the state: whole tick, step, each system and frame assembly, with latest, mean and worst over the last second and
 /// lateness. The readout, graphics panel, `tick_times` and status `loop` are formatted here, so they agree.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameTickTimes {
@@ -19,7 +19,7 @@ impl GameTickTimes {
 
   /// Reads the tick times `game_loop` last published.
   pub(crate) fn read(game_loop: &GameLoop<GameState>) -> Self {
-    Self::of(game_loop.get_feed().get_timings())
+    Self::of(game_loop.get_snapshots().get_timings())
   }
 
   /// Creates the tick times from `timings`.

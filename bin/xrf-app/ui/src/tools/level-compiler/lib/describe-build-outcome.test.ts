@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { LevelBuildResult } from "@xrf/ipc/types/xrf-app-levels";
-import { LevelBuildReport, LevelBuildRequest, LevelSceneRefusal } from "@xrf/ipc/types/xrf-rawdata";
+import { LevelBuildReport, LevelBuildRequest, LevelSceneFinding } from "@xrf/ipc/types/xrf-rawdata";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
@@ -17,8 +17,8 @@ const REQUEST: LevelBuildRequest = {
   isForced: false,
 };
 
-function result(refused: Array<LevelSceneRefusal> = []): LevelBuildResult {
-  return { outcome: "completed", report: { files: [], refused } as unknown as LevelBuildReport, compile: null };
+function result(findings: Array<LevelSceneFinding> = []): LevelBuildResult {
+  return { outcome: "completed", report: { files: [], findings } as unknown as LevelBuildReport, compile: null };
 }
 
 function outcome(patch: Partial<IJobOutcome<LevelBuildResult>>): IJobOutcome<LevelBuildResult> {
@@ -35,8 +35,8 @@ describe("describeBuildOutcome", () => {
   });
 
   it("warns where the build refused a part", () => {
-    const refusal: LevelSceneRefusal = { file: "level.spawn", object: "meshes\\brkbl#0", reason: "Error face found" };
-    const notice: IJobNotice = describeBuildOutcome(REQUEST, outcome({ result: result([refusal]) }));
+    const finding: LevelSceneFinding = { file: "level.spawn", object: "meshes\\brkbl#0", reason: "Error face found" };
+    const notice: IJobNotice = describeBuildOutcome(REQUEST, outcome({ result: result([finding]) }));
 
     expect(notice.severity).toBe(ENotificationSeverity.WARNING);
     expect(notice.details).toContain("1 parts were refused");

@@ -101,10 +101,7 @@ fn assembles_a_level_of_visuals_trees_under_their_lod_and_one_rooted_sector() ->
   };
 
   assert_eq!(level.bundle.header.xrlc_version, GeometryLevel::VERSION);
-  assert_eq!(
-    (level.census.visuals, level.census.trees, level.census.sectors),
-    (1, 2, 1)
-  );
+  assert_eq!((level.stats.visuals, level.stats.trees, level.stats.sectors), (1, 2, 1));
   assert_eq!(of_type(OgfModelType::Normal).len(), 1, "the floor");
 
   // The LOD stands over its model's two trees, which lie side by side in the visuals.

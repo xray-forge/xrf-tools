@@ -5,10 +5,10 @@ use bytes::Bytes;
 use serde::de::DeserializeOwned;
 
 use crate::tauri_result::TauriResult;
-use crate::transport::{TransportAnswer, TransportRefusal};
+use crate::transport::{TransportError, TransportResponse};
 
 /// What calling a route comes to.
-type TransportFuture = Pin<Box<dyn Future<Output = Result<TransportAnswer, TransportRefusal>> + Send>>;
+type TransportFuture = Pin<Box<dyn Future<Output = Result<TransportResponse, TransportError>> + Send>>;
 
 /// A route's handler with its arguments still a JSON body.
 type TransportHandler<C> = Arc<dyn Fn(C, Bytes) -> TransportFuture + Send + Sync>;
@@ -25,7 +25,7 @@ impl<C: Send + 'static> TransportRoute<C> {
   where
     Q: DeserializeOwned + Send + 'static,
     F: Fn(C, Q) -> A + Send + Sync + 'static,
-    A: Future<Output = TauriResult<TransportAnswer>> + Send + 'static,
+    A: Future<Output = TauriResult<TransportResponse>> + Send + 'static,
   {
     let path: String = format!("{plugin}/{name}");
     let described: String = path.clone();
@@ -38,11 +38,10 @@ impl<C: Send + 'static> TransportRoute<C> {
         let described: String = described.clone();
 
         Box::pin(async move {
-          let request: Q = serde_json::from_slice(&body).map_err(|error| {
-            TransportRefusal::BadRequest(format!("Arguments of '{described}' do not read: {error}"))
-          })?;
+          let request: Q = serde_json::from_slice(&body)
+            .map_err(|error| TransportError::BadRequest(format!("Arguments of '{described}' do not read: {error}")))?;
 
-          handler(context, request).await.map_err(TransportRefusal::Failed)
+          handler(context, request).await.map_err(TransportError::Failed)
         })
       }),
     }

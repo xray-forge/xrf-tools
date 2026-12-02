@@ -32,7 +32,7 @@ pub struct WorldToggles {
   /// all, each with its group.
   pub is_spawned_detector_hidden: bool,
   /// Spawned objects hidden individually regardless of group, by pick name in ascending order: a level spawn object's
-  /// index, or a fed object's feed-given name.
+  /// index, or a hosted object's provider-given name.
   pub hidden_spawn_objects: Vec<u32>,
   /// What of the level's sound is heard while the viewport listens.
   pub sound: WorldSoundToggles,

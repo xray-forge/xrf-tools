@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_loop::{LoopStepper, LoopWitness};
+use xrf_game_loop::{LoopObserver, LoopStepper};
 
 use crate::record::game_recorded_command::GameRecordedCommand;
 use crate::record::game_recording_header::GameRecordingHeader;
@@ -114,8 +114,8 @@ impl GameRecorder {
   }
 }
 
-impl LoopWitness<GameState> for GameRecorder {
-  fn see_commands(&mut self, tick: u64, commands: &[GameCommand]) {
+impl LoopObserver<GameState> for GameRecorder {
+  fn on_commands(&mut self, tick: u64, commands: &[GameCommand]) {
     // A tick is kept whole or not at all: a replay stepping half of what a tick took would part from the session.
     let Some(kept) = commands
       .iter()
@@ -137,7 +137,7 @@ impl LoopWitness<GameState> for GameRecorder {
     }
   }
 
-  fn see_step(&mut self, stepper: &LoopStepper<GameState>) {
+  fn on_step(&mut self, stepper: &LoopStepper<GameState>) {
     if self.writer.is_none() {
       return;
     }

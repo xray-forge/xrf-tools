@@ -52,7 +52,7 @@ impl LevelSceneStep for LevelGameStep {
       entities.entities.iter().any(|entity| entity.attached.is_some()),
       &[LevelSceneInference::EntityShapes],
     );
-    draft.refused.extend(entities.refused);
+    draft.findings.extend(entities.findings);
 
     if let Some(root) = &mut draft.root_spawn {
       root.record.disagreements = entities.disagreements;

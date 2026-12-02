@@ -1,4 +1,4 @@
-//! Worker-side lighting estimates for fed objects.
+//! Worker-side lighting estimates for hosted objects.
 
 pub(crate) mod estimate_ask;
 pub(crate) mod object_estimate;

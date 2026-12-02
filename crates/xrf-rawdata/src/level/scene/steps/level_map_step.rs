@@ -7,8 +7,8 @@ use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::scene::level_scene_draft::LevelSceneDraft;
 use crate::level::scene::level_scene_sources::LevelSceneSources;
 use crate::level::scene::steps::level_scene_step::LevelSceneStep;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_inference::LevelSceneInference;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
 
 /// What `level.ltx` gives ([`LevelMapConversion`]): level options, the map's rectangle as a level-bound shape, and each
 /// sector's part of the map, kept in the draft for the geometry step, which runs after it.
@@ -60,7 +60,7 @@ impl LevelMapStep {
   /// Records what `settings` holds that the scene cannot: game types the Build does not write, and a texture other than
   /// the one it names after the level.
   fn refuse(draft: &mut LevelSceneDraft, settings: &LevelMapSettings) {
-    let refusal = |object: &str, reason: &str| LevelSceneRefusal {
+    let finding = |object: &str, reason: &str| LevelSceneFinding {
       file: String::from(LevelMapConversion::FILE_NAME),
       object: object.to_owned(),
       reason: reason.to_owned(),
@@ -68,14 +68,14 @@ impl LevelMapStep {
 
     for name in &settings.unknown_game_types {
       draft
-        .refused
-        .push(refusal(&format!("[map_usage] {name}"), "No game type the Build writes"));
+        .findings
+        .push(finding(&format!("[map_usage] {name}"), "No game type the Build writes"));
     }
 
     if let Some(texture) = &settings.texture
       && *texture != LevelMapConversion::get_texture(&draft.level_options.level_path)
     {
-      draft.refused.push(refusal(
+      draft.findings.push(finding(
         &format!("[level_map] texture = {texture}"),
         "The Build names the map's texture after the level's directory",
       ));

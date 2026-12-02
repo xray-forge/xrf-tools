@@ -5,7 +5,7 @@ use xrf_vfs::XrayRoots;
 use crate::assets::{AssetMountState, AssetSource, AssetTextureImage};
 use crate::execution::ExecutionState;
 use crate::tauri_result::TauriResult;
-use crate::transport::TransportAnswer;
+use crate::transport::TransportResponse;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,7 +19,7 @@ pub(crate) struct AssetsReadTextureRequest {
 pub(crate) async fn assets_read_texture(
   app: AppHandle,
   request: AssetsReadTextureRequest,
-) -> TauriResult<TransportAnswer> {
+) -> TauriResult<TransportResponse> {
   let AssetsReadTextureRequest { roots, source } = request;
 
   log::info!("Decoding texture: {}", source.label());
@@ -36,5 +36,5 @@ pub(crate) async fn assets_read_texture(
     })
     .await??;
 
-  Ok(TransportAnswer::png(png))
+  Ok(TransportResponse::png(png))
 }

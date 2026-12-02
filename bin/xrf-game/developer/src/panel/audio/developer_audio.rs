@@ -1,10 +1,10 @@
-use crate::panel::audio::developer_audio_ask::DeveloperAudioAsk;
+use crate::panel::audio::developer_audio_request::DeveloperAudioRequest;
 use crate::panel::audio::developer_volume::DeveloperVolume;
 use crate::panel::developer_answer_age::DeveloperAnswerAge;
 use crate::panel::table::developer_table::DeveloperTable;
 
 /// Audio panel data filled by the game, plus its requests: settings volumes, then from the last sound read its
-/// freshness, absence reasons, listener, voices, music and selectable tracks, ambient channels, mixer and refusals, and
+/// freshness, absence reasons, listener, voices, music and selectable tracks, ambient channels, mixer and findings, and
 /// acoustics. Plain data without egui types.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DeveloperAudio {
@@ -34,21 +34,21 @@ pub struct DeveloperAudio {
   pub channels: DeveloperTable,
   /// Mixer lines: real voices against targets, load and gains.
   pub mixer: Vec<String>,
-  /// Refused sounds and reasons, one line each.
-  pub refused: Vec<String>,
+  /// Sounds that could not play and why, one line each.
+  pub findings: Vec<String>,
   /// Acoustics lines: whether they run, traced walls, listener reverb and cost.
   pub acoustics: Vec<String>,
-  asked: Vec<DeveloperAudioAsk>,
+  asked: Vec<DeveloperAudioRequest>,
 }
 
 impl DeveloperAudio {
   /// Queues `ask` for the game.
-  pub fn ask(&mut self, ask: DeveloperAudioAsk) {
+  pub fn ask(&mut self, ask: DeveloperAudioRequest) {
     self.asked.push(ask);
   }
 
   /// Takes the panel's requests since the last take, in order.
-  pub fn take_asked(&mut self) -> Vec<DeveloperAudioAsk> {
+  pub fn take_asked(&mut self) -> Vec<DeveloperAudioRequest> {
     std::mem::take(&mut self.asked)
   }
 }

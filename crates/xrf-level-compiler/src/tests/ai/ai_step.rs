@@ -78,7 +78,7 @@ fn writes_the_map_the_compiler_compiles_and_checks_it_as_a_graph() -> XrfResult 
     covers,
     gpu,
     guid,
-    census,
+    stats,
     graph,
   } = run(&report)
   else {
@@ -86,7 +86,7 @@ fn writes_the_map_the_compiler_compiles_and_checks_it_as_a_graph() -> XrfResult 
   };
 
   assert_eq!((*covers, gpu, *guid), (AiMapCovers::Full, &None, AiMapGuid::Derived));
-  assert_eq!((census.nodes, census.components), (4, 1));
+  assert_eq!((stats.nodes, stats.components), (4, 1));
   assert_eq!(graph.status(), Status::Passed);
 
   Ok(())

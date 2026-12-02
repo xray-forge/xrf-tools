@@ -10,13 +10,13 @@ import { EMIT_NOTIFICATION_EVENT, ENotificationSeverity, INotificationPayload } 
 import { mockInjectedService } from "@/fixtures/utils/container";
 import { deferred } from "@/fixtures/utils/promise";
 import {
-  mockTranslationParseCensus,
   mockTranslationParseResult,
+  mockTranslationParseStats,
 } from "@/tools/translations-parser/fixtures/translation-parse.mocks";
 import { TranslationsParserService } from "@/tools/translations-parser/services/translations-parser.service";
 
 const RESULT: TranslationParseResult = mockTranslationParseResult({
-  census: mockTranslationParseCensus({ filesRead: 4, filesCreated: 1, filesUpdated: 2, entriesRead: 80 }),
+  stats: mockTranslationParseStats({ filesRead: 4, filesCreated: 1, filesUpdated: 2, entriesRead: 80 }),
 });
 
 function watchParser() {

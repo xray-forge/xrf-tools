@@ -12,8 +12,8 @@ use xrf_utils::{format_path, format_portable_path};
 use xrf_visual::{VisualBounds, VisualDescription, VisualPackage, VisualPacker, VisualSkipCause, VisualSubmesh};
 
 use crate::commands::ogf::verify::ogf_texture_resolver::OgfTextureResolver;
-use crate::commands::ogf::verify::ogf_verification_census::OgfVerificationCensus;
 use crate::commands::ogf::verify::ogf_verification_result::OgfVerificationResult;
+use crate::commands::ogf::verify::ogf_verification_stats::OgfVerificationStats;
 use crate::commands::ogf::verify::texture_resolution::TextureResolution;
 use crate::core::host_walk::HostWalk;
 
@@ -41,7 +41,7 @@ impl<'a> OgfVerifier<'a> {
   pub(crate) fn run(&self) -> OgfVerificationResult {
     let started_at: Instant = Instant::now();
 
-    let mut census: OgfVerificationCensus = OgfVerificationCensus::default();
+    let mut stats: OgfVerificationStats = OgfVerificationStats::default();
     let mut read_findings: Vec<Finding> = Vec::new();
     let mut geometry_findings: Vec<Finding> = Vec::new();
     let mut bounds_findings: Vec<Finding> = Vec::new();
@@ -56,7 +56,7 @@ impl<'a> OgfVerifier<'a> {
       let path: PathBuf = match path {
         Ok(path) => path,
         Err(error) => {
-          census.unreadable_files += 1;
+          stats.unreadable_files += 1;
           io_failures += 1;
           read_findings.push(Finding::failure(RuleId::of_static("ogf.read"), None, error.to_string()));
 
@@ -64,14 +64,14 @@ impl<'a> OgfVerifier<'a> {
         }
       };
 
-      census.files += 1;
+      stats.files += 1;
 
       // A read error is a value here, but a panic inside the reader is not: the release profile aborts,
       // which is the right outcome because a panic is a defect rather than a property of the file.
       let file: OgfFile = match OgfFile::read_from_path(&path) {
         Ok(file) => file,
         Err(error) => {
-          census.unreadable_files += 1;
+          stats.unreadable_files += 1;
 
           if matches!(error, XrfError::Io { .. }) {
             io_failures += 1;
@@ -87,24 +87,24 @@ impl<'a> OgfVerifier<'a> {
         }
       };
 
-      self.census_source_formats(&mut census, &file);
+      self.count_source_formats(&mut stats, &file);
 
       let package: VisualPackage = VisualPacker::pack(&file);
 
-      self.census_package(&mut census, &package.description);
-      Self::census_skin(&mut census, &package);
+      self.count_package(&mut stats, &package.description);
+      Self::count_skin(&mut stats, &package);
 
       geometry_findings.extend(self.geometry_findings(&path, &package.description));
 
       if let Some(finding) = self.bounds_finding(&path, &package.description) {
-        census.bounds_disagreements += 1;
+        stats.bounds_disagreements += 1;
         bounds_findings.push(finding);
       }
 
-      texture_findings.extend(self.texture_findings(&mut census, &mut textures, &path, &package.description));
+      texture_findings.extend(self.texture_findings(&mut stats, &mut textures, &path, &package.description));
 
       if package.description.submeshes.iter().all(|it| it.geometry().is_none()) {
-        census.files_without_geometry += 1;
+        stats.files_without_geometry += 1;
       }
     }
 
@@ -116,9 +116,9 @@ impl<'a> OgfVerifier<'a> {
     } else {
       Status::from_is_valid(read_findings.is_empty())
     };
-    let geometry_status: Status = if census.malformed_submeshes > 0 {
+    let geometry_status: Status = if stats.malformed_submeshes > 0 {
       Status::Failed
-    } else if census.unsupported_submeshes > 0 {
+    } else if stats.unsupported_submeshes > 0 {
       Status::Incomplete
     } else {
       Status::Passed
@@ -128,9 +128,9 @@ impl<'a> OgfVerifier<'a> {
       false => Status::Incomplete,
     };
 
-    let texture_status: Status = if census.unreadable_textures > 0 {
+    let texture_status: Status = if stats.unreadable_textures > 0 {
       Status::Failed
-    } else if census.missing_texture_references > 0 || census.visuals_without_root > 0 {
+    } else if stats.missing_texture_references > 0 || stats.visuals_without_root > 0 {
       // A reference the engine would answer with its dummy, or a visual outside any root. Both are properties of the
       // tree rather than of this tool, and both are the common case for an overlay tree.
       Status::Incomplete
@@ -138,11 +138,11 @@ impl<'a> OgfVerifier<'a> {
       Status::Passed
     };
 
-    census.distinct_textures = textures.distinct_textures();
+    stats.distinct_textures = textures.distinct_textures();
 
     // Nothing swept is not a pass: a path holding no visual judged nothing, which every check says.
     let [read_status, geometry_status, bounds_status, texture_status]: [Status; 4] =
-      if census.files == 0 && read_findings.is_empty() {
+      if stats.files == 0 && read_findings.is_empty() {
         [Status::Skipped; 4]
       } else {
         [read_status, geometry_status, bounds_status, texture_status]
@@ -177,14 +177,14 @@ impl<'a> OgfVerifier<'a> {
           texture_findings,
         ),
       ]),
-      census,
+      stats,
       duration,
     }
   }
 
   /// Count what the file declares, before packing has a chance to normalise any of it away.
-  fn census_source_formats(&self, census: &mut OgfVerificationCensus, file: &OgfFile) {
-    *census.versions.entry(file.header.version).or_default() += 1;
+  fn count_source_formats(&self, stats: &mut OgfVerificationStats, file: &OgfFile) {
+    *stats.versions.entry(file.header.version).or_default() += 1;
 
     let sources: Vec<&OgfFile> = match file.children.as_ref().map(|it| it.nested.as_slice()) {
       Some(nested) if !nested.is_empty() => nested.iter().collect(),
@@ -197,32 +197,32 @@ impl<'a> OgfVerifier<'a> {
         None => String::from("none"),
       };
 
-      OgfVerificationCensus::count(&mut census.vertex_formats, format);
+      OgfVerificationStats::count(&mut stats.vertex_formats, format);
     }
   }
 
-  fn census_package(&self, census: &mut OgfVerificationCensus, description: &VisualDescription) {
-    OgfVerificationCensus::count(&mut census.root_model_types, description.model_type_label.clone());
+  fn count_package(&self, stats: &mut OgfVerificationStats, description: &VisualDescription) {
+    OgfVerificationStats::count(&mut stats.root_model_types, description.model_type_label.clone());
 
     for submesh in &description.submeshes {
-      census.submeshes += 1;
-      OgfVerificationCensus::count(&mut census.submesh_model_types, submesh.model_type_label.clone());
+      stats.submeshes += 1;
+      OgfVerificationStats::count(&mut stats.submesh_model_types, submesh.model_type_label.clone());
 
       match submesh.geometry() {
         Some(geometry) => {
-          census.packed_submeshes += 1;
+          stats.packed_submeshes += 1;
 
           if submesh.is_progressive() {
-            census.progressive_submeshes += 1;
+            stats.progressive_submeshes += 1;
 
             if geometry.get_default_level().count < geometry.index_count {
-              census.progressive_submeshes_drawing_part_of_the_buffer += 1;
+              stats.progressive_submeshes_drawing_part_of_the_buffer += 1;
             }
           }
         }
         None => match submesh.skipped().map(|(cause, _)| cause) {
-          Some(VisualSkipCause::Unsupported) => census.unsupported_submeshes += 1,
-          Some(VisualSkipCause::Malformed) => census.malformed_submeshes += 1,
+          Some(VisualSkipCause::Unsupported) => stats.unsupported_submeshes += 1,
+          Some(VisualSkipCause::Malformed) => stats.malformed_submeshes += 1,
           None => {}
         },
       }
@@ -230,13 +230,13 @@ impl<'a> OgfVerifier<'a> {
   }
 
   /// Count skinned submeshes, and the vertices among them whose weights do not sum to one.
-  fn census_skin(census: &mut OgfVerificationCensus, package: &VisualPackage) {
+  fn count_skin(stats: &mut OgfVerificationStats, package: &VisualPackage) {
     for submesh in &package.description.submeshes {
       let Some(skin) = submesh.geometry().and_then(|it| it.skin.as_ref()) else {
         continue;
       };
 
-      census.skinned_submeshes += 1;
+      stats.skinned_submeshes += 1;
 
       let start: usize = skin.weights.byte_offset as usize;
       let end: usize = start + skin.weights.byte_length as usize;
@@ -247,7 +247,7 @@ impl<'a> OgfVerifier<'a> {
         .map(|bytes| f32::from_le_bytes(*bytes))
         .collect();
 
-      census.vertices_with_stray_skin_weights += weights
+      stats.vertices_with_stray_skin_weights += weights
         .as_chunks::<4>()
         .0
         .iter()
@@ -259,7 +259,7 @@ impl<'a> OgfVerifier<'a> {
   /// Resolve every submesh's texture reference, counting formats and reporting what did not resolve.
   fn texture_findings(
     &self,
-    census: &mut OgfVerificationCensus,
+    stats: &mut OgfVerificationStats,
     textures: &mut OgfTextureResolver,
     path: &Path,
     description: &VisualDescription,
@@ -271,13 +271,13 @@ impl<'a> OgfVerifier<'a> {
         continue;
       };
 
-      census.texture_references += 1;
+      stats.texture_references += 1;
 
       let subject: String = format!("{}#{}", self.subject(path), submesh.index);
 
       match textures.resolve(path, reference) {
         TextureResolution::NoRoot => {
-          census.visuals_without_root += 1;
+          stats.visuals_without_root += 1;
           findings.push(Finding::failure(
             RuleId::of_static("ogf.textures.root_missing"),
             Some(subject),
@@ -285,22 +285,22 @@ impl<'a> OgfVerifier<'a> {
           ));
         }
         TextureResolution::Missing { sources } => {
-          census.missing_texture_references += 1;
+          stats.missing_texture_references += 1;
           findings.push(Finding::failure(
             RuleId::of_static("ogf.textures.missing"),
             Some(subject),
             format!("'{reference}' does not resolve under {}", sources.join(", ")),
           ));
         }
-        // Counted as resolved, and left out of the format census: it is present, and what it is stays unread.
+        // Counted as resolved, and left out of the format stats: it is present, and what it is stays unread.
         TextureResolution::Located { step, .. } => {
-          census.resolved_texture_references += 1;
-          census.located_texture_references += 1;
-          OgfVerificationCensus::count(&mut census.texture_steps, step);
+          stats.resolved_texture_references += 1;
+          stats.located_texture_references += 1;
+          OgfVerificationStats::count(&mut stats.texture_steps, step);
         }
         // Counted as missing, which leaves the check incomplete: what the root holds was never looked at.
         TextureResolution::RootUnreadable { root, reason } => {
-          census.missing_texture_references += 1;
+          stats.missing_texture_references += 1;
           findings.push(Finding::failure(
             RuleId::of_static("ogf.textures.root_unreadable"),
             Some(subject),
@@ -311,7 +311,7 @@ impl<'a> OgfVerifier<'a> {
           ));
         }
         TextureResolution::Rejected { reason } => {
-          census.missing_texture_references += 1;
+          stats.missing_texture_references += 1;
           findings.push(Finding::failure(
             RuleId::of_static("ogf.textures.rejected"),
             Some(subject),
@@ -319,7 +319,7 @@ impl<'a> OgfVerifier<'a> {
           ));
         }
         TextureResolution::Unreadable { path: texture, reason } => {
-          census.unreadable_textures += 1;
+          stats.unreadable_textures += 1;
           findings.push(Finding::failure(
             RuleId::of_static("ogf.textures.unreadable"),
             Some(subject),
@@ -329,16 +329,16 @@ impl<'a> OgfVerifier<'a> {
         TextureResolution::Resolved {
           step, format, metadata, ..
         } => {
-          census.resolved_texture_references += 1;
-          OgfVerificationCensus::count(&mut census.texture_steps, step);
-          OgfVerificationCensus::count(&mut census.texture_formats, format);
-          OgfVerificationCensus::count(
-            &mut census.texture_sizes,
+          stats.resolved_texture_references += 1;
+          OgfVerificationStats::count(&mut stats.texture_steps, step);
+          OgfVerificationStats::count(&mut stats.texture_formats, format);
+          OgfVerificationStats::count(
+            &mut stats.texture_sizes,
             format!("{}x{}", metadata.width, metadata.height),
           );
 
           if metadata.mipmap_levels <= 1 {
-            census.textures_without_mipmaps += 1;
+            stats.textures_without_mipmaps += 1;
           }
         }
       }

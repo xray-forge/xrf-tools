@@ -73,9 +73,10 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(RenderLevelHelpers::default())
   }
 
-  /// Reads and poses a batch of visuals named by [`WorldLevelSource::read_spawn`] or a feed, with the level lighting of
-  /// objects using them, on loader threads. Unreadable visuals are skipped and reported by the application. `pose`
-  /// names the posing cycle (a feed passes a creature's), defaulting to `idle`; visuals without it use the bind pose.
+  /// Reads and poses a batch of visuals named by [`WorldLevelSource::read_spawn`] or a provider, with the level
+  /// lighting of objects using them, on loader threads. Unreadable visuals are skipped and reported by the application.
+  /// `pose` names the posing cycle (a provider passes a creature's), defaulting to `idle`; visuals without it use the
+  /// bind pose.
   ///
   /// # Errors
   ///

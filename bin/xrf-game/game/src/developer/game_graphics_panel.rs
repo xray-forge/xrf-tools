@@ -2,13 +2,13 @@ use std::sync::PoisonError;
 use std::time::Duration;
 
 use xrf_game_developer::{
-  DeveloperFrameStrip, DeveloperGraphics, DeveloperGraphicsAsk, DeveloperGraphicsPanel, DeveloperPanel,
+  DeveloperFrameStrip, DeveloperGraphics, DeveloperGraphicsPanel, DeveloperGraphicsRequest, DeveloperPanel,
   DeveloperProcessMemory, DeveloperSetting, DeveloperTable,
 };
 use xrf_game_settings::{GameSettingEntry, GameSettings, GameSettingsGroup, GameSettingsStore};
 
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::timing::game_tick_times::GameTickTimes;
@@ -69,9 +69,9 @@ impl GamePanelSource for GameGraphicsPanel {
 
   /// Fills the panel: frame times copied under lock and sorted after, the latest report and memory, tick and main
   /// thread times, and settings relisted only when changed.
-  fn fill(&mut self, lent: &GamePanelLent<'_>) {
-    let store: &GameSettingsStore = lent.settings;
-    let times: Vec<f32> = lent
+  fn fill(&mut self, context: &GamePanelContext<'_>) {
+    let store: &GameSettingsStore = context.settings;
+    let times: Vec<f32> = context
       .frame_times
       .lock()
       .unwrap_or_else(PoisonError::into_inner)
@@ -79,17 +79,17 @@ impl GamePanelSource for GameGraphicsPanel {
     let graphics: &mut DeveloperGraphics = self.view.get_graphics_mut();
 
     graphics.set_strip(Self::create_strip(times));
-    graphics.set_report(lent.frame_report.clone());
+    graphics.set_report(context.frame_report.clone());
     graphics.set_process_memory(
-      lent
+      context
         .process_memory
         .map(DeveloperProcessMemory::from)
         .unwrap_or_default(),
     );
-    graphics.set_ticks(lent.game_loop.map_or_else(DeveloperTable::default, |game_loop| {
+    graphics.set_ticks(context.game_loop.map_or_else(DeveloperTable::default, |game_loop| {
       GameTickTimes::read(game_loop).create_table()
     }));
-    graphics.set_main(lent.main_times.create_table());
+    graphics.set_main(context.main_times.create_table());
 
     if self.shown.as_ref() != Some(store.get()) {
       graphics.set_settings(Self::list_settings(store));
@@ -106,8 +106,8 @@ impl GamePanelSource for GameGraphicsPanel {
       .take_asked()
       .into_iter()
       .map(|ask| match ask {
-        DeveloperGraphicsAsk::Setting(DeveloperSetting { path, value }) => format!("{path} {value}"),
-        DeveloperGraphicsAsk::GpuTimed { is_timed } => format!("{} {is_timed}", Self::GPU_TIMED_PATH),
+        DeveloperGraphicsRequest::Setting(DeveloperSetting { path, value }) => format!("{path} {value}"),
+        DeveloperGraphicsRequest::GpuTimed { is_timed } => format!("{} {is_timed}", Self::GPU_TIMED_PATH),
       })
       .map(GamePanelAsk::Console)
       .collect()

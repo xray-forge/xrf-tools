@@ -73,7 +73,7 @@ impl TranslationParser {
 
     // A run that found nothing is refused rather than reported as a success that wrote no files. A
     // mistyped prefix, a `--file` that names nothing, and a root holding no tables all land here, and
-    // all of them look identical to a clean import if the answer is exit 0 with an empty census — which
+    // all of them look identical to a clean import if the answer is exit 0 with empty stats — which
     // is the exact failure this command was reported for in the first place.
     if assets.is_empty() {
       return Err(XrfError::new_invalid_error(format!(
@@ -114,7 +114,7 @@ impl TranslationParser {
 
     log::info!(
       "Parsed {} translation file(s) as '{language}' in {}",
-      result.census.files_read,
+      result.stats.files_read,
       xrf_utils::format_duration(result.duration)
     );
 
@@ -146,7 +146,7 @@ impl TranslationParser {
     {
       Ok(entries) => entries,
       Err(error) => {
-        result.census.files_skipped += 1;
+        result.stats.files_skipped += 1;
         result.record_finding(
           "translations.unreadable",
           logical_path,
@@ -158,7 +158,7 @@ impl TranslationParser {
     };
 
     if entries.is_empty() {
-      result.census.files_skipped += 1;
+      result.stats.files_skipped += 1;
       result.record_finding(
         "translations.empty",
         logical_path,
@@ -168,8 +168,8 @@ impl TranslationParser {
       return Ok(());
     }
 
-    result.census.files_read += 1;
-    result.census.entries_read += entries.len() as u32;
+    result.stats.files_read += 1;
+    result.stats.entries_read += entries.len() as u32;
 
     let entries: Vec<(String, String)> = Self::deduplicate(entries, logical_path, result);
     let relative: HostRelativePath = Self::target_path(scope, logical_path)?;
@@ -189,7 +189,7 @@ impl TranslationParser {
     let (merged, outcome): (TranslationJson, TranslationMergeOutcome) =
       TranslationMerger::merge(existing, &entries, language, options.is_overwrite);
 
-    outcome.record(&mut result.census);
+    outcome.record(&mut result.stats);
 
     Self::write_merged(&target, &relative, destination, &merged, options, result)
   }
@@ -289,7 +289,7 @@ impl TranslationParser {
     let render: TranslationJsonRender = TranslationJsonRender::render(target, merged, None)?;
 
     if !render.is_changed() {
-      result.census.files_unchanged += 1;
+      result.stats.files_unchanged += 1;
 
       TranslationEmitter::of(options.listener.as_ref()).emit(TranslationEvent::SourceUnchanged { path: target });
 
@@ -299,9 +299,9 @@ impl TranslationParser {
     let is_new: bool = render.is_new();
 
     if is_new {
-      result.census.files_created += 1;
+      result.stats.files_created += 1;
     } else {
-      result.census.files_updated += 1;
+      result.stats.files_updated += 1;
     }
 
     TranslationEmitter::of(options.listener.as_ref()).emit(TranslationEvent::SourceWritten {

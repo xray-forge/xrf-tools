@@ -38,7 +38,7 @@ export function describeBuildOutcome(request: LevelBuildRequest, outcome: IJobOu
     };
   }
 
-  const refused: number = result.report.refused.length;
+  const findings: number = result.report.findings.length;
   const compiled: number = result.compile?.steps.length ?? 0;
 
   return {
@@ -47,9 +47,9 @@ export function describeBuildOutcome(request: LevelBuildRequest, outcome: IJobOu
       request.destination,
       `${formatCount(result.report.files.length)} files written.`,
       ...(compiled > 0 ? [`${formatCount(compiled)} compile steps run.`] : []),
-      ...(refused > 0 ? [`${formatCount(refused)} parts were refused.`] : []),
+      ...(findings > 0 ? [`${formatCount(findings)} parts were refused.`] : []),
     ].join("\n"),
-    severity: refused > 0 ? ENotificationSeverity.WARNING : ENotificationSeverity.SUCCESS,
+    severity: findings > 0 ? ENotificationSeverity.WARNING : ENotificationSeverity.SUCCESS,
     title: compiled > 0 ? "Built and compiled the level" : "Built the level",
   };
 }

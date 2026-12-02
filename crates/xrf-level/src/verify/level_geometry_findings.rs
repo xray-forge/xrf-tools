@@ -2,12 +2,12 @@ use std::time::Duration;
 
 use xrf_report::{CheckId, CheckReport, Finding, Report, Status};
 
-use crate::verify::level_geometry_census::LevelGeometryCensus;
+use crate::verify::level_geometry_stats::LevelGeometryStats;
 
 /// What a sweep has found so far, gathered so a check takes one accumulator rather than four.
 #[derive(Debug, Default)]
 pub(crate) struct LevelGeometryFindings {
-  pub census: LevelGeometryCensus,
+  pub stats: LevelGeometryStats,
   pub read: Vec<Finding>,
   pub ranges: Vec<Finding>,
   pub geometry: Vec<Finding>,
@@ -15,9 +15,9 @@ pub(crate) struct LevelGeometryFindings {
 
 impl LevelGeometryFindings {
   /// Turns what was gathered into the report a caller judges, one check per list.
-  pub(crate) fn into_report(self, duration: Duration) -> (LevelGeometryCensus, Report) {
+  pub(crate) fn into_report(self, duration: Duration) -> (LevelGeometryStats, Report) {
     (
-      self.census,
+      self.stats,
       Report::new(vec![
         Self::check("read", self.read, duration),
         Self::check("ranges", self.ranges, duration),

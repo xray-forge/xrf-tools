@@ -80,7 +80,7 @@ impl LevelCompiler {
           (
             bake.duration,
             LevelCompileStepRun::LightBaker {
-              census: bake.census,
+              stats: bake.stats,
               gpu: bake.gpu,
             },
           )

@@ -30,7 +30,7 @@ impl GameWaitGoal {
   ) -> Result<Self, String> {
     // A tick or time goal needs the loop; its latest frame, none before the first, is where a relative one counts from.
     let latest = || -> Result<Option<Arc<LoopFrame<GameFrame>>>, String> {
-      Ok(game_loop.ok_or(GameControlRead::OPENING)?.get_feed().get_latest())
+      Ok(game_loop.ok_or(GameControlRead::OPENING)?.get_snapshots().get_latest())
     };
 
     match until {

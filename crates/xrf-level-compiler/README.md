@@ -40,7 +40,7 @@ made, with its `build.prj` and the files it writes, the rest of the build's own 
 
 Each step writes its outputs staged, so a failed write leaves the old file. A cancelled job stops the compile with
 `XrfError::Cancelled`. The `LevelCompileReport` holds one `LevelCompileStepReport` per step: its time and what ran it
-(`LevelCompileStepRun`), with that compiler's census and the GPU that traced, if any.
+(`LevelCompileStepRun`), with that compiler's stats and the GPU that traced, if any.
 
 ## Geometry and light
 

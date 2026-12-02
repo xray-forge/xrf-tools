@@ -11,7 +11,7 @@ const COMPILE: LevelCompileReport = {
     {
       step: "geometry",
       duration: 1000,
-      run: { kind: "geometryCompiler", census: { visuals: 1, triangles: 2, trees: 0, progressive: 0, sectors: 1 } },
+      run: { kind: "geometryCompiler", stats: { visuals: 1, triangles: 2, trees: 0, progressive: 0, sectors: 1 } },
     },
     {
       step: "details",

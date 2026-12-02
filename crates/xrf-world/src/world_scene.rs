@@ -3,19 +3,19 @@ use std::sync::Arc;
 
 use xrf_renderer::RenderViewportId;
 
-use crate::host::object::world_object_feed::WorldObjectFeed;
+use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::level::world_level::WorldLevel;
 use crate::world_viewport::WorldViewport;
 
 /// Level played for every viewport showing it: streaming, posing and effects. Holds the source key, viewports in start
-/// order (the first drives simulation with its camera as the actor), and the host's object feed, if any.
+/// order (the first drives simulation with its camera as the actor), and the host's object provider, if any.
 pub(crate) struct WorldScene {
   pub level: WorldLevel,
   /// What another source of the same level names, none for one no other shares.
   pub key: Option<String>,
   pub viewers: Vec<RenderViewportId>,
-  /// Object feed replacing the level's spawn, kept so a restarted level uses it too.
-  pub objects: Option<Arc<dyn WorldObjectFeed>>,
+  /// Object provider replacing the level's spawn, kept so a restarted level uses it too.
+  pub objects: Option<Arc<dyn WorldObjectProvider>>,
 }
 
 impl WorldScene {
@@ -31,16 +31,16 @@ impl WorldScene {
     }
   }
 
-  /// Places objects from `feed` from the next frame and after each level restart.
-  pub(crate) fn feed(&mut self, feed: Arc<dyn WorldObjectFeed>) {
-    self.level.feed(Arc::clone(&feed));
-    self.objects = Some(feed);
+  /// Places objects from `provider` from the next frame and after each level restart.
+  pub(crate) fn set_provider(&mut self, provider: Arc<dyn WorldObjectProvider>) {
+    self.level.set_provider(Arc::clone(&provider));
+    self.objects = Some(provider);
   }
 
-  /// Reapplies the kept feed, if any, after the level restarted.
-  pub(crate) fn follow_feed(&mut self) {
-    if let Some(feed) = &self.objects {
-      self.level.feed(Arc::clone(feed));
+  /// Reapplies the kept provider, if any, after the level restarted.
+  pub(crate) fn follow_provider(&mut self) {
+    if let Some(provider) = &self.objects {
+      self.level.set_provider(Arc::clone(provider));
     }
   }
 }

@@ -186,15 +186,15 @@ impl CompileCommand {
 
     for step in &report.steps {
       let run: String = match &step.run {
-        LevelCompileStepRun::GeometryCompiler { census } => format!(
+        LevelCompileStepRun::GeometryCompiler { stats } => format!(
           "{} static visuals of {} triangles, {} trees, {} visuals progressive, {} sectors",
-          census.visuals, census.triangles, census.trees, census.progressive, census.sectors,
+          stats.visuals, stats.triangles, stats.trees, stats.progressive, stats.sectors,
         ),
-        LevelCompileStepRun::LightBaker { census, gpu } => format!(
+        LevelCompileStepRun::LightBaker { stats, gpu } => format!(
           "vertices and trees lit, {} lightmap charts on {} pages, {} textures lit implicitly, traced on {}",
-          census.charts,
-          census.lightmaps,
-          census.implicit_maps,
+          stats.charts,
+          stats.lightmaps,
+          stats.implicit_maps,
           gpu.as_deref().unwrap_or("the CPU")
         ),
         LevelCompileStepRun::DetailLighter { slots, gpu } => format!(
@@ -209,7 +209,7 @@ impl CompileCommand {
           covers,
           gpu,
           guid,
-          census,
+          stats,
           graph,
         } => {
           for finding in graph.checks().iter().flat_map(|check| check.findings()) {
@@ -218,7 +218,7 @@ impl CompileCommand {
 
           format!(
             "{} nodes, {} covers{}, the identity {}; one-way nodes {}, parts {}",
-            census.nodes,
+            stats.nodes,
             covers.get_name(),
             match (covers, gpu) {
               (AiMapCovers::None, _) => String::new(),
@@ -228,8 +228,8 @@ impl CompileCommand {
               AiMapGuid::Kept => "kept",
               AiMapGuid::Derived => "derived",
             },
-            census.one_way_nodes,
-            census.components
+            stats.one_way_nodes,
+            stats.components
           )
         }
       };

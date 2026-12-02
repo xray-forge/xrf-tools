@@ -68,25 +68,25 @@ fn counts_what_the_files_hold() -> XrfResult {
   )?;
 
   let result: DialogSweepResult = DialogSweep::new(&roots(&root), None).run()?;
-  let census = &result.census;
+  let stats = &result.stats;
 
-  assert_eq!(census.files, 1);
-  assert_eq!(census.dialogs, 3);
-  assert_eq!(census.phrases, 4);
-  assert_eq!(census.links, 2);
-  assert_eq!(census.final_phrases, 1);
-  assert_eq!(census.dialogs_with_priority, 1);
-  assert_eq!(census.dialogs_without_phrases, 1);
-  assert_eq!(census.phrases_outside_phrase_list, 1);
+  assert_eq!(stats.files, 1);
+  assert_eq!(stats.dialogs, 3);
+  assert_eq!(stats.phrases, 4);
+  assert_eq!(stats.links, 2);
+  assert_eq!(stats.final_phrases, 1);
+  assert_eq!(stats.dialogs_with_priority, 1);
+  assert_eq!(stats.dialogs_without_phrases, 1);
+  assert_eq!(stats.phrases_outside_phrase_list, 1);
   // The `script_text` phrase and the bare one.
-  assert_eq!(census.phrases_without_text, 2);
-  assert_eq!(census.largest_dialog_id.as_deref(), Some("with_phrases"));
-  assert_eq!(census.largest_dialog_phrases, 3);
-  assert_eq!(census.encodings.get("windows-1251"), Some(&1));
-  assert_eq!(census.dialog_elements.get("precondition"), Some(&1));
-  assert_eq!(census.dialog_elements.get("init_func"), Some(&1));
-  assert_eq!(census.phrase_elements.get("next"), Some(&2));
-  assert_eq!(census.phrase_elements.get("text"), Some(&2));
+  assert_eq!(stats.phrases_without_text, 2);
+  assert_eq!(stats.largest_dialog_id.as_deref(), Some("with_phrases"));
+  assert_eq!(stats.largest_dialog_phrases, 3);
+  assert_eq!(stats.encodings.get("windows-1251"), Some(&1));
+  assert_eq!(stats.dialog_elements.get("precondition"), Some(&1));
+  assert_eq!(stats.dialog_elements.get("init_func"), Some(&1));
+  assert_eq!(stats.phrase_elements.get("next"), Some(&2));
+  assert_eq!(stats.phrase_elements.get("text"), Some(&2));
 
   fs::remove_dir_all(root)?;
 
@@ -136,10 +136,10 @@ fn reports_an_unparsable_file_without_stopping_the_sweep() -> XrfResult {
 
   let result: DialogSweepResult = DialogSweep::new(&roots(&root), None).run()?;
 
-  assert_eq!(result.census.files, 2);
-  assert_eq!(result.census.unreadable_files, 1);
+  assert_eq!(result.stats.files, 2);
+  assert_eq!(result.stats.unreadable_files, 1);
   // The readable file was still read, which is the whole point of sweeping rather than opening.
-  assert_eq!(result.census.dialogs, 1);
+  assert_eq!(result.stats.dialogs, 1);
 
   let read = result
     .report

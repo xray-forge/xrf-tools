@@ -6,12 +6,12 @@ use xrf_level::{BuildAimapFile, BuildPrjFile, LevelHomFile, LevelSomFile};
 use xrf_spawn::AlifeObject;
 
 use crate::level::build::level_build_breakable_part::LevelBuildBreakablePart;
-use crate::level::build::level_build_census::LevelBuildCensus;
 use crate::level::build::level_build_details::LevelBuildDetails;
 use crate::level::build::level_build_impostor_atlas::LevelBuildImpostorAtlas;
+use crate::level::build::level_build_stats::LevelBuildStats;
 use crate::level::parts::level_map_conversion::LevelMapConversion;
 use crate::level::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A scene exported for the level compiler: `build.prj` and the files the Build writes beside it.
 #[derive(Clone, Debug, PartialEq)]
@@ -35,8 +35,8 @@ pub struct LevelBuildExport {
   /// [`LevelSceneExporter::export`](crate::parts::LevelSceneExporter::export) takes as built.
   pub entities: Vec<AlifeObject>,
   /// The parts the build made no entity of, and why; the build goes on without them.
-  pub refused: Vec<LevelSceneRefusal>,
-  pub census: LevelBuildCensus,
+  pub findings: Vec<LevelSceneFinding>,
+  pub stats: LevelBuildStats,
 }
 
 impl LevelBuildExport {

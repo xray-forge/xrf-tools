@@ -6,7 +6,7 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopFrame, LoopPace, LoopStatus};
 use xrf_logging::LogEntry;
 
-use crate::console::flight::game_console_ticket::GameConsoleTicket;
+use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_wait_goal::GameWaitGoal;
 use crate::state::game_frame::GameFrame;
@@ -27,7 +27,7 @@ pub(crate) struct GameWait {
   /// Deadline.
   pub deadline: Instant,
   /// Console line run once armed, until its answer is heard.
-  pub console: Option<GameConsoleTicket>,
+  pub console: Option<GameConsoleRequestId>,
   /// Console line answer, once heard.
   pub console_lines: Option<Vec<String>>,
   /// Whether the goal was met, held while the console line is unheard.
@@ -74,8 +74,9 @@ impl GameWait {
   ) -> Option<Result<Value, String>> {
     // The pace is published after the frame it stands at, so a pace read before the latest frame is never newer than
     // it: a still pace read so has no later frame still to come.
-    let pace: Option<LoopPace> = game_loop.map(|game_loop| game_loop.get_feed().get_pace());
-    let latest: Option<Arc<LoopFrame<GameFrame>>> = game_loop.and_then(|game_loop| game_loop.get_feed().get_latest());
+    let pace: Option<LoopPace> = game_loop.map(|game_loop| game_loop.get_snapshots().get_pace());
+    let latest: Option<Arc<LoopFrame<GameFrame>>> =
+      game_loop.and_then(|game_loop| game_loop.get_snapshots().get_latest());
 
     match &self.goal {
       GameWaitGoal::Log(watch) => {
@@ -91,7 +92,7 @@ impl GameWait {
           return Some(Err(String::from(GameControlRead::OPENING)));
         };
 
-        match game_loop.get_feed().get_status() {
+        match game_loop.get_snapshots().get_status() {
           LoopStatus::Running => {}
           LoopStatus::Faulted { tick, message } => {
             return Some(Err(format!("Not met: the game loop faulted at tick {tick}: {message}")));

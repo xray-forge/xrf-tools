@@ -8,7 +8,7 @@ use xrf_math::glam::Vec3;
 
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
-use crate::layer::game_input_fate::GameInputFate;
+use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_input::GamePlayerInput;
 use crate::layer::game_player_situation::GamePlayerSituation;
@@ -82,8 +82,8 @@ impl Player {
     };
   }
 
-  /// Offers `kind` at 1 s on the platform clock and returns its fate and play acts.
-  fn take(&mut self, kind: PlatformEventKind) -> (GameInputFate, Vec<GamePlayerAct>) {
+  /// Offers `kind` at 1 s on the platform clock and returns its reply and play acts.
+  fn take(&mut self, kind: PlatformEventKind) -> (GameInputReply, Vec<GamePlayerAct>) {
     let event: PlatformEvent = PlatformEvent {
       at: Duration::from_secs(1),
       kind,
@@ -144,9 +144,9 @@ fn sends_the_loop_nothing_while_flying_from_standing() {
     mouse(40.0, 0.0),
     PlatformEventKind::MouseWheel { dx: 0.0, dy: 1.0 },
   ] {
-    let (fate, acts): (GameInputFate, Vec<GamePlayerAct>) = player.take(kind);
+    let (reply, acts): (GameInputReply, Vec<GamePlayerAct>) = player.take(kind);
 
-    assert_eq!(fate, GameInputFate::Kept);
+    assert_eq!(reply, GameInputReply::Handled);
     assert!(acts.is_empty(), "{acts:?}");
   }
 
@@ -303,7 +303,7 @@ fn sends_a_release_once_while_paused_though_the_loop_has_not_taken_it_yet() {
 #[test]
 fn releases_the_keys_held_as_the_flight_begins_and_nothing_after() {
   let mut player: Player = Player::new();
-  let (_, pressed): (GameInputFate, Vec<GamePlayerAct>) = player.take(key("W", true));
+  let (_, pressed): (GameInputReply, Vec<GamePlayerAct>) = player.take(key("W", true));
 
   assert_eq!(
     pressed,
@@ -363,9 +363,9 @@ fn flies_while_the_loop_is_held_and_lets_its_keys_go_when_a_layer_seizes_them() 
   player.update();
   player.fly();
 
-  let (fate, acts): (GameInputFate, Vec<GamePlayerAct>) = player.take(key("Space", true));
+  let (reply, acts): (GameInputReply, Vec<GamePlayerAct>) = player.take(key("Space", true));
 
-  assert_eq!(fate, GameInputFate::Kept);
+  assert_eq!(reply, GameInputReply::Handled);
   assert!(acts.is_empty());
   assert!(player.update().is_empty(), "the hold's own release is not the flight's");
 
@@ -392,13 +392,19 @@ fn leaves_the_flight_on_escape_through_the_console_and_passes_escape_otherwise()
   let mut player: Player = Player::new();
 
   // Following the actor, Escape is no layer's here: play's fallthrough pauses on it.
-  assert_eq!(player.take(key("Escape", true)), (GameInputFate::Passed, Vec::new()));
+  assert_eq!(
+    player.take(key("Escape", true)),
+    (GameInputReply::Unhandled, Vec::new())
+  );
 
   player.fly();
 
   assert_eq!(
     player.take(key("Escape", true)),
-    (GameInputFate::Kept, vec![GamePlayerAct::RunConsole("free_camera off")])
+    (
+      GameInputReply::Handled,
+      vec![GamePlayerAct::RunConsole("free_camera off")]
+    )
   );
-  assert_eq!(player.take(key("Escape", false)).0, GameInputFate::Passed);
+  assert_eq!(player.take(key("Escape", false)).0, GameInputReply::Unhandled);
 }

@@ -1,8 +1,8 @@
 use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 
+use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::console::lent::game_console_music::GameConsoleMusic;
 
 /// Console commands for level music: what plays, the level's tracks, and a hand-picked track or the schedule. They
 /// belong to presentation and are neither recorded nor saved.

@@ -12,7 +12,7 @@ pub(crate) mod level_map_settings;
 pub(crate) mod level_occluder_conversion;
 pub(crate) mod level_particle_conversion;
 pub(crate) mod level_sound_environment_conversion;
-pub(crate) mod level_sound_occluder_census;
+pub(crate) mod level_sound_occluder_stats;
 pub(crate) mod level_sound_source_conversion;
 pub(crate) mod level_spawn_point_conversion;
 pub(crate) mod level_wallmark_conversion;

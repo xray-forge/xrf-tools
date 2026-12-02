@@ -16,14 +16,14 @@ pub trait LoopState: Send + 'static {
   type Frame: Send + Sync + 'static;
   /// One-off step event presentation must not miss.
   type Event: Send + 'static;
-  /// One-line refusal reason, returned to listening senders.
-  type Refusal: fmt::Debug + fmt::Display + Send + 'static;
+  /// Why a command is refused, in one line, returned to listening senders.
+  type Error: fmt::Debug + fmt::Display + Send + 'static;
 
   /// Timed parts of its step by index, so the loop can show per-system costs without knowing them; none by default.
   const SPANS: &'static [LoopSpan] = &[];
 
   /// Applies an external change between steps, in arrival order; a refused command leaves the state unchanged.
-  fn apply(&mut self, command: Self::Command) -> LoopOutcome<Self::Refusal>;
+  fn apply(&mut self, command: Self::Command) -> LoopOutcome<Self::Error>;
 
   /// Advances every system one tick from `time`, appending events to `events` and timing `SPANS` through `spans`, which
   /// it only passes on; timing changes nothing.

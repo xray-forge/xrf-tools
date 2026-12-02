@@ -11,7 +11,7 @@ use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::game_console_switch::GameConsoleSwitch;
-use crate::developer::game_bar_lent::GameBarLent;
+use crate::developer::game_bar_context::GameBarContext;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
@@ -29,15 +29,19 @@ pub(crate) struct GameBar {
 
 impl GameBar {
   /// Fills the bar from `lent`, rebuilding the menus each fill and handing them over only when they differ.
-  pub(crate) fn fill(&mut self, lent: &GameBarLent<'_>) {
-    let is_paused: bool = lent
+  pub(crate) fn fill(&mut self, context: &GameBarContext<'_>) {
+    let is_paused: bool = context
       .pace
       .is_some_and(|pace| pace.is_still_by(GamePauseReason::DEVELOPER));
     let menus: Vec<DeveloperMenu> = vec![
-      Self::create_general_menu(lent.is_window_input),
-      Self::create_panels_menu(lent.open),
+      Self::create_general_menu(context.is_window_input),
+      Self::create_panels_menu(context.open),
       Self::create_time_menu(is_paused),
-      Self::create_view_menu(lent.followed.get_flight().is_some(), lent.drawn, lent.debug_view),
+      Self::create_view_menu(
+        context.followed.get_flight().is_some(),
+        context.drawn,
+        context.debug_view,
+      ),
     ];
 
     if self.bar.get_menus() != menus.as_slice() {

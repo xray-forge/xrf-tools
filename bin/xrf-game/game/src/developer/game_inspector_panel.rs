@@ -13,7 +13,7 @@ use xrf_renderer::{RenderLevelHit, RenderPick};
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::game_console_state::GameConsoleState;
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_outline::GamePanelOutline;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::read::game_panel_read::GamePanelRead;
@@ -69,17 +69,17 @@ impl GameInspectorPanel {
   }
 
   /// Asks the view what it draws under `click`, when a game runs to resolve it.
-  fn pick_at(&mut self, lent: &GamePanelLent<'_>, click: DeveloperViewClick) {
+  fn pick_at(&mut self, context: &GamePanelContext<'_>, click: DeveloperViewClick) {
     let inspector: &mut DeveloperInspector = self.view.get_inspector_mut();
 
-    if lent.game_loop.is_none() {
+    if context.game_loop.is_none() {
       inspector.picked = Some(String::from(GameConsoleState::NO_GAME));
 
       return;
     }
 
     self.pick = Some(Pending::new(
-      lent.pick_view.pick(click),
+      context.pick_view.pick(click),
       convert::identity,
       "The pick got no answer: the renderer stopped drawing the view",
     ));
@@ -87,8 +87,8 @@ impl GameInspectorPanel {
   }
 
   /// Takes an arrived pick: a drawn object's slot is resolved to its object; the level or nothing is reported as such.
-  fn poll_pick(&mut self, lent: &GamePanelLent<'_>) {
-    let Some(answer) = self.pick.as_mut().and_then(|pick| pick.try_take(lent.now)) else {
+  fn poll_pick(&mut self, context: &GamePanelContext<'_>) {
+    let Some(answer) = self.pick.as_mut().and_then(|pick| pick.try_take(context.now)) else {
       return;
     };
 
@@ -98,14 +98,14 @@ impl GameInspectorPanel {
       Ok(Ok(RenderPick {
         hit: Some(RenderLevelHit::Spawn { object, .. }),
         ..
-      })) => match lent.game_loop {
+      })) => match context.game_loop {
         Some(game_loop) => {
           self.read.ask(
             game_loop,
             GameInspectRead {
               target: GameInspectTarget::Slot(object),
             },
-            lent.now,
+            context.now,
           );
 
           format!("Picked slot {object}: reading the object standing in it")
@@ -130,8 +130,8 @@ impl GameInspectorPanel {
 
   /// Switches to the object last asked for when it differs from the shown one, reading it at once and dropping the pick
   /// note.
-  fn follow(&mut self, lent: &GamePanelLent<'_>) {
-    let Some(id) = lent.inspected.filter(|id| self.shown != Some(*id)) else {
+  fn follow(&mut self, context: &GamePanelContext<'_>) {
+    let Some(id) = context.inspected.filter(|id| self.shown != Some(*id)) else {
       return;
     };
     let inspector: &mut DeveloperInspector = self.view.get_inspector_mut();
@@ -144,13 +144,13 @@ impl GameInspectorPanel {
     inspector.absent = None;
     Self::show_lines(inspector, None);
 
-    if let Some(game_loop) = lent.game_loop {
+    if let Some(game_loop) = context.game_loop {
       self.read.ask(
         game_loop,
         GameInspectRead {
           target: GameInspectTarget::Id(id),
         },
-        lent.now,
+        context.now,
       );
     }
   }
@@ -226,18 +226,18 @@ impl GamePanelSource for GameInspectorPanel {
 
   /// Fills the panel: picks at the lent click, takes arrived answers, follows the asked object, reads it again when due
   /// (not without a game), and shows the data's age.
-  fn fill(&mut self, lent: &GamePanelLent<'_>) {
-    let now: Instant = lent.now;
+  fn fill(&mut self, context: &GamePanelContext<'_>) {
+    let now: Instant = context.now;
 
-    if let Some(click) = lent.click {
-      self.pick_at(lent, click);
+    if let Some(click) = context.click {
+      self.pick_at(context, click);
     }
 
-    self.poll_pick(lent);
-    self.follow(lent);
+    self.poll_pick(context);
+    self.follow(context);
     self.poll_read(now);
 
-    if let (Some(game_loop), Some(id)) = (lent.game_loop, self.shown) {
+    if let (Some(game_loop), Some(id)) = (context.game_loop, self.shown) {
       self.read.ask_if_due(
         game_loop,
         GameInspectRead {

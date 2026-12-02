@@ -8,7 +8,7 @@ use crate::run::game_running::GameRunning;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::state::game_frame::GameFrame;
 
-/// Running game state as presentation holds it, copied from main thread state and the loop feed without asking the
+/// Running game state as presentation holds it, copied from main thread state and the loop snapshots without asking the
 /// loop: level, seed, simulation state, weather cycle, latest frames, and recording or replay.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GamePresentationStatusGame {
@@ -16,7 +16,7 @@ pub(crate) struct GamePresentationStatusGame {
   pub level: String,
   /// Seed the game was created with.
   pub seed: u64,
-  /// Simulation state last published by the loop feed: running, paused with its reasons, or stepping to a tick.
+  /// Simulation state last published by the loop snapshots: running, paused with its reasons, or stepping to a tick.
   pub sim_state: LoopPace,
   /// Weather cycle last asked to play; `None` where the level offers none the game has.
   pub weather_cycle: Option<String>,
@@ -37,8 +37,8 @@ impl GamePresentationStatusGame {
   /// Reads the state of `running` at `now`.
   pub(crate) fn read(running: &GameRunning, now: Instant) -> Self {
     let recording: Option<&GameRecordingRequest> = running.get_recording();
-    // Both frames under the feed's one lock, so a tick published between two reads cannot part them.
-    let frames: Option<LoopRead<GameFrame>> = running.get_loop().get_feed().read(now);
+    // Both frames under the snapshots' one lock, so a tick published between two reads cannot part them.
+    let frames: Option<LoopRead<GameFrame>> = running.get_loop().get_snapshots().read(now);
 
     Self {
       level: running.get_level().to_owned(),

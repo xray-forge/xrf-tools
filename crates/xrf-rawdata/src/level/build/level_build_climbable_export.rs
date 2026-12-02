@@ -4,5 +4,5 @@ use xrf_spawn::AlifeObject;
 pub(crate) struct LevelBuildClimbableExport {
   pub(crate) entities: Vec<AlifeObject>,
   /// Each part refused, by its name, with why.
-  pub(crate) refused: Vec<(String, String)>,
+  pub(crate) findings: Vec<(String, String)>,
 }

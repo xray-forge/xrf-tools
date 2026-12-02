@@ -1,17 +1,17 @@
 use std::task::Waker;
 
 use crate::record::loop_command_log::LoopCommandLog;
-use crate::record::loop_witness::LoopWitness;
+use crate::record::loop_observer::LoopObserver;
 use crate::state::loop_state::LoopState;
 use crate::thread::loop_pause_reason::LoopPauseReason;
 
-/// Loop session setup: command source, witness, waker, and whether it starts held. By default it takes live commands,
-/// has no witness or waker, and ticks from the start.
+/// Loop session setup: command source, observer, waker, and whether it starts held. By default it takes live commands,
+/// has no observer or waker, and ticks from the start.
 pub struct LoopSession<S: LoopState> {
   /// Recorded session to replay: until the log ends each tick takes the logged commands and drops live ones; afterwards
   /// live commands play on.
   pub replay: Option<LoopCommandLog<S::Command>>,
-  pub witness: Option<Box<dyn LoopWitness<S>>>,
+  pub observer: Option<Box<dyn LoopObserver<S>>>,
   /// Waker the loop thread wakes after each frame (with its events queued first) and on stop, so presentation can rest
   /// between its own work.
   pub waker: Option<Waker>,
@@ -24,7 +24,7 @@ impl<S: LoopState> Default for LoopSession<S> {
   fn default() -> Self {
     Self {
       replay: None,
-      witness: None,
+      observer: None,
       waker: None,
       paused_by: None,
     }

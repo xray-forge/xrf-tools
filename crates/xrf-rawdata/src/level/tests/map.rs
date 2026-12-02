@@ -159,9 +159,9 @@ fn decompiles_a_levels_map_settings_into_its_options_and_a_level_bound_shape() -
   assert_eq!(
     decompiled
       .provenance
-      .refused
+      .findings
       .iter()
-      .map(|refusal| refusal.object.as_str())
+      .map(|finding| finding.object.as_str())
       .collect::<Vec<_>>(),
     ["[map_usage] freemp"]
   );

@@ -1,5 +1,6 @@
 use xrf_game_developer::{
-  DeveloperPanel, DeveloperTable, DeveloperTableColumn, DeveloperWeather, DeveloperWeatherAsk, DeveloperWeatherPanel,
+  DeveloperPanel, DeveloperTable, DeveloperTableColumn, DeveloperWeather, DeveloperWeatherPanel,
+  DeveloperWeatherRequest,
 };
 use xrf_game_loop::{LoopFrame, LoopPace};
 use xrf_world::WorldWeatherReport;
@@ -10,7 +11,7 @@ use crate::console::commands::game_weather_commands::GameWeatherCommands;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_pause_reason::GamePauseReason;
@@ -146,17 +147,17 @@ impl GamePanelSource for GameWeatherPanel {
 
   /// Fills the panel: day, requested weather and lists (rebuilt on change), the view's report, and why weather or time
   /// cannot be set (no game, or replay for time).
-  fn fill(&mut self, lent: &GamePanelLent<'_>) {
-    let GameWeatherShown { frame, report } = GameWeatherShown::read(lent);
-    let pace: Option<&LoopPace> = lent.pace.as_ref();
+  fn fill(&mut self, context: &GamePanelContext<'_>) {
+    let GameWeatherShown { frame, report } = GameWeatherShown::read(context);
+    let pace: Option<&LoopPace> = context.pace.as_ref();
     let view: &mut DeveloperWeather = self.view.get_weather_mut();
 
-    if self.shown.as_ref() != lent.weather {
-      Self::show_names(view, lent.weather);
-      self.shown = lent.weather.cloned();
+    if self.shown.as_ref() != context.weather {
+      Self::show_names(view, context.weather);
+      self.shown = context.weather.cloned();
     }
 
-    view.now = Self::create_now(frame.as_deref(), pace, lent.weather, report.as_ref());
+    view.now = Self::create_now(frame.as_deref(), pace, context.weather, report.as_ref());
     view.is_paused = pace.is_some_and(|pace| pace.is_still_by(GamePauseReason::DEVELOPER));
     view.pace_unavailable = pace.is_none().then(|| String::from(Self::NO_GAME));
     view.mix = report.as_ref().map_or_else(DeveloperTable::default, Self::create_mix);
@@ -171,8 +172,8 @@ impl GamePanelSource for GameWeatherPanel {
       GameClock::format_time_of_day(frame.state.time_of_day)
     });
     view.time_factor = frame.as_deref().map(|frame| frame.state.time_factor);
-    view.weather_unavailable = lent.weather.is_none().then(|| String::from(Self::NO_GAME));
-    view.time_unavailable = match lent.game_loop {
+    view.weather_unavailable = context.weather.is_none().then(|| String::from(Self::NO_GAME));
+    view.time_unavailable = match context.game_loop {
       None => Some(String::from(Self::NO_GAME)),
       Some(game_loop) if game_loop.is_replaying() => Some(String::from(Self::REPLAYING)),
       Some(_) => None,
@@ -187,14 +188,14 @@ impl GamePanelSource for GameWeatherPanel {
       .take_asked()
       .into_iter()
       .map(|ask| match ask {
-        DeveloperWeatherAsk::Cycle { name, is_cut } => GameWeatherCommands::create_weather_line(&name, is_cut),
-        DeveloperWeatherAsk::Effect(name) => GameWeatherCommands::create_effect_line(name.as_deref()),
-        DeveloperWeatherAsk::TimeOfDay(time) => GameTimeCommands::create_time_line(&time),
-        DeveloperWeatherAsk::TimeFactor(factor) => GameTimeCommands::create_factor_line(factor),
-        DeveloperWeatherAsk::Pause(is_paused) => {
+        DeveloperWeatherRequest::Cycle { name, is_cut } => GameWeatherCommands::create_weather_line(&name, is_cut),
+        DeveloperWeatherRequest::Effect(name) => GameWeatherCommands::create_effect_line(name.as_deref()),
+        DeveloperWeatherRequest::TimeOfDay(time) => GameTimeCommands::create_time_line(&time),
+        DeveloperWeatherRequest::TimeFactor(factor) => GameTimeCommands::create_factor_line(factor),
+        DeveloperWeatherRequest::Pause(is_paused) => {
           GamePaceCommands::create_pause_line(Some(GameConsoleSwitch::of(is_paused)))
         }
-        DeveloperWeatherAsk::Step(ticks) => GamePaceCommands::create_step_line(ticks),
+        DeveloperWeatherRequest::Step(ticks) => GamePaceCommands::create_step_line(ticks),
       })
       .map(GamePanelAsk::Console)
       .collect()

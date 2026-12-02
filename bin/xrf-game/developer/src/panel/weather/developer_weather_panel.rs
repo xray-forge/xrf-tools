@@ -10,7 +10,7 @@ use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_section::DeveloperSection;
 use crate::panel::table::developer_table_view::DeveloperTableView;
 use crate::panel::weather::developer_weather::DeveloperWeather;
-use crate::panel::weather::developer_weather_ask::DeveloperWeatherAsk;
+use crate::panel::weather::developer_weather_request::DeveloperWeatherRequest;
 
 /// Weather and time panel: day, tick and weather state, then collapsible sections for cycle and effect, pause and
 /// steps, time of day and time factor, and the current mix. Controls request what the console sets; unavailable ones
@@ -93,7 +93,7 @@ impl DeveloperWeatherPanel {
   }
 
   /// Draws the cycle picker with the cut toggle, and the effect picker with a stop button.
-  fn show_weather(&mut self, ui: &mut egui::Ui, asked: &mut Vec<DeveloperWeatherAsk>) {
+  fn show_weather(&mut self, ui: &mut egui::Ui, asked: &mut Vec<DeveloperWeatherRequest>) {
     let weather: &DeveloperWeather = &self.weather;
 
     Self::show_reason(ui, weather.weather_unavailable.as_ref());
@@ -102,7 +102,7 @@ impl DeveloperWeatherPanel {
         ui.label("cycle ");
 
         if let Some(name) = Self::show_list(ui, "developer_weather_cycle", &weather.cycles, weather.cycle.as_ref()) {
-          asked.push(DeveloperWeatherAsk::Cycle {
+          asked.push(DeveloperWeatherRequest::Cycle {
             name,
             is_cut: self.is_cut,
           });
@@ -119,21 +119,26 @@ impl DeveloperWeatherPanel {
           &weather.effects,
           weather.effect.as_ref(),
         ) {
-          asked.push(DeveloperWeatherAsk::Effect(Some(name)));
+          asked.push(DeveloperWeatherRequest::Effect(Some(name)));
         }
 
         if ui
           .add_enabled(weather.effect.is_some(), egui::Button::new("Stop"))
           .clicked()
         {
-          asked.push(DeveloperWeatherAsk::Effect(None));
+          asked.push(DeveloperWeatherRequest::Effect(None));
         }
       });
     });
   }
 
   /// Draws the forward-only time field and buttons for presets and the next keyframe.
-  fn show_time(&mut self, ui: &mut egui::Ui, editing: Option<&DeveloperDraft>, asked: &mut Vec<DeveloperWeatherAsk>) {
+  fn show_time(
+    &mut self,
+    ui: &mut egui::Ui,
+    editing: Option<&DeveloperDraft>,
+    asked: &mut Vec<DeveloperWeatherRequest>,
+  ) {
     let weather: &DeveloperWeather = &self.weather;
 
     Self::show_reason(ui, weather.time_unavailable.as_ref());
@@ -148,7 +153,7 @@ impl DeveloperWeatherPanel {
         };
 
         if let Some(time) = field.show(ui, editing, &mut self.editing) {
-          asked.push(DeveloperWeatherAsk::TimeOfDay(time));
+          asked.push(DeveloperWeatherRequest::TimeOfDay(time));
         }
 
         let weak: egui::Color32 = ui.visuals().weak_text_color();
@@ -158,14 +163,14 @@ impl DeveloperWeatherPanel {
       ui.horizontal_wrapped(|ui| {
         for (label, time) in Self::TIMES {
           if ui.button(format!("{label} {time}")).clicked() {
-            asked.push(DeveloperWeatherAsk::TimeOfDay(String::from(time)));
+            asked.push(DeveloperWeatherRequest::TimeOfDay(String::from(time)));
           }
         }
 
         if let Some(next) = &weather.next_keyframe
           && ui.button(format!("Next keyframe {next}")).clicked()
         {
-          asked.push(DeveloperWeatherAsk::TimeOfDay(next.clone()));
+          asked.push(DeveloperWeatherRequest::TimeOfDay(next.clone()));
         }
       });
     });
@@ -176,7 +181,7 @@ impl DeveloperWeatherPanel {
     &mut self,
     ui: &mut egui::Ui,
     dragged: Option<&DeveloperDragged>,
-    asked: &mut Vec<DeveloperWeatherAsk>,
+    asked: &mut Vec<DeveloperWeatherRequest>,
   ) {
     let weather: &DeveloperWeather = &self.weather;
 
@@ -192,12 +197,12 @@ impl DeveloperWeatherPanel {
         };
 
         if let Some(factor) = drag.show(ui, dragged, &mut self.dragged) {
-          asked.push(DeveloperWeatherAsk::TimeFactor(factor));
+          asked.push(DeveloperWeatherRequest::TimeFactor(factor));
         }
 
         for preset in Self::FACTORS {
           if ui.button(format!("x{preset}")).clicked() {
-            asked.push(DeveloperWeatherAsk::TimeFactor(preset));
+            asked.push(DeveloperWeatherRequest::TimeFactor(preset));
           }
         }
 
@@ -212,19 +217,19 @@ impl DeveloperWeatherPanel {
 
   /// Draws Pause or Resume and the step buttons, which pause at their end; usable during replays, since neither changes
   /// state.
-  fn show_pace(&self, ui: &mut egui::Ui, asked: &mut Vec<DeveloperWeatherAsk>) {
+  fn show_pace(&self, ui: &mut egui::Ui, asked: &mut Vec<DeveloperWeatherRequest>) {
     let weather: &DeveloperWeather = &self.weather;
 
     Self::show_reason(ui, weather.pace_unavailable.as_ref());
     ui.add_enabled_ui(weather.pace_unavailable.is_none(), |ui| {
       ui.horizontal_wrapped(|ui| {
         if ui.button(if weather.is_paused { "Resume" } else { "Pause" }).clicked() {
-          asked.push(DeveloperWeatherAsk::Pause(!weather.is_paused));
+          asked.push(DeveloperWeatherRequest::Pause(!weather.is_paused));
         }
 
         for ticks in Self::STEPS {
           if ui.button(format!("Step {ticks}")).clicked() {
-            asked.push(DeveloperWeatherAsk::Step(ticks));
+            asked.push(DeveloperWeatherRequest::Step(ticks));
           }
         }
       });
@@ -241,7 +246,7 @@ impl DeveloperPanel for DeveloperWeatherPanel {
     // Kept only by the field or drag value held in this build, as the graphics panel's settings keep theirs.
     let editing: Option<DeveloperDraft> = self.editing.take();
     let dragged: Option<DeveloperDragged> = self.dragged.take();
-    let mut asked: Vec<DeveloperWeatherAsk> = Vec::new();
+    let mut asked: Vec<DeveloperWeatherRequest> = Vec::new();
 
     DeveloperSection::show(ui, "Now", true, |ui| {
       for line in &self.weather.now {

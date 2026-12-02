@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
-use xrf_game_loop::{LoopFeed, LoopFrame, LoopRead};
+use xrf_game_loop::{LoopFrame, LoopRead, LoopSnapshots};
 use xrf_game_movement::{MovementCamera, MovementInputKind};
 use xrf_math::glam::Vec3;
 
@@ -11,7 +11,7 @@ use crate::view::game_followed::GameFollowed;
 use crate::view::game_free_flight::GameFreeFlight;
 
 /// Single owner of the view follow target (`GameFollowed`), shared like the look. The main thread changes it, and the
-/// render feed asks it for each frame camera; every camera reader goes through it, while control stays with the loop.
+/// view provider asks it for each frame camera; every camera reader goes through it, while control stays with the loop.
 /// The actor camera is interpolated between the two latest ticks unless a teleport happened between them.
 #[derive(Debug, Default)]
 pub struct GameViewpoint {
@@ -36,33 +36,39 @@ impl GameViewpoint {
     matches!(*self.lock(), GameFollowed::FreeCamera(_))
   }
 
-  /// Returns the view camera at `now` from `read` of `feed`, by the follow target.
-  pub fn get_camera(&self, feed: &LoopFeed<GameFrame>, read: &LoopRead<GameFrame>, now: Instant) -> MovementCamera {
+  /// Returns the view camera at `now` from `read` of `snapshots`, by the follow target.
+  pub fn get_camera(
+    &self,
+    snapshots: &LoopSnapshots<GameFrame>,
+    read: &LoopRead<GameFrame>,
+    now: Instant,
+  ) -> MovementCamera {
     match self.get_followed() {
-      GameFollowed::Actor => self.get_actor_camera(feed, read),
+      GameFollowed::Actor => self.get_actor_camera(snapshots, read),
       GameFollowed::FreeCamera(flight) => flight.get_camera(now),
     }
   }
 
-  /// Returns the view camera at `now` from `feed` as the render feed reads it, for a reader on another thread; `None`
-  /// before the first loop frame.
-  pub fn read_camera(&self, feed: &LoopFeed<GameFrame>, now: Instant) -> Option<MovementCamera> {
-    feed.read(now).map(|read| self.get_camera(feed, &read, now))
+  /// Returns the view camera at `now` from `snapshots` as the view provider reads it, for a reader on another thread;
+  /// `None` before the first loop frame.
+  pub fn read_camera(&self, snapshots: &LoopSnapshots<GameFrame>, now: Instant) -> Option<MovementCamera> {
+    snapshots.read(now).map(|read| self.get_camera(snapshots, &read, now))
   }
 
-  /// Returns the actor eyes at `now` from `feed` as the render feed would draw them; `None` before the first loop
-  /// frame.
-  pub fn read_actor_camera(&self, feed: &LoopFeed<GameFrame>, now: Instant) -> Option<MovementCamera> {
-    feed.read(now).map(|read| self.get_actor_camera(feed, &read))
+  /// Returns the actor eyes at `now` from `snapshots` as the view provider would draw them; `None` before the first
+  /// loop frame.
+  pub fn read_actor_camera(&self, snapshots: &LoopSnapshots<GameFrame>, now: Instant) -> Option<MovementCamera> {
+    snapshots.read(now).map(|read| self.get_actor_camera(snapshots, &read))
   }
 
-  /// Returns the actor eyes from `read` of `feed`, facing the current look without delay. The position is interpolated
-  /// a tick behind between the two latest ticks, so motion changes within a tick are drawn as they happened. It holds
-  /// at the latest tick when the next is late, after a teleport between the two, and while the loop stands still.
-  pub fn get_actor_camera(&self, feed: &LoopFeed<GameFrame>, read: &LoopRead<GameFrame>) -> MovementCamera {
+  /// Returns the actor eyes from `read` of `snapshots`, facing the current look without delay. The position is
+  /// interpolated a tick behind between the two latest ticks, so motion changes within a tick are drawn as they
+  /// happened. It holds at the latest tick when the next is late, after a teleport between the two, and while the loop
+  /// stands still.
+  pub fn get_actor_camera(&self, snapshots: &LoopSnapshots<GameFrame>, read: &LoopRead<GameFrame>) -> MovementCamera {
     let previous: &GameFrame = &read.previous.state;
     let latest: &GameFrame = &read.latest.state;
-    let position: Vec3 = if feed.is_paused() || !latest.is_moved_on_from(previous) {
+    let position: Vec3 = if snapshots.is_paused() || !latest.is_moved_on_from(previous) {
       latest.camera.position
     } else {
       previous.camera.position.lerp(latest.camera.position, read.alpha)

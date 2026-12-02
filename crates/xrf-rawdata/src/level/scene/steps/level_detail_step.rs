@@ -10,8 +10,8 @@ use crate::level::scene::level_decompile_options::LevelDecompileOptions;
 use crate::level::scene::level_scene_draft::LevelSceneDraft;
 use crate::level::scene::level_scene_sources::LevelSceneSources;
 use crate::level::scene::steps::level_scene_step::LevelSceneStep;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_inference::LevelSceneInference;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
 
 /// The level's details ([`LevelDetailConversion`]): the detail object tool, each model found among the detail objects
 /// of the options' object libraries, and their textures cut from the level's atlas, `build_details.dds`.
@@ -39,7 +39,7 @@ impl LevelSceneStep for LevelDetailStep {
     library.record_uncompiled(&mut draft.object_library);
     let decompile: LevelDetailDecompile = LevelDetailConversion::decompile(&file, &library, atlas.as_ref())?;
 
-    draft.refused.extend(decompile.refused);
+    draft.findings.extend(decompile.findings);
     draft.textures.extend(decompile.textures);
     draft.infer_if(decompile.tool.is_some(), &[LevelSceneInference::DetailObjects]);
 
@@ -57,7 +57,7 @@ impl LevelDetailStep {
   fn read_atlas(sources: &mut LevelSceneSources, draft: &mut LevelSceneDraft) -> Option<LevelDetailAtlas> {
     LevelDetailAtlas::read_from_bytes(sources.take(LevelBuildDetails::ATLAS_FILE_NAME)?)
       .inspect_err(|error| {
-        draft.refused.push(LevelSceneRefusal {
+        draft.findings.push(LevelSceneFinding {
           file: String::from(LevelBuildDetails::ATLAS_FILE_NAME),
           object: String::from(LevelBuildDetails::ATLAS_FILE_NAME),
           reason: format!("The detail atlas was not read, so the detail objects come back without textures: {error}"),

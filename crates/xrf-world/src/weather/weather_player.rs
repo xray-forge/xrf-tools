@@ -11,7 +11,7 @@ use crate::contract::weather::world_weather_control::WorldWeatherControl;
 use crate::contract::weather::world_weather_effect_report::WorldWeatherEffectReport;
 use crate::contract::weather::world_weather_report::WorldWeatherReport;
 use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
-use crate::host::world_fed_clock::WorldFedClock;
+use crate::host::world_host_clock::WorldHostClock;
 use crate::weather::fade::fade_skies::FadeSkies;
 use crate::weather::fade::weather_fader::WeatherFader;
 use crate::weather::played_weather::PlayedWeather;
@@ -44,7 +44,7 @@ pub(crate) struct WeatherPlayer {
   weather: Option<PlayedWeather>,
   control: WorldWeatherControl,
   /// Host clock followed this frame instead of its own.
-  followed: Option<WorldFedClock>,
+  followed: Option<WorldHostClock>,
   /// Seconds since midnight.
   time: f32,
   effect: Option<PlayingEffect>,
@@ -171,11 +171,11 @@ impl WeatherPlayer {
     }
   }
 
-  // todo: hold thunder, fades, rain, wind and particles while the game loop is paused: a held fed clock stops the
+  // todo: hold thunder, fades, rain, wind and particles while the game loop is paused: a held hosted clock stops the
   // day's time alone, and these run on their own instants.
   /// Follows the host clock, or its own clock for `None`. Forward steps advance the clock and effects; backward steps
   /// or steps past [`LONGEST_FOLLOW`] seek.
-  pub(crate) fn follow_clock(&mut self, clock: Option<WorldFedClock>) {
+  pub(crate) fn follow_clock(&mut self, clock: Option<WorldHostClock>) {
     self.followed = clock;
 
     let Some(clock) = clock else {

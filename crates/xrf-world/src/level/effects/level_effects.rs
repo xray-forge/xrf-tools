@@ -24,7 +24,7 @@ use crate::level::effects::level_campfires::LevelCampfires;
 use crate::level::effects::level_object_motions::LevelObjectMotions;
 use crate::level::effects::placed_emitter::PlacedEmitter;
 use crate::level::effects::placed_world::PlacedWorld;
-use crate::level::level_drive::LevelDrive;
+use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::sound::schedule::zone_states::ZoneStates;
 
@@ -152,13 +152,13 @@ impl LevelEffects {
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     clocks: EffectClocks,
-    LevelDrive {
+    LevelUpdateContext {
       viewport: _,
       options,
       toggles,
       ambient,
       eye,
-    }: LevelDrive<'_>,
+    }: LevelUpdateContext<'_>,
     light_campfires: &[u16],
     light_motions: &[String],
   ) -> EffectsFrame {

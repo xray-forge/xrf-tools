@@ -4,8 +4,8 @@ use xrf_renderer::{RenderFrameReport, RenderMemoryReport, RenderMemorySection, R
 
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panels::DeveloperPanels;
-use crate::panel::graphics::developer_graphics_ask::DeveloperGraphicsAsk;
 use crate::panel::graphics::developer_graphics_panel::DeveloperGraphicsPanel;
+use crate::panel::graphics::developer_graphics_request::DeveloperGraphicsRequest;
 use crate::panel::graphics::developer_setting::DeveloperSetting;
 
 /// Screen tall enough for every open section, since egui paints only visible content.
@@ -197,7 +197,7 @@ fn asks_for_the_passes_timed_as_its_switch_is_clicked() {
 
   assert_eq!(
     drawn.panel.get_graphics_mut().take_asked(),
-    [DeveloperGraphicsAsk::GpuTimed { is_timed: true }]
+    [DeveloperGraphicsRequest::GpuTimed { is_timed: true }]
   );
 
   // The switch shows what the game's settings hold, and the passes once a report times them.
@@ -253,7 +253,7 @@ fn asks_for_a_setting_typed_into_its_field_once_enter_is_pressed() {
   assert!(!drawn.has_keyboard(), "Enter gives the keyboard back");
   assert_eq!(
     drawn.panel.get_graphics_mut().take_asked(),
-    [DeveloperGraphicsAsk::Setting(DeveloperSetting {
+    [DeveloperGraphicsRequest::Setting(DeveloperSetting {
       path: String::from("view.shadows.resolution"),
       value: String::from("1024"),
     })]

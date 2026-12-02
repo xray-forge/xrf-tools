@@ -12,7 +12,7 @@ use crate::ai::level_ai_node::LevelAiNode;
 use crate::ai::level_ai_nodes::LevelAiNodes;
 use crate::ai::level_ai_version::LevelAiVersion;
 use crate::level::level_file::LevelFile;
-use crate::verify::level_ai_graph_census::LevelAiGraphCensus;
+use crate::verify::level_ai_graph_stats::LevelAiGraphStats;
 use crate::verify::level_ai_graph_verifier::LevelAiGraphVerifier;
 use crate::verify::level_ai_graph_verify_result::LevelAiGraphVerifyResult;
 use crate::verify::level_file_source::LevelFileSource;
@@ -131,8 +131,8 @@ fn a_one_way_link_and_a_detached_part_are_warnings_with_counts() -> XrfResult {
   ])?));
 
   assert_eq!(
-    result.census,
-    Some(LevelAiGraphCensus {
+    result.stats,
+    Some(LevelAiGraphStats {
       nodes: 5,
       links: 5,
       self_links: 0,
@@ -169,7 +169,7 @@ fn a_node_linked_to_itself_fails_the_map() -> XrfResult {
 
   assert_eq!(result.report.status(), Status::Failed);
   assert_eq!(check(&result, "level.ai.links").findings().len(), 1);
-  assert_eq!(result.census.map(|census| census.self_links), Some(1));
+  assert_eq!(result.stats.map(|stats| stats.self_links), Some(1));
 
   Ok(())
 }
@@ -178,7 +178,7 @@ fn a_node_linked_to_itself_fails_the_map() -> XrfResult {
 fn a_missing_map_skips_and_an_unreadable_one_fails() {
   let missing: LevelAiGraphVerifyResult = verify_ai(None);
 
-  assert!(missing.census.is_none());
+  assert!(missing.stats.is_none());
   assert!(
     missing
       .report

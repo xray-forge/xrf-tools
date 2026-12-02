@@ -1,6 +1,6 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-import { LevelAiGraphCensus } from "#/types/xrf-level";
+import { LevelAiGraphStats } from "#/types/xrf-level";
 import { Report } from "#/types/xrf-report";
 
 /** Which covers the AI map compiler computes. */
@@ -43,7 +43,7 @@ export type DetailSlotCounts = {
 };
 
 /** What a geometry compile made, for its report. */
-export type GeometryLevelCensus = {
+export type GeometryLevelStats = {
   /** Static visuals. */
   visuals: number;
   /** Their triangles at full detail. */
@@ -148,9 +148,9 @@ export type LevelCompileStepRun =
   /** The detail lighter (`DetailLighter`) and how it met the slots. */
   | { kind: "detailLighter"; slots: DetailSlotCounts; gpu: string | null }
   /** The geometry compiler (`GeometryLevel`), and what it made. */
-  | { kind: "geometryCompiler"; census: GeometryLevelCensus }
+  | { kind: "geometryCompiler"; stats: GeometryLevelStats }
   /** The light baker (`LightBaker`), run within the geometry compile, and what it made. */
-  | { kind: "lightBaker"; census: LightBakeCensus; gpu: string | null }
+  | { kind: "lightBaker"; stats: LightBakeStats; gpu: string | null }
   /**
    * The AI map compiler (`AiMapCompiler`): the covers it computed, where the map's identity came from, and the graph
    * check of the map it wrote with what the map held. Its `gpu` is also none where no ray was traced.
@@ -160,12 +160,12 @@ export type LevelCompileStepRun =
       covers: AiMapCovers;
       gpu: string | null;
       guid: AiMapGuid;
-      census: LevelAiGraphCensus;
+      stats: LevelAiGraphStats;
       graph: Report;
     };
 
 /** What a light bake made, for its report. */
-export type LightBakeCensus = {
+export type LightBakeStats = {
   /** Lightmap charts. */
   charts: number;
   /** Lightmap pages, each written as `lmap#N_1` and `_2`. */

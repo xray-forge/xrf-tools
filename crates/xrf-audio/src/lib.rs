@@ -17,8 +17,8 @@ pub use xrf_audio_scene::{
 
 pub use crate::acoustics::audio_acoustics::AudioAcoustics;
 pub use crate::acoustics::audio_spatialization::AudioSpatialization;
+pub use crate::control::audio_error::AudioError;
 pub use crate::control::audio_play::AudioPlay;
-pub use crate::control::audio_refusal::AudioRefusal;
 pub use crate::control::engine::audio_engine::AudioEngine;
 pub use crate::control::engine::audio_engine_parts::AudioEngineParts;
 pub use crate::control::engine::audio_engine_settings::AudioEngineSettings;
@@ -63,7 +63,7 @@ pub use crate::scene::host::audio_scene_geometry::AudioSceneGeometry;
 pub use crate::scene::host::audio_scene_mesh::AudioSceneMesh;
 pub use crate::scene::report::audio_acoustics_report::AudioAcousticsReport;
 pub use crate::scene::report::audio_emitter_report::AudioEmitterReport;
-pub use crate::scene::report::audio_scene_refusal::AudioSceneRefusal;
+pub use crate::scene::report::audio_scene_finding::AudioSceneFinding;
 pub use crate::scene::report::audio_scene_report::AudioSceneReport;
 pub use crate::voice::audio_voice_id::AudioVoiceId;
 pub use crate::voice::playback::audio_voice_playback::AudioVoicePlayback;

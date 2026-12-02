@@ -1,9 +1,9 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod clock;
-pub(crate) mod feed;
 pub(crate) mod loop_stepper;
 pub(crate) mod record;
+pub(crate) mod snapshot;
 pub(crate) mod state;
 pub(crate) mod thread;
 pub(crate) mod timing;
@@ -13,27 +13,27 @@ mod tests;
 
 pub use crate::clock::loop_clock::LoopClock;
 pub use crate::clock::loop_time::LoopTime;
-pub use crate::feed::loop_event::LoopEvent;
-pub use crate::feed::loop_events::LoopEvents;
-pub use crate::feed::loop_feed::LoopFeed;
-pub use crate::feed::loop_frame::LoopFrame;
-pub use crate::feed::loop_pace::LoopPace;
-pub use crate::feed::loop_read::LoopRead;
-pub use crate::feed::loop_status::LoopStatus;
 pub use crate::loop_stepper::LoopStepper;
 pub use crate::record::loop_command_log::LoopCommandLog;
 pub use crate::record::loop_logged_command::LoopLoggedCommand;
+pub use crate::record::loop_observer::LoopObserver;
 pub use crate::record::loop_session::LoopSession;
-pub use crate::record::loop_witness::LoopWitness;
+pub use crate::snapshot::loop_event::LoopEvent;
+pub use crate::snapshot::loop_events::LoopEvents;
+pub use crate::snapshot::loop_frame::LoopFrame;
+pub use crate::snapshot::loop_pace::LoopPace;
+pub use crate::snapshot::loop_read::LoopRead;
+pub use crate::snapshot::loop_snapshots::LoopSnapshots;
+pub use crate::snapshot::loop_status::LoopStatus;
 pub use crate::state::loop_blend::LoopBlend;
 pub use crate::state::loop_outcome::LoopOutcome;
 pub use crate::state::loop_state::LoopState;
 pub use crate::state::loop_system::LoopSystem;
 pub use crate::thread::game_loop::GameLoop;
 pub use crate::thread::loop_answer::LoopAnswer;
+pub use crate::thread::loop_error::LoopError;
 pub use crate::thread::loop_pace_taken::LoopPaceTaken;
 pub use crate::thread::loop_pause_reason::LoopPauseReason;
-pub use crate::thread::loop_refusal::LoopRefusal;
 pub use crate::thread::loop_step_taken::LoopStepTaken;
 pub use crate::timing::loop_span::LoopSpan;
 pub use crate::timing::loop_span_timed::LoopSpanTimed;

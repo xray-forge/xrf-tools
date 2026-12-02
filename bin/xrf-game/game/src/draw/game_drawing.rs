@@ -7,8 +7,8 @@ use xrf_renderer::{RenderOverlay, RenderSelection, RenderSelectionTarget};
 
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_colors::GameDrawColors;
+use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_draw_kind::GameDrawKind;
-use crate::draw::game_draw_lent::GameDrawLent;
 use crate::draw::game_draw_overlays::GameDrawOverlays;
 use crate::draw::game_drawn_graph::GameDrawnGraph;
 use crate::read::draw::game_draw_read::GameDrawRead;
@@ -64,26 +64,26 @@ impl GameDrawing {
 
   /// Sends `view` the outline, volumes, debug view and overlays from `lent` where changed, and reads drawn kinds when
   /// due.
-  pub(crate) fn update(&mut self, view: &dyn GameDrawView, lent: &GameDrawLent<'_>) {
-    self.select(view, lent);
+  pub(crate) fn update(&mut self, view: &dyn GameDrawView, context: &GameDrawContext<'_>) {
+    self.select(view, context);
 
-    let is_volumes: bool = lent.kinds.contains(&GameDrawKind::Volumes);
+    let is_volumes: bool = context.kinds.contains(&GameDrawKind::Volumes);
 
     if is_volumes != self.is_volumes_shown {
-      view.show_volumes(is_volumes, lent.settings);
+      view.show_volumes(is_volumes, context.settings);
       self.is_volumes_shown = is_volumes;
     }
 
-    if lent.debug_view != self.debug_view_shown {
-      view.show_debug_view(lent.debug_view.get_render(), lent.settings);
-      self.debug_view_shown = lent.debug_view;
+    if context.debug_view != self.debug_view_shown {
+      view.show_debug_view(context.debug_view.get_render(), context.settings);
+      self.debug_view_shown = context.debug_view;
     }
 
-    self.read_kinds(lent);
+    self.read_kinds(context);
 
     let mut overlays: Vec<RenderOverlay> = self.built.clone();
 
-    overlays.extend(Self::create_marks(lent));
+    overlays.extend(Self::create_marks(context));
 
     if overlays != self.sent {
       view.draw(overlays.clone());
@@ -92,8 +92,8 @@ impl GameDrawing {
   }
 
   /// Outlines `lent`'s object when it changed, or clears the outline.
-  fn select(&mut self, view: &dyn GameDrawView, lent: &GameDrawLent<'_>) {
-    let selected: Option<ObjectId> = lent.outline.map(|outline| outline.id);
+  fn select(&mut self, view: &dyn GameDrawView, context: &GameDrawContext<'_>) {
+    let selected: Option<ObjectId> = context.outline.map(|outline| outline.id);
 
     if selected == self.selected {
       return;
@@ -108,14 +108,14 @@ impl GameDrawing {
 
   /// Reads drawn kinds from the running game, at once on change else when due, building overlays as answers or kind
   /// changes arrive; releases everything when none are drawn or no game runs.
-  fn read_kinds(&mut self, lent: &GameDrawLent<'_>) {
-    let kinds: BTreeSet<GameDrawKind> = lent
+  fn read_kinds(&mut self, context: &GameDrawContext<'_>) {
+    let kinds: BTreeSet<GameDrawKind> = context
       .kinds
       .iter()
       .copied()
       .filter(|kind| *kind != GameDrawKind::Volumes)
       .collect();
-    let Some(game_loop) = lent.game_loop.filter(|_| !kinds.is_empty()) else {
+    let Some(game_loop) = context.game_loop.filter(|_| !kinds.is_empty()) else {
       self.read.let_go();
       self.asked.clear();
       self.built.clear();
@@ -123,7 +123,7 @@ impl GameDrawing {
 
       return;
     };
-    let now: Instant = lent.now;
+    let now: Instant = context.now;
     let read = || GameDrawRead { kinds: kinds.clone() };
 
     if kinds == self.asked {
@@ -183,18 +183,18 @@ impl GameDrawing {
 
   /// Creates marks from `lent`: the undrawn outlined object once placed, then the actor marker while the view follows
   /// something else.
-  fn create_marks(lent: &GameDrawLent<'_>) -> Vec<RenderOverlay> {
+  fn create_marks(context: &GameDrawContext<'_>) -> Vec<RenderOverlay> {
     let mut overlays: Vec<RenderOverlay> = Vec::new();
 
-    if let Some(outline) = lent.outline
+    if let Some(outline) = context.outline
       && let Some(position) = outline.position
-      && !lent.is_drawn(&outline)
+      && !context.is_drawn(&outline)
     {
       overlays.extend(GameDrawOverlays::mark_undrawn(position));
     }
 
-    if !lent.is_actor_followed
-      && let Some(latest) = lent.latest
+    if !context.is_actor_followed
+      && let Some(latest) = context.latest
     {
       overlays.extend(GameDrawOverlays::mark_actor(GameViewpoint::get_actor_feet(latest)));
     }

@@ -21,13 +21,13 @@ use crate::level::scene::level_scene_sources::LevelSceneSources;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
 use crate::level::scene::steps::level_root_spawn::LevelRootSpawn;
 use crate::provenance::level_scene_file::LevelSceneFile;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_geometry::LevelSceneGeometry;
 use crate::provenance::level_scene_inference::LevelSceneInference;
 use crate::provenance::level_scene_provenance::LevelSceneProvenance;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
 use crate::provenance::object_provenance::ObjectProvenance;
 
-/// A scene being decompiled, which each step adds its tools, objects, inferences and refusals to.
+/// A scene being decompiled, which each step adds its tools, objects, inferences and findings to.
 pub(crate) struct LevelSceneDraft {
   pub(crate) context: LevelDecompileContext,
   pub(crate) level_options: EditableLevelOptions,
@@ -35,7 +35,7 @@ pub(crate) struct LevelSceneDraft {
   level_sources: Vec<&'static str>,
   tools: Vec<(EditableSceneTool, Vec<&'static str>)>,
   inferred: Vec<LevelSceneInference>,
-  pub(crate) refused: Vec<LevelSceneRefusal>,
+  pub(crate) findings: Vec<LevelSceneFinding>,
   pub(crate) objects: Vec<LevelDecompiledObject>,
   /// The library objects the scene places by reference, copied beside the objects.
   pub(crate) library: Vec<LevelSceneLibraryFile>,
@@ -103,7 +103,7 @@ impl LevelSceneDraft {
         LevelSceneInference::BuildParameters,
         LevelSceneInference::Camera,
       ],
-      refused: Vec::new(),
+      findings: Vec::new(),
       objects: Vec::new(),
       library: Vec::new(),
       textures: Vec::new(),
@@ -160,7 +160,7 @@ impl LevelSceneDraft {
     self
       .tools
       .sort_by(|(first, _), (second, _)| first.name.cmp(&second.name));
-    self.refused.extend(self.object_library.get_refusals());
+    self.findings.extend(self.object_library.list_findings());
 
     let files: Vec<LevelSceneFile> = std::iter::once(LevelSceneFile {
       written: format!("{}.{}", options.name, EditableLevelFile::EXTENSION),
@@ -192,7 +192,7 @@ impl LevelSceneDraft {
         sources: sources.get_recorded().to_vec(),
         files,
         inferred: self.inferred,
-        refused: self.refused,
+        findings: self.findings,
         root_spawn: self.root_spawn.map(|root| root.record),
         geometry: self.geometry,
         ..LevelSceneProvenance::new(options.name.clone(), options.tool.clone(), options.tool_version.clone())

@@ -129,8 +129,8 @@ export type ArchiveChunksDescription = {
   size: number;
 };
 
-/** Every `kind` the `ArchiveDescribeRefusal` union is told apart by, so a switch or a comparison names one. */
-export enum EArchiveDescribeRefusal {
+/** Every `kind` the `ArchiveDescribeError` union is told apart by, so a switch or a comparison names one. */
+export enum EArchiveDescribeError {
   /**
    * Nothing describes this format yet, and the file is not a container whose shape could be shown instead. The
    * extension is the authored spelling, empty for a name without one.
@@ -141,7 +141,7 @@ export enum EArchiveDescribeRefusal {
 }
 
 /** Why an entry was not described. */
-export type ArchiveDescribeRefusal =
+export type ArchiveDescribeError =
   /**
    * Nothing describes this format yet, and the file is not a container whose shape could be shown instead. The
    * extension is the authored spelling, empty for a name without one.
@@ -307,7 +307,7 @@ export type ArchiveFormatDescription =
   | { kind: "ppe"; description: ArchivePpeDescription }
   | { kind: "shaders"; description: ArchiveShadersDescription }
   | { kind: "thm"; description: ArchiveThmDescription }
-  | { kind: "unsupported"; reason: ArchiveDescribeRefusal };
+  | { kind: "unsupported"; reason: ArchiveDescribeError };
 
 /** Everything the viewer says about the game material library. */
 export type ArchiveGameMtlDescription = {

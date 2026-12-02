@@ -3,19 +3,19 @@ use std::time::Instant;
 use serde_json::Value;
 use xrf_game_console::Pending;
 
-use crate::console::flight::game_console_ticket::GameConsoleTicket;
+use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::control::game_wait::GameWait;
 
-/// Request awaiting its answer, polled each frame: a console line by ticket, a loop read, a capture, or a goal wait.
-/// Each fails at its deadline, so a hung loop never holds it longer.
+/// Request awaiting its answer, polled each frame: a console line by request id, a loop read, a capture, or a goal
+/// wait. Each fails at its deadline, so a hung loop never holds it longer.
 #[derive(Debug)]
 pub(crate) enum GameControlWait {
   /// Agent console line, answered with its lines.
   Console {
     /// Request id.
     id: String,
-    /// Line ticket among the console flights.
-    ticket: GameConsoleTicket,
+    /// Line request id among the console flights.
+    request_id: GameConsoleRequestId,
     /// Deadline.
     deadline: Instant,
   },
@@ -48,10 +48,10 @@ impl GameControlWait {
     }
   }
 
-  /// Returns the ticket of the console line still awaited, if any.
-  pub(crate) fn get_ticket(&self) -> Option<GameConsoleTicket> {
+  /// Returns the request id of the console line still awaited, if any.
+  pub(crate) fn get_request_id(&self) -> Option<GameConsoleRequestId> {
     match self {
-      Self::Console { ticket, .. } => Some(*ticket),
+      Self::Console { request_id, .. } => Some(*request_id),
       Self::Wait(wait) => wait.console,
       Self::Answer { .. } => None,
     }

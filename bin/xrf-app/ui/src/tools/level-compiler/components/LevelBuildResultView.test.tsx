@@ -18,7 +18,7 @@ const GAMEDATA_KEY: string = getFieldValueStorageKey(EToolId.SPAWN_COMPILER, ESp
 function result(compile: Nullable<LevelCompileReport>): LevelBuildResult {
   return {
     outcome: EJobOutcome.COMPLETED,
-    report: { source: "D:\\qa\\zaton.level", destination: LEVEL, files: [], removed: [], geometry: null, refused: [] },
+    report: { source: "D:\\qa\\zaton.level", destination: LEVEL, files: [], removed: [], geometry: null, findings: [] },
     compile,
   };
 }

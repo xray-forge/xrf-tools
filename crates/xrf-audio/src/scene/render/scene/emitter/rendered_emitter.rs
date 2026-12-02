@@ -12,7 +12,7 @@ use crate::scene::render::scene::emitter::real_voice::RealVoice;
 use crate::scene::render::scene::emitter::sound_place::SoundPlace;
 use crate::scene::render::scene::scene_assets::SceneAssets;
 use crate::scene::render::scene::scene_moment::SceneMoment;
-use crate::scene::report::audio_scene_refusal::AudioSceneRefusal;
+use crate::scene::report::audio_scene_finding::AudioSceneFinding;
 use crate::voice::shared::voice_spatial_parameters::VoiceSpatialParameters;
 
 /// An emitter as its scene plays it: its sound, how loud it is and where it moves, and the voice it holds.
@@ -81,15 +81,16 @@ impl RenderedEmitter {
     acoustics.is_running() && !self.emitter.is_2d && self.sound.get_channel_count() == Some(1)
   }
 
-  /// Moves it on to the moment's time, asking `bank` for its sound and noting a refusal in `refused`. Answers whether
-  /// it is a candidate for a target, as one starting within the horizon is, so its voice waits in the mixer.
+  /// Moves it on to the moment's time, asking `bank` for its sound and noting a sound it cannot play in `findings`.
+  /// Answers whether it is a candidate for a target, as one starting within the horizon is, so its voice waits in the
+  /// mixer.
   pub(crate) fn simulate(
     &mut self,
     listener: &AudioListener,
     SceneMoment { now, horizon, seconds }: SceneMoment,
     bank: &mut SoundBank,
     assets: &SceneAssets,
-    refused: &mut Vec<AudioSceneRefusal>,
+    findings: &mut Vec<AudioSceneFinding>,
   ) -> bool {
     if self.is_done || horizon < self.emitter.start {
       return false;
@@ -100,7 +101,7 @@ impl RenderedEmitter {
     }
 
     if let BankedSound::Refused(reason) = &self.sound {
-      AudioSceneRefusal::record(refused, &self.emitter.sound, reason.clone());
+      AudioSceneFinding::record(findings, &self.emitter.sound, reason.clone());
       self.is_done = true;
 
       return false;

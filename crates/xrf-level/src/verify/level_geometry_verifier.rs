@@ -17,8 +17,8 @@ use crate::level::shaders::level_shader_entry::LevelShaderEntry;
 use crate::level::visuals::level_visual::LevelVisual;
 use crate::level::visuals::level_visuals_chunk::LevelVisualsChunk;
 use crate::verify::level_file_source::LevelFileSource;
-use crate::verify::level_geometry_census::LevelGeometryCensus;
 use crate::verify::level_geometry_findings::LevelGeometryFindings;
+use crate::verify::level_geometry_stats::LevelGeometryStats;
 use crate::verify::level_geometry_verify_result::LevelGeometryVerifyResult;
 
 /// Reads every drawable visual of a compiled level the way the renderer would address it, and accounts for what could
@@ -66,15 +66,15 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
 
     if let Some(visuals) = &visuals {
       for (index, visual) in visuals.visuals.iter().enumerate() {
-        state.census.record_visual(visual.header.model_type);
+        state.stats.record_visual(visual.header.model_type);
 
         if let (Some(container), Some(source)) = (&visual.geometry, geometry.as_mut()) {
-          state.census.record_drawable(container);
+          state.stats.record_drawable(container);
           self.verify_container(index, Self::GEOMETRY_FILE, container, Some(visual), source, &mut state);
         }
 
         if let (Some(fastpath), Some(source)) = (&visual.fastpath, detail.as_mut()) {
-          state.census.fastpath_visuals += 1;
+          state.stats.fastpath_visuals += 1;
           self.verify_container(
             index,
             Self::DETAIL_GEOMETRY_FILE,
@@ -92,10 +92,10 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     self.verify_sectors(level.as_ref(), visuals.as_ref(), &mut state);
 
     let duration: Duration = started.elapsed();
-    let (census, report): (LevelGeometryCensus, Report) = state.into_report(duration);
+    let (stats, report): (LevelGeometryStats, Report) = state.into_report(duration);
 
     LevelGeometryVerifyResult {
-      census,
+      stats,
       duration,
       report,
     }
@@ -136,7 +136,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
       }
     };
 
-    state.census.shader_entries = level.shaders.as_ref().map_or(0, |shaders| shaders.entries.len());
+    state.stats.shader_entries = level.shaders.as_ref().map_or(0, |shaders| shaders.entries.len());
 
     if level.shaders.is_none() {
       state.read.push(self.finding(
@@ -181,7 +181,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
       .get_file()
       .vertex_buffers
       .get(container.vertex_buffer_id as usize)
-      .is_some_and(|buffer| state.census.record_layout(buffer));
+      .is_some_and(|buffer| state.stats.record_layout(buffer));
 
     if !container.index_count.is_multiple_of(3) {
       state.ranges.push(self.finding(
@@ -318,7 +318,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     }
 
     for vertex in vertices {
-      state.census.record_vertex(vertex, has_normal);
+      state.stats.record_vertex(vertex, has_normal);
     }
 
     if let Some(position) = vertices.iter().position(|vertex| {
@@ -347,15 +347,15 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     let portals: &[LevelPortal] = level.get_portals();
     let visual_count: usize = visuals.map_or(0, |visuals| visuals.visuals.len());
 
-    state.census.sectors = sectors.len();
-    state.census.portals = portals.len();
-    state.census.lights = level.lights.as_ref().map_or(0, |chunk| chunk.lights.len());
-    state.census.has_sun = level.lights.as_ref().is_some_and(|chunk| chunk.get_sun().is_some());
+    state.stats.sectors = sectors.len();
+    state.stats.portals = portals.len();
+    state.stats.lights = level.lights.as_ref().map_or(0, |chunk| chunk.lights.len());
+    state.stats.has_sun = level.lights.as_ref().is_some_and(|chunk| chunk.get_sun().is_some());
 
     let mut reached: BTreeMap<u32, usize> = BTreeMap::new();
 
     for (index, sector) in sectors.iter().enumerate() {
-      state.census.sector_portal_references += sector.portals.len();
+      state.stats.sector_portal_references += sector.portals.len();
 
       if let Some(visuals) = visuals {
         self.verify_composition(index, sector, visuals, &mut reached, state);
@@ -385,13 +385,13 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     }
 
     if let Some(visuals) = visuals {
-      state.census.orphaned_drawables = visuals
+      state.stats.orphaned_drawables = visuals
         .visuals
         .iter()
         .enumerate()
         .filter(|(index, visual)| visual.is_drawable() && !reached.contains_key(&(*index as u32)))
         .count();
-      state.census.shared_drawables = reached.values().filter(|count| **count > 1).count();
+      state.stats.shared_drawables = reached.values().filter(|count| **count > 1).count();
     }
 
     for (index, portal) in portals.iter().enumerate() {
@@ -432,7 +432,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
   ) {
     let composition: LevelSectorComposition = LevelSectorComposition::of(visuals, sector.root);
 
-    state.census.sector_visuals += composition.count_reached();
+    state.stats.sector_visuals += composition.count_reached();
 
     for drawable in &composition.drawables {
       *reached.entry(*drawable).or_default() += 1;

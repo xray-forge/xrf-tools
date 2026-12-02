@@ -69,11 +69,11 @@ The control side reaches the audio thread two ways:
 
 | Way                    | Carries                                              | When it is full                                 |
 | ---------------------- | ---------------------------------------------------- | ----------------------------------------------- |
-| Command ring           | A voice's start, pause, resume, stop; bus and master | Refused with `AudioRefusal::CommandsFull`       |
+| Command ring           | A voice's start, pause, resume, stop; bus and master | Refused with `AudioError::CommandsFull`         |
 | Slot's parameter block | Gain, rate, pan, and a placed voice's spatial block  | Never: the latest write wins, read once a block |
 
 Voice controls never queue: a level's emitters change them every frame, and a device may not be taking buffers at all.
-A full voice pool refuses a voice with `AudioRefusal::VoicesExhausted`.
+A full voice pool refuses a voice with `AudioError::VoicesExhausted`.
 
 ### Blocks and timing
 

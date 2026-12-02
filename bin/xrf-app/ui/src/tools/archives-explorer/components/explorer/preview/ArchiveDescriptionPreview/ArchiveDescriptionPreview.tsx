@@ -2,9 +2,9 @@ import { useInjection } from "@wirestate/react";
 import { AsyncState } from "@xrf/async";
 import { formatBytes } from "@xrf/format";
 import {
-  ArchiveDescribeRefusal,
+  ArchiveDescribeError,
   ArchiveFileDescription,
-  EArchiveDescribeRefusal,
+  EArchiveDescribeError,
   EArchiveFormatDescription,
 } from "@xrf/ipc/types/xrf-app-archives";
 import { useLastValue } from "@xrf/react/last-value";
@@ -49,13 +49,13 @@ import { ArchiveThmDescriptionView } from "./ArchiveThmDescriptionView";
  * @param reason - Why the backend declined to describe a file.
  * @returns What the preview says in place of a description.
  */
-function describeRefusal(reason: ArchiveDescribeRefusal): string {
+function describeRefusal(reason: ArchiveDescribeError): string {
   switch (reason.kind) {
-    case EArchiveDescribeRefusal.NO_DESCRIBER:
+    case EArchiveDescribeError.NO_DESCRIBER:
       return reason.extension
         ? `Nothing reads .${reason.extension} files yet. Their metadata is still available in Details.`
         : "Nothing reads files without an extension yet. Their metadata is still available in Details.";
-    case EArchiveDescribeRefusal.TOO_LARGE:
+    case EArchiveDescribeError.TOO_LARGE:
       return (
         `This file is ${formatBytes(reason.size)}, past the ${formatBytes(reason.maximum)} limit for reading a ` +
         "file whole to describe it. Its metadata is still available in Details."

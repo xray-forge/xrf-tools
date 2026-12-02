@@ -9,7 +9,7 @@ use crate::contract::weather::world_weather_control::WorldWeatherControl;
 use crate::contract::weather::world_weather_play::WorldWeatherPlay;
 use crate::contract::weather::world_weather_report::WorldWeatherReport;
 use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
-use crate::host::world_fed_clock::WorldFedClock;
+use crate::host::world_host_clock::WorldHostClock;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::weather::played_weather::PlayedWeather;
@@ -126,7 +126,7 @@ impl ViewportWeather {
     self.player.seek(time);
   }
 
-  pub(crate) fn follow_clock(&mut self, clock: Option<WorldFedClock>) {
+  pub(crate) fn follow_clock(&mut self, clock: Option<WorldHostClock>) {
     self.player.follow_clock(clock);
   }
 

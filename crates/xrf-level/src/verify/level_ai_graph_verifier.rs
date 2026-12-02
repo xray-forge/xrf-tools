@@ -7,7 +7,7 @@ use crate::ai::level_ai_file::LevelAiFile;
 use crate::ai::level_ai_header::LevelAiHeader;
 use crate::ai::level_ai_nodes::LevelAiNodes;
 use crate::ai::level_ai_parts::LevelAiParts;
-use crate::verify::level_ai_graph_census::LevelAiGraphCensus;
+use crate::verify::level_ai_graph_stats::LevelAiGraphStats;
 use crate::verify::level_ai_graph_verify_result::LevelAiGraphVerifyResult;
 use crate::verify::level_file_source::LevelFileSource;
 
@@ -51,9 +51,9 @@ impl LevelAiGraphVerifier {
     let started: Instant = Instant::now();
     let count: u32 = header.count.min(u32::try_from(nodes.get_count()).unwrap_or(u32::MAX));
     let links: Vec<[u32; 4]> = nodes.iter_nodes().take(count as usize).map(|node| node.links).collect();
-    let mut census: LevelAiGraphCensus = LevelAiGraphCensus {
+    let mut stats: LevelAiGraphStats = LevelAiGraphStats {
       nodes: count,
-      ..LevelAiGraphCensus::default()
+      ..LevelAiGraphStats::default()
     };
     let mut self_linked: Vec<u32> = Vec::new();
     let mut is_one_way_node: Vec<bool> = vec![false; links.len()];
@@ -65,10 +65,10 @@ impl LevelAiGraphVerifier {
           continue;
         }
 
-        census.links += 1;
+        stats.links += 1;
 
         if *link == node {
-          census.self_links += 1;
+          stats.self_links += 1;
 
           if self_linked.last() != Some(&node) {
             self_linked.push(node);
@@ -79,7 +79,7 @@ impl LevelAiGraphVerifier {
 
         // `single_link`: the neighbour's opposite edge does not lead back here.
         if links[*link as usize][(side + 2) % 4] != node {
-          census.one_way_links += 1;
+          stats.one_way_links += 1;
           is_one_way_node[*link as usize] = true;
         }
 
@@ -87,7 +87,7 @@ impl LevelAiGraphVerifier {
       }
     }
 
-    census.one_way_nodes = is_one_way_node.iter().filter(|is_one_way| **is_one_way).count() as u32;
+    stats.one_way_nodes = is_one_way_node.iter().filter(|is_one_way| **is_one_way).count() as u32;
 
     let roots: Vec<u32> = parts.into_names();
     let mut sizes: Vec<u32> = vec![0; roots.len()];
@@ -100,8 +100,8 @@ impl LevelAiGraphVerifier {
       .filter(|node| roots[*node as usize] == *node)
       .max_by_key(|root| (sizes[*root as usize], std::cmp::Reverse(*root)));
 
-    census.components = (0..count).filter(|node| roots[*node as usize] == *node).count() as u32;
-    census.largest_component = largest.map_or(0, |root| sizes[root as usize]);
+    stats.components = (0..count).filter(|node| roots[*node as usize] == *node).count() as u32;
+    stats.largest_component = largest.map_or(0, |root| sizes[root as usize]);
 
     let position = |node: u32| -> String {
       nodes
@@ -129,40 +129,40 @@ impl LevelAiGraphVerifier {
         subject,
         format!(
           "{} links name the node they leave, which xrAI refuses: nodes {}",
-          census.self_links,
+          stats.self_links,
           first(&mut self_linked.iter().copied())
         ),
       ));
     }
 
-    if census.one_way_nodes > 0 {
+    if stats.one_way_nodes > 0 {
       graph_findings.push(Self::new_warning(
         "level.ai.one-way",
         subject,
         format!(
           "{} links have no link back, reaching {} nodes: {}",
-          census.one_way_links,
-          census.one_way_nodes,
+          stats.one_way_links,
+          stats.one_way_nodes,
           first(&mut (0..count).filter(|node| is_one_way_node[*node as usize]))
         ),
       ));
     }
 
-    if let Some(largest) = largest.filter(|_| census.components > 1) {
+    if let Some(largest) = largest.filter(|_| stats.components > 1) {
       graph_findings.push(Self::new_warning(
         "level.ai.disconnected",
         subject,
         format!(
           "{} nodes lie outside the largest of {} parts no link joins; a node of each other part: {}",
-          count - census.largest_component,
-          census.components,
+          count - stats.largest_component,
+          stats.components,
           first(&mut (0..count).filter(|node| roots[*node as usize] == *node && *node != largest))
         ),
       ));
     }
 
     Self::new_result(
-      Some(census),
+      Some(stats),
       started.elapsed(),
       [
         GraphCheck::of(Vec::new()),
@@ -183,7 +183,7 @@ impl LevelAiGraphVerifier {
 
   /// The result of the three checks, `level.ai.read`, `level.ai.links` and `level.ai.graph`, in that order.
   fn new_result(
-    census: Option<LevelAiGraphCensus>,
+    stats: Option<LevelAiGraphStats>,
     duration: Duration,
     checks: [GraphCheck; 3],
   ) -> LevelAiGraphVerifyResult {
@@ -194,7 +194,7 @@ impl LevelAiGraphVerifier {
       .collect();
 
     LevelAiGraphVerifyResult {
-      census,
+      stats,
       duration,
       report: Report::new(checks),
     }

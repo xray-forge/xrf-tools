@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 use xrf_game_platform::PlatformEvent;
 
-use crate::layer::game_input_fate::GameInputFate;
+use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
 
 /// Presentation layer chain over context `C`, topmost first. Events go down until a layer keeps one, updates run
@@ -50,13 +50,13 @@ impl<C> GameLayers<C> {
   /// release held input.
   pub(crate) fn take_event(&mut self, event: &PlatformEvent, context: &mut C) -> bool {
     for index in 0..self.entries.len() {
-      let fate: GameInputFate = self.entries[index].layer.take_event(event, context);
+      let reply: GameInputReply = self.entries[index].layer.take_event(event, context);
 
-      if fate == GameInputFate::Passed {
+      if reply == GameInputReply::Unhandled {
         continue;
       }
 
-      self.hold(index, fate, event.at, context);
+      self.hold(index, reply, event.at, context);
 
       return true;
     }
@@ -76,24 +76,24 @@ impl<C> GameLayers<C> {
   /// below a seize as `take_event` does.
   pub(crate) fn settle_input(&mut self, at: Duration, context: &mut C) {
     for index in 0..self.entries.len() {
-      let fate: GameInputFate = self.entries[index].layer.settle_input(context);
+      let reply: GameInputReply = self.entries[index].layer.settle_input(context);
 
-      self.hold(index, fate, at, context);
+      self.hold(index, reply, at, context);
     }
   }
 
-  /// Records layer `index`'s input `fate`; a real seize makes the layers below release.
-  fn hold(&mut self, index: usize, fate: GameInputFate, at: Duration, context: &mut C) {
-    match fate {
-      GameInputFate::Passed | GameInputFate::Kept => {}
-      GameInputFate::Seized => {
+  /// Records layer `index`'s input `reply`; a real capture makes the layers below release.
+  fn hold(&mut self, index: usize, reply: GameInputReply, at: Duration, context: &mut C) {
+    match reply {
+      GameInputReply::Unhandled | GameInputReply::Handled => {}
+      GameInputReply::Captured => {
         if !std::mem::replace(&mut self.entries[index].is_holding, true) {
           for under in &mut self.entries[index + 1..] {
             under.layer.release_input(at, context);
           }
         }
       }
-      GameInputFate::Yielded => self.entries[index].is_holding = false,
+      GameInputReply::Released => self.entries[index].is_holding = false,
     }
   }
 

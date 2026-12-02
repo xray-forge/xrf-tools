@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use xrf_game_loop::{LoopStepper, LoopWitness};
+use xrf_game_loop::{LoopObserver, LoopStepper};
 
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
@@ -78,10 +78,10 @@ impl GameReplayCheck {
   }
 }
 
-impl LoopWitness<GameState> for GameReplayCheck {
-  fn see_commands(&mut self, _tick: u64, _commands: &[GameCommand]) {}
+impl LoopObserver<GameState> for GameReplayCheck {
+  fn on_commands(&mut self, _tick: u64, _commands: &[GameCommand]) {}
 
-  fn see_step(&mut self, stepper: &LoopStepper<GameState>) {
+  fn on_step(&mut self, stepper: &LoopStepper<GameState>) {
     let tick: u64 = stepper.get_time().tick;
 
     if tick > self.end {

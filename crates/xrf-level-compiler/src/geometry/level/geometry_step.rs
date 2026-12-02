@@ -131,9 +131,7 @@ impl GeometryStep {
     }
 
     Ok(GeometryStepRun {
-      run: LevelCompileStepRun::GeometryCompiler {
-        census: compiled.census,
-      },
+      run: LevelCompileStepRun::GeometryCompiler { stats: compiled.stats },
       bake: compiled.light,
     })
   }

@@ -4,8 +4,8 @@ use std::time::{Duration, Instant};
 use xrf_audio_scene::AudioBus;
 use xrf_test_utils::TestSkip;
 
+use crate::control::audio_error::AudioError;
 use crate::control::audio_play::AudioPlay;
-use crate::control::audio_refusal::AudioRefusal;
 use crate::control::engine::audio_engine::AudioEngine;
 use crate::control::engine::audio_engine_parts::AudioEngineParts;
 use crate::decode::decoded_sound::DecodedSound;
@@ -40,7 +40,7 @@ fn refuses_a_tap_past_those_the_mixer_can_hand_back() {
 
   assert_eq!(
     engine.open_tap(Duration::from_secs(1)).err(),
-    Some(AudioRefusal::TapsBusy)
+    Some(AudioError::TapsBusy)
   );
 
   drop((first, second));

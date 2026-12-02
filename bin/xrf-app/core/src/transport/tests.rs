@@ -7,7 +7,7 @@ use serde::Deserialize;
 
 use crate::tauri_result::TauriResult;
 use crate::transport::{
-  TransportAnswer, TransportOrigins, TransportRoute, TransportRoutes, TransportServer, TransportToken,
+  TransportOrigins, TransportResponse, TransportRoute, TransportRoutes, TransportServer, TransportToken,
 };
 
 const ORIGIN: &str = "http://tauri.localhost";
@@ -24,13 +24,13 @@ struct EchoRequest {
   logical_path: String,
 }
 
-async fn echo(context: TestContext, request: EchoRequest) -> TauriResult<TransportAnswer> {
-  Ok(TransportAnswer::octets(
+async fn echo(context: TestContext, request: EchoRequest) -> TauriResult<TransportResponse> {
+  Ok(TransportResponse::octets(
     format!("{}{}", context.prefix, request.logical_path).into_bytes(),
   ))
 }
 
-async fn fail(_: TestContext, _: EchoRequest) -> TauriResult<TransportAnswer> {
+async fn fail(_: TestContext, _: EchoRequest) -> TauriResult<TransportResponse> {
   Err(String::from("The level sector session has changed or is closed"))
 }
 

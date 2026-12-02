@@ -5,7 +5,7 @@ use xrf_game_objects::{StateDigest, StateHasher};
 
 use crate::time::game_clock::GameClock;
 use crate::time::game_time_command::GameTimeCommand;
-use crate::time::game_time_refusal::GameTimeRefusal;
+use crate::time::game_time_error::GameTimeError;
 
 /// Game time kept in the game state, not the loop, which counts only ticks: whole game milliseconds since the start, as
 /// X-Ray keeps it, and the day clock. Saves keep it, and sleep, loads and time factor changes set it.
@@ -55,10 +55,10 @@ impl GameTime {
 
   /// Applies `command`: a new factor from now, or an advance to a time of day. A factor that is not a number above zero
   /// is refused and the factor is kept.
-  pub fn apply(&mut self, command: GameTimeCommand) -> LoopOutcome<GameTimeRefusal> {
+  pub fn apply(&mut self, command: GameTimeCommand) -> LoopOutcome<GameTimeError> {
     match command {
       GameTimeCommand::SetFactor { factor } if !(factor.is_finite() && factor > 0.0) => {
-        return LoopOutcome::Refused(GameTimeRefusal::Factor { factor });
+        return LoopOutcome::Refused(GameTimeError::Factor { factor });
       }
       GameTimeCommand::SetFactor { factor } => self.clock.factor = factor,
       GameTimeCommand::AdvanceTo { time_of_day } => {

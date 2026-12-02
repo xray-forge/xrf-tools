@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, Ray};
 use xrf_math::glam::Vec3;
-use xrf_renderer_core::{RayQueryAsk, RayQueryDevice};
+use xrf_renderer_core::{RayQueryDevice, RayQueryDeviceDescriptor};
 use xrf_test_utils::TestSkip;
 
 use crate::ai::cover::ai_node_covers::AiNodeCovers;
@@ -32,7 +32,7 @@ fn dxcs() -> [Option<PathBuf>; 2] {
 }
 
 fn device(dxc: Option<&PathBuf>) -> Option<RayQueryDevice> {
-  RayQueryDevice::request(RayQueryAsk {
+  RayQueryDevice::request(RayQueryDeviceDescriptor {
     dxc: dxc.map(PathBuf::as_path),
     gpu: None,
   })

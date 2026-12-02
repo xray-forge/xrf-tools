@@ -1,4 +1,4 @@
-use crate::project::parse::translation_parse_census::TranslationParseCensus;
+use crate::project::parse::translation_parse_stats::TranslationParseStats;
 
 /// What merging one string table into one JSON source changed.
 #[derive(Debug, Default)]
@@ -11,12 +11,12 @@ pub(crate) struct TranslationMergeOutcome {
 }
 
 impl TranslationMergeOutcome {
-  /// Add this merge's counts to a run's census.
-  pub(crate) fn record(&self, census: &mut TranslationParseCensus) {
-    census.entries_inserted += self.inserted;
-    census.entries_filled += self.filled;
-    census.entries_unchanged += self.unchanged;
-    census.entries_conflicted += self.conflicted;
-    census.placeholders_added += self.placeholders_added;
+  /// Add this merge's counts to a run's stats.
+  pub(crate) fn record(&self, stats: &mut TranslationParseStats) {
+    stats.entries_inserted += self.inserted;
+    stats.entries_filled += self.filled;
+    stats.entries_unchanged += self.unchanged;
+    stats.entries_conflicted += self.conflicted;
+    stats.placeholders_added += self.placeholders_added;
   }
 }

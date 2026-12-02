@@ -6,7 +6,7 @@ import { CommandResult, ICommandResultStat } from "@xrf/ui/command-result";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement, useMemo } from "react";
 
-import { LevelRefusalFindings } from "@/core/level/components/refusals/LevelRefusalFindings";
+import { LevelSceneFindings } from "@/core/level/components/findings/LevelSceneFindings";
 import { EToolId } from "@/core/routing/tool";
 import { RevealPathButton } from "@/core/ui/reveal/RevealPathButton";
 
@@ -53,7 +53,7 @@ export function LevelDecompileResultView({
       },
       { label: "textures", value: report.textures },
       { label: "inferred", value: report.inferred.length },
-      { label: "left out", value: report.refused.length },
+      { label: "left out", value: report.findings.length },
       // Parts and objects an earlier decompile wrote that this forced one took away.
       { label: "removed", value: report.removed.length },
     ];
@@ -78,7 +78,7 @@ export function LevelDecompileResultView({
       id={id}
       className={className}
       headline={`Decompiled ${report.source} into ${report.destination}`}
-      tone={report.refused.length > 0 ? "warning" : "success"}
+      tone={report.findings.length > 0 ? "warning" : "success"}
       stats={stats}
       actions={
         <>
@@ -87,7 +87,7 @@ export function LevelDecompileResultView({
         </>
       }
     >
-      <LevelRefusalFindings refused={report.refused} emptyLabel={"The scene holds everything the level did."} />
+      <LevelSceneFindings findings={report.findings} emptyLabel={"The scene holds everything the level did."} />
     </CommandResult>
   );
 }

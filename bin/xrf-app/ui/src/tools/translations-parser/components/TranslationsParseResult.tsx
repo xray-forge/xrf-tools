@@ -40,22 +40,22 @@ export function TranslationsParseResult({
 
   const stats: Array<ICommandResultStat> = useMemo(
     () => [
-      { label: "files read", value: result.census.filesRead },
-      { label: "created", value: result.census.filesCreated },
-      { label: "updated", value: result.census.filesUpdated },
-      { label: "unchanged", value: result.census.filesUnchanged },
-      { label: "inserted", value: result.census.entriesInserted },
-      { label: "filled", value: result.census.entriesFilled },
-      { label: "placeholders", value: result.census.placeholdersAdded },
-      { label: "conflicts", value: result.census.entriesConflicted },
+      { label: "files read", value: result.stats.filesRead },
+      { label: "created", value: result.stats.filesCreated },
+      { label: "updated", value: result.stats.filesUpdated },
+      { label: "unchanged", value: result.stats.filesUnchanged },
+      { label: "inserted", value: result.stats.entriesInserted },
+      { label: "filled", value: result.stats.entriesFilled },
+      { label: "placeholders", value: result.stats.placeholdersAdded },
+      { label: "conflicts", value: result.stats.entriesConflicted },
     ],
-    [result.census]
+    [result.stats]
   );
 
-  // The census below counts files created and updated, which a preview did neither of.
+  // The stats below count files created and updated, which a preview did neither of.
   const headline: string = result.isDryRun
-    ? `Preview only — would import ${result.census.entriesRead} entries as '${result.language}'`
-    : `Imported ${result.census.entriesRead} entries as '${result.language}'`;
+    ? `Preview only — would import ${result.stats.entriesRead} entries as '${result.language}'`
+    : `Imported ${result.stats.entriesRead} entries as '${result.language}'`;
 
   // Findings outrank the mode, and a preview is neutral rather than a success.
   const tone: TCommandResultTone = rows.length > 0 ? "warning" : result.isDryRun ? "info" : "success";

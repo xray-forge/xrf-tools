@@ -7,12 +7,12 @@ use xrf_game_objects::{ObjectPlace, ObjectRecord, ObjectRegistry, StateDigest, S
 use xrf_math::glam::Vec3;
 
 use crate::state::game_command::GameCommand;
+use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
-use crate::state::game_refusal::GameRefusal;
 
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in a fixed
 /// order, and each gets its context from here rather than looking it up. Data lives for the game (`progress`,
@@ -59,10 +59,10 @@ impl GameState {
   }
 
   /// Routes `command` to its system.
-  fn route(&mut self, command: GameCommand) -> LoopOutcome<GameRefusal> {
+  fn route(&mut self, command: GameCommand) -> LoopOutcome<GameError> {
     match command {
       GameCommand::Movement(command) => self.movement.apply(command).map_refusal(|never| match never {}),
-      GameCommand::Time(command) => self.progress.time.apply(command).map_refusal(GameRefusal::Time),
+      GameCommand::Time(command) => self.progress.time.apply(command).map_refusal(GameError::Time),
       GameCommand::ReplaceLevel(entry) => {
         log::info!(
           "Game moves to graph level {:?}, {} ms of game time in",
@@ -103,13 +103,13 @@ impl LoopState for GameState {
   type Command = GameCommand;
   type Frame = GameFrame;
   type Event = GameEvent;
-  type Refusal = GameRefusal;
+  type Error = GameError;
 
   const SPANS: &'static [LoopSpan] = &[Self::MOVEMENT, Self::PHYSICS, Self::ALIFE];
 
   /// Routes `command` to its system, then hands on what it did to objects.
-  fn apply(&mut self, command: GameCommand) -> LoopOutcome<GameRefusal> {
-    let outcome: LoopOutcome<GameRefusal> = self.route(command);
+  fn apply(&mut self, command: GameCommand) -> LoopOutcome<GameError> {
+    let outcome: LoopOutcome<GameError> = self.route(command);
 
     self.hand_on_lifecycle();
 

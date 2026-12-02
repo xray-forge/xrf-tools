@@ -1,4 +1,4 @@
-use crate::control::audio_refusal::AudioRefusal;
+use crate::control::audio_error::AudioError;
 use crate::voice::audio_voice_id::AudioVoiceId;
 
 /// Which of the mixer's slots hold a voice, and how many voices each has held, kept by the control side alone.
@@ -36,14 +36,14 @@ impl VoiceSlots {
   ///
   /// # Errors
   ///
-  /// Refuses with [`AudioRefusal::VoicesExhausted`] when every slot plays, and with [`AudioRefusal::VoicesCapped`] when
+  /// Refuses with [`AudioError::VoicesExhausted`] when every slot plays, and with [`AudioError::VoicesCapped`] when
   /// a capped voice finds the cap held.
-  pub(crate) fn take(&mut self, is_capped: bool) -> Result<AudioVoiceId, AudioRefusal> {
+  pub(crate) fn take(&mut self, is_capped: bool) -> Result<AudioVoiceId, AudioError> {
     if is_capped && self.capped_playing >= self.capped_most {
-      return Err(AudioRefusal::VoicesCapped);
+      return Err(AudioError::VoicesCapped);
     }
 
-    let slot: u32 = self.free.pop().ok_or(AudioRefusal::VoicesExhausted)?;
+    let slot: u32 = self.free.pop().ok_or(AudioError::VoicesExhausted)?;
     let generation: &mut u32 = &mut self.generations[slot as usize];
 
     *generation = generation.wrapping_add(1).max(1);

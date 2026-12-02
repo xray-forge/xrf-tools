@@ -1,5 +1,5 @@
 use crate::panel::alife::developer_alife::DeveloperAlife;
-use crate::panel::alife::developer_alife_ask::DeveloperAlifeAsk;
+use crate::panel::alife::developer_alife_request::DeveloperAlifeRequest;
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_section::DeveloperSection;
@@ -35,7 +35,7 @@ impl DeveloperPanel for DeveloperAlifePanel {
   fn show(&mut self, ui: &mut egui::Ui) {
     let alife: &DeveloperAlife = &self.alife;
     let weak: egui::Color32 = ui.visuals().weak_text_color();
-    let mut asked: Option<DeveloperAlifeAsk> = None;
+    let mut asked: Option<DeveloperAlifeRequest> = None;
 
     ui.label(egui::RichText::new(alife.answer.describe()).color(weak));
 
@@ -44,18 +44,18 @@ impl DeveloperPanel for DeveloperAlifePanel {
     DeveloperSection::show(ui, "Online nearest", true, |ui| {
       let empty: &str = alife.unmeasured.as_deref().unwrap_or("No object online but the player");
 
-      asked = DeveloperTableView::show_clickable(ui, &alife.objects, empty).map(DeveloperAlifeAsk::Object);
+      asked = DeveloperTableView::show_clickable(ui, &alife.objects, empty).map(DeveloperAlifeRequest::Object);
     });
     DeveloperSection::show(ui, "Squads near", false, |ui| {
       let empty: &str = alife.unmeasured.as_deref().unwrap_or("No squad has a member online");
 
       asked = DeveloperTableView::show_clickable(ui, &alife.squads, empty)
-        .map(DeveloperAlifeAsk::Squad)
+        .map(DeveloperAlifeRequest::Squad)
         .or(asked);
     });
     DeveloperSection::show(ui, "Events", false, |ui| {
       asked = DeveloperTableView::show_clickable(ui, &alife.events, "A-Life told nothing yet")
-        .map(DeveloperAlifeAsk::Event)
+        .map(DeveloperAlifeRequest::Event)
         .or(asked);
     });
 

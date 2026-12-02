@@ -109,7 +109,7 @@ impl GenericCommand for ParseCommand {
       result.report = result.report.into_strict();
     }
 
-    Self::print_census(&output, &result);
+    Self::print_stats(&output, &result);
 
     // Deposited before the verdict becomes an outcome, so a failing check still reports the findings.
     context.set_result(|| &result)?;
@@ -123,14 +123,14 @@ impl GenericCommand for ParseCommand {
 }
 
 impl ParseCommand {
-  fn print_census(output: &OutputOptions, result: &TranslationParseResult) {
-    let census = &result.census;
+  fn print_stats(output: &OutputOptions, result: &TranslationParseResult) {
+    let stats = &result.stats;
 
     xrf_output::info!(
       output,
       "Read {} file(s), {} entries as '{}' in {}",
-      census.files_read,
-      census.entries_read,
+      stats.files_read,
+      stats.entries_read,
       result.language,
       xrf_utils::format_duration(result.duration)
     );
@@ -139,29 +139,29 @@ impl ParseCommand {
       output,
       "{} {} created, {} updated, {} unchanged, {} skipped",
       if result.is_dry_run { "Would have:" } else { "Sources:" },
-      census.files_created,
-      census.files_updated,
-      census.files_unchanged,
-      census.files_skipped
+      stats.files_created,
+      stats.files_updated,
+      stats.files_unchanged,
+      stats.files_skipped
     );
 
     xrf_output::info!(
       output,
       "Entries: {} inserted, {} filled, {} unchanged, {} placeholder(s) added",
-      census.entries_inserted,
-      census.entries_filled,
-      census.entries_unchanged,
-      census.placeholders_added
+      stats.entries_inserted,
+      stats.entries_filled,
+      stats.entries_unchanged,
+      stats.placeholders_added
     );
 
     // Named rather than counted only, because the whole point of keeping existing text is that a
     // caller can see what diverged and decide whether `--overwrite` was what they meant.
-    if census.entries_conflicted > 0 {
+    if stats.entries_conflicted > 0 {
       xrf_output::info!(
         output,
         "{} entr{} {} existing text",
-        census.entries_conflicted,
-        if census.entries_conflicted == 1 { "y" } else { "ies" },
+        stats.entries_conflicted,
+        if stats.entries_conflicted == 1 { "y" } else { "ies" },
         if result.is_dry_run {
           "would have differed from"
         } else {

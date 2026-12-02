@@ -2,19 +2,19 @@ use std::time::Duration;
 
 use xrf_audio::{AudioBus, AudioGains, AudioVolumes};
 use xrf_game_developer::{
-  DeveloperAnswerAge, DeveloperAudio, DeveloperAudioAsk, DeveloperAudioPanel, DeveloperPanel, DeveloperTable,
+  DeveloperAnswerAge, DeveloperAudio, DeveloperAudioPanel, DeveloperAudioRequest, DeveloperPanel, DeveloperTable,
   DeveloperTableColumn, DeveloperVolume,
 };
 use xrf_world::{
-  WorldSoundAcousticsReport, WorldSoundCategory, WorldSoundChannelReport, WorldSoundKind, WorldSoundMusicReport,
-  WorldSoundRefusal, WorldSoundReport, WorldSoundVoiceReport,
+  WorldSoundAcousticsReport, WorldSoundCategory, WorldSoundChannelReport, WorldSoundFinding, WorldSoundKind,
+  WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,
 };
 
 use crate::console::commands::game_music_commands::GameMusicCommands;
+use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::game_console_state::GameConsoleState;
-use crate::console::lent::game_console_music::GameConsoleMusic;
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::sound::game_music_report_text::GameMusicReportText;
 use crate::sound::game_sound_heard::GameSoundHeard;
@@ -85,8 +85,8 @@ impl GameAudioPanel {
       Self::create_channels(&report.channels)
     });
     audio.mixer = report.map_or_else(Vec::new, |report| Self::create_mixer(report, heard.gains));
-    audio.refused = report.map_or_else(Vec::new, |report| {
-      report.refused.iter().map(Self::describe_refusal).collect()
+    audio.findings = report.map_or_else(Vec::new, |report| {
+      report.findings.iter().map(Self::describe_finding).collect()
     });
     audio.acoustics = report
       .and_then(|report| report.acoustics.as_ref())
@@ -229,10 +229,10 @@ impl GameAudioPanel {
   }
 
   /// Describes a refused sound, its source when known, and why.
-  fn describe_refusal(refusal: &WorldSoundRefusal) -> String {
-    match refusal.kind {
-      Some(kind) => format!("{} ({}): {}", refusal.sound, Self::name_kind(kind), refusal.reason),
-      None => format!("{}: {}", refusal.sound, refusal.reason),
+  fn describe_finding(finding: &WorldSoundFinding) -> String {
+    match finding.kind {
+      Some(kind) => format!("{} ({}): {}", finding.sound, Self::name_kind(kind), finding.reason),
+      None => format!("{}: {}", finding.sound, finding.reason),
     }
   }
 
@@ -295,12 +295,12 @@ impl GamePanelSource for GameAudioPanel {
   }
 
   /// Fills the panel: volumes always, then a level sound read when due and a game runs, with the data's age.
-  fn fill(&mut self, lent: &GamePanelLent<'_>) {
+  fn fill(&mut self, context: &GamePanelContext<'_>) {
     let audio: &mut DeveloperAudio = self.view.get_audio_mut();
 
-    audio.volumes = Self::create_volumes(&lent.settings.get().audio.volumes);
+    audio.volumes = Self::create_volumes(&context.settings.get().audio.volumes);
 
-    let Some(server) = lent.audio else {
+    let Some(server) = context.audio else {
       Self::show_heard(audio, &GameSoundHeard::default());
       audio.absent = Some(String::from(Self::NO_GAME));
       audio.music_unavailable = Some(String::from(Self::NO_GAME));
@@ -309,13 +309,13 @@ impl GamePanelSource for GameAudioPanel {
       return;
     };
 
-    if self.read.read_if_due(lent.sound_view, server, lent.now) {
+    if self.read.read_if_due(context.sound_view, server, context.now) {
       Self::show_heard(audio, self.read.get_heard());
     }
 
     audio.answer = self
       .read
-      .get_age(lent.now)
+      .get_age(context.now)
       .map(|age| DeveloperAnswerAge::Answered { age });
   }
 
@@ -327,10 +327,10 @@ impl GamePanelSource for GameAudioPanel {
       .take_asked()
       .into_iter()
       .map(|ask| match ask {
-        DeveloperAudioAsk::Volume { name, value } => {
+        DeveloperAudioRequest::Volume { name, value } => {
           GamePanelAsk::Console(format!("{}.{name} {value:.2}", Self::VOLUMES))
         }
-        DeveloperAudioAsk::Track(track) => {
+        DeveloperAudioRequest::Track(track) => {
           GamePanelAsk::Console(GameMusicCommands::create_set_music_line(track.as_deref()))
         }
       })

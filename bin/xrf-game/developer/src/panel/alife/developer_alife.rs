@@ -1,4 +1,4 @@
-use crate::panel::alife::developer_alife_ask::DeveloperAlifeAsk;
+use crate::panel::alife::developer_alife_request::DeveloperAlifeRequest;
 use crate::panel::developer_answer_age::DeveloperAnswerAge;
 use crate::panel::table::developer_table::DeveloperTable;
 
@@ -17,17 +17,17 @@ pub struct DeveloperAlife {
   pub squads: DeveloperTable,
   /// A-Life events, newest first.
   pub events: DeveloperTable,
-  asked: Vec<DeveloperAlifeAsk>,
+  asked: Vec<DeveloperAlifeRequest>,
 }
 
 impl DeveloperAlife {
   /// Queues `ask` for the game.
-  pub fn ask(&mut self, ask: DeveloperAlifeAsk) {
+  pub fn ask(&mut self, ask: DeveloperAlifeRequest) {
     self.asked.push(ask);
   }
 
   /// Takes the panel's requests since the last take, in order.
-  pub fn take_asked(&mut self) -> Vec<DeveloperAlifeAsk> {
+  pub fn take_asked(&mut self) -> Vec<DeveloperAlifeRequest> {
     std::mem::take(&mut self.asked)
   }
 }

@@ -134,7 +134,7 @@ fn says_a_read_is_lost_once_its_loop_stopped_before_answering() {
   let game: GameLoop<GameState> = start(faulting);
   let deadline: Instant = Instant::now() + WAIT;
 
-  while game.get_feed().get_status() == LoopStatus::Running {
+  while game.get_snapshots().get_status() == LoopStatus::Running {
     assert!(Instant::now() < deadline, "the loop never stopped");
     std::thread::sleep(Duration::from_millis(1));
   }

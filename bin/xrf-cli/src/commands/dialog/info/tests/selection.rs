@@ -37,8 +37,8 @@ fn sweeps_only_dialog_named_xml_in_a_directory() -> XrfResult {
 
   let result: DialogSweepResult = DialogSweep::new(&roots(&root), None).run()?;
 
-  assert_eq!(result.census.files, 2);
-  assert_eq!(result.census.dialogs, 2);
+  assert_eq!(result.stats.files, 2);
+  assert_eq!(result.stats.dialogs, 2);
   assert!(result.report.checks().iter().all(|check| check.findings().is_empty()));
 
   fs::remove_dir_all(root)?;
@@ -57,7 +57,7 @@ fn walks_nested_directories() -> XrfResult {
 
   let result: DialogSweepResult = DialogSweep::new(&roots(&root), None).run()?;
 
-  assert_eq!(result.census.files, 2);
+  assert_eq!(result.stats.files, 2);
 
   fs::remove_dir_all(root)?;
 
@@ -72,8 +72,8 @@ fn skips_rather_than_passes_a_directory_with_no_dialogs() -> XrfResult {
 
   let result: DialogSweepResult = DialogSweep::new(&roots(&root), None).run()?;
 
-  assert_eq!(result.census.files, 0);
-  assert_eq!(result.census.dialogs, 0);
+  assert_eq!(result.stats.files, 0);
+  assert_eq!(result.stats.dialogs, 0);
   // Nothing was read, so nothing was judged. Reporting this as a pass is how a mistyped path gets
   // wired into CI and silently checks nothing.
   assert_eq!(result.report.status(), Status::Skipped);

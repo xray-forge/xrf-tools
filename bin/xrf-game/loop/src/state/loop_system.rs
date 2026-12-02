@@ -11,14 +11,14 @@ pub trait LoopSystem {
   /// External change this system takes.
   type Command;
 
-  /// Refusal reason, which the game state reports as its own; `Infallible` when every command is taken.
-  type Refusal;
+  /// Why a command is refused, which the game state reports as its own; `Infallible` when every command is taken.
+  type Error;
 
   /// Per-step context: references into state it does not own; `()` when it needs none.
   type Context<'a>;
 
   /// Applies an external change between steps; a refused one changes nothing.
-  fn apply(&mut self, command: Self::Command) -> LoopOutcome<Self::Refusal>;
+  fn apply(&mut self, command: Self::Command) -> LoopOutcome<Self::Error>;
 
   /// Advances one tick from `time` with `context`.
   ///

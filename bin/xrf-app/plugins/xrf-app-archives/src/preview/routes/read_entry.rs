@@ -5,7 +5,7 @@ use tauri::{AppHandle, Manager};
 use xrf_app_core::TauriResult;
 use xrf_app_core::execution::ExecutionState;
 use xrf_app_core::session::{SessionId, SessionSnapshot};
-use xrf_app_core::transport::TransportAnswer;
+use xrf_app_core::transport::TransportResponse;
 
 use crate::browse::{ArchiveSubject, ArchiveSubjects};
 
@@ -20,7 +20,7 @@ pub(crate) struct ArchivesReadEntryRequest {
 pub(crate) async fn archives_read_entry(
   app: AppHandle,
   request: ArchivesReadEntryRequest,
-) -> TauriResult<TransportAnswer> {
+) -> TauriResult<TransportResponse> {
   let ArchivesReadEntryRequest { session_id, name } = request;
 
   log::info!("Reading entry: {name}");
@@ -31,5 +31,5 @@ pub(crate) async fn archives_read_entry(
     .run_blocking("Reading archive entry", move || subject.read_bytes(&name))
     .await??;
 
-  Ok(TransportAnswer::octets(bytes))
+  Ok(TransportResponse::octets(bytes))
 }

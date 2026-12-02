@@ -1,13 +1,13 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use xrf_game_developer::{DeveloperAlife, DeveloperAlifeAsk, DeveloperAnswerAge};
+use xrf_game_developer::{DeveloperAlife, DeveloperAlifeRequest, DeveloperAnswerAge};
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 
 use crate::developer::game_alife_panel::GameAlifePanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_state::GameState;
@@ -21,7 +21,7 @@ fn fill(panel: &mut GameAlifePanel, game_loop: Option<&GameLoop<GameState>>) {
   let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
-  panel.fill(&GamePanelLent {
+  panel.fill(&GamePanelContext {
     game_loop,
     ..create_lent(&store, &frame_times)
   });
@@ -84,8 +84,8 @@ fn shows_the_running_games_answer_as_lines_and_tables_and_its_age() {
   assert!(alife.squads.is_empty(), "the field holds no squad");
 
   // A row clicked asks the console to inspect the object it was made from; a row the lists lack asks nothing.
-  alife.ask(DeveloperAlifeAsk::Object(1));
-  alife.ask(DeveloperAlifeAsk::Squad(0));
+  alife.ask(DeveloperAlifeRequest::Object(1));
+  alife.ask(DeveloperAlifeRequest::Squad(0));
 
   assert_eq!(
     panel.take_asks(),

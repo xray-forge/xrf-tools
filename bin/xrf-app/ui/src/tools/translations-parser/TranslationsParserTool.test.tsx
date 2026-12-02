@@ -8,8 +8,8 @@ import { ETranslationLanguage, TranslationParseResult } from "@xrf/ipc/types/xrf
 import { clearLocalStorage, setLocalStorageValue } from "@/core/storage";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import {
-  mockTranslationParseCensus,
   mockTranslationParseResult,
+  mockTranslationParseStats,
 } from "@/tools/translations-parser/fixtures/translation-parse.mocks";
 import { TranslationsParserService } from "@/tools/translations-parser/services/translations-parser.service";
 
@@ -22,7 +22,7 @@ function answer(request: TranslationsParseRequest): TranslationParseResult {
   return mockTranslationParseResult({
     isDryRun: request.isDryRun,
     language: request.language,
-    census: mockTranslationParseCensus({ filesRead: 4, filesCreated: 1, entriesRead: 80 }),
+    stats: mockTranslationParseStats({ filesRead: 4, filesCreated: 1, entriesRead: 80 }),
   });
 }
 

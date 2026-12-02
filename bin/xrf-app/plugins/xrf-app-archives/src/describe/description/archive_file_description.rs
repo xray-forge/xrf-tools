@@ -4,7 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtensionOf;
 
 use crate::describe::chunks::ArchiveChunksDescription;
-use crate::describe::description::{ArchiveDescribeRefusal, ArchiveDescribeScope, ArchiveFormatDescription};
+use crate::describe::description::{ArchiveDescribeError, ArchiveDescribeScope, ArchiveFormatDescription};
 use crate::describe::source::{ArchiveDescribeSource, ArchiveDescribedFormat, ArchiveEntryReader};
 
 /// One described entry, and what the lookups behind it searched.
@@ -37,7 +37,7 @@ impl ArchiveFileDescription {
       // the entry is. Where the subject can only hand the entry over whole it is held after all, and the format is
       // what says whether that is a size worth refusing - see `reads_by_seeking`.
       Some(format) if !format.reads_by_seeking() && !policy.allows_describe_read(weighed) => {
-        ArchiveFormatDescription::refuse(ArchiveDescribeRefusal::TooLarge {
+        ArchiveFormatDescription::refuse(ArchiveDescribeError::TooLarge {
           size,
           maximum: policy.maximum_describe_size,
         })
@@ -91,7 +91,7 @@ impl ArchiveFileDescription {
 
     match ArchiveChunksDescription::of_entry(entry) {
       Some(description) => description.into(),
-      None => ArchiveFormatDescription::refuse(ArchiveDescribeRefusal::NoDescriber {
+      None => ArchiveFormatDescription::refuse(ArchiveDescribeError::NoDescriber {
         extension: XrayExtensionOf::of(name).as_str().unwrap_or_default().to_owned(),
       }),
     }
@@ -99,7 +99,7 @@ impl ArchiveFileDescription {
 
   /// The refusal of a container walk over an entry past the ceiling a whole walk answers to.
   fn refuse_chunk_tree(size: u64, policy: &ArchiveReadPolicy) -> ArchiveFormatDescription {
-    ArchiveFormatDescription::refuse(ArchiveDescribeRefusal::TooLarge {
+    ArchiveFormatDescription::refuse(ArchiveDescribeError::TooLarge {
       size,
       maximum: policy.maximum_chunk_tree_size,
     })

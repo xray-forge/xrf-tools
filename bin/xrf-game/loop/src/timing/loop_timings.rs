@@ -20,7 +20,7 @@ pub struct LoopTimings {
 }
 
 impl LoopTimings {
-  /// Whole tick work from commands to witness, excluding sleep.
+  /// Whole tick work from commands to observer, excluding sleep.
   pub const TICK: &'static str = "tick";
 
   /// State step within the tick, including command application.

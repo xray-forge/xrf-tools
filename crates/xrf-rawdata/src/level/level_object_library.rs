@@ -9,7 +9,7 @@ use xrf_job::JobHandle;
 use xrf_utils::format_path;
 
 use crate::level::level_object_library_entry::LevelObjectLibraryEntry;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// The `.object` files under a decompile's object library roots, listed once for every step, and each one that could
 /// not be read, with why.
@@ -85,12 +85,12 @@ impl LevelObjectLibrary {
     Self::record(&mut self.unread, path, cause);
   }
 
-  /// What was not read, as the decompile's refusals: each file, and why nothing in the scene can come from it.
-  pub fn get_refusals(&self) -> Vec<LevelSceneRefusal> {
+  /// What was not read, as the decompile's findings: each file, and why nothing in the scene can come from it.
+  pub fn list_findings(&self) -> Vec<LevelSceneFinding> {
     self
       .unread
       .iter()
-      .map(|(path, cause)| LevelSceneRefusal {
+      .map(|(path, cause)| LevelSceneFinding {
         file: format_path(path).to_string(),
         object: path
           .file_name()

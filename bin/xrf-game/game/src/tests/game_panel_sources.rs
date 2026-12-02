@@ -7,7 +7,7 @@ use xrf_game_developer::{DeveloperAlifePanel, DeveloperGraphicsPanel, DeveloperP
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_panel_sources::GamePanelSources;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -44,7 +44,7 @@ impl GamePanelSource for JournalSource {
     self.view.as_mut()
   }
 
-  fn fill(&mut self, _: &GamePanelLent<'_>) {
+  fn fill(&mut self, _: &GamePanelContext<'_>) {
     self.write("fill");
   }
 

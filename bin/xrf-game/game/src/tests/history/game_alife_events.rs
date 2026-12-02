@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_developer::{DeveloperAlife, DeveloperAlifeAsk, DeveloperTable, DeveloperTableColumn};
+use xrf_game_developer::{DeveloperAlife, DeveloperAlifeRequest, DeveloperTable, DeveloperTableColumn};
 use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_mcp::GameReadSubject;
 use xrf_game_objects::ObjectId;
@@ -16,7 +16,7 @@ use crate::control::game_control_read::GameControlRead;
 use crate::control::game_read_reply::GameReadReply;
 use crate::developer::game_alife_panel::GameAlifePanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::read::events::game_alife_event_kind_reading::GameAlifeEventKindReading;
 use crate::read::events::game_alife_event_reading::GameAlifeEventReading;
@@ -74,7 +74,7 @@ fn read_events(
 
   match GameControlRead::default().read(
     GameReadSubject::Events { after_tick, rows },
-    &GamePanelLent {
+    &GamePanelContext {
       alife_history: history,
       ..create_lent(&store, &frame_times)
     },
@@ -196,7 +196,7 @@ fn fill(panel: &mut GameAlifePanel, history: Option<&GameAlifeHistory>) {
   let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
-  panel.fill(&GamePanelLent {
+  panel.fill(&GamePanelContext {
     alife_history: history,
     ..create_lent(&store, &frame_times)
   });
@@ -222,8 +222,8 @@ fn fills_the_panels_events_the_newest_first_a_row_clicked_inspecting_its_object(
     ]
   );
 
-  alife.ask(DeveloperAlifeAsk::Event(1));
-  alife.ask(DeveloperAlifeAsk::Event(9));
+  alife.ask(DeveloperAlifeRequest::Event(1));
+  alife.ask(DeveloperAlifeRequest::Event(9));
 
   assert_eq!(
     panel.take_asks(),
@@ -262,7 +262,7 @@ fn reads_the_history_and_the_hooks_sending_a_recorded_session_nothing() {
       ..state()
     },
     LoopSession {
-      witness: Some(Box::new(CommandCount(Arc::clone(&seen)))),
+      observer: Some(Box::new(CommandCount(Arc::clone(&seen)))),
       ..LoopSession::default()
     },
   );
@@ -277,11 +277,15 @@ fn reads_the_history_and_the_hooks_sending_a_recorded_session_nothing() {
 
   read_events(Some(&history()), Some(0), None).expect("an events reading");
 
-  let tick: u64 = game.get_feed().get_latest().map_or(0, |latest| latest.tick);
+  let tick: u64 = game.get_snapshots().get_latest().map_or(0, |latest| latest.tick);
   let deadline: Instant = Instant::now() + Duration::from_secs(5);
 
   // A few ticks on, so a command sent by any of it would have been taken.
-  while game.get_feed().get_latest().is_none_or(|latest| latest.tick < tick + 3) {
+  while game
+    .get_snapshots()
+    .get_latest()
+    .is_none_or(|latest| latest.tick < tick + 3)
+  {
     assert!(Instant::now() < deadline, "the loop stopped ticking");
     std::thread::sleep(Duration::from_millis(5));
   }

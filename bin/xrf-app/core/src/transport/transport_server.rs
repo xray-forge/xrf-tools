@@ -16,7 +16,7 @@ use tauri::{App, AppHandle, Manager};
 use tokio::net::{TcpListener, TcpStream};
 
 use crate::transport::{
-  TransportAnswer, TransportEndpoint, TransportOrigins, TransportRefusal, TransportRoute, TransportRoutes,
+  TransportEndpoint, TransportError, TransportOrigins, TransportResponse, TransportRoute, TransportRoutes,
   TransportToken,
 };
 
@@ -151,7 +151,7 @@ impl<C: Clone + Send + Sync + 'static> TransportServer<C> {
       .cloned();
 
     let Some(origin) = origin else {
-      return Self::refuse(&TransportRefusal::Forbidden);
+      return Self::refuse(&TransportError::Forbidden);
     };
 
     let mut response: Response<Full<Bytes>> = if request.method() == Method::OPTIONS {
@@ -170,29 +170,29 @@ impl<C: Clone + Send + Sync + 'static> TransportServer<C> {
     response
   }
 
-  async fn dispatch(self: &Arc<Self>, request: Request<Incoming>) -> Result<Response<Full<Bytes>>, TransportRefusal> {
+  async fn dispatch(self: &Arc<Self>, request: Request<Incoming>) -> Result<Response<Full<Bytes>>, TransportError> {
     if !self.token.is_authorizing(request.headers().get(header::AUTHORIZATION)) {
-      return Err(TransportRefusal::Unauthorized);
+      return Err(TransportError::Unauthorized);
     }
 
     if request.method() != Method::POST {
-      return Err(TransportRefusal::MethodNotAllowed);
+      return Err(TransportError::MethodNotAllowed);
     }
 
     let path: &str = request.uri().path();
 
-    let route: &TransportRoute<C> = self.routes.get(path).ok_or(TransportRefusal::NotFound)?;
+    let route: &TransportRoute<C> = self.routes.get(path).ok_or(TransportError::NotFound)?;
     let body: Bytes = Self::read_body(request, Self::MAXIMUM_BODY_SIZE).await?;
 
     route.call(self.context.clone(), body).await.map(Self::deliver)
   }
 
-  async fn read_body(request: Request<Incoming>, limit: usize) -> Result<Bytes, TransportRefusal> {
+  async fn read_body(request: Request<Incoming>, limit: usize) -> Result<Bytes, TransportError> {
     Ok(
       Limited::new(request.into_body(), limit)
         .collect()
         .await
-        .map_err(|error| TransportRefusal::BadRequest(format!("The request body could not be read: {error}")))?
+        .map_err(|error| TransportError::BadRequest(format!("The request body could not be read: {error}")))?
         .to_bytes(),
     )
   }
@@ -227,7 +227,7 @@ impl<C: Clone + Send + Sync + 'static> TransportServer<C> {
     response
   }
 
-  fn deliver(answer: TransportAnswer) -> Response<Full<Bytes>> {
+  fn deliver(answer: TransportResponse) -> Response<Full<Bytes>> {
     Self::respond(
       StatusCode::OK,
       Full::new(answer.bytes),
@@ -236,7 +236,7 @@ impl<C: Clone + Send + Sync + 'static> TransportServer<C> {
   }
 
   /// A refusal, its message as the JSON string an IPC command rejects with.
-  fn refuse(refusal: &TransportRefusal) -> Response<Full<Bytes>> {
+  fn refuse(refusal: &TransportError) -> Response<Full<Bytes>> {
     Self::respond(
       refusal.get_status(),
       Full::new(Bytes::from(Self::encode_refusal(refusal))),
@@ -244,7 +244,7 @@ impl<C: Clone + Send + Sync + 'static> TransportServer<C> {
     )
   }
 
-  fn encode_refusal(refusal: &TransportRefusal) -> Vec<u8> {
+  fn encode_refusal(refusal: &TransportError) -> Vec<u8> {
     serde_json::to_vec(&refusal.get_message()).unwrap_or_default()
   }
 

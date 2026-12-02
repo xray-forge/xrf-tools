@@ -102,7 +102,7 @@ impl LevelBuildBreakables {
     let mut export: LevelBuildBreakableExport = LevelBuildBreakableExport {
       parts: Vec::new(),
       entities: Vec::new(),
-      refused: Vec::new(),
+      findings: Vec::new(),
     };
 
     let groups: LevelBuildPartGroups = self.parts.group();
@@ -115,7 +115,7 @@ impl LevelBuildBreakables {
           export.parts.push(self.build_part(path, part, &prepared)?);
           export.entities.push(Self::get_entity(&name, &prepared.frame));
         }
-        Err(reason) => export.refused.push((name, reason)),
+        Err(reason) => export.findings.push((name, reason)),
       }
     }
 

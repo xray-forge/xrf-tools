@@ -15,17 +15,17 @@ use xrf_logging::{LogEntry, LogTail, LogTaken};
 use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
-use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_shown::GameConsoleShown;
+use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::developer::game_bar::GameBar;
-use crate::developer::game_bar_lent::GameBarLent;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_bar_context::GameBarContext;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_sources::GamePanelSources;
 use crate::developer::game_readout_lines::GameReadoutLines;
-use crate::draw::game_draw_lent::GameDrawLent;
+use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_drawing::GameDrawing;
 use crate::input::game_binding_press::GameBindingPress;
-use crate::layer::game_input_fate::GameInputFate;
+use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::memory::game_process_memory::GameProcessMemory;
@@ -155,12 +155,12 @@ impl GameDeveloper {
     GameScreenshotKind::of_key(press, is_drawer_open, context.panels.is_tools())
   }
 
-  /// Returns the input fate for an input-hold change from `was` to `is`.
-  fn find_fate(was: bool, is: bool) -> GameInputFate {
+  /// Returns the input reply for an input-hold change from `was` to `is`.
+  fn find_reply(was: bool, is: bool) -> GameInputReply {
     match (was, is) {
-      (false, true) => GameInputFate::Seized,
-      (true, false) => GameInputFate::Yielded,
-      _ => GameInputFate::Kept,
+      (false, true) => GameInputReply::Captured,
+      (true, false) => GameInputReply::Released,
+      _ => GameInputReply::Handled,
     }
   }
 
@@ -190,17 +190,20 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
   /// Handles `event`: the screenshot key while the drawer is shut, the console, tools and pause keys always, and all
   /// input while the drawer or tools mode is on, seizing or releasing input as they open or close. Screenshot, tools,
   /// Escape and pause keys run `screenshot`, `tools` and `pause` lines, so each has one home.
-  fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputFate {
+  fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputReply {
     let was_holding: bool = self.layer.is_holding();
 
     if let Some(kind) = Self::find_screenshot(event, context, self.layer.is_open()) {
-      context.run_console(&GameScreenshotCommands::create_line(kind), GameConsoleAsker::Screenshot);
+      context.run_console(
+        &GameScreenshotCommands::create_line(kind),
+        GameConsoleSource::Screenshot,
+      );
 
-      return GameInputFate::Kept;
+      return GameInputReply::Handled;
     }
 
     if !self.layer.take(event, Self::read_view(context.window)) {
-      return GameInputFate::Passed;
+      return GameInputReply::Unhandled;
     }
 
     // The drawer turns only on an event the layer took; the context mirrors it for whoever reads where the game stands.
@@ -215,33 +218,33 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     }
 
     if let Some(is_tools) = self.layer.take_tools_asked() {
-      context.run_console(&GamePanelCommands::create_tools_line(is_tools), GameConsoleAsker::Key);
+      context.run_console(&GamePanelCommands::create_tools_line(is_tools), GameConsoleSource::Key);
     }
 
     // As Escape's fallthrough, only where a game runs: there is nothing to pause before.
     if self.layer.take_pause_asked() && context.flow.get_running().is_some() {
-      context.run_console(&GamePaceCommands::create_pause_line(None), GameConsoleAsker::Key);
+      context.run_console(&GamePaceCommands::create_pause_line(None), GameConsoleSource::Key);
     }
 
     self.layer.set_tools(context.panels.is_tools());
 
-    Self::find_fate(was_holding, self.layer.is_holding())
+    Self::find_reply(was_holding, self.layer.is_holding())
   }
 
   /// Follows tools mode changed by a console line, seizing or releasing input.
-  fn settle_input(&mut self, context: &mut GameLayerContext<'_>) -> GameInputFate {
+  fn settle_input(&mut self, context: &mut GameLayerContext<'_>) -> GameInputReply {
     let was_holding: bool = self.layer.is_holding();
 
     if self.layer.is_tools() == context.panels.is_tools() {
-      return GameInputFate::Passed;
+      return GameInputReply::Unhandled;
     }
 
     self.layer.set_tools(context.panels.is_tools());
     self.is_changed = true;
 
-    match Self::find_fate(was_holding, self.layer.is_holding()) {
-      GameInputFate::Kept => GameInputFate::Passed,
-      fate => fate,
+    match Self::find_reply(was_holding, self.layer.is_holding()) {
+      GameInputReply::Handled => GameInputReply::Unhandled,
+      reply => reply,
     }
   }
 
@@ -249,7 +252,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
   fn update(&mut self, context: &mut GameLayerContext<'_>) -> XrfResult<()> {
     // The drawer shows each line's answer as the context readies it, in the order entered.
     for line in self.layer.get_console_mut().take_entered() {
-      context.run_console(&line, GameConsoleAsker::Drawer);
+      context.run_console(&line, GameConsoleSource::Drawer);
     }
 
     if let Some(line) = self.layer.get_console_mut().take_completing() {
@@ -316,14 +319,14 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     // which the readout shows too. A click on the view the last build saw is lent once, to a panel that picks while
     // open, else let go.
     let open: &BTreeSet<DeveloperPanelKind> = &status.tools.panels;
-    let lent: GamePanelLent<'_> = GamePanelLent {
+    let panel_context: GamePanelContext<'_> = GamePanelContext {
       click: self.layer.take_view_click(),
       pace: status.get_sim_state().cloned(),
-      ..GamePanelLent::of(context, now)
+      ..GamePanelContext::of(context, now)
     };
     let mut lines: Vec<String> = DeveloperReadout::get_lines(
-      lent.frame_report.as_deref(),
-      lent
+      panel_context.frame_report.as_deref(),
+      panel_context
         .process_memory
         .map(DeveloperProcessMemory::from)
         .unwrap_or_default(),
@@ -332,30 +335,30 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     lines.extend(GameReadoutLines::create_frame_lines(&status));
     // What the loop's ticks cost, under the game's own lines, read from what the loop publishes beside its pace.
     lines.extend(
-      lent
+      panel_context
         .game_loop
         .map(|game_loop| GameTickTimes::read(game_loop).create_readout_line()),
     );
     // What the main thread's work costs, under the loop's, kept on this thread; shown while the level opens too.
-    lines.push(lent.main_times.create_readout_line());
+    lines.push(panel_context.main_times.create_readout_line());
 
     let camera: Vec<String> = GameReadoutLines::create_camera_lines(&status);
 
     // Each open panel filled, never waiting, and lent to the build; each shut one let go of.
     {
       xrf_profiler::scope!("developer panels");
-      self.sources.fill(open, &lent);
+      self.sources.fill(open, &panel_context);
     }
 
     // What the tools draw into the view, what the panels outline and the actor's marker among it, sent only as it
     // changes.
     self.drawing.update(
       context.view,
-      &GameDrawLent {
+      &GameDrawContext {
         kinds: &status.view.drawn,
         debug_view: status.view.debug_view,
         outline: self.sources.find_outline(),
-        game_loop: lent.game_loop,
+        game_loop: panel_context.game_loop,
         latest: status.get_latest(),
         looks: context.flow.get_running().map(GameRunning::get_looks),
         is_actor_followed: status.view.followed == GameFollowed::Actor,
@@ -366,7 +369,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
 
     // The bar is filled only while tools mode shows it.
     if self.layer.is_tools() {
-      self.bar.fill(&GameBarLent {
+      self.bar.fill(&GameBarContext {
         open,
         drawn: &status.view.drawn,
         debug_view: status.view.debug_view,

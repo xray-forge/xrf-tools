@@ -203,27 +203,27 @@ impl DecompileCommand {
          collision faces no render triangle draws",
         geometry.objects,
         report.objects_root,
-        geometry.census.faces,
-        geometry.census.static_triangles,
-        geometry.census.two_sided_faces,
-        geometry.census.repeated_triangles,
-        geometry.census.tree_placements,
-        geometry.census.library_tree_models + geometry.census.tree_models,
-        geometry.census.library_tree_models,
-        geometry.census.tree_impostors,
+        geometry.stats.faces,
+        geometry.stats.static_triangles,
+        geometry.stats.two_sided_faces,
+        geometry.stats.repeated_triangles,
+        geometry.stats.tree_placements,
+        geometry.stats.library_tree_models + geometry.stats.tree_models,
+        geometry.stats.library_tree_models,
+        geometry.stats.tree_impostors,
         report.textures_root,
-        geometry.census.collision_only_faces
+        geometry.stats.collision_only_faces
       );
 
-      if geometry.census.instances + geometry.census.library_tree_models > 0 {
+      if geometry.stats.instances + geometry.stats.library_tree_models > 0 {
         xrf_output::info!(
           output,
           "Library objects: {} placements of {} objects found in the static geometry, taking {} of its triangles; {} \
            tree models found to be library trees; each copied beside the objects, as the sidecar records",
-          geometry.census.instances,
-          geometry.census.instance_objects,
-          geometry.census.instance_triangles,
-          geometry.census.library_tree_models
+          geometry.stats.instances,
+          geometry.stats.instance_objects,
+          geometry.stats.instance_triangles,
+          geometry.stats.library_tree_models
         );
       }
     }
@@ -239,12 +239,12 @@ impl DecompileCommand {
       );
     }
 
-    if !report.refused.is_empty() {
+    if !report.findings.is_empty() {
       xrf_output::warning!(
         output,
         "Refused {} things the scene cannot hold as read, each named in the sidecar with its reason: what the scene \
          left out, or kept another way",
-        report.refused.len()
+        report.findings.len()
       );
     }
 

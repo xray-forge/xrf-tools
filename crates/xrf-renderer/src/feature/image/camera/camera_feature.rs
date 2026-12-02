@@ -1,5 +1,5 @@
 use xrf_renderer_core::{
-  GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, PipelineAsk, UniformBinding,
+  GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, LazyPipeline, UniformBinding,
 };
 
 use crate::camera::camera_view::CameraView;
@@ -25,7 +25,7 @@ pub(crate) struct CameraFeature {
   /// What the camera draws this frame with, none where it draws nothing.
   frame: Option<CameraFrame>,
   /// The stages' pipelines, asked for once it draws, made ahead as the renderer starts (`ImagePasses::new`).
-  pipelines: PipelineAsk<[wgpu::RenderPipeline; CameraEffectsStage::COUNT]>,
+  pipelines: LazyPipeline<[wgpu::RenderPipeline; CameraEffectsStage::COUNT]>,
 }
 
 impl CameraFeature {

@@ -9,10 +9,10 @@ use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer::RenderSceneId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundMusicReport, WorldSoundReport};
 
+use crate::console::context::game_console_game::GameConsoleGame;
+use crate::console::context::game_console_music::GameConsoleMusic;
+use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console::GameConsole;
-use crate::console::lent::game_console_game::GameConsoleGame;
-use crate::console::lent::game_console_music::GameConsoleMusic;
-use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -213,7 +213,7 @@ fn plays_a_track_while_a_replay_lets_live_commands_go_and_sends_the_loop_nothing
   let view: MusicView = MusicView::playing();
   let mut played: Played = Played::new(Some(LoopSession {
     replay: Some(log),
-    witness: Some(Box::new(CommandCount(Arc::clone(&seen)))),
+    observer: Some(Box::new(CommandCount(Arc::clone(&seen)))),
     ..LoopSession::default()
   }));
 
@@ -224,7 +224,7 @@ fn plays_a_track_while_a_replay_lets_live_commands_go_and_sends_the_loop_nothing
   assert!(!played.run(&view, "set_music music\\zaton_2").is_failed);
   assert!(!played.run(&view, "set_music auto").is_failed);
 
-  // Some ticks pass, each seen by the witness a recording writes through.
+  // Some ticks pass, each seen by the observer a recording writes through.
   let game: &GameLoop<GameState> = played.game.as_ref().expect("a game runs");
   let from: u64 = game
     .snapshot(|stepper| stepper.get_time().tick)

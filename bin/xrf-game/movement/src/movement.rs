@@ -131,7 +131,7 @@ impl StateDigest for Movement {
 impl LoopSystem for Movement {
   type Command = MovementCommand;
   /// Every movement command is taken.
-  type Refusal = Infallible;
+  type Error = Infallible;
   type Context<'a> = MovementContext<'a>;
 
   fn apply(&mut self, command: MovementCommand) -> LoopOutcome<Infallible> {

@@ -227,7 +227,7 @@ fn publishes_what_its_ticks_cost_beside_its_pace() {
   )
   .expect("the thread starts");
   let names: Vec<&str> = game
-    .get_feed()
+    .get_snapshots()
     .get_timings()
     .spans
     .iter()
@@ -239,12 +239,12 @@ fn publishes_what_its_ticks_cost_beside_its_pace() {
   // A second of ticks at the default rate ends the first window.
   let deadline: Instant = Instant::now() + WAIT;
 
-  while game.get_feed().get_timings().window.is_none() {
+  while game.get_snapshots().get_timings().window.is_none() {
     assert!(Instant::now() < deadline, "no window ended");
     std::thread::sleep(Duration::from_millis(20));
   }
 
-  let timings: LoopTimings = game.get_feed().get_timings();
+  let timings: LoopTimings = game.get_snapshots().get_timings();
   let tick: LoopTiming = find(&timings, "tick");
   let counter: LoopTiming = find(&timings, "counter");
 

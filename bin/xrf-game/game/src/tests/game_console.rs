@@ -9,7 +9,7 @@ use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_console::{ConsoleAnswer, ConsoleChoice, ConsoleCompletion, ConsoleReply};
 use xrf_game_developer::{DeveloperPanelKind, DeveloperToast, DeveloperWeatherPanel};
 use xrf_game_loop::{
-  GameLoop, LoopClock, LoopCommandLog, LoopPace, LoopPauseReason, LoopSession, LoopStepper, LoopWitness,
+  GameLoop, LoopClock, LoopCommandLog, LoopObserver, LoopPace, LoopPauseReason, LoopSession, LoopStepper,
 };
 use xrf_game_movement::{MovementCamera, MovementCommand, MovementMode};
 use xrf_game_objects::ObjectId;
@@ -28,18 +28,18 @@ use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::commands::game_time_commands::GameTimeCommands;
 use crate::console::commands::game_weather_commands::GameWeatherCommands;
-use crate::console::flight::game_console_asker::GameConsoleAsker;
+use crate::console::context::game_console_game::GameConsoleGame;
+use crate::console::context::game_console_music::GameConsoleMusic;
+use crate::console::context::game_console_play::GameConsolePlay;
+use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::flight::game_console_flights::GameConsoleFlights;
+use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::console::flight::game_console_shown::GameConsoleShown;
-use crate::console::flight::game_console_ticket::GameConsoleTicket;
+use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_switch::GameConsoleSwitch;
-use crate::console::lent::game_console_game::GameConsoleGame;
-use crate::console::lent::game_console_music::GameConsoleMusic;
-use crate::console::lent::game_console_play::GameConsolePlay;
-use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
@@ -554,7 +554,7 @@ fn answers_a_read_while_the_loop_is_paused() {
 fn says_no_answer_came_once_the_loop_stopped_before_reading() {
   let mut played: Played = Played::running(LoopSession::default());
   let game: GameLoop<GameState> = played.game.take().expect("a game runs");
-  let lent: GameConsoleGame<'_> = GameConsoleGame {
+  let running: GameConsoleGame<'_> = GameConsoleGame {
     game_loop: &game,
     alife_history: &played.alife_history,
     weather: GameConsoleWeather {
@@ -572,7 +572,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
       window_input: &mut played.window_input,
       main_times: &played.main_times,
     },
-    Some(lent),
+    Some(running),
     "status",
   );
 
@@ -769,13 +769,13 @@ fn answers_a_line_the_game_never_answers_at_its_deadline_and_shows_the_lines_aft
   flights.begin(
     "status",
     ConsoleReply::later(stuck_reply, |_| ConsoleAnswer::default()),
-    GameConsoleAsker::Agent,
+    GameConsoleSource::Agent,
     now,
   );
   flights.begin(
     "panel",
     ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("Panels: none open")])),
-    GameConsoleAsker::Drawer,
+    GameConsoleSource::Drawer,
     now,
   );
   flights.settle(now + GameConsoleFlights::ANSWER_DEADLINE - Duration::from_millis(1));
@@ -794,18 +794,18 @@ fn answers_a_line_the_game_never_answers_at_its_deadline_and_shows_the_lines_aft
     vec![
       GameConsoleShown {
         text: String::from("status"),
-        asker: GameConsoleAsker::Agent,
+        source: GameConsoleSource::Agent,
         answer: late.clone(),
       },
       GameConsoleShown {
         text: String::from("panel"),
-        asker: GameConsoleAsker::Drawer,
+        source: GameConsoleSource::Drawer,
         answer: ConsoleAnswer::succeed(vec![String::from("Panels: none open")]),
       },
     ]
   );
   // An agent hears the same, short of the bridge's own wait.
-  assert_eq!(flights.take_answer(GameConsoleTicket(0)), Some(late));
+  assert_eq!(flights.take_answer(GameConsoleRequestId(0)), Some(late));
 }
 
 #[test]
@@ -874,13 +874,13 @@ fn switches_tools_mode_on_and_off_whether_a_game_runs_or_not() {
 #[test]
 fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
   let now: Instant = Instant::now();
-  let shown = |asker: GameConsoleAsker, answer: ConsoleAnswer| GameConsoleShown {
+  let shown = |source: GameConsoleSource, answer: ConsoleAnswer| GameConsoleShown {
     text: String::from("render.texture_lod 9"),
-    asker,
+    source,
     answer,
   };
   let refused: GameConsoleShown = shown(
-    GameConsoleAsker::Tools,
+    GameConsoleSource::Tools,
     ConsoleAnswer::fail("render.texture_lod left as it is: at most 4"),
   );
 
@@ -893,7 +893,7 @@ fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
     })
   );
   assert_eq!(
-    shown(GameConsoleAsker::Tools, ConsoleAnswer::succeed(Vec::new()))
+    shown(GameConsoleSource::Tools, ConsoleAnswer::succeed(Vec::new()))
       .create_toast(now)
       .map(|toast| toast.line),
     Some(String::from("render.texture_lod 9")),
@@ -901,7 +901,7 @@ fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
   );
   assert_eq!(
     shown(
-      GameConsoleAsker::Key,
+      GameConsoleSource::Key,
       ConsoleAnswer::succeed(vec![String::from("tools on")])
     )
     .create_toast(now),
@@ -909,14 +909,14 @@ fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
     "the tools' key's own line: the bar showing or going says it"
   );
   assert!(
-    shown(GameConsoleAsker::Key, ConsoleAnswer::fail("no"))
+    shown(GameConsoleSource::Key, ConsoleAnswer::fail("no"))
       .create_toast(now)
       .is_some_and(|toast| toast.is_failed),
     "unless it failed"
   );
   assert_eq!(
     shown(
-      GameConsoleAsker::Screenshot,
+      GameConsoleSource::Screenshot,
       ConsoleAnswer::succeed(screenshot_saved(GameScreenshotKind::Clean).describe())
     )
     .create_toast(now)
@@ -925,11 +925,11 @@ fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
     "the screenshot key's saved picture shows nowhere else"
   );
   assert_eq!(
-    shown(GameConsoleAsker::Drawer, ConsoleAnswer::fail("no")).create_toast(now),
+    shown(GameConsoleSource::Drawer, ConsoleAnswer::fail("no")).create_toast(now),
     None
   );
   assert_eq!(
-    shown(GameConsoleAsker::Agent, ConsoleAnswer::fail("no")).create_toast(now),
+    shown(GameConsoleSource::Agent, ConsoleAnswer::fail("no")).create_toast(now),
     None
   );
 }
@@ -1053,7 +1053,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   let deadline: Instant = Instant::now() + WAIT;
   let game: &GameLoop<GameState> = played.game.as_ref().expect("a game runs");
 
-  while game.get_feed().get_timings().window.is_none() {
+  while game.get_snapshots().get_timings().window.is_none() {
     assert!(Instant::now() < deadline, "no second of ticks ended");
     std::thread::sleep(Duration::from_millis(20));
   }
@@ -1120,7 +1120,7 @@ fn answers_the_main_threads_times_at_once_with_no_game_and_with_one() {
 fn reads_the_threads_times_sending_a_recorded_session_nothing() {
   let seen: Arc<AtomicUsize> = Arc::default();
   let mut played: Played = Played::running(LoopSession {
-    witness: Some(Box::new(CommandCount(Arc::clone(&seen)))),
+    observer: Some(Box::new(CommandCount(Arc::clone(&seen)))),
     ..LoopSession::default()
   });
   let tick: u64 = played.read_tick();
@@ -1132,7 +1132,7 @@ fn reads_the_threads_times_sending_a_recorded_session_nothing() {
 
   let deadline: Instant = Instant::now() + WAIT;
 
-  // Some ticks pass, each seen by the witness a recording writes through.
+  // Some ticks pass, each seen by the observer a recording writes through.
   while played.read_tick() < tick + 5 {
     assert!(Instant::now() < deadline, "the loop never stepped");
     std::thread::sleep(Duration::from_millis(5));
@@ -1274,20 +1274,20 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
   flights.begin(
     "slow",
     ConsoleReply::later(slow_reply, describe),
-    GameConsoleAsker::Drawer,
+    GameConsoleSource::Drawer,
     now,
   );
 
-  let quick: GameConsoleTicket = flights.begin(
+  let quick: GameConsoleRequestId = flights.begin(
     "quick",
     ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("at once")])),
-    GameConsoleAsker::Agent,
+    GameConsoleSource::Agent,
     now,
   );
-  let later: GameConsoleTicket = flights.begin(
+  let later: GameConsoleRequestId = flights.begin(
     "agent",
     ConsoleReply::later(agent_reply, describe),
-    GameConsoleAsker::Agent,
+    GameConsoleSource::Agent,
     now,
   );
 
@@ -1312,9 +1312,9 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
   drop(slow);
   flights.settle(now);
 
-  let shown = |text: &str, asker: GameConsoleAsker, answer: ConsoleAnswer| GameConsoleShown {
+  let shown = |text: &str, source: GameConsoleSource, answer: ConsoleAnswer| GameConsoleShown {
     text: String::from(text),
-    asker,
+    source,
     answer,
   };
 
@@ -1323,17 +1323,17 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
     vec![
       shown(
         "slow",
-        GameConsoleAsker::Drawer,
+        GameConsoleSource::Drawer,
         ConsoleAnswer::fail(ConsoleReply::LOST)
       ),
       shown(
         "quick",
-        GameConsoleAsker::Agent,
+        GameConsoleSource::Agent,
         ConsoleAnswer::succeed(vec![String::from("at once")])
       ),
       shown(
         "agent",
-        GameConsoleAsker::Agent,
+        GameConsoleSource::Agent,
         ConsoleAnswer::succeed(vec![String::from("9 came")])
       ),
     ]
@@ -1391,13 +1391,13 @@ fn logs_each_line_run_once_with_who_ran_it_and_not_its_answer() {
   let answer = || ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("an answer kept unlogged")]));
   let now: Instant = Instant::now();
 
-  flights.begin("pause on 4f1c", answer(), GameConsoleAsker::Key, now);
-  flights.begin("step 7 4f1c", answer(), GameConsoleAsker::Agent, now);
-  flights.begin("tools on 4f1c", answer(), GameConsoleAsker::Tools, now);
+  flights.begin("pause on 4f1c", answer(), GameConsoleSource::Key, now);
+  flights.begin("step 7 4f1c", answer(), GameConsoleSource::Agent, now);
+  flights.begin("tools on 4f1c", answer(), GameConsoleSource::Tools, now);
   flights.begin(
     &format!("panel {} 4f1c", "x".repeat(2_000)),
     answer(),
-    GameConsoleAsker::Drawer,
+    GameConsoleSource::Drawer,
     now,
   );
 
@@ -1426,7 +1426,7 @@ fn logs_each_line_run_once_with_who_ran_it_and_not_its_answer() {
 
 /// Returns the published pace of the running loop.
 fn read_pace(played: &Played) -> LoopPace {
-  played.game.as_ref().expect("a game runs").get_feed().get_pace()
+  played.game.as_ref().expect("a game runs").get_snapshots().get_pace()
 }
 
 /// Waits until the running loop stands still and returns its tick.
@@ -1752,7 +1752,7 @@ fn wait_frame(played: &Played) {
     .game
     .as_ref()
     .expect("a game runs")
-    .get_feed()
+    .get_snapshots()
     .get_latest()
     .is_none()
   {
@@ -1801,23 +1801,23 @@ fn free_camera_switches_the_flight_from_where_the_actor_view_stands() {
 }
 
 /// Counter of commands taken per tick, as a recording writes them.
-struct CountingWitness {
+struct CountingObserver {
   taken: Arc<AtomicUsize>,
 }
 
-impl LoopWitness<GameState> for CountingWitness {
-  fn see_commands(&mut self, _: u64, commands: &[GameCommand]) {
+impl LoopObserver<GameState> for CountingObserver {
+  fn on_commands(&mut self, _: u64, commands: &[GameCommand]) {
     self.taken.fetch_add(commands.len(), Ordering::SeqCst);
   }
 
-  fn see_step(&mut self, _: &LoopStepper<GameState>) {}
+  fn on_step(&mut self, _: &LoopStepper<GameState>) {}
 }
 
 #[test]
 fn free_camera_flies_while_paused_sending_the_loop_nothing() {
   let taken: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
   let mut played: Played = Played::running(LoopSession {
-    witness: Some(Box::new(CountingWitness {
+    observer: Some(Box::new(CountingObserver {
       taken: Arc::clone(&taken),
     })),
     ..LoopSession::default()
@@ -1890,7 +1890,7 @@ fn window_input_shows_alone_and_switches_on_and_off_whether_a_game_runs_or_not()
 fn window_input_switches_while_paused_and_during_a_replay_sending_the_loop_nothing() {
   let taken: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
   let mut played: Played = Played::running(LoopSession {
-    witness: Some(Box::new(CountingWitness {
+    observer: Some(Box::new(CountingObserver {
       taken: Arc::clone(&taken),
     })),
     ..LoopSession::default()
@@ -2009,7 +2009,7 @@ fn screenshot_while_the_level_opens_says_no_game_runs() {
 fn a_screenshot_sends_the_loop_nothing_running_paused_or_replaying() {
   let taken: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
   let mut played: Played = Played::running(LoopSession {
-    witness: Some(Box::new(CountingWitness {
+    observer: Some(Box::new(CountingObserver {
       taken: Arc::clone(&taken),
     })),
     ..LoopSession::default()

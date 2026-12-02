@@ -20,16 +20,16 @@ use crate::contract::weather::world_weather_control::WorldWeatherControl;
 use crate::contract::weather::world_weather_play::WorldWeatherPlay;
 use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
 use crate::contract::world_toggles::WorldToggles;
-use crate::host::object::world_object_feed::WorldObjectFeed;
+use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_sound_cues::WorldSoundCues;
 use crate::host::world_event_sink::WorldEventSink;
 use crate::host::world_level_source::WorldLevelSource;
-use crate::host::world_view_feed::WorldViewFeed;
-use crate::level::level_drive::LevelDrive;
+use crate::host::world_view_provider::WorldViewProvider;
+use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::world_level::WorldLevel;
 use crate::sound::level::heard_room::HeardRoom;
 use crate::sound::level::heard_room_candidate::HeardRoomCandidate;
-use crate::sound::level::sound_drive::SoundDrive;
+use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::weather::viewport_weather::ViewportWeather;
 use crate::world_scene::WorldScene;
 use crate::world_viewport::WorldViewport;
@@ -151,22 +151,22 @@ impl World {
     }
   }
 
-  /// Hands a viewport's camera, and its weather clock when the host runs the day, to the host's feed, read each frame
-  /// from the next. [`Self::set_camera`] takes it back. Host-only channel, not part of the page contract.
-  pub fn set_view_feed(&mut self, viewport: RenderViewportId, feed: Arc<dyn WorldViewFeed>) {
+  /// Hands a viewport's camera, and its weather clock when the host runs the day, to the host's provider, read each
+  /// frame from the next. [`Self::set_camera`] takes it back. Host-only channel, not part of the page contract.
+  pub fn set_view_provider(&mut self, viewport: RenderViewportId, provider: Arc<dyn WorldViewProvider>) {
     if let Some(world) = self.viewports.get_mut(&viewport) {
-      world.camera.feed(feed);
+      world.camera.set_provider(provider);
     }
   }
 
-  /// Places the objects of a viewport's scene from the host's feed from the next frame, replacing the level's spawn for
-  /// every viewport showing it. The scene keeps the feed across reopens and renderer restarts; viewports without a
-  /// level are ignored. Host-only channel, not part of the page contract.
-  pub fn set_object_feed(&mut self, viewport: RenderViewportId, feed: Arc<dyn WorldObjectFeed>) {
+  /// Places the objects of a viewport's scene from the host's provider from the next frame, replacing the level's spawn
+  /// for every viewport showing it. The scene keeps the provider across reopens and renderer restarts; viewports
+  /// without a level are ignored. Host-only channel, not part of the page contract.
+  pub fn set_object_provider(&mut self, viewport: RenderViewportId, provider: Arc<dyn WorldObjectProvider>) {
     let scene: Option<RenderSceneId> = self.viewports.get(&viewport).and_then(|world| world.scene);
 
     if let Some(scene) = scene.and_then(|id| self.scenes.get_mut(&id)) {
-      scene.feed(feed);
+      scene.set_provider(provider);
     }
   }
 
@@ -269,7 +269,7 @@ impl World {
       objects,
     };
 
-    scene.follow_feed();
+    scene.follow_provider();
     scene.follow_driver(&self.viewports);
 
     for viewer in &scene.viewers {
@@ -479,7 +479,7 @@ impl RenderWorld for World {
             .and_then(|listener| self.viewports.get(&listener))
         })
         .unwrap_or(driving);
-      let sound: SoundDrive<'_> = SoundDrive {
+      let sound: SoundUpdateContext<'_> = SoundUpdateContext {
         scene: *id,
         at: now,
         is_audible,
@@ -499,7 +499,7 @@ impl RenderWorld for World {
       };
       let frame: RenderSceneFrame = scene.level.advance(
         now,
-        LevelDrive {
+        LevelUpdateContext {
           viewport: driver,
           options: &driving.options,
           toggles: &driving.toggles,
@@ -525,7 +525,7 @@ impl RenderWorld for World {
       let source: Arc<dyn WorldLevelSource> = Arc::clone(scene.level.get_source());
 
       scene.level = WorldLevel::start(source, &self.workers);
-      scene.follow_feed();
+      scene.follow_provider();
       scene.follow_driver(&self.viewports);
     }
   }

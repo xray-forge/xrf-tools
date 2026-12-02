@@ -30,7 +30,7 @@ export function describeTranslationParseOutcome(
   if (result?.outcome === EJobOutcome.CANCELLED) {
     return {
       details: [
-        `Read ${formatCount(result.census.filesRead)} table(s) before stopping.`,
+        `Read ${formatCount(result.stats.filesRead)} table(s) before stopping.`,
         "What was written was left in place; running it again finishes the job.",
         output,
       ].join("\n"),
@@ -47,13 +47,13 @@ export function describeTranslationParseOutcome(
     return {
       details: output,
       severity: findings ? ENotificationSeverity.WARNING : ENotificationSeverity.INFO,
-      title: `Import would change ${formatCount(result.census.filesCreated + result.census.filesUpdated)} file(s)${findingsSuffix}`,
+      title: `Import would change ${formatCount(result.stats.filesCreated + result.stats.filesUpdated)} file(s)${findingsSuffix}`,
     };
   }
 
   return {
     details: output,
     severity: findings ? ENotificationSeverity.WARNING : ENotificationSeverity.SUCCESS,
-    title: `Imported ${formatCount(result?.census.filesRead ?? 0)} table(s)${findingsSuffix}`,
+    title: `Imported ${formatCount(result?.stats.filesRead ?? 0)} table(s)${findingsSuffix}`,
   };
 }

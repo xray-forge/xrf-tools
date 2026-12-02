@@ -201,7 +201,7 @@ impl GameSession {
     let session: LoopSession<GameState> = match &request.recording {
       None => LoopSession::default(),
       Some(GameRecordingRequest::Record(file)) => LoopSession {
-        witness: Some(Box::new(GameRecorder::create(file, &GameRecordingHeader::of(request))?)),
+        observer: Some(Box::new(GameRecorder::create(file, &GameRecordingHeader::of(request))?)),
         ..LoopSession::default()
       },
       Some(GameRecordingRequest::Replay(file)) => GameReplay::read(file)?.into_session(),

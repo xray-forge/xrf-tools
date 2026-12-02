@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use xrf_audio_scene::AudioBus;
 
+use crate::control::audio_error::AudioError;
 use crate::control::audio_play::AudioPlay;
-use crate::control::audio_refusal::AudioRefusal;
 use crate::control::engine::audio_engine_parts::AudioEngineParts;
 use crate::control::engine::audio_engine_settings::AudioEngineSettings;
 use crate::decode::decoded_sound::DecodedSound;
@@ -94,7 +94,7 @@ fn ends_a_sound_played_once_and_frees_its_slot() {
   assert_eq!(engine.get_playback(first).state, AudioVoiceState::Starting);
   assert_eq!(
     engine.play(AudioPlay::new(once(&sound), AudioBus::World)),
-    Err(AudioRefusal::VoicesExhausted)
+    Err(AudioError::VoicesExhausted)
   );
 
   render.render(512);
@@ -223,7 +223,7 @@ fn keeps_the_voices_past_the_world_cap_for_music_and_previews() {
     .expect("an ambience voice shares the cap");
   assert_eq!(
     engine.play(AudioPlay::new(once(&sound), AudioBus::World)),
-    Err(AudioRefusal::VoicesCapped),
+    Err(AudioError::VoicesCapped),
     "two slots stay free, but not for the world"
   );
   engine
@@ -234,7 +234,7 @@ fn keeps_the_voices_past_the_world_cap_for_music_and_previews() {
     .expect("a preview takes the other");
   assert_eq!(
     engine.play(AudioPlay::new(once(&sound), AudioBus::Previews)),
-    Err(AudioRefusal::VoicesExhausted)
+    Err(AudioError::VoicesExhausted)
   );
 
   // The world voice played once ends, handing its place under the cap back.
@@ -258,7 +258,7 @@ fn refuses_commands_while_no_buffer_takes_them() {
 
   engine.set_master_gain(1.0).expect("the first command fits");
   engine.set_master_gain(1.0).expect("the second command fits");
-  assert_eq!(engine.set_master_gain(1.0), Err(AudioRefusal::CommandsFull));
+  assert_eq!(engine.set_master_gain(1.0), Err(AudioError::CommandsFull));
 }
 
 #[test]

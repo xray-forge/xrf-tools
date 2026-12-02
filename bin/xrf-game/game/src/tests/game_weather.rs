@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use xrf_game_console::ConsoleAnswer;
 use xrf_world::{WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
-use crate::console::lent::game_console_weather::GameConsoleWeather;
+use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
@@ -94,22 +94,22 @@ fn plays_none_where_the_level_offers_no_cycle_the_game_has() {
 fn sets_any_cycle_the_game_has_fading_unless_cut_and_refuses_one_it_has_not() {
   let view: TestView = TestView::default();
   let mut weather: GameWeather = create_weather();
-  let mut lent: GameConsoleWeather<'_> = GameConsoleWeather {
+  let mut context: GameConsoleWeather<'_> = GameConsoleWeather {
     weather: &mut weather,
     view: &view,
   };
 
   assert_eq!(
-    lent.set(Some("w_rain1")),
+    context.set(Some("w_rain1")),
     ConsoleAnswer::succeed(vec![String::from("Weather fading to w_rain1")])
   );
   assert_eq!(
-    lent.set(Some("w_indoor_default cut")),
+    context.set(Some("w_indoor_default cut")),
     ConsoleAnswer::succeed(vec![String::from("Weather cut to w_indoor_default")])
   );
-  assert!(lent.set(Some("w_snow")).is_failed);
-  assert!(lent.set(Some("w_rain1 slowly")).is_failed);
-  assert!(lent.set(None).is_failed);
+  assert!(context.set(Some("w_snow")).is_failed);
+  assert!(context.set(Some("w_rain1 slowly")).is_failed);
+  assert!(context.set(None).is_failed);
   assert_eq!(
     view.take(),
     vec![
@@ -124,19 +124,19 @@ fn sets_any_cycle_the_game_has_fading_unless_cut_and_refuses_one_it_has_not() {
 fn plays_and_stops_an_effect_the_game_has_and_a_new_cycle_ends_it() {
   let view: TestView = TestView::default();
   let mut weather: GameWeather = create_weather();
-  let mut lent: GameConsoleWeather<'_> = GameConsoleWeather {
+  let mut context: GameConsoleWeather<'_> = GameConsoleWeather {
     weather: &mut weather,
     view: &view,
   };
 
-  assert!(lent.set_effect(Some("fx_blowout")).is_failed);
-  assert!(!lent.set_effect(Some("fx_surge_day_3")).is_failed);
-  assert_eq!(lent.weather.get_effect(), Some("fx_surge_day_3"));
+  assert!(context.set_effect(Some("fx_blowout")).is_failed);
+  assert!(!context.set_effect(Some("fx_surge_day_3")).is_failed);
+  assert_eq!(context.weather.get_effect(), Some("fx_surge_day_3"));
 
-  lent.set(Some("w_clear2"));
+  context.set(Some("w_clear2"));
 
-  assert_eq!(lent.weather.get_effect(), None);
-  assert!(!lent.set_effect(None).is_failed);
+  assert_eq!(context.weather.get_effect(), None);
+  assert!(!context.set_effect(None).is_failed);
   assert_eq!(
     view.take(),
     vec![
@@ -153,20 +153,20 @@ fn plays_and_stops_an_effect_the_game_has_and_a_new_cycle_ends_it() {
 fn lists_the_offered_cycles_first_marked_and_every_cycle_when_asked() {
   let view: TestView = TestView::default();
   let mut weather: GameWeather = create_weather();
-  let lent: GameConsoleWeather<'_> = GameConsoleWeather {
+  let context: GameConsoleWeather<'_> = GameConsoleWeather {
     weather: &mut weather,
     view: &view,
   };
 
   assert_eq!(
-    lent.list(None).lines,
+    context.list(None).lines,
     vec![
       "w_clear1 (the level starts in it)",
       "w_clear2",
       "2 more cycles the game has: weather_list all lists every one"
     ]
   );
-  assert_eq!(lent.list(Some("all")).lines.len(), 4);
+  assert_eq!(context.list(Some("all")).lines.len(), 4);
 }
 
 #[test]

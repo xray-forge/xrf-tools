@@ -32,12 +32,12 @@ use crate::level::scene::steps::level_scene_step::LevelSceneStep;
 use crate::level::surfaces::level_shader_pairings::LevelShaderPairings;
 use crate::level::surfaces::level_surface_inference::LevelSurfaceInference;
 use crate::level::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_geometry::LevelSceneGeometry;
 use crate::provenance::level_scene_inference::LevelSceneInference;
 use crate::provenance::level_scene_instance_placement::LevelSceneInstancePlacement;
 use crate::provenance::level_scene_instances::LevelSceneInstances;
 use crate::provenance::level_scene_library_object::LevelSceneLibraryObject;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
 use crate::provenance::level_scene_surfaces::LevelSceneSurfaces;
 use crate::provenance::level_scene_tree_match::LevelSceneTreeMatch;
 use crate::provenance::sidecar::Sidecar;
@@ -149,16 +149,16 @@ impl LevelSceneStep for LevelGeometryStep {
     draft.infer_if(has_objects, &[LevelSceneInference::SectorShells]);
     draft.infer_if(has_objects && surfaces.is_some(), &[LevelSceneInference::SurfaceDress]);
     draft.infer_if(
-      geometry.census.collision_only_faces > 0,
+      geometry.stats.collision_only_faces > 0,
       &[LevelSceneInference::CollisionObject],
     );
     draft.infer_if(
       has_objects && (hom.is_some() || som.is_some()),
       &[LevelSceneInference::Occluders],
     );
-    draft.infer_if(geometry.census.ladders > 0, &[LevelSceneInference::Ladders]);
-    draft.infer_if(geometry.census.tree_models > 0, &[LevelSceneInference::TreeModels]);
-    draft.infer_if(geometry.census.breakables > 0, &[LevelSceneInference::BreakableParts]);
+    draft.infer_if(geometry.stats.ladders > 0, &[LevelSceneInference::Ladders]);
+    draft.infer_if(geometry.stats.tree_models > 0, &[LevelSceneInference::TreeModels]);
+    draft.infer_if(geometry.stats.breakables > 0, &[LevelSceneInference::BreakableParts]);
 
     if has_objects {
       draft.add(geometry.scene_objects.to_scene_tool()?, Self::FILES, sources);
@@ -183,7 +183,7 @@ impl LevelSceneStep for LevelGeometryStep {
     }
 
     draft.infer_if(
-      geometry.census.instances + geometry.census.library_tree_models > 0,
+      geometry.stats.instances + geometry.stats.library_tree_models > 0,
       &[LevelSceneInference::LibraryInstances],
     );
 
@@ -196,11 +196,11 @@ impl LevelSceneStep for LevelGeometryStep {
       None
     };
 
-    draft.refused.extend(geometry.refused);
+    draft.findings.extend(geometry.findings);
     draft.folded_entities = geometry.folded_entities;
     draft.geometry = Some(LevelSceneGeometry {
       objects: geometry.objects.iter().map(|object| object.reference.clone()).collect(),
-      census: geometry.census,
+      stats: geometry.stats,
       libraries,
       surfaces: surfaces.map(|inference| LevelSceneSurfaces {
         object_roots: options
@@ -208,7 +208,7 @@ impl LevelSceneStep for LevelGeometryStep {
           .iter()
           .map(|root| format_path(root).to_string())
           .collect(),
-        census: inference.into_census(),
+        stats: inference.into_stats(),
       }),
       instances,
     });
@@ -348,7 +348,7 @@ impl LevelGeometryStep {
     let color: Option<Vec<u8>> = sources.take(LevelTreeImpostorAtlas::COLOR_FILE_NAME);
     let normal: Option<Vec<u8>> = sources.take(LevelTreeImpostorAtlas::NORMAL_FILE_NAME);
     let mut refuse = |file: &str, reason: String| {
-      draft.refused.push(LevelSceneRefusal {
+      draft.findings.push(LevelSceneFinding {
         file: String::from(file),
         object: String::from(file),
         reason: format!("The impostor atlas was not read, so the trees come back without impostors: {reason}"),
@@ -391,7 +391,7 @@ impl LevelGeometryStep {
             parts.insert(path, part);
           }
           Ok(None) => {}
-          Err(error) => draft.refused.push(LevelSceneRefusal {
+          Err(error) => draft.findings.push(LevelSceneFinding {
             object: path.clone(),
             file: path,
             reason: format!("The breakable part is no OGF, so its breakable stays an entity: {error}"),

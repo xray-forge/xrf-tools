@@ -20,9 +20,9 @@ use crate::level::entities::level_entity_conversion::LevelEntityConversion;
 use crate::level::geometry::level_collision_index::LevelCollisionIndex;
 use crate::level::geometry::level_decal_index::LevelDecalIndex;
 use crate::level::geometry::level_decompiled_object::LevelDecompiledObject;
-use crate::level::geometry::level_geometry_census::LevelGeometryCensus;
 use crate::level::geometry::level_geometry_decompile::LevelGeometryDecompile;
 use crate::level::geometry::level_geometry_sources::LevelGeometrySources;
+use crate::level::geometry::level_geometry_stats::LevelGeometryStats;
 use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::instance::level_instance_cutouts::LevelInstanceCutouts;
 use crate::level::instance::level_instance_library::LevelInstanceLibrary;
@@ -43,7 +43,7 @@ use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 use crate::object::decompile::object_decompile::ObjectDecompile;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
 use crate::object::decompile::object_inference::ObjectInference;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A compiled level's geometry turned back into the objects a scene places, with the sectors and portals that cull
 /// them: a shell per sector, the collision no render triangle draws, the occluders, and the ladders and breakables.
@@ -124,11 +124,11 @@ impl LevelGeometryConversion {
       scene_objects: EditableObjectPart::new(context.guid, Vec::new()),
       sectors: EditableObjectPart::new(context.guid, Vec::new()),
       portals: EditableObjectPart::new(context.guid, Vec::new()),
-      census: LevelGeometryCensus::default(),
+      stats: LevelGeometryStats::default(),
       instances: Vec::new(),
       trees: Vec::new(),
       textures: Vec::new(),
-      refused: Vec::new(),
+      findings: Vec::new(),
       folded_entities: Vec::new(),
     };
     let sector_names: Vec<String> =
@@ -139,29 +139,29 @@ impl LevelGeometryConversion {
     }
 
     if let Some(hom) = sources.hom {
-      decompile.census.occluder_polygons = hom.polygons.len();
+      decompile.stats.occluder_polygons = hom.polygons.len();
 
       let game_materials: Option<&GameMtlFile> = surfaces
         .as_deref()
         .map(LevelSurfaceInference::get_game_materials)
         .or(sources.game_materials);
 
-      if let Some(refusal) = LevelOccluderConversion::refuse_hom(name, game_materials) {
-        decompile.refused.push(refusal);
+      if let Some(finding) = LevelOccluderConversion::refuse_hom(name, game_materials) {
+        decompile.findings.push(finding);
       } else if let Some(object) = LevelOccluderConversion::decompile_hom(name, hom)? {
         decompile.place(object, context);
       }
     }
 
     if let Some(som) = sources.som {
-      let (object, census) = LevelOccluderConversion::decompile_som(
+      let (object, stats) = LevelOccluderConversion::decompile_som(
         name,
         som,
         surfaces.as_deref().map(LevelSurfaceInference::get_game_materials),
       )?;
 
-      decompile.census.sound_occluder_polygons = census.polygons;
-      decompile.census.unmatched_sound_occlusion_factors = census.unmatched_factors.len();
+      decompile.stats.sound_occluder_polygons = stats.polygons;
+      decompile.stats.unmatched_sound_occlusion_factors = stats.unmatched_factors.len();
 
       if let Some(object) = object {
         decompile.place(object, context);
@@ -182,7 +182,7 @@ impl LevelGeometryConversion {
     }
 
     // With a sector left out, the rest would renumber, so none is written, and no portal joining them.
-    if decompile.census.empty_sectors == 0 {
+    if decompile.stats.empty_sectors == 0 {
       decompile.portals.objects = Self::decompile_portals(sources.level, &sector_names, context)?;
     } else {
       decompile.sectors.objects.clear();
@@ -275,8 +275,8 @@ impl LevelGeometryConversion {
 
     if let Some(library) = sources.library {
       decompile.instances = Self::recover_instances(library, &mut reads, collision.as_deref_mut())?;
-      decompile.census.instances = decompile.instances.len();
-      decompile.census.instance_objects = decompile
+      decompile.stats.instances = decompile.instances.len();
+      decompile.stats.instance_objects = decompile
         .instances
         .iter()
         .map(|placement| placement.reference.as_str())
@@ -311,15 +311,15 @@ impl LevelGeometryConversion {
 
     if let Some(library) = sources.library {
       decompile.trees = LevelTreeNaming::name(library, &mut trees);
-      decompile.census.library_tree_models = decompile.trees.len();
+      decompile.stats.library_tree_models = decompile.trees.len();
     }
 
     if let Some(impostors) = &impostors {
       LevelTreeConversion::fit_impostor_boxes(&mut trees, &impostors.lods);
     }
 
-    decompile.census.tree_impostors = trees.impostors.len();
-    decompile.refused.append(&mut trees.refused);
+    decompile.stats.tree_impostors = trees.impostors.len();
+    decompile.findings.append(&mut trees.findings);
 
     for (reference, impostor) in std::mem::take(&mut trees.impostors) {
       let is_library: bool = decompile.trees.iter().any(|tree| tree.reference == reference);
@@ -368,24 +368,24 @@ impl LevelGeometryConversion {
       });
     }
 
-    decompile.census.tree_models = trees.models.len();
-    decompile.census.tree_placements = trees.placements.len();
+    decompile.stats.tree_models = trees.models.len();
+    decompile.stats.tree_placements = trees.placements.len();
 
     for (index, (read, shell)) in shells.into_iter().enumerate() {
       let sector_name: String = context.names.get_next(Self::SECTOR_PREFIX);
       let triangles: usize = read.geometry.iter().map(|it| it.indices.len() / 3).sum();
-      let census: &mut LevelGeometryCensus = &mut decompile.census;
+      let stats: &mut LevelGeometryStats = &mut decompile.stats;
       let placed: Vec<EditableSectorItem> = u16::try_from(index)
         .ok()
         .and_then(|number| placed_items.remove(&number))
         .unwrap_or_default();
 
-      census.static_triangles += triangles + read.decal_triangles + read.needle_triangles + read.instance_triangles;
-      census.instance_triangles += read.instance_triangles;
-      census.decal_triangles += read.decal_triangles;
-      census.needle_triangles += read.needle_triangles;
-      census.tree_triangles += read.tree_triangles;
-      census.impostors += read.impostors;
+      stats.static_triangles += triangles + read.decal_triangles + read.needle_triangles + read.instance_triangles;
+      stats.instance_triangles += read.instance_triangles;
+      stats.decal_triangles += read.decal_triangles;
+      stats.needle_triangles += read.needle_triangles;
+      stats.tree_triangles += read.tree_triangles;
+      stats.impostors += read.impostors;
 
       // A sector of trees or library objects alone names their placements and no shell.
       let Some(shell) = shell else {
@@ -401,8 +401,8 @@ impl LevelGeometryConversion {
           continue;
         }
 
-        census.empty_sectors += 1;
-        decompile.refused.push(LevelSceneRefusal {
+        stats.empty_sectors += 1;
+        decompile.findings.push(LevelSceneFinding {
           file: String::from(LevelFile::FILE_NAME),
           object: format!("sector {index}"),
           reason: String::from(
@@ -415,10 +415,10 @@ impl LevelGeometryConversion {
       };
       let (faces, two_sided) = Self::count_faces(&shell);
 
-      census.faces += faces;
-      census.two_sided_faces += two_sided;
+      stats.faces += faces;
+      stats.two_sided_faces += two_sided;
       // A two-sided face stands for a triangle and its mirror; what no face or fold accounts for was a repeat.
-      census.repeated_triangles += triangles.saturating_sub(faces + two_sided);
+      stats.repeated_triangles += triangles.saturating_sub(faces + two_sided);
 
       let reference: String = format!("levels\\{name}\\{name}_sector_{index}");
 
@@ -686,7 +686,7 @@ impl LevelGeometryConversion {
 
   /// The collision faces no render triangle covers, as `<level>_collision` with a mesh `collision_<sector>` per sector,
   /// which that sector names so the faces keep their sector. Dressed as GSC's collision-only props, with each face's
-  /// game material where `surfaces` names it; the census counts them.
+  /// game material where `surfaces` names it; the stats count them.
   fn decompile_collision(
     decompile: &mut LevelGeometryDecompile,
     name: &str,
@@ -694,10 +694,10 @@ impl LevelGeometryConversion {
     surfaces: Option<&mut LevelSurfaceInference>,
     context: &mut LevelDecompileContext,
   ) -> XrfResult {
-    decompile.census.collision_faces = collision.count_faces();
-    decompile.census.tree_collision_faces = collision.count_tree_covered();
-    decompile.census.instance_collision_faces = collision.count_instance_covered();
-    decompile.census.needle_triangles += collision
+    decompile.stats.collision_faces = collision.count_faces();
+    decompile.stats.tree_collision_faces = collision.count_tree_covered();
+    decompile.stats.instance_collision_faces = collision.count_instance_covered();
+    decompile.stats.needle_triangles += collision
       .get_uncovered()
       .filter(|(_, face)| Self::is_needle(&collision.get_triangle(face)))
       .count();
@@ -706,11 +706,11 @@ impl LevelGeometryConversion {
       return Ok(());
     };
 
-    decompile.census.collision_only_faces = meshes.iter().map(|mesh| mesh.faces).sum();
+    decompile.stats.collision_only_faces = meshes.iter().map(|mesh| mesh.faces).sum();
 
     for mesh in meshes {
       // A sector left out leaves out every sector, so no item is needed.
-      if decompile.census.empty_sectors == 0
+      if decompile.stats.empty_sectors == 0
         && let Some(sector) = decompile.sectors.objects.get_mut(usize::from(mesh.sector))
       {
         sector.items.push(EditableSectorItem {
@@ -818,17 +818,17 @@ impl LevelGeometryConversion {
         continue;
       }
 
-      match LevelLadderConversion::decompile(name, decompile.census.ladders, &entity) {
+      match LevelLadderConversion::decompile(name, decompile.stats.ladders, &entity) {
         Ok(Some(ladder)) => {
-          decompile.census.ladders += 1;
-          decompile.census.ladders_of_default_material += usize::from(ladder.is_material_inferred);
+          decompile.stats.ladders += 1;
+          decompile.stats.ladders_of_default_material += usize::from(ladder.is_material_inferred);
           decompile.folded_entities.push(object.name.clone());
           decompile.place(ladder.object, context);
           continue;
         }
         Ok(None) => {}
         Err(error) => {
-          decompile.refused.push(LevelSceneRefusal {
+          decompile.findings.push(LevelSceneFinding {
             file: String::from(LevelEntityConversion::SPAWN_FILE_NAME),
             object: object.name.clone(),
             reason: format!("The ladder stays an entity: {error}"),
@@ -841,17 +841,17 @@ impl LevelGeometryConversion {
         continue;
       };
       let Some(part) = parts.get(&path) else {
-        decompile.census.breakables_without_part += 1;
+        decompile.stats.breakables_without_part += 1;
         continue;
       };
 
-      match LevelBreakableConversion::decompile(name, decompile.census.breakables, &entity, &path, part) {
+      match LevelBreakableConversion::decompile(name, decompile.stats.breakables, &entity, &path, part) {
         Ok(breakable) => {
-          decompile.census.breakables += 1;
+          decompile.stats.breakables += 1;
           decompile.folded_entities.push(object.name.clone());
           decompile.place(breakable, context);
         }
-        Err(error) => decompile.refused.push(LevelSceneRefusal {
+        Err(error) => decompile.findings.push(LevelSceneFinding {
           file: path,
           object: object.name.clone(),
           reason: format!("The breakable part stays an entity: {error}"),

@@ -18,8 +18,8 @@ use xrf_spawn::ClsId;
 use crate::developer::game_panel_outline::GamePanelOutline;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_colors::GameDrawColors;
+use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_draw_kind::GameDrawKind;
-use crate::draw::game_draw_lent::GameDrawLent;
 use crate::draw::game_drawing::GameDrawing;
 use crate::look::game_object_look::GameObjectLook;
 use crate::look::game_object_looks::GameObjectLooks;
@@ -116,8 +116,8 @@ fn looks() -> GameObjectLooks {
 }
 
 /// Creates a build lend with nothing drawn, outlined or running, and the actor view.
-fn lend(settings: &GameSettings) -> GameDrawLent<'_> {
-  GameDrawLent {
+fn lend(settings: &GameSettings) -> GameDrawContext<'_> {
+  GameDrawContext {
     kinds: &NOTHING_DRAWN,
     debug_view: GameDebugView::Final,
     outline: None,
@@ -164,7 +164,7 @@ fn outlines_the_inspected_object_by_its_slot_as_it_is_inspected_and_never_again_
   let settings: GameSettings = GameSettings::default();
   let latest: LoopFrame<GameFrame> = frame();
   let looks: GameObjectLooks = looks();
-  let lend = |outline: Option<GamePanelOutline>| GameDrawLent {
+  let lend = |outline: Option<GamePanelOutline>| GameDrawContext {
     outline,
     latest: Some(&latest),
     looks: Some(&looks),
@@ -192,7 +192,7 @@ fn clears_the_outline_once_as_the_object_goes_or_the_inspector_shuts() {
   let view: KeptView = KeptView::default();
   let mut drawing: GameDrawing = GameDrawing::default();
   let settings: GameSettings = GameSettings::default();
-  let lend = |outline: Option<GamePanelOutline>| GameDrawLent {
+  let lend = |outline: Option<GamePanelOutline>| GameDrawContext {
     outline,
     ..lend(&settings)
   };
@@ -214,7 +214,7 @@ fn marks_an_outlined_object_nothing_draws_where_its_read_placed_it() {
   let latest: LoopFrame<GameFrame> = frame();
   let looks: GameObjectLooks = looks();
   let place: Vec3 = Vec3::new(5.0, 1.0, 7.0);
-  let lend = |index: u32| GameDrawLent {
+  let lend = |index: u32| GameDrawContext {
     outline: outline(index, Some(place)),
     latest: Some(&latest),
     looks: Some(&looks),
@@ -241,7 +241,7 @@ fn marks_an_outlined_object_nothing_draws_where_its_read_placed_it() {
   // Offline, or with no look: marked too, the same mark, so nothing is sent again.
   drawing.update(
     &view,
-    &GameDrawLent {
+    &GameDrawContext {
       outline: outline(9, Some(place)),
       ..lend(4)
     },
@@ -255,7 +255,7 @@ fn marks_the_actor_where_its_feet_stand_only_while_the_view_follows_anything_els
   let mut drawing: GameDrawing = GameDrawing::default();
   let settings: GameSettings = GameSettings::default();
   let latest: LoopFrame<GameFrame> = frame();
-  let lend = |is_actor_followed: bool| GameDrawLent {
+  let lend = |is_actor_followed: bool| GameDrawContext {
     latest: Some(&latest),
     is_actor_followed,
     ..lend(&settings)
@@ -321,7 +321,7 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
   // Nothing drawn: nothing sent, a game running or not.
   drawing.update(
     &view,
-    &GameDrawLent {
+    &GameDrawContext {
       game_loop: Some(&game),
       ..lend(&settings)
     },
@@ -336,7 +336,7 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
     std::thread::sleep(Duration::from_millis(5));
     drawing.update(
       &view,
-      &GameDrawLent {
+      &GameDrawContext {
         kinds: &smarts,
         game_loop: Some(&game),
         ..lend(&settings)
@@ -358,7 +358,7 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
     std::thread::sleep(Duration::from_millis(20));
     drawing.update(
       &view,
-      &GameDrawLent {
+      &GameDrawContext {
         kinds: &smarts,
         game_loop: Some(&game),
         now: Instant::now(),
@@ -372,7 +372,7 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
   // The last kind gone: cleared at once.
   drawing.update(
     &view,
-    &GameDrawLent {
+    &GameDrawContext {
       game_loop: Some(&game),
       ..lend(&settings)
     },
@@ -386,7 +386,7 @@ fn shows_the_level_volumes_through_the_view_as_the_kind_turns_and_reads_nothing_
   let mut drawing: GameDrawing = GameDrawing::default();
   let settings: GameSettings = GameSettings::default();
   let volumes: BTreeSet<GameDrawKind> = BTreeSet::from([GameDrawKind::Volumes]);
-  let lend_volumes = || GameDrawLent {
+  let lend_volumes = || GameDrawContext {
     kinds: &volumes,
     ..lend(&settings)
   };
@@ -403,7 +403,7 @@ fn shows_a_debug_view_through_the_view_once_as_it_is_chosen_and_the_normal_pictu
   let view: KeptView = KeptView::default();
   let mut drawing: GameDrawing = GameDrawing::default();
   let settings: GameSettings = GameSettings::default();
-  let lend_view = |debug_view: GameDebugView| GameDrawLent {
+  let lend_view = |debug_view: GameDebugView| GameDrawContext {
     debug_view,
     ..lend(&settings)
   };

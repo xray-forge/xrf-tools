@@ -132,8 +132,8 @@ impl GenericCommand for BuildCommand {
 impl BuildCommand {
   /// What the build wrote, each file with what it replaced, what of its own it removed, and each part it refused.
   fn print(output: &OutputOptions, report: &LevelBuildReport) {
-    for refusal in &report.refused {
-      xrf_output::warning!(output, "{}: {}", refusal.object, refusal.reason);
+    for finding in &report.findings {
+      xrf_output::warning!(output, "{}: {}", finding.object, finding.reason);
     }
 
     if !report.removed.is_empty() {

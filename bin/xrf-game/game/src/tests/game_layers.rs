@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 
-use crate::layer::game_input_fate::GameInputFate;
+use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layers::GameLayers;
 
@@ -11,28 +11,28 @@ use crate::layer::game_layers::GameLayers;
 type Told = Vec<String>;
 
 /// Telling layer response to a key.
-struct KeyFate {
+struct KeyReply {
   key: PlatformScancode,
-  fate: GameInputFate,
+  reply: GameInputReply,
 }
 
 /// Layer double that records each call and answers keys from its table, passing every other event.
 struct TellingLayer {
   name: &'static str,
-  fates: Vec<KeyFate>,
+  replies: Vec<KeyReply>,
   /// Key it plays itself, once.
   fed: Option<PlatformScancode>,
   due: Option<Instant>,
   is_failing: bool,
   /// Answer when the chain settles input ownership, once.
-  settled: Option<GameInputFate>,
+  settled: Option<GameInputReply>,
 }
 
 impl TellingLayer {
   fn new(name: &'static str) -> Self {
     Self {
       name,
-      fates: Vec::new(),
+      replies: Vec::new(),
       fed: None,
       due: None,
       is_failing: false,
@@ -40,10 +40,10 @@ impl TellingLayer {
     }
   }
 
-  fn with_fate(mut self, key: u16, fate: GameInputFate) -> Self {
-    self.fates.push(KeyFate {
+  fn with_reply(mut self, key: u16, reply: GameInputReply) -> Self {
+    self.replies.push(KeyReply {
       key: PlatformScancode(key),
-      fate,
+      reply,
     });
     self
   }
@@ -63,26 +63,26 @@ impl GameLayer<Told> for TellingLayer {
     }
   }
 
-  fn take_event(&mut self, event: &PlatformEvent, told: &mut Told) -> GameInputFate {
+  fn take_event(&mut self, event: &PlatformEvent, told: &mut Told) -> GameInputReply {
     let PlatformEventKind::Key { scancode, .. } = &event.kind else {
-      return GameInputFate::Passed;
+      return GameInputReply::Unhandled;
     };
 
     told.push(format!("{} offered {}", self.name, scancode.0));
 
     self
-      .fates
+      .replies
       .iter()
       .find(|known| known.key == *scancode)
-      .map_or(GameInputFate::Passed, |known| known.fate)
+      .map_or(GameInputReply::Unhandled, |known| known.reply)
   }
 
   fn release_input(&mut self, _: Duration, told: &mut Told) {
     told.push(format!("{} released", self.name));
   }
 
-  fn settle_input(&mut self, _: &mut Told) -> GameInputFate {
-    self.settled.take().unwrap_or(GameInputFate::Passed)
+  fn settle_input(&mut self, _: &mut Told) -> GameInputReply {
+    self.settled.take().unwrap_or(GameInputReply::Unhandled)
   }
 
   fn update(&mut self, told: &mut Told) -> XrfResult<()> {
@@ -125,11 +125,11 @@ fn layers() -> GameLayers<Told> {
 
   layers.push(
     TellingLayer::new("console")
-      .with_fate(OPEN, GameInputFate::Seized)
-      .with_fate(CLOSE, GameInputFate::Yielded),
+      .with_reply(OPEN, GameInputReply::Captured)
+      .with_reply(CLOSE, GameInputReply::Released),
   );
   layers.push(TellingLayer::new("hud"));
-  layers.push(TellingLayer::new("player").with_fate(FORWARD, GameInputFate::Kept));
+  layers.push(TellingLayer::new("player").with_reply(FORWARD, GameInputReply::Handled));
   layers
 }
 
@@ -205,13 +205,13 @@ fn stays_seized_while_one_of_two_holding_layers_still_holds() {
 
   layers.push(
     TellingLayer::new("console")
-      .with_fate(OPEN, GameInputFate::Seized)
-      .with_fate(CLOSE, GameInputFate::Yielded),
+      .with_reply(OPEN, GameInputReply::Captured)
+      .with_reply(CLOSE, GameInputReply::Released),
   );
   layers.push(
     TellingLayer::new("menu")
-      .with_fate(MENU_OPEN, GameInputFate::Seized)
-      .with_fate(MENU_CLOSE, GameInputFate::Yielded),
+      .with_reply(MENU_OPEN, GameInputReply::Captured)
+      .with_reply(MENU_CLOSE, GameInputReply::Released),
   );
   layers.push(TellingLayer::new("player"));
 
@@ -231,7 +231,7 @@ fn a_layer_taking_input_with_no_event_makes_those_under_it_let_go_once() {
   let mut told: Told = Vec::new();
 
   layers.push(TellingLayer {
-    settled: Some(GameInputFate::Seized),
+    settled: Some(GameInputReply::Captured),
     ..TellingLayer::new("developer")
   });
   layers.push(TellingLayer::new("player"));
@@ -314,7 +314,7 @@ fn feeds_what_a_layer_plays_to_every_layer_as_the_windows_own() {
     fed: Some(PlatformScancode(FORWARD)),
     ..TellingLayer::new("agent")
   });
-  layers.push(TellingLayer::new("player").with_fate(FORWARD, GameInputFate::Kept));
+  layers.push(TellingLayer::new("player").with_reply(FORWARD, GameInputReply::Handled));
   layers.feed(Duration::from_millis(9), &mut events);
 
   // After the window's own, stamped with the time given.

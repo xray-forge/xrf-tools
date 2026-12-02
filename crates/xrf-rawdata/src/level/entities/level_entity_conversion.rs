@@ -16,7 +16,7 @@ use crate::level::entities::level_entity_sources::LevelEntitySources;
 use crate::level::entities::level_spawn_data_fields::LevelSpawnDataFields;
 use crate::level::level_decompile_context::LevelDecompileContext;
 use crate::provenance::level_scene_disagreement::LevelSceneDisagreement;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_update_packet::LevelSceneUpdatePacket;
 use crate::provenance::sidecar::Sidecar;
 
@@ -112,7 +112,7 @@ impl LevelEntityConversion {
         Ok(entity) => decompile
           .entities
           .push(Self::decompile_entity(&entity, flags, context)?),
-        Err(error) => decompile.refused.push(Self::refuse(object, file, &error)),
+        Err(error) => decompile.findings.push(Self::refuse(object, file, &error)),
       }
     }
 
@@ -150,7 +150,7 @@ impl LevelEntityConversion {
           reason: String::from("only in level.spawn, so left out: the root spawn holds the level"),
         }),
         Err(error) => decompile
-          .refused
+          .findings
           .push(Self::refuse(object, Self::SPAWN_FILE_NAME, &error)),
       }
     }
@@ -233,8 +233,8 @@ impl LevelEntityConversion {
     Ok(bytes.buffer)
   }
 
-  fn refuse(object: &LevelSpawnObject, file: &str, error: &XrfError) -> LevelSceneRefusal {
-    LevelSceneRefusal {
+  fn refuse(object: &LevelSpawnObject, file: &str, error: &XrfError) -> LevelSceneFinding {
+    LevelSceneFinding {
       file: file.to_owned(),
       object: object.name.clone(),
       reason: format!("section '{}': {error}", object.section),

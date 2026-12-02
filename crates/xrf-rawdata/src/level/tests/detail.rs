@@ -86,7 +86,7 @@ fn decompiles_details_into_the_library_objects_drawing_them() {
     vec![atlas, unknown, turned],
     vec![slot([0, 1, 2, 63]), slot([63, 63, 63, 63])],
   );
-  let LevelDetailDecompile { tool, refused, .. } =
+  let LevelDetailDecompile { tool, findings, .. } =
     LevelDetailConversion::decompile(&file, &library(), None).expect("the details decompile");
   let tool: EditableDetailObjectTool = tool.expect("two models found");
 
@@ -98,8 +98,8 @@ fn decompiles_details_into_the_library_objects_drawing_them() {
       .collect::<Vec<_>>(),
     [("detail\\grass", 1, 0.8), ("detail\\small", 0, 0.5)]
   );
-  assert_eq!(refused.len(), 1);
-  assert_eq!(refused[0].object, "detail object 1");
+  assert_eq!(findings.len(), 1);
+  assert_eq!(findings[0].object, "detail object 1");
   assert_eq!(
     (0..LevelDetailsSlot::CORNERS)
       .map(|corner| LevelDetailsSlot::get_object(&tool.slots[0], corner))
@@ -127,7 +127,7 @@ fn leaves_the_tool_out_where_no_model_is_found() {
     LevelDetailConversion::decompile(&file, &LevelDetailLibrary::default(), None).expect("the details decompile");
 
   assert!(decompile.tool.is_none());
-  assert_eq!(decompile.refused.len(), 1);
+  assert_eq!(decompile.findings.len(), 1);
 }
 
 #[test]
@@ -201,7 +201,7 @@ fn cuts_the_found_objects_textures_from_the_level_atlas() -> XrfResult {
   let LevelDetailDecompile {
     tool,
     textures,
-    refused,
+    findings,
   } = LevelDetailConversion::decompile(&file, &library, Some(&atlas))?;
   let cut = |index: usize| -> XrfResult<RgbaImage> { DdsFile::read_from_bytes(&textures[index].bytes)?.decode_rgba(0) };
 
@@ -216,8 +216,8 @@ fn cuts_the_found_objects_textures_from_the_level_atlas() -> XrfResult {
   );
   assert_eq!(cut(0)?, wide, "cut at its own size where it stands");
   assert_eq!(cut(1)?, turned, "turned back as it was before it went in");
-  assert_eq!(refused.len(), 1);
-  assert_eq!(refused[0].object, "det\\det_between");
+  assert_eq!(findings.len(), 1);
+  assert_eq!(findings[0].object, "det\\det_between");
   assert_eq!(
     library.find(&file.objects[1]).and_then(|found| found.place),
     Some(turned_place),

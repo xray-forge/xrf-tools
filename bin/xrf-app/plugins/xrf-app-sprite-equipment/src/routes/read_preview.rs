@@ -1,7 +1,7 @@
 use bytes::Bytes;
 use tauri::{AppHandle, Manager};
 use xrf_app_core::TauriResult;
-use xrf_app_core::transport::TransportAnswer;
+use xrf_app_core::transport::TransportResponse;
 
 use crate::request::SpriteEquipmentReadPreviewRequest;
 use crate::sprite::EquipmentSprites;
@@ -10,12 +10,12 @@ use crate::sprite::EquipmentSprites;
 pub(crate) async fn sprite_equipment_read_preview(
   app: AppHandle,
   request: SpriteEquipmentReadPreviewRequest,
-) -> TauriResult<TransportAnswer> {
+) -> TauriResult<TransportResponse> {
   let preview: Bytes = app
     .state::<EquipmentSprites>()
     .require(request.session_id)?
     .preview
     .clone();
 
-  Ok(TransportAnswer::png(preview))
+  Ok(TransportResponse::png(preview))
 }

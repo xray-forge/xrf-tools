@@ -1,4 +1,4 @@
-//! Scene objects by key, from the level's spawn or a host's feed.
+//! Scene objects by key, from the level's spawn or a host's provider.
 
 pub(crate) mod level_objects;
 pub(crate) mod lighting;

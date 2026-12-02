@@ -9,8 +9,8 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
+use crate::console::context::game_console_camera::GameConsoleCamera;
 use crate::console::game_console::GameConsole;
-use crate::console::lent::game_console_camera::GameConsoleCamera;
 use crate::state::game_command::GameCommand;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
@@ -179,7 +179,7 @@ fn goes_while_paused_and_during_a_replay_sending_the_loop_nothing() {
     let game: GameLoop<GameState> = start_loop(
       field().state,
       LoopSession {
-        witness: Some(Box::new(CommandCount(Arc::clone(&seen)))),
+        observer: Some(Box::new(CommandCount(Arc::clone(&seen)))),
         ..session
       },
     );

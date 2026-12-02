@@ -19,7 +19,7 @@ use crate::host::world_level_weather::WorldLevelWeather;
 use crate::level::effects::campfire::Campfire;
 use crate::level::effects::level_campfires::LevelCampfires;
 use crate::sound::level::level_sound::LevelSound;
-use crate::sound::level::sound_drive::SoundDrive;
+use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::schedule::zone_states::ZoneStates;
 use crate::sound::weather::rain_frame::RainFrame;
 use crate::sound::weather::thunder_sound::ThunderSound;
@@ -173,7 +173,7 @@ impl Heard {
   }
 
   fn advance(&mut self, now: Duration, burst: Option<RenderViewBurst>) {
-    let drive: SoundDrive<'_> = SoundDrive {
+    let context: SoundUpdateContext<'_> = SoundUpdateContext {
       scene: RenderSceneId(1),
       at: self.opened + now,
       is_audible: true,
@@ -189,7 +189,7 @@ impl Heard {
       burst,
     };
 
-    self.sound.advance(now, None, &drive, None, &mut self.zones);
+    self.sound.advance(now, None, &context, None, &mut self.zones);
   }
 
   fn play(&mut self, from: f64, seconds: f64) {
@@ -371,7 +371,7 @@ fn hears_a_strike_on_the_levels_clock_as_far_after_as_it_struck() {
     distance: 600.0,
     at: at - Duration::from_millis(100),
   }];
-  let drive: SoundDrive<'_> = SoundDrive {
+  let context: SoundUpdateContext<'_> = SoundUpdateContext {
     scene: RenderSceneId(1),
     at,
     is_audible: true,
@@ -387,7 +387,9 @@ fn hears_a_strike_on_the_levels_clock_as_far_after_as_it_struck() {
     burst: None,
   };
 
-  heard.sound.advance(now, Some(&weather), &drive, None, &mut heard.zones);
+  heard
+    .sound
+    .advance(now, Some(&weather), &context, None, &mut heard.zones);
 
   let frame: WorldSoundFrame = heard.sent.lock().unwrap().last().cloned().expect("a frame was sent");
   let thunder = frame

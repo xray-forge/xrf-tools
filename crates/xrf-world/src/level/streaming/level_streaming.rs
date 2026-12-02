@@ -13,7 +13,7 @@ use xrf_visual::LightsDescription;
 use crate::contract::level::world_level_problems::WorldLevelProblems;
 use crate::contract::level::world_sector_skip::WorldSectorSkip;
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
-use crate::host::object::world_object_feed::WorldObjectFeed;
+use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::loading::level_loader::LevelLoader;
@@ -31,7 +31,7 @@ const SECTORS_PER_FRAME: usize = 4;
 pub(crate) struct LevelStreaming {
   source: Arc<dyn WorldLevelSource>,
   sectors: LevelLoader,
-  /// Scene objects, from the level's spawn or a host's feed.
+  /// Scene objects, from the level's spawn or a host's provider.
   objects: LevelObjects,
   lights: LoaderOnce<LightsDescription>,
   grass: LoaderOnce<Option<RenderLevelDetails>>,
@@ -178,14 +178,14 @@ impl LevelStreaming {
     }
   }
 
-  /// Places what `feed` returns instead of the level's spawn from the next frame.
-  pub(crate) fn feed(
+  /// Places what `provider` returns instead of the level's spawn from the next frame.
+  pub(crate) fn set_provider(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
-    feed: Arc<dyn WorldObjectFeed>,
+    provider: Arc<dyn WorldObjectProvider>,
   ) {
-    self.objects.feed(updates, animation, feed);
+    self.objects.set_provider(updates, animation, provider);
   }
 
   /// Posts this frame's changes at `now`: objects placed and removed per origin and `hidden`, lights and grass once

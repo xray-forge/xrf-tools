@@ -3,7 +3,7 @@
 import { Vector3d } from "#/types/xrf-math";
 
 /** What a level's AI map held, beside what its graph check found. */
-export type LevelAiGraphCensus = {
+export type LevelAiGraphStats = {
   nodes: number;
   /** Links naming a node of the map, each direction counted on its own. */
   links: number;

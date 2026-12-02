@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use xrf_game_loop::{
-  GameLoop, LoopClock, LoopCommandLog, LoopPace, LoopSession, LoopSpans, LoopState, LoopStepper, LoopWitness,
+  GameLoop, LoopClock, LoopCommandLog, LoopObserver, LoopPace, LoopSession, LoopSpans, LoopState, LoopStepper,
 };
 use xrf_game_movement::{
   Movement, MovementAction, MovementCommand, MovementEvent, MovementHeading, MovementInput, MovementInputKind,
@@ -137,9 +137,9 @@ fn record(file: &Path, commands_at: impl Fn(u64) -> Vec<GameCommand>) {
   for tick in 0..TICKS {
     let commands: Vec<GameCommand> = commands_at(tick);
 
-    recorder.see_commands(tick, &commands);
+    recorder.on_commands(tick, &commands);
     stepper.step(commands).expect("a step");
-    recorder.see_step(&stepper);
+    recorder.on_step(&stepper);
   }
 }
 
@@ -283,10 +283,10 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
   assert_eq!(recorded.log.len(), commands);
   assert_eq!(recorded.digests.len() as u64, TICKS / GameStateDigest::INTERVAL);
 
-  let LoopSession { replay, witness, .. } = replayed.into_session();
+  let LoopSession { replay, observer, .. } = replayed.into_session();
   let log: LoopCommandLog<GameCommand> = replay.expect("a replay's commands");
 
-  assert!(witness.is_some());
+  assert!(observer.is_some());
   assert_eq!(log.len(), commands);
   assert_eq!(log.get_end(), TICKS);
 
@@ -463,7 +463,7 @@ fn step_paused(game_loop: &GameLoop<GameState>, ticks: u64) {
     .until;
   let deadline: Instant = Instant::now() + WAIT;
 
-  while game_loop.get_feed().get_pace()
+  while game_loop.get_snapshots().get_pace()
     != (LoopPace::Paused {
       tick: until,
       holds: vec![GamePauseReason::DEVELOPER],
@@ -489,7 +489,7 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
       stepper(),
       clock,
       LoopSession {
-        witness: Some(Box::new(
+        observer: Some(Box::new(
           GameRecorder::create(&file, &header()).expect("the recording starts"),
         )),
         paused_by: Some(GamePauseReason::DEVELOPER),

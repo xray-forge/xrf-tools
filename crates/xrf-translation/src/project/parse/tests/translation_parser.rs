@@ -68,9 +68,9 @@ fn imports_one_language_into_a_new_source() -> XrfResult {
   let result: TranslationParseResult =
     TranslationParser::parse(&options(root, TranslationLanguage::English, output_dir.clone()))?;
 
-  assert_eq!(result.census.files_read, 1);
-  assert_eq!(result.census.files_created, 1);
-  assert_eq!(result.census.entries_inserted, 1);
+  assert_eq!(result.stats.files_read, 1);
+  assert_eq!(result.stats.files_created, 1);
+  assert_eq!(result.stats.entries_inserted, 1);
   assert_eq!(result.language, "eng");
   assert!(!result.is_dry_run);
 
@@ -114,10 +114,10 @@ fn a_second_language_merges_into_the_same_file() -> XrfResult {
     output_dir.clone(),
   ))?;
 
-  assert_eq!(second.census.files_updated, 1);
-  assert_eq!(second.census.entries_inserted, 1);
+  assert_eq!(second.stats.files_updated, 1);
+  assert_eq!(second.stats.entries_inserted, 1);
   // `st_medkit` has no Russian and `st_bread` no English, so both gaps become visible.
-  assert_eq!(second.census.placeholders_added, 2);
+  assert_eq!(second.stats.placeholders_added, 2);
 
   let merged: serde_json::Value = serde_json::from_str(&read(&output_dir.join("st_items.json"))).unwrap();
 
@@ -141,9 +141,9 @@ fn running_the_same_import_twice_writes_nothing_the_second_time() -> XrfResult {
   let again: TranslationParseResult =
     TranslationParser::parse(&options(root, TranslationLanguage::English, output_dir))?;
 
-  assert_eq!(again.census.files_unchanged, 1);
-  assert_eq!(again.census.files_updated, 0);
-  assert_eq!(again.census.entries_unchanged, 1);
+  assert_eq!(again.stats.files_unchanged, 1);
+  assert_eq!(again.stats.files_updated, 0);
+  assert_eq!(again.stats.entries_unchanged, 1);
 
   Ok(())
 }
@@ -164,7 +164,7 @@ fn existing_text_survives_unless_overwrite_is_asked_for() -> XrfResult {
   let kept: TranslationParseResult =
     TranslationParser::parse(&options(root, TranslationLanguage::English, output_dir.clone()))?;
 
-  assert_eq!(kept.census.entries_conflicted, 1);
+  assert_eq!(kept.stats.entries_conflicted, 1);
   assert!(read(&output_dir.join("st_items.json")).contains("First aid kit"));
 
   let mut overwriting = options(root, TranslationLanguage::English, output_dir.clone());
@@ -173,7 +173,7 @@ fn existing_text_survives_unless_overwrite_is_asked_for() -> XrfResult {
 
   let replaced: TranslationParseResult = TranslationParser::parse(&overwriting)?;
 
-  assert_eq!(replaced.census.entries_conflicted, 1);
+  assert_eq!(replaced.stats.entries_conflicted, 1);
   assert!(read(&output_dir.join("st_items.json")).contains("Medkit"));
 
   Ok(())
@@ -193,8 +193,8 @@ fn a_dry_run_reports_what_it_would_have_written_and_writes_nothing() -> XrfResul
   let result: TranslationParseResult = TranslationParser::parse(&dry)?;
 
   assert!(result.is_dry_run);
-  assert_eq!(result.census.files_created, 1);
-  assert_eq!(result.census.entries_inserted, 1);
+  assert_eq!(result.stats.files_created, 1);
+  assert_eq!(result.stats.entries_inserted, 1);
   assert!(!output_dir.join("st_items.json").exists());
   assert!(!output_dir.exists(), "a dry run created the output directory");
 
@@ -242,7 +242,7 @@ fn a_single_table_can_be_selected_by_name() -> XrfResult {
 
   let result: TranslationParseResult = TranslationParser::parse(&selected)?;
 
-  assert_eq!(result.census.files_read, 1);
+  assert_eq!(result.stats.files_read, 1);
   assert!(output_dir.join("st_items.json").is_file());
   assert!(!output_dir.join("st_ui.json").exists());
 
@@ -260,8 +260,8 @@ fn an_unreadable_table_costs_its_own_strings_and_not_the_import() -> XrfResult {
   let result: TranslationParseResult =
     TranslationParser::parse(&options(root, TranslationLanguage::English, output_dir.clone()))?;
 
-  assert_eq!(result.census.files_read, 1);
-  assert_eq!(result.census.files_skipped, 1);
+  assert_eq!(result.stats.files_read, 1);
+  assert_eq!(result.stats.files_skipped, 1);
   assert!(output_dir.join("st_good.json").is_file());
   assert!(
     result
@@ -285,8 +285,8 @@ fn xml_that_is_not_a_string_table_is_skipped_rather_than_written_empty() -> XrfR
   let result: TranslationParseResult =
     TranslationParser::parse(&options(root, TranslationLanguage::English, output_dir.clone()))?;
 
-  assert_eq!(result.census.files_read, 0);
-  assert_eq!(result.census.files_skipped, 1);
+  assert_eq!(result.stats.files_read, 0);
+  assert_eq!(result.stats.files_skipped, 1);
   assert!(!output_dir.join("openxray.json").exists());
 
   Ok(())
@@ -339,7 +339,7 @@ fn multi_line_text_is_imported_as_an_array() -> XrfResult {
 
 #[test]
 fn a_scope_holding_no_string_tables_is_refused() -> XrfResult {
-  // Exit 0 with an empty census is indistinguishable from a clean import, and a command that
+  // Exit 0 with empty stats is indistinguishable from a clean import, and a command that
   // silently succeeds is the defect this one was reported for. A mistyped prefix lands here.
   let root: &str = "parse_run/empty";
   let output_dir: PathBuf = output(root)?;

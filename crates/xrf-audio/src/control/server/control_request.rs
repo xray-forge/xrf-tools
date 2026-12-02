@@ -6,7 +6,7 @@ use xrf_audio_scene::AudioSceneMailbox;
 use xrf_error::XrfResult;
 
 use crate::acoustics::audio_spatialization::AudioSpatialization;
-use crate::control::audio_refusal::AudioRefusal;
+use crate::control::audio_error::AudioError;
 use crate::control::server::audio_gains::AudioGains;
 use crate::control::transport::audio_transport::AudioTransport;
 use crate::control::transport::audio_transport_command::AudioTransportCommand;
@@ -53,7 +53,7 @@ pub(crate) enum ControlRequest {
   /// Taps the mix before the master through a ring holding `length` of it.
   OpenTap {
     length: Duration,
-    answer: SyncSender<Result<AudioTap, AudioRefusal>>,
+    answer: SyncSender<Result<AudioTap, AudioError>>,
   },
   /// Closes every transport and scene and ends the thread.
   ShutDown,

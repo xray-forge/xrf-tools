@@ -3,7 +3,7 @@ use tauri::{AppHandle, Manager};
 use xrf_app_core::TauriResult;
 use xrf_app_core::assets::{AssetMountState, AssetSource, AssetTextureImage};
 use xrf_app_core::execution::ExecutionState;
-use xrf_app_core::transport::TransportAnswer;
+use xrf_app_core::transport::TransportResponse;
 use xrf_vfs::XrayRoots;
 
 #[derive(Deserialize)]
@@ -19,7 +19,7 @@ pub(crate) struct TexturesReadTexelsRequest {
 pub(crate) async fn textures_read_texels(
   app: AppHandle,
   request: TexturesReadTexelsRequest,
-) -> TauriResult<TransportAnswer> {
+) -> TauriResult<TransportResponse> {
   let TexturesReadTexelsRequest { roots, source } = request;
 
   log::info!("Reading texels: {}", source.label());
@@ -35,5 +35,5 @@ pub(crate) async fn textures_read_texels(
     })
     .await??;
 
-  Ok(TransportAnswer::octets(texels))
+  Ok(TransportResponse::octets(texels))
 }

@@ -1,5 +1,5 @@
 use crate::panel::table::developer_table::DeveloperTable;
-use crate::panel::weather::developer_weather_ask::DeveloperWeatherAsk;
+use crate::panel::weather::developer_weather_request::DeveloperWeatherRequest;
 
 /// Weather and time panel data filled by the game, plus its requests: day, tick and weather state, the current mix,
 /// selectable cycles and effects, pause state, and reasons weather, time or pace cannot be set now. Plain data without
@@ -32,17 +32,17 @@ pub struct DeveloperWeather {
   pub is_paused: bool,
   /// Reason the game cannot be paused or stepped now, if any.
   pub pace_unavailable: Option<String>,
-  asked: Vec<DeveloperWeatherAsk>,
+  asked: Vec<DeveloperWeatherRequest>,
 }
 
 impl DeveloperWeather {
   /// Queues `ask` for the game.
-  pub fn ask(&mut self, ask: DeveloperWeatherAsk) {
+  pub fn ask(&mut self, ask: DeveloperWeatherRequest) {
     self.asked.push(ask);
   }
 
   /// Takes the panel's requests since the last take, in order.
-  pub fn take_asked(&mut self) -> Vec<DeveloperWeatherAsk> {
+  pub fn take_asked(&mut self) -> Vec<DeveloperWeatherRequest> {
     std::mem::take(&mut self.asked)
   }
 }

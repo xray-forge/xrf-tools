@@ -5,7 +5,6 @@ pub(crate) mod object;
 pub mod parts;
 pub(crate) mod provenance;
 
-pub use crate::level::build::level_build_census::LevelBuildCensus;
 pub use crate::level::build::level_build_details::LevelBuildDetails;
 pub use crate::level::build::level_build_export::LevelBuildExport;
 pub use crate::level::build::level_build_exporter::LevelBuildExporter;
@@ -14,6 +13,7 @@ pub use crate::level::build::level_build_impostor_limit::LevelBuildImpostorLimit
 pub use crate::level::build::level_build_report::LevelBuildReport;
 pub use crate::level::build::level_build_request::LevelBuildRequest;
 pub use crate::level::build::level_build_sources::LevelBuildSources;
+pub use crate::level::build::level_build_stats::LevelBuildStats;
 pub use crate::level::build::level_exported_file::LevelExportedFile;
 pub use crate::level::build::level_exported_previous::LevelExportedPrevious;
 pub use crate::level::entities::level_spawn_data_fields::LevelSpawnDataFields;
@@ -45,12 +45,13 @@ pub use crate::object::decompile::object_decompile_request::ObjectDecompileReque
 pub use crate::object::decompile::object_decompiler::ObjectDecompiler;
 pub use crate::object::decompile::object_inference::ObjectInference;
 pub use crate::object::detail_parameters::DetailParameters;
-pub use crate::object::verify::object_geometry_census::ObjectGeometryCensus;
+pub use crate::object::verify::object_geometry_stats::ObjectGeometryStats;
 pub use crate::object::verify::object_verification::ObjectVerification;
 pub use crate::object::verify::object_verification_durations::ObjectVerificationDurations;
 pub use crate::object::verify::object_verifier::ObjectVerifier;
 pub use crate::provenance::level_scene_disagreement::LevelSceneDisagreement;
 pub use crate::provenance::level_scene_file::LevelSceneFile;
+pub use crate::provenance::level_scene_finding::LevelSceneFinding;
 pub use crate::provenance::level_scene_geometry::LevelSceneGeometry;
 pub use crate::provenance::level_scene_inference::LevelSceneInference;
 pub use crate::provenance::level_scene_instance_placement::LevelSceneInstancePlacement;
@@ -58,7 +59,6 @@ pub use crate::provenance::level_scene_instances::LevelSceneInstances;
 pub use crate::provenance::level_scene_libraries::LevelSceneLibraries;
 pub use crate::provenance::level_scene_library_object::LevelSceneLibraryObject;
 pub use crate::provenance::level_scene_provenance::LevelSceneProvenance;
-pub use crate::provenance::level_scene_refusal::LevelSceneRefusal;
 pub use crate::provenance::level_scene_root_spawn::LevelSceneRootSpawn;
 pub use crate::provenance::level_scene_source::LevelSceneSource;
 pub use crate::provenance::level_scene_surfaces::LevelSceneSurfaces;

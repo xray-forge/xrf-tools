@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use crate::describe::anm::ArchiveAnmDescription;
 use crate::describe::chunks::ArchiveChunksDescription;
-use crate::describe::description::ArchiveDescribeRefusal;
+use crate::describe::description::ArchiveDescribeError;
 use crate::describe::detail::{ArchiveDetailLibraryDescription, ArchiveDetailModel};
 use crate::describe::efd::ArchiveEfdDescription;
 use crate::describe::gamemtl::ArchiveGameMtlDescription;
@@ -115,13 +115,13 @@ pub enum ArchiveFormatDescription {
     description: Box<ArchiveThmDescription>,
   },
   Unsupported {
-    reason: ArchiveDescribeRefusal,
+    reason: ArchiveDescribeError,
   },
 }
 
 impl ArchiveFormatDescription {
   /// The description that says nothing was described, and why.
-  pub(crate) fn refuse(reason: ArchiveDescribeRefusal) -> Self {
+  pub(crate) fn refuse(reason: ArchiveDescribeError) -> Self {
     Self::Unsupported { reason }
   }
 }

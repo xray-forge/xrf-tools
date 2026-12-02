@@ -72,9 +72,9 @@ Connect Tracy 0.14, then run. Switching features rebuilds in the same folder. Th
 (`xrf-game-loop`, `xrf-game-open`, renderer and pool threads), and scopes are coarse, none per object:
 
 - loop thread: `loop tick` (without sleep), `loop step`, `movement`, `physics step`, `alife` with `alife switch`,
-  `alife schedule` and `alife hooks`, `game frame`, and `loop witness` and `state digest` while recording or replaying;
+  `alife schedule` and `alife hooks`, `game frame`, and `loop observer` and `state digest` while recording or replaying;
 - main thread: `main iteration` with `main wait`, `main events`, `main flow`, `main console`, `main layers update`
-  (with `main feed read`) and `main draw` (with `developer build`, `developer panels` and `developer layer build`);
+  (with `main snapshot read`) and `main draw` (with `developer build`, `developer panels` and `developer layer build`);
 - load: `load tree`, `load level`, `load new game`, `load physics`, `load audio` and `load level source`.
 
 Without the feature the scopes compile to nothing.
@@ -116,7 +116,7 @@ Ctrl+Shift+F10 (`GameWindowTakeover`) still reach the game. The chord runs `wind
 ## Free camera
 
 `GameViewpoint` (`view/`) owns what the view follows (`GameFollowed`): the actor eyes, or a free camera flying apart
-from the actor. The render feed (`GameViewFeed`), the readout, the bridge status and `pose`, sector streaming, the
+from the actor. The view provider (`GameViewProvider`), the readout, the bridge status and `pose`, sector streaming, the
 sound listener and the inspector pick all follow it. A-Life switching, the actor record and footsteps stay with the
 actor, so objects past the offline distance from the actor are not drawn however far the camera flies.
 
@@ -146,15 +146,15 @@ The loop pauses by named reasons (`xrf-game-loop`); the game uses `GamePauseReas
   lines.
 
 While paused, A-Life, physics and game time stop; the view holds at the latest tick and the fed day holds at rate 0
-(`GameViewFeed`). Drawing, panels, console and sound go on. The player layer sends the loop nothing and releases held
-keys as the pause begins. Every release of actor keys reads what the actor holds as the loop took it, the latest frame
-`held` with unsent inputs over it (`GamePlayerHeld`), so a release while standing sends and records nothing. Losing
-focus never pauses. Pauses and steps are not recorded and are not part of `GameState` or a digest. The readout shows
-`Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
+(`GameViewProvider`). Drawing, panels, console and sound go on. The player layer sends the loop nothing and releases
+held keys as the pause begins. Every release of actor keys reads what the actor holds as the loop took it, the latest
+frame `held` with unsent inputs over it (`GamePlayerHeld`), so a release while standing sends and records nothing.
+Losing focus never pauses. Pauses and steps are not recorded and are not part of `GameState` or a digest. The readout
+shows `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
 
 ## Tick and main thread costs
 
-The loop times every tick and publishes the figures beside its pace (`LoopFeed::get_timings`,
+The loop times every tick and publishes the figures beside its pace (`LoopSnapshots::get_timings`,
 [xrf-game-loop](../loop/README.md)): the whole tick without sleep, the step, each system span (`GameState::SPANS`:
 `movement`, `physics step`, `alife`) and frame assembly, with latest, mean and worst over the last second, plus how late
 ticks began. `GameTickTimes` (`timing/`) formats all views of it: the readout line
@@ -229,9 +229,9 @@ failure is answered with its reason alone.
   answering `path`, `widthPx`, `heightPx`, `sizeBytes` and `metadata`.
 - `console` and `quit` run a line and quit. A console line, loop read or capture waits at most 35 s, past the bridge
   30 s.
-- `read` (`GameControlRead`) answers as JSON what a developer panel shows (`GamePanelLent`): status, A-Life, an object,
-  a find (`GameFindRead`, also console `find <text> [count]`: name, section, class or story id holding the text, ASCII
-  case ignored, or the id; actor-level objects nearest first, then by id, with `moreMatched`), A-Life events
+- `read` (`GameControlRead`) answers as JSON what a developer panel shows (`GamePanelContext`): status, A-Life, an
+  object, a find (`GameFindRead`, also console `find <text> [count]`: name, section, class or story id holding the text,
+  ASCII case ignored, or the id; actor-level objects nearest first, then by id, with `moreMatched`), A-Life events
   (`GameAlifeEventsReading`, newest `rows` after `after_tick`), frame, weather (`GameWeatherShown`) and sound (a
   `GameSoundRead` at most four times a second).
 
@@ -285,7 +285,7 @@ reads while closed.
 
 The bar (`GameBar`) has General (Save settings, Window input, Screenshot, Screenshot with tools, Quit), Panels, Time
 (Pause, Step 1, 10 and 100) and View (Free camera, every `draw` kind, every offered debug view). Each item runs its
-console line as the tools asker (`GameConsoleAsker::Tools`). Lines run by anything but the drawer are built by their
+console line as the tools source (`GameConsoleSource::Tools`). Lines run by anything but the drawer are built by their
 command module (`create_*_line`), and one test runs every built line through the console.
 
 ## Weather and music
@@ -336,8 +336,8 @@ history (`GameAlifeHistory`, `read/events/`, the last 5,000) for the A-Life pane
 registry's `ObjectLifecycle` (created, released, online, offline) is handed to every system (`hand_on_lifecycle`); each
 field is named, so a new table does not build until it handles the lifecycle.
 
-The look is presentation state (`GameLook`): the mouse turns it at once on the main thread, the render feed reads it
-each frame (`GameViewFeed`), and the loop gets the heading once per changed frame (`MovementCommand::Face`). A look
+The look is presentation state (`GameLook`): the mouse turns it at once on the main thread, the view provider reads it
+each frame (`GameViewProvider`), and the loop gets the heading once per changed frame (`MovementCommand::Face`). A look
 reaches the view in 5.7 ms at the median and 11 ms at p90 on Zaton. The view position, like the day, is interpolated a
 tick behind (`GameViewpoint::get_actor_camera`), holds at the latest tick when the next is late, and jumps at once
 after a teleport, so a pose never sweeps across the level.
@@ -354,13 +354,13 @@ The main thread plays through a chain of layers (`GameLayers` of `GameLayer`), t
 Each frame `GamePlay` waits for events until a layer is due (`GameLayer::get_due`) or another thread wakes it
 (`PlatformWaker`: loop frames, load progress, endpoint requests, level ready), so the main thread runs about 130 times
 a second in play and 30 otherwise, and takes a request within 0.1 ms. It offers events down the chain until one is kept
-(`GameInputFate`), advances the flow and layers from the top, and draws from the bottom. A layer that seizes input makes
-the layers below release theirs and frees the cursor (`GameCursor`). Unkept events go to the window: close, resize, and
-Escape to pause. A new layer is its type plus a `push` where `GameRun` builds the chain.
+(`GameInputReply`), advances the flow and layers from the top, and draws from the bottom. A layer that seizes input
+makes the layers below release theirs and frees the cursor (`GameCursor`). Unkept events go to the window: close,
+resize, and Escape to pause. A new layer is its type plus a `push` where `GameRun` builds the chain.
 
 Every command sender (console, bridge `pose`, player) goes through `GameLoop::send` (`GameRunning::send`) or
-`send_answered`, which report why a command is not taken (`LoopRefusal`). The state answers at the tick that takes a
-command (`GameRefusal`, by system), heard only by `send_answered`.
+`send_answered`, which report why a command is not taken (`LoopError`). The state answers at the tick that takes a
+command (`GameError`, by system), heard only by `send_answered`.
 
 The context owns the settings store (`GameSettingsStore`) and lends it to the console a line at a time. `GamePlay`
 applies changed settings once a frame by group: view groups to the renderer, input to the running game, which rebinds
@@ -375,7 +375,7 @@ then drops the window.
 
 ## Recording and replaying
 
-`--record <file>` writes a session as the loop steps (`GameRecorder`, a loop witness), one JSON value per line
+`--record <file>` writes a session as the loop steps (`GameRecorder`, a loop observer), one JSON value per line
 (`GameRecordingLine`): the header (`GameRecordingHeader`: format version, level, seed, mode, tick rate), each command
 with its tick (`GameRecordedCommand`), a state digest every hundred ticks, and the end tick. Lines are flushed with each
 digest, so a crash loses at most a second.

@@ -5,7 +5,7 @@ use xrf_archive::{ARCHIVE_READ_POLICY, ArchiveProject, ArchiveReadPolicy};
 use xrf_vfs::{XrayMountMode, XrayRoots};
 
 use crate::browse::{ArchiveNameIndex, ArchiveWorld};
-use crate::describe::description::{ArchiveDescribeRefusal, ArchiveFormatDescription};
+use crate::describe::description::{ArchiveDescribeError, ArchiveFormatDescription};
 use crate::describe::{ArchiveDescribeSource, ArchiveFileDescription};
 use crate::tests::fixtures;
 
@@ -43,7 +43,7 @@ fn a_held_read_past_the_ceiling_is_refused_rather_than_read() {
   assert_eq!(
     describe_under(&world, "textures\\wall.thm", &SMALL_CEILING),
     ArchiveFormatDescription::Unsupported {
-      reason: ArchiveDescribeRefusal::TooLarge { size: 64, maximum: 16 }
+      reason: ArchiveDescribeError::TooLarge { size: 64, maximum: 16 }
     }
   );
 }
@@ -67,7 +67,7 @@ fn a_spawn_that_is_neither_format_falls_to_the_container_walk() {
   assert_eq!(
     describe(&world, "spawns\\broken.spawn"),
     ArchiveFormatDescription::Unsupported {
-      reason: ArchiveDescribeRefusal::NoDescriber {
+      reason: ArchiveDescribeError::NoDescriber {
         extension: String::from("spawn")
       }
     },
@@ -84,7 +84,7 @@ fn a_spawn_read_whole_as_a_level_list_answers_to_the_ceiling() {
   assert_eq!(
     describe_under(&world, "spawns\\all.spawn", &SMALL_CEILING),
     ArchiveFormatDescription::Unsupported {
-      reason: ArchiveDescribeRefusal::TooLarge { size: 64, maximum: 16 }
+      reason: ArchiveDescribeError::TooLarge { size: 64, maximum: 16 }
     }
   );
 }

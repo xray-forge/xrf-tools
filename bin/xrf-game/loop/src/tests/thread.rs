@@ -5,19 +5,19 @@ use std::task::{Wake, Waker};
 use std::time::{Duration, Instant};
 
 use crate::clock::loop_clock::LoopClock;
-use crate::feed::loop_pace::LoopPace;
-use crate::feed::loop_status::LoopStatus;
 use crate::loop_stepper::LoopStepper;
 use crate::record::loop_command_log::LoopCommandLog;
+use crate::record::loop_observer::LoopObserver;
 use crate::record::loop_session::LoopSession;
-use crate::record::loop_witness::LoopWitness;
+use crate::snapshot::loop_pace::LoopPace;
+use crate::snapshot::loop_status::LoopStatus;
 use crate::state::loop_outcome::LoopOutcome;
 use crate::tests::test_state::{TestCommand, TestFrame, TestState};
 use crate::thread::game_loop::GameLoop;
 use crate::thread::loop_answer::LoopAnswer;
+use crate::thread::loop_error::LoopError;
 use crate::thread::loop_pace_taken::LoopPaceTaken;
 use crate::thread::loop_pause_reason::LoopPauseReason;
-use crate::thread::loop_refusal::LoopRefusal;
 use crate::thread::loop_step_taken::LoopStepTaken;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
@@ -46,19 +46,19 @@ struct Witnessed {
 }
 
 /// Witness storing what it sees for the test.
-struct TestWitness(Arc<Mutex<Witnessed>>);
+struct TestObserver(Arc<Mutex<Witnessed>>);
 
-impl LoopWitness<TestState> for TestWitness {
-  fn see_commands(&mut self, tick: u64, commands: &[TestCommand]) {
-    let mut witnessed = self.0.lock().expect("the witness's lock");
+impl LoopObserver<TestState> for TestObserver {
+  fn on_commands(&mut self, tick: u64, commands: &[TestCommand]) {
+    let mut witnessed = self.0.lock().expect("the observer's lock");
 
     for command in commands {
       witnessed.log.push(tick, *command).expect("ticks in order");
     }
   }
 
-  fn see_step(&mut self, stepper: &LoopStepper<TestState>) {
-    let mut witnessed = self.0.lock().expect("the witness's lock");
+  fn on_step(&mut self, stepper: &LoopStepper<TestState>) {
+    let mut witnessed = self.0.lock().expect("the observer's lock");
 
     witnessed.values.push(stepper.get_state().counter.value);
     witnessed.log.end_at(stepper.get_time().tick);
@@ -77,7 +77,7 @@ impl Watched {
     let witnessed: Arc<Mutex<Witnessed>> = Arc::new(Mutex::new(Witnessed::default()));
     let thread: GameLoop<TestState> = start_session(LoopSession {
       replay,
-      witness: Some(Box::new(TestWitness(Arc::clone(&witnessed)))),
+      observer: Some(Box::new(TestObserver(Arc::clone(&witnessed)))),
       waker: None,
       paused_by,
     });
@@ -90,11 +90,11 @@ impl Watched {
   }
 
   fn read(&self) -> Witnessed {
-    self.witnessed.lock().expect("the witness's lock").clone()
+    self.witnessed.lock().expect("the observer's lock").clone()
   }
 }
 
-/// Records a live session of three commands over a dozen ticks and returns what its witness saw.
+/// Records a live session of three commands over a dozen ticks and returns what its observer saw.
 fn record() -> Witnessed {
   let watched: Watched = Watched::start(None, None);
 
@@ -108,7 +108,7 @@ fn record() -> Witnessed {
   // Stopped, the session is whole: nothing more is witnessed.
   drop(watched.thread);
 
-  let witnessed: Witnessed = watched.witnessed.lock().expect("the witness's lock").clone();
+  let witnessed: Witnessed = watched.witnessed.lock().expect("the observer's lock").clone();
 
   witnessed
 }
@@ -168,7 +168,7 @@ fn wait_still(thread: &GameLoop<TestState>) -> u64 {
   let deadline: Instant = Instant::now() + WAIT;
 
   loop {
-    if let LoopPace::Paused { tick, .. } = thread.get_feed().get_pace() {
+    if let LoopPace::Paused { tick, .. } = thread.get_snapshots().get_pace() {
       return tick;
     }
 
@@ -199,11 +199,11 @@ fn wakes_its_reader_to_each_published_frame_and_to_its_stop() {
     ..LoopSession::default()
   });
 
-  let feed = Arc::clone(thread.get_feed());
+  let snapshots = Arc::clone(thread.get_snapshots());
   let deadline: Instant = Instant::now() + WAIT;
 
-  // Watched through the feed, as a snapshot would wake it too.
-  while feed.get_latest().is_none_or(|frame| frame.tick <= 3) {
+  // Watched through the snapshots, as a snapshot would wake it too.
+  while snapshots.get_latest().is_none_or(|frame| frame.tick <= 3) {
     assert!(Instant::now() < deadline, "the loop never passed tick 3");
     std::thread::sleep(Duration::from_millis(1));
   }
@@ -212,9 +212,9 @@ fn wakes_its_reader_to_each_published_frame_and_to_its_stop() {
 
   // The frame published at the start wakes nobody, as its reader is only then handed the loop; each tick's does, and
   // the stop adds one.
-  let stepped: u64 = feed.get_latest().expect("a frame").tick;
+  let stepped: u64 = snapshots.get_latest().expect("a frame").tick;
 
-  assert_eq!(feed.get_status(), LoopStatus::Stopped);
+  assert_eq!(snapshots.get_status(), LoopStatus::Stopped);
   assert_eq!(wakes.0.load(Ordering::Acquire), stepped + 1);
 }
 
@@ -267,7 +267,7 @@ fn says_a_snapshot_will_never_be_answered_once_it_stopped() {
 
   let deadline: Instant = Instant::now() + WAIT;
 
-  while thread.get_feed().get_status() == LoopStatus::Running {
+  while thread.get_snapshots().get_status() == LoopStatus::Running {
     assert!(Instant::now() < deadline, "the loop never faulted");
     std::thread::sleep(Duration::from_millis(1));
   }
@@ -279,7 +279,7 @@ fn says_a_snapshot_will_never_be_answered_once_it_stopped() {
   // Its channels let go, as the thread's last act, a command sent is refused as stopped.
   let deadline: Instant = Instant::now() + WAIT;
 
-  while thread.send(TestCommand::Add(1.0)) != Err(LoopRefusal::Stopped) {
+  while thread.send(TestCommand::Add(1.0)) != Err(LoopError::Stopped) {
     assert!(Instant::now() < deadline, "a stopped loop took a command");
     std::thread::sleep(Duration::from_millis(1));
   }
@@ -289,23 +289,23 @@ fn says_a_snapshot_will_never_be_answered_once_it_stopped() {
 fn steps_on_its_thread_and_takes_commands_until_dropped() {
   let thread: GameLoop<TestState> = start();
 
-  assert_eq!(thread.get_feed().get_latest().map(|frame| frame.tick), Some(0));
+  assert_eq!(thread.get_snapshots().get_latest().map(|frame| frame.tick), Some(0));
 
   thread.send(TestCommand::Add(7.0)).expect("the thread takes commands");
 
   let deadline: Instant = Instant::now() + WAIT;
 
-  while thread.get_feed().get_latest().map(|frame| frame.state) != Some(TestFrame(7.0)) {
+  while thread.get_snapshots().get_latest().map(|frame| frame.state) != Some(TestFrame(7.0)) {
     assert!(Instant::now() < deadline, "the command never reached a published frame");
     std::thread::sleep(Duration::from_millis(1));
   }
 
-  let feed = Arc::clone(thread.get_feed());
+  let snapshots = Arc::clone(thread.get_snapshots());
 
   drop(thread);
 
   // Stopped, it says so; a stopped thread refusing commands is the fault test's.
-  assert_eq!(feed.get_status(), LoopStatus::Stopped);
+  assert_eq!(snapshots.get_status(), LoopStatus::Stopped);
 }
 
 #[test]
@@ -336,7 +336,7 @@ fn stops_on_a_steps_fault_and_says_why() {
   let deadline: Instant = Instant::now() + WAIT;
 
   let status: LoopStatus = loop {
-    let status: LoopStatus = thread.get_feed().get_status();
+    let status: LoopStatus = thread.get_snapshots().get_status();
 
     if status != LoopStatus::Running {
       break status;
@@ -409,7 +409,7 @@ fn replays_a_witnessed_session_to_the_same_values_then_takes_live_commands() {
   // A live command sent while the session replays is let go, and the sender is told so.
   assert_eq!(
     watched.thread.send(TestCommand::Add(100.0)),
-    Err(LoopRefusal::Replaying { end })
+    Err(LoopError::Replaying { end })
   );
   wait_past(&watched.thread, end);
   assert!(!watched.thread.is_replaying());
@@ -510,7 +510,7 @@ fn replays_a_refused_command_to_the_same_values_answering_nobody_and_refuses_an_
   wait_past(&watched.thread, 6);
   drop(watched.thread);
 
-  let recorded: Witnessed = watched.witnessed.lock().expect("the witness's lock").clone();
+  let recorded: Witnessed = watched.witnessed.lock().expect("the observer's lock").clone();
   let end: u64 = recorded.log.get_end();
 
   // The refused command is the tick's as much as the taken one: kept for the replay to refuse again.
@@ -520,7 +520,7 @@ fn replays_a_refused_command_to_the_same_values_answering_nobody_and_refuses_an_
 
   assert_eq!(
     replaying.thread.send_answered(TestCommand::Add(100.0)).err(),
-    Some(LoopRefusal::Replaying { end }),
+    Some(LoopError::Replaying { end }),
     "refused as it is sent, with nothing left waiting"
   );
   wait_past(&replaying.thread, end);
@@ -567,7 +567,7 @@ fn steps_the_asked_ticks_at_its_rate_then_pauses_again() {
   );
   assert_eq!(read_tick(&thread), still, "held still again once the step is done");
   assert_eq!(
-    thread.get_feed().get_pace(),
+    thread.get_snapshots().get_pace(),
     LoopPace::Paused {
       tick: still,
       holds: vec![DEVELOPER]
@@ -619,7 +619,7 @@ fn publishes_its_pace_before_answering_a_step() {
   let taken: LoopStepTaken = step(&thread, DEVELOPER, 50);
 
   assert_eq!(
-    thread.get_feed().get_pace(),
+    thread.get_snapshots().get_pace(),
     LoopPace::Stepping {
       until: taken.until,
       holds: vec![DEVELOPER]
@@ -653,7 +653,7 @@ fn starts_held_when_its_session_says_paused() {
   });
 
   assert_eq!(
-    thread.get_feed().get_pace(),
+    thread.get_snapshots().get_pace(),
     LoopPace::Paused {
       tick: 0,
       holds: vec![DEVELOPER]
@@ -726,5 +726,5 @@ fn letting_go_the_hold_a_step_was_asked_by_ends_the_step_and_runs() {
     }
   );
   wait_past(&thread, taken.from + 2);
-  assert!(thread.get_feed().get_pace().is_running());
+  assert!(thread.get_snapshots().get_pace().is_running());
 }

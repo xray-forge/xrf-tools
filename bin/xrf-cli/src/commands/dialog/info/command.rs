@@ -4,8 +4,8 @@ use xrf_vfs::{XrayMountMode, XrayRoots};
 
 use crate::commands::dialog::dialog_project_opening::DialogProjectOpening;
 use crate::commands::dialog::info::dialog_sweep::DialogSweep;
-use crate::commands::dialog::info::dialog_sweep_census::DialogSweepCensus;
 use crate::commands::dialog::info::dialog_sweep_result::DialogSweepResult;
+use crate::commands::dialog::info::dialog_sweep_stats::DialogSweepStats;
 use crate::commands::dialog::info::report::DialogInfoReport;
 use crate::core::arguments::XrayRootsArguments;
 use crate::core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
@@ -32,7 +32,7 @@ impl GenericCommand for InfoCommand {
     )
   }
 
-  /// Read every dialog file under the provided path and report the census and findings.
+  /// Read every dialog file under the provided path and report the stats and findings.
   ///
   /// Reporting is the default and answers success: a sweep over reference trees exists to produce a
   /// tally, and a tally that also fails the build cannot be run casually. `--strict` is the mode that
@@ -56,11 +56,11 @@ impl GenericCommand for InfoCommand {
       result.report = result.report.into_strict();
     }
 
-    Self::print_census(&output, &result);
+    Self::print_stats(&output, &result);
     ReportVerdict::print_findings(&output, &result.report);
 
     // Deposited before the verdict becomes an outcome, so a failing check still reports the findings that explain it.
-    context.set_result(|| DialogInfoReport::new(&result.census, &result.report))?;
+    context.set_result(|| DialogInfoReport::new(&result.stats, &result.report))?;
 
     ReportVerdict::conclude(
       &output,
@@ -71,47 +71,47 @@ impl GenericCommand for InfoCommand {
 }
 
 impl InfoCommand {
-  fn print_census(output: &OutputOptions, result: &DialogSweepResult) {
-    let census: &DialogSweepCensus = &result.census;
+  fn print_stats(output: &OutputOptions, result: &DialogSweepResult) {
+    let stats: &DialogSweepStats = &result.stats;
 
     xrf_output::info!(
       output,
       "Swept {} files in {}, {} unreadable, {} archived",
-      census.files,
+      stats.files,
       xrf_utils::format_duration(result.duration),
-      census.unreadable_files,
-      census.archived_files
+      stats.unreadable_files,
+      stats.archived_files
     );
     xrf_output::info!(
       output,
       "Dialogs: {} total, {} with no phrases, {} with a priority",
-      census.dialogs,
-      census.dialogs_without_phrases,
-      census.dialogs_with_priority
+      stats.dialogs,
+      stats.dialogs_without_phrases,
+      stats.dialogs_with_priority
     );
     xrf_output::info!(
       output,
       "Phrases: {} total, {} links, {} final, {} without text, {} outside a phrase list",
-      census.phrases,
-      census.links,
-      census.final_phrases,
-      census.phrases_without_text,
-      census.phrases_outside_phrase_list
+      stats.phrases,
+      stats.links,
+      stats.final_phrases,
+      stats.phrases_without_text,
+      stats.phrases_outside_phrase_list
     );
 
-    if let Some(id) = &census.largest_dialog_id {
+    if let Some(id) = &stats.largest_dialog_id {
       xrf_output::info!(
         output,
         "Largest dialog: {} with {} phrases",
         id,
-        census.largest_dialog_phrases
+        stats.largest_dialog_phrases
       );
     }
 
     for (label, counts) in [
-      ("Encodings", &census.encodings),
-      ("Dialog elements", &census.dialog_elements),
-      ("Phrase elements", &census.phrase_elements),
+      ("Encodings", &stats.encodings),
+      ("Dialog elements", &stats.dialog_elements),
+      ("Phrase elements", &stats.phrase_elements),
     ] {
       if let Some(rendered) = ReportVerdict::format_distribution(counts) {
         xrf_output::info!(output, "{label}: {rendered}");

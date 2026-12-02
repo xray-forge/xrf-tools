@@ -3,8 +3,8 @@ use serde::Serialize;
 use crate::level::scene::level_decompile_geometry::LevelDecompileGeometry;
 use crate::level::scene::level_decompile_report_tool::LevelDecompileReportTool;
 use crate::level::scene::level_decompile_root_spawn::LevelDecompileRootSpawn;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_inference::LevelSceneInference;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
 
 /// What a decompile into a scene on disk wrote ([`crate::LevelSceneDecompiler::decompile_to_path`]), as the front-ends
 /// report it.
@@ -20,7 +20,7 @@ pub struct LevelDecompileReport {
   pub tools: Vec<LevelDecompileReportTool>,
   pub inferred: Vec<LevelSceneInference>,
   /// What the scene leaves out, such as an entity of a class the decompile cannot type.
-  pub refused: Vec<LevelSceneRefusal>,
+  pub findings: Vec<LevelSceneFinding>,
   /// The root spawn read, where one was; the sidecar lists what is counted here.
   pub root_spawn: Option<LevelDecompileRootSpawn>,
   /// The objects root the scene's objects were written under.

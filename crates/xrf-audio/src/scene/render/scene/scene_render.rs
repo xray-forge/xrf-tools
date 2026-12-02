@@ -28,7 +28,7 @@ use crate::scene::render::scene::scene_clock::SceneClock;
 use crate::scene::render::scene::scene_moment::SceneMoment;
 use crate::scene::render::scene::scene_tick::SceneTick;
 use crate::scene::report::audio_emitter_report::AudioEmitterReport;
-use crate::scene::report::audio_scene_refusal::AudioSceneRefusal;
+use crate::scene::report::audio_scene_finding::AudioSceneFinding;
 use crate::scene::report::audio_scene_report::AudioSceneReport;
 use crate::voice::playback::audio_voice_playback::AudioVoicePlayback;
 use crate::voice::playback::audio_voice_state::AudioVoiceState;
@@ -57,7 +57,7 @@ pub(crate) struct SceneRender {
   acoustics: SceneAcoustics,
   /// The scene's time at the last tick.
   ticked_at: Option<Duration>,
-  refused: Vec<AudioSceneRefusal>,
+  findings: Vec<AudioSceneFinding>,
   /// Candidates for a target at the last tick, loudest first.
   ranked: Vec<RankedEmitter>,
   /// The placed sounds handed to the simulation at the last tick.
@@ -111,7 +111,7 @@ impl SceneRender {
       emitters: HashMap::new(),
       acoustics: SceneAcoustics::open(acoustics, geometry, pace),
       ticked_at: None,
-      refused: Vec::new(),
+      findings: Vec::new(),
       ranked: Vec::new(),
       simulated: Vec::new(),
       real_voices: 0,
@@ -176,7 +176,7 @@ impl SceneRender {
     self.ranked.clear();
 
     for (id, rendered) in &mut self.emitters {
-      if rendered.simulate(&self.listener, moment, tick.bank, assets, &mut self.refused) {
+      if rendered.simulate(&self.listener, moment, tick.bank, assets, &mut self.findings) {
         self.ranked.push(RankedEmitter {
           priority: rendered.culling.priority,
           id: *id,
@@ -339,7 +339,7 @@ impl SceneRender {
           }
         })
         .collect(),
-      refused: self.refused.clone(),
+      findings: self.findings.clone(),
       real_voices: self.real_voices,
       targets: self.rules.get_targets() as u32,
       mixer_load: 0.0,
@@ -503,11 +503,11 @@ impl SceneRender {
 
         true
       }
-      Err(refusal) => {
-        AudioSceneRefusal::record(
-          &mut self.refused,
+      Err(error) => {
+        AudioSceneFinding::record(
+          &mut self.findings,
           &rendered.emitter.sound,
-          format!("No voice was left for it: {refusal}"),
+          format!("No voice was left for it: {error}"),
         );
 
         false
@@ -540,7 +540,7 @@ impl SceneRender {
   fn refuse(&mut self, rendered: &mut RenderedEmitter, reason: String) {
     rendered.is_done = true;
     rendered.voice = None;
-    AudioSceneRefusal::record(&mut self.refused, &rendered.emitter.sound, reason);
+    AudioSceneFinding::record(&mut self.findings, &rendered.emitter.sound, reason);
   }
 
   /// How much of the scene is heard `seconds` on, moving toward heard or silent.

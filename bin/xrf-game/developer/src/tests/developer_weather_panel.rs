@@ -1,7 +1,7 @@
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::weather::developer_weather::DeveloperWeather;
-use crate::panel::weather::developer_weather_ask::DeveloperWeatherAsk;
 use crate::panel::weather::developer_weather_panel::DeveloperWeatherPanel;
+use crate::panel::weather::developer_weather_request::DeveloperWeatherRequest;
 
 /// Screen tall enough for every open section, since egui paints only visible content.
 const SCREEN: egui::Vec2 = egui::vec2(1600.0, 2000.0);
@@ -115,7 +115,7 @@ impl Drawn {
     self.run(vec![event(true), event(false)]);
   }
 
-  fn take_asked(&mut self) -> Vec<DeveloperWeatherAsk> {
+  fn take_asked(&mut self) -> Vec<DeveloperWeatherRequest> {
     self.panel.get_weather_mut().take_asked()
   }
 }
@@ -140,7 +140,7 @@ fn asks_the_cycle_picked_fading_or_cutting_over() {
 
   assert_eq!(
     drawn.take_asked(),
-    [DeveloperWeatherAsk::Cycle {
+    [DeveloperWeatherRequest::Cycle {
       name: String::from("w_clear1"),
       is_cut: false
     }]
@@ -152,7 +152,7 @@ fn asks_the_cycle_picked_fading_or_cutting_over() {
 
   assert_eq!(
     drawn.take_asked(),
-    [DeveloperWeatherAsk::Cycle {
+    [DeveloperWeatherRequest::Cycle {
       name: String::from("w_clear1"),
       is_cut: true
     }]
@@ -172,14 +172,14 @@ fn asks_an_effect_picked_and_its_stop_only_while_one_plays() {
 
   assert_eq!(
     drawn.take_asked(),
-    [DeveloperWeatherAsk::Effect(Some(String::from("fx_rain")))]
+    [DeveloperWeatherRequest::Effect(Some(String::from("fx_rain")))]
   );
 
   drawn.panel.get_weather_mut().effect = Some(String::from("fx_rain"));
   drawn.run(Vec::new());
   drawn.click("Stop");
 
-  assert_eq!(drawn.take_asked(), [DeveloperWeatherAsk::Effect(None)]);
+  assert_eq!(drawn.take_asked(), [DeveloperWeatherRequest::Effect(None)]);
 }
 
 #[test]
@@ -192,8 +192,8 @@ fn asks_a_time_by_preset_by_the_next_keyframe_and_by_its_field() {
   assert_eq!(
     drawn.take_asked(),
     [
-      DeveloperWeatherAsk::TimeOfDay(String::from("21:00")),
-      DeveloperWeatherAsk::TimeOfDay(String::from("10:00"))
+      DeveloperWeatherRequest::TimeOfDay(String::from("21:00")),
+      DeveloperWeatherRequest::TimeOfDay(String::from("10:00"))
     ]
   );
 
@@ -216,7 +216,7 @@ fn asks_a_time_by_preset_by_the_next_keyframe_and_by_its_field() {
 
   assert_eq!(
     drawn.take_asked(),
-    [DeveloperWeatherAsk::TimeOfDay(String::from("22:30"))]
+    [DeveloperWeatherRequest::TimeOfDay(String::from("22:30"))]
   );
 }
 
@@ -226,7 +226,7 @@ fn asks_a_factor_by_preset_and_by_a_drag_once_it_ends() {
 
   drawn.click("x100");
 
-  assert_eq!(drawn.take_asked(), [DeveloperWeatherAsk::TimeFactor(100.0)]);
+  assert_eq!(drawn.take_asked(), [DeveloperWeatherRequest::TimeFactor(100.0)]);
 
   let at: egui::Pos2 = drawn.find("6");
   let button = |pos: egui::Pos2, pressed: bool| egui::Event::PointerButton {
@@ -248,11 +248,11 @@ fn asks_a_factor_by_preset_and_by_a_drag_once_it_ends() {
 
   drawn.run(vec![button(at + egui::vec2(40.0, 0.0), false)]);
 
-  let asked: Vec<DeveloperWeatherAsk> = drawn.take_asked();
+  let asked: Vec<DeveloperWeatherRequest> = drawn.take_asked();
 
   assert_eq!(asked.len(), 1, "one ask once the drag ends: {asked:?}");
   assert!(
-    matches!(asked[0], DeveloperWeatherAsk::TimeFactor(factor) if factor > 6.0),
+    matches!(asked[0], DeveloperWeatherRequest::TimeFactor(factor) if factor > 6.0),
     "{asked:?}"
   );
 }
@@ -274,7 +274,7 @@ fn draws_the_time_disabled_under_its_reason_while_it_cannot_be_set() {
 
   assert_eq!(
     drawn.take_asked(),
-    [DeveloperWeatherAsk::Cycle {
+    [DeveloperWeatherRequest::Cycle {
       name: String::from("w_clear1"),
       is_cut: false
     }],
@@ -294,10 +294,10 @@ fn asks_a_pause_its_resume_and_each_step() {
   assert_eq!(
     drawn.take_asked(),
     [
-      DeveloperWeatherAsk::Pause(true),
-      DeveloperWeatherAsk::Step(1),
-      DeveloperWeatherAsk::Step(10),
-      DeveloperWeatherAsk::Step(100)
+      DeveloperWeatherRequest::Pause(true),
+      DeveloperWeatherRequest::Step(1),
+      DeveloperWeatherRequest::Step(10),
+      DeveloperWeatherRequest::Step(100)
     ]
   );
 
@@ -308,7 +308,7 @@ fn asks_a_pause_its_resume_and_each_step() {
 
   drawn.click("Resume");
 
-  assert_eq!(drawn.take_asked(), [DeveloperWeatherAsk::Pause(false)]);
+  assert_eq!(drawn.take_asked(), [DeveloperWeatherRequest::Pause(false)]);
 }
 
 #[test]
@@ -334,7 +334,7 @@ fn draws_the_pace_disabled_under_its_reason_while_no_game_runs_and_live_while_a_
 
   drawn.click("Step 10");
 
-  assert_eq!(drawn.take_asked(), [DeveloperWeatherAsk::Step(10)]);
+  assert_eq!(drawn.take_asked(), [DeveloperWeatherRequest::Step(10)]);
 }
 
 #[test]

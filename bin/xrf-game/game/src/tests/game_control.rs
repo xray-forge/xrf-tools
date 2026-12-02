@@ -12,9 +12,9 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepTaken, L
 use xrf_game_mcp::{GameCaptureMode, GameResponse, GameWaitUntil};
 use xrf_logging::LogWatches;
 
-use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_flights::GameConsoleFlights;
-use crate::console::flight::game_console_ticket::GameConsoleTicket;
+use crate::console::flight::game_console_request_id::GameConsoleRequestId;
+use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::control::game_control::GameControl;
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_wait::GameWait;
@@ -271,7 +271,7 @@ fn waits_for_the_step_its_own_console_line_runs_while_paused() {
   let mut wait: GameWait = take(GameWaitUntil::Ticks { ticks: 3 }, &game_loop, &log, WAIT);
 
   // Its line run but unanswered: the loop has not taken the step yet, and the wait does not judge it short.
-  wait.console = Some(GameConsoleTicket(0));
+  wait.console = Some(GameConsoleRequestId(0));
 
   assert_eq!(wait.check(Some(&game_loop), Instant::now()), None);
 
@@ -298,7 +298,7 @@ fn holds_a_met_goal_until_its_console_line_answers_so_the_answer_carries_it() {
   let mut wait: GameWait = take(GameWaitUntil::Tick { tick: paused }, &game_loop, &log, WAIT);
 
   // Met at once, but its line is unheard: held.
-  wait.console = Some(GameConsoleTicket(0));
+  wait.console = Some(GameConsoleRequestId(0));
 
   assert_eq!(wait.check(Some(&game_loop), Instant::now()), None);
   assert_eq!(
@@ -321,7 +321,7 @@ fn holds_a_met_goal_until_its_console_line_answers_so_the_answer_carries_it() {
     Duration::from_millis(50),
   );
 
-  unheard.console = Some(GameConsoleTicket(1));
+  unheard.console = Some(GameConsoleRequestId(1));
 
   assert_eq!(
     unheard.check(Some(&game_loop), Instant::now() + Duration::from_millis(60)),
@@ -333,17 +333,17 @@ fn holds_a_met_goal_until_its_console_line_answers_so_the_answer_carries_it() {
 fn forgets_an_agents_console_answer_nobody_will_take_whether_it_came_or_not() {
   let mut flights: GameConsoleFlights = GameConsoleFlights::default();
   let now: Instant = Instant::now();
-  let came: GameConsoleTicket = flights.begin(
+  let came: GameConsoleRequestId = flights.begin(
     "status",
     ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("Tick 4")])),
-    GameConsoleAsker::Agent,
+    GameConsoleSource::Agent,
     now,
   );
   let (reply, answer) = mpsc::channel::<ConsoleAnswer>();
-  let later: GameConsoleTicket = flights.begin(
+  let later: GameConsoleRequestId = flights.begin(
     "alife_status",
     ConsoleReply::later(answer, convert::identity),
-    GameConsoleAsker::Agent,
+    GameConsoleSource::Agent,
     now,
   );
 

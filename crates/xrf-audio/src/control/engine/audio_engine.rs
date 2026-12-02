@@ -5,8 +5,8 @@ use xrf_audio_scene::AudioBus;
 use xrf_collections::rtrb::{Consumer, Producer};
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
+use crate::control::audio_error::AudioError;
 use crate::control::audio_play::AudioPlay;
-use crate::control::audio_refusal::AudioRefusal;
 use crate::control::engine::engine_shared::EngineShared;
 use crate::control::voice_slots::VoiceSlots;
 use crate::mixer::meter::audio_mixer_meter::AudioMixerMeter;
@@ -105,7 +105,7 @@ impl AudioEngine {
   ///
   /// Refuses the voice when every slot plays, when a World or Ambience voice finds those buses holding every voice
   /// they may, or when the audio thread has not taken its commands; the source is dropped.
-  pub fn play(&mut self, play: AudioPlay) -> Result<AudioVoiceId, AudioRefusal> {
+  pub fn play(&mut self, play: AudioPlay) -> Result<AudioVoiceId, AudioError> {
     self.start(play, None)
   }
 
@@ -119,7 +119,7 @@ impl AudioEngine {
     play: AudioPlay,
     spatial: Box<VoiceSpatial>,
     parameters: &VoiceSpatialParameters,
-  ) -> Result<AudioVoiceId, AudioRefusal> {
+  ) -> Result<AudioVoiceId, AudioError> {
     self.start(play, Some(PlacedStart { spatial, parameters }))
   }
 
@@ -136,7 +136,7 @@ impl AudioEngine {
     self.reverb.set_times(times);
   }
 
-  fn start(&mut self, play: AudioPlay, placed: Option<PlacedStart<'_>>) -> Result<AudioVoiceId, AudioRefusal> {
+  fn start(&mut self, play: AudioPlay, placed: Option<PlacedStart<'_>>) -> Result<AudioVoiceId, AudioError> {
     self.collect();
 
     let id: AudioVoiceId = self.slots.take(Self::is_capped(play.bus))?;
@@ -157,7 +157,7 @@ impl AudioEngine {
 
     if self.commands.push(MixerCommand::Start(voice)).is_err() {
       self.slots.give_back(id);
-      return Err(AudioRefusal::CommandsFull);
+      return Err(AudioError::CommandsFull);
     }
 
     Ok(id)
@@ -177,7 +177,7 @@ impl AudioEngine {
   /// # Errors
   ///
   /// Refuses when the audio thread has not taken its commands.
-  pub fn stop(&mut self, voice: AudioVoiceId) -> Result<(), AudioRefusal> {
+  pub fn stop(&mut self, voice: AudioVoiceId) -> Result<(), AudioError> {
     self.send(MixerCommand::Stop(voice))
   }
 
@@ -194,7 +194,7 @@ impl AudioEngine {
   /// # Errors
   ///
   /// Refuses when the audio thread has not taken its commands.
-  pub fn pause(&mut self, voice: AudioVoiceId) -> Result<(), AudioRefusal> {
+  pub fn pause(&mut self, voice: AudioVoiceId) -> Result<(), AudioError> {
     self.send(MixerCommand::Pause(voice))
   }
 
@@ -203,7 +203,7 @@ impl AudioEngine {
   /// # Errors
   ///
   /// Refuses when the audio thread has not taken its commands.
-  pub fn resume(&mut self, voice: AudioVoiceId) -> Result<(), AudioRefusal> {
+  pub fn resume(&mut self, voice: AudioVoiceId) -> Result<(), AudioError> {
     self.send(MixerCommand::Resume(voice))
   }
 
@@ -235,7 +235,7 @@ impl AudioEngine {
   /// # Errors
   ///
   /// Refuses when the audio thread has not taken its commands.
-  pub fn set_bus_gain(&mut self, bus: AudioBus, gain: f32) -> Result<(), AudioRefusal> {
+  pub fn set_bus_gain(&mut self, bus: AudioBus, gain: f32) -> Result<(), AudioError> {
     self.send(MixerCommand::SetBusGain { bus, gain })
   }
 
@@ -244,7 +244,7 @@ impl AudioEngine {
   /// # Errors
   ///
   /// Refuses when the audio thread has not taken its commands.
-  pub fn set_master_gain(&mut self, gain: f32) -> Result<(), AudioRefusal> {
+  pub fn set_master_gain(&mut self, gain: f32) -> Result<(), AudioError> {
     self.send(MixerCommand::SetMasterGain(gain))
   }
 
@@ -284,11 +284,11 @@ impl AudioEngine {
   ///
   /// Refuses when the audio thread has not taken its commands, or `Self::TAPS_MOST` taps are still out, since the
   /// ring that hands them back must never be full.
-  pub fn open_tap(&mut self, length: Duration) -> Result<AudioTap, AudioRefusal> {
+  pub fn open_tap(&mut self, length: Duration) -> Result<AudioTap, AudioError> {
     self.collect();
 
     if self.taps_out >= Self::TAPS_MOST {
-      return Err(AudioRefusal::TapsBusy);
+      return Err(AudioError::TapsBusy);
     }
 
     let (tap, mixer_tap) = AudioTap::new(length, self.meter.get_rate());
@@ -331,8 +331,8 @@ impl AudioEngine {
       .then(|| &self.parameters[voice.slot as usize])
   }
 
-  fn send(&mut self, command: MixerCommand) -> Result<(), AudioRefusal> {
+  fn send(&mut self, command: MixerCommand) -> Result<(), AudioError> {
     self.collect();
-    self.commands.push(command).map_err(|_| AudioRefusal::CommandsFull)
+    self.commands.push(command).map_err(|_| AudioError::CommandsFull)
   }
 }

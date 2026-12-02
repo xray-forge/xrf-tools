@@ -3,22 +3,22 @@ use std::time::{Duration, Instant};
 
 use xrf_renderer::CameraFrame;
 
-use crate::camera::fed_camera_controller::FedCameraController;
 use crate::camera::fly_camera_controller::FlyCameraController;
+use crate::camera::host_camera_controller::HostCameraController;
 use crate::camera::orbit_camera_controller::OrbitCameraController;
 use crate::contract::camera::world_camera::WorldCamera;
 use crate::contract::camera::world_camera_command::WorldCameraCommand;
 use crate::contract::camera::world_camera_pose::WorldCameraPose;
 use crate::contract::camera::world_input_event::WorldInputEvent;
-use crate::host::world_fed_clock::WorldFedClock;
-use crate::host::world_view_feed::WorldViewFeed;
+use crate::host::world_host_clock::WorldHostClock;
+use crate::host::world_view_provider::WorldViewProvider;
 
-/// Drives a viewport camera from its consumer's description and user input, or from its host's feed.
+/// Drives a viewport camera from its consumer's description and user input, or from its host's provider.
 #[derive(Clone, Debug)]
 pub(crate) enum CameraController {
   Fly(FlyCameraController),
   Orbit(OrbitCameraController),
-  Fed(FedCameraController),
+  Host(HostCameraController),
 }
 
 impl Default for CameraController {
@@ -28,7 +28,7 @@ impl Default for CameraController {
 }
 
 impl CameraController {
-  /// Applies a description, switching controller kind if needed; a fed camera returns to the world.
+  /// Applies a description, switching controller kind if needed; a hosted camera returns to the world.
   pub(crate) fn describe(&mut self, description: WorldCamera) {
     match (self, description) {
       (Self::Fly(controller), WorldCamera::Fly { .. }) => {
@@ -42,16 +42,16 @@ impl CameraController {
     }
   }
 
-  /// Hands the camera to the host's feed until a description takes it back.
-  pub(crate) fn feed(&mut self, feed: Arc<dyn WorldViewFeed>) {
-    *self = Self::Fed(FedCameraController::new(feed));
+  /// Hands the camera to the host's provider until a description takes it back.
+  pub(crate) fn set_provider(&mut self, provider: Arc<dyn WorldViewProvider>) {
+    *self = Self::Host(HostCameraController::new(provider));
   }
 
   pub(crate) fn command(&mut self, command: WorldCameraCommand) {
     match self {
       Self::Fly(controller) => controller.command(command),
       Self::Orbit(controller) => controller.command(command),
-      Self::Fed(_) => {}
+      Self::Host(_) => {}
     }
   }
 
@@ -59,7 +59,7 @@ impl CameraController {
     match self {
       Self::Fly(controller) => controller.input(event),
       Self::Orbit(controller) => controller.input(event),
-      Self::Fed(_) => {}
+      Self::Host(_) => {}
     }
   }
 
@@ -74,7 +74,7 @@ impl CameraController {
         controller.resize(height);
         controller.update(delta);
       }
-      Self::Fed(controller) => controller.update(now),
+      Self::Host(controller) => controller.update(now),
     }
   }
 
@@ -82,14 +82,14 @@ impl CameraController {
   pub(crate) fn take_speed_steps(&mut self) -> i32 {
     match self {
       Self::Fly(controller) => controller.take_speed_steps(),
-      Self::Orbit(_) | Self::Fed(_) => 0,
+      Self::Orbit(_) | Self::Host(_) => 0,
     }
   }
 
-  /// Returns the game clock of a fed camera's host; `None` for the world's own cameras.
-  pub(crate) fn get_clock(&self) -> Option<WorldFedClock> {
+  /// Returns the game clock of a hosted camera's host; `None` for the world's own cameras.
+  pub(crate) fn get_clock(&self) -> Option<WorldHostClock> {
     match self {
-      Self::Fed(controller) => controller.get_clock(),
+      Self::Host(controller) => controller.get_clock(),
       Self::Fly(_) | Self::Orbit(_) => None,
     }
   }
@@ -98,7 +98,7 @@ impl CameraController {
     match self {
       Self::Fly(controller) => controller.get_pose(),
       Self::Orbit(controller) => controller.get_pose(),
-      Self::Fed(controller) => controller.get_pose(),
+      Self::Host(controller) => controller.get_pose(),
     }
   }
 
@@ -107,7 +107,7 @@ impl CameraController {
     match self {
       Self::Fly(controller) => controller.get_frame(),
       Self::Orbit(controller) => controller.get_frame(),
-      Self::Fed(controller) => controller.get_frame(),
+      Self::Host(controller) => controller.get_frame(),
     }
   }
 }

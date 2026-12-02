@@ -1,4 +1,4 @@
-use crate::console::flight::game_console_asker::GameConsoleAsker;
+use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::layer::game_layer_context::GameLayerContext;
 
 /// Ask from a panel or the bar, run after the build.
@@ -13,7 +13,7 @@ impl GamePanelAsk {
   pub(crate) fn run(self, context: &mut GameLayerContext<'_>) {
     match self {
       Self::Console(line) => {
-        context.run_console(&line, GameConsoleAsker::Tools);
+        context.run_console(&line, GameConsoleSource::Tools);
       }
     }
   }

@@ -10,7 +10,7 @@ use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
 use crate::level::surfaces::level_compiler_shader_choice::LevelCompilerShaderChoice;
 use crate::level::surfaces::level_compiler_shader_reason::LevelCompilerShaderReason;
 use crate::level::surfaces::level_shader_pairings::LevelShaderPairings;
-use crate::level::surfaces::level_surface_census::LevelSurfaceCensus;
+use crate::level::surfaces::level_surface_stats::LevelSurfaceStats;
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 
 /// What dresses a level's surfaces from where their triangles lie on its collision form
@@ -22,7 +22,7 @@ pub struct LevelSurfaceInference {
   pairings: LevelShaderPairings,
   /// Each compiler shader chosen, by engine shader, collision and vertex lighting.
   choices: BTreeMap<(String, bool, bool), LevelCompilerShaderChoice>,
-  census: LevelSurfaceCensus,
+  stats: LevelSurfaceStats,
 }
 
 impl LevelSurfaceInference {
@@ -46,15 +46,15 @@ impl LevelSurfaceInference {
       compiler_shaders,
       pairings,
       choices: BTreeMap::new(),
-      census: LevelSurfaceCensus::default(),
+      stats: LevelSurfaceStats::default(),
     }
   }
 
-  /// The census so far, its compiler shader choices in a fixed order.
-  pub fn into_census(self) -> LevelSurfaceCensus {
-    LevelSurfaceCensus {
+  /// The stats so far, its compiler shader choices in a fixed order.
+  pub fn into_stats(self) -> LevelSurfaceStats {
+    LevelSurfaceStats {
       compiler_shaders: self.choices.into_values().collect(),
-      ..self.census
+      ..self.stats
     }
   }
 
@@ -100,9 +100,9 @@ impl LevelSurfaceInference {
       let lookup: LevelCollisionLookup = points.map_or(LevelCollisionLookup::None, |points| find(collision, &points));
 
       match lookup {
-        LevelCollisionLookup::Exact(_) => self.census.exact_triangles += 1,
-        LevelCollisionLookup::Traced(_) => self.census.traced_triangles += 1,
-        LevelCollisionLookup::None => self.census.uncollided_triangles += 1,
+        LevelCollisionLookup::Exact(_) => self.stats.exact_triangles += 1,
+        LevelCollisionLookup::Traced(_) => self.stats.traced_triangles += 1,
+        LevelCollisionLookup::None => self.stats.uncollided_triangles += 1,
       }
 
       let material: Option<u16> = lookup.get_material();
@@ -139,7 +139,7 @@ impl LevelSurfaceInference {
     match self.game_materials.find_material(u32::from(material)) {
       Some(found) => found.name.clone(),
       None => {
-        self.census.unknown_game_materials.insert(material);
+        self.stats.unknown_game_materials.insert(material);
         String::from(SurfaceDress::DEFAULT_SETTING)
       }
     }

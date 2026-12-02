@@ -70,8 +70,8 @@ impl ReportVerdict {
     }
   }
 
-  /// A census's distribution as one line, `key: count` pairs in order, or none where it counted nothing: a label with
-  /// nothing after it reads as a distribution that came back empty rather than a question never answered.
+  /// A stats map's distribution as one line, `key: count` pairs in order, or none where it counted nothing: a label
+  /// with nothing after it reads as a distribution that came back empty rather than a question never answered.
   pub(crate) fn format_distribution<K: Display>(counts: &BTreeMap<K, usize>) -> Option<String> {
     (!counts.is_empty()).then(|| {
       counts

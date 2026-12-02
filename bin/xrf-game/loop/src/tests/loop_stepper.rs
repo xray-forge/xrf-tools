@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use crate::feed::loop_frame::LoopFrame;
 use crate::loop_stepper::LoopStepper;
+use crate::snapshot::loop_frame::LoopFrame;
 use crate::tests::test_state::{TestCommand, TestFrame, TestState};
 
 fn stepper() -> LoopStepper<TestState> {

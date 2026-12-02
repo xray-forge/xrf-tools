@@ -1,10 +1,10 @@
 use xrf_game_console::ConsoleAnswer;
 
-use crate::console::flight::game_console_ticket::GameConsoleTicket;
+use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 
-/// Agent console answer waiting for the control endpoint to take it by ticket.
+/// Agent console answer waiting for the control endpoint to take it by request id.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameConsoleAnswered {
-  pub ticket: GameConsoleTicket,
+  pub request_id: GameConsoleRequestId,
   pub answer: ConsoleAnswer,
 }

@@ -7,13 +7,13 @@ use xrf_game_platform::PlatformWindow;
 use xrf_game_settings::GameSettingsStore;
 use xrf_renderer::RenderCapture;
 
-use crate::console::flight::game_console_asker::GameConsoleAsker;
+use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::flight::game_console_flights::GameConsoleFlights;
+use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::console::flight::game_console_shown::GameConsoleShown;
-use crate::console::flight::game_console_ticket::GameConsoleTicket;
+use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
-use crate::console::lent::game_console_play::GameConsolePlay;
 use crate::developer::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::memory::game_memory_watch::GameMemoryWatch;
@@ -87,9 +87,10 @@ impl<'a> GameLayerContext<'a> {
     }
   }
 
-  /// Runs console line `text` from `asker` against settings and the running game, keeping it until answered and showing
-  /// lines in entry order; play effects are applied. Agents take the answer by ticket (`take_console_answer`).
-  pub(crate) fn run_console(&mut self, text: &str, asker: GameConsoleAsker) -> GameConsoleTicket {
+  /// Runs console line `text` from `source` against settings and the running game, keeping it until answered and
+  /// showing lines in entry order; play effects are applied. Agents take the answer by request id
+  /// (`take_console_answer`).
+  pub(crate) fn run_console(&mut self, text: &str, source: GameConsoleSource) -> GameConsoleRequestId {
     let view: &GameView = self.view;
     let reply: ConsoleReply = self.console.execute(
       GameConsolePlay {
@@ -109,7 +110,7 @@ impl<'a> GameLayerContext<'a> {
       }
     }
 
-    self.console_flights.begin(text, reply, asker, Instant::now())
+    self.console_flights.begin(text, reply, source, Instant::now())
   }
 
   /// Takes the `ask` screenshot of the current view, answered once the writer saves it or at once with why not. The
@@ -154,14 +155,14 @@ impl<'a> GameLayerContext<'a> {
     self.console_flights.settle(Instant::now());
   }
 
-  /// Takes the answer of agent line `ticket`, once it came.
-  pub(crate) fn take_console_answer(&mut self, ticket: GameConsoleTicket) -> Option<ConsoleAnswer> {
-    self.console_flights.take_answer(ticket)
+  /// Takes the answer of agent line `request_id`, once it came.
+  pub(crate) fn take_console_answer(&mut self, request_id: GameConsoleRequestId) -> Option<ConsoleAnswer> {
+    self.console_flights.take_answer(request_id)
   }
 
-  /// Forgets agent line `ticket` (`GameConsoleFlights::forget_answer`).
-  pub(crate) fn forget_console_answer(&mut self, ticket: GameConsoleTicket) {
-    self.console_flights.forget_answer(ticket);
+  /// Forgets agent line `request_id` (`GameConsoleFlights::forget_answer`).
+  pub(crate) fn forget_console_answer(&mut self, request_id: GameConsoleRequestId) {
+    self.console_flights.forget_answer(request_id);
   }
 
   /// Completes console line `text` as Tab does: the completed line and choices with hints.

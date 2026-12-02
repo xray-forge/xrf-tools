@@ -1,13 +1,13 @@
 import { CheckReport, Finding } from "@xrf/ipc/types/xrf-report";
-import { TranslationParseCensus, TranslationParseResult } from "@xrf/ipc/types/xrf-translation";
+import { TranslationParseResult, TranslationParseStats } from "@xrf/ipc/types/xrf-translation";
 
 /**
- * Creates an import census fixture that moved nothing.
+ * Creates an import stats fixture that moved nothing.
  *
  * @param overrides - Counts to override.
- * @returns A census fixture.
+ * @returns A stats fixture.
  */
-export function mockTranslationParseCensus(overrides: Partial<TranslationParseCensus> = {}): TranslationParseCensus {
+export function mockTranslationParseStats(overrides: Partial<TranslationParseStats> = {}): TranslationParseStats {
   return {
     filesRead: 0,
     filesCreated: 0,
@@ -47,7 +47,7 @@ export function mockTranslationParseResult(overrides: Partial<TranslationParseRe
     duration: 10,
     language: "eng",
     isDryRun: false,
-    census: mockTranslationParseCensus(),
+    stats: mockTranslationParseStats(),
     report: { checks: [], status: "passed" },
     ...overrides,
   };

@@ -14,9 +14,9 @@ use crate::geometry::split::geometry_splits::GeometrySplits;
 use crate::input::compiler_texture::CompilerTexture;
 use crate::input::compiler_textures::CompilerTextures;
 use crate::light::bake::light_bake::LightBake;
-use crate::light::bake::light_bake_census::LightBakeCensus;
 use crate::light::bake::light_bake_input::LightBakeInput;
 use crate::light::bake::light_bake_result::LightBakeResult;
+use crate::light::bake::light_bake_stats::LightBakeStats;
 use crate::light::bake::light_baked::LightBaked;
 use crate::light::implicit::implicit_lighter::ImplicitLighter;
 use crate::light::implicit::implicit_map::ImplicitMap;
@@ -159,7 +159,7 @@ impl LightBaker {
         level.roots,
       )?
     };
-    let census: LightBakeCensus = LightBakeCensus {
+    let stats: LightBakeStats = LightBakeStats {
       charts: charts.len(),
       lightmaps: atlas.pages,
       implicit_maps: implicit_maps.len(),
@@ -174,7 +174,7 @@ impl LightBaker {
         lightmaps,
         implicit_maps,
         bake: LightBake {
-          census,
+          stats,
           gpu: backend.get_name(),
           duration: started.elapsed(),
         },

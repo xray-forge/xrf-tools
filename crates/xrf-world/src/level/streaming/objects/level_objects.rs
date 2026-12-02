@@ -12,10 +12,10 @@ use xrf_renderer::{
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
-use crate::host::object::world_fed_object::WorldFedObject;
-use crate::host::object::world_fed_transform::WorldFedTransform;
-use crate::host::object::world_object_feed::WorldObjectFeed;
+use crate::host::object::world_host_object::WorldHostObject;
+use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
+use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::object::world_object_read::WorldObjectRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
@@ -32,10 +32,10 @@ use crate::level::streaming::objects::object_origin::ObjectOrigin;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 use crate::level::streaming::spawn_filter::SpawnFilter;
 
-/// Scene objects by key from one origin: the level's spawn, read once, or a host's feed, read each frame. Each visual
-/// and pose is read once and posted as a model. An object is placed once its model is in, its lighting settled and its
-/// group shown, and removed when unwanted or hidden. Fed objects get estimated lighting; spawned ones use the level
-/// source's.
+/// Scene objects by key from one origin: the level's spawn, read once, or a host's provider, read each frame. Each
+/// visual and pose is read once and posted as a model. An object is placed once its model is in, its lighting settled
+/// and its group shown, and removed when unwanted or hidden. Hosted objects get estimated lighting; spawned ones use
+/// the level source's.
 pub(crate) struct LevelObjects {
   source: Arc<dyn WorldLevelSource>,
   workers: RenderWorkers,
@@ -45,8 +45,8 @@ pub(crate) struct LevelObjects {
   /// Buffer the next wanted list is merged into and swapped with, so merges stop allocating once grown.
   merged: Vec<WantedObject>,
   /// Every model wanted so far, by visual and pose.
-  // todo: let a model go once no wanted object stands as it; it stays posted until the scene clears, so a feed whose
-  // objects come and go only grows it.
+  // todo: let a model go once no wanted object stands as it; it stays posted until the scene clears, so a provider
+  // whose objects come and go only grows it.
   models: HashMap<ModelName, ObjectModel>,
   reader: ModelReader,
   /// Level source lighting of its spawned objects by index, from model batches.
@@ -104,17 +104,17 @@ impl LevelObjects {
     ObjectOrigin::Spawn(Some(receiver))
   }
 
-  /// Places what `feed` returns from the next frame instead of the current objects; every model is dropped and read
-  /// again as the feed names it.
-  pub(crate) fn feed(
+  /// Places what `provider` returns from the next frame instead of the current objects; every model is dropped and read
+  /// again as the provider names it.
+  pub(crate) fn set_provider(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
-    feed: Arc<dyn WorldObjectFeed>,
+    provider: Arc<dyn WorldObjectProvider>,
   ) {
     self.clear(updates, animation);
-    self.origin = ObjectOrigin::Fed {
-      feed,
+    self.origin = ObjectOrigin::Host {
+      provider,
       revision: None,
       read: Vec::new(),
       transforms: Vec::new(),
@@ -123,7 +123,7 @@ impl LevelObjects {
   }
 
   /// Reloads every model and object position from `source`, a newer source of the same level: current objects go with
-  /// the next posts, and the spawn or feed is read again in full.
+  /// the next posts, and the spawn or provider is read again in full.
   pub(crate) fn reload(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -134,10 +134,13 @@ impl LevelObjects {
     self.clear(updates, animation);
     self.origin = match std::mem::replace(&mut self.origin, ObjectOrigin::Spawn(None)) {
       ObjectOrigin::Spawn(_) => Self::read_spawn(&self.source, &self.workers),
-      ObjectOrigin::Fed {
-        feed, read, transforms, ..
-      } => ObjectOrigin::Fed {
-        feed,
+      ObjectOrigin::Host {
+        provider,
+        read,
+        transforms,
+        ..
+      } => ObjectOrigin::Host {
+        provider,
         revision: None,
         read,
         transforms,
@@ -168,12 +171,12 @@ impl LevelObjects {
     self.reader = ModelReader::new(Arc::clone(&self.source), &self.workers);
   }
 
-  /// Returns whether the origin answered, every visual was read or failed, and every fed object's lighting is
+  /// Returns whether the origin answered, every visual was read or failed, and every hosted object's lighting is
   /// estimated.
   pub(crate) fn is_done(&self) -> bool {
     let is_read: bool = match &self.origin {
       ObjectOrigin::Spawn(reading) => reading.is_none(),
-      ObjectOrigin::Fed {
+      ObjectOrigin::Host {
         revision, estimates, ..
       } => revision.is_some() && estimates.is_idle(),
     };
@@ -242,8 +245,8 @@ impl LevelObjects {
     }
   }
 
-  /// Takes the spawn once read, or reads the feed and merges changes, then applies this frame's movable transforms. All
-  /// transform updates post in one batch.
+  /// Takes the spawn once read, or reads the provider and merges changes, then applies this frame's movable transforms.
+  /// All transform updates post in one batch.
   fn read_origin(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation, now: Instant) {
     let mut updated: Vec<StaticObjectTransform> = Vec::new();
 
@@ -253,12 +256,15 @@ impl LevelObjects {
           self.want_spawn(spawn);
         }
       }
-      ObjectOrigin::Fed {
-        feed, revision, read, ..
+      ObjectOrigin::Host {
+        provider,
+        revision,
+        read,
+        ..
       } => {
         read.clear();
 
-        if let WorldObjectRead::Changed { revision: changed } = feed.read(now, *revision, read) {
+        if let WorldObjectRead::Changed { revision: changed } = provider.read(now, *revision, read) {
           *revision = Some(changed);
           self.merge(updates, animation, &mut updated);
         }
@@ -272,18 +278,21 @@ impl LevelObjects {
     }
   }
 
-  /// Applies this frame's feed transforms to movable objects, placed or not; static objects and unknown keys are
+  /// Applies this frame's provider transforms to movable objects, placed or not; static objects and unknown keys are
   /// ignored.
   fn read_transforms(&mut self, now: Instant, updated: &mut Vec<StaticObjectTransform>) {
     let Self { origin, wanted, .. } = self;
-    let ObjectOrigin::Fed { feed, transforms, .. } = origin else {
+    let ObjectOrigin::Host {
+      provider, transforms, ..
+    } = origin
+    else {
       return;
     };
 
     transforms.clear();
-    feed.read_transforms(now, transforms);
+    provider.read_transforms(now, transforms);
 
-    for WorldFedTransform {
+    for WorldHostTransform {
       key,
       transform,
       is_teleport,
@@ -365,8 +374,8 @@ impl LevelObjects {
     self.is_unsettled = true;
   }
 
-  /// Merges the feed's objects into the wanted list in one ascending walk: missing keys are removed, new ones wanted
-  /// and read, transform-only changes of movable objects go to `updated`, and other changes re-place the object.
+  /// Merges the provider's objects into the wanted list in one ascending walk: missing keys are removed, new ones
+  /// wanted and read, transform-only changes of movable objects go to `updated`, and other changes re-place the object.
   fn merge(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -383,7 +392,7 @@ impl LevelObjects {
       is_unsettled,
       ..
     } = self;
-    let ObjectOrigin::Fed { read, .. } = origin else {
+    let ObjectOrigin::Host { read, .. } = origin else {
       return;
     };
     let mut release = |object: WantedObject, is_unsettled: &mut bool| {
@@ -397,15 +406,15 @@ impl LevelObjects {
 
     merged.clear();
 
-    for fed in read.drain(..) {
-      while let Some(gone) = before.next_if(|object| object.key < fed.key) {
+    for hosted in read.drain(..) {
+      while let Some(gone) = before.next_if(|object| object.key < hosted.key) {
         release(gone, is_unsettled);
       }
 
-      match before.next_if(|object| object.key == fed.key) {
-        Some(same) if Self::is_unchanged(&same, &fed) => merged.push(same),
-        Some(mut same) if Self::is_transform_changed(&same, &fed) => {
-          Self::update_transform(&mut same, fed.transform, false, updated);
+      match before.next_if(|object| object.key == hosted.key) {
+        Some(same) if Self::is_unchanged(&same, &hosted) => merged.push(same),
+        Some(mut same) if Self::is_transform_changed(&same, &hosted) => {
+          Self::update_transform(&mut same, hosted.transform, false, updated);
           merged.push(same);
         }
         same => {
@@ -413,10 +422,10 @@ impl LevelObjects {
             release(same, is_unsettled);
           }
 
-          let group: u32 = Self::get_group_index(&fed);
+          let group: u32 = Self::get_group_index(&hosted);
           let model: ModelName = ModelName {
-            visual: fed.visual,
-            pose: fed.pose,
+            visual: hosted.visual,
+            pose: hosted.pose,
           };
 
           if !models.contains_key(&model) {
@@ -426,13 +435,13 @@ impl LevelObjects {
 
           *is_unsettled = true;
           merged.push(WantedObject {
-            key: fed.key,
+            key: hosted.key,
             place: StaticModelPlace {
-              object: fed.pick,
-              transform: fed.transform,
+              object: hosted.pick,
+              transform: hosted.transform,
               lighting: None,
               group,
-              mobility: fed.mobility.into(),
+              mobility: hosted.mobility.into(),
             },
             model,
             lighting: ObjectLighting::Unsettled,
@@ -449,28 +458,29 @@ impl LevelObjects {
     std::mem::swap(wanted, merged);
   }
 
-  /// Returns whether a wanted object still matches the feed: same visual, pose, transform, group and mobility.
-  fn is_unchanged(object: &WantedObject, fed: &WorldFedObject) -> bool {
-    Self::is_same_but_place(object, fed) && object.place.transform == fed.transform
+  /// Returns whether a wanted object still matches the provider: same visual, pose, transform, group and mobility.
+  fn is_unchanged(object: &WantedObject, hosted: &WorldHostObject) -> bool {
+    Self::is_same_but_place(object, hosted) && object.place.transform == hosted.transform
   }
 
-  /// Returns whether a movable wanted object differs from the feed only in transform, which takes a transform update.
-  fn is_transform_changed(object: &WantedObject, fed: &WorldFedObject) -> bool {
-    object.place.mobility == StaticModelMobility::Movable && Self::is_same_but_place(object, fed)
+  /// Returns whether a movable wanted object differs from the provider only in transform, which takes a transform
+  /// update.
+  fn is_transform_changed(object: &WantedObject, hosted: &WorldHostObject) -> bool {
+    object.place.mobility == StaticModelMobility::Movable && Self::is_same_but_place(object, hosted)
   }
 
-  /// Returns whether a wanted object matches the feed's visual, pose, pick, group and mobility.
-  fn is_same_but_place(object: &WantedObject, fed: &WorldFedObject) -> bool {
-    (Arc::ptr_eq(&object.model.visual, &fed.visual) || object.model.visual == fed.visual)
-      && object.model.pose == fed.pose
-      && object.place.object == fed.pick
-      && object.place.group == Self::get_group_index(fed)
-      && object.place.mobility == StaticModelMobility::from(fed.mobility)
+  /// Returns whether a wanted object matches the provider's visual, pose, pick, group and mobility.
+  fn is_same_but_place(object: &WantedObject, hosted: &WorldHostObject) -> bool {
+    (Arc::ptr_eq(&object.model.visual, &hosted.visual) || object.model.visual == hosted.visual)
+      && object.model.pose == hosted.pose
+      && object.place.object == hosted.pick
+      && object.place.group == Self::get_group_index(hosted)
+      && object.place.mobility == StaticModelMobility::from(hosted.mobility)
   }
 
-  /// Returns a fed object's visibility group index, from one; zero, always shown, without a spawn group.
-  fn get_group_index(fed: &WorldFedObject) -> u32 {
-    fed.group.map_or(0, |group| group.get_index())
+  /// Returns a hosted object's visibility group index, from one; zero, always shown, without a spawn group.
+  fn get_group_index(hosted: &WorldHostObject) -> u32 {
+    hosted.group.map_or(0, |group| group.get_index())
   }
 
   /// Drops a placed object's handle and stops posing it when the scene removes it implicitly, with its model or never
@@ -520,9 +530,9 @@ impl LevelObjects {
     }
   }
 
-  /// Settles the lighting of each fed object whose estimate returned while it is still there.
+  /// Settles the lighting of each hosted object whose estimate returned while it is still there.
   fn take_estimates(&mut self) {
-    let ObjectOrigin::Fed { estimates, .. } = &mut self.origin else {
+    let ObjectOrigin::Host { estimates, .. } = &mut self.origin else {
       return;
     };
 
@@ -552,7 +562,7 @@ impl LevelObjects {
   }
 
   /// Places each wanted object whose model, lighting and group are ready, removes newly hidden ones, and requests
-  /// lighting for fed objects waiting only on it.
+  /// lighting for hosted objects waiting only on it.
   fn settle(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) {
     let Self {
       origin,
@@ -596,7 +606,7 @@ impl LevelObjects {
             object.place.lighting = spawn_lighting.get(&object.place.object).map(|lit| (lit.cube, lit.sky));
             object.lighting = ObjectLighting::Settled;
           }
-          ObjectOrigin::Fed { estimates, .. } => {
+          ObjectOrigin::Host { estimates, .. } => {
             estimates.ask(EstimateAsk {
               key: object.key,
               transform: object.place.transform,

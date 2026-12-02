@@ -6,7 +6,7 @@ use xrf_game_mcp::{GamePoseCamera, GameRequestKind};
 use xrf_game_movement::{MovementCamera, MovementCommand, MovementHeading};
 use xrf_math::glam::Vec3;
 
-use crate::console::lent::game_console_pace::GameConsolePace;
+use crate::console::context::game_console_pace::GameConsolePace;
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_control_stood::GameControlStood;
 use crate::state::game_command::GameCommand;
@@ -90,7 +90,7 @@ impl GameControlPose {
     })?;
     let followed: GameFollowed = viewpoint.get_followed();
     let taken: Option<&str> =
-      (stood.sent.is_some() && game_loop.get_feed().is_paused()).then_some(GameConsolePace::TAKEN_LATER);
+      (stood.sent.is_some() && game_loop.get_snapshots().is_paused()).then_some(GameConsolePace::TAKEN_LATER);
 
     Ok(json!({
       "positionM": self.position,
@@ -140,7 +140,7 @@ impl GameControlPose {
   /// Returns the view's heading at `now`: its drawn camera, else the actor's look before the first frame.
   fn get_view_heading(game_loop: &GameLoop<GameState>, viewpoint: &GameViewpoint, now: Instant) -> MovementHeading {
     viewpoint
-      .read_camera(game_loop.get_feed(), now)
+      .read_camera(game_loop.get_snapshots(), now)
       .map_or_else(|| viewpoint.get_look().get(), |camera| camera.get_heading())
   }
 }

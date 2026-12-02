@@ -8,7 +8,7 @@ use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_section::DeveloperSection;
 use crate::panel::graphics::developer_frame_strip_view::DeveloperFrameStripView;
 use crate::panel::graphics::developer_graphics::DeveloperGraphics;
-use crate::panel::graphics::developer_graphics_ask::DeveloperGraphicsAsk;
+use crate::panel::graphics::developer_graphics_request::DeveloperGraphicsRequest;
 use crate::panel::graphics::developer_graphics_tables::DeveloperGraphicsTables;
 use crate::panel::graphics::developer_setting::DeveloperSetting;
 use crate::panel::table::developer_table_view::DeveloperTableView;
@@ -61,7 +61,7 @@ impl DeveloperGraphicsPanel {
     let mut is_timed: bool = self.graphics.is_gpu_timed();
 
     if ui.checkbox(&mut is_timed, "time each pass on the GPU").changed() {
-      self.graphics.ask(DeveloperGraphicsAsk::GpuTimed { is_timed });
+      self.graphics.ask(DeveloperGraphicsRequest::GpuTimed { is_timed });
     }
 
     let empty: &str = if self.graphics.is_gpu_timed() {
@@ -119,7 +119,7 @@ impl DeveloperGraphicsPanel {
       });
 
     for setting in asked {
-      self.graphics.ask(DeveloperGraphicsAsk::Setting(setting));
+      self.graphics.ask(DeveloperGraphicsRequest::Setting(setting));
     }
   }
 }

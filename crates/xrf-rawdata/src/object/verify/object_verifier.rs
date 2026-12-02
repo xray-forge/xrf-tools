@@ -8,7 +8,7 @@ use xrf_ogf::{OgfBoneIkData, OgfFile, OgfJointIkData, OgfModelType};
 
 use crate::object::compile::object_compile_source::ObjectCompileSource;
 use crate::object::compile::object_compiler::ObjectCompiler;
-use crate::object::verify::object_geometry_census::ObjectGeometryCensus;
+use crate::object::verify::object_geometry_stats::ObjectGeometryStats;
 use crate::object::verify::object_verification::ObjectVerification;
 use crate::object::verify::ogf_material_comparison::OgfMaterialComparison;
 use crate::object::verify::ogf_material_geometry::OgfMaterialGeometry;
@@ -55,7 +55,7 @@ impl ObjectVerifier {
     verification.durations.motions =
       Self::time(|| Self::compare_motions(compiled, reference, &mut verification.motions));
     verification.durations.geometry = Self::time(|| {
-      verification.census = Self::compare_geometry(compiled, reference, &mut verification.geometry);
+      verification.stats = Self::compare_geometry(compiled, reference, &mut verification.geometry);
     });
 
     verification
@@ -264,7 +264,7 @@ impl ObjectVerifier {
     );
   }
 
-  fn compare_geometry(compiled: &OgfFile, reference: &OgfFile, differences: &mut Vec<String>) -> ObjectGeometryCensus {
+  fn compare_geometry(compiled: &OgfFile, reference: &OgfFile, differences: &mut Vec<String>) -> ObjectGeometryStats {
     let is_near = |first: &Vector3d, second: &Vector3d| {
       first
         .to_array()
@@ -282,21 +282,21 @@ impl ObjectVerifier {
     // surface's faces fall among children is the exporter's choice, so each texture and shader is compared whole.
     let materials: Vec<OgfMaterialGeometry<'_>> = OgfMaterialGeometry::collect(compiled);
     let reference_materials: Vec<OgfMaterialGeometry<'_>> = OgfMaterialGeometry::collect(reference);
-    let mut census: ObjectGeometryCensus = ObjectGeometryCensus {
+    let mut stats: ObjectGeometryStats = ObjectGeometryStats {
       children: materials.iter().map(|it| it.children).sum(),
       reference_children: reference_materials.iter().map(|it| it.children).sum(),
-      ..ObjectGeometryCensus::default()
+      ..ObjectGeometryStats::default()
     };
 
     for material in &materials {
-      census.vertices += material.vertices.len();
-      census.faces += material.triangles().len();
+      stats.vertices += material.vertices.len();
+      stats.faces += material.triangles().len();
 
       match reference_materials
         .iter()
         .find(|other| other.texture == material.texture && other.shader == material.shader)
       {
-        Some(other) => Self::compare_material(material, other, &mut census, differences),
+        Some(other) => Self::compare_material(material, other, &mut stats, differences),
         None => differences.push(format!(
           "{} / {} is not drawn by the reference",
           material.texture, material.shader
@@ -309,29 +309,29 @@ impl ObjectVerifier {
         .iter()
         .any(|it| it.texture == other.texture && it.shader == other.shader)
     }) {
-      census.reference_faces += other.triangles().len();
+      stats.reference_faces += other.triangles().len();
       differences.push(format!(
         "the reference's {} / {} is not compiled",
         other.texture, other.shader
       ));
     }
 
-    census
+    stats
   }
 
   fn compare_material(
     material: &OgfMaterialGeometry<'_>,
     other: &OgfMaterialGeometry<'_>,
-    census: &mut ObjectGeometryCensus,
+    stats: &mut ObjectGeometryStats,
     differences: &mut Vec<String>,
   ) {
     let comparison: OgfMaterialComparison = material.compare(other);
 
-    census.vertices_matched += comparison.vertices_matched;
-    census.vertices_normal_only += comparison.vertices_normal_only;
-    census.reference_faces += other.triangles().len();
-    census.faces_matched += comparison.faces_matched;
-    census.reference_flat_faces += comparison.reference_flat_faces;
+    stats.vertices_matched += comparison.vertices_matched;
+    stats.vertices_normal_only += comparison.vertices_normal_only;
+    stats.reference_faces += other.triangles().len();
+    stats.faces_matched += comparison.faces_matched;
+    stats.reference_flat_faces += comparison.reference_flat_faces;
 
     if comparison.vertices_matched != material.vertices.len() {
       differences.push(format!(

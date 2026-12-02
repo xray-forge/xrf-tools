@@ -111,7 +111,7 @@ fn decompiles_entities_at_their_place_with_their_shapes_attached() -> XrfResult 
     panic!("three entities");
   };
 
-  assert!(decompiled.refused.is_empty());
+  assert!(decompiled.findings.is_empty());
   assert_eq!(
     (
       first.object.name.as_str(),
@@ -203,19 +203,19 @@ fn refuses_an_entity_of_no_known_class_alone() -> XrfResult {
   spawn.objects.insert(0, listed(&unknown, 0)?);
 
   let decompiled: LevelEntityDecompile = decompile(&spawn, &respawn)?;
-  let [refusal] = decompiled.refused.as_slice() else {
+  let [finding] = decompiled.findings.as_slice() else {
     panic!("one refusal");
   };
 
   assert_eq!(decompiled.entities.len(), 3);
   assert_eq!(
-    (refusal.file.as_str(), refusal.object.as_str()),
+    (finding.file.as_str(), finding.object.as_str()),
     ("level.spawn", "test_team_base")
   );
   assert!(
-    refusal.reason.starts_with("section 'test_unknown_section': ") && refusal.reason.contains("no CLSID mapping"),
+    finding.reason.starts_with("section 'test_unknown_section': ") && finding.reason.contains("no CLSID mapping"),
     "{}",
-    refusal.reason
+    finding.reason
   );
 
   Ok(())

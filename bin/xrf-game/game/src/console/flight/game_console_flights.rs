@@ -4,10 +4,10 @@ use std::time::{Duration, Instant};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 
 use crate::console::flight::game_console_answered::GameConsoleAnswered;
-use crate::console::flight::game_console_asker::GameConsoleAsker;
 use crate::console::flight::game_console_flight::GameConsoleFlight;
+use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::console::flight::game_console_shown::GameConsoleShown;
-use crate::console::flight::game_console_ticket::GameConsoleTicket;
+use crate::console::flight::game_console_source::GameConsoleSource;
 
 /// Console lines run but not yet shown, in entry order. A line shows once it and every earlier line are answered; agent
 /// lines also get their answer as soon as it comes. `settle` polls each reply once, and a reply past its deadline is
@@ -15,7 +15,7 @@ use crate::console::flight::game_console_ticket::GameConsoleTicket;
 #[derive(Debug, Default)]
 pub(crate) struct GameConsoleFlights {
   flights: VecDeque<GameConsoleFlight>,
-  /// Next ticket.
+  /// Next request id.
   next: u64,
   /// Untaken agent answers.
   answered: Vec<GameConsoleAnswered>,
@@ -34,21 +34,21 @@ impl GameConsoleFlights {
   /// bridge's wait, so agents get this answer.
   pub(crate) const ANSWER_DEADLINE: Duration = Duration::from_secs(20);
 
-  /// Keeps line `text` entered by `asker` at `now` with `reply`, returning its ticket, and logs it once. Late replies
-  /// are given up at [`Self::ANSWER_DEADLINE`]; ready ones settle at once.
+  /// Keeps line `text` entered by `source` at `now` with `reply`, returning its request id, and logs it once. Late
+  /// replies are given up at [`Self::ANSWER_DEADLINE`]; ready ones settle at once.
   pub(crate) fn begin(
     &mut self,
     text: &str,
     reply: ConsoleReply,
-    asker: GameConsoleAsker,
+    source: GameConsoleSource,
     now: Instant,
-  ) -> GameConsoleTicket {
+  ) -> GameConsoleRequestId {
     let logged: String = text.chars().take(Self::LONGEST_LOGGED).collect();
     let cut: &str = if logged.len() < text.len() { " ..." } else { "" };
 
-    log::debug!(target: Self::LINE_TARGET, "Console line from {}: {logged}{cut}", asker.get_name());
+    log::debug!(target: Self::LINE_TARGET, "Console line from {}: {logged}{cut}", source.get_name());
 
-    let ticket: GameConsoleTicket = GameConsoleTicket(self.next);
+    let request_id: GameConsoleRequestId = GameConsoleRequestId(self.next);
     let reply: ConsoleReply = match reply {
       ConsoleReply::Later(pending) => ConsoleReply::Later(pending.until(
         now + Self::ANSWER_DEADLINE,
@@ -62,15 +62,15 @@ impl GameConsoleFlights {
 
     self.next += 1;
     self.flights.push_back(GameConsoleFlight {
-      ticket,
+      request_id,
       text: text.to_owned(),
-      asker,
+      source,
       reply,
       is_handed: false,
     });
     self.settle(now);
 
-    ticket
+    request_id
   }
 
   /// Polls pending replies at `now`, handing over agent answers and readying answered lines in order; expired replies
@@ -80,11 +80,11 @@ impl GameConsoleFlights {
       let answer: Option<&ConsoleAnswer> = flight.reply.try_answer(now);
 
       if let Some(answer) = answer
-        && flight.asker == GameConsoleAsker::Agent
+        && flight.source == GameConsoleSource::Agent
         && !flight.is_handed
       {
         self.answered.push(GameConsoleAnswered {
-          ticket: flight.ticket,
+          request_id: flight.request_id,
           answer: answer.clone(),
         });
         flight.is_handed = true;
@@ -98,7 +98,7 @@ impl GameConsoleFlights {
       if let ConsoleReply::Now(answer) = flight.reply {
         self.shown.push(GameConsoleShown {
           text: flight.text,
-          asker: flight.asker,
+          source: flight.source,
           answer,
         });
       }
@@ -110,19 +110,22 @@ impl GameConsoleFlights {
     std::mem::take(&mut self.shown)
   }
 
-  /// Takes the answer of agent line `ticket`, once it came.
-  pub(crate) fn take_answer(&mut self, ticket: GameConsoleTicket) -> Option<ConsoleAnswer> {
-    let index: usize = self.answered.iter().position(|answered| answered.ticket == ticket)?;
+  /// Takes the answer of agent line `request_id`, once it came.
+  pub(crate) fn take_answer(&mut self, request_id: GameConsoleRequestId) -> Option<ConsoleAnswer> {
+    let index: usize = self
+      .answered
+      .iter()
+      .position(|answered| answered.request_id == request_id)?;
 
     Some(self.answered.swap_remove(index).answer)
   }
 
-  /// Forgets agent line `ticket`, dropping its answer now or when it comes. The line still shows in the drawer.
-  pub(crate) fn forget_answer(&mut self, ticket: GameConsoleTicket) {
-    self.answered.retain(|answered| answered.ticket != ticket);
+  /// Forgets agent line `request_id`, dropping its answer now or when it comes. The line still shows in the drawer.
+  pub(crate) fn forget_answer(&mut self, request_id: GameConsoleRequestId) {
+    self.answered.retain(|answered| answered.request_id != request_id);
 
     for flight in &mut self.flights {
-      if flight.ticket == ticket {
+      if flight.request_id == request_id {
         flight.is_handed = true;
       }
     }

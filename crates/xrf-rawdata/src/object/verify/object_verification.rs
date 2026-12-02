@@ -1,4 +1,4 @@
-use crate::object::verify::object_geometry_census::ObjectGeometryCensus;
+use crate::object::verify::object_geometry_stats::ObjectGeometryStats;
 use crate::object::verify::object_verification_durations::ObjectVerificationDurations;
 
 /// How an object compiled compares with an OGF it should stand in for: what differs, by what the engine reads it for,
@@ -15,7 +15,7 @@ pub struct ObjectVerification {
   /// bounds around them.
   pub geometry: Vec<String>,
   /// The children of each side and the vertices and faces matched between them.
-  pub census: ObjectGeometryCensus,
+  pub stats: ObjectGeometryStats,
   /// How long each area's comparison took.
   pub durations: ObjectVerificationDurations,
 }

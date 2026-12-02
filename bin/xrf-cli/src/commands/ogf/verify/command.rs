@@ -6,8 +6,8 @@ use xrf_output::OutputOptions;
 use xrf_utils::format_path;
 
 use crate::commands::ogf::verify::ogf_texture_resolver::OgfTextureResolver;
-use crate::commands::ogf::verify::ogf_verification_census::OgfVerificationCensus;
 use crate::commands::ogf::verify::ogf_verification_result::OgfVerificationResult;
+use crate::commands::ogf::verify::ogf_verification_stats::OgfVerificationStats;
 use crate::commands::ogf::verify::ogf_verifier::OgfVerifier;
 use crate::commands::ogf::verify::report::OgfVerifyReport;
 use crate::core::arguments::InputArgument;
@@ -57,78 +57,78 @@ impl GenericCommand for VerifyCommand {
 
     let result: OgfVerificationResult = OgfVerifier::new(path, roots).run();
 
-    Self::print_census(&output, &result);
+    Self::print_stats(&output, &result);
     ReportVerdict::print_findings(&output, &result.report);
 
     // Deposited before the verdict becomes an outcome, so a failing check still reports the findings that explain it.
-    context.set_result(|| OgfVerifyReport::new(&result.census, &result.report))?;
+    context.set_result(|| OgfVerifyReport::new(&result.stats, &result.report))?;
 
     ReportVerdict::conclude(&output, &result.report, "Verification of ogf visuals")
   }
 }
 
 impl VerifyCommand {
-  fn print_census(output: &OutputOptions, result: &OgfVerificationResult) {
-    let census: &OgfVerificationCensus = &result.census;
+  fn print_stats(output: &OutputOptions, result: &OgfVerificationResult) {
+    let stats: &OgfVerificationStats = &result.stats;
 
     xrf_output::info!(
       output,
       "Swept {} visuals in {}",
-      census.files,
+      stats.files,
       xrf_utils::format_duration(result.duration)
     );
     xrf_output::info!(
       output,
       "Submeshes: {} total, {} packed, {} unsupported, {} malformed",
-      census.submeshes,
-      census.packed_submeshes,
-      census.unsupported_submeshes,
-      census.malformed_submeshes
+      stats.submeshes,
+      stats.packed_submeshes,
+      stats.unsupported_submeshes,
+      stats.malformed_submeshes
     );
     xrf_output::info!(
       output,
       "Progressive submeshes: {}, of which {} draw only part of their index buffer",
-      census.progressive_submeshes,
-      census.progressive_submeshes_drawing_part_of_the_buffer
+      stats.progressive_submeshes,
+      stats.progressive_submeshes_drawing_part_of_the_buffer
     );
     xrf_output::info!(
       output,
       "Skinned submeshes: {}, vertices whose weights do not sum to one: {}",
-      census.skinned_submeshes,
-      census.vertices_with_stray_skin_weights
+      stats.skinned_submeshes,
+      stats.vertices_with_stray_skin_weights
     );
     xrf_output::info!(
       output,
       "Unreadable files: {}, files with nothing drawable: {}, bounds disagreements: {}",
-      census.unreadable_files,
-      census.files_without_geometry,
-      census.bounds_disagreements
+      stats.unreadable_files,
+      stats.files_without_geometry,
+      stats.bounds_disagreements
     );
 
     xrf_output::info!(
       output,
       "Texture references: {} total, {} resolved, {} missing, {} unreadable, {} visuals with no root",
-      census.texture_references,
-      census.resolved_texture_references,
-      census.missing_texture_references,
-      census.unreadable_textures,
-      census.visuals_without_root
+      stats.texture_references,
+      stats.resolved_texture_references,
+      stats.missing_texture_references,
+      stats.unreadable_textures,
+      stats.visuals_without_root
     );
     xrf_output::info!(
       output,
       "Distinct textures: {}, of which {} carry no mip chain; {} references resolved inside archives and were not read",
-      census.distinct_textures,
-      census.textures_without_mipmaps,
-      census.located_texture_references
+      stats.distinct_textures,
+      stats.textures_without_mipmaps,
+      stats.located_texture_references
     );
 
-    Self::print_distribution(output, "Header versions", &census.versions);
-    Self::print_distribution(output, "Root model types", &census.root_model_types);
-    Self::print_distribution(output, "Submesh model types", &census.submesh_model_types);
-    Self::print_distribution(output, "Vertex formats", &census.vertex_formats);
-    Self::print_distribution(output, "Texture formats", &census.texture_formats);
-    Self::print_distribution(output, "Textures resolved by", &census.texture_steps);
-    Self::print_distribution(output, "Texture sizes", &census.texture_sizes);
+    Self::print_distribution(output, "Header versions", &stats.versions);
+    Self::print_distribution(output, "Root model types", &stats.root_model_types);
+    Self::print_distribution(output, "Submesh model types", &stats.submesh_model_types);
+    Self::print_distribution(output, "Vertex formats", &stats.vertex_formats);
+    Self::print_distribution(output, "Texture formats", &stats.texture_formats);
+    Self::print_distribution(output, "Textures resolved by", &stats.texture_steps);
+    Self::print_distribution(output, "Texture sizes", &stats.texture_sizes);
   }
 
   /// Prints one distribution, or nothing when it counted nothing.

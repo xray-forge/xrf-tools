@@ -6,7 +6,7 @@ use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
 
 use crate::console::commands::game_input_commands::GameInputCommands;
 use crate::console::commands::game_pace_commands::GamePaceCommands;
-use crate::console::flight::game_console_asker::GameConsoleAsker;
+use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::run::game_cursor::GameCursor;
@@ -91,7 +91,7 @@ impl<'a> GamePlay<'a> {
         if self.context.window_input.filter(&mut events) {
           self
             .context
-            .run_console(GameInputCommands::ON, GameConsoleAsker::Takeover);
+            .run_console(GameInputCommands::ON, GameConsoleSource::Takeover);
         }
 
         self.layers.feed(platform.get_time(), &mut events);
@@ -230,7 +230,7 @@ impl<'a> GamePlay<'a> {
     if !is_kept && self.context.flow.get_running().is_some() && Self::is_escape_pause(&event.kind) {
       self
         .context
-        .run_console(&GamePaceCommands::create_pause_line(None), GameConsoleAsker::Key);
+        .run_console(&GamePaceCommands::create_pause_line(None), GameConsoleSource::Key);
     }
   }
 

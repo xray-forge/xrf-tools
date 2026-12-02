@@ -24,7 +24,7 @@ use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundKind, WorldSoundRe
 use crate::console::game_console_state::GameConsoleState;
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_read_reply::GameReadReply;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panels::GamePanels;
 use crate::developer::game_readout_lines::GameReadoutLines;
 use crate::draw::game_debug_view::GameDebugView;
@@ -157,7 +157,7 @@ fn time_the_main_thread() -> GameMainTimes {
 fn wait_for_a_window(game: &GameLoop<GameState>) {
   let deadline: Instant = Instant::now() + WAIT;
 
-  while game.get_feed().get_timings().window.is_none() {
+  while game.get_snapshots().get_timings().window.is_none() {
     assert!(Instant::now() < deadline, "no second of ticks ended");
     std::thread::sleep(Duration::from_millis(20));
   }
@@ -180,8 +180,8 @@ impl Lending {
   }
 
   /// Creates a build lend with `game_loop` running or none.
-  fn lend<'a>(&'a self, game_loop: Option<&'a GameLoop<GameState>>) -> GamePanelLent<'a> {
-    GamePanelLent {
+  fn lend<'a>(&'a self, game_loop: Option<&'a GameLoop<GameState>>) -> GamePanelContext<'a> {
+    GamePanelContext {
       game_loop,
       ..create_lent(&self.store, &self.frame_times)
     }
@@ -414,7 +414,7 @@ fn answers_the_status_read_with_the_sim_state_the_loop_published_running_paused_
   let read_with_sim_state = || {
     let mut shown: GameStatusShown = show_nothing();
 
-    shown.presentation_status.game.as_mut().expect("a game").sim_state = game.get_feed().get_pace();
+    shown.presentation_status.game.as_mut().expect("a game").sim_state = game.get_snapshots().get_pace();
     read_status(&game, &shown)["simState"].clone()
   };
 
@@ -639,14 +639,14 @@ fn reads_and_renders_where_the_game_stands_sending_a_recorded_session_nothing() 
     LoopStepper::new(clock.get_step(), state()),
     clock,
     LoopSession {
-      witness: Some(Box::new(CommandCount(Arc::clone(&seen)))),
+      observer: Some(Box::new(CommandCount(Arc::clone(&seen)))),
       ..LoopSession::default()
     },
   )
   .expect("the loop starts");
   let mut shown: GameStatusShown = show(stand_everything());
 
-  shown.presentation_status.game.as_mut().expect("a game").sim_state = game.get_feed().get_pace();
+  shown.presentation_status.game.as_mut().expect("a game").sim_state = game.get_snapshots().get_pace();
 
   let tick: u64 = read_status(&game, &shown)["tick"].as_u64().expect("a tick");
   let _metadata: GameScreenshotMetadata =
@@ -658,7 +658,11 @@ fn reads_and_renders_where_the_game_stands_sending_a_recorded_session_nothing() 
   let deadline: Instant = Instant::now() + WAIT;
 
   // A few ticks on, so a command sent by any of it would have been taken.
-  while game.get_feed().get_latest().is_none_or(|latest| latest.tick < tick + 3) {
+  while game
+    .get_snapshots()
+    .get_latest()
+    .is_none_or(|latest| latest.tick < tick + 3)
+  {
     assert!(Instant::now() < deadline, "the loop stopped ticking");
     std::thread::sleep(Duration::from_millis(5));
   }
@@ -960,7 +964,7 @@ fn fails_a_loop_read_whose_loop_stopped_before_answering() {
   let game: GameLoop<GameState> = start(faulting);
   let deadline: Instant = Instant::now() + WAIT;
 
-  while game.get_feed().get_status() == LoopStatus::Running {
+  while game.get_snapshots().get_status() == LoopStatus::Running {
     assert!(Instant::now() < deadline, "the loop never stopped");
     std::thread::sleep(Duration::from_millis(1));
   }
@@ -985,7 +989,7 @@ fn answers_two_sound_reads_within_the_period_with_one_audio_request() {
   let mut sound = |at: Instant| {
     answer(read.read(
       GameReadSubject::Sound { voices: None },
-      &GamePanelLent {
+      &GamePanelContext {
         sound_view: &view,
         audio: Some(&server),
         now: at,
@@ -1018,7 +1022,7 @@ fn lists_the_voices_asked_the_loudest_first() {
     GameReadSubject::Sound {
       voices: Some(GameReadSubject::MOST_ROWS),
     },
-    &GamePanelLent {
+    &GamePanelContext {
       sound_view: &view,
       audio: Some(&server),
       ..lending.lend(None)
@@ -1050,7 +1054,7 @@ fn read_frame(
 
   answer(GameControlRead::default().read(
     GameReadSubject::Frame { sections, seconds },
-    &GamePanelLent {
+    &GamePanelContext {
       frame_report: report.map(Arc::new),
       process_memory: process,
       ..lending.lend(None)
@@ -1278,7 +1282,7 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
   let sound = |view: &dyn GameSoundView| {
     answer(GameControlRead::default().read(
       GameReadSubject::Sound { voices: None },
-      &GamePanelLent {
+      &GamePanelContext {
         sound_view: view,
         audio: Some(&server),
         ..lending.lend(None)
@@ -1301,7 +1305,7 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
         after_tick: None,
         rows: None,
       },
-      &GamePanelLent {
+      &GamePanelContext {
         alife_history: Some(history),
         ..lending.lend(None)
       },
@@ -1386,7 +1390,7 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
       after_tick: None,
       rows: None,
     },
-    &GamePanelLent {
+    &GamePanelContext {
       alife_history: Some(&history),
       ..lending.lend(None)
     },

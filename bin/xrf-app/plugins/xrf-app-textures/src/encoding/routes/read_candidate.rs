@@ -5,7 +5,7 @@ use tauri::{AppHandle, Manager};
 use xrf_app_core::TauriResult;
 use xrf_app_core::execution::ExecutionState;
 use xrf_app_core::session::{SessionId, SessionSnapshot};
-use xrf_app_core::transport::TransportAnswer;
+use xrf_app_core::transport::TransportResponse;
 use xrf_texture::TextureEncodingFormat;
 use xrf_utils::error_to_string;
 
@@ -22,7 +22,7 @@ pub(crate) struct TexturesReadCandidateRequest {
 pub(crate) async fn textures_read_candidate(
   app: AppHandle,
   request: TexturesReadCandidateRequest,
-) -> TauriResult<TransportAnswer> {
+) -> TauriResult<TransportResponse> {
   let TexturesReadCandidateRequest { session_id, format } = request;
 
   log::info!("Decoding held encoding candidate: {format:?}");
@@ -37,5 +37,5 @@ pub(crate) async fn textures_read_candidate(
 
   log::info!("Serving {} png bytes for candidate {format:?}", png.len());
 
-  Ok(TransportAnswer::png(png))
+  Ok(TransportResponse::png(png))
 }

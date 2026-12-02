@@ -1,6 +1,6 @@
 use xrf_engine_target::XrayEngine;
 use xrf_renderer_core::{
-  GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, PipelineAsk, UniformBinding,
+  GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, LazyPipeline, UniformBinding,
 };
 
 use crate::contract::feature::image::bloom::render_bloom_mode::RenderBloomMode;
@@ -35,7 +35,7 @@ pub(crate) struct BloomFeature {
   /// What the enhanced bloom draws with, where it draws in the engine's place.
   enhanced: Option<RenderEnhancedBloomSettings>,
   /// The enhanced bloom's pipelines, one a stage, asked for once it draws.
-  pipelines: PipelineAsk<[wgpu::RenderPipeline; 5]>,
+  pipelines: LazyPipeline<[wgpu::RenderPipeline; 5]>,
 }
 
 impl BloomFeature {

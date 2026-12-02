@@ -10,7 +10,7 @@ use xrf_sound::SoundEnvironmentFile;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
 use crate::describe::anm::ArchiveAnmDescription;
-use crate::describe::description::{ArchiveDescribeRefusal, ArchiveFileDescription, ArchiveFormatDescription};
+use crate::describe::description::{ArchiveDescribeError, ArchiveFileDescription, ArchiveFormatDescription};
 use crate::describe::detail::{ArchiveDetailLibraryDescription, ArchiveDetailModel};
 use crate::describe::efd::ArchiveEfdDescription;
 use crate::describe::gamemtl::ArchiveGameMtlDescription;
@@ -218,12 +218,10 @@ impl ArchiveDescribedFormat {
     let size: u64 = entry.size();
 
     if !policy.allows_describe_read(u32::try_from(size).unwrap_or(u32::MAX)) {
-      return Ok(Some(ArchiveFormatDescription::refuse(
-        ArchiveDescribeRefusal::TooLarge {
-          size,
-          maximum: policy.maximum_describe_size,
-        },
-      )));
+      return Ok(Some(ArchiveFormatDescription::refuse(ArchiveDescribeError::TooLarge {
+        size,
+        maximum: policy.maximum_describe_size,
+      })));
     }
 
     Ok(Some(match ArchiveLevelSpawnDescription::of_entry(&mut entry) {

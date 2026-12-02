@@ -58,15 +58,15 @@ A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is r
 
 - By default the objects are the level's spawn, read once through `read_spawn`, keyed by index and lit as the source
   lit them.
-- `set_object_feed(viewport, feed)` replaces the spawn with a host's `WorldObjectFeed`, as the game does for objects
-  its simulation brings online. Current objects are removed and the spawn is not read again.
-- The feed is read on the render thread once per frame, under the world's lock. It appends every current object
-  (`WorldFedObject`: key, pick name, visual, transform and optional spawn group) in ascending key order with a
+- `set_object_provider(viewport, provider)` replaces the spawn with a host's `WorldObjectProvider`, as the game does for
+  objects its simulation brings online. Current objects are removed and the spawn is not read again.
+- The provider is read on the render thread once per frame, under the world's lock. It appends every current object
+  (`WorldHostObject`: key, pick name, visual, transform and optional spawn group) in ascending key order with a
   revision, or returns `Unchanged`, so the world merges only on new revisions. `Waiting` keeps the scene's objects
   unloaded until the first answer.
-- Fed objects are lit by the source's `read_hemi` estimate on the workers before they are placed. Objects without a
+- Hosted objects are lit by the source's `read_hemi` estimate on the workers before they are placed. Objects without a
   spawn group, such as creatures, are always shown. A change of visual, transform, group or pick name re-places the
-  object. The scene keeps the feed across reopens and renderer restarts.
+  object. The scene keeps the provider across reopens and renderer restarts.
 - A model stays posted until the scene clears, even when no object uses it.
 
 ### Reports
@@ -115,7 +115,7 @@ As the renderer's `RenderWorld`, the world answers the render thread before each
 - The contract types (`World*` under `src/contract/`) cross IPC to the page. The `typescript-bindings` feature derives
   their Specta types for the generated mirrors.
 - What the host provides (`src/host/`: the level source, its weather, ambients and sounds, the event and sound sinks,
-  the view and object feeds) stays in-process.
+  the view and object providers) stays in-process.
 
 ## Checks
 

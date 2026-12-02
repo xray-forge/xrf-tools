@@ -10,7 +10,7 @@ use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::console::game_console_state::GameConsoleState;
 use crate::control::game_read_reply::GameReadReply;
 use crate::developer::game_audio_panel::GameAudioPanel;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::alife::game_alife_reading::GameAlifeReading;
 use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
@@ -64,30 +64,30 @@ impl GameControlRead {
   pub(crate) fn read(
     &mut self,
     subject: GameReadSubject,
-    lent: &GamePanelLent<'_>,
+    context: &GamePanelContext<'_>,
     show: impl FnOnce() -> GameStatusShown,
   ) -> GameReadReply {
     match subject {
       GameReadSubject::Status => {
         let shown: GameStatusShown = show();
 
-        Self::ask(lent, GameStatusRead, move |status| {
+        Self::ask(context, GameStatusRead, move |status| {
           GameStatusReading::of(&status, &shown)
             .ok_or_else(|| String::from(Self::OPENING))
             .and_then(|reading| Self::encode(&reading))
         })
       }
       GameReadSubject::Alife { rows } => Self::ask(
-        lent,
+        context,
         GameAlifeRead {
           rows: Self::count_rows(rows, GameAlifeRead::PANEL.rows),
         },
         |report| Self::encode(&GameAlifeReading::of(&report)),
       ),
-      GameReadSubject::Events { after_tick, rows } => GameReadReply::Now(Self::read_events(lent, after_tick, rows)),
+      GameReadSubject::Events { after_tick, rows } => GameReadReply::Now(Self::read_events(context, after_tick, rows)),
       GameReadSubject::Object { object_id } => match ObjectId::of_raw(object_id) {
         Some(id) => Self::ask(
-          lent,
+          context,
           GameInspectRead {
             target: GameInspectTarget::Id(id),
           },
@@ -99,27 +99,27 @@ impl GameControlRead {
         None => GameReadReply::Now(Err(format!("{object_id} is no object id"))),
       },
       GameReadSubject::Find { text, rows } => Self::ask(
-        lent,
+        context,
         GameFindRead {
           text,
           rows: Self::count_rows(rows, GameFindRead::ROWS),
         },
         |report| Self::encode(&report),
       ),
-      GameReadSubject::Frame { sections, seconds } => GameReadReply::Now(Self::read_frame(lent, sections, seconds)),
-      GameReadSubject::Weather => GameReadReply::Now(Self::read_weather(lent)),
-      GameReadSubject::Sound { voices } => GameReadReply::Now(self.read_sound(lent, voices)),
+      GameReadSubject::Frame { sections, seconds } => GameReadReply::Now(Self::read_frame(context, sections, seconds)),
+      GameReadSubject::Weather => GameReadReply::Now(Self::read_weather(context)),
+      GameReadSubject::Sound { voices } => GameReadReply::Now(self.read_sound(context, voices)),
     }
   }
 
   /// Asks the loop `read`, formatted by `describe` once answered, or [`Self::LOST`] if it stopped; at once when no loop
   /// runs.
   fn ask<Q: GameRead>(
-    lent: &GamePanelLent<'_>,
+    context: &GamePanelContext<'_>,
     read: Q,
     describe: impl FnOnce(Q::Report) -> Result<Value, String> + 'static,
   ) -> GameReadReply {
-    let Some(game_loop) = lent.game_loop else {
+    let Some(game_loop) = context.game_loop else {
       return GameReadReply::Now(Err(String::from(Self::OPENING)));
     };
 
@@ -129,7 +129,7 @@ impl GameControlRead {
   /// Reads the latest frame report's `sections` (all but the longest by default) with frame times summed over
   /// `seconds`; every field is null with a reason before the first report.
   fn read_frame(
-    lent: &GamePanelLent<'_>,
+    context: &GamePanelContext<'_>,
     sections: Option<Vec<GameFrameSection>>,
     seconds: Option<f32>,
   ) -> Result<Value, String> {
@@ -137,7 +137,7 @@ impl GameControlRead {
     let sections: Vec<GameFrameSection> = sections.unwrap_or_else(|| GameFrameSection::DEFAULT.to_vec());
     let times: Option<GameFrameTimesSummary> = if sections.contains(&GameFrameSection::Times) {
       // Copied under the lock the render thread takes, summed after it is let go.
-      let times: Vec<f32> = lent
+      let times: Vec<f32> = context
         .frame_times
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -149,17 +149,17 @@ impl GameControlRead {
     };
 
     Self::encode(&GameFrameReading::of(
-      lent.frame_report.as_deref(),
+      context.frame_report.as_deref(),
       times,
-      lent.process_memory,
+      context.process_memory,
       &sections,
     ))
   }
 
   /// Reads up to `rows` A-Life events after `after_tick`, newest first, as the panel shows them; fails when no game
   /// runs.
-  fn read_events(lent: &GamePanelLent<'_>, after_tick: Option<u64>, rows: Option<u64>) -> Result<Value, String> {
-    let history: &GameAlifeHistory = lent.alife_history.ok_or(GameConsoleState::NO_GAME)?;
+  fn read_events(context: &GamePanelContext<'_>, after_tick: Option<u64>, rows: Option<u64>) -> Result<Value, String> {
+    let history: &GameAlifeHistory = context.alife_history.ok_or(GameConsoleState::NO_GAME)?;
 
     Self::encode(&GameAlifeEventsReading::of(
       history,
@@ -169,22 +169,22 @@ impl GameControlRead {
   }
 
   /// Reads the weather as the weather panel shows it; fails when no game runs.
-  fn read_weather(lent: &GamePanelLent<'_>) -> Result<Value, String> {
-    let weather: &GameWeather = lent.weather.ok_or(GameConsoleState::NO_GAME)?;
-    let shown: GameWeatherShown = GameWeatherShown::read(lent);
+  fn read_weather(context: &GamePanelContext<'_>) -> Result<Value, String> {
+    let weather: &GameWeather = context.weather.ok_or(GameConsoleState::NO_GAME)?;
+    let shown: GameWeatherShown = GameWeatherShown::read(context);
 
     Self::encode(&GameWeatherReading::of(&shown, weather))
   }
 
   /// Reads level sound as the audio panel shows it, listing `voices`, reusing the last read with its age within the
   /// period; fails when no game runs.
-  fn read_sound(&mut self, lent: &GamePanelLent<'_>, voices: Option<u64>) -> Result<Value, String> {
+  fn read_sound(&mut self, context: &GamePanelContext<'_>, voices: Option<u64>) -> Result<Value, String> {
     let voices: usize = Self::count_rows(voices, GameAudioPanel::VOICES);
-    let audio: &dyn GameSoundServer = lent.audio.ok_or(GameConsoleState::NO_GAME)?;
+    let audio: &dyn GameSoundServer = context.audio.ok_or(GameConsoleState::NO_GAME)?;
 
-    self.sound.read_if_due(lent.sound_view, audio, lent.now);
+    self.sound.read_if_due(context.sound_view, audio, context.now);
 
-    let age: Duration = self.sound.get_age(lent.now).unwrap_or_default();
+    let age: Duration = self.sound.get_age(context.now).unwrap_or_default();
 
     Self::encode(&GameSoundReading::of(self.sound.get_heard(), age, voices))
   }

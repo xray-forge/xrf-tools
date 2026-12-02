@@ -71,9 +71,9 @@ pub(crate) async fn translations_parse_project(
 
   log::info!(
     "Parsed {} translation file(s), {} created, {} updated, {} finding(s)",
-    result.census.files_read,
-    result.census.files_created,
-    result.census.files_updated,
+    result.stats.files_read,
+    result.stats.files_created,
+    result.stats.files_updated,
     result.get_findings().len()
   );
 

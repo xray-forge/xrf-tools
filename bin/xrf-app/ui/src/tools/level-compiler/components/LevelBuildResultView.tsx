@@ -8,7 +8,7 @@ import { CommandResult, CommandResultPathList, ICommandResultStat } from "@xrf/u
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement, useMemo } from "react";
 
-import { LevelRefusalFindings } from "@/core/level/components/refusals/LevelRefusalFindings";
+import { LevelSceneFindings } from "@/core/level/components/findings/LevelSceneFindings";
 import { EToolId } from "@/core/routing/tool";
 import { RevealPathButton } from "@/core/ui/reveal/RevealPathButton";
 import { describeBuildHeadline } from "@/tools/level-compiler/lib/describe-build-headline";
@@ -59,7 +59,7 @@ export function LevelBuildResultView({
       { label: "removed", value: report.removed.length },
       { label: "faces", value: formatCount(report.geometry?.faces ?? 0) },
       { label: "lights", value: formatCount(report.geometry?.staticLights ?? 0) },
-      { label: "refused", value: report.refused.length },
+      { label: "refused", value: report.findings.length },
       ...(result.compile?.steps ?? []).map((step: LevelCompileStepReport) => ({
         label: step.step,
         value: formatDuration(step.duration),
@@ -99,7 +99,7 @@ export function LevelBuildResultView({
       id={id}
       className={className}
       headline={describeBuildHeadline(report, result.compile, isCompileStopped)}
-      tone={report.refused.length > 0 || isCompileStopped ? "warning" : "success"}
+      tone={report.findings.length > 0 || isCompileStopped ? "warning" : "success"}
       stats={stats}
       actions={
         <>
@@ -115,8 +115,8 @@ export function LevelBuildResultView({
         searchPlaceholder={"Filter by file"}
       />
 
-      {report.refused.length > 0 ? (
-        <LevelRefusalFindings refused={report.refused} emptyLabel={"Every part was built."} />
+      {report.findings.length > 0 ? (
+        <LevelSceneFindings findings={report.findings} emptyLabel={"Every part was built."} />
       ) : null}
     </CommandResult>
   );

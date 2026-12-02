@@ -2,7 +2,7 @@ use crate::level::geometry::level_decompiled_object::LevelDecompiledObject;
 use crate::level::trees::level_tree_impostor::LevelTreeImpostor;
 use crate::level::trees::level_tree_impostor_frame::LevelTreeImpostorFrame;
 use crate::level::trees::level_tree_placement::LevelTreePlacement;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A level's trees decompiled: an object per model, and each placement of one.
 pub(crate) struct LevelTreeDecompile {
@@ -14,5 +14,5 @@ pub(crate) struct LevelTreeDecompile {
   /// Where each model given strips had its impostor stood, for `LevelTreeConversion::fit_impostor_boxes`.
   pub(crate) frames: Vec<LevelTreeImpostorFrame>,
   /// The impostors that did not cut, the model coming back without one.
-  pub(crate) refused: Vec<LevelSceneRefusal>,
+  pub(crate) findings: Vec<LevelSceneFinding>,
 }

@@ -116,7 +116,7 @@ fn takes_sound_occluders_back_with_the_material_of_their_occlusion_factor() -> X
   stone.sound_occlusion_factor = 0.5;
 
   let library: GameMtlFile = GameMtlFile::new(vec![brick, stone], Vec::new());
-  let (object, census) = LevelOccluderConversion::decompile_som("test", &som, Some(&library))?;
+  let (object, stats) = LevelOccluderConversion::decompile_som("test", &som, Some(&library))?;
   let object: LevelDecompiledObject = object.expect("a sound occlusion mesh of polygons is an object");
 
   assert_eq!(object.reference, "levels\\test\\test_som");
@@ -130,7 +130,7 @@ fn takes_sound_occluders_back_with_the_material_of_their_occlusion_factor() -> X
     ],
     "the lowest number of the materials sharing a factor; default for a factor none has"
   );
-  assert_eq!(census.unmatched_factors, [0.9]);
+  assert_eq!(stats.unmatched_factors, [0.9]);
 
   Ok(())
 }

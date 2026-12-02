@@ -6,7 +6,7 @@ use tauri::{AppHandle, Manager};
 use xrf_app_core::TauriResult;
 use xrf_app_core::directories::AppDirectories;
 use xrf_app_core::execution::ExecutionState;
-use xrf_app_core::transport::TransportAnswer;
+use xrf_app_core::transport::TransportResponse;
 
 use crate::viewer::LevelViewerFolder;
 
@@ -20,7 +20,7 @@ pub(crate) struct LevelsReadScreenshotRequest {
 pub(crate) async fn levels_read_screenshot(
   app: AppHandle,
   request: LevelsReadScreenshotRequest,
-) -> TauriResult<TransportAnswer> {
+) -> TauriResult<TransportResponse> {
   let LevelsReadScreenshotRequest { path } = request;
 
   LevelViewerFolder::require_screenshot(&app.state::<AppDirectories>(), &path)?;
@@ -32,5 +32,5 @@ pub(crate) async fn levels_read_screenshot(
     })
     .await??;
 
-  Ok(TransportAnswer::png(png))
+  Ok(TransportResponse::png(png))
 }

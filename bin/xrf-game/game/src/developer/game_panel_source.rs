@@ -1,7 +1,7 @@
 use xrf_game_developer::DeveloperPanel;
 
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_outline::GamePanelOutline;
 
 /// Game side of one developer panel: owns its view, fills it while open, releases reads while shut, and hands over its
@@ -11,7 +11,7 @@ pub(crate) trait GamePanelSource {
   fn lend_view(&mut self) -> &mut dyn DeveloperPanel;
 
   /// Fills the view from `lent` without waiting; called each build while open.
-  fn fill(&mut self, lent: &GamePanelLent<'_>);
+  fn fill(&mut self, context: &GamePanelContext<'_>);
 
   /// Releases what it holds only while open; called each build while shut.
   fn shut(&mut self) {}

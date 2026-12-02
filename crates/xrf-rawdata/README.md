@@ -460,7 +460,7 @@ on before the decompile, so each surface carries one `SurfaceDress` (compiler sh
 - **Compiler shader:** one of `shaders_xrlc.xr` that renders and fits the evidence (collision, and vertex lighting for
   vertices without lightmap coordinates), ranked by how often an object library pairs it with the surface's engine
   shader (`LevelShaderPairings`), then by the one GSC's objects use most for that evidence, then library order.
-- `LevelSurfaceCensus` counts exact, traced and uncollided triangles and lists every choice with its reason.
+- `LevelSurfaceStats` counts exact, traced and uncollided triangles and lists every choice with its reason.
 
 ### Collision-only faces
 
@@ -480,16 +480,16 @@ render triangle, or only a tree's, lies on.
 
 - The Level Editor builds a picking model of every mesh it loads and refuses one of fewer than 4 points and 2 faces
   (`CDB::MODEL::build`). `ObjectDecompiler::decompile_level_geometry` gives a one-face mesh back halved through its
-  longest edge, the same area in two faces, and records `ObjectInference::HalvedFace`; the census counts it as one
+  longest edge, the same area in two faces, and records `ObjectInference::HalvedFace`; the stats count it as one
   face. A sector's lone collision-only face is the usual case (`labx8`'s sector 13).
 - The Build adds every wall mark to the static faces (`ESceneWallmarkTool::ExportStatic`, compiler shader
   `def_shaders\def_vertex_ghost_no_shadow`) as well as writing `level.wallmarks`, so the compiled geometry holds each
   decal twice. With the wall marks, `LevelDecalIndex` drops a static triangle of a slot's texture whose centre lies
   within 1 cm of one of that slot's decal triangles, which `wallmark.part` holds. Over vanilla all 11,768 such static
-  triangles lie so (6,601 exactly); the census counts them as `decal_triangles`.
+  triangles lie so (6,601 exactly); the stats count them as `decal_triangles`.
 - xrLC leaves needles along T-junctions: triangles a millimetre or two across whose two shorter edges add up to the
   longest within a few single-precision steps. Heron's formula in single precision rounds their area to zero, and xrLC
-  stops on one (`Face::Verify`), so the decompile leaves them out, static and collision-only alike; the census counts
+  stops on one (`Face::Verify`), so the decompile leaves them out, static and collision-only alike; the stats count
   them as `needle_triangles` (54 on `labx8`).
 
 ### Occluders
@@ -531,9 +531,9 @@ of the 135 ladders of zaton, jupiter and jupiter_underground and merge 4 more in
 vanilla's centre, length and width but come back thinner (12 flat), the SDK's objects differing from GSC's by up to
 10 cm of half thickness.
 
-### Geometry census
+### Geometry stats
 
-`LevelGeometryCensus` counts the triangles read, the faces written, the two-sided folds, the repeats dropped, and the
+`LevelGeometryStats` counts the triangles read, the faces written, the two-sided folds, the repeats dropped, and the
 tree triangles, models and placements.
 
 - Over every tree's 202 levels, every static triangle is a face, a fold or a repeat, and every written point is a

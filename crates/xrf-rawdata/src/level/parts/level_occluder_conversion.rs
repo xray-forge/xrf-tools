@@ -9,10 +9,10 @@ use xrf_math::Vector3d;
 
 use crate::level::geometry::level_decompiled_object::LevelDecompiledObject;
 use crate::level::geometry::level_visual_geometry::LevelVisualGeometry;
-use crate::level::parts::level_sound_occluder_census::LevelSoundOccluderCensus;
+use crate::level::parts::level_sound_occluder_stats::LevelSoundOccluderStats;
 use crate::object::decompile::geometry::source::surface_dress::SurfaceDress;
 use crate::object::decompile::object_decompiler::ObjectDecompiler;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// A level's occluders back into the objects the Build exports them from (`SceneBuilder::BuildHOMModel` and
 /// `BuildSOMModel`), each polygon in the level's space, two-sided where the file says so.
@@ -53,11 +53,11 @@ impl LevelOccluderConversion {
   /// Why `level.hom` cannot come back as `<level>_hom`, where `game_materials`, the library the scene is built with,
   /// hold no `materials\occ`: the Build would stop on its surface's game material (Clear Sky's library has none). None
   /// where the library holds it, or no library is known.
-  pub fn refuse_hom(name: &str, game_materials: Option<&GameMtlFile>) -> Option<LevelSceneRefusal> {
+  pub fn refuse_hom(name: &str, game_materials: Option<&GameMtlFile>) -> Option<LevelSceneFinding> {
     game_materials?
       .find_material_by_name(Self::OCCLUDER_GAME_MATERIAL)
       .is_none()
-      .then(|| LevelSceneRefusal {
+      .then(|| LevelSceneFinding {
         file: String::from(LevelHomFile::FILE_NAME),
         object: Self::get_hom_reference(name),
         reason: format!(
@@ -82,10 +82,10 @@ impl LevelOccluderConversion {
     name: &str,
     file: &LevelSomFile,
     game_materials: Option<&GameMtlFile>,
-  ) -> XrfResult<(Option<LevelDecompiledObject>, LevelSoundOccluderCensus)> {
-    let mut census: LevelSoundOccluderCensus = LevelSoundOccluderCensus {
+  ) -> XrfResult<(Option<LevelDecompiledObject>, LevelSoundOccluderStats)> {
+    let mut stats: LevelSoundOccluderStats = LevelSoundOccluderStats {
       polygons: file.polygons.len(),
-      ..LevelSoundOccluderCensus::default()
+      ..LevelSoundOccluderStats::default()
     };
     let mut by_material: BTreeMap<String, Vec<([Vector3d; 3], bool)>> = BTreeMap::new();
 
@@ -93,12 +93,12 @@ impl LevelOccluderConversion {
       let material: String = match Self::find_material_by_factor(game_materials, polygon.occlusion) {
         Some(material) => material,
         None => {
-          if !census
+          if !stats
             .unmatched_factors
             .iter()
             .any(|factor| factor.to_bits() == polygon.occlusion.to_bits())
           {
-            census.unmatched_factors.push(polygon.occlusion);
+            stats.unmatched_factors.push(polygon.occlusion);
           }
 
           String::from(SurfaceDress::DEFAULT_SETTING)
@@ -118,7 +118,7 @@ impl LevelOccluderConversion {
         by_material,
         EditableObjectFile::SOUND_OCCLUDER_FLAG,
       )?,
-      census,
+      stats,
     ))
   }
 

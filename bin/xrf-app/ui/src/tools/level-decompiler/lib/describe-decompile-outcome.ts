@@ -30,15 +30,15 @@ export function describeDecompileOutcome(
     };
   }
 
-  const refused: number = result.report.refused.length;
+  const findings: number = result.report.findings.length;
 
   return {
     details: [
       request.source,
       request.destination,
-      ...(refused > 0 ? [`${formatCount(refused)} pieces the scene cannot hold were left out.`] : []),
+      ...(findings > 0 ? [`${formatCount(findings)} pieces the scene cannot hold were left out.`] : []),
     ].join("\n"),
-    severity: refused > 0 ? ENotificationSeverity.WARNING : ENotificationSeverity.SUCCESS,
+    severity: findings > 0 ? ENotificationSeverity.WARNING : ENotificationSeverity.SUCCESS,
     title: "Decompiled the level",
   };
 }

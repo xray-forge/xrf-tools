@@ -40,7 +40,7 @@ pub(crate) struct TestFrame(pub f32);
 
 impl LoopSystem for TestCounter {
   type Command = f32;
-  type Refusal = Infallible;
+  type Error = Infallible;
   type Context<'a> = &'a f32;
 
   fn apply(&mut self, value: f32) -> LoopOutcome<Infallible> {
@@ -65,7 +65,7 @@ impl TestState {
   /// Counter step, the only timed span.
   pub(crate) const COUNTER: LoopSpan = LoopSpan::new(0, "counter");
 
-  /// Refusal reason of `TestCommand::Refuse`.
+  /// Error of `TestCommand::Refuse`.
   pub(crate) const REFUSAL: &'static str = "the test state refuses this command";
 }
 
@@ -74,7 +74,7 @@ impl LoopState for TestState {
   type Frame = TestFrame;
   /// Value after each step, sent every step.
   type Event = f32;
-  type Refusal = String;
+  type Error = String;
 
   const SPANS: &'static [LoopSpan] = &[Self::COUNTER];
 

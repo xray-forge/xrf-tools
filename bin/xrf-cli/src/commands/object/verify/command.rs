@@ -6,7 +6,7 @@ use xrf_editable_object::EditableObjectFile;
 use xrf_error::XrfResult;
 use xrf_ogf::OgfFile;
 use xrf_output::OutputOptions;
-use xrf_rawdata::{ObjectGeometryCensus, ObjectVerification, ObjectVerificationDurations, ObjectVerifier};
+use xrf_rawdata::{ObjectGeometryStats, ObjectVerification, ObjectVerificationDurations, ObjectVerifier};
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 use xrf_utils::format_path;
 
@@ -55,25 +55,25 @@ impl GenericCommand for VerifyCommand {
 
     let verification: ObjectVerification = Self::verify(source, reference)?;
     let report: Report = Self::report(&verification);
-    let census: &ObjectGeometryCensus = &verification.census;
+    let stats: &ObjectGeometryStats = &verification.stats;
 
     xrf_output::info!(
       output,
       "Children {} against {}; vertices matched {} of {} ({} more but for their normal); reference faces drawn {} of \
        {} ({} with two corners at one position)",
-      census.children,
-      census.reference_children,
-      census.vertices_matched,
-      census.vertices,
-      census.vertices_normal_only,
-      census.faces_matched,
-      census.reference_faces,
-      census.reference_flat_faces
+      stats.children,
+      stats.reference_children,
+      stats.vertices_matched,
+      stats.vertices,
+      stats.vertices_normal_only,
+      stats.faces_matched,
+      stats.reference_faces,
+      stats.reference_flat_faces
     );
     ReportVerdict::print_findings(&output, &report);
 
     // Deposited before the verdict becomes an outcome, so a failing check still reports the findings that explain it.
-    context.set_result(|| ObjectVerifyReport::new(census, &report))?;
+    context.set_result(|| ObjectVerifyReport::new(stats, &report))?;
 
     ReportVerdict::conclude(&output, &report, "Verification of the object")
   }

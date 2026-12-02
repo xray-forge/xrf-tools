@@ -1,4 +1,4 @@
-/// Result of one [`crate::WorldObjectFeed`] read.
+/// Result of one [`crate::WorldObjectProvider`] read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WorldObjectRead {
   /// Nothing to place yet; the scene's objects stay unloaded.

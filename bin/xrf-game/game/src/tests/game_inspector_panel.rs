@@ -12,7 +12,7 @@ use xrf_renderer::{RenderLevelHit, RenderPick};
 
 use crate::developer::game_inspector_panel::GameInspectorPanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_outline::GamePanelOutline;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -60,8 +60,8 @@ impl Lending {
   }
 
   /// Creates a build lend now with `game_loop` running and `pick_view` drawn, no click and no inspect request.
-  fn lend<'a>(&'a self, game_loop: &'a GameLoop<GameState>, pick_view: &'a dyn GamePickView) -> GamePanelLent<'a> {
-    GamePanelLent {
+  fn lend<'a>(&'a self, game_loop: &'a GameLoop<GameState>, pick_view: &'a dyn GamePickView) -> GamePanelContext<'a> {
+    GamePanelContext {
       pick_view,
       game_loop: Some(game_loop),
       ..create_lent(&self.store, &self.frame_times)
@@ -109,7 +109,7 @@ fn picks_a_drawn_object_reading_its_slot_to_the_id_standing_there_and_inspects_i
   };
   let mut panel: GameInspectorPanel = GameInspectorPanel::default();
 
-  panel.fill(&GamePanelLent {
+  panel.fill(&GamePanelContext {
     click: Some(CLICK),
     ..lending.lend(&game, &view)
   });
@@ -151,7 +151,7 @@ fn says_a_pick_met_the_level_or_nothing_and_inspects_nothing() {
     }),
   };
 
-  panel.fill(&GamePanelLent {
+  panel.fill(&GamePanelContext {
     click: Some(CLICK),
     ..lending.lend(&game, &level)
   });
@@ -162,7 +162,7 @@ fn says_a_pick_met_the_level_or_nothing_and_inspects_nothing() {
     "in the engine's axes"
   );
 
-  panel.fill(&GamePanelLent {
+  panel.fill(&GamePanelContext {
     click: Some(CLICK),
     ..lending.lend(&game, &StillView)
   });
@@ -177,7 +177,7 @@ fn says_a_pick_met_the_level_or_nothing_and_inspects_nothing() {
   assert!(panel.take_asks().is_empty());
 
   // An object asked from elsewhere, a row of the A-Life panel or `inspect`, lets the pick's note go.
-  panel.fill(&GamePanelLent {
+  panel.fill(&GamePanelContext {
     inspected: Some(ObjectId::of_index(3)),
     ..lending.lend(&game, &StillView)
   });
@@ -201,7 +201,7 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
 
   while panel.get_view_mut().get_inspector_mut().object.is_empty() {
     assert!(Instant::now() < deadline, "the object was never read");
-    panel.fill(&GamePanelLent {
+    panel.fill(&GamePanelContext {
       inspected,
       ..lending.lend(&standing, &StillView)
     });
@@ -216,7 +216,7 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
   // Read again once its period passed, four times a second.
   while panel.get_view_mut().get_inspector_mut().absent.is_none() {
     assert!(Instant::now() < deadline, "the object was never read again");
-    panel.fill(&GamePanelLent {
+    panel.fill(&GamePanelContext {
       inspected,
       ..lending.lend(&after, &StillView)
     });
@@ -255,7 +255,7 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
   assert_eq!(panel.get_outline(), None, "nothing shown, nothing outlined");
 
   // Asked: outlined at once, placed once its read came.
-  panel.fill(&GamePanelLent {
+  panel.fill(&GamePanelContext {
     inspected: Some(id),
     ..lending.lend(&standing, &StillView)
   });
@@ -264,7 +264,7 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
   while panel.get_outline().is_some_and(|outline| outline.position.is_none()) {
     assert!(Instant::now() < deadline, "the object was never read");
     std::thread::sleep(Duration::from_millis(5));
-    panel.fill(&GamePanelLent {
+    panel.fill(&GamePanelContext {
       inspected: Some(id),
       ..lending.lend(&standing, &StillView)
     });
@@ -281,7 +281,7 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
   // Shut: let go of; open again, outlined again.
   panel.shut();
   assert_eq!(panel.get_outline(), None);
-  panel.fill(&GamePanelLent {
+  panel.fill(&GamePanelContext {
     inspected: Some(id),
     ..lending.lend(&standing, &StillView)
   });
@@ -291,7 +291,7 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
   while panel.get_outline().is_some() {
     assert!(Instant::now() < deadline, "the object was never read gone");
     std::thread::sleep(Duration::from_millis(5));
-    panel.fill(&GamePanelLent {
+    panel.fill(&GamePanelContext {
       inspected: Some(id),
       ..lending.lend(&after, &StillView)
     });

@@ -77,7 +77,7 @@ impl AiStep {
       covers: request.ai_covers,
       gpu: compiled.gpu,
       guid: compiled.guid,
-      census: checked.census.unwrap_or_default(),
+      stats: checked.stats.unwrap_or_default(),
       graph: checked.report,
     })
   }

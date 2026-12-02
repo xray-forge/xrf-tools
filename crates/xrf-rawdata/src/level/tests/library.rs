@@ -51,7 +51,7 @@ fn lists_each_roots_objects_in_name_order_through_their_folders() -> XrfResult {
   let library: LevelObjectLibrary = LevelObjectLibrary::list(std::slice::from_ref(&root))?;
 
   assert_eq!(references(&library), ["a\\b\\c", "a\\z", "b", "detail\\grass"]);
-  assert!(library.get_refusals().is_empty());
+  assert!(library.list_findings().is_empty());
   assert!(library.get_entries()[3].is_under("DETAIL"));
   assert!(!library.get_entries()[2].is_under("detail"));
 
@@ -80,13 +80,13 @@ fn records_each_object_that_does_not_read_once_with_why() -> XrfResult {
     )?;
   }
 
-  let refusals = library.get_refusals();
+  let findings = library.list_findings();
 
   assert_eq!(read, ["good", "good"]);
-  assert_eq!(refusals.len(), 1, "{refusals:?}");
-  assert_eq!(refusals[0].object, "broken.object");
-  assert!(refusals[0].file.ends_with("broken.object"), "{refusals:?}");
-  assert!(!refusals[0].reason.is_empty());
+  assert_eq!(findings.len(), 1, "{findings:?}");
+  assert_eq!(findings[0].object, "broken.object");
+  assert!(findings[0].file.ends_with("broken.object"), "{findings:?}");
+  assert!(!findings[0].reason.is_empty());
 
   // A cancelled decompile stops the walk before the next object, rather than after the whole library.
   let cancelled: JobHandle = JobHandle::inert();
@@ -110,11 +110,11 @@ fn records_a_link_back_to_a_folder_above_it_rather_than_following_it() -> XrfRes
   }
 
   let library: LevelObjectLibrary = LevelObjectLibrary::list(std::slice::from_ref(&root))?;
-  let refusals = library.get_refusals();
+  let findings = library.list_findings();
 
   assert_eq!(references(&library), ["props\\crate"]);
-  assert_eq!(refusals.len(), 1, "{refusals:?}");
-  assert!(refusals[0].reason.contains("links back to"), "{refusals:?}");
+  assert_eq!(findings.len(), 1, "{findings:?}");
+  assert!(findings[0].reason.contains("links back to"), "{findings:?}");
 
   Ok(())
 }
@@ -135,11 +135,11 @@ fn records_a_link_to_nothing_rather_than_failing() -> XrfResult {
   fs::remove_dir(&gone)?;
 
   let library: LevelObjectLibrary = LevelObjectLibrary::list(std::slice::from_ref(&root))?;
-  let refusals = library.get_refusals();
+  let findings = library.list_findings();
 
   assert_eq!(references(&library), ["props\\crate"]);
-  assert_eq!(refusals.len(), 1, "{refusals:?}");
-  assert!(refusals[0].reason.contains("links to nothing"), "{refusals:?}");
+  assert_eq!(findings.len(), 1, "{findings:?}");
+  assert!(findings[0].reason.contains("links to nothing"), "{findings:?}");
 
   Ok(())
 }

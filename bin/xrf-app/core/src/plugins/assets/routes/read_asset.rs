@@ -5,7 +5,7 @@ use xrf_vfs::XrayRoots;
 use crate::assets::AssetMountState;
 use crate::execution::ExecutionState;
 use crate::tauri_result::TauriResult;
-use crate::transport::TransportAnswer;
+use crate::transport::TransportResponse;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -15,7 +15,10 @@ pub(crate) struct AssetsReadAssetRequest {
 }
 
 /// Returns the untouched bytes of one asset of mounted roots.
-pub(crate) async fn assets_read_asset(app: AppHandle, request: AssetsReadAssetRequest) -> TauriResult<TransportAnswer> {
+pub(crate) async fn assets_read_asset(
+  app: AppHandle,
+  request: AssetsReadAssetRequest,
+) -> TauriResult<TransportResponse> {
   let AssetsReadAssetRequest { roots, logical_path } = request;
 
   log::info!("Reading asset: {logical_path}");
@@ -35,5 +38,5 @@ pub(crate) async fn assets_read_asset(app: AppHandle, request: AssetsReadAssetRe
 
   log::info!("Serving {} bytes for '{described}'", bytes.len());
 
-  Ok(TransportAnswer::octets(bytes))
+  Ok(TransportResponse::octets(bytes))
 }

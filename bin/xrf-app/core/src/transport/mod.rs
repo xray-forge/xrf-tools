@@ -4,19 +4,19 @@
 //! can be hundreds of megabytes: the window would stop answering Windows while they cross. What returns bytes is a
 //! route here instead, fetched by the page with the token `transport|get_endpoint` hands out.
 
-mod transport_answer;
 mod transport_endpoint;
+mod transport_error;
 mod transport_origins;
-mod transport_refusal;
+mod transport_response;
 mod transport_route;
 mod transport_routes;
 mod transport_server;
 mod transport_token;
 
-pub use transport_answer::TransportAnswer;
 pub use transport_endpoint::TransportEndpoint;
+pub(crate) use transport_error::TransportError;
 pub(crate) use transport_origins::TransportOrigins;
-pub(crate) use transport_refusal::TransportRefusal;
+pub use transport_response::TransportResponse;
 pub use transport_route::TransportRoute;
 pub use transport_routes::TransportRoutes;
 pub use transport_server::TransportServer;

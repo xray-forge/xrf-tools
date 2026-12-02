@@ -96,10 +96,10 @@ export function LevelSoundPanel({
         ))}
       </EditorPanelSection>
 
-      {report.refused.length > 0 ? (
-        <EditorPanelSection title={`Refused (${report.refused.length})`}>
-          {report.refused.map((refusal) => (
-            <EditorPanelProperty key={refusal.sound} label={refusal.sound} value={refusal.reason} />
+      {report.findings.length > 0 ? (
+        <EditorPanelSection title={`Refused (${report.findings.length})`}>
+          {report.findings.map((finding) => (
+            <EditorPanelProperty key={finding.sound} label={finding.sound} value={finding.reason} />
           ))}
         </EditorPanelSection>
       ) : null}

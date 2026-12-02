@@ -16,7 +16,6 @@ use xrf_utils::{OutputFiles, format_path};
 
 use crate::level::build::level_build_breakable_export::LevelBuildBreakableExport;
 use crate::level::build::level_build_breakables::LevelBuildBreakables;
-use crate::level::build::level_build_census::LevelBuildCensus;
 use crate::level::build::level_build_climbable_export::LevelBuildClimbableExport;
 use crate::level::build::level_build_climbables::LevelBuildClimbables;
 use crate::level::build::level_build_details::LevelBuildDetails;
@@ -31,6 +30,7 @@ use crate::level::build::level_build_report::LevelBuildReport;
 use crate::level::build::level_build_request::LevelBuildRequest;
 use crate::level::build::level_build_sectors::LevelBuildSectors;
 use crate::level::build::level_build_sources::LevelBuildSources;
+use crate::level::build::level_build_stats::LevelBuildStats;
 use crate::level::build::level_build_table_records::LevelBuildTableRecords;
 use crate::level::build::level_build_tables::LevelBuildTables;
 use crate::level::build::level_build_textures::LevelBuildTextures;
@@ -41,7 +41,7 @@ use crate::level::parts::level_ai_map_conversion::LevelAiMapConversion;
 use crate::level::parts::level_map_conversion::LevelMapConversion;
 use crate::level::scene::level_scene_object_file::LevelSceneObjectFile;
 use crate::level::scene::level_scene_texture_file::LevelSceneTextureFile;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 
 /// Exports a scene as the Level Editor's Build does, `SceneBuilder::CompileStatic` and `SaveBuild`: the `build.prj`
 /// it hands xrLC, and the occluders, `level.ltx`, breakables, ladders, details and AI map it writes beside it.
@@ -102,7 +102,7 @@ impl LevelBuildExporter {
     let mut tables: LevelBuildTables = LevelBuildTables::default();
     let mut geometry: LevelBuildGeometry = LevelBuildGeometry::default();
     let mut lights: LevelBuildLights = LevelBuildLights::default();
-    let mut census: LevelBuildCensus = LevelBuildCensus::default();
+    let mut stats: LevelBuildStats = LevelBuildStats::default();
     let light_part: EditableObjectPart<EditableLightObject> = LevelSceneExporter::get_part(scene, guid)?;
 
     lights.add_hemisphere(options.light_hemi_quality);
@@ -168,14 +168,14 @@ impl LevelBuildExporter {
         & (EditableObjectFile::DYNAMIC_FLAG | EditableObjectFile::HOM_FLAG | EditableObjectFile::SOUND_OCCLUDER_FLAG)
         != 0
       {
-        census.other_objects += 1;
+        stats.other_objects += 1;
       } else if file.flags & EditableObjectFile::MULTIPLE_USAGE_FLAG != 0 {
         models.add(object, file, &sectors, &mut tables, game_materials, &textures)?;
       } else {
         geometry.add_object(object, file, &sectors, &mut tables, game_materials)?;
         breakables.add_object(object, file, game_materials)?;
         climbables.add_object(object, file, game_materials)?;
-        census.static_objects += 1;
+        stats.static_objects += 1;
       }
     }
 
@@ -241,24 +241,24 @@ impl LevelBuildExporter {
       .unwrap_or_else(|| Aabb::of_point(&Vector3d::ZERO));
     let (hom, som) = occluders.into_files();
 
-    census.faces = geometry.faces.len();
-    census.skipped_faces = geometry.skipped_faces;
-    census.invalid_faces = geometry.invalid_faces;
-    census.static_lights = lights.static_lights.len();
-    census.dynamic_lights = lights.dynamic_lights.len();
-    census.glows = glows.len();
-    census.portals = portals.len();
-    census.occluder_polygons = hom.as_ref().map_or(0, |file| file.polygons.len());
-    census.sound_occluder_polygons = som.as_ref().map_or(0, |file| file.polygons.len());
-    census.multi_use_models = models.models.len();
-    census.multi_use_references = models.references.len();
-    census.impostors = lods.len();
-    census.ai_map_nodes = ai_map.as_ref().map_or(0, |map| map.nodes.len());
-    census.detail_objects = details.as_ref().map_or(0, |details| details.file.objects.len());
-    census.detail_textures = details.as_ref().map_or(0, |details| details.textures);
-    census.breakable_objects = breakables.entities.len();
-    census.climbable_objects = climbables.entities.len();
-    census.refused_parts = breakables.refused.len() + climbables.refused.len();
+    stats.faces = geometry.faces.len();
+    stats.skipped_faces = geometry.skipped_faces;
+    stats.invalid_faces = geometry.invalid_faces;
+    stats.static_lights = lights.static_lights.len();
+    stats.dynamic_lights = lights.dynamic_lights.len();
+    stats.glows = glows.len();
+    stats.portals = portals.len();
+    stats.occluder_polygons = hom.as_ref().map_or(0, |file| file.polygons.len());
+    stats.sound_occluder_polygons = som.as_ref().map_or(0, |file| file.polygons.len());
+    stats.multi_use_models = models.models.len();
+    stats.multi_use_references = models.references.len();
+    stats.impostors = lods.len();
+    stats.ai_map_nodes = ai_map.as_ref().map_or(0, |map| map.nodes.len());
+    stats.detail_objects = details.as_ref().map_or(0, |details| details.file.objects.len());
+    stats.detail_textures = details.as_ref().map_or(0, |details| details.textures);
+    stats.breakable_objects = breakables.entities.len();
+    stats.climbable_objects = climbables.entities.len();
+    stats.refused_parts = breakables.findings.len() + climbables.findings.len();
 
     Ok(LevelBuildExport {
       project: BuildPrjFile {
@@ -298,17 +298,17 @@ impl LevelBuildExporter {
       ai_map,
       breakable_parts: breakables.parts,
       entities: breakables.entities.into_iter().chain(climbables.entities).collect(),
-      refused: breakables
-        .refused
+      findings: breakables
+        .findings
         .into_iter()
-        .chain(climbables.refused)
-        .map(|(object, reason)| LevelSceneRefusal {
+        .chain(climbables.findings)
+        .map(|(object, reason)| LevelSceneFinding {
           file: String::from(LevelEntityConversion::SPAWN_FILE_NAME),
           object,
           reason,
         })
         .collect(),
-      census,
+      stats,
     })
   }
 
@@ -409,7 +409,7 @@ impl LevelBuildExporter {
     job.check_cancelled()?;
     job.set_detail(Some(String::from("Build project and geometry")));
 
-    let (mut files, census, entities, refused) = match &request.game_materials {
+    let (mut files, stats, entities, findings) = match &request.game_materials {
       Some(game_materials) => {
         let objects: Vec<PathBuf> = request.get_objects_roots();
 
@@ -436,16 +436,16 @@ impl LevelBuildExporter {
 
         check(&export)?;
 
-        let (census, entities, refused) = (
-          export.census,
+        let (stats, entities, findings) = (
+          export.stats,
           std::mem::take(&mut export.entities),
-          std::mem::take(&mut export.refused),
+          std::mem::take(&mut export.findings),
         );
 
         // Packing the build project and geometry takes long on a large scene; a cancel need not wait for it.
         job.check_cancelled()?;
 
-        (export.into_files()?, Some(census), entities, refused)
+        (export.into_files()?, Some(stats), entities, findings)
       }
       None => (BTreeMap::new(), None, Vec::new(), Vec::new()),
     };
@@ -477,8 +477,8 @@ impl LevelBuildExporter {
         .iter()
         .map(|path| format_path(path.strip_prefix(destination).unwrap_or(path)).to_string())
         .collect(),
-      geometry: census,
-      refused,
+      geometry: stats,
+      findings,
     })
   }
 

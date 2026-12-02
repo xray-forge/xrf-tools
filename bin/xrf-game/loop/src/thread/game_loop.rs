@@ -8,23 +8,23 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 
 use crate::clock::loop_clock::LoopClock;
-use crate::feed::loop_events::LoopEvents;
-use crate::feed::loop_feed::LoopFeed;
-use crate::feed::loop_frame::LoopFrame;
-use crate::feed::loop_pace::LoopPace;
-use crate::feed::loop_status::LoopStatus;
 use crate::loop_stepper::LoopStepper;
 use crate::record::loop_command_log::LoopCommandLog;
+use crate::record::loop_observer::LoopObserver;
 use crate::record::loop_session::LoopSession;
-use crate::record::loop_witness::LoopWitness;
+use crate::snapshot::loop_events::LoopEvents;
+use crate::snapshot::loop_frame::LoopFrame;
+use crate::snapshot::loop_pace::LoopPace;
+use crate::snapshot::loop_snapshots::LoopSnapshots;
+use crate::snapshot::loop_status::LoopStatus;
 use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
 use crate::thread::loop_answer::LoopAnswer;
 use crate::thread::loop_control::LoopControl;
+use crate::thread::loop_error::LoopError;
 use crate::thread::loop_holds::LoopHolds;
 use crate::thread::loop_pace_taken::LoopPaceTaken;
 use crate::thread::loop_pause_reason::LoopPauseReason;
-use crate::thread::loop_refusal::LoopRefusal;
 use crate::thread::loop_sent_command::LoopSentCommand;
 use crate::thread::loop_step::LoopStep;
 use crate::thread::loop_step_taken::LoopStepTaken;
@@ -45,7 +45,7 @@ const PAUSED_WAIT: Duration = Duration::from_millis(10);
 pub struct GameLoop<S: LoopState> {
   sender: Sender<LoopSentCommand<S>>,
   control: Sender<LoopControl<S>>,
-  feed: Arc<LoopFeed<S::Frame>>,
+  snapshots: Arc<LoopSnapshots<S::Frame>>,
   events: Arc<LoopEvents<S::Event>>,
   /// Replayed session's end tick; `None` for live sessions.
   replay_end: Option<u64>,
@@ -55,7 +55,7 @@ pub struct GameLoop<S: LoopState> {
 
 impl<S: LoopState> GameLoop<S> {
   /// Starts stepping `stepper` from its next tick on `clock`, publishing its current frame at once; `session` sets
-  /// command source and witness.
+  /// command source and observer.
   ///
   /// # Errors
   ///
@@ -63,14 +63,14 @@ impl<S: LoopState> GameLoop<S> {
   pub fn start(stepper: LoopStepper<S>, clock: LoopClock, session: LoopSession<S>) -> XrfResult<Self> {
     let LoopSession {
       replay,
-      witness,
+      observer,
       waker,
       paused_by,
     } = session;
     let replay_end: Option<u64> = replay.as_ref().map(LoopCommandLog::get_end);
     let (sender, receiver) = mpsc::channel::<LoopSentCommand<S>>();
     let (control, controls) = mpsc::channel::<LoopControl<S>>();
-    let feed: Arc<LoopFeed<S::Frame>> = Arc::new(LoopFeed::default());
+    let snapshots: Arc<LoopSnapshots<S::Frame>> = Arc::new(LoopSnapshots::default());
     let events: Arc<LoopEvents<S::Event>> = Arc::new(LoopEvents::default());
     let is_stopping: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let mut holds: LoopHolds = LoopHolds::default();
@@ -81,13 +81,13 @@ impl<S: LoopState> GameLoop<S> {
       log::info!("Game loop starts held at tick {} by {reason}", stepper.get_time().tick);
     }
 
-    feed.publish(clock.get_instant(stepper.get_time().tick), stepper.get_frame());
+    snapshots.publish(clock.get_instant(stepper.get_time().tick), stepper.get_frame());
     // Every span named from the start, before any is timed.
-    feed.set_timings(window.get_timings());
+    snapshots.set_timings(window.get_timings());
 
     let handle: JoinHandle<()> = thread::Builder::new().name(String::from("xrf-game-loop")).spawn({
       let outlets: LoopOutlets<S> = LoopOutlets {
-        feed: Arc::clone(&feed),
+        snapshots: Arc::clone(&snapshots),
         events: Arc::clone(&events),
         waker,
       };
@@ -98,13 +98,13 @@ impl<S: LoopState> GameLoop<S> {
         holds,
         step: None,
         replay,
-        witness,
+        observer,
         times: LoopTickTimes::new(S::SPANS.len()),
         window,
       };
 
       // Before the thread starts, so the pace a held session starts in is read from the loop's first moment.
-      outlets.feed.set_pace(thread.find_pace());
+      outlets.snapshots.set_pace(thread.find_pace());
 
       move || thread.run(&receiver, &controls, &outlets, &is_stopping)
     })?;
@@ -120,7 +120,7 @@ impl<S: LoopState> GameLoop<S> {
     Ok(Self {
       sender,
       control,
-      feed,
+      snapshots,
       events,
       replay_end,
       is_stopping,
@@ -138,7 +138,7 @@ impl<S: LoopState> GameLoop<S> {
   pub fn is_replaying(&self) -> bool {
     self
       .replay_end
-      .is_some_and(|end| self.feed.get_latest().is_none_or(|frame| frame.tick < end))
+      .is_some_and(|end| self.snapshots.get_latest().is_none_or(|frame| frame.tick < end))
   }
 
   /// Sends `command` for the next tick. It is refused while replaying (`is_replaying`) or after the thread stopped.
@@ -147,7 +147,7 @@ impl<S: LoopState> GameLoop<S> {
   /// # Errors
   ///
   /// Returns why the command is refused; it is dropped.
-  pub fn send(&self, command: S::Command) -> Result<(), LoopRefusal> {
+  pub fn send(&self, command: S::Command) -> Result<(), LoopError> {
     self.send_sent(LoopSentCommand { command, reply: None })
   }
 
@@ -157,8 +157,8 @@ impl<S: LoopState> GameLoop<S> {
   /// # Errors
   ///
   /// Returns why the command is refused, as `send` does; it is dropped.
-  pub fn send_answered(&self, command: S::Command) -> Result<Receiver<LoopAnswer<S::Refusal>>, LoopRefusal> {
-    let (reply, answer) = mpsc::channel::<LoopAnswer<S::Refusal>>();
+  pub fn send_answered(&self, command: S::Command) -> Result<Receiver<LoopAnswer<S::Error>>, LoopError> {
+    let (reply, answer) = mpsc::channel::<LoopAnswer<S::Error>>();
 
     self.send_sent(LoopSentCommand {
       command,
@@ -169,19 +169,19 @@ impl<S: LoopState> GameLoop<S> {
   }
 
   /// Sends `sent` unless replaying or stopped.
-  fn send_sent(&self, sent: LoopSentCommand<S>) -> Result<(), LoopRefusal> {
+  fn send_sent(&self, sent: LoopSentCommand<S>) -> Result<(), LoopError> {
     if let Some(end) = self.replay_end
       && self.is_replaying()
     {
-      return Err(LoopRefusal::Replaying { end });
+      return Err(LoopError::Replaying { end });
     }
 
-    self.sender.send(sent).map_err(|_| LoopRefusal::Stopped)
+    self.sender.send(sent).map_err(|_| LoopError::Stopped)
   }
 
   /// Returns the published frames and status.
-  pub fn get_feed(&self) -> &Arc<LoopFeed<S::Frame>> {
-    &self.feed
+  pub fn get_snapshots(&self) -> &Arc<LoopSnapshots<S::Frame>> {
+    &self.snapshots
   }
 
   /// Returns the pending step events.
@@ -253,7 +253,7 @@ impl<S: LoopState> Drop for GameLoop<S> {
 
 /// Loop thread outputs: frames and status, events, and the waker.
 struct LoopOutlets<S: LoopState> {
-  feed: Arc<LoopFeed<S::Frame>>,
+  snapshots: Arc<LoopSnapshots<S::Frame>>,
   events: Arc<LoopEvents<S::Event>>,
   waker: Option<Waker>,
 }
@@ -276,7 +276,7 @@ struct LoopEnding<'a, S: LoopState> {
 
 impl<S: LoopState> Drop for LoopEnding<'_, S> {
   fn drop(&mut self) {
-    self.outlets.feed.end(if thread::panicking() {
+    self.outlets.snapshots.end(if thread::panicking() {
       LoopStatus::Faulted {
         tick: self.tick,
         message: String::from("the game loop's thread panicked"),
@@ -298,7 +298,7 @@ struct LoopThread<S: LoopState> {
   step: Option<LoopStep>,
   /// Recorded session being replayed, until its end.
   replay: Option<LoopCommandLog<S::Command>>,
-  witness: Option<Box<dyn LoopWitness<S>>>,
+  observer: Option<Box<dyn LoopObserver<S>>>,
   /// Current tick's times, overwritten each tick.
   times: LoopTickTimes,
   /// Tick time aggregates, published each tick beside the pace.
@@ -348,7 +348,7 @@ impl<S: LoopState> LoopThread<S> {
         continue;
       }
 
-      // The tick's work from its commands to its witness, the sleep before it left out.
+      // The tick's work from its commands to its observer, the sleep before it left out.
       xrf_profiler::scope!("loop tick");
 
       // Read only into the tick's times, which nothing the state steps by ever reads.
@@ -360,8 +360,8 @@ impl<S: LoopState> LoopThread<S> {
 
       self.gather(from, receiver, &mut commands);
 
-      if let Some(witness) = &mut self.witness {
-        witness.see_commands(from, &commands.commands);
+      if let Some(observer) = &mut self.observer {
+        observer.on_commands(from, &commands.commands);
       }
 
       let LoopTickCommands {
@@ -382,7 +382,7 @@ impl<S: LoopState> LoopThread<S> {
         Ok(events) => outlets.events.push(from, events),
         Err(error) => {
           log::error!("Game loop faulted at tick {from} and steps no further: {error}");
-          outlets.feed.end(LoopStatus::Faulted {
+          outlets.snapshots.end(LoopStatus::Faulted {
             tick: from,
             message: error.to_string(),
           });
@@ -399,7 +399,7 @@ impl<S: LoopState> LoopThread<S> {
       let frame: LoopFrame<S::Frame> = self.stepper.get_frame();
 
       self.times.frame = framing.elapsed();
-      outlets.feed.publish(self.clock.get_instant(tick), frame);
+      outlets.snapshots.publish(self.clock.get_instant(tick), frame);
 
       // The step's last frame is published before its pace says it holds still there.
       if let Some(step) = self.step
@@ -408,21 +408,21 @@ impl<S: LoopState> LoopThread<S> {
         self.step = None;
         self.holds.hold(step.reason);
         log::info!("Game loop paused at tick {tick} by {}, its step done", step.reason);
-        outlets.feed.set_pace(self.find_pace());
+        outlets.snapshots.set_pace(self.find_pace());
       }
 
       outlets.wake();
 
-      if let Some(witness) = &mut self.witness {
-        xrf_profiler::scope!("loop witness");
-        witness.see_step(&self.stepper);
+      if let Some(observer) = &mut self.observer {
+        xrf_profiler::scope!("loop observer");
+        observer.on_step(&self.stepper);
       }
 
       let now: Instant = Instant::now();
 
       self.times.tick = now.saturating_duration_since(started);
       self.window.record(&self.times);
-      outlets.feed.set_timings(self.window.get_timings());
+      outlets.snapshots.set_timings(self.window.get_timings());
 
       let behind: u64 = self.clock.get_tick_at(now).saturating_sub(tick);
 
@@ -472,7 +472,7 @@ impl<S: LoopState> LoopThread<S> {
     !self.holds.is_empty() && self.step.is_none()
   }
 
-  /// Returns the current pace as the feed publishes it.
+  /// Returns the current pace as the snapshots publish it.
   fn find_pace(&self) -> LoopPace {
     match self.step {
       Some(step) => LoopPace::Stepping {
@@ -509,7 +509,7 @@ impl<S: LoopState> LoopThread<S> {
 
         let pace: LoopPace = self.find_pace();
 
-        outlets.feed.set_pace(pace.clone());
+        outlets.snapshots.set_pace(pace.clone());
         // An asker that stopped waiting needs no answer.
         let _ = reply.send(LoopPaceTaken { pace, ended_step });
       }
@@ -531,7 +531,7 @@ impl<S: LoopState> LoopThread<S> {
 
         let pace: LoopPace = self.find_pace();
 
-        outlets.feed.set_pace(pace.clone());
+        outlets.snapshots.set_pace(pace.clone());
         let _ = reply.send(LoopPaceTaken { pace, ended_step });
       }
       LoopControl::Step { reason, ticks, reply } => {
@@ -547,7 +547,7 @@ impl<S: LoopState> LoopThread<S> {
         }
 
         log::info!("Game loop steps from tick {tick} to {until}, asked by {reason}");
-        outlets.feed.set_pace(self.find_pace());
+        outlets.snapshots.set_pace(self.find_pace());
         let _ = reply.send(LoopStepTaken { from: tick, until });
       }
       LoopControl::Snapshot(read) => read(&self.stepper),
@@ -561,8 +561,8 @@ impl<S: LoopState> LoopThread<S> {
 /// each.
 struct LoopTickCommands<S: LoopState> {
   commands: Vec<S::Command>,
-  replies: Vec<Option<Sender<LoopAnswer<S::Refusal>>>>,
-  outcomes: Vec<LoopOutcome<S::Refusal>>,
+  replies: Vec<Option<Sender<LoopAnswer<S::Error>>>>,
+  outcomes: Vec<LoopOutcome<S::Error>>,
 }
 
 impl<S: LoopState> Default for LoopTickCommands<S> {
@@ -577,7 +577,7 @@ impl<S: LoopState> Default for LoopTickCommands<S> {
 
 impl<S: LoopState> LoopTickCommands<S> {
   /// Adds `command`, replied on `reply` when given.
-  fn push(&mut self, command: S::Command, reply: Option<Sender<LoopAnswer<S::Refusal>>>) {
+  fn push(&mut self, command: S::Command, reply: Option<Sender<LoopAnswer<S::Error>>>) {
     self.commands.push(command);
     self.replies.push(reply);
   }

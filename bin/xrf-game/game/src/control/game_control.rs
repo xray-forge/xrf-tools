@@ -11,8 +11,8 @@ use xrf_game_mcp::{
 };
 use xrf_game_platform::PlatformEvent;
 
-use crate::console::flight::game_console_asker::GameConsoleAsker;
-use crate::console::flight::game_console_ticket::GameConsoleTicket;
+use crate::console::flight::game_console_request_id::GameConsoleRequestId;
+use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::control::game_control_input::GameControlInput;
 use crate::control::game_control_pose::GameControlPose;
 use crate::control::game_control_read::GameControlRead;
@@ -21,7 +21,7 @@ use crate::control::game_read_reply::GameReadReply;
 use crate::control::game_wait::GameWait;
 use crate::control::game_wait_goal::GameWaitGoal;
 use crate::control::game_wait_log::GameWaitLog;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::read::game_status_shown::GameStatusShown;
@@ -132,19 +132,22 @@ impl GameControl {
         }
       }
       GameRequestKind::Console { line } => {
-        let ticket: GameConsoleTicket = context.run_console(&line, GameConsoleAsker::Agent);
+        let request_id: GameConsoleRequestId = context.run_console(&line, GameConsoleSource::Agent);
 
         self.waits.push(GameControlWait::Console {
           id,
-          ticket,
+          request_id,
           deadline: now + Self::ANSWER_DEADLINE,
         });
       }
       GameRequestKind::Wait(request) => self.wait(id, request, context),
       GameRequestKind::Read { subject } => {
-        let lent: GamePanelLent<'_> = GamePanelLent::of(context, now);
+        let panel_context: GamePanelContext<'_> = GamePanelContext::of(context, now);
 
-        match self.read.read(subject, &lent, || GameStatusShown::read(context, now)) {
+        match self
+          .read
+          .read(subject, &panel_context, || GameStatusShown::read(context, now))
+        {
           GameReadReply::Now(Ok(result)) => self.endpoint.answer(&GameResponse::succeed(&id, result)),
           GameReadReply::Now(Err(reason)) => self.endpoint.answer(&GameResponse::fail(&id, reason)),
           GameReadReply::Later(pending) => self.waits.push(GameControlWait::Answer {
@@ -209,7 +212,7 @@ impl GameControl {
       Ok(goal) => {
         let mut wait: GameWait = GameWait::new(id, goal, timeout, Instant::now());
 
-        wait.console = console.map(|line| context.run_console(&line, GameConsoleAsker::Agent));
+        wait.console = console.map(|line| context.run_console(&line, GameConsoleSource::Agent));
         self.waits.push(GameControlWait::Wait(wait));
       }
       Err(reason) => self.endpoint.answer(&GameResponse::fail(&id, reason)),
@@ -220,8 +223,8 @@ impl GameControl {
   /// without answering.
   fn leave(&mut self, context: &mut GameLayerContext<'_>) {
     for wait in self.waits.drain(..) {
-      if let Some(ticket) = wait.get_ticket() {
-        context.forget_console_answer(ticket);
+      if let Some(request_id) = wait.get_request_id() {
+        context.forget_console_answer(request_id);
       }
     }
 
@@ -239,8 +242,8 @@ impl GameControl {
       .retain_mut(|wait| match Self::try_answer(wait, context, now) {
         Some(response) => {
           // A console line's answer still to come is nobody's once its request is answered.
-          if let Some(ticket) = wait.get_ticket() {
-            context.forget_console_answer(ticket);
+          if let Some(request_id) = wait.get_request_id() {
+            context.forget_console_answer(request_id);
           }
 
           endpoint.answer(&response);
@@ -255,7 +258,11 @@ impl GameControl {
   /// read JSON or the loop's failure, a met or failed goal, or a deadline failure.
   fn try_answer(wait: &mut GameControlWait, context: &mut GameLayerContext<'_>, now: Instant) -> Option<GameResponse> {
     match wait {
-      GameControlWait::Console { id, ticket, deadline } => match context.take_console_answer(*ticket) {
+      GameControlWait::Console {
+        id,
+        request_id,
+        deadline,
+      } => match context.take_console_answer(*request_id) {
         Some(answer) => Some(Self::describe_console_answer(id, answer)),
         None => (now >= *deadline).then(|| GameResponse::fail(id, Self::describe_unanswered("the console line"))),
       },
@@ -264,8 +271,8 @@ impl GameControl {
         Err(reason) => Some(GameResponse::fail(id, reason)),
       },
       GameControlWait::Wait(wait) => {
-        if let Some(ticket) = wait.console
-          && let Some(answer) = context.take_console_answer(ticket)
+        if let Some(request_id) = wait.console
+          && let Some(answer) = context.take_console_answer(request_id)
           && let Some(reason) = wait.hear_console(answer)
         {
           return Some(GameResponse::fail(&wait.id, reason));

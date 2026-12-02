@@ -134,8 +134,44 @@ export enum ETranslationLanguage {
 /** Every `ETranslationLanguage` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type TranslationLanguage = `${ETranslationLanguage}`;
 
+/**
+ * What one import run read, changed, and objected to.
+ *
+ * The stats and the findings answer different questions and are kept apart for that reason:
+ * a count says how much moved, a finding says which file has a problem and why. `subject` on a
+ * finding is what makes a per-file breakdown unnecessary.
+ */
+export type TranslationParseResult = {
+  /**
+   * Whether the run read every table or was stopped between them.
+   *
+   * Each source is written whole through a staged replace, so a stopped import leaves the ones already written
+   * complete and the rest untouched.
+   */
+  outcome: JobOutcome;
+  duration: number;
+  /** The language this run filed every entry under. */
+  language: string;
+  /**
+   * Whether the run computed its answer without writing it.
+   *
+   * A dry run's whole result is what it would have written, so the counts below mean "would" rather
+   * than "did" whenever this is set.
+   */
+  isDryRun: boolean;
+  stats: TranslationParseStats;
+  /**
+   * The findings, in the shape every other XRF command reports them in.
+   *
+   * Sealed by `finalize` once the run is over, so the crate's own result is
+   * what both the CLI and the desktop app deposit — neither has to restate the shape, and they
+   * cannot drift apart by restating it differently.
+   */
+  report: Report;
+};
+
 /** How much one import run moved. */
-export type TranslationParseCensus = {
+export type TranslationParseStats = {
   /** String tables read out of the scope. */
   filesRead: number;
   /** JSON sources created because nothing was there yet. */
@@ -162,42 +198,6 @@ export type TranslationParseCensus = {
   entriesConflicted: number;
   /** `null` placeholders added for languages a file carries but a record did not. */
   placeholdersAdded: number;
-};
-
-/**
- * What one import run read, changed, and objected to.
- *
- * The census counts and the findings answer different questions and are kept apart for that reason:
- * a count says how much moved, a finding says which file has a problem and why. `subject` on a
- * finding is what makes a per-file breakdown unnecessary.
- */
-export type TranslationParseResult = {
-  /**
-   * Whether the run read every table or was stopped between them.
-   *
-   * Each source is written whole through a staged replace, so a stopped import leaves the ones already written
-   * complete and the rest untouched.
-   */
-  outcome: JobOutcome;
-  duration: number;
-  /** The language this run filed every entry under. */
-  language: string;
-  /**
-   * Whether the run computed its answer without writing it.
-   *
-   * A dry run's whole result is what it would have written, so the counts below mean "would" rather
-   * than "did" whenever this is set.
-   */
-  isDryRun: boolean;
-  census: TranslationParseCensus;
-  /**
-   * The findings, in the shape every other XRF command reports them in.
-   *
-   * Sealed by `finalize` once the run is over, so the crate's own result is
-   * what both the CLI and the desktop app deposit — neither has to restate the shape, and they
-   * cannot drift apart by restating it differently.
-   */
-  report: Report;
 };
 
 /** An opened translations root, whichever layout it turned out to have. */

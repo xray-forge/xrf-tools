@@ -112,7 +112,7 @@ impl StateDigest for Alife {
 impl LoopSystem for Alife {
   /// No external commands yet.
   type Command = Infallible;
-  type Refusal = Infallible;
+  type Error = Infallible;
   type Context<'a> = AlifeContext<'a>;
 
   fn apply(&mut self, command: Infallible) -> LoopOutcome<Infallible> {

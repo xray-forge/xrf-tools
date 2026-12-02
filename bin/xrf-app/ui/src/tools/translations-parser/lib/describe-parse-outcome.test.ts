@@ -4,9 +4,9 @@ import { TranslationParseResult } from "@xrf/ipc/types/xrf-translation";
 import { IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 import {
-  mockTranslationParseCensus,
   mockTranslationParseCheck,
   mockTranslationParseResult,
+  mockTranslationParseStats,
 } from "@/tools/translations-parser/fixtures/translation-parse.mocks";
 
 import { describeTranslationParseOutcome } from "./describe-parse-outcome";
@@ -19,7 +19,7 @@ function outcome(patch: Partial<IJobOutcome<TranslationParseResult>>): IJobOutco
 
 describe("describeTranslationParseOutcome", () => {
   it("counts the tables read by an import that found nothing to object to", () => {
-    const result = mockTranslationParseResult({ census: mockTranslationParseCensus({ filesRead: 7 }) });
+    const result = mockTranslationParseResult({ stats: mockTranslationParseStats({ filesRead: 7 }) });
 
     expect(describeTranslationParseOutcome(OUTPUT, outcome({ result }))).toEqual({
       details: OUTPUT,
@@ -30,7 +30,7 @@ describe("describeTranslationParseOutcome", () => {
 
   it("warns about an import that wrote its sources but reported findings", () => {
     const result = mockTranslationParseResult({
-      census: mockTranslationParseCensus({ filesRead: 7 }),
+      stats: mockTranslationParseStats({ filesRead: 7 }),
       report: {
         checks: [
           mockTranslationParseCheck("read", [
@@ -59,7 +59,7 @@ describe("describeTranslationParseOutcome", () => {
   it("says what a preview would change rather than claiming it imported anything", () => {
     const result = mockTranslationParseResult({
       isDryRun: true,
-      census: mockTranslationParseCensus({ filesRead: 9, filesCreated: 2, filesUpdated: 3, filesUnchanged: 4 }),
+      stats: mockTranslationParseStats({ filesRead: 9, filesCreated: 2, filesUpdated: 3, filesUnchanged: 4 }),
     });
 
     expect(describeTranslationParseOutcome(OUTPUT, outcome({ result }))).toEqual({
@@ -72,7 +72,7 @@ describe("describeTranslationParseOutcome", () => {
   it("warns about a preview that reported findings, as its result view does", () => {
     const result = mockTranslationParseResult({
       isDryRun: true,
-      census: mockTranslationParseCensus({ filesCreated: 1_200, filesUpdated: 300 }),
+      stats: mockTranslationParseStats({ filesCreated: 1_200, filesUpdated: 300 }),
       report: {
         checks: [
           mockTranslationParseCheck("read", [
@@ -93,7 +93,7 @@ describe("describeTranslationParseOutcome", () => {
   it("reports a stopped import as information, since what was written stays complete", () => {
     const result = mockTranslationParseResult({
       outcome: "cancelled",
-      census: mockTranslationParseCensus({ filesRead: 1200 }),
+      stats: mockTranslationParseStats({ filesRead: 1200 }),
     });
     const notice = describeTranslationParseOutcome(OUTPUT, outcome({ result }));
 

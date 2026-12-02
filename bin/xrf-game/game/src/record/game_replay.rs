@@ -86,7 +86,7 @@ impl GameReplay {
 
     LoopSession {
       replay: Some(self.log),
-      witness: Some(Box::new(GameReplayCheck::new(self.digests, end))),
+      observer: Some(Box::new(GameReplayCheck::new(self.digests, end))),
       ..LoopSession::default()
     }
   }

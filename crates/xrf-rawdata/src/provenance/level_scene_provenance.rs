@@ -5,9 +5,9 @@ use serde::{Deserialize, Serialize};
 use xrf_error::XrfResult;
 
 use crate::provenance::level_scene_file::LevelSceneFile;
+use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_geometry::LevelSceneGeometry;
 use crate::provenance::level_scene_inference::LevelSceneInference;
-use crate::provenance::level_scene_refusal::LevelSceneRefusal;
 use crate::provenance::level_scene_root_spawn::LevelSceneRootSpawn;
 use crate::provenance::level_scene_source::LevelSceneSource;
 use crate::provenance::sidecar::Sidecar;
@@ -27,7 +27,7 @@ pub struct LevelSceneProvenance {
   pub sources: Vec<LevelSceneSource>,
   pub files: Vec<LevelSceneFile>,
   pub inferred: Vec<LevelSceneInference>,
-  pub refused: Vec<LevelSceneRefusal>,
+  pub findings: Vec<LevelSceneFinding>,
   /// The root spawn read, where one was given.
   pub root_spawn: Option<LevelSceneRootSpawn>,
   /// The static geometry, where the level's directory held `level.geom`.
@@ -51,7 +51,7 @@ impl LevelSceneProvenance {
       sources: Vec::new(),
       files: Vec::new(),
       inferred: Vec::new(),
-      refused: Vec::new(),
+      findings: Vec::new(),
       root_spawn: None,
       geometry: None,
     }

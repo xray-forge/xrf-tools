@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_loop::{
-  GameLoop, LoopClock, LoopFeed, LoopFrame, LoopOutcome, LoopRead, LoopSession, LoopState, LoopStepper,
+  GameLoop, LoopClock, LoopFrame, LoopOutcome, LoopRead, LoopSession, LoopSnapshots, LoopState, LoopStepper,
 };
 use xrf_game_movement::{
   Movement, MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
@@ -13,7 +13,7 @@ use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_settings::GameInputSettings;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
-use xrf_world::{WorldFedCamera, WorldFedView, WorldViewFeed};
+use xrf_world::{WorldHostCamera, WorldHostView, WorldViewProvider};
 
 use crate::input::game_look::GameLook;
 use crate::read::find::game_find_read::GameFindRead;
@@ -27,7 +27,7 @@ use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
-use crate::state::game_view_feed::GameViewFeed;
+use crate::state::game_view_provider::GameViewProvider;
 use crate::tests::fixtures::{LEVEL, SPAWN_LEVEL, player_id, state};
 use crate::time::game_time_command::GameTimeCommand;
 use crate::view::game_viewpoint::GameViewpoint;
@@ -227,20 +227,20 @@ fn runs_the_games_own_time_by_its_ticks() {
 
 #[test]
 fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_games_day() {
-  let feed: Arc<LoopFeed<GameFrame>> = Arc::new(LoopFeed::default());
+  let snapshots: Arc<LoopSnapshots<GameFrame>> = Arc::new(LoopSnapshots::default());
   let viewpoint: Arc<GameViewpoint> = Arc::new(GameViewpoint::default());
   let look: &GameLook = viewpoint.get_look();
-  let lens: WorldFedCamera = WorldFedCamera {
+  let lens: WorldHostCamera = WorldHostCamera {
     field_of_view: 75.0,
-    ..WorldFedCamera::default()
+    ..WorldHostCamera::default()
   };
-  let view: GameViewFeed = GameViewFeed::new(Arc::clone(&feed), Arc::clone(&viewpoint), lens);
+  let view: GameViewProvider = GameViewProvider::new(Arc::clone(&snapshots), Arc::clone(&viewpoint), lens);
   let now: Instant = Instant::now();
 
   // Before the loop's first frame, the lens alone and the viewport's own clock.
   assert_eq!(
     view.read(now),
-    WorldFedView {
+    WorldHostView {
       camera: lens,
       clock: None
     }
@@ -253,14 +253,14 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
       MovementCamera::looking_at(Vec3::new(4.0, 5.0, 6.0), Vec3::new(5.0, 5.0, 6.0)),
     ))])
     .expect("a step");
-  feed.publish(now, stepper.get_frame());
+  snapshots.publish(now, stepper.get_frame());
   // Presentation turned the look a quarter since: the view faces it at once, before any tick took it.
   look.face(MovementHeading {
     yaw: -FRAC_PI_2,
     pitch: 0.0,
   });
 
-  let read: WorldFedView = view.read(now);
+  let read: WorldHostView = view.read(now);
 
   assert_near(read.camera.position, Vec3::new(4.0, 5.0, 6.0));
   assert_near(read.camera.forward, -Vec3::X);
@@ -275,11 +275,11 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
 
 #[test]
 fn draws_the_players_view_between_its_last_two_ticks_by_the_frames_instant() {
-  let feed: Arc<LoopFeed<GameFrame>> = Arc::new(LoopFeed::default());
-  let view: GameViewFeed = GameViewFeed::new(
-    Arc::clone(&feed),
+  let snapshots: Arc<LoopSnapshots<GameFrame>> = Arc::new(LoopSnapshots::default());
+  let view: GameViewProvider = GameViewProvider::new(
+    Arc::clone(&snapshots),
     Arc::new(GameViewpoint::default()),
-    WorldFedCamera::default(),
+    WorldHostCamera::default(),
   );
   let mut stepper: LoopStepper<GameState> = stepper();
   let at: Instant = Instant::now();
@@ -287,16 +287,16 @@ fn draws_the_players_view_between_its_last_two_ticks_by_the_frames_instant() {
 
   // Flying forward along `+z` at 10 m/s: 10 cm a tick.
   stepper.step([press_forward()]).expect("a step");
-  feed.publish(at, stepper.get_frame());
+  snapshots.publish(at, stepper.get_frame());
 
   let previous: Vec3 = stepper.get_frame().state.camera.position;
 
   stepper.step([]).expect("a step");
-  feed.publish(at + tick, stepper.get_frame());
+  snapshots.publish(at + tick, stepper.get_frame());
 
   let latest: Vec3 = stepper.get_frame().state.camera.position;
   let read = |after: Duration| -> Vec3 {
-    let read: LoopRead<GameFrame> = feed.read(at + tick + after).expect("a frame");
+    let read: LoopRead<GameFrame> = snapshots.read(at + tick + after).expect("a frame");
 
     view.get_camera(&read, at + tick + after).position
   };

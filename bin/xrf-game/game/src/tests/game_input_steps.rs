@@ -484,7 +484,7 @@ fn moves_the_walking_actor_by_a_pressed_movement_key() {
     let deadline: Instant = Instant::now() + WAIT;
 
     loop {
-      if let Some(frame) = game_loop.get_feed().get_latest() {
+      if let Some(frame) = game_loop.get_snapshots().get_latest() {
         return (*frame).clone();
       }
 

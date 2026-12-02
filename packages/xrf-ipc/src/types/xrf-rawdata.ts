@@ -1,7 +1,64 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
+/** How large a build lets the impostor atlas, `level_lods.dds` and `_nm`, grow. */
+export enum ELevelBuildImpostorLimit {
+  /** SDK 0.7's, 2048 a side or 128 strips of 512 by 64; a level of more is refused, as that Level Editor refuses it. */
+  SDK = "sdk",
+  /**
+   * 4096 a side or 512 strips, as Anomaly's and GAMMA's editors grew it: their `jupiter` and `pripyat` ship a 4096 by
+   * 2048 atlas of 130 to 153 strips.
+   */
+  EXTENDED = "extended",
+}
+
+/** Every `ELevelBuildImpostorLimit` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type LevelBuildImpostorLimit = `${ELevelBuildImpostorLimit}`;
+
+/** What [`crate::LevelBuildExporter::build_to_directory`] wrote, for the front-ends to report. */
+export type LevelBuildReport = {
+  source: string;
+  destination: string;
+  /** Each file written, its size and what it replaced. */
+  files: Array<LevelExportedFile>;
+  /** Files an earlier build wrote that this one did not, removed, by path in the directory. */
+  removed: Array<string>;
+  /** What `build.prj` took from the scene, where the build wrote one. */
+  geometry: LevelBuildStats | null;
+  /** The parts the build made nothing of, and why. */
+  findings: Array<LevelSceneFinding>;
+};
+
+/**
+ * A front-end's request to build a scene into a level directory: the game files always, and the level compiler's
+ * files where the game material library is named.
+ */
+export type LevelBuildRequest = {
+  /** The scene's main file, `<name>.level`, its parts in the directory beside it named after it. */
+  source: string;
+  /** The level directory the files are written into. */
+  destination: string;
+  /**
+   * The objects roots (`$objects$`), each object read from the first holding it; empty for the default
+   * ([`Self::get_objects_roots`]).
+   */
+  objects: Array<string>;
+  /** The game material library, `gamemtl.xr`; the level compiler's files are written only where it is named. */
+  gameMaterials: string | null;
+  /**
+   * The textures root (`$game_textures$`) of the details' textures and the impostors' strips; none for the default
+   * ([`Self::get_textures_root`]).
+   */
+  textures: string | null;
+  impostorLimit: LevelBuildImpostorLimit;
+  /**
+   * Whether the build replaces files the directory holds and removes its own stale ones; unforced, it refuses a
+   * directory holding a file it owns before reading the scene.
+   */
+  isForced: boolean;
+};
+
 /** What a build took from the scene and left out. */
-export type LevelBuildCensus = {
+export type LevelBuildStats = {
   /**
    * Static objects whose meshes went into the geometry, multi-use objects aside: their placements are
    * [`Self::multi_use_references`].
@@ -41,70 +98,13 @@ export type LevelBuildCensus = {
   refusedParts: number;
 };
 
-/** How large a build lets the impostor atlas, `level_lods.dds` and `_nm`, grow. */
-export enum ELevelBuildImpostorLimit {
-  /** SDK 0.7's, 2048 a side or 128 strips of 512 by 64; a level of more is refused, as that Level Editor refuses it. */
-  SDK = "sdk",
-  /**
-   * 4096 a side or 512 strips, as Anomaly's and GAMMA's editors grew it: their `jupiter` and `pripyat` ship a 4096 by
-   * 2048 atlas of 130 to 153 strips.
-   */
-  EXTENDED = "extended",
-}
-
-/** Every `ELevelBuildImpostorLimit` as the spelling it crosses IPC as, for a value no member has narrowed. */
-export type LevelBuildImpostorLimit = `${ELevelBuildImpostorLimit}`;
-
-/** What [`crate::LevelBuildExporter::build_to_directory`] wrote, for the front-ends to report. */
-export type LevelBuildReport = {
-  source: string;
-  destination: string;
-  /** Each file written, its size and what it replaced. */
-  files: Array<LevelExportedFile>;
-  /** Files an earlier build wrote that this one did not, removed, by path in the directory. */
-  removed: Array<string>;
-  /** What `build.prj` took from the scene, where the build wrote one. */
-  geometry: LevelBuildCensus | null;
-  /** The parts the build made nothing of, and why. */
-  refused: Array<LevelSceneRefusal>;
-};
-
-/**
- * A front-end's request to build a scene into a level directory: the game files always, and the level compiler's
- * files where the game material library is named.
- */
-export type LevelBuildRequest = {
-  /** The scene's main file, `<name>.level`, its parts in the directory beside it named after it. */
-  source: string;
-  /** The level directory the files are written into. */
-  destination: string;
-  /**
-   * The objects roots (`$objects$`), each object read from the first holding it; empty for the default
-   * ([`Self::get_objects_roots`]).
-   */
-  objects: Array<string>;
-  /** The game material library, `gamemtl.xr`; the level compiler's files are written only where it is named. */
-  gameMaterials: string | null;
-  /**
-   * The textures root (`$game_textures$`) of the details' textures and the impostors' strips; none for the default
-   * ([`Self::get_textures_root`]).
-   */
-  textures: string | null;
-  impostorLimit: LevelBuildImpostorLimit;
-  /**
-   * Whether the build replaces files the directory holds and removes its own stale ones; unforced, it refuses a
-   * directory holding a file it owns before reading the scene.
-   */
-  isForced: boolean;
-};
-
 /** The static geometry a decompile wrote, counted. */
 export type LevelDecompileGeometry = {
   /** The objects written, one per sector drawing static geometry. */
   objects: number;
   /** How the surfaces were dressed, where they were inferred; the sidecar lists each compiler shader chosen. */
   surfaces: LevelDecompileSurfaces | null;
-} & LevelGeometryCensus;
+} & LevelGeometryStats;
 
 /**
  * What a decompile into a scene on disk wrote ([`crate::LevelSceneDecompiler::decompile_to_path`]), as the front-ends
@@ -119,7 +119,7 @@ export type LevelDecompileReport = {
   tools: Array<LevelDecompileReportTool>;
   inferred: Array<LevelSceneInference>;
   /** What the scene leaves out, such as an entity of a class the decompile cannot type. */
-  refused: Array<LevelSceneRefusal>;
+  findings: Array<LevelSceneFinding>;
   /** The root spawn read, where one was; the sidecar lists what is counted here. */
   rootSpawn: LevelDecompileRootSpawn | null;
   /** The objects root the scene's objects were written under. */
@@ -225,7 +225,7 @@ export type LevelExportedPrevious = `${ELevelExportedPrevious}`;
  * What the static geometry's decompile counts, so every triangle the compiled level draws is either in a written
  * object or accounted for.
  */
-export type LevelGeometryCensus = {
+export type LevelGeometryStats = {
   /** Full-detail triangles of the sectors' static visuals, read. */
   staticTriangles: number;
   /** Faces the written objects hold. */
@@ -286,6 +286,15 @@ export type LevelGeometryCensus = {
    */
   breakables?: number;
   breakablesWithoutPart?: number;
+};
+
+/** What the decompile read but left out of the scene, with why. */
+export type LevelSceneFinding = {
+  /** The compiled file holding it, such as `level.spawn`, or an object library's file that could not be used. */
+  file: string;
+  /** Its name there, such as an entity's, or the library file's name. */
+  object: string;
+  reason: string;
 };
 
 /**
@@ -404,15 +413,6 @@ export enum ELevelSceneInference {
 
 /** Every `ELevelSceneInference` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type LevelSceneInference = `${ELevelSceneInference}`;
-
-/** What the decompile read but left out of the scene, with why. */
-export type LevelSceneRefusal = {
-  /** The compiled file holding it, such as `level.spawn`, or an object library's file that could not be used. */
-  file: string;
-  /** Its name there, such as an entity's, or the library file's name. */
-  object: string;
-  reason: string;
-};
 
 /** How a level's decompile dresses its surfaces: from what the level shows, or with the editor's defaults. */
 export enum ELevelSurfaces {

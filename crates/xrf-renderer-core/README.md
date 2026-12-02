@@ -260,7 +260,7 @@ render layout holds, the render state, and owned `VertexLayout`s.
   `Deref`, with the generation it was made in.
 - `refresh` remakes it once the cache has moved past that generation and returns any refusal, keeping the last good
   set and not retrying until the cache changes again.
-- A pass that makes its pipelines only once it actually draws holds a `PipelineAsk<T>`: a set made by its first `ask`,
+- A pass that makes its pipelines only once it actually draws holds a `LazyPipeline<T>`: a set made by its first `ask`,
   a refused first ask told once and not tried again until the cache changes.
 - A pass drawing into targets of several formats holds a `PipelineMap<K, T>`: one set per key, made on first use
   (`prepare`) and remade together; a key refused on first use answers its refusal until the cache changes.
@@ -335,8 +335,8 @@ A caller warns, then takes the automatic one, where the named GPU cannot do its 
 
 ## A device for tools
 
-`RayQueryDevice::request(RayQueryAsk { dxc, gpu })` starts a windowless device that traces rays in compute shaders
-(`EXPERIMENTAL_RAY_QUERY`), with the adapter's own limits, for a tool tracing offline rather than drawing.
+`RayQueryDevice::request(RayQueryDeviceDescriptor { dxc, gpu })` starts a windowless device that traces rays in compute
+shaders (`EXPERIMENTAL_RAY_QUERY`), with the adapter's own limits, for a tool tracing offline rather than drawing.
 
 - D3D12 compiles ray query shaders only through DXC, so it is tried first only where `dxc` names DXC's
   `dxcompiler.dll`. Vulkan needs no library and is tried after it, or alone.

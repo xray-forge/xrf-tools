@@ -5,11 +5,11 @@ use serde::Serialize;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 use xrf_utils::format_portable_path;
 
-use crate::project::parse::translation_parse_census::TranslationParseCensus;
+use crate::project::parse::translation_parse_stats::TranslationParseStats;
 
 /// What one import run read, changed, and objected to.
 ///
-/// The census counts and the findings answer different questions and are kept apart for that reason:
+/// The stats and the findings answer different questions and are kept apart for that reason:
 /// a count says how much moved, a finding says which file has a problem and why. `subject` on a
 /// finding is what makes a per-file breakdown unnecessary.
 #[derive(Debug, Serialize)]
@@ -31,7 +31,7 @@ pub struct TranslationParseResult {
   /// A dry run's whole result is what it would have written, so the counts below mean "would" rather
   /// than "did" whenever this is set.
   pub is_dry_run: bool,
-  pub census: TranslationParseCensus,
+  pub stats: TranslationParseStats,
   /// The findings, in the shape every other XRF command reports them in.
   ///
   /// Sealed by `finalize` once the run is over, so the crate's own result is
@@ -50,7 +50,7 @@ impl TranslationParseResult {
       duration: Duration::ZERO,
       language: language.to_owned(),
       is_dry_run,
-      census: TranslationParseCensus::default(),
+      stats: TranslationParseStats::default(),
       report: Report::new(Vec::new()),
       findings: Vec::new(),
     }

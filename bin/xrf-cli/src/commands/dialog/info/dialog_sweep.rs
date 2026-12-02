@@ -1,7 +1,7 @@
 //! Reads every dialog file mounted roots exposes and accounts for what came out.
 //!
 //! Lives in the CLI rather than in `xrf-dialog` so that crate stays a reader with no reporting
-//! surface. The census is the point: it is what says whether the schema the reader models is the
+//! surface. The stats are the point: they are what say whether the schema the reader models is the
 //! schema the shipped files are written in.
 
 use std::time::{Duration, Instant};
@@ -11,8 +11,8 @@ use xrf_error::XrfResult;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 use xrf_vfs::{XrayAsset, XrayRoots, XraySearch};
 
-use crate::commands::dialog::info::dialog_sweep_census::DialogSweepCensus;
 use crate::commands::dialog::info::dialog_sweep_result::DialogSweepResult;
+use crate::commands::dialog::info::dialog_sweep_stats::DialogSweepStats;
 
 /// Which roots to mount, and where to look inside it.
 pub(crate) struct DialogSweep<'a> {
@@ -44,30 +44,30 @@ impl<'a> DialogSweep<'a> {
 
     let search: XraySearch = self.roots.to_search_plan()?.open()?.with_optional_prefix(self.prefix)?;
 
-    let mut census: DialogSweepCensus = DialogSweepCensus::default();
+    let mut stats: DialogSweepStats = DialogSweepStats::default();
     let mut read_findings: Vec<Finding> = Vec::new();
     let mut schema_findings: Vec<Finding> = Vec::new();
 
     for asset in DialogProject::list_dialog_assets(&search) {
       let logical_path: &str = asset.get_logical_path().as_str();
 
-      census.files += 1;
+      stats.files += 1;
 
       if asset.to_physical_path().is_none() {
-        census.archived_files += 1;
+        stats.archived_files += 1;
       }
 
       match Self::read(&search, &asset) {
         Ok(file) => {
-          DialogSweepCensus::count(&mut census.encodings, file.get_encoding().name());
-          Self::census_file(&mut census, &file);
+          DialogSweepStats::count(&mut stats.encodings, file.get_encoding().name());
+          Self::count_file(&mut stats, &file);
 
           for issue in file.get_issues() {
             schema_findings.push(Self::new_issue_finding(&asset, issue));
           }
         }
         Err(error) => {
-          census.unreadable_files += 1;
+          stats.unreadable_files += 1;
           read_findings.push(Finding::warning(
             Self::rule("unreadable"),
             Some(logical_path.to_owned()),
@@ -82,7 +82,7 @@ impl<'a> DialogSweep<'a> {
     // Nothing swept is not a pass. A mistyped path mounts an empty roots and produces no findings, and
     // reporting that as success is how a sweep gets wired into CI and silently checks nothing.
     let status = |findings: &[Finding]| -> Status {
-      if census.files == 0 {
+      if stats.files == 0 {
         Status::Skipped
       } else {
         Status::from_findings(findings)
@@ -104,7 +104,7 @@ impl<'a> DialogSweep<'a> {
           schema_findings,
         ),
       ]),
-      census,
+      stats,
       duration,
     })
   }
@@ -113,53 +113,53 @@ impl<'a> DialogSweep<'a> {
     DialogFile::read_from_bytes(&search.read_asset(asset)?)
   }
 
-  fn census_file(census: &mut DialogSweepCensus, file: &DialogFile) {
+  fn count_file(stats: &mut DialogSweepStats, file: &DialogFile) {
     for dialog in file.get_dialogs() {
-      census.dialogs += 1;
+      stats.dialogs += 1;
 
       if dialog.get_priority().is_some() {
-        census.dialogs_with_priority += 1;
+        stats.dialogs_with_priority += 1;
       }
 
       for element in dialog.get_elements() {
-        DialogSweepCensus::count(&mut census.dialog_elements, element.get_name());
+        DialogSweepStats::count(&mut stats.dialog_elements, element.get_name());
       }
 
       let phrases: &[DialogPhrase] = dialog.get_phrases();
 
       if phrases.is_empty() {
-        census.dialogs_without_phrases += 1;
+        stats.dialogs_without_phrases += 1;
       }
 
-      if phrases.len() > census.largest_dialog_phrases {
-        census.largest_dialog_phrases = phrases.len();
-        census.largest_dialog_id = Some(dialog.get_id().to_owned());
+      if phrases.len() > stats.largest_dialog_phrases {
+        stats.largest_dialog_phrases = phrases.len();
+        stats.largest_dialog_id = Some(dialog.get_id().to_owned());
       }
 
       for phrase in phrases {
-        Self::census_phrase(census, phrase);
+        Self::count_phrase(stats, phrase);
       }
     }
   }
 
-  fn census_phrase(census: &mut DialogSweepCensus, phrase: &DialogPhrase) {
-    census.phrases += 1;
-    census.links += phrase.list_next().len();
+  fn count_phrase(stats: &mut DialogSweepStats, phrase: &DialogPhrase) {
+    stats.phrases += 1;
+    stats.links += phrase.list_next().len();
 
     if !phrase.is_in_phrase_list() {
-      census.phrases_outside_phrase_list += 1;
+      stats.phrases_outside_phrase_list += 1;
     }
 
     if phrase.get_text().is_none() {
-      census.phrases_without_text += 1;
+      stats.phrases_without_text += 1;
     }
 
     if phrase.is_final() {
-      census.final_phrases += 1;
+      stats.final_phrases += 1;
     }
 
     for element in phrase.get_elements() {
-      DialogSweepCensus::count(&mut census.phrase_elements, element.get_name());
+      DialogSweepStats::count(&mut stats.phrase_elements, element.get_name());
     }
   }
 

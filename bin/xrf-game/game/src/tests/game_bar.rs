@@ -10,7 +10,7 @@ use xrf_game_settings::{GameSettings, GameSettingsStore};
 use crate::console::commands::game_draw_commands::GameDrawCommands;
 use crate::console::game_console::GameConsole;
 use crate::developer::game_bar::GameBar;
-use crate::developer::game_bar_lent::GameBarLent;
+use crate::developer::game_bar_context::GameBarContext;
 use crate::developer::game_panel_ask::GamePanelAsk;
 use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
@@ -35,9 +35,9 @@ fn fill(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>) -> Vec<Developer
 /// Fills the bar menus for `open` and a running game `pace`, with nothing drawn, the normal picture, the actor view and
 /// window input playing.
 fn fill_paced(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>, pace: Option<&LoopPace>) -> Vec<DeveloperMenu> {
-  fill_lent(
+  fill_context(
     bar,
-    &GameBarLent {
+    &GameBarContext {
       open,
       drawn: &NOTHING_DRAWN,
       debug_view: GameDebugView::Final,
@@ -49,14 +49,14 @@ fn fill_paced(bar: &mut GameBar, open: &BTreeSet<DeveloperPanelKind>, pace: Opti
 }
 
 /// Fills the bar menus from `lent`.
-fn fill_lent(bar: &mut GameBar, lent: &GameBarLent<'_>) -> Vec<DeveloperMenu> {
-  bar.fill(lent);
+fn fill_context(bar: &mut GameBar, context: &GameBarContext<'_>) -> Vec<DeveloperMenu> {
+  bar.fill(context);
   bar.lend_bar().get_menus().to_vec()
 }
 
 /// Creates a bar lend with nothing open, drawn or running, the normal picture and the actor view.
-fn lend_nothing<'a>(followed: &'a GameFollowed) -> GameBarLent<'a> {
-  GameBarLent {
+fn lend_nothing<'a>(followed: &'a GameFollowed) -> GameBarContext<'a> {
+  GameBarContext {
     open: &NO_PANELS,
     drawn: &NOTHING_DRAWN,
     debug_view: GameDebugView::Final,
@@ -135,35 +135,35 @@ fn makes_its_menus_again_whenever_anything_they_show_changes_and_back() {
     tick: 10,
     holds: vec![GamePauseReason::DEVELOPER],
   };
-  let base: GameBarLent<'_> = lend_nothing(&actor);
-  let changes: [GameBarLent<'_>; 6] = [
-    GameBarLent { open: &open, ..base },
-    GameBarLent { drawn: &drawn, ..base },
-    GameBarLent {
+  let base: GameBarContext<'_> = lend_nothing(&actor);
+  let changes: [GameBarContext<'_>; 6] = [
+    GameBarContext { open: &open, ..base },
+    GameBarContext { drawn: &drawn, ..base },
+    GameBarContext {
       debug_view: GameDebugView::AiLinks,
       ..base
     },
-    GameBarLent {
+    GameBarContext {
       pace: Some(&still),
       ..base
     },
-    GameBarLent {
+    GameBarContext {
       followed: &flying,
       ..base
     },
-    GameBarLent {
+    GameBarContext {
       is_window_input: false,
       ..base
     },
   ];
   let mut bar: GameBar = GameBar::default();
-  let shown: Vec<DeveloperMenu> = fill_lent(&mut bar, &base);
+  let shown: Vec<DeveloperMenu> = fill_context(&mut bar, &base);
 
   // Each thing the bar is lent shows in it, so a fill after any change hands it new menus, and one after the change
   // is undone hands the first back: nothing cached apart from the menus themselves can go stale.
   for (index, changed) in changes.iter().enumerate() {
-    assert_ne!(fill_lent(&mut bar, changed), shown, "change {index}");
-    assert_eq!(fill_lent(&mut bar, &base), shown, "change {index} undone");
+    assert_ne!(fill_context(&mut bar, changed), shown, "change {index}");
+    assert_eq!(fill_context(&mut bar, &base), shown, "change {index} undone");
   }
 }
 
@@ -234,7 +234,7 @@ fn marks_the_free_camera_in_the_view_menu_while_it_flies() {
   assert_eq!(get_checked(&following[VIEW]), ["Normal picture"]);
 
   let flying: GameFollowed = GameFollowed::FreeCamera(GameFreeFlight::new(MovementCamera::default(), Instant::now()));
-  let menus: Vec<DeveloperMenu> = fill_lent(&mut bar, &lend_nothing(&flying));
+  let menus: Vec<DeveloperMenu> = fill_context(&mut bar, &lend_nothing(&flying));
 
   assert_eq!(get_checked(&menus[VIEW]), ["Free camera", "Normal picture"]);
   assert_eq!(get_lines(&menus[VIEW])[0], "free_camera off");
@@ -250,9 +250,9 @@ fn lists_the_free_camera_then_every_kind_in_the_view_menu_each_checked_as_it_is_
   let mut bar: GameBar = GameBar::default();
   let flying: GameFollowed = GameFollowed::FreeCamera(GameFreeFlight::new(MovementCamera::default(), Instant::now()));
   let drawn: BTreeSet<GameDrawKind> = BTreeSet::from([GameDrawKind::Squads, GameDrawKind::Switch]);
-  let menus: Vec<DeveloperMenu> = fill_lent(
+  let menus: Vec<DeveloperMenu> = fill_context(
     &mut bar,
-    &GameBarLent {
+    &GameBarContext {
       drawn: &drawn,
       ..lend_nothing(&flying)
     },
@@ -282,9 +282,9 @@ fn offers_in_the_view_menu_each_kind_the_kinds_list_with_no_entry_of_its_own() {
   let mut bar: GameBar = GameBar::default();
   let actor: GameFollowed = GameFollowed::Actor;
   let drawn: BTreeSet<GameDrawKind> = BTreeSet::from([GameDrawKind::Graph]);
-  let menus: Vec<DeveloperMenu> = fill_lent(
+  let menus: Vec<DeveloperMenu> = fill_context(
     &mut bar,
-    &GameBarLent {
+    &GameBarContext {
       drawn: &drawn,
       ..lend_nothing(&actor)
     },
@@ -314,7 +314,7 @@ fn offers_in_the_view_menu_each_kind_the_kinds_list_with_no_entry_of_its_own() {
 fn offers_in_the_view_menu_each_picture_the_views_list_offers_as_a_group_of_its_own() {
   let mut bar: GameBar = GameBar::default();
   let actor: GameFollowed = GameFollowed::Actor;
-  let menus: Vec<DeveloperMenu> = fill_lent(&mut bar, &lend_nothing(&actor));
+  let menus: Vec<DeveloperMenu> = fill_context(&mut bar, &lend_nothing(&actor));
   let offered: Vec<DeveloperMenuItem> = menus[VIEW].items[PICTURES..].to_vec();
   let listed: Vec<DeveloperMenuItem> = GameDebugView::ALL
     .into_iter()
@@ -357,9 +357,9 @@ fn offers_in_the_view_menu_each_picture_the_views_list_offers_as_a_group_of_its_
 fn checks_the_picture_shown_alone_a_click_on_it_going_back_to_the_normal_picture() {
   let mut bar: GameBar = GameBar::default();
   let actor: GameFollowed = GameFollowed::Actor;
-  let menus: Vec<DeveloperMenu> = fill_lent(
+  let menus: Vec<DeveloperMenu> = fill_context(
     &mut bar,
-    &GameBarLent {
+    &GameBarContext {
       debug_view: GameDebugView::AiLinks,
       ..lend_nothing(&actor)
     },
@@ -402,9 +402,9 @@ fn runs_a_view_menu_kind_through_the_console_drawing_it() {
   assert_eq!(panels.get_drawn(), &BTreeSet::from([GameDrawKind::Smarts]));
 
   let actor: GameFollowed = GameFollowed::Actor;
-  let menus: Vec<DeveloperMenu> = fill_lent(
+  let menus: Vec<DeveloperMenu> = fill_context(
     &mut bar,
-    &GameBarLent {
+    &GameBarContext {
       drawn: panels.get_drawn(),
       ..lend_nothing(&actor)
     },
@@ -424,9 +424,9 @@ fn runs_a_view_menu_picture_through_the_console_and_goes_back_on_choosing_it_aga
   let mut console: GameConsole = console();
   let actor: GameFollowed = GameFollowed::Actor;
   let mut choose = |bar: &mut GameBar, panels: &mut GamePanels, label: &str| -> Vec<DeveloperMenu> {
-    let menus: Vec<DeveloperMenu> = fill_lent(
+    let menus: Vec<DeveloperMenu> = fill_context(
       bar,
-      &GameBarLent {
+      &GameBarContext {
         debug_view: panels.get_debug_view(),
         ..lend_nothing(&actor)
       },
@@ -443,9 +443,9 @@ fn runs_a_view_menu_picture_through_the_console_and_goes_back_on_choosing_it_aga
       run(&mut console, panels, &line);
     }
 
-    fill_lent(
+    fill_context(
       bar,
-      &GameBarLent {
+      &GameBarContext {
         debug_view: panels.get_debug_view(),
         ..lend_nothing(&actor)
       },
@@ -482,9 +482,9 @@ fn checks_the_window_input_in_the_general_menu_while_it_plays() {
   assert_eq!(get_lines(&playing[0])[1], "window_input off");
 
   let actor: GameFollowed = GameFollowed::Actor;
-  let ignored: Vec<DeveloperMenu> = fill_lent(
+  let ignored: Vec<DeveloperMenu> = fill_context(
     &mut bar,
-    &GameBarLent {
+    &GameBarContext {
       is_window_input: false,
       ..lend_nothing(&actor)
     },

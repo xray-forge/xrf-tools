@@ -268,7 +268,7 @@ impl LevelSceneDecompiler {
         })
         .collect::<XrfResult<_>>()?,
       inferred: decompiled.provenance.inferred,
-      refused: decompiled.provenance.refused,
+      findings: decompiled.provenance.findings,
       root_spawn: decompiled.provenance.root_spawn.map(|root| LevelDecompileRootSpawn {
         file: root.file,
         objects: root.objects,
@@ -281,13 +281,13 @@ impl LevelSceneDecompiler {
       removed: removed.iter().map(|path| format_path(path).to_string()).collect(),
       geometry: decompiled.provenance.geometry.map(|geometry| LevelDecompileGeometry {
         objects: geometry.objects.len(),
-        census: geometry.census,
+        stats: geometry.stats,
         surfaces: geometry.surfaces.map(|surfaces| LevelDecompileSurfaces {
-          exact_triangles: surfaces.census.exact_triangles,
-          traced_triangles: surfaces.census.traced_triangles,
-          uncollided_triangles: surfaces.census.uncollided_triangles,
-          compiler_shaders: surfaces.census.compiler_shaders.len(),
-          unknown_game_materials: surfaces.census.unknown_game_materials.len(),
+          exact_triangles: surfaces.stats.exact_triangles,
+          traced_triangles: surfaces.stats.traced_triangles,
+          uncollided_triangles: surfaces.stats.uncollided_triangles,
+          compiler_shaders: surfaces.stats.compiler_shaders.len(),
+          unknown_game_materials: surfaces.stats.unknown_game_materials.len(),
         }),
       }),
     })

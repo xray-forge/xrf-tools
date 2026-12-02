@@ -12,8 +12,8 @@ commands always produce the same frames, which recorded sessions check (`src/tes
 - `LoopState` is the composition root. Its `Command` is any external change from the player, console or an agent. It
   routes commands to systems, steps systems in order, emits `Event`s, publishes a `Frame`, and names its timed `SPANS`
   ([presentation data](#presentation-data)).
-- `apply` returns a `LoopOutcome`: `Taken`, or `Refused` with a one-line `Refusal` and no state change. Systems return
-  their own `LoopSystem::Refusal` (`Infallible` when they take everything), which the root maps
+- `apply` returns a `LoopOutcome`: `Taken`, or `Refused` with a one-line `Error` and no state change. Systems return
+  their own `LoopSystem::Error` (`Infallible` when they take everything), which the root maps
   (`LoopOutcome::map_refusal`). Refused commands still count as taken by the tick, so recordings keep them and replays
   reach the same refusal; outcomes are never recorded.
 - `LoopSystem` is one part of the state with its rules, such as movement or A-Life. It owns its state and reaches the
@@ -55,13 +55,13 @@ by default:
 
 - `replay` steps a log again: until its end each tick takes the logged commands and drops live ones; afterwards live
   commands play on. `get_replay_end` returns the end and `is_replaying` whether a command sent now would be dropped.
-- Live commands go only through `GameLoop::send` or `send_answered`, which refuse at once with `LoopRefusal`
+- Live commands go only through `GameLoop::send` or `send_answered`, which refuse at once with `LoopError`
   (`Replaying { end }` or `Stopped`); there is no raw sender.
 - `send_answered` attaches a reply channel: after the taking tick's step it receives a `LoopAnswer` with that tick and
   the `LoopOutcome`, or nothing if the loop stops first. `send`, used for player input, carries no channel. Every
   refusal is logged at its tick, and replayed commands reply to nobody.
-- `witness` is a `LoopWitness` called on the loop thread with each tick's commands and the stepper after the step. It
-  observes without steering; recorders and replay checks are witnesses, written by the game since only it can
+- `observer` is a `LoopObserver` called on the loop thread with each tick's commands and the stepper after the step. It
+  observes without steering; recorders and replay checks are observers, written by the game since only it can
   serialize commands and compare state.
 - `waker` is a standard `Waker` woken after each frame (with its events queued first), each snapshot reply, and on stop,
   so presentation can rest between its own work.
@@ -71,10 +71,10 @@ takes it, so paused and stepped sessions replay to the same values as straight o
 
 ## Presentation data
 
-- `LoopFeed` keeps the last two `LoopFrame`s, shared via `Arc` so frames can hold large tables. Frames carry their
+- `LoopSnapshots` keeps the last two `LoopFrame`s, shared via `Arc` so frames can hold large tables. Frames carry their
   tick's due instant. `read(now)` returns both frames and the blend factor one tick behind the latest (`LoopRead`);
   presentation interpolates values with `LoopBlend`. The lock only clones two handles.
-- The feed also carries `LoopStatus` (running, faulted with tick and fault, or stopped) and `LoopPace` (running,
+- The snapshots also carry `LoopStatus` (running, faulted with tick and fault, or stopped) and `LoopPace` (running,
   paused at a tick with its holds, or stepping to a tick). `is_paused` says whether the latest tick is drawn without
   interpolation.
 - `LoopEvents` queues step events as tick-stamped `LoopEvent`s, never dropped or merged, unlike sampled frames.

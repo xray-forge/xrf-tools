@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use crate::panel::alife::developer_alife::DeveloperAlife;
-use crate::panel::alife::developer_alife_ask::DeveloperAlifeAsk;
 use crate::panel::alife::developer_alife_panel::DeveloperAlifePanel;
+use crate::panel::alife::developer_alife_request::DeveloperAlifeRequest;
 use crate::panel::developer_answer_age::DeveloperAnswerAge;
 use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::table::developer_table::DeveloperTable;
@@ -139,7 +139,10 @@ fn shows_the_events_its_header_opens_asking_to_inspect_the_object_of_a_row_click
 
   drawn.click("4210  17  switched online");
 
-  assert_eq!(drawn.panel.get_alife_mut().take_asked(), [DeveloperAlifeAsk::Event(0)]);
+  assert_eq!(
+    drawn.panel.get_alife_mut().take_asked(),
+    [DeveloperAlifeRequest::Event(0)]
+  );
 
   drawn.panel.get_alife_mut().events = DeveloperTable::new(vec![DeveloperTableColumn::number("tick")]);
   drawn.run(Vec::new());
@@ -181,13 +184,19 @@ fn asks_to_inspect_the_object_or_the_squad_of_a_row_clicked() {
 
   drawn.click("12  zat_stalker");
 
-  assert_eq!(drawn.panel.get_alife_mut().take_asked(), [DeveloperAlifeAsk::Object(0)]);
+  assert_eq!(
+    drawn.panel.get_alife_mut().take_asked(),
+    [DeveloperAlifeRequest::Object(0)]
+  );
   assert!(drawn.panel.get_alife_mut().take_asked().is_empty(), "taken once");
 
   drawn.click("Squads near");
   drawn.click("900  zat_squad");
 
-  assert_eq!(drawn.panel.get_alife_mut().take_asked(), [DeveloperAlifeAsk::Squad(0)]);
+  assert_eq!(
+    drawn.panel.get_alife_mut().take_asked(),
+    [DeveloperAlifeRequest::Squad(0)]
+  );
 }
 
 #[test]

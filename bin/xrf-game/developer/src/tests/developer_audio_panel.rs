@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use crate::panel::audio::developer_audio::DeveloperAudio;
-use crate::panel::audio::developer_audio_ask::DeveloperAudioAsk;
 use crate::panel::audio::developer_audio_panel::DeveloperAudioPanel;
+use crate::panel::audio::developer_audio_request::DeveloperAudioRequest;
 use crate::panel::audio::developer_volume::DeveloperVolume;
 use crate::panel::developer_answer_age::DeveloperAnswerAge;
 use crate::panel::developer_panel::DeveloperPanel;
@@ -102,7 +102,7 @@ fn create_audio() -> DeveloperAudio {
   audio.music = vec![String::from("Track zaton_1 at 0:12 of 3:00")];
   audio.channels = channels;
   audio.mixer = vec![String::from("Real voices 1 of 1024 targets")];
-  audio.refused = vec![String::from("missing\\sound: not found")];
+  audio.findings = vec![String::from("missing\\sound: not found")];
   audio.acoustics = vec![String::from("The acoustics run")];
   audio
 }
@@ -178,7 +178,7 @@ fn wraps_a_long_refusal_at_the_width_the_short_lines_and_tables_take() {
   let reason: String = "the file cannot be decoded ".repeat(12);
   let mut audio: DeveloperAudio = create_audio();
 
-  audio.refused = vec![format!("missing\\sound: {reason}")];
+  audio.findings = vec![format!("missing\\sound: {reason}")];
 
   let mut panel: DeveloperAudioPanel = create_panel(audio);
   let context: egui::Context = egui::Context::default();
@@ -263,11 +263,11 @@ fn asks_a_volume_once_its_drag_ends_and_shows_the_settings_value_after() {
 
   paint(&mut panel, &context, vec![button(at + egui::vec2(40.0, 0.0), false)]);
 
-  let asked: Vec<DeveloperAudioAsk> = panel.get_audio_mut().take_asked();
+  let asked: Vec<DeveloperAudioRequest> = panel.get_audio_mut().take_asked();
 
   assert_eq!(asked.len(), 1, "one ask once the drag ends: {asked:?}");
   assert!(
-    matches!(&asked[0], DeveloperAudioAsk::Volume { name, value } if name == "music" && *value > 0.5),
+    matches!(&asked[0], DeveloperAudioRequest::Volume { name, value } if name == "music" && *value > 0.5),
     "{asked:?}"
   );
 }
@@ -293,14 +293,14 @@ fn asks_a_track_picked_from_its_list_and_auto_for_the_schedule() {
 
   assert_eq!(
     panel.get_audio_mut().take_asked(),
-    [DeveloperAudioAsk::Track(Some(String::from("zaton_2")))]
+    [DeveloperAudioRequest::Track(Some(String::from("zaton_2")))]
   );
 
   panel.get_audio_mut().chosen = Some(String::from("zaton_2"));
   click(&mut panel, &context, "zaton_2");
   click(&mut panel, &context, "auto");
 
-  assert_eq!(panel.get_audio_mut().take_asked(), [DeveloperAudioAsk::Track(None)]);
+  assert_eq!(panel.get_audio_mut().take_asked(), [DeveloperAudioRequest::Track(None)]);
 }
 
 #[test]

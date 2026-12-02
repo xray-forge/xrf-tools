@@ -20,11 +20,11 @@ use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::commands::game_time_commands::GameTimeCommands;
 use crate::console::commands::game_weather_commands::GameWeatherCommands;
+use crate::console::context::game_console_game::GameConsoleGame;
+use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::console::lent::game_console_game::GameConsoleGame;
-use crate::console::lent::game_console_play::GameConsolePlay;
 
 /// Game console: commands plus the effects lines ask of play. Variables are the settings store's, which play lends per
 /// line together with panels, window input and main thread times (`GameConsolePlay`) and the running game (`execute`);

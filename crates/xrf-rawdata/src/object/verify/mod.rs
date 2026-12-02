@@ -1,5 +1,5 @@
 pub(crate) mod material_vertex;
-pub(crate) mod object_geometry_census;
+pub(crate) mod object_geometry_stats;
 pub(crate) mod object_verification;
 pub(crate) mod object_verification_durations;
 pub(crate) mod object_verifier;

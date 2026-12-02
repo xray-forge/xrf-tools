@@ -12,7 +12,7 @@ use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::contract::sound::report::world_sound_report::WorldSoundReport;
 use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
-use crate::host::object::world_object_feed::WorldObjectFeed;
+use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_sound_cues::WorldSoundCues;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
@@ -22,12 +22,12 @@ use crate::level::effects::effect_clocks::EffectClocks;
 use crate::level::effects::effects_frame::EffectsFrame;
 use crate::level::effects::level_effects::LevelEffects;
 use crate::level::engine_clock::EngineClock;
-use crate::level::level_drive::LevelDrive;
+use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::streaming::level_streaming::LevelStreaming;
 use crate::sound::level::effect_sound::EffectSound;
 use crate::sound::level::level_sound::LevelSound;
-use crate::sound::level::sound_drive::SoundDrive;
+use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::weather::rain_frame::RainFrame;
 
 /// A level as the world plays it, shared by every viewport showing it: its streaming, animation, effects, weather and
@@ -115,9 +115,11 @@ impl WorldLevel {
       .follow(&mut self.queued, &mut self.animation, source, reload, workers);
   }
 
-  /// Places what `feed` returns instead of the level's spawn; current objects go with the next posts.
-  pub(crate) fn feed(&mut self, feed: Arc<dyn WorldObjectFeed>) {
-    self.streaming.feed(&mut self.queued, &mut self.animation, feed);
+  /// Places what `provider` returns instead of the level's spawn; current objects go with the next posts.
+  pub(crate) fn set_provider(&mut self, provider: Arc<dyn WorldObjectProvider>) {
+    self
+      .streaming
+      .set_provider(&mut self.queued, &mut self.animation, provider);
   }
 
   pub(crate) fn set_pose(&mut self, pose: &WorldModelPose) {
@@ -154,17 +156,25 @@ impl WorldLevel {
 
   /// The level's scene frame at `now` on the frames' clock, as its driving viewport gives it. Its sound plays on as
   /// `sound` gives it, once the scene stands ready or a burst draws it.
-  pub(crate) fn advance(&mut self, now: Instant, drive: LevelDrive<'_>, sound: &SoundDrive<'_>) -> RenderSceneFrame {
+  pub(crate) fn advance(
+    &mut self,
+    now: Instant,
+    context: LevelUpdateContext<'_>,
+    sound: &SoundUpdateContext<'_>,
+  ) -> RenderSceneFrame {
     let mut updates: Vec<RenderSceneUpdate> = std::mem::take(&mut self.queued);
     let opened: Instant = *self.opened.get_or_insert(now);
     let clock: Duration = now.saturating_duration_since(opened);
     let engine: Duration = self.engine_clock.advance(clock);
-    let driver: RenderViewportId = drive.viewport;
-    let is_detector_hidden_lit: bool = drive.toggles.is_spawned_detector_hidden;
+    let driver: RenderViewportId = context.viewport;
+    let is_detector_hidden_lit: bool = context.toggles.is_spawned_detector_hidden;
 
-    self
-      .streaming
-      .stream(&mut updates, &mut self.animation, now, drive.toggles.get_spawn_filter());
+    self.streaming.stream(
+      &mut updates,
+      &mut self.animation,
+      now,
+      context.toggles.get_spawn_filter(),
+    );
     self.animation.pose(&mut updates, self.streaming.get_source());
 
     // A burst's first frame starts the ambient effects afresh, as it starts the sound's schedules.
@@ -175,7 +185,7 @@ impl WorldLevel {
     let mut effects: EffectsFrame = self.effects.advance(
       &mut updates,
       EffectClocks { level: clock, engine },
-      drive,
+      context,
       self.streaming.list_light_campfires(),
       self.streaming.list_light_motions(),
     );
@@ -190,7 +200,7 @@ impl WorldLevel {
         position: started.position,
       })
     });
-    let drive: SoundDrive<'_> = SoundDrive {
+    let sound_context: SoundUpdateContext<'_> = SoundUpdateContext {
       rain: RainFrame {
         hemi: effects.open_sky,
         ..sound.rain
@@ -198,10 +208,10 @@ impl WorldLevel {
       ..*sound
     };
 
-    if self.has_stood_ready || drive.burst.is_some() {
+    if self.has_stood_ready || sound_context.burst.is_some() {
       self
         .sound
-        .advance(clock, weather.as_deref(), &drive, effect, &mut self.effects);
+        .advance(clock, weather.as_deref(), &sound_context, effect, &mut self.effects);
     }
 
     RenderSceneFrame {

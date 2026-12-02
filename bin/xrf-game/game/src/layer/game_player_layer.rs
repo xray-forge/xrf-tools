@@ -5,9 +5,9 @@ use xrf_error::XrfResult;
 use xrf_game_movement::MovementCommand;
 use xrf_game_platform::PlatformEvent;
 
-use crate::console::flight::game_console_asker::GameConsoleAsker;
+use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_binding_press::GameBindingPress;
-use crate::layer::game_input_fate::GameInputFate;
+use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_player_act::GamePlayerAct;
@@ -59,7 +59,7 @@ impl GamePlayerLayer {
           }
         }
         GamePlayerAct::RunConsole(line) => {
-          context.run_console(line, GameConsoleAsker::Key);
+          context.run_console(line, GameConsoleSource::Key);
         }
       }
     }
@@ -69,9 +69,9 @@ impl GamePlayerLayer {
 }
 
 impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
-  fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputFate {
+  fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputReply {
     if context.flow.get_stage() == GameFlowStage::Loading {
-      return GameInputFate::Passed;
+      return GameInputReply::Unhandled;
     }
 
     // The screenshot key is the developer layer's, which takes it before this layer whatever holds the input.
@@ -95,7 +95,7 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
     self.with_situation(context, |input, situation, acts| input.update(situation, acts));
 
     if let Some(running) = context.flow.get_running_mut() {
-      xrf_profiler::scope!("main feed read");
+      xrf_profiler::scope!("main snapshot read");
       running.check()?;
       running.play_events();
     }

@@ -3,15 +3,15 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleVariable, Pending};
-use xrf_game_loop::{GameLoop, LoopAnswer, LoopOutcome, LoopRefusal};
+use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
 use xrf_game_settings::{GameSettingDescription, GameSettingEntry, GameSettingsStore};
 
+use crate::console::context::game_console_camera::GameConsoleCamera;
+use crate::console::context::game_console_game::GameConsoleGame;
+use crate::console::context::game_console_music::GameConsoleMusic;
+use crate::console::context::game_console_pace::GameConsolePace;
+use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console_effect::GameConsoleEffect;
-use crate::console::lent::game_console_camera::GameConsoleCamera;
-use crate::console::lent::game_console_game::GameConsoleGame;
-use crate::console::lent::game_console_music::GameConsoleMusic;
-use crate::console::lent::game_console_pace::GameConsolePace;
-use crate::console::lent::game_console_weather::GameConsoleWeather;
 use crate::developer::game_panels::GamePanels;
 use crate::input::game_action::GameAction;
 use crate::input::game_bindings::GameBindings;
@@ -21,7 +21,7 @@ use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_read::GameRead;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_command::GameCommand;
-use crate::state::game_refusal::GameRefusal;
+use crate::state::game_error::GameError;
 use crate::state::game_state::GameState;
 use crate::timing::game_main_times::GameMainTimes;
 use crate::timing::game_tick_times::GameTickTimes;
@@ -65,7 +65,7 @@ impl GameConsoleState<'_> {
       return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
     };
 
-    if game.get_feed().is_paused() {
+    if game.get_snapshots().is_paused() {
       return ConsoleReply::Now(match game.send(command) {
         Ok(()) => ConsoleAnswer::succeed(vec![String::from(done), String::from(GameConsolePace::TAKEN_LATER)]),
         Err(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
@@ -78,12 +78,12 @@ impl GameConsoleState<'_> {
 
         ConsoleReply::Later(Pending::new(
           answer,
-          move |answer: LoopAnswer<GameRefusal>| match answer.outcome {
+          move |answer: LoopAnswer<GameError>| match answer.outcome {
             LoopOutcome::Taken => ConsoleAnswer::succeed(vec![done]),
             LoopOutcome::Refused(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
           },
           // The loop stopped before the tick that would have taken it.
-          Self::describe_not_taken(LoopRefusal::Stopped),
+          Self::describe_not_taken(LoopError::Stopped),
         ))
       }
       Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(Self::describe_not_taken(refusal))),

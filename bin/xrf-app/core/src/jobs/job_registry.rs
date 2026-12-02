@@ -81,14 +81,14 @@ struct RegistryState {
 }
 
 /// Why a job was not admitted.
-enum JobRefusal {
+enum JobError {
   /// Its identity already started a job, running or retained as finished.
   Repeated,
   /// It cannot start now, for the reason given.
   Refused(String),
 }
 
-impl From<String> for JobRefusal {
+impl From<String> for JobError {
   fn from(reason: String) -> Self {
     Self::Refused(reason)
   }
@@ -228,12 +228,12 @@ impl JobRegistry {
       // Expected rather than a fault: Tauri sends every command whose custom-protocol request failed again over
       // `postMessage`, and a page reload fails each one still in flight, so a job's start comes back once its page is
       // gone. Running it again would repeat the work for nobody.
-      Err(JobRefusal::Repeated) => {
+      Err(JobError::Repeated) => {
         log::info!("Ignored a repeated start of job {kind} '{id}'");
 
         Err(format!("Job '{id}' has already been started"))
       }
-      Err(JobRefusal::Refused(reason)) => {
+      Err(JobError::Refused(reason)) => {
         log::warn!("{reason}");
 
         Err(reason)
@@ -242,7 +242,7 @@ impl JobRegistry {
   }
 
   /// Take the leases and start reporting the job as running, or answer why it cannot start.
-  fn admit(self: &Arc<Self>, start: JobStart) -> Result<(JobHandle, JobRegistration), JobRefusal> {
+  fn admit(self: &Arc<Self>, start: JobStart) -> Result<(JobHandle, JobRegistration), JobError> {
     let JobStart {
       id,
       kind,
@@ -269,13 +269,13 @@ impl JobRegistry {
     let mut state: MutexGuard<'_, RegistryState> = self.lock();
 
     if state.is_known(id) {
-      return Err(JobRefusal::Repeated);
+      return Err(JobError::Repeated);
     }
 
     if let Some((owner, taken)) = state.leases.find_conflict(exclusion_group.as_deref(), &resources) {
       let holder: Option<&LiveJob> = state.live.get(&owner);
 
-      return Err(JobRefusal::Refused(format!(
+      return Err(JobError::Refused(format!(
         "Cannot start {kind}: {} is already working on '{taken}'.",
         holder.map_or("another job", |job| job.kind.as_str())
       )));

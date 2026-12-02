@@ -2,7 +2,7 @@ use std::cell::Cell;
 
 use xrf_error::XrfError;
 
-use crate::pipeline::{PipelineAsk, PipelineCache, PipelineMap, PipelineSet};
+use crate::pipeline::{LazyPipeline, PipelineCache, PipelineMap, PipelineSet};
 
 #[test]
 fn makes_a_set_again_once_a_generation_and_keeps_the_last_where_refused() {
@@ -40,7 +40,7 @@ fn makes_a_set_again_once_a_generation_and_keeps_the_last_where_refused() {
 #[test]
 fn asks_for_a_set_once_a_generation_until_one_is_made() {
   let cache: PipelineCache = PipelineCache::new();
-  let mut set: PipelineAsk<u32> = PipelineAsk::default();
+  let mut set: LazyPipeline<u32> = LazyPipeline::default();
   let made: Cell<u32> = Cell::new(0);
   let refuse = || {
     made.set(made.get() + 1);

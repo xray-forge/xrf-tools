@@ -3,21 +3,21 @@ use std::time::Instant;
 
 use xrf_audio::{AudioServer, AudioVolumes};
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopPace, LoopRefusal, LoopStatus, LoopStepper};
+use xrf_game_loop::{GameLoop, LoopClock, LoopError, LoopFrame, LoopPace, LoopStatus, LoopStepper};
 use xrf_game_movement::{MovementEvent, MovementHeading};
 use xrf_game_platform::PlatformEvent;
 use xrf_game_settings::{GameInputSettings, GameSettings};
-use xrf_world::{WorldFedCamera, WorldSoundCue, WorldSoundCues};
+use xrf_world::{WorldHostCamera, WorldSoundCue, WorldSoundCues};
 
-use crate::console::lent::game_console_game::GameConsoleGame;
-use crate::console::lent::game_console_music::GameConsoleMusic;
-use crate::console::lent::game_console_weather::GameConsoleWeather;
+use crate::console::context::game_console_game::GameConsoleGame;
+use crate::console::context::game_console_music::GameConsoleMusic;
+use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::host::game_host::GameHost;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
-use crate::look::game_object_feed::GameObjectFeed;
 use crate::look::game_object_looks::GameObjectLooks;
+use crate::look::game_object_provider::GameObjectProvider;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::render::game_view::GameView;
 use crate::session::game_recording_request::GameRecordingRequest;
@@ -27,7 +27,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
-use crate::state::game_view_feed::GameViewFeed;
+use crate::state::game_view_provider::GameViewProvider;
 use crate::view::game_followed::GameFollowed;
 use crate::view::game_viewpoint::GameViewpoint;
 use crate::weather::game_weather::GameWeather;
@@ -47,9 +47,10 @@ pub(crate) struct GameRunning {
   bindings: GameBindings,
   /// Run host, used to open the next level and read by the developer panels for audio.
   host: GameHost,
-  /// View follow target, drawn by the render feed and used to place footsteps.
+  /// View follow target, drawn by the view provider and used to place footsteps.
   viewpoint: Arc<GameViewpoint>,
-  /// Object looks shared with the world object feed, which the developer tools read to tell drawn objects from others.
+  /// Object looks shared with the world object provider, which the developer tools read to tell drawn objects from
+  /// others.
   looks: Arc<GameObjectLooks>,
   /// Shown level as the load named it, used to name and mark screenshots.
   level: String,
@@ -97,13 +98,13 @@ impl GameRunning {
 
     let cues: Option<WorldSoundCues> = view.show(
       source,
-      Arc::new(GameViewFeed::new(
-        Arc::clone(game_loop.get_feed()),
+      Arc::new(GameViewProvider::new(
+        Arc::clone(game_loop.get_snapshots()),
         Arc::clone(viewpoint),
-        WorldFedCamera::default(),
+        WorldHostCamera::default(),
       )),
-      Arc::new(GameObjectFeed::new(
-        Arc::clone(game_loop.get_feed()),
+      Arc::new(GameObjectProvider::new(
+        Arc::clone(game_loop.get_snapshots()),
         Arc::clone(&looks),
       )),
     );
@@ -168,12 +169,12 @@ impl GameRunning {
 
   /// Returns the latest loop frame; `None` before the first.
   pub(crate) fn get_latest(&self) -> Option<Arc<LoopFrame<GameFrame>>> {
-    self.game_loop.get_feed().get_latest()
+    self.game_loop.get_snapshots().get_latest()
   }
 
   /// Returns the loop pace: ticking, held still or stepping.
   pub(crate) fn get_pace(&self) -> LoopPace {
-    self.game_loop.get_feed().get_pace()
+    self.game_loop.get_snapshots().get_pace()
   }
 
   /// Returns the replayed player heading for the look to follow; `None` once the replay ended or without a replay.
@@ -190,7 +191,7 @@ impl GameRunning {
   /// # Errors
   ///
   /// Returns why the loop refused it, a replay running or the loop stopped; the command is dropped.
-  pub(crate) fn send(&self, command: GameCommand) -> Result<(), LoopRefusal> {
+  pub(crate) fn send(&self, command: GameCommand) -> Result<(), LoopError> {
     self.game_loop.send(command)
   }
 
@@ -204,7 +205,7 @@ impl GameRunning {
     &self.host.get_audio().server
   }
 
-  /// Returns the presentation object looks the world object feed draws by.
+  /// Returns the presentation object looks the world object provider draws by.
   pub(crate) fn get_looks(&self) -> &GameObjectLooks {
     &self.looks
   }
@@ -241,7 +242,7 @@ impl GameRunning {
   ///
   /// Returns the fault a step met, or the thread end.
   pub(crate) fn check(&self) -> XrfResult<()> {
-    match self.game_loop.get_feed().get_status() {
+    match self.game_loop.get_snapshots().get_status() {
       LoopStatus::Running => Ok(()),
       LoopStatus::Faulted { tick, message } => Err(XrfError::new_unexpected_error(format!(
         "the game loop faulted at tick {tick}: {message}"
@@ -254,7 +255,7 @@ impl GameRunning {
   // the ticks, but ambient, weather sound and music play on through a pause.
   /// Plays loop events since the last call, in order: queues footstep sounds from the listener at the actor eyes, or at
   /// the feet when the view is elsewhere, and records A-Life events with their tick. Object switching changes nothing
-  /// here; the world object feed draws online objects from frame poses.
+  /// here; the world object provider draws online objects from frame poses.
   pub(crate) fn play_events(&mut self) {
     let is_actor_heard: bool = self.viewpoint.get_followed() == GameFollowed::Actor;
 

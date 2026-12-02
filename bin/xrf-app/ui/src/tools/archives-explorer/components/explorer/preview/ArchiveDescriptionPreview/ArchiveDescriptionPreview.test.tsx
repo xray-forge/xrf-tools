@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import { RenderResult } from "@testing-library/react";
 import {
   ArchiveFileDescription,
-  EArchiveDescribeRefusal,
+  EArchiveDescribeError,
   EArchiveDescribeScope,
   EArchiveFormatDescription,
 } from "@xrf/ipc/types/xrf-app-archives";
@@ -120,7 +120,7 @@ describe("ArchiveDescriptionPreview", () => {
     const { getByText } = renderPreview(
       mockArchiveFileDescription({
         kind: EArchiveFormatDescription.UNSUPPORTED,
-        reason: { kind: EArchiveDescribeRefusal.NO_DESCRIBER, extension: "omf" },
+        reason: { kind: EArchiveDescribeError.NO_DESCRIBER, extension: "omf" },
       })
     );
 
@@ -132,7 +132,7 @@ describe("ArchiveDescriptionPreview", () => {
     const { getByText } = renderPreview(
       mockArchiveFileDescription({
         kind: EArchiveFormatDescription.UNSUPPORTED,
-        reason: { kind: EArchiveDescribeRefusal.TOO_LARGE, size: 128 * 1024 * 1024, maximum: 64 * 1024 * 1024 },
+        reason: { kind: EArchiveDescribeError.TOO_LARGE, size: 128 * 1024 * 1024, maximum: 64 * 1024 * 1024 },
       })
     );
 

@@ -6,7 +6,7 @@ use xrf_app_core::TauriResult;
 use xrf_app_core::assets::AssetTextureImage;
 use xrf_app_core::execution::ExecutionState;
 use xrf_app_core::session::{SessionId, SessionSnapshot};
-use xrf_app_core::transport::TransportAnswer;
+use xrf_app_core::transport::TransportResponse;
 
 use crate::browse::{ArchiveSubject, ArchiveSubjects};
 
@@ -21,7 +21,7 @@ pub(crate) struct ArchivesReadTextureRequest {
 pub(crate) async fn archives_read_texture(
   app: AppHandle,
   request: ArchivesReadTextureRequest,
-) -> TauriResult<TransportAnswer> {
+) -> TauriResult<TransportResponse> {
   let ArchivesReadTextureRequest { session_id, name } = request;
 
   log::info!("Decoding texture: {name}");
@@ -35,5 +35,5 @@ pub(crate) async fn archives_read_texture(
     })
     .await??;
 
-  Ok(TransportAnswer::png(png))
+  Ok(TransportResponse::png(png))
 }

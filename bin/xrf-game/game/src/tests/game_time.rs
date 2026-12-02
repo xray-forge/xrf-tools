@@ -6,7 +6,7 @@ use crate::console::commands::game_time_commands::GameTimeCommands;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
-use crate::time::game_time_refusal::GameTimeRefusal;
+use crate::time::game_time_error::GameTimeError;
 
 /// Returns game milliseconds in `hours` hours and `minutes` minutes.
 fn at(hours: u32, minutes: u32) -> u32 {
@@ -35,7 +35,7 @@ fn refuses_a_factor_that_is_no_number_above_zero_leaving_the_day_running() {
     assert!(
       matches!(
         time.apply(GameTimeCommand::SetFactor { factor }),
-        LoopOutcome::Refused(GameTimeRefusal::Factor { factor: refused }) if refused.to_bits() == factor.to_bits()
+        LoopOutcome::Refused(GameTimeError::Factor { factor: refused }) if refused.to_bits() == factor.to_bits()
       ),
       "{factor}"
     );
@@ -46,7 +46,7 @@ fn refuses_a_factor_that_is_no_number_above_zero_leaving_the_day_running() {
   assert_eq!(time.get_clock().factor, GameClock::default().factor);
   assert_eq!(time.get_elapsed(), 10_000);
   assert_eq!(
-    GameTimeRefusal::Factor { factor: 0.0 }.to_string(),
+    GameTimeError::Factor { factor: 0.0 }.to_string(),
     "a time factor of 0 is no number of game seconds a second above 0"
   );
 }

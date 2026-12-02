@@ -7,7 +7,7 @@ use crate::developer::game_audio_panel::GameAudioPanel;
 use crate::developer::game_graphics_panel::GameGraphicsPanel;
 use crate::developer::game_inspector_panel::GameInspectorPanel;
 use crate::developer::game_panel_ask::GamePanelAsk;
-use crate::developer::game_panel_lent::GamePanelLent;
+use crate::developer::game_panel_context::GamePanelContext;
 use crate::developer::game_panel_outline::GamePanelOutline;
 use crate::developer::game_panel_source::GamePanelSource;
 use crate::developer::game_weather_panel::GameWeatherPanel;
@@ -37,10 +37,10 @@ impl GamePanelSources {
   }
 
   /// Fills sources whose panels are in `open` from `lent` and shuts the rest.
-  pub(crate) fn fill(&mut self, open: &BTreeSet<DeveloperPanelKind>, lent: &GamePanelLent<'_>) {
+  pub(crate) fn fill(&mut self, open: &BTreeSet<DeveloperPanelKind>, context: &GamePanelContext<'_>) {
     for source in &mut self.sources {
       if open.contains(&source.lend_view().get_kind()) {
-        source.fill(lent);
+        source.fill(context);
       } else {
         source.shut();
       }

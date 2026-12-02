@@ -6,7 +6,7 @@ use tauri::webview::InvokeRequest;
 use tauri::{App, AppHandle, WebviewWindow, WebviewWindowBuilder};
 
 use crate::tauri_result::TauriResult;
-use crate::transport::{TransportAnswer, TransportRoutes};
+use crate::transport::{TransportResponse, TransportRoutes};
 
 /// A domain declaring every kind of entry, since no real domain declares a raw command today.
 #[expect(
@@ -47,8 +47,8 @@ struct FixtureReadRouteRequest {
   length: usize,
 }
 
-async fn fixture_read_route(_app: AppHandle, request: FixtureReadRouteRequest) -> TauriResult<TransportAnswer> {
-  Ok(TransportAnswer::octets(vec![7; request.length]))
+async fn fixture_read_route(_app: AppHandle, request: FixtureReadRouteRequest) -> TauriResult<TransportResponse> {
+  Ok(TransportResponse::octets(vec![7; request.length]))
 }
 
 /// Invokes `command` on a window of an application dispatching through the fixture domain's handler alone.

@@ -15,7 +15,7 @@ use crate::view::game_viewpoint::GameViewpoint;
 pub(crate) struct GamePresentationStatusView {
   /// Follow target: the actor, or a free camera with its flight.
   pub followed: GameFollowed,
-  /// Camera the view is drawn through at the status instant, actor eyes or free camera, as the render feed reads it;
+  /// Camera the view is drawn through at the status instant, actor eyes or free camera, as the view provider reads it;
   /// `None` while no game runs or before the first loop frame.
   pub camera: Option<MovementCamera>,
   /// Overlay kinds drawn into the view.
@@ -34,7 +34,7 @@ impl GamePresentationStatusView {
       camera: context
         .flow
         .get_running()
-        .and_then(|running: &GameRunning| viewpoint.read_camera(running.get_loop().get_feed(), now)),
+        .and_then(|running: &GameRunning| viewpoint.read_camera(running.get_loop().get_snapshots(), now)),
       drawn: context.panels.get_drawn().clone(),
       debug_view: context.panels.get_debug_view(),
     }

@@ -4,7 +4,7 @@ use xrf_game_movement::{MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
-use crate::layer::game_input_fate::GameInputFate;
+use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_held::GamePlayerHeld;
 use crate::layer::game_player_situation::GamePlayerSituation;
@@ -35,7 +35,7 @@ impl GamePlayerInput {
     command: Option<MovementCommand>,
     situation: &GamePlayerSituation<'_>,
     acts: &mut Vec<GamePlayerAct>,
-  ) -> GameInputFate {
+  ) -> GameInputReply {
     self.last_at = event.at;
 
     if situation.viewpoint.is_free() {
@@ -48,11 +48,11 @@ impl GamePlayerInput {
         situation.viewpoint.get_look().turn(dx, dy, situation.sensitivity);
       }
 
-      return GameInputFate::Kept;
+      return GameInputReply::Handled;
     }
 
     match command {
-      None => return GameInputFate::Passed,
+      None => return GameInputReply::Unhandled,
       // Held, nothing reaches the loop.
       Some(_) if situation.is_held => {}
       // A lost focus lets every key go, as any other release.
@@ -63,7 +63,7 @@ impl GamePlayerInput {
       Some(command) => acts.push(GamePlayerAct::Send(command)),
     }
 
-    GameInputFate::Kept
+    GameInputReply::Handled
   }
 
   /// Releases held input at `at` after a seize or window input going off: the free camera's keys while flying, else the
@@ -118,7 +118,7 @@ impl GamePlayerInput {
     command: Option<MovementCommand>,
     situation: &GamePlayerSituation<'_>,
     acts: &mut Vec<GamePlayerAct>,
-  ) -> GameInputFate {
+  ) -> GameInputReply {
     match event.kind {
       PlatformEventKind::Key {
         scancode: PlatformScancode::ESCAPE,
@@ -134,11 +134,11 @@ impl GamePlayerInput {
       _ => match command {
         Some(MovementCommand::Input(input)) => situation.viewpoint.press_free(input.kind, situation.now),
         Some(_) => {}
-        None => return GameInputFate::Passed,
+        None => return GameInputReply::Unhandled,
       },
     }
 
-    GameInputFate::Kept
+    GameInputReply::Handled
   }
 
   /// Sends a release of every actor key at `at`, when it holds any.
