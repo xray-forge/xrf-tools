@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { LevelBuildResult, LEVELS_JOB_BUILD } from "@xrf/ipc/types/xrf-app-levels";
 import { LevelCompileRequest } from "@xrf/ipc/types/xrf-level-compiler";
@@ -26,7 +26,7 @@ export class LevelCompilerService {
   /**
    * Builds a Level Editor scene into a level directory, then runs `compile` on it; null `compile` builds alone.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *build(request: LevelBuildRequest, compile: Nullable<LevelCompileRequest>): TFlow {
     this.log.info("Building:", request.source, "to", request.destination, "compiling:", compile?.steps ?? []);
 

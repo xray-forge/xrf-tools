@@ -1,7 +1,7 @@
 import { Channel } from "@tauri-apps/api/core";
 import { inject, Injectable, OnActivation, OnDeactivation } from "@wirestate/core";
 import { BoundAction, Computed, RefObservable } from "@wirestate/mobx";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { RecordingAvailability, RecordingOutcome, RecordingProgress } from "@xrf/ipc/types/xrf-app-levels";
 import { Logger } from "@xrf/logging";
@@ -87,7 +87,7 @@ export class LevelViewerRecordingService {
   @KeybindCommand(RECORD_LEVEL_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerRecordingService) => service.isRecording || service.canStart,
   })
-  @ExclusiveFlow<LevelViewerRecordingService>("file")
+  @LeadingFlow<LevelViewerRecordingService>("file")
   public *toggle(): TFlow {
     if (this.isRecording) {
       yield* this.finish();
@@ -97,19 +97,19 @@ export class LevelViewerRecordingService {
   }
 
   /** Starts recording the viewport into a new file named after the level and the moment. */
-  @ExclusiveFlow<LevelViewerRecordingService>("file")
+  @LeadingFlow<LevelViewerRecordingService>("file")
   public *start(): TFlow<Nullable<string>> {
     return yield* this.record();
   }
 
   /** Stops the recording and finishes its file; its toast tells where it went. */
-  @ExclusiveFlow<LevelViewerRecordingService>("file")
+  @LeadingFlow<LevelViewerRecordingService>("file")
   public *stop(): TFlow<Nullable<RecordingOutcome>> {
     return yield* this.finish();
   }
 
   /** Deletes the last recording for good. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *remove(): TFlow {
     if (yield* this.outcomeFile.remove(({ file }: RecordingOutcome) => levelsCommands.deleteRecording(file))) {
       this.forget();
@@ -117,13 +117,13 @@ export class LevelViewerRecordingService {
   }
 
   /** Shows the last recording selected in its folder. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *reveal(): TFlow {
     yield* this.outcomeFile.reveal();
   }
 
   /** Puts the last recording's path on the clipboard. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *copyPath(): TFlow {
     yield* this.outcomeFile.copyPath();
   }

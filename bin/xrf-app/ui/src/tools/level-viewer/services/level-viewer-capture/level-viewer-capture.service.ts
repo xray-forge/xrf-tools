@@ -1,7 +1,7 @@
 import { inject, Injectable } from "@wirestate/core";
 import { BoundAction, Computed, flowResult, RefObservable, runInAction } from "@wirestate/mobx";
 import { transformError } from "@xrf/errors";
-import { call, ExclusiveFlow, TFlow } from "@xrf/flow";
+import { call, LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { JobKind } from "@xrf/ipc/types/xrf-app-core";
 import { LEVELS_JOB_CAPTURE_CUBE, LEVELS_JOB_CAPTURE_MAP } from "@xrf/ipc/types/xrf-app-levels";
@@ -339,7 +339,7 @@ export class LevelViewerCaptureService {
    * Captures what the mode's parameters ask for into the screenshots folder, then reads it back for the dialog: the
    * weather held meanwhile, a map under the look it asks for, and the view put back after, however it ends.
    */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *capture(): TFlow {
     const request: Nullable<TLevelCaptureRequest> = this.isCapturing ? null : this.request;
 

@@ -2,7 +2,7 @@ import { path } from "@tauri-apps/api";
 import { inject, Injectable, OnDeactivation, OnProvision } from "@wirestate/core";
 import { BoundAction, Computed, flowResult, Observable } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
-import { all, call, ExclusiveFlow, TFlow } from "@xrf/flow";
+import { all, call, LeadingFlow, TFlow } from "@xrf/flow";
 import { fetchBulk } from "@xrf/ipc";
 import { spriteEquipmentCommands } from "@xrf/ipc/commands/sprite-equipment";
 import { spriteEquipmentBulkRoutes } from "@xrf/ipc/commands/sprite-equipment-bulk";
@@ -204,7 +204,7 @@ export class SpriteEquipmentEditorService {
    *
    * @throws {Error} When nothing is open, or the sheet cannot be repacked: refusals the action never offers.
    */
-  @ExclusiveFlow("repack")
+  @LeadingFlow("repack")
   public *repackAndRefresh(): TFlow {
     const { repackSourcePath, spriteImage } = this;
     const metadata: Nullable<EquipmentSpriteMetadata> = this.sprite.value;

@@ -2,7 +2,7 @@ import { inject, Injectable } from "@wirestate/core";
 import { Computed, flowResult, Observable } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
 import { transformError } from "@xrf/errors";
-import { call, ExclusiveFlow, LatestFlow, TFlow } from "@xrf/flow";
+import { call, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { texturesCommands } from "@xrf/ipc/commands/textures";
 import {
   ETextureSource,
@@ -116,7 +116,7 @@ export class TextureSaveAsService {
    * @param isForced - Whether to replace files that already have the copy's names; true only after the person agreed.
    * @returns How the job ended, or null when it did not start.
    */
-  @ExclusiveFlow("saveAs")
+  @LeadingFlow("saveAs")
   public *run(request: ITextureSaveAs, isForced: boolean): TFlow<Nullable<TCommandCompletion<TextureSaveAsOutcome>>> {
     const description: Nullable<TextureDescription> = this.selectionService.selected.value;
     const target: Nullable<TextureSaveAsTarget> = this.toTarget(request.destination);

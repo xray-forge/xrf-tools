@@ -1,6 +1,6 @@
 import { inject, Injectable, OnDeactivation } from "@wirestate/core";
 import { BoundAction, Computed, RefObservable } from "@wirestate/mobx";
-import { cancelFlow, ExclusiveFlow, LatestFlow, TFlow } from "@xrf/flow";
+import { cancelFlow, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { Logger } from "@xrf/logging";
@@ -205,7 +205,7 @@ export class LevelViewerCaptureResultService {
    * Writes what was captured again as its export settings ask, where a save dialog answers: a file, or the folder a
    * cubemap's six faces are written into.
    */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *exportAs(): TFlow {
     const captured: Nullable<TLevelCapture> = this.captured;
 
@@ -238,7 +238,7 @@ export class LevelViewerCaptureResultService {
   }
 
   /** Deletes what was captured for good, with its annotations once they are written; nothing while it is exported. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *remove(): TFlow {
     if (this.isExporting) {
       return;
@@ -250,25 +250,25 @@ export class LevelViewerCaptureResultService {
   }
 
   /** Shows what was captured selected in its folder. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *reveal(): TFlow {
     yield* this.capturedFile.reveal();
   }
 
   /** Shows the last export selected in its folder. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *revealExport(): TFlow {
     yield* this.exportedFile.reveal();
   }
 
   /** Puts the capture's path on the clipboard. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *copyPath(): TFlow {
     yield* this.capturedFile.copyPath();
   }
 
   /** Puts the capture's image on the clipboard. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *copyImage(): TFlow {
     yield* this.capturedFile.copyImage(({ image }) => image);
   }

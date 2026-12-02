@@ -1,6 +1,6 @@
 import { EventBus, inject, Injectable, OnProvision } from "@wirestate/core";
 import { flowResult } from "@wirestate/mobx";
-import { call, ExclusiveFlow, TFlow } from "@xrf/flow";
+import { call, LeadingFlow, TFlow } from "@xrf/flow";
 import { archivesCommands } from "@xrf/ipc/commands/archives";
 import { ARCHIVES_JOB_PACK } from "@xrf/ipc/types/xrf-app-archives";
 import { ArchivePackConfig, ArchivePackResult } from "@xrf/ipc/types/xrf-pack";
@@ -51,9 +51,9 @@ export class ArchivesPackerService extends ArchiveConfigEditorService<
   /**
    * Reads the packing defaults the backend reports.
    *
-   * Defaults, configuration I/O and packing share an exclusive lane so they cannot overwrite each other's state.
+   * Defaults, configuration I/O and packing share a leading lane so they cannot overwrite each other's state.
    */
-  @ExclusiveFlow("isBusy")
+  @LeadingFlow("isBusy")
   private *restore(): TFlow {
     try {
       this.config = yield* call(archivesCommands.defaultPackConfig());
@@ -73,7 +73,7 @@ export class ArchivesPackerService extends ArchiveConfigEditorService<
    * @param config - Configuration with the source and destination filled in.
    * @param isForced - Whether the user agreed to replace volumes the destination already holds.
    */
-  @ExclusiveFlow("isBusy")
+  @LeadingFlow("isBusy")
   public *pack(config: ArchivePackConfig, isForced: boolean): TFlow {
     this.log.info("Packing:", config.source);
 

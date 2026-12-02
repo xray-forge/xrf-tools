@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { configsCommands } from "@xrf/ipc/commands/configs";
 import { CONFIGS_JOB_VERIFY } from "@xrf/ipc/types/xrf-app-configs";
 import { LtxProjectVerifyResult } from "@xrf/ipc/types/xrf-ltx-project";
@@ -30,7 +30,7 @@ export class ConfigsVerifierService {
    * @param isStrict - Whether to report what only a case-sensitive file system breaks on too, such as an include
    *   naming a file in another case.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *verify(directory: string, isDltx: boolean, isStrict: boolean): TFlow {
     this.log.info("Verifying:", directory);
 

@@ -1,6 +1,6 @@
 import { flow } from "@wirestate/mobx";
 
-import { runExclusiveFlow, runLatestFlow } from "#/lanes";
+import { runLatestFlow, runLeadingFlow } from "#/lanes";
 import { TCancellablePromise } from "#/types";
 
 /**
@@ -55,8 +55,8 @@ export function LatestFlow<T = object>(lane?: keyof T): TFlowDecorator<T> {
  * @param lane - Name shared by every method feeding one lane. Defaults to the method's own name.
  * @returns The method decorator that wraps the generator.
  */
-export function ExclusiveFlow<T = object>(lane?: keyof T): TFlowDecorator<T> {
-  return function decorateExclusiveFlow(
+export function LeadingFlow<T = object>(lane?: keyof T): TFlowDecorator<T> {
+  return function decorateLeadingFlow(
     _target: T,
     key: PropertyKey,
     descriptor: TypedPropertyDescriptor<any>
@@ -64,11 +64,11 @@ export function ExclusiveFlow<T = object>(lane?: keyof T): TFlowDecorator<T> {
     const slot: PropertyKey = (lane as PropertyKey) ?? key;
     const runner: (...args: Array<any>) => TCancellablePromise<any> = flow(descriptor.value as TFlowGenerator);
 
-    function runExclusive(this: object, ...args: Array<any>): Promise<any> {
-      return runExclusiveFlow(this, slot, () => runner.apply(this, args));
+    function runLeading(this: object, ...args: Array<any>): Promise<any> {
+      return runLeadingFlow(this, slot, () => runner.apply(this, args));
     }
 
-    return toBoundDescriptor(key, runExclusive);
+    return toBoundDescriptor(key, runLeading);
   };
 }
 

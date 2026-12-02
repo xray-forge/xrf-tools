@@ -1,7 +1,7 @@
 import { Injectable, OnProvision } from "@wirestate/core";
 import { BoundAction, Computed, flowResult, Observable } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
-import { cancelFlow, ExclusiveFlow, LatestFlow, TFlow } from "@xrf/flow";
+import { cancelFlow, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { spawnCommands } from "@xrf/ipc/commands/spawn";
 import { ESpawnChunkKind, SpawnChunk, SpawnSessionDescriptor } from "@xrf/ipc/types/xrf-app-spawn";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
@@ -201,22 +201,22 @@ export class SpawnEditorService {
     this.selectedRow = { id, row, source };
   }
 
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *loadAlifeSpawn(): TFlow {
     yield* this.fetchChunk(ESpawnChunkKind.ALIFE_SPAWN);
   }
 
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *loadArtefactSpawn(): TFlow {
     yield* this.fetchChunk(ESpawnChunkKind.ARTEFACT_SPAWN);
   }
 
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *loadPatrols(): TFlow {
     yield* this.fetchChunk(ESpawnChunkKind.PATROLS);
   }
 
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *loadGraphs(): TFlow {
     yield* this.fetchChunk(ESpawnChunkKind.GRAPHS);
   }

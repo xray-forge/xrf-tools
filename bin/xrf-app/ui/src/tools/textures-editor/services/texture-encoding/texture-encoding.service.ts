@@ -2,7 +2,7 @@ import { inject, Injectable, OnDeactivation } from "@wirestate/core";
 import { BoundAction, Computed, Observable } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
 import { transformError } from "@xrf/errors";
-import { call, cancelFlow, ExclusiveFlow, LatestFlow, TFlow } from "@xrf/flow";
+import { call, cancelFlow, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { formatDuration } from "@xrf/format";
 import { fetchBulk, toEnumMember } from "@xrf/ipc";
 import { texturesCommands } from "@xrf/ipc/commands/textures";
@@ -182,7 +182,7 @@ export class TextureEncodingService {
    *
    * @param mipFilter - Kernel the chain is reduced with, by its SDK name, or null to weigh the base level alone.
    */
-  @ExclusiveFlow("compare")
+  @LeadingFlow("compare")
   public *run(mipFilter: Nullable<string>): TFlow {
     const description: Nullable<TextureDescription> = this.selectionService.selected.value;
 

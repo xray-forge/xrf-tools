@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, LatestFlow, TFlow } from "@xrf/flow";
+import { LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { systemCommands } from "@xrf/ipc/commands/system";
 import { AppStorageUsage, EAppStorageKind } from "@xrf/ipc/types/xrf-app-system";
 import { AppCacheEviction } from "@xrf/ipc/types/xrf-cache";
@@ -40,7 +40,7 @@ export class SettingsStorageService {
    * Clears one kind, then measures the folder again either way. It runs in its own lane, so reopening the section
    * never cancels it; a clear asked while one runs is ignored.
    */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *clear(kind: EAppStorageKind): TFlow {
     yield* this.reporter.run({
       name: "Clear application storage",
@@ -53,7 +53,7 @@ export class SettingsStorageService {
   }
 
   /** Prunes the caches now by the stored limits, then measures the folder again. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *pruneNow(): TFlow {
     yield* this.prune.run({
       name: "Tidy application caches",
@@ -65,7 +65,7 @@ export class SettingsStorageService {
   }
 
   /** Shows the application's folder in the file manager, once it is measured. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *reveal(): TFlow {
     const root: Nullable<string> = this.usage.value?.root ?? null;
 

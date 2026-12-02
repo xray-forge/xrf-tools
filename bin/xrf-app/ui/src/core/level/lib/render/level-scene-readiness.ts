@@ -5,7 +5,7 @@ import { Nullable } from "@xrf/types";
 import { ILevelScene } from "@/core/level/lib/load/level-scene";
 
 /** What the owner of a level's viewport does as the scene it shows changes hands. */
-export interface ILevelSceneShowHooks {
+export interface ILevelSceneReadinessHooks {
   /** The scene shown is let go: another level opened, the level streamed afresh, or the viewport gone. */
   onLeft: () => void;
   /** The level is resident whole and revealed: once per scene it is drawn as. */
@@ -19,7 +19,7 @@ export interface ILevelSceneShowHooks {
  *
  * Load reports name the scene they count, which may be one shown before: only those of the scene followed reveal.
  */
-export class LevelSceneShow {
+export class LevelSceneReadiness {
   /** Whether the open level is revealed, drawn with everything it opens with. */
   @RefObservable()
   public isRevealed: boolean = false;
@@ -38,7 +38,7 @@ export class LevelSceneShow {
   /**
    * @param hooks - What the owner does as the scene shown is let go and as the level is resident.
    */
-  public constructor(private readonly hooks: ILevelSceneShowHooks) {
+  public constructor(private readonly hooks: ILevelSceneReadinessHooks) {
     // Composed state is not activated by the container's observable plugin.
     makeObservable(this);
   }

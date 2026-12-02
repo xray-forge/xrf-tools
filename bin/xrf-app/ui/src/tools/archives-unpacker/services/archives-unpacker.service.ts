@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { archivesCommands } from "@xrf/ipc/commands/archives";
 import { ARCHIVES_JOB_UNPACK, ArchivesUnpackRequest } from "@xrf/ipc/types/xrf-app-archives";
 import { ArchiveUnpackResult } from "@xrf/ipc/types/xrf-pack";
@@ -30,7 +30,7 @@ export class ArchivesUnpackerService {
    *   already there are replaced; the backend refuses otherwise.
    * @returns How the run ended, or null where none started.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *unpack(request: ArchivesUnpackRequest): TFlow<Nullable<TCommandCompletion<ArchiveUnpackResult>>> {
     const { from: source, destination } = request;
 

@@ -1,6 +1,6 @@
 import { Injectable, OnProvision } from "@wirestate/core";
 import { BoundAction, flowResult } from "@wirestate/mobx";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { formatDuration } from "@xrf/format";
 import { exportsCommands } from "@xrf/ipc/commands/exports";
 import { requireSessionId } from "@xrf/ipc/session";
@@ -61,7 +61,7 @@ export class ExportsService {
    *
    * @param path - Artifact to create or replace, named with the extension of the format it should hold.
    */
-  @ExclusiveFlow("manifest")
+  @LeadingFlow("manifest")
   public *exportManifest(path: string): TFlow {
     const project: Nullable<SessionSnapshot<ExportsProject>> = this.project.snapshot;
 

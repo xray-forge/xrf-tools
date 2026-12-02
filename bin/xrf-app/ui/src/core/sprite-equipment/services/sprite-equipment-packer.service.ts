@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { spriteEquipmentCommands } from "@xrf/ipc/commands/sprite-equipment";
 import { SPRITE_EQUIPMENT_JOB_PACK } from "@xrf/ipc/types/xrf-app-sprite-equipment";
 import { EquipmentSpritePackResult } from "@xrf/ipc/types/xrf-sprite";
@@ -33,7 +33,7 @@ export class SpriteEquipmentPackerService {
    * @param isDltx - Whether to resolve that config with the Monolith/Anomaly DLTX patch dialect.
    * @returns What the run produced, or null when another scope already owns a pack.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *packEquipmentSprite(
     sourcePath: string,
     outputPath: string,

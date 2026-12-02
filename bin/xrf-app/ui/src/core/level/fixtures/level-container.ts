@@ -10,7 +10,7 @@ import { ReactNode } from "react";
 
 import { mockSelectedLevelDescription } from "@/core/level/fixtures/level.mocks";
 import { mockLevelWeatherDescription } from "@/core/level/fixtures/weather.mocks";
-import { LevelSceneShow } from "@/core/level/lib/render/level-scene-show";
+import { LevelSceneReadiness } from "@/core/level/lib/render/level-scene-readiness";
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelLookService } from "@/core/level/services/level-look";
 import { LevelRenderService } from "@/core/level/services/level-render";
@@ -130,7 +130,7 @@ export function noteLevelFrame(render: LevelRenderService, report: Partial<Rende
  * @param render - The service hearing the viewport.
  */
 export function noteLevelRevealed(render: LevelRenderService): void {
-  const shown: LevelSceneShow = render["shown"];
+  const shown: LevelSceneReadiness = render["shown"];
   const scene: number = 1;
 
   act(() => {

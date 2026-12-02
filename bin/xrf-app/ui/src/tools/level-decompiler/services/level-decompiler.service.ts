@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { LevelDecompileResult, LEVELS_JOB_DECOMPILE } from "@xrf/ipc/types/xrf-app-levels";
 import { LevelDecompileRequest } from "@xrf/ipc/types/xrf-rawdata";
@@ -24,7 +24,7 @@ export class LevelDecompilerService {
   /**
    * Decompiles a compiled level into a Level Editor scene on disk.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *decompile(request: LevelDecompileRequest): TFlow {
     this.log.info("Decompiling:", request.source, "to", request.destination);
 

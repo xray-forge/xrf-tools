@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { renderCommands } from "@xrf/ipc/commands/render";
 import { systemCommands } from "@xrf/ipc/commands/system";
 import { HostInfo } from "@xrf/ipc/types/xrf-app-system";
@@ -34,7 +34,7 @@ export class SettingsAboutService {
   public readonly libraries: CommandOperation<RenderLibraries> = new CommandOperation(this.log);
 
   /** Reads whatever is not known yet. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *read(): TFlow {
     yield* this.readOnce(this.build, {
       name: "Read build info",

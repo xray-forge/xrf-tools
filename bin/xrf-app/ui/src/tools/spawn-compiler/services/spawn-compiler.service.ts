@@ -1,6 +1,6 @@
 import { Injectable } from "@wirestate/core";
 import { BoundAction } from "@wirestate/mobx";
-import { ExclusiveFlow, LatestFlow, TFlow } from "@xrf/flow";
+import { LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { spawnCommands } from "@xrf/ipc/commands/spawn";
 import { SPAWN_JOB_BUILD, SpawnBuildResult } from "@xrf/ipc/types/xrf-app-spawn";
 import { GameSpawnRequest, SpawnListedLevel } from "@xrf/ipc/types/xrf-spawn-builder";
@@ -60,7 +60,7 @@ export class SpawnCompilerService {
    * @param request - The levels, where they and the level list are read from, and the spawn to write.
    * @param isDltx - Whether the game's configs are read with the DLTX patch dialect, which a mod built on it needs.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *build(request: GameSpawnRequest, isDltx: boolean): TFlow {
     this.log.info("Building spawn:", request.name, "from", request.levels ?? [], "into", request.destination);
 

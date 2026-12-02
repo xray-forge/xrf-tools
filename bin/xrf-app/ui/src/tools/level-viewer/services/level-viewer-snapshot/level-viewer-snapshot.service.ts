@@ -1,7 +1,7 @@
 import { join } from "@tauri-apps/api/path";
 import { inject, Injectable } from "@wirestate/core";
 import { BoundAction, Computed, flowResult, RefObservable } from "@wirestate/mobx";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { systemCommands } from "@xrf/ipc/commands/system";
 import { BuildInfo } from "@xrf/ipc/types/xrf-build-info";
@@ -127,7 +127,7 @@ export class LevelViewerSnapshotService {
   @KeybindCommand(COPY_LEVEL_COORDINATES_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerSnapshotService) => service.isCameraPlaced,
   })
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *copyCoordinates(): TFlow {
     const camera: Nullable<ILevelCamera> = this.viewportService.camera;
 
@@ -147,7 +147,7 @@ export class LevelViewerSnapshotService {
   }
 
   /** Writes the view as it stands where a save dialog answers, in the folder of views by default. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *exportView(): TFlow {
     yield* this.reporter.run({
       name: "Export view",
@@ -158,7 +158,7 @@ export class LevelViewerSnapshotService {
   }
 
   /** Reads the view an open dialog answers, from the folder of views by default, and compares it for import. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *beginImport(): TFlow {
     const { result } = yield* this.reporter.run({
       name: "Read view",
@@ -178,7 +178,7 @@ export class LevelViewerSnapshotService {
    *
    * @param entries - The values chosen.
    */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *applyImport(entries: ReadonlyArray<ILevelViewerSnapshotEntry>): TFlow {
     const importing: Nullable<ILevelViewerImport> = this.importing;
 

@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { spawnCommands } from "@xrf/ipc/commands/spawn";
 import {
   ESpawnConversion,
@@ -31,7 +31,7 @@ export class SpawnConversionService {
    *   is replaced; the backend refuses otherwise.
    * @returns How the run ended, or null where none started.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *pack(request: SpawnConvertRequest): TFlow<Nullable<TCommandCompletion<SpawnConversionResult>>> {
     const { source, destination } = request;
 
@@ -51,7 +51,7 @@ export class SpawnConversionService {
    *   backend refuses otherwise.
    * @returns How the run ended, or null where none started.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *unpack(request: SpawnConvertRequest): TFlow<Nullable<TCommandCompletion<SpawnConversionResult>>> {
     const { source, destination } = request;
 

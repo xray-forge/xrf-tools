@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { configsCommands } from "@xrf/ipc/commands/configs";
 import { CONFIGS_JOB_CHECK_FORMAT, CONFIGS_JOB_FORMAT, ConfigsFormatRequest } from "@xrf/ipc/types/xrf-app-configs";
 import { LtxProjectFormatResult } from "@xrf/ipc/types/xrf-ltx-project";
@@ -31,7 +31,7 @@ export class ConfigsFormatterService {
    * @param directory - Configs directory to work over.
    * @param isCheck - Whether to report the formatting rather than repair it.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *format(directory: string, isCheck: boolean): TFlow {
     this.log.info("Formatting:", directory, isCheck);
 

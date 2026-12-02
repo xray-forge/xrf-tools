@@ -4,7 +4,7 @@ import { jest } from "@jest/globals";
 type TFlowStub = (...args: Array<any>) => Promise<unknown>;
 
 /**
- * Stubs a `@LatestFlow` or `@ExclusiveFlow` method of one instance, for a test of what calls it.
+ * Stubs a `@LatestFlow` or `@LeadingFlow` method of one instance, for a test of what calls it.
  *
  * `jest.spyOn` cannot: the decorator binds the method as a read-only property of the instance it is first read on, and
  * declares it as the generator it is written as while its callers are handed the flow's promise. The stub takes the

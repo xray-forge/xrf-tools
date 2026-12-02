@@ -1,7 +1,7 @@
 import { inject, Injectable, OnProvision } from "@wirestate/core";
 import { BoundAction, Computed, flowResult, Observable, runInAction } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
-import { call, ExclusiveFlow, TFlow } from "@xrf/flow";
+import { call, LeadingFlow, TFlow } from "@xrf/flow";
 import { texturesCommands } from "@xrf/ipc/commands/textures";
 import {
   TextureDescription,
@@ -175,7 +175,7 @@ export class TextureEditorService {
    * `tfDXT1` or `tfADXT1` by its alpha flag - and it always changes the modification stamp every target is guarded by,
    * so a second save against the stamps this one started from would be refused.
    */
-  @ExclusiveFlow("save")
+  @LeadingFlow("save")
   public *commit(): TFlow {
     const targets: Nullable<TextureDescription["targets"]> = this.targets;
     const draft: Nullable<TextureDescriptorForm> = this.draft;

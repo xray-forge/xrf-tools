@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 
 import { ILevelScene } from "@/core/level/lib/load/level-scene";
-import { LevelSceneShow } from "@/core/level/lib/render/level-scene-show";
+import { LevelSceneReadiness } from "@/core/level/lib/render/level-scene-readiness";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
 
-describe("LevelSceneShow", () => {
+describe("LevelSceneReadiness", () => {
   const onLeft = jest.fn<() => void>();
   const onResident = jest.fn<() => void>();
 
@@ -12,12 +12,12 @@ describe("LevelSceneShow", () => {
     show.noteLoad(mockRenderLoadReport({ isReady, scene }));
   }
 
-  let show: LevelSceneShow;
+  let show: LevelSceneReadiness;
 
   beforeEach(() => {
     onLeft.mockClear();
     onResident.mockClear();
-    show = new LevelSceneShow({ onLeft, onResident });
+    show = new LevelSceneReadiness({ onLeft, onResident });
   });
 
   it("reveals a level opened once the scene it is drawn as is resident whole, and once", () => {

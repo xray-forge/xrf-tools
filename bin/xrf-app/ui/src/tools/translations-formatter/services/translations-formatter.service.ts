@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { translationsCommands } from "@xrf/ipc/commands/translations";
 import { TRANSLATIONS_JOB_CHECK_FORMAT, TRANSLATIONS_JOB_FORMAT } from "@xrf/ipc/types/xrf-app-translations";
 import { TranslationFormatResult } from "@xrf/ipc/types/xrf-translation";
@@ -29,7 +29,7 @@ export class TranslationsFormatterService {
    * @param directory - Directory of JSON translation sources.
    * @param isCheck - Whether to report the formatting rather than repair it.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *format(directory: string, isCheck: boolean): TFlow {
     this.log.info("Formatting translations:", directory, isCheck);
 

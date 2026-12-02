@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { translationsCommands } from "@xrf/ipc/commands/translations";
 import { TRANSLATIONS_JOB_VERIFY } from "@xrf/ipc/types/xrf-app-translations";
 import { ETranslationLanguage, TranslationVerifyResult } from "@xrf/ipc/types/xrf-translation";
@@ -27,7 +27,7 @@ export class TranslationsVerifierService {
    * @param sources - Source tree to check.
    * @param language - Language to narrow to, or `all`.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *verify(sources: string, language: ETranslationLanguage): TFlow {
     this.log.info("Verifying translations:", sources, language);
 

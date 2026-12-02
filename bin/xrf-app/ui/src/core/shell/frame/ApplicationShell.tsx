@@ -7,7 +7,7 @@ import { ToolLeaveDialog, useWindowCloseGuard } from "@/core/shell/lifecycle";
 
 import { ApplicationShellFrame } from "./ApplicationShellFrame";
 import { useRetainedSessionScopes } from "./use-retained-session-scopes";
-import { useWindowReveal } from "./use-window-reveal";
+import { useShowWhenReady } from "./use-show-when-ready";
 
 interface IApplicationShellProps {
   children: ReactNode;
@@ -19,7 +19,7 @@ interface IApplicationShellProps {
  * the window once this first screen is drawn.
  */
 export function ApplicationShell({ children }: IApplicationShellProps): ReactElement {
-  useWindowReveal();
+  useShowWhenReady();
   useWindowCloseGuard();
   useSessionChanges();
   useRetainedSessionScopes();

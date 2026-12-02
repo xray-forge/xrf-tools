@@ -4,10 +4,10 @@ import { ESystemCommand } from "@xrf/ipc/commands/system";
 import { mockInvoke, mockIsTauri } from "@xrf/ipc/testing";
 import { ReactElement, StrictMode } from "react";
 
-import { useWindowReveal } from "./use-window-reveal";
+import { useShowWhenReady } from "./use-show-when-ready";
 
 function Window(): ReactElement {
-  useWindowReveal();
+  useShowWhenReady();
 
   return <div>window</div>;
 }
@@ -20,7 +20,7 @@ function runFrame(frames: Array<FrameRequestCallback>): void {
   });
 }
 
-describe("useWindowReveal", () => {
+describe("useShowWhenReady", () => {
   const frames: Array<FrameRequestCallback> = [];
 
   beforeEach(() => {

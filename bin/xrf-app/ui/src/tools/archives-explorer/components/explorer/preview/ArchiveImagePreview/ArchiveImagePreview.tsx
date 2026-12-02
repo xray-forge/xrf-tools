@@ -1,7 +1,7 @@
 import { useInjection } from "@wirestate/react";
 import { AsyncState } from "@xrf/async";
 import { ImageShape } from "@xrf/ipc/types/xrf-texture";
-import { useLastValue } from "@xrf/react/last-value";
+import { useKeepPreviousValue } from "@xrf/react/keep-previous-value";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ContentState } from "@xrf/ui/layout/content-state";
@@ -26,7 +26,7 @@ export function ArchiveImagePreview({
   const content: AsyncState<Nullable<TArchiveContent>> = previewService.content;
 
   // The previous picture stays on screen while the next one loads, the same courtesy the other previews extend.
-  const image: Nullable<TArchiveContent & { kind: "image" }> = useLastValue(
+  const image: Nullable<TArchiveContent & { kind: "image" }> = useKeepPreviousValue(
     content.value?.kind === "image" ? content.value : null,
     content.isLoading
   );

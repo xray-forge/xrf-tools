@@ -1,7 +1,7 @@
 import { useInjection } from "@wirestate/react";
 import { AsyncState } from "@xrf/async";
 import { AssetTextureShape } from "@xrf/ipc/types/xrf-app-core";
-import { useLastValue } from "@xrf/react/last-value";
+import { useKeepPreviousValue } from "@xrf/react/keep-previous-value";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ContentState } from "@xrf/ui/layout/content-state";
@@ -27,7 +27,7 @@ export function ArchiveTexturePreview({
   const content: AsyncState<Nullable<TArchiveContent>> = previewService.content;
 
   // The previous texture stays on screen while the next one decodes, rather than the panel blanking between clicks.
-  const texture: Nullable<TArchiveContent & { kind: "texture" }> = useLastValue(
+  const texture: Nullable<TArchiveContent & { kind: "texture" }> = useKeepPreviousValue(
     content.value?.kind === "texture" ? content.value : null,
     content.isLoading
   );

@@ -1,6 +1,6 @@
 import { inject, Injectable } from "@wirestate/core";
 import { Computed, flowResult } from "@wirestate/mobx";
-import { call, ExclusiveFlow, TFlow } from "@xrf/flow";
+import { call, LeadingFlow, TFlow } from "@xrf/flow";
 import { texturesCommands } from "@xrf/ipc/commands/textures";
 import {
   TextureBumpGloss,
@@ -79,7 +79,7 @@ export class TextureBumpService {
    *
    * @param sources - What to build the pair from.
    */
-  @ExclusiveFlow("generate")
+  @LeadingFlow("generate")
   public *run(sources: ITextureBumpSources): TFlow {
     const description: Nullable<TextureDescription> = this.selectionService.selected.value;
     const destination: Nullable<string> = this.destination;

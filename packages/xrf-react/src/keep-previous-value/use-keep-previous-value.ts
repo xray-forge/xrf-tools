@@ -8,7 +8,7 @@ import { useRef } from "react";
  * @param isStale - Whether to keep the previous value rather than forget it, normally the loading flag.
  * @returns The current value, or the last one seen while the next is on its way.
  */
-export function useLastValue<T>(current: Nullable<T>, isStale: boolean): Nullable<T> {
+export function useKeepPreviousValue<T>(current: Nullable<T>, isStale: boolean): Nullable<T> {
   const last = useRef<Nullable<T>>(null);
 
   if (current !== null) {

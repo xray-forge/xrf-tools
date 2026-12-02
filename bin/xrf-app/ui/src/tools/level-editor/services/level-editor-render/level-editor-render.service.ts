@@ -18,7 +18,7 @@ import { toLevelStartViewpoint } from "@/core/level/lib/camera/level-viewpoint";
 import { ILevelScene } from "@/core/level/lib/load/level-scene";
 import { DEFAULT_LEVEL_RENDER_CONFIG } from "@/core/level/lib/render/level-render-config";
 import { ILevelResident, toLevelResident } from "@/core/level/lib/render/level-resident";
-import { LevelSceneShow } from "@/core/level/lib/render/level-scene-show";
+import { LevelSceneReadiness } from "@/core/level/lib/render/level-scene-readiness";
 import { LevelRenderCamera } from "@/core/level/services/level-render/level-render.service.camera";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
@@ -71,7 +71,7 @@ export class LevelEditorRenderService extends NativeRenderSurfaceService {
   public readonly picks: LevelEditorRenderPicks;
 
   /** Which renderer scene shows the open scene's snapshot, and whether it is revealed. */
-  private readonly shown: LevelSceneShow = new LevelSceneShow({
+  private readonly shown: LevelSceneReadiness = new LevelSceneReadiness({
     onLeft: () => this.leaveScene(),
     onResident: () => void this.describeResident(),
   });

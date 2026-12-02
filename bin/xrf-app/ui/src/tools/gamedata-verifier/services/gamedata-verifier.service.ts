@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { gamedataCommands } from "@xrf/ipc/commands/gamedata";
 import { GAMEDATA_JOB_VERIFY, GamedataVerifySummary } from "@xrf/ipc/types/xrf-app-gamedata";
 import { Logger } from "@xrf/logging";
@@ -25,7 +25,7 @@ export class GamedataVerifierService {
    *
    * @param verification - The root to verify, whether warnings fail it, and which engine it is meant for.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *verify(verification: IGamedataVerification): TFlow {
     const { root, isStrict } = verification;
 

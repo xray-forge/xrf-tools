@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { translationsCommands } from "@xrf/ipc/commands/translations";
 import { TRANSLATIONS_JOB_BUILD } from "@xrf/ipc/types/xrf-app-translations";
 import { ETranslationLanguage, TranslationBuildResult } from "@xrf/ipc/types/xrf-translation";
@@ -33,7 +33,7 @@ export class TranslationsBuilderService {
    * @param outputDir - Directory the string tables are written into.
    * @param isSorted - Whether to sort entries within each table.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *build(sources: string, language: ETranslationLanguage, outputDir: string, isSorted: boolean): TFlow {
     this.log.info("Building translations:", sources, language, outputDir);
 

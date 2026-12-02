@@ -1,6 +1,6 @@
 import { Injectable, OnProvision } from "@wirestate/core";
 import { BoundAction, Computed, flowResult } from "@wirestate/mobx";
-import { cancelFlow, ExclusiveFlow, LatestFlow, TFlow } from "@xrf/flow";
+import { cancelFlow, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { archivesCommands } from "@xrf/ipc/commands/archives";
 import { requireSessionId } from "@xrf/ipc/session";
 import {
@@ -149,7 +149,7 @@ export class ArchivesService {
    * @param entry - File to extract.
    * @param destination - Output file path.
    */
-  @ExclusiveFlow("fileExtraction")
+  @LeadingFlow("fileExtraction")
   public *extractFile(entry: IArchiveEntry, destination: string): TFlow {
     // One write at a time over the open subject, whichever kind runs.
     if (this.isWriting) {
@@ -173,7 +173,7 @@ export class ArchivesService {
    *   files already there are replaced, which the backend refuses otherwise.
    * @returns How the run ended, or null where none started.
    */
-  @ExclusiveFlow("extraction")
+  @LeadingFlow("extraction")
   public *extractDirectory(
     extract: Omit<ArchivesExtractRequest, "sessionId">
   ): TFlow<Nullable<TCommandCompletion<ArchiveExtractDirectoryResult>>> {

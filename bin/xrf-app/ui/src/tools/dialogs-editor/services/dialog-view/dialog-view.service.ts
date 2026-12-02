@@ -109,7 +109,7 @@ export class DialogViewService {
   /**
    * Fetch one dialog's phrases.
    *
-   * Latest rather than exclusive: clicking through a tree starts a fetch per row, and the one that matters is the last
+   * Latest rather than leading: clicking through a tree starts a fetch per row, and the one that matters is the last
    * one clicked. The selection is set before the call so the tree highlights immediately rather than after the round
    * trip.
    */

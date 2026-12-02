@@ -9,7 +9,7 @@ const log: Logger = new Logger(__MODULE_NAME__);
  * Asks the backend once to show the window when the page's first screen is drawn, as the window is built hidden and
  * would stand empty until then. The backend reveals each window once, so a page reload changes nothing.
  */
-export function useWindowReveal(): void {
+export function useShowWhenReady(): void {
   const isAsked = useRef<boolean>(false);
 
   useEffect(() => {

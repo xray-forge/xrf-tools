@@ -1,6 +1,6 @@
 import { BoundAction, Computed, Observable } from "@wirestate/mobx";
 import { transformError } from "@xrf/errors";
-import { call, ExclusiveFlow, LatestFlow, TFlow } from "@xrf/flow";
+import { call, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { formatDuration } from "@xrf/format";
 import { JobKind } from "@xrf/ipc/types/xrf-app-core";
 import { ArchivePackConfig, ArchiveVolumeSettings } from "@xrf/ipc/types/xrf-pack";
@@ -42,7 +42,7 @@ export interface IArchiveConfigEditor<TSection extends string = string> {
 /**
  * An archive configuration being edited - packing or patching - and the file it was read from or written to.
  *
- * A base class rather than a composed part, because configuration I/O and the run share one exclusive `isBusy` lane
+ * A base class rather than a composed part, because configuration I/O and the run share one leading `isBusy` lane
  * on the service itself: a composed editor would hold a lane of its own and let an import land over a run.
  */
 export abstract class ArchiveConfigEditorService<
@@ -225,7 +225,7 @@ export abstract class ArchiveConfigEditorService<
    *
    * @param path - Configuration file to read.
    */
-  @ExclusiveFlow("isBusy")
+  @LeadingFlow("isBusy")
   public *importConfig(path: string): TFlow {
     if (!this.config || this.operation.isRunning) {
       return;
@@ -263,7 +263,7 @@ export abstract class ArchiveConfigEditorService<
    *
    * @param path - Configuration file to write.
    */
-  @ExclusiveFlow("isBusy")
+  @LeadingFlow("isBusy")
   public *exportConfig(path: string): TFlow {
     const config: Nullable<TConfig> = this.config;
 

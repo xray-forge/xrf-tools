@@ -1,5 +1,5 @@
 import { Injectable } from "@wirestate/core";
-import { ExclusiveFlow, TFlow } from "@xrf/flow";
+import { LeadingFlow, TFlow } from "@xrf/flow";
 import { translationsCommands } from "@xrf/ipc/commands/translations";
 import { TRANSLATIONS_JOB_PARSE } from "@xrf/ipc/types/xrf-app-translations";
 import { ETranslationLanguage, TranslationParseResult } from "@xrf/ipc/types/xrf-translation";
@@ -30,7 +30,7 @@ export class TranslationsParserService {
    * @param isOverwrite - Whether incoming text may replace existing text that differs.
    * @param isDryRun - Whether to compute the answer without writing it.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *parse(
     sources: string,
     language: ETranslationLanguage,

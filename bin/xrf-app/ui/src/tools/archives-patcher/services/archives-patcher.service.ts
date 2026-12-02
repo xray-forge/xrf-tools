@@ -1,5 +1,5 @@
 import { Injectable, OnProvision } from "@wirestate/core";
-import { call, ExclusiveFlow, TFlow } from "@xrf/flow";
+import { call, LeadingFlow, TFlow } from "@xrf/flow";
 import { archivesCommands } from "@xrf/ipc/commands/archives";
 import { ARCHIVES_JOB_COMPARE, ARCHIVES_JOB_PATCH, ArchivesPatchRequest } from "@xrf/ipc/types/xrf-app-archives";
 import { JobKind } from "@xrf/ipc/types/xrf-app-core";
@@ -38,7 +38,7 @@ export class ArchivesPatcherService extends ArchiveConfigEditorService<
    * Reads the format's own defaults once, so the form never becomes a second definition of them.
    */
   @OnProvision()
-  @ExclusiveFlow("isBusy")
+  @LeadingFlow("isBusy")
   public *load(): TFlow {
     if (this.config) {
       return;
@@ -52,7 +52,7 @@ export class ArchivesPatcherService extends ArchiveConfigEditorService<
    *
    * @param request - What to compare and where the difference would go.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *compare(request: ArchivesPatchRequest): TFlow {
     yield* this.run(ARCHIVES_JOB_COMPARE, request);
   }
@@ -62,7 +62,7 @@ export class ArchivesPatcherService extends ArchiveConfigEditorService<
    *
    * @param request - What to compare and where to publish it.
    */
-  @ExclusiveFlow("operation")
+  @LeadingFlow("operation")
   public *patch(request: ArchivesPatchRequest): TFlow {
     yield* this.run(ARCHIVES_JOB_PATCH, request);
   }

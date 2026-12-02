@@ -2,7 +2,7 @@ import { EventBus, EventUnsubscribe, inject, WireEvent } from "@wirestate/core";
 import { BoundAction, Computed, makeObservable, Observable } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
 import { transformError } from "@xrf/errors";
-import { cancelFlows, ExclusiveFlow, LatestFlow, TFlow } from "@xrf/flow";
+import { cancelFlows, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import {
   IScopedSession,
   isOlderSessionAnswer,
@@ -160,7 +160,7 @@ export class SessionRootResource<T> implements IScopedSession {
   /**
    * Takes back what the tool still holds, unless a person's request has taken the lane or a root opened since is held.
    */
-  @ExclusiveFlow("state")
+  @LeadingFlow("state")
   public *restore(): TFlow {
     const { restore } = this.options;
 
@@ -218,7 +218,7 @@ export class SessionRootResource<T> implements IScopedSession {
    * @param args - The command's remaining arguments.
    * @returns Whether the root opened again.
    */
-  @ExclusiveFlow("state")
+  @LeadingFlow("state")
   public *refresh<Args extends Array<unknown>>(
     label: string,
     command: (sessionId: SessionId, ...args: Args) => Promise<SessionSnapshot<T>>,

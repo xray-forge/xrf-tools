@@ -1,6 +1,6 @@
 import { inject, Injectable, OnDeactivation } from "@wirestate/core";
 import { BoundAction, Computed, flowResult, Observable } from "@wirestate/mobx";
-import { cancelFlows, ExclusiveFlow, TFlow } from "@xrf/flow";
+import { cancelFlows, LeadingFlow, TFlow } from "@xrf/flow";
 import { visualsCommands } from "@xrf/ipc/commands/visuals";
 import { SessionId } from "@xrf/ipc/types/xrf-session";
 import { VisualMotionBake } from "@xrf/ipc/types/xrf-visual";
@@ -75,7 +75,7 @@ export class VisualMotionService {
   }
 
   /** Lists what the open visual can play, once. */
-  @ExclusiveFlow("motions")
+  @LeadingFlow("motions")
   public *list(): TFlow {
     const sessionId: Nullable<string> = this.loadService.sessionId;
 

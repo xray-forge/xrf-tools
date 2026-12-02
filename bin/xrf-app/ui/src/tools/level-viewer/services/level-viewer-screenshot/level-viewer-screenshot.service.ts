@@ -1,6 +1,6 @@
 import { inject, Injectable, OnDeactivation } from "@wirestate/core";
 import { BoundAction, Computed, reaction, RefObservable } from "@wirestate/mobx";
-import { cancelFlow, ExclusiveFlow, TFlow } from "@xrf/flow";
+import { cancelFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { BuildInfo } from "@xrf/ipc/types/xrf-build-info";
 import { EXrayExtension } from "@xrf/ipc/types/xrf-extension";
@@ -124,7 +124,7 @@ export class LevelViewerScreenshotService {
   @KeybindCommand(TAKE_LEVEL_SCREENSHOT_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerScreenshotService) => service.canTake,
   })
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *take(): TFlow<Nullable<ILevelViewerScreenshot>> {
     const level: Nullable<string> = this.snapshotService.level;
 
@@ -174,7 +174,7 @@ export class LevelViewerScreenshotService {
   }
 
   /** Deletes the last screenshot and its report for good. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *remove(): TFlow {
     if (yield* this.shotFile.remove((shot: ILevelViewerScreenshot) => levelsCommands.deleteScreenshot(shot.path))) {
       this.forget();
@@ -182,31 +182,31 @@ export class LevelViewerScreenshotService {
   }
 
   /** Shows the last screenshot selected in its folder. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *reveal(): TFlow {
     yield* this.shotFile.reveal();
   }
 
   /** Shows the last screenshot's report selected in its folder, once it is written. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *revealReport(): TFlow {
     yield* this.reportFile.reveal();
   }
 
   /** Puts the last screenshot's path on the clipboard. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *copyPath(): TFlow {
     yield* this.shotFile.copyPath();
   }
 
   /** Puts the last screenshot's image on the clipboard. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *copyImage(): TFlow {
     yield* this.shotFile.copyImage((shot: ILevelViewerScreenshot) => shot);
   }
 
   /** Copies the last screenshot where a save dialog answers. */
-  @ExclusiveFlow()
+  @LeadingFlow()
   public *saveAs(): TFlow {
     yield* this.shotFile.attempt(
       "Save screenshot as",

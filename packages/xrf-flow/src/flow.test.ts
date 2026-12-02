@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import { flowResult } from "@wirestate/mobx";
 
 import { call } from "#/calls";
-import { ExclusiveFlow, LatestFlow } from "#/decorators";
+import { LatestFlow, LeadingFlow } from "#/decorators";
 import { TFlow } from "#/types";
 
 function deferred() {
@@ -25,7 +25,7 @@ class Runner {
     return this.result;
   }
 
-  @ExclusiveFlow("result")
+  @LeadingFlow("result")
   public *write(response: Promise<number>): TFlow<number> {
     this.result = yield* call(response);
 
@@ -34,7 +34,7 @@ class Runner {
 }
 
 describe("flow lanes", () => {
-  it("releases a completed latest flow before an exclusive action on the same lane", async () => {
+  it("releases a completed latest flow before a leading action on the same lane", async () => {
     const runner = new Runner();
 
     await flowResult(runner.read(Promise.resolve(1)));
@@ -43,7 +43,7 @@ describe("flow lanes", () => {
     expect(runner.result).toBe(2);
   });
 
-  it("returns the result to both the original and repeated exclusive callers", async () => {
+  it("returns the result to both the original and repeated leading callers", async () => {
     const runner = new Runner();
     const response = deferred();
     const first = flowResult(runner.write(response.promise));

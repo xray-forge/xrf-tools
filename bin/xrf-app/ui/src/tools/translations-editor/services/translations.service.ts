@@ -1,6 +1,6 @@
 import { Injectable, OnProvision } from "@wirestate/core";
 import { BoundAction, Computed, flowResult, Observable } from "@wirestate/mobx";
-import { cancelFlow, ExclusiveFlow, LatestFlow, TFlow } from "@xrf/flow";
+import { cancelFlow, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { translationsCommands } from "@xrf/ipc/commands/translations";
 import { ETranslationSaveOutcome, TranslationSaveOutcome } from "@xrf/ipc/types/xrf-app-translations";
 import { SessionId } from "@xrf/ipc/types/xrf-session";
@@ -156,7 +156,7 @@ export class TranslationsService {
   }
 
   /** Writes pending files sequentially, stopping at the first refused or failed save. */
-  @ExclusiveFlow("savingFile")
+  @LeadingFlow("savingFile")
   public *saveAll(): TFlow<boolean> {
     for (const file of this.dirtyFiles) {
       if (!(yield* this.saveFileEdits(file))) {

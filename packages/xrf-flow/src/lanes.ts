@@ -35,7 +35,7 @@ export function runLatestFlow<T>(
  * @param start - Starts work only when the lane is free.
  * @returns The running or newly started flow's result, with cancellation settled quietly.
  */
-export function runExclusiveFlow<T>(
+export function runLeadingFlow<T>(
   instance: object,
   slot: PropertyKey,
   start: () => TCancellablePromise<T>

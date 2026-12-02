@@ -1,7 +1,7 @@
 import { useInjection } from "@wirestate/react";
 import { AsyncState } from "@xrf/async";
 import { AudioDescriptor } from "@xrf/ipc/types/xrf-app-archives";
-import { useLastValue } from "@xrf/react/last-value";
+import { useKeepPreviousValue } from "@xrf/react/keep-previous-value";
 import { Nullable } from "@xrf/types";
 import { EditorPanelProperty } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
@@ -36,7 +36,7 @@ export function ArchiveAudioPreview({
   const content: AsyncState<Nullable<TArchiveContent>> = previewService.content;
 
   // The previous sound stays on screen while the next one loads, so the player is never torn down mid-selection.
-  const audio: Nullable<TArchiveContent & { kind: "audio" }> = useLastValue(
+  const audio: Nullable<TArchiveContent & { kind: "audio" }> = useKeepPreviousValue(
     content.value?.kind === "audio" ? content.value : null,
     content.isLoading
   );
