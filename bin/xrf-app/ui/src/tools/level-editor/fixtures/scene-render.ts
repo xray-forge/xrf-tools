@@ -29,7 +29,7 @@ export const MOCK_SCENE_SESSION: string = "fixture-session";
 
 /** What the renderer answers of a resident scene it drew whole. */
 export const MOCK_CLEAN_SCENE_RESIDENT: IpcCommandMocks = {
-  [ERenderCommand.DESCRIBE_PROBLEMS]: { models: [], sectors: [], skipped: [] },
+  [ERenderCommand.DESCRIBE_FINDINGS]: { models: [], sectors: [], skipped: [] },
   [ERenderCommand.DESCRIBE_TEXTURE_LOADS]: [],
 };
 

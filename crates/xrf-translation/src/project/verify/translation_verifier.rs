@@ -99,8 +99,8 @@ impl TranslationVerifier {
     options.job.set_detail(None);
 
     result
-      .problems
-      .extend(Self::find_cross_source_problems(&defined, options.language)?);
+      .engine_findings
+      .extend(Self::find_cross_source_findings(&defined, options.language)?);
     result.duration = started_at.elapsed();
 
     log::info!(
@@ -175,13 +175,13 @@ impl TranslationVerifier {
         }
       }
 
-      for problem in TranslationTableCompiler::inspect(subject, parsed, language) {
-        emitter.emit(TranslationEvent::ProblemFound {
+      for finding in TranslationTableCompiler::inspect(subject, parsed, language) {
+        emitter.emit(TranslationEvent::FindingFound {
           subject,
-          problem: &problem,
+          finding: &finding,
         });
 
-        result.problems.push(problem);
+        result.engine_findings.push(finding);
       }
 
       result.record_language_summary(TranslationVerifyLanguageSummary {
@@ -199,11 +199,11 @@ impl TranslationVerifier {
 
   /// What only the sources together make a problem: one id two of them define, which the game resolves by load order
   /// and xray-16 loads in parallel, and two building to one table, which the game opens by name alone.
-  fn find_cross_source_problems(
+  fn find_cross_source_findings(
     sources: &[(String, Vec<String>)],
     language: TranslationLanguage,
   ) -> XrfResult<Vec<TranslationFinding>> {
-    let mut problems: Vec<TranslationFinding> = Vec::new();
+    let mut findings: Vec<TranslationFinding> = Vec::new();
     let mut defined: Vec<(&str, &str)> = sources
       .iter()
       .flat_map(|(subject, ids)| ids.iter().map(move |id| (id.as_str(), subject.as_str())))
@@ -213,7 +213,7 @@ impl TranslationVerifier {
 
     for pair in defined.windows(2) {
       if pair[0].0 == pair[1].0 {
-        problems.push(TranslationFinding::new(
+        findings.push(TranslationFinding::new(
           "translations.duplicate-across-files",
           Some(pair[1].1.to_owned()),
           format!(
@@ -227,7 +227,7 @@ impl TranslationVerifier {
     let names: Vec<String> = sources.iter().map(|(subject, _)| subject.clone()).collect();
 
     if let Some((existing, source, target)) = TranslationBuildTargets::find_collision(&names, language)? {
-      problems.push(TranslationFinding::new(
+      findings.push(TranslationFinding::new(
         "translations.collision",
         Some(source),
         format!(
@@ -237,6 +237,6 @@ impl TranslationVerifier {
       ));
     }
 
-    Ok(problems)
+    Ok(findings)
   }
 }

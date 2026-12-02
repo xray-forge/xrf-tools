@@ -225,7 +225,7 @@ describe("LevelRenderService", () => {
     expect(resident.surfaces.get(7)).toEqual({ drawables: 3, narrowest: SPAN, span: SPAN, triangles: 40 });
     expect(resident.textures.uploaded).toBe(2);
     expect(resident.textures.dressing.get("terrain\\terrain_escape")?.upload).toBe("1024×512 · DXT1 · 10 levels");
-    expect(resident.textures.problems).toEqual([
+    expect(resident.textures.findings).toEqual([
       {
         group: ERenderTextureGroup.SURFACES,
         reason: "Nothing in the mounted roots answers to it",
@@ -238,7 +238,7 @@ describe("LevelRenderService", () => {
     const { service } = await mockAttachedLevelRender();
 
     mockIpcCommands({
-      [ERenderCommand.DESCRIBE_PROBLEMS]: { models: [], sectors: [], skipped: [] },
+      [ERenderCommand.DESCRIBE_FINDINGS]: { models: [], sectors: [], skipped: [] },
       [ERenderCommand.DESCRIBE_TEXTURE_LOADS]: [],
       [ERenderCommand.MEASURE_SURFACES]: [],
     });
@@ -460,7 +460,7 @@ describe("LevelRenderService", () => {
       );
     jest.spyOn(service.log, "error").mockImplementation(() => undefined);
     mockIpcCommands({
-      [ERenderCommand.DESCRIBE_PROBLEMS]: () => Promise.reject(new Error("The viewport is gone")),
+      [ERenderCommand.DESCRIBE_FINDINGS]: () => Promise.reject(new Error("The viewport is gone")),
     });
     emitViewportEvent({
       kind: ERenderViewportEvent.LOAD,
@@ -486,7 +486,7 @@ describe("LevelRenderService", () => {
     const picked: IDeferred<RenderLevelHit> = deferred();
 
     mockIpcCommands({
-      [ERenderCommand.DESCRIBE_PROBLEMS]: { models: [], sectors: [], skipped: [] },
+      [ERenderCommand.DESCRIBE_FINDINGS]: { models: [], sectors: [], skipped: [] },
       [ERenderCommand.DESCRIBE_TEXTURE_LOADS]: [],
       [ERenderCommand.MEASURE_SURFACES]: () => measured.promise,
       [ERenderCommand.PICK]: () => picked.promise,

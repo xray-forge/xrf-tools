@@ -17,9 +17,9 @@ import { IPathField, PathFormRow, usePathField } from "@/core/ui/form";
 import { SpawnBuildResultView } from "@/tools/spawn-compiler/components/SpawnBuildResultView";
 import { SpawnLevelRows } from "@/tools/spawn-compiler/components/SpawnLevelRows";
 import {
-  getSpawnBuildProblem,
+  getSpawnBuildFinding,
   ISpawnBuildChoice,
-  ISpawnBuildProblem,
+  ISpawnBuildFinding,
   toSpawnBuildRequest,
 } from "@/tools/spawn-compiler/lib/spawn-request";
 import { SpawnCompilerService } from "@/tools/spawn-compiler/services/spawn-compiler.service";
@@ -97,7 +97,7 @@ export function SpawnCompilerTool(): ReactElement {
     }),
     [chosen, destination.value, gamedata.value, isForced, isSeparatorStrict, levelsRoot.value, name, start]
   );
-  const problem: Nullable<ISpawnBuildProblem> = getSpawnBuildProblem(choice);
+  const finding: Nullable<ISpawnBuildFinding> = getSpawnBuildFinding(choice);
   const request: Nullable<SpawnRootRequest> = useMemo(() => toSpawnBuildRequest(choice), [choice]);
 
   const onBuild = useCallback(
@@ -174,7 +174,7 @@ export function SpawnCompilerTool(): ReactElement {
       <FormRow
         label={"Levels built"}
         description={"The levels the spawn holds, each with its level.ai, level.spawn and level.game"}
-        error={compilerService.levels.error?.message ?? (problem?.field === "levels" ? problem.message : null)}
+        error={compilerService.levels.error?.message ?? (finding?.field === "levels" ? finding.message : null)}
         fact={
           compilerService.levels.isLoading
             ? "Listing the levels"
@@ -191,7 +191,7 @@ export function SpawnCompilerTool(): ReactElement {
 
       <ChoiceListFormRow
         label={"Start level"}
-        description={problem?.field === "start" ? problem.message : "The level a new game starts on, xrAI's -start"}
+        description={finding?.field === "start" ? finding.message : "The level a new game starts on, xrAI's -start"}
         options={startOptions}
         value={start}
         isDisabled={isRunning}
@@ -206,8 +206,8 @@ export function SpawnCompilerTool(): ReactElement {
             fullWidth={true}
             disabled={isRunning}
             value={name}
-            error={problem?.field === "name"}
-            helperText={problem?.field === "name" ? problem.message : undefined}
+            error={finding?.field === "name"}
+            helperText={finding?.field === "name" ? finding.message : undefined}
             slotProps={{ htmlInput: { "aria-describedby": describedBy } }}
             onChange={(event) => setName(event.target.value)}
           />

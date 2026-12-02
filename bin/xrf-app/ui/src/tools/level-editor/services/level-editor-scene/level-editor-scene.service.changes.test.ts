@@ -71,7 +71,7 @@ describe("LevelEditorSceneService changes", () => {
       [ELevelsCommand.DESCRIBE_SCENE_OBJECTS]: (args: { sessionId: string }) =>
         mockSessionSnapshot(
           {
-            problems: [],
+            findings: [],
             tools: [mockSceneObjectTool(ESceneToolKind.SCENE_OBJECT, [mockSceneObject({ name: "moved" })])],
           },
           args.sessionId,

@@ -16,7 +16,7 @@ function completed(overrides: Partial<TranslationVerifyResult> = {}): IJobOutcom
       languages: [],
       missingTranslationsCount: 0,
       outcome: "completed",
-      problems: [],
+      engineFindings: [],
       ...overrides,
     },
   };
@@ -40,14 +40,14 @@ describe("describeTranslationVerifyOutcome", () => {
   });
 
   it("should report what the game would refuse or show wrong above anything missing", () => {
-    const problem: TranslationFinding = {
+    const finding: TranslationFinding = {
       message: "'st_a' text in 'eng' holds 'é' (U+00E9)",
       rule: "translations.unencodable",
       subject: "st.json",
     };
 
     expect(
-      describeTranslationVerifyOutcome("C:\\src", completed({ missingTranslationsCount: 3, problems: [problem] }))
+      describeTranslationVerifyOutcome("C:\\src", completed({ missingTranslationsCount: 3, engineFindings: [finding] }))
     ).toEqual({
       details: "C:\\src",
       severity: ENotificationSeverity.ERROR,

@@ -11,8 +11,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::XraySearch;
 
 use crate::scene::{
-  SceneObjectDescription, SceneObjectId, SceneObjectProperties, SceneObjectToolDescription, SceneObjectsDescription,
-  SceneProblem, SceneProblemKind, SceneToolKind, SceneToolObject, SelectedScene,
+  SceneFinding, SceneFindingKind, SceneObjectDescription, SceneObjectId, SceneObjectProperties,
+  SceneObjectToolDescription, SceneObjectsDescription, SceneToolKind, SceneToolObject, SelectedScene,
 };
 
 /// The change event name for stale scene objects.
@@ -46,7 +46,7 @@ impl SceneObjectsPart {
 
     let mut description: SceneObjectsDescription = SceneObjectsDescription {
       tools: Vec::new(),
-      problems: Vec::new(),
+      findings: Vec::new(),
     };
 
     for kind in SceneToolKind::ALL {
@@ -167,8 +167,8 @@ impl SceneObjectsPart {
       Err(error) => format!("Objects do not read: {error}"),
     };
 
-    description.problems.push(SceneProblem {
-      kind: SceneProblemKind::Unreadable,
+    description.findings.push(SceneFinding {
+      kind: SceneFindingKind::Unreadable,
       tool: kind.get_name().to_owned(),
       file: None,
       message,

@@ -76,7 +76,7 @@ describe("LevelEditorViewport", () => {
     const { queryByTestId } = await renderViewport({
       drawing: { ...mockSceneDrawDescription(), bounds: null },
       objects: {
-        problems: [],
+        findings: [],
         tools: [mockSceneObjectTool(ESceneToolKind.SPAWN, [mockSceneSpawn(0, "actor", "actor")])],
       },
     });
@@ -90,7 +90,7 @@ describe("LevelEditorViewport", () => {
     const { getByTestId } = await renderViewport({
       drawing: { ...mockSceneDrawDescription(), bounds: null },
       objects: {
-        problems: [],
+        findings: [],
         tools: [mockSceneObjectTool(ESceneToolKind.SPAWN, [mockSceneSpawn(0, "actor", "actor")])],
       },
     });
@@ -102,7 +102,7 @@ describe("LevelEditorViewport", () => {
     const { getByTestId } = await renderViewport({
       drawing: { ...mockSceneDrawDescription(), bounds: null },
       helpers: MOCK_NO_SCENE_HELPERS,
-      objects: { problems: [], tools: [] },
+      objects: { findings: [], tools: [] },
     });
 
     expect(getByTestId("level-editor-viewport-state")).toHaveTextContent("This scene holds no objects");

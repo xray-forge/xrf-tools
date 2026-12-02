@@ -20,7 +20,7 @@ const TWO_GPUS: ReadonlyArray<RenderBackendAvailability> = [
       { gpu: INTEGRATED, name: "Integrated GPU", driver: null },
     ],
     isForced: false,
-    problem: null,
+    reason: null,
   },
 ];
 

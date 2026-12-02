@@ -8,16 +8,16 @@ use crate::tests::support::test_bundle::checkout_dxc;
 /// with the checkout's DXC. None where the machine has no adapter, the test skipped saying it had no GPU `what` it
 /// needed one for, or failed where the run requires one.
 pub(crate) fn create_test_context(what: &str) -> Option<GpuContext> {
-  let mut problems: Vec<String> = Vec::new();
+  let mut findings: Vec<String> = Vec::new();
 
   for backend in RenderBackend::ALL.iter().copied() {
     match GpuContext::create_headless(backend, checkout_dxc().as_deref()) {
       Ok(context) => return Some(context),
-      Err(error) => problems.push(format!("{}: {error}", backend.get_label())),
+      Err(error) => findings.push(format!("{}: {error}", backend.get_label())),
     }
   }
 
-  GpuRequirement::skip_without_device(format_args!("no GPU {what} ({})", problems.join("; ")));
+  GpuRequirement::skip_without_device(format_args!("no GPU {what} ({})", findings.join("; ")));
 
   None
 }

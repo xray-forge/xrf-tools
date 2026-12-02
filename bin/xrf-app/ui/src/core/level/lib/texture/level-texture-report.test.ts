@@ -36,7 +36,7 @@ function mockReport(...dressing: Array<ILevelSurfaceDressing>): ILevelTextureRep
   return {
     deferred: 0,
     dressing: new Map(dressing.map((it: ILevelSurfaceDressing) => [it.reference, it])),
-    problems: dressing
+    findings: dressing
       .filter((it: ILevelSurfaceDressing) => it.reason)
       .map((it: ILevelSurfaceDressing) => ({
         group: ERenderTextureGroup.SURFACES,
@@ -66,7 +66,7 @@ describe("toLevelTextureReport", () => {
   });
 
   it("reports every reference that is stood in for, with why, in the order they were read, and no deferred one", () => {
-    expect(toLevelTextureReport(REPORTS).problems).toEqual([
+    expect(toLevelTextureReport(REPORTS).findings).toEqual([
       {
         group: ERenderTextureGroup.SURFACES,
         reason: "Nothing in the mounted roots answers to it",

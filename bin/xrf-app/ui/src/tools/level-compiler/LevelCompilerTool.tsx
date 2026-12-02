@@ -32,10 +32,10 @@ import {
   RAY_BACKEND_OPTIONS,
 } from "@/tools/level-compiler/lib/compile-options";
 import {
-  getCompileProblem,
+  getCompileFinding,
   getOfferedSteps,
   ICompileChoice,
-  ICompileProblem,
+  ICompileFinding,
   toCompileRequest,
 } from "@/tools/level-compiler/lib/compile-request";
 import { useSceneDetails } from "@/tools/level-compiler/lib/use-scene-details";
@@ -135,10 +135,10 @@ export function LevelCompilerTool(): ReactElement {
     }),
     [aiCovers, gameMaterials.value, gamedata.value, lightQuality, rayBackend, rayGpu, steps, textures.value]
   );
-  const compileProblem: Nullable<ICompileProblem> = getCompileProblem(compile);
+  const compileFinding: Nullable<ICompileFinding> = getCompileFinding(compile);
 
-  function describeProblem(field: Nullable<ELevelCompilerField>, otherwise: string): string {
-    return compileProblem !== null && compileProblem.field === field ? compileProblem.message : otherwise;
+  function describeFinding(field: Nullable<ELevelCompilerField>, otherwise: string): string {
+    return compileFinding !== null && compileFinding.field === field ? compileFinding.message : otherwise;
   }
 
   const request: Nullable<ILevelCompilerRequest> = useMemo(() => {
@@ -179,7 +179,7 @@ export function LevelCompilerTool(): ReactElement {
         !gameMaterials.isValid ||
         !textures.isValid ||
         !gamedata.isValid ||
-        compileProblem !== null
+        compileFinding !== null
       }
       title={"Build a level"}
       description={
@@ -223,7 +223,7 @@ export function LevelCompilerTool(): ReactElement {
       <PathFormRow
         isDisabled={isRunning}
         label={"Game materials"}
-        description={describeProblem(
+        description={describeFinding(
           ELevelCompilerField.GAME_MATERIALS,
           "gamemtl.xr, which build.prj and a placed object's ladders and breakables are made from; without it only " +
             "the game files of a scene placing no objects are written"
@@ -303,10 +303,10 @@ export function LevelCompilerTool(): ReactElement {
       <PathFormRow
         isDisabled={isRunning}
         label={"Game data"}
-        description={describeProblem(
+        description={describeFinding(
           ELevelCompilerField.GAMEDATA,
           // The steps chosen have no row of their own to say what they lack.
-          describeProblem(
+          describeFinding(
             null,
             "Where the compilers read gamemtl.xr, shaders_xrlc.xr and the textures from, after the textures root above"
           )

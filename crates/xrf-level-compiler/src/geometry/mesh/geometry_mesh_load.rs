@@ -49,12 +49,12 @@ impl GeometryMesh {
 
   /// Every problem of `project` that would stop xrLC or have it read past a table.
   fn check(project: &BuildPrjFile) -> XrfResult {
-    let mut problems: Vec<String> = Vec::new();
+    let mut findings: Vec<String> = Vec::new();
     let mut report = |kind: &str, found: Vec<String>| {
       if !found.is_empty() {
         let shown: Vec<String> = found.iter().take(5).cloned().collect();
 
-        problems.push(format!("{} {kind}: {}", found.len(), shown.join("; ")));
+        findings.push(format!("{} {kind}: {}", found.len(), shown.join("; ")));
       }
     };
 
@@ -126,22 +126,22 @@ impl GeometryMesh {
       }),
     );
 
-    if problems.is_empty() {
+    if findings.is_empty() {
       Ok(())
     } else {
       Err(XrfError::new_invalid_error(format!(
         "The project cannot be compiled: {}",
-        problems.join("; ")
+        findings.join("; ")
       )))
     }
   }
 
   /// Each of `records` `problem` finds one in, by index.
-  fn find<T>(records: &[T], problem: impl Fn(&T) -> Option<String>) -> Vec<String> {
+  fn find<T>(records: &[T], finding: impl Fn(&T) -> Option<String>) -> Vec<String> {
     records
       .iter()
       .enumerate()
-      .filter_map(|(index, record)| problem(record).map(|found| format!("#{index}: {found}")))
+      .filter_map(|(index, record)| finding(record).map(|found| format!("#{index}: {found}")))
       .collect()
   }
 }

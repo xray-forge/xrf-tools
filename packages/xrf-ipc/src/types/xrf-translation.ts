@@ -291,5 +291,5 @@ export type TranslationVerifyResult = {
    * game shows wrong or will not load. Unlike a missing translation, which the game shows as its id, every one fails
    * the run.
    */
-  problems: Array<TranslationFinding>;
+  engineFindings: Array<TranslationFinding>;
 };

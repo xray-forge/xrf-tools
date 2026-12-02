@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { SpawnListedLevel } from "@xrf/ipc/types/xrf-spawn-builder";
 
-import { getSpawnBuildProblem, ISpawnBuildChoice, toggleSpawnLevel, toSpawnBuildRequest } from "./spawn-request";
+import { getSpawnBuildFinding, ISpawnBuildChoice, toggleSpawnLevel, toSpawnBuildRequest } from "./spawn-request";
 
 function choice(patch: Partial<ISpawnBuildChoice> = {}): ISpawnBuildChoice {
   return {
@@ -45,19 +45,19 @@ describe("toSpawnBuildRequest", () => {
   });
 });
 
-describe("getSpawnBuildProblem", () => {
+describe("getSpawnBuildFinding", () => {
   it("names the row to change: no level, a start level not ticked, a name that is no file name", () => {
-    expect(getSpawnBuildProblem(choice({ levels: [] }))?.field).toBe("levels");
-    expect(getSpawnBuildProblem(choice({ levels: ["zaton"] }))?.field).toBe("start");
+    expect(getSpawnBuildFinding(choice({ levels: [] }))?.field).toBe("levels");
+    expect(getSpawnBuildFinding(choice({ levels: ["zaton"] }))?.field).toBe("start");
 
     for (const name of ["", "  ", "spawns\\qa", "qa/levels", "..", "qa:levels"]) {
-      expect(getSpawnBuildProblem(choice({ name }))?.field).toBe("name");
+      expect(getSpawnBuildFinding(choice({ name }))?.field).toBe("name");
       expect(toSpawnBuildRequest(choice({ name }))).toBeNull();
     }
   });
 
   it("leaves writing over a spawn already there to the build, which sees whether it is", () => {
-    expect(getSpawnBuildProblem(choice({ name: "all" }))).toBeNull();
+    expect(getSpawnBuildFinding(choice({ name: "all" }))).toBeNull();
     expect(toSpawnBuildRequest(choice({ name: "all", isForced: true }))?.isForced).toBe(true);
   });
 });

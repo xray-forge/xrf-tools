@@ -2,8 +2,8 @@ import { FormatListBulletedIcon as ListIcon } from "@xrf/ui/icons/format-list-bu
 import { WarningAmberIcon as WarningIcon } from "@xrf/ui/icons/warning-amber";
 
 import { IShellPanel } from "@/core/shell/panels/shell-panel";
+import { EquipmentFindingsPanel } from "@/tools/sprite-equipment-editor/components/panels/EquipmentFindingsPanel";
 import { EquipmentOccupantsPanel } from "@/tools/sprite-equipment-editor/components/panels/EquipmentOccupantsPanel";
-import { EquipmentProblemsPanel } from "@/tools/sprite-equipment-editor/components/panels/EquipmentProblemsPanel";
 
 /** The panels the sprite editor offers. */
 export const SPRITE_EQUIPMENT_EDITOR_PANELS: Array<IShellPanel> = [
@@ -18,6 +18,6 @@ export const SPRITE_EQUIPMENT_EDITOR_PANELS: Array<IShellPanel> = [
     icon: <WarningIcon />,
     id: "problems",
     label: "Problems",
-    render: () => <EquipmentProblemsPanel />,
+    render: () => <EquipmentFindingsPanel />,
   },
 ];

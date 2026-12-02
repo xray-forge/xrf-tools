@@ -34,13 +34,13 @@ export function describeTranslationVerifyOutcome(
     };
   }
 
-  const problems: number = result?.problems.length ?? 0;
+  const findings: number = result?.engineFindings.length ?? 0;
 
-  if (problems) {
+  if (findings) {
     return {
       details: sources,
       severity: ENotificationSeverity.ERROR,
-      title: `Translations the game would refuse or show wrong: ${problems} problem(s)`,
+      title: `Translations the game would refuse or show wrong: ${findings} problem(s)`,
     };
   }
 

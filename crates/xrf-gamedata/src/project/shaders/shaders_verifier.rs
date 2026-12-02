@@ -347,7 +347,7 @@ mod tests {
   }
 
   #[test]
-  fn reports_lua_include_and_cycle_problems_together() -> XrfResult {
+  fn reports_lua_include_and_cycle_findings_together() -> XrfResult {
     let root: PathBuf = create_gamedata_root("static-problems")?;
     let shaders: PathBuf = root.join(SHADERS_DIRECTORY);
     let options: GamedataProjectVerifyOptions = GamedataProjectVerifyOptions::default();

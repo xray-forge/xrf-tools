@@ -142,13 +142,13 @@ describe("ConfigsDocumentService", () => {
       const { service, container } = await mockOpenedService();
       const project = container.get(ConfigsProjectService);
       const resolved = container.get(ConfigsResolvedService);
-      const problems = container.get(ConfigsFindingsService);
+      const findingsService = container.get(ConfigsFindingsService);
       const scheme = container.get(ConfigsSchemeService);
 
       await Promise.all([
         service.select(entry),
         resolved.open(entry),
-        problems.open(entry),
+        findingsService.open(entry),
         scheme.read(entry, section.name),
       ]);
       service.selectSection(section.name);
@@ -167,12 +167,12 @@ describe("ConfigsDocumentService", () => {
       const reads = [
         service.select("other.ltx"),
         resolved.request([section.name]),
-        problems.open("other.ltx"),
+        findingsService.open("other.ltx"),
         scheme.read(entry, "other_section"),
       ];
 
       expect(service.document.value).not.toBeNull();
-      expect(problems.findings.value).toEqual(findings);
+      expect(findingsService.findings.value).toEqual(findings);
       expect(scheme.report.value).toEqual(report);
 
       const callsBeforeClear = mockInvoke.mock.calls.length;
@@ -182,7 +182,7 @@ describe("ConfigsDocumentService", () => {
       expect(mockInvoke.mock.calls).toHaveLength(callsBeforeClear);
       expect(service.selected).toBeNull();
       expect(resolved.index.isIdle).toBe(true);
-      expect(problems.findings.isIdle).toBe(true);
+      expect(findingsService.findings.isIdle).toBe(true);
       expect(scheme.report.isIdle).toBe(true);
 
       const revision = resolved.revision;
@@ -204,10 +204,10 @@ describe("ConfigsDocumentService", () => {
       expect(resolved.index.value).toBeNull();
       expect(resolved.sections.size).toBe(0);
       expect(resolved.revision).toBe(revision);
-      expect(problems.entry).toBeNull();
-      expect(problems.findings.isIdle).toBe(true);
-      expect(problems.findings.value).toEqual([]);
-      expect(problems.findings.error).toBeNull();
+      expect(findingsService.entry).toBeNull();
+      expect(findingsService.findings.isIdle).toBe(true);
+      expect(findingsService.findings.value).toEqual([]);
+      expect(findingsService.findings.error).toBeNull();
       expect(scheme.entry).toBeNull();
       expect(scheme.section).toBeNull();
       expect(scheme.report.isIdle).toBe(true);

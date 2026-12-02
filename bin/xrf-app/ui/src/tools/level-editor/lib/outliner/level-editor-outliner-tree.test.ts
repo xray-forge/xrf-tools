@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
 import {
   ESceneBinaryToolDescription,
+  ESceneFindingKind,
   ESceneObjectProperties,
-  ESceneProblemKind,
   ESceneToolFormat,
   ESceneToolKind,
-  SceneProblem,
+  SceneFinding,
   SceneToolDescription,
 } from "@xrf/ipc/types/xrf-app-levels";
 import { Maybe } from "@xrf/types";
@@ -29,9 +29,9 @@ import {
   toLevelEditorOutlinerTree,
 } from "@/tools/level-editor/lib/outliner/level-editor-outliner-tree";
 
-const UNREADABLE_WAYS: SceneProblem = {
+const UNREADABLE_WAYS: SceneFinding = {
   file: "way.part",
-  kind: ESceneProblemKind.UNREADABLE,
+  kind: ESceneFindingKind.UNREADABLE,
   message: "Part's [main] does not read",
   tool: ESceneToolKind.WAY,
 };
@@ -42,7 +42,7 @@ function mockSources(overrides: Partial<ILevelEditorOutlinerSources> = {}): ILev
   return {
     binaryTools: mockSceneBinaryToolsDescription(),
     objects: mockSceneObjectsDescription(),
-    problems: [],
+    findings: [],
     tools: mockSelectedSceneDescription().tools,
     ...overrides,
   };
@@ -83,7 +83,7 @@ describe("toLevelEditorOutlinerTree", () => {
     const tree: Array<ITreeNode<TLevelEditorOutlinerRow>> = toLevelEditorOutlinerTree(
       mockSources({
         objects: {
-          problems: [],
+          findings: [],
           tools: [
             ...mockSceneObjectsDescription().tools,
             mockSceneObjectTool(ESceneToolKind.LIGHT, [
@@ -91,7 +91,7 @@ describe("toLevelEditorOutlinerTree", () => {
             ]),
           ],
         },
-        problems: [{ ...UNREADABLE_WAYS, tool: "custom_tool" }],
+        findings: [{ ...UNREADABLE_WAYS, tool: "custom_tool" }],
       }),
       { text: "" }
     );
@@ -102,7 +102,7 @@ describe("toLevelEditorOutlinerTree", () => {
   it("marks a tool with its problems, listing it though nothing of it read", () => {
     const tree: Array<ITreeNode<TLevelEditorOutlinerRow>> = toLevelEditorOutlinerTree(
       mockSources({
-        problems: [UNREADABLE_WAYS, UNREADABLE_WAYS],
+        findings: [UNREADABLE_WAYS, UNREADABLE_WAYS],
         tools: [mockSceneToolDescription(ESceneToolKind.WAY)],
       }),
       { text: "" }
@@ -114,7 +114,7 @@ describe("toLevelEditorOutlinerTree", () => {
     expect(ways?.payload).toEqual({
       caption: null,
       kind: ELevelEditorOutlinerRow.TOOL,
-      problems: 2,
+      findings: 2,
       tool: ESceneToolKind.WAY,
     });
     expect(ways?.children).toBeUndefined();
@@ -134,7 +134,7 @@ describe("toLevelEditorOutlinerTree", () => {
   it("keeps what a filter matches by name, reference or section, and only the tools holding it", () => {
     const sources: ILevelEditorOutlinerSources = mockSources({
       objects: {
-        problems: [],
+        findings: [],
         tools: [
           ...mockSceneObjectsDescription().tools,
           mockSceneObjectTool(ESceneToolKind.PARTICLE, [
@@ -171,7 +171,7 @@ describe("toLevelEditorOutlinerTree", () => {
     const tree: Array<ITreeNode<TLevelEditorOutlinerRow>> = toLevelEditorOutlinerTree(
       mockSources({
         binaryTools: {
-          problems: [],
+          findings: [],
           tools: [
             { marks: 1200, slots: 3, tool: ESceneBinaryToolDescription.WALLMARK },
             { objects: 4, slots: 2048, tool: ESceneBinaryToolDescription.DETAIL_OBJECT },

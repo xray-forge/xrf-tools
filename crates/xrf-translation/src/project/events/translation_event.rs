@@ -51,8 +51,8 @@ pub enum TranslationEvent<'e> {
     subject: &'e str,
   },
   /// A verification found something in one source the game would refuse or mangle.
-  ProblemFound {
+  FindingFound {
     subject: &'e str,
-    problem: &'e TranslationFinding,
+    finding: &'e TranslationFinding,
   },
 }

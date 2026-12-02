@@ -21,7 +21,7 @@ const BACKEND: RenderBackendAvailability = {
     { gpu: INTEGRATED, name: "Integrated", driver: null },
   ],
   isForced: false,
-  problem: null,
+  reason: null,
 };
 
 describe("render GPU choice", () => {

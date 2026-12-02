@@ -98,7 +98,7 @@ export function getOfferedSteps(
 }
 
 /** Why the compile the form names cannot run, and the field that answers it. */
-export interface ICompileProblem {
+export interface ICompileFinding {
   /** The path field to fill; null for the steps chosen. */
   field: Nullable<ELevelCompilerField>;
   message: string;
@@ -109,7 +109,7 @@ export interface ICompileProblem {
  *
  * @returns The problem, or null where it can run or no step is chosen.
  */
-export function getCompileProblem(choice: ICompileChoice): Nullable<ICompileProblem> {
+export function getCompileFinding(choice: ICompileChoice): Nullable<ICompileFinding> {
   if (choice.steps.size === 0) {
     return null;
   }
@@ -138,10 +138,10 @@ export function getCompileProblem(choice: ICompileChoice): Nullable<ICompileProb
 /**
  * The compile request for the chosen steps, run on the directory the build writes.
  *
- * @returns The request, or null where no step is chosen or {@link getCompileProblem} finds one, so the build runs alone.
+ * @returns The request, or null where no step is chosen or {@link getCompileFinding} finds one, so the build runs alone.
  */
 export function toCompileRequest(choice: ICompileChoice): Nullable<LevelCompileRequest> {
-  if (choice.steps.size === 0 || getCompileProblem(choice) || !choice.gamedata) {
+  if (choice.steps.size === 0 || getCompileFinding(choice) || !choice.gamedata) {
     return null;
   }
 

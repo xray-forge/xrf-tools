@@ -110,9 +110,9 @@ fn a_commit_to_a_part_file_or_a_part_file_come_reads_the_scene_again() {
   assert_eq!(changes[0].root, SessionRootChange::Derived);
   assert_eq!(
     edited
-      .problems
+      .findings
       .iter()
-      .map(|problem| problem.tool.as_str())
+      .map(|finding| finding.tool.as_str())
       .collect::<Vec<_>>(),
     ["scene_object"],
     "the part edited into one that does not read is a problem now"

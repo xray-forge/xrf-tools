@@ -5,7 +5,7 @@ import { Binding, Container } from "@wirestate/core";
 import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { listMockInvokeCalls, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import {
-  ESceneProblemKind,
+  ESceneFindingKind,
   ESceneToolKind,
   SceneObjectsDescription,
   SceneSpawnField,
@@ -49,7 +49,7 @@ function mockGroupedObjects(): SceneObjectsDescription {
   const [sceneObjects, spawns] = mockSceneObjectsDescription().tools;
 
   return {
-    problems: [],
+    findings: [],
     tools: [
       mockSceneObjectTool(ESceneToolKind.SCENE_OBJECT, [
         ...(sceneObjects?.objects ?? []),
@@ -68,10 +68,10 @@ async function renderPanels(
     [ELevelsCommand.OPEN_SCENE]: () =>
       mockSessionSnapshot(
         mockSelectedSceneDescription({
-          problems: [
+          findings: [
             {
               file: "spawn.part",
-              kind: ESceneProblemKind.WRONG_VERSION,
+              kind: ESceneFindingKind.WRONG_VERSION,
               message: "Part holds tool version 1",
               tool: ESceneToolKind.SPAWN,
             },
@@ -252,7 +252,7 @@ describe("LevelEditorOutlinerPanel", () => {
       value: "1",
     }));
     const view: RenderResult = await renderPanels({
-      problems: [],
+      findings: [],
       tools: [mockSceneObjectTool(ESceneToolKind.SPAWN, [mockSceneSpawn(0, "trader", "trader", data)])],
     });
 

@@ -10,7 +10,7 @@ interface ILevelEditorOutlinerToolLabelProps {
   /** What the tool holds, said beside its label; none before it is read. */
   caption: Nullable<string>;
   /** How many of the scene's problems are the tool's. */
-  problems: number;
+  findings: number;
 }
 
 /**
@@ -19,16 +19,16 @@ interface ILevelEditorOutlinerToolLabelProps {
 export function LevelEditorOutlinerToolLabel({
   label,
   caption,
-  problems,
+  findings,
 }: ILevelEditorOutlinerToolLabelProps): ReactElement {
   const warning: string =
-    problems === 1 ? "1 problem, listed in Problems" : `${formatCount(problems)} problems, listed in Problems`;
+    findings === 1 ? "1 problem, listed in Problems" : `${formatCount(findings)} problems, listed in Problems`;
 
   return (
     <span className={"flex min-w-0 items-center gap-1"}>
       <TreeRowLabel label={label} caption={caption} captionTitle={caption ?? undefined} />
 
-      {problems ? (
+      {findings ? (
         <Tooltip title={warning}>
           <WarningAmberIcon aria-label={warning} className={"shrink-0 text-warning"} fontSize={"inherit"} />
         </Tooltip>

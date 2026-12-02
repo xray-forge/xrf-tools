@@ -6,7 +6,7 @@ use xrf_renderer::{
   RenderStreamingProgress, RenderViewBurst, RenderViewportId, RenderWorkers,
 };
 
-use crate::contract::level::world_level_problems::WorldLevelProblems;
+use crate::contract::level::world_level_findings::WorldLevelFindings;
 use crate::contract::level::world_model_pose::WorldModelPose;
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::contract::sound::report::world_sound_report::WorldSoundReport;
@@ -269,7 +269,7 @@ impl WorldLevel {
     self.streaming.measure_surfaces()
   }
 
-  pub(crate) fn describe_problems(&self) -> WorldLevelProblems {
-    self.streaming.describe_problems()
+  pub(crate) fn describe_findings(&self) -> WorldLevelFindings {
+    self.streaming.describe_findings()
   }
 }

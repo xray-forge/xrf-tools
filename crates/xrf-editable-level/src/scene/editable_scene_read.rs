@@ -12,7 +12,7 @@ pub struct EditableSceneRead {
 
 impl EditableSceneRead {
   /// The files a tool's walk stopped at.
-  pub fn get_problems(&self) -> impl Iterator<Item = &EditableScenePartFile> {
-    self.files.iter().filter(|file| file.problem.is_some())
+  pub fn get_findings(&self) -> impl Iterator<Item = &EditableScenePartFile> {
+    self.files.iter().filter(|file| file.finding.is_some())
   }
 }

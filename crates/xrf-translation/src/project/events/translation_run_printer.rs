@@ -87,8 +87,8 @@ impl TranslationRunPrinter {
       TranslationEvent::KeyMissing { key, language, subject } => {
         xrf_output::error!(output, "Translation key missing: {key} {language} in {subject}");
       }
-      TranslationEvent::ProblemFound { subject, problem } => {
-        xrf_output::error!(output, "{subject}: {}", problem.message);
+      TranslationEvent::FindingFound { subject, finding } => {
+        xrf_output::error!(output, "{subject}: {}", finding.message);
       }
     }
   }

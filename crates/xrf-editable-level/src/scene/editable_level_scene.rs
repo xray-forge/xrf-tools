@@ -40,11 +40,11 @@ impl EditableLevelScene {
     };
     let read: EditableSceneRead = Self::read_from_source(EditableLevelFile::read_from_path(level_path)?, &directory)?;
 
-    if let Some(file) = read.get_problems().next() {
+    if let Some(file) = read.get_findings().next() {
       return Err(XrfError::new_parsing_error(format!(
         "Level part {} does not read: {}",
         format_path(&directory.directory.join(&file.name)),
-        file.problem.as_deref().unwrap_or_default()
+        file.finding.as_deref().unwrap_or_default()
       )));
     }
 
@@ -98,12 +98,12 @@ impl EditableLevelScene {
           name: file_name,
           size: 0,
           guid: None,
-          problem: None,
+          finding: None,
         };
         let (part, found) = match Self::read_part(source, &mut file, class_id) {
           Ok(read) => read,
           Err(error) => {
-            file.problem = Some(error.to_string());
+            file.finding = Some(error.to_string());
             files.push(file);
             break;
           }

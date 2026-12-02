@@ -10,7 +10,7 @@ import {
 import { ELevelCompilerField } from "@/core/level/lib/compiler/level-compiler-field";
 
 import {
-  getCompileProblem,
+  getCompileFinding,
   getOfferedSteps,
   ICompileChoice,
   toCompileRequest,
@@ -34,7 +34,7 @@ function choice(steps: Array<LevelCompileStep>, patch: Partial<ICompileChoice> =
 describe("toCompileRequest", () => {
   it("builds alone where no step is chosen, whatever else is named", () => {
     expect(toCompileRequest(choice([]))).toBeNull();
-    expect(getCompileProblem(choice([], { gamedata: null }))).toBeNull();
+    expect(getCompileFinding(choice([], { gamedata: null }))).toBeNull();
   });
 
   it("asks for the steps in the order the compile runs them", () => {
@@ -62,24 +62,24 @@ describe("toCompileRequest", () => {
   });
 
   it("names what a chosen step lacks before it can run", () => {
-    expect(getCompileProblem(choice([ELevelCompileStep.LIGHT]))).toEqual({
+    expect(getCompileFinding(choice([ELevelCompileStep.LIGHT]))).toEqual({
       field: null,
       message: expect.stringContaining("geometry"),
     });
     expect(toCompileRequest(choice([ELevelCompileStep.LIGHT, ELevelCompileStep.DETAILS]))).toBeNull();
-    expect(getCompileProblem(choice([ELevelCompileStep.DETAILS], { gamedata: null }))?.field).toBe(
+    expect(getCompileFinding(choice([ELevelCompileStep.DETAILS], { gamedata: null }))?.field).toBe(
       ELevelCompilerField.GAMEDATA
     );
     expect(toCompileRequest(choice([ELevelCompileStep.DETAILS], { gamedata: null }))).toBeNull();
-    expect(getCompileProblem(choice([ELevelCompileStep.AI], { gameMaterials: null }))?.field).toBe(
+    expect(getCompileFinding(choice([ELevelCompileStep.AI], { gameMaterials: null }))?.field).toBe(
       ELevelCompilerField.GAME_MATERIALS
     );
     expect(toCompileRequest(choice([ELevelCompileStep.AI], { gameMaterials: null }))).toBeNull();
-    expect(getCompileProblem(choice([], { gameMaterials: null }))).toBeNull();
+    expect(getCompileFinding(choice([], { gameMaterials: null }))).toBeNull();
   });
 
   it("names no textures root where none is chosen, leaving the game data's to the backend", () => {
-    expect(getCompileProblem(choice([ELevelCompileStep.DETAILS], { textures: null }))).toBeNull();
+    expect(getCompileFinding(choice([ELevelCompileStep.DETAILS], { textures: null }))).toBeNull();
     expect(toCompileRequest(choice([ELevelCompileStep.DETAILS], { textures: null }))?.textures).toEqual([]);
   });
 });

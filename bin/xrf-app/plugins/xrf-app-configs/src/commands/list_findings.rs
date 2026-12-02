@@ -26,7 +26,7 @@ pub(crate) async fn configs_list_findings(
 
   projects
     .read_on_pool(&execution, session_id, "Configs findings", move |opened| {
-      opened.find_problems(&entry)
+      opened.find_findings(&entry)
     })
     .await
 }

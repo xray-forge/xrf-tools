@@ -8,12 +8,12 @@ import { RENDER_BACKEND_AUTO, TRenderBackendChoice } from "@/core/render/lib/set
 import { RenderBackendFormRow } from "./RenderBackendFormRow";
 
 const VULKAN_ONLY: ReadonlyArray<RenderBackendAvailability> = [
-  { backend: ERenderBackend.D3D12, gpus: [], isForced: false, problem: "No D3D12 adapter" },
+  { backend: ERenderBackend.D3D12, gpus: [], isForced: false, reason: "No D3D12 adapter" },
   {
     backend: ERenderBackend.VULKAN,
     gpus: [{ gpu: { vendor: 1, device: 1 }, name: "Test GPU", driver: "1.0" }],
     isForced: false,
-    problem: null,
+    reason: null,
   },
 ];
 

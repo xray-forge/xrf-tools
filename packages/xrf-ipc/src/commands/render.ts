@@ -25,7 +25,7 @@ import {
   WorldCamera,
   WorldCameraCommand,
   WorldInputEvent,
-  WorldLevelProblems,
+  WorldLevelFindings,
   WorldModelPose,
   WorldSurfaceGeometry,
   WorldToggles,
@@ -41,7 +41,7 @@ export enum ERenderCommand {
   DESCRIBE_FRAME = "plugin:render|describe_frame",
   DESCRIBE_LIBRARIES = "plugin:render|describe_libraries",
   DESCRIBE_LOAD = "plugin:render|describe_load",
-  DESCRIBE_PROBLEMS = "plugin:render|describe_problems",
+  DESCRIBE_FINDINGS = "plugin:render|describe_findings",
   DESCRIBE_TEXTURE_LOADS = "plugin:render|describe_texture_loads",
   DETACH_VIEWPORT = "plugin:render|detach_viewport",
   HOLD = "plugin:render|hold",
@@ -97,8 +97,8 @@ export const renderCommands = {
   describeLoad: (viewport: RenderViewportId) =>
     __TAURI_INVOKE<RenderLoadReport | null>(ERenderCommand.DESCRIBE_LOAD, { viewport }),
   /** Say what a viewport's level could not draw: drawables the packer left out, sectors and spawned models unread. */
-  describeProblems: (viewport: RenderViewportId) =>
-    __TAURI_INVOKE<WorldLevelProblems>(ERenderCommand.DESCRIBE_PROBLEMS, { viewport }),
+  describeFindings: (viewport: RenderViewportId) =>
+    __TAURI_INVOKE<WorldLevelFindings>(ERenderCommand.DESCRIBE_FINDINGS, { viewport }),
   /** Say what became of every texture a viewport's level samples. */
   describeTextureLoads: (viewport: RenderViewportId) =>
     __TAURI_INVOKE<Array<RenderTextureReport>>(ERenderCommand.DESCRIBE_TEXTURE_LOADS, { viewport }),
@@ -207,7 +207,7 @@ export interface IRenderCommandSignatures {
   [ERenderCommand.DESCRIBE_FRAME]: IIpcCommandSignature<typeof renderCommands.describeFrame, ["viewport"]>;
   [ERenderCommand.DESCRIBE_LIBRARIES]: IIpcCommandSignature<typeof renderCommands.describeLibraries, []>;
   [ERenderCommand.DESCRIBE_LOAD]: IIpcCommandSignature<typeof renderCommands.describeLoad, ["viewport"]>;
-  [ERenderCommand.DESCRIBE_PROBLEMS]: IIpcCommandSignature<typeof renderCommands.describeProblems, ["viewport"]>;
+  [ERenderCommand.DESCRIBE_FINDINGS]: IIpcCommandSignature<typeof renderCommands.describeFindings, ["viewport"]>;
   [ERenderCommand.DESCRIBE_TEXTURE_LOADS]: IIpcCommandSignature<
     typeof renderCommands.describeTextureLoads,
     ["viewport"]

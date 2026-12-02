@@ -4,11 +4,11 @@ import {
   ESceneSpawnKind,
   SceneBinaryToolDescription,
   SceneBinaryToolsDescription,
+  SceneFinding,
   SceneObjectDescription,
   SceneObjectId,
   SceneObjectsDescription,
   SceneObjectToolDescription,
-  SceneProblem,
   SceneToolDescription,
   SceneToolKind,
 } from "@xrf/ipc/types/xrf-app-levels";
@@ -34,7 +34,7 @@ export type TLevelEditorOutlinerRow =
       /** Its object count or binary tool counts, beside the label; null before it is read. */
       caption: Nullable<string>;
       /** How many of the scene's problems are the tool's. */
-      problems: number;
+      findings: number;
     }
   | { kind: ELevelEditorOutlinerRow.OBJECT; object: SceneObjectDescription };
 
@@ -47,7 +47,7 @@ export interface ILevelEditorOutlinerSources {
   /** The binary tools' counts, once read. */
   binaryTools: Nullable<SceneBinaryToolsDescription>;
   /** Every problem found in the scene, each naming its tool. */
-  problems: ReadonlyArray<SceneProblem>;
+  findings: ReadonlyArray<SceneFinding>;
 }
 
 /** What the Outliner lists of the scene's objects. */
@@ -90,10 +90,10 @@ export function toLevelEditorOutlinerTree(
   const binaryTools: ReadonlyMap<string, SceneBinaryToolDescription> = new Map(
     (sources.binaryTools?.tools ?? []).map((it: SceneBinaryToolDescription) => [it.tool, it])
   );
-  const problems: Map<string, number> = new Map();
+  const findings: Map<string, number> = new Map();
 
-  for (const problem of sources.problems) {
-    problems.set(problem.tool, (problems.get(problem.tool) ?? 0) + 1);
+  for (const finding of sources.findings) {
+    findings.set(finding.tool, (findings.get(finding.tool) ?? 0) + 1);
   }
 
   // Keyed by name, which every source shares.
@@ -107,7 +107,7 @@ export function toLevelEditorOutlinerTree(
     }
   }
 
-  for (const tool of problems.keys()) {
+  for (const tool of findings.keys()) {
     if (!tools.has(tool)) {
       tools.set(tool, null);
     }
@@ -133,7 +133,7 @@ export function toLevelEditorOutlinerTree(
           payload: {
             caption: objects ? formatCount(kept.length) : binary ? describeSceneBinaryTool(binary) : null,
             kind: ELevelEditorOutlinerRow.TOOL,
-            problems: problems.get(tool) ?? 0,
+            findings: findings.get(tool) ?? 0,
             tool,
           },
         },

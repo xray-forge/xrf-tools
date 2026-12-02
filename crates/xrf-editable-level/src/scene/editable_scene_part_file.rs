@@ -13,5 +13,5 @@ pub struct EditableScenePartFile {
   /// The scene GUID it carries, where it read as a part.
   pub guid: Option<EditableLevelGuid>,
   /// Why the walk stopped at it, where it did; the tool keeps the parts before it.
-  pub problem: Option<String>,
+  pub finding: Option<String>,
 }

@@ -13,7 +13,7 @@ pub struct RenderBackendAvailability {
   /// if it cannot draw.
   pub gpus: Vec<RenderGpuDescription>,
   /// Why it cannot draw; none if it can.
-  pub problem: Option<String>,
+  pub reason: Option<String>,
   /// Whether `XRF_RENDER_BACKEND` names it, so the renderer starts on it instead of the settings' choice.
   pub is_forced: bool,
 }

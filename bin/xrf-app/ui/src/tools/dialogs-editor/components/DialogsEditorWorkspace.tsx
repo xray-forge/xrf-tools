@@ -21,7 +21,7 @@ import { DialogsService } from "@/tools/dialogs-editor/services/dialogs";
 import { DialogGraphView } from "./editor/DialogGraphView";
 import { DialogInspectorPanel } from "./editor/DialogInspectorPanel";
 import { DialogsEditorActions } from "./editor/DialogsEditorActions";
-import { DialogsProblemsPanel } from "./editor/DialogsProblemsPanel";
+import { DialogsFindingsPanel } from "./editor/DialogsFindingsPanel";
 import { DialogsTreeMenu } from "./editor/DialogsTreeMenu";
 
 export function DialogsEditorWorkspace(): ReactElement {
@@ -69,7 +69,7 @@ export function DialogsEditorWorkspace(): ReactElement {
         // Opened when there is something to read, as in the translations editor.
         isOpenByDefault: findings.length > 0,
         label: "Problems",
-        render: () => <DialogsProblemsPanel findings={findings} />,
+        render: () => <DialogsFindingsPanel findings={findings} />,
         side: "right",
       },
     ],

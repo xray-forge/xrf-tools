@@ -76,7 +76,7 @@ describe("NativeViewport", () => {
     viewport.dispose();
 
     await expect(viewport.measureSurfaces()).resolves.toEqual([]);
-    await expect(viewport.describeProblems()).resolves.toEqual({ models: [], sectors: [], skipped: [] });
+    await expect(viewport.describeFindings()).resolves.toEqual({ models: [], sectors: [], skipped: [] });
     await expect(viewport.locateSpawnObject(3)).resolves.toBeNull();
   });
 

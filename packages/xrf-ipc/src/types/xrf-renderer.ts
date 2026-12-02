@@ -834,7 +834,7 @@ export type RenderBackendAvailability = {
    */
   gpus: Array<RenderGpuDescription>;
   /** Why it cannot draw; none if it can. */
-  problem: string | null;
+  reason: string | null;
   /** Whether `XRF_RENDER_BACKEND` names it, so the renderer starts on it instead of the settings' choice. */
   isForced: boolean;
 };

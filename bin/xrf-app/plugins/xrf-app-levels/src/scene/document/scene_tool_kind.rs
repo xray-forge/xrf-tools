@@ -7,7 +7,7 @@ use xrf_editable_level::{
   EditableWayObject,
 };
 
-use crate::scene::{SceneProblem, SceneProblemKind, SceneToolFormat};
+use crate::scene::{SceneFinding, SceneFindingKind, SceneToolFormat};
 
 /// A Level Editor tool, by the name its part files carry, and what the editor requires of its part before loading it.
 ///
@@ -144,11 +144,11 @@ impl SceneToolKind {
 
   /// Why the editor would not load `part`, the tool's file `file`, as this tool's part: saved as another tool's class,
   /// of another tool version, or holding an object of another class. Object contents are not read here.
-  pub(crate) fn check(self, file: &str, part: &EditableLevelPart) -> Option<SceneProblem> {
+  pub(crate) fn check(self, file: &str, part: &EditableLevelPart) -> Option<SceneFinding> {
     match (part, self.get_binary_class()) {
       (EditableLevelPart::Binary(part), Some(class_id)) if part.class_id == class_id => None,
       (EditableLevelPart::Binary(part), _) => Some(self.report(
-        SceneProblemKind::ForeignClass,
+        SceneFindingKind::ForeignClass,
         file,
         format!(
           "Part is saved as chunks of class {}, which tool '{}' does not save",
@@ -157,7 +157,7 @@ impl SceneToolKind {
         ),
       )),
       (EditableLevelPart::Text(_), Some(class_id)) => Some(self.report(
-        SceneProblemKind::ForeignClass,
+        SceneFindingKind::ForeignClass,
         file,
         format!(
           "Part is saved as text, where tool '{}' saves chunks of class {class_id}",
@@ -169,7 +169,7 @@ impl SceneToolKind {
   }
 
   /// Checks an object tool's text part against the tool's object type.
-  fn check_text(self, file: &str, part: &EditableTextPart) -> Option<SceneProblem> {
+  fn check_text(self, file: &str, part: &EditableTextPart) -> Option<SceneFinding> {
     match self {
       Self::SceneObject => self.check_objects::<EditableSceneObject>(file, part),
       Self::Sector => self.check_objects::<EditableSectorObject>(file, part),
@@ -191,15 +191,15 @@ impl SceneToolKind {
 
   /// Checks an object tool's part as its `LoadLTX` does before reading an object: `[main]`'s version, then each
   /// object's class.
-  fn check_objects<T: EditableToolObject>(self, file: &str, part: &EditableTextPart) -> Option<SceneProblem> {
+  fn check_objects<T: EditableToolObject>(self, file: &str, part: &EditableTextPart) -> Option<SceneFinding> {
     match part.get_header(T::TOOL_VERSION_KEY) {
       Err(error) => Some(self.report(
-        SceneProblemKind::Unreadable,
+        SceneFindingKind::Unreadable,
         file,
         format!("Part's [main] does not read: {error}"),
       )),
       Ok(Some(header)) if header.version != T::TOOL_VERSION => Some(self.report(
-        SceneProblemKind::WrongVersion,
+        SceneFindingKind::WrongVersion,
         file,
         format!(
           "Part holds tool version {}, where tool '{}' reads version {}",
@@ -213,12 +213,12 @@ impl SceneToolKind {
   }
 
   /// The problem of the part's first object not of `class_id`, or of objects that do not read.
-  fn check_classes(self, file: &str, part: &EditableTextPart, class_id: i32) -> Option<SceneProblem> {
+  fn check_classes(self, file: &str, part: &EditableTextPart, class_id: i32) -> Option<SceneFinding> {
     let objects: Vec<EditablePartObject<'_>> = match part.get_objects() {
       Ok(objects) => objects,
       Err(error) => {
         return Some(self.report(
-          SceneProblemKind::Unreadable,
+          SceneFindingKind::Unreadable,
           file,
           format!("Part's objects do not read: {error}"),
         ));
@@ -228,7 +228,7 @@ impl SceneToolKind {
     objects.iter().find_map(|object| match object.get_class_id() {
       Ok(class) if class == class_id => None,
       Ok(class) => Some(self.report(
-        SceneProblemKind::ForeignClass,
+        SceneFindingKind::ForeignClass,
         file,
         format!(
           "Object [{}] is of class {class}, not tool '{}''s {class_id}",
@@ -237,7 +237,7 @@ impl SceneToolKind {
         ),
       )),
       Err(error) => Some(self.report(
-        SceneProblemKind::Unreadable,
+        SceneFindingKind::Unreadable,
         file,
         format!("Object [{}] names no class: {error}", object.section.name),
       )),
@@ -255,8 +255,8 @@ impl SceneToolKind {
   }
 
   /// A problem of this tool's file `file`.
-  fn report(self, kind: SceneProblemKind, file: &str, message: String) -> SceneProblem {
-    SceneProblem {
+  fn report(self, kind: SceneFindingKind, file: &str, message: String) -> SceneFinding {
+    SceneFinding {
       kind,
       tool: self.get_name().to_owned(),
       file: Some(file.to_owned()),

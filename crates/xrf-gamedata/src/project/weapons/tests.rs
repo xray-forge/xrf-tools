@@ -49,7 +49,7 @@ fn messages(result: &GamedataWeaponVerificationResult) -> Vec<&str> {
 }
 
 #[test]
-fn reports_each_problem_of_a_section_as_its_own_finding() {
+fn reports_each_finding_of_a_section_as_its_own_finding() {
   let result: GamedataWeaponVerificationResult = verify(
     "bare",
     &format!("{WEAPON}visual = weapons\\missing\nhud = wpn_test_hud\nsnd_shoot = weapons\\shot\n"),

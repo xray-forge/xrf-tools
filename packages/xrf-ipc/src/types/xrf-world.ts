@@ -172,7 +172,7 @@ export type WorldInputModifiers = {
  * What a viewport's level could not draw the way the level asked: drawables left out of the sectors resident, sectors
  * that could not be read, and spawned models that could not be.
  */
-export type WorldLevelProblems = {
+export type WorldLevelFindings = {
   skipped: Array<WorldSectorSkip>;
   sectors: Array<RenderLoadFailure>;
   models: Array<RenderLoadFailure>;

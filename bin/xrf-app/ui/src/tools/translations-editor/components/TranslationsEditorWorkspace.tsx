@@ -17,7 +17,7 @@ import { TToolSaver, useToolLifecycle } from "@/core/shell/lifecycle";
 import { TranslationsService } from "@/tools/translations-editor/services/translations.service";
 
 import { TranslationsEditorActions } from "./editor/TranslationsEditorActions";
-import { TranslationsProblemsPanel } from "./editor/TranslationsProblemsPanel";
+import { TranslationsFindingsPanel } from "./editor/TranslationsFindingsPanel";
 import { TranslationsTableView } from "./editor/TranslationsTableView";
 
 export function TranslationsEditorWorkspace(): ReactElement {
@@ -48,7 +48,7 @@ export function TranslationsEditorWorkspace(): ReactElement {
         // useful if what it reports is in front of you.
         isOpenByDefault: findings.length > 0,
         label: "Problems",
-        render: () => <TranslationsProblemsPanel findings={findings} />,
+        render: () => <TranslationsFindingsPanel findings={findings} />,
         side: "right",
       },
     ],

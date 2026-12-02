@@ -11,7 +11,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::{XrayAsset, XrayInputRecord, XrayRoots, XraySearch};
 
 use crate::scene::{
-  SceneGameData, ScenePartFileDescription, SceneProblem, SceneProblemKind, SceneSource, SceneToolDescription,
+  SceneFinding, SceneFindingKind, SceneGameData, ScenePartFileDescription, SceneSource, SceneToolDescription,
   SceneToolFormat, SceneToolKind, SelectedScene,
 };
 
@@ -33,7 +33,7 @@ struct ScenePartFiles<'a> {
 struct SceneToolRead {
   tool: EditableSceneTool,
   description: SceneToolDescription,
-  problems: Vec<SceneProblem>,
+  findings: Vec<SceneFinding>,
 }
 
 impl OpenedScene {
@@ -81,7 +81,7 @@ impl OpenedScene {
       tools: Vec::new(),
     };
     let mut tools: Vec<SceneToolDescription> = Vec::new();
-    let mut problems: Vec<SceneProblem> = Vec::new();
+    let mut findings: Vec<SceneFinding> = Vec::new();
 
     for tool_name in Self::list_tool_names(&read_files) {
       let tool: Option<EditableSceneTool> = read_scene
@@ -96,7 +96,7 @@ impl OpenedScene {
       }
 
       tools.push(read.description);
-      problems.append(&mut read.problems);
+      findings.append(&mut read.findings);
     }
 
     Ok(SessionDerived::new(
@@ -109,7 +109,7 @@ impl OpenedScene {
         guid,
         scene,
         tools,
-        problems,
+        findings,
       },
       inputs,
     ))
@@ -201,7 +201,7 @@ impl SceneToolRead {
       size: 0,
       files: Vec::new(),
     };
-    let mut problems: Vec<SceneProblem> = Vec::new();
+    let mut findings: Vec<SceneFinding> = Vec::new();
 
     for file in files.iter().filter(|file| file.tool == tool.name) {
       description.size += file.size;
@@ -211,31 +211,31 @@ impl SceneToolRead {
         guid: file.guid.as_ref().map(SelectedScene::format_guid),
       });
 
-      if let Some(problem) = &file.problem {
-        problems.push(SceneProblem {
-          kind: SceneProblemKind::Unreadable,
+      if let Some(finding) = &file.finding {
+        findings.push(SceneFinding {
+          kind: SceneFindingKind::Unreadable,
           tool: tool.name.clone(),
           file: Some(file.name.clone()),
-          message: format!("Part does not read: {problem}"),
+          message: format!("Part does not read: {finding}"),
         });
       }
     }
 
     if let Some(tool_kind) = tool_kind
-      && let Some((index, problem)) = tool
+      && let Some((index, finding)) = tool
         .parts
         .iter()
         .enumerate()
         .find_map(|(index, part)| Some((index, tool_kind.check(&tool.get_file_name(index), part)?)))
     {
-      problems.push(problem);
+      findings.push(finding);
       tool.parts.truncate(index);
     }
 
     Self {
       tool,
       description,
-      problems,
+      findings,
     }
   }
 }

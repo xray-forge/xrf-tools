@@ -129,7 +129,7 @@ impl GenericCommand for VerifyCommand {
       xrf_utils::format_duration(result.duration),
       result.checked_translations_count,
       result.missing_translations_count,
-      result.problems.len()
+      result.engine_findings.len()
     );
 
     ReportVerdict::print_findings(&output, &report);

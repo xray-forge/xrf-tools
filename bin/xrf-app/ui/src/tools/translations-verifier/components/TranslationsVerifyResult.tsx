@@ -15,7 +15,7 @@ type TLanguageRow = TranslationVerifyLanguageSummary & { id: string; complete: n
 /**
  * One problem as a row, keyed by where it came in the run: two problems can say the same thing about the same file.
  */
-type TProblemRow = TranslationFinding & { index: number };
+type TFindingRow = TranslationFinding & { index: number };
 
 /**
  * The run's verdict in one line, what the game would refuse or mangle before what it would show as an id.
@@ -25,8 +25,8 @@ type TProblemRow = TranslationFinding & { index: number };
  * @returns The headline.
  */
 function describeHeadline(result: TranslationVerifyResult, incomplete: number): string {
-  if (result.problems.length) {
-    return `${formatCount(result.problems.length)} problem(s) the game would refuse or show wrong`;
+  if (result.engineFindings.length) {
+    return `${formatCount(result.engineFindings.length)} problem(s) the game would refuse or show wrong`;
   }
 
   return result.missingTranslationsCount
@@ -55,7 +55,7 @@ export function TranslationsVerifyResult({
     []
   );
 
-  const problemColumns: Array<GridColDef> = useMemo(
+  const findingColumns: Array<GridColDef> = useMemo(
     () => [
       identifierColumn("rule", "Rule", 220),
       { field: "message", headerName: "Problem", flex: 1, minWidth: 260 },
@@ -76,9 +76,9 @@ export function TranslationsVerifyResult({
     [result.languages]
   );
 
-  const problems: Array<TProblemRow> = useMemo(
-    () => result.problems.map((problem: TranslationFinding, index: number) => ({ ...problem, index })),
-    [result.problems]
+  const findings: Array<TFindingRow> = useMemo(
+    () => result.engineFindings.map((finding: TranslationFinding, index: number) => ({ ...finding, index })),
+    [result.engineFindings]
   );
 
   // Which languages are incomplete, rather than which of 149,979 ids: the counts are what a row of the
@@ -101,8 +101,8 @@ export function TranslationsVerifyResult({
       },
       {
         label: "game problems",
-        value: result.problems.length,
-        tone: result.problems.length ? "error" : "success",
+        value: result.engineFindings.length,
+        tone: result.engineFindings.length ? "error" : "success",
       },
       { label: "files", value: new Set(result.languages.map((summary) => summary.file)).size },
       { label: "languages", value: new Set(result.languages.map((summary) => summary.language)).size },
@@ -121,13 +121,13 @@ export function TranslationsVerifyResult({
       id={id}
       className={className}
       headline={describeHeadline(result, incompleteLanguages.length)}
-      tone={result.problems.length || result.missingTranslationsCount ? "error" : "success"}
+      tone={result.engineFindings.length || result.missingTranslationsCount ? "error" : "success"}
       stats={stats}
     >
-      {problems.length ? (
-        <CommandResultFindings<TProblemRow>
-          rows={problems}
-          columns={problemColumns}
+      {findings.length ? (
+        <CommandResultFindings<TFindingRow>
+          rows={findings}
+          columns={findingColumns}
           getRowId={(row) => row.index}
           getSearchText={(row) => `${row.rule} ${row.message} ${row.subject ?? ""}`}
           emptyLabel={"Nothing the game would refuse or mangle."}

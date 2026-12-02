@@ -26,7 +26,7 @@ export const DLSS_ATTRIBUTION: string =
  */
 function describeAvailability(backend: RenderBackendAvailability): string {
   if (backend.gpus.length === 0) {
-    return `Not available: ${backend.problem ?? "no adapter"}`;
+    return `Not available: ${backend.reason ?? "no adapter"}`;
   }
 
   return backend.gpus.map((it: RenderGpuDescription) => describeRenderGpu(it)).join("; ");

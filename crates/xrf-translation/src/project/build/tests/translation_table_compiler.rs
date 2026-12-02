@@ -143,7 +143,7 @@ fn a_multi_line_entry_joins_on_the_engine_line_break() {
 }
 
 #[test]
-fn inspecting_reports_every_problem_rather_than_the_first() {
+fn inspecting_reports_every_finding_rather_than_the_first() {
   let mut translations: TranslationJson = source("st_accent", "eng", "José");
 
   translations.extend(source("st_long", "eng", &"a".repeat(TranslationLineLimit::MAX_BYTES)));

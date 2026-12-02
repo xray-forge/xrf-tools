@@ -22,7 +22,7 @@ import {
   WorldCameraCommand,
   WorldCameraPose,
   WorldInputEvent,
-  WorldLevelProblems,
+  WorldLevelFindings,
   WorldModelPose,
   WorldSurfaceGeometry,
   WorldToggles,
@@ -227,8 +227,8 @@ export class NativeViewport {
    * @returns What the viewport's level could not draw the way it asked; nothing for a viewport not attached; rejects
    *   for a description that failed.
    */
-  public describeProblems(): Promise<WorldLevelProblems> {
-    return this.ask("describeProblems", (id: RenderViewportId) => renderCommands.describeProblems(id), {
+  public describeFindings(): Promise<WorldLevelFindings> {
+    return this.ask("describeFindings", (id: RenderViewportId) => renderCommands.describeFindings(id), {
       models: [],
       sectors: [],
       skipped: [],

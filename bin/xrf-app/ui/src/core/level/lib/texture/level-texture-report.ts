@@ -9,7 +9,7 @@ import {
 import { ELevelSurfaceDressing, ILevelSurfaceDressing } from "@/core/level/lib/surface/level-surface-dressing";
 
 /** One reference the textures have something to say about, for a viewer reporting what a level is missing. */
-export interface ILevelTextureProblem {
+export interface ILevelTextureFinding {
   reference: string;
   reason: string;
   /** What of the level samples it: its surfaces, or its grass alone. */
@@ -25,7 +25,7 @@ export interface ILevelTextureReport {
   /** References held unread on purpose until a mode that reads them draws, which are neither uploaded nor problems. */
   deferred: number;
   /** Every reference that could not be answered for properly, in the order they were read. */
-  problems: ReadonlyArray<ILevelTextureProblem>;
+  findings: ReadonlyArray<ILevelTextureFinding>;
   /** What became of each reference that has been asked for, keyed by it. */
   dressing: ReadonlyMap<string, ILevelSurfaceDressing>;
 }
@@ -34,7 +34,7 @@ export interface ILevelTextureReport {
 export const EMPTY_LEVEL_TEXTURE_REPORT: ILevelTextureReport = {
   deferred: 0,
   dressing: new Map(),
-  problems: [],
+  findings: [],
   uploaded: 0,
 };
 
@@ -66,13 +66,13 @@ export function toLevelTextureReport(described: Array<RenderTextureReport>): ILe
   const groups: Map<string, RenderTextureGroup> = new Map(
     described.map(({ group, reference }: RenderTextureReport) => [reference, group])
   );
-  const problems: Array<ILevelTextureProblem> = [];
+  const findings: Array<ILevelTextureFinding> = [];
   let uploaded: number = 0;
   let deferred: number = 0;
 
   dressing.forEach(({ reason, reference, state }: ILevelSurfaceDressing) => {
     if (reason) {
-      problems.push({ group: groups.get(reference) ?? ERenderTextureGroup.SURFACES, reason, reference });
+      findings.push({ group: groups.get(reference) ?? ERenderTextureGroup.SURFACES, reason, reference });
     }
 
     // A stand-in is uploaded as much as a file is; a load on its way is neither yet, and a deferred one neither at all.
@@ -83,7 +83,7 @@ export function toLevelTextureReport(described: Array<RenderTextureReport>): ILe
     }
   });
 
-  return { deferred, dressing, problems, uploaded };
+  return { deferred, dressing, findings, uploaded };
 }
 
 function toLevelSurfaceDressing(reference: string, state: RenderTextureState): ILevelSurfaceDressing {

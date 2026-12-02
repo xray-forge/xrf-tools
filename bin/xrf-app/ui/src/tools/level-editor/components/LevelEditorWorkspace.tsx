@@ -13,9 +13,9 @@ import { LevelCameraAction } from "@/core/level/components/preview/toolbar/view/
 import { EditorToolbar } from "@/core/shell/chrome/EditorToolbar";
 import { useShellPanels } from "@/core/shell/contributions";
 import { IShellPanel } from "@/core/shell/panels/shell-panel";
+import { LevelEditorFindingsPanel } from "@/tools/level-editor/components/panels/LevelEditorFindingsPanel";
 import { LevelEditorInspectorPanel } from "@/tools/level-editor/components/panels/LevelEditorInspectorPanel";
 import { LevelEditorOutlinerPanel } from "@/tools/level-editor/components/panels/LevelEditorOutlinerPanel";
-import { LevelEditorProblemsPanel } from "@/tools/level-editor/components/panels/LevelEditorProblemsPanel";
 import { LevelEditorScenePanel } from "@/tools/level-editor/components/panels/LevelEditorScenePanel";
 import { LevelEditorBuildAction } from "@/tools/level-editor/components/toolbar/LevelEditorBuildAction";
 import { LevelEditorShowAction } from "@/tools/level-editor/components/toolbar/LevelEditorShowAction";
@@ -89,7 +89,7 @@ export function LevelEditorWorkspace({
         icon: <WarningIcon />,
         id: ELevelEditorPanelId.PROBLEMS,
         label: "Problems",
-        render: () => <LevelEditorProblemsPanel />,
+        render: () => <LevelEditorFindingsPanel />,
       },
     ],
     []

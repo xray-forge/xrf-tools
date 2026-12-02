@@ -32,7 +32,7 @@ const SHOWN: ILevelEditorHelperOptions = DEFAULT_LEVEL_EDITOR_HELPER_OPTIONS;
 
 // A scene decompiled before its geometry: spawn points alone.
 const SPAWNS_ALONE: SceneObjectsDescription = {
-  problems: [],
+  findings: [],
   tools: [mockSceneObjectTool(ESceneToolKind.SPAWN, [mockSceneSpawn(0, "actor", "actor")])],
 };
 
@@ -68,7 +68,7 @@ describe("toLevelEditorSceneBlank", () => {
   });
 
   it("tells a scene holding no objects at all", () => {
-    expect(toLevelEditorSceneBlank({ problems: [], tools: [] }, UNDRAWN, MOCK_NO_SCENE_HELPERS, SHOWN)).toBe(
+    expect(toLevelEditorSceneBlank({ findings: [], tools: [] }, UNDRAWN, MOCK_NO_SCENE_HELPERS, SHOWN)).toBe(
       ELevelEditorSceneBlank.EMPTY
     );
   });
@@ -87,7 +87,7 @@ describe("toLevelEditorSceneBlank", () => {
 
     expect(
       toLevelEditorSceneBlank(
-        { problems: [], tools: [mockSceneObjectTool(ESceneToolKind.SECTOR, [sector])] },
+        { findings: [], tools: [mockSceneObjectTool(ESceneToolKind.SECTOR, [sector])] },
         UNDRAWN,
         MOCK_NO_SCENE_HELPERS,
         SHOWN

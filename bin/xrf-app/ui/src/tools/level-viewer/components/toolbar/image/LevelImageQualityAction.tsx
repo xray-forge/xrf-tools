@@ -93,10 +93,10 @@ export function LevelImageQualityAction({
 
   // The settings' mode is the view's to narrow to none alone: it cannot smooth what the settings do not.
   const isAvailable: boolean = settings.antialiasing !== ERenderAntialiasing.NONE;
-  const dlssProblem: Nullable<string> = describeDlssUnavailability(dlss);
+  const dlssFinding: Nullable<string> = describeDlssUnavailability(dlss);
   const mode: RenderAntialiasing = toDrawnAntialiasing(drawn.antialiasing, dlss);
-  const rayProblem: Nullable<string> = describeRayReconstructionUnavailability(rayReconstruction, isSceneLinear);
-  const isRayReconstructed: boolean = !rayProblem && drawn.upscaling.isRayReconstructed;
+  const rayFinding: Nullable<string> = describeRayReconstructionUnavailability(rayReconstruction, isSceneLinear);
+  const isRayReconstructed: boolean = !rayFinding && drawn.upscaling.isRayReconstructed;
   const isSharpenable: boolean = isUpscaled || (isOn && isTemporalAntialiasing(mode));
   const isDlss: boolean = isAvailable && mode === ERenderAntialiasing.DLSS;
 
@@ -139,13 +139,13 @@ export function LevelImageQualityAction({
         >
           <EditorPopoverChoiceRow
             label={"Mode"}
-            options={dlssProblem ? MODE_OPTIONS_WITHOUT_DLSS : MODE_OPTIONS}
+            options={dlssFinding ? MODE_OPTIONS_WITHOUT_DLSS : MODE_OPTIONS}
             value={mode}
             isDisabled={!isAvailable}
             onChange={(antialiasing: RenderAntialiasing) => viewService.setFeatures({ ...features, antialiasing })}
           />
 
-          {isAvailable && dlssProblem ? <EditorPopoverNote>{dlssProblem}</EditorPopoverNote> : null}
+          {isAvailable && dlssFinding ? <EditorPopoverNote>{dlssFinding}</EditorPopoverNote> : null}
         </EditorPopoverGroupSection>
 
         <EditorPopoverGroupSection
@@ -165,11 +165,11 @@ export function LevelImageQualityAction({
             label={"Ray reconstruction"}
             description={
               isDlss
-                ? (rayProblem ?? (RENDER_UPSCALING_SETTINGS.isRayReconstructed.description as string))
+                ? (rayFinding ?? (RENDER_UPSCALING_SETTINGS.isRayReconstructed.description as string))
                 : "Comes with DLSS, under Antialiasing."
             }
             isChecked={isDlss && isRayReconstructed}
-            isDisabled={!isDlss || Boolean(rayProblem)}
+            isDisabled={!isDlss || Boolean(rayFinding)}
             onChange={(next: boolean) => setUpscaling({ isRayReconstructed: next })}
           />
 

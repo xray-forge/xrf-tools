@@ -15,22 +15,22 @@ const BOTH: ReadonlyArray<RenderBackendAvailability> = [
     backend: ERenderBackend.D3D12,
     gpus: [{ gpu: { vendor: 1, device: 1 }, name: "GPU", driver: "1.0" }],
     isForced: false,
-    problem: null,
+    reason: null,
   },
   {
     backend: ERenderBackend.VULKAN,
     gpus: [{ gpu: { vendor: 1, device: 1 }, name: "GPU", driver: "1.0" }],
     isForced: false,
-    problem: null,
+    reason: null,
   },
 ];
 const VULKAN_ONLY: ReadonlyArray<RenderBackendAvailability> = [
-  { backend: ERenderBackend.D3D12, gpus: [], isForced: false, problem: "No D3D12 adapter" },
+  { backend: ERenderBackend.D3D12, gpus: [], isForced: false, reason: "No D3D12 adapter" },
   {
     backend: ERenderBackend.VULKAN,
     gpus: [{ gpu: { vendor: 1, device: 1 }, name: "GPU", driver: "1.0" }],
     isForced: false,
-    problem: null,
+    reason: null,
   },
 ];
 

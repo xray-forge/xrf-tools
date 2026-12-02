@@ -72,7 +72,7 @@ A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is r
 ### Reports
 
 - `measure_surfaces` reports how much each shader table entry draws in the level a viewport shows.
-- `describe_problems` reports what could not be drawn as asked.
+- `describe_findings` reports what could not be drawn as asked.
 
 ### Weather
 

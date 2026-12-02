@@ -12,12 +12,12 @@ mod map_export;
 #[cfg(windows)]
 mod record_resampler;
 mod recording_slot;
+mod scene_findings;
 mod scene_follow;
 mod scene_helpers;
 mod scene_helpers_placement;
 mod scene_objects;
 mod scene_open;
-mod scene_problems;
 mod scene_render;
 mod scene_render_placement;
 mod scene_spawn_models;

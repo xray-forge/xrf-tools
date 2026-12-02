@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_vfs::XrayRoots;
 
 use crate::scene::{
-  SceneBuildParamsDescription, SceneCameraDescription, SceneGameData, SceneProblem, SceneSource, SceneToolDescription,
+  SceneBuildParamsDescription, SceneCameraDescription, SceneFinding, SceneGameData, SceneSource, SceneToolDescription,
 };
 
 /// What the page shows of an open scene itself: its names, its `.level` settings, its tools' part files and their
@@ -27,5 +27,5 @@ pub struct SelectedSceneDescription {
   /// Every tool it holds part files of, in the editor's order, then the tools the editor does not save, by name.
   pub tools: Vec<SceneToolDescription>,
   /// What the open found the editor would skip or refuse of its part files.
-  pub problems: Vec<SceneProblem>,
+  pub findings: Vec<SceneFinding>,
 }

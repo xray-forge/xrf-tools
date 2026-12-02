@@ -275,8 +275,8 @@ export class LevelEditorRenderService extends NativeRenderSurfaceService {
     yield* this.resident.run({
       name: "Describe resident scene",
       command: () =>
-        Promise.all([viewport.describeTextureLoads(), viewport.describeProblems()]).then(([textures, problems]) =>
-          toLevelResident([], textures, problems)
+        Promise.all([viewport.describeTextureLoads(), viewport.describeFindings()]).then(([textures, findings]) =>
+          toLevelResident([], textures, findings)
         ),
       failure: "Could not describe the resident scene",
     });

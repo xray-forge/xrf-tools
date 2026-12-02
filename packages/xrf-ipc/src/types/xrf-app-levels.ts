@@ -351,7 +351,7 @@ export type SceneBinaryToolsDescription = {
   /** The binary tools the scene holds a part of that read. */
   tools: Array<SceneBinaryToolDescription>;
   /** The binary tools whose parts did not read, each left out of [`Self::tools`]. */
-  problems: Array<SceneProblem>;
+  findings: Array<SceneFinding>;
 };
 
 /** What the scene's `[build_params]` set the compilers to weld, smooth and bake with; the reserved fields left out. */
@@ -380,29 +380,61 @@ export type SceneDrawDescription = {
   /** The extent of the drawn objects' placed mesh boxes, in renderer space; none where the scene draws no object. */
   bounds: VisualBounds | null;
   /** Each scene object not drawn, in scene object order. */
-  problems: Array<SceneDrawProblem>;
+  findings: Array<SceneDrawFinding>;
 };
 
 /** One scene object the scene does not draw, and why. */
-export type SceneDrawProblem = {
+export type SceneDrawFinding = {
   /** The scene object, as the scene's objects name it. */
   object: SceneObjectId;
   /** The library object it places, a path under the objects roots without its extension. */
   reference: string;
-  kind: SceneDrawProblemKind;
+  kind: SceneDrawFindingKind;
   message: string;
 };
 
 /** Why a scene object is not drawn. */
-export enum ESceneDrawProblemKind {
+export enum ESceneDrawFindingKind {
   /** Its reference names no `.object` in the scene's objects roots. */
   MISSING = "missing",
   /** Its `.object` was found and does not read. */
   UNREADABLE = "unreadable",
 }
 
-/** Every `ESceneDrawProblemKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
-export type SceneDrawProblemKind = `${ESceneDrawProblemKind}`;
+/** Every `ESceneDrawFindingKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type SceneDrawFindingKind = `${ESceneDrawFindingKind}`;
+
+/**
+ * Something of a scene the Level Editor would skip or refuse, found by the open or a part's read and kept on its tool;
+ * never a refused open.
+ */
+export type SceneFinding = {
+  kind: SceneFindingKind;
+  /** The tool it belongs to, by the name its part files carry: `scene_object`, `spawn`, `ai_map` and the rest. */
+  tool: string;
+  /**
+   * The part file it was found in, `<tool>.part` or a numbered one; none where the tool's objects do not read, its
+   * group members or its own part as a whole.
+   */
+  file: string | null;
+  message: string;
+};
+
+/**
+ * Why the Level Editor would skip or refuse one of a scene's parts while still opening the scene. A part carrying
+ * another scene's GUID is none of these: it refuses the scene.
+ */
+export enum ESceneFindingKind {
+  /** The file does not read as a part, or its content does not read as its tool's. */
+  UNREADABLE = "unreadable",
+  /** The part's `[main]` holds a tool version other than the one its tool reads. */
+  WRONG_VERSION = "wrongVersion",
+  /** The part is saved as another tool's class, or holds an object of another class than its tool's. */
+  FOREIGN_CLASS = "foreignClass",
+}
+
+/** Every `ESceneFindingKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type SceneFindingKind = `${ESceneFindingKind}`;
 
 /**
  * The game data a scene's textures and shaders are found in, given as a compiled level's is. A scene with no game data
@@ -667,7 +699,7 @@ export type SceneObjectsDescription = {
   /** The tools whose objects read, in the editor's tool order. */
   tools: Array<SceneObjectToolDescription>;
   /** The tools whose objects did not read, each left out of [`Self::tools`]. */
-  problems: Array<SceneProblem>;
+  findings: Array<SceneFinding>;
 };
 
 /**
@@ -701,38 +733,6 @@ export type ScenePartFileDescription = {
   /** The GUID of the scene it was saved for, `g0:g1`; none for a file that does not read as a part. */
   guid: string | null;
 };
-
-/**
- * Something of a scene the Level Editor would skip or refuse, found by the open or a part's read and kept on its tool;
- * never a refused open.
- */
-export type SceneProblem = {
-  kind: SceneProblemKind;
-  /** The tool it belongs to, by the name its part files carry: `scene_object`, `spawn`, `ai_map` and the rest. */
-  tool: string;
-  /**
-   * The part file it was found in, `<tool>.part` or a numbered one; none where the tool's objects do not read, its
-   * group members or its own part as a whole.
-   */
-  file: string | null;
-  message: string;
-};
-
-/**
- * Why the Level Editor would skip or refuse one of a scene's parts while still opening the scene. A part carrying
- * another scene's GUID is none of these: it refuses the scene.
- */
-export enum ESceneProblemKind {
-  /** The file does not read as a part, or its content does not read as its tool's. */
-  UNREADABLE = "unreadable",
-  /** The part's `[main]` holds a tool version other than the one its tool reads. */
-  WRONG_VERSION = "wrongVersion",
-  /** The part is saved as another tool's class, or holds an object of another class than its tool's. */
-  FOREIGN_CLASS = "foreignClass",
-}
-
-/** Every `ESceneProblemKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
-export type SceneProblemKind = `${ESceneProblemKind}`;
 
 /** One mesh a sector holds: a scene object by name, and one of its object's meshes by name. */
 export type SceneSectorItem = {
@@ -987,7 +987,7 @@ export type SelectedSceneDescription = {
   /** Every tool it holds part files of, in the editor's order, then the tools the editor does not save, by name. */
   tools: Array<SceneToolDescription>;
   /** What the open found the editor would skip or refuse of its part files. */
-  problems: Array<SceneProblem>;
+  findings: Array<SceneFinding>;
 };
 
 /** A DDS an export writes, as the game loads a map or a cubemap: its format, how hard it is encoded, and its mipmaps. */

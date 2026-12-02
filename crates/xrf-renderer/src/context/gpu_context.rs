@@ -74,24 +74,24 @@ impl GpuContext {
     gpu: Option<RenderGpu>,
     libraries: GpuLibraries<'_>,
   ) -> XrfResult<Self> {
-    let mut problems: Vec<String> = Vec::new();
+    let mut findings: Vec<String> = Vec::new();
 
     for backend in RenderBackend::list_tried(asked) {
       match Self::create(backend, gpu, libraries) {
         Ok(context) => {
-          if !problems.is_empty() {
-            log::warn!("Renderer fell back to {}: {}", backend.get_label(), problems.join("; "));
+          if !findings.is_empty() {
+            log::warn!("Renderer fell back to {}: {}", backend.get_label(), findings.join("; "));
           }
 
           return Ok(context);
         }
-        Err(error) => problems.push(format!("{}: {error}", backend.get_label())),
+        Err(error) => findings.push(format!("{}: {error}", backend.get_label())),
       }
     }
 
     Err(XrfError::new_unexpected_error(format!(
       "No graphics backend starts: {}",
-      problems.join("; ")
+      findings.join("; ")
     )))
   }
 
@@ -104,13 +104,13 @@ impl GpuContext {
       Ok(gpus) => RenderBackendAvailability {
         backend,
         gpus,
-        problem: None,
+        reason: None,
         is_forced,
       },
       Err(error) => RenderBackendAvailability {
         backend,
         gpus: Vec::new(),
-        problem: Some(error.to_string()),
+        reason: Some(error.to_string()),
         is_forced,
       },
     }
@@ -142,7 +142,7 @@ impl GpuContext {
       Self::request_automatic(&instance.instance, backend, GpuInstanceUse::Listing).ok();
     let listed: Vec<wgpu::Adapter> = pollster::block_on(instance.instance.enumerate_adapters(backend.to_backends()));
     let mut gpus: Vec<RenderGpuDescription> = Vec::new();
-    let mut problems: Vec<String> = Vec::new();
+    let mut findings: Vec<String> = Vec::new();
 
     for adapter in automatic.into_iter().chain(listed) {
       let info: wgpu::AdapterInfo = adapter.get_info();
@@ -153,17 +153,17 @@ impl GpuContext {
 
       match Self::check_adapter(&adapter) {
         Ok(info) => gpus.push(RenderGpuDescription::describe(&info)),
-        Err(error) => problems.push(error.to_string()),
+        Err(error) => findings.push(error.to_string()),
       }
     }
 
-    match (gpus.is_empty(), problems.is_empty()) {
+    match (gpus.is_empty(), findings.is_empty()) {
       (false, _) => Ok(gpus),
       (true, true) => Err(XrfError::new_unexpected_error(format!(
         "No {} adapter",
         backend.get_label()
       ))),
-      (true, false) => Err(XrfError::new_unexpected_error(problems.join("; "))),
+      (true, false) => Err(XrfError::new_unexpected_error(findings.join("; "))),
     }
   }
 

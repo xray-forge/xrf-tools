@@ -74,7 +74,7 @@ impl ConfigsProject {
   /// # Errors
   ///
   /// Returns an error when the entry point cannot be resolved or read back.
-  pub fn find_problems(&self, entry: &XrayLogicalPath) -> TauriResult<Arc<Vec<LtxAnchoredFinding>>> {
+  pub fn find_findings(&self, entry: &XrayLogicalPath) -> TauriResult<Arc<Vec<LtxAnchoredFinding>>> {
     // Findings anchor a scheme error to the file that wrote the field, which only a recorded origin can name.
     self.with_reader(entry, |reader, resolved| {
       if let Some(held) = resolved.get_findings() {

@@ -88,7 +88,7 @@ fn opens_a_scene_listing_its_tools_part_files_and_what_its_level_holds() {
 
   assert_eq!(described.name, SCENE_NAME);
   assert_eq!(described.guid, "5065284203709945560:13177767572218497455");
-  assert!(described.problems.is_empty(), "{:?}", described.problems);
+  assert!(described.findings.is_empty(), "{:?}", described.findings);
   assert!(described.build_params.is_some() && described.camera.is_some());
   assert_eq!(
     described
@@ -143,7 +143,7 @@ fn reads_a_tools_numbered_part_files_after_its_first_until_one_is_missing() {
   let described: SelectedSceneDescription = opened.describe();
   let sector_tool: &SceneToolDescription = described.tools.iter().find(|tool| tool.name == "sector").unwrap();
 
-  assert!(described.problems.is_empty(), "{:?}", described.problems);
+  assert!(described.findings.is_empty(), "{:?}", described.findings);
   assert_eq!(
     sector_tool
       .files
@@ -172,7 +172,7 @@ fn counts_the_binary_tools_without_their_payload() {
   let opened: Arc<SessionSnapshot<SelectedScene>> = open_scene(&scenes, &assets, &source);
   let counted: Arc<SceneBinaryToolsDescription> = SceneBinaryToolsPart::get(&opened);
 
-  assert!(counted.problems.is_empty(), "{:?}", counted.problems);
+  assert!(counted.findings.is_empty(), "{:?}", counted.findings);
   assert_eq!(
     counted.tools,
     [
@@ -192,7 +192,7 @@ fn a_scene_with_no_part_directory_opens_holding_no_tool() {
   let opened: Arc<SessionSnapshot<SelectedScene>> = open_scene(&new_scenes(&assets), &assets, &source);
 
   assert!(opened.tools.is_empty());
-  assert!(opened.problems.is_empty());
+  assert!(opened.findings.is_empty());
 }
 
 #[test]

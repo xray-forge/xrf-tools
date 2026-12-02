@@ -10,9 +10,9 @@ mod binary;
 mod description;
 mod document;
 mod draw;
+mod finding;
 mod helpers;
 mod objects;
-mod problem;
 mod render;
 mod spawn;
 
@@ -24,9 +24,10 @@ pub(crate) use description::{
 pub use document::SelectedScenes;
 pub(crate) use document::{OpenedScene, SceneGameData, SceneOpenRequest, SceneSource, SceneToolKind, SelectedScene};
 pub(crate) use draw::{
-  SceneDraw, SceneDrawDescription, SceneDrawPart, SceneDrawProblem, SceneDrawProblemKind, SceneDrawnObject,
+  SceneDraw, SceneDrawDescription, SceneDrawFinding, SceneDrawFindingKind, SceneDrawPart, SceneDrawnObject,
   SceneDrawnObjects, SceneDrawnObjectsPart,
 };
+pub(crate) use finding::{SceneFinding, SceneFindingKind};
 pub(crate) use helpers::{
   SCENE_HELPER_TOOLS, SceneHelpedObject, SceneHelperLook, SceneHelperToolCount, SceneHelperToolEntry, SceneHelpers,
   SceneHelpersDescription, SceneHelpersPart,
@@ -36,7 +37,6 @@ pub(crate) use objects::{
   SceneObjectTransform, SceneObjectsDescription, SceneObjectsPart, SceneSectorItem, SceneShape, SceneShapeElement,
   SceneShapeUsage, SceneSpawnField, SceneSpawnKind, SceneToolObject, SceneWayLink, SceneWayPoint, SceneWayType,
 };
-pub(crate) use problem::{SceneProblem, SceneProblemKind};
 pub use render::ShownScenes;
 pub(crate) use render::{
   SceneObjectCompiler, SceneObjectModels, SceneObjectParts, SceneObjectSphere, SceneOccluderLook, SceneRenderId,

@@ -2,7 +2,7 @@ use xrf_editable_level::{EditableSceneObject, EditableToolObjects};
 use xrf_vfs::XraySearch;
 
 use crate::scene::{
-  SceneDrawProblem, SceneDrawProblemKind, SceneDrawnObject, SceneObjectId, SceneToolKind, SelectedScene,
+  SceneDrawFinding, SceneDrawFindingKind, SceneDrawnObject, SceneObjectId, SceneToolKind, SelectedScene,
 };
 
 /// The scene objects whose library object was found in the objects roots, and a problem for each one whose was not.
@@ -11,7 +11,7 @@ pub(crate) struct SceneDrawnObjects {
   /// Every scene object whose `.object` was found, in the scene's order of its objects.
   pub objects: Vec<SceneDrawnObject>,
   /// Every scene object whose `.object` was not found, in the same order.
-  pub problems: Vec<SceneDrawProblem>,
+  pub findings: Vec<SceneDrawFinding>,
 }
 
 impl SceneDrawnObjects {
@@ -39,16 +39,16 @@ impl SceneDrawnObjects {
           transform: object.object.transform,
           logical_path: asset.get_logical_path().as_str().to_owned(),
         }),
-        Ok(None) => drawn.problems.push(SceneDrawProblem {
+        Ok(None) => drawn.findings.push(SceneDrawFinding {
           object: id,
           reference: object.reference,
-          kind: SceneDrawProblemKind::Missing,
+          kind: SceneDrawFindingKind::Missing,
           message: format!("Library object '{path}' is not in the scene's objects roots"),
         }),
-        Err(error) => drawn.problems.push(SceneDrawProblem {
+        Err(error) => drawn.findings.push(SceneDrawFinding {
           object: id,
           reference: object.reference,
-          kind: SceneDrawProblemKind::Missing,
+          kind: SceneDrawFindingKind::Missing,
           message: format!("Library object '{path}' cannot be looked for: {error}"),
         }),
       }

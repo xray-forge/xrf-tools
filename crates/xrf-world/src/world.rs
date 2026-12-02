@@ -11,7 +11,7 @@ use xrf_renderer::{
 use crate::contract::camera::world_camera::WorldCamera;
 use crate::contract::camera::world_camera_command::WorldCameraCommand;
 use crate::contract::camera::world_input_event::WorldInputEvent;
-use crate::contract::level::world_level_problems::WorldLevelProblems;
+use crate::contract::level::world_level_findings::WorldLevelFindings;
 use crate::contract::level::world_model_pose::WorldModelPose;
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::contract::sound::report::world_scene_sound::WorldSceneSound;
@@ -311,10 +311,10 @@ impl World {
   }
 
   /// What a viewport's level could not draw the way it asked, so far.
-  pub fn describe_problems(&self, viewport: RenderViewportId) -> WorldLevelProblems {
+  pub fn describe_findings(&self, viewport: RenderViewportId) -> WorldLevelFindings {
     self
       .get_scene(viewport)
-      .map(|scene| scene.level.describe_problems())
+      .map(|scene| scene.level.describe_findings())
       .unwrap_or_default()
   }
 

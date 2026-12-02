@@ -289,7 +289,7 @@ fn reads_a_levels_own_ambients() {
 
 // The engine loads a sound channel only for an ambient that plays it, so one nothing names cannot fail it.
 #[test]
-fn demotes_a_problem_in_a_definition_the_engine_never_loads() {
+fn demotes_a_finding_in_a_definition_the_engine_never_loads() {
   let fixture: EnvironmentFixture = clean_day().with(
     "environment\\sound_channels.ltx",
     "[wind]\nmin_distance = 20\nmax_distance = 40\nperiod0 = 1\nperiod1 = 2\nperiod2 = 3\nperiod3 = 4\n\

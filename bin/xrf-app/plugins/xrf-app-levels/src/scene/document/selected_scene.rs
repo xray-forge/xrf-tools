@@ -2,7 +2,7 @@ use xrf_editable_level::{EditableLevelGuid, EditableLevelScene};
 use xrf_vfs::XrayRoots;
 
 use crate::scene::{
-  SceneBuildParamsDescription, SceneCameraDescription, SceneGameData, SceneProblem, SceneSource, SceneToolDescription,
+  SceneBuildParamsDescription, SceneCameraDescription, SceneFinding, SceneGameData, SceneSource, SceneToolDescription,
   SelectedSceneDescription,
 };
 
@@ -28,7 +28,7 @@ pub struct SelectedScene {
   /// Every tool with a part file beside the scene, in the editor's order, then the tools it does not save, by name.
   pub tools: Vec<SceneToolDescription>,
   /// Why each part file left out of [`Self::scene`] was left out.
-  pub problems: Vec<SceneProblem>,
+  pub findings: Vec<SceneFinding>,
 }
 
 impl SelectedScene {
@@ -55,7 +55,7 @@ impl SelectedScene {
         .as_ref()
         .map(SceneCameraDescription::from),
       tools: self.tools.clone(),
-      problems: self.problems.clone(),
+      findings: self.findings.clone(),
     }
   }
 

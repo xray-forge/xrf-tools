@@ -55,7 +55,7 @@ fn finishes_streaming_a_level_whose_sectors_all_fail_counting_each_once() {
     world.advance_scenes(Instant::now(), HashMap::new());
   }
 
-  assert_eq!(world.describe_problems(viewport).sectors.len(), 3);
+  assert_eq!(world.describe_findings(viewport).sectors.len(), 3);
 }
 
 #[test]

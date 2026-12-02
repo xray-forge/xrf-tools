@@ -30,7 +30,7 @@ pub struct TranslationVerifyResult {
   /// Listed in full however the run was asked to report, because there are few of them and each one is a table the
   /// game shows wrong or will not load. Unlike a missing translation, which the game shows as its id, every one fails
   /// the run.
-  pub problems: Vec<TranslationFinding>,
+  pub engine_findings: Vec<TranslationFinding>,
   #[serde(skip_serializing)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   findings: Vec<Finding>,
@@ -67,7 +67,7 @@ impl TranslationVerifyResult {
     self.checked_translations_count += other.checked_translations_count;
     self.missing_translations_count += other.missing_translations_count;
     self.findings.extend(other.findings);
-    self.problems.extend(other.problems);
+    self.engine_findings.extend(other.engine_findings);
 
     for summary in other.languages {
       self.record_language_summary(summary);
@@ -128,13 +128,13 @@ impl TranslationVerifyResult {
       CheckId::of_static(Self::ENGINE_CHECK),
       Some(self.duration),
       self
-        .problems
+        .engine_findings
         .iter()
-        .map(|problem| {
+        .map(|finding| {
           Finding::failure(
-            RuleId::new(problem.rule.clone()).expect("a translation problem names its rule by a non-empty literal"),
-            problem.subject.clone(),
-            problem.message.clone(),
+            RuleId::new(finding.rule.clone()).expect("a translation problem names its rule by a non-empty literal"),
+            finding.subject.clone(),
+            finding.message.clone(),
           )
         })
         .collect(),

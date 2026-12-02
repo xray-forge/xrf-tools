@@ -9,7 +9,7 @@ use xrf_vfs::XraySearch;
 use xrf_visual::convert_declared_bounds;
 
 use crate::scene::{
-  SceneDraw, SceneDrawDescription, SceneDrawProblem, SceneDrawProblemKind, SceneDrawnObject, SceneDrawnObjects,
+  SceneDraw, SceneDrawDescription, SceneDrawFinding, SceneDrawFindingKind, SceneDrawnObject, SceneDrawnObjects,
   SceneDrawnObjectsPart, SelectedScene,
 };
 
@@ -44,7 +44,7 @@ impl SceneDrawPart {
     let mut boxes: HashMap<&str, XrfResult<Option<Aabb>>> = HashMap::new();
     let mut bounds: Option<Aabb> = None;
     let mut spheres: HashMap<u32, Sphere> = HashMap::new();
-    let mut problems: Vec<SceneDrawProblem> = drawn.problems.clone();
+    let mut findings: Vec<SceneDrawFinding> = drawn.findings.clone();
 
     for object in &drawn.objects {
       let read: &XrfResult<Option<Aabb>> = boxes
@@ -66,21 +66,21 @@ impl SceneDrawPart {
           }
         }
         Ok(None) => {}
-        Err(error) => problems.push(SceneDrawProblem {
+        Err(error) => findings.push(SceneDrawFinding {
           object: object.id.clone(),
           reference: object.reference.clone(),
-          kind: SceneDrawProblemKind::Unreadable,
+          kind: SceneDrawFindingKind::Unreadable,
           message: format!("Library object '{}' does not read: {error}", object.logical_path),
         }),
       }
     }
 
-    problems.sort_by_key(|problem| problem.object.index);
+    findings.sort_by_key(|finding| finding.object.index);
 
     SceneDraw {
       description: Arc::new(SceneDrawDescription {
         bounds: bounds.map(|bounds| convert_declared_bounds(&bounds, &bounds.get_bounding_sphere())),
-        problems,
+        findings,
       }),
       spheres,
     }

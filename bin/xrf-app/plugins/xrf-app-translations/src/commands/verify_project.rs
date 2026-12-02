@@ -61,7 +61,7 @@ pub(crate) async fn translations_verify_project(
     result.checked_translations_count,
     result.missing_translations_count,
     result.languages.len(),
-    result.problems.len()
+    result.engine_findings.len()
   );
 
   Ok(result)

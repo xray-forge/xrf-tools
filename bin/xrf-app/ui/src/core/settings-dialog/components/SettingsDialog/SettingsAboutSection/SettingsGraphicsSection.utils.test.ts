@@ -10,9 +10,9 @@ const BOTH: ReadonlyArray<RenderBackendAvailability> = [
     backend: ERenderBackend.D3D12,
     gpus: [{ gpu: { vendor: 1, device: 1 }, name: "Test GPU", driver: "32.0.16.1714" }],
     isForced: false,
-    problem: null,
+    reason: null,
   },
-  { backend: ERenderBackend.VULKAN, gpus: [], isForced: false, problem: "No Vulkan here" },
+  { backend: ERenderBackend.VULKAN, gpus: [], isForced: false, reason: "No Vulkan here" },
 ];
 
 describe("describeGraphics", () => {

@@ -86,48 +86,48 @@ impl WeaponsVerifier<'_> {
 
   /// Every problem with one weapon section, a message each naming the section.
   fn verify_weapon(&self, ltx: &Ltx, name: &str, section: &Section) -> Vec<String> {
-    let mut problems: Vec<String> = Vec::new();
+    let mut findings: Vec<String> = Vec::new();
 
-    self.verify_visual(name, section, &mut problems);
+    self.verify_visual(name, section, &mut findings);
 
     match section.get("hud").and_then(|hud| ltx.section(hud).map(|it| (hud, it))) {
       Some((hud_name, hud)) => {
-        self.verify_hud(name, hud_name, hud, &mut problems);
-        Self::verify_bores(name, section, hud, &mut problems);
+        self.verify_hud(name, hud_name, hud, &mut findings);
+        Self::verify_bores(name, section, hud, &mut findings);
       }
-      None => problems.push(format!(
+      None => findings.push(format!(
         "Weapon section [{name}] hud section '{}' is not defined",
         section.get("hud").unwrap_or_default()
       )),
     }
 
-    self.verify_sounds(ltx, name, section, &mut problems);
+    self.verify_sounds(ltx, name, section, &mut findings);
 
-    problems
+    findings
   }
 
   /// The world visual resolves and reads, through the VFS so an archived visual is checked too.
-  fn verify_visual(&self, name: &str, section: &Section, problems: &mut Vec<String>) {
+  fn verify_visual(&self, name: &str, section: &Section, findings: &mut Vec<String>) {
     let visual: &str = section.get("visual").unwrap_or_default();
 
     match self.find(XrayAssetType::Ogf, visual) {
       Some(path) => {
         if let Err(error) = self.project.read_parsed(&path, OgfFile::read_from_chunk) {
-          problems.push(format!(
+          findings.push(format!(
             "Weapon section [{name}] visual '{visual}' does not read: {error}"
           ));
         }
       }
-      None => problems.push(format!("Weapon section [{name}] visual '{visual}' is not found")),
+      None => findings.push(format!("Weapon section [{name}] visual '{visual}' is not found")),
     }
   }
 
   /// The HUD item visual resolves, and every motion bank it links resolves and reads.
-  fn verify_hud(&self, name: &str, hud_name: &str, hud: &Section, problems: &mut Vec<String>) {
+  fn verify_hud(&self, name: &str, hud_name: &str, hud: &Section, findings: &mut Vec<String>) {
     let visual: &str = hud.get("item_visual").unwrap_or_default();
 
     let Some(path) = self.find(XrayAssetType::Ogf, visual) else {
-      problems.push(format!(
+      findings.push(format!(
         "Weapon section [{name}] hud section [{hud_name}] item visual '{visual}' is not found"
       ));
 
@@ -137,14 +137,14 @@ impl WeaponsVerifier<'_> {
     let refs: Vec<String> = match GamedataVisualMotions::read_refs(self.project, &path) {
       Ok(Some(refs)) => refs,
       Ok(None) => {
-        problems.push(format!(
+        findings.push(format!(
           "Weapon section [{name}] item visual '{visual}' has no motion refs"
         ));
 
         return;
       }
       Err(error) => {
-        problems.push(format!(
+        findings.push(format!(
           "Weapon section [{name}] item visual '{visual}' motion refs do not read: {error}"
         ));
 
@@ -156,14 +156,14 @@ impl WeaponsVerifier<'_> {
       let banks: BTreeSet<String> = GamedataVisualMotions::resolve_banks(self.project, motion_ref).unwrap_or_default();
 
       if banks.is_empty() {
-        problems.push(format!(
+        findings.push(format!(
           "Weapon section [{name}] item visual '{visual}' names missing motion bank '{motion_ref}'"
         ));
       }
 
       for bank in banks {
         if let Err(error) = GamedataVisualMotions::read_names(self.project, &bank) {
-          problems.push(format!(
+          findings.push(format!(
             "Weapon section [{name}] motion bank '{bank}' does not read: {error}"
           ));
         }
@@ -172,7 +172,7 @@ impl WeaponsVerifier<'_> {
   }
 
   /// A launcher-capable weapon that defines `anm_bore` keeps the launcher bores the engine branches into.
-  fn verify_bores(name: &str, section: &Section, hud: &Section, problems: &mut Vec<String>) {
+  fn verify_bores(name: &str, section: &Section, hud: &Section, findings: &mut Vec<String>) {
     // Only weapons that can carry a launcher ever reach the grenade launcher bore branch, and one without any bore never
     // enters the state at all.
     if section.get("grenade_launcher_status").is_none_or(|it| it.trim() == "0") || hud.get("anm_bore").is_none() {
@@ -181,7 +181,7 @@ impl WeaponsVerifier<'_> {
 
     for required in Self::LAUNCHER_BORES {
       if hud.get(required).is_none() {
-        problems.push(format!(
+        findings.push(format!(
           "Weapon section [{name}] supports a grenade launcher and defines anm_bore, but its hud section has no {required}, and the engine has no fallback for it"
         ));
       }
@@ -190,10 +190,10 @@ impl WeaponsVerifier<'_> {
 
   /// Every sound the section names resolves, a layered sound section keeping its numbering and naming sounds that
   /// resolve too.
-  fn verify_sounds(&self, ltx: &Ltx, name: &str, section: &Section, problems: &mut Vec<String>) {
+  fn verify_sounds(&self, ltx: &Ltx, name: &str, section: &Section, findings: &mut Vec<String>) {
     for required in Self::REQUIRED_SOUNDS {
       if !section.contains_key(required) {
-        problems.push(format!(
+        findings.push(format!(
           "Weapon section [{name}] has no {required}, a sound every weapon plays"
         ));
       }
@@ -214,7 +214,7 @@ impl WeaponsVerifier<'_> {
       match WeaponSoundSource::classify(ltx, value) {
         WeaponSoundSource::Asset { name: sound } => {
           if self.find(XrayAssetType::Ogg, sound).is_none() {
-            problems.push(format!("Weapon section [{name}] {field} names missing sound '{sound}'"));
+            findings.push(format!("Weapon section [{name}] {field} names missing sound '{sound}'"));
           }
         }
         WeaponSoundSource::LayeredSection {
@@ -223,13 +223,13 @@ impl WeaponsVerifier<'_> {
           section: layers,
         } => {
           if has_parameters {
-            problems.push(format!(
+            findings.push(format!(
               "Weapon section [{name}] {field} gives layered sound section [{layers_name}] a volume or delay, which a layered sound cannot take"
             ));
           }
 
           for issue in WeaponSoundLayerIssue::find_all(layers) {
-            problems.push(format!(
+            findings.push(format!(
               "Weapon section [{name}] {field}: {}",
               issue.get_message(layers_name)
             ));
@@ -244,7 +244,7 @@ impl WeaponsVerifier<'_> {
             let sound: &str = WeaponSoundValue::parse(layer_value).name();
 
             if self.find(XrayAssetType::Ogg, sound).is_none() {
-              problems.push(format!(
+              findings.push(format!(
                 "Weapon section [{name}] {field}: sound layer section [{layers_name}] {layer_field} names missing sound '{sound}'"
               ));
             }

@@ -27,13 +27,13 @@ impl SceneReport {
       opened.inputs.len()
     );
 
-    for problem in &scene.problems {
+    for finding in &scene.findings {
       log::warn!(
         "Scene {} skips {} of tool '{}': {}",
         scene.source.path,
-        problem.file.as_deref().unwrap_or("the objects"),
-        problem.tool,
-        problem.message
+        finding.file.as_deref().unwrap_or("the objects"),
+        finding.tool,
+        finding.message
       );
     }
   }

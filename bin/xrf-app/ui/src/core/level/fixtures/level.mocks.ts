@@ -238,7 +238,7 @@ export function mockLevelTextureReport(entries: Record<string, IMockLevelTexture
         },
       ])
     ),
-    problems: Object.entries(entries)
+    findings: Object.entries(entries)
       .filter(([, loaded]) => loaded.reason)
       .map(([reference, loaded]) => ({
         group: ERenderTextureGroup.SURFACES,

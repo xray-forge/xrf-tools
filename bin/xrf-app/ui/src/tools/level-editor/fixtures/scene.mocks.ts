@@ -8,12 +8,12 @@ import {
   ESceneToolKind,
   SceneBinaryToolsDescription,
   SceneDrawDescription,
-  SceneDrawProblem,
+  SceneDrawFinding,
+  SceneFinding,
   SceneHelpersDescription,
   SceneObjectDescription,
   SceneObjectsDescription,
   SceneObjectToolDescription,
-  SceneProblem,
   SceneSpawnField,
   SceneToolDescription,
   SceneToolFormat,
@@ -58,7 +58,7 @@ export function mockSelectedSceneDescription(
     guid: MOCK_SCENE_GUID,
     name: "labx8",
     objectsRoots: createRoots(["C:\\rawdata\\objects"]),
-    problems: [],
+    findings: [],
     source: { path: "C:\\rawdata\\levels\\labx8.level" },
     tools: [
       mockSceneToolDescription(ESceneToolKind.SCENE_OBJECT),
@@ -131,11 +131,11 @@ export function mockSceneObjectTool(
 /**
  * The fixture scene's object tools: two library objects, one of them not found, and three spawn points.
  *
- * @param problems - The tools whose objects did not read.
+ * @param findings - The tools whose objects did not read.
  */
-export function mockSceneObjectsDescription(problems: Array<SceneProblem> = []): SceneObjectsDescription {
+export function mockSceneObjectsDescription(findings: Array<SceneFinding> = []): SceneObjectsDescription {
   return {
-    problems,
+    findings,
     tools: [
       mockSceneObjectTool(ESceneToolKind.SCENE_OBJECT, [
         mockSceneObject({ id: { index: 0, tool: ESceneToolKind.SCENE_OBJECT }, name: "box_10" }),
@@ -162,24 +162,24 @@ export function mockSceneObjectsDescription(problems: Array<SceneProblem> = []):
 /**
  * The fixture scene's binary tools: its AI map.
  *
- * @param problems - The binary tools whose parts did not read.
+ * @param findings - The binary tools whose parts did not read.
  */
-export function mockSceneBinaryToolsDescription(problems: Array<SceneProblem> = []): SceneBinaryToolsDescription {
-  return { problems, tools: [{ nodes: 12_480, tool: ESceneBinaryToolDescription.AI_MAP }] };
+export function mockSceneBinaryToolsDescription(findings: Array<SceneFinding> = []): SceneBinaryToolsDescription {
+  return { findings, tools: [{ nodes: 12_480, tool: ESceneBinaryToolDescription.AI_MAP }] };
 }
 
 /**
  * The fixture scene's drawing: its library objects' extent, ten metres across about a point off the origin.
  *
- * @param problems - The scene objects it does not draw.
+ * @param findings - The scene objects it does not draw.
  */
-export function mockSceneDrawDescription(problems: Array<SceneDrawProblem> = []): SceneDrawDescription {
+export function mockSceneDrawDescription(findings: Array<SceneDrawFinding> = []): SceneDrawDescription {
   return {
     bounds: {
       boundingBox: { max: { x: 15, y: 5, z: -15 }, min: { x: 5, y: -5, z: -25 } },
       boundingSphere: { center: { x: 10, y: 0, z: -20 }, radius: 8.66 },
     },
-    problems,
+    findings,
   };
 }
 

@@ -28,7 +28,7 @@ use xrf_world::WorldLevelSource;
 use crate::commands::scene::show_scene::levels_show_scene;
 use crate::plugin::LevelsPlugin;
 use crate::scene::{
-  SceneDrawDescription, SceneDrawPart, SceneDrawProblemKind, SceneObjectId, SceneObjectSphere, SceneOccluderLook,
+  SceneDrawDescription, SceneDrawFindingKind, SceneDrawPart, SceneObjectId, SceneObjectSphere, SceneOccluderLook,
   SceneRenderId, SceneRenderSource, SceneSource, SceneSurfaceKind, SceneToolKind, SelectedScene, SelectedScenes,
   ShownScenes,
 };
@@ -458,13 +458,13 @@ fn reports_by_scene_object_what_is_missing_or_unreadable_and_leaves_out_by_refer
   );
   assert_eq!(
     described
-      .problems
+      .findings
       .iter()
-      .map(|problem| (problem.object.clone(), problem.reference.as_str(), problem.kind))
+      .map(|finding| (finding.object.clone(), finding.reference.as_str(), finding.kind))
       .collect::<Vec<_>>(),
     [
-      (scene_object(1), LOST, SceneDrawProblemKind::Missing),
-      (scene_object(3), "statics\\broken", SceneDrawProblemKind::Unreadable),
+      (scene_object(1), LOST, SceneDrawFindingKind::Missing),
+      (scene_object(3), "statics\\broken", SceneDrawFindingKind::Unreadable),
     ],
     "what is known without compiling"
   );
@@ -539,9 +539,9 @@ fn a_library_object_come_into_the_objects_roots_is_read_again_and_bounded() {
   let after: Arc<SceneDrawDescription> =
     Arc::clone(&SceneDrawPart::get(&next, &assets.search(&next.objects_roots).unwrap()).description);
 
-  assert_eq!(before.problems.len(), 1);
+  assert_eq!(before.findings.len(), 1);
   assert!(Arc::ptr_eq(&next.value, &opened.value), "the scene itself was kept");
-  assert!(after.problems.is_empty(), "read again, the library object is found");
+  assert!(after.findings.is_empty(), "read again, the library object is found");
   assert_eq!(
     after.bounds.as_ref().map(|bounds| bounds.bounding_box),
     Some(Aabb {
@@ -560,7 +560,7 @@ fn a_scene_draws_nothing_where_its_scene_object_tool_holds_no_object() {
 
   assert!(drawn.read_spawn().expect("the spawn reads").objects.is_empty());
   assert!(described.bounds.is_none());
-  assert!(described.problems.is_empty());
+  assert!(described.findings.is_empty());
 }
 
 #[test]

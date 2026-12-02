@@ -1,5 +1,5 @@
 import { RenderTextureReport } from "@xrf/ipc/types/xrf-renderer";
-import { WorldLevelProblems, WorldSurfaceGeometry } from "@xrf/ipc/types/xrf-world";
+import { WorldLevelFindings, WorldSurfaceGeometry } from "@xrf/ipc/types/xrf-world";
 
 import { ILevelSurfaceGeometry, toLevelSurfaceGeometry } from "@/core/level/lib/surface/level-surface-geometry";
 import {
@@ -15,12 +15,12 @@ export interface ILevelResident {
   /** What the level's textures came to. */
   textures: ILevelTextureReport;
   /** What the level could not draw the way it asked. */
-  problems: WorldLevelProblems;
+  findings: WorldLevelFindings;
 }
 
 /** Nothing measured, uploaded or failed, which is what a level not yet resident reports. */
 export const EMPTY_LEVEL_RESIDENT: ILevelResident = {
-  problems: { models: [], sectors: [], skipped: [] },
+  findings: { models: [], sectors: [], skipped: [] },
   surfaces: new Map(),
   textures: EMPTY_LEVEL_TEXTURE_REPORT,
 };
@@ -28,13 +28,13 @@ export const EMPTY_LEVEL_RESIDENT: ILevelResident = {
 /**
  * @param measured - What a native viewport counted each shader table entry of its level drawing.
  * @param textures - What it said became of each texture the level samples.
- * @param problems - What it could not draw the way the level asked.
+ * @param findings - What it could not draw the way the level asked.
  * @returns The same, as the level's panels read it.
  */
 export function toLevelResident(
   measured: Array<WorldSurfaceGeometry>,
   textures: Array<RenderTextureReport>,
-  problems: WorldLevelProblems
+  findings: WorldLevelFindings
 ): ILevelResident {
-  return { problems, surfaces: toLevelSurfaceGeometry(measured), textures: toLevelTextureReport(textures) };
+  return { findings, surfaces: toLevelSurfaceGeometry(measured), textures: toLevelTextureReport(textures) };
 }

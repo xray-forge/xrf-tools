@@ -72,7 +72,7 @@ export function LevelEditorOutlinerPanel({
     () => ({
       binaryTools,
       objects,
-      problems: [...(scene?.problems ?? []), ...(objects?.problems ?? []), ...(binaryTools?.problems ?? [])],
+      findings: [...(scene?.findings ?? []), ...(objects?.findings ?? []), ...(binaryTools?.findings ?? [])],
       tools: scene?.tools ?? [],
     }),
     [binaryTools, objects, scene]
@@ -121,7 +121,7 @@ export function LevelEditorOutlinerPanel({
     }
 
     if (row.kind === ELevelEditorOutlinerRow.TOOL) {
-      return <LevelEditorOutlinerToolLabel label={item.label} caption={row.caption} problems={row.problems} />;
+      return <LevelEditorOutlinerToolLabel label={item.label} caption={row.caption} findings={row.findings} />;
     }
 
     return row.object.group ? (

@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::scene::{SceneObjectToolDescription, SceneProblem};
+use crate::scene::{SceneFinding, SceneObjectToolDescription};
 
 /// A scene's object tools' typed objects: every tool with a part or a group member, and why any tool's objects did
 /// not read.
@@ -11,5 +11,5 @@ pub(crate) struct SceneObjectsDescription {
   /// The tools whose objects read, in the editor's tool order.
   pub tools: Vec<SceneObjectToolDescription>,
   /// The tools whose objects did not read, each left out of [`Self::tools`].
-  pub problems: Vec<SceneProblem>,
+  pub findings: Vec<SceneFinding>,
 }

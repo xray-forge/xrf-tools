@@ -29,10 +29,10 @@ import { LevelViewerCaptureDialogHost } from "@/tools/level-viewer/components/ca
 import { LevelViewerToolbar } from "@/tools/level-viewer/components/LevelViewerToolbar";
 import { LevelViewerActionsMenu } from "@/tools/level-viewer/components/menus/LevelViewerActionsMenu";
 import { LevelViewerViewMenu } from "@/tools/level-viewer/components/menus/LevelViewerViewMenu";
+import { LevelFindingsPanel } from "@/tools/level-viewer/components/panels/LevelFindingsPanel";
 import { LevelHeaderPanel } from "@/tools/level-viewer/components/panels/LevelHeaderPanel";
 import { LevelInspectorPanel } from "@/tools/level-viewer/components/panels/LevelInspectorPanel";
 import { LevelOutlinerPanel } from "@/tools/level-viewer/components/panels/LevelOutlinerPanel";
-import { LevelProblemsPanel } from "@/tools/level-viewer/components/panels/LevelProblemsPanel";
 import { LevelRendererPanel } from "@/tools/level-viewer/components/panels/LevelRendererPanel";
 import { LevelSoundPanel } from "@/tools/level-viewer/components/panels/LevelSoundPanel";
 import { LevelSurfacesPanel } from "@/tools/level-viewer/components/panels/LevelSurfacesPanel";
@@ -148,7 +148,7 @@ export function LevelViewerWorkspace({
         icon: <WarningIcon />,
         id: ELevelViewerPanelId.PROBLEMS,
         label: "Problems",
-        render: () => <LevelProblemsPanel />,
+        render: () => <LevelFindingsPanel />,
       },
     ],
     []

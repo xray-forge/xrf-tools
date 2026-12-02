@@ -5,7 +5,7 @@ use xrf_editable_level::{EditableAiMapTool, EditableDetailObjectTool, EditableSc
 use xrf_error::XrfResult;
 
 use crate::scene::{
-  SceneBinaryToolDescription, SceneBinaryToolsDescription, SceneProblem, SceneProblemKind, SceneToolKind, SelectedScene,
+  SceneBinaryToolDescription, SceneBinaryToolsDescription, SceneFinding, SceneFindingKind, SceneToolKind, SelectedScene,
 };
 
 /// The change event name for stale binary tool counts.
@@ -35,7 +35,7 @@ impl SceneBinaryToolsPart {
 
     let mut description: SceneBinaryToolsDescription = SceneBinaryToolsDescription {
       tools: Vec::new(),
-      problems: Vec::new(),
+      findings: Vec::new(),
     };
 
     for kind in SceneToolKind::ALL {
@@ -51,8 +51,8 @@ impl SceneBinaryToolsPart {
 
       match read {
         Ok(counted) => description.tools.push(counted),
-        Err(error) => description.problems.push(SceneProblem {
-          kind: SceneProblemKind::Unreadable,
+        Err(error) => description.findings.push(SceneFinding {
+          kind: SceneFindingKind::Unreadable,
           tool: kind.get_name().to_owned(),
           file: None,
           message: format!("Tool's stream does not read: {error}"),

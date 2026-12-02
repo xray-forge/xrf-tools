@@ -20,7 +20,11 @@ fn options(language: TranslationLanguage) -> TranslationVerifyOptions {
 }
 
 fn rules(result: &TranslationVerifyResult) -> Vec<&str> {
-  result.problems.iter().map(|problem| problem.rule.as_str()).collect()
+  result
+    .engine_findings
+    .iter()
+    .map(|finding| finding.rule.as_str())
+    .collect()
 }
 
 #[test]
@@ -31,7 +35,7 @@ fn a_complete_source_the_game_loads_passes_both_checks() -> XrfResult {
 
   let result = TranslationVerifier::verify_roots(&roots(root), None, &options(TranslationLanguage::English))?;
 
-  assert!(result.problems.is_empty());
+  assert!(result.engine_findings.is_empty());
   assert_eq!(result.to_report().into_strict().status(), Status::Passed);
 
   Ok(())
@@ -62,7 +66,7 @@ fn reports_a_character_the_language_cannot_hold_and_a_line_the_game_refuses() ->
 }
 
 #[test]
-fn reports_what_only_the_sources_together_make_a_problem() -> XrfResult {
+fn reports_what_only_the_sources_together_make_a_finding() -> XrfResult {
   let root: &str = "verify/across";
 
   GeneratedResources::write(&format!("{root}/one/common.json"), r#"{"st_same":{"eng":"one"}}"#)?;

@@ -25,7 +25,7 @@ export interface ISpawnBuildChoice {
 export type TSpawnBuildField = "levels" | "start" | "name";
 
 /** Why the build the form names cannot run, said beside the row to change. */
-export interface ISpawnBuildProblem {
+export interface ISpawnBuildFinding {
   field: TSpawnBuildField;
   message: string;
 }
@@ -57,7 +57,7 @@ export function toggleSpawnLevel(
  * @param choice - What the form names.
  * @returns Why it cannot run, or null where it can.
  */
-export function getSpawnBuildProblem(choice: ISpawnBuildChoice): Nullable<ISpawnBuildProblem> {
+export function getSpawnBuildFinding(choice: ISpawnBuildChoice): Nullable<ISpawnBuildFinding> {
   if (choice.levels.length === 0) {
     return { field: "levels", message: "Tick the levels the spawn is built from" };
   }
@@ -80,13 +80,13 @@ export function getSpawnBuildProblem(choice: ISpawnBuildChoice): Nullable<ISpawn
 }
 
 /**
- * The build request the form names; none while a path is missing or {@link getSpawnBuildProblem} finds a problem.
+ * The build request the form names; none while a path is missing or {@link getSpawnBuildFinding} finds a problem.
  *
  * @param choice - What the form names.
  * @returns The request, or null.
  */
 export function toSpawnBuildRequest(choice: ISpawnBuildChoice): Nullable<SpawnRootRequest> {
-  if (!choice.gamedata || !choice.levelsRoot || !choice.destination || getSpawnBuildProblem(choice)) {
+  if (!choice.gamedata || !choice.levelsRoot || !choice.destination || getSpawnBuildFinding(choice)) {
     return null;
   }
 

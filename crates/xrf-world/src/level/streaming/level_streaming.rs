@@ -10,7 +10,7 @@ use xrf_renderer::{
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::LightsDescription;
 
-use crate::contract::level::world_level_problems::WorldLevelProblems;
+use crate::contract::level::world_level_findings::WorldLevelFindings;
 use crate::contract::level::world_sector_skip::WorldSectorSkip;
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::host::object::world_object_provider::WorldObjectProvider;
@@ -285,8 +285,8 @@ impl LevelStreaming {
   }
 
   /// What the level could not draw the way it asked, so far.
-  pub(crate) fn describe_problems(&self) -> WorldLevelProblems {
-    WorldLevelProblems {
+  pub(crate) fn describe_findings(&self) -> WorldLevelFindings {
+    WorldLevelFindings {
       skipped: self.skipped.clone(),
       sectors: self.failed_sectors.clone(),
       models: self.objects.list_failures(),

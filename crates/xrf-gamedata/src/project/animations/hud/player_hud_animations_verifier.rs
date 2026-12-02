@@ -45,10 +45,10 @@ impl<'a> PlayerHudAnimationsVerifier<'a> {
       .par_iter()
       .filter(|_| !self.options.job.is_cancelled())
       .map(|(section_name, section)| {
-        let mut problems: Vec<String> = Vec::new();
-        let motions: PlayerHudMotions = self.read_motions(section_name, section, &mut problems);
+        let mut findings: Vec<String> = Vec::new();
+        let motions: PlayerHudMotions = self.read_motions(section_name, section, &mut findings);
 
-        (section_name.to_string(), motions, problems)
+        (section_name.to_string(), motions, findings)
       })
       .collect();
 
@@ -58,10 +58,10 @@ impl<'a> PlayerHudAnimationsVerifier<'a> {
     let mut messages: Vec<String> = Vec::new();
     let mut hands: Vec<(String, PlayerHudMotions)> = Vec::with_capacity(read.len());
 
-    for (section_name, motions, problems) in read {
-      if !problems.is_empty() {
+    for (section_name, motions, findings) in read {
+      if !findings.is_empty() {
         invalid_hands.insert(section_name.clone());
-        messages.extend(problems);
+        messages.extend(findings);
       }
 
       // Hands playing nothing were reported above; judging every weapon's motions against them would only repeat it.
@@ -97,7 +97,7 @@ impl<'a> PlayerHudAnimationsVerifier<'a> {
 
   /// The motions the hands visual plays, each problem reading them added to `problems`. Resolved and read through the
   /// VFS, so an archived hands visual and its banks are checked too.
-  fn read_motions(&self, section_name: &str, section: &Section, problems: &mut Vec<String>) -> PlayerHudMotions {
+  fn read_motions(&self, section_name: &str, section: &Section, findings: &mut Vec<String>) -> PlayerHudMotions {
     let mut motions: BTreeSet<String> = BTreeSet::new();
     let visual: &str = section.get("visual").unwrap_or_default();
 
@@ -108,7 +108,7 @@ impl<'a> PlayerHudAnimationsVerifier<'a> {
       .flatten()
       .map(|location| location.get_logical_path().to_string())
     else {
-      problems.push(format!(
+      findings.push(format!(
         "Player HUD section [{section_name}] visual '{visual}' is not found"
       ));
 
@@ -119,7 +119,7 @@ impl<'a> PlayerHudAnimationsVerifier<'a> {
       Ok(Some(refs)) => refs,
       Ok(None) => Vec::new(),
       Err(error) => {
-        problems.push(format!(
+        findings.push(format!(
           "Player HUD section [{section_name}] visual '{visual_path}' motion refs do not read: {error}"
         ));
 
@@ -131,11 +131,11 @@ impl<'a> PlayerHudAnimationsVerifier<'a> {
     for motion_ref in &refs {
       for bank in GamedataVisualMotions::resolve_banks(self.project, motion_ref).unwrap_or_default() {
         match GamedataVisualMotions::read_names(self.project, &bank) {
-          Ok(names) if names.is_empty() => problems.push(format!(
+          Ok(names) if names.is_empty() => findings.push(format!(
             "Player HUD section [{section_name}] motion bank '{bank}' holds no motions"
           )),
           Ok(names) => motions.extend(names),
-          Err(error) => problems.push(format!(
+          Err(error) => findings.push(format!(
             "Player HUD section [{section_name}] motion bank '{bank}' does not read: {error}"
           )),
         }
@@ -143,8 +143,8 @@ impl<'a> PlayerHudAnimationsVerifier<'a> {
     }
 
     // One message for hands that play nothing, unless a problem above already says why.
-    if motions.is_empty() && problems.is_empty() {
-      problems.push(format!("Player HUD section [{section_name}] has no animations"));
+    if motions.is_empty() && findings.is_empty() {
+      findings.push(format!("Player HUD section [{section_name}] has no animations"));
     }
 
     PlayerHudMotions::new(motions)

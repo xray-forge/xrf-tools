@@ -222,7 +222,7 @@ fn describes_every_object_tools_objects_typed() {
 
   let described: Arc<SceneObjectsDescription> = describe(&source);
 
-  assert!(described.problems.is_empty(), "{:?}", described.problems);
+  assert!(described.findings.is_empty(), "{:?}", described.findings);
   assert_eq!(
     list_tools(&described),
     [
@@ -367,7 +367,7 @@ fn describes_a_groups_members_under_their_own_tools_with_the_groups_name() {
 
   let described: Arc<SceneObjectsDescription> = describe(&source);
 
-  assert!(described.problems.is_empty(), "{:?}", described.problems);
+  assert!(described.findings.is_empty(), "{:?}", described.findings);
   assert_eq!(
     list_tools(&described),
     [SceneToolKind::Group, SceneToolKind::SceneObject, SceneToolKind::Light],
@@ -426,13 +426,13 @@ fn keeps_a_groups_members_of_a_tool_whose_own_part_does_not_read() {
   );
   assert_eq!(
     described
-      .problems
+      .findings
       .iter()
-      .map(|problem| (problem.tool.as_str(), problem.file.as_deref()))
+      .map(|finding| (finding.tool.as_str(), finding.file.as_deref()))
       .collect::<Vec<_>>(),
     [("way", None)],
     "{:?}",
-    described.problems
+    described.findings
   );
   assert!(matches!(
     find_tool(&described, SceneToolKind::Group).objects[0].properties,

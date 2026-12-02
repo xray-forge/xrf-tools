@@ -346,10 +346,10 @@ impl DialogsVerifier<'_> {
         continue;
       }
 
-      let problem: String = Self::describe_unresolved(profile);
+      let finding: String = Self::describe_unresolved(profile);
       let message: String = match system.profile_sections.get(id) {
-        Some(section) => format!("{problem}, and section [{section}] names it as its character_profile"),
-        None => problem,
+        Some(section) => format!("{finding}, and section [{section}] names it as its character_profile"),
+        None => finding,
       };
 
       result.tolerate(

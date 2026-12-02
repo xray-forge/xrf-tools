@@ -103,7 +103,7 @@ describe("LevelEditorRenderService", () => {
     const reads: number = countCalls(ELevelsCommand.DESCRIBE_SCENE_DRAW);
 
     mockIpcCommands({
-      [ERenderCommand.DESCRIBE_PROBLEMS]: {
+      [ERenderCommand.DESCRIBE_FINDINGS]: {
         models: [{ name: "props\\box", reason: "Library object 'props\\box' does not compile: no surfaces" }],
         sectors: [],
         skipped: [],
@@ -124,10 +124,10 @@ describe("LevelEditorRenderService", () => {
     const resident: ILevelResident = service.resident.value as ILevelResident;
 
     expect(service.isRevealed).toBe(true);
-    expect(resident.problems.models).toEqual([
+    expect(resident.findings.models).toEqual([
       { name: "props\\box", reason: "Library object 'props\\box' does not compile: no surfaces" },
     ]);
-    expect(resident.textures.problems).toEqual([
+    expect(resident.textures.findings).toEqual([
       {
         group: ERenderTextureGroup.SURFACES,
         reason: "Nothing in the mounted roots answers to it",

@@ -14,7 +14,7 @@ pub(crate) struct TranslationVerifyReport {
   languages: Vec<TranslationVerifyLanguageSummary>,
   missing_translations: u32,
   /// What the game would refuse or mangle, each one a finding of the engine check.
-  engine_problems: u32,
+  engine_findings: u32,
   #[serde(flatten)]
   report: Report,
 }
@@ -26,7 +26,7 @@ impl TranslationVerifyReport {
       checked_translations: result.checked_translations_count,
       languages: result.languages.clone(),
       missing_translations: result.missing_translations_count,
-      engine_problems: result.problems.len() as u32,
+      engine_findings: result.engine_findings.len() as u32,
       report: report.clone(),
     }
   }
@@ -37,7 +37,7 @@ impl TranslationVerifyReport {
       checked_translations: 0,
       languages: Vec::new(),
       missing_translations: 0,
-      engine_problems: 0,
+      engine_findings: 0,
       report: Report::new(vec![CheckReport::new(
         CheckId::of_static(TranslationVerifyResult::COMPLETENESS_CHECK),
         Status::Failed,
@@ -89,7 +89,7 @@ mod tests {
     assert_eq!(json["status"], "failed");
     assert_eq!(json["checkedTranslations"], 1);
     assert_eq!(json["missingTranslations"], 1);
-    assert_eq!(json["engineProblems"], 0);
+    assert_eq!(json["engineFindings"], 0);
     assert_eq!(json["languages"][0]["missing"], 1);
     assert_eq!(json["checks"][0]["id"], "translations");
     assert_eq!(json["checks"][0]["status"], "failed");
@@ -117,7 +117,7 @@ mod tests {
     fs::remove_dir_all(&root).unwrap();
 
     assert_eq!(json["missingTranslations"], 0);
-    assert_eq!(json["engineProblems"], 1);
+    assert_eq!(json["engineFindings"], 1);
     assert_eq!(json["status"], "failed");
     assert_eq!(json["checks"][1]["status"], "failed");
     assert_eq!(json["checks"][1]["findings"][0]["severity"], "failure");
