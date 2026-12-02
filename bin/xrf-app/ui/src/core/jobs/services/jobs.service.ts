@@ -5,8 +5,8 @@ import { transformError } from "@xrf/errors";
 import { all, call, cancelFlow, LatestFlow, TFlow } from "@xrf/flow";
 import { formatDuration } from "@xrf/format";
 import { jobsCommands } from "@xrf/ipc/commands/jobs";
-import { EJobConclusion, JobConclusion, JobDescription, JobKind } from "@xrf/ipc/types/xrf-app-core";
-import { JobProgress } from "@xrf/ipc/types/xrf-job";
+import { JobDescription, JobKind } from "@xrf/ipc/types/xrf-app-core";
+import { EJobOutcome, JobOutcome, JobProgress } from "@xrf/ipc/types/xrf-job";
 import { Logger, Timer } from "@xrf/logging";
 import { Maybe, Nullable } from "@xrf/types";
 
@@ -182,7 +182,7 @@ export class JobsService {
       return;
     }
 
-    const running: Array<JobDescription> = listed.filter((job: JobDescription) => job.conclusion === null);
+    const running: Array<JobDescription> = listed.filter((job: JobDescription) => job.outcome === null);
 
     if (!running.length) {
       return;
@@ -250,8 +250,8 @@ export class JobsService {
         continue;
       }
 
-      if (described.conclusion) {
-        this.onAdoptedSettled(job, described.conclusion, described.error, described.result);
+      if (described.outcome) {
+        this.onAdoptedSettled(job, described.outcome, described.error, described.result);
 
         continue;
       }
@@ -365,13 +365,13 @@ export class JobsService {
   @BoundAction()
   private onAdoptedSettled(
     job: IJobState,
-    conclusion: Nullable<JobConclusion>,
+    outcome: Nullable<JobOutcome>,
     error: Nullable<string>,
     result: unknown
   ): void {
     this.publishSettlement(
-      { id: job.id, kind: job.kind, conclusion, error, result },
-      describeAdoptedOutcome(job, conclusion, error)
+      { id: job.id, kind: job.kind, outcome, error, result },
+      describeAdoptedOutcome(job, outcome, error)
     );
   }
 
@@ -405,7 +405,7 @@ export class JobsService {
     const job: Nullable<IJobState> = this.getJob(id);
 
     const outcome: IJobOutcome<T> = { isCancelRequested: Boolean(job?.isCancelRequested), result, error };
-    let conclusion: Nullable<JobConclusion> = error ? EJobConclusion.FAILED : null;
+    let settledOutcome: Nullable<JobOutcome> = error ? EJobOutcome.FAILED : null;
 
     // The shared outcome marker records accepted cancellation; requesting cancellation alone proves nothing.
     if (
@@ -413,13 +413,13 @@ export class JobsService {
       typeof result === "object" &&
       result !== null &&
       "outcome" in result &&
-      (result.outcome === EJobConclusion.COMPLETED || result.outcome === EJobConclusion.CANCELLED)
+      (result.outcome === EJobOutcome.COMPLETED || result.outcome === EJobOutcome.CANCELLED)
     ) {
-      conclusion = result.outcome;
+      settledOutcome = result.outcome;
     }
 
     this.publishSettlement(
-      { id, kind: descriptor.kind, conclusion, error: error?.message ?? null, result },
+      { id, kind: descriptor.kind, outcome: settledOutcome, error: error?.message ?? null, result },
       descriptor.describe(outcome),
       duration,
       error
@@ -444,11 +444,11 @@ export class JobsService {
     const summary = {
       id: settled.id,
       kind: settled.kind,
-      outcome: settled.conclusion ?? "unknown",
+      outcome: settled.outcome ?? "unknown",
       duration: duration === null ? null : formatDuration(duration),
     };
 
-    if (settled.error !== null || settled.conclusion === EJobConclusion.FAILED) {
+    if (settled.error !== null || settled.outcome === EJobOutcome.FAILED) {
       this.log.error("Job settled:", summary, error ?? settled.error);
     } else {
       this.log.info("Job settled:", summary);

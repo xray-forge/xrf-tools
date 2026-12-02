@@ -119,9 +119,9 @@ mod tests {
   impl ProgressSink for CancelAtPhase {
     fn report(&self, progress: &JobProgress) {
       if progress
-        .levels
+        .scopes
         .iter()
-        .any(|level| level.id == self.phase && self.completed.is_none_or(|count| level.completed == count))
+        .any(|scope| scope.id == self.phase && self.completed.is_none_or(|count| scope.completed == count))
         && let Some(job) = self.job.lock().expect("test job lock").take()
       {
         job.cancel();

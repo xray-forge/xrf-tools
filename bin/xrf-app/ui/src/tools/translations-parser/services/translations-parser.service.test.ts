@@ -147,7 +147,7 @@ describe("TranslationsParserService", () => {
       kind: TRANSLATIONS_JOB_PARSE,
       result: RESULT,
       error: null,
-      conclusion: "completed",
+      outcome: "completed",
     });
 
     expect(service.operation.result).toEqual(RESULT);

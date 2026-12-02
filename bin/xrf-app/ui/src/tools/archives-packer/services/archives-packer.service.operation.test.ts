@@ -189,7 +189,7 @@ describe("ArchivesPackerService operation", () => {
     container.get(EventBus).emit<IJobSettledPayload>(JOB_SETTLED_EVENT, {
       id: "failed-pack",
       kind: ARCHIVES_JOB_PACK,
-      conclusion: "failed",
+      outcome: "failed",
       error: "Could not finish",
       result: RESULT,
     });
@@ -226,7 +226,7 @@ describe("ArchivesPackerService operation", () => {
     container.get(EventBus).emit<IJobSettledPayload>(JOB_SETTLED_EVENT, {
       id: "adopted-pack",
       kind: ARCHIVES_JOB_PACK,
-      conclusion: "completed",
+      outcome: "completed",
       error: null,
       result: RESULT,
     });
@@ -252,7 +252,7 @@ describe("ArchivesPackerService operation", () => {
     container.get(EventBus).emit<IJobSettledPayload>(JOB_SETTLED_EVENT, {
       id: "adopted-unpack",
       kind: ARCHIVES_JOB_UNPACK,
-      conclusion: "completed",
+      outcome: "completed",
       error: null,
       result: null,
     });

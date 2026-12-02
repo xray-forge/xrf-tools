@@ -3,25 +3,25 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use uuid::Uuid;
+use xrf_job::JobOutcome;
 
-use crate::jobs::job_conclusion::JobConclusion;
-use crate::jobs::job_ending::JobEnding;
 use crate::jobs::job_registry::JobRegistry;
+use crate::jobs::job_result::JobResult;
 
 /// A registered job, and the leases it holds, for as long as this is alive.
 pub(crate) struct JobRegistration {
   registry: Arc<JobRegistry>,
   id: Uuid,
-  ending: Option<JobEnding>,
+  job_result: Option<JobResult>,
 }
 
 impl JobRegistration {
-  /// The guard a registration hands back, ending unrecorded until the run says otherwise.
+  /// The guard a registration hands back, its result unrecorded until the run says otherwise.
   pub(super) fn new(registry: Arc<JobRegistry>, id: Uuid) -> Self {
     Self {
       registry,
       id,
-      ending: None,
+      job_result: None,
     }
   }
 
@@ -29,32 +29,32 @@ impl JobRegistration {
   ///
   /// For a run with nothing to hand back. Where there is an answer, `conclude_with` keeps it.
   #[cfg(test)]
-  pub(super) fn conclude(&mut self, conclusion: JobConclusion, error: Option<String>) {
-    self.ending = Some(JobEnding {
-      conclusion,
+  pub(super) fn conclude(&mut self, outcome: JobOutcome, error: Option<String>) {
+    self.job_result = Some(JobResult {
+      outcome,
       error,
-      result: None,
+      value: None,
     });
   }
 
-  /// Record the ending a `Result` describes, which is what a command has in hand.
-  pub(super) fn conclude_with<T: Serialize, E: Display>(&mut self, outcome: &Result<T, E>, cancelled: bool) {
-    self.ending = Some(match outcome {
-      Ok(value) => JobEnding {
-        conclusion: if cancelled {
-          JobConclusion::Cancelled
+  /// Record the result a `Result` describes, which is what a command has in hand.
+  pub(super) fn conclude_with<T: Serialize, E: Display>(&mut self, answer: &Result<T, E>, cancelled: bool) {
+    self.job_result = Some(match answer {
+      Ok(value) => JobResult {
+        outcome: if cancelled {
+          JobOutcome::Cancelled
         } else {
-          JobConclusion::Completed
+          JobOutcome::Completed
         },
         error: None,
-        result: serde_json::to_value(value)
+        value: serde_json::to_value(value)
           .inspect_err(|error| log::warn!("Job answer was not retained: {error}"))
           .ok(),
       },
-      Err(error) => JobEnding {
-        conclusion: JobConclusion::Failed,
+      Err(error) => JobResult {
+        outcome: JobOutcome::Failed,
         error: Some(error.to_string()),
-        result: None,
+        value: None,
       },
     });
   }
@@ -71,12 +71,12 @@ impl Debug for JobRegistration {
 impl Drop for JobRegistration {
   /// Releases the leases and retains the job, concluding it as failed where nobody said otherwise.
   fn drop(&mut self) {
-    let ending: JobEnding = self.ending.take().unwrap_or(JobEnding {
-      conclusion: JobConclusion::Failed,
+    let job_result: JobResult = self.job_result.take().unwrap_or(JobResult {
+      outcome: JobOutcome::Failed,
       error: None,
-      result: None,
+      value: None,
     });
 
-    self.registry.finish(self.id, ending);
+    self.registry.finish(self.id, job_result);
   }
 }

@@ -279,7 +279,7 @@ describe("ArchiveConfigEditorService runs", () => {
     emitSettled(descriptor, {
       id: "failed-pack",
       kind: ARCHIVES_JOB_PACK,
-      conclusion: "failed",
+      outcome: "failed",
       error: "Could not finish",
       result: null,
     });
@@ -302,7 +302,7 @@ describe("ArchiveConfigEditorService runs", () => {
     emitSettled(descriptor, {
       id: "adopted-pack",
       kind: ARCHIVES_JOB_PACK,
-      conclusion: "completed",
+      outcome: "completed",
       error: null,
       result: "packed",
     });
@@ -322,7 +322,7 @@ describe("ArchiveConfigEditorService runs", () => {
     emitSettled(descriptor, {
       id: "adopted-unpack",
       kind: ARCHIVES_JOB_UNPACK,
-      conclusion: "completed",
+      outcome: "completed",
       error: null,
       result: null,
     });

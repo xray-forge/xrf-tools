@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import { EJobConclusion, JobConclusion, JobDescription } from "@xrf/ipc/types/xrf-app-core";
+import { JobDescription } from "@xrf/ipc/types/xrf-app-core";
+import { EJobOutcome, JobOutcome } from "@xrf/ipc/types/xrf-job";
 
 import { listHeldLeases, summarizeJobKinds } from "./job-listing";
 
@@ -11,7 +12,7 @@ function mockJob(overrides: Partial<JobDescription> = {}): JobDescription {
     request: null,
     isCancelRequested: false,
     progress: null,
-    conclusion: null,
+    outcome: null,
     error: null,
     result: null,
     duration: 0,
@@ -22,10 +23,10 @@ function mockJob(overrides: Partial<JobDescription> = {}): JobDescription {
 
 describe("job history", () => {
   it("counts a run of each ending under its own name", () => {
-    const endings: Array<JobConclusion> = ["completed", "cancelled", "failed"];
+    const endings: Array<JobOutcome> = ["completed", "cancelled", "failed"];
     const summaries = summarizeJobKinds(
-      endings.map((conclusion: JobConclusion, index: number) =>
-        mockJob({ id: String(index), conclusion, duration: (index + 1) * 1000 })
+      endings.map((outcome: JobOutcome, index: number) =>
+        mockJob({ id: String(index), outcome, duration: (index + 1) * 1000 })
       )
     );
 
@@ -45,7 +46,7 @@ describe("job history", () => {
     // A run still going has no total, and adding its elapsed time would make an average that moves while nobody
     // does anything.
     const summaries = summarizeJobKinds([
-      mockJob({ id: "a", conclusion: EJobConclusion.COMPLETED, duration: 1000 }),
+      mockJob({ id: "a", outcome: EJobOutcome.COMPLETED, duration: 1000 }),
       mockJob({ id: "b", duration: 9999 }),
     ]);
 
@@ -59,7 +60,7 @@ describe("job history", () => {
         id: "b",
         kind: "configs.format",
         leaseKeys: ["configs:gamedata"],
-        conclusion: EJobConclusion.COMPLETED,
+        outcome: EJobOutcome.COMPLETED,
       }),
       mockJob({ id: "c", kind: "spawn.pack", leaseKeys: ["spawn:all.spawn", "spawn:level"] }),
     ]);

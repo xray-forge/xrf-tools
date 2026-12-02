@@ -1,10 +1,11 @@
-import { JobConclusion, JobDescription } from "@xrf/ipc/types/xrf-app-core";
+import { JobDescription } from "@xrf/ipc/types/xrf-app-core";
+import { JobOutcome } from "@xrf/ipc/types/xrf-job";
 
 /** How a job's status is painted, in the palette the rest of the tool uses for the same meanings. */
 export type TJobStatusColor = "success.main" | "error.main" | "text.secondary";
 
 /** A stopped run is neutral, as every notice reports one: nothing went wrong, and what it wrote stands. */
-const CONCLUSION_COLORS: Record<JobConclusion, TJobStatusColor> = {
+const OUTCOME_COLORS: Record<JobOutcome, TJobStatusColor> = {
   completed: "success.main",
   cancelled: "text.secondary",
   failed: "error.main",
@@ -23,9 +24,9 @@ export interface IJobStatus {
  * @returns Its status and the colour to paint it.
  */
 export function describeJobStatus(job: JobDescription): IJobStatus {
-  if (job.conclusion === null) {
+  if (job.outcome === null) {
     return { label: job.isCancelRequested ? "stopping" : "running", color: "text.secondary" };
   }
 
-  return { label: job.conclusion, color: CONCLUSION_COLORS[job.conclusion] };
+  return { label: job.outcome, color: OUTCOME_COLORS[job.outcome] };
 }

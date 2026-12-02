@@ -155,7 +155,7 @@ mod bounds {
 
   /// The claim the whole policy rests on: one install bounds everything below it.
   ///
-  /// Asserted through nested parallel iterators, because the bound is worth nothing if it holds only at the level that
+  /// Asserted through nested parallel iterators, because the bound is worth nothing if it holds only at the scope that
   /// installed it. Work that fans out again inside a worker is where an unbounded pool would otherwise reappear.
   #[test]
   fn bounds_nested_parallel_work_by_the_plan() {

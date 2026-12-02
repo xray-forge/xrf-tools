@@ -19,7 +19,7 @@ the work and keeps another to call `cancel` on.
 | `JobHandle::new(sink)`            | Reports to a `ProgressSink` at most once per `DEFAULT_PROGRESS_INTERVAL` (100 ms) |
 | `JobHandle::with_interval(..)`    | The same with another interval; `Duration::ZERO` reports every unit, for tests    |
 
-The operation enters levels, counts work, and checks for cancellation between units:
+The operation enters scopes, counts work, and checks for cancellation between units:
 
 ```rust
 use xrf_job::{JobHandle, JobScope};
@@ -43,12 +43,12 @@ for entry in entries() {
 
 ### Scopes
 
-- `enter(id, total)` pushes a level and returns a `JobScope`, which leaves the level when dropped. Pass `None` for an
+- `enter(id, total)` pushes a scope and returns a `JobScope`, which leaves the scope when dropped. Pass `None` for an
   unknown total.
-- `enter_bytes` enters a level counting bytes (`ProgressUnit::Bytes`).
+- `enter_bytes` enters a scope counting bytes (`ProgressUnit::Bytes`).
 - A scope counts with `advance` or `advance_by(units)`, nests with its own `enter`, and reads its count with
   `get_completed`.
-- Scopes are `Send` and `Sync`, so a pool's workers can all advance one level.
+- Scopes are `Send` and `Sync`, so a pool's workers can all advance one scope.
 - `set_detail` names what a sequential job is working on; leave it empty for parallel work.
 
 ### Snapshots
@@ -56,11 +56,11 @@ for entry in entries() {
 Each `JobProgress` snapshot carries the whole active stack (outermost first), the `duration` since the handle was
 created, and the current `detail`.
 
-- Each level counts what its owner advances: checks for a parent, units for a leaf. Leaving a child adds nothing to its
+- Each scope counts what its owner advances: checks for a parent, units for a leaf. Leaving a child adds nothing to its
   parent.
 - The stack shows nesting, not siblings. Work running beside other work in one job uses `without_progress`: a handle
-  sharing the job's cancellation and clock whose levels reach no sink.
-- Entering and leaving a level report at once. `advance` reports only when the interval has passed, from whichever
+  sharing the job's cancellation and clock whose scopes reach no sink.
+- Entering and leaving a scope report at once. `advance` reports only when the interval has passed, from whichever
   worker gets there first, so a sink is called from any thread and blocking in it blocks that worker.
 - `report_if_due` lets a phase with nothing to count still report; `get_progress` reads the current snapshot.
 

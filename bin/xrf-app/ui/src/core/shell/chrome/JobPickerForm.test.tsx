@@ -51,7 +51,7 @@ function settle(container: Container, result: string): void {
     container.get(EventBus).emit<IJobSettledPayload>(JOB_SETTLED_EVENT, {
       id: "unpack",
       kind: ARCHIVES_JOB_UNPACK,
-      conclusion: "completed",
+      outcome: "completed",
       error: null,
       result,
     });

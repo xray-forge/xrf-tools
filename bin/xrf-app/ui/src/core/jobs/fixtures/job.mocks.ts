@@ -9,7 +9,7 @@ export function mockJobDescription(patch: Partial<JobDescription> = {}): JobDesc
     leaseKeys: ["archives.pack:c:\\out|gamedata"],
     isCancelRequested: false,
     progress: null,
-    conclusion: null,
+    outcome: null,
     request: null,
     error: null,
     result: null,

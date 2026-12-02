@@ -23,7 +23,7 @@ const CANCEL_COMMAND: string = EJobsCommand.CANCEL;
 
 function progress(completed: number, total: Nullable<number> = 10): JobProgress {
   return {
-    levels: [{ id: "write", completed, total, unit: "items" }],
+    scopes: [{ id: "write", completed, total, unit: "items" }],
     duration: 1000,
     detail: null,
   };
@@ -94,7 +94,7 @@ describe("JobsService", () => {
 
     emitMockChannelMessage(progress(4));
 
-    expect(service.getJob(run.id)?.progress?.levels[0].completed).toBe(4);
+    expect(service.getJob(run.id)?.progress?.scopes[0].completed).toBe(4);
 
     settle(null);
     await run.promise;
@@ -113,8 +113,8 @@ describe("JobsService", () => {
     getMockChannels()[0].onmessage(progress(1));
     getMockChannels()[1].onmessage(progress(7));
 
-    expect(service.getJob(one.id)?.progress?.levels[0].completed).toBe(1);
-    expect(service.getJob(two.id)?.progress?.levels[0].completed).toBe(7);
+    expect(service.getJob(one.id)?.progress?.scopes[0].completed).toBe(1);
+    expect(service.getJob(two.id)?.progress?.scopes[0].completed).toBe(7);
 
     first.settle(null);
     second.settle(null);
@@ -212,7 +212,7 @@ describe("JobsService", () => {
     expect(raised[0].title).toBe("Packed");
   });
 
-  it("delivers opaque results without inventing a conclusion from a cancellation request", async () => {
+  it("delivers opaque results without inventing a outcome from a cancellation request", async () => {
     const { service, container } = mockInjectedService(JobsService);
     const settled: Array<IJobSettledPayload | undefined> = [];
     const { descriptor, settle } = pending();
@@ -229,7 +229,7 @@ describe("JobsService", () => {
 
     await expect(run.promise).resolves.toBe(result);
 
-    expect(settled).toEqual([{ id: run.id, kind: descriptor.kind, conclusion: null, error: null, result }]);
+    expect(settled).toEqual([{ id: run.id, kind: descriptor.kind, outcome: null, error: null, result }]);
   });
 
   it("tells the tool whether stopping was asked for when it describes the outcome", async () => {

@@ -32,7 +32,7 @@ impl LtxVerifyReport {
   pub(crate) fn new(project: &LtxProject, result: &LtxProjectVerifyResult) -> Self {
     // A stopped run judged only the files it reached, which is no verdict on the rest.
     let status: Status = match result.outcome {
-      JobOutcome::Cancelled => Status::Incomplete,
+      JobOutcome::Cancelled | JobOutcome::Failed => Status::Incomplete,
       JobOutcome::Completed => Status::from_is_valid(result.findings.is_empty()),
     };
 

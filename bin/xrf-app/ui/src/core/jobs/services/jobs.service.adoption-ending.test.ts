@@ -30,7 +30,7 @@ describe("JobsService adoption ending", () => {
     await service.onProvision(1);
 
     mockIpcCommands({
-      [JOBS_LIST_COMMAND]: [mockJobDescription({ conclusion: "completed", result: { volumes: ["textures.db0"] } })],
+      [JOBS_LIST_COMMAND]: [mockJobDescription({ outcome: "completed", result: { volumes: ["textures.db0"] } })],
       [JOBS_ATTACH_COMMAND]: true,
     });
 
@@ -38,7 +38,7 @@ describe("JobsService adoption ending", () => {
 
     expect(settled).toHaveLength(1);
     expect(settled[0].kind).toBe("archives.pack");
-    expect(settled[0].conclusion).toBe("completed");
+    expect(settled[0].outcome).toBe("completed");
     expect(settled[0].result).toEqual({ volumes: ["textures.db0"] });
   });
 
@@ -50,7 +50,7 @@ describe("JobsService adoption ending", () => {
     await service.onProvision(1);
 
     mockIpcCommands({
-      [JOBS_LIST_COMMAND]: [mockJobDescription({ conclusion: "failed", error: "volume cap refuses particles.xr" })],
+      [JOBS_LIST_COMMAND]: [mockJobDescription({ outcome: "failed", error: "volume cap refuses particles.xr" })],
       [JOBS_ATTACH_COMMAND]: true,
     });
 
@@ -68,7 +68,7 @@ describe("JobsService adoption ending", () => {
       [JOBS_LIST_COMMAND]: () => {
         calls += 1;
 
-        return calls === 2 ? [mockJobDescription()] : [mockJobDescription({ conclusion: "completed" })];
+        return calls === 2 ? [mockJobDescription()] : [mockJobDescription({ outcome: "completed" })];
       },
       [JOBS_ATTACH_COMMAND]: true,
     });
@@ -97,7 +97,7 @@ describe("JobsService adoption ending", () => {
       [JOBS_LIST_COMMAND]: [
         mockJobDescription({
           progress: {
-            levels: [{ id: "write", completed: 7, total: 10, unit: "items" }],
+            scopes: [{ id: "write", completed: 7, total: 10, unit: "items" }],
             duration: 2000,
             detail: null,
           },
@@ -107,11 +107,11 @@ describe("JobsService adoption ending", () => {
 
     await jest.advanceTimersByTimeAsync(JOBS_POLL_INTERVAL);
 
-    expect(service.getJob("b8f0")?.progress?.levels[0].completed).toBe(7);
+    expect(service.getJob("b8f0")?.progress?.scopes[0].completed).toBe(7);
   });
 
   it("announces an adopted job that ended, and forgets it", async () => {
-    // Nobody is awaiting its answer, so the polled conclusion is the only way the user learns their pack finished.
+    // Nobody is awaiting its answer, so the polled outcome is the only way the user learns their pack finished.
     mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription()] });
 
     const { service, raised } = mockWatchedJobsService();
@@ -120,7 +120,7 @@ describe("JobsService adoption ending", () => {
 
     expect(raised).toHaveLength(0);
 
-    mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription({ conclusion: "completed" })] });
+    mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription({ outcome: "completed" })] });
 
     await jest.advanceTimersByTimeAsync(JOBS_POLL_INTERVAL);
 
@@ -136,7 +136,7 @@ describe("JobsService adoption ending", () => {
 
     await service.onProvision(1);
 
-    mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription({ conclusion: "completed" })] });
+    mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription({ outcome: "completed" })] });
 
     await jest.advanceTimersByTimeAsync(JOBS_POLL_INTERVAL);
 
@@ -193,7 +193,7 @@ describe("JobsService adoption ending", () => {
     expect(settled).toHaveLength(0);
 
     mockIpcCommands({
-      [JOBS_LIST_COMMAND]: [mockJobDescription({ conclusion: "completed", result: { volumes: ["textures.db0"] } })],
+      [JOBS_LIST_COMMAND]: [mockJobDescription({ outcome: "completed", result: { volumes: ["textures.db0"] } })],
     });
 
     await jest.advanceTimersByTimeAsync(JOBS_POLL_INTERVAL);

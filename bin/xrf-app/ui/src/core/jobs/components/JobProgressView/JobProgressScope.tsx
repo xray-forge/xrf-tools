@@ -1,4 +1,4 @@
-import { ProgressLevel } from "@xrf/ipc/types/xrf-job";
+import { ProgressScope } from "@xrf/ipc/types/xrf-job";
 import { Nullable } from "@xrf/types";
 import { LinearProgress } from "@xrf/ui/feedback";
 import { Typography } from "@xrf/ui/typography";
@@ -6,25 +6,25 @@ import { ReactElement } from "react";
 
 import { formatProgressCounts, toProgressPercent } from "@/core/jobs/lib/progress-format";
 
-export interface IJobProgressLevelProps {
-  level: ProgressLevel;
+export interface IJobProgressScopeProps {
+  scope: ProgressScope;
 }
 
 /**
- * One level of a job's progress, as a labelled bar.
+ * One scope of a job's progress, as a labelled bar.
  */
-export function JobProgressLevel({ level }: IJobProgressLevelProps): ReactElement {
-  const percent: Nullable<number> = toProgressPercent(level);
+export function JobProgressScope({ scope }: IJobProgressScopeProps): ReactElement {
+  const percent: Nullable<number> = toProgressPercent(scope);
 
   return (
     <div>
       <div className={"flex justify-between gap-2"}>
         <Typography variant={"caption"} color={"text.secondary"}>
-          {level.id}
+          {scope.id}
         </Typography>
 
         <Typography variant={"caption"} color={"text.secondary"}>
-          {formatProgressCounts(level)}
+          {formatProgressCounts(scope)}
         </Typography>
       </div>
 

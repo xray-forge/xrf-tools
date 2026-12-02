@@ -306,7 +306,7 @@ describe("ArchivesPackerService adoption", () => {
     container.get(EventBus).emit<IJobSettledPayload>(JOB_SETTLED_EVENT, {
       id: "b8f0",
       kind: "archives.pack",
-      conclusion: "completed",
+      outcome: "completed",
       error: null,
       result,
     });
@@ -320,7 +320,7 @@ describe("ArchivesPackerService adoption", () => {
     container.get(EventBus).emit<IJobSettledPayload>(JOB_SETTLED_EVENT, {
       id: "b8f0",
       kind: "archives.unpack",
-      conclusion: "completed",
+      outcome: "completed",
       error: null,
       result: { extracted: 4 },
     });
@@ -334,7 +334,7 @@ describe("ArchivesPackerService adoption", () => {
     container.get(EventBus).emit<IJobSettledPayload>(JOB_SETTLED_EVENT, {
       id: "b8f0",
       kind: "archives.pack",
-      conclusion: "failed",
+      outcome: "failed",
       error: "volume cap refuses particles.xr",
       result: null,
     });

@@ -31,7 +31,7 @@ export function SettingsJobsSection({
 
   const summaries: Array<IJobKindSummary> = summarizeJobKinds(listed);
   const leases: Array<IJobLease> = listHeldLeases(listed);
-  const running: number = listed.filter((it: JobDescription) => it.conclusion === null).length;
+  const running: number = listed.filter((it: JobDescription) => it.outcome === null).length;
 
   const onClear = useCallback(() => {
     JOB_PROFILES.reset();

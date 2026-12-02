@@ -1,4 +1,4 @@
-import { JobConclusion } from "@xrf/ipc/types/xrf-app-core";
+import { JobOutcome } from "@xrf/ipc/types/xrf-job";
 import { Nullable } from "@xrf/types";
 
 import { ENotificationSeverity } from "@/core/notifications/lib";
@@ -6,13 +6,13 @@ import { ENotificationSeverity } from "@/core/notifications/lib";
 import { findJobKind, IJobKindDescriptor } from "./job-kinds";
 import { IJobNotice, IJobState } from "./jobs-types";
 
-const ADOPTED_SEVERITIES: Record<JobConclusion, ENotificationSeverity> = {
+const ADOPTED_SEVERITIES: Record<JobOutcome, ENotificationSeverity> = {
   completed: ENotificationSeverity.SUCCESS,
   cancelled: ENotificationSeverity.INFO,
   failed: ENotificationSeverity.ERROR,
 };
 
-const ADOPTED_TITLES: Record<JobConclusion, string> = {
+const ADOPTED_TITLES: Record<JobOutcome, string> = {
   completed: "Finished while the window was reloading",
   cancelled: "Stopped while the window was reloading",
   failed: "Failed while the window was reloading",
@@ -25,19 +25,19 @@ const ADOPTED_TITLES: Record<JobConclusion, string> = {
  * does. An unknown kind falls back to its spelling, which is all a build running against a newer backend has.
  *
  * @param job - The adopted job, as this window last saw it.
- * @param conclusion - How the backend says it ended, or null where it fell out of the retained listing first.
+ * @param outcome - How the backend says it ended, or null where it fell out of the retained listing first.
  * @param error - Why it failed, where the backend recorded a reason.
  * @returns What to record about it.
  */
 export function describeAdoptedOutcome(
   job: IJobState,
-  conclusion: Nullable<JobConclusion>,
+  outcome: Nullable<JobOutcome>,
   error: Nullable<string>
 ): IJobNotice {
   const described: Nullable<IJobKindDescriptor> = findJobKind(job.kind);
   const subject: string = described?.label ?? job.kind;
 
-  if (!conclusion) {
+  if (!outcome) {
     // The job left the retained listing before this window looked again, which takes twenty finished jobs. Reporting
     // it as completed would be a guess, and staying silent would lose a run the user started.
     return {
@@ -49,7 +49,7 @@ export function describeAdoptedOutcome(
 
   return {
     details: [subject, ...(error ? [error] : [])].join("\n"),
-    severity: ADOPTED_SEVERITIES[conclusion],
-    title: ADOPTED_TITLES[conclusion],
+    severity: ADOPTED_SEVERITIES[outcome],
+    title: ADOPTED_TITLES[outcome],
   };
 }

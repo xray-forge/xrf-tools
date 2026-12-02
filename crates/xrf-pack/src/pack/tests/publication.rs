@@ -79,9 +79,9 @@ struct CancelOnFirstEntry {
 impl ProgressSink for CancelOnFirstEntry {
   fn report(&self, progress: &JobProgress) {
     let is_writing: bool = progress
-      .levels
+      .scopes
       .iter()
-      .any(|level| level.id == ArchivePackOptions::PHASE_WRITE && level.completed > 0);
+      .any(|scope| scope.id == ArchivePackOptions::PHASE_WRITE && scope.completed > 0);
 
     if is_writing && !self.is_cancelled.swap(true, Ordering::Relaxed) {
       self.job.get().expect("the sink is given its job").cancel();

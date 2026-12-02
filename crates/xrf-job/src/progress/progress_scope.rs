@@ -2,11 +2,11 @@ use serde::Serialize;
 
 use crate::progress::ProgressUnit;
 
-/// One level of an active job's progress, as reported.
+/// One scope of an active job's progress, as reported.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ProgressLevel {
+pub struct ProgressScope {
   /// Stable machine identity, declared as a constant beside the operation that enters it, and what a reader shows.
   pub id: String,
   pub completed: u64,

@@ -66,7 +66,7 @@ describe("ConfigsVerifierService operation", () => {
       kind: CONFIGS_JOB_VERIFY,
       result: RESULT,
       error: null,
-      conclusion: "completed",
+      outcome: "completed",
     });
 
     expect(service.operation.result).toEqual(RESULT);

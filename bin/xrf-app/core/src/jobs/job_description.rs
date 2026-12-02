@@ -2,10 +2,9 @@ use std::time::Duration;
 
 use serde::Serialize;
 use uuid::Uuid;
-use xrf_job::JobProgress;
+use xrf_job::{JobOutcome, JobProgress};
 
 use crate::jobs::JobKind;
-use crate::jobs::job_conclusion::JobConclusion;
 #[cfg(feature = "typescript-bindings")]
 use crate::jobs::opaque_json::OpaqueJson;
 
@@ -30,7 +29,7 @@ pub struct JobDescription {
   /// Absent for a job registered but not yet reporting — a run holding a lease while it validates its inputs, say.
   pub progress: Option<JobProgress>,
   /// Absent while the job is running.
-  pub conclusion: Option<JobConclusion>,
+  pub outcome: Option<JobOutcome>,
   /// Why it failed, where it did.
   pub error: Option<String>,
   /// What the run answered, for a job that completed.

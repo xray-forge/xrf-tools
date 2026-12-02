@@ -47,7 +47,7 @@ function settled(patch: Partial<IJobSettledPayload> = {}): IJobSettledPayload {
   return {
     id: "adopted",
     kind: CONFIGS_JOB_VERIFY,
-    conclusion: "completed",
+    outcome: "completed",
     error: null,
     result: { count: 4 },
     ...patch,
@@ -209,7 +209,7 @@ describe("JobOperation", () => {
 
     expect(operation.result).toEqual({ count: 4 });
 
-    settle({ conclusion: "failed", error: "cannot read", result: null });
+    settle({ outcome: "failed", error: "cannot read", result: null });
 
     expect(operation.result).toBeNull();
     expect(operation.error).toBe("cannot read");
@@ -262,7 +262,7 @@ describe("JobOperation", () => {
   it("clears a failure without discarding its partial result", () => {
     const { operation, settle } = setup();
 
-    settle({ conclusion: "failed", error: "could not finish", result: { count: 2 } });
+    settle({ outcome: "failed", error: "could not finish", result: { count: 2 } });
     operation.clearError();
 
     expect(operation.error).toBeNull();

@@ -12,4 +12,4 @@ mod tests;
 
 pub use crate::execution::{ExecutionOrigin, ExecutionPlan, ExecutionRequest, PoolOnceLock};
 pub use crate::job::{JobHandle, JobOutcome, JobScope};
-pub use crate::progress::{JobProgress, NoopSink, ProgressLevel, ProgressSink, ProgressUnit, RecordingSink};
+pub use crate::progress::{JobProgress, NoopSink, ProgressScope, ProgressSink, ProgressUnit, RecordingSink};

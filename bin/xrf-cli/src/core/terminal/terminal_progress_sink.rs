@@ -25,14 +25,14 @@ impl TerminalProgressSink {
 
 impl ProgressSink for TerminalProgressSink {
   fn report(&self, progress: &JobProgress) {
-    let Some(deepest) = progress.levels.last() else {
+    let Some(deepest) = progress.scopes.last() else {
       return;
     };
 
     let path: String = progress
-      .levels
+      .scopes
       .iter()
-      .map(|level| level.id.as_str())
+      .map(|scope| scope.id.as_str())
       .collect::<Vec<&str>>()
       .join(" / ");
 

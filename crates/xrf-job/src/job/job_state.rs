@@ -2,8 +2,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::Duration;
 
-use crate::job::{JobScope, LevelState, ProgressThrottle};
-use crate::progress::{JobProgress, NoopSink, ProgressLevel, ProgressSink, ProgressUnit};
+use crate::job::{JobScope, ProgressThrottle, ScopeState};
+use crate::progress::{JobProgress, NoopSink, ProgressScope, ProgressSink, ProgressUnit};
 
 /// Everything one job run shares, however many threads are doing its work.
 pub(crate) struct JobState {
@@ -16,7 +16,7 @@ pub(crate) struct JobState {
   /// it had already finished through its own return value. Shared with every handle made by `without_progress`.
   cancelled: Arc<AtomicBool>,
   /// The active stack, outermost first. Written on enter and leave, read only when a snapshot is actually being built.
-  levels: RwLock<Vec<Arc<LevelState>>>,
+  scopes: RwLock<Vec<Arc<ScopeState>>>,
   detail: RwLock<Option<String>>,
 }
 
@@ -27,7 +27,7 @@ impl JobState {
       is_reporting,
       progress_throttle: ProgressThrottle::new(interval),
       cancelled: Arc::new(AtomicBool::new(false)),
-      levels: RwLock::new(Vec::new()),
+      scopes: RwLock::new(Vec::new()),
       detail: RwLock::new(None),
     }
   }
@@ -39,7 +39,7 @@ impl JobState {
       is_reporting: false,
       progress_throttle: self.progress_throttle.sharing_clock(),
       cancelled: Arc::clone(&self.cancelled),
-      levels: RwLock::new(Vec::new()),
+      scopes: RwLock::new(Vec::new()),
       detail: RwLock::new(None),
     }
   }
@@ -54,30 +54,30 @@ impl JobState {
     total: Option<u64>,
     unit: ProgressUnit,
   ) -> JobScope {
-    let level: Arc<LevelState> = Arc::new(LevelState::new(id.into(), unit, total));
+    let scope: Arc<ScopeState> = Arc::new(ScopeState::new(id.into(), unit, total));
 
-    state.write_levels().push(Arc::clone(&level));
+    state.write_scopes().push(Arc::clone(&scope));
 
     // A phase change is the highest-value thing a job says, so it is never left to the throttle. A reader that missed
     // one would show the wrong phase for as long as the next one lasts.
     state.emit();
 
-    JobScope::new(Arc::clone(state), level)
+    JobScope::new(Arc::clone(state), scope)
   }
 
-  /// Leave a level, showing whatever now sits below it.
-  pub(crate) fn leave(&self, level: &Arc<LevelState>) {
-    let mut levels: RwLockWriteGuard<'_, Vec<Arc<LevelState>>> = self.write_levels();
+  /// Leave a scope, showing whatever now sits below it.
+  pub(crate) fn leave(&self, scope: &Arc<ScopeState>) {
+    let mut scopes: RwLockWriteGuard<'_, Vec<Arc<ScopeState>>> = self.write_scopes();
 
     // By identity rather than by position: scopes are dropped in the order they were entered, but a caller holding one
-    // longer than the code around it suggests must remove its own level rather than somebody else's.
-    if let Some(index) = levels.iter().position(|entered| Arc::ptr_eq(entered, level)) {
-      levels.remove(index);
+    // longer than the code around it suggests must remove its own scope rather than somebody else's.
+    if let Some(index) = scopes.iter().position(|entered| Arc::ptr_eq(entered, scope)) {
+      scopes.remove(index);
     }
 
-    let is_inside_another: bool = !levels.is_empty();
+    let is_inside_another: bool = !scopes.is_empty();
 
-    drop(levels);
+    drop(scopes);
 
     if is_inside_another {
       self.emit();
@@ -124,9 +124,9 @@ impl JobState {
   fn report(&self) {
     let progress: JobProgress = self.describe();
 
-    // An empty stack is a job between levels or already finished, and describing it would report a run with no phase
+    // An empty stack is a job between scopes or already finished, and describing it would report a run with no phase
     // as though it had one.
-    if progress.levels.is_empty() {
+    if progress.scopes.is_empty() {
       return;
     }
 
@@ -135,11 +135,11 @@ impl JobState {
 
   pub(crate) fn describe(&self) -> JobProgress {
     JobProgress {
-      levels: self
-        .read_levels()
+      scopes: self
+        .read_scopes()
         .iter()
-        .map(|level| level.describe())
-        .collect::<Vec<ProgressLevel>>(),
+        .map(|scope| scope.describe())
+        .collect::<Vec<ProgressScope>>(),
       duration: self.progress_throttle.elapsed(),
       detail: self.detail.read().unwrap_or_else(PoisonError::into_inner).clone(),
     }
@@ -147,11 +147,11 @@ impl JobState {
 
   /// A panicking sink or a panicking operation leaves the stack readable rather than poisoning every later snapshot:
   /// what a job had reached when it fell over is exactly what a reader is trying to find out.
-  fn read_levels(&self) -> RwLockReadGuard<'_, Vec<Arc<LevelState>>> {
-    self.levels.read().unwrap_or_else(PoisonError::into_inner)
+  fn read_scopes(&self) -> RwLockReadGuard<'_, Vec<Arc<ScopeState>>> {
+    self.scopes.read().unwrap_or_else(PoisonError::into_inner)
   }
 
-  fn write_levels(&self) -> RwLockWriteGuard<'_, Vec<Arc<LevelState>>> {
-    self.levels.write().unwrap_or_else(PoisonError::into_inner)
+  fn write_scopes(&self) -> RwLockWriteGuard<'_, Vec<Arc<ScopeState>>> {
+    self.scopes.write().unwrap_or_else(PoisonError::into_inner)
   }
 }

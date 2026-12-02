@@ -1,6 +1,6 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-import { JobProgress } from "#/types/xrf-job";
+import { JobOutcome, JobProgress } from "#/types/xrf-job";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
 import { XrayRevision } from "#/types/xrf-vfs";
 
@@ -59,16 +59,6 @@ export type FileStamp = {
   modifiedMs: number;
 };
 
-/** How a job that is no longer running ended. */
-export enum EJobConclusion {
-  COMPLETED = "completed",
-  CANCELLED = "cancelled",
-  FAILED = "failed",
-}
-
-/** Every `EJobConclusion` as the spelling it crosses IPC as, for a value no member has narrowed. */
-export type JobConclusion = `${EJobConclusion}`;
-
 /** One job as the listing describes it, running or recently finished. */
 export type JobDescription = {
   id: string;
@@ -92,7 +82,7 @@ export type JobDescription = {
    */
   progress: JobProgress | null;
   /** Absent while the job is running. */
-  conclusion: JobConclusion | null;
+  outcome: JobOutcome | null;
   /** Why it failed, where it did. */
   error: string | null;
   /**

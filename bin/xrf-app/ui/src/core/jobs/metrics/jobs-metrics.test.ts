@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
-import { JobProgress, ProgressLevel } from "@xrf/ipc/types/xrf-job";
+import { JobProgress, ProgressScope } from "@xrf/ipc/types/xrf-job";
 import { Nullable } from "@xrf/types";
 
 import { IJobProfile, JOB_PROFILES } from "@/core/jobs/metrics";
 
-function mockLevel(id: string, completed: number): ProgressLevel {
+function mockScope(id: string, completed: number): ProgressScope {
   return { id, completed, total: null, unit: "items" };
 }
 
-function mockReport(duration: number, levels: Array<ProgressLevel>): JobProgress {
-  return { duration, levels, detail: null };
+function mockReport(duration: number, scopes: Array<ProgressScope>): JobProgress {
+  return { duration, scopes, detail: null };
 }
 
 function mockProfileOf(id: string): IJobProfile {
@@ -31,10 +31,10 @@ describe("JobProfileRecorder", () => {
     JOB_PROFILES.begin("a", "archives.pack");
 
     // The first report closes nothing: there is no earlier phase for its elapsed time to belong to.
-    JOB_PROFILES.sample("a", mockReport(0, [mockLevel("read", 0)]));
-    JOB_PROFILES.sample("a", mockReport(1000, [mockLevel("read", 100)]));
-    JOB_PROFILES.sample("a", mockReport(1500, [mockLevel("write", 0)]));
-    JOB_PROFILES.sample("a", mockReport(4500, [mockLevel("write", 300)]));
+    JOB_PROFILES.sample("a", mockReport(0, [mockScope("read", 0)]));
+    JOB_PROFILES.sample("a", mockReport(1000, [mockScope("read", 100)]));
+    JOB_PROFILES.sample("a", mockReport(1500, [mockScope("write", 0)]));
+    JOB_PROFILES.sample("a", mockReport(4500, [mockScope("write", 300)]));
 
     const profile: IJobProfile = mockProfileOf("a");
 
@@ -47,18 +47,18 @@ describe("JobProfileRecorder", () => {
   it("uses the registry's clock rather than this window's, so a slow render cannot stretch a phase", () => {
     JOB_PROFILES.begin("a", "archives.pack");
 
-    JOB_PROFILES.sample("a", mockReport(0, [mockLevel("read", 0)]));
-    JOB_PROFILES.sample("a", mockReport(250, [mockLevel("read", 10)]));
+    JOB_PROFILES.sample("a", mockReport(0, [mockScope("read", 0)]));
+    JOB_PROFILES.sample("a", mockReport(250, [mockScope("read", 10)]));
 
     expect(mockProfileOf("a").duration).toBe(250);
     expect(mockProfileOf("a").phases[0].duration).toBe(250);
   });
 
-  it("reads the innermost level, which is the one counting work rather than the phases around it", () => {
+  it("reads the innermost scope, which is the one counting work rather than the phases around it", () => {
     JOB_PROFILES.begin("a", "archives.pack");
 
-    JOB_PROFILES.sample("a", mockReport(0, [mockLevel("pack", 0), mockLevel("write", 0)]));
-    JOB_PROFILES.sample("a", mockReport(1000, [mockLevel("pack", 0), mockLevel("write", 50)]));
+    JOB_PROFILES.sample("a", mockReport(0, [mockScope("pack", 0), mockScope("write", 0)]));
+    JOB_PROFILES.sample("a", mockReport(1000, [mockScope("pack", 0), mockScope("write", 50)]));
 
     expect(mockProfileOf("a").phases.map((it) => it.id)).toEqual(["write"]);
   });
@@ -66,9 +66,9 @@ describe("JobProfileRecorder", () => {
   it("reports the best rate seen between two reports, not the average over the run", () => {
     JOB_PROFILES.begin("a", "archives.pack");
 
-    JOB_PROFILES.sample("a", mockReport(0, [mockLevel("write", 0)]));
-    JOB_PROFILES.sample("a", mockReport(1000, [mockLevel("write", 100)]));
-    JOB_PROFILES.sample("a", mockReport(2000, [mockLevel("write", 900)]));
+    JOB_PROFILES.sample("a", mockReport(0, [mockScope("write", 0)]));
+    JOB_PROFILES.sample("a", mockReport(1000, [mockScope("write", 100)]));
+    JOB_PROFILES.sample("a", mockReport(2000, [mockScope("write", 900)]));
 
     // 800 units in the second, against 100 in the first.
     expect(mockProfileOf("a").peakRate).toBe(800);
@@ -79,11 +79,11 @@ describe("JobProfileRecorder", () => {
   it("measures the longest run of reports that moved nothing, which is what a stall looks like", () => {
     JOB_PROFILES.begin("a", "configs.verify");
 
-    JOB_PROFILES.sample("a", mockReport(0, [mockLevel("verify", 0)]));
-    JOB_PROFILES.sample("a", mockReport(500, [mockLevel("verify", 10)]));
-    JOB_PROFILES.sample("a", mockReport(1500, [mockLevel("verify", 10)]));
-    JOB_PROFILES.sample("a", mockReport(3500, [mockLevel("verify", 10)]));
-    JOB_PROFILES.sample("a", mockReport(4000, [mockLevel("verify", 20)]));
+    JOB_PROFILES.sample("a", mockReport(0, [mockScope("verify", 0)]));
+    JOB_PROFILES.sample("a", mockReport(500, [mockScope("verify", 10)]));
+    JOB_PROFILES.sample("a", mockReport(1500, [mockScope("verify", 10)]));
+    JOB_PROFILES.sample("a", mockReport(3500, [mockScope("verify", 10)]));
+    JOB_PROFILES.sample("a", mockReport(4000, [mockScope("verify", 20)]));
 
     expect(mockProfileOf("a").longestStall).toBe(3000);
   });
@@ -91,8 +91,8 @@ describe("JobProfileRecorder", () => {
   it("counts the reports it received, which is this window's share of the channel traffic", () => {
     JOB_PROFILES.begin("a", "configs.verify");
 
-    JOB_PROFILES.sample("a", mockReport(0, [mockLevel("verify", 0)]));
-    JOB_PROFILES.sample("a", mockReport(100, [mockLevel("verify", 1)]));
+    JOB_PROFILES.sample("a", mockReport(0, [mockScope("verify", 0)]));
+    JOB_PROFILES.sample("a", mockReport(100, [mockScope("verify", 1)]));
 
     expect(mockProfileOf("a").samples).toBe(2);
   });
@@ -109,7 +109,7 @@ describe("JobProfileRecorder", () => {
   });
 
   it("ignores a report for a run it was never told about, rather than inventing one", () => {
-    JOB_PROFILES.sample("unknown", mockReport(100, [mockLevel("write", 10)]));
+    JOB_PROFILES.sample("unknown", mockReport(100, [mockScope("write", 10)]));
 
     expect(JOB_PROFILES.read("unknown")).toBeNull();
   });
@@ -131,12 +131,12 @@ describe("JobProfileRecorder", () => {
   it("hands out copies, so a render cannot see a phase grow underneath it", () => {
     JOB_PROFILES.begin("a", "archives.pack");
 
-    JOB_PROFILES.sample("a", mockReport(0, [mockLevel("write", 0)]));
-    JOB_PROFILES.sample("a", mockReport(1000, [mockLevel("write", 10)]));
+    JOB_PROFILES.sample("a", mockReport(0, [mockScope("write", 0)]));
+    JOB_PROFILES.sample("a", mockReport(1000, [mockScope("write", 10)]));
 
     const profile: IJobProfile = mockProfileOf("a");
 
-    JOB_PROFILES.sample("a", mockReport(2000, [mockLevel("write", 20)]));
+    JOB_PROFILES.sample("a", mockReport(2000, [mockScope("write", 20)]));
 
     expect(profile.phases[0].duration).toBe(1000);
     expect(mockProfileOf("a").phases[0].duration).toBe(2000);

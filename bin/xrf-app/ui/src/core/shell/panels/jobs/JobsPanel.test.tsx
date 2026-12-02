@@ -18,11 +18,11 @@ function described(patch: Partial<JobDescription> = {}): JobDescription {
     isCancelRequested: false,
     request: null,
     progress: {
-      levels: [{ id: "write", completed: 7, total: 10, unit: "items" }],
+      scopes: [{ id: "write", completed: 7, total: 10, unit: "items" }],
       duration: 2000,
       detail: null,
     },
-    conclusion: null,
+    outcome: null,
     error: null,
     result: null,
     duration: 2000,
@@ -58,7 +58,7 @@ describe("JobsPanel", () => {
   });
 
   it("reports how a finished job ended", async () => {
-    mockIpcCommands({ [LIST_COMMAND]: [described({ conclusion: "failed", error: "volume cap refused" })] });
+    mockIpcCommands({ [LIST_COMMAND]: [described({ outcome: "failed", error: "volume cap refused" })] });
 
     const rendered: RenderResult = renderWithProviders(<JobsPanel />);
 
@@ -76,7 +76,7 @@ describe("JobsPanel", () => {
 
   it("offers no cancel for a job that has already ended", async () => {
     mockIpcCommands({
-      [LIST_COMMAND]: [described({ conclusion: "completed" })],
+      [LIST_COMMAND]: [described({ outcome: "completed" })],
       [CANCEL_COMMAND]: true,
     });
 

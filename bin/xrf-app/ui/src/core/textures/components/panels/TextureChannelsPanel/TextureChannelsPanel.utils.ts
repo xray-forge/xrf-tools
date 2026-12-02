@@ -16,7 +16,7 @@ export interface ITextureChannelTile {
  * The tiles in the order they answer a question.
  *
  * The two files first, because they are the evidence, and the three reconstructions after, because they are the
- * conclusion. Reading them the other way round invites believing a decode that was fed the wrong plane.
+ * outcome. Reading them the other way round invites believing a decode that was fed the wrong plane.
  */
 export const TEXTURE_CHANNEL_TILES: ReadonlyArray<ITextureChannelTile> = [
   {

@@ -1,7 +1,7 @@
 import { Channel } from "@tauri-apps/api/core";
 import { EventType } from "@wirestate/core";
-import { JobConclusion, JobKind } from "@xrf/ipc/types/xrf-app-core";
-import { JobProgress } from "@xrf/ipc/types/xrf-job";
+import { JobKind } from "@xrf/ipc/types/xrf-app-core";
+import { JobOutcome, JobProgress } from "@xrf/ipc/types/xrf-job";
 import { Nullable } from "@xrf/types";
 
 import { INotificationPayload } from "@/core/notifications/lib";
@@ -104,7 +104,7 @@ export interface IJobSettledPayload {
   /** What kind of work it was, which is how a tool decides whether this is its own run. */
   kind: string;
   /** How it ended, or null when neither the command result nor the retained listing supplies an outcome. */
-  conclusion: Nullable<JobConclusion>;
+  outcome: Nullable<JobOutcome>;
   /** Why the command failed, or null when no failure was reported. */
   error: Nullable<string>;
   /**

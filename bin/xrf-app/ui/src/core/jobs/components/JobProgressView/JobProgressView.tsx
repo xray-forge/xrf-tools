@@ -1,5 +1,5 @@
 import { formatDuration } from "@xrf/format";
-import { ProgressLevel } from "@xrf/ipc/types/xrf-job";
+import { ProgressScope } from "@xrf/ipc/types/xrf-job";
 import { Button } from "@xrf/ui/button";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { LinearProgress } from "@xrf/ui/feedback";
@@ -8,9 +8,9 @@ import { Typography } from "@xrf/ui/typography";
 import { ReactElement } from "react";
 
 import { IJobState } from "@/core/jobs/lib";
-import { describeActiveProgress, RENDERED_PROGRESS_LEVELS } from "@/core/jobs/lib/progress-format";
+import { describeActiveProgress, RENDERED_PROGRESS_SCOPES } from "@/core/jobs/lib/progress-format";
 
-import { JobProgressLevel } from "./JobProgressLevel";
+import { JobProgressScope } from "./JobProgressScope";
 
 interface IJobProgressViewProps extends BaseComponentProps {
   job: IJobState;
@@ -19,7 +19,7 @@ interface IJobProgressViewProps extends BaseComponentProps {
 }
 
 /**
- * What a running job looks like while it runs: its levels as bars, what it is on, and how to stop it.
+ * What a running job looks like while it runs: its scopes as bars, what it is on, and how to stop it.
  *
  * Renders before the first snapshot arrives, because the job exists from the moment it was started and a blank space
  * there would read as the control having done nothing.
@@ -31,15 +31,15 @@ export function JobProgressView({
   job,
   onCancel,
 }: IJobProgressViewProps): ReactElement {
-  const levels: Array<ProgressLevel> = job.progress?.levels ?? [];
+  const scopes: Array<ProgressScope> = job.progress?.scopes ?? [];
   const detail: string = describeActiveProgress(job.progress);
 
   return (
     <div data-testid={dataTestId} id={id} className={cn("flex w-full flex-col gap-2", className)}>
-      {levels.length ? (
-        levels
-          .slice(0, RENDERED_PROGRESS_LEVELS)
-          .map((level: ProgressLevel) => <JobProgressLevel key={level.id} level={level} />)
+      {scopes.length ? (
+        scopes
+          .slice(0, RENDERED_PROGRESS_SCOPES)
+          .map((scope: ProgressScope) => <JobProgressScope key={scope.id} scope={scope} />)
       ) : (
         <LinearProgress variant={"indeterminate"} />
       )}

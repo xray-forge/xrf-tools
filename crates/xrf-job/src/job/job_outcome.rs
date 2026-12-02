@@ -16,4 +16,7 @@ pub enum JobOutcome {
   Completed,
   /// The operation stopped at a safe boundary because it was asked to.
   Cancelled,
+  /// The run ended in an error or a panic. Only the host that ran the job records it: an operation that fails returns
+  /// its error instead of a result carrying this.
+  Failed,
 }

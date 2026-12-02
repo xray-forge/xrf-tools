@@ -1,4 +1,4 @@
-import { JobProgress, ProgressLevel } from "@xrf/ipc/types/xrf-job";
+import { JobProgress, ProgressScope } from "@xrf/ipc/types/xrf-job";
 import { Maybe, Nullable, Optional } from "@xrf/types";
 
 import { IJobPhase, IJobProfile } from "./jobs-metrics.types";
@@ -12,7 +12,7 @@ interface IJobProfileState extends IJobProfile {
   activePhase: Nullable<IJobPhase>;
   /** What the registry said the run had taken when it last reported. */
   lastDuration: number;
-  /** What the innermost level had counted when it last reported. */
+  /** What the innermost scope had counted when it last reported. */
   lastCompleted: number;
   /** Milliseconds of reports that have moved nothing, so far. */
   stalledFor: number;
@@ -84,7 +84,7 @@ export class JobProfileRecorder {
       return;
     }
 
-    const leaf: Maybe<ProgressLevel> = progress.levels[progress.levels.length - 1];
+    const leaf: Maybe<ProgressScope> = progress.scopes[progress.scopes.length - 1];
 
     state.samples += 1;
     state.duration = progress.duration;
@@ -135,9 +135,9 @@ export class JobProfileRecorder {
    *
    * @param state - Profile being filled in.
    * @param elapsed - Milliseconds since the previous report.
-   * @param leaf - The innermost level of this report, where it has one.
+   * @param leaf - The innermost scope of this report, where it has one.
    */
-  private accrue(state: IJobProfileState, elapsed: number, leaf: Maybe<ProgressLevel>): void {
+  private accrue(state: IJobProfileState, elapsed: number, leaf: Maybe<ProgressScope>): void {
     const phase: IJobPhase = state.activePhase as IJobPhase;
 
     phase.duration += elapsed;
@@ -165,10 +165,10 @@ export class JobProfileRecorder {
 
   /**
    * @param state - Profile being filled in.
-   * @param leaf - The innermost level of the report just received.
+   * @param leaf - The innermost scope of the report just received.
    * @returns Its phase, entered now when this is the first report from it.
    */
-  private phaseOf(state: IJobProfileState, leaf: ProgressLevel): IJobPhase {
+  private phaseOf(state: IJobProfileState, leaf: ProgressScope): IJobPhase {
     const known: Optional<IJobPhase> = state.phases.find((it: IJobPhase) => it.id === leaf.id);
 
     if (known) {

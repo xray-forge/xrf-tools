@@ -14,6 +14,11 @@ export enum EJobOutcome {
   COMPLETED = "completed",
   /** The operation stopped at a safe boundary because it was asked to. */
   CANCELLED = "cancelled",
+  /**
+   * The run ended in an error or a panic. Only the host that ran the job records it: an operation that fails returns
+   * its error instead of a result carrying this.
+   */
+  FAILED = "failed",
 }
 
 /** Every `EJobOutcome` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -22,7 +27,7 @@ export type JobOutcome = `${EJobOutcome}`;
 /**
  * One snapshot of a running job, as it crosses to whoever is watching.
  *
- * The whole active stack rather than the deepest level, because a reader showing two bars needs both at the same
+ * The whole active stack rather than the deepest scope, because a reader showing two bars needs both at the same
  * instant. Two snapshots taken a moment apart would let the outer bar describe a phase the inner one has left.
  *
  * It carries no job identity and no wall-clock timestamp. Identity belongs to whoever addressed the job — repeating
@@ -31,7 +36,7 @@ export type JobOutcome = `${EJobOutcome}`;
  */
 export type JobProgress = {
   /** The active stack, outermost first. Never empty while a job is reporting. */
-  levels: Array<ProgressLevel>;
+  scopes: Array<ProgressScope>;
   /** How long the job has been running, preparation included. */
   duration: number;
   /**
@@ -44,8 +49,8 @@ export type JobProgress = {
   detail: string | null;
 };
 
-/** One level of an active job's progress, as reported. */
-export type ProgressLevel = {
+/** One scope of an active job's progress, as reported. */
+export type ProgressScope = {
   /** Stable machine identity, declared as a constant beside the operation that enters it, and what a reader shows. */
   id: string;
   completed: number;
@@ -55,10 +60,10 @@ export type ProgressLevel = {
 };
 
 /**
- * What a level's counts are counting.
+ * What a scope's counts are counting.
  *
  * Carried rather than inferred because entry counts mislead where entry sizes do not agree: an archive whose last two
- * hundred entries are level meshes sits at ninety-nine per cent for a third of its run. A reader that cannot tell a
+ * hundred entries are scope meshes sits at ninety-nine per cent for a third of its run. A reader that cannot tell a
  * count of things from a count of bytes has to hardcode per-operation knowledge to render either one.
  */
 export enum EProgressUnit {

@@ -1,4 +1,5 @@
-import { EJobConclusion, JobConclusion, JobDescription } from "@xrf/ipc/types/xrf-app-core";
+import { JobDescription } from "@xrf/ipc/types/xrf-app-core";
+import { EJobOutcome, JobOutcome } from "@xrf/ipc/types/xrf-job";
 import { assertExhaustive } from "@xrf/types";
 
 /** What every run of one kind came to. */
@@ -44,8 +45,8 @@ export function summarizeJobKinds(jobs: ReadonlyArray<JobDescription>): Array<IJ
 
     summary.runs += 1;
 
-    if (job.conclusion) {
-      summary[conclusionField(job.conclusion)] += 1;
+    if (job.outcome) {
+      summary[outcomeField(job.outcome)] += 1;
       summary.duration += job.duration;
       summary.slowest = Math.max(summary.slowest, job.duration);
     }
@@ -64,23 +65,23 @@ export function summarizeJobKinds(jobs: ReadonlyArray<JobDescription>): Array<IJ
  */
 export function listHeldLeases(jobs: ReadonlyArray<JobDescription>): Array<IJobLease> {
   return jobs
-    .filter((job: JobDescription) => job.conclusion === null)
+    .filter((job: JobDescription) => job.outcome === null)
     .flatMap((job: JobDescription) => job.leaseKeys.map((key: string) => ({ key, id: job.id, kind: job.kind })));
 }
 
 /**
- * @param conclusion - How a run ended.
+ * @param outcome - How a run ended.
  * @returns The summary field counting that ending.
  */
-function conclusionField(conclusion: JobConclusion): "completed" | "cancelled" | "failed" {
-  switch (conclusion) {
-    case EJobConclusion.COMPLETED:
+function outcomeField(outcome: JobOutcome): "completed" | "cancelled" | "failed" {
+  switch (outcome) {
+    case EJobOutcome.COMPLETED:
       return "completed";
-    case EJobConclusion.CANCELLED:
+    case EJobOutcome.CANCELLED:
       return "cancelled";
-    case EJobConclusion.FAILED:
+    case EJobOutcome.FAILED:
       return "failed";
     default:
-      return assertExhaustive(conclusion);
+      return assertExhaustive(outcome);
   }
 }

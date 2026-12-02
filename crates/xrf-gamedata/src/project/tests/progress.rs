@@ -50,7 +50,7 @@ fn verify(project: &GamedataProject, checks: Vec<GamedataVerificationType>) -> V
 fn checks_counts(reported: &[JobProgress]) -> Vec<(u64, Option<u64>)> {
   reported
     .iter()
-    .filter_map(|progress| progress.levels.first())
+    .filter_map(|progress| progress.scopes.first())
     .filter(|level| level.id == PHASE_CHECKS)
     .map(|level| (level.completed, level.total))
     .collect()
@@ -83,9 +83,9 @@ fn a_sweep_counts_each_selected_check_once() {
     assert_eq!(counts.last(), Some(&(expected, Some(expected))));
     // Checks running together report nothing of their own: one stack would show them nested in each other.
     assert!(
-      reported.iter().all(|progress| progress.levels.len() == 1),
+      reported.iter().all(|progress| progress.scopes.len() == 1),
       "a check running beside others reported a level: {:?}",
-      reported.iter().map(|progress| progress.levels.len()).max()
+      reported.iter().map(|progress| progress.scopes.len()).max()
     );
   }
 
@@ -98,8 +98,8 @@ fn a_check_running_alone_reports_its_own_levels_beneath_the_checks_level() {
   let reported: Vec<JobProgress> = verify(&project, vec![GamedataVerificationType::Ltx]);
   let nested: Vec<Vec<&str>> = reported
     .iter()
-    .filter(|progress| progress.levels.len() > 1)
-    .map(|progress| progress.levels.iter().map(|level| level.id.as_str()).collect())
+    .filter(|progress| progress.scopes.len() > 1)
+    .map(|progress| progress.scopes.iter().map(|scope| scope.id.as_str()).collect())
     .collect();
 
   assert!(

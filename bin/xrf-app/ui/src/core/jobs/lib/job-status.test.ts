@@ -4,7 +4,7 @@ import { JobDescription } from "@xrf/ipc/types/xrf-app-core";
 import { describeJobStatus } from "./job-status";
 
 function job(patch: Partial<JobDescription>): JobDescription {
-  return { conclusion: null, isCancelRequested: false, ...patch } as JobDescription;
+  return { outcome: null, isCancelRequested: false, ...patch } as JobDescription;
 }
 
 describe("describeJobStatus", () => {
@@ -14,9 +14,9 @@ describe("describeJobStatus", () => {
   });
 
   it("paints how a job ended, a stopped one neutral", () => {
-    expect(describeJobStatus(job({ conclusion: "completed" })).color).toBe("success.main");
-    expect(describeJobStatus(job({ conclusion: "failed" })).color).toBe("error.main");
-    expect(describeJobStatus(job({ conclusion: "cancelled" }))).toEqual({
+    expect(describeJobStatus(job({ outcome: "completed" })).color).toBe("success.main");
+    expect(describeJobStatus(job({ outcome: "failed" })).color).toBe("error.main");
+    expect(describeJobStatus(job({ outcome: "cancelled" }))).toEqual({
       color: "text.secondary",
       label: "cancelled",
     });

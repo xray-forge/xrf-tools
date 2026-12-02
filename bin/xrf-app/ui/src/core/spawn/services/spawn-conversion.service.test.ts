@@ -142,7 +142,7 @@ describe("SpawnConversionService", () => {
     container.get(EventBus).emit<IJobSettledPayload>(JOB_SETTLED_EVENT, {
       id: "adopted",
       kind: SPAWN_JOB_UNPACK,
-      conclusion: "completed",
+      outcome: "completed",
       error: null,
       result: { ...RESULT, operation: "unpack" },
     });

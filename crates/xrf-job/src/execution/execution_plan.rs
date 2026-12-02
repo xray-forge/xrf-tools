@@ -14,7 +14,7 @@ use crate::execution::ExecutionOrigin;
 ///
 /// The count is a ceiling on the whole operation, not a suggestion per call site. A caller bounds itself by installing
 /// the plan's pool once, around everything; work nested inside inherits it, so a count means what it says even when the
-/// work fans out several levels deep.
+/// work fans out several scopes deep.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

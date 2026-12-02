@@ -102,7 +102,7 @@ fn failure_is_retained_and_releases_the_conversion_lease() {
       .find(|job| job.id == id)
       .expect("retained job");
 
-    assert_eq!(serde_json::to_value(listed.conclusion).unwrap(), json!("failed"));
+    assert_eq!(serde_json::to_value(listed.outcome).unwrap(), json!("failed"));
     assert!(listed.error.is_some());
     assert_eq!(listed.request, Some(serde_json::to_value(&request).unwrap()));
   }
@@ -151,7 +151,7 @@ fn conversions_round_trip_and_retain_the_output() {
     registry
       .list()
       .iter()
-      .all(|job| serde_json::to_value(job.conclusion).unwrap() == json!("completed"))
+      .all(|job| serde_json::to_value(job.outcome).unwrap() == json!("completed"))
   );
   assert!(registry.list().iter().all(|job| job.result.is_some()));
 }
@@ -222,7 +222,7 @@ fn cancellation_during_reading_stops_before_output_but_writing_finishes() {
         if let InvokeResponseBody::Json(body) = body {
           let value: serde_json::Value = serde_json::from_str(&body).expect("progress");
 
-          if value["levels"][0]["id"] == phase {
+          if value["scopes"][0]["id"] == phase {
             cancelling.upgrade().expect("live registry").cancel(id);
           }
         }
@@ -242,7 +242,7 @@ fn cancellation_during_reading_stops_before_output_but_writing_finishes() {
       assert_eq!(result.outcome == JobOutcome::Cancelled, phase == "read");
       assert_eq!(request.destination.exists(), phase == "write");
       assert_eq!(
-        serde_json::to_value(registry.list()[0].conclusion).unwrap(),
+        serde_json::to_value(registry.list()[0].outcome).unwrap(),
         json!(if phase == "read" { "cancelled" } else { "completed" })
       );
     }

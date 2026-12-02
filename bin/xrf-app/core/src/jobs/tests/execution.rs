@@ -9,7 +9,6 @@ use uuid::Uuid;
 use xrf_job::{ExecutionRequest, JobOutcome};
 
 use crate::execution::ExecutionState;
-use crate::jobs::job_conclusion::JobConclusion;
 use crate::jobs::tests::kinds;
 use crate::jobs::{JobRegistry, JobResource, JobStart};
 
@@ -52,12 +51,7 @@ fn result_classifies_completion_even_after_a_cancel_request() {
     assert_eq!(result.outcome, outcome);
 
     let listed = registry.list();
-    let expected: JobConclusion = match outcome {
-      JobOutcome::Completed => JobConclusion::Completed,
-      JobOutcome::Cancelled => JobConclusion::Cancelled,
-    };
-
-    assert_eq!(listed[0].conclusion, Some(expected));
+    assert_eq!(listed[0].outcome, Some(outcome));
     assert_eq!(listed[0].result, Some(serde_json::to_value(result).expect("summary")));
   }
 }
@@ -79,7 +73,7 @@ fn a_worker_error_is_retained_and_releases_the_leases() {
   ));
 
   assert_eq!(result.unwrap_err(), "cannot write");
-  assert_eq!(registry.list()[0].conclusion, Some(JobConclusion::Failed));
+  assert_eq!(registry.list()[0].outcome, Some(JobOutcome::Failed));
   assert_eq!(registry.list()[0].error.as_deref(), Some("cannot write"));
 
   registry.register(new_start()).expect("leases released");
@@ -150,7 +144,7 @@ fn dropping_the_awaiting_future_keeps_running_work_registered() {
 
   let listed = registry.list();
 
-  assert_eq!(listed[0].conclusion, None);
+  assert_eq!(listed[0].outcome, None);
   assert!(listed[0].is_cancel_requested);
   assert!(
     registry
@@ -174,7 +168,7 @@ fn dropping_the_awaiting_future_keeps_running_work_registered() {
 
   let listed = registry.list();
 
-  assert_eq!(listed[0].conclusion, Some(JobConclusion::Completed));
+  assert_eq!(listed[0].outcome, Some(JobOutcome::Completed));
   assert_eq!(listed[0].result, Some(json!({ "outcome": "completed", "count": 7 })));
 
   registry.register(new_start()).expect("leases released");
@@ -226,7 +220,7 @@ fn dropping_a_queued_job_future_keeps_registration_until_the_worker_runs() {
   drop(queued);
 
   assert!(wait_finished.try_recv().is_err());
-  assert_eq!(registry.list()[0].conclusion, None);
+  assert_eq!(registry.list()[0].outcome, None);
   assert!(
     registry
       .register(JobStart::new(Uuid::new_v4(), kinds::ARCHIVES_PACK).with_exclusion_group("test"))
@@ -243,7 +237,7 @@ fn dropping_a_queued_job_future_keeps_registration_until_the_worker_runs() {
 
   tauri::async_runtime::block_on(execution.run_blocking("drain", || ())).expect("pool drained");
 
-  assert_eq!(registry.list()[0].conclusion, Some(JobConclusion::Completed));
+  assert_eq!(registry.list()[0].outcome, Some(JobOutcome::Completed));
 
   registry.register(new_start()).expect("leases released");
 }
@@ -261,7 +255,7 @@ fn a_panicking_worker_releases_registration_as_failed() {
   ));
 
   assert!(result.unwrap_err().contains("Job archives.pack did not finish"));
-  assert_eq!(registry.list()[0].conclusion, Some(JobConclusion::Failed));
+  assert_eq!(registry.list()[0].outcome, Some(JobOutcome::Failed));
 
   registry.register(new_start()).expect("leases released");
 }

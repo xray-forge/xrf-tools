@@ -2,10 +2,9 @@ use std::sync::{Arc, Barrier};
 use std::thread;
 
 use uuid::Uuid;
-use xrf_job::JobHandle;
+use xrf_job::{JobHandle, JobOutcome};
 use xrf_test_utils::GeneratedResources;
 
-use crate::jobs::job_conclusion::JobConclusion;
 use crate::jobs::job_registration::JobRegistration;
 use crate::jobs::tests::kinds;
 use crate::jobs::{JobRegistry, JobResource, JobStart};
@@ -88,7 +87,7 @@ fn grouped_modes_stay_exclusive_until_cancelled_work_settles() {
       }
     }
 
-    registration.conclude(JobConclusion::Cancelled, None);
+    registration.conclude(JobOutcome::Cancelled, None);
     drop(registration);
 
     registry
@@ -142,7 +141,7 @@ fn failed_work_releases_its_group() {
 
   drop(registration);
 
-  assert_eq!(registry.list()[0].conclusion, Some(JobConclusion::Failed));
+  assert_eq!(registry.list()[0].outcome, Some(JobOutcome::Failed));
   registry
     .register(JobStart::new(Uuid::new_v4(), kinds::ARCHIVES_PACK).with_exclusion_group("verifier"))
     .expect("failure permits a retry");

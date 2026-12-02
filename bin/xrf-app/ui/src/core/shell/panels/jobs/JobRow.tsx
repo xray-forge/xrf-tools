@@ -1,6 +1,6 @@
 import { formatDuration } from "@xrf/format";
 import { JobDescription } from "@xrf/ipc/types/xrf-app-core";
-import { ProgressLevel } from "@xrf/ipc/types/xrf-job";
+import { ProgressScope } from "@xrf/ipc/types/xrf-job";
 import { Nullable } from "@xrf/types";
 import { Chip } from "@xrf/ui/badge";
 import { Button } from "@xrf/ui/button";
@@ -26,7 +26,7 @@ export interface IJobRowProps {
  */
 export function JobRow({ job, onCancel }: IJobRowProps): ReactElement {
   const described: Nullable<IJobKindDescriptor> = findJobKind(job.kind);
-  const active: Nullable<ProgressLevel> = job.progress?.levels.at(-1) ?? null;
+  const active: Nullable<ProgressScope> = job.progress?.scopes.at(-1) ?? null;
   const percent: Nullable<number> = active ? toProgressPercent(active) : null;
   const status: IJobStatus = describeJobStatus(job);
 
@@ -42,7 +42,7 @@ export function JobRow({ job, onCancel }: IJobRowProps): ReactElement {
         </Typography>
       </div>
 
-      {job.conclusion ? null : (
+      {job.outcome ? null : (
         <LinearProgress variant={percent === null ? "indeterminate" : "determinate"} value={percent ?? undefined} />
       )}
 
@@ -56,7 +56,7 @@ export function JobRow({ job, onCancel }: IJobRowProps): ReactElement {
             {formatDuration(job.duration)}
           </Typography>
 
-          {job.conclusion ? null : (
+          {job.outcome ? null : (
             <Button size={"small"} color={"inherit"} disabled={job.isCancelRequested} onClick={() => onCancel(job.id)}>
               {job.isCancelRequested ? "Stopping" : "Cancel"}
             </Button>

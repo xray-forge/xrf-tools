@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::job::{JobHandle, JobScope};
-use crate::progress::{JobProgress, ProgressLevel, ProgressUnit, RecordingSink};
+use crate::progress::{JobProgress, ProgressScope, ProgressUnit, RecordingSink};
 
 /// A handle reporting every unit, which is what an assertion over the sequence needs and what production never asks
 /// for.
@@ -15,9 +15,9 @@ fn recording() -> (JobHandle, Arc<RecordingSink>) {
   )
 }
 
-/// The level ids of one snapshot, which is what most of these assertions are actually about.
+/// The scope ids of one snapshot, which is what most of these assertions are actually about.
 fn ids(progress: &JobProgress) -> Vec<&str> {
-  progress.levels.iter().map(|level| level.id.as_str()).collect()
+  progress.scopes.iter().map(|scope| scope.id.as_str()).collect()
 }
 
 /// Every snapshot's stack, as ids.
@@ -25,12 +25,12 @@ fn reported_ids(sink: &RecordingSink) -> Vec<Vec<String>> {
   sink
     .list_reported()
     .iter()
-    .map(|progress| progress.levels.iter().map(|level| level.id.clone()).collect())
+    .map(|progress| progress.scopes.iter().map(|scope| scope.id.clone()).collect())
     .collect()
 }
 
 #[test]
-fn an_entered_level_is_reported_before_any_work_happens() {
+fn an_entered_scope_is_reported_before_any_work_happens() {
   // A job that said nothing until its first unit would leave a reader on a blank spinner for as long as the first
   // entry takes, which for a large archive entry is exactly when it matters.
   let (job, sink) = recording();
@@ -40,7 +40,7 @@ fn an_entered_level_is_reported_before_any_work_happens() {
 }
 
 #[test]
-fn a_level_counts_its_own_units() {
+fn a_scope_counts_its_own_units() {
   let (job, sink) = recording();
   let writing: JobScope = job.enter("write", Some(3));
 
@@ -50,14 +50,14 @@ fn a_level_counts_its_own_units() {
   let reported: Vec<JobProgress> = sink.list_reported();
   let last: &JobProgress = reported.last().expect("a snapshot per advance");
 
-  assert_eq!(last.levels[0].completed, 2);
-  assert_eq!(last.levels[0].total, Some(3));
+  assert_eq!(last.scopes[0].completed, 2);
+  assert_eq!(last.scopes[0].total, Some(3));
   assert_eq!(writing.get_completed(), 2);
 }
 
 #[test]
 fn a_parent_counts_what_its_owner_advances_rather_than_its_children() {
-  // A level over checks advances once per check. Only some checks nest a level of their own, so a parent that also
+  // A scope over checks advances once per check. Only some checks nest a scope of their own, so a parent that also
   // counted its children's exits would pass its total by however many of them nested (issue 0154).
   let (job, sink) = recording();
   let verifying: JobScope = job.enter("verify", Some(2));
@@ -75,14 +75,14 @@ fn a_parent_counts_what_its_owner_advances_rather_than_its_children() {
   let last: &JobProgress = reported.last().expect("a snapshot after the parent advanced");
 
   assert_eq!(ids(left), vec!["verify"]);
-  assert_eq!(left.levels[0].completed, 0, "leaving a child counts nothing");
-  assert_eq!(last.levels[0].completed, 1);
-  assert_eq!(last.levels[0].total, Some(2));
+  assert_eq!(left.scopes[0].completed, 0, "leaving a child counts nothing");
+  assert_eq!(last.scopes[0].completed, 1);
+  assert_eq!(last.scopes[0].total, Some(2));
 }
 
 #[test]
 fn a_handle_without_progress_shares_cancellation_but_reports_nothing() {
-  // What a worker beside sibling work holds: its levels and detail would otherwise land on the job's one stack as if
+  // What a worker beside sibling work holds: its scopes and detail would otherwise land on the job's one stack as if
   // nested inside a sibling's, while a cancel from either side still has to stop both.
   let (job, sink) = recording();
   let _checks: JobScope = job.enter("checks", Some(1));
@@ -108,7 +108,7 @@ fn a_handle_without_progress_shares_cancellation_but_reports_nothing() {
 
 #[test]
 fn a_snapshot_carries_the_whole_active_stack_at_one_instant() {
-  // Three levels, which is the depth archives never reach and gamedata verification does: a run, a check, and what the
+  // Three scopes, which is the depth archives never reach and gamedata verification does: a run, a check, and what the
   // check is walking. Deep nesting shipping unexercised is how a generalization turns out to be wrong later.
   let (job, sink) = recording();
   let verifying: JobScope = job.enter("verify", Some(7));
@@ -123,16 +123,16 @@ fn a_snapshot_carries_the_whole_active_stack_at_one_instant() {
   assert_eq!(ids(last), vec!["verify", "textures", "assets"]);
   assert_eq!(
     last
-      .levels
+      .scopes
       .iter()
-      .map(|level| (level.completed, level.total))
+      .map(|scope| (scope.completed, scope.total))
       .collect::<Vec<(u64, Option<u64>)>>(),
     vec![(0, Some(7)), (0, Some(3)), (1, Some(40000))]
   );
 }
 
 #[test]
-fn leaving_a_deep_level_unwinds_one_level_at_a_time() {
+fn leaving_a_deep_scope_unwinds_one_scope_at_a_time() {
   let (job, sink) = recording();
 
   {
@@ -161,7 +161,7 @@ fn leaving_a_deep_level_unwinds_one_level_at_a_time() {
 }
 
 #[test]
-fn an_uncountable_level_reports_no_total_rather_than_zero() {
+fn an_uncountable_scope_reports_no_total_rather_than_zero() {
   // Packing walks its source before it knows how much there is. A zero would render as a finished bar; absence renders
   // as the indeterminate state that is actually true.
   let (job, sink) = recording();
@@ -172,21 +172,21 @@ fn an_uncountable_level_reports_no_total_rather_than_zero() {
   let reported: Vec<JobProgress> = sink.list_reported();
   let last: &JobProgress = reported.last().expect("a snapshot while collecting");
 
-  assert_eq!(last.levels[0].total, None);
-  assert_eq!(last.levels[0].completed, 1);
+  assert_eq!(last.scopes[0].total, None);
+  assert_eq!(last.scopes[0].completed, 1);
 }
 
 #[test]
-fn a_level_can_count_bytes_instead_of_things() {
+fn a_scope_can_count_bytes_instead_of_things() {
   let (job, _sink) = recording();
   let writing: JobScope = job.enter_bytes("write", Some(2048));
 
   writing.advance_by(1024);
 
-  let progress: JobProgress = job.get_progress().expect("a level is entered");
+  let progress: JobProgress = job.get_progress().expect("a scope is entered");
 
-  assert_eq!(progress.levels[0].unit, ProgressUnit::Bytes);
-  assert_eq!(progress.levels[0].completed, 1024);
+  assert_eq!(progress.scopes[0].unit, ProgressUnit::Bytes);
+  assert_eq!(progress.scopes[0].completed, 1024);
 }
 
 #[test]
@@ -195,7 +195,7 @@ fn units_default_to_things() {
   let _writing: JobScope = job.enter("write", Some(1));
 
   assert_eq!(
-    job.get_progress().expect("a level is entered").levels[0].unit,
+    job.get_progress().expect("a scope is entered").scopes[0].unit,
     ProgressUnit::Items
   );
 }
@@ -241,7 +241,7 @@ fn a_phase_change_is_never_swallowed_by_the_interval() {
 
 #[test]
 fn one_throttle_governs_the_whole_stack() {
-  // A fast leaf must not multiply the rate for the levels above it: the throttle belongs to the run, not to a level.
+  // A fast leaf must not multiply the rate for the scopes above it: the throttle belongs to the run, not to a scope.
   let sink: Arc<RecordingSink> = Arc::new(RecordingSink::default());
   let job: JobHandle = JobHandle::with_interval(Arc::<RecordingSink>::clone(&sink), Duration::from_secs(3600));
   let outer: JobScope = job.enter("outer", Some(1));
@@ -262,29 +262,29 @@ fn detail_is_replaced_rather_than_accumulated() {
 
   job.set_detail(Some(String::from("configs\\system.ltx")));
   assert_eq!(
-    job.get_progress().expect("a level is entered").detail.as_deref(),
+    job.get_progress().expect("a scope is entered").detail.as_deref(),
     Some("configs\\system.ltx")
   );
 
   job.set_detail(Some(String::from("meshes\\actor.ogf")));
   assert_eq!(
-    job.get_progress().expect("a level is entered").detail.as_deref(),
+    job.get_progress().expect("a scope is entered").detail.as_deref(),
     Some("meshes\\actor.ogf")
   );
 
   job.set_detail(None);
-  assert_eq!(job.get_progress().expect("a level is entered").detail, None);
+  assert_eq!(job.get_progress().expect("a scope is entered").detail, None);
 }
 
 #[test]
-fn a_job_between_levels_reports_nothing_rather_than_an_empty_stack() {
+fn a_job_between_scopes_reports_nothing_rather_than_an_empty_stack() {
   let (job, sink) = recording();
 
   drop(job.enter("prepare", Some(1)));
 
   assert!(
-    sink.list_reported().iter().all(|progress| !progress.levels.is_empty()),
-    "a snapshot with no levels would describe a run with no phase as though it had one"
+    sink.list_reported().iter().all(|progress| !progress.scopes.is_empty()),
+    "a snapshot with no scopes would describe a run with no phase as though it had one"
   );
 }
 
@@ -339,7 +339,7 @@ fn an_inert_job_counts_without_reporting() {
 
   assert_eq!(writing.get_completed(), 1);
   assert!(!job.is_cancelled());
-  assert_eq!(ids(&job.get_progress().expect("a level is entered")), vec!["write"]);
+  assert_eq!(ids(&job.get_progress().expect("a scope is entered")), vec!["write"]);
 }
 
 #[test]
@@ -354,17 +354,17 @@ fn an_inert_job_can_still_be_cancelled_by_whoever_holds_it() {
 }
 
 #[test]
-fn a_reported_level_describes_the_counts_at_the_instant_it_was_taken() {
+fn a_reported_scope_describes_the_counts_at_the_instant_it_was_taken() {
   // Snapshots are values, not views: a reader holding one must not watch it change underneath.
   let (job, sink) = recording();
   let writing: JobScope = job.enter("write", Some(3));
 
   writing.advance();
 
-  let taken: Vec<ProgressLevel> = sink.list_reported().last().expect("a snapshot").levels.clone();
+  let taken: Vec<ProgressScope> = sink.list_reported().last().expect("a snapshot").scopes.clone();
 
   writing.advance();
 
   assert_eq!(taken[0].completed, 1);
-  assert_eq!(job.get_progress().expect("a level is entered").levels[0].completed, 2);
+  assert_eq!(job.get_progress().expect("a scope is entered").scopes[0].completed, 2);
 }

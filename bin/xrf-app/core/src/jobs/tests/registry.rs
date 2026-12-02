@@ -4,9 +4,8 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use tauri::ipc::{Channel, InvokeResponseBody};
 use uuid::Uuid;
-use xrf_job::{JobHandle, JobProgress, JobScope};
+use xrf_job::{JobHandle, JobOutcome, JobProgress, JobScope};
 
-use crate::jobs::job_conclusion::JobConclusion;
 use crate::jobs::job_description::JobDescription;
 use crate::jobs::job_registration::JobRegistration;
 use crate::jobs::job_registry::JobRegistry;
@@ -61,7 +60,7 @@ fn a_registered_job_is_listed_as_running() {
   assert_eq!(listed.len(), 1);
   assert_eq!(listed[0].id, id);
   assert_eq!(listed[0].kind, kinds::ARCHIVES_PACK);
-  assert_eq!(listed[0].conclusion, None);
+  assert_eq!(listed[0].outcome, None);
   assert!(!listed[0].is_cancel_requested);
 }
 
@@ -164,14 +163,14 @@ fn a_concluded_job_is_retained_with_its_outcome() {
       .register(JobStart::new(id, kinds::ARCHIVES_UNPACK))
       .expect("nothing is held");
 
-    running.conclude(JobConclusion::Completed, None);
+    running.conclude(JobOutcome::Completed, None);
   }
 
   let listed: Vec<JobDescription> = registry.list();
 
   assert_eq!(listed.len(), 1);
   assert_eq!(listed[0].id, id);
-  assert_eq!(listed[0].conclusion, Some(JobConclusion::Completed));
+  assert_eq!(listed[0].outcome, Some(JobOutcome::Completed));
 }
 
 #[test]
@@ -186,7 +185,7 @@ fn a_registration_dropped_without_a_conclusion_is_recorded_as_failed() {
       .expect("nothing is held"),
   );
 
-  assert_eq!(registry.list()[0].conclusion, Some(JobConclusion::Failed));
+  assert_eq!(registry.list()[0].outcome, Some(JobOutcome::Failed));
 }
 
 #[test]
@@ -203,7 +202,7 @@ fn a_failed_conclusion_carries_why() {
 
   let listed: Vec<JobDescription> = registry.list();
 
-  assert_eq!(listed[0].conclusion, Some(JobConclusion::Failed));
+  assert_eq!(listed[0].outcome, Some(JobOutcome::Failed));
   assert_eq!(listed[0].error.as_deref(), Some("volume cap refuses particles.xr"));
 }
 
@@ -221,7 +220,7 @@ fn a_result_that_succeeded_after_a_cancellation_concludes_as_cancelled() {
     running.conclude_with::<u8, String>(&Ok(1), true);
   }
 
-  assert_eq!(registry.list()[0].conclusion, Some(JobConclusion::Cancelled));
+  assert_eq!(registry.list()[0].outcome, Some(JobOutcome::Cancelled));
 }
 
 #[test]
@@ -272,7 +271,7 @@ fn an_identity_starts_one_job() {
     "refused while running"
   );
 
-  running.conclude(JobConclusion::Completed, None);
+  running.conclude(JobOutcome::Completed, None);
   drop(running);
 
   assert!(!registry.cancel(id), "the job has finished");
@@ -293,7 +292,7 @@ fn the_retained_listing_is_bounded_and_keeps_the_newest() {
       .register(JobStart::new(Uuid::new_v4(), kinds::ARCHIVES_PACK).with_request(&index))
       .expect("nothing is held");
 
-    running.conclude(JobConclusion::Completed, None);
+    running.conclude(JobOutcome::Completed, None);
   }
 
   let listed: Vec<JobDescription> = registry.list();
@@ -343,8 +342,8 @@ fn a_running_job_reports_the_progress_of_its_own_handle() {
   let listed: Vec<JobDescription> = registry.list();
   let progress = listed[0].progress.as_ref().expect("a level is entered");
 
-  assert_eq!(progress.levels[0].id, "write");
-  assert_eq!(progress.levels[0].completed, 1);
+  assert_eq!(progress.scopes[0].id, "write");
+  assert_eq!(progress.scopes[0].completed, 1);
 }
 
 #[test]
@@ -439,7 +438,7 @@ fn a_cancelled_job_retains_what_it_managed_to_do() {
 
   let listed: Vec<JobDescription> = registry.list();
 
-  assert_eq!(listed[0].conclusion, Some(JobConclusion::Cancelled));
+  assert_eq!(listed[0].outcome, Some(JobOutcome::Cancelled));
   assert_eq!(listed[0].result, Some(json!({ "extracted": 12 })));
 }
 
@@ -466,12 +465,12 @@ fn a_finished_job_still_describes_what_it_was_asked_to_do() {
       .register(JobStart::new(Uuid::new_v4(), kinds::ARCHIVES_PACK).with_request(&json!({ "name": "textures" })))
       .expect("nothing is held");
 
-    running.conclude(JobConclusion::Completed, None);
+    running.conclude(JobOutcome::Completed, None);
   }
 
   let listed: Vec<JobDescription> = registry.list();
 
-  assert_eq!(listed[0].conclusion, Some(JobConclusion::Completed));
+  assert_eq!(listed[0].outcome, Some(JobOutcome::Completed));
   assert_eq!(listed[0].request, Some(json!({ "name": "textures" })));
 }
 
@@ -563,7 +562,7 @@ fn stops_reporting_a_job_that_has_finished() {
   let preparing: JobScope = job.enter(JobPhase::PREPARE, None);
 
   drop(preparing);
-  running.conclude(JobConclusion::Completed, None);
+  running.conclude(JobOutcome::Completed, None);
 
   let settled: usize = received.lock().expect("recorded sends").len();
 

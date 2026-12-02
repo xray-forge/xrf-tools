@@ -2,11 +2,11 @@ use std::time::Duration;
 
 use serde::Serialize;
 
-use crate::progress::ProgressLevel;
+use crate::progress::ProgressScope;
 
 /// One snapshot of a running job, as it crosses to whoever is watching.
 ///
-/// The whole active stack rather than the deepest level, because a reader showing two bars needs both at the same
+/// The whole active stack rather than the deepest scope, because a reader showing two bars needs both at the same
 /// instant. Two snapshots taken a moment apart would let the outer bar describe a phase the inner one has left.
 ///
 /// It carries no job identity and no wall-clock timestamp. Identity belongs to whoever addressed the job — repeating
@@ -17,7 +17,7 @@ use crate::progress::ProgressLevel;
 #[serde(rename_all = "camelCase")]
 pub struct JobProgress {
   /// The active stack, outermost first. Never empty while a job is reporting.
-  pub levels: Vec<ProgressLevel>,
+  pub scopes: Vec<ProgressScope>,
   /// How long the job has been running, preparation included.
   #[serde(with = "xrf_utils::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]

@@ -14,12 +14,11 @@ use xrf_job::{JobHandle, JobOutcome, JobProgress, ProgressSink};
 use xrf_utils::{error_to_string, format_duration, wall_clock_millis};
 
 use crate::execution::ExecutionState;
-use crate::jobs::job_conclusion::JobConclusion;
 use crate::jobs::job_description::JobDescription;
-use crate::jobs::job_ending::JobEnding;
 use crate::jobs::job_leases::JobLeases;
 use crate::jobs::job_progress_sink::JobProgressSink;
 use crate::jobs::job_registration::JobRegistration;
+use crate::jobs::job_result::JobResult;
 use crate::jobs::job_start::JobStart;
 use crate::jobs::{JobKind, JobResource};
 use crate::tauri_result::TauriResult;
@@ -48,10 +47,10 @@ struct LiveJob {
 }
 
 impl LiveJob {
-  /// This job as the listing describes it: running where `ending` is absent, and finished where it is.
-  fn describe(&self, id: Uuid, ending: Option<JobEnding>) -> JobDescription {
-    let (conclusion, error, result) = match ending {
-      Some(ending) => (Some(ending.conclusion), ending.error, ending.result),
+  /// This job as the listing describes it: running where `job_result` is absent, and finished where it is.
+  fn describe(&self, id: Uuid, job_result: Option<JobResult>) -> JobDescription {
+    let (outcome, error, result) = match job_result {
+      Some(job_result) => (Some(job_result.outcome), job_result.error, job_result.value),
       None => (None, None, None),
     };
 
@@ -62,7 +61,7 @@ impl LiveJob {
       request: self.request.clone(),
       is_cancel_requested: self.is_cancel_requested,
       progress: self.handle.get_progress(),
-      conclusion,
+      outcome,
       error,
       result,
       duration: self.started_at.elapsed(),
@@ -403,7 +402,7 @@ impl JobRegistry {
   }
 
   /// Release a job's leases and move it into the retained listing.
-  pub(super) fn finish(&self, id: Uuid, ending: JobEnding) {
+  pub(super) fn finish(&self, id: Uuid, job_result: JobResult) {
     let mut state: MutexGuard<'_, RegistryState> = self.lock();
 
     let Some(job) = state.live.remove(&id) else {
@@ -412,22 +411,22 @@ impl JobRegistry {
 
     let kind: JobKind = job.kind;
     let duration: Duration = job.started_at.elapsed();
-    let conclusion: JobConclusion = ending.conclusion;
-    let error: Option<String> = ending.error.clone();
+    let outcome: JobOutcome = job_result.outcome;
+    let error: Option<String> = job_result.error.clone();
 
     state.leases.release(id);
-    state.retain_finished(job.describe(id, Some(ending)));
+    state.retain_finished(job.describe(id, Some(job_result)));
 
     drop(state);
 
     let elapsed: String = format_duration(duration);
 
     // Every way a job can end passes through here, including a panic unwinding out of the command, so this is the one
-    // place a run's ending is reported. What it was asked to do was logged by the command that asked.
-    match conclusion {
-      JobConclusion::Completed => log::info!("Completed job {kind} '{id}' in {elapsed}"),
-      JobConclusion::Cancelled => log::info!("Cancelled job {kind} '{id}' after {elapsed}"),
-      JobConclusion::Failed => match error {
+    // place a run's job_result is reported. What it was asked to do was logged by the command that asked.
+    match outcome {
+      JobOutcome::Completed => log::info!("Completed job {kind} '{id}' in {elapsed}"),
+      JobOutcome::Cancelled => log::info!("Cancelled job {kind} '{id}' after {elapsed}"),
+      JobOutcome::Failed => match error {
         Some(error) => log::error!("Failed job {kind} '{id}' after {elapsed}: {error}"),
         None => log::error!("Failed job {kind} '{id}' after {elapsed}, reporting no reason"),
       },

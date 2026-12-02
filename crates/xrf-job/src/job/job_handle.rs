@@ -39,7 +39,7 @@ impl JobHandle {
     }
   }
 
-  /// The same run, reporting nothing: cancelling either handle cancels both and their clocks agree, but levels, units
+  /// The same run, reporting nothing: cancelling either handle cancels both and their clocks agree, but scopes, units
   /// and detail given to this one reach no sink.
   pub fn without_progress(&self) -> Self {
     Self {
@@ -47,12 +47,12 @@ impl JobHandle {
     }
   }
 
-  /// Enter a level, reporting it until the returned scope is dropped.
+  /// Enter a scope, reporting it until the returned scope is dropped.
   pub fn enter(&self, id: impl Into<String>, total: Option<u64>) -> JobScope {
     JobState::enter(&self.state, id, total)
   }
 
-  /// Enter a level whose counts are bytes rather than things.
+  /// Enter a scope whose counts are bytes rather than things.
   pub fn enter_bytes(&self, id: impl Into<String>, total: Option<u64>) -> JobScope {
     JobState::enter_with_unit(&self.state, id, total, ProgressUnit::Bytes)
   }
@@ -95,7 +95,7 @@ impl JobHandle {
   pub fn get_progress(&self) -> Option<JobProgress> {
     let progress: JobProgress = self.state.describe();
 
-    (!progress.levels.is_empty()).then_some(progress)
+    (!progress.scopes.is_empty()).then_some(progress)
   }
 }
 

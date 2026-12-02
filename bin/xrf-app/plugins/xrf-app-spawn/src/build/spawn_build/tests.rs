@@ -108,7 +108,7 @@ fn a_refused_build_fails_with_its_reason_and_releases_its_spawn() {
     .find(|job| job.id == id)
     .expect("retained job");
 
-  assert_eq!(serde_json::to_value(listed.conclusion).unwrap(), json!("failed"));
+  assert_eq!(serde_json::to_value(listed.outcome).unwrap(), json!("failed"));
 
   // A level the game does not list is refused by name, and the lease of the first run is gone.
   let unlisted: SpawnRootRequest = SpawnRootRequest {

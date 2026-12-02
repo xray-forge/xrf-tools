@@ -28,7 +28,7 @@ export interface IJobProfile {
   duration: number;
   /** Phases in the order they were first entered. */
   phases: Array<IJobPhase>;
-  /** The best units per second seen between two reports, of the innermost level. */
+  /** The best units per second seen between two reports, of the innermost scope. */
   peakRate: number;
   /** What the peak was counting. */
   peakUnit: Nullable<ProgressUnit>;

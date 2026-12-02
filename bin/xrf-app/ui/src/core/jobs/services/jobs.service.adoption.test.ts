@@ -47,12 +47,12 @@ describe("JobsService adoption", () => {
     await service.onProvision(1);
 
     emitMockChannelMessage({
-      levels: [{ id: "write", completed: 4, total: 10, unit: "items" }],
+      scopes: [{ id: "write", completed: 4, total: 10, unit: "items" }],
       duration: 1200,
       detail: null,
     });
 
-    expect(service.getJob("b8f0")?.progress?.levels[0].completed).toBe(4);
+    expect(service.getJob("b8f0")?.progress?.scopes[0].completed).toBe(4);
   });
 
   it("keeps the listing from overwriting what the channel is reporting", async () => {
@@ -65,7 +65,7 @@ describe("JobsService adoption", () => {
     await service.onProvision(1);
 
     emitMockChannelMessage({
-      levels: [{ id: "write", completed: 9, total: 10, unit: "items" }],
+      scopes: [{ id: "write", completed: 9, total: 10, unit: "items" }],
       duration: 3000,
       detail: null,
     });
@@ -74,7 +74,7 @@ describe("JobsService adoption", () => {
       [JOBS_LIST_COMMAND]: [
         mockJobDescription({
           progress: {
-            levels: [{ id: "write", completed: 2, total: 10, unit: "items" }],
+            scopes: [{ id: "write", completed: 2, total: 10, unit: "items" }],
             duration: 1000,
             detail: null,
           },
@@ -85,7 +85,7 @@ describe("JobsService adoption", () => {
 
     await jest.advanceTimersByTimeAsync(JOBS_POLL_INTERVAL);
 
-    expect(service.getJob("b8f0")?.progress?.levels[0].completed).toBe(9);
+    expect(service.getJob("b8f0")?.progress?.scopes[0].completed).toBe(9);
   });
 
   it("still follows a job by asking when it cannot be attached to", async () => {
@@ -100,7 +100,7 @@ describe("JobsService adoption", () => {
       [JOBS_LIST_COMMAND]: [
         mockJobDescription({
           progress: {
-            levels: [{ id: "write", completed: 7, total: 10, unit: "items" }],
+            scopes: [{ id: "write", completed: 7, total: 10, unit: "items" }],
             duration: 2000,
             detail: null,
           },
@@ -111,7 +111,7 @@ describe("JobsService adoption", () => {
 
     await jest.advanceTimersByTimeAsync(JOBS_POLL_INTERVAL);
 
-    expect(service.getJob("b8f0")?.progress?.levels[0].completed).toBe(7);
+    expect(service.getJob("b8f0")?.progress?.scopes[0].completed).toBe(7);
   });
 
   it("drops an adoption the window that asked for it no longer wants", async () => {
@@ -170,7 +170,7 @@ describe("JobsService adoption", () => {
   });
 
   it("adopts nothing when the backend has already finished everything", async () => {
-    mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription({ conclusion: "completed" })] });
+    mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription({ outcome: "completed" })] });
 
     const { service } = mockWatchedJobsService();
 
@@ -216,7 +216,7 @@ describe("JobsService adoption", () => {
     await service.onProvision(1);
 
     mockIpcCommands({
-      [JOBS_LIST_COMMAND]: [mockJobDescription({ conclusion: "completed" })],
+      [JOBS_LIST_COMMAND]: [mockJobDescription({ outcome: "completed" })],
       [JOBS_ATTACH_COMMAND]: true,
     });
 

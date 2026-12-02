@@ -23,9 +23,9 @@ struct CancelOnFirstIcon {
 impl ProgressSink for CancelOnFirstIcon {
   fn report(&self, progress: &JobProgress) {
     let is_on_an_icon: bool = progress
-      .levels
+      .scopes
       .iter()
-      .any(|level| level.id == SPRITE_PHASE_PACK_EQUIPMENT && level.completed > 0);
+      .any(|scope| scope.id == SPRITE_PHASE_PACK_EQUIPMENT && scope.completed > 0);
 
     if is_on_an_icon {
       self.job.get().expect("the sink is given its job").cancel();

@@ -78,7 +78,7 @@ impl TextureComparison {
           .encode(&chain)
           .map_err(error_to_string)?,
       ),
-      JobOutcome::Cancelled => None,
+      JobOutcome::Cancelled | JobOutcome::Failed => None,
     };
     let comparison: Self = Self {
       roots: request.roots.clone(),
