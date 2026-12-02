@@ -9,7 +9,7 @@ use crate::pass::window::layout_entries::uniform_entry;
 use crate::window::window_backdrop::WindowBackdrop;
 
 /// Paints the page's backdrop over a window where it is transparent, under its viewports: each box the page paints
-/// there, and its wash. Each window keeps its own backdrop's uniform.
+/// there, and its gradient. Each window keeps its own backdrop's uniform.
 pub(crate) struct BackdropPass {
   layout: wgpu::BindGroupLayout,
   /// One a window format, built on first use.

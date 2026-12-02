@@ -16,7 +16,7 @@ struct Camera {
   view_projection_previous: mat4x4<f32>,
   backdrop: vec4<f32>,
   plain: vec4<f32>,
-  backdrop_squares: vec4<f32>,
+  backdrop_checkerboard: vec4<f32>,
   selection: vec4<u32>,
   selection_runs: array<vec4<u32>, 32>,
   parallax: vec4<f32>,

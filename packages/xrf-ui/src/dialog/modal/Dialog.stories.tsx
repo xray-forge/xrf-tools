@@ -15,7 +15,7 @@ const DIALOG_BODY: ReactElement = (
     <DialogTitle>Settings</DialogTitle>
     <DialogContent>
       <DialogContentText variant={"body2"}>
-        The body takes the reading plane and its wash; the title and the actions keep the frame and its gloss.
+        The body takes the reading plane and its gradient; the title and the actions keep the frame and its highlight.
       </DialogContentText>
     </DialogContent>
     <DialogActions>

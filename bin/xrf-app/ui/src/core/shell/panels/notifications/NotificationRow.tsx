@@ -148,7 +148,7 @@ export function NotificationRow({ entry, isExpanded, onToggleExpanded }: INotifi
       </div>
 
       {isBodyShown ? (
-        <div className={"mt-1 rounded-surface border border-divider bg-well p-2"}>
+        <div className={"mt-1 rounded-surface border border-divider bg-inset p-2"}>
           <Typography
             className={cn(
               "monospace m-0 leading-normal text-text-secondary",

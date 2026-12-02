@@ -6,7 +6,7 @@ import { withReadingColumn } from "#/testing/stories";
 import { Collapse } from ".";
 
 const COLLAPSED_BODY: ReactElement = (
-  <div className={"rounded-control border border-divider bg-well p-3 text-sm"}>
+  <div className={"rounded-control border border-divider bg-inset p-3 text-sm"}>
     Folded away and unfolded again by `in`, height animated, nothing else.
   </div>
 );

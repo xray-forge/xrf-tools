@@ -72,7 +72,7 @@ export function ExportSourceView({
         <CodeView
           data-testid={dataTestId}
           id={id}
-          className={cn("rounded-surface border border-divider bg-well", className)}
+          className={cn("rounded-surface border border-divider bg-inset", className)}
           label={`Source of ${content.name}`}
           content={content.content}
           language={getSyntaxLanguage(content.path)}

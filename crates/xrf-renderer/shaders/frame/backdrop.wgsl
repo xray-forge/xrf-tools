@@ -1,9 +1,10 @@
 #import "common/fullscreen"
 
 // The page's backdrop where it is transparent around the viewports: each box painting there in its colour, outermost
-// first, and over the washed ones the wash, as CSS `linear-gradient(angle, from, to)` paints it over a background colour.
+// first, and over the gradient planes the gradient, as CSS `linear-gradient(angle, from, to)` paints it over a
+// background colour.
 
-// The wash's two stops premultiplied by their alpha, its box and its gradient line, then the planes
+// The gradient's two stops premultiplied by their alpha, its box and its gradient line, then the planes
 // (`BackdropUniform`).
 #import "generated/structs"
 
@@ -30,10 +31,10 @@ fn get_coverage(at: vec2<f32>, area: vec4<f32>, radii: vec4<f32>) -> f32 {
   return clamp(0.5 - distance, 0.0, 1.0);
 }
 
-fn get_painted(index: u32, wash: vec4<f32>) -> vec3<f32> {
+fn get_painted(index: u32, gradient: vec4<f32>) -> vec3<f32> {
   let color: vec4<f32> = backdrop.colors[index];
 
-  return select(color.rgb, color.rgb * (1.0 - wash.a) + wash.rgb, color.w > 0.0);
+  return select(color.rgb, color.rgb * (1.0 - gradient.a) + gradient.rgb, color.w > 0.0);
 }
 
 @fragment
@@ -41,11 +42,11 @@ fn fs_backdrop(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let at: vec2<f32> = in.clip.xy;
   let rect: vec4<f32> = backdrop.rect;
   let along: f32 = dot(at - (rect.xy + rect.zw * 0.5), backdrop.line.xy) / max(backdrop.line.z, 1.0);
-  let wash: vec4<f32> = mix(backdrop.first, backdrop.last, clamp(along + 0.5, 0.0, 1.0));
-  var color: vec3<f32> = get_painted(0u, wash);
+  let gradient: vec4<f32> = mix(backdrop.first, backdrop.last, clamp(along + 0.5, 0.0, 1.0));
+  var color: vec3<f32> = get_painted(0u, gradient);
 
   for (var index: u32 = 1u; index < BACKDROP_PLANES; index++) {
-    color = mix(color, get_painted(index, wash), get_coverage(at, backdrop.boxes[index], backdrop.radii[index]));
+    color = mix(color, get_painted(index, gradient), get_coverage(at, backdrop.boxes[index], backdrop.radii[index]));
   }
 
   // The window stores sRGB as given, as the page's colours are.

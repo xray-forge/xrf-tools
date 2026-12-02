@@ -6,7 +6,7 @@ import { Box, Divider, Stack } from ".";
 const STACK_ITEMS: ReactElement = (
   <>
     {["configs.db", "resources.db", "sounds.db"].map((name: string) => (
-      <Box key={name} className={"rounded-control border border-divider bg-well px-3 py-2 font-monospace text-xs"}>
+      <Box key={name} className={"rounded-control border border-divider bg-inset px-3 py-2 font-monospace text-xs"}>
         {name}
       </Box>
     ))}

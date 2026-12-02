@@ -72,7 +72,7 @@ export function toTextureViewOptions(
     asset: {
       ...view.asset,
       backdrop: toRawColor(parseHexColor(VIEWPORT.checkerboardDark)),
-      backdropSquares: {
+      backdropCheckerboard: {
         color: toRawColor(parseHexColor(VIEWPORT.checkerboardLight)),
         size: VIEWPORT.checkerboardSquare * pixelRatio,
       },

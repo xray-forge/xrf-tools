@@ -100,7 +100,7 @@ describe("TextureRenderService", () => {
     const { service } = await mockAttached();
     const options = listMockInvokeCalls(ERenderCommand.SET_VIEW_OPTIONS).at(-1)?.options as RenderViewOptions;
 
-    expect(options.asset.backdropSquares).not.toBeNull();
+    expect(options.asset.backdropCheckerboard).not.toBeNull();
     expect(options.asset.lighting).toMatchObject({ sunAzimuth: DEFAULT_TEXTURE_LIGHTING.sunAzimuth });
     expect(listMockInvokeCalls(ERenderCommand.SET_CAMERA)).toHaveLength(1);
 

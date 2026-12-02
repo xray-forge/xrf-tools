@@ -23,10 +23,10 @@ export interface INativePagePlane {
   element: HTMLElement;
   /** Its colour; one painting only an image shows the colour of the plane outside it. */
   color: RenderColor;
-  /** Whether it paints the theme's wash. */
-  isWashed: boolean;
-  /** Whether its wash is laid over the page's viewport, as `background-attachment: fixed` lays it, or over its box. */
-  isWashFixed: boolean;
+  /** Whether it paints the theme's gradient. */
+  hasGradient: boolean;
+  /** Whether its gradient is laid over the viewport, as `background-attachment: fixed` lays it, or over its box. */
+  isGradientFixed: boolean;
   radii: ICssCorners;
   /** The ancestors clipping it, each shared with the planes inside it. */
   clips: ReadonlyArray<INativePageClip>;
@@ -53,16 +53,16 @@ export function readNativePagePlanes(element: HTMLElement): INativePagePlanes {
   for (const it of listAncestry(element).reverse()) {
     const style: CSSStyleDeclaration = getComputedStyle(it);
     const color: Nullable<RenderColor> = toOpaqueColor(style.backgroundColor);
-    const isWashed: boolean = isPaintedImage(style.backgroundImage);
+    const hasGradient: boolean = isPaintedImage(style.backgroundImage);
 
-    if (color || isWashed) {
+    if (color || hasGradient) {
       outer = color ?? outer;
       planes.push({
         clips: [...clips],
         color: outer,
         element: it,
-        isWashFixed: style.backgroundAttachment === "fixed",
-        isWashed,
+        isGradientFixed: style.backgroundAttachment === "fixed",
+        hasGradient,
         radii: readBorderRadii(style),
       });
     }

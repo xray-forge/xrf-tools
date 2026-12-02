@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
-import { getWashStops, IWashStops } from "@xrf/ui/theme";
+import { getGradientStops, IGradientStops } from "@xrf/ui/theme";
 
 import { readNativePageBackdrop } from "@/core/render/lib/native/contract/native-page-backdrop";
 import { INativePageClip, INativePagePlane } from "@/core/render/lib/native/contract/native-page-planes";
 import { ICssBox } from "@/lib/dom/css-box";
 
-const STOPS: IWashStops = getWashStops("dark");
+const STOPS: IGradientStops = getGradientStops("dark");
 const SQUARE = { bottomLeft: 0, bottomRight: 0, topLeft: 0, topRight: 0 };
 
 function mockElement(box: ICssBox): HTMLElement {
@@ -21,8 +21,8 @@ function mockPlane(box: ICssBox, gray: number, overrides: Partial<INativePagePla
     clips: [],
     color: { b: gray, g: gray, r: gray },
     element: mockElement(box),
-    isWashFixed: false,
-    isWashed: false,
+    isGradientFixed: false,
+    hasGradient: false,
     radii: SQUARE,
     ...overrides,
   };
@@ -52,15 +52,20 @@ describe("readNativePageBackdrop", () => {
 
     expect(readNativePageBackdrop({ clips: [clip], planes: [frame, content] }, STOPS, 2)).toEqual({
       planes: [
-        { color: frame.color, isWashed: false, radii: [0, 0, 0, 0], rect: { height: 1536, width: 2048, x: 0, y: 0 } },
+        {
+          color: frame.color,
+          hasGradient: false,
+          radii: [0, 0, 0, 0],
+          rect: { height: 1536, width: 2048, x: 0, y: 0 },
+        },
         {
           color: content.color,
-          isWashed: false,
+          hasGradient: false,
           radii: [0, 14, 14, 0],
           rect: { height: 1416, width: 1496, x: 482, y: 62 },
         },
       ],
-      wash: null,
+      gradient: null,
     });
   });
 
@@ -74,21 +79,21 @@ describe("readNativePageBackdrop", () => {
     ).toEqual([frame.color, content.color]);
   });
 
-  // A fixed wash is laid over the page's viewport, as the shell's surfaces lay it; another over its own box.
-  it("lays the wash over the innermost washed plane's box, or the page for a fixed one", () => {
+  // A fixed gradient is laid over the page's viewport, as the shell's surfaces lay it; another over its own box.
+  it("lays the gradient over the innermost gradient plane's box, or the page for a fixed one", () => {
     const frame: INativePagePlane = mockPlane({ bottom: 768, left: 0, right: 1024, top: 0 }, 33, {
-      isWashFixed: true,
-      isWashed: true,
+      isGradientFixed: true,
+      hasGradient: true,
     });
-    const panel: INativePagePlane = mockPlane({ bottom: 60, left: 10, right: 110, top: 20 }, 23, { isWashed: true });
-    const wash = { angle: STOPS.angle, from: STOPS.first, to: STOPS.last };
+    const panel: INativePagePlane = mockPlane({ bottom: 60, left: 10, right: 110, top: 20 }, 23, { hasGradient: true });
+    const gradient = { angle: STOPS.angle, from: STOPS.first, to: STOPS.last };
 
-    expect(readNativePageBackdrop({ clips: [], planes: [frame] }, STOPS, 1).wash).toEqual({
-      ...wash,
+    expect(readNativePageBackdrop({ clips: [], planes: [frame] }, STOPS, 1).gradient).toEqual({
+      ...gradient,
       rect: { height: 768, width: 1024, x: 0, y: 0 },
     });
-    expect(readNativePageBackdrop({ clips: [], planes: [frame, panel] }, STOPS, 2).wash).toEqual({
-      ...wash,
+    expect(readNativePageBackdrop({ clips: [], planes: [frame, panel] }, STOPS, 2).gradient).toEqual({
+      ...gradient,
       rect: { height: 80, width: 200, x: 20, y: 40 },
     });
   });

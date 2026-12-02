@@ -1,6 +1,6 @@
 import { RenderPageBackdrop, RenderPagePlane } from "@xrf/ipc/types/xrf-renderer";
 import { Nullable } from "@xrf/types";
-import { IWashStops } from "@xrf/ui/theme";
+import { IGradientStops } from "@xrf/ui/theme";
 
 import {
   INativePageClip,
@@ -27,7 +27,7 @@ interface IShownClip {
 /** A plane where the page lays it out now. */
 interface IShownPlane {
   plane: INativePagePlane;
-  /** Its border box, which an unfixed wash is laid over. */
+  /** Its border box, which an unfixed gradient is laid over. */
   own: ICssBox;
   /** What of it its clips show. */
   box: ICssBox;
@@ -40,11 +40,15 @@ interface IShownPlane {
  * page, which the renderer fills the window with.
  *
  * @param page - The planes and clips painting under the viewport.
- * @param stops - The theme's wash in the scheme shown.
+ * @param stops - The theme's gradient in the scheme shown.
  * @param scale - Device pixels a CSS pixel.
- * @returns Each plane shown, outermost first, and the wash over the box of the innermost washed one.
+ * @returns Each plane shown, outermost first, and the gradient over the box of the innermost gradient plane.
  */
-export function readNativePageBackdrop(page: INativePagePlanes, stops: IWashStops, scale: number): RenderPageBackdrop {
+export function readNativePageBackdrop(
+  page: INativePagePlanes,
+  stops: IGradientStops,
+  scale: number
+): RenderPageBackdrop {
   const view: ICssBox = readViewBox();
   // Planes share their clips, so each clip is measured once.
   const clips: Map<INativePageClip, IShownClip> = new Map(
@@ -52,15 +56,15 @@ export function readNativePageBackdrop(page: INativePagePlanes, stops: IWashStop
   );
   const shown: Array<IShownPlane> = page.planes.map((plane: INativePagePlane) => measurePlane(plane, clips));
   const drawn: Array<IShownPlane> = shown.slice(findBase(shown, view));
-  const washed: Nullable<IShownPlane> = drawn.filter((it: IShownPlane) => it.plane.isWashed).pop() ?? null;
+  const gradientPlane: Nullable<IShownPlane> = drawn.filter((it: IShownPlane) => it.plane.hasGradient).pop() ?? null;
 
   return {
     planes: drawn.map((it: IShownPlane) => toRenderPlane(it, scale)),
-    wash: washed
+    gradient: gradientPlane
       ? {
           angle: stops.angle,
           from: stops.first,
-          rect: toNativeRect(washed.plane.isWashFixed ? view : washed.own, scale),
+          rect: toNativeRect(gradientPlane.plane.isGradientFixed ? view : gradientPlane.own, scale),
           to: stops.last,
         }
       : null,
@@ -106,7 +110,7 @@ function readViewBox(): ICssBox {
 function toRenderPlane({ plane, box, radii }: IShownPlane, scale: number): RenderPagePlane {
   return {
     color: plane.color,
-    isWashed: plane.isWashed,
+    hasGradient: plane.hasGradient,
     radii: [radii.topLeft * scale, radii.topRight * scale, radii.bottomRight * scale, radii.bottomLeft * scale],
     rect: toNativeRect(box, scale),
   };

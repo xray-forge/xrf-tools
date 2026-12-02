@@ -75,7 +75,7 @@ export function ArchiveStatisticsDialog({
 
       <DialogContent className={"flex h-115 max-h-dialog-height p-0"}>
         <List
-          className={"w-37 shrink-0 overflow-y-auto border-r border-divider bg-well"}
+          className={"w-37 shrink-0 overflow-y-auto border-r border-divider bg-inset"}
           dense={true}
           disablePadding={true}
         >

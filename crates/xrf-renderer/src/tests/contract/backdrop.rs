@@ -2,8 +2,8 @@ use xrf_math::glam::Vec4;
 
 use crate::contract::render_color::RenderColor;
 use crate::contract::viewport::page::render_page_backdrop::RenderPageBackdrop;
+use crate::contract::viewport::page::render_page_gradient::RenderPageGradient;
 use crate::contract::viewport::page::render_page_plane::RenderPagePlane;
-use crate::contract::viewport::page::render_page_wash::RenderPageWash;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::pass::window::backdrop_uniform::BackdropUniform;
 
@@ -17,17 +17,17 @@ fn plane(x: i32, width: u32) -> RenderPagePlane {
     },
     radii: [8.0, 8.0, 0.0, 0.0],
     color: RenderColor { r: 255, g: 0, b: 51 },
-    is_washed: false,
+    has_gradient: false,
   }
 }
 
-fn wash(width: u32, height: u32, angle: f32) -> RenderPageBackdrop {
+fn gradient(width: u32, height: u32, angle: f32) -> RenderPageBackdrop {
   RenderPageBackdrop {
     planes: vec![RenderPagePlane {
-      is_washed: true,
+      has_gradient: true,
       ..plane(0, 400)
     }],
-    wash: Some(RenderPageWash {
+    gradient: Some(RenderPageGradient {
       rect: RenderRect {
         x: 10,
         y: 20,
@@ -45,7 +45,7 @@ fn wash(width: u32, height: u32, angle: f32) -> RenderPageBackdrop {
 fn clears_to_one_plane_without_a_wash() {
   let uniform: BackdropUniform = BackdropUniform::new(&RenderPageBackdrop {
     planes: vec![plane(0, 400)],
-    wash: None,
+    gradient: None,
   });
 
   assert_eq!(uniform.colors[0], Vec4::new(1.0, 0.0, 0.2, 0.0));
@@ -66,7 +66,7 @@ fn clears_to_black_where_the_page_paints_nothing() {
 fn paints_each_inner_plane_in_its_own_box() {
   let uniform: BackdropUniform = BackdropUniform::new(&RenderPageBackdrop {
     planes: vec![plane(0, 400), plane(40, 300)],
-    wash: None,
+    gradient: None,
   });
 
   assert!(!uniform.is_flat());
@@ -78,7 +78,7 @@ fn paints_each_inner_plane_in_its_own_box() {
 #[test]
 fn keeps_the_outermost_and_the_innermost_planes() {
   let planes: Vec<RenderPagePlane> = (0..6).map(|index| plane(index, 100)).collect();
-  let uniform: BackdropUniform = BackdropUniform::new(&RenderPageBackdrop { planes, wash: None });
+  let uniform: BackdropUniform = BackdropUniform::new(&RenderPageBackdrop { planes, gradient: None });
   let kept: Vec<f32> = uniform.boxes.iter().map(|it| it.x).collect();
 
   assert_eq!(kept, vec![0.0, 3.0, 4.0, 5.0]);
@@ -87,7 +87,7 @@ fn keeps_the_outermost_and_the_innermost_planes() {
 // CSS lays a 135° gradient from the box's top left corner to its bottom right, as long as the box projects onto it.
 #[test]
 fn lays_the_gradient_line_as_css_does() {
-  let uniform: BackdropUniform = BackdropUniform::new(&wash(200, 100, 135.0));
+  let uniform: BackdropUniform = BackdropUniform::new(&gradient(200, 100, 135.0));
   let expected: f32 = 300.0 * std::f32::consts::FRAC_1_SQRT_2;
 
   assert!(!uniform.is_flat());
@@ -102,7 +102,7 @@ fn lays_the_gradient_line_as_css_does() {
 
 #[test]
 fn paints_no_wash_over_an_empty_box() {
-  let uniform: BackdropUniform = BackdropUniform::new(&wash(0, 100, 135.0));
+  let uniform: BackdropUniform = BackdropUniform::new(&gradient(0, 100, 135.0));
 
   assert_eq!(uniform.colors[0].w, 0.0);
   assert!(uniform.is_flat());

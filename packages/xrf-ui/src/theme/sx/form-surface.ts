@@ -1,6 +1,6 @@
 import { toggleButtonClasses } from "#/button";
 import { inputBaseClasses, outlinedInputClasses } from "#/input";
-import { CONTROL, FORM, WELL_FILL } from "#/theme";
+import { CONTROL, FORM, INSET_FILL } from "#/theme";
 import { SystemStyleObject, Theme } from "#/theme/styles";
 
 const CONTROL_LINE_HEIGHT: number = FORM.controlHeight - CONTROL.smallInputPaddingY * 2;
@@ -23,7 +23,7 @@ export const FORM_SURFACE_SX: SystemStyleObject<Theme> = {
     "&:last-of-type": { borderStartEndRadius: CONTROL_RADIUS, borderEndEndRadius: CONTROL_RADIUS },
   },
   '& [data-form-row="inline"]': {
-    backgroundColor: WELL_FILL,
+    backgroundColor: INSET_FILL,
     border: "1px solid",
     borderColor: "divider",
     borderRadius: CONTROL_RADIUS,

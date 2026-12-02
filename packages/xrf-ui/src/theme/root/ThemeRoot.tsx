@@ -21,7 +21,7 @@ interface IThemeRootProps {
  * The React half of the application's look: its stylesheets, its theme in both colour schemes, the style cache MUI
  * injects through, and the baseline. It starts dark, keeps the scheme a viewer picks, and never animates the switch.
  *
- * The `--xrf-*` variables the kit's utilities read (`surface-content`, `panel-section`, `bg-well` and the rest) come
+ * The `--xrf-*` variables the kit's utilities read (`surface-content`, `panel-section`, `bg-inset` and the rest) come
  * only from `getPreloadThemeCss`: the hosting page must inline it into its head, as `index.html` and the Storybook
  * preview head do, or those utilities resolve to nothing.
  */

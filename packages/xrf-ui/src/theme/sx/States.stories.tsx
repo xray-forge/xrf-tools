@@ -10,7 +10,7 @@ import { CONTROL, STATE } from "#/theme";
 import { getControlStateSx } from "./control-state";
 
 /** The states drawn as a scrim over a level; the rest of `STATE` are MUI's own opacities. */
-type TStateLadderName = "hover" | "current" | "selected" | "well";
+type TStateLadderName = "hover" | "current" | "selected" | "inset";
 
 interface IStateLadderRung {
   name: TStateLadderName;
@@ -29,7 +29,7 @@ const LADDER: ReadonlyArray<IStateLadderRung> = [
   { name: "hover", className: "bg-action-hover", note: "Under the pointer." },
   { name: "current", className: "bg-action-current", note: "What the editor has open, or chrome that is playing." },
   { name: "selected", className: "bg-action-selected", note: "Where the keyboard stands; the top of the ladder." },
-  { name: "well", className: "bg-well border border-divider", note: "A recess, toward black in both schemes." },
+  { name: "inset", className: "bg-inset border border-divider", note: "An inset, toward black in both schemes." },
 ];
 
 const LADDER_SURFACES: ReadonlyArray<string> = ["surface-content", "surface-frame"];
@@ -101,7 +101,7 @@ export const Ladder: TStory = {
   render: () => (
     <FoundationSection
       title={"Ladder"}
-      description={"States are translucent scrims over a level, never fills, so each keeps the wash of either level."}
+      description={"States are translucent scrims over a level, never fills, so each keeps the level's gradient."}
     >
       <div className={"grid grid-cols-2 gap-4"}>
         {LADDER_SURFACES.map((surface: string) => (

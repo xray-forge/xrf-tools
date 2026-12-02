@@ -43,8 +43,8 @@
   --color-surface-frame: var(--mui-palette-background-frame);
   --color-surface-overlay: var(--mui-palette-background-paper);
 
-  /* A recess holding input or a nested listing. Always bordered: fill alone is ~1.05:1 on the dark content plane. */
-  --color-well: var(--xrf-well);
+  /* An inset holding input or a nested listing. Always bordered: fill alone is ~1.05:1 on the dark content plane. */
+  --color-inset: var(--xrf-inset);
 
   /* The plane a picture is judged against, deliberately outside the surface ramp, and the ink it carries. */
   --color-viewport-backdrop: var(--xrf-viewport-backdrop);
@@ -88,8 +88,8 @@
   --spacing-status-bar: var(--xrf-status-bar-height);
 
   /* Loaders reveal themselves rather than being timed: `invisible` holds them until the delay has run. */
-  --animate-delayed-reveal: xrf-reveal 0s var(--xrf-reveal-delay) forwards;
-  --animate-delayed-reveal-short: xrf-reveal 0s var(--xrf-reveal-delay-short) forwards;
+  --animate-delayed-reveal: xrf-reveal 0s var(--xrf-progress-delay) forwards;
+  --animate-delayed-reveal-short: xrf-reveal 0s var(--xrf-progress-delay-short) forwards;
 
   /* The face on its own. `.monospace` also sets a size, which is wrong for a heading. */
   --font-monospace: var(--xrf-monospace-family);
@@ -118,24 +118,24 @@
   tab-size: 2;
 }
 
-/* The reading plane and its wash. `bg-surface-content` is the flat fill alone, for a caller that wants no wash. */
+/* The reading plane and its gradient. `bg-surface-content` is the flat fill alone. */
 @utility surface-content {
   background-attachment: fixed;
   background-color: var(--mui-palette-background-default);
-  background-image: var(--xrf-wash);
+  background-image: var(--xrf-gradient);
 }
 
-/* The plane the application's chrome sits on, carrying the same wash so the two planes read as one lit surface. */
+/* The plane the application's chrome sits on, carrying the same gradient so the two planes read as one lit surface. */
 @utility surface-frame {
   background-attachment: fixed;
   background-color: var(--mui-palette-background-frame);
-  background-image: var(--xrf-wash);
+  background-image: var(--xrf-gradient);
 }
 
 /* The band a surface names itself in: the file header over the body, and a panel's title row. */
 @utility header-band {
   background-color: var(--mui-palette-background-frame);
-  background-image: var(--xrf-header-gloss);
+  background-image: var(--xrf-header-highlight);
 }
 
 /*

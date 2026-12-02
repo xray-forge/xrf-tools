@@ -1,60 +1,61 @@
 import { parseHexColor, toRawColor } from "@xrf/math";
 
-import { ACCENT, ColorScheme, HEADER_GLOSS, RECESS_TONE, STATE, toSharePercent, WASH } from "./tokens";
+import { ACCENT, ColorScheme, GRADIENT, HEADER_HIGHLIGHT, INSET_TONE, STATE, toSharePercent } from "./tokens";
 
 /** A gradient's colour stop: sRGB channels and alpha, each from 0 to 1. */
-export type TWashStop = [number, number, number, number];
+export type TGradientStop = [number, number, number, number];
 
-/** The wash as numbers, for a painter that is not CSS: its angle in degrees and its two stops. */
-export interface IWashStops {
+/** The gradient as numbers, for a painter that is not CSS: its angle in degrees and its two stops. */
+export interface IGradientStops {
   angle: number;
-  first: TWashStop;
-  last: TWashStop;
+  first: TGradientStop;
+  last: TGradientStop;
 }
 
 /**
  * @param scheme - The colour scheme shown.
- * @returns The same wash `getWashImage` paints, as its angle and stops.
+ * @returns The same gradient `getGradientImage` paints, as its angle and stops.
  */
-export function getWashStops(scheme: ColorScheme): IWashStops {
+export function getGradientStops(scheme: ColorScheme): IGradientStops {
   return {
-    angle: WASH.angle,
-    first: toWashStop(ACCENT.secondary.main[scheme], WASH.secondary[scheme]),
-    last: toWashStop(ACCENT.primary.main[scheme], WASH.primary[scheme]),
+    angle: GRADIENT.angle,
+    first: toGradientStop(ACCENT.secondary.main[scheme], GRADIENT.secondary[scheme]),
+    last: toGradientStop(ACCENT.primary.main[scheme], GRADIENT.primary[scheme]),
   };
 }
 
-function toWashStop(hex: string, share: number): TWashStop {
+function toGradientStop(hex: string, share: number): TGradientStop {
   return [...toRawColor(parseHexColor(hex)), share];
 }
 
-/** Diagonal accent wash over the frame and the reading plane. */
-export function getWashImage(scheme: ColorScheme): string {
+/** Diagonal accent gradient over the frame and the reading plane. */
+export function getGradientImage(scheme: ColorScheme): string {
   return (
-    `linear-gradient(${WASH.angle}deg, ` +
-    `color-mix(in srgb, ${ACCENT.secondary.main[scheme]} ${toSharePercent(WASH.secondary[scheme])}, transparent), ` +
-    `color-mix(in srgb, ${ACCENT.primary.main[scheme]} ${toSharePercent(WASH.primary[scheme])}, transparent))`
+    `linear-gradient(${GRADIENT.angle}deg, ` +
+    `color-mix(in srgb, ${ACCENT.secondary.main[scheme]} ` +
+    `${toSharePercent(GRADIENT.secondary[scheme])}, transparent), ` +
+    `color-mix(in srgb, ${ACCENT.primary.main[scheme]} ${toSharePercent(GRADIENT.primary[scheme])}, transparent))`
   );
 }
 
-/** A well's own fill, published per scheme by `variables.ts`. It is a recess on a level, not a level of its own. */
-export const WELL_FILL: string = "var(--xrf-well)";
+/** An inset's own fill, published per scheme by `variables.ts`. It is an inset on a level, not a level of its own. */
+export const INSET_FILL: string = "var(--xrf-inset)";
 
 /**
- * A recess holding input or a nested listing, as a translucent scrim so it composites over whichever level hosts it.
+ * An inset holding input or a nested listing, as a translucent scrim so it composites over whichever level hosts it.
  */
-export function getWellFill(scheme: ColorScheme): string {
-  return `color-mix(in srgb, ${RECESS_TONE} ${toSharePercent(STATE.well[scheme])}, transparent)`;
+export function getInsetFill(scheme: ColorScheme): string {
+  return `color-mix(in srgb, ${INSET_TONE} ${toSharePercent(STATE.inset[scheme])}, transparent)`;
 }
 
 /**
- * The gloss over the band a surface names itself in: the file header over the body, and a panel's title row.
+ * The highlight over the band a surface names itself in: the file header over the body, and a panel's title row.
  */
-export function getHeaderGlossImage(scheme: ColorScheme): string {
+export function getHeaderHighlightImage(scheme: ColorScheme): string {
   return (
     `linear-gradient(180deg, ` +
-    `rgba(255, 255, 255, ${HEADER_GLOSS.highlight[scheme]}) 0%, ` +
-    `rgba(255, 255, 255, 0) ${HEADER_GLOSS.fadeAt}, ` +
-    `rgba(0, 0, 0, ${HEADER_GLOSS.shade[scheme]}) 100%)`
+    `rgba(255, 255, 255, ${HEADER_HIGHLIGHT.highlight[scheme]}) 0%, ` +
+    `rgba(255, 255, 255, 0) ${HEADER_HIGHLIGHT.fadeAt}, ` +
+    `rgba(0, 0, 0, ${HEADER_HIGHLIGHT.shade[scheme]}) 100%)`
   );
 }

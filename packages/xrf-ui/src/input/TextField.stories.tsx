@@ -38,7 +38,7 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A well: the field's fill is a recess on whatever level hosts it, and small is every field's size. */
+/** An inset: the field's fill is an inset on whatever level hosts it, and small is every field's size. */
 export const Default: TStory = {};
 
 export const WithHelperText: TStory = {

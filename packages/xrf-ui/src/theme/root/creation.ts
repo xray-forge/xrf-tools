@@ -13,8 +13,9 @@ import {
   CONTROL,
   DIALOG,
   DIVIDER,
-  getHeaderGlossImage,
-  getWashImage,
+  getGradientImage,
+  getHeaderHighlightImage,
+  INSET_FILL,
   LAYOUT,
   MONOSPACE,
   OVERLAY_BORDER,
@@ -27,7 +28,6 @@ import {
   TEXT,
   toColorSchemeSelector,
   toSharePercent,
-  WELL_FILL,
 } from "#/theme";
 import { createTheme, PaletteOptions, Theme } from "#/theme/styles";
 
@@ -214,13 +214,13 @@ export function createApplicationTheme(): Theme {
           }),
         },
       },
-      // An accordion is a `Paper`, so it inherited the overlay level while sitting inline on a page. It is a
-      // recess in whatever hosts it, not something floating above one.
+      // An accordion is a `Paper`, so it inherited the overlay level while sitting inline on a page. It is an
+      // inset in whatever hosts it, not something floating above one.
       MuiAccordion: {
         defaultProps: { elevation: 0, disableGutters: true },
         styleOverrides: {
           root: ({ theme }) => ({
-            backgroundColor: WELL_FILL,
+            backgroundColor: INSET_FILL,
             border: `1px solid ${(theme.vars ?? theme).palette.divider}`,
             borderRadius: RADIUS.md,
             "&::before": { display: "none" },
@@ -343,8 +343,8 @@ export function createApplicationTheme(): Theme {
             minHeight: DIALOG.headerMinHeight,
             padding: theme.spacing(DIALOG.headerPaddingY, DIALOG.paddingX),
             backgroundColor: (theme.vars ?? theme).palette.background.frame,
-            backgroundImage: getHeaderGlossImage("light"),
-            ...theme.applyStyles("dark", { backgroundImage: getHeaderGlossImage("dark") }),
+            backgroundImage: getHeaderHighlightImage("light"),
+            ...theme.applyStyles("dark", { backgroundImage: getHeaderHighlightImage("dark") }),
           }),
         },
       },
@@ -356,9 +356,9 @@ export function createApplicationTheme(): Theme {
           root: ({ theme }) => ({
             backgroundColor: (theme.vars ?? theme).palette.background.default,
             backgroundAttachment: "fixed",
-            backgroundImage: getWashImage("light"),
+            backgroundImage: getGradientImage("light"),
             padding: theme.spacing(DIALOG.contentPaddingY, DIALOG.paddingX),
-            ...theme.applyStyles("dark", { backgroundImage: getWashImage("dark") }),
+            ...theme.applyStyles("dark", { backgroundImage: getGradientImage("dark") }),
           }),
         },
       },
@@ -369,21 +369,21 @@ export function createApplicationTheme(): Theme {
             gap: theme.spacing(DIALOG.gap),
             padding: theme.spacing(DIALOG.actionsPaddingY, DIALOG.paddingX),
             backgroundColor: (theme.vars ?? theme).palette.background.frame,
-            backgroundImage: getHeaderGlossImage("light"),
-            ...theme.applyStyles("dark", { backgroundImage: getHeaderGlossImage("dark") }),
+            backgroundImage: getHeaderHighlightImage("light"),
+            ...theme.applyStyles("dark", { backgroundImage: getHeaderHighlightImage("dark") }),
           }),
         },
       },
       MuiTextField: {
         defaultProps: { size: "small" },
       },
-      // A field is a well: translucent so the host's wash shows through, and bordered because on the dark content
+      // A field is an inset: translucent so the host's gradient shows through, and bordered because on the dark content
       // plane there is no room left beneath it for fill to say anything.
       MuiOutlinedInput: {
         styleOverrides: {
           root: ({ theme }) => ({
             borderRadius: RADIUS.sm,
-            backgroundColor: WELL_FILL,
+            backgroundColor: INSET_FILL,
             [`& .${outlinedInputClasses.notchedOutline}`]: {
               borderColor: (theme.vars ?? theme).palette.divider,
             },

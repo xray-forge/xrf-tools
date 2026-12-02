@@ -1,5 +1,5 @@
 import { RenderPageBackdrop } from "@xrf/ipc/types/xrf-renderer";
-import { ColorScheme, getWashStops, IWashStops, readColorScheme, watchColorScheme } from "@xrf/ui/theme";
+import { ColorScheme, getGradientStops, IGradientStops, readColorScheme, watchColorScheme } from "@xrf/ui/theme";
 
 import { readNativePageBackdrop } from "@/core/render/lib/native/contract/native-page-backdrop";
 import { INativePagePlanes, readNativePagePlanes } from "@/core/render/lib/native/contract/native-page-planes";
@@ -22,12 +22,12 @@ export class NativeViewportHole {
   private readonly stopWatching: () => void;
   private readonly cleared: Array<IClearedBackground> = [];
   private page: INativePagePlanes;
-  private stops: IWashStops;
+  private stops: IGradientStops;
   private isOpen: boolean = false;
 
   public constructor(private readonly element: HTMLElement) {
     this.page = readNativePagePlanes(element);
-    this.stops = getWashStops(readColorScheme());
+    this.stops = getGradientStops(readColorScheme());
     this.stopWatching = watchColorScheme(this.onSchemeChange);
   }
 
@@ -69,7 +69,7 @@ export class NativeViewportHole {
   private readonly onSchemeChange = (scheme: ColorScheme): void => {
     this.restore();
     this.page = readNativePagePlanes(this.element);
-    this.stops = getWashStops(scheme);
+    this.stops = getGradientStops(scheme);
 
     if (this.isOpen) {
       this.clear();

@@ -28,15 +28,15 @@ export const VIEWPORT = {
   slabEdge: "#1a1a1a",
 } as const;
 
-/**  How long an operation may run before a loader for it is worth drawing at all. */
-export const REVEAL = {
-  delay: 500,
+/** How long an operation may run before a loader for it is worth drawing at all. */
+export const PROGRESS_DELAY = {
+  normal: 500,
   /** For a surface that answers fast enough that half a second reads as a hang. */
-  shortDelay: 100,
+  short: 100,
 } as const;
 
-/** Diagonal accent wash over the frame and the reading plane. */
-export const WASH = {
+/** Diagonal accent gradient over the frame and the reading plane. */
+export const GRADIENT = {
   /** Degrees clockwise from pointing up, as CSS states a gradient's angle. */
   angle: 135,
   /** Cool end, at the gradient's origin. */
@@ -229,7 +229,7 @@ export const STATUS = {
     main: { light: "#3d671e", dark: "#9ccc65" },
     contrastText: { light: "#ffffff", dark: "#18230e" },
   },
-  // Yellow-gold, not amber: an amber-branded window washed in amber cannot also warn in amber.
+  // Yellow-gold, not amber: an amber-branded window tinted in amber cannot also warn in amber.
   warning: {
     main: { light: "#6b5d00", dark: "#e8c547" },
     contrastText: { light: "#ffffff", dark: "#231e07" },
@@ -255,25 +255,28 @@ export const SURFACE = {
 /** The tone a neutral state scrim is mixed from: toward the text colour in either scheme. */
 export const STATE_TONE = { light: "#000000", dark: "#ffffff" } as const;
 
-/** The tone a well is mixed from. A control that is not elevated must not gain lightness, so it recedes in both. */
-export const RECESS_TONE: string = "#000000";
+/**
+ * The tone an inset is mixed from. A control that is not elevated must not gain lightness, so it stays dark in both
+ * schemes.
+ */
+export const INSET_TONE: string = "#000000";
 
-/** States, applied over a level as translucent scrims so they composite over any surface and inherit its wash. */
+/** States, applied over a level as translucent scrims so they composite over any surface and inherit its gradient. */
 export const STATE = {
   hover: { light: 0.06, dark: 0.07 },
   /** What the editor has open. Its own value, so a hovered row and an open row are never drawn the same. */
   current: { light: 0.1, dark: 0.12 },
   /** The keyboard cursor, the top of the neutral ladder rather than a hue of its own. */
   selected: { light: 0.18, dark: 0.2 },
-  /** A recess holding input or a nested listing. Always bordered: on the dark content plane fill alone is ~1.05:1. */
-  well: { light: 0.08, dark: 0.3 },
+  /** An inset holding input or a nested listing. Always bordered: on the dark content plane fill alone is ~1.05:1. */
+  inset: { light: 0.08, dark: 0.3 },
   /** MUI's own `selectedOpacity`, which several components apply to an *accent* rather than to a neutral. */
   accentSelected: { light: 0.12, dark: 0.16 },
   disabledOpacity: 0.38,
 } as const;
 
-// Neutral by rule: every surface, divider and text value has equal channels, so all chrome hue comes from the wash.
-// A warm wash over a cool neutral cancels, and what survives is the grey that made light mode read as muddy.
+// Neutral by rule: every surface, divider and text value has equal channels, so all chrome hue comes from the gradient.
+// A warm gradient over a cool neutral cancels, and what survives is the grey that made light mode read as muddy.
 export const TEXT = {
   primary: { light: "#1a1a1a", dark: "#d9d9d9" },
   secondary: { light: "#4a4a4a", dark: "#c4c4c4" },
@@ -325,7 +328,7 @@ export const DIVIDER = {
 } as const;
 
 /** The title band's own sheen. */
-export const HEADER_GLOSS = {
+export const HEADER_HIGHLIGHT = {
   highlight: { light: 0.6, dark: 0.01 },
   shade: { light: 0.05, dark: 0.1 },
   /** Where the highlight has fully faded, leaving the band its own colour before the shade begins. */

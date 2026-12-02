@@ -44,7 +44,7 @@ describe("toTextureViewOptions", () => {
 
     expect(options.mode.isLit).toBe(false);
     expect(options.mode.isBumped).toBe(false);
-    expect(options.asset.backdropSquares?.size).toBe(VIEWPORT.checkerboardSquare * 2);
+    expect(options.asset.backdropCheckerboard?.size).toBe(VIEWPORT.checkerboardSquare * 2);
     expect(options.show.isSkyVisible).toBe(false);
     expect(options.features.exposure.isEnabled).toBe(false);
   });

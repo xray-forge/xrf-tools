@@ -90,12 +90,12 @@ describe("NativeViewportTarget", () => {
       planes: [
         {
           color: { b: 60, g: 50, r: 40 },
-          isWashed: false,
+          hasGradient: false,
           radii: [0, 0, 0, 0],
           rect: { height: 0, width: 0, x: 0, y: 0 },
         },
       ],
-      wash: null,
+      gradient: null,
     });
 
     target.dispose();

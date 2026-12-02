@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::contract::view::asset::render_asset_lighting::RenderAssetLighting;
-use crate::contract::viewport::page::render_backdrop_squares::RenderBackdropSquares;
+use crate::contract::viewport::page::render_backdrop_checkerboard::RenderBackdropCheckerboard;
 
 /// How an asset viewer stages what it shows: its own light, the backdrop behind it, and how its surfaces are textured
 /// where it checks their coordinates or they name no texture.
@@ -17,7 +17,7 @@ pub struct RenderAssetPreview {
   pub backdrop: Option<[f32; 3]>,
   /// The backdrop laid out as a checkerboard with a second colour, as behind a picture with alpha; none for a plain
   /// one.
-  pub backdrop_squares: Option<RenderBackdropSquares>,
+  pub backdrop_checkerboard: Option<RenderBackdropCheckerboard>,
   /// Times a uv checker repeats over a surface's base coordinate, drawn in place of its textures; zero for none.
   pub checker: f32,
   /// The colour a surface naming no base texture is drawn, each channel zero to one; none for white.

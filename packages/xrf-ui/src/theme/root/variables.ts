@@ -5,15 +5,15 @@ import {
   CONTENT_STATE,
   CONTROL,
   DIALOG,
-  getHeaderGlossImage,
-  getWashImage,
-  getWellFill,
+  getGradientImage,
+  getHeaderHighlightImage,
+  getInsetFill,
   LAYOUT,
   MONOSPACE,
   PANEL,
   POPOVER,
+  PROGRESS_DELAY,
   RADIUS,
-  REVEAL,
   TREE,
   VIEWPORT,
   VIEWPORT_INK,
@@ -61,8 +61,8 @@ export function getThemeVariables(theme: Theme) {
     "--xrf-popover-wide-width": px(POPOVER.wideWidth),
     "--xrf-popover-width": px(POPOVER.width),
     "--xrf-radius-control": px(RADIUS.sm),
-    "--xrf-reveal-delay": `${REVEAL.delay}ms`,
-    "--xrf-reveal-delay-short": `${REVEAL.shortDelay}ms`,
+    "--xrf-progress-delay": `${PROGRESS_DELAY.normal}ms`,
+    "--xrf-progress-delay-short": `${PROGRESS_DELAY.short}ms`,
     "--xrf-radius-surface": px(RADIUS.md),
     "--xrf-rail-button-size": px(LAYOUT.railButtonSize),
     "--xrf-rail-width": px(LAYOUT.railWidth),
@@ -89,8 +89,8 @@ export function getThemeVariables(theme: Theme) {
  */
 export function getSchemeVariables(scheme: ColorScheme) {
   return {
-    "--xrf-header-gloss": getHeaderGlossImage(scheme),
-    "--xrf-wash": getWashImage(scheme),
-    "--xrf-well": getWellFill(scheme),
+    "--xrf-header-highlight": getHeaderHighlightImage(scheme),
+    "--xrf-gradient": getGradientImage(scheme),
+    "--xrf-inset": getInsetFill(scheme),
   } as const;
 }

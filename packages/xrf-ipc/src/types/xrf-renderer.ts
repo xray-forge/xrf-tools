@@ -796,7 +796,7 @@ export type RenderAssetPreview = {
    * The backdrop laid out as a checkerboard with a second colour, as behind a picture with alpha; none for a plain
    * one.
    */
-  backdropSquares: RenderBackdropSquares | null;
+  backdropCheckerboard: RenderBackdropCheckerboard | null;
   /** Times a uv checker repeats over a surface's base coordinate, drawn in place of its textures; zero for none. */
   checker: number | null;
   /** The colour a surface naming no base texture is drawn, each channel zero to one; none for white. */
@@ -807,7 +807,7 @@ export type RenderAssetPreview = {
  * A checkerboard where nothing was drawn, as the one behind a picture with alpha: the backdrop and a second colour in
  * squares.
  */
-export type RenderBackdropSquares = {
+export type RenderBackdropCheckerboard = {
   /** The second colour, each channel zero to one. */
   color: [number | null, number | null, number | null];
   /** Side of one square, in device pixels of the viewport. */
@@ -2114,13 +2114,24 @@ export type RenderOverlaySegment = {
 };
 
 /**
- * What the page shows where it is transparent around its viewports: the boxes painting there, and the wash the washed
- * ones carry.
+ * What the page shows where it is transparent around its viewports: the boxes painting there, and the gradient laid
+ * over some of them.
  */
 export type RenderPageBackdrop = {
   /** Outermost first, each painted over the ones before it; the first fills the window whatever its box. */
   planes: Array<RenderPagePlane>;
-  wash: RenderPageWash | null;
+  gradient: RenderPageGradient | null;
+};
+
+/** A linear gradient over a box of the page, as CSS `linear-gradient(angle, from, to)` paints it over a colour. */
+export type RenderPageGradient = {
+  /** The box it is painted over, in device pixels of the window's client area. */
+  rect: RenderRect;
+  /** Degrees clockwise from pointing up, as CSS states a gradient's angle. */
+  angle: number | null;
+  /** Its first and last colours, sRGB channels and alpha from 0 to 1. */
+  from: [number | null, number | null, number | null, number | null];
+  to: [number | null, number | null, number | null, number | null];
 };
 
 /** A box of the page painting a background under a viewport, which the renderer paints in its place. */
@@ -2133,19 +2144,8 @@ export type RenderPagePlane = {
    */
   radii: [number | null, number | null, number | null, number | null];
   color: RenderColor;
-  /** Whether the page's wash is laid over its colour. */
-  isWashed: boolean;
-};
-
-/** A linear gradient over a box of the page, as CSS `linear-gradient(angle, from, to)` paints it over a colour. */
-export type RenderPageWash = {
-  /** The box it is painted over, in device pixels of the window's client area. */
-  rect: RenderRect;
-  /** Degrees clockwise from pointing up, as CSS states a gradient's angle. */
-  angle: number | null;
-  /** Its first and last colours, sRGB channels and alpha from 0 to 1. */
-  from: [number | null, number | null, number | null, number | null];
-  to: [number | null, number | null, number | null, number | null];
+  /** Whether the page's gradient is laid over its colour. */
+  hasGradient: boolean;
 };
 
 /** Whose parallax displaces the level's surfaces. */

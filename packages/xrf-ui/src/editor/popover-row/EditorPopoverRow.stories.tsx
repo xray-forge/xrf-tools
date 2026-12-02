@@ -7,7 +7,7 @@ import { EditorPopoverRow, IEditorPopoverRowControlProps } from "./EditorPopover
 
 /** A plain control, handed the attributes the row names and describes it by. */
 function renderFieldControl(control: IEditorPopoverRowControlProps): ReactNode {
-  return <input {...control} className={"w-full rounded-control border border-divider bg-well px-2 py-0.5 text-xs"} />;
+  return <input {...control} className={"w-full rounded-control border border-divider bg-inset px-2 py-0.5 text-xs"} />;
 }
 
 const meta = {

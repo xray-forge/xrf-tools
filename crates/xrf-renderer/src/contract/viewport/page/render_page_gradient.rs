@@ -6,7 +6,7 @@ use crate::contract::viewport::render_rect::RenderRect;
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct RenderPageWash {
+pub struct RenderPageGradient {
   /// The box it is painted over, in device pixels of the window's client area.
   pub rect: RenderRect,
   /// Degrees clockwise from pointing up, as CSS states a gradient's angle.

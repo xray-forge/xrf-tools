@@ -130,7 +130,7 @@ export function AudioWaveform({
       aria-disabled={length === 0}
       ref={attach}
       className={cn(
-        "h-24 w-full cursor-pointer rounded-surface border border-divider bg-well",
+        "h-24 w-full cursor-pointer rounded-surface border border-divider bg-inset",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       )}
       width={size?.width}

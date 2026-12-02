@@ -51,15 +51,15 @@ fn shaded_terms(albedo: vec4<f32>, light: vec4<f32>, normal: vec3<f32>, position
 // What shows at a pixel where nothing was drawn: the backdrop, or its checkerboard with a second colour.
 fn backdrop_at(pixel: vec2<f32>) -> vec3<f32> {
   let backdrop: vec3<f32> = select(BACKDROP, camera.backdrop.rgb, camera.backdrop.w > 0.5);
-  let squares: vec4<f32> = camera.backdrop_squares;
+  let checkerboard: vec4<f32> = camera.backdrop_checkerboard;
 
-  if (squares.w <= 0.0) {
+  if (checkerboard.w <= 0.0) {
     return backdrop;
   }
 
-  let cell: vec2<i32> = vec2<i32>(floor(pixel / squares.w));
+  let cell: vec2<i32> = vec2<i32>(floor(pixel / checkerboard.w));
 
-  return select(backdrop, squares.rgb, ((cell.x + cell.y) & 1) == 1);
+  return select(backdrop, checkerboard.rgb, ((cell.x + cell.y) & 1) == 1);
 }
 
 // The scene, tonemapped, and its high part (`tonemap`'s `low` and `high`).

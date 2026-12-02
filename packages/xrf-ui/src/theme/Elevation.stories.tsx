@@ -3,21 +3,21 @@ import { ReactElement, ReactNode } from "react";
 
 import { FoundationSection } from "#/testing/stories";
 
-import { getHeaderGlossImage, getWashImage, getWellFill } from "./surface";
+import { getGradientImage, getHeaderHighlightImage, getInsetFill } from "./surface";
 import { ColorScheme, SURFACE, TEXT } from "./tokens";
 
 type TSurfaceLevel = keyof typeof SURFACE;
 
 interface IElevationPaintLevel {
   level: TSurfaceLevel;
-  /** Whether the level carries the wash: the two planes do, what floats over them does not. */
-  isWashed: boolean;
+  /** Whether the level carries the gradient: the two planes do, what floats over them does not. */
+  hasGradient: boolean;
 }
 
 const PAINT_LEVELS: ReadonlyArray<IElevationPaintLevel> = [
-  { level: "content", isWashed: true },
-  { level: "frame", isWashed: true },
-  { level: "overlay", isWashed: false },
+  { level: "content", hasGradient: true },
+  { level: "frame", hasGradient: true },
+  { level: "overlay", hasGradient: false },
 ];
 
 const SCHEMES: ReadonlyArray<ColorScheme> = ["dark", "light"];
@@ -67,27 +67,27 @@ function ElevationSchemePaint({ scheme }: IElevationSchemePaintProps): ReactElem
     <div className={"flex flex-col gap-2"} style={{ color: TEXT.primary[scheme] }}>
       <span className={"text-xs text-text-secondary"}>{scheme}</span>
 
-      {PAINT_LEVELS.map(({ level, isWashed }: IElevationPaintLevel) => (
+      {PAINT_LEVELS.map(({ level, hasGradient }: IElevationPaintLevel) => (
         <div key={level} className={"grid grid-cols-3 gap-2"}>
           <div
             className={"flex h-16 items-end p-1.5 text-xs"}
             style={{
               backgroundColor: SURFACE[level][scheme],
-              backgroundImage: isWashed ? getWashImage(scheme) : "none",
+              backgroundImage: hasGradient ? getGradientImage(scheme) : "none",
             }}
           >
-            {isWashed ? `${level} + wash` : level}
+            {hasGradient ? `${level} + gradient` : level}
           </div>
           <div className={"flex h-16 items-end p-1.5 text-xs"} style={{ backgroundColor: SURFACE[level][scheme] }}>
-            <div className={"w-full p-1.5"} style={{ backgroundColor: getWellFill(scheme) }}>
-              well
+            <div className={"w-full p-1.5"} style={{ backgroundColor: getInsetFill(scheme) }}>
+              inset
             </div>
           </div>
           <div
             className={"flex h-16 items-end p-1.5 text-xs"}
-            style={{ backgroundColor: SURFACE[level][scheme], backgroundImage: getHeaderGlossImage(scheme) }}
+            style={{ backgroundColor: SURFACE[level][scheme], backgroundImage: getHeaderHighlightImage(scheme) }}
           >
-            gloss
+            highlight
           </div>
         </div>
       ))}
@@ -126,9 +126,9 @@ export const Levels: TStory = {
               className={"rounded-surface bg-surface-overlay shadow-[var(--xrf-shadow-overlay)]"}
             />
             <ElevationSample
-              name={"bg-well"}
-              note={"A recess holding input or a nested listing, always bordered."}
-              className={"rounded-control bg-well"}
+              name={"bg-inset"}
+              note={"An inset holding input or a nested listing, always bordered."}
+              className={"rounded-control bg-inset"}
             />
           </div>
 
@@ -145,7 +145,7 @@ export const SchemePaints: TStory = {
   render: () => (
     <FoundationSection
       title={"Scheme paints"}
-      description={"The wash, the well and the header gloss over each level, in both schemes at once."}
+      description={"The gradient, the inset and the header highlight over each level, in both schemes at once."}
     >
       <div className={"grid grid-cols-2 gap-6"}>
         {SCHEMES.map((scheme: ColorScheme) => (

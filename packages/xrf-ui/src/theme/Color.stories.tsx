@@ -146,7 +146,7 @@ export const Neutrals: TStory = {
   render: () => (
     <FoundationSection
       title={"Neutrals"}
-      description={"Surfaces, text, dividers and borders keep equal channels, so all chrome hue comes from the wash."}
+      description={"Surfaces, text, dividers and borders keep equal channels; the gradient gives chrome its hue."}
     >
       <ColorTokenTable
         tokens={[

@@ -51,19 +51,24 @@ describe("readNativePagePlanes", () => {
     ]);
     expect(page.planes[0].clips).toEqual([]);
     expect(page.planes[1].clips).toEqual(page.clips);
-    expect(page.planes[1].isWashFixed).toBe(true);
+    expect(page.planes[1].isGradientFixed).toBe(true);
   });
 
   it("shows the outer colour through a plane painting only an image, and clips no plane by itself", () => {
-    const [, washed, element] = mockNested(
+    const [, gradientPlane, element] = mockNested(
       { "background-color": "rgb(1, 2, 3)" },
       { "background-image": "linear-gradient(red, blue)", "overflow-y": "hidden" },
       {}
     );
     const page: INativePagePlanes = readNativePagePlanes(element);
 
-    expect(page.planes[1]).toMatchObject({ clips: [], color: { b: 3, g: 2, r: 1 }, element: washed, isWashed: true });
-    expect(page.clips.map((it) => it.element)).toEqual([washed]);
+    expect(page.planes[1]).toMatchObject({
+      clips: [],
+      color: { b: 3, g: 2, r: 1 },
+      element: gradientPlane,
+      hasGradient: true,
+    });
+    expect(page.clips.map((it) => it.element)).toEqual([gradientPlane]);
   });
 });
 

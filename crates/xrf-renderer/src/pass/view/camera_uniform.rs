@@ -48,7 +48,7 @@ pub(crate) struct CameraUniform {
   /// What a surface naming no base texture is drawn; `w` one where it is set, white where it is not.
   pub plain: Vec4,
   /// The backdrop's second colour, and in `w` the side of a square in render pixels; zero for a plain backdrop.
-  pub backdrop_squares: Vec4,
+  pub backdrop_checkerboard: Vec4,
   /// One while something is selected; the place its clusters are drawn in, or `u32::MAX` for any; how many runs follow.
   pub selection: UVec4,
   /// The selection's runs of clusters, two a row: each its first and the one past its last.
@@ -114,7 +114,7 @@ impl CameraUniform {
       view_projection_previous: view_projection,
       backdrop: Vec4::ZERO,
       plain: Vec4::ZERO,
-      backdrop_squares: Vec4::ZERO,
+      backdrop_checkerboard: Vec4::ZERO,
       selection: UVec4::ZERO,
       selection_runs: [UVec4::ZERO; SELECTION_ROWS],
       parallax: Vec4::ZERO,
@@ -160,9 +160,9 @@ impl CameraUniform {
     self.modes.z = f32::from(u8::from(!options.show.is_alpha_visible));
     self.backdrop = to_set(options.asset.backdrop);
     self.plain = to_set(options.asset.plain_color);
-    self.backdrop_squares = options
+    self.backdrop_checkerboard = options
       .asset
-      .backdrop_squares
+      .backdrop_checkerboard
       .map_or(Vec4::ZERO, |it| Vec3::from(it.color).extend((it.size * scale).max(1.0)));
     self
   }

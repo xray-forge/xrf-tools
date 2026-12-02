@@ -157,7 +157,7 @@ export function FileToast({
           </ButtonBase>
         </Tooltip>
       ) : (
-        <div className={"flex h-14 w-24 shrink-0 items-center justify-center rounded-surface bg-well"}>{preview}</div>
+        <div className={"flex h-14 w-24 shrink-0 items-center justify-center rounded-surface bg-inset"}>{preview}</div>
       )}
 
       <div className={"flex min-w-0 grow flex-col"}>

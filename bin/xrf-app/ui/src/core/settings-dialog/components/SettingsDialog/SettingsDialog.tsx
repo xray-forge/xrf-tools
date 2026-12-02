@@ -37,7 +37,7 @@ export function SettingsDialog(): ReactElement {
       <DialogHeader title={"Settings"} titleId={titleId} closeLabel={"Close settings"} onClose={onClose} />
 
       <DialogContent className={"flex h-105 max-h-dialog-height p-0"}>
-        <List className={"w-37 shrink-0 border-r border-divider bg-well"} dense={true} disablePadding={true}>
+        <List className={"w-37 shrink-0 border-r border-divider bg-inset"} dense={true} disablePadding={true}>
           {SETTINGS_SECTIONS.map((it: ESettingsSection) => (
             <ListItemButton key={it} selected={section === it} onClick={() => setSection(it)}>
               <ListItemText primary={SETTINGS_SECTION_LABELS[it]} />

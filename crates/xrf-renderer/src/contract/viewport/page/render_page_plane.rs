@@ -14,6 +14,6 @@ pub struct RenderPagePlane {
   /// left.
   pub radii: [f32; 4],
   pub color: RenderColor,
-  /// Whether the page's wash is laid over its colour.
-  pub is_washed: bool,
+  /// Whether the page's gradient is laid over its colour.
+  pub has_gradient: bool,
 }

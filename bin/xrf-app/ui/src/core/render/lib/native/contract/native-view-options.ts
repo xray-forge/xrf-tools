@@ -107,7 +107,7 @@ export function toNativeViewOptions(
   const { corrections } = look;
 
   return {
-    asset: { backdrop: null, backdropSquares: null, checker: 0, lighting: null, plainColor: null },
+    asset: { backdrop: null, backdropCheckerboard: null, checker: 0, lighting: null, plainColor: null },
     helpers: NO_NATIVE_HELPERS,
     features: {
       ambientOcclusion: features.ambientOcclusion,
