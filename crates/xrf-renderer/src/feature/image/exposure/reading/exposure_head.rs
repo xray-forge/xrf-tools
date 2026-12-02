@@ -1,7 +1,7 @@
 use xrf_renderer_core::ShaderStruct;
 
 /// The head of the exposure's state, as the passes tonemapping with it read it: the scale, adapted frame by frame, the
-/// scale the last frame's tonemap used, which a read of that frame's colour inverts by, and, under the physical light,
+/// scale the last frame's tonemap used, which a read of that frame's colour inverts by, and, under linear lighting,
 /// the log2 of the key the histogram metered as the scale exposes it (the windowed average of the frame's land, the
 /// sky left out), which the display transforms' anchors are solved at (`DisplayMode::get_anchor_stops`); then the log2
 /// of the frame's bright end as the scale exposes it (`ExposureHistogramUniform::BRIGHT_SHARE` of it under), which the

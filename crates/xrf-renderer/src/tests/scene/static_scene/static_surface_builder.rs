@@ -86,7 +86,7 @@ fn takes_a_blended_glass_shader_for_glass_only_on_a_panes_base() {
     built[2].0 & StaticSurface::IS_GLASS == 0,
     "wire shares the shader but is no pane"
   );
-  assert!(built.iter().all(|(_, class)| *class == StaticClass::Composited));
+  assert!(built.iter().all(|(_, class)| *class == StaticClass::Translucent));
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn marches_a_steep_bump_by_its_class_and_a_plain_one_only_on_an_opaque_class() {
 }
 
 #[test]
-fn tests_a_composited_surface_by_its_own_reference_and_lays_a_wall_mark_as_one() {
+fn tests_a_translucent_surface_by_its_own_reference_and_lays_a_wall_mark_as_one() {
   let wallmark: XraySurfaceDescriptor = XraySurfaceDescriptor {
     shader: Some("effects\\wallmark".to_string()),
     draw: XraySurfaceDraw::Blended { reference: 0 },
@@ -270,7 +270,7 @@ fn create_faded(fade: Option<XraySurfaceFade>, draw: XraySurfaceDraw) -> XraySur
 }
 
 // `models\xdistortcolor*` draws its texel unlit by the rim's fade, `model_distort_inv` by the fade facing the eye, and
-// `models\xdistort` its faded alpha as a grey; a surface not faded, or not composited, takes none of it.
+// `models\xdistort` its faded alpha as a grey; a surface not faded, or not translucent, takes none of it.
 #[test]
 fn fades_a_distortion_models_colour_pass_unlit() {
   let blended: XraySurfaceDraw = XraySurfaceDraw::Blended { reference: 0 };

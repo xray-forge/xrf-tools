@@ -54,7 +54,7 @@ const PLACE_MOVABLE: u32 = 0x80000000u;
 const PLACE_BONES: u32 = 0x7fffffffu;
 
 // The shading classes a layout's batches run through, as `StaticClass` orders them: the two the G-buffer draws and
-// shadows cast first, then water, composited surfaces, wall marks and strictly sorted composited surfaces.
+// shadows cast first, then water, translucent surfaces, wall marks and strictly sorted translucent surfaces.
 const CLASS_COUNT: u32 = 6u;
 const WATER_CLASS: u32 = 2u;
 // The trees' layout, as `StaticLayout` orders them: a batch's layout is its number over `CLASS_COUNT`.
@@ -99,13 +99,13 @@ const SURFACE_IS_SHADOWLESS: u32 = 16777216u;
 // A level surface the engines' steep parallax reaches, its height in its bump pair's second's alpha.
 const SURFACE_IS_STEEP: u32 = 33554432u;
 const SURFACE_HAS_LIGHTMAP: u32 = 67108864u;
-// A composited surface drawn into the distortion target too, by its `distortion` texture.
+// A translucent surface drawn into the distortion target too, by its `distortion` texture.
 const SURFACE_IS_DISTORTING: u32 = 134217728u;
 // Glass, which the enhanced glass draws.
 const SURFACE_IS_GLASS: u32 = 268435456u;
 // A level surface the engines leave flat, its bump pair's second's alpha a height the enhanced parallax marches.
 const SURFACE_IS_RELIEF_BUMPED: u32 = 536870912u;
-// A composited surface drawn unlit, its texel times the rim's fade (`model_distort` into a particle program).
+// A translucent surface drawn unlit, its texel times the rim's fade (`model_distort` into a particle program).
 const SURFACE_IS_FADED: u32 = 1073741824u;
 // A faded surface whose fade faces the eye instead (`model_distort_inv`).
 const SURFACE_IS_FADED_FACING: u32 = 2147483648u;

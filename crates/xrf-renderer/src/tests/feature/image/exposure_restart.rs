@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use crate::contract::feature::lighting::model::render_light_model::RenderLightModel;
+use crate::contract::feature::lighting::model::render_color_space::RenderColorSpace;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::exposure::exposure_feature::ExposureFeature;
 use crate::feature::view::view_feature::ViewFeature;
@@ -19,7 +19,7 @@ fn a_restarted_exposure_takes_its_next_measure_whole() {
   let start: Instant = Instant::now();
   let frame = |index: u32| start + Duration::from_millis(u64::from(index) * 16);
 
-  physical.features.light_model = RenderLightModel::Physical;
+  physical.features.color_space = RenderColorSpace::Linear;
 
   let mut exposure: ExposureFeature = ExposureFeature::new(device, queue);
 

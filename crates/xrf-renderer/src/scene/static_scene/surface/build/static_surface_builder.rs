@@ -129,14 +129,14 @@ impl StaticSurfaceBuilder {
     let (class, reference, blend): (StaticClass, u8, u32) = match descriptor.map(|it| it.draw) {
       None | Some(XraySurfaceDraw::Opaque) => (StaticClass::Opaque, XraySurfaceDraw::DEFERRED_ALPHA_REFERENCE, 0),
       Some(XraySurfaceDraw::AlphaTested { reference }) => (StaticClass::CutOut, reference, 0),
-      Some(XraySurfaceDraw::Blended { reference }) => (StaticClass::Composited, reference, 0),
+      Some(XraySurfaceDraw::Blended { reference }) => (StaticClass::Translucent, reference, 0),
       Some(XraySurfaceDraw::Added { reference, is_weighted }) => (
-        StaticClass::Composited,
+        StaticClass::Translucent,
         reference,
         StaticSurface::IS_ADDED | if is_weighted { StaticSurface::IS_WEIGHTED } else { 0 },
       ),
       Some(XraySurfaceDraw::Multiplied { is_doubled }) => (
-        StaticClass::Composited,
+        StaticClass::Translucent,
         0,
         StaticSurface::IS_MULTIPLIED | if is_doubled { StaticSurface::IS_DOUBLED } else { 0 },
       ),
@@ -144,8 +144,8 @@ impl StaticSurfaceBuilder {
     };
 
     let class: StaticClass = match class {
-      StaticClass::Composited if descriptor.is_some_and(Self::is_wallmark) => StaticClass::Wallmark,
-      StaticClass::Composited if descriptor.is_some_and(Self::is_strictly_sorted) => StaticClass::Sorted,
+      StaticClass::Translucent if descriptor.is_some_and(Self::is_wallmark) => StaticClass::Wallmark,
+      StaticClass::Translucent if descriptor.is_some_and(Self::is_strictly_sorted) => StaticClass::Sorted,
       class => class,
     };
 
@@ -207,7 +207,7 @@ impl StaticSurfaceBuilder {
     // A blended level surface is drawn forward as `lmapE` draws it, by its own lightmap, the shader entry's second
     // texture where it names one.
     let lightmap: Option<&'a str> = descriptor
-      .filter(|_| class.is_composited() && blend == 0)
+      .filter(|_| class.is_translucent() && blend == 0)
       .and_then(|it| it.textures.get(1))
       .filter(|reference| reference.starts_with(LIGHTMAP_PREFIX))
       .map(String::as_str);
@@ -218,17 +218,17 @@ impl StaticSurfaceBuilder {
       slots[StaticSurface::LIGHTMAP] = None;
     }
 
-    // A composited surface whose special pass distorts (`r__dsgraph_build` files it under `mapDistort`) draws that pass
-    // into the distortion target too, by the texture it binds there: a window's `pfx\pfx_dist_glass`.
+    // A translucent surface whose special pass distorts (`r__dsgraph_build` files it under `mapDistort`) draws that
+    // pass into the distortion target too, by the texture it binds there: a window's `pfx\pfx_dist_glass`.
     let distortion: Option<&'a str> = descriptor
-      .filter(|it| class.is_composited() && it.is_distorting)
+      .filter(|it| class.is_translucent() && it.is_distorting)
       .and_then(|it| it.find_sampler(XraySurfaceSampler::DISTORTION_ELEMENT, "s_distort"));
 
     if distortion.is_some() {
       flags |= StaticSurface::IS_DISTORTING;
     }
 
-    if class.is_composited() && blend == 0 && descriptor.is_some_and(Self::is_glass) && Self::is_glass_texture(surface)
+    if class.is_translucent() && blend == 0 && descriptor.is_some_and(Self::is_glass) && Self::is_glass_texture(surface)
     {
       flags |= StaticSurface::IS_GLASS;
     }
@@ -282,8 +282,8 @@ impl StaticSurfaceBuilder {
       flags &= !StaticSurface::HAS_DETAIL_BUMP;
     }
 
-    // A composited surface tests its own reference where it has one.
-    if class == StaticClass::CutOut || (class.is_composited() && reference > 0) {
+    // A translucent surface tests its own reference where it has one.
+    if class == StaticClass::CutOut || (class.is_translucent() && reference > 0) {
       flags |= StaticSurface::IS_CUT_OUT;
     }
 
@@ -301,7 +301,7 @@ impl StaticSurfaceBuilder {
       flags |= StaticSurface::IS_SHADOWLESS;
     }
 
-    if class.is_composited() {
+    if class.is_translucent() {
       flags |= descriptor.map_or(0, Self::get_fade);
     }
 

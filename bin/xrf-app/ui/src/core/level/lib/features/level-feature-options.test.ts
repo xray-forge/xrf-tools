@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   ERenderAntialiasing,
   ERenderBloomMode,
+  ERenderColorSpace,
   ERenderContactShadowMode,
   ERenderDebandingMode,
   ERenderDisplayTransform,
@@ -9,7 +10,6 @@ import {
   ERenderGlassMode,
   ERenderIndirectLightMode,
   ERenderLightLevel,
-  ERenderLightModel,
   ERenderLightShadowFilter,
   ERenderReflectionMode,
   ERenderVolumetricMode,
@@ -336,17 +336,17 @@ describe("level feature options", () => {
     expect(toLevelFeatureOptions({ output: { resolution: "900", scale: 3 } }).output).toEqual({});
   });
 
-  it("lights with the view's own light model over the settings', and keeps only one the renderer knows", () => {
-    const physical: ILevelFeatureOptions = mockLevelFeatureOptions({ lightModel: ERenderLightModel.PHYSICAL });
+  it("lights with the view's own colour space over the settings', and keeps only one the renderer knows", () => {
+    const physical: ILevelFeatureOptions = mockLevelFeatureOptions({ colorSpace: ERenderColorSpace.LINEAR });
 
-    expect(toLevelRendererFeatures(SETTINGS, mockLevelFeatureOptions(), DEFAULT_LEVEL_VIEW_OPTIONS).lightModel).toBe(
-      SETTINGS.lightModel
+    expect(toLevelRendererFeatures(SETTINGS, mockLevelFeatureOptions(), DEFAULT_LEVEL_VIEW_OPTIONS).colorSpace).toBe(
+      SETTINGS.colorSpace
     );
-    expect(toLevelRendererFeatures(SETTINGS, physical, DEFAULT_LEVEL_VIEW_OPTIONS).lightModel).toBe(
-      ERenderLightModel.PHYSICAL
+    expect(toLevelRendererFeatures(SETTINGS, physical, DEFAULT_LEVEL_VIEW_OPTIONS).colorSpace).toBe(
+      ERenderColorSpace.LINEAR
     );
-    expect(toLevelFeatureOptions({ lightModel: "physical" }).lightModel).toBe(ERenderLightModel.PHYSICAL);
-    expect(toLevelFeatureOptions({ lightModel: "candle" }).lightModel).toBeNull();
+    expect(toLevelFeatureOptions({ colorSpace: "linear" }).colorSpace).toBe(ERenderColorSpace.LINEAR);
+    expect(toLevelFeatureOptions({ colorSpace: "candle" }).colorSpace).toBeNull();
   });
 
   it("brings the frame to the display with the view's own transform over the settings', and keeps only one the renderer knows", () => {
@@ -364,7 +364,7 @@ describe("level feature options", () => {
     expect(toLevelFeatureOptions({ displayTransform: "filmic" }).displayTransform).toBeNull();
   });
 
-  it("stands the physical light at the view's own level and sun tint over the settings', held to the renderer's bounds", () => {
+  it("stands linear lighting at the view's own level and sun tint over the settings', held to the renderer's bounds", () => {
     const world: ILevelFeatureOptions = mockLevelFeatureOptions({
       lightLevel: ERenderLightLevel.PHYSICAL,
       sunTint: 0.25,

@@ -1,7 +1,7 @@
-use crate::feature::effects::composited::composited_feature::CompositedFeature;
 use crate::feature::effects::particles::particles_view::ParticlesView;
-use crate::feature::effects::rain::cover::rain_cover::RainCover;
 use crate::feature::effects::rain::falling_rain_feature::FallingRainFeature;
+use crate::feature::effects::rain::shadow::rain_shadow_map::RainShadowMap;
+use crate::feature::effects::translucency::translucency_feature::TranslucencyFeature;
 use crate::feature::image::bloom::bloom_feature::BloomFeature;
 use crate::feature::image::exposure::exposure_feature::ExposureFeature;
 use crate::feature::image::present::present_feature::PresentFeature;
@@ -15,8 +15,8 @@ use crate::feature::scene::drawable::movable::movable_view::MovableView;
 use crate::feature::scene::grass::grass_view::GrassView;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::feature::scene::wind::wind_feature::WindFeature;
+use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
 use crate::feature::tracing::reflections::reflection_feature::ReflectionFeature;
-use crate::feature::tracing::surroundings::surroundings_cube::SurroundingsCube;
 use crate::feature::tracing::view_trace::view_trace_feature::ViewTraceFeature;
 use crate::feature::view::view_units::view_units;
 use crate::feature::weather::sky::sky_feature::SkyFeature;
@@ -26,21 +26,21 @@ use crate::feature::weather::wet::wet_feature::WetFeature;
 
 /// A view's units shared across its frame's parts: those recording in more than one of its phases (the resolve, the
 /// statics, the grass, the lights, the sky, the water, the wet surfaces, the rain and the reflections), those every
-/// part reads (the exposure, the bloom, the composited surfaces, the wind, the scene's trace and the particles), the
+/// part reads (the exposure, the bloom, the translucent surfaces, the wind, the scene's trace and the particles), the
 /// present every part's decision reaches, and the page's overlays, helpers and picks; and what it draws from views of
-/// its own: the sun's shadows, the rain cover and the level's surface seen from overhead, and the level around the
+/// its own: the sun's shadows, the rain shadow map and the level's surface seen from overhead, and the level around the
 /// camera as a cube. The units drawing in one part alone are its stages' (`ViewStages`).
 pub(crate) struct SceneFeatures {
   pub shadows: LevelShadows,
-  /// The rain cover, while it rains or the surfaces are wet.
-  pub rain_cover: Option<RainCover>,
+  /// The rain shadow map, while it rains or the surfaces are wet.
+  pub rain_shadow_map: Option<RainShadowMap>,
   /// The level's surface around the camera without its trees, which the puddles are seated on, while the enhanced
   /// wetting draws them.
   pub level_surface: Option<LevelSurface>,
   /// The layout the overhead maps' views are made with when they are wanted again.
   pub overhead_layout: wgpu::BindGroupLayout,
   /// The level around the camera as a cube, a face a frame, which a reflection meeting nothing on the screen reads.
-  pub surroundings: SurroundingsCube,
+  pub reflection_probe: ReflectionProbeCube,
   /// The level's local lights as the view lights its frame with them.
   pub lights: LightsFeature,
   /// What it draws over its frame and marks in it: the page's overlays and the selection.
@@ -61,7 +61,7 @@ pub(crate) struct SceneFeatures {
   pub resolve: ResolveFeature,
   pub reflections: ReflectionFeature,
   pub water: WaterFeature,
-  pub composited: CompositedFeature,
+  pub translucency: TranslucencyFeature,
   /// The scene as the view's rays meet it, which the lighting, the reflections and the water trace through.
   pub view_trace: ViewTraceFeature,
   pub wet: WetFeature,
@@ -75,10 +75,10 @@ impl SceneFeatures {
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, view_layout: &wgpu::BindGroupLayout) -> Self {
     Self {
       shadows: LevelShadows::default(),
-      rain_cover: None,
+      rain_shadow_map: None,
       level_surface: None,
       overhead_layout: view_layout.clone(),
-      surroundings: SurroundingsCube::new(device, view_layout),
+      reflection_probe: ReflectionProbeCube::new(device, view_layout),
       lights: LightsFeature::new(device),
       overlays: OverlaysFeature::default(),
       helpers: HelpersFeature::default(),
@@ -92,7 +92,7 @@ impl SceneFeatures {
       resolve: ResolveFeature::default(),
       reflections: ReflectionFeature::default(),
       water: WaterFeature::default(),
-      composited: CompositedFeature::default(),
+      translucency: TranslucencyFeature::default(),
       view_trace: ViewTraceFeature::default(),
       wet: WetFeature::default(),
       sky: SkyFeature::default(),
@@ -117,7 +117,7 @@ view_units!(SceneFeatures {
   resolve,
   reflections,
   water,
-  composited,
+  translucency,
   view_trace,
   wet,
   sky,
@@ -125,5 +125,5 @@ view_units!(SceneFeatures {
   statics,
   present,
   shadows,
-  surroundings,
+  reflection_probe,
 });

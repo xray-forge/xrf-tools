@@ -2,6 +2,7 @@ import {
   ERenderAmbientOcclusionMethod,
   ERenderAntialiasing,
   ERenderBloomMode,
+  ERenderColorSpace,
   ERenderContactShadowMode,
   ERenderDebandingMode,
   ERenderDisplayTransform,
@@ -10,7 +11,6 @@ import {
   ERenderGlassMode,
   ERenderIndirectLightMode,
   ERenderLightLevel,
-  ERenderLightModel,
   ERenderLightShadowFilter,
   ERenderParallaxMode,
   ERenderRainDropsMode,
@@ -78,9 +78,11 @@ const BASE_PRESET: IRenderFeatureSettings = {
   antialiasing: ERenderAntialiasing.TAA,
   // No camera effect: each is a look a person chooses (P7).
   camera: DEFAULT_RENDER_CAMERA_SETTINGS,
+  // Gamma lighting while linear lighting is built and calibrated.
+  colorSpace: ERenderColorSpace.GAMMA,
   // The sky's bands smoothed in its own textures, which leaves the rest of the frame as drawn.
   debanding: { ...DEFAULT_RENDER_DEBANDING_SETTINGS, mode: ERenderDebandingMode.ENHANCED },
-  // What shows the physical light's frame, where a view lights by it.
+  // What shows linear lighting's frame, where a view lights by it.
   displayTransform: ERenderDisplayTransform.ENGINE,
   enhancedBloom: { ...DEFAULT_RENDER_ENHANCED_BLOOM_SETTINGS, mode: ERenderBloomMode.ENHANCED },
   exposure: DEFAULT_RENDER_EXPOSURE_SETTINGS,
@@ -106,10 +108,8 @@ const BASE_PRESET: IRenderFeatureSettings = {
   // The opaque surfaces' depth drawn first, so a pixel under stacked walls, decks and trunks is shaded once.
   isDepthPrepassed: true,
   isOcclusionCulled: true,
-  // The weathers' and the lamps' own brightness, where the light is physical.
+  // The weathers' and the lamps' own brightness, where the lighting is linear.
   lightLevel: ERenderLightLevel.AUTHORED,
-  // The engine's light model while the physical one is built and calibrated.
-  lightModel: ERenderLightModel.ENGINE,
   // Anomaly's soft shadows for the lamps.
   lights: { ...DEFAULT_RENDER_LIGHTS_SETTINGS, shadowFilter: ERenderLightShadowFilter.SOFT },
   // Trees stand in as impostors twice as far as the engine's: a clump's screen area falls with its distance squared
@@ -202,6 +202,7 @@ const EDITING_PRESET: IRenderFeatureSettings = {
   ambientOcclusion: { ...DEFAULT_RENDER_AMBIENT_OCCLUSION_SETTINGS, isEnabled: false },
   antialiasing: ERenderAntialiasing.NONE,
   camera: DEFAULT_RENDER_CAMERA_SETTINGS,
+  colorSpace: ERenderColorSpace.GAMMA,
   debanding: DEFAULT_RENDER_DEBANDING_SETTINGS,
   displayTransform: ERenderDisplayTransform.ENGINE,
   enhancedBloom: DEFAULT_RENDER_ENHANCED_BLOOM_SETTINGS,
@@ -213,9 +214,8 @@ const EDITING_PRESET: IRenderFeatureSettings = {
   indirectLight: DEFAULT_RENDER_INDIRECT_LIGHT_SETTINGS,
   isDepthPrepassed: false,
   isOcclusionCulled: true,
-  // The weathers' and the lamps' own brightness, where the light is physical.
+  // The weathers' and the lamps' own brightness, where the lighting is linear.
   lightLevel: ERenderLightLevel.AUTHORED,
-  lightModel: ERenderLightModel.ENGINE,
   // Unshadowed, the lights cost a pass over the screen: an editor keeps seeing what lights a room.
   lights: { ...DEFAULT_RENDER_LIGHTS_SETTINGS, isShadowed: false },
   lod: DEFAULT_RENDER_LOD_SETTINGS,

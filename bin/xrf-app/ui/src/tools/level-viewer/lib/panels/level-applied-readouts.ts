@@ -1,7 +1,7 @@
 import { formatCount, formatNumber } from "@xrf/format";
 import {
   ERenderAntialiasing,
-  RenderAppliedEnvironment,
+  RenderAppliedLighting,
   RenderAppliedReport,
   RenderBloomMode,
   RenderViewOptions,
@@ -70,12 +70,12 @@ function formatCascades(cascades: ReadonlyArray<Nullable<number>>): string {
   return `${cascades.map((width: Nullable<number>) => formatNumber(width ?? 0, 0)).join(" / ")} m`;
 }
 
-/** The environment's lines, which only a report with an environment has. */
-function readEnvironment(
+/** The weather's lighting lines, which only a report with it has. */
+function readLighting(
   applied: RenderAppliedReport,
-  read: (environment: RenderAppliedEnvironment) => string
+  read: (lighting: RenderAppliedLighting) => string
 ): Nullable<string> {
-  return applied.environment ? read(applied.environment) : null;
+  return applied.lighting ? read(applied.lighting) : null;
 }
 
 /**
@@ -217,44 +217,44 @@ export const LEVEL_APPLIED_SECTIONS: ReadonlyArray<ILevelAppliedSection> = [
     title: "Applied world",
   },
   {
-    isShown: (applied) => applied.environment !== null,
+    isShown: (applied) => applied.lighting !== null,
     readouts: [
       {
         isMonospace: true,
         label: "Sun direction",
-        read: (applied) => readEnvironment(applied, (it) => formatTriple(it.sunDirection)),
+        read: (applied) => readLighting(applied, (it) => formatTriple(it.sunDirection)),
       },
       {
         isMonospace: true,
         label: "Sun colour",
-        read: (applied) => readEnvironment(applied, (it) => formatTriple(it.sunColor)),
+        read: (applied) => readLighting(applied, (it) => formatTriple(it.sunColor)),
       },
       {
         isMonospace: true,
         label: "Ambient",
-        read: (applied) => readEnvironment(applied, (it) => formatTriple(it.ambient)),
+        read: (applied) => readLighting(applied, (it) => formatTriple(it.ambient)),
       },
       {
         isMonospace: true,
         label: "Hemisphere",
-        read: (applied) => readEnvironment(applied, (it) => formatTriple(it.hemisphere)),
+        read: (applied) => readLighting(applied, (it) => formatTriple(it.hemisphere)),
       },
       {
         label: "Fog",
         read: (applied) =>
-          readEnvironment(applied, (it) =>
+          readLighting(applied, (it) =>
             it.fog
               ? `${formatNumber(it.fog.distance ?? 0, 0)} m · density ${formatNumber(it.fog.density ?? 0, 2)}`
               : "None"
           ),
       },
-      { label: "Rain", read: (applied) => readEnvironment(applied, (it) => formatNumber(it.rainDensity ?? 0, 2)) },
-      { label: "Tree sway", read: (applied) => readEnvironment(applied, (it) => formatNumber(it.treeSway ?? 0, 3)) },
+      { label: "Rain", read: (applied) => readLighting(applied, (it) => formatNumber(it.rainDensity ?? 0, 2)) },
+      { label: "Tree sway", read: (applied) => readLighting(applied, (it) => formatNumber(it.treeSway ?? 0, 3)) },
       {
         label: "Water intensity",
-        read: (applied) => readEnvironment(applied, (it) => formatNumber(it.waterIntensity ?? 0, 2)),
+        read: (applied) => readLighting(applied, (it) => formatNumber(it.waterIntensity ?? 0, 2)),
       },
     ],
-    title: "Applied environment",
+    title: "Applied weather",
   },
 ];

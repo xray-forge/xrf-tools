@@ -1,5 +1,5 @@
-/// A rain cover reduced level by level, from half its size down to a texel: each texel the lowest and the highest depth
-/// of the cover under it, which the wetting tells by whether anything, or everything, stands over a point's
+/// A rain shadow map reduced level by level, from half its size down to a texel: each texel the lowest and the highest
+/// depth of the cover under it, which the wetting tells by whether anything, or everything, stands over a point's
 /// surroundings before it looks closer.
 pub(crate) struct CoverPyramid {
   /// Texels its first level is across.

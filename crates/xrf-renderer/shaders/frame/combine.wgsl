@@ -130,7 +130,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
       }
 
       // The scene takes the picture as the frame's display shows it as the engine's curve does; the high part is the
-      // engine's own, the picture as drawn, or under the physical light the light the scene holds, as the land's is.
+      // engine's own, the picture as drawn, or under linear lighting the light the scene holds, as the land's is.
       let scene_sky: vec3<f32> = scene_from_shown(picture_for_display(sky, lighting.display));
 
       return combined(scene_sky, sky_high(sky, scene_sky));
@@ -222,7 +222,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
 
     if (kept < 1.0) {
       let reflected: vec3<f32> = world_direction(reflect(camera_view_ray(position), normal));
-      let aimed: vec3<f32> = surroundings_direction(sky_prefiltered, sky_clamp, world_offset(position), reflected);
+      let aimed: vec3<f32> = reflection_probe_direction(sky_prefiltered, sky_clamp, world_offset(position), reflected);
       let sky: vec3<f32> = prefiltered_sky(sky_prefiltered, sky_clamp, aimed, roughness) * light_scale(lighting) *
         specular_occlusion(facing, reflected_visibility(lighting, occlusion * visible), roughness);
 
@@ -295,10 +295,10 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
 }
 
 // The sky's high part, which the engine's bloom grows from: the engine's own, its picture as drawn within `def_hdr`;
-// under the physical light the light the scene holds of it (`held`), as the land's high part is its light, so the
+// under linear lighting the light the scene holds of it (`held`), as the land's high part is its light, so the
 // bloom weighs the sky as it weighs the land rather than by its display values over the land's light.
 fn sky_high(sky: vec3<f32>, held: vec3<f32>) -> vec3<f32> {
-  if (is_light_physical()) {
+  if (is_light_linear()) {
     return held / DEF_HDR;
   }
 

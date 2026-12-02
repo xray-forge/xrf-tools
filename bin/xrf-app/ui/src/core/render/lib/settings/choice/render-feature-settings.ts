@@ -37,6 +37,7 @@ export type TRenderViewFeatureKey =
   | "ambientOcclusion"
   | "antialiasing"
   | "camera"
+  | "colorSpace"
   | "debanding"
   | "displayTransform"
   | "enhancedBloom"
@@ -49,7 +50,6 @@ export type TRenderViewFeatureKey =
   | "isDepthPrepassed"
   | "isOcclusionCulled"
   | "lightLevel"
-  | "lightModel"
   | "lights"
   | "lod"
   | "parallax"
@@ -124,10 +124,10 @@ export type TRenderVolumetricSettings = TSettled<RenderVolumetricSettings>;
 
 export type TRenderWaterSettings = TSettled<RenderWaterSettings>;
 
-/** What the frame is lit in and how it is shown: the light model, its levels and sun tint, its display and tonemap. */
+/** What the frame is lit in and how it is shown: the colour space, its levels and sun tint, its display and tonemap. */
 export type TRenderLightSettings = Pick<
   IRenderFeatureSettings,
-  "displayTransform" | "lightLevel" | "lightModel" | "sunTint" | "tonemap"
+  "colorSpace" | "displayTransform" | "lightLevel" | "sunTint" | "tonemap"
 >;
 
 /** What the renderer leaves out of a frame because none of it would show. */

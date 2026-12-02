@@ -18,7 +18,7 @@ pub(crate) struct StaticSurfacePlan<'a> {
   pub environment: Option<&'a str>,
   /// A blended level surface's own lightmap, bound in the detail slot.
   pub lightmap: Option<&'a str>,
-  /// What a distorting composited surface draws into the distortion target.
+  /// What a distorting translucent surface draws into the distortion target.
   pub distortion: Option<&'a str>,
   pub detail_scale: f32,
   /// The lighting model its texture's descriptor gives it.

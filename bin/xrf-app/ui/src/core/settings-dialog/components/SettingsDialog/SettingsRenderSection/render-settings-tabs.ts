@@ -65,7 +65,7 @@ export const RENDER_SETTINGS_TABS: ReadonlyArray<IRenderSettingsTab> = [
       "textureLod",
       "upscaling",
       "exposure",
-      "lightModel",
+      "colorSpace",
       "lightLevel",
       "sunTint",
       "displayTransform",

@@ -1,7 +1,7 @@
 use xrf_renderer_core::{FrameGraph, GraphDeclaration, GraphTexture, UniformBinding};
 
 use crate::contract::feature::tracing::render_reflection_settings::RenderReflectionSettings;
-use crate::feature::effects::rain::cover::cover_textures::CoverTextures;
+use crate::feature::effects::rain::shadow::rain_shadow_textures::RainShadowTextures;
 use crate::feature::image::resolve::before_water_readers::BeforeWaterReaders;
 use crate::feature::lighting::combine::combine_inputs::CombineInputs;
 use crate::feature::lighting::direct_light_recorded::DirectLightRecorded;
@@ -14,12 +14,12 @@ use crate::feature::scene::drawable::draw::drawable_kind_readied::DrawableKindRe
 use crate::feature::scene::drawable::draw::drawable_kind_source::DrawableKindSource;
 use crate::feature::scene::drawable::drawable_kind_traced::DrawableKindTraced;
 use crate::feature::scene::statics::cull::static_occlusion_uniform::StaticOcclusionUniform;
-use crate::feature::tracing::indirect_trace::indirect_traced::IndirectTraced;
 use crate::feature::tracing::ray_guides::ray_guide_inputs::RayGuideInputs;
 use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
+use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
 use crate::feature::tracing::reflections::reflection_source::ReflectionSource;
 use crate::feature::tracing::reflections::reflections_recorded::ReflectionsRecorded;
-use crate::feature::tracing::surroundings::surroundings_cube::SurroundingsCube;
+use crate::feature::tracing::rtgi::rtgi_output::RtgiOutput;
 use crate::feature::tracing::view_trace::traced_scene::TracedScene;
 use crate::feature::tracing::view_trace::view_trace_feature::ViewTraceFeature;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
@@ -204,9 +204,9 @@ impl SceneView {
     kinds
   }
 
-  /// The shadows' group: the sun's cascades with what the drawable `kinds` cast, the rain's cover while it rains or the
-  /// surfaces are wet, the level's surface the enhanced wetting places its puddles by, and the lamps' faces where this
-  /// view draws the scene's first (as `frame` notes).
+  /// The shadows' group: the sun's cascades with what the drawable `kinds` cast, the rain shadow map while it rains or
+  /// the surfaces are wet, the level's surface the enhanced wetting places its puddles by, and the lamps' faces where
+  /// this view draws the scene's first (as `frame` notes).
   pub(super) fn record_shadows<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -229,13 +229,13 @@ impl SceneView {
       .shadows
       .add_passes(GraphDeclaration::new(graph, bindings, runtime), record, &casters);
 
-    // The rain's cover, which its passes draw and reduce and the rain and the wet surfaces read.
-    let covers: Option<CoverTextures> = self
+    // The rain shadow map, which its passes draw and reduce and the rain and the wet surfaces read.
+    let covers: Option<RainShadowTextures> = self
       .features
-      .rain_cover
+      .rain_shadow_map
       .as_ref()
       .filter(|_| self.features.rain.is_raining() || self.features.wet.is_wet())
-      .map(|rain_cover| rain_cover.add_passes(GraphDeclaration::new(graph, bindings, runtime), record));
+      .map(|rain_shadow_map| rain_shadow_map.add_passes(GraphDeclaration::new(graph, bindings, runtime), record));
     let wet: Option<UniformBinding<WetUniform>> = self.features.wet.push_uniform(runtime);
     // The level's surface seen from overhead, its lowest heights, its puddle sites and its water, which the enhanced
     // wetting places its puddles by.
@@ -333,11 +333,11 @@ impl SceneView {
       scene.ai_map.as_ref(),
       handles.light,
     );
-    let surroundings: &SurroundingsCube = &self.features.surroundings;
+    let reflection_probe: &ReflectionProbeCube = &self.features.reflection_probe;
     let sky: Option<SkyParameters<'_>> = self.features.sky.add_passes(
       GraphDeclaration::new(graph, bindings, runtime),
       record,
-      surroundings.is_active().then_some(surroundings),
+      reflection_probe.is_active().then_some(reflection_probe),
     );
     let mut reflections: Option<ReflectionsRecorded> = None;
     let mut ray_guides: Option<RayGuides> = None;
@@ -354,11 +354,11 @@ impl SceneView {
 
     if let Some(sky) = sky {
       // The traced indirect light, where it is traced, in place of the bitmask's.
-      let indirect: Option<IndirectTraced> =
+      let indirect: Option<RtgiOutput> =
         self
           .stages
           .lighting
-          .add_indirect_trace(GraphDeclaration::new(graph, bindings, runtime), record, sky, traced);
+          .add_rtgi(GraphDeclaration::new(graph, bindings, runtime), record, sky, traced);
 
       indirect_light = indirect.map(|indirect| indirect.light).or(indirect_light);
 

@@ -68,9 +68,9 @@ pub use crate::contract::feature::lighting::ambient_occlusion::render_ambient_oc
 pub use crate::contract::feature::lighting::ambient_occlusion::render_ambient_occlusion_vbao_settings::RenderAmbientOcclusionVbaoSettings;
 pub use crate::contract::feature::lighting::lights::render_light_shadow_filter::RenderLightShadowFilter;
 pub use crate::contract::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
+pub use crate::contract::feature::lighting::model::render_color_space::RenderColorSpace;
 pub use crate::contract::feature::lighting::model::render_light_falloff::RenderLightFalloff;
 pub use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
-pub use crate::contract::feature::lighting::model::render_light_model::RenderLightModel;
 pub use crate::contract::feature::lighting::model::render_light_scales::RenderLightScales;
 pub use crate::contract::feature::lighting::render_contact_shadow_mode::RenderContactShadowMode;
 pub use crate::contract::feature::lighting::render_contact_shadow_settings::{
@@ -114,11 +114,11 @@ pub use crate::contract::overlay::render_overlay_segment::RenderOverlaySegment;
 pub use crate::contract::overlay::render_selection::RenderSelection;
 pub use crate::contract::overlay::render_selection_target::RenderSelectionTarget;
 pub use crate::contract::render_color::RenderColor;
-pub use crate::contract::report::applied::render_applied_environment::RenderAppliedEnvironment;
 pub use crate::contract::report::applied::render_applied_fog::RenderAppliedFog;
 pub use crate::contract::report::applied::render_applied_grass::RenderAppliedGrass;
 pub use crate::contract::report::applied::render_applied_height_fog::RenderAppliedHeightFog;
 pub use crate::contract::report::applied::render_applied_indirect_light::RenderAppliedIndirectLight;
+pub use crate::contract::report::applied::render_applied_lighting::RenderAppliedLighting;
 pub use crate::contract::report::applied::render_applied_reflections::RenderAppliedReflections;
 pub use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 pub use crate::contract::report::applied::render_applied_shadows::RenderAppliedShadows;

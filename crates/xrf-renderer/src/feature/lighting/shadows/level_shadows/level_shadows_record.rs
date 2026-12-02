@@ -160,7 +160,7 @@ impl LevelShadows {
           None,
           StaticLayoutBindings::new(&cut.view, &layouts, record.textures),
           IndirectArgs::of(args),
-          ShadowCasters::Fixed,
+          ShadowCasters::Static,
         );
       });
     }
@@ -275,7 +275,7 @@ impl LevelShadows {
             &mut *graph,
             static_pass,
             (statics, static_layer, wgpu::LoadOp::Clear(0.0)),
-            ShadowCasters::Fixed,
+            ShadowCasters::Static,
           );
         }
 

@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 use xrf_renderer_derive::RenderSettingSchema;
 
-/// What turns the physical light's scene-referred frame into the display's colours, before it is encoded for the
-/// display. The engine's light model always shows its frame by the engine's curve.
+/// What turns linear lighting's scene-referred frame into the display's colours, before it is encoded for the
+/// display. Gamma lighting always shows its frame by the engine's curve.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, RenderSettingSchema, Serialize)]
 #[serde(rename_all = "camelCase")]

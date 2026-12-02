@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
+use crate::contract::feature::lighting::model::render_color_space::RenderColorSpace;
 use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
-use crate::contract::feature::lighting::model::render_light_model::RenderLightModel;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::exposure::exposure_feature::ExposureFeature;
 use crate::tests::support::test_context::create_test_context;
@@ -18,7 +18,7 @@ fn a_strike_holds_the_physical_law_where_it_stands() {
   let start: Instant = Instant::now();
   let frame = |index: u64| start + Duration::from_millis(index * 16);
 
-  physical.features.light_model = RenderLightModel::Physical;
+  physical.features.color_space = RenderColorSpace::Linear;
   physical.features.light_level = RenderLightLevel::Physical;
 
   let mut exposure: ExposureFeature = ExposureFeature::new(device, queue);

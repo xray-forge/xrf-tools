@@ -1,6 +1,6 @@
 #import "common/camera"
 #import "common/octahedral"
-#import "common/rain_cover"
+#import "common/rain_shadow_map"
 #import "common/rain_rings"
 #import "common/fullscreen"
 #import "common/wet"
@@ -11,7 +11,7 @@
 // what faces up and water running down what stands, as a normal bent in view space, and how wet it is in alpha, weighed
 // by the albedo's brightness. Computed in the engine's axes, so the ripples run as the game's do.
 
-// The G-buffer and its material marks, the rain's cover, `s_water` (a volume of rippling normals as its slices) and
+// The G-buffer and its material marks, the rain shadow map, `s_water` (a volume of rippling normals as its slices) and
 // `s_waterFall` (the normals of water running down), the enhanced wetting's rain ripples, puddle noise and puddle
 // normals, and the settings.
 #import "generated/frame/wet_patch"

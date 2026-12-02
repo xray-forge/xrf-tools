@@ -5,7 +5,7 @@ use xrf_renderer_core::{GraphDeclaration, GraphTexture};
 
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_rect::RenderRect;
-use crate::feature::effects::rain::cover::rain_covers::RainCovers;
+use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
 use crate::feature::image::exposure::reading::exposure_decisions::ExposureDecisions;
 use crate::feature::image::present::display::display_mode::DisplayMode;
 use crate::feature::scene::drawable::draw::drawable_kind_readied::DrawableKindReadied;
@@ -283,9 +283,10 @@ impl SceneView {
 
   /// Declares the frame `begin_frame` readied into the frame's graph, in the encode groups the frame is recorded in, on
   /// as many threads where it is not timed: the scene (culled and drawn into the G-buffer, the drawable kinds
-  /// readied and drawn), its shadows (the cascades, the rain's cover, the level's surface and the lamps' faces), its lighting with
-  /// the reflections and the water, and what blends over it and resolves it; the pick last. Which passes run is decided
-  /// by the units; each reads the view, which recording leaves as it is. The present pass reads what it leaves.
+  /// readied and drawn), its shadows (the cascades, the rain shadow map, the level's surface and the lamps' faces), its
+  /// lighting with the reflections and the water, and what blends over it and resolves it; the pick last. Which passes
+  /// run is decided by the units; each reads the view, which recording leaves as it is. The present pass reads what it
+  /// leaves.
   pub(crate) fn record<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -365,7 +366,7 @@ impl SceneView {
         self.features.rain.add_rings(
           GraphDeclaration::new(graph, bindings, runtime),
           record,
-          RainCovers::of(&shadowed),
+          RainShadowMaps::of(&shadowed),
         )
       })
       .flatten()

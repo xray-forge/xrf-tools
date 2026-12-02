@@ -58,6 +58,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     shutter: 0.5,
     vignetteStrength: 0.5,
   },
+  colorSpace: "gamma",
   corrections: { exposure: 1.0, gamma: 1.0, grading: [0.0, 0.0, 0.0], saturation: 1.0 },
   debanding: { mode: "engine" },
   displayTransform: "engine",
@@ -97,7 +98,6 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
   isDepthPrepassed: false,
   isOcclusionCulled: true,
   lightLevel: "authored",
-  lightModel: "engine",
   lightScales: { ambient: 1.0, hemi: 1.0, sun: 1.0 },
   lights: {
     falloff: "physical",
@@ -278,6 +278,7 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
     shutter: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
     vignetteStrength: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
   },
+  colorSpace: { kind: "choice", values: ["gamma", "linear"] },
   debanding: { mode: { kind: "choice", values: ["engine", "enhanced"] } },
   displayTransform: { kind: "choice", values: ["engine", "agx", "pbrNeutral"] },
   enhancedBloom: {
@@ -348,7 +349,6 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
   isDepthPrepassed: { kind: "flag" },
   isOcclusionCulled: { kind: "flag" },
   lightLevel: { kind: "choice", values: ["authored", "anchored", "physical"] },
-  lightModel: { kind: "choice", values: ["engine", "physical"] },
   lights: {
     falloff: { kind: "choice", values: ["physical", "engine"] },
     isEnabled: { kind: "flag" },
@@ -639,26 +639,6 @@ export enum ERenderAntialiasing {
 /** Every `ERenderAntialiasing` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderAntialiasing = `${ERenderAntialiasing}`;
 
-/** What the weather lights a scene with now, its keyframes blended, as the passes bind it. */
-export type RenderAppliedEnvironment = {
-  /** The direction sunlight travels, in renderer space. */
-  sunDirection: [number | null, number | null, number | null];
-  /** The sun's colour, times its light scale. */
-  sunColor: [number | null, number | null, number | null];
-  /** The ambient as combine binds it: doubled, floored, times its light scale. */
-  ambient: [number | null, number | null, number | null];
-  /** The hemisphere as combine binds it. */
-  hemisphere: [number | null, number | null, number | null];
-  /** Distance fog, or none. */
-  fog: RenderAppliedFog | null;
-  /** `rain_density`, zero for a dry sky. */
-  rainDensity: number | null;
-  /** `trees_amplitude`, zero for trees standing still. */
-  treeSway: number | null;
-  /** `water_intensity`. */
-  waterIntensity: number | null;
-};
-
 /** Distance fog as drawn. */
 export type RenderAppliedFog = {
   color: [number | null, number | null, number | null];
@@ -701,6 +681,26 @@ export type RenderAppliedIndirectLight = {
   intensity: number | null;
   /** Whether VBAO's own search gathers it, rather than a search of its own. */
   isShared: boolean;
+};
+
+/** What the weather lights a scene with now, its keyframes blended, as the passes bind it. */
+export type RenderAppliedLighting = {
+  /** The direction sunlight travels, in renderer space. */
+  sunDirection: [number | null, number | null, number | null];
+  /** The sun's colour, times its light scale. */
+  sunColor: [number | null, number | null, number | null];
+  /** The ambient as combine binds it: doubled, floored, times its light scale. */
+  ambient: [number | null, number | null, number | null];
+  /** The hemisphere as combine binds it. */
+  hemisphere: [number | null, number | null, number | null];
+  /** Distance fog, or none. */
+  fog: RenderAppliedFog | null;
+  /** `rain_density`, zero for a dry sky. */
+  rainDensity: number | null;
+  /** `trees_amplitude`, zero for trees standing still. */
+  treeSway: number | null;
+  /** `water_intensity`. */
+  waterIntensity: number | null;
 };
 
 /** The screen-space reflections as traced. */
@@ -746,7 +746,7 @@ export type RenderAppliedReport = {
   /** Whether the level's water is drawn. */
   isWater: boolean;
   /** What the weather lights the scene with now, or none for an asset viewer's rig. */
-  environment: RenderAppliedEnvironment | null;
+  lighting: RenderAppliedLighting | null;
   /**
    * The lens flare whose sprite the sky draws, its `suns.ltx` section: the sun or the moon; none where the sky shows
    * neither.
@@ -932,6 +932,24 @@ export type RenderColor = {
   g: number;
   b: number;
 };
+
+/** What a view's light is computed in. */
+export enum ERenderColorSpace {
+  /**
+   * The engine's own: textures, the weather's colours and the lamps lit together as the display-encoded values they
+   * are stored as, as every X-Ray renderer lights them.
+   */
+  GAMMA = "gamma",
+  /**
+   * Linear light: colours authored as display values decoded before they are lit (textures and the irradiance cubes by
+   * the sRGB display's 2.2 power, the weather's and the lamps' colours by their hue alone, keeping the strength the
+   * game balanced them at), the scene held as linear light, and the frame shown through a display transform.
+   */
+  LINEAR = "linear",
+}
+
+/** Every `ERenderColorSpace` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type RenderColorSpace = `${ERenderColorSpace}`;
 
 /** Whether the sun's light is shadowed by what the frame's depth shows standing between a surface and the sun. */
 export enum ERenderContactShadowMode {
@@ -1120,8 +1138,8 @@ export enum ERenderDebugView {
 export type RenderDebugView = `${ERenderDebugView}`;
 
 /**
- * What turns the physical light's scene-referred frame into the display's colours, before it is encoded for the
- * display. The engine's light model always shows its frame by the engine's curve.
+ * What turns linear lighting's scene-referred frame into the display's colours, before it is encoded for the
+ * display. Gamma lighting always shows its frame by the engine's curve.
  */
 export enum ERenderDisplayTransform {
   /**
@@ -1270,7 +1288,7 @@ export type RenderExposureSettings = {
   /** `r2_tonemap_adaptation`: how fast the scale follows the frame. */
   adaptation: number | null;
   /**
-   * Stops the physical light's exposure lifts the frame over the level it meters it at, or lowers it where negative;
+   * Stops linear lighting's exposure lifts the frame over the level it meters it at, or lowers it where negative;
    * the engine's exposure has no such setting.
    */
   compensation: number | null;
@@ -1519,7 +1537,7 @@ export type RenderGpuDescription = {
 };
 
 /**
- * How the physical light's frame is graded before its display transform, in scene-referred light: its contrast about
+ * How linear lighting's frame is graded before its display transform, in scene-referred light: its contrast about
  * middle grey, a power of its luminance in stops, and its saturation, a mix from its own luminance; one leaves each.
  */
 export type RenderGradingSettings = {
@@ -1818,12 +1836,12 @@ export enum ERenderLightFalloff {
 export type RenderLightFalloff = `${ERenderLightFalloff}`;
 
 /**
- * How bright the physical light's sources stand against each other and the day: as the weathers and the lamps are
+ * How bright linear lighting's sources stand against each other and the day: as the weathers and the lamps are
  * authored, or brought to the real world's.
  */
 export enum ERenderLightLevel {
   /**
-   * The weathers' and the lamps' own levels in the physical light's units: a night as bright as the game authors it,
+   * The weathers' and the lamps' own levels in linear lighting's units: a night as bright as the game authors it,
    * a lamp a thousand times a real one.
    */
   AUTHORED = "authored",
@@ -1843,24 +1861,6 @@ export enum ERenderLightLevel {
 
 /** Every `ERenderLightLevel` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderLightLevel = `${ERenderLightLevel}`;
-
-/** What a view's light is computed in. */
-export enum ERenderLightModel {
-  /**
-   * The engine's own: textures, the weather's colours and the lamps lit together as the display-encoded values they
-   * are stored as, as every X-Ray renderer lights them.
-   */
-  ENGINE = "engine",
-  /**
-   * Linear light: colours authored as display values decoded before they are lit (textures and the irradiance cubes by
-   * the sRGB display's 2.2 power, the weather's and the lamps' colours by their hue alone, keeping the strength the
-   * game balanced them at), the scene held as linear light, and the frame shown through a display transform.
-   */
-  PHYSICAL = "physical",
-}
-
-/** Every `ERenderLightModel` as the spelling it crosses IPC as, for a value no member has narrowed. */
-export type RenderLightModel = `${ERenderLightModel}`;
 
 /**
  * How a game's console scales the weather's light (`r2_sun_lumscale`, `r2_sun_lumscale_hemi`,
@@ -2076,7 +2076,7 @@ export type RenderMeterReading = {
   stops: number | null;
   /** The scale the frame's light was exposed by. */
   exposure: number | null;
-  /** The exposure value at ISO 100 a reflected-light meter would read at the spot, where the light is physical. */
+  /** The exposure value at ISO 100 a reflected-light meter would read at the spot, where the lighting is linear. */
   ev100: number | null;
   /** The surfaces' albedo luminance read as linear light (sRGB decoded); none where the spot holds only sky. */
   albedo: number | null;
@@ -2313,7 +2313,7 @@ export type RenderRainSettings = {
 /** Which of DLSS ray reconstruction's models denoises and upscales: NVIDIA's pick, or one for every quality. */
 export enum ERenderRayReconstructionPreset {
   /**
-   * NVIDIA's pick, which a driver update may change; E under the physical light, whose dark foliage against a bright
+   * NVIDIA's pick, which a driver update may change; E under linear lighting, whose dark foliage against a bright
    * sky F breaks into red, green and blue blotches and whose sun glint on water D holds for seconds once it moves.
    */
   DEFAULT = "default",
@@ -2351,7 +2351,7 @@ export enum ERenderReflectionMode {
 export type RenderReflectionMode = `${ERenderReflectionMode}`;
 
 /**
- * How fine the surroundings cube is, the level around the camera a reflection reads where it meets nothing on the
+ * How fine the reflection probe is, the level around the camera a reflection reads where it meets nothing on the
  * screen: texels a side of each of its six faces. Finer is sharper far reflections for more memory and a larger face
  * drawn and resolved each frame.
  */
@@ -2388,7 +2388,7 @@ export type RenderReflectionSettings = {
   traceSize: RenderTraceSize;
   /** Cells of the depth pyramid a surface's ray crosses at most, half of them for a rough one. */
   steps: number;
-  /** How fine the surroundings cube a ray meeting nothing on the screen reads is. */
+  /** How fine the reflection probe a ray meeting nothing on the screen reads is. */
   probe: RenderReflectionProbe;
   /**
    * How far the sky's highlights are scaled at its white as light for the traced reflections, one as the engine's sky
@@ -2578,8 +2578,8 @@ export type RenderSettings = {
   gpu: RenderGpu | null;
   /**
    * Milliseconds of GPU time each frame gives at least the work drawn once in so many frames that may wait: the
-   * shadows' cascades and faces, the overhead maps, the surroundings' faces, the sky's refill. A frame held to a cap
-   * or the display's refresh gives it what headroom it leaves, up to `PeriodicBudget::CEILING`.
+   * shadows' cascades and faces, the overhead maps, the reflection probe's faces, the sky's refill. A frame held to a
+   * cap or the display's refresh gives it what headroom it leaves, up to `PeriodicBudget::CEILING`.
    */
   periodicBudget: number | null;
   /** How the level's surfaces sample their textures, which every viewport shares. */
@@ -2862,17 +2862,17 @@ export type RenderViewFeatures = {
   /** Where the frame is tonemapped: in combine and each forward pass, or once by the window pass over linear light. */
   tonemap: RenderTonemapMode;
   /** What the light is computed in: the engine's display-encoded values, or linear light. */
-  lightModel: RenderLightModel;
-  /** How bright the physical light's sources stand against each other and the day. */
+  colorSpace: RenderColorSpace;
+  /** How bright linear lighting's sources stand against each other and the day. */
   lightLevel: RenderLightLevel;
   /**
    * How much of the weather's own sun colour the physical light levels keep in the sun's hue: nought the atmosphere's
    * alone, one the weather's.
    */
   sunTint: number | null;
-  /** What shows the physical light's frame on the display. */
+  /** What shows linear lighting's frame on the display. */
   displayTransform: RenderDisplayTransform;
-  /** How the physical light's frame is graded before its display transform. */
+  /** How linear lighting's frame is graded before its display transform. */
   grading: RenderGradingSettings;
   bloom: RenderBloomSettings;
   /** Which bloom is drawn, and the enhanced bloom's strengths. */

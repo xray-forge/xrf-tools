@@ -22,9 +22,9 @@ use crate::feature::scene::grass::grass_pass::GrassPass;
 use crate::feature::scene::grass::slots::grass_slot_value::GrassSlotValue;
 use crate::feature::scene::pyramid::depth_pyramid_pass::DepthPyramidPass;
 use crate::feature::scene::statics::cull::static_cull_pass::StaticCullPass;
+use crate::feature::tracing::reflection_probe::reflection_probe_pass::ReflectionProbePass;
 use crate::feature::tracing::scene_trace::requests::trace_request::TraceRequest;
 use crate::feature::tracing::scene_trace::requests::water_rays::WaterRays;
-use crate::feature::tracing::surroundings::surroundings_pass::SurroundingsPass;
 use crate::feature::tracing::view_trace::sway::trace_sway_pass::TraceSwayPass;
 use crate::feature::weather::sky::irradiance::sky_irradiance_pass::SkyIrradiancePass;
 use crate::feature::weather::sky::prefilter::sky_prefilter_pass::SkyPrefilterPass;
@@ -193,7 +193,7 @@ fn the_lamps_read_the_shadow_atlas_at_its_allocated_size() {
   );
 }
 
-/// The physical light's exposure counts its histogram in the bins, workgroups and strides Rust sizes it by, and the
+/// Linear lighting's exposure counts its histogram in the bins, workgroups and strides Rust sizes it by, and the
 /// sky's level in the slots Rust leaves after the bins.
 #[test]
 fn the_exposure_histogram_is_sized_as_rust_sizes_it() {
@@ -822,9 +822,9 @@ fn the_compute_entries_run_the_workgroups_rust_dispatches() {
       line(StaticCullPass::WORKGROUP),
     ),
     (
-      "frame/surroundings",
+      "frame/reflection_probe",
       &["cs_resolve"],
-      square(SurroundingsPass::WORKGROUP),
+      square(ReflectionProbePass::WORKGROUP),
     ),
     ("static/trace_sway", &["cs_trace_sway"], line(TraceSwayPass::WORKGROUP)),
     ("frame/reflection_scene", &["cs_scene"], line(TraceRequest::WORKGROUP)),

@@ -1,5 +1,5 @@
 import { formatNumber } from "@xrf/format";
-import { ERenderLightModel, ERenderTonemapMode, RenderTonemapMode } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderColorSpace, ERenderTonemapMode, RenderTonemapMode } from "@xrf/ipc/types/xrf-renderer";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 import { IRenderLimits, toRenderLimits } from "@/core/render/lib/features/render-limits";
@@ -49,9 +49,9 @@ export const RENDER_TONEMAP_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<Ren
   { label: "Enhanced", value: ERenderTonemapMode.ENHANCED },
 ];
 
-/** Whether the light is physical, which meters by its histogram and takes no engine meter's value. */
+/** Whether the lighting is linear, which meters by its histogram and takes no engine meter's value. */
 function isPhysicalLight(_: TRenderExposureSettings, features: IRenderFeatureSettings): boolean {
-  return features.lightModel === ERenderLightModel.PHYSICAL;
+  return features.colorSpace === ERenderColorSpace.LINEAR;
 }
 
 /**
@@ -94,7 +94,7 @@ export const RENDER_EXPOSURE_SETTINGS: TRenderSettings<TRenderExposureSettings> 
   ),
   compensation: {
     control: ERenderSettingControl.SLIDER,
-    description: "Stops the physical light's exposure lifts the frame over the level it meters it at, or lowers it.",
+    description: "Stops linear lighting's exposure lifts the frame over the level it meters it at, or lowers it.",
     format: formatStops,
     isInert: (exposure: TRenderExposureSettings, features: IRenderFeatureSettings) =>
       !isPhysicalLight(exposure, features),
@@ -105,7 +105,7 @@ export const RENDER_EXPOSURE_SETTINGS: TRenderSettings<TRenderExposureSettings> 
     control: ERenderSettingControl.CHECKBOX,
     description:
       "Adapts brightness to the frame's average luminance. Off, the engine's fixed daylight exposure is used, or the " +
-      "compensation under the physical light. Game setting: r2_tonemap.",
+      "compensation under linear lighting. Game setting: r2_tonemap.",
     isEntryDescribed: true,
     label: "Auto exposure",
   },

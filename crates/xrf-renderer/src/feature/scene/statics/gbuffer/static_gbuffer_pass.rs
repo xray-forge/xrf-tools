@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext, RenderPipelineDescription};
 
-use crate::feature::effects::composited::composited_pass::CompositedPass;
+use crate::feature::effects::translucency::translucency_pass::TranslucencyPass;
 use crate::feature::page::pick_glass::PickGlass;
 use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindings;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
@@ -191,7 +191,7 @@ impl StaticGBufferPass {
   }
 
   /// Draws the frame's visible clusters again into a pick's one texel, through a camera narrowed to it, in the render
-  /// pass the graph opened on the pick's target: the composited ones too, glass the nearest a click meets, unless the
+  /// pass the graph opened on the pick's target: the translucent ones too, glass the nearest a click meets, unless the
   /// pick passes them by.
   pub(crate) fn pick(
     &self,
@@ -203,13 +203,13 @@ impl StaticGBufferPass {
     context.get_pass().set_bind_group(0, &view.bind_group, &[]);
     context.get_pass().set_bind_group(1, textures, &[]);
 
-    let composited: &[wgpu::RenderPipeline] = match glass {
+    let translucency: &[wgpu::RenderPipeline] = match glass {
       PickGlass::PassesBy => &[],
-      PickGlass::Meets => &self.pipelines.composited_picks,
+      PickGlass::Meets => &self.pipelines.translucent_picks,
     };
     let deferred = StaticBatch::list_deferred().zip(&self.pipelines.picks);
 
-    for (batch, pipeline) in deferred.chain(Self::list_composited_picks().zip(composited)) {
+    for (batch, pipeline) in deferred.chain(Self::list_translucent_picks().zip(translucency)) {
       context.bind(&draws.layouts[batch.layout.get_index()]);
       context.get_pass().set_pipeline(pipeline);
 
@@ -266,14 +266,14 @@ impl StaticGBufferPass {
     }
   }
 
-  /// The batches a helper marks models in: the spawned models' deferred ones, composited models left unmarked.
+  /// The batches a helper marks models in: the spawned models' deferred ones, translucent models left unmarked.
   fn list_marked() -> impl Iterator<Item = StaticBatch> {
     StaticBatch::list_deferred().filter(|batch| batch.layout == StaticLayout::Model)
   }
 
-  /// The batches a pick meets composited surfaces in: either composited class, of every layout.
-  fn list_composited_picks() -> impl Iterator<Item = StaticBatch> {
-    StaticBatch::list().filter(|batch| batch.class.is_composited())
+  /// The batches a pick meets translucent surfaces in: either translucent class, of every layout.
+  fn list_translucent_picks() -> impl Iterator<Item = StaticBatch> {
+    StaticBatch::list().filter(|batch| batch.class.is_translucent())
   }
 
   /// The impostors' draw and pick: a quad either way round, so neither culls a face.
@@ -366,18 +366,18 @@ impl StaticGBufferPass {
           let fragment: &str = match (batch.class, is_pick) {
             (StaticClass::CutOut, false) => "fs_cut_out",
             (StaticClass::CutOut, true) => "fs_pick_cut_out",
-            (class, true) if class.is_composited() => "fs_pick_composited",
+            (class, true) if class.is_translucent() => "fs_pick_translucent",
             (_, false) => "fs_opaque",
             (_, true) => "fs_pick_opaque",
           };
-          // A composited surface is picked as it is drawn, pulled towards the eye, so glass laid on a wall wins. A
+          // A translucent surface is picked as it is drawn, pulled towards the eye, so glass laid on a wall wins. A
           // cut-out, and an opaque surface after the depth pass, is shaded where its depth-only draw left its depth,
           // and writes none of its own.
           let depth: DepthTest = match batch.class {
-            class if class.is_composited() => DepthTest {
+            class if class.is_translucent() => DepthTest {
               is_written: true,
               compare: wgpu::CompareFunction::GreaterEqual,
-              bias: CompositedPass::DEPTH_BIAS,
+              bias: TranslucencyPass::DEPTH_BIAS,
             },
             StaticClass::CutOut if !is_pick => DepthTest::KEPT,
             StaticClass::Opaque if is_prepassed => DepthTest::KEPT,
@@ -557,7 +557,7 @@ impl StaticGBufferPass {
       plain: frame(false)?,
       inspected: frame(true)?,
       picks: create(deferred.clone(), GBufferVariant::PICK)?,
-      composited_picks: create(Self::list_composited_picks().collect(), GBufferVariant::PICK)?,
+      translucent_picks: create(Self::list_translucent_picks().collect(), GBufferVariant::PICK)?,
       overdraws,
       marks,
     })
@@ -644,8 +644,8 @@ struct GBufferPipelines {
   inspected: FrameDrawPipelines,
   /// One a batch, writing what is drawn rather than how it looks.
   picks: Vec<wgpu::RenderPipeline>,
-  /// One a composited batch, in `StaticGBufferPass::list_composited_picks` order, picking what of them shows.
-  composited_picks: Vec<wgpu::RenderPipeline>,
+  /// One a translucent batch, in `StaticGBufferPass::list_translucent_picks` order, picking what of them shows.
+  translucent_picks: Vec<wgpu::RenderPipeline>,
   /// One a batch of every class, in `StaticBatch::list` order, counting what it draws for the overdraw's debug view.
   overdraws: Vec<wgpu::RenderPipeline>,
   /// One a batch in `StaticGBufferPass::list_marked` order, marking the models a view's helpers mark.

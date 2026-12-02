@@ -4,7 +4,7 @@
 #import "common/sky_clouds"
 #import "common/sky_harmonics"
 
-// The sky's irradiance for the physical light: the sky as the frame draws it (`sky_light`, clouds and all, in the
+// The sky's irradiance for linear lighting: the sky as the frame draws it (`sky_light`, clouds and all, in the
 // engine's units) projected over the whole sphere into order-2 spherical harmonics, then convolved by the cosine, so a
 // normal's nine products give the irradiance over π that lights a surface facing it (Ramamoorthi and Hanrahan, "An
 // Efficient Representation for Irradiance Environment Maps", SIGGRAPH 2001). One workgroup samples a spherical

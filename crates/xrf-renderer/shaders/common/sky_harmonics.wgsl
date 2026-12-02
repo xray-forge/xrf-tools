@@ -22,7 +22,7 @@ fn sky_harmonics_basis(direction: vec3<f32>) -> array<f32, 9> {
   );
 }
 
-// Whether the physical light lights the hemisphere by the sky's irradiance: once the sky was projected.
+// Whether linear lighting lights the hemisphere by the sky's irradiance: once the sky was projected.
 fn is_sky_irradiance(state: Lighting) -> bool {
   return is_lighting_physical(state) && state.sky_harmonics[0].w > 0.5;
 }

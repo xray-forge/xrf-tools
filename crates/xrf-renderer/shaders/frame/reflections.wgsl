@@ -393,7 +393,7 @@ fn remembered_sky(direction: vec3<f32>) -> vec4<f32> {
   let entered: vec3<f32> = scene_shown(textureSampleLevel(source_scene, history_sampler, kept_uv, 0.0).rgb);
 
   return vec4<f32>(sky_as_light(picture_from_display(entered, lighting.display), scale, lighting.reflections.w,
-    is_light_physical()), 1.0);
+    is_light_linear()), 1.0);
 }
 
 // What a ray met looks like as light from the surface it was reflected off: what the last frame showed there, or where
@@ -616,7 +616,7 @@ fn trace_pixel(pixel: vec2<f32>) -> TraceTargets {
   // is the rough fallback's in combine.
   let searched: vec2<i32> = min(texel / 2, vec2<i32>(textureDimensions(occlusion_target)) - 1);
   let visible: f32 = select(1.0, textureLoad(occlusion_target, searched, 0).x, lighting.params.w > 0.5);
-  let aimed: vec3<f32> = surroundings_direction(sky_prefiltered, sky_clamp, world_offset(position), world_direction(direction));
+  let aimed: vec3<f32> = reflection_probe_direction(sky_prefiltered, sky_clamp, world_offset(position), world_direction(direction));
   var sky: vec3<f32> = prefiltered_sky(sky_prefiltered, sky_clamp, aimed, roughness * MISS_BLUR) *
     light_scale(lighting) * specular_occlusion(facing, reflected_visibility(lighting, visible), roughness);
 

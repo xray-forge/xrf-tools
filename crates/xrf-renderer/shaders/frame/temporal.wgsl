@@ -6,7 +6,7 @@
 // The temporal resolve, after Karis's "High Quality Temporal Supersampling": this frame's jittered samples blended
 // with the history the camera's motion carries to each pixel, the history clipped to the colours around it, upscaling
 // as TAAU where the frame is drawn smaller than the history. Motion is each surface's own, from the motion target, and
-// the camera's from depth where nothing was drawn. Where the water, a composited surface or a particle changed the
+// the camera's from depth where nothing was drawn. Where the water, a translucent surface or a particle changed the
 // frame, whose motion and depth are what lies behind them, the history counts for less and is clipped tighter, as
 // FSR's reactive mask weighs it.
 

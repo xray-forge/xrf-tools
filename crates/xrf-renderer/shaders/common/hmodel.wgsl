@@ -11,7 +11,7 @@ fn material_lookup(table: texture_3d<f32>, table_sampler: sampler, x: f32, y: f3
   return textureSampleLevel(table, table_sampler, vec3<f32>(x, y, slice), 0.0);
 }
 
-// The hemisphere's light under the physical light, without the light's scale, from its colour (by the lights' `gain`
+// The hemisphere's light under linear lighting, without the light's scale, from its colour (by the lights' `gain`
 // where the diffuse is summed) and the cubes' value: at the physical levels the cubes decoded and the colour's hue
 // (`srgb_light`); at the authored levels the engine's own square, its hue decoded per channel as the display decodes
 // it, its strength the engine's units for `authored_diffuse` to raise.
@@ -35,7 +35,7 @@ fn authored_hemisphere(state: Lighting, cube_0: texture_cube<f32>, cube_1: textu
   let irradiance: vec3<f32> = mix(state.sky_irradiance.rgb, cubes, state.sky_irradiance.w);
   let environment: vec3<f32> = state.environment.rgb * irradiance;
 
-  // The engine's square stands in for decoding the product; the physical light decodes it (`physical_hemisphere`). The
+  // The engine's square stands in for decoding the product; linear lighting decodes it (`physical_hemisphere`). The
   // anchored levels (`environment.w`) keep the engine's own square, which their irradiance pass reads to anchor the
   // sky's harmonics by.
   if (is_lighting_physical(state) && !is_light_anchored(state)) {
@@ -73,11 +73,11 @@ fn light_terms(table: texture_3d<f32>, table_sampler: sampler, to_light: vec3<f3
   return material_lookup(table, table_sampler, dot(to_light, normal), dot(half_way, normal), slice);
 }
 
-// A light's terms at a surface the frame's own passes do not light (a traced hit, a composited surface), as they would
+// A light's terms at a surface the frame's own passes do not light (a traced hit, a translucent surface), as they would
 // light it under the lighting `state`: the material table's (`light_terms`), but at the anchored levels Lambert's
 // cosine for the diffuse, as the sun and lights passes light the frame there (`fs_sun_split`, `fs_lights_split`), so a
 // bank the water mirrors is lit by the curve the bank itself is. The specular stays the table's: a traced hit takes no
-// gloss to weigh it by, and a composited surface's gloss joins it through `hmodel` as at every level.
+// gloss to weigh it by, and a translucent surface's gloss joins it through `hmodel` as at every level.
 fn surface_light_terms(state: Lighting, table: texture_3d<f32>, table_sampler: sampler, to_light: vec3<f32>,
   normal: vec3<f32>, view_ray: vec3<f32>, slice: f32) -> vec4<f32> {
   let terms: vec4<f32> = light_terms(table, table_sampler, to_light, normal, view_ray, slice);
@@ -174,7 +174,7 @@ fn hmodel_terms(state: Lighting, table: texture_3d<f32>, table_sampler: sampler,
   // The hemisphere looked up by occlusion and by how far the reflection turns from the view.
   let hemisphere: vec4<f32> = material_lookup(table, table_sampler, occlusion, 0.5 + 0.5 * dot(reflected, to_point_world),
     slice);
-  // The hemisphere's light: the weather's cubes, or under the physical light the sky's own irradiance, the baked
+  // The hemisphere's light: the weather's cubes, or under linear lighting the sky's own irradiance, the baked
   // hemisphere its visibility; then the flat ambient, which the physical light levels leave out (`LightingUniform`).
   var sky: vec3<f32>;
 
@@ -203,7 +203,7 @@ fn hmodel_terms(state: Lighting, table: texture_3d<f32>, table_sampler: sampler,
   }
 
   // Anomaly's tint multiplies light by light, the lights' colour by their specular and the environment by the lit
-  // albedo: the engine's values multiplied, so the lit albedo has the light's scale taken off. Under the physical light
+  // albedo: the engine's values multiplied, so the lit albedo has the light's scale taken off. Under linear lighting
   // the lights' colour gives their reflection its hue alone and the specular its strength, so the reflection follows
   // the light as the diffuse does, a dim moon's no brighter.
   if (is_extended) {

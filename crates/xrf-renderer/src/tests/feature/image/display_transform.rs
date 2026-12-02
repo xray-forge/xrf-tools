@@ -1,4 +1,4 @@
-//! The physical light's display transforms and grading run on the GPU as the present runs them, held to their published
+//! Linear lighting's display transforms and grading run on the GPU as the present runs them, held to their published
 //! definitions (`display_curves`): Khronos PBR Neutral's reference, three.js's AgX, and the engine's curve; and
 //! the transforms' anchors solved from them.
 

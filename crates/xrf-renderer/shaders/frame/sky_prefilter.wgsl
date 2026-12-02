@@ -96,6 +96,7 @@ fn cs_prefilter(@builtin(global_invocation_id) id: vec3<u32>) {
     colour = blurred_sky(direction, settings.level.y, u32(settings.level.z), f32(level));
   }
 
-  // The sky stands at no distance; a blurred mip's alpha is unread, the first mip's being the surroundings' distances.
+  // The sky stands at no distance; a blurred mip's alpha is unread, the first mip's being the reflection probe's
+  // distances.
   textureStore(faces, vec2<i32>(id.xy), i32(id.z), vec4<f32>(colour, 0.0));
 }

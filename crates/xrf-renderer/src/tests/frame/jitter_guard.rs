@@ -113,7 +113,7 @@ fn allows_the_present_the_raw_traced_targets_of_ray_reconstruction() {
   let report: GraphReport = report(
     vec![
       jittered("frame", view),
-      texture("indirect traced", view),
+      texture("RTGI output", view),
       texture("reflections traced", view),
       texture("resolved", view),
     ],
@@ -207,7 +207,7 @@ fn finds_nothing_in_a_frame_never_resolved() {
   assert!(JitterGuard::list_jittered_reads(&report).is_empty());
 }
 
-/// An overhead map the view draws before its resolve from nothing jittered, as the rain's cover, is not found when a
+/// An overhead map the view draws before its resolve from nothing jittered, as the rain shadow map, is not found when a
 /// pass after the resolve reads it.
 #[test]
 fn finds_nothing_of_an_overhead_map_drawn_before_the_resolve() {
@@ -215,13 +215,13 @@ fn finds_nothing_of_an_overhead_map_drawn_before_the_resolve() {
   let report: GraphReport = report(
     vec![
       jittered("frame", view),
-      texture("rain cover", view),
+      texture("rain shadow map", view),
       texture("overhead depth", view),
       texture("resolved", view),
     ],
     vec![
       raster(pass("overhead depth", view, &[], &[2])),
-      raster(pass("rain cover", view, &[2], &[1])),
+      raster(pass("rain shadow map", view, &[2], &[1])),
       raster(pass("opaque", view, &[1], &[0])),
       tagged(pass("temporal", view, &[0], &[3]), &[JitterGuard::RESOLVES]),
       raster(pass("rain", view, &[1], &[3])),

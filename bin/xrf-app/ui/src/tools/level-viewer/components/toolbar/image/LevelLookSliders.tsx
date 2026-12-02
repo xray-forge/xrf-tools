@@ -11,9 +11,9 @@ export interface ILevelLookSlidersProps {
   fields: ReadonlyArray<ILevelLookField>;
   /** The look they read and edit. */
   look: ILevelLook;
-  /** Whether the light is physical, which leaves the engine's own tonemap off. */
-  isPhysical: boolean;
-  /** Whether the physical light stands at real-world levels, which leave the game's flat ambient off too. */
+  /** Whether the lighting is linear, which leaves the engine's own tonemap off. */
+  isLinear: boolean;
+  /** Whether linear lighting stands at real-world levels, which leave the game's flat ambient off too. */
   isPhysicalLevels: boolean;
   /** Whether every one is off, as where another mode draws in place of what they set. */
   isDisabled?: boolean;
@@ -25,7 +25,7 @@ export interface ILevelLookSlidersProps {
 export function LevelLookSliders({
   fields,
   look,
-  isPhysical,
+  isLinear,
   isPhysicalLevels,
   isDisabled = false,
   onEdit,
@@ -34,14 +34,14 @@ export function LevelLookSliders({
     (field: ILevelLookField): boolean => {
       switch (field.offUnder) {
         case ELevelLookFieldOff.PHYSICAL_LIGHT:
-          return isPhysical;
+          return isLinear;
         case ELevelLookFieldOff.PHYSICAL_LEVELS:
           return isPhysicalLevels;
         default:
           return false;
       }
     },
-    [isPhysical, isPhysicalLevels]
+    [isLinear, isPhysicalLevels]
   );
 
   const onFormat = useCallback((value: number): string => formatNumber(value, 2), []);

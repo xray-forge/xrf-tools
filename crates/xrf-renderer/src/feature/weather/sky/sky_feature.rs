@@ -7,7 +7,7 @@ use crate::contract::feature::lighting::model::render_light_level::RenderLightLe
 use crate::contract::feature::tracing::render_reflection_probe::RenderReflectionProbe;
 use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 use crate::feature::effects::flares::sun_sprite::SunSprite;
-use crate::feature::tracing::surroundings::surroundings_cube::SurroundingsCube;
+use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::weather::sky::deband::sky_deband::SkyDeband;
 use crate::feature::weather::sky::dome::sky_haze_parameters::SkyHazeParameters;
@@ -40,7 +40,7 @@ use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 /// The sky a view draws and reflects: its textures as the weather holds them this frame, with the sun's sprite, the
 /// prefiltered cube the reflections and the enhanced specular read, filled again as the frame's scheduler grants it (at
 /// once when new, else after `REFILL_WAIT_LEAST` frames and within `REFILL_WAIT_MOST` more, as the sky and its light
-/// move slowly), the haze map the distance fades into, and under the physical light the sky's irradiance.
+/// move slowly), the haze map the distance fades into, and under linear lighting the sky's irradiance.
 #[derive(Default)]
 pub(crate) struct SkyFeature {
   views: Option<SkyViews>,
@@ -54,7 +54,7 @@ pub(crate) struct SkyFeature {
   unfiltered: Option<wgpu::TextureView>,
   /// Whether the haze map is drawn this frame.
   is_hazing: bool,
-  /// The sky's irradiance, while the light is physical.
+  /// The sky's irradiance, while the lighting is linear.
   irradiance: Option<SkyIrradiance>,
   /// The harmonics this frame lights the hemisphere by: the last the irradiance read back, none under the engine's
   /// light.
@@ -129,8 +129,8 @@ impl SkyFeature {
       self.deband = None;
     }
 
-    // The physical light lights the hemisphere by the sky's irradiance; the engine's by its cubes.
-    if options.is_light_physical() {
+    // Linear lighting lights the hemisphere by the sky's irradiance; the engine's by its cubes.
+    if options.is_light_linear() {
       self.harmonics = self
         .irradiance
         .get_or_insert_with(|| SkyIrradiance::new(device))
@@ -273,7 +273,7 @@ impl SkyFeature {
     time: LevelTime,
   ) -> LightingFrame {
     let sky: &RenderSky = &lighting.sky;
-    let daylight: Option<Daylight> = (options.is_light_physical()
+    let daylight: Option<Daylight> = (options.is_light_linear()
       && options.features.light_level == RenderLightLevel::Physical)
       .then(|| Daylight::of(lighting, options.features.sun_tint));
     let side = |index: usize| {
@@ -319,9 +319,9 @@ impl SkyFeature {
     self.is_hazing && self.views.is_some()
   }
 
-  /// Adds the sky: its textures and the prefiltered cube imported, the surroundings' face drawn into its first mip
-  /// where `surroundings` draws one, the cube filled where this frame refills it, and the haze map drawn; answers the
-  /// sky's parameters, which the combine, the water and the composited surfaces bind, none before it is prepared.
+  /// Adds the sky: its textures and the prefiltered cube imported, the reflection probe's face drawn into its first mip
+  /// where `reflection_probe` draws one, the cube filled where this frame refills it, and the haze map drawn; answers
+  /// the sky's parameters, which the combine, the water and the translucent surfaces bind, none before it is prepared.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -330,7 +330,7 @@ impl SkyFeature {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
-    surroundings: Option<&'a SurroundingsCube>,
+    reflection_probe: Option<&'a ReflectionProbeCube>,
   ) -> Option<SkyParameters<'a>> {
     let ViewRecord {
       passes, handles, lit, ..
@@ -353,7 +353,7 @@ impl SkyFeature {
         record,
         &sky,
         prefilter,
-        surroundings,
+        reflection_probe,
       );
     }
 
@@ -391,7 +391,7 @@ impl SkyFeature {
     }
   }
 
-  /// Adds the passes filling the prefiltered sky cube this frame, a mip each: the first the surroundings cube's face
+  /// Adds the passes filling the prefiltered sky cube this frame, a mip each: the first the reflection probe's face
   /// drawn this frame, the level around the camera lit with the sky behind, or the sky's cubes alone as the sky is
   /// drawn where none is; each after it from the mips before it over its roughness's lobe.
   fn add_prefilter_passes<'a>(
@@ -404,7 +404,7 @@ impl SkyFeature {
     record: ViewRecord<'a>,
     sky: &SkyParameters<'a>,
     prefilter: &'a SkyPrefilter,
-    surroundings: Option<&'a SurroundingsCube>,
+    reflection_probe: Option<&'a ReflectionProbeCube>,
   ) {
     let ViewRecord { passes, lit, .. } = record;
     let (lighting, exposure): (UniformBinding<LightingUniform>, GraphBuffer) = (lit.lighting, lit.exposure);
@@ -420,7 +420,7 @@ impl SkyFeature {
       });
       let faces: GraphTexture = bindings.import_view(&mut *graph, "sky prefilter level", &level.target);
 
-      if let (0, Some(cube)) = (index, surroundings) {
+      if let (0, Some(cube)) = (index, reflection_probe) {
         cube.add_passes(GraphDeclaration::new(graph, bindings, runtime), record, sky, faces);
 
         continue;

@@ -10,7 +10,7 @@ fn pre_exposure(state: Lighting) -> f32 {
   return state.pre_exposure.x;
 }
 
-// The cd/m² a light of the weather's in the engine's units stands for under the physical light (`LightUnits::weather`);
+// The cd/m² a light of the weather's in the engine's units stands for under linear lighting (`LightUnits::weather`);
 // one under the engine's, whose light has no units.
 fn light_unit(state: Lighting) -> f32 {
   return state.pre_exposure.z;
@@ -135,7 +135,7 @@ fn untonemapped(colour: vec3<f32>, scale: f32) -> vec3<f32> {
 // The sky as light for the reflections: its picture taken back through the tonemap, as `untonemapped` takes it, its
 // highlights scaled by `gain` at its white, expanded above one (an inverse tone mapping operator, Banterle 2006), since
 // X-Ray's sky is a low-dynamic-range picture capped at the tonemap's white where a real overcast sky is far brighter
-// than the ground, and dimmed below it. A picture shown encoded for the display (`is_encoded`, the physical light) is
+// than the ground, and dimmed below it. A picture shown encoded for the display (`is_encoded`, linear lighting) is
 // decoded first.
 fn sky_as_light(shown: vec3<f32>, scale: f32, gain: f32, is_encoded: bool) -> vec3<f32> {
   let bright: f32 = smoothstep(0.5, 1.0, luminance(max(shown, vec3<f32>(0.0))));
@@ -227,7 +227,7 @@ fn is_light_anchored(state: Lighting) -> bool {
   return state.environment.w > 0.5;
 }
 
-// Whether the light is physical (`RenderLightModel::Physical`): `engine.w`, written from the view's one rule as the
+// Whether the lighting is linear (`RenderColorSpace::Linear`): `engine.w`, written from the view's one rule as the
 // camera's `output.w` is, for the shared functions that take the lighting rather than read the camera.
 fn is_lighting_physical(state: Lighting) -> bool {
   return state.engine.w > 0.5;
@@ -251,7 +251,7 @@ fn sun_shown(state: Lighting) -> vec3<f32> {
 }
 
 // Light fogged towards the fog's light by `amount`: blended as the engine blends it, in display values, so its tuned
-// amounts veil as they did; under the physical light both are encoded for the blend, the light's scale taken off first
+// amounts veil as they did; under linear lighting both are encoded for the blend, the light's scale taken off first
 // and given back after, and the result decoded back.
 fn fog_mixed(state: Lighting, light: vec3<f32>, fog: vec3<f32>, amount: f32) -> vec3<f32> {
   if (!is_lighting_physical(state)) {

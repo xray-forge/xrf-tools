@@ -260,7 +260,7 @@ export function mockLevelFeatureOptions(overrides: Partial<ILevelFeatureOptions>
   return {
     ambientOcclusion: {},
     antialiasing: null,
-    lightModel: null,
+    colorSpace: null,
     displayTransform: null,
     lightLevel: null,
     sunTint: null,

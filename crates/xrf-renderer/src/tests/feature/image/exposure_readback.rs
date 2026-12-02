@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use crate::contract::feature::lighting::model::render_light_model::RenderLightModel;
+use crate::contract::feature::lighting::model::render_color_space::RenderColorSpace;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::image::exposure::exposure_feature::ExposureFeature;
 use crate::feature::image::exposure::reading::exposure_decisions::ExposureDecisions;
@@ -23,11 +23,11 @@ fn copy_out(device: &wgpu::Device, queue: &wgpu::Queue, exposure: &ExposureFeatu
   exposure.request_readback();
 }
 
-/// A change of light model starts the physical exposure afresh: a head copied out under the other model, back by the
+/// A change of colour space starts the physical exposure afresh: a head copied out under the other model, back by the
 /// switch or still on its way then, never sets the scale the light is written at or what the pictures are shown by,
 /// while a head copied out since is taken as before. Skipped, and says so, on a machine with no adapter at all.
 #[test]
-fn a_light_model_switch_drops_what_was_metered_before_it() {
+fn a_color_space_switch_drops_what_was_metered_before_it() {
   let Some(context) = create_test_context("to read back with") else {
     return;
   };
@@ -36,7 +36,7 @@ fn a_light_model_switch_drops_what_was_metered_before_it() {
   let engine: RenderViewOptions = RenderViewOptions::default();
   let mut physical: RenderViewOptions = RenderViewOptions::default();
 
-  physical.features.light_model = RenderLightModel::Physical;
+  physical.features.color_space = RenderColorSpace::Linear;
 
   let now: Instant = Instant::now();
   let mut exposure: ExposureFeature = ExposureFeature::new(device, queue);
@@ -65,7 +65,7 @@ fn a_light_model_switch_drops_what_was_metered_before_it() {
   assert_eq!(decided.pre_exposure.current, start);
   assert_eq!(decided.metering.land, None);
 
-  // Copied out under the physical light since.
+  // Copied out under linear lighting since.
   copy_out(device, queue, &exposure, metered);
   wait();
 

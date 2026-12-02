@@ -212,7 +212,7 @@ describe("RenderFrameReadout", () => {
     expect(queryByText(/albedo/)).toBeNull();
   });
 
-  it("reads the physical light's spot in cd/m² and its exposure value at ISO 100", () => {
+  it("reads linear lighting's spot in cd/m² and its exposure value at ISO 100", () => {
     const { getByText } = render(
       <RenderFrameReadout
         report={{

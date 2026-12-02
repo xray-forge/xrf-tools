@@ -1,7 +1,7 @@
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 
-/// A pass drawing only the composited surfaces that take part in it, from a draw list of its own the cull fills beside
-/// the batches, rather than replaying every composited batch and discarding the rest.
+/// A pass drawing only the translucent surfaces that take part in it, from a draw list of its own the cull fills beside
+/// the batches, rather than replaying every translucent batch and discarding the rest.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum StaticSurfacePass {
   /// The enhanced glass.

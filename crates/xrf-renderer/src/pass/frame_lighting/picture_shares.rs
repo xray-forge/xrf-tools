@@ -39,7 +39,7 @@ impl PictureShares {
 
   /// The share for a view's `options`, the weather's `lighting` and what its `frame` metered.
   pub(crate) fn of(options: &RenderViewOptions, lighting: &RenderLighting, frame: &LightingFrame) -> Self {
-    if !options.is_light_physical() {
+    if !options.is_light_linear() {
       return Self::WHOLE;
     }
 

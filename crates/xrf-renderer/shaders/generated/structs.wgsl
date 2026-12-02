@@ -415,7 +415,7 @@ struct WaterRaysFrame {
   frame: u32,
 }
 
-struct Surroundings {
+struct ReflectionProbe {
   to_sun: vec4<f32>,
   face: vec4<f32>,
 }
@@ -427,7 +427,7 @@ struct SunTrace {
   noise_y: f32,
 }
 
-struct IndirectTrace {
+struct Rtgi {
   noise: vec2<f32>,
   reach: f32,
   intensity: f32,
@@ -618,7 +618,7 @@ struct Thunder {
   center_extent: vec4<f32>,
 }
 
-struct Smoothing {
+struct Antialiasing {
   linear: f32,
 }
 

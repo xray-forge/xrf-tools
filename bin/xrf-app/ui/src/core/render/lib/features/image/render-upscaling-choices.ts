@@ -1,9 +1,9 @@
 import { formatNumber } from "@xrf/format";
 import {
   ERenderAntialiasing,
+  ERenderColorSpace,
   ERenderDlssAvailability,
   ERenderDlssPreset,
-  ERenderLightModel,
   ERenderRayReconstructionPreset,
   ERenderScale,
   ERenderTonemapMode,
@@ -75,7 +75,7 @@ const RAY_RECONSTRUCTION_UNAVAILABILITY: Readonly<Record<RenderDlssAvailability,
 
 /**
  * @param availability - Whether the GPU drawing a view reconstructs rays with DLSS.
- * @param isLinear - Whether the scene holds linear light, as the Enhanced tonemap and the physical light keep it.
+ * @param isLinear - Whether the scene holds linear light, as the Enhanced tonemap and linear lighting keep it.
  * @returns Why ray reconstruction cannot be turned on there, said so the reader knows what would let it; none where
  *   it can.
  */
@@ -85,7 +85,7 @@ export function describeRayReconstructionUnavailability(
 ): Nullable<string> {
   return (
     RAY_RECONSTRUCTION_UNAVAILABILITY[availability] ??
-    (isLinear ? null : "Needs the Enhanced tonemap or the physical light: ray reconstruction works on linear light.")
+    (isLinear ? null : "Needs the Enhanced tonemap or linear lighting: ray reconstruction works on linear light.")
   );
 }
 
@@ -95,7 +95,7 @@ export function describeRayReconstructionUnavailability(
  *   light's, as the renderer decides it (`RenderViewOptions::is_scene_linear`).
  */
 export function isRenderSceneLinear(features: IRenderFeatureSettings): boolean {
-  return features.tonemap === ERenderTonemapMode.ENHANCED || features.lightModel === ERenderLightModel.PHYSICAL;
+  return features.tonemap === ERenderTonemapMode.ENHANCED || features.colorSpace === ERenderColorSpace.LINEAR;
 }
 
 const RENDER_DLSS_PRESET_NAMES: Readonly<Record<RenderDlssPreset, string>> = {
@@ -132,7 +132,7 @@ export const RENDER_DLSS_PRESET_SHORT_OPTIONS: ReadonlyArray<IChoiceFormRowOptio
 
 const RENDER_RAY_RECONSTRUCTION_PRESET_DETAILS: Readonly<Record<RenderRayReconstructionPreset, string>> = {
   [ERenderRayReconstructionPreset.DEFAULT]:
-    "NVIDIA's pick, which a driver update may change; E under the physical light, where F blotches dark foliage and D " +
+    "NVIDIA's pick, which a driver update may change; E under linear lighting, where F blotches dark foliage and D " +
     "holds a moving sun's glint on water.",
   [ERenderRayReconstructionPreset.D]: "DLSS 4's transformer model, the one games ship.",
   [ERenderRayReconstructionPreset.E]: "A further model of DLSS 4's, which NVIDIA's guides do not describe.",
@@ -181,7 +181,7 @@ export const RENDER_UPSCALING_SETTINGS: TRenderSettings<TRenderUpscalingSettings
   isRayReconstructed: {
     control: ERenderSettingControl.CHECKBOX,
     description:
-      "Denoises the traced light as DLSS upscales. Needs the Enhanced tonemap or the physical light, and an RTX GPU " +
+      "Denoises the traced light as DLSS upscales. Needs the Enhanced tonemap or linear lighting, and an RTX GPU " +
       "with ray reconstruction.",
     isInert: (_: TRenderUpscalingSettings, features: IRenderFeatureSettings) =>
       isUnresolvedByDlss(features) || !isRenderSceneLinear(features),

@@ -1,6 +1,6 @@
 // Reduces a viewport's depth to a pyramid of the farthest depth under each texel, which occlusion tests read, or of the
 // nearest, which reflected rays skip empty space by: with reversed depth the farthest is the smallest, the nearest the
-// largest; and a rain cover to a pyramid of both, the lowest and the highest under each texel.
+// largest; and a rain shadow map to a pyramid of both, the lowest and the highest under each texel.
 
 #import "generated/frame/pyramid"
 
@@ -87,7 +87,8 @@ fn cs_reduce_nearest(@builtin(global_invocation_id) id: vec3<u32>) {
   textureStore(target_level, id.xy, vec4<f32>(nearest, 0.0, 0.0, 0.0));
 }
 
-// A rain cover's first level, half its size: each texel the lowest and the highest depth of the two by two under it.
+// A rain shadow map's first level, half its size: each texel the lowest and the highest depth of the two by two under
+// it.
 @compute @workgroup_size(8, 8)
 fn cs_reduce_cover(@builtin(global_invocation_id) id: vec3<u32>) {
   let size: vec2<u32> = textureDimensions(cover_level);
@@ -110,8 +111,8 @@ fn cs_reduce_cover(@builtin(global_invocation_id) id: vec3<u32>) {
   ));
 }
 
-// A level of a rain cover's pyramid into the next, half its size: the lowest and the highest of the two by two under
-// each texel.
+// A level of a rain shadow map's pyramid into the next, half its size: the lowest and the highest of the two by two
+// under each texel.
 @compute @workgroup_size(8, 8)
 fn cs_reduce_cover_level(@builtin(global_invocation_id) id: vec3<u32>) {
   let size: vec2<u32> = textureDimensions(cover_level);

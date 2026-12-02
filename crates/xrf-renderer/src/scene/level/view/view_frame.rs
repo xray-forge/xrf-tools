@@ -21,11 +21,11 @@ pub(crate) struct ViewFrame {
   pub camera: CameraView,
   /// Where the sunlight travels.
   pub sun_direction: Vec3,
-  /// What the static scene is drawn with off the viewport (the surroundings cube): textured, the viewport's bumping
+  /// What the static scene is drawn with off the viewport (the reflection probe): textured, the viewport's bumping
   /// and the baked hemisphere's strength.
   pub switches: Vec4,
   pub shadow_settings: RenderShadowSettings,
-  /// Whether the static surfaces draw as their edges, which nothing composited or planted is drawn over.
+  /// Whether the static surfaces draw as their edges, which nothing translucent or planted is drawn over.
   pub is_wireframe: bool,
   /// The lighting the passes read, as the frame's weather and options make it.
   pub lighting: LightingUniform,

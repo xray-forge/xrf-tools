@@ -164,7 +164,7 @@ fn is_hidden_early(sphere: vec4<f32>) -> bool {
 
 // Appends a cluster the frustum keeps, or sets it aside for the late phase where last frame's depth hid it.
 fn keep(slot: Slot, cluster: u32, place: u32, sphere: vec4<f32>) {
-  // Water, composited surfaces and wall marks cast no shadow; a map of the water keeps its water alone.
+  // Water, translucent surfaces and wall marks cast no shadow; a map of the water keeps its water alone.
   let kind: u32 = slot.batch % CLASS_COUNT;
 
   if (IS_SHADOW && select(kind >= WATER_CLASS, kind != WATER_CLASS, IS_WATER)) {

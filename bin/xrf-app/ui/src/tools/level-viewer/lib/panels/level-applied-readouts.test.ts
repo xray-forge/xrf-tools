@@ -72,11 +72,11 @@ describe("LEVEL_APPLIED_SECTIONS", () => {
     );
   });
 
-  it("shows the environment only for a report that has one", () => {
-    const environment: ILevelAppliedSection | undefined = LEVEL_APPLIED_SECTIONS.find(
-      (section: ILevelAppliedSection) => section.title === "Applied environment"
+  it("shows the weather's lighting only for a report that has it", () => {
+    const lighting: ILevelAppliedSection | undefined = LEVEL_APPLIED_SECTIONS.find(
+      (section: ILevelAppliedSection) => section.title === "Applied weather"
     );
 
-    expect(environment?.isShown?.(mockRenderAppliedReport({ environment: null }))).toBe(false);
+    expect(lighting?.isShown?.(mockRenderAppliedReport({ lighting: null }))).toBe(false);
   });
 });

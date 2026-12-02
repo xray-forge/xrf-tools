@@ -35,7 +35,7 @@ impl SceneView {
       .features
       .resolve
       .get_temporal()
-      .or(self.stages.image.get_smoothing())
+      .or(self.stages.image.get_antialiasing())
       .unwrap_or(RenderAntialiasing::None);
 
     ViewReports {
@@ -72,7 +72,7 @@ impl SceneView {
       antialiasing,
       is_ray_reconstructed: self.shared.resolve.is_ray_reconstructed,
       is_water: options.features.water.is_enabled,
-      environment: None,
+      lighting: None,
       ..RenderAppliedReport::default()
     };
 

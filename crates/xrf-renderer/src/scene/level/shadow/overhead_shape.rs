@@ -32,16 +32,16 @@ impl OverheadShape {
   /// engine's wetting near the camera read it, three centimetres a texel, and fitted to the wet reach where the traced
   /// reflections want the wetness that far (`OverheadMap::fit_width`, 28 cm a texel at the default 250 m); its step a
   /// whole 64 texels of whatever width it has, so a thin edge never shifts in it as it moves.
-  pub(crate) const RAIN_COVER: Self = Self {
-    label: "rain cover",
-    cull_pass: "rain cover cull",
-    draw_pass: "rain cover",
-    passes: &["rain cover cull", "rain cover", "rain cover pyramid"],
+  pub(crate) const RAIN_SHADOW_MAP: Self = Self {
+    label: "rain shadow map",
+    cull_pass: "rain shadow map cull",
+    draw_pass: "rain shadow map",
+    passes: &["rain shadow map cull", "rain shadow map", "rain shadow map pyramid"],
     shift_passes: &[
-      "rain cover copy",
-      "rain cover strip cull",
-      "rain cover shifted",
-      "rain cover pyramid",
+      "rain shadow map copy",
+      "rain shadow map strip cull",
+      "rain shadow map shifted",
+      "rain shadow map pyramid",
     ],
     seed: 7.0e-8,
     width: 64.0,

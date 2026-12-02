@@ -37,7 +37,7 @@ function toMeterField(key: "adaptation" | "amount" | "lowLuminance" | "middleGra
   };
 }
 
-/** The engine meter's sliders, which only the engine light model reads: the physical light meters by histogram. */
+/** The engine meter's sliders, which only gamma lighting reads: linear lighting meters by histogram. */
 export const LEVEL_LOOK_TONEMAP_FIELDS: ReadonlyArray<ILevelLookField> = [
   toMeterField("amount"),
   toMeterField("middleGray"),

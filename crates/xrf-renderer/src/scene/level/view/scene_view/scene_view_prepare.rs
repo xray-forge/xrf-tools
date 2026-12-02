@@ -9,9 +9,9 @@ use crate::contract::feature::weather::water::render_water_settings::RenderWater
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::effects::flares::sun_sprite::SunSprite;
-use crate::feature::effects::rain::cover::rain_cover::RainCover;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::drop_rings::DropRings;
+use crate::feature::effects::rain::shadow::rain_shadow_map::RainShadowMap;
 use crate::feature::image::present::present_inputs::PresentInputs;
 use crate::feature::scene::drawable::draw::drawable_kind_source::DrawableKindSource;
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
@@ -202,7 +202,7 @@ impl SceneView {
       ),
       sway_amplitude,
       casters: self.features.grass.get_light_casters(),
-      is_physical: options.is_light_physical(),
+      is_linear: options.is_light_linear(),
       is_specular_linear: options.is_specular_linear(),
       anchor: (options.get_physical_light_level() == Some(RenderLightLevel::Anchored))
         .then(|| lighting.get_ambient(&options.features.light_scales)),
@@ -236,7 +236,7 @@ impl SceneView {
     lights
   }
 
-  /// The view's own units: the reflections, the view's trace, the composited surfaces in the `level`'s sight, the
+  /// The view's own units: the reflections, the view's trace, the translucent surfaces in the `level`'s sight, the
   /// scene's stage and the image's.
   pub(super) fn prepare_view(
     &mut self,
@@ -264,7 +264,7 @@ impl SceneView {
     );
     self
       .features
-      .composited
+      .translucency
       .prepare(frame, scene, &mut *encoder, &level.sight);
     self.stages.scene.prepare(frame.options, frame.view);
     self.stages.image.prepare(frame);
@@ -285,8 +285,8 @@ impl SceneView {
     self.stages.lighting.prepare(frame, &self.shared);
   }
 
-  /// Writes where the rain cover and the level's surface now stand into what reads them, once `commit_periodic` has
-  /// moved them: written before, a frame redrawing one would read it through where it stood the frame before.
+  /// Writes where the rain shadow map and the level's surface now stand into what reads them, once `commit_periodic`
+  /// has moved them: written before, a frame redrawing one would read it through where it stood the frame before.
   pub(super) fn follow_overhead_maps(&mut self) {
     let windows: OverheadWindows = self.get_overhead_windows();
 
@@ -302,9 +302,9 @@ impl SceneView {
     self.features.rain.follow_surfaces(is_drawn.then_some(windows));
   }
 
-  /// Where the rain cover and the level's surface stand now.
+  /// Where the rain shadow map and the level's surface stand now.
   fn get_overhead_windows(&self) -> OverheadWindows {
-    let cover: Option<&RainCover> = self.features.rain_cover.as_ref();
+    let cover: Option<&RainShadowMap> = self.features.rain_shadow_map.as_ref();
     let surface: Option<&LevelSurface> = self.features.level_surface.as_ref();
     let SurfaceWindow {
       window: surface_window,
@@ -312,8 +312,8 @@ impl SceneView {
     } = surface.map_or(LevelSurface::get_unmade_window(), LevelSurface::get_window);
 
     OverheadWindows {
-      cover: cover.map_or(RainCover::get_unmade_window(), RainCover::get_window),
-      cover_shape: cover.map_or(RainCover::get_unmade_shape(), RainCover::get_shape),
+      cover: cover.map_or(RainShadowMap::get_unmade_window(), RainShadowMap::get_window),
+      cover_shape: cover.map_or(RainShadowMap::get_unmade_shape(), RainShadowMap::get_shape),
       surface: surface_window,
       surface_shape,
       water: surface.map_or(LevelSurface::get_unmade_water_window(), LevelSurface::get_water_window),
@@ -351,7 +351,7 @@ impl SceneView {
 
     let mut tiles: ScreenTiles = *features.particles.get_distortion_tiles();
 
-    tiles.cover_tiles(features.composited.get_distortion_tiles());
+    tiles.cover_tiles(features.translucency.get_distortion_tiles());
 
     tiles
   }
@@ -372,7 +372,7 @@ impl SceneView {
 
     self.is_water_distorting(options)
       || features.particles.is_blurring(textures)
-      || (!features.composited.get_distortion_tiles().is_empty()
+      || (!features.translucency.get_distortion_tiles().is_empty()
         && scene.statics.surfaces.is_distortion_blurring(textures))
   }
 

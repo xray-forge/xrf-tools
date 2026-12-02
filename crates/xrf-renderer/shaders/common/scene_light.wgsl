@@ -1,6 +1,6 @@
 // What the scene target holds: tonemapped colour, as the engine's passes draw it, or linear light at the frame's
 // exposure, which the window pass tonemaps once (`camera.output.x`). Each pass works in the colour it always has and
-// goes through these where it writes the scene or reads it back. Under the physical light model (`camera.output.w`)
+// goes through these where it writes the scene or reads it back. Under linear lighting (`camera.output.w`)
 // the light itself is linear: every colour authored as a display value is decoded before it is lit
 // (`authored_colour`), but for the lights, the weather's and the lamps', which keep their strength with their hue
 // decoded (`srgb_light`, on the CPU and in the hemisphere), and the window pass encodes the tonemapped frame for the
@@ -14,7 +14,7 @@ fn is_scene_linear() -> bool {
   return camera.output.x > 0.5;
 }
 
-fn is_light_physical() -> bool {
+fn is_light_linear() -> bool {
   return camera.output.w > 0.5;
 }
 
@@ -25,9 +25,9 @@ fn is_falloff_inverse_square() -> bool {
 }
 
 // A colour authored as a display value (a texture's, a lamp's, the fog's) as the frame lights with it: decoded by the
-// sRGB transfer under the physical light model, as it is stored under the engine's.
+// sRGB transfer under linear lighting, as it is stored under the engine's.
 fn authored_colour(colour: vec3<f32>) -> vec3<f32> {
-  if (is_light_physical()) {
+  if (is_light_linear()) {
     return srgb_decoded(colour);
   }
 
@@ -35,10 +35,10 @@ fn authored_colour(colour: vec3<f32>) -> vec3<f32> {
 }
 
 // An amount of light the engine tunes as a display value (a lamp's falloff, a scattering density) as the share of light
-// it sets: decoded under the physical light model, so an amount lit with a decoded light gives the light the engine's
+// it sets: decoded under linear lighting, so an amount lit with a decoded light gives the light the engine's
 // display value showed.
 fn authored_amount(amount: f32) -> f32 {
-  if (is_light_physical()) {
+  if (is_light_linear()) {
     return srgb_decoded(vec3<f32>(amount)).x;
   }
 
@@ -51,11 +51,11 @@ fn scene_from_light(light: vec3<f32>, scale: f32) -> vec3<f32> {
 }
 
 // Light at `scale` as the colour it is shown as, which `scene_from_shown` takes back: tonemapped, and encoded for the
-// display where the light is physical.
+// display where the lighting is linear.
 fn shown_from_light(light: vec3<f32>, scale: f32) -> vec3<f32> {
   let tonemapped: vec3<f32> = tonemap(light, scale);
 
-  return select(tonemapped, srgb_encoded(tonemapped), is_light_physical());
+  return select(tonemapped, srgb_encoded(tonemapped), is_light_linear());
 }
 
 // A colour the engine draws as it is shown (the sky, a sprite, the water) as the scene holds it: as it is, or the light
@@ -69,7 +69,7 @@ fn scene_from_shown(shown: vec3<f32>) -> vec3<f32> {
 fn scene_shown(held: vec3<f32>) -> vec3<f32> {
   let tonemapped: vec3<f32> = tonemap(held, 1.0);
 
-  return select(held, select(tonemapped, srgb_encoded(tonemapped), is_light_physical()), is_scene_linear());
+  return select(held, select(tonemapped, srgb_encoded(tonemapped), is_light_linear()), is_scene_linear());
 }
 
 // What the scene holds, as the light it was at `scale`.

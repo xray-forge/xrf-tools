@@ -2,9 +2,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::contract::feature::image::display::render_tonemap_mode::RenderTonemapMode;
 use crate::contract::feature::image::resolve::render_antialiasing::RenderAntialiasing;
+use crate::contract::feature::lighting::model::render_color_space::RenderColorSpace;
 use crate::contract::feature::lighting::model::render_light_falloff::RenderLightFalloff;
 use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
-use crate::contract::feature::lighting::model::render_light_model::RenderLightModel;
 use crate::contract::overlay::render_helper_options::RenderHelperOptions;
 use crate::contract::settings::schema::render_setting_schema::RenderSettingSchema;
 use crate::contract::view::asset::render_asset_preview::RenderAssetPreview;
@@ -37,18 +37,18 @@ impl RenderViewOptions {
     self.output.hold_to_bounds();
   }
 
-  /// Whether the scene holds linear light at its exposure, which the window pass tonemaps: the enhanced tonemap or the
-  /// physical light model over a lit, solid view.
+  /// Whether the scene holds linear light at its exposure, which the window pass tonemaps: the enhanced tonemap or
+  /// linear lighting over a lit, solid view.
   pub fn is_scene_linear(&self) -> bool {
-    (self.features.tonemap == RenderTonemapMode::Enhanced || self.features.light_model == RenderLightModel::Physical)
+    (self.features.tonemap == RenderTonemapMode::Enhanced || self.features.color_space == RenderColorSpace::Linear)
       && self.mode.is_lit
       && !self.mode.is_wireframe
   }
 
-  /// Whether the view lights in linear light, every colour authored as a display value decoded first: the physical
-  /// light model over a lit, solid view.
-  pub fn is_light_physical(&self) -> bool {
-    self.features.light_model == RenderLightModel::Physical && self.mode.is_lit && !self.mode.is_wireframe
+  /// Whether the view lights in linear light, every colour authored as a display value decoded first: linear lighting
+  /// over a lit, solid view.
+  pub fn is_light_linear(&self) -> bool {
+    self.features.color_space == RenderColorSpace::Linear && self.mode.is_lit && !self.mode.is_wireframe
   }
 
   /// Whether the lights' specular weight scales with their light like their diffuse (`get_light_specular`), at the
@@ -72,9 +72,9 @@ impl RenderViewOptions {
     }
   }
 
-  /// The level the view's light stands at where it is physical (`is_light_physical`); none under the engine's light.
+  /// The level the view's light stands at where it is physical (`is_light_linear`); none under the engine's light.
   pub fn get_physical_light_level(&self) -> Option<RenderLightLevel> {
-    self.is_light_physical().then_some(self.features.light_level)
+    self.is_light_linear().then_some(self.features.light_level)
   }
 
   /// Whether the view inspects its surfaces rather than shows them: a wireframe, the asset checker, alpha hidden, or

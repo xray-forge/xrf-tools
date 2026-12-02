@@ -1,5 +1,7 @@
 use xrf_error::XrfResult;
 
+use crate::feature::image::antialiasing::fxaa_pass::FxaaPass;
+use crate::feature::image::antialiasing::smaa_pass::SmaaPass;
 use crate::feature::image::bloom::bloom_pass::BloomPass;
 use crate::feature::image::bloom::enhanced::enhanced_bloom_pass::EnhancedBloomPass;
 use crate::feature::image::camera::camera_effects_pass::CameraEffectsPass;
@@ -8,14 +10,12 @@ use crate::feature::image::meter::meter_pass::MeterPass;
 use crate::feature::image::resolve::fsr::fsr_pass::FsrPass;
 use crate::feature::image::resolve::temporal::temporal_pass::TemporalPass;
 use crate::feature::image::resolve::upscale::upscale_pass::UpscalePass;
-use crate::feature::image::smoothing::fxaa_pass::FxaaPass;
-use crate::feature::image::smoothing::smaa_pass::SmaaPass;
 use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
 use crate::shader::generated_modules::GeneratedModules;
 
-/// The passes turning the lit frame into the image shown: the bloom, the smoothing, the temporal resolves and the
+/// The passes turning the lit frame into the image shown: the bloom, the antialiasing, the temporal resolves and the
 /// upscale, the camera's effects, the exposure and the spot meter.
 pub(crate) struct ImagePasses {
   pub bloom: BloomPass,
@@ -70,7 +70,7 @@ impl ImagePasses {
         enhanced_bloom: EnhancedBloomPass::new(source.device, view),
         fxaa: PassBuild::join(fxaa)?,
         smaa: PassBuild::join(smaa)
-          .inspect_err(|error| log::error!("SMAA cannot be built, smoothing as FXAA does instead: {error}"))
+          .inspect_err(|error| log::error!("SMAA cannot be built, antialiasing as FXAA does instead: {error}"))
           .ok(),
         temporal: PassBuild::join(temporal)?,
         fsr: PassBuild::join(fsr)?,
@@ -105,6 +105,9 @@ impl ImagePasses {
   /// Returns an error when passes sharing a module declare one of its bindings otherwise.
   #[cfg(test)]
   pub(crate) fn declare_shaders(modules: &mut GeneratedModules) -> XrfResult<()> {
+    use crate::feature::image::antialiasing::antialiasing_uniform::AntialiasingUniform;
+    use crate::feature::image::antialiasing::fxaa_parameters::FxaaParameters;
+    use crate::feature::image::antialiasing::smaa_parameters::SmaaParameters;
     use crate::feature::image::bloom::bloom_parameters::BloomParameters;
     use crate::feature::image::bloom::bloom_uniform::BloomUniform;
     use crate::feature::image::bloom::enhanced::enhanced_bloom_parameters::EnhancedBloomParameters;
@@ -124,12 +127,9 @@ impl ImagePasses {
     use crate::feature::image::resolve::temporal::temporal_uniform::TemporalUniform;
     use crate::feature::image::resolve::upscale::upscale_parameters::UpscaleParameters;
     use crate::feature::image::resolve::upscale::upscale_uniform::UpscaleUniform;
-    use crate::feature::image::smoothing::fxaa_parameters::FxaaParameters;
-    use crate::feature::image::smoothing::smaa_parameters::SmaaParameters;
-    use crate::feature::image::smoothing::smoothing_uniform::SmoothingUniform;
 
     modules
-      .declare::<SmoothingUniform>()
+      .declare::<AntialiasingUniform>()
       .declare::<UpscaleUniform>()
       .declare::<BloomUniform>()
       .declare::<EnhancedBloomUniform>()

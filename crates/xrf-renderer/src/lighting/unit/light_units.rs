@@ -10,7 +10,7 @@ use crate::lighting::unit::light_unit::PHYSICAL_LIGHT_UNIT;
 use crate::lighting::weather::render_lighting::RenderLighting;
 
 /// The cd/m² a light of one in the engine's units stands for, the weather's and the local lights' apart, and the gain
-/// the lights take: one each under the engine's light; at the authored levels the physical light's unit for both, every
+/// the lights take: one each under the engine's light; at the authored levels linear lighting's unit for both, every
 /// light by the key light's gain; at the anchored levels the unit with no gain, each light decoded where it is anchored
 /// (`anchored_light`); at the physical levels the weather's set so its sky lights a level surface as the
 /// world's does (`Daylight`), and the local lights' brought to real lamps'.
@@ -48,7 +48,7 @@ impl LightUnits {
     harmonics: &SkyHarmonics,
     daylight: Option<&Daylight>,
   ) -> Self {
-    if !options.is_light_physical() {
+    if !options.is_light_linear() {
       return Self::NONE;
     }
 

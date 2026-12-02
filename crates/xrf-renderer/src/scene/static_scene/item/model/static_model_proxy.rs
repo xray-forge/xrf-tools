@@ -13,7 +13,7 @@ pub struct StaticModelProxy {
   pub spans: StaticSpans,
   /// Each slot it is cut into, its clusters, its batch and its surface passes: a row an object stands as each.
   pub slots: Vec<(u32, u32, StaticBatch, u32)>,
-  /// The runs of clusters its composited parts are cut into, as first cluster and count, in their parts' order.
+  /// The runs of clusters its translucent parts are cut into, as first cluster and count, in their parts' order.
   pub sorted: Vec<(u32, u32)>,
   /// What of it drawn by passes of their own its parts bring into sight.
   pub sight: StaticSight,

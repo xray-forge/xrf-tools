@@ -383,7 +383,7 @@ fn fs_present(in: FullscreenVarying) -> @location(0) vec4<f32> {
     present.is_upscaled != 0u);
 
   let display: vec4<f32> = present.display;
-  // The physical light's engine bloom is light, built from its linear scene, so it joins the scene as light before the
+  // Linear lighting's engine bloom is light, built from its linear scene, so it joins the scene as light before the
   // display transform; the engine's joins its shown frame after, as `combine_2` adds it.
   let is_bloom_light: bool = present.is_bloomed == BLOOM_ENGINE && u32(display.x) >= DISPLAY_ENGINE_ENCODED;
   var light: vec3<f32> = drawn;
@@ -392,7 +392,7 @@ fn fs_present(in: FullscreenVarying) -> @location(0) vec4<f32> {
     light = engine_bloomed(drawn, pixel);
   }
 
-  // A scene of linear light at its exposure is shown here, by the engine's curve or the physical light's display
+  // A scene of linear light at its exposure is shown here, by the engine's curve or linear lighting's display
   // transform and encoding, before everything the engine lays over its displayed frame.
   var color: vec3<f32> = shown_for_display(light, display);
 

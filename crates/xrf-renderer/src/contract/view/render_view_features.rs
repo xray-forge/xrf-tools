@@ -15,8 +15,8 @@ use crate::contract::feature::image::render_exposure_settings::RenderExposureSet
 use crate::contract::feature::image::resolve::render_antialiasing::RenderAntialiasing;
 use crate::contract::feature::lighting::ambient_occlusion::render_ambient_occlusion_settings::RenderAmbientOcclusionSettings;
 use crate::contract::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
+use crate::contract::feature::lighting::model::render_color_space::RenderColorSpace;
 use crate::contract::feature::lighting::model::render_light_level::RenderLightLevel;
-use crate::contract::feature::lighting::model::render_light_model::RenderLightModel;
 use crate::contract::feature::lighting::model::render_light_scales::RenderLightScales;
 use crate::contract::feature::lighting::render_indirect_light_settings::RenderIndirectLightSettings;
 use crate::contract::feature::lighting::render_shadow_settings::RenderShadowSettings;
@@ -39,16 +39,16 @@ pub struct RenderViewFeatures {
   /// Where the frame is tonemapped: in combine and each forward pass, or once by the window pass over linear light.
   pub tonemap: RenderTonemapMode,
   /// What the light is computed in: the engine's display-encoded values, or linear light.
-  pub light_model: RenderLightModel,
-  /// How bright the physical light's sources stand against each other and the day.
+  pub color_space: RenderColorSpace,
+  /// How bright linear lighting's sources stand against each other and the day.
   pub light_level: RenderLightLevel,
   /// How much of the weather's own sun colour the physical light levels keep in the sun's hue: nought the atmosphere's
   /// alone, one the weather's.
   #[setting(min = 0, max = 1)]
   pub sun_tint: f32,
-  /// What shows the physical light's frame on the display.
+  /// What shows linear lighting's frame on the display.
   pub display_transform: RenderDisplayTransform,
-  /// How the physical light's frame is graded before its display transform.
+  /// How linear lighting's frame is graded before its display transform.
   pub grading: RenderGradingSettings,
   // The look's, not a setting.
   #[setting(skip)]
@@ -112,7 +112,7 @@ impl Default for RenderViewFeatures {
     Self {
       exposure: RenderExposureSettings::default(),
       tonemap: RenderTonemapMode::Engine,
-      light_model: RenderLightModel::Engine,
+      color_space: RenderColorSpace::Gamma,
       light_level: RenderLightLevel::Authored,
       sun_tint: 0.0,
       display_transform: RenderDisplayTransform::Engine,

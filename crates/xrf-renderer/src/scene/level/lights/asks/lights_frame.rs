@@ -19,8 +19,8 @@ pub(crate) struct LightsFrame {
   pub sway_amplitude: f32,
   /// What the drawable kinds beside the static scene cast into the faces of the lights near the eye (the grass's cards).
   pub casters: Option<LightCasters>,
-  /// Whether the view lights in linear light, the lights' authored colours decoded (`RenderLightModel::Physical`).
-  pub is_physical: bool,
+  /// Whether the view lights in linear light, the lights' authored colours decoded (`RenderColorSpace::Linear`).
+  pub is_linear: bool,
   /// Whether the lights' specular weight follows their light (`RenderViewOptions::is_specular_linear`).
   pub is_specular_linear: bool,
   /// The weather's ambient in the engine's units, which each light is anchored over at the anchored levels

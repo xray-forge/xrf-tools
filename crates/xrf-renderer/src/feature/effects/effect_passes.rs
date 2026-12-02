@@ -1,21 +1,21 @@
 use xrf_error::XrfResult;
 
-use crate::feature::effects::composited::composited_pass::CompositedPass;
-use crate::feature::effects::composited::glass::glass_pass::GlassPass;
 use crate::feature::effects::distort::distort_pass::DistortPass;
 use crate::feature::effects::flares::draw::flare_pass::FlarePass;
 use crate::feature::effects::particles::particle_pass::ParticlePass;
 use crate::feature::effects::rain::draw::rain_pass::RainPass;
 use crate::feature::effects::thunder::thunder_pass::ThunderPass;
+use crate::feature::effects::translucency::glass::glass_pass::GlassPass;
+use crate::feature::effects::translucency::translucency_pass::TranslucencyPass;
 use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
 #[cfg(test)]
 use crate::shader::generated_modules::GeneratedModules;
 
-/// The passes blending over the lit scene: the composited surfaces and the glass, the particles and the distortion
+/// The passes blending over the lit scene: the translucent surfaces and the glass, the particles and the distortion
 /// they bend the frame by, the falling rain, the thunder's bolts, and the sun's flares.
 pub(crate) struct EffectPasses {
-  pub composited: CompositedPass,
+  pub translucency: TranslucencyPass,
   pub glass: GlassPass,
   pub particles: ParticlePass,
   pub distort: DistortPass,
@@ -42,7 +42,7 @@ impl EffectPasses {
     } = build;
 
     std::thread::scope(|threads| {
-      let composited = threads.spawn(move || CompositedPass::new(source, view, scene, texture, sky));
+      let translucency = threads.spawn(move || TranslucencyPass::new(source, view, scene, texture, sky));
       let glass = threads.spawn(move || GlassPass::new(source, view, scene, texture, sky));
       let particles = threads.spawn(move || ParticlePass::new(source, view, texture));
       let distort = threads.spawn(move || DistortPass::new(source, view));
@@ -51,7 +51,7 @@ impl EffectPasses {
       let flares = threads.spawn(move || FlarePass::new(source, view));
 
       Ok(Self {
-        composited: PassBuild::join(composited)?,
+        translucency: PassBuild::join(translucency)?,
         glass: PassBuild::join(glass)?,
         particles: PassBuild::join(particles)?,
         distort: PassBuild::join(distort)?,
@@ -64,7 +64,7 @@ impl EffectPasses {
 
   /// Rebuilds the pipelines a shader reload made stale, each pass keeping its last good ones where a rebuild fails.
   pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
-    self.composited.refresh(source);
+    self.translucency.refresh(source);
     self.glass.refresh(source);
     self.particles.refresh(source);
     self.distort.refresh(source);
@@ -80,11 +80,6 @@ impl EffectPasses {
   /// Returns an error when passes sharing a module declare one of its bindings otherwise.
   #[cfg(test)]
   pub(crate) fn declare_shaders(modules: &mut GeneratedModules) -> XrfResult<()> {
-    use crate::feature::effects::composited::composited_parameters::CompositedParameters;
-    use crate::feature::effects::composited::glass::glass_copy_dispatch_parameters::GlassCopyDispatchParameters;
-    use crate::feature::effects::composited::glass::glass_copy_parameters::GlassCopyParameters;
-    use crate::feature::effects::composited::glass::glass_parameters::GlassParameters;
-    use crate::feature::effects::composited::glass::glass_uniform::GlassUniform;
     use crate::feature::effects::distort::distort_parameters::DistortParameters;
     use crate::feature::effects::distort::distort_uniform::DistortUniform;
     use crate::feature::effects::flares::draw::flare_draw_parameters::FlareDrawParameters;
@@ -99,6 +94,11 @@ impl EffectPasses {
     use crate::feature::effects::rain::rings::rain_rings_reduce_parameters::RainRingsReduceParameters;
     use crate::feature::effects::thunder::thunder_parameters::ThunderParameters;
     use crate::feature::effects::thunder::thunder_uniform::ThunderUniform;
+    use crate::feature::effects::translucency::glass::glass_copy_dispatch_parameters::GlassCopyDispatchParameters;
+    use crate::feature::effects::translucency::glass::glass_copy_parameters::GlassCopyParameters;
+    use crate::feature::effects::translucency::glass::glass_parameters::GlassParameters;
+    use crate::feature::effects::translucency::glass::glass_uniform::GlassUniform;
+    use crate::feature::effects::translucency::translucency_parameters::TranslucencyParameters;
 
     modules
       .declare::<GlassUniform>()
@@ -109,7 +109,7 @@ impl EffectPasses {
     modules
       .add::<ParticleParameters<'_>>("generated/frame/particles")?
       .add::<DistortParameters<'_>>("generated/frame/distort")?
-      .add::<CompositedParameters<'_>>("generated/static/composited")?
+      .add::<TranslucencyParameters<'_>>("generated/static/translucency")?
       .add::<GlassParameters<'_>>("generated/static/glass")?
       .add::<GlassCopyDispatchParameters>("generated/frame/glass_copy_dispatch")?
       .add::<GlassCopyParameters>("generated/frame/glass_copy")?

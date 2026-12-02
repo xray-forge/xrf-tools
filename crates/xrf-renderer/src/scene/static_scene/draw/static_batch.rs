@@ -64,13 +64,13 @@ impl StaticBatch {
     Self::list().filter(|batch| batch.class == StaticClass::Water)
   }
 
-  /// The batches the composited pass draws over the lit frame in the cull's order; the sorted ones it draws from the
+  /// The batches the translucency pass draws over the lit frame in the cull's order; the sorted ones it draws from the
   /// view's list.
-  pub fn list_composited() -> impl Iterator<Item = Self> {
-    Self::list().filter(|batch| batch.class == StaticClass::Composited)
+  pub fn list_translucent() -> impl Iterator<Item = Self> {
+    Self::list().filter(|batch| batch.class == StaticClass::Translucent)
   }
 
-  /// The batches the composited pass lays into the G-buffer's albedo.
+  /// The batches the translucency pass lays into the G-buffer's albedo.
   pub fn list_wallmarks() -> impl Iterator<Item = Self> {
     Self::list().filter(|batch| batch.class == StaticClass::Wallmark)
   }

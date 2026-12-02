@@ -17,9 +17,9 @@ pub(crate) struct WetUniform {
   pub is_extended: f32,
   /// One where the surfaces are wetted as the enhanced rain wets them.
   pub is_enhanced: f32,
-  /// The rain cover's centre in `x` and `z`, its half width, and the height it is seen from; then its texels across,
-  /// the metres it reaches down, the metres the wetness creeps under a cover from its wet edges, and the pixels the
-  /// creep's noise is moved by this frame.
+  /// The rain shadow map's centre in `x` and `z`, its half width, and the height it is seen from; then its texels
+  /// across, the metres it reaches down, the metres the wetness creeps under a cover from its wet edges, and the pixels
+  /// the creep's noise is moved by this frame.
   pub cover: Vec4,
   pub cover_state: Vec4,
   /// The level's surface map's centre in `x` and `z`, its half width, and the height it is seen from; then its texels

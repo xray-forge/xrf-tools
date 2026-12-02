@@ -294,7 +294,7 @@ impl StaticScene {
     sectors.chain(objects)
   }
 
-  /// The spawned objects with composited surfaces and the level's strictly sorted composited runs, which a view draws
+  /// The spawned objects with translucent surfaces and the level's strictly sorted translucent runs, which a view draws
   /// back to front itself.
   pub(crate) fn list_sorted_places(&self) -> impl Iterator<Item = StaticSortedPlace<'_>> {
     let objects = self.objects.as_slice().iter().filter_map(|object| {

@@ -44,7 +44,7 @@ fn sky_box_scaled(lit: vec3<f32>, state: Lighting, scale: f32) -> vec3<f32> {
   return lit * scale * factor;
 }
 
-// A picture of the sky's (its cubes, its clouds) as the physical light shows it at `scale`: decoded into light, exposed,
+// A picture of the sky's (its cubes, its clouds) as linear lighting shows it at `scale`: decoded into light, exposed,
 // and written as the shown colour `scene_from_shown` takes back to that light.
 fn sky_picture_shown(picture: vec3<f32>, scale: f32) -> vec3<f32> {
   return srgb_encoded(tonemap(srgb_decoded(max(picture, vec3<f32>(0.0))) * scale, 1.0));

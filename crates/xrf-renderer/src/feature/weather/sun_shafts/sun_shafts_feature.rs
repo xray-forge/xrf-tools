@@ -21,7 +21,7 @@ pub(crate) struct SunShaftsFeature {
   /// cascades drawn.
   is_shafted: bool,
   /// Whether they, the lights' shafts and the froxels' gathered light are added to the frame's display values as the
-  /// engine adds its shafts, at the authored levels of the physical light (`SunShaftsDraw::Over`), rather than added as
+  /// engine adds its shafts, at the authored levels of linear lighting (`SunShaftsDraw::Over`), rather than added as
   /// light; the lights' shafts and the froxels gather display values there (`light_volumes`, `froxel_inject`).
   is_display_added: bool,
 }
@@ -33,7 +33,7 @@ impl SunShaftsFeature {
       && options.show.is_sun_shafted
       && lighting.get_sun_shafts(&options.features.sun_shafts) > 0.0
       && options.features.shadows.get_cascade_count() > 0;
-    self.is_display_added = options.is_light_physical() && options.features.light_level == RenderLightLevel::Authored;
+    self.is_display_added = options.is_light_linear() && options.features.light_level == RenderLightLevel::Authored;
   }
 
   /// Adds the sun's shafts marched, unless the froxels draw in their place, and the composite of them with the shadowed

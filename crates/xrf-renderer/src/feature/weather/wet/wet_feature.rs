@@ -5,9 +5,9 @@ use xrf_renderer_core::{
 };
 
 use crate::contract::feature::effects::render_rain_settings::RenderRainSettings;
-use crate::feature::effects::rain::cover::rain_cover_shape::RainCoverShape;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::drop_rings::DropRings;
+use crate::feature::effects::rain::shadow::rain_shadow_shape::RainShadowShape;
 use crate::feature::view::overhead_windows::OverheadWindows;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
@@ -89,7 +89,7 @@ impl WetFeature {
       return;
     };
 
-    let RainCoverShape { texels, reach } = windows.cover_shape;
+    let RainShadowShape { texels, reach } = windows.cover_shape;
 
     self.uniform = WetUniform {
       density,
@@ -138,7 +138,7 @@ impl WetFeature {
 
   /// Follows the overhead maps to where they stand once they have moved, as the wet surfaces read them.
   pub(crate) fn follow(&mut self, windows: OverheadWindows) {
-    let RainCoverShape { texels, reach } = windows.cover_shape;
+    let RainShadowShape { texels, reach } = windows.cover_shape;
 
     self.uniform.cover = windows.cover;
     self.uniform.cover_state.x = texels;
@@ -168,7 +168,7 @@ impl WetFeature {
     self.has_puddles().then_some(self.uniform.puddle_state.x)
   }
 
-  /// How far the rain cover reaches for the traced reflections' wet gloss, where it reaches past the engine's.
+  /// How far the rain shadow map reaches for the traced reflections' wet gloss, where it reaches past the engine's.
   pub(crate) fn get_reach(&self) -> Option<f32> {
     (self.is_wet() && self.uniform.reach.x > 0.5).then_some(self.uniform.reach.y)
   }
@@ -178,7 +178,7 @@ impl WetFeature {
     self.is_wet().then(|| runtime.push_uniform(&self.uniform))
   }
 
-  /// Adds the wetting of the G-buffer before any light is drawn over it, through the rain's cover and the level's
+  /// Adds the wetting of the G-buffer before any light is drawn over it, through the rain shadow map and the level's
   /// surface (its lowest heights, its puddle sites and its water) as the shadows phase drew them, the puddles rippled
   /// by the enhanced drops' `rings`; answers what it writes for the reflections and combine.
   pub(crate) fn add_passes<'a>(

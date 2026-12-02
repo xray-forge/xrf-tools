@@ -45,7 +45,7 @@ fn fog_light(state: Lighting, direction: vec3<f32>) -> vec3<f32> {
 
 // The colour the fog takes towards a view space point at a world height, seen along a world `direction`: its colour
 // along the view, taking the sun's where the enhanced fog's height fog lies and the view faces the sun. Mixed as the
-// engine mixes it, in display values: under the physical light both are encoded for the mix and the result decoded
+// engine mixes it, in display values: under linear lighting both are encoded for the mix and the result decoded
 // back, as `fog_mixed` blends, else a sun lit at its full linear strength would outweigh the fog's colour several times
 // over and veil the frame in it.
 fn fog_color_at(state: Lighting, position: vec3<f32>, direction: vec3<f32>, height: f32) -> vec3<f32> {

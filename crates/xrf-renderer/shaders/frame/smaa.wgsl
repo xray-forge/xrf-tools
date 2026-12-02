@@ -27,7 +27,7 @@ fn sample_source(at: vec2<f32>) -> vec4<f32> {
 fn sample_shown(at: vec2<f32>) -> vec3<f32> {
   let color: vec3<f32> = sample_source(at).rgb;
 
-  return select(color, srgb_encoded(color / (1.0 + max3(color))), smoothing.linear > 0.5);
+  return select(color, srgb_encoded(color / (1.0 + max3(color))), antialiasing.linear > 0.5);
 }
 
 fn sample_edges(at: vec2<f32>) -> vec2<f32> {

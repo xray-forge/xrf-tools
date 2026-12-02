@@ -10,7 +10,7 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 
-/// Draws a level's particle sprites over its finished scene after the composited surfaces, as `render_forward` draws
+/// Draws a level's particle sprites over its finished scene after the translucent surfaces, as `render_forward` draws
 /// them after combine: each run of quads with its effect's equation, tested against the scene's depth without writing
 /// it and reading it to fade where they meet it; then the distorting effects' quads into the distortion target, as
 /// `mapDistort` draws their `l_special` passes.

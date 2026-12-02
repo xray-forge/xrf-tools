@@ -2,7 +2,7 @@
 #import "common/lighting"
 #import "common/display_transform"
 
-// The physical light's exposure: the scene's light counted into a histogram of its log2 luminance, a texel in every
+// Linear lighting's exposure: the scene's light counted into a histogram of its log2 luminance, a texel in every
 // four each way, the centre weighed up to four times the edges and the sky not at all, then the average between the
 // darkest and the brightest shares it leaves out (`LOW_SHARE`, `HIGH_SHARE`) brought to where a daylit exterior's is
 // shown, less the share of its distance from one it keeps, never under the dark's limit, the scale moving towards it at

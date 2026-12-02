@@ -4,10 +4,10 @@ import { ReactElement, useCallback } from "react";
 
 import { RenderSettingRow } from "@/core/render/components/settings/RenderSettingRow";
 import { RenderSettingRows } from "@/core/render/components/settings/RenderSettingRows";
+import { RENDER_LIGHT_SETTINGS } from "@/core/render/lib/features/tone/render-color-space-choices";
 import { RENDER_EXPOSURE_SETTINGS } from "@/core/render/lib/features/tone/render-exposure-choices";
 import { RENDER_GRADING_SETTINGS } from "@/core/render/lib/features/tone/render-grading-choices";
 import { RENDER_LIGHT_LEVEL_OPTIONS } from "@/core/render/lib/features/tone/render-light-level-choices";
-import { RENDER_LIGHT_SETTINGS } from "@/core/render/lib/features/tone/render-light-model-choices";
 import {
   IRenderFeatureSettings,
   TRenderLightSettings,
@@ -17,7 +17,7 @@ import { RenderSettingsService } from "@/core/render/services/render-settings.se
 import { useRendererOverride } from "./use-renderer-override";
 
 /**
- * The frame's light and exposure: the light model and its levels, how the physical light's frame is graded and shown,
+ * The frame's light and exposure: the colour space and its levels, how linear lighting's frame is graded and shown,
  * the engine's tonemap, and whether the exposure adapts to the frame's own luminance, towards what, and how fast.
  */
 export function SettingsRendererExposure(): ReactElement {
@@ -33,12 +33,12 @@ export function SettingsRendererExposure(): ReactElement {
   return (
     <DetailSection
       title={"Exposure"}
-      description={"Automatic exposure: the engine tonemapper's meter, or the physical light's histogram."}
+      description={"Automatic exposure: the engine tonemapper's meter, or linear lighting's histogram."}
     >
       <div className={"mt-4 flex flex-col gap-6"}>
         <RenderSettingRow
           settings={RENDER_LIGHT_SETTINGS}
-          name={"lightModel"}
+          name={"colorSpace"}
           group={features}
           features={features}
           onSet={onSetLight}

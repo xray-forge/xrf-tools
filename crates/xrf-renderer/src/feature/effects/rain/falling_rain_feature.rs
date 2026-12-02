@@ -5,8 +5,6 @@ use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, St
 
 use crate::contract::feature::effects::render_rain_settings::RenderRainSettings;
 use crate::feature::effects::over_scene::add_over_scene;
-use crate::feature::effects::rain::cover::rain_cover_shape::RainCoverShape;
-use crate::feature::effects::rain::cover::rain_covers::RainCovers;
 use crate::feature::effects::rain::draw::rain_counts::RainCounts;
 use crate::feature::effects::rain::draw::rain_parameters::RainParameters;
 use crate::feature::effects::rain::enhanced::rain_look_parameters::RainLookParameters;
@@ -15,6 +13,8 @@ use crate::feature::effects::rain::rain_frame::RainFrame;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::rain_rings::RainRings;
 use crate::feature::effects::rain::rings::rain_rings_draw::RainRingsDraw;
+use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
+use crate::feature::effects::rain::shadow::rain_shadow_shape::RainShadowShape;
 use crate::feature::effects::weather_built::WeatherBuilt;
 use crate::feature::effects::weather_model_buffers::WeatherModelBuffers;
 use crate::feature::image::image_chain::ImageChain;
@@ -34,7 +34,7 @@ use crate::scene::level::view::view_time::ViewTime;
 use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 /// The falling rain, while the weather rains and the view shows it: the splash's model built for the level's weather,
-/// the uniform at the rain cover's window, the streak's and the splash's textures, and the drops drawn.
+/// the uniform at the rain shadow map's window, the streak's and the splash's textures, and the drops drawn.
 #[derive(Default)]
 pub(crate) struct FallingRainFeature {
   splash: Option<WeatherBuilt<WeatherModelBuffers>>,
@@ -55,9 +55,9 @@ pub(crate) struct FallingRainFeature {
 
 impl FallingRainFeature {
   /// Takes this frame's rain where the weather rains on a lit view, as the rain's settings say, blown by `gust` at
-  /// `time`: the splash's model built for the level's weather, the uniform at the rain cover's window and shape (in
-  /// `windows`), and the textures; answers the uniform, which the wet surfaces follow, none where the weather has no
-  /// rain to draw.
+  /// `time`: the splash's model built for the level's weather, the uniform at the rain shadow map's window and shape
+  /// (in `windows`), and the textures; answers the uniform, which the wet surfaces follow, none where the weather has
+  /// no rain to draw.
   pub(crate) fn prepare(
     &mut self,
     &ViewPrepare {
@@ -76,7 +76,7 @@ impl FallingRainFeature {
     let rainfall: Option<RenderRainfall> = lighting.rain.filter(|_| options.mode.is_lit);
     let settings: &RenderRainSettings = &options.features.rain;
     let look: Vec3 = view.get_look();
-    let (cover, RainCoverShape { texels, reach }) = (windows.cover, windows.cover_shape);
+    let (cover, RainShadowShape { texels, reach }) = (windows.cover, windows.cover_shape);
 
     self.draw = None;
     self.views = None;
@@ -173,9 +173,9 @@ impl FallingRainFeature {
     self.uniform.is_enhanced != 0 && self.draw.is_some_and(|counts| counts.splash_indices > 0)
   }
 
-  /// Follows the rain cover to where it stands once it has moved, as the drops read it.
+  /// Follows the rain shadow map to where it stands once it has moved, as the drops read it.
   pub(crate) fn follow_cover(&mut self, windows: OverheadWindows) {
-    let RainCoverShape { texels, reach } = windows.cover_shape;
+    let RainShadowShape { texels, reach } = windows.cover_shape;
 
     self.uniform.window = windows.cover;
     self.uniform.cover_shape = Vec4::new(texels, reach, 0.0, 0.0);
@@ -207,7 +207,7 @@ impl FallingRainFeature {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
-    covers: RainCovers,
+    covers: RainShadowMaps,
   ) {
     let ViewRecord {
       passes, view, handles, ..
@@ -250,7 +250,7 @@ impl FallingRainFeature {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
-    covers: RainCovers,
+    covers: RainShadowMaps,
     ImageChain {
       shown,
       shown_size: size,
@@ -302,7 +302,7 @@ impl FallingRainFeature {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     ViewRecord { passes, view, .. }: ViewRecord<'a>,
-    covers: RainCovers,
+    covers: RainShadowMaps,
   ) -> Option<GraphTexture> {
     let rings: &RainRings = self.rings.as_ref().filter(|_| self.uniform.get_rings() > 0.0)?;
     let (RainCounts { near, .. }, parameters) =
@@ -334,12 +334,12 @@ impl FallingRainFeature {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     passes: LevelPasses<'a>,
-    RainCovers {
+    RainShadowMaps {
       cover,
       surface_water,
       surface_lowest,
       puddles,
-    }: RainCovers,
+    }: RainShadowMaps,
     over: Option<(u32, u32)>,
   ) -> Option<(RainCounts, RainParameters<'a>)> {
     let (Some(counts), Some(cover), Some([streak, splash]), Some(model)) =

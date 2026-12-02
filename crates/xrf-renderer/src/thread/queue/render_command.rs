@@ -82,7 +82,7 @@ pub enum RenderCommand {
   },
   /// Names what a viewport draws under one of its points, CSS pixels from its corner, answered after its next frame;
   /// the answer never comes for a viewport the renderer does not draw. `is_through` passes glass and every other
-  /// composited surface by, naming what stands behind it.
+  /// translucent surface by, naming what stands behind it.
   Pick {
     id: RenderViewportId,
     x: f32,

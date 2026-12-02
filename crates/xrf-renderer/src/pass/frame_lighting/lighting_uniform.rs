@@ -32,7 +32,7 @@ pub(crate) struct LightingUniform {
   pub environment: Vec4,
   /// The irradiance's stand-in, then one once both cubes are up.
   pub sky_irradiance: Vec4,
-  /// The sky's irradiance over π as harmonics, which the physical light lights the hemisphere by (`SkyHarmonics`), times
+  /// The sky's irradiance over π as harmonics, which linear lighting lights the hemisphere by (`SkyHarmonics`), times
   /// the hemisphere's light scale: the first's `w` one once the sky was projected.
   pub sky_harmonics: [Vec4; 9],
   /// What the sky's light the reflections read is multiplied by, per channel: at the anchored levels the scale its
@@ -57,8 +57,8 @@ pub(crate) struct LightingUniform {
   /// The clouds' colour and cover; nothing where they are hidden.
   pub clouds: Vec4,
   /// One for Anomaly's shading, the rain's density, one where the enhanced glass draws glass in place of the
-  /// composited surfaces, and one where the light is physical (`RenderLightModel`): the colours here lit as linear light,
-  /// the irradiance cubes decoded where they are read.
+  /// translucent surfaces, and one where the lighting is linear (`RenderColorSpace`): the colours here lit as linear
+  /// light, the irradiance cubes decoded where they are read.
   pub engine: Vec4,
   /// The scale the frame's light is written at per cd/m² (`PreExposure`), then the last frame's, by which a history is
   /// brought to this one's, then the cd/m² a light of one in the engine's units stands for (`LightUnits`), the weather's
@@ -69,7 +69,7 @@ pub(crate) struct LightingUniform {
   /// lit, the exposure adapts and the occlusion darkens.
   pub params: Vec4,
   /// `L_ambient`, `L_hemi_color` and `L_sun_color` as a forward pass binds them: the weather's own, neither doubled
-  /// nor scaled by the console, nor decoded under the physical light, since the forward passes light as the engine does
+  /// nor scaled by the console, nor decoded under linear lighting, since the forward passes light as the engine does
   /// and hand the scene a shown colour.
   pub forward_ambient: Vec4,
   pub forward_hemi: Vec4,
@@ -129,11 +129,11 @@ impl LightingUniform {
     // The weather's colours lit as light: display values, their hue decoded and their strength kept where the light is
     // physical, in its units at the pre-exposure. The sky's, the clouds' and the sprite's colour the pictures they
     // tint, which the shaders decode with them; the forward passes' as the engine binds them.
-    let is_physical: bool = options.is_light_physical();
+    let is_linear: bool = options.is_light_linear();
     let pre_exposure: PreExposure = frame.exposure.pre_exposure;
     let light_scale: f32 = frame.light_units.weather * pre_exposure.current;
     let gain: f32 = frame.light_units.light_gain;
-    let light = |colour: Vec3| authored_light(colour, is_physical) * gain * light_scale;
+    let light = |colour: Vec3| authored_light(colour, is_linear) * gain * light_scale;
     let level: Option<RenderLightLevel> = options.get_physical_light_level();
     let is_anchored: bool = level == Some(RenderLightLevel::Anchored);
     let scales = &options.features.light_scales;
@@ -210,7 +210,7 @@ impl LightingUniform {
         flag(lighting.engine == XrayEngine::Extended),
         lighting.rain.map_or(0.0, |rain| rain.density),
         flag(options.mode.is_lit && !options.mode.is_wireframe && options.features.glass.is_enhanced()),
-        flag(is_physical),
+        flag(is_linear),
       ),
       pre_exposure: Vec4::new(
         pre_exposure.current,

@@ -17,17 +17,17 @@ fn picks_e_for_nvidias_pick_under_the_physical_light() {
 
 #[test]
 fn keeps_a_model_asked_for_under_either_light() {
-  for is_light_physical in [false, true] {
+  for is_light_linear in [false, true] {
     assert_eq!(
-      RenderRayReconstructionPreset::D.to_dlss(is_light_physical),
+      RenderRayReconstructionPreset::D.to_dlss(is_light_linear),
       DlssRayPreset::D
     );
     assert_eq!(
-      RenderRayReconstructionPreset::E.to_dlss(is_light_physical),
+      RenderRayReconstructionPreset::E.to_dlss(is_light_linear),
       DlssRayPreset::E
     );
     assert_eq!(
-      RenderRayReconstructionPreset::F.to_dlss(is_light_physical),
+      RenderRayReconstructionPreset::F.to_dlss(is_light_linear),
       DlssRayPreset::F
     );
   }

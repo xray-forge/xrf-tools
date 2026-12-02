@@ -45,7 +45,7 @@ pub(crate) struct ResolveFeature {
   resolve: Option<Resolve>,
   upscaling: RenderUpscalingSettings,
   /// Whether the view lights in physical light, which picks ray reconstruction's model where NVIDIA's is asked.
-  is_light_physical: bool,
+  is_light_linear: bool,
   /// The size the frame is resolved at, which a temporal resolve resolves into.
   resolved: (u32, u32),
   /// The viewport's size while the frame shown is apart from the frame drawn (`is_rescaled`), the size of the frame
@@ -96,7 +96,7 @@ impl Default for ResolveFeature {
       texture_bias: 0.0,
       resolve: None,
       upscaling: RenderUpscalingSettings::default(),
-      is_light_physical: false,
+      is_light_linear: false,
       resolved: (1, 1),
       shown_size: None,
       is_upscaled: false,

@@ -11,8 +11,8 @@ use crate::capture::record::record_job::RecordJob;
 use crate::contract::feature::lighting::model::render_light_scales::RenderLightScales;
 use crate::contract::overlay::render_overlay::RenderOverlay;
 use crate::contract::overlay::render_selection::RenderSelection;
-use crate::contract::report::applied::render_applied_environment::RenderAppliedEnvironment;
 use crate::contract::report::applied::render_applied_fog::RenderAppliedFog;
+use crate::contract::report::applied::render_applied_lighting::RenderAppliedLighting;
 use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 use crate::contract::report::frame::render_frame_report::RenderFrameReport;
 use crate::contract::report::frame::render_memory_report::RenderMemoryReport;
@@ -728,7 +728,7 @@ impl RenderViewport {
   /// since it was last told.
   fn publish_applied(&mut self, mut applied: RenderAppliedReport) {
     if self.options.asset.lighting.is_none() {
-      applied.environment = Some(Self::get_applied_environment(
+      applied.lighting = Some(Self::get_applied_lighting(
         &self.world.lighting,
         &self.options.features.light_scales,
       ));
@@ -775,8 +775,8 @@ impl RenderViewport {
   }
 
   /// What `lighting` lights a scene with, as the passes bind it.
-  fn get_applied_environment(lighting: &RenderLighting, scales: &RenderLightScales) -> RenderAppliedEnvironment {
-    RenderAppliedEnvironment {
+  fn get_applied_lighting(lighting: &RenderLighting, scales: &RenderLightScales) -> RenderAppliedLighting {
+    RenderAppliedLighting {
       sun_direction: lighting.get_sun_direction().to_array(),
       sun_color: lighting.get_sun_color(scales).to_array(),
       ambient: lighting.get_ambient(scales).to_array(),

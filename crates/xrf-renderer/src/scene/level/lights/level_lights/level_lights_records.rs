@@ -34,7 +34,7 @@ impl LevelLights {
       camera,
       settings,
       engine,
-      is_physical,
+      is_linear,
       is_specular_linear,
       anchor,
       is_falloff_inverse_square,
@@ -73,7 +73,7 @@ impl LevelLights {
         let authored: Vec3 = Self::get_color(&self.animators, light, time) * it.fades.whole * it.share;
         let color: Vec3 = match anchor {
           Some(under) => anchored_light(authored, under),
-          None => authored_light(authored, is_physical),
+          None => authored_light(authored, is_linear),
         };
         let specular: f32 = if is_specular_linear {
           get_light_specular(color, true)

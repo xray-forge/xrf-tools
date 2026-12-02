@@ -457,18 +457,18 @@ fn specular_occlusion(facing: f32, occlusion: f32, roughness: f32) -> f32 {
   return saturate(pow(saturate(facing) + occlusion, exp2(-16.0 * roughness - 1.0)) - 1.0 + occlusion);
 }
 
-// Times a reflection re-aims through the surroundings cube's depth; and the metres past which a texel of it is as far
+// Times a reflection re-aims through the reflection probe's depth; and the metres past which a texel of it is as far
 // as the sky, re-aimed by nothing.
 const PARALLAX_STEPS: u32 = 3u;
 const PARALLAX_FAR: f32 = 1000.0;
 
-// The direction a reflection reads the surroundings cube along: not its own from the camera, which pasted every
+// The direction a reflection reads the reflection probe along: not its own from the camera, which pasted every
 // surrounding tree at infinity, so a puddle's tree swung across it as the camera moved, but from the cube's centre
 // through the point the ray would meet. `origin` is the reflecting point's offset from the camera
 // in renderer space, `direction` the ray's; the cube's first mip holds each texel's metres from the camera (none for
 // the sky), and the point is found by a few re-aims: the ray's length to the depth read along the last aim, projected
 // onto the ray. Over the sky, or where the cube holds no depth, the direction is the ray's own.
-fn surroundings_direction(cube: texture_cube<f32>, cube_sampler: sampler, origin: vec3<f32>, direction: vec3<f32>) -> vec3<f32> {
+fn reflection_probe_direction(cube: texture_cube<f32>, cube_sampler: sampler, origin: vec3<f32>, direction: vec3<f32>) -> vec3<f32> {
   var aim: vec3<f32> = direction;
   var along: f32 = textureSampleLevel(cube, cube_sampler, aim, 0.0).a;
 

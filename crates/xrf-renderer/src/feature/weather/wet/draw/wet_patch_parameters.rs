@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::weather::wet::wet_uniform::WetUniform;
 
-/// What the wet patches read: the G-buffer's depth, albedo, normals, material marks and relief, the rain's cover and
+/// What the wet patches read: the G-buffer's depth, albedo, normals, material marks and relief, the rain shadow map and
 /// its pyramid, the level surface's lowest heights, this frame's puddles and its water, the splash volume and the flow,
 /// the enhanced wetting's ripples, puddle noise and puddle normals, the enhanced drops' rings, and the wet surfaces'
 /// settings.

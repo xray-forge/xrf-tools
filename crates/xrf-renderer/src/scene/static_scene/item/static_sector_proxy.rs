@@ -30,7 +30,7 @@ pub struct StaticSectorProxy {
   /// Its deferred baked sections and instanced meshes, which the level's acceleration structures take.
   pub trace_geometries: Vec<StaticTraceGeometry>,
   pub trace_groups: Vec<StaticTraceGroup>,
-  /// Its strictly sorted composited runs, which a view draws back to front.
+  /// Its strictly sorted translucent runs, which a view draws back to front.
   pub sorted_runs: Vec<StaticSortedRun>,
   /// World bounding spheres of its section clusters and own-pass meshes, with what each brings into sight, tested
   /// against a view's frustum.

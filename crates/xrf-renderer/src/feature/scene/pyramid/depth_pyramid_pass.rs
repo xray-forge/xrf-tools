@@ -13,7 +13,7 @@ use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::pass::build::pipeline_source::PipelineSource;
 
 /// Reduces a viewport's depth into a pyramid, a dispatch a level: to the farthest under each texel, or the nearest; and
-/// a rain cover into a pyramid of both.
+/// a rain shadow map into a pyramid of both.
 pub(crate) struct DepthPyramidPass {
   /// Reading the depth, then a level: the viewport's, then the cover's.
   layouts: [wgpu::BindGroupLayout; 4],
@@ -119,7 +119,7 @@ impl DepthPyramidPass {
     }
   }
 
-  /// Reduces a rain cover into its pyramid's first level, then each level into the next, a dispatch each.
+  /// Reduces a rain shadow map into its pyramid's first level, then each level into the next, a dispatch each.
   pub(crate) fn record_cover(
     &self,
     context: &mut ComputeContext<'_>,

@@ -7,7 +7,7 @@ use crate::frame::readback::gpu_readback::GpuReadback;
 use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::view::record::lighting_handles::LightingHandles;
 
-/// The physical light's sky irradiance: the harmonics the GPU projects the sky into each frame, copied out without
+/// Linear lighting's sky irradiance: the harmonics the GPU projects the sky into each frame, copied out without
 /// waiting, and the last that came back, which the lighting uniform carries to every pass lighting by the hemisphere.
 pub(crate) struct SkyIrradiance {
   buffer: wgpu::Buffer,

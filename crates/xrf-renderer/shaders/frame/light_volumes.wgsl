@@ -142,7 +142,7 @@ fn fs_light_volume(in: VolumeVarying) -> @location(0) vec4<f32> {
     return vec4<f32>(amount * projected * srgb_light_authored(volume.color.rgb / authored_local_scale(lighting)), 0.0);
   }
 
-  if (is_light_physical()) {
+  if (is_light_linear()) {
     return vec4<f32>(srgb_decoded(amount) * authored_colour(projected) * volume.color.rgb, 0.0);
   }
 

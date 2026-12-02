@@ -57,7 +57,7 @@ impl ViewLens {
     // The ring is planted out to the box's corners, as far as the grass reaches at most.
     features.grass.radius = (extent.x.hypot(extent.y) * 0.5).ceil();
 
-    // The upscalers need a perspective's lens; the temporal smoothing alone settles.
+    // The upscalers need a perspective's lens; the temporal antialiasing alone settles.
     if matches!(
       features.antialiasing,
       RenderAntialiasing::Fsr | RenderAntialiasing::Dlss

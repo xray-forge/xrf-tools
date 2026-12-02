@@ -42,7 +42,7 @@ impl DisplayMode {
       return Self::AsIs;
     }
 
-    if !options.is_light_physical() {
+    if !options.is_light_linear() {
       return Self::Tonemapped;
     }
 
@@ -71,7 +71,7 @@ impl DisplayMode {
     )
   }
 
-  /// The stops the physical light is lifted by after its grading, before the transform: each transform's anchor, which
+  /// The stops linear lighting is lifted by after its grading, before the transform: each transform's anchor, which
   /// shows the land's colour (`ANCHOR_HUE`) at the frame's exposed `key` (`ExposureHead::key`), graded by `contrast`,
   /// at the display value the engine's curve shows it at, and nothing else of the engine's look, so each keeps its own
   /// contrast about it. None for the engine's curve and the engine's own showing.
@@ -90,7 +90,7 @@ impl DisplayMode {
     self.get_bounded(key, bright, contrast)
   }
 
-  /// The transform the physical light is shown through; none for the engine's curve and the engine's own showing.
+  /// The transform linear lighting is shown through; none for the engine's curve and the engine's own showing.
   fn get_transform(self) -> Option<fn(Vec3) -> Vec3> {
     match self {
       Self::Agx => Some(agx),

@@ -79,11 +79,11 @@ impl SceneView {
     self.features.pick.abandon();
     // What the frame drew of the periodic work was never drawn.
     self.features.shadows.abandon_frame();
-    self.features.surroundings.abandon_frame();
+    self.features.reflection_probe.abandon_frame();
     self.features.sky.abandon_frame();
 
-    if let Some(rain_cover) = &mut self.features.rain_cover {
-      rain_cover.abandon_frame();
+    if let Some(rain_shadow_map) = &mut self.features.rain_shadow_map {
+      rain_shadow_map.abandon_frame();
     }
 
     if let Some(level_surface) = &mut self.features.level_surface {

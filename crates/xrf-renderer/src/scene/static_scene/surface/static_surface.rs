@@ -52,7 +52,7 @@ impl StaticSurface {
   pub(crate) const HAS_WATER_NORMAL: u32 = 1 << 12;
   pub(crate) const HAS_FOAM: u32 = 1 << 13;
   pub(crate) const HAS_DISTORTION: u32 = 1 << 14;
-  /// A composited surface's blend: over what is behind it by its alpha where none is set, added to it (by its alpha
+  /// A translucent surface's blend: over what is behind it by its alpha where none is set, added to it (by its alpha
   /// where weighted), or multiplied into it (twice over where doubled).
   pub(crate) const IS_ADDED: u32 = 1 << 15;
   pub(crate) const IS_WEIGHTED: u32 = 1 << 16;
@@ -79,7 +79,7 @@ impl StaticSurface {
   /// lights it by forward, bound in the detail slot a forward pass reads no detail from; a blended level surface
   /// without one is lit by its vertices, as `vert` lights it.
   pub(crate) const HAS_LIGHTMAP: u32 = 1 << 26;
-  /// A composited surface whose script's special pass distorts what is behind it (`models\xwindows`,
+  /// A translucent surface whose script's special pass distorts what is behind it (`models\xwindows`,
   /// `models\xdistort*`), drawn into the distortion target too.
   pub(crate) const IS_DISTORTING: u32 = 1 << 27;
   /// Glass: a blended surface of one of the engines' glass shaders, which the enhanced glass draws.
@@ -87,7 +87,7 @@ impl StaticSurface {
   /// A level surface the engines leave flat whose bump pair carries a height in its second's alpha, which the enhanced
   /// parallax marches: an opaque one of the level's flat classes, not steep, not terrain.
   pub(crate) const IS_RELIEF_BUMPED: u32 = 1 << 29;
-  /// A composited surface drawn unlit as `model_distort` and a particle program draw it: its texel times the vertex's
+  /// A translucent surface drawn unlit as `model_distort` and a particle program draw it: its texel times the vertex's
   /// fade in colour and alpha, which is the rim's, `1 - |dot(view, normal)|`, bright where it turns from the eye.
   pub(crate) const IS_FADED: u32 = 1 << 30;
   /// A faded surface whose fade faces the eye instead, `|dot(view, normal)|`, as `model_distort_inv` fades it.

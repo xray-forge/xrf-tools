@@ -1,4 +1,4 @@
-use crate::feature::effects::rain::cover::rain_cover::RainCover;
+use crate::feature::effects::rain::shadow::rain_shadow_map::RainShadowMap;
 use crate::feature::scene::drawable::casters::per_frame_casters::PerFrameCasters;
 use crate::feature::view::scene_features::SceneFeatures;
 use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
@@ -13,8 +13,8 @@ use crate::scene::static_scene::static_scene::StaticScene;
 
 impl SceneView {
   /// Offers `scheduler` what the view draws once in so many frames and wants this frame: the sun's cascades, the
-  /// surroundings' face, the rain cover, the level's surface and the sky's refill. `commit_periodic` then readies what
-  /// was granted.
+  /// reflection probe's face, the rain shadow map, the level's surface and the sky's refill. `commit_periodic` then
+  /// readies what was granted.
   pub(crate) fn offer_periodic(
     &mut self,
     scene: &LevelScene,
@@ -26,10 +26,10 @@ impl SceneView {
     let Self { shared, features, .. } = self;
     let SceneFeatures {
       shadows,
-      rain_cover,
+      rain_shadow_map,
       level_surface,
       overhead_layout: overhead_view_layout,
-      surroundings,
+      reflection_probe,
       reflections,
       rain,
       wet,
@@ -52,18 +52,18 @@ impl SceneView {
 
     // The cube is for the traced reflections alone; the engine's reflect its own.
     if reflections.get_settings().is_drawn() {
-      surroundings.offer(device, &frame, reflections.get_settings().probe, scheduler);
+      reflection_probe.offer(device, &frame, reflections.get_settings().probe, scheduler);
     } else {
-      surroundings.rest();
+      reflection_probe.rest();
     }
 
     // Out to the wet reach where the wetting reaches past the engine's.
     if rain.is_raining() || wet.is_wet() {
-      rain_cover
-        .get_or_insert_with(|| RainCover::new(device, overhead_view_layout))
+      rain_shadow_map
+        .get_or_insert_with(|| RainShadowMap::new(device, overhead_view_layout))
         .offer(&frame, wet.get_reach(), scheduler);
     } else {
-      *rain_cover = None;
+      *rain_shadow_map = None;
     }
 
     // The puddles seat on it.
@@ -91,9 +91,9 @@ impl SceneView {
     let Self { shared, features, .. } = self;
     let SceneFeatures {
       shadows,
-      rain_cover,
+      rain_shadow_map,
       level_surface,
-      surroundings,
+      reflection_probe,
       reflections,
       sky,
       movable,
@@ -115,11 +115,11 @@ impl SceneView {
     movable.commit(device, encoder, statics, &shared.shadow_settings);
 
     if reflections.get_settings().is_drawn() {
-      surroundings.commit(device, encoder, &frame, reflections.get_settings().probe, scheduler);
+      reflection_probe.commit(device, encoder, &frame, reflections.get_settings().probe, scheduler);
     }
 
-    if let Some(rain_cover) = rain_cover {
-      rain_cover.commit(device, encoder, &frame, scheduler);
+    if let Some(rain_shadow_map) = rain_shadow_map {
+      rain_shadow_map.commit(device, encoder, &frame, scheduler);
     }
 
     if let Some(level_surface) = level_surface {

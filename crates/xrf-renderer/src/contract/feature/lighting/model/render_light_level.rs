@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 use xrf_renderer_derive::RenderSettingSchema;
 
-/// How bright the physical light's sources stand against each other and the day: as the weathers and the lamps are
+/// How bright linear lighting's sources stand against each other and the day: as the weathers and the lamps are
 /// authored, or brought to the real world's.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, RenderSettingSchema, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderLightLevel {
-  /// The weathers' and the lamps' own levels in the physical light's units: a night as bright as the game authors it,
+  /// The weathers' and the lamps' own levels in linear lighting's units: a night as bright as the game authors it,
   /// a lamp a thousand times a real one.
   #[default]
   Authored,

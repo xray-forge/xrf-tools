@@ -46,7 +46,7 @@ pub(crate) struct StaticSceneWriter {
   pub trace_geometries: Vec<StaticTraceGeometry>,
   pub trace_groups: Vec<StaticTraceGroup>,
   pub trace_densities: Vec<u32>,
-  /// Its strictly sorted composited runs, which a view draws back to front.
+  /// Its strictly sorted translucent runs, which a view draws back to front.
   pub sorted_runs: Vec<StaticSortedRun>,
   /// World bounding spheres of its section clusters and own-pass meshes, with what each brings into sight.
   pub sights: Vec<(Vec4, StaticSight)>,

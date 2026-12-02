@@ -30,18 +30,18 @@ const LONGEST_STEP: Duration = Duration::from_millis(250);
 const STRIKE_TAIL: Duration = Duration::from_millis(250);
 
 /// One viewport's exposure: the scale its tonemap multiplies by, adapted on the GPU, the cells it was measured from,
-/// and the adaptation's rate, which the CPU advances by the time between frames; under the physical light, a histogram
+/// and the adaptation's rate, which the CPU advances by the time between frames; under linear lighting, a histogram
 /// of the scene's light in place of the cells (at the authored levels reading the frame as the engine's cells do, for
 /// the engine's own step), or a fixed scale where it does not adapt, the scale read back as the one the next frames
 /// write their light at.
 pub(crate) struct ExposureFeature {
   /// The adapted scale, then each cell's luminance.
   pub state: wgpu::Buffer,
-  /// The physical light's histogram, emptied by each frame's settling.
+  /// Linear lighting's histogram, emptied by each frame's settling.
   bins: wgpu::Buffer,
   /// How it adapts this frame.
   pub params: ExposureUniform,
-  /// How the physical light meters this frame.
+  /// How linear lighting meters this frame.
   histogram: ExposureHistogramUniform,
   /// `f_luminance_adapt`, how far this frame moves the scale.
   rate: f32,
@@ -50,17 +50,17 @@ pub(crate) struct ExposureFeature {
   is_adapting: bool,
   /// Whether the frame is metered and the scale moved this frame.
   is_measuring: bool,
-  /// Whether the light is physical, which the histogram meters.
-  is_physical: bool,
-  /// The scale the physical light holds while it does not adapt, as last written.
+  /// Whether the lighting is linear, which the histogram meters.
+  is_linear: bool,
+  /// The scale linear lighting holds while it does not adapt, as last written.
   held: Option<f32>,
-  /// The state's head copied out without waiting, whose scale the physical light's next frames write their light at.
+  /// The state's head copied out without waiting, whose scale linear lighting's next frames write their light at.
   readback: GpuReadback,
-  /// Whether the copy on its way was made before the light model changed, so what it brings is dropped.
+  /// Whether the copy on its way was made before the colour space changed, so what it brings is dropped.
   is_readback_stale: bool,
   /// The scale this frame's light is written at, and the last frame's.
   pre_exposure: PreExposure,
-  /// What the physical light's histogram last metered: the key it is shown at, the histogram's or a daylit exterior's
+  /// What linear lighting's histogram last metered: the key it is shown at, the histogram's or a daylit exterior's
   /// at the scale it starts at or holds, and the bright end and the land's level, none while it holds.
   metering: ExposureMetering,
   /// Whether the scale holds where it stands, metered no more: a capture's tiles or faces share one exposure, or
@@ -75,7 +75,7 @@ pub(crate) struct ExposureFeature {
 impl ExposureFeature {
   /// Cells a side the frame's luminance is measured over, as `rt_LUM_64` is.
   pub(crate) const CELLS: u32 = 64;
-  /// The adaptation's rate a view starts from, and starts again from when its light model changes or it restarts.
+  /// The adaptation's rate a view starts from, and starts again from when its colour space changes or it restarts.
   const START_RATE: f32 = 0.5;
 
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
@@ -101,7 +101,7 @@ impl ExposureFeature {
       last: None,
       is_adapting: false,
       is_measuring: false,
-      is_physical: false,
+      is_linear: false,
       held: None,
       readback: GpuReadback::new(device, "exposure readback", size_of::<ExposureHead>() as u64),
       is_readback_stale: false,
@@ -118,8 +118,8 @@ impl ExposureFeature {
   }
 
   /// Advances the rate by the time since the last frame and writes what the adaptation reads; off, the scale goes back
-  /// to one, the engine's answer at noon. Under the physical light (`is_physical`) the histogram meters instead, or,
-  /// off, the scale holds at its level's (`ExposureHistogramUniform::get_held_scale`); a change of light model starts
+  /// to one, the engine's answer at noon. Under linear lighting (`is_linear`) the histogram meters instead, or,
+  /// off, the scale holds at its level's (`ExposureHistogramUniform::get_held_scale`); a change of colour space starts
   /// the scale afresh, dropping what the other model metered. Then the scale the frame's light is written at: the
   /// physical light's last read back, one under the engine's. While a lightning strike lights the frame
   /// (`is_striking`), and a moment after, the physical levels' law holds its scale. Answers what it decided, which
@@ -146,8 +146,8 @@ impl ExposureFeature {
 
   fn advance(&mut self, queue: &wgpu::Queue, options: &RenderViewOptions, now: Instant) {
     let settings: &RenderExposureSettings = &options.features.exposure;
-    let is_physical: bool = options.is_light_physical();
-    let is_switched: bool = is_physical != self.is_physical;
+    let is_linear: bool = options.is_light_linear();
+    let is_switched: bool = is_linear != self.is_linear;
     let read: Option<ExposureHead> = self.take_readback();
     let scale: Option<f32> = read
       .map(|head| head.adapted)
@@ -162,16 +162,16 @@ impl ExposureFeature {
     }
 
     if is_switched {
-      // The physical light starts where it holds without adapting (the engine's scale at the authored levels, a daylit
+      // Linear lighting starts where it holds without adapting (the engine's scale at the authored levels, a daylit
       // exterior's at the physical), its light written there from the first frame; a copy still on its way measured
       // the other model's scale.
-      let start: f32 = if is_physical {
+      let start: f32 = if is_linear {
         ExposureHistogramUniform::get_held_scale(options.features.light_level, settings.compensation)
       } else {
         1.0
       };
 
-      self.is_physical = is_physical;
+      self.is_linear = is_linear;
       self.is_readback_stale = !self.readback.is_free();
       self.last = None;
       self.rate = Self::START_RATE;
@@ -187,7 +187,7 @@ impl ExposureFeature {
       };
     }
 
-    if is_physical {
+    if is_linear {
       let previous: f32 = self.pre_exposure.current;
 
       self.prepare_physical(queue, settings, options.features.light_level, now);
@@ -257,7 +257,7 @@ impl ExposureFeature {
     self.rate.min(1.0)
   }
 
-  /// The physical light's metering for this frame: the histogram from the time since the last frame, straight to its
+  /// Linear lighting's metering for this frame: the histogram from the time since the last frame, straight to its
   /// target on the first, the engine's rate advanced as its own exposure advances it, for the authored levels' engine
   /// step; or, off, the level's held scale (`ExposureHistogramUniform::get_held_scale`), raised by the compensation.
   fn prepare_physical(
@@ -304,7 +304,7 @@ impl ExposureFeature {
     self.held = None;
   }
 
-  /// How the physical light meters this frame.
+  /// How linear lighting meters this frame.
   #[cfg(test)]
   pub(crate) fn get_histogram(&self) -> &ExposureHistogramUniform {
     &self.histogram
@@ -332,7 +332,7 @@ impl ExposureFeature {
     self.readback.abandon();
   }
 
-  /// The head a copy brought back since the last frame, none from a copy made before the light model changed. Any
+  /// The head a copy brought back since the last frame, none from a copy made before the colour space changed. Any
   /// scale it holds writes the light right, since the passes divide it out again (`frame_scale`); the latest keeps the
   /// light near the range it is shown in.
   fn take_readback(&mut self) -> Option<ExposureHead> {
@@ -348,7 +348,7 @@ impl ExposureFeature {
   }
 
   /// Adds the adaptation into the exposure's state the lit passes share: the frame's luminance measured from the high
-  /// target and the scale moved towards it, or under the physical light the scene's light counted into the histogram
+  /// target and the scale moved towards it, or under linear lighting the scene's light counted into the histogram
   /// and the scale settled from it, at the authored levels the frame read as the engine's meter reads it
   /// through the frame's lighting; nothing while it does not measure.
   pub(crate) fn add_passes<'a>(
@@ -375,7 +375,7 @@ impl ExposureFeature {
 
     let state: GraphBuffer = lit.exposure;
 
-    if self.is_physical {
+    if self.is_linear {
       let bins: GraphBuffer = bindings.import_buffer(&mut *graph, "exposure histogram", &self.bins);
       let parameters: ExposureHistogramParameters = ExposureHistogramParameters {
         scene,

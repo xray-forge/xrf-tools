@@ -66,7 +66,7 @@ pub(crate) struct CameraUniform {
   /// writes tonemapped colour, as the engine's do. Then the mip bias the surfaces' textures are read at, negative
   /// sharper; none for any camera but a viewport's own. Then what the sun and the lamps draw in place of their light
   /// for a debug view (`LightView`): nought their light. Then nought where the light is the engine's, and where it is
-  /// computed in linear light, every authored colour decoded (`RenderLightModel::Physical`), one at the authored levels
+  /// computed in linear light, every authored colour decoded (`RenderColorSpace::Linear`), one at the authored levels
   /// and two at the physical ones (`RenderLightLevel`).
   pub output: Vec4,
 }
@@ -217,7 +217,7 @@ impl CameraUniform {
   /// colours decoded, its lamps falling off by the engine's falloff (one) or the windowed inverse square
   /// (`RenderViewOptions::is_falloff_inverse_square`, two).
   pub(crate) fn with_physical_light(mut self, options: &RenderViewOptions) -> Self {
-    self.output.w = if !options.is_light_physical() {
+    self.output.w = if !options.is_light_linear() {
       0.0
     } else if options.is_falloff_inverse_square() {
       2.0

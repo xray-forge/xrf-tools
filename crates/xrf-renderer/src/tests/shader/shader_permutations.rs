@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use xrf_renderer_core::ShaderPermutation;
 
-use crate::feature::effects::composited::glass::glass_copy_permutation::GlassCopyPermutation;
+use crate::feature::effects::translucency::glass::glass_copy_permutation::GlassCopyPermutation;
 use crate::feature::lighting::lights::contact::contact_march_permutation::ContactMarchPermutation;
 use crate::feature::lighting::sun::sun_filter_permutation::SunFilterPermutation;
 use crate::feature::scene::statics::cull::static_cull_permutation::StaticCullPermutation;

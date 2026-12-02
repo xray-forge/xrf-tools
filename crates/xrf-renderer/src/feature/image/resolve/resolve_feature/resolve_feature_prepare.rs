@@ -50,10 +50,10 @@ impl ResolveFeature {
     } = frame;
     let upscaling: RenderUpscalingSettings = options.output.upscaling;
     let is_linear: bool = options.is_scene_linear();
-    let is_light_physical: bool = options.is_light_physical();
+    let is_light_linear: bool = options.is_light_linear();
 
     self.upscaling = upscaling;
-    self.is_light_physical = is_light_physical;
+    self.is_light_linear = is_light_linear;
     self.pre_exposure = pre_exposure;
 
     self.frame_time = self
@@ -323,7 +323,7 @@ impl ResolveFeature {
     (render, display): ((u32, u32), (u32, u32)),
   ) -> bool {
     let quality: DlssQuality = self.upscaling.scale.get_dlss_quality();
-    let preset: DlssRayPreset = self.upscaling.ray_reconstruction_preset.to_dlss(self.is_light_physical);
+    let preset: DlssRayPreset = self.upscaling.ray_reconstruction_preset.to_dlss(self.is_light_linear);
     let key: RayKey = (display, quality, preset);
 
     // NGX refusing an evaluation at run time refuses every one after it.

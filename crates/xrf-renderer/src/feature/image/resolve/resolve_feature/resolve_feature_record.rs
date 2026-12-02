@@ -36,7 +36,7 @@ impl ResolveFeature {
     matches!(self.resolve, Some(Resolve::Temporal(_)))
   }
 
-  /// Copies the frame as it stands before the water, the composited surfaces and the particles draw, once for all that
+  /// Copies the frame as it stands before the water, the translucent surfaces and the particles draw, once for all that
   /// read it: the temporal resolve's reactive weight is what the rest change of it, and the `readers` besides. None
   /// where nothing reads it.
   pub(crate) fn add_before_water(

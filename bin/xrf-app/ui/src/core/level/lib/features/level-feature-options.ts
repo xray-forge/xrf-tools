@@ -1,9 +1,9 @@
 import {
   ERenderAntialiasing,
   RenderAntialiasing,
+  RenderColorSpace,
   RenderDisplayTransform,
   RenderLightLevel,
-  RenderLightModel,
 } from "@xrf/ipc/types/xrf-renderer";
 import { isRecord, Nullable } from "@xrf/types";
 
@@ -68,7 +68,7 @@ export type TLevelDebandingOptions = TRenderDebandingSettings;
 /** The glass settings a level view may set for itself: all of them. */
 export type TLevelGlassOptions = TRenderGlassSettings;
 
-/** The physical light's grading a level view may set for itself: all of it. */
+/** Linear lighting's grading a level view may set for itself: all of it. */
 export type TLevelGradingOptions = TRenderGradingSettings;
 
 /** The volumetric lighting settings a level view may set for itself: all of them. */
@@ -141,7 +141,7 @@ export interface ILevelFeatureOptions {
   debanding: Partial<TLevelDebandingOptions>;
   /** How glass is drawn, which no toolbar toggle turns off: its own mode does. */
   glass: Partial<TLevelGlassOptions>;
-  /** How the physical light's frame is graded before its display transform. */
+  /** How linear lighting's frame is graded before its display transform. */
   grading: Partial<TLevelGradingOptions>;
   /** How the light the air scatters is drawn, which no toolbar toggle turns off: its own mode does. */
   volumetric: Partial<TLevelVolumetricOptions>;
@@ -156,10 +156,13 @@ export interface ILevelFeatureOptions {
   /** The mode edges are smoothed with while the settings smooth them at all, or null for the settings' own. */
   antialiasing: Nullable<RenderAntialiasing>;
   /** What the view lights in, where it sets its own: the engine's display values or linear light; null for the settings'. */
-  lightModel: Nullable<RenderLightModel>;
-  /** How the physical light's frame is brought into the display's range, where the view sets its own; null for the settings'. */
+  colorSpace: Nullable<RenderColorSpace>;
+  /**
+   * How linear lighting's frame is brought into the display's range, where the view sets its own; null for the
+   * settings'.
+   */
   displayTransform: Nullable<RenderDisplayTransform>;
-  /** How bright the physical light's sources stand, where the view sets its own; null for the settings'. */
+  /** How bright linear lighting's sources stand, where the view sets its own; null for the settings'. */
   lightLevel: Nullable<RenderLightLevel>;
   /**
    * How much of the weather's sun colour the physical levels keep in the sun's hue, where the view sets its own; null
@@ -350,6 +353,7 @@ export function toLevelFeatureOptions(stored: unknown): ILevelFeatureOptions {
     ambientOcclusion: pick("ambientOcclusion"),
     antialiasing: antialiasing && LEVEL_ANTIALIASING_MODES.includes(antialiasing) ? antialiasing : null,
     camera: pick("camera"),
+    colorSpace: overrides.colorSpace ?? null,
     debanding: pick("debanding"),
     displayTransform: overrides.displayTransform ?? null,
     enhancedBloom: pick("enhancedBloom"),
@@ -360,7 +364,6 @@ export function toLevelFeatureOptions(stored: unknown): ILevelFeatureOptions {
     indirectLight: pick("indirectLight"),
     lightLevel: overrides.lightLevel ?? null,
     sunTint: overrides.sunTint ?? null,
-    lightModel: overrides.lightModel ?? null,
     lights: pick("lights"),
     parallax: pick("parallax"),
     rain: pick("rain"),
@@ -497,6 +500,7 @@ export function toLevelRendererFeatures(
     ambientOcclusion: toLevelRendererFeature("ambientOcclusion", settings, view, toggles.isOccluded),
     antialiasing: toLevelRendererAntialiasing(settings.antialiasing, view, toggles.isAntialiased),
     camera: toLevelModeFeature("camera", settings, view),
+    colorSpace: view.colorSpace ?? settings.colorSpace,
     debanding: toLevelModeFeature("debanding", settings, view),
     displayTransform: view.displayTransform ?? settings.displayTransform,
     enhancedBloom: toLevelModeFeature("enhancedBloom", settings, view),
@@ -509,7 +513,6 @@ export function toLevelRendererFeatures(
     isOcclusionCulled: settings.isOcclusionCulled && toggles.isOcclusionCulled,
     lightLevel: view.lightLevel ?? settings.lightLevel,
     sunTint: view.sunTint ?? settings.sunTint,
-    lightModel: view.lightModel ?? settings.lightModel,
     lights: toLevelRendererFeature("lights", settings, view, toggles.isLamplit),
     parallax: toLevelModeFeature("parallax", settings, view),
     rain: toLevelModeFeature("rain", settings, view),

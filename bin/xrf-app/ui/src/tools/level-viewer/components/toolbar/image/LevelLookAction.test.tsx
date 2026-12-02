@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { act, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ERenderBloomMode, ERenderDisplayTransform, ERenderLightModel } from "@xrf/ipc/types/xrf-renderer";
+import { ERenderBloomMode, ERenderColorSpace, ERenderDisplayTransform } from "@xrf/ipc/types/xrf-renderer";
 
 import {
   ILevelViewContainerDescriptor,
@@ -108,22 +108,22 @@ describe("LevelLookAction", () => {
     expect(getByRole("slider", { name: "Vibrance" })).toHaveAttribute("aria-valuetext", "1.0");
   });
 
-  it("lights the view in linear light on asking, over the settings' engine light", async () => {
+  it("lights the view in linear light on asking, over the settings' gamma lighting", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
     const { getByRole, findByRole } = renderWithProviders(<LevelLookAction />, { container: descriptor.container });
 
     await userEvent.click(getByRole("button", { name: "Look" }));
     await findByRole("dialog", { name: "Look" });
 
-    expect(descriptor.renderSettings.rendererFeatures.lightModel).toBe(ERenderLightModel.ENGINE);
+    expect(descriptor.renderSettings.rendererFeatures.colorSpace).toBe(ERenderColorSpace.GAMMA);
 
-    await userEvent.click(within(getByRole("group", { name: "Model" })).getByRole("button", { name: "Physical" }));
+    await userEvent.click(within(getByRole("group", { name: "Space" })).getByRole("button", { name: "Linear" }));
 
-    expect(descriptor.view.features.lightModel).toBe(ERenderLightModel.PHYSICAL);
-    expect(descriptor.renderSettings.rendererFeatures.lightModel).toBe(ERenderLightModel.ENGINE);
+    expect(descriptor.view.features.colorSpace).toBe(ERenderColorSpace.LINEAR);
+    expect(descriptor.renderSettings.rendererFeatures.colorSpace).toBe(ERenderColorSpace.GAMMA);
   });
 
-  it("offers the physical light's display transform, but off under the engine light", async () => {
+  it("offers linear lighting's display transform, but off under gamma lighting", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
     const { getByRole, findByRole } = renderWithProviders(<LevelLookAction />, { container: descriptor.container });
 
@@ -143,7 +143,7 @@ describe("LevelLookAction", () => {
     expect(within(exposure).getByRole("slider", { name: "Middle gray" })).toBeEnabled();
   });
 
-  it("shows the physical light through the view's own display transform", async () => {
+  it("shows linear lighting through the view's own display transform", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
     const { getByRole, findByRole } = renderWithProviders(<LevelLookAction />, { container: descriptor.container });
 
@@ -154,14 +154,14 @@ describe("LevelLookAction", () => {
     const exposure: HTMLElement = within(dialog).getByRole("group", { name: "Exposure" });
 
     await userEvent.click(
-      within(within(light).getByRole("group", { name: "Model" })).getByRole("button", { name: "Physical" })
+      within(within(light).getByRole("group", { name: "Space" })).getByRole("button", { name: "Linear" })
     );
     await userEvent.click(within(dialog).getByRole("button", { name: "AgX" }));
 
     expect(descriptor.view.features.displayTransform).toBe(ERenderDisplayTransform.AGX);
     expect(descriptor.renderSettings.rendererFeatures.displayTransform).toBe(ERenderDisplayTransform.ENGINE);
     expect(within(exposure).getByRole("slider", { name: "Compensation" })).toBeEnabled();
-    // The engine meter's values, which the physical light's histogram does not read; the hemisphere's scale still
+    // The engine meter's values, which linear lighting's histogram does not read; the hemisphere's scale still
     // scales the sky's irradiance, and the game's flat ambient stays at the authored levels, off at the physical ones.
     expect(within(exposure).getByRole("slider", { name: "Middle gray" })).toBeDisabled();
     expect(within(light).getByRole("slider", { name: "Hemisphere" })).toBeEnabled();
@@ -180,7 +180,7 @@ describe("LevelLookAction", () => {
     });
 
     await userEvent.click(
-      within(within(light).getByRole("group", { name: "Model" })).getByRole("button", { name: "Physical" })
+      within(within(light).getByRole("group", { name: "Space" })).getByRole("button", { name: "Linear" })
     );
     await userEvent.click(
       within(within(light).getByRole("group", { name: "Levels" })).getByRole("button", { name: "Physical" })

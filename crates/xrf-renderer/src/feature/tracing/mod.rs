@@ -1,9 +1,9 @@
-pub(crate) mod indirect_trace;
 pub(crate) mod ray_guides;
+pub(crate) mod reflection_probe;
 pub(crate) mod reflections;
 pub(crate) mod rtao;
+pub(crate) mod rtgi;
 pub(crate) mod scene_trace;
 pub(crate) mod sun_trace;
-pub(crate) mod surroundings;
 pub(crate) mod tracing_passes;
 pub(crate) mod view_trace;

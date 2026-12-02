@@ -22,7 +22,7 @@ pub struct RenderExposureSettings {
   /// `r2_tonemap_adaptation`: how fast the scale follows the frame.
   #[setting(min = 0.01, max = 10)]
   pub adaptation: f32,
-  /// Stops the physical light's exposure lifts the frame over the level it meters it at, or lowers it where negative;
+  /// Stops linear lighting's exposure lifts the frame over the level it meters it at, or lowers it where negative;
   /// the engine's exposure has no such setting.
   // Stops either way, as a camera's exposure compensation dial.
   #[setting(min = -6, max = 6)]

@@ -1,7 +1,7 @@
 #import "common/camera"
 #import "common/scene_light"
 #import "common/display_transform"
-#import "common/rain_cover"
+#import "common/rain_shadow_map"
 
 // The rain `dxRainRender` draws, over the finished scene and tested against its depth: every streak a quad and every
 // splash a copy of its model, each placed by its streak's fall, which is `Born` and `RenewItem` made stateless. Each
@@ -77,8 +77,8 @@ const RING_VERTICES: u32 = 48u;
 const ENHANCED_LANDING: f32 = 0.85;
 
 // Metres over the level's surface without its trees a landing stands on foliage, which an enhanced drop vanishes into
-// without a splash or a ring: the rain cover holds the trees, which keep the ground under them dry, where Monolith's
-// pick of the level's collision passes through them.
+// without a splash or a ring: the rain shadow map holds the trees, which keep the ground under them dry, where
+// Monolith's pick of the level's collision passes through them.
 const FOLIAGE_GAP: f32 = 1.0;
 
 // What the distortion target holds where nothing distorts it, `ViewTargets::NEUTRAL_DISTORTION`.

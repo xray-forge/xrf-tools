@@ -40,7 +40,7 @@ pub(crate) struct PresentUniform {
   pub is_reflected: u32,
   pub reflection_ratio: f32,
   /// How the scene is shown before the rest is laid over it (`DisplayMode`), as `common/display_transform` numbers it,
-  /// then the physical light's grading before its transform: its contrast, its saturation, and
+  /// then linear lighting's grading before its transform: its contrast, its saturation, and
   /// the transform's lift at the frame's key and bright end (`DisplayMode::get_lift`).
   pub display: Vec4,
   /// What the debug views read: the metres from the camera the grass's cards cast the sun's shadow to, none where they

@@ -7,11 +7,11 @@ pub enum StaticClass {
   CutOut,
   /// Drawn over the lit frame by the water's own pass, casting no shadow.
   Water,
-  /// Blended, added or multiplied over the lit frame by the composited pass, casting no shadow.
-  Composited,
+  /// Blended, added or multiplied over the lit frame by the translucency pass, casting no shadow.
+  Translucent,
   /// A wall mark, composited into the G-buffer's albedo before any light, casting no shadow.
   Wallmark,
-  /// Composited as `Composited` is, but strictly sorted (`mapSorted`): drawn back to front from the view's own list
+  /// Drawn as `Translucent` is, but strictly sorted (`mapSorted`): drawn back to front from the view's own list
   /// after the particles, never as the cull lists it.
   Sorted,
 }
@@ -21,7 +21,7 @@ impl StaticClass {
     Self::Opaque,
     Self::CutOut,
     Self::Water,
-    Self::Composited,
+    Self::Translucent,
     Self::Wallmark,
     Self::Sorted,
   ];
@@ -31,15 +31,15 @@ impl StaticClass {
       Self::Opaque => 0,
       Self::CutOut => 1,
       Self::Water => 2,
-      Self::Composited => 3,
+      Self::Translucent => 3,
       Self::Wallmark => 4,
       Self::Sorted => 5,
     }
   }
 
-  /// Whether it is composited over the lit frame, in the cull's order or the view's sorted one.
-  pub const fn is_composited(self) -> bool {
-    matches!(self, Self::Composited | Self::Sorted)
+  /// Whether it is translucent, drawn over the lit frame in the cull's order or the view's sorted one.
+  pub const fn is_translucent(self) -> bool {
+    matches!(self, Self::Translucent | Self::Sorted)
   }
 
   /// Whether it is drawn into the G-buffer and casts shadows.

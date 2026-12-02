@@ -13,7 +13,7 @@ pub struct RenderMeterReading {
   pub stops: f32,
   /// The scale the frame's light was exposed by.
   pub exposure: f32,
-  /// The exposure value at ISO 100 a reflected-light meter would read at the spot, where the light is physical.
+  /// The exposure value at ISO 100 a reflected-light meter would read at the spot, where the lighting is linear.
   pub ev100: Option<f32>,
   /// The surfaces' albedo luminance read as linear light (sRGB decoded); none where the spot holds only sky.
   pub albedo: Option<f32>,

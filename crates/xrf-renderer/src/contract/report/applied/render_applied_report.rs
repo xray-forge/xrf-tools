@@ -5,10 +5,10 @@ use crate::contract::feature::image::resolve::render_antialiasing::RenderAntiali
 use crate::contract::feature::lighting::ambient_occlusion::render_ambient_occlusion_method::RenderAmbientOcclusionMethod;
 use crate::contract::feature::lighting::ambient_occlusion::render_ambient_occlusion_settings::RenderAmbientOcclusionSettings;
 use crate::contract::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
-use crate::contract::report::applied::render_applied_environment::RenderAppliedEnvironment;
 use crate::contract::report::applied::render_applied_grass::RenderAppliedGrass;
 use crate::contract::report::applied::render_applied_height_fog::RenderAppliedHeightFog;
 use crate::contract::report::applied::render_applied_indirect_light::RenderAppliedIndirectLight;
+use crate::contract::report::applied::render_applied_lighting::RenderAppliedLighting;
 use crate::contract::report::applied::render_applied_reflections::RenderAppliedReflections;
 use crate::contract::report::applied::render_applied_shadows::RenderAppliedShadows;
 use crate::contract::view::output::render_scale::RenderScale;
@@ -48,7 +48,7 @@ pub struct RenderAppliedReport {
   /// Whether the level's water is drawn.
   pub is_water: bool,
   /// What the weather lights the scene with now, or none for an asset viewer's rig.
-  pub environment: Option<RenderAppliedEnvironment>,
+  pub lighting: Option<RenderAppliedLighting>,
   /// The lens flare whose sprite the sky draws, its `suns.ltx` section: the sun or the moon; none where the sky shows
   /// neither.
   pub sun: Option<String>,

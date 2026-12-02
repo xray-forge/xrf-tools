@@ -157,10 +157,10 @@ fn blended(is_strict_sorting: bool) -> XraySurfaceDescriptor {
   }
 }
 
-// A model's composited parts are drawn only from the sorted list each of its objects carries, so a strictly sorted part
-// left off it would stand in the scene and never be drawn.
+// A model's translucent parts are drawn only from the sorted list each of its objects carries, so a strictly sorted
+// part left off it would stand in the scene and never be drawn.
 #[test]
-fn lists_every_composited_part_of_a_model_to_be_drawn_sorted() {
+fn lists_every_translucent_part_of_a_model_to_be_drawn_sorted() {
   let Some(context) = create_test_context("to hold a scene") else {
     return;
   };

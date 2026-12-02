@@ -7,7 +7,7 @@ use crate::feature::image::exposure::exposure_uniform::ExposureUniform;
 use crate::lighting::srgb::SRGB_DISPLAY_POWER;
 use crate::lighting::unit::light_unit::PHYSICAL_LIGHT_UNIT;
 
-/// How the physical light's exposure meters and adapts, as `shaders/frame/exposure_histogram.wgsl` reads it: the log2
+/// How linear lighting's exposure meters and adapts, as `shaders/frame/exposure_histogram.wgsl` reads it: the log2
 /// luminance the histogram's bins span, the luminance a daylit exterior's average is brought to, how much of a scene's
 /// distance from a daylit exterior it keeps, how far it may move this frame each way, the share of the darkest and the
 /// brightest light the average leaves out, and the scale's bounds; then whether the scale is the engine's own, as at
@@ -88,7 +88,7 @@ impl ExposureHistogramUniform {
   pub(crate) const LEAST_SCALE_LOG: f32 = -18.0;
   pub(crate) const MOST_SCALE_LOG: f32 = 8.0;
 
-  /// The scale a daylit exterior is shown at, raised by `compensation` stops: the physical light's first, the one it
+  /// The scale a daylit exterior is shown at, raised by `compensation` stops: linear lighting's first, the one it
   /// holds while it does not adapt.
   pub(crate) fn get_daylight_scale(compensation: f32) -> f32 {
     (Self::MIDDLE_GREY.log2() + compensation + Self::DAYLIT_STOPS - Self::DAYLIT_LOG).exp2()

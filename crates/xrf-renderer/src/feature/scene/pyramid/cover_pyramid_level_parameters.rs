@@ -1,6 +1,6 @@
 use xrf_renderer_core::{GraphTexture, PassParameters};
 
-/// What reducing one of a rain cover pyramid's levels into the next reads and writes.
+/// What reducing one of a rain shadow map pyramid's levels into the next reads and writes.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct CoverPyramidLevelParameters {

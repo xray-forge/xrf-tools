@@ -174,7 +174,7 @@ fn ungraded(graded_light: vec3<f32>, contrast: f32, saturation: f32, stops: f32)
 // stops.
 const DISPLAY_UNGRADED: vec4<f32> = vec4<f32>(0.0, 1.0, 1.0, 0.0);
 
-// Scene-referred light graded before the physical light's transform: its luminance raised to `contrast` in stops about
+// Scene-referred light graded before linear lighting's transform: its luminance raised to `contrast` in stops about
 // middle grey, its colour mixed from that luminance by `saturation`, then lifted by `stops`; ones and nought stops
 // leave it as it is.
 fn graded(light: vec3<f32>, contrast: f32, saturation: f32, stops: f32) -> vec3<f32> {
@@ -238,7 +238,7 @@ fn scene_for_display(shown: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
   return ungraded(light, display.y, display.z, display.w);
 }
 
-// A picture of the game's (the sky, its clouds and sun, as the physical light writes them for `scene_from_shown`) as a
+// A picture of the game's (the sky, its clouds and sun, as linear lighting writes them for `scene_from_shown`) as a
 // `display` shows it as the engine's curve does: the game paints its pictures for the engine's display, so under AgX
 // and PBR Neutral, scene-referred transforms that would show a display-referred picture with their own contrast and
 // colour, the picture enters the scene as the light the transform shows as the engine's curve shows the picture's

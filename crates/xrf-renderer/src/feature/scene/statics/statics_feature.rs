@@ -464,7 +464,7 @@ impl StaticsFeature {
 
       passes
         .effects
-        .composited
+        .translucency
         .record_wallmarks(context, StaticLayoutBindings::new(view, &layouts, textures), &args);
     });
   }

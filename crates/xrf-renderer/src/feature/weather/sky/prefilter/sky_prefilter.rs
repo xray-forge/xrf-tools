@@ -18,8 +18,8 @@ impl SkyPrefilter {
   /// The most mips a size holds, which the pass names its dispatches by.
   pub(crate) const MOST_LEVELS: u32 = 9;
 
-  /// A cube `probe` texels a side with its mips, the first the surroundings as drawn, or the sky; the last at roughness
-  /// one.
+  /// A cube `probe` texels a side with its mips, the first the reflection probe as drawn, or the sky; the last at
+  /// roughness one.
   pub(crate) fn new(device: &wgpu::Device, probe: RenderReflectionProbe) -> Self {
     let size: u32 = probe.get_size();
     let levels_count: u32 = probe.get_levels();

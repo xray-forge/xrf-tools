@@ -21,7 +21,7 @@ var<private> STEPS: array<f32, 12> = array<f32, 12>(1.0, 1.0, 1.0, 1.0, 1.0, 1.5
 // thresholds made for display values, which the tonemap alone, still linear near black, leaves it far under.
 fn luma(color: vec3<f32>) -> f32 {
   let encoded: vec3<f32> = srgb_encoded(color / (1.0 + max(color.r, max(color.g, color.b))));
-  let shown: vec3<f32> = select(color, encoded, smoothing.linear > 0.5);
+  let shown: vec3<f32> = select(color, encoded, antialiasing.linear > 0.5);
 
   return dot(shown, vec3<f32>(0.299, 0.587, 0.114));
 }

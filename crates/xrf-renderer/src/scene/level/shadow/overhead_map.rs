@@ -383,7 +383,7 @@ impl OverheadMap {
           cuts.iter().map(|(cut, _, _, cull, _)| (*cut, *cull)).collect();
 
         move |context| {
-          // todo: let the movable objects cover the overhead maps (the rain's cover, the level's surface), which a
+          // todo: let the movable objects cover the overhead maps (the rain shadow map, the level's surface), which a
           // shadow's cull leaves out since a map is kept until what it holds changes.
           let kind: ShadowCull = if shape.is_water {
             ShadowCull::Water
@@ -455,7 +455,7 @@ impl OverheadMap {
             if shape.is_tree_drawn {
               ShadowCasters::All
             } else {
-              ShadowCasters::Fixed
+              ShadowCasters::Static
             },
           ),
         }

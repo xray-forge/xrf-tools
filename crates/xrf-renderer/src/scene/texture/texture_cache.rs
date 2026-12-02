@@ -111,7 +111,7 @@ impl TextureCache {
   pub(crate) const MISSING_SLOT: u32 = 0;
 
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, workers: &RenderWorkers) -> Self {
-    // The environment cubes a composited draw binds beside the array share the stage's budget.
+    // The environment cubes a translucent draw binds beside the array share the stage's budget.
     let capacity: u32 = device
       .limits()
       .max_binding_array_elements_per_shader_stage

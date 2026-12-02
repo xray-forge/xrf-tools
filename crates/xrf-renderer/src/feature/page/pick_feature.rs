@@ -54,7 +54,7 @@ impl PickFeature {
   }
 
   /// Adds a pick into its readback slot: the frame's visible clusters drawn again into its texel, through its narrowed
-  /// camera, after every cull of the frame, passing the composited surfaces by where it is through, then the helpers'
+  /// camera, after every cull of the frame, passing the translucent surfaces by where it is through, then the helpers'
   /// wires wide and icons whole over them; then the texel copied out into its readback.
   pub(crate) fn add_passes<'a>(
     &'a self,

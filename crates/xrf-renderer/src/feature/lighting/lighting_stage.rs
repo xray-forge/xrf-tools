@@ -14,8 +14,8 @@ use crate::feature::lighting::contact_shadows::contact_shadows_recorded::Contact
 use crate::feature::lighting::direct_light_recorded::DirectLightRecorded;
 use crate::feature::lighting::sun::direct_light_inputs::DirectLightInputs;
 use crate::feature::lighting::sun::sun_feature::SunFeature;
-use crate::feature::tracing::indirect_trace::indirect_trace_feature::IndirectTraceFeature;
-use crate::feature::tracing::indirect_trace::indirect_traced::IndirectTraced;
+use crate::feature::tracing::rtgi::rtgi_feature::RtgiFeature;
+use crate::feature::tracing::rtgi::rtgi_output::RtgiOutput;
 use crate::feature::tracing::sun_trace::sun_trace_feature::SunTraceFeature;
 use crate::feature::tracing::view_trace::traced_scene::TracedScene;
 use crate::feature::view::view_units::view_units;
@@ -34,7 +34,7 @@ pub(crate) struct LightingStage {
   contact_shadows: ContactShadowFeature,
   ambient_occlusion: AmbientOcclusionFeature,
   bitmask: BitmaskFeature,
-  indirect_trace: IndirectTraceFeature,
+  rtgi: RtgiFeature,
   combine: CombineFeature,
 }
 
@@ -52,9 +52,9 @@ impl LightingStage {
     self.bitmask.prepare(frame, half, resolve.reference_sample);
 
     let is_light_traced: bool =
-      frame.passes.tracing.indirect_trace.is_traced() && resolve.is_ray_reconstructed && self.is_indirect();
+      frame.passes.tracing.rtgi.is_traced() && resolve.is_ray_reconstructed && self.is_indirect();
 
-    self.indirect_trace.prepare(
+    self.rtgi.prepare(
       is_light_traced.then(|| self.bitmask.get_indirect_light().intensity),
       resolve.noise_frame,
     );
@@ -173,13 +173,13 @@ impl LightingStage {
       targets,
       BitmaskTracing {
         traced,
-        is_light_traced: self.indirect_trace.is_traced(traced.as_ref()),
+        is_light_traced: self.rtgi.is_traced(traced.as_ref()),
       },
     )
   }
 
   /// Adds the indirect light traced in the search's place where it is this frame, against the `sky` a missed ray reads.
-  pub(crate) fn add_indirect_trace<'a>(
+  pub(crate) fn add_rtgi<'a>(
     &'a self,
     GraphDeclaration {
       graph,
@@ -189,9 +189,9 @@ impl LightingStage {
     record: ViewRecord<'a>,
     sky: SkyParameters<'a>,
     traced: Option<TracedScene<'a>>,
-  ) -> Option<IndirectTraced> {
+  ) -> Option<RtgiOutput> {
     self
-      .indirect_trace
+      .rtgi
       .add_passes(GraphDeclaration::new(graph, bindings, runtime), record, sky, traced)
   }
 
@@ -219,6 +219,6 @@ view_units!(LightingStage {
   contact_shadows,
   ambient_occlusion,
   bitmask,
-  indirect_trace,
+  rtgi,
   combine,
 });

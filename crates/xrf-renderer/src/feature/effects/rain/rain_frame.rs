@@ -13,7 +13,7 @@ pub(crate) struct RainFrame<'a> {
   pub drops: RenderRainDropsMode,
   pub wind: RenderWind,
   pub gust: AmbientGust,
-  /// The rain's cover as its window and its shape.
+  /// The rain shadow map as its window and its shape.
   pub window: Vec4,
   pub cover_shape: Vec4,
   pub aim: Vec2,

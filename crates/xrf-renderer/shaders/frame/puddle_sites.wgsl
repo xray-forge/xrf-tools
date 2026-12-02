@@ -3,7 +3,7 @@
 // spot in the cell, and the largest disc about it that is one level surface with no water near. Each frame: which
 // sites hold a puddle and how big, by the rain. Heights are metres in renderer space.
 
-#import "common/rain_cover"
+#import "common/rain_shadow_map"
 #import "common/puddle_site"
 #import "generated/frame/puddle_sites"
 

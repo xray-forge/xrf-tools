@@ -7,7 +7,7 @@ use crate::feature::image::exposure::histogram::exposure_histogram_parameters::E
 use crate::pass::build::pipeline_source::PipelineSource;
 
 /// `phase_luminance`: measures the scene combine finished, then adapts the scale the next frame's tonemap reads; under
-/// the physical light, a histogram of the scene's light, then the scale brought towards middle grey.
+/// linear lighting, a histogram of the scene's light, then the scale brought towards middle grey.
 pub(crate) struct ExposurePass {
   layout: wgpu::BindGroupLayout,
   histogram_layout: wgpu::BindGroupLayout,

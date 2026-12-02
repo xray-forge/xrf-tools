@@ -39,7 +39,7 @@ const RENDER_REFLECTION_PROBE_NAMES: Readonly<Record<RenderReflectionProbe, stri
   [ERenderReflectionProbe.FINEST]: "1024",
 };
 
-/** The surroundings cube sizes, coarsest first. */
+/** The reflection probe sizes, coarsest first. */
 export const RENDER_REFLECTION_PROBE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderReflectionProbe>> =
   Object.values(ERenderReflectionProbe).map((value: RenderReflectionProbe) => ({
     label: RENDER_REFLECTION_PROBE_NAMES[value],
@@ -164,7 +164,7 @@ export const RENDER_REFLECTION_SETTINGS: TRenderSettings<TRenderReflectionSettin
     description:
       "How fine the cube is, in texels a side, that a ray meeting nothing on the screen reads; finer takes more memory.",
     isInert: isEngineReflection,
-    label: "Surroundings",
+    label: "Reflection probe",
     options: RENDER_REFLECTION_PROBE_OPTIONS,
   },
   reach: {

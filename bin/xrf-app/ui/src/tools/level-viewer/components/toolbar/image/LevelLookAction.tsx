@@ -3,12 +3,12 @@ import { AsyncState } from "@xrf/async";
 import { LevelConsoleDefaults } from "@xrf/ipc/types/xrf-level-source";
 import {
   ERenderBloomMode,
+  ERenderColorSpace,
   ERenderLightLevel,
-  ERenderLightModel,
   RenderBloomMode,
+  RenderColorSpace,
   RenderDisplayTransform,
   RenderLightLevel,
-  RenderLightModel,
 } from "@xrf/ipc/types/xrf-renderer";
 import { Optional } from "@xrf/types";
 import { EditorPopoverAction } from "@xrf/ui/editor/popover-action";
@@ -44,6 +44,10 @@ import {
   RENDER_BLOOM_MODE_OPTIONS,
   RENDER_ENHANCED_BLOOM_SETTINGS,
 } from "@/core/render/lib/features/tone/render-bloom-choices";
+import {
+  explainRenderColorSpace,
+  RENDER_LIGHT_SETTINGS,
+} from "@/core/render/lib/features/tone/render-color-space-choices";
 import { explainRenderDisplayTransform } from "@/core/render/lib/features/tone/render-display-transform-choices";
 import { RENDER_EXPOSURE_SETTINGS } from "@/core/render/lib/features/tone/render-exposure-choices";
 import { RENDER_GRADING_SETTINGS } from "@/core/render/lib/features/tone/render-grading-choices";
@@ -51,10 +55,6 @@ import {
   explainRenderLightLevel,
   RENDER_LIGHT_LEVEL_OPTIONS,
 } from "@/core/render/lib/features/tone/render-light-level-choices";
-import {
-  explainRenderLightModel,
-  RENDER_LIGHT_SETTINGS,
-} from "@/core/render/lib/features/tone/render-light-model-choices";
 import {
   TRenderEnhancedBloomSettings,
   TRenderExposureSettings,
@@ -126,15 +126,15 @@ export function LevelLookAction({
 
   // Which bloom the view draws, and the enhanced bloom's strengths.
   const bloom: TRenderEnhancedBloomSettings = drawn.enhancedBloom;
-  // How the physical light's frame is graded before its display transform.
+  // How linear lighting's frame is graded before its display transform.
   const grading: TRenderGradingSettings = drawn.grading;
   const isEnhancedBloom: boolean = bloom.mode === ERenderBloomMode.ENHANCED;
   // What the view lights in: its own choice, else the settings'.
-  const lightModel: RenderLightModel = drawn.lightModel;
-  const isPhysical: boolean = lightModel === ERenderLightModel.PHYSICAL;
+  const colorSpace: RenderColorSpace = drawn.colorSpace;
+  const isLinear: boolean = colorSpace === ERenderColorSpace.LINEAR;
   const displayTransform: RenderDisplayTransform = drawn.displayTransform;
   const lightLevel: RenderLightLevel = drawn.lightLevel;
-  const isPhysicalLevels: boolean = isPhysical && lightLevel === ERenderLightLevel.PHYSICAL;
+  const isPhysicalLevels: boolean = isLinear && lightLevel === ERenderLightLevel.PHYSICAL;
 
   const { choice, look, defaults } = lookService;
   const picked: string = choice.source === ELevelLookSource.CUSTOM ? EDITED : choice.source;
@@ -190,7 +190,7 @@ export function LevelLookAction({
       label={"Look"}
       description={`Exposure, light and image as ${options.find((it) => it.value === picked)?.label ?? "set"}`}
       icon={<ExposureIcon />}
-      isActive={picked !== ELevelLookSource.GAME || isEnhancedBloom || isPhysical}
+      isActive={picked !== ELevelLookSource.GAME || isEnhancedBloom || isLinear}
     >
       <EditorPopoverContent label={"Look"} isWide>
         <EditorPopoverSelectRow
@@ -208,10 +208,10 @@ export function LevelLookAction({
           ))}
         </EditorPopoverSelectRow>
 
-        <EditorPopoverGroupSection label={"Light"} note={explainRenderLightModel(lightModel)}>
+        <EditorPopoverGroupSection label={"Light"} note={explainRenderColorSpace(colorSpace)}>
           <RenderSettingEntry
             settings={RENDER_LIGHT_SETTINGS}
-            name={"lightModel"}
+            name={"colorSpace"}
             group={drawn}
             features={drawn}
             onSet={onSetLight}
@@ -226,7 +226,7 @@ export function LevelLookAction({
             onSet={onSetLight}
           />
 
-          {isPhysical ? <EditorPopoverNote>{explainRenderLightLevel(lightLevel)}</EditorPopoverNote> : null}
+          {isLinear ? <EditorPopoverNote>{explainRenderLightLevel(lightLevel)}</EditorPopoverNote> : null}
 
           <RenderSettingEntry
             settings={RENDER_LIGHT_SETTINGS}
@@ -239,7 +239,7 @@ export function LevelLookAction({
           <LevelLookSliders
             fields={LEVEL_LOOK_LIGHT_SCALE_FIELDS}
             look={look}
-            isPhysical={isPhysical}
+            isLinear={isLinear}
             isPhysicalLevels={isPhysicalLevels}
             onEdit={onEdit}
           />
@@ -257,7 +257,7 @@ export function LevelLookAction({
           <LevelLookSliders
             fields={LEVEL_LOOK_TONEMAP_FIELDS}
             look={look}
-            isPhysical={isPhysical}
+            isLinear={isLinear}
             isPhysicalLevels={isPhysicalLevels}
             onEdit={onEdit}
           />
@@ -265,7 +265,7 @@ export function LevelLookAction({
 
         <EditorPopoverGroupSection
           label={"Display"}
-          note={isPhysical ? explainRenderDisplayTransform(displayTransform) : "Under the physical light only."}
+          note={isLinear ? explainRenderDisplayTransform(displayTransform) : "Under linear lighting only."}
         >
           <RenderSettingEntry
             settings={RENDER_LIGHT_SETTINGS}
@@ -308,7 +308,7 @@ export function LevelLookAction({
           <LevelLookSliders
             fields={LEVEL_LOOK_BLOOM_FIELDS}
             look={look}
-            isPhysical={isPhysical}
+            isLinear={isLinear}
             isPhysicalLevels={isPhysicalLevels}
             isDisabled={isEnhancedBloom}
             onEdit={onEdit}
@@ -327,7 +327,7 @@ export function LevelLookAction({
           <LevelLookSliders
             fields={LEVEL_LOOK_IMAGE_FIELDS}
             look={look}
-            isPhysical={isPhysical}
+            isLinear={isLinear}
             isPhysicalLevels={isPhysicalLevels}
             onEdit={onEdit}
           />

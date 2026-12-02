@@ -9,7 +9,7 @@ use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 #[derive(Clone, Copy)]
 pub(crate) struct SceneOutput {
   pub targets: ViewTargetHandles,
-  /// The finished frame at the drawn size: the scene, or the target the smoothing or the temporal resolve wrote.
+  /// The finished frame at the drawn size: the scene, or the target the antialiasing or the temporal resolve wrote.
   pub scene: GraphTexture,
   /// The image the window shows: the upscaled or sharpened one, or the finished frame.
   pub shown: GraphTexture,

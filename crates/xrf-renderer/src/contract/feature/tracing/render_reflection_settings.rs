@@ -33,7 +33,7 @@ pub struct RenderReflectionSettings {
   /// Cells of the depth pyramid a surface's ray crosses at most, half of them for a rough one.
   #[setting(min = 16, max = 128, recommended = [32, 128], wasted_above = 96)]
   pub steps: u32,
-  /// How fine the surroundings cube a ray meeting nothing on the screen reads is.
+  /// How fine the reflection probe a ray meeting nothing on the screen reads is.
   pub probe: RenderReflectionProbe,
   /// How far the sky's highlights are scaled at its white as light for the traced reflections, one as the engine's sky
   /// picture shows them.

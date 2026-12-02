@@ -6,10 +6,10 @@ pub(crate) use xrf_math::{SRGB_DISPLAY_POWER, srgb_decoded, srgb_encoded};
 use crate::lighting::luminance::luminance;
 
 /// A colour authored as a display value (a picture's, a lamp's) as the frame lights with it, as
-/// `common/scene_light.wgsl`'s `authored_colour`: decoded where the light is physical, as it stands where it is the
+/// `common/scene_light.wgsl`'s `authored_colour`: decoded where the lighting is linear, as it stands where it is the
 /// engine's.
-pub(crate) fn authored_colour(colour: Vec3, is_physical: bool) -> Vec3 {
-  if is_physical {
+pub(crate) fn authored_colour(colour: Vec3, is_linear: bool) -> Vec3 {
+  if is_linear {
     Vec3::new(srgb_decoded(colour.x), srgb_decoded(colour.y), srgb_decoded(colour.z))
   } else {
     colour
@@ -17,14 +17,14 @@ pub(crate) fn authored_colour(colour: Vec3, is_physical: bool) -> Vec3 {
 }
 
 /// One of the weather's lights authored as a display value (its sun, ambient, hemisphere colour) as the frame lights
-/// with it, as `common/srgb.wgsl`'s `srgb_light`: where the light is physical its hue decoded and its luminance kept,
+/// with it, as `common/srgb.wgsl`'s `srgb_light`: where the lighting is linear its hue decoded and its luminance kept,
 /// since the game balanced the weather's lights against each other by their display values; as it stands where it is
 /// the engine's.
-pub(crate) fn authored_light(colour: Vec3, is_physical: bool) -> Vec3 {
+pub(crate) fn authored_light(colour: Vec3, is_linear: bool) -> Vec3 {
   let peak: f32 = colour.max_element();
 
-  if !is_physical || peak <= 0.0 {
-    return if is_physical { Vec3::ZERO } else { colour };
+  if !is_linear || peak <= 0.0 {
+    return if is_linear { Vec3::ZERO } else { colour };
   }
 
   let hue: Vec3 = authored_colour(colour.max(Vec3::ZERO) / peak, true);

@@ -18,7 +18,7 @@ fn cs_meter() {
   let centre: vec2<i32> = size / 2;
   let scale: f32 = frame_exposure(lighting, exposure);
   // The lights' target holds light at the pre-exposure, which the readings take off: cd/m² a white surface would
-  // show, under the physical light.
+  // show, under linear lighting.
   let pre: f32 = pre_exposure(lighting);
   var light: vec3<f32> = vec3<f32>(0.0);
   var drawn: f32 = 0.0;

@@ -139,7 +139,7 @@ impl LevelLightShadows {
                 buffer: args,
                 offset: due.slot as u64 * self.args_stride,
               },
-              ShadowCasters::Fixed,
+              ShadowCasters::Static,
             );
           }
         });

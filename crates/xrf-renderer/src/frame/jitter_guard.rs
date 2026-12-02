@@ -42,7 +42,7 @@ impl JitterGuard {
   pub(crate) const READS_DEPTH_WITH_WATER: &'static str = "jitter reads depth with water";
   pub(crate) const READS_HIGH: &'static str = "jitter reads high";
   pub(crate) const READS_INDIRECT_LIGHT: &'static str = "jitter reads indirect light";
-  pub(crate) const READS_INDIRECT_TRACED: &'static str = "jitter reads indirect traced";
+  pub(crate) const READS_RTGI_OUTPUT: &'static str = "jitter reads RTGI output";
   pub(crate) const READS_LIGHT: &'static str = "jitter reads light";
   pub(crate) const READS_MATERIAL: &'static str = "jitter reads material";
   pub(crate) const READS_MOTION: &'static str = "jitter reads motion";
@@ -61,7 +61,7 @@ impl JitterGuard {
     Self::READS_BLOOM,
     Self::READS_DEPTH,
     Self::READS_INDIRECT_LIGHT,
-    Self::READS_INDIRECT_TRACED,
+    Self::READS_RTGI_OUTPUT,
     Self::READS_LIGHT,
     Self::READS_MATERIAL,
     Self::READS_MOTION,

@@ -1,7 +1,7 @@
 use xrf_renderer_core::{GraphDeclaration, GraphTexture};
 
-use crate::feature::effects::composited::composited_draw::CompositedDraw;
-use crate::feature::effects::rain::cover::rain_covers::RainCovers;
+use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
+use crate::feature::effects::translucency::translucent_draw::TranslucentDraw;
 use crate::feature::image::image_chain::ImageChain;
 use crate::feature::image::resolve::resolve_feature::ResolveFeature;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
@@ -16,11 +16,11 @@ use crate::scene::level::view::scene_output::SceneOutput;
 use crate::scene::level::view::scene_view::SceneView;
 
 impl SceneView {
-  /// The post group: the composited surfaces and the particles, the reflections' source for the next frame, the light
+  /// The post group: the translucent surfaces and the particles, the reflections' source for the next frame, the light
   /// volumes and the sun shafts, the rain and the thunder, the frame after its transparent layers for ray
-  /// reconstruction, the flares, the fog, the engine's bloom, the distortion, the smoothing, the resolve, the enhanced
-  /// bloom from the resolved image and the selection, the streaks over it and the exposure; the finished frame, the
-  /// image shown and the enhanced bloom written into `output`.
+  /// reconstruction, the flares, the fog, the engine's bloom, the distortion, the antialiasing, the resolve, the
+  /// enhanced bloom from the resolved image and the selection, the streaks over it and the exposure; the finished
+  /// frame, the image shown and the enhanced bloom written into `output`.
   pub(super) fn record_post<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -52,17 +52,17 @@ impl SceneView {
       ..
     } = lit_frame;
     let is_drawn: bool = !self.shared.is_wireframe;
-    let composited_draw: Option<(CompositedDraw<'_>, SkyParameters<'_>)> = sky
+    let translucent_draw: Option<(TranslucentDraw<'_>, SkyParameters<'_>)> = sky
       .filter(|_| is_drawn && self.features.sky.get_views().is_some())
       .map(|sky| {
         (
-          CompositedDraw::new(record, self.features.statics.list_draw_args(&statics)),
+          TranslucentDraw::new(record, self.features.statics.list_draw_args(&statics)),
           sky,
         )
       });
 
-    if let Some((draw, sky)) = &composited_draw {
-      self.features.composited.add_passes(&mut *graph, passes, draw, *sky);
+    if let Some((draw, sky)) = &translucent_draw {
+      self.features.translucency.add_passes(&mut *graph, passes, draw, *sky);
     }
 
     if is_drawn && self.features.particles.is_drawing() {
@@ -73,8 +73,8 @@ impl SceneView {
       );
     }
 
-    if let Some((draw, sky)) = &composited_draw {
-      self.features.composited.add_after_particles(
+    if let Some((draw, sky)) = &translucent_draw {
+      self.features.translucency.add_after_particles(
         GraphDeclaration::new(graph, bindings, runtime),
         passes,
         draw,
@@ -105,7 +105,7 @@ impl SceneView {
     self.features.rain.add_passes(
       GraphDeclaration::new(graph, bindings, runtime),
       record,
-      RainCovers::of(&shadowed),
+      RainShadowMaps::of(&shadowed),
     );
     self
       .stages
@@ -137,7 +137,7 @@ impl SceneView {
       self
         .stages
         .image
-        .add_smoothing(GraphDeclaration::new(graph, bindings, runtime), passes, handles);
+        .add_antialiasing(GraphDeclaration::new(graph, bindings, runtime), passes, handles);
     // The water's pixels carried by its surface rather than by what lies under it.
     let surfaced: ViewTargetHandles = ViewTargetHandles {
       depth: depth_with_water.unwrap_or(handles.depth),
@@ -167,17 +167,20 @@ impl SceneView {
         .bloom
         .add_enhanced_passes(GraphDeclaration::new(graph, bindings, runtime), record, chain.shown);
 
-    // A selected composited surface, glass, marked where the present outlines the selection, once the enhanced
+    // A selected translucent surface, glass, marked where the present outlines the selection, once the enhanced
     // bloom has read the marks.
-    if let (Some((draw, _)), Some(_)) = (&composited_draw, self.features.overlays.get_selection_color()) {
-      self.features.composited.add_selection_passes(&mut *graph, passes, draw);
+    if let (Some((draw, _)), Some(_)) = (&translucent_draw, self.features.overlays.get_selection_color()) {
+      self
+        .features
+        .translucency
+        .add_selection_passes(&mut *graph, passes, draw);
     }
 
     // The enhanced streaks over what the resolve shows, so no history carries them.
     chain = chain.lay(self.features.rain.add_over_resolved(
       GraphDeclaration::new(graph, bindings, runtime),
       record,
-      RainCovers::of(&shadowed),
+      RainShadowMaps::of(&shadowed),
       chain,
     ));
 

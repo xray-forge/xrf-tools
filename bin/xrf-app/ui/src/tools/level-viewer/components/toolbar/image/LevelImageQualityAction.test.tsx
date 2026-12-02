@@ -175,7 +175,7 @@ describe("LevelImageQualityAction", () => {
 
     expect(rendered.getByRole("checkbox", { name: "Ray reconstruction" })).toBeDisabled();
     expect(rendered.getByRole("checkbox", { name: "Ray reconstruction" })).toHaveAccessibleDescription(
-      "Needs the Enhanced tonemap or the physical light: ray reconstruction works on linear light."
+      "Needs the Enhanced tonemap or linear lighting: ray reconstruction works on linear light."
     );
   });
 

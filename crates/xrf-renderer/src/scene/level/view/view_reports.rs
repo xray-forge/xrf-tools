@@ -23,7 +23,7 @@ pub(crate) struct ViewReports {
   pub render_size: Option<(u32, u32)>,
   /// The size its frame is resolved at, none before its targets are made.
   pub output_size: Option<(u32, u32)>,
-  /// The temporal resolve, else the smoothing; none where neither runs.
+  /// The temporal resolve, else the antialiasing; none where neither runs.
   pub antialiasing: RenderAntialiasing,
   /// Whether DLSS reconstructs rays as it resolves the frame.
   pub is_ray_reconstructed: bool,

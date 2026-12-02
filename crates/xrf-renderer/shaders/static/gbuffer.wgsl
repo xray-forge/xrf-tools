@@ -1191,15 +1191,15 @@ fn fs_pick_cut_out(in: GBufferVarying) -> @location(0) vec4<u32> {
   return pick_texel(in);
 }
 
-// The share of a blended composited texel past which a click meets it: any that shows at all, glass however clear (a
+// The share of a blended translucent texel past which a click meets it: any that shows at all, glass however clear (a
 // gauge's is a fiftieth), and not the empty texels about a blended fence's wires.
 const PICK_SHOWN: f32 = 0.5 / 255.0;
 
-// A composited surface in a pick, the nearest thing a click meets as glass is: one blended over what is behind it,
+// A translucent surface in a pick, the nearest thing a click meets as glass is: one blended over what is behind it,
 // where its texel shows and its own reference passes. Light added or multiplied in, a glow or a halo, stands for
 // nothing a click could meet, and is passed by.
 @fragment
-fn fs_pick_composited(in: GBufferVarying) -> @location(0) vec4<u32> {
+fn fs_pick_translucent(in: GBufferVarying) -> @location(0) vec4<u32> {
   let at: Footprint = take_footprint(in);
   let surface: Surface = surfaces[in.surface];
   let base: vec4<f32> = base_texel(in, at);

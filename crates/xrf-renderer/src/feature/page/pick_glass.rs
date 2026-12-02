@@ -1,4 +1,4 @@
-/// What a pick does with glass and the other composited surfaces.
+/// What a pick does with glass and the other translucent surfaces.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum PickGlass {
   /// Glass is the nearest surface a click meets.

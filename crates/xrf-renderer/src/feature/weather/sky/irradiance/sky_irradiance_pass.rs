@@ -4,7 +4,7 @@ use xrf_renderer_core::{ComputeContext, ComputePipelineDescription, PassParamete
 use crate::feature::weather::sky::irradiance::sky_irradiance_parameters::SkyIrradianceParameters;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Projects the sky's irradiance into spherical harmonics for the physical light, one workgroup a frame.
+/// Projects the sky's irradiance into spherical harmonics for linear lighting, one workgroup a frame.
 pub(crate) struct SkyIrradiancePass {
   layout: wgpu::BindGroupLayout,
   pipeline: PipelineSet<wgpu::ComputePipeline>,

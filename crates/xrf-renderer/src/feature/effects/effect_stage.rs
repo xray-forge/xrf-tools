@@ -26,7 +26,7 @@ use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 
 /// The units laid over a view's lit frame before it is resolved, each alone in that part of it: the light volumes and
 /// the sun shafts, the thunder's strike, the lens flares, the scattering fog, and the spot meter reading the frame
-/// they leave. The composited surfaces, the particles, the rain and the engine's bloom record between them.
+/// they leave. The translucent surfaces, the particles, the rain and the engine's bloom record between them.
 pub(crate) struct EffectStage {
   volumetric: VolumetricFeature,
   sun_shafts: SunShaftsFeature,

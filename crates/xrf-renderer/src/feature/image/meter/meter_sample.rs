@@ -17,7 +17,7 @@ pub(crate) struct MeterSample {
   pub diffuse: f32,
   pub specular: f32,
   pub distance: f32,
-  /// One where the light is physical, its luminance in cd/m².
+  /// One where the lighting is linear, its luminance in cd/m².
   pub photometric: f32,
 }
 
