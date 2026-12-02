@@ -1,7 +1,6 @@
 use log::Level;
 
-/// What an entry of the console is: a log record, with its level and the target that logged it; a line entered, echoed;
-/// a line's answer; or a line's failure.
+/// Console entry kind: a log record with level and target, an echoed entered line, an answer, or a failure.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum DeveloperEntryKind {
   Log { level: Level, target: String },

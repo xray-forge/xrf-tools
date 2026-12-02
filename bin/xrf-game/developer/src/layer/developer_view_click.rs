@@ -1,6 +1,5 @@
-/// A left click on the game's view while the drawer is open or tools mode is on, where no bar, drawer, panel, readout or
-/// menu of the layer stood, in points from the window's top left corner: the units the renderer picks by (its CSS
-/// pixels).
+/// Left click on the game view, outside every layer element, while the drawer or tools mode is on; in points from the
+/// window's top left, the units the renderer picks by (its CSS pixels).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DeveloperViewClick {
   pub x: f32,

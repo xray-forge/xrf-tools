@@ -1,8 +1,8 @@
-/// Where a read after a mark starts in a log, and what to say of it where the mark did not name this file's place.
+/// Start of a read after a mark, with a note when the mark's offset could not be used.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct GameLogStart {
-  /// The place the read starts at.
+  /// Start offset.
   pub(crate) offset: u64,
-  /// Why it starts at the top instead of the mark's place, none where it starts there.
+  /// Reason the read starts at the top instead of the mark, if so.
   pub(crate) note: Option<String>,
 }

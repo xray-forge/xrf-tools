@@ -6,20 +6,19 @@ use xrf_logging::{LogPanic, LogRecord};
 use crate::bridge::log::game_error_group::GameErrorGroup;
 use crate::bridge::log::game_error_key::GameErrorKey;
 
-/// The warnings and errors of a log, as `game_errors` answers them: each panic whole, then the rest grouped by level,
-/// target and identical message with a count, errors first, each level's groups in the order they first came. It holds
-/// a bounded number of groups and panics whatever the log holds, counting the rest.
+/// Log warnings and errors as `game_errors` returns them: each panic whole, then the rest grouped by level, target and
+/// message with counts, errors first, groups in first-seen order. Groups and panics are bounded, with the rest counted.
 #[derive(Default)]
 pub(crate) struct GameErrors {
-  /// The groups, in the order they first came.
+  /// Groups in first-seen order.
   groups: Vec<GameErrorGroup>,
-  /// Where each group lies in `groups`.
+  /// Index of each group in `groups`.
   index: HashMap<GameErrorKey, usize>,
-  /// The panics kept whole.
+  /// Panics kept whole.
   panics: Vec<LogRecord>,
-  /// Panics past [`Self::MOST_PANICS`], counted.
+  /// Count of panics past [`Self::MOST_PANICS`].
   panics_left: usize,
-  /// Records of groups past [`Self::MOST_TRACKED`], counted.
+  /// Count of records in groups past [`Self::MOST_TRACKED`].
   untracked: usize,
   /// Error records seen.
   errors: usize,
@@ -28,17 +27,17 @@ pub(crate) struct GameErrors {
 }
 
 impl GameErrors {
-  /// How many groups are counted: past them, a log is flooded by messages that differ in a number, which a count
-  /// serves as well as a list.
+  /// Maximum tracked groups; beyond them a log is flooded by messages differing in a number, where a count serves as
+  /// well.
   pub(crate) const MOST_TRACKED: usize = 4_096;
 
-  /// How many groups an answer shows: errors first, the rest counted.
+  /// Maximum groups shown per answer, errors first; the rest are counted.
   pub(crate) const MOST_SHOWN: usize = 40;
 
-  /// How many panics are kept whole: the first says what went wrong, a second one rarely more.
+  /// Maximum panics kept whole; the first usually explains the failure.
   pub(crate) const MOST_PANICS: usize = 3;
 
-  /// Counts `record` where it is a warning or an error, keeping a panic whole.
+  /// Counts `record` if it is a warning or error, keeping panics whole.
   pub(crate) fn keep(&mut self, record: LogRecord) {
     match record.get_level() {
       Level::Error => self.errors += 1,
@@ -71,8 +70,8 @@ impl GameErrors {
     }
   }
 
-  /// The answer: the counts, each panic whole, then at most [`Self::MOST_SHOWN`] groups, errors first, and what was
-  /// left out.
+  /// Formats the answer: counts, each panic whole, then up to [`Self::MOST_SHOWN`] groups, errors first, and what was
+  /// omitted.
   pub(crate) fn describe(&self) -> String {
     if self.errors + self.warnings == 0 {
       return String::from("No error or warning");

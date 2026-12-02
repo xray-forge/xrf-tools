@@ -6,19 +6,19 @@ use xrf_error::XrfResult;
 use crate::bridge::game_bridge::GameBridge;
 use crate::server::mcp_tools::McpTools;
 
-/// An MCP server over standard streams, newline-delimited JSON-RPC 2.0 as the engine's own speaks it
-/// (`xrf-engine/cli/mcp/McpStdioServer.ts`): `initialize`, `ping`, `tools/list` and `tools/call`, notifications
-/// ignored. Calls run one at a time, a start waiting for its level.
+/// MCP server over standard streams speaking newline-delimited JSON-RPC 2.0 like the engine's
+/// (`xrf-engine/cli/mcp/McpStdioServer.ts`): `initialize`, `ping`, `tools/list` and `tools/call`, ignoring
+/// notifications. Calls run one at a time; a start waits for its level.
 pub struct McpServer {
   bridge: GameBridge,
 }
 
 impl McpServer {
-  /// Protocol versions it speaks, the latest first; a client asking for another gets the latest.
+  /// Supported protocol versions, latest first; other requests get the latest.
   pub const PROTOCOL_VERSIONS: [&'static str; 5] =
     ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
 
-  /// The name it registers as and introduces itself by.
+  /// Registration and introduction name.
   pub const NAME: &'static str = "xrf-game";
 
   const PARSE_ERROR: i64 = -32_700;
@@ -26,7 +26,7 @@ impl McpServer {
   const METHOD_NOT_FOUND: i64 = -32_601;
   const INVALID_PARAMS: i64 = -32_602;
 
-  /// How an agent uses the tools, shown beside them.
+  /// Agent instructions shown with the tools.
   const INSTRUCTIONS: &'static str = "Tools for the native XRF game (xrf-tools' xrf-game), a separate program from the \
     C++ game the xrf-engine-game server drives. Build it with `cargo make build-game` in xrf-tools, then call \
     game_start with a tree's root and a level; its answer says where a newer build of this bridge stands, which runs \
@@ -59,18 +59,17 @@ impl McpServer {
     game is gone or did not answer. Every tool refuses an argument it does not list and a value past its bound. \
     Ending this session detaches from a game attached to, which plays on, and quits one game_start started.";
 
-  /// A server whose tools drive the game through `bridge`.
+  /// Creates a server whose tools drive the game through `bridge`.
   pub fn new(bridge: GameBridge) -> Self {
     Self { bridge }
   }
 
-  /// Answers each line of `input` on `output` until the input ends, then lets the game driven go as `game_detach`
-  /// does: one attached to plays on, so reconnecting the server or ending the session never quits a game the user
-  /// started by hand, and one the bridge started is quit.
+  /// Answers each `input` line on `output` until input ends, then releases the driven game as `game_detach` does:
+  /// attached games keep running, so reconnecting never quits a hand-started game, and bridge-started games quit.
   ///
   /// # Errors
   ///
-  /// Returns why the client's streams failed.
+  /// Returns an error when the client's streams fail.
   pub fn serve(&mut self, input: impl BufRead, mut output: impl Write) -> XrfResult<()> {
     for line in input.lines() {
       let line: String = line?;
@@ -92,7 +91,7 @@ impl McpServer {
     Ok(())
   }
 
-  /// The response to one message, none for a notification.
+  /// Returns the response to one message; `None` for notifications.
   pub fn handle_line(&mut self, line: &str) -> Option<Value> {
     let Ok(message) = serde_json::from_str::<Value>(line) else {
       return Some(Self::fail(&Value::Null, Self::PARSE_ERROR, "Parse error."));

@@ -3,13 +3,12 @@ use log::Level;
 use crate::console::developer_entry::DeveloperEntry;
 use crate::console::developer_entry_kind::DeveloperEntryKind;
 
-/// Which of the console's entries show: log records at `level` or above, every kind or the lines entered and their
-/// answers alone, and those whose text or target holds `text`, case aside. By default records from info up and every
-/// kind show, whatever their text.
+/// Console entry filter: records at `level` or above, all kinds or only entered lines and answers, and entries whose
+/// text or target contains `text`, ignoring case. Defaults to info and up, all kinds, any text.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DeveloperFilter {
   pub level: Level,
-  /// Whether only lines entered, their answers and their failures show, the log's records hidden.
+  /// Whether only entered lines, answers and failures show, hiding log records.
   pub is_answers_only: bool,
   pub text: String,
 }
@@ -25,11 +24,10 @@ impl Default for DeveloperFilter {
 }
 
 impl DeveloperFilter {
-  /// The levels the minimum steps through, highest first, then round again: debug shows only where the game itself
-  /// logs at debug.
+  /// Minimum levels cycled through, highest first; debug shows only when the game logs at debug.
   const LEVELS: [Level; 4] = [Level::Error, Level::Warn, Level::Info, Level::Debug];
 
-  /// Whether `entry` shows; `text` is the filter's text in lower case, made once for every entry weighed.
+  /// Returns whether `entry` shows; `text` is the lowercased filter text, computed once per pass.
   pub(crate) fn shows(&self, entry: &DeveloperEntry, text: &str) -> bool {
     let target: &str = match &entry.kind {
       DeveloperEntryKind::Log { level, target } => {
@@ -45,18 +43,18 @@ impl DeveloperFilter {
     text.is_empty() || entry.text.to_lowercase().contains(text) || target.to_lowercase().contains(text)
   }
 
-  /// The lowest level of record worth keeping for the filter: info always, whatever the minimum shown, so raising
-  /// the minimum hides records and lowering it again shows them; debug only while the filter shows it.
+  /// Returns the lowest record level to keep: always info, so raising the minimum hides records and lowering it shows
+  /// them again; debug only while shown.
   pub fn get_kept_level(&self) -> Level {
     self.level.max(Level::Info)
   }
 
-  /// The filter's text in lower case, as `shows` takes it.
+  /// Returns the lowercased filter text for `shows`.
   pub(crate) fn get_lower_text(&self) -> String {
     self.text.to_lowercase()
   }
 
-  /// Lowers the minimum level one step, from debug back to errors alone.
+  /// Lowers the minimum level one step, wrapping from debug to error.
   pub(crate) fn step_level(&mut self) {
     let index: usize = Self::LEVELS
       .iter()

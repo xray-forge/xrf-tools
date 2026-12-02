@@ -7,28 +7,28 @@ use xrf_error::XrfResult;
 use crate::bridge::game_channel::GameChannel;
 use crate::wire::game_attach::GameAttach;
 
-/// A game started by hand that the bridge attached to, the line protocol over the loopback connection its `--listen`
-/// opened. Leaving shuts the connection down, which the game reads as the bridge gone, and quits nothing: the next
-/// bridge attaches.
+/// Hand-started game the bridge attached to, using the line protocol over the loopback connection its `--listen`
+/// opened. Leaving shuts the connection, which the game reads as the bridge leaving; it quits nothing, so the next
+/// bridge can attach.
 pub(crate) struct GameAttached {
-  /// How the game was found: its port, token, process and level.
+  /// Attach details: port, token, process and level.
   pub(crate) attach: GameAttach,
-  /// The line protocol over the connection.
+  /// Line protocol over the connection.
   pub(crate) channel: GameChannel,
-  /// The connection itself, shut down on leaving: the channel's reader holds a copy of it, which dropping the writer's
-  /// alone would leave open.
+  /// Connection, shut down on leaving; the channel's reader holds a clone, so dropping the writer alone would leave it
+  /// open.
   stream: TcpStream,
 }
 
 impl GameAttached {
-  /// How long connecting to the game waits.
+  /// Connection timeout.
   const CONNECT_WAIT: Duration = Duration::from_secs(5);
 
   /// Connects to the game `attach` describes and sends its token.
   ///
   /// # Errors
   ///
-  /// Returns why it cannot connect: the game is gone, or its port refuses.
+  /// Returns an error when the game is gone or its port refuses.
   pub(crate) fn connect(attach: GameAttach) -> XrfResult<Self> {
     let mut stream: TcpStream =
       TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, attach.port).into(), Self::CONNECT_WAIT)?;
@@ -48,7 +48,7 @@ impl GameAttached {
     })
   }
 
-  /// Shuts the connection down, so the game takes the next bridge.
+  /// Shuts the connection down, so the game accepts the next bridge.
   pub(crate) fn leave(&mut self) {
     self.channel.close_input();
 

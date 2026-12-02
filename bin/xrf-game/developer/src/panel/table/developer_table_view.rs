@@ -1,22 +1,21 @@
 use crate::panel::table::developer_table::DeveloperTable;
 
-/// How a panel draws a `DeveloperTable`: a line a row in monospace, the header weak, or a weak line saying nothing came
-/// where it has no rows; its rows clickable where the panel asks for them so, each backed while hovered.
+/// Draws a `DeveloperTable` as monospace lines with a weak header, or a weak placeholder when empty; rows can be
+/// clickable with hover highlight.
 pub(crate) struct DeveloperTableView;
 
 impl DeveloperTableView {
-  /// Draws `table` into `ui`, `empty` said in its place where it has no rows.
+  /// Draws `table` into `ui`, showing `empty` when it has no rows.
   pub(crate) fn show(ui: &mut egui::Ui, table: &DeveloperTable, empty: &str) {
     Self::show_rows(ui, table, empty, egui::Sense::hover());
   }
 
-  /// Draws `table` into `ui` as `show` does, each row clickable, answering which row was clicked, counted from the
-  /// first under the header.
+  /// Draws `table` with clickable rows, returning the clicked row index below the header.
   pub(crate) fn show_clickable(ui: &mut egui::Ui, table: &DeveloperTable, empty: &str) -> Option<usize> {
     Self::show_rows(ui, table, empty, egui::Sense::click())
   }
 
-  /// Draws `table`'s header and rows, each row sensing `sense`, answering the row clicked.
+  /// Draws `table`'s header and rows with `sense`, returning the clicked row.
   fn show_rows(ui: &mut egui::Ui, table: &DeveloperTable, empty: &str, sense: egui::Sense) -> Option<usize> {
     let weak: egui::Color32 = ui.visuals().weak_text_color();
 

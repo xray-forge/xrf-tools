@@ -1,4 +1,4 @@
-/// The value one of a panel's drag values holds while it is dragged or typed into, by the key naming it.
+/// Value a panel drag value holds while dragged or typed, keyed by it.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct DeveloperDragged {
   pub key: String,

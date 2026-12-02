@@ -8,12 +8,12 @@ use crate::bridge::game_launch_mode::GameLaunchMode;
 use crate::bridge::game_launch_window_input::GameLaunchWindowInput;
 use crate::bridge::log::game_logs::GameLogs;
 
-/// `arguments` read as a start, which must read.
+/// Parses `arguments` as a start, which must succeed.
 fn launch(arguments: Value) -> GameLaunch {
   GameLaunch::of(&arguments).expect("the arguments read")
 }
 
-/// Why `arguments` are refused, read or checked, before any game starts.
+/// Returns why `arguments` are refused when parsed or checked, before any start.
 fn refuse(arguments: Value) -> String {
   match GameLaunch::of(&arguments) {
     Ok(launch) => launch.check().unwrap_or_else(|| panic!("{arguments} is taken")),

@@ -5,11 +5,11 @@ use crate::console::developer_entry_kind::DeveloperEntryKind;
 use crate::console::developer_log::DeveloperLog;
 use crate::console::developer_log_view::DeveloperLogView;
 
-/// Control as the layer makes it from the left Control key.
+/// Control as the layer derives it from the left Control key.
 const CONTROL: egui::Modifiers = egui::Modifiers::CTRL.plus(egui::Modifiers::COMMAND);
 
-/// Runs one frame of `view` over `log` taking its keys, with `keys` pressed under `modifiers`; the frame's texture
-/// changes, which no renderer takes here, are let go.
+/// Runs one frame of `view` over `log` handling its keys, with `keys` pressed under `modifiers`; texture changes are
+/// dropped.
 fn run(
   context: &egui::Context,
   view: &mut DeveloperLogView,
@@ -35,7 +35,7 @@ fn run(
   output.textures_delta.clear();
 }
 
-/// Runs one frame with `keys` pressed while Control is held.
+/// Runs one frame with `keys` pressed under Control.
 fn press(context: &egui::Context, view: &mut DeveloperLogView, log: &mut DeveloperLog, keys: &[egui::Key]) {
   run(context, view, log, keys, CONTROL);
 }

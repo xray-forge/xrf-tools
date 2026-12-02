@@ -14,7 +14,7 @@ use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
 
-/// Counts the wakes it is asked for.
+/// Waker counting its wakes.
 #[derive(Default)]
 struct CountingWake(AtomicU32);
 
@@ -84,7 +84,7 @@ fn stops_reading_and_wakes_nobody_once_the_game_takes_no_more_requests() {
   assert_eq!(wakes.0.load(Ordering::Acquire), 0);
 }
 
-/// A connected pair of loopback streams: the client's and the server's ends.
+/// Returns a connected loopback stream pair: client and server ends.
 fn connect_pair() -> (TcpStream, TcpStream) {
   let listener: TcpListener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("listening");
   let client: TcpStream = TcpStream::connect(listener.local_addr().expect("an address")).expect("connected");

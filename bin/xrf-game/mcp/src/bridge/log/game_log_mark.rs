@@ -3,26 +3,25 @@ use std::path::Path;
 
 use crate::bridge::log::game_logs::GameLogs;
 
-/// Where an earlier read of the game's log stopped: the log file's name and the place after the last whole line read.
-/// An agent hands it back as `after` to read only the records logged since. Written `<file>@<place>`; an agent keeps
-/// it as given.
+/// Position where an earlier log read stopped: the log file name and the offset after the last whole line. Agents pass
+/// it back as `after` to read only newer records; written `<file>@<offset>` and kept as given.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct GameLogMark {
-  /// The log's file name, bare.
+  /// Bare log file name.
   pub(crate) file: String,
-  /// The place after the last whole line read, in bytes.
+  /// Byte offset after the last whole line read.
   pub(crate) offset: u64,
 }
 
 impl GameLogMark {
-  /// How long a mark may be: a log's name and a place, well under this.
+  /// Maximum mark length, well above a log name and offset.
   pub(crate) const LONGEST: usize = 300;
 
-  /// The mark `text` writes.
+  /// Parses a mark from `text`.
   ///
   /// # Errors
   ///
-  /// Returns that `text` is no mark this bridge gave: too long, no `@`, no game log's bare name, or no place.
+  /// Returns an error when `text` is too long or lacks an `@`, a bare game log name, or an offset.
   pub(crate) fn parse(text: &str) -> Result<Self, String> {
     let refuse = || {
       format!(

@@ -22,12 +22,11 @@ use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_response::GameResponse;
 
-/// Longer than any of these exchanges should take, so a broken contract fails rather than hangs.
+/// Upper bound for every exchange, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(20);
 
-/// Plays the game behind `endpoint` until `until`: answers each request as the game would, a status read with its
-/// level, and hands every message it took to `taken`, in order, stopping once `stop` says so. The endpoint is dropped
-/// after, as the game exiting drops it.
+/// Plays the game behind `endpoint` until `until` or `stop`: answers requests as the game would, including a status
+/// with its level, and forwards every message to `taken` in order. The endpoint drops afterwards, as on game exit.
 fn play(endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &Receiver<()>, until: Instant) {
   while Instant::now() < until && stop.try_recv().is_err() {
     match endpoint.take_message() {
@@ -48,18 +47,17 @@ fn play(endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &Rece
   }
 }
 
-/// A game listening in a folder of its own named `name`, played on a thread: its attach file, what it took, and what
-/// stops it.
+/// Game listening in its own folder named `name`, played on a thread: its attach file, taken messages and stop channel.
 struct PlayedGame {
-  /// The attach file it wrote.
+  /// Attach file it wrote.
   file: PathBuf,
-  /// Every message the game took, in order.
+  /// Every message taken, in order.
   taken: Receiver<GameEndpointMessage>,
   /// Stops the game.
   stop: Sender<()>,
-  /// The game's thread.
+  /// Game thread.
   thread: thread::JoinHandle<()>,
-  /// The folder it listens in.
+  /// Listening folder.
   directory: PathBuf,
 }
 
@@ -81,12 +79,12 @@ impl PlayedGame {
     }
   }
 
-  /// How to attach to it, as its attach file says.
+  /// Reads its attach file.
   fn read_attach(&self) -> GameAttach {
     serde_json::from_slice(&fs::read(&self.file).expect("the attach file")).expect("read")
   }
 
-  /// A bridge whose attach file is this game's; this test executable stands in for the game's image.
+  /// Creates a bridge using this game's attach file, with this test executable as the game image.
   fn create_bridge(&self) -> GameBridge {
     GameBridge::new(
       std::env::current_exe().expect("this executable"),
@@ -95,12 +93,12 @@ impl PlayedGame {
     )
   }
 
-  /// The next message the game took, waited for until [`WAIT`].
+  /// Takes the next message, waiting up to [`WAIT`].
   fn take(&self) -> GameEndpointMessage {
     self.taken.recv_timeout(WAIT).expect("the game took a message")
   }
 
-  /// Stops the game and lets its folder go.
+  /// Stops the game and removes its folder.
   fn stop(self) {
     let _ = self.stop.send(());
 

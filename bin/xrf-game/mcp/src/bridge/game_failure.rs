@@ -3,34 +3,32 @@ use std::io::ErrorKind;
 
 use xrf_error::XrfError;
 
-/// Why a tool did not do what it was asked, said once by who failed: the bridge turning the call away before any game
-/// was asked, the game answering the request as failed, or the game lost on the way. An agent reads the first words to
-/// know which, and no further prefix follows them.
+/// Tool failure, attributed once: the bridge refused before asking the game, the game failed the request, or the game
+/// was lost. Agents read the first words to tell which.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameFailure {
-  /// The bridge turned the call away itself: an argument, a bound, no game driven, no log, a file left over.
+  /// Bridge refusal: an argument, a bound, no driven game, no log, or a stale file.
   Bridge(String),
-  /// The game answered the request as failed, in its own words.
+  /// Game's own failure message.
   Game(String),
-  /// The game could not be asked or did not answer: gone, quiet past its time, or its stream failed; a whole sentence
-  /// naming the game.
+  /// Game unreachable or silent: gone, timed out, or a failed stream; a full sentence naming the game.
   Lost(String),
 }
 
 impl GameFailure {
-  /// What a refusal of the bridge's starts with.
+  /// Prefix of bridge refusals.
   pub const BRIDGE: &'static str = "The bridge refused: ";
 
-  /// What a refusal of the game's starts with.
+  /// Prefix of game refusals.
   pub const GAME: &'static str = "The game refused: ";
 
-  /// The bridge refusing for `reason`.
+  /// Creates a bridge refusal for `reason`.
   pub fn refused(reason: impl Into<String>) -> Self {
     Self::Bridge(reason.into())
   }
 
-  /// What the bridge says of `error`, met talking to the game or reading its files: a lost game for the game's streams,
-  /// the bridge's refusal for anything else, its own words without the error's kind.
+  /// Converts `error` from talking to the game or reading its files: stream errors mean a lost game, anything else a
+  /// bridge refusal, with the message only.
   pub fn of_error(error: XrfError) -> Self {
     match error {
       XrfError::Io {

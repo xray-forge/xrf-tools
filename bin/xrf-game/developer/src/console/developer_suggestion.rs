@@ -1,11 +1,10 @@
-/// A suggestion the console's drawer lists under its field as a line is typed: the word it offers, a hint shown beside
-/// it, dimmer, and the whole line taking it puts in the field.
+/// Console suggestion shown while typing: the offered word, a dimmed hint, and the resulting line.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DeveloperSuggestion {
-  /// The word offered, as listed.
+  /// Offered word.
   pub text: String,
-  /// What it is, shown beside it.
+  /// Hint shown beside it.
   pub hint: String,
-  /// The field's line once it is taken.
+  /// Field line after taking it.
   pub line: String,
 }

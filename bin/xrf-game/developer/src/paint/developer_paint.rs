@@ -3,11 +3,12 @@ use xrf_renderer::{
   RenderRect,
 };
 
-/// egui's output as the renderer's layer takes it: meshes in device pixels, and texture changes in a fixed order.
+/// Converts egui output for the renderer layer: device-pixel meshes and ordered texture changes.
 pub(crate) struct DeveloperPaint;
 
 impl DeveloperPaint {
-  /// The layer egui's tessellated `primitives` paint at `pixels_per_point`; paint callbacks are not drawn (none is made).
+  /// Creates the layer from tessellated `primitives` at `pixels_per_point`; paint callbacks are not supported (none are
+  /// created).
   pub(crate) fn create_layer(primitives: Vec<egui::ClippedPrimitive>, pixels_per_point: f32) -> RenderLayer {
     RenderLayer {
       meshes: primitives
@@ -33,8 +34,8 @@ impl DeveloperPaint {
     }
   }
 
-  /// egui's texture changes, each texture's in the order egui made them, textures in id order so a run repeats (egui
-  /// keeps them in hash maps, whose order does not).
+  /// Converts egui texture changes, keeping each texture's change order and sorting textures by id, since egui's hash
+  /// maps do not repeat.
   pub(crate) fn create_textures(mut delta: egui::TexturesDelta) -> RenderLayerTextures {
     let mut set: Vec<(egui::TextureId, egui::epaint::ImageDelta)> = std::mem::take(&mut delta.set)
       .into_iter()
@@ -58,7 +59,7 @@ impl DeveloperPaint {
     }
   }
 
-  /// egui's managed textures on even ids, a user's on odd, so neither names the other's.
+  /// Maps egui managed textures to even ids and user textures to odd ids, so they never collide.
   fn create_texture_id(id: egui::TextureId) -> RenderLayerTextureId {
     match id {
       egui::TextureId::Managed(id) => RenderLayerTextureId(id << 1),
@@ -79,7 +80,7 @@ impl DeveloperPaint {
     }
   }
 
-  /// A clip rectangle in points as device pixels, rounded outward so nothing egui draws inside it is cut.
+  /// Converts a clip rect in points to device pixels, rounded outward so nothing inside is cut.
   fn create_clip(rect: egui::Rect, pixels_per_point: f32) -> RenderRect {
     let left: f32 = (rect.min.x * pixels_per_point).floor().max(0.0);
     let top: f32 = (rect.min.y * pixels_per_point).floor().max(0.0);

@@ -4,14 +4,14 @@ use std::time::{Duration, SystemTime};
 
 use crate::bridge::game_bridge_build::GameBridgeBuild;
 
-/// A folder of the test's own, holding a running copy and the built bridge, each written at the time given.
+/// Test folder holding a running copy and the built bridge, each with a given modified time.
 struct BuildFolder {
-  /// The folder, removed as the test ends.
+  /// Folder, removed when the test ends.
   folder: PathBuf,
 }
 
 impl BuildFolder {
-  /// An empty folder named for `test`.
+  /// Creates an empty folder named for `test`.
   fn new(test: &str) -> Self {
     let folder: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-build-{test}-{}", std::process::id()));
 
@@ -21,7 +21,7 @@ impl BuildFolder {
     Self { folder }
   }
 
-  /// The file `name` in it, written at `modified`.
+  /// Writes file `name` with modified time `modified`.
   fn write(&self, name: &str, modified: SystemTime) -> PathBuf {
     let path: PathBuf = self.folder.join(name);
 

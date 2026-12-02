@@ -1,7 +1,6 @@
 use crate::panel::table::developer_table_column::DeveloperTableColumn;
 
-/// A table a panel shows as a monospace grid: its columns, each saying whether it holds numbers, then rows of text, a
-/// cell for each column.
+/// Panel table drawn as a monospace grid: columns, each flagged numeric or not, and rows of text cells.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct DeveloperTable {
   columns: Vec<DeveloperTableColumn>,
@@ -9,10 +8,10 @@ pub struct DeveloperTable {
 }
 
 impl DeveloperTable {
-  /// How many spaces stand between two columns.
+  /// Spaces between columns.
   const GAP: usize = 2;
 
-  /// A table with no rows under `columns`.
+  /// Creates an empty table with `columns`.
   pub fn new(columns: Vec<DeveloperTableColumn>) -> Self {
     Self {
       columns,
@@ -24,12 +23,12 @@ impl DeveloperTable {
     &self.columns
   }
 
-  /// Its rows, in the order pushed, a cell for each column.
+  /// Returns the rows in push order, one cell per column.
   pub fn get_rows(&self) -> &[Vec<String>] {
     &self.rows
   }
 
-  /// Adds a row of `cells` at the bottom, a cell for each column.
+  /// Appends a row of `cells`, one per column.
   pub fn push(&mut self, cells: Vec<String>) {
     self.rows.push(cells);
   }
@@ -38,8 +37,8 @@ impl DeveloperTable {
     self.rows.is_empty()
   }
 
-  /// The header and each row a line of text, every column as wide as its widest cell, so in a monospace font text
-  /// lines up on the left and numbers on the right, as each column declares.
+  /// Formats the header and rows as lines with columns padded to their widest cell, text left-aligned and numbers
+  /// right-aligned in a monospace font.
   pub fn format_lines(&self) -> Vec<String> {
     let header: Vec<String> = self
       .columns
@@ -63,7 +62,7 @@ impl DeveloperTable {
       .collect()
   }
 
-  /// `cells` as one line, each in its column's width and on its column's side.
+  /// Formats `cells` as one line, each padded to its column width and side.
   fn format_line(&self, cells: &[String], widths: &[usize]) -> String {
     let gap: String = " ".repeat(Self::GAP);
 

@@ -1,13 +1,12 @@
 use crate::console::developer_console::DeveloperConsole;
 use crate::console::developer_suggestion::DeveloperSuggestion;
 
-/// The id of a field of a panel's own, drawn beside the console.
+/// Returns the id of a panel field drawn beside the console.
 fn get_field_id() -> egui::Id {
   egui::Id::unique("panel_field")
 }
 
-/// Runs one frame of `console` in `context`, then `add_beside` as a panel draws beside it; the frame's texture
-/// changes let go.
+/// Runs one frame of `console` in `context`, then `add_beside` as a panel would; texture changes are dropped.
 fn run(context: &egui::Context, console: &mut DeveloperConsole, mut add_beside: impl FnMut(&mut egui::Ui)) {
   let mut output: egui::FullOutput = context.run_ui(egui::RawInput::default(), |ui| {
     console.show(ui);
@@ -17,7 +16,7 @@ fn run(context: &egui::Context, console: &mut DeveloperConsole, mut add_beside: 
   output.textures_delta.clear();
 }
 
-/// Runs one frame of `console` in `context` with `key` pressed.
+/// Runs one frame of `console` with `key` pressed.
 fn press(context: &egui::Context, console: &mut DeveloperConsole, key: egui::Key) {
   let input: egui::RawInput = egui::RawInput {
     events: vec![egui::Event::Key {
@@ -36,14 +35,14 @@ fn press(context: &egui::Context, console: &mut DeveloperConsole, key: egui::Key
   output.textures_delta.clear();
 }
 
-/// Draws the panel's field.
+/// Draws the panel field.
 fn add_field(ui: &mut egui::Ui) {
   let mut text: String = String::from("2048");
 
   ui.add(egui::TextEdit::singleline(&mut text).id(get_field_id()));
 }
 
-/// Whether the panel's field has the keyboard.
+/// Returns whether the panel field has the keyboard.
 fn has_field_keyboard(context: &egui::Context) -> bool {
   context.memory(|memory| memory.has_focus(get_field_id()))
 }

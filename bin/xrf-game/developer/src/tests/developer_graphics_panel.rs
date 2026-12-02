@@ -8,10 +8,10 @@ use crate::panel::graphics::developer_graphics_ask::DeveloperGraphicsAsk;
 use crate::panel::graphics::developer_graphics_panel::DeveloperGraphicsPanel;
 use crate::panel::graphics::developer_setting::DeveloperSetting;
 
-/// A screen tall enough to show every section open, as egui paints only what is in view.
+/// Screen tall enough for every open section, since egui paints only visible content.
 const SCREEN: egui::Vec2 = egui::vec2(1600.0, 4000.0);
 
-/// The sections shut at first, as their headers name them.
+/// Sections initially closed, by header name.
 const SHUT_SECTIONS: [&str; 8] = [
   "Main thread",
   "Encode groups",
@@ -23,20 +23,20 @@ const SHUT_SECTIONS: [&str; 8] = [
   "Settings",
 ];
 
-/// The panel drawn into its own egui context, frame by frame, as the layer draws it into a window.
+/// Panel drawn frame by frame in its own context, as the layer draws it in a window.
 struct Drawn {
   context: egui::Context,
   panel: DeveloperGraphicsPanel,
-  /// The texts the last frame painted and where.
+  /// Texts the last frame painted, with positions.
   texts: Vec<(String, egui::Pos2)>,
-  /// The texts the last frame painted reaching past what clips them.
+  /// Texts the last frame painted beyond their clip.
   cut: Vec<String>,
-  /// The panels' windows, where the panel is drawn as the layer draws it; none draws it straight on the screen.
+  /// Panel windows when drawn as the layer draws it; `None` draws directly on screen.
   windows: Option<DeveloperPanels>,
 }
 
 impl Drawn {
-  /// The panel over a report of memory, its passes untimed, and two settings, drawn once.
+  /// Creates the panel over a memory report, untimed passes and two settings, drawn once.
   fn new() -> Self {
     let mut panel: DeveloperGraphicsPanel = DeveloperGraphicsPanel::default();
     let graphics = panel.get_graphics_mut();
@@ -80,7 +80,7 @@ impl Drawn {
     drawn
   }
 
-  /// Draws one frame given `events`, keeping the texts it painted.
+  /// Draws one frame with `events`, keeping the painted texts.
   fn run(&mut self, events: Vec<egui::Event>) {
     let input: egui::RawInput = egui::RawInput {
       screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)),
@@ -115,17 +115,17 @@ impl Drawn {
     }
   }
 
-  /// Whether a field of the panel has the keyboard, as egui holds it after the last frame.
+  /// Returns whether a panel field has the keyboard after the last frame.
   fn has_keyboard(&self) -> bool {
     self.context.memory(|memory| memory.focused().is_some())
   }
 
-  /// Whether the last frame painted `text`.
+  /// Returns whether the last frame painted `text`.
   fn has_text(&self, text: &str) -> bool {
     self.texts.iter().any(|(painted, _)| painted == text)
   }
 
-  /// Clicks the text `text` the last frame painted, pressed in one frame and let go in the next.
+  /// Clicks painted `text`, pressing in one frame and releasing in the next.
   fn click(&mut self, text: &str) {
     let at: egui::Pos2 = self
       .texts
@@ -144,7 +144,7 @@ impl Drawn {
     self.run(vec![button(false)]);
   }
 
-  /// Presses `key` and lets it go in one frame.
+  /// Presses and releases `key` in one frame.
   fn press(&mut self, key: egui::Key) {
     let event = |pressed: bool| egui::Event::Key {
       key,

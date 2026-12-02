@@ -1,19 +1,19 @@
 use crate::panel::developer_combo_empty::DeveloperComboEmpty;
 use crate::panel::developer_combo_pick::DeveloperComboPick;
 
-/// A panel's list of names to pick one from, the one picked shown on it, or its empty word while none is.
+/// Panel picker of names, showing the pick or its empty word.
 pub(crate) struct DeveloperCombo<'a> {
-  /// What names the list among the panel's, as egui keeps whether it is open.
+  /// Key egui uses to remember whether the list is open.
   pub key: &'a str,
   pub names: &'a [String],
   pub picked: Option<&'a String>,
   pub empty: DeveloperComboEmpty<'a>,
-  /// In points.
+  /// Width in points.
   pub width: f32,
 }
 
 impl DeveloperCombo<'_> {
-  /// Draws it into `ui`, answering what was clicked in its list.
+  /// Draws it into `ui`, returning the clicked entry, if any.
   pub(crate) fn show(self, ui: &mut egui::Ui) -> Option<DeveloperComboPick> {
     let (DeveloperComboEmpty::Shown(word) | DeveloperComboEmpty::Offered(word)) = self.empty;
     let mut clicked: Option<DeveloperComboPick> = None;

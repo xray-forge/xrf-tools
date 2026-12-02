@@ -8,49 +8,45 @@ use crate::wire::game_pose_camera::GamePoseCamera;
 use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_wait_request::GameWaitRequest;
 
-/// What a request asks of the game, named by its line's `kind`.
-///
-/// Every bound a request is held to that needs nothing of the game's state is [`Self::check`]'s, which the bridge runs
-/// before it sends a request and the game runs again as it takes one, so both refuse the same requests in the same
-/// words. A limit always refuses, never holds a value to it, and every number must be finite: a value past `f32`'s
-/// range reads as infinite, which would write as JSON's `null`, a line the game cannot read.
+/// Game request, named by the line's `kind`. [`Self::check`] holds every state-free bound and runs in both bridge and
+/// game, so both refuse the same requests in the same words. Limits refuse rather than clamp, and numbers must be
+/// finite, since an infinite `f32` serializes as JSON `null`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum GameRequestKind {
-  /// Reads what a developer panel shows, as JSON, its subject's `what` and arguments beside the kind.
+  /// Reads a developer panel as JSON, its subject's `what` and arguments beside the kind.
   Read {
-    /// What is read, with its arguments.
+    /// Subject and arguments.
     #[serde(flatten)]
     subject: GameReadSubject,
   },
-  /// Stands `camera`, the actor's unless given, at `position` looking at `target`, in the engine's space.
+  /// Places `camera` (the actor's by default) at `position` looking at `target`, in engine space.
   Pose {
-    /// Where the camera stands, in metres.
+    /// Camera position in metres.
     position: [f32; 3],
-    /// The point it looks at, in metres.
+    /// Look target in metres.
     target: [f32; 3],
-    /// Which camera stands there.
+    /// Camera to place.
     #[serde(default)]
     camera: GamePoseCamera,
   },
-  /// Plays `inputs` into the game in order, after any played before; answered once the last has run out, its last
-  /// wait included.
+  /// Plays `inputs` in order after earlier ones; answered after the last step, including its wait.
   Input {
-    /// The steps, in order.
+    /// Steps, in order.
     inputs: Vec<GameInput>,
   },
-  /// Runs `line` in the game's console, as typed into its drawer, answered with the console's lines.
+  /// Runs `line` in the game console, answered with the console's lines.
   Console {
-    /// The line, as typed, at most [`GameRequestKind::MOST_LINE_CHARS`] characters.
+    /// Console line, at most [`GameRequestKind::MOST_LINE_CHARS`] characters.
     line: String,
   },
-  /// Waits for its goal, the request's `goal` and arguments, `timeout_ms` and `console` beside the kind, answered once
-  /// met or failed: at its timeout, or at once where the loop stands still short of a tick or time goal, or stopped.
+  /// Waits for a goal, answered when met or failed: at timeout, or at once when the loop is stopped or stands still
+  /// short of a tick or time goal.
   Wait(GameWaitRequest),
-  /// Writes the view's next frame to a PNG file in the game's captures folder, as `mode` asks it, the presented frame
-  /// unless given; answered once the file is written, with its path, its size and the metadata it carries.
+  /// Writes the view's next frame as a PNG in the game captures folder, in `mode` (presented frame by default).
+  /// Answered once written, with path, size and metadata.
   Capture {
-    /// What the picture holds.
+    /// Capture content.
     #[serde(default)]
     mode: GameCaptureMode,
   },
@@ -59,18 +55,15 @@ pub enum GameRequestKind {
 }
 
 impl GameRequestKind {
-  /// The furthest from the level's origin a pose stands, metres along any axis: well past any level.
+  /// Maximum pose coordinate per axis in metres.
   pub const MOST_COORDINATE: f32 = 100_000.0;
 
-  /// The longest console line a request may run, in characters: far past any line typed or pasted, while a line no
-  /// one writes is refused before it crosses the bridge as one JSON line.
+  /// Maximum console line length in characters, refused before it crosses the bridge.
   pub const MOST_LINE_CHARS: usize = 32_768;
 
-  /// Why the request cannot be taken, none where it can: a read's count, span or id past its bound
-  /// (`GameReadSubject::check`), a pose's coordinate that is no finite number within [`Self::MOST_COORDINATE`], an
-  /// input step out of bounds (`GameInput::check`) or steps running past [`GameInput::LONGEST`], a console line longer
-  /// than [`Self::MOST_LINE_CHARS`], or a wait's goal, timeout or console line out of bounds
-  /// (`GameWaitRequest::check`).
+  /// Returns why the request cannot be taken: an invalid read (`GameReadSubject::check`), pose coordinate, input step
+  /// (`GameInput::check`) or total input past [`GameInput::LONGEST`], console line, or wait (`GameWaitRequest::check`).
+  /// `None` when valid.
   pub fn check(&self) -> Option<String> {
     match self {
       Self::Read { subject } => subject.check(),
@@ -82,8 +75,7 @@ impl GameRequestKind {
     }
   }
 
-  /// Why the console line `line` cannot be run, none where it is at most [`Self::MOST_LINE_CHARS`] long: the bound a
-  /// `console` request and a wait's `console` share.
+  /// Returns why console `line` exceeds [`Self::MOST_LINE_CHARS`], if it does; shared by `console` and wait requests.
   pub fn check_line(line: &str) -> Option<String> {
     let length: usize = line.chars().count();
 
@@ -95,9 +87,8 @@ impl GameRequestKind {
     })
   }
 
-  /// Why a pose of `coordinates`, its position's and its target's where it has one, cannot be stood, none where every
-  /// coordinate is a finite number within [`Self::MOST_COORDINATE`]: the bound the game's console holds its `pose`
-  /// line to as well, so a line and a request are refused in the same words.
+  /// Returns why pose `coordinates` are invalid, if any is not finite or exceeds [`Self::MOST_COORDINATE`]. The console
+  /// `pose` line uses the same check.
   pub fn check_pose<'a>(coordinates: impl IntoIterator<Item = &'a f32>) -> Option<String> {
     let is_bounded: bool = coordinates
       .into_iter()
@@ -111,7 +102,7 @@ impl GameRequestKind {
     })
   }
 
-  /// Why `inputs` cannot be played, none where each step can and all of them run out within [`GameInput::LONGEST`].
+  /// Returns why `inputs` cannot be played, if a step is invalid or all exceed [`GameInput::LONGEST`].
   fn check_inputs(inputs: &[GameInput]) -> Option<String> {
     if let Some(reason) = inputs.iter().find_map(GameInput::check) {
       return Some(reason);

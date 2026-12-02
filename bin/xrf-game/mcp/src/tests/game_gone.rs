@@ -18,7 +18,7 @@ use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_response::GameResponse;
 
-/// Writes a game log for `process` in `logs` ending in a panic and an error after it.
+/// Writes `process`'s game log in `logs`, ending with a panic and a later error.
 fn write_log(logs: &Path, process: u32) {
   let line = |level: Level, target: &str, text: &str| create_line(0, level, target, text);
   let panic: String = format!(
@@ -39,8 +39,8 @@ fn write_log(logs: &Path, process: u32) {
   .expect("written");
 }
 
-/// Plays a game that attached bridges reach: takes the token, answers the first request, then closes the connection as
-/// a game that died does once the second request comes.
+/// Plays a game for attached bridges: takes the token, answers the first request, then closes the connection on the
+/// second, as a dying game does.
 fn play_dying_game(listener: TcpListener) {
   let (stream, _) = listener.accept().expect("a bridge connects");
   let mut lines = BufReader::new(stream.try_clone().expect("a copy")).lines();

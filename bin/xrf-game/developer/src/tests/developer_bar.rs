@@ -19,13 +19,13 @@ const VIEW: DeveloperView = DeveloperView {
   pixel_density: 1.0,
 };
 
-/// Where the bar's general menu stands, leftmost.
+/// Index of the general menu, leftmost.
 const GENERAL: usize = 0;
 
-/// Where the bar's panels menu stands, after the general menu.
+/// Index of the panels menu, after the general menu.
 const PANELS: usize = 1;
 
-/// A bar as the game fills one: the general menu, then the panels, those titled in `open` marked.
+/// Creates a bar with the general and panels menus, checking panels titled in `open`.
 fn create_bar(open: &[&str]) -> DeveloperBar {
   let mut bar: DeveloperBar = DeveloperBar::default();
   let create_item = |title: &str, name: &str| {
@@ -55,8 +55,7 @@ fn create_bar(open: &[&str]) -> DeveloperBar {
   bar
 }
 
-/// The bar and the console as the drawer draws them, top to bottom, in a context of their own, so tests can ask egui
-/// where their widgets stand.
+/// Bar and console drawn top to bottom in their own context, so tests can query widget positions.
 struct Drawer {
   context: egui::Context,
   bar: DeveloperBar,
@@ -72,7 +71,7 @@ impl Drawer {
     }
   }
 
-  /// Builds a frame with `events`, answering how many shapes it paints.
+  /// Builds a frame with `events`, returning the painted shape count.
   fn draw(&mut self, events: Vec<egui::Event>) -> usize {
     let Self { context, bar, console } = self;
     let input: egui::RawInput = egui::RawInput {
@@ -95,8 +94,8 @@ impl Drawer {
     output.shapes.len()
   }
 
-  /// The buttons in the layers of `order` as egui last laid them out, each layer's in the order drawn: the bar's menu
-  /// buttons first in the drawer's, a menu's items in its popup's; layers in no set order.
+  /// Returns the clickable widgets in `order` layers as last laid out, in draw order per layer: menu buttons in the
+  /// drawer layer, items in popups.
   fn find_clickable(&self, order: egui::Order) -> Vec<egui::WidgetRect> {
     self.context.viewport(|viewport| {
       viewport
@@ -110,7 +109,7 @@ impl Drawer {
     })
   }
 
-  /// Clicks the middle of `widget`, pressed and released in one build as the bridge clicks, and builds once more.
+  /// Clicks `widget`'s centre within one build, as the bridge does, then builds again.
   fn click(&mut self, widget: egui::WidgetRect) {
     self.click_at(widget.rect.center());
   }
@@ -127,7 +126,7 @@ impl Drawer {
     self.draw(Vec::new());
   }
 
-  /// Opens the bar's menu at `index`.
+  /// Opens bar menu `index`.
   fn open_menu(&mut self, index: usize) {
     self.draw(Vec::new());
     self.draw(Vec::new());
@@ -245,8 +244,8 @@ fn create_key(scancode: xrf_game_platform::PlatformScancode, is_down: bool) -> P
   }
 }
 
-/// The vertices of the triangles `layer` builds with `bar` lent, as many as it draws; built twice, as egui lays a new
-/// area out unseen in its first frame.
+/// Counts the vertices `layer` builds with `bar` lent, building twice because egui lays out new areas unseen in their
+/// first frame.
 fn count_vertices(layer: &mut DeveloperLayer, bar: &mut DeveloperBar) -> usize {
   let mut count: usize = 0;
 
@@ -347,5 +346,5 @@ fn escape_leaves_tools_mode_with_a_menu_open_and_the_menu_with_it() {
   assert_eq!(reopened, open, "on again, no menu shows");
 }
 
-/// The vertices the line's blinking cursor adds or takes between two builds.
+/// Vertices the blinking cursor adds or removes between builds.
 const CURSOR: usize = 8;

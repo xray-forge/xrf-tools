@@ -1,6 +1,6 @@
-//! The bridge: an MCP server over its standard streams that starts the native game beside it as its child and drives it
-//! over the child's. Its own executable, never a subcommand of the game's, so an agent session holding it open never
-//! keeps the game's executable from being built again.
+//! Bridge: an MCP server over standard streams that starts the native game as a child and drives it over the child's
+//! streams. It is a separate executable, not a game subcommand, so an open agent session never blocks rebuilding the
+//! game.
 
 use std::io::{self, BufReader};
 use std::process::ExitCode;

@@ -3,13 +3,13 @@ use std::sync::Arc;
 use crate::bar::developer_bar::DeveloperBar;
 use crate::bar::developer_menu_item::DeveloperMenuItem;
 
-/// Draws a `DeveloperBar` as egui's menu bar: a button a menu, whose popup lists its items, each its label, its console
-/// line as its hint, and a check painted before it where it is marked, a line drawn over each item that begins a group
-/// below the first. A click on an item keeps its line in the bar and closes the menu, as a click outside the menu does.
+/// Draws a `DeveloperBar` as an egui menu bar: one button per menu, whose popup lists items with label, console line
+/// hint, check mark and group separators. Clicking an item queues its line and closes the menu, as clicking outside
+/// does.
 pub(crate) struct DeveloperBarView;
 
 impl DeveloperBarView {
-  /// Draws `bar` into `ui` as one row, nothing where it has no menu, keeping the lines its items asked.
+  /// Draws `bar` into `ui` as one row, nothing without menus, queuing clicked lines.
   pub(crate) fn show(ui: &mut egui::Ui, bar: &mut DeveloperBar) {
     if bar.get_menus().is_empty() {
       return;
@@ -39,7 +39,7 @@ impl DeveloperBarView {
     }
   }
 
-  /// Draws `item`, its label on the left and its line on the right, answering whether it was clicked.
+  /// Draws `item` with its label left and line right, returning whether it was clicked.
   fn show_item(ui: &mut egui::Ui, item: &DeveloperMenuItem) -> bool {
     // The check and the label lead, flush left: `left_text` would grow room between them.
     let button = egui::Button::new((
@@ -53,8 +53,8 @@ impl DeveloperBarView {
     ui.add(button).clicked()
   }
 
-  /// A check as egui's checkbox paints one, in the text's colour, where `item` is marked; room for one where not, so
-  /// labels line up. Painted rather than written, as the monospace font has no check glyph.
+  /// Returns a check painted like egui's checkbox in the text colour when `item` is checked, or matching space so
+  /// labels align. Painted because the monospace font has no check glyph.
   fn create_check(item: &DeveloperMenuItem) -> egui::Atom<'static> {
     let is_checked: bool = item.is_checked;
 

@@ -1,26 +1,26 @@
 use serde::{Deserialize, Serialize};
 
-/// What a wait waits for, named by its `goal`: the loop to publish a tick, or a number of ticks from the latest, or a
-/// number of game seconds to pass, or a log record holding a text, logged after the game took the request.
+/// Wait goal, named by `goal`: a tick, a tick count, game seconds, or a log record containing a text logged after the
+/// request.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "goal", rename_all = "snake_case")]
 pub enum GameWaitUntil {
-  /// The loop's latest frame at `tick` or past it.
+  /// Latest loop frame at or past `tick`.
   Tick { tick: u64 },
-  /// `ticks` ticks past the latest frame as the game takes the request.
+  /// `ticks` ticks past the latest frame at request time.
   Ticks { ticks: u64 },
-  /// `seconds` of game time past the latest frame's as the game takes the request, the day's wrap aside.
+  /// `seconds` of game time past the latest frame at request time, ignoring the day wrap.
   GameSeconds { seconds: f64 },
-  /// A record whose message or target holds `text`, as written, among those the logger takes at its levels.
+  /// Record whose message or target contains `text`, among levels the logger takes.
   Log { text: String },
 }
 
 impl GameWaitUntil {
-  /// The longest text a log wait may look for, in characters, as `game_log`'s `match` takes.
+  /// Maximum log text length in characters, as `game_log` `match` takes.
   pub const LONGEST_TEXT: usize = 200;
 
-  /// Why the goal cannot be waited for, none where it can: a span of game seconds that is no number at or above 0, or
-  /// a log text that is empty or longer than [`Self::LONGEST_TEXT`].
+  /// Returns why the goal is invalid: negative or non-numeric game seconds, or an empty or overlong log text. `None`
+  /// when valid.
   pub fn check(&self) -> Option<String> {
     match self {
       Self::GameSeconds { seconds } if !seconds.is_finite() || *seconds < 0.0 => Some(format!(

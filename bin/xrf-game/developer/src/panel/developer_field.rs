@@ -1,20 +1,18 @@
 use crate::panel::developer_draft::DeveloperDraft;
 
-/// A panel's one-line field, its value edited as text and entered with Enter: it shows `value`, or the draft typed into
-/// it while it had the keyboard in the last build. A draft is kept only by a field drawn with the keyboard, so it never
-/// outlives its field: shut away or gone, the field is drawn again from its value.
+/// Panel one-line text field entered with Enter: it shows `value`, or the draft from the last build while focused.
+/// Drafts live only while the field is drawn focused, so a hidden or removed field redraws from its value.
 pub(crate) struct DeveloperField<'a> {
-  /// What names the field among the panel's, as its draft is kept.
+  /// Key of its draft among the panel's.
   pub key: &'a str,
   pub value: &'a str,
-  /// In points.
+  /// Width in points.
   pub width: f32,
 }
 
 impl DeveloperField<'_> {
-  /// Draws it into `ui`, `last` being the draft the panel kept from the last build and `next` where it keeps this
-  /// build's; answers the value Enter entered, without its outer spaces, where it is not empty and differs from the
-  /// field's value, as the console's line takes a value.
+  /// Draws it into `ui`, with `last` holding the previous draft and `next` receiving this build's. Returns the trimmed
+  /// value entered with Enter when non-empty and changed, as the console line takes values.
   pub(crate) fn show(
     self,
     ui: &mut egui::Ui,

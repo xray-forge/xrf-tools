@@ -8,15 +8,15 @@ use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::table::developer_table::DeveloperTable;
 use crate::panel::table::developer_table_column::DeveloperTableColumn;
 
-/// A screen tall enough to show every section open, as egui paints only what is in view.
+/// Screen tall enough for every open section, since egui paints only visible content.
 const SCREEN: egui::Vec2 = egui::vec2(1600.0, 2000.0);
 
-/// The panel over a read of one status line, one update line, one object near and one squad, drawn frame by frame
-/// into its own egui context.
+/// Panel over one status line, one update line, one nearby object and one squad, drawn frame by frame in its own
+/// context.
 struct Drawn {
   context: egui::Context,
   panel: DeveloperAlifePanel,
-  /// The texts the last frame painted and where.
+  /// Texts the last frame painted, with positions.
   texts: Vec<(String, egui::Pos2)>,
 }
 
@@ -71,7 +71,7 @@ impl Drawn {
     drawn
   }
 
-  /// Draws one frame given `events`, keeping the texts it painted.
+  /// Draws one frame with `events`, keeping the painted texts.
   fn run(&mut self, events: Vec<egui::Event>) {
     let input: egui::RawInput = egui::RawInput {
       screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)),
@@ -96,7 +96,7 @@ impl Drawn {
     self.texts.iter().any(|(painted, _)| painted == text)
   }
 
-  /// Clicks the text `text` the last frame painted, pressed in one frame and let go in the next.
+  /// Clicks painted `text`, pressing in one frame and releasing in the next.
   fn click(&mut self, text: &str) {
     let at: egui::Pos2 = self
       .texts

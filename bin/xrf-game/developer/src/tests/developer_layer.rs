@@ -135,7 +135,7 @@ fn open_layer_keeps_input_from_the_game() {
   assert!(layer.take(&create_move(), VIEW));
 }
 
-/// Presses `scancode` with Control held, as a copy or a paste is pressed.
+/// Presses `scancode` with Control held, as for copy or paste.
 fn press_with_control(layer: &mut DeveloperLayer, scancode: PlatformScancode) {
   layer.take(&create_key(CONTROL, true, false), VIEW);
   layer.take(&create_key(scancode, true, false), VIEW);
@@ -143,13 +143,13 @@ fn press_with_control(layer: &mut DeveloperLayer, scancode: PlatformScancode) {
   layer.take(&create_key(CONTROL, false, false), VIEW);
 }
 
-/// The left Control key, and C, V and A, by their scancodes.
+/// Left Control scancode; C, V and A follow.
 const CONTROL: PlatformScancode = PlatformScancode(224);
 const KEY_C: PlatformScancode = PlatformScancode(6);
 const KEY_V: PlatformScancode = PlatformScancode(25);
 const KEY_A: PlatformScancode = PlatformScancode(4);
 
-/// The layer with its console open over the rows a record, a line entered and its answer.
+/// Creates the layer with the console open over a record, an entered line and its answer.
 fn create_open_console() -> DeveloperLayer {
   let mut layer: DeveloperLayer = DeveloperLayer::default();
 
@@ -221,13 +221,12 @@ fn asks_for_the_clipboard_on_a_paste_only_and_types_what_it_is_handed() {
   assert_eq!(layer.get_console_mut().take_typed().as_deref(), Some("alife_status"));
 }
 
-/// A left click at `x`, `y` of the window as the bridge clicks: the pointer moved there, pressed and released between
-/// two builds.
+/// Left-clicks window position `x`, `y` as the bridge does: moves there, then presses and releases between two builds.
 fn click(layer: &mut DeveloperLayer, x: f32, y: f32) {
   click_in(layer, VIEW, x, y);
 }
 
-/// A left click at `x`, `y` of `view`'s own coordinates, as `click`.
+/// Left-clicks `view` coordinates `x`, `y`, as `click` does.
 fn click_in(layer: &mut DeveloperLayer, view: DeveloperView, x: f32, y: f32) {
   let button = |is_down: bool| PlatformEvent {
     at: Duration::ZERO,
@@ -254,7 +253,7 @@ fn click_in(layer: &mut DeveloperLayer, view: DeveloperView, x: f32, y: f32) {
   layer.take(&button(false), view);
 }
 
-/// The layer with its drawer open, built until egui has laid out what it draws.
+/// Creates the layer with the drawer open, built until egui has laid it out.
 fn create_open_drawer() -> DeveloperLayer {
   let mut layer: DeveloperLayer = DeveloperLayer::default();
 
@@ -389,7 +388,8 @@ fn keeps_no_click_that_closes_a_menu() {
   assert_eq!(layer.take_view_click(), Some(DeveloperViewClick { x: 640.0, y: 600.0 }));
 }
 
-/// Every vertex `layer` draws over the view alone, built twice, as egui lays a new area out unseen in its first frame.
+/// Returns every vertex `layer` draws over the bare view, building twice because egui lays out new areas unseen at
+/// first.
 fn draw(layer: &mut DeveloperLayer) -> Vec<RenderLayerVertex> {
   layer.build(DeveloperBuild::over(VIEW));
   layer

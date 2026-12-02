@@ -1,7 +1,5 @@
-/// How wide a panel's window has been since it opened, as egui laid it out: the widest it would have been for its whole
-/// content with the window's frame around it, whatever it was held to, which it is never drawn narrower than until shut
-/// so it does not jitter as its content changes; and how much wider than the width it was held to it came out, its
-/// scroll bar and spacing beside the content, which the next hold takes off.
+/// Panel window width since opening: the widest content width with frame, which it never shrinks below until closed so
+/// it does not jitter, and the overshoot from scroll bar and spacing, which the next cap subtracts.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct DeveloperPanelWidth {
   pub widest: f32,

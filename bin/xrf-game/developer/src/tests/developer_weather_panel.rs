@@ -3,11 +3,11 @@ use crate::panel::weather::developer_weather::DeveloperWeather;
 use crate::panel::weather::developer_weather_ask::DeveloperWeatherAsk;
 use crate::panel::weather::developer_weather_panel::DeveloperWeatherPanel;
 
-/// A screen tall enough to show every section open, as egui paints only what is in view.
+/// Screen tall enough for every open section, since egui paints only visible content.
 const SCREEN: egui::Vec2 = egui::vec2(1600.0, 2000.0);
 
-/// The weather a running game fills the panel with: two offered cycles, the second asked, an effect, the day at 09:12
-/// at six game seconds a second, the next keyframe at 10:00.
+/// Creates running-game weather: two cycles with the second requested, an effect, 09:12 at six game seconds per second,
+/// and the next keyframe at 10:00.
 fn create_weather() -> DeveloperWeather {
   let mut weather: DeveloperWeather = DeveloperWeather::default();
 
@@ -21,16 +21,16 @@ fn create_weather() -> DeveloperWeather {
   weather
 }
 
-/// The panel drawn into its own egui context, frame by frame, as the layer draws it into a window.
+/// Panel drawn frame by frame in its own context, as the layer draws it in a window.
 struct Drawn {
   context: egui::Context,
   panel: DeveloperWeatherPanel,
-  /// The texts the last frame painted and where.
+  /// Texts the last frame painted, with positions.
   texts: Vec<(String, egui::Pos2)>,
 }
 
 impl Drawn {
-  /// The panel showing `weather`, drawn once.
+  /// Creates the panel showing `weather`, drawn once.
   fn new(weather: DeveloperWeather) -> Self {
     let mut panel: DeveloperWeatherPanel = DeveloperWeatherPanel::default();
 
@@ -50,7 +50,7 @@ impl Drawn {
     drawn
   }
 
-  /// Draws one frame given `events`, keeping the texts it painted.
+  /// Draws one frame with `events`, keeping the painted texts.
   fn run(&mut self, events: Vec<egui::Event>) {
     let input: egui::RawInput = egui::RawInput {
       screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)),
@@ -75,7 +75,7 @@ impl Drawn {
     self.texts.iter().any(|(painted, _)| painted == text)
   }
 
-  /// Where the last frame painted `text`, a little into it.
+  /// Returns a point just inside where the last frame painted `text`.
   fn find(&self, text: &str) -> egui::Pos2 {
     self
       .texts
@@ -86,8 +86,8 @@ impl Drawn {
       .unwrap_or_else(|| panic!("'{text}' is not painted: {:?}", self.texts))
   }
 
-  /// Clicks the text `text` the last frame painted, pressed in one frame and let go in the next, then draws one more, as
-  /// a list's popup shows the frame after the click that opens it.
+  /// Clicks painted `text` over two frames, then draws one more, since a list popup appears the frame after its opening
+  /// click.
   fn click(&mut self, text: &str) {
     let at: egui::Pos2 = self.find(text);
     let button = |pressed: bool| egui::Event::PointerButton {
@@ -102,7 +102,7 @@ impl Drawn {
     self.run(Vec::new());
   }
 
-  /// Presses `key` and lets it go in one frame.
+  /// Presses and releases `key` in one frame.
   fn press(&mut self, key: egui::Key) {
     let event = |pressed: bool| egui::Event::Key {
       key,

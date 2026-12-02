@@ -1,7 +1,6 @@
 use std::time::Duration;
 
-/// How fresh what a panel shows of the running game is: no answer yet, the last answer's age, or none to come as the
-/// game's loop stopped before answering.
+/// Freshness of a panel's game data: no answer yet, the last answer's age, or none coming because the loop stopped.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DeveloperAnswerAge {
   #[default]
@@ -13,7 +12,7 @@ pub enum DeveloperAnswerAge {
 }
 
 impl DeveloperAnswerAge {
-  /// The line a panel shows it as.
+  /// Returns the line a panel shows.
   pub fn describe(self) -> String {
     match self {
       Self::Waiting => String::from("Waiting for the game's first answer"),

@@ -11,28 +11,26 @@ use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_response::GameResponse;
 
-/// The line protocol with one game, whatever carries it: requests written to its input a line each, and its lines read
-/// into a channel of answers and events by a thread of its own, the bridge's child's standard streams or an attached
-/// game's socket alike. Its request ids carry a prefix new for each channel, so an answer a game sends late to a
-/// request another bridge made before it left is never taken for one of this channel's.
+/// Line protocol with one game over any transport, a child's standard streams or an attached socket: requests are
+/// written a line each, and a reader thread turns lines into answers and events. Request ids carry a per-channel
+/// prefix, so late answers to another bridge's requests are never mistaken for this channel's.
 pub(crate) struct GameChannel {
-  /// Where requests are written, none once closed.
+  /// Request writer; `None` once closed.
   input: Option<Box<dyn Write + Send>>,
-  /// The game's lines, read by the channel's thread.
+  /// Game lines from the reader thread.
   lines: Receiver<GameLine>,
-  /// What every id this channel gives starts with.
+  /// Prefix of every request id on this channel.
   prefix: String,
-  /// The number the next request's id ends with.
+  /// Number of the next request id.
   next_id: u64,
 }
 
 impl GameChannel {
-  /// The protocol over `input`, the game's requests, and `output`, its answers and events, read on a thread named
-  /// `name`.
+  /// Creates the protocol over request `input` and answer and event `output`, read on thread `name`.
   ///
   /// # Errors
   ///
-  /// Returns why the reading thread cannot be started.
+  /// Returns an error when the reader thread cannot start.
   pub(crate) fn new(input: Box<dyn Write + Send>, output: impl Read + Send + 'static, name: &str) -> XrfResult<Self> {
     let (sender, lines) = mpsc::channel::<GameLine>();
 
@@ -48,16 +46,16 @@ impl GameChannel {
     })
   }
 
-  /// The id the next request is given: the channel's prefix and a number.
+  /// Returns the next request id: prefix plus number.
   pub(crate) fn get_next_id(&self) -> String {
     format!("{}-{}", self.prefix, self.next_id)
   }
 
-  /// Waits for the game to say it is ready, answering the level it shows.
+  /// Waits for the game's ready line, returning its level.
   ///
   /// # Errors
   ///
-  /// Returns why it never said so: its output closed first, or `timeout` passed.
+  /// Returns an error when the output closes first or `timeout` passes.
   pub(crate) fn wait_ready(&mut self, timeout: Duration) -> XrfResult<String> {
     let deadline: Instant = Instant::now() + timeout;
 
@@ -69,11 +67,11 @@ impl GameChannel {
     }
   }
 
-  /// Sends a request and waits up to `timeout` for its answer, skipping any other line.
+  /// Sends a request and waits up to `timeout` for its answer, skipping other lines.
   ///
   /// # Errors
   ///
-  /// Returns why no answer came: the game's input is closed, its output closed, or `timeout` passed.
+  /// Returns an error when the input or output is closed or `timeout` passes.
   pub(crate) fn request(&mut self, kind: GameRequestKind, timeout: Duration) -> XrfResult<GameResponse> {
     let id: String = self.get_next_id();
 
@@ -99,16 +97,16 @@ impl GameChannel {
     }
   }
 
-  /// Closes the game's input: a child reads it as a quit, an attached game as the bridge leaving.
+  /// Closes the game's input: a child treats it as quit, an attached game as the bridge leaving.
   pub(crate) fn close_input(&mut self) {
     drop(self.input.take());
   }
 
-  /// The next line before `deadline`.
+  /// Returns the next line before `deadline`.
   ///
   /// # Errors
   ///
-  /// Returns that none came in time, or that the game's output closed.
+  /// Returns an error on timeout or closed output.
   fn receive(&mut self, deadline: Instant) -> XrfResult<GameLine> {
     match self
       .lines
@@ -126,7 +124,7 @@ impl GameChannel {
     }
   }
 
-  /// Hands each line of `output` the bridge can read to `sender`, until the output ends or nobody takes them.
+  /// Sends each parseable line of `output` to `sender` until the output ends or the receiver is gone.
   fn read_lines(output: impl BufRead, sender: &Sender<GameLine>) {
     for line in output.lines().map_while(Result::ok) {
       if let Some(line) = GameLine::parse(&line)

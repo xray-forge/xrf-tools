@@ -51,7 +51,7 @@ fn reads_a_request_line_with_its_kinds_arguments_beside_its_id() {
   assert_eq!(GameRequest::parse("not json"), None);
 }
 
-/// The subject a read line asks for, none for a line that is no read.
+/// Parses the subject of a read line; `None` for other lines.
 fn parse_subject(line: &str) -> Option<GameReadSubject> {
   match GameRequest::parse(line)?.kind {
     GameRequestKind::Read { subject } => Some(subject),

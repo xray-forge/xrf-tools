@@ -1,28 +1,24 @@
-/// The developer layer's panels, each a window over the game opened by the console's `panel` command.
+/// Developer layer panel, opened with the console's `panel` command.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum DeveloperPanelKind {
-  /// What the frames cost and what draws them: the recent frame times, the phases, the passes' GPU time, sizes,
-  /// counts, memory, the render graph, and the render settings to edit.
+  /// Frame costs and rendering: recent frame times, phases, pass GPU times, sizes, counts, memory, render graph and
+  /// editable render settings.
   Graphics,
-  /// Where A-Life stands: its counts and distances, its last update, and the online objects and squads nearest the
-  /// player.
+  /// A-Life status: counts, distances, last update, and the nearest online objects and squads.
   Alife,
-  /// Where the day and the weather stand, and the controls that set the cycle, the effect, the time of day and the time
-  /// factor.
+  /// Day and weather state, with controls for cycle, effect, time of day and time factor.
   Weather,
-  /// One object of the game as the registry holds it: picked on the view, or named by a row of the A-Life panel or the
-  /// console's `inspect`.
+  /// One registry object, picked on the view or chosen from an A-Life row or `inspect`.
   Inspector,
-  /// What the level shown plays and how it is heard: the listener, the voices, the music and the ambient, the mixer and
-  /// the acoustics.
+  /// Level sound: listener, voices, music and ambient, mixer and acoustics.
   Audio,
 }
 
 impl DeveloperPanelKind {
-  /// Every panel, in the order they are listed and first placed.
+  /// Every panel, in listing and initial placement order.
   pub const ALL: [Self; 5] = [Self::Graphics, Self::Alife, Self::Weather, Self::Inspector, Self::Audio];
 
-  /// The name the console opens it by.
+  /// Returns the console name.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Graphics => "graphics",
@@ -33,7 +29,7 @@ impl DeveloperPanelKind {
     }
   }
 
-  /// The title its window shows.
+  /// Returns the window title.
   pub fn get_title(self) -> &'static str {
     match self {
       Self::Graphics => "Graphics",
@@ -44,7 +40,7 @@ impl DeveloperPanelKind {
     }
   }
 
-  /// The panel `name` names, as the console's `panel` takes it, case aside.
+  /// Parses a console panel name, ignoring case.
   pub fn of_name(name: &str) -> Option<Self> {
     Self::ALL
       .into_iter()

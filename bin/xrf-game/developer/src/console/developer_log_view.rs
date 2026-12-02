@@ -4,38 +4,37 @@ use crate::console::developer_entry_kind::DeveloperEntryKind;
 use crate::console::developer_filter::DeveloperFilter;
 use crate::console::developer_log::DeveloperLog;
 
-/// How the console's drawer draws a `DeveloperLog`: the filter's row with its keys, and the rows that show; and whether
-/// the filter's text field has the keyboard rather than the line being typed.
+/// Console drawer rendering of a `DeveloperLog`: the filter row with its shortcuts and the shown rows, plus whether the
+/// filter field has the keyboard.
 #[derive(Debug, Default)]
 pub(crate) struct DeveloperLogView {
   is_filtering: bool,
 }
 
 impl DeveloperLogView {
-  /// The keys that set the filter while the drawer is open, with Control: the minimum level a step down, the lines
-  /// entered and their answers alone or every kind, and the filter's text field taking the keyboard or giving it back.
+  /// Filter shortcuts with Control while the drawer is open: lower the minimum level, toggle answers-only, and move the
+  /// keyboard to or from the filter field.
   const LEVEL_KEY: egui::Key = egui::Key::L;
   const ANSWERS_KEY: egui::Key = egui::Key::O;
   const TEXT_KEY: egui::Key = egui::Key::F;
 
-  /// Whether the filter's text field has the keyboard, so the line's own keys (Tab, Up, Down, Enter) are not taken for
-  /// the line.
+  /// Returns whether the filter field has the keyboard, so line keys (Tab, Up, Down, Enter) are not taken for the line.
   pub(crate) fn is_filtering(&self) -> bool {
     self.is_filtering
   }
 
-  /// The id of the filter's text field, so the drawer knows the keyboard there is its own.
+  /// Returns the filter field's id.
   pub(crate) fn get_filter_id() -> egui::Id {
     egui::Id::unique("developer_console_filter")
   }
 
-  /// Gives the keyboard back to the line being typed.
+  /// Returns the keyboard to the input line.
   pub(crate) fn stop_filtering(&mut self) {
     self.is_filtering = false;
   }
 
-  /// Takes the filter's keys before any field sees them: Control and L steps `log`'s minimum level down, Control and O
-  /// switches between every kind and the answers alone, Control and F moves the keyboard to the filter's text or back.
+  /// Handles filter shortcuts before any field: Control+L lowers `log`'s minimum level, Control+O toggles answers-only,
+  /// Control+F moves the keyboard to or from the filter field.
   pub(crate) fn take_keys(&mut self, log: &mut DeveloperLog, ui: &mut egui::Ui) {
     let [is_level, is_answers, is_text]: [bool; 3] = [Self::LEVEL_KEY, Self::ANSWERS_KEY, Self::TEXT_KEY]
       .map(|key| ui.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, key)));
@@ -53,8 +52,8 @@ impl DeveloperLogView {
     }
   }
 
-  /// The filter's one row over `log`: the minimum level and the kinds shown, each switched by a click as by its key,
-  /// the text field, and the keys as a hint.
+  /// Draws the filter row over `log`: minimum level and kinds, each clickable like its shortcut, the text field, and a
+  /// shortcut hint.
   pub(crate) fn show_filter_row(&mut self, log: &mut DeveloperLog, ui: &mut egui::Ui) {
     let hint: egui::Color32 = ui.visuals().weak_text_color();
     let filter: DeveloperFilter = log.get_filter().clone();
@@ -118,7 +117,7 @@ impl DeveloperLogView {
     });
   }
 
-  /// Lays out the entries of `log` that show in a scroll held to the bottom, `height` high, only the rows in view.
+  /// Draws `log`'s shown entries in a bottom-anchored scroll `height` high, laying out only visible rows.
   pub(crate) fn show_rows(log: &DeveloperLog, ui: &mut egui::Ui, height: f32) {
     let row_height: f32 = ui.text_style_height(&egui::TextStyle::Monospace);
 
@@ -140,8 +139,8 @@ impl DeveloperLogView {
       });
   }
 
-  /// A row's colour, the style's own: errors and failures in its error colour, warnings in its warning colour, debug
-  /// records weak, a line entered strong, the rest as text.
+  /// Returns a row colour from the style: errors and failures in the error colour, warnings in the warning colour,
+  /// debug weak, entered lines strong, others as text.
   fn get_color(visuals: &egui::Visuals, kind: &DeveloperEntryKind) -> egui::Color32 {
     match kind {
       DeveloperEntryKind::Log {

@@ -1,21 +1,20 @@
 #[cfg(any(windows, target_os = "linux"))]
 use std::path::Path;
 
-/// A game's process as its attach file records it: its id, and the name of the executable it should be running, so an
-/// id the system gave to another program since is not taken for the game.
+/// Game process from its attach file: id and expected executable name, so a reused id is not mistaken for the game.
 pub(crate) struct GameProcess {
-  /// The process id.
+  /// Process id.
   id: u32,
-  /// The executable's file name it should be running.
+  /// Expected executable file name.
   image: String,
 }
 
 impl GameProcess {
-  /// The longest path Windows answers for a process's executable, in UTF-16 units.
+  /// Longest executable path Windows returns, in UTF-16 units.
   #[cfg(windows)]
   const LONGEST_PATH: usize = 32_768;
 
-  /// The process `id`, running the executable named `image` (its file name, as `xrf-game.exe`).
+  /// Creates process `id` expected to run `image`, such as `xrf-game.exe`.
   pub(crate) fn new(id: u32, image: &str) -> Self {
     Self {
       id,
@@ -23,8 +22,8 @@ impl GameProcess {
     }
   }
 
-  /// Whether the process still runs that executable, asked of the system directly; none where the system will not say,
-  /// as for a process another user owns.
+  /// Returns whether the process still runs that executable, asking the system; `None` when it will not say, as for
+  /// another user's process.
   #[cfg(windows)]
   #[expect(unsafe_code, reason = "asks Windows about another process through a handle to it")]
   pub(crate) fn is_running(&self) -> Option<bool> {
@@ -72,9 +71,8 @@ impl GameProcess {
     answer
   }
 
-  /// Whether the process still runs that executable, read from the link the kernel keeps to it; none where the link
-  /// cannot be read, as for a process another user owns. A game whose executable a build replaced since it started
-  /// links to it as `<path> (deleted)`, and is still the game.
+  /// Returns whether the process still runs that executable, from its kernel link; `None` when unreadable, as for
+  /// another user's process. A replaced executable links as `<path> (deleted)` and still counts.
   #[cfg(target_os = "linux")]
   pub(crate) fn is_running(&self) -> Option<bool> {
     match std::fs::read_link(format!("/proc/{}/exe", self.id)) {
@@ -88,7 +86,7 @@ impl GameProcess {
     }
   }
 
-  /// Never known on these systems.
+  /// Always unknown on these systems.
   #[cfg(not(any(windows, target_os = "linux")))]
   pub(crate) fn is_running(&self) -> Option<bool> {
     // todo: ask macOS and the BSDs whether process `self.id` runs `self.image` (`proc_pidpath` on macOS), so a stale
@@ -98,7 +96,7 @@ impl GameProcess {
     None
   }
 
-  /// Whether `executable` is the game's by its file name, which Windows compares regardless of case.
+  /// Returns whether `executable`'s file name is the game's, ignoring case on Windows.
   #[cfg(any(windows, target_os = "linux"))]
   fn is_image(&self, executable: &Path) -> bool {
     executable.file_name().is_some_and(|name| {

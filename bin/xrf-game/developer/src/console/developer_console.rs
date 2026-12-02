@@ -5,101 +5,97 @@ use crate::console::developer_log::DeveloperLog;
 use crate::console::developer_log_view::DeveloperLogView;
 use crate::console::developer_suggestion::DeveloperSuggestion;
 
-/// The console's drawer: its log of entries (`DeveloperLog`: records, lines entered and their answers, filtered) drawn
-/// by its view (`DeveloperLogView`), what is typed into it, and the lines entered, which the game takes to run
-/// (`take_entered`) and answers by pushing entries back.
-///
-/// As a line is typed the game is told (`take_typed`) and answers with suggestions (`suggest`), listed in a popup over
-/// the field, each with a hint. Up and Down move through them while they show, and through the lines entered before
-/// while they do not or a line recalled shows; Tab takes the one picked, or asks the game to complete the line as far
-/// as it can (`take_completing`, answered by `complete`).
+/// Console drawer: a filtered log of records, entered lines and answers (`DeveloperLog`, drawn by `DeveloperLogView`),
+/// the input field, and entered lines for the game to run (`take_entered`). Typing is reported (`take_typed`) and the
+/// game replies with suggestions (`suggest`) in a popup. Up and Down move through suggestions, or through history when
+/// none show; Tab takes the picked suggestion or requests completion (`take_completing`, answered by `complete`).
 #[derive(Debug, Default)]
 pub struct DeveloperConsole {
   log: DeveloperLog,
-  /// How the log is drawn, and whether its filter's field has the keyboard.
+  /// Log drawing state, including whether the filter field has the keyboard.
   log_view: DeveloperLogView,
   input: String,
   entered: Vec<String>,
-  /// The lines entered, oldest first, without one repeated straight after itself.
+  /// Entered lines, oldest first, without immediate repeats.
   history: VecDeque<String>,
-  /// Which of them the field shows, none while it shows what is being typed.
+  /// History entry shown in the field; `None` while showing the typed line.
   browsed: Option<usize>,
-  /// What the line being typed may become, as the game last suggested.
+  /// Latest suggestions from the game.
   suggestions: Vec<DeveloperSuggestion>,
-  /// Which suggestion is picked, none until Up or Down picks one.
+  /// Picked suggestion; `None` until Up or Down picks one.
   picked: Option<usize>,
-  /// Whether the line changed since the game was last told.
+  /// Whether the line changed since last reported.
   is_typed: bool,
-  /// The line Tab asked to complete, not yet taken.
+  /// Line Tab requested to complete, not yet taken.
   completing: Option<String>,
-  /// Whether the field's cursor goes to its end at the next draw, after its text was replaced.
+  /// Whether to move the cursor to the end on the next draw, after replacing the text.
   is_cursor_reset: bool,
 }
 
 impl DeveloperConsole {
-  /// How many entered lines Up walks back through.
+  /// History length Up can walk back through.
   pub const HISTORY: usize = 100;
 
-  /// How many suggestions the popup shows at once, scrolled to the one picked, where the window leaves the height.
+  /// Maximum suggestions shown at once, scrolled to the picked one, when height allows.
   pub const SHOWN_SUGGESTIONS: usize = 12;
 
-  /// How far the suggestions' popup stands over the field.
+  /// Gap between the suggestion popup and the field.
   const GAP: f32 = 4.0;
 
-  /// The popup's margin inside its border, its border's width, and the gap between its rows.
+  /// Popup inner margin; border width and row gap follow.
   const MARGIN: f32 = 6.0;
   const STROKE: f32 = 1.0;
   const ROW_GAP: f32 = 2.0;
 
-  /// Adds `entry` at the bottom of its log.
+  /// Appends `entry` to the log.
   pub fn push(&mut self, entry: DeveloperEntry) {
     self.log.push(entry);
   }
 
-  /// Its log: what it holds and the filter that shows it.
+  /// Returns the log and its filter.
   pub fn get_log(&self) -> &DeveloperLog {
     &self.log
   }
 
-  /// Leaves the keyboard with the line being typed, as the drawer closes, so it opens again on the line.
+  /// Returns the keyboard to the input line on close, so it reopens there.
   pub(crate) fn close(&mut self) {
     self.log_view.stop_filtering();
   }
 
-  /// The lines entered since the last take, in order, for the game to run.
+  /// Takes the lines entered since the last take, in order.
   pub fn take_entered(&mut self) -> Vec<String> {
     std::mem::take(&mut self.entered)
   }
 
-  /// The line being typed, where it changed since the last take, for the game to suggest from.
+  /// Takes the typed line if it changed since the last take.
   pub fn take_typed(&mut self) -> Option<String> {
     std::mem::take(&mut self.is_typed).then(|| self.input.clone())
   }
 
-  /// Lists `suggestions` over the field, none picked; none hides the popup.
+  /// Shows `suggestions` over the field with none picked; empty hides the popup.
   pub fn suggest(&mut self, suggestions: Vec<DeveloperSuggestion>) {
     self.suggestions = suggestions;
     self.picked = None;
   }
 
-  /// The line Tab asked to complete since the last take, none where it was not pressed.
+  /// Takes the line Tab requested to complete, if any.
   pub fn take_completing(&mut self) -> Option<String> {
     self.completing.take()
   }
 
-  /// Replaces the line being typed with `line`, as completed, the cursor at its end.
+  /// Replaces the typed line with the completed `line`, cursor at the end.
   pub fn complete(&mut self, line: String) {
     self.replace_input(line);
     self.browsed = None;
   }
 
-  /// The id of the field typed into, so the keyboard is known to be its own.
+  /// Returns the input field's id.
   fn get_line_id() -> egui::Id {
     egui::Id::unique("developer_console_line")
   }
 
-  /// Whether a field outside the drawer, a panel's, has the keyboard, as egui holds it: only a text field takes the
-  /// keyboard on a click, and egui lets it go once the field is no longer drawn, so the line takes it back then.
+  /// Returns whether a field outside the drawer, such as a panel's, has the keyboard. Only text fields take focus on
+  /// click, and egui releases it when the field stops drawing, so the line reclaims it then.
   fn is_typing_elsewhere(ui: &egui::Ui) -> bool {
     ui.memory(|memory| {
       memory
@@ -108,8 +104,8 @@ impl DeveloperConsole {
     })
   }
 
-  /// Draws it into `ui`: the filter's row, its log's rows in a scroll held to the bottom, then the field typed into,
-  /// which a press of Enter submits, and over it the suggestions, answering where their popup stands while it shows.
+  /// Draws the filter row, the bottom-anchored log, the input field submitted with Enter, and any suggestions above it,
+  /// returning the popup's rect when shown.
   pub(crate) fn show(&mut self, ui: &mut egui::Ui) -> Option<egui::Rect> {
     let field_height: f32 = ui.spacing().interact_size.y + ui.spacing().item_spacing.y * 2.0;
     let is_typing_elsewhere: bool = Self::is_typing_elsewhere(ui);
@@ -187,9 +183,8 @@ impl DeveloperConsole {
     shown.map(|shown| shown.response.rect)
   }
 
-  /// Lists the suggestions in a popup standing on `field`, a window of them around the one picked, answering the one
-  /// clicked and where the popup stands. Over the field, so it lies on the drawer's log and never reaches below the
-  /// drawer, where the frame readout and the panels stand.
+  /// Shows a window of suggestions around the picked one in a popup above `field`, returning the clicked one and the
+  /// popup's rect. Above the field it covers only the log, never the readouts and panels below the drawer.
   fn show_suggestions(&self, context: &egui::Context, field: egui::Rect) -> Option<egui::InnerResponse<Option<usize>>> {
     if self.suggestions.is_empty() {
       return None;
@@ -259,9 +254,8 @@ impl DeveloperConsole {
     Some(egui::InnerResponse::new(clicked, shown.response))
   }
 
-  /// How many suggestions the popup lists at once: `SHOWN_SUGGESTIONS`, fewer where the window leaves less height over
-  /// `field`, one at least. Held so, egui never pushes a popup taller than that room down over the field and past the
-  /// drawer to keep it on the screen; the line saying how many more there are is counted as a row.
+  /// Returns how many suggestions fit above `field`: up to `SHOWN_SUGGESTIONS`, at least one, counting the "more" line
+  /// as a row. This keeps egui from pushing a too-tall popup down past the drawer.
   fn count_fitting(context: &egui::Context, field: egui::Rect) -> usize {
     let row: f32 = context.global_style().spacing.interact_size.y + Self::ROW_GAP;
     let room: f32 = field.top() - Self::GAP - context.content_rect().top() - (Self::MARGIN + Self::STROKE) * 2.0;
@@ -270,8 +264,7 @@ impl DeveloperConsole {
     rows.saturating_sub(1).clamp(1, Self::SHOWN_SUGGESTIONS)
   }
 
-  /// Picks the suggestion `step` from the one picked, wrapping round; the first going down from none, the last going
-  /// up.
+  /// Moves the pick by `step`, wrapping; from none, down picks the first and up the last.
   fn pick(&mut self, step: isize) {
     let count: usize = self.suggestions.len();
 
@@ -282,9 +275,8 @@ impl DeveloperConsole {
     });
   }
 
-  /// Puts the line the suggestion at `index` makes in the field: what was typed before its word, then the word, with a
-  /// space after a whole word so what follows is typed next, none after a group, so the next Tab or keystroke goes on
-  /// into it.
+  /// Puts suggestion `index`'s line in the field, with a trailing space after a whole word and none after a group, so
+  /// typing continues into it.
   fn take_suggestion(&mut self, index: usize) {
     let Some(suggestion) = self.suggestions.get(index) else {
       return;
@@ -293,14 +285,14 @@ impl DeveloperConsole {
     self.complete(suggestion.line.clone());
   }
 
-  /// Replaces the field's text with `line`, the cursor at its end, and tells the game it changed.
+  /// Replaces the field text with `line`, cursor at the end, and marks it changed.
   fn replace_input(&mut self, line: String) {
     self.input = line;
     self.is_cursor_reset = true;
     self.is_typed = true;
   }
 
-  /// Hands the typed line to the game and keeps it in the history.
+  /// Submits the typed line and adds it to history.
   fn enter(&mut self) {
     let entered: String = std::mem::take(&mut self.input);
 
@@ -322,7 +314,7 @@ impl DeveloperConsole {
     self.entered.push(entered);
   }
 
-  /// Fills the field with the line entered before the one it shows, the last for none.
+  /// Shows the previous history line, or the last when none is shown.
   fn browse_back(&mut self) {
     let Some(last) = self.history.len().checked_sub(1) else {
       return;
@@ -332,7 +324,7 @@ impl DeveloperConsole {
     self.show_history(Some(index));
   }
 
-  /// Fills the field with the line entered after the one it shows, empty past the last.
+  /// Shows the next history line, or empty past the last.
   fn browse_forward(&mut self) {
     let Some(index) = self.browsed else {
       return;

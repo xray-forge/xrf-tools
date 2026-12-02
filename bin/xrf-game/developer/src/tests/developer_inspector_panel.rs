@@ -5,7 +5,7 @@ use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::inspector::developer_inspector::DeveloperInspector;
 use crate::panel::inspector::developer_inspector_panel::DeveloperInspectorPanel;
 
-/// The texts `inspector` paints drawn into a context of its own, over a screen tall enough for every section.
+/// Returns the texts `inspector` paints in its own context on a screen tall enough for every section.
 fn paint(inspector: DeveloperInspector) -> Vec<String> {
   let mut panel: DeveloperInspectorPanel = DeveloperInspectorPanel::default();
   let context: egui::Context = egui::Context::default();
@@ -29,7 +29,7 @@ fn paint(inspector: DeveloperInspector) -> Vec<String> {
     .collect()
 }
 
-/// An object's lines as the game fills them, a line a section.
+/// Creates object lines as the game fills them, one per section.
 fn create_object() -> DeveloperInspector {
   DeveloperInspector {
     answer: Some(DeveloperAnswerAge::Answered {

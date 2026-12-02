@@ -11,17 +11,17 @@ use crate::panel::developer_panels::DeveloperPanels;
 use crate::panel::table::developer_table::DeveloperTable;
 use crate::panel::table::developer_table_column::DeveloperTableColumn;
 
-/// A 4K window at a scale of 1.5, in points.
+/// 4K window at scale 1.5, in points.
 pub(super) const SCREEN: egui::Vec2 = egui::vec2(2560.0, 1440.0);
 
-/// The room the layer leaves the panels there: under the bar, above the camera readout.
+/// Panel room: under the bar, above the camera readout.
 pub(super) const FREE: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 30.0), egui::pos2(2560.0, 1390.0));
 
-/// How much wider than its widest text a window may be: its frame and margins and the scroll bar beside the content.
+/// Allowed window width beyond its widest text: frame, margins and scroll bar.
 const FRAME: f32 = 40.0;
 
-/// Builds `panels` in the panels' row in `free` over a few frames, as egui lays a new window out over its first ones,
-/// answering each window's width and how far right of the window's left edge its widest text reaches, in that order.
+/// Builds `panels` in the row within `free` over a few frames, returning each window's width and its widest text's
+/// right extent from the window's left edge.
 fn measure(free: egui::Rect, panels: &mut [&mut dyn DeveloperPanel]) -> Vec<(f32, f32)> {
   let context: egui::Context = egui::Context::default();
   let mut windows: DeveloperPanels = DeveloperPanels::default();
@@ -62,14 +62,14 @@ fn measure(free: egui::Rect, panels: &mut [&mut dyn DeveloperPanel]) -> Vec<(f32
     .collect()
 }
 
-/// Asserts each window of `measured` is no wider than its widest text with its frame around it.
+/// Asserts no window in `measured` is wider than its widest text plus frame.
 fn assert_fits(measured: &[(f32, f32)]) {
   for &(width, widest) in measured {
     assert!(width <= widest + FRAME, "{width} wide for text reaching {widest}");
   }
 }
 
-/// A table of `columns` holding `rows`.
+/// Creates a table of `columns` with `rows`.
 fn create_table(columns: Vec<DeveloperTableColumn>, rows: &[&[&str]]) -> DeveloperTable {
   let mut table: DeveloperTable = DeveloperTable::new(columns);
 
@@ -80,7 +80,7 @@ fn create_table(columns: Vec<DeveloperTableColumn>, rows: &[&[&str]]) -> Develop
   table
 }
 
-/// Zaton's sound as the game fills it while the level is heard.
+/// Creates Zaton's heard sound as the game fills it.
 pub(super) fn create_audio() -> DeveloperAudio {
   let voice = |sound: &'static str, metres: &'static str| -> [&'static str; 9] {
     [
@@ -168,7 +168,7 @@ pub(super) fn create_audio() -> DeveloperAudio {
   audio
 }
 
-/// Zaton's A-Life as the game fills it, the online objects nearest the player listed.
+/// Creates Zaton's A-Life as the game fills it, with nearest online objects.
 pub(super) fn create_alife() -> DeveloperAlife {
   let object = |id: &'static str, section: &'static str, name: &'static str| -> [&'static str; 5] {
     [id, section, name, "66.5", "0"]

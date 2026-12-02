@@ -1,30 +1,29 @@
 use serde::{Deserialize, Serialize};
 
-/// A section of the graphics panel a frame read answers, named as the panel names it.
+/// Graphics panel section a frame read answers, named as the panel names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GameFrameSection {
-  /// The frame times over the seconds asked: count, median, p99 and worst.
+  /// Frame times over the requested seconds: count, median, p99 and worst.
   Times,
-  /// The render thread's phases, its own work and the GPU's a frame.
+  /// Render thread phases, its own work and GPU work per frame.
   Phases,
-  /// What each encode group cost the render thread.
+  /// Render thread cost per encode group.
   Groups,
-  /// What each pass cost on the GPU, while passes are timed.
+  /// GPU cost per pass, while passes are timed.
   Passes,
-  /// The sizes drawn, rendered and resolved at, the antialiasing, DLSS, ray queries, backend and adapter.
+  /// Draw, render and resolve sizes, antialiasing, DLSS, ray queries, backend and adapter.
   Sizes,
-  /// The level's lights, particles, static draws and other drawables against their capacity.
+  /// Level lights, particles, static draws and other drawables against capacity.
   Counts,
-  /// What the renderer holds of the GPU's memory.
+  /// GPU memory held by the renderer.
   Memory,
-  /// What the frame graph made of its latest frame.
+  /// Frame graph of the latest frame.
   Graph,
 }
 
 impl GameFrameSection {
-  /// What a frame read answers where it names no sections: every one but the encode groups and the render graph, the
-  /// two longest.
+  /// Sections read when none are named: all but the two longest, encode groups and render graph.
   pub const DEFAULT: [Self; 6] = [
     Self::Times,
     Self::Phases,

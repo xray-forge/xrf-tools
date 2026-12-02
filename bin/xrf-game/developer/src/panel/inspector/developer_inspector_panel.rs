@@ -4,21 +4,21 @@ use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_section::DeveloperSection;
 use crate::panel::inspector::developer_inspector::DeveloperInspector;
 
-/// The inspector: how fresh its read is, what the last pick met and why no object shows where none does, then the
-/// object in sections a header opens or shuts, all open at first: who it is, where it stands, its relations, its
-/// schedule and its concern tables. It draws a `DeveloperInspector` the game fills and holds nothing of its own.
+/// Inspector panel: read freshness, last pick and absence reason, then collapsible sections, initially open, for
+/// identity, placement, relations, schedule and concern tables. It draws a game-filled `DeveloperInspector` and holds
+/// no state.
 #[derive(Debug, Default)]
 pub struct DeveloperInspectorPanel {
   inspector: DeveloperInspector,
 }
 
 impl DeveloperInspectorPanel {
-  /// What the panel shows, for the game to fill.
+  /// Returns the panel data for the game to fill.
   pub fn get_inspector_mut(&mut self) -> &mut DeveloperInspector {
     &mut self.inspector
   }
 
-  /// `lines` a label each.
+  /// Draws one label per line.
   fn show_lines(ui: &mut egui::Ui, lines: &[String]) {
     for line in lines {
       ui.add(egui::Label::new(line.as_str()).extend());

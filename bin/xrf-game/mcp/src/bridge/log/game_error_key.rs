@@ -1,12 +1,12 @@
 use log::Level;
 
-/// What groups warnings and errors together: one level, target and message.
+/// Grouping key of warnings and errors: level, target and message.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct GameErrorKey {
-  /// The records' level.
+  /// Record level.
   pub(crate) level: Level,
-  /// What logged them.
+  /// Logging target.
   pub(crate) target: String,
-  /// Their message, whole.
+  /// Whole message.
   pub(crate) text: String,
 }

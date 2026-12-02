@@ -9,17 +9,17 @@ use crate::panel::inspector::developer_inspector_panel::DeveloperInspectorPanel;
 use crate::panel::weather::developer_weather_panel::DeveloperWeatherPanel;
 use crate::tests::developer_panel_width::{FREE, SCREEN, create_alife, create_audio};
 
-/// How many builds each step of a test holds its panels open, past the few egui takes to lay a new window out.
+/// Builds each test step keeps panels open, beyond egui's new-window layout frames.
 const BUILDS: usize = 6;
 
-/// Points to pixels, as a 4K window at 150 %.
+/// Pixels per point, as a 4K window at 150 %.
 const SCALE: f32 = 1.5;
 
-/// How many moves the bridge's `drag` plays: its 300 ms, a move each 25 ms.
+/// Moves in the bridge's `drag`: 300 ms at one move per 25 ms.
 const DRAG_MOVES: usize = 12;
 
-/// The five real panels, the audio and A-Life ones filled as on Zaton, and the layer's panel windows over a context of
-/// their own in a 4K room.
+/// The five real panels, audio and A-Life filled as on Zaton, with the layer's panel windows in their own context in a
+/// 4K room.
 struct Opening {
   context: egui::Context,
   windows: DeveloperPanels,
@@ -28,11 +28,11 @@ struct Opening {
   weather: DeveloperWeatherPanel,
   inspector: DeveloperInspectorPanel,
   audio: DeveloperAudioPanel,
-  /// The texts the last build painted and where.
+  /// Texts the last build painted, with rects.
   texts: Vec<(String, egui::Rect)>,
-  /// The open panels in the row's order: as they were opened, those opened in one build in their kinds' order.
+  /// Open panels in row order: opening order, with same-build openings in kind order.
   row: Vec<DeveloperPanelKind>,
-  /// What went wrong on each build, with the build's number.
+  /// Per-build faults with their build numbers.
   faults: Vec<String>,
   built: usize,
   /// Device pixels per point.
@@ -44,7 +44,7 @@ impl Opening {
     Self::at_scale(SCALE)
   }
 
-  /// As `new`, drawn at `scale` device pixels a point.
+  /// Creates the setup as `new` does, at `scale` pixels per point.
   fn at_scale(scale: f32) -> Self {
     let mut audio: DeveloperAudioPanel = DeveloperAudioPanel::default();
     let mut alife: DeveloperAlifePanel = DeveloperAlifePanel::default();
@@ -80,7 +80,7 @@ impl Opening {
     }
   }
 
-  /// Where the last build painted the text `title`.
+  /// Returns where the last build painted `title`.
   fn find_text(&self, title: &str) -> egui::Rect {
     self
       .texts
@@ -90,9 +90,9 @@ impl Opening {
       .unwrap_or_else(|| panic!("'{title}' is painted"))
   }
 
-  /// Drags `kind`'s window by its title `by` device pixels as the bridge's `drag` plays it, `open` lent throughout:
-  /// the pointer placed, pressed a build later, its moves a build apart, released a build after the last; then holds
-  /// it a few builds. Answers how far the title stands from where the pointer's travel puts it, in device pixels.
+  /// Drags `kind`'s window title by `by` device pixels as the bridge's `drag` does, with `open` lent: place, press a
+  /// build later, move a build apart, release a build after, then hold. Returns the title's offset from where the
+  /// pointer travel puts it.
   fn drag_title(&mut self, open: &[DeveloperPanelKind], kind: DeveloperPanelKind, by: egui::Vec2) -> egui::Vec2 {
     let grabbed: egui::Pos2 = self.find_text(kind.get_title()).center();
     let travel: egui::Vec2 = by / self.scale;
@@ -125,7 +125,7 @@ impl Opening {
     }
   }
 
-  /// Clicks the text `title` the last build painted, over the two builds a click takes, `open` lent throughout.
+  /// Clicks painted `title` over two builds with `open` lent.
   fn click(&mut self, open: &[DeveloperPanelKind], title: &str) {
     let at: egui::Pos2 = self
       .texts
@@ -144,8 +144,8 @@ impl Opening {
     self.build(open, vec![press(false)]);
   }
 
-  /// Builds one frame with `open` lent and `events` given, and notes where the windows it shows break the row: one
-  /// covering another, or the first in the row not at the room's right edge.
+  /// Builds one frame with `open` and `events`, recording row faults: overlapping windows, or the first not at the
+  /// room's right edge.
   fn build(&mut self, open: &[DeveloperPanelKind], events: Vec<egui::Event>) {
     let mut joining: Vec<DeveloperPanelKind> = open.iter().copied().filter(|kind| !self.row.contains(kind)).collect();
 

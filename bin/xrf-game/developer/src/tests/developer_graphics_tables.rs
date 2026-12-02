@@ -15,7 +15,7 @@ fn create_pass(name: &str, gpu_time: f32) -> RenderPassCost {
   }
 }
 
-/// A report of a few phases, an encode group, three timed passes, sizes, lights, the grass, memory and a graph.
+/// Creates a report with phases, an encode group, three timed passes, sizes, lights, grass, memory and a graph.
 fn create_report() -> RenderFrameReport {
   RenderFrameReport {
     cpu_time: 4.25,
@@ -83,7 +83,7 @@ fn create_report() -> RenderFrameReport {
   }
 }
 
-/// The row of `table` named `name`.
+/// Returns `table`'s row named `name`.
 fn get_row(table: &DeveloperTable, name: &str) -> Vec<String> {
   table
     .get_rows()
@@ -93,7 +93,7 @@ fn get_row(table: &DeveloperTable, name: &str) -> Vec<String> {
     .clone()
 }
 
-/// The names of `table`'s columns that line up on the right.
+/// Returns `table`'s right-aligned column names.
 fn get_number_columns(table: &DeveloperTable) -> Vec<&'static str> {
   table
     .get_columns()

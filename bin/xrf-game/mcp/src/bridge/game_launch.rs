@@ -4,59 +4,55 @@ use serde_json::Value;
 use crate::bridge::game_launch_mode::GameLaunchMode;
 use crate::bridge::game_launch_window_input::GameLaunchWindowInput;
 
-/// What `game_start` starts the game with, a field for each option of the game's command line the bridge may pass, so
-/// there is one way to say each: the tree's `root`, the `level`, how the player moves, the new game's seed, a recording
-/// to replay or one to write, whether it starts paused, a preset, settings for the run, and whether the window's own
-/// input plays. Unset, each is the game's own default: flying, a seed made from the clock, running, the settings
-/// file's preset and values, and the window's input playing.
-///
-/// Every value is bounded and every contradiction the game would refuse is refused before a process starts
-/// (`check`); the game is then started with an argument list, never through a shell (`create_command_line`).
+/// `game_start` options, one field per game command-line option the bridge may pass: tree `root`, `level`, movement
+/// mode, seed, replay or record file, start paused, preset, run settings and window input. Unset fields keep the game's
+/// defaults: flying, a clock seed, running, the settings file, and window input on. Values are bounded and
+/// contradictions refused before any process starts (`check`); the game starts with an argument list, never a shell
+/// (`create_command_line`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameLaunch {
-  /// The game tree's root folder.
+  /// Game tree root folder.
   pub root: String,
-  /// The level's name; none only for a replay, which opens its recording's.
+  /// Level name; `None` only for replays, which use their recording's level.
   pub level: Option<String>,
-  /// How the player moves, flying unless given.
+  /// Movement mode; flying when unset.
   pub mode: Option<GameLaunchMode>,
-  /// The new game's seed, made from the clock unless given.
+  /// New game seed; from the clock when unset.
   pub seed: Option<u64>,
-  /// A recording to step again, its level, seed and mode taken from it.
+  /// Recording to replay, supplying level, seed and mode.
   pub replay: Option<String>,
-  /// A file to record the session to, made anew.
+  /// File to record the session to, overwritten.
   pub record: Option<String>,
   /// Whether the game starts held at its first tick.
   #[serde(default, rename = "paused")]
   pub is_paused: bool,
-  /// A preset of the game's own in place of the settings file's.
+  /// Game preset replacing the settings file's.
   pub preset: Option<String>,
-  /// Settings for this run, each `path=value`, applied over the settings file in order.
+  /// Run settings as `path=value`, applied in order over the settings file.
   #[serde(default, rename = "set")]
   pub sets: Vec<String>,
-  /// Whether the window's own input plays, on unless given.
+  /// Whether window input plays; on when unset.
   pub window_input: Option<GameLaunchWindowInput>,
 }
 
 impl GameLaunch {
-  /// The longest a path may be, in characters: the root, a recording to replay or to write.
+  /// Maximum path length in characters for root, replay and record.
   pub const LONGEST_PATH: usize = 1_024;
 
-  /// The longest a level's or a preset's name may be, in characters.
+  /// Maximum level or preset name length in characters.
   pub const LONGEST_NAME: usize = 128;
 
-  /// The most settings one start may set.
+  /// Maximum settings per start.
   pub const MOST_SETS: usize = 64;
 
-  /// The longest one setting may be, in characters.
+  /// Maximum length of one setting in characters.
   pub const LONGEST_SET: usize = 512;
 
-  /// The largest seed taken: the largest whole number a JSON client writes exactly, so the seed an agent passes is the
-  /// seed the game plays.
+  /// Maximum seed: the largest integer JSON clients write exactly, so the game plays the seed the agent passed.
   pub const MOST_SEED: u64 = (1 << 53) - 1;
 
-  /// A start of `level` on the tree at `root`, every other option the game's default.
+  /// Creates a start of `level` on the tree at `root` with default options.
   pub fn new(root: impl Into<String>, level: impl Into<String>) -> Self {
     Self {
       root: root.into(),
@@ -65,19 +61,17 @@ impl GameLaunch {
     }
   }
 
-  /// What `game_start`'s `arguments` ask, read as given and not yet checked.
+  /// Parses `game_start` `arguments` without checking them.
   ///
   /// # Errors
   ///
-  /// Returns why they do not read as a start: a field of the wrong kind, a value no option takes, a field the tool
-  /// has not, or no root.
+  /// Returns an error for a mistyped field, an invalid option value, an unknown field, or a missing root.
   pub fn of(arguments: &Value) -> Result<Self, String> {
     serde_json::from_value(arguments.clone()).map_err(|error| format!("game_start's arguments do not read: {error}"))
   }
 
-  /// Why the game cannot be started so, none where it can: a value empty or past its bound, a level missing where one
-  /// is needed or named beside a replay with a mode or a seed, a replay asked to record too, or a setting that is not
-  /// `path=value`.
+  /// Returns why the game cannot start with these options, if so: an empty or oversized value, a missing level, a level
+  /// beside a replay with mode or seed, a replay that also records, or a setting not in `path=value` form.
   pub fn check(&self) -> Option<String> {
     Self::check_text("root", &self.root, Self::LONGEST_PATH)
       .or_else(|| self.check_replay())
@@ -100,8 +94,8 @@ impl GameLaunch {
       .or_else(|| self.check_sets())
   }
 
-  /// The game's command line for this start, each option a word of its own (`--name=value`, so a value starting with
-  /// a dash is still the option's), in the order the game documents them; the bridge adds `--mcp`.
+  /// Returns the command line, one word per option (`--name=value`, so dash-leading values stay values) in documented
+  /// order; the bridge adds `--mcp`.
   pub fn create_command_line(&self) -> Vec<String> {
     let mut line: Vec<String> = vec![format!("--root={}", self.root)];
 
@@ -122,8 +116,8 @@ impl GameLaunch {
     line
   }
 
-  /// Why a replay cannot be started so, or a start that is none: a replay with a recording to write, or naming a
-  /// level, mode or seed, which it takes from its recording; any other start without a level.
+  /// Returns why the replay setup is invalid, if so: a replay that records or names a level, mode or seed, or a
+  /// non-replay without a level.
   fn check_replay(&self) -> Option<String> {
     if self.replay.is_none() {
       return self
@@ -150,8 +144,8 @@ impl GameLaunch {
     })
   }
 
-  /// Why the settings for this run cannot be taken, none where they can: too many, one too long, or one that is not
-  /// `path=value` with a path, as the game reads `--set`.
+  /// Returns why the run settings are invalid, if so: too many, too long, or not `path=value` with a path, as the game
+  /// reads `--set`.
   fn check_sets(&self) -> Option<String> {
     if self.sets.len() > Self::MOST_SETS {
       return Some(format!(
@@ -177,7 +171,7 @@ impl GameLaunch {
     })
   }
 
-  /// Why `value`, the field `name`, cannot be taken, none where it can: empty, or longer than `longest` characters.
+  /// Returns why field `name`'s `value` is invalid, if so: empty or longer than `longest` characters.
   fn check_text(name: &str, value: &str, longest: usize) -> Option<String> {
     let length: usize = value.chars().count();
 

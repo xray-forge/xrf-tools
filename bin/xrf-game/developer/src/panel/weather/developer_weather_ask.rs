@@ -1,16 +1,16 @@
-/// What the weather and time panel asked of the game, for the game to set as the console sets it.
+/// Weather and time panel request, applied as the console applies it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DeveloperWeatherAsk {
-  /// Play the cycle `name`, fading over, or at once where `is_cut`.
+  /// Plays cycle `name`, fading, or switching at once when `is_cut`.
   Cycle { name: String, is_cut: bool },
-  /// Play the effect named, or stop the one playing for none.
+  /// Plays the named effect, or stops the current one for `None`.
   Effect(Option<String>),
-  /// Move the game's time forward to the time of day, `hh:mm`.
+  /// Advances game time to the time of day, `hh:mm`.
   TimeOfDay(String),
-  /// Run the day at this many game seconds a second.
+  /// Sets game seconds per real second.
   TimeFactor(f32),
-  /// Hold the game's ticks still, or let them run again for false.
+  /// Holds the ticks, or resumes them for `false`.
   Pause(bool),
-  /// Run the game this many ticks, then hold it still.
+  /// Runs this many ticks, then holds.
   Step(u64),
 }

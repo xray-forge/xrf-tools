@@ -2,21 +2,21 @@ use std::ops::RangeInclusive;
 
 use crate::panel::developer_dragged::DeveloperDragged;
 
-/// A panel's drag value, sent once: it shows `value`, or what it was dragged or typed to while held in the last build,
-/// and answers the value it was let go at, by the drag ending or the typing entered, where that differs from `value`.
-/// What it holds is kept only by a drag value held in the build, so it never outlives it, as a field's draft does not.
+/// Panel drag value, sent once: it shows `value`, or the value held from the last build while dragged or typed, and
+/// returns the release value when it differs. Held state lives only while the drag value is held in a build, like field
+/// drafts.
 pub(crate) struct DeveloperDrag<'a> {
-  /// What names it among the panel's, as what it holds is kept.
+  /// Key of its held state among the panel's.
   pub key: &'a str,
   pub value: f32,
   pub range: RangeInclusive<f32>,
-  /// How far it moves a point dragged.
+  /// Change per point dragged.
   pub speed: f64,
 }
 
 impl DeveloperDrag<'_> {
-  /// Draws it into `ui`, `last` being what the panel kept from the last build and `next` where it keeps this build's;
-  /// answers the value let go at, where it changed.
+  /// Draws it into `ui`, with `last` holding the previous build's state and `next` receiving this build's; returns the
+  /// changed release value.
   pub(crate) fn show(
     self,
     ui: &mut egui::Ui,

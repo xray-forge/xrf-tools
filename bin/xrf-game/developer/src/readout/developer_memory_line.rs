@@ -2,37 +2,33 @@ use xrf_renderer::RenderMemoryReport;
 
 use crate::readout::developer_process_memory::DeveloperProcessMemory;
 
-/// The readout's line of memory, as `Commit  1.8 GB · WS  1.2 GB · VRAM  3.1 / 15.2 GB`: what the process has committed
-/// of its own memory, the pages charged to it alone whether resident or paged out (Task Manager's "Commit size"), which
-/// a leak grows whatever the system pages, and its private working set, those pages resident now (Task Manager's
-/// "Memory"), which falls as the system pages them out; then what the process holds of the GPU's own memory against
-/// what the system lets it hold there, as the driver tells both, else what the renderer's allocator holds, named as
-/// the renderer's. Each figure is in gibibytes to one decimal in a field of fixed width, so the line keeps its width as
-/// its digits change; a figure not read is a dash in its field.
+/// Readout memory line, such as `Commit  1.8 GB · WS  1.2 GB · VRAM  3.1 / 15.2 GB`. Commit is private memory charged
+/// to the process, resident or paged (Task Manager's "Commit size"), which leaks grow; WS is the resident private
+/// working set (Task Manager's "Memory"). Then GPU memory used against the driver's budget, or the renderer allocator's
+/// figure, in gibibytes to one decimal in fixed-width fields, with a dash for unread figures.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct DeveloperMemoryLine {
-  /// Bytes the process has committed of its own memory and holds resident, each none where it could not be read.
+  /// Process committed and resident bytes, each `None` when unreadable.
   pub process: DeveloperProcessMemory,
-  /// Bytes the process holds of the GPU's own memory, as the driver tells; none where it tells nothing.
+  /// GPU memory used by the process, per the driver; `None` when not reported.
   pub gpu_used: Option<u64>,
-  /// Bytes the system lets the process hold of the GPU's own memory, as the driver tells; none where it tells nothing.
+  /// GPU memory budget for the process, per the driver; `None` when not reported.
   pub gpu_budget: Option<u64>,
-  /// Bytes the renderer's allocator holds for what it made; none where the backend reports none.
+  /// Bytes held by the renderer's allocator; `None` when the backend reports none.
   pub renderer: Option<u64>,
 }
 
 impl DeveloperMemoryLine {
-  /// Bytes in a gibibyte, as the line shows memory, as Task Manager counts its gigabytes.
+  /// Bytes per gibibyte, as Task Manager counts gigabytes.
   const GIBIBYTE: f64 = 1024.0 * 1024.0 * 1024.0;
 
-  /// Characters a figure takes, room for 99.9 gibibytes; a larger one widens its field.
+  /// Figure field width in characters, up to 99.9 GiB; larger values widen it.
   const WIDTH: usize = 4;
 
-  /// What a figure not read shows in place of its number.
+  /// Placeholder for unread figures.
   const UNREAD: &'static str = "–";
 
-  /// The line of what `process` holds of its own memory and of what `memory`, the latest frame report's, holds of the
-  /// GPU's.
+  /// Creates the line from `process` memory and the latest report's GPU `memory`.
   pub(crate) fn of(process: DeveloperProcessMemory, memory: &RenderMemoryReport) -> Self {
     Self {
       process,
@@ -42,8 +38,8 @@ impl DeveloperMemoryLine {
     }
   }
 
-  /// The line as the readout shows it: the GPU's figure against its budget where the driver tells both, alone where it
-  /// tells no budget, the renderer's own where it tells neither, a dash where nothing was read.
+  /// Formats the line: GPU usage against budget when both are reported, usage alone without a budget, the renderer
+  /// allocator otherwise, and a dash when nothing was read.
   pub(crate) fn describe(&self) -> String {
     let gpu: String = match (self.gpu_used, self.gpu_budget, self.renderer) {
       (Some(_), Some(_), _) => format!(
@@ -62,7 +58,7 @@ impl DeveloperMemoryLine {
     )
   }
 
-  /// `bytes` in gibibytes to one decimal, right-aligned in a field `WIDTH` wide; a dash in it where none was read.
+  /// Formats `bytes` as gibibytes to one decimal, right-aligned in `WIDTH`; a dash when unread.
   fn format(bytes: Option<u64>) -> String {
     match bytes {
       Some(bytes) => format!("{:>width$.1}", bytes as f64 / Self::GIBIBYTE, width = Self::WIDTH),

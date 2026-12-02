@@ -12,34 +12,32 @@ use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_section::DeveloperSection;
 use crate::panel::table::developer_table_view::DeveloperTableView;
 
-/// The audio panel: the volumes to drag, then how fresh its read is and why nothing, or only the world's side, shows,
-/// then in sections a header opens or shuts, whether the level is heard and the voices it plays open at first, the
-/// music and the ambient's channels, the mixer with what it refused and the gains it plays at, and the acoustics. It
-/// draws a `DeveloperAudio` the game fills and holds only the volume being dragged or typed.
+/// Audio panel: draggable volumes, read freshness and absence reasons, then collapsible sections for listener and
+/// voices (open initially), music and ambient channels, mixer with refusals and gains, and acoustics. It draws a
+/// game-filled `DeveloperAudio` and holds only the volume being edited.
 #[derive(Debug, Default)]
 pub struct DeveloperAudioPanel {
   audio: DeveloperAudio,
-  /// The volume dragged or typed in the last build, none otherwise, so it shows the settings' between.
+  /// Volume being dragged or typed in the last build, so it shows instead of the settings value.
   dragged: Option<DeveloperDragged>,
 }
 
 impl DeveloperAudioPanel {
-  /// From silent to full, as the settings hold a volume.
+  /// Volume range from silent to full.
   const VOLUME_RANGE: std::ops::RangeInclusive<f32> = 0.0..=1.0;
 
-  /// A hundredth of the range for every two points dragged.
+  /// Drag speed: a hundredth of the range per two points.
   const VOLUME_SPEED: f64 = 0.005;
 
-  /// The track list's empty choice: the level's schedule picks, as the console's `set_music auto`.
+  /// Track list choice returning to the level schedule, as `set_music auto` does.
   const AUTO: &'static str = "auto";
 
-  /// What the panel shows, for the game to fill.
+  /// Returns the panel data for the game to fill.
   pub fn get_audio_mut(&mut self) -> &mut DeveloperAudio {
     &mut self.audio
   }
 
-  /// Each volume as a drag value from silent to full under its name, its value asked once let go, as the settings take
-  /// it.
+  /// Draws each volume as a drag value under its name, requesting the value on release.
   fn show_volumes(
     &mut self,
     ui: &mut egui::Ui,
@@ -76,14 +74,14 @@ impl DeveloperAudioPanel {
     }
   }
 
-  /// `lines` a label each, as wide as each is.
+  /// Draws one unwrapped label per line.
   fn show_lines(ui: &mut egui::Ui, lines: &[String]) {
     for line in lines {
       ui.add(egui::Label::new(line.as_str()).extend());
     }
   }
 
-  /// `lines` a label each in `color`, wrapped at `width`, so a long reason never sets the panel's width.
+  /// Draws one label per line in `color`, wrapped at `width`, so long reasons never widen the panel.
   fn show_wrapped(ui: &mut egui::Ui, lines: &[String], color: egui::Color32, width: f32) {
     let font: egui::FontId = egui::TextStyle::Monospace.resolve(ui.style());
 
@@ -97,7 +95,7 @@ impl DeveloperAudioPanel {
     }
   }
 
-  /// The width the short lines and the tables need in the monospace font, which the long lines wrap at.
+  /// Measures the monospace width of short lines and tables, where long lines wrap.
   fn measure_width(ui: &egui::Ui, audio: &DeveloperAudio) -> f32 {
     let widest: usize = audio
       .listener
@@ -114,7 +112,7 @@ impl DeveloperAudioPanel {
     DeveloperMonospace::measure(ui, widest)
   }
 
-  /// What the game's read of the level's sound shows, under the volumes, answering the track picked where one was.
+  /// Draws the game's sound read under the volumes, returning a picked track request, if any.
   fn show_read(&self, ui: &mut egui::Ui) -> Option<DeveloperAudioAsk> {
     let audio: &DeveloperAudio = &self.audio;
     let weak: egui::Color32 = ui.visuals().weak_text_color();
@@ -173,8 +171,8 @@ impl DeveloperAudioPanel {
     picked
   }
 
-  /// The level's tracks in a list, the one picked by hand shown, else "auto", the schedule's own pick, offered first;
-  /// drawn disabled under the reason where none can be picked now. Answers what was clicked.
+  /// Draws the track list showing the manual pick, else "auto", which is offered first; disabled under the reason when
+  /// picking is unavailable. Returns the clicked request.
   fn show_track(ui: &mut egui::Ui, audio: &DeveloperAudio) -> Option<DeveloperAudioAsk> {
     if let Some(reason) = &audio.music_unavailable {
       ui.label(egui::RichText::new(reason).color(ui.visuals().weak_text_color()));

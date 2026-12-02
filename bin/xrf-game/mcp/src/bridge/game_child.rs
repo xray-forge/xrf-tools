@@ -9,29 +9,29 @@ use xrf_error::{XrfError, XrfResult};
 use crate::bridge::game_channel::GameChannel;
 use crate::bridge::game_exit::GameExit;
 
-/// A game the bridge started as its child, the line protocol over its standard input and output. Its standard error is
-/// not piped: its log file holds every record. Dropped, it closes the game's input, which quits it, and kills it only
-/// where it does not quit in time.
+/// Game started as the bridge's child, using the line protocol over its standard input and output. Standard error is
+/// not piped; the log file holds every record. Dropping it closes the input, which quits the game, killing it only if
+/// it does not exit in time.
 pub(crate) struct GameChild {
-  /// The game's process.
+  /// Game process.
   child: Child,
-  /// The line protocol over its standard streams.
+  /// Line protocol over its standard streams.
   pub(crate) channel: GameChannel,
 }
 
 impl GameChild {
-  /// How long a dropped or quitting game is given to exit before it is killed.
+  /// Exit timeout before a dropped or quitting game is killed.
   const EXIT_WAIT: Duration = Duration::from_secs(15);
 
-  /// How often a wait for the game's exit looks again.
+  /// Exit poll interval.
   const EXIT_POLL: Duration = Duration::from_millis(50);
 
-  /// Starts `executable` with `arguments` and its control endpoint on, each argument handed to the process as one word,
-  /// never through a shell, so no value an agent gave is read as anything but its option's.
+  /// Starts `executable` with `arguments` and the control endpoint on, passing each argument as one word, never through
+  /// a shell, so agent values are never reinterpreted.
   ///
   /// # Errors
   ///
-  /// Returns why the game cannot be started.
+  /// Returns an error when the game cannot start.
   pub(crate) fn start(executable: &Path, arguments: &[String]) -> XrfResult<Self> {
     let mut child: Child = Command::new(executable)
       .args(arguments)
@@ -58,18 +58,18 @@ impl GameChild {
     })
   }
 
-  /// Whether the game still runs.
+  /// Returns whether the game still runs.
   pub(crate) fn is_running(&mut self) -> bool {
     matches!(self.child.try_wait(), Ok(None))
   }
 
-  /// The game's process id, which its log's name ends with.
+  /// Returns the process id, which ends its log's name.
   pub(crate) fn get_process(&self) -> u32 {
     self.child.id()
   }
 
-  /// How the game exited, waiting up to `within` for it to: a game whose output closed is exiting. None where it still
-  /// runs then.
+  /// Waits up to `within` for the game to exit, as one with closed output is doing, returning how; `None` if it still
+  /// runs.
   pub(crate) fn wait_exit(&mut self, within: Duration) -> Option<GameExit> {
     let deadline: Instant = Instant::now() + within;
 
@@ -82,17 +82,16 @@ impl GameChild {
     }
   }
 
-  /// Quits the game: closes its input, which it reads as a quit, and waits for it to exit, killing it where it does
-  /// not.
+  /// Quits the game by closing its input, waiting for its exit, and killing it if needed.
   ///
   /// # Errors
   ///
-  /// Returns why its exit could not be waited for.
+  /// Returns an error when its exit cannot be awaited.
   pub(crate) fn quit(mut self) -> XrfResult<GameExit> {
     self.close_and_wait().map(GameExit::of)
   }
 
-  /// Closes the game's input and waits [`Self::EXIT_WAIT`] for it to exit, killing it where it does not.
+  /// Closes the input and waits [`Self::EXIT_WAIT`] for exit, killing the game otherwise.
   fn close_and_wait(&mut self) -> XrfResult<ExitStatus> {
     self.channel.close_input();
 

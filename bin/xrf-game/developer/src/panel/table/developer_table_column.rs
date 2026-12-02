@@ -1,5 +1,4 @@
-/// A column of a `DeveloperTable`: the name its header shows, and whether it holds numbers, which line up on the right,
-/// or text, which lines up on the left.
+/// `DeveloperTable` column: header name, and whether it holds right-aligned numbers or left-aligned text.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DeveloperTableColumn {
   name: &'static str,
@@ -7,12 +6,12 @@ pub struct DeveloperTableColumn {
 }
 
 impl DeveloperTableColumn {
-  /// A column of text, lined up on the left, as names, ids written as words, or states.
+  /// Creates a left-aligned text column, for names, word ids or states.
   pub fn text(name: &'static str) -> Self {
     Self { name, is_number: false }
   }
 
-  /// A column of numbers, lined up on the right; a cell may be blank or a dash where there is none.
+  /// Creates a right-aligned number column; cells may be blank or a dash.
   pub fn number(name: &'static str) -> Self {
     Self { name, is_number: true }
   }

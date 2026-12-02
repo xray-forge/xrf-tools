@@ -1,19 +1,19 @@
-/// One item of a bar's menu: what it says, the console line a click asks, shown beside it as its hint, whether it is
-/// marked, as an open panel is, and whether it begins a group of the menu, drawn with a line above it.
+/// Bar menu item: label, the console line a click requests (shown as a hint), check state, and whether it starts a
+/// group.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DeveloperMenuItem {
-  /// What it says.
+  /// Label.
   pub label: String,
-  /// The console line a click asks, shown beside it as its hint.
+  /// Console line a click requests, shown as a hint.
   pub line: String,
-  /// Whether it is marked, as an open panel is.
+  /// Whether it is checked, as for an open panel.
   pub is_checked: bool,
-  /// Whether it begins a group of the menu, drawn with a line above it.
+  /// Whether it starts a group, drawn with a separator above.
   pub is_group_start: bool,
 }
 
 impl DeveloperMenuItem {
-  /// An item saying `label` that asks `line`, unmarked, in the group of the item before it.
+  /// Creates an unchecked item labelled `label` requesting `line`, in the previous item's group.
   pub fn new(label: impl Into<String>, line: impl Into<String>) -> Self {
     Self {
       label: label.into(),

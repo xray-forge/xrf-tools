@@ -1,18 +1,16 @@
 use crate::panel::graphics::developer_frame_strip::DeveloperFrameStrip;
 
-/// How the graphics panel draws a `DeveloperFrameStrip`: the summary line over a strip of bars, a bar a frame, oldest
-/// on the left, with the median and p99 drawn across it.
+/// Draws a `DeveloperFrameStrip`: the summary over one bar per frame, oldest left, with median and p99 lines.
 pub(crate) struct DeveloperFrameStripView;
 
 impl DeveloperFrameStripView {
-  /// The strip's size in points.
+  /// Strip size in points.
   const SIZE: egui::Vec2 = egui::vec2(420.0, 120.0);
 
-  /// The least the strip's height stands for, in milliseconds: two frames at 60 Hz, so a steady frame rate does not
-  /// fill it.
+  /// Minimum height scale in milliseconds, two 60 Hz frames, so a steady rate does not fill the strip.
   const LEAST_SCALE: f32 = 1000.0 / 30.0;
 
-  /// The size of a line's name, in points.
+  /// Line label size in points.
   const NAME_SIZE: f32 = 11.0;
 
   /// Draws `strip` into `ui`.
@@ -75,10 +73,9 @@ impl DeveloperFrameStripView {
     }
   }
 
-  /// Draws a line across `rect` at `time` milliseconds of `scale`, named at its right end on the side `anchor` sets:
-  /// above it for the p99, below it for the median, so the two names never cover each other; held inside the strip, so
-  /// a line at its top or bottom edge names itself over the bars rather than over the summary line or the next section,
-  /// on a dark backing so it reads over the light bars.
+  /// Draws a line across `rect` at `time` milliseconds of `scale`, labelled at its right end on the `anchor` side (p99
+  /// above, median below) on a dark backing. Labels stay inside the strip so edge lines never cover the summary or the
+  /// next section.
   fn draw_line(
     painter: &egui::Painter,
     rect: egui::Rect,

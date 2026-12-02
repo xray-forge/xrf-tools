@@ -2,9 +2,9 @@ use std::collections::BTreeSet;
 
 use crate::panel::developer_panel_kind::DeveloperPanelKind;
 
-/// Where the open panels stand: docked in a row from the window's right edge in the order they were opened, the first
-/// rightmost, or floating where a drag left them until they are shut. A panel opened, or opened again, joins the row at
-/// its left end; one shut leaves it, the row closing up. Plain data, no egui type.
+/// Open panel positions: docked in a row from the right edge in opening order, first rightmost, or floating where
+/// dragged until closed. Opened panels join the row's left end; closed ones leave and the row closes up. Plain data
+/// without egui types.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct DeveloperPanelRow {
   docked: Vec<DeveloperPanelKind>,
@@ -12,8 +12,8 @@ pub(crate) struct DeveloperPanelRow {
 }
 
 impl DeveloperPanelRow {
-  /// Follows the panels `open` this build: each newly open docked at the row's left end, in `open`'s order, and each no
-  /// longer open let go, docked or floating.
+  /// Updates to this build's `open` panels: new ones dock at the row's left end in `open` order, closed ones are
+  /// dropped.
   pub(crate) fn follow(&mut self, open: &[DeveloperPanelKind]) {
     self.docked.retain(|kind| open.contains(kind));
     self.floating.retain(|kind| open.contains(kind));
@@ -25,7 +25,7 @@ impl DeveloperPanelRow {
     }
   }
 
-  /// Takes `kind` out of the row to float where it was dragged, the row closing up behind it.
+  /// Removes `kind` from the row to float where dragged, closing the gap.
   pub(crate) fn float(&mut self, kind: DeveloperPanelKind) {
     if self.docked.contains(&kind) {
       self.docked.retain(|docked| *docked != kind);
@@ -33,7 +33,7 @@ impl DeveloperPanelRow {
     }
   }
 
-  /// The docked panels, from the right edge leftwards.
+  /// Returns docked panels from the right edge leftwards.
   pub(crate) fn get_docked(&self) -> &[DeveloperPanelKind] {
     &self.docked
   }
@@ -42,9 +42,8 @@ impl DeveloperPanelRow {
     self.floating.contains(&kind)
   }
 
-  /// The widest a docked panel may be, so panels of `widths` fit side by side in `room`: none where they fit as they
-  /// are; else the one width that, capping only the panels wider than it, fills the room, so narrow panels keep their
-  /// width and the wide ones share what is left equally.
+  /// Returns the width cap that fits panels of `widths` side by side in `room`, or `None` when they already fit. Only
+  /// panels wider than the cap shrink, sharing the remaining room equally.
   pub(crate) fn find_cap(widths: &[f32], room: f32) -> Option<f32> {
     if widths.iter().sum::<f32>() <= room {
       return None;

@@ -1,8 +1,8 @@
-/// What a panel's list shows while nothing is picked: only the word, or the word offered first as a choice of its own.
+/// Picker display with nothing picked: only the word, or the word also offered first as a choice.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum DeveloperComboEmpty<'a> {
-  /// Shown, never picked: nothing picked is reached some other way (a Stop button).
+  /// Shown but never pickable; clearing happens elsewhere, such as a Stop button.
   Shown(&'a str),
-  /// Shown and offered first, as the game's own choice (the schedule's pick).
+  /// Shown and offered first as the game's own choice, such as the schedule's pick.
   Offered(&'a str),
 }

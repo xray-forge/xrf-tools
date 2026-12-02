@@ -8,24 +8,24 @@ use xrf_logging::LogRecords;
 use crate::bridge::log::game_log_mark::GameLogMark;
 use crate::bridge::log::game_log_start::GameLogStart;
 
-/// One game log opened for a read: its path, its name, which a mark names it by, and its length as it was opened.
+/// Game log opened for reading: path, file name used by marks, and length at opening.
 pub(crate) struct GameLogFile {
-  /// Where it lies.
+  /// Path.
   path: PathBuf,
-  /// Its file name, as a mark names it.
+  /// File name, as marks name it.
   name: String,
-  /// The file, opened for reading.
+  /// Open file.
   file: File,
-  /// Its length as it was opened.
+  /// Length at opening.
   length: u64,
 }
 
 impl GameLogFile {
-  /// The log at `path`, opened for reading.
+  /// Opens the log at `path`.
   ///
   /// # Errors
   ///
-  /// Returns why it cannot be opened.
+  /// Returns an error when it cannot be opened.
   pub(crate) fn open(path: PathBuf) -> XrfResult<Self> {
     let file: File = File::open(&path)?;
     let length: u64 = file.metadata()?.len();
@@ -40,18 +40,18 @@ impl GameLogFile {
     })
   }
 
-  /// Where it lies.
+  /// Returns the path.
   pub(crate) fn get_path(&self) -> &Path {
     &self.path
   }
 
-  /// Its length as it was opened; a running game's log grows after.
+  /// Returns the length at opening; a running game's log grows afterwards.
   pub(crate) fn get_length(&self) -> u64 {
     self.length
   }
 
-  /// Where a read after `after` starts: where the mark names this file at a place it holds, that place; where it names
-  /// another file, or a place past this one's end, the top, said so.
+  /// Returns where a read after `after` starts: the mark's offset when it names this file within its length, else the
+  /// top with a note.
   pub(crate) fn resolve(&self, after: &GameLogMark) -> GameLogStart {
     if after.file != self.name {
       return GameLogStart {
@@ -76,7 +76,7 @@ impl GameLogFile {
     }
   }
 
-  /// The mark of this file at `offset`.
+  /// Creates a mark of this file at `offset`.
   pub(crate) fn create_mark(&self, offset: u64) -> GameLogMark {
     GameLogMark {
       file: self.name.clone(),
@@ -84,11 +84,11 @@ impl GameLogFile {
     }
   }
 
-  /// Its records from `offset`, a place a record starts at or within one, whose rest is skipped.
+  /// Reads records from `offset`, skipping the rest of a record it falls within.
   ///
   /// # Errors
   ///
-  /// Returns why the file cannot be read from there.
+  /// Returns an error when the file cannot be read from there.
   pub(crate) fn read_records(&self, offset: u64) -> XrfResult<LogRecords<BufReader<&File>>> {
     let mut file: &File = &self.file;
 

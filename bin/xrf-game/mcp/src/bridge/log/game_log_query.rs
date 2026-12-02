@@ -6,36 +6,36 @@ use xrf_logging::LogRecord;
 
 use crate::bridge::log::game_log_mark::GameLogMark;
 
-/// What `game_log` asks of the game's log: the newest records within a count of lines, at a least level, whose message
-/// or target holds a text, and only those logged after a mark. Every bound refuses before the log is read.
+/// `game_log` query: the newest records within a line budget, at a minimum level, containing a text in message or
+/// target, optionally after a mark. Bounds are checked before reading.
 #[derive(Clone, Debug)]
 pub(crate) struct GameLogQuery {
-  /// How many lines the records answered may take; the newest record is answered whole however many it takes.
+  /// Line budget; the newest record is always returned whole.
   pub(crate) lines: usize,
-  /// The least level answered.
+  /// Minimum level.
   pub(crate) level: LevelFilter,
-  /// The text a record holds, lowercased, matched without regard to case.
+  /// Lowercased text to match, ignoring case.
   pub(crate) text: Option<String>,
-  /// Where an earlier read stopped, none to read the log's tail.
+  /// Where an earlier read stopped; `None` reads the tail.
   pub(crate) after: Option<GameLogMark>,
 }
 
 impl GameLogQuery {
-  /// The lines answered unless asked otherwise.
+  /// Default line budget.
   pub(crate) const LINES: usize = 100;
 
-  /// The most lines answered, an ask past it refused: a few backtraces' worth, about 300 KB.
+  /// Maximum line budget, a few backtraces or about 300 KB.
   pub(crate) const MOST_LINES: usize = 2_000;
 
-  /// How long the text matched may be: a phrase of a message, not a document.
+  /// Maximum match text length: a phrase, not a document.
   pub(crate) const LONGEST_MATCH: usize = 200;
 
-  /// The query `game_log`'s `arguments` ask: `lines`, `level`, `match` and `after`, each optional.
+  /// Parses `game_log` `arguments`: optional `lines`, `level`, `match` and `after`.
   ///
   /// # Errors
   ///
-  /// Returns which argument does not read: `lines` no whole number from 1 to [`Self::MOST_LINES`], `level` no level,
-  /// `match` no text or past [`Self::LONGEST_MATCH`], `after` no mark.
+  /// Returns which argument is invalid: `lines` outside 1 to [`Self::MOST_LINES`], an unknown `level`, a non-text or
+  /// overlong `match`, or a non-mark `after`.
   pub(crate) fn of(arguments: &Value) -> Result<Self, String> {
     let lines: usize = match arguments.get("lines") {
       None | Some(Value::Null) => Self::LINES,
@@ -67,16 +67,16 @@ impl GameLogQuery {
     })
   }
 
-  /// The mark `arguments` give as `after`, none where they give none.
+  /// Reads the `after` mark from `arguments`, if given.
   ///
   /// # Errors
   ///
-  /// Returns that `after` is no text, or no mark (`GameLogMark::parse`).
+  /// Returns an error when `after` is not text or not a mark (`GameLogMark::parse`).
   pub(crate) fn read_mark(arguments: &Value) -> Result<Option<GameLogMark>, String> {
     Self::read_text(arguments, "after")?.map(GameLogMark::parse).transpose()
   }
 
-  /// Whether `record` is answered: at the level or above, and holding the text in its message or its target.
+  /// Returns whether `record` matches: at or above the level, with the text in its message or target.
   pub(crate) fn keeps(&self, record: &LogRecord) -> bool {
     record.get_level() <= self.level
       && self.text.as_deref().is_none_or(|text| {
@@ -84,11 +84,11 @@ impl GameLogQuery {
       })
   }
 
-  /// The text argument `name`, none where it is not given.
+  /// Reads text argument `name`, if given.
   ///
   /// # Errors
   ///
-  /// Returns that it is given and is no text.
+  /// Returns an error when it is given but not text.
   fn read_text<'a>(arguments: &'a Value, name: &str) -> Result<Option<&'a str>, String> {
     match arguments.get(name) {
       None | Some(Value::Null) => Ok(None),

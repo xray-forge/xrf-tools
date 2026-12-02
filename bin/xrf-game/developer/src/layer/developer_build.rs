@@ -3,26 +3,24 @@ use crate::layer::developer_loading::DeveloperLoading;
 use crate::layer::developer_view::DeveloperView;
 use crate::panel::developer_panel::DeveloperPanel;
 
-/// What one build of the developer layer draws over `view`: the `frame` lines in the top left corner and the `camera`
-/// lines in the bottom right, the `panels` the game holds open, each a window, or `loading` over the whole window in
-/// their place while the level loads; the `bar` as a strip across the top while tools mode is on; and a `notice`
-/// standing beside the frame readout while the game has one.
+/// Inputs of one developer layer build over `view`: `frame` lines top left, `camera` lines bottom right, open `panels`
+/// as windows or a `loading` view over everything, the `bar` in tools mode, and an optional `notice` beside the frame
+/// readout.
 pub struct DeveloperBuild<'a> {
   pub view: DeveloperView,
   pub frame: &'a [String],
   pub camera: &'a [String],
   pub loading: Option<&'a DeveloperLoading>,
-  /// The open panels' views, lent for the build: the game owns each, and fills it before.
+  /// Open panel views lent for the build; the game owns and fills each.
   pub panels: Vec<&'a mut dyn DeveloperPanel>,
-  /// The bar, lent for the build: the game owns it, and fills it before while tools mode is on.
+  /// Bar lent for the build; the game owns and fills it in tools mode.
   pub bar: Option<&'a mut DeveloperBar>,
-  /// What the game says standing until it no longer has it, as that the window's own input plays nothing: never a
-  /// toast's answer, which goes in its time.
+  /// Persistent game notice, such as window input being off; never a toast's answer.
   pub notice: Option<&'a str>,
 }
 
 impl DeveloperBuild<'_> {
-  /// A build over `view` of the layer alone: no readout, no panel, no bar, no load, no notice.
+  /// Creates a bare build over `view`: no readouts, panels, bar, loading or notice.
   pub fn over(view: DeveloperView) -> Self {
     Self {
       view,

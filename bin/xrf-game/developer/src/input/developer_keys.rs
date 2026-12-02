@@ -1,22 +1,22 @@
 use xrf_game_platform::PlatformScancode;
 
-/// The keys the developer layer reads, by their physical place (USB HID usage, as SDL's scancodes are).
+/// Developer layer keys by physical position (USB HID usage, as SDL scancodes).
 pub(crate) struct DeveloperKeys;
 
 impl DeveloperKeys {
-  /// The key that opens and closes the console: the one left of `1`, as X-Ray's console key.
+  /// Console toggle: the key left of `1`, as X-Ray's console key.
   pub(crate) const CONSOLE: PlatformScancode = PlatformScancode::GRAVE;
 
-  /// The key that closes the open console, as it does X-Ray's, else leaves tools mode.
+  /// Closes the open console, as in X-Ray, else leaves tools mode.
   pub(crate) const CLOSE: PlatformScancode = PlatformScancode::ESCAPE;
 
-  /// The key that turns tools mode on and off: F10, as OpenXRay's editor key (`kEDITOR`).
+  /// Tools mode toggle: F10, OpenXRay's editor key (`kEDITOR`).
   pub(crate) const TOOLS: PlatformScancode = PlatformScancode::F10;
 
-  /// The key that pauses and resumes the game: Pause/Break, as X-Ray's `kPAUSE` default.
+  /// Pause toggle: Pause/Break, X-Ray's default `kPAUSE`.
   pub(crate) const PAUSE: PlatformScancode = PlatformScancode::PAUSE;
 
-  /// The modifier a scancode holds down, either side's key alike; Control is also egui's command key off macOS.
+  /// Returns the modifier a scancode holds, either side alike; Control is also egui's command key outside macOS.
   pub(crate) fn get_modifier(scancode: PlatformScancode) -> Option<egui::Modifiers> {
     Some(match scancode {
       PlatformScancode::LEFT_CONTROL | PlatformScancode::RIGHT_CONTROL => {
@@ -28,7 +28,7 @@ impl DeveloperKeys {
     })
   }
 
-  /// The egui key a scancode stands for, of those text editing, navigation and the console's filter read.
+  /// Returns the egui key for a scancode used by text editing, navigation or the console filter.
   pub(crate) fn get_key(scancode: PlatformScancode) -> Option<egui::Key> {
     Some(match scancode.0 {
       4 => egui::Key::A,

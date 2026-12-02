@@ -5,7 +5,7 @@ use std::process::{Child, Command, Stdio};
 use log::{Level, Record};
 use xrf_logging::{LogLayout, LogTimestamp};
 
-/// An empty folder of its own under the system's temporary one, named for `name` and this test process.
+/// Creates an empty temporary folder named for `name` and this test process.
 pub(crate) fn create_directory(name: &str) -> PathBuf {
   let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-{name}-{}", std::process::id()));
 
@@ -15,7 +15,7 @@ pub(crate) fn create_directory(name: &str) -> PathBuf {
   directory
 }
 
-/// The line the game's logger writes for a record of `level` by `target` saying `text`, `second` seconds into a day.
+/// Formats the game logger's line for a `level` record by `target` saying `text`, `second` seconds into a day.
 pub(crate) fn create_line(second: u64, level: Level, target: &str, text: &str) -> String {
   LogLayout::format_line(
     &Record::builder()
@@ -27,15 +27,15 @@ pub(crate) fn create_line(second: u64, level: Level, target: &str, text: &str) -
   )
 }
 
-/// A process that ran and exited, its handle held while kept, so Windows gives its id to no other process meanwhile:
-/// this test executable listing its tests.
+/// Exited process whose handle is kept, so Windows does not reuse its id meanwhile: this test executable listing its
+/// tests.
 pub(crate) struct ExitedProcess {
-  /// The exited process, whose handle keeps its id from reuse.
+  /// Exited process, whose handle blocks id reuse.
   child: Child,
 }
 
 impl ExitedProcess {
-  /// Runs this test executable listing its tests and waits for it to exit.
+  /// Runs this test executable listing its tests and waits for exit.
   pub(crate) fn run() -> Self {
     let mut child: Child = Command::new(std::env::current_exe().expect("this executable"))
       .arg("--list")
@@ -49,7 +49,7 @@ impl ExitedProcess {
     Self { child }
   }
 
-  /// Its process id.
+  /// Returns the process id.
   pub(crate) fn get_id(&self) -> u32 {
     self.child.id()
   }

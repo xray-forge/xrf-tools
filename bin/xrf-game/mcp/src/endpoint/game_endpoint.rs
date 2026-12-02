@@ -18,33 +18,30 @@ use crate::wire::game_event::GameEvent;
 use crate::wire::game_request::GameRequest;
 use crate::wire::game_response::GameResponse;
 
-/// The game's side of the control endpoint: a thread reading request lines into a channel the game drains between
-/// frames, and the driver's stream written a line an answer.
-///
-/// - Started by the bridge (`start`), it reads the game's standard input and answers on its standard output, and its
-///   input ending quits the game, so a bridge that dies leaves no game holding its executable.
-/// - Started by hand (`listen`), it listens on a loopback port and writes how to attach (`GameAttach`) into the game's
-///   folder, removed as the game exits. A connection's first line must be the run's token; one at a time drives the
-///   game, and one leaving quits nothing: the game is told it left, so the next attaches to a game nobody drives.
+/// Game side of the control endpoint: a thread reads request lines into a channel the game drains between frames, and
+/// answers go to the driver's stream a line each. Started by the bridge (`start`), it uses standard input and output,
+/// and input ending quits the game, so a dead bridge never leaves a game holding its executable. Started by hand
+/// (`listen`), it listens on a loopback port and writes `GameAttach` to the game folder, removed on exit; a
+/// connection's first line must be the run's token, one connection drives at a time, and leaving quits nothing.
 pub struct GameEndpoint {
   messages: Receiver<GameEndpointMessage>,
   output: GameEndpointOutput,
-  /// The attach file this endpoint wrote, removed as it is dropped.
+  /// Attach file this endpoint wrote, removed on drop.
   attach_file: Option<PathBuf>,
 }
 
 impl GameEndpoint {
-  /// How long a connection is given to send its whole token line, however it trickles it.
+  /// Time a connection gets to send its whole token line, however slowly.
   pub(crate) const TOKEN_WAIT: Duration = Duration::from_secs(5);
 
-  /// The longest token line read, in bytes: a token is 32 hexadecimal digits.
+  /// Maximum token line length in bytes; tokens are 32 hex digits.
   const LONGEST_TOKEN: usize = 64;
 
-  /// Starts reading the game's standard input, waking the game through `waker` as each request arrives.
+  /// Starts reading standard input, waking the game through `waker` for each request.
   ///
   /// # Errors
   ///
-  /// Returns why the reader's thread cannot be started.
+  /// Returns an error when the reader thread cannot start.
   pub fn start(waker: Waker) -> XrfResult<Self> {
     let (sender, messages) = mpsc::channel::<GameEndpointMessage>();
     let inbox: GameEndpointInbox = GameEndpointInbox { sender, waker };
@@ -62,12 +59,12 @@ impl GameEndpoint {
     })
   }
 
-  /// Listens on a loopback port for a bridge to attach, and writes how into `directory`'s `attach.json`, for the game
-  /// showing `level`, waking the game through `waker` as each request arrives.
+  /// Listens on a loopback port and writes `directory`'s `attach.json` for the game showing `level`, waking the game
+  /// through `waker` for each request.
   ///
   /// # Errors
   ///
-  /// Returns why the port cannot be opened, the attach file written, or the listening thread started.
+  /// Returns an error when the port, attach file or listener thread fails.
   pub fn listen(directory: &Path, level: &str, waker: Waker) -> XrfResult<Self> {
     let listener: TcpListener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     let attach: GameAttach = GameAttach {
@@ -107,30 +104,30 @@ impl GameEndpoint {
     })
   }
 
-  /// The next message waiting, none where none is.
+  /// Takes the next waiting message, if any.
   pub fn take_message(&self) -> Option<GameEndpointMessage> {
     self.messages.try_recv().ok()
   }
 
-  /// Writes `response` to whoever drives the game; nobody hears it while nobody does.
+  /// Writes `response` to the current driver; dropped when nobody drives.
   pub fn answer(&self, response: &GameResponse) {
     self.write_line(response);
   }
 
-  /// Writes `event` to whoever drives the game.
+  /// Writes `event` to the current driver.
   pub fn announce(&self, event: &GameEvent) {
     self.write_line(event);
   }
 
-  /// Sends each request the bridge's `input` holds, as [`Self::forward_requests`] does, then that it ended.
+  /// Forwards the bridge `input`'s requests as [`Self::forward_requests`] does, then reports its end.
   pub(crate) fn read_requests(input: impl BufRead, inbox: &GameEndpointInbox) {
     if Self::forward_requests(input, inbox) {
       inbox.deliver(GameEndpointMessage::Ended);
     }
   }
 
-  /// Sends each request `input` holds, a line each, skipping a line that holds none, until it ends; answers whether the
-  /// game still takes messages.
+  /// Forwards each request line of `input` until it ends, skipping non-request lines; returns whether the game still
+  /// takes messages.
   pub(crate) fn forward_requests(input: impl BufRead, inbox: &GameEndpointInbox) -> bool {
     for line in input.lines() {
       let line: String = match line {
@@ -156,9 +153,9 @@ impl GameEndpoint {
     true
   }
 
-  /// The token line `stream` sends within `wait` of now, read a byte at a time so nothing after it is taken; none where
-  /// the whole line does not come in time, runs past [`Self::LONGEST_TOKEN`] bytes, or is no text. A client trickling
-  /// bytes holds the listener no longer than a silent one.
+  /// Reads `stream`'s token line within `wait`, byte by byte so nothing after it is consumed. Returns `None` when it is
+  /// late, longer than [`Self::LONGEST_TOKEN`] bytes or not text, so slow clients hold the listener no longer than
+  /// silent ones.
   pub(crate) fn read_token(stream: &mut TcpStream, wait: Duration) -> Option<String> {
     let deadline: Instant = Instant::now() + wait;
     let mut token: Vec<u8> = Vec::new();
@@ -187,8 +184,8 @@ impl GameEndpoint {
     }
   }
 
-  /// Takes connections one at a time while the game takes messages: one whose first line is `token` drives the game,
-  /// its answers going to it, until it leaves, which the game is told.
+  /// Accepts one connection at a time while the game takes messages; a connection sending `token` drives the game until
+  /// it leaves, which the game is told.
   fn serve_attached(listener: &TcpListener, token: &str, inbox: &GameEndpointInbox, output: &GameEndpointOutput) {
     for stream in listener.incoming() {
       let mut stream: TcpStream = match stream {

@@ -9,8 +9,8 @@ use crate::panel::developer_panel::DeveloperPanel;
 use crate::panel::table::developer_table::DeveloperTable;
 use crate::panel::table::developer_table_column::DeveloperTableColumn;
 
-/// The texts one build of `panel` in `context` paints after `events`, with the rectangle each was painted in, over a
-/// screen tall enough for every section.
+/// Returns the texts and rects one build of `panel` in `context` paints after `events`, on a screen tall enough for
+/// every section.
 fn paint(
   panel: &mut DeveloperAudioPanel,
   context: &egui::Context,
@@ -41,7 +41,7 @@ fn paint(
     .collect()
 }
 
-/// The texts one build of `panel` in `context` paints.
+/// Returns the texts one build of `panel` paints.
 fn paint_texts(panel: &mut DeveloperAudioPanel, context: &egui::Context) -> Vec<String> {
   paint(panel, context, Vec::new())
     .into_iter()
@@ -49,8 +49,7 @@ fn paint_texts(panel: &mut DeveloperAudioPanel, context: &egui::Context) -> Vec<
     .collect()
 }
 
-/// Clicks the text `title` a build of `panel` paints, the last painted where several are (a popup's over its button),
-/// over the two builds a click takes.
+/// Clicks painted `title` over two builds, using the last painted when several exist, such as a popup over its button.
 fn click(panel: &mut DeveloperAudioPanel, context: &egui::Context, title: &str) {
   let at: egui::Pos2 = paint(panel, context, Vec::new())
     .into_iter()
@@ -69,7 +68,7 @@ fn click(panel: &mut DeveloperAudioPanel, context: &egui::Context, title: &str) 
   paint(panel, context, vec![press(false)]);
 }
 
-/// A panel showing `audio`.
+/// Creates a panel showing `audio`.
 fn create_panel(audio: DeveloperAudio) -> DeveloperAudioPanel {
   let mut panel: DeveloperAudioPanel = DeveloperAudioPanel::default();
 
@@ -77,7 +76,7 @@ fn create_panel(audio: DeveloperAudio) -> DeveloperAudioPanel {
   panel
 }
 
-/// A level's sound as the game fills it: heard, one voice, a track, a channel, the mixer and the acoustics.
+/// Creates heard level sound: one voice, a track, a channel, the mixer and acoustics.
 fn create_audio() -> DeveloperAudio {
   let mut voices: DeveloperTable = DeveloperTable::new(vec![
     DeveloperTableColumn::text("sound"),
@@ -108,7 +107,7 @@ fn create_audio() -> DeveloperAudio {
   audio
 }
 
-/// Nothing heard, as with no game: only the volumes, and why nothing else shows.
+/// Creates silent audio as without a game: volumes and the absence reason only.
 fn create_absent(volumes: Vec<DeveloperVolume>) -> DeveloperAudio {
   let mut audio: DeveloperAudio = DeveloperAudio::default();
 
@@ -273,7 +272,7 @@ fn asks_a_volume_once_its_drag_ends_and_shows_the_settings_value_after() {
   );
 }
 
-/// The level's sound with two tracks to pick from, the schedule picking, or none to pick for `unavailable`'s reason.
+/// Creates level sound with two tracks under schedule control, or none pickable for `unavailable`.
 fn create_music(unavailable: Option<&str>) -> DeveloperAudio {
   let mut audio: DeveloperAudio = create_audio();
 

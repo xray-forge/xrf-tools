@@ -1,7 +1,7 @@
 use crate::bar::developer_menu::DeveloperMenu;
 
-/// The bar, tools mode's strip across the top of the window: its menus, which the game fills, and the console lines
-/// their items asked, which the game takes to run. It names no egui type; `DeveloperBarView` draws it.
+/// Tools mode's top bar: menus the game fills, and the console lines their items requested for the game to run. It uses
+/// no egui types; `DeveloperBarView` draws it.
 #[derive(Debug, Default)]
 pub struct DeveloperBar {
   menus: Vec<DeveloperMenu>,
@@ -18,12 +18,12 @@ impl DeveloperBar {
     &self.menus
   }
 
-  /// Keeps `line`, an item's, for the game to take.
+  /// Queues an item's `line` for the game.
   pub fn ask(&mut self, line: String) {
     self.asked.push(line);
   }
 
-  /// The console lines its items asked since the last take, in order.
+  /// Takes the console lines items requested since the last take, in order.
   pub fn take_asked(&mut self) -> Vec<String> {
     std::mem::take(&mut self.asked)
   }

@@ -1,4 +1,4 @@
-/// The text typed into one of a panel's fields while it has the keyboard, by the key naming the field.
+/// Text typed into a panel field while focused, keyed by the field.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct DeveloperDraft {
   pub key: String,

@@ -22,7 +22,7 @@ fn line(kind: DeveloperEntryKind, text: &str) -> DeveloperEntry {
   }
 }
 
-/// The texts of the entries that show, oldest first.
+/// Returns the shown entry texts, oldest first.
 fn read_shown(log: &DeveloperLog) -> Vec<String> {
   (0..log.count_shown())
     .filter_map(|index| log.get_shown(index))
@@ -30,7 +30,7 @@ fn read_shown(log: &DeveloperLog) -> Vec<String> {
     .collect()
 }
 
-/// A log holding a record of each level, a line entered, its answer and a failure.
+/// Creates a log with a record of each level, an entered line, its answer and a failure.
 fn create_mixed() -> DeveloperLog {
   let mut log: DeveloperLog = DeveloperLog::default();
 

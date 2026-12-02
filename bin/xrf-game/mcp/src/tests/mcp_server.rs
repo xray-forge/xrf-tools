@@ -34,7 +34,7 @@ fn answer(server: &mut McpServer, line: &str) -> Value {
   server.handle_line(line).expect("a request is answered")
 }
 
-/// The text of the tool `name` called with `arguments`, and whether it failed.
+/// Calls tool `name` with `arguments`, returning its text and whether it failed.
 fn call(server: &mut McpServer, name: &str, arguments: &str) -> (String, bool) {
   let line: String =
     format!(r#"{{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{{"name":"{name}","arguments":{arguments}}}}}"#);
@@ -49,7 +49,7 @@ fn call(server: &mut McpServer, name: &str, arguments: &str) -> (String, bool) {
   )
 }
 
-/// The text of the tool `name` called with `arguments`, which must fail.
+/// Calls tool `name` with `arguments`, which must fail, returning its text.
 fn refuse(server: &mut McpServer, name: &str, arguments: &str) -> String {
   let (text, is_error) = call(server, name, arguments);
 
@@ -366,7 +366,7 @@ fn says_who_refused_once_and_with_no_second_prefix() {
   );
 }
 
-/// The variants serde names for `T` in the error an unknown one gets, read from `wrap` of an unknown name.
+/// Returns the variants serde lists for `T` when `wrap` gives an unknown name.
 fn list_variants<T: DeserializeOwned>(wrap: impl Fn(&str) -> Value) -> Vec<String> {
   let error: String = serde_json::from_value::<T>(wrap("no-such-variant"))
     .err()
@@ -387,7 +387,7 @@ fn list_variants<T: DeserializeOwned>(wrap: impl Fn(&str) -> Value) -> Vec<Strin
     .collect()
 }
 
-/// The enum listed in the schema of the tool `tool` at `path`, a JSON pointer.
+/// Returns the enum in tool `tool`'s schema at JSON pointer `path`.
 fn find_enum(tool: &str, path: &str) -> Vec<String> {
   let tools: Value = McpTools::list();
   let schema: &Value = tools
@@ -446,7 +446,7 @@ fn lists_in_each_schema_enum_exactly_the_names_its_wire_type_reads() {
   }
 }
 
-/// The schema of the tool `tool`'s arguments.
+/// Returns tool `tool`'s argument schema.
 fn find_schema(tool: &str) -> Value {
   McpTools::list()
     .as_array()
@@ -457,8 +457,8 @@ fn find_schema(tool: &str) -> Value {
     .clone()
 }
 
-/// Every number and text property of `schema` at `path`, a JSON pointer, its items' and its items' properties too,
-/// none that lists its values.
+/// Collects every number and text property of `schema` at JSON pointer `path`, including item properties, that does not
+/// list its values.
 fn list_scalars(schema: &Value, path: &str, scalars: &mut Vec<String>) {
   if let Some(properties) = schema["properties"].as_object() {
     for (name, property) in properties {

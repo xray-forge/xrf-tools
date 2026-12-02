@@ -1,4 +1,4 @@
-/// What was clicked in a panel's list: one of its names, or its empty choice where it offers one.
+/// Clicked picker entry: a name, or the empty choice when offered.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum DeveloperComboPick {
   Name(String),

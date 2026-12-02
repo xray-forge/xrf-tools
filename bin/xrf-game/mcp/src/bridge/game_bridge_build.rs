@@ -1,29 +1,28 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-/// Which build of the bridge a session runs, against the one a build last wrote. A launcher may run a copy of the
-/// built bridge under a name of its own, so a build can write the next while a session runs this one; the copy keeps
-/// the built file's modified time. A session keeps its copy until its server is reconnected, so the bridge says so
-/// where a newer build stands beside it.
+/// Running bridge build compared with the last built one. Launchers may run a renamed copy, keeping the built file's
+/// modified time, so builds can replace the bridge mid-session. A session keeps its copy until its server reconnects,
+/// so the bridge reports newer builds.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GameBridgeBuild {
-  /// The executable this bridge runs from.
+  /// Running executable.
   running: PathBuf,
-  /// Where a build writes the bridge: `xrf-game-mcp` beside the running one.
+  /// Built bridge path: `xrf-game-mcp` beside the running one.
   built: PathBuf,
 }
 
 impl GameBridgeBuild {
-  /// The bridge's file name as a build writes it, its executable suffix aside.
+  /// Built bridge file name without executable suffix.
   pub const BUILT_NAME: &'static str = "xrf-game-mcp";
 
-  /// The build `running` runs, against the bridge a build writes at `built`.
+  /// Creates the comparison of `running` with the build at `built`.
   pub fn new(running: PathBuf, built: PathBuf) -> Self {
     Self { running, built }
   }
 
-  /// The build this process runs, against the bridge built beside it; none where the system does not say which
-  /// executable runs.
+  /// Locates this process's build and the bridge built beside it; `None` when the system does not report the
+  /// executable.
   pub fn locate() -> Option<Self> {
     let running: PathBuf = std::env::current_exe().ok()?;
     let built: PathBuf = running
@@ -33,9 +32,8 @@ impl GameBridgeBuild {
     Some(Self::new(running, built))
   }
 
-  /// What a session is told where a newer build stands where builds are written than the one it runs: how much
-  /// newer, and that reconnecting its server runs it. None where it runs the built file itself, none is built, or the
-  /// built one is not a second or more newer.
+  /// Describes a newer built bridge: how much newer, and that reconnecting the server runs it. `None` when running the
+  /// built file itself, nothing is built, or it is less than a second newer.
   pub fn describe_newer(&self) -> Option<String> {
     if self.running == self.built {
       return None;
@@ -55,7 +53,7 @@ impl GameBridgeBuild {
     ))
   }
 
-  /// When `file` was last written, none where it cannot be read.
+  /// Returns `file`'s modified time, if readable.
   fn read_modified(file: &Path) -> Option<SystemTime> {
     file.metadata().and_then(|metadata| metadata.modified()).ok()
   }

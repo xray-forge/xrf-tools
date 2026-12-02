@@ -1,7 +1,6 @@
 use xrf_renderer::{RenderLayer, RenderLayerTextures};
 
-/// What one frame of the developer layer sends the renderer: its texture changes, to apply first and never to skip, and
-/// the layer to draw.
+/// One developer layer frame for the renderer: texture changes, applied first and never skipped, and the layer.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DeveloperFrame {
   pub textures: RenderLayerTextures,

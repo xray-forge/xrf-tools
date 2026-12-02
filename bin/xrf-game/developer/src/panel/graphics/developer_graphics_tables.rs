@@ -8,9 +8,8 @@ use crate::panel::table::developer_table_column::DeveloperTableColumn;
 use crate::readout::developer_process_memory::DeveloperProcessMemory;
 use crate::readout::developer_readout::DeveloperReadout;
 
-/// The graphics panel's tables, read from one frame report: where the frame's time went, what drew it, what it counted
-/// and what it holds, with what the process holds of its own memory beside the GPU's, each a `DeveloperTable` made
-/// when asked, so only the sections open make theirs.
+/// Graphics panel tables from one frame report: frame time, drawing, counts and memory, plus process memory beside the
+/// GPU's. Each `DeveloperTable` is built on request, so only open sections build theirs.
 #[derive(Clone, Copy, Debug)]
 pub struct DeveloperGraphicsTables<'a> {
   report: &'a RenderFrameReport,
@@ -18,10 +17,10 @@ pub struct DeveloperGraphicsTables<'a> {
 }
 
 impl<'a> DeveloperGraphicsTables<'a> {
-  /// Bytes in a mebibyte, as memory is shown.
+  /// Bytes per mebibyte.
   const MEBIBYTE: f64 = 1024.0 * 1024.0;
 
-  /// The tables `report` makes, the process's own memory not read.
+  /// Creates the tables of `report` without process memory.
   pub fn of(report: &'a RenderFrameReport) -> Self {
     Self {
       report,
@@ -29,12 +28,12 @@ impl<'a> DeveloperGraphicsTables<'a> {
     }
   }
 
-  /// These tables with what `process` holds of its own memory, each figure none where it could not be read.
+  /// Adds `process` memory, each figure `None` when unreadable.
   pub fn with_process(self, process: DeveloperProcessMemory) -> Self {
     Self { process, ..self }
   }
 
-  /// Where the render thread's time goes a frame, then its own work and the GPU's a frame, mean milliseconds.
+  /// Returns render thread time per frame by phase, then its own and GPU work, in mean milliseconds.
   pub fn get_phases(&self) -> DeveloperTable {
     let mut table: DeveloperTable = Self::create("phase", &["ms"]);
     let phases: &RenderFramePhases = &self.report.phases;
@@ -65,8 +64,7 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// What each encode group cost the render thread a frame, recording and finishing, in the order the frame records
-  /// them.
+  /// Returns render thread recording and finishing cost per encode group, in frame order.
   pub fn get_groups(&self) -> DeveloperTable {
     let mut table: DeveloperTable = Self::create("group", &["record ms", "finish ms"]);
 
@@ -81,7 +79,7 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// What each pass cost on the GPU, the dearest first; none while the passes are not timed.
+  /// Returns GPU cost per pass, most expensive first; empty while passes are untimed.
   pub fn get_passes(&self) -> DeveloperTable {
     let mut table: DeveloperTable = Self::create("pass", &["gpu ms"]);
     let mut passes: Vec<&RenderPassCost> = if self.report.is_gpu_timed {
@@ -104,7 +102,7 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// The sizes the frame is drawn at, the scene rendered at, and resolved at before it is rescaled.
+  /// Returns the frame, scene render and resolve sizes before rescaling.
   pub fn get_sizes(&self) -> DeveloperTable {
     let mut table: DeveloperTable = Self::create("size", &["width", "height"]);
     let report: &RenderFrameReport = self.report;
@@ -120,7 +118,7 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// What smooths and upscales the frame, whether DLSS and its ray reconstruction are there to, and what draws it.
+  /// Returns antialiasing and upscaling, DLSS and ray reconstruction availability, and the backend.
   pub fn get_features(&self) -> DeveloperTable {
     let mut table: DeveloperTable = DeveloperTable::new(vec![
       DeveloperTableColumn::text("feature"),
@@ -153,8 +151,7 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// What the level's lights, particles, static draws and other drawables came to, each against the room it has where
-  /// it has a bound.
+  /// Returns light, particle, static draw and other drawable counts, against their capacities where bounded.
   pub fn get_counts(&self) -> DeveloperTable {
     let mut table: DeveloperTable = Self::create("count", &["used", "capacity"]);
     let lights: &RenderLightsReport = &self.report.lights;
@@ -208,9 +205,8 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// What the process has committed of its own memory and holds of it resident, as the readout shows them, what it
-  /// holds of the GPU's memory against what it may hold, and what the renderer's allocator holds, in mebibytes; a dash
-  /// where a figure was not read or the backend says nothing.
+  /// Returns memory in mebibytes: process committed and resident, as the readout shows, GPU usage against budget, and
+  /// the renderer allocator. A dash marks unread or unreported figures.
   pub fn get_memory(&self) -> DeveloperTable {
     let mut table: DeveloperTable = Self::create("memory", &["MiB"]);
     let memory: &RenderMemoryReport = &self.report.memory;
@@ -234,7 +230,7 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// What the renderer's allocator holds by the names the resources were made under, the largest first.
+  /// Returns renderer allocator memory by resource name, largest first.
   pub fn get_memory_sections(&self) -> DeveloperTable {
     let mut table: DeveloperTable = Self::create("section", &["MiB", "count"]);
 
@@ -249,8 +245,8 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// What the frame graph made of its latest frame: its passes, those culled, its encode groups and render passes,
-  /// and its transients with the pooled resources they share; no rows before the graph's first frame.
+  /// Returns the latest frame graph: passes, culled passes, encode groups, render passes, and transients with their
+  /// pooled resources; empty before the first frame.
   pub fn get_graph(&self) -> DeveloperTable {
     let mut table: DeveloperTable = Self::create("graph", &["count", "MiB"]);
 
@@ -286,7 +282,7 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// A table naming its rows under the text column `name`, then a column of numbers under each of `numbers`.
+  /// Creates a table with text column `name` followed by number columns `numbers`.
   fn create(name: &'static str, numbers: &[&'static str]) -> DeveloperTable {
     DeveloperTable::new(
       std::iter::once(DeveloperTableColumn::text(name))
@@ -295,12 +291,12 @@ impl<'a> DeveloperGraphicsTables<'a> {
     )
   }
 
-  /// Milliseconds as the tables show them.
+  /// Formats milliseconds for the tables.
   fn format_time(time: f32) -> String {
     format!("{time:.2}")
   }
 
-  /// `bytes` in mebibytes as the tables show them.
+  /// Formats `bytes` as mebibytes for the tables.
   fn format_size(bytes: u64) -> String {
     format!("{:.1}", bytes as f64 / Self::MEBIBYTE)
   }

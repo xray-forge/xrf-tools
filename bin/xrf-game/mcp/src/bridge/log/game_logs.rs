@@ -18,53 +18,47 @@ use crate::bridge::log::game_log_read::GameLogRead;
 use crate::bridge::log::game_log_start::GameLogStart;
 use crate::bridge::log::game_log_tail::GameLogTail;
 
-/// The game's log files as the bridge reads them from disk, so a game that hung or crashed still has its log read. A
-/// log is read as its records (`LogRecords`), one at a time, whatever its size.
-///
-/// Which log a read takes: while a game is driven, the log that game's process writes, whatever other games write
-/// beside it; with none driven, the log a mark names where it is given and found, else the newest. The answer's first
-/// line says which.
+/// Game log files read from disk, so hung or crashed games still have readable logs. Logs are read record by record
+/// (`LogRecords`) regardless of size. With a driven game the read uses that process's log; otherwise the log a found
+/// mark names, else the newest. The answer's first line says which.
 pub struct GameLogs {
-  /// Where the game writes its logs, best first.
+  /// Game log directories, best first.
   directories: Vec<PathBuf>,
 }
 
 impl GameLogs {
-  /// The game's local data identifier, which names the folder its logs and attach file fall back to.
+  /// Game local data identifier, naming the fallback folder for logs and the attach file.
   pub(crate) const IDENTIFIER: &'static str = "com.xrf.game";
 
-  /// What every game log's name starts with; the bridge's own never does.
+  /// Prefix of every game log name; bridge logs never have it.
   pub(crate) const PREFIX: &'static str = "xrf-game.";
 
-  /// How far from its end a tail first reads a log, widened fourfold until it holds enough: a few thousand records,
-  /// most tails' worth, read in a few milliseconds.
+  /// Initial tail read window from the log's end, quadrupled until it holds enough; covers a few thousand records in
+  /// milliseconds.
   const FIRST_WINDOW: u64 = 256 * 1024;
 
-  /// The lines of error records a dead game's answer carries beside its panics.
+  /// Error record lines included beside panics for a dead game.
   const LAST_ERROR_LINES: usize = 40;
 
-  /// The game's log directories, found as the game finds them: beside the executable both sit beside, else its local
-  /// data directory.
+  /// Locates the log directories as the game does: beside the executables, else its local data directory.
   pub fn locate() -> Self {
     Self {
       directories: DataDirectories::for_identifier(Self::IDENTIFIER).get_logs_directories(),
     }
   }
 
-  /// Logs in `directories` alone, as a test names them.
+  /// Creates logs over `directories` only, for tests.
   pub fn new(directories: Vec<PathBuf>) -> Self {
     Self { directories }
   }
 
-  /// The records `query` asks for of the log of `driven`, the driven game's process, or of the log its mark names or
-  /// the newest while none is driven, with the log's path and the mark to read on from.
-  ///
-  /// Without a mark it reads back from the log's end, widening its window until it holds the lines asked for or reaches
-  /// the top; with one, from the mark.
+  /// Reads `query` records from the log of `driven`'s process, or the marked or newest log when none is driven, with
+  /// the log path and the next mark. Without a mark it reads back from the end, widening its window until it has enough
+  /// lines or reaches the top; with one it reads from the mark.
   ///
   /// # Errors
   ///
-  /// Returns why no log can be read: the game never wrote one, or it cannot be read.
+  /// Returns an error when no log exists or it cannot be read.
   pub(crate) fn read(&self, query: &GameLogQuery, driven: Option<u32>) -> XrfResult<String> {
     let opened: GameLogOpened = self.open(driven, query.after.as_ref())?;
     let file: &GameLogFile = &opened.file;
@@ -118,12 +112,12 @@ impl GameLogs {
     ))
   }
 
-  /// The warnings and errors of the log of `driven`, or of the log `after` names or the newest while none is driven,
-  /// since the game started or after `after` (`GameErrors`), with its path and the mark to read on from.
+  /// Reads warnings and errors (`GameErrors`) from `driven`'s log, or the marked or newest log, since start or after
+  /// `after`, with the log path and the next mark.
   ///
   /// # Errors
   ///
-  /// Returns why no log can be read.
+  /// Returns an error when no log can be read.
   pub(crate) fn read_errors(&self, after: Option<&GameLogMark>, driven: Option<u32>) -> XrfResult<String> {
     let opened: GameLogOpened = self.open(driven, after)?;
     let file: &GameLogFile = &opened.file;
@@ -144,8 +138,8 @@ impl GameLogs {
     ))
   }
 
-  /// What a game that is gone left in its log: each panic whole, then its last error records. The log is the one
-  /// `process` wrote where it is found, else the newest.
+  /// Describes a departed game's log end: each panic whole, then its last error records, from `process`'s log, else the
+  /// newest.
   pub(crate) fn describe_end(&self, process: u32) -> String {
     let found: Option<PathBuf> = self
       .find_newest(|name| Self::is_process_log(name, process))
@@ -176,11 +170,11 @@ impl GameLogs {
     }
   }
 
-  /// The log a read takes, as the type's rule says, opened.
+  /// Opens the log a read uses, by the type's rule.
   ///
   /// # Errors
   ///
-  /// Returns that the driven game, or any game while none is driven, wrote no log, or that it cannot be opened.
+  /// Returns an error when the relevant game wrote no log or it cannot be opened.
   fn open(&self, driven: Option<u32>, after: Option<&GameLogMark>) -> XrfResult<GameLogOpened> {
     if let Some(process) = driven {
       let path: PathBuf = self
@@ -212,11 +206,11 @@ impl GameLogs {
     })
   }
 
-  /// The log at `path`'s first panics whole and its last error records within [`Self::LAST_ERROR_LINES`].
+  /// Reads the first panics whole and the last error records within [`Self::LAST_ERROR_LINES`] from the log at `path`.
   ///
   /// # Errors
   ///
-  /// Returns why it cannot be read.
+  /// Returns an error when it cannot be read.
   fn read_end(path: PathBuf) -> XrfResult<GameLogEnd> {
     let file: GameLogFile = GameLogFile::open(path)?;
     let mut end: GameLogEnd = GameLogEnd {
@@ -239,11 +233,11 @@ impl GameLogs {
     Ok(end)
   }
 
-  /// The records `query` keeps from `start` to the log's end, and where the line after the last read starts.
+  /// Collects `query`'s records from `start` to the log's end, with the offset after the last line read.
   ///
   /// # Errors
   ///
-  /// Returns why the log cannot be read.
+  /// Returns an error when the log cannot be read.
   fn collect(file: &GameLogFile, start: u64, query: &GameLogQuery) -> XrfResult<GameLogRead> {
     let mut tail: GameLogTail = GameLogTail::new(query.lines);
     let mut records: LogRecords<BufReader<&File>> = file.read_records(start)?;
@@ -261,7 +255,7 @@ impl GameLogs {
     })
   }
 
-  /// An answer of `opened` read up to `mark`: its path and which log it is, the mark, then `lines`.
+  /// Formats an answer from `opened` up to `mark`: path and description, the mark, then `lines`.
   fn describe(opened: &GameLogOpened, mark: &GameLogMark, lines: impl Iterator<Item = String>) -> String {
     let mut answer: String = format!(
       "Log: {} ({})\nMark: {mark}",
@@ -277,12 +271,12 @@ impl GameLogs {
     answer
   }
 
-  /// Whether the log named `name` is the one the game's process `process` writes.
+  /// Returns whether log `name` belongs to game process `process`.
   fn is_process_log(name: &str, process: u32) -> bool {
     name.ends_with(&format!(".{process}.log"))
   }
 
-  /// The game log last written whose name `is_named` takes.
+  /// Finds the most recently written game log whose name `is_named` accepts.
   fn find_newest(&self, is_named: impl Fn(&str) -> bool) -> Option<PathBuf> {
     self
       .directories
@@ -299,7 +293,7 @@ impl GameLogs {
       })
   }
 
-  /// Whether `path` is a game log by its name.
+  /// Returns whether `path` is a game log by name.
   fn is_game_log(path: &Path) -> bool {
     let is_log: bool = path
       .extension()

@@ -50,8 +50,8 @@ fn names_each_panel_as_the_console_opens_it() {
   assert_eq!(DeveloperPanelKind::of_name("sound"), None);
 }
 
-/// The vertices of the triangles `layer` builds over the view with `graphics` lent open, or no panel, as many as it
-/// draws; built twice, as egui lays a new window out unseen in its first frame.
+/// Counts the vertices `layer` builds over the view with `graphics` open, or no panel, building twice because egui lays
+/// out new windows unseen at first.
 fn count_vertices(layer: &mut DeveloperLayer, mut graphics: Option<&mut DeveloperGraphicsPanel>) -> usize {
   let mut count: usize = 0;
 
@@ -118,10 +118,10 @@ fn draws_a_lent_panel_and_what_its_open_sections_show_and_nothing_once_no_longer
   );
 }
 
-/// The room panels are drawn in, as below a drawer.
+/// Panel room below a drawer.
 const FREE: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 200.0), egui::pos2(1600.0, 900.0));
 
-/// A panel of a kind that is only as wide and as tall as it is told, so a test sizes it at will.
+/// Panel sized exactly as told, for tests.
 struct SizedPanel {
   kind: DeveloperPanelKind,
   width: f32,
@@ -140,7 +140,7 @@ impl DeveloperPanel for SizedPanel {
   }
 }
 
-/// A panel of each kind, 300 points wide, and the layer's panel windows over a context of their own.
+/// One 300-point panel per kind with the layer's panel windows in their own context.
 struct Room {
   context: egui::Context,
   windows: DeveloperPanels,
@@ -173,7 +173,7 @@ impl Room {
       .expect("a view of each kind")
   }
 
-  /// Builds one frame with `open` lent and `events` given.
+  /// Builds one frame with `open` and `events`.
   fn build(&mut self, open: &[DeveloperPanelKind], events: Vec<egui::Event>) {
     let Self {
       context,
@@ -196,8 +196,8 @@ impl Room {
     output.textures_delta.clear();
   }
 
-  /// Builds a few frames with `open` lent, as egui lays a new window out over its first ones and a widened one moves
-  /// its neighbours a frame later, answering where each window of `open` stands, in that order.
+  /// Builds a few frames with `open`, letting egui lay out new windows and move neighbours of widened ones, and returns
+  /// each window's rect in `open` order.
   fn place(&mut self, open: &[DeveloperPanelKind]) -> Vec<egui::Rect> {
     for _ in 0..4 {
       self.build(open, Vec::new());
@@ -213,7 +213,7 @@ impl Room {
       .expect("the window was laid out")
   }
 
-  /// Drags `kind`'s window by its title `by` points, a frame a step, `open` lent throughout.
+  /// Drags `kind`'s window title by `by` points, a frame per step, with `open` lent.
   fn drag(&mut self, open: &[DeveloperPanelKind], kind: DeveloperPanelKind, by: egui::Vec2) {
     let title: egui::Pos2 = self.find_rect(kind).left_top() + egui::vec2(40.0, 10.0);
     let button = |pos: egui::Pos2, pressed: bool| egui::Event::PointerButton {
@@ -230,8 +230,8 @@ impl Room {
   }
 }
 
-/// Asserts `rects`, in the row's order, stand from the room's right edge leftwards, the margin between each, at one
-/// top, inside the room, top to bottom too, none covering another.
+/// Asserts `rects`, in row order, run leftwards from the room's right edge with margins, share a top, stay inside the
+/// room and never overlap.
 fn assert_row(free: egui::Rect, rects: &[egui::Rect]) {
   assert!(
     (rects[0].right() - (free.right() - 8.0)).abs() < 1.0,

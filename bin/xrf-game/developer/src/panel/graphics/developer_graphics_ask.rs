@@ -1,10 +1,10 @@
 use crate::panel::graphics::developer_setting::DeveloperSetting;
 
-/// What the graphics panel asks of the game's settings, for the game to set as the console sets them.
+/// Graphics panel settings request, applied as the console applies it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum DeveloperGraphicsAsk {
-  /// A setting set to the text typed for it.
+  /// Sets a setting to its typed text.
   Setting(DeveloperSetting),
-  /// The passes timed on the GPU, or no longer.
+  /// Turns GPU pass timing on or off.
   GpuTimed { is_timed: bool },
 }

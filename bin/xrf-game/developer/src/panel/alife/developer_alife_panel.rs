@@ -5,22 +5,21 @@ use crate::panel::developer_panel_kind::DeveloperPanelKind;
 use crate::panel::developer_section::DeveloperSection;
 use crate::panel::table::developer_table_view::DeveloperTableView;
 
-/// The A-Life panel: how fresh its read is, then in sections a header opens or shuts, where A-Life stands and the
-/// online objects nearest the player open at first, what the last update did, the squads near the player, and the
-/// events A-Life told, the newest first. A row of any list clicked asks to inspect its object. It draws a `DeveloperAlife` the game fills and holds nothing of its
-/// own.
+/// A-Life panel: read freshness, then collapsible sections for status and nearest online objects (open initially), last
+/// update, nearby squads and events, newest first. Clicking a row requests inspecting its object. It draws a
+/// game-filled `DeveloperAlife` and holds no state.
 #[derive(Debug, Default)]
 pub struct DeveloperAlifePanel {
   alife: DeveloperAlife,
 }
 
 impl DeveloperAlifePanel {
-  /// What the panel shows, for the game to fill.
+  /// Returns the panel data for the game to fill.
   pub fn get_alife_mut(&mut self) -> &mut DeveloperAlife {
     &mut self.alife
   }
 
-  /// `lines` a label each.
+  /// Draws one label per line.
   fn show_lines(ui: &mut egui::Ui, lines: &[String]) {
     for line in lines {
       ui.add(egui::Label::new(line.as_str()).extend());

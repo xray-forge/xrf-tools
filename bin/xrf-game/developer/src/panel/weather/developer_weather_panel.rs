@@ -12,35 +12,32 @@ use crate::panel::table::developer_table_view::DeveloperTableView;
 use crate::panel::weather::developer_weather::DeveloperWeather;
 use crate::panel::weather::developer_weather_ask::DeveloperWeatherAsk;
 
-/// The weather and time panel: where the day, the game's ticks and the weather stand, then in sections a header opens
-/// or shuts, the weather's cycle and effect to pick, the game's pause and steps, the time of day and the time factor
-/// to set, and the mix the weather shows now.
-/// Each control asks what the console sets; one that cannot be used now is drawn disabled under the reason why. It draws
-/// a `DeveloperWeather` the game fills, and holds only what is being picked or typed: whether a cycle cuts over, the
-/// time typed, the factor dragged.
+/// Weather and time panel: day, tick and weather state, then collapsible sections for cycle and effect, pause and
+/// steps, time of day and time factor, and the current mix. Controls request what the console sets; unavailable ones
+/// are disabled under their reason. It draws a game-filled `DeveloperWeather` and holds only in-progress input: cut
+/// choice, typed time and dragged factor.
 #[derive(Debug, Default)]
 pub struct DeveloperWeatherPanel {
   weather: DeveloperWeather,
-  /// Whether a cycle picked takes over at once rather than fading.
+  /// Whether a picked cycle switches at once instead of fading.
   is_cut: bool,
-  /// The time typed into its field while it had the keyboard in the last build.
+  /// Time typed into its field while focused in the last build.
   editing: Option<DeveloperDraft>,
-  /// The time factor while it is dragged or typed, none otherwise, so it shows the game's between.
+  /// Time factor while dragged or typed, shown instead of the game's.
   dragged: Option<DeveloperDragged>,
 }
 
 impl DeveloperWeatherPanel {
-  /// The width of the cycle's and the effect's lists, in points.
+  /// Cycle and effect list width in points.
   const LIST_WIDTH: f32 = 240.0;
 
-  /// What a list shows while nothing is picked; the effect's is stopped by its button, not picked.
+  /// List text with nothing picked; effects are stopped by a button, not picked.
   const NONE: &'static str = "none";
 
-  /// The width of the time's field, in points: `hh:mm` and room to type.
+  /// Time field width in points: `hh:mm` plus room to type.
   const TIME_WIDTH: f32 = 64.0;
 
-  /// The times of day a button moves the game forward to: dawn, the morning Call of Pripyat starts in, noon, dusk and
-  /// midnight.
+  /// Preset times of day: dawn, Call of Pripyat's starting morning, noon, dusk and midnight.
   const TIMES: [(&'static str, &'static str); 5] = [
     ("Dawn", "05:00"),
     ("Morning", "09:00"),
@@ -49,28 +46,28 @@ impl DeveloperWeatherPanel {
     ("Midnight", "00:00"),
   ];
 
-  /// The time factors a button sets: real time, Call of Pripyat's own, and two faster to watch a day pass.
+  /// Preset time factors: real time, Call of Pripyat's, and two faster ones for watching a day pass.
   const FACTORS: [f32; 4] = [1.0, 10.0, 100.0, 1000.0];
 
-  /// The steps a button runs, in ticks: one, a tenth of a second and a second at the game's 100 ticks a second. The
-  /// game's bar offers the same in its Time menu.
+  /// Step sizes in ticks: one, a tenth of a second and a second at 100 ticks per second. The bar's Time menu offers the
+  /// same.
   pub const STEPS: [u64; 3] = [1, 10, 100];
 
-  /// The time factors the drag reaches, as OpenXRay's weather editor drags them; another is the console's.
+  /// Drag range of the time factor, as in OpenXRay's weather editor; other values need the console.
   const FACTOR_RANGE: std::ops::RangeInclusive<f32> = 1.0..=1000.0;
 
-  /// What names the time's field among the panel's.
+  /// Time field key.
   const TIME_KEY: &'static str = "time_of_day";
 
-  /// What names the time factor's drag value among the panel's.
+  /// Time factor drag value key.
   const FACTOR_KEY: &'static str = "time_factor";
 
-  /// What the panel shows, for the game to fill and to take what it asked.
+  /// Returns the panel data for the game to fill and drain.
   pub fn get_weather_mut(&mut self) -> &mut DeveloperWeather {
     &mut self.weather
   }
 
-  /// `reason`, weak, where a control below cannot be used now.
+  /// Draws `reason` weakly when the following control is unavailable.
   fn show_reason(ui: &mut egui::Ui, reason: Option<&String>) {
     if let Some(reason) = reason {
       let weak: egui::Color32 = ui.visuals().weak_text_color();
@@ -79,7 +76,7 @@ impl DeveloperWeatherPanel {
     }
   }
 
-  /// A list of `names` under `key`, `picked` shown as chosen and "none" while nothing is, answering the name clicked.
+  /// Draws a list of `names` under `key` showing `picked` or "none", returning the clicked name.
   fn show_list(ui: &mut egui::Ui, key: &str, names: &[String], picked: Option<&String>) -> Option<String> {
     let list: DeveloperCombo<'_> = DeveloperCombo {
       key,
@@ -95,8 +92,7 @@ impl DeveloperWeatherPanel {
     }
   }
 
-  /// The cycle the level offers to pick, the one asked shown, beside whether it cuts over; the effect to pick, beside a
-  /// button that stops the one playing.
+  /// Draws the cycle picker with the cut toggle, and the effect picker with a stop button.
   fn show_weather(&mut self, ui: &mut egui::Ui, asked: &mut Vec<DeveloperWeatherAsk>) {
     let weather: &DeveloperWeather = &self.weather;
 
@@ -136,7 +132,7 @@ impl DeveloperWeatherPanel {
     });
   }
 
-  /// The time of day to type, forward only, and the buttons moving to a preset or to the next keyframe.
+  /// Draws the forward-only time field and buttons for presets and the next keyframe.
   fn show_time(&mut self, ui: &mut egui::Ui, editing: Option<&DeveloperDraft>, asked: &mut Vec<DeveloperWeatherAsk>) {
     let weather: &DeveloperWeather = &self.weather;
 
@@ -175,8 +171,7 @@ impl DeveloperWeatherPanel {
     });
   }
 
-  /// The time factor to drag or type, sent once the drag ends or the typing is entered, and its preset buttons beside
-  /// the factor the day runs at; usable as the time of day is.
+  /// Draws the time factor drag value, sent on release or Enter, with preset buttons; available when time of day is.
   fn show_factor(
     &mut self,
     ui: &mut egui::Ui,
@@ -215,8 +210,8 @@ impl DeveloperWeatherPanel {
     });
   }
 
-  /// Pause, or Resume while the game is paused, beside the steps, each pausing the game where it ends; usable while a
-  /// replay plays, as neither changes the game's state.
+  /// Draws Pause or Resume and the step buttons, which pause at their end; usable during replays, since neither changes
+  /// state.
   fn show_pace(&self, ui: &mut egui::Ui, asked: &mut Vec<DeveloperWeatherAsk>) {
     let weather: &DeveloperWeather = &self.weather;
 

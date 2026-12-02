@@ -11,12 +11,11 @@ use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_wait_request::GameWaitRequest;
 use crate::wire::game_wait_until::GameWaitUntil;
 
-/// The bridge's tools: their names, what an agent reads of each, the arguments they take, and the bridge call each
-/// makes.
+/// Bridge tools: names, agent descriptions, argument schemas and bridge calls.
 pub(crate) struct McpTools;
 
 impl McpTools {
-  /// Every tool as `tools/list` answers it.
+  /// Lists every tool for `tools/list`.
   pub(crate) fn list() -> Value {
     let point = |what: &str| {
       json!({
@@ -492,9 +491,9 @@ impl McpTools {
     ])
   }
 
-  /// Calls the tool named `name` with `arguments`, none for a tool there is none of. An argument the tool's schema
-  /// does not name is refused before anything is done (`check_names`); a request to the game is read from the
-  /// arguments as the wire's own request, so the bridge and the game hold it to one check (`GameRequestKind::check`).
+  /// Calls tool `name` with `arguments`; `None` for unknown tools. Arguments not in the schema are refused first
+  /// (`check_names`), and game requests are parsed as wire requests, so bridge and game apply one check
+  /// (`GameRequestKind::check`).
   pub(crate) fn call(bridge: &mut GameBridge, name: &str, arguments: &Value) -> Option<Result<String, GameFailure>> {
     let schema: Value = Self::list().as_array()?.iter().find(|tool| tool["name"] == name)?["inputSchema"].clone();
 
@@ -525,8 +524,8 @@ impl McpTools {
     })
   }
 
-  /// Refuses `arguments` of the tool `name` where they are no object or hold a name its `schema` does not list, naming
-  /// those it does: a misspelt argument would otherwise be dropped and its default taken in silence.
+  /// Refuses non-object `arguments` or names not in tool `name`'s `schema`, listing the valid ones, so misspelt
+  /// arguments never silently take defaults.
   fn check_names(name: &str, schema: &Value, arguments: &Value) -> Result<(), GameFailure> {
     let known: Vec<&str> = schema["properties"]
       .as_object()
@@ -556,7 +555,7 @@ impl McpTools {
     )))
   }
 
-  /// The request of `kind` whose arguments are `arguments`, read as the wire reads its own line.
+  /// Parses a `kind` request from `arguments` as the wire parses its lines.
   fn read_request(kind: &str, arguments: &Value) -> Result<GameRequestKind, GameFailure> {
     let mut line: Map<String, Value> = arguments.as_object().cloned().unwrap_or_default();
 
@@ -566,8 +565,8 @@ impl McpTools {
       .map_err(|error| GameFailure::refused(format!("the arguments do not read: {error}")))
   }
 
-  /// Waits for the one goal `game_wait`'s arguments name, within their timeout, running their console line once armed;
-  /// refused before anything is sent where they name no goal or more than one, or a value of the wrong kind.
+  /// Parses `game_wait` arguments: exactly one goal, a timeout, and an optional console line run once armed; refuses
+  /// none, several goals or mistyped values before sending.
   fn read_wait(arguments: &Value) -> Result<GameWaitRequest, GameFailure> {
     let invalid = |what: &str| GameFailure::refused(format!("'{what}' must be a whole number at or above 0"));
     let mut goals: Vec<GameWaitUntil> = Vec::new();
@@ -620,11 +619,11 @@ impl McpTools {
     })
   }
 
-  /// The text argument `name`.
+  /// Reads text argument `name`.
   ///
   /// # Errors
   ///
-  /// Returns that it is missing or no text.
+  /// Returns an error when it is missing or not text.
   fn read_text<'a>(arguments: &'a Value, name: &str) -> Result<&'a str, GameFailure> {
     arguments
       .get(name)

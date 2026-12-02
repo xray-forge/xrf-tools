@@ -1,9 +1,6 @@
-//! A game the bridge started that dies while a request is in flight.
-//!
-//! The game's stand-in is this executable itself, run by the bridge as its child: the bridge hands every game it starts
-//! `--mcp`, which no test harness takes, so this target has no harness and plays the game whenever it is handed that.
-//! Run as the stand-in it writes a log ending in a panic, says it is ready, and then, for the level `dies`, takes one
-//! request and exits without answering it; for any other level it plays on until its input closes.
+//! Bridge-started game dying while a request is in flight. This executable is the game stand-in: the bridge passes
+//! `--mcp`, so the target has no harness. It logs a panic, reports ready, then on level `dies` exits at the first
+//! request, else runs until input closes.
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -13,13 +10,13 @@ use log::{Level, Record};
 use xrf_game_mcp::{GameBridge, GameEvent, GameLaunch, GameLogs, GameRequestKind};
 use xrf_logging::{LogLayout, LogPanic, LogTimestamp};
 
-/// The level a stand-in dies on once a request comes.
+/// Level on which the stand-in dies at a request.
 const DIES: &str = "dies";
 
-/// The level a stand-in plays on until it is quit.
+/// Level on which the stand-in runs until quit.
 const LIVES: &str = "lives";
 
-/// The exit code a dying stand-in exits with.
+/// Exit code of a dying stand-in.
 const EXIT_CODE: i32 = 3;
 
 fn main() {
@@ -32,7 +29,7 @@ fn main() {
   }
 }
 
-/// The value of the option `name` in `arguments`, as the bridge writes it (`--name=value`).
+/// Returns option `name` from `arguments` as the bridge writes it (`--name=value`).
 fn read_option<'a>(arguments: &'a [String], name: &str) -> &'a str {
   let prefix: String = format!("--{name}=");
 
@@ -42,8 +39,8 @@ fn read_option<'a>(arguments: &'a [String], name: &str) -> &'a str {
     .unwrap_or_else(|| panic!("the bridge passes --{name}"))
 }
 
-/// Plays the game for the bridge: its log, in the folder `--root` names, ends in a panic and an error, as a game that
-/// died writes it; it says the level `--level` names is ready, then dies at the first request or plays on.
+/// Plays the stand-in: writes a log ending in a panic and an error under `--root`, reports `--level` ready, then dies
+/// at the first request or runs on.
 fn play_stand_in(arguments: &[String]) {
   let logs: &Path = Path::new(read_option(arguments, "root"));
   let level: &str = read_option(arguments, "level");
@@ -73,7 +70,7 @@ fn play_stand_in(arguments: &[String]) {
   }
 }
 
-/// Writes the log of the game `process` in `logs`, ending in a panic and an error after it.
+/// Writes game `process`'s log in `logs`, ending in a panic and a later error.
 fn write_log(logs: &Path, process: u32) {
   let line = |level: Level, target: &str, text: &str| {
     LogLayout::format_line(
@@ -99,9 +96,8 @@ fn write_log(logs: &Path, process: u32) {
   .expect("written");
 }
 
-/// A game started by `game_start` that takes a request and exits without answering it is said gone while answering
-/// the request, by its exit code, with its own log's panic and last error; it is let go, so a request after it is told
-/// no game runs and the next start is taken.
+/// Started game exiting mid-request is reported gone with its exit code, panic and last error; later requests see no
+/// game and a new start is taken.
 fn a_started_game_dying_mid_request_is_said_gone_by_its_exit_code_and_a_new_start_is_taken() {
   let logs: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-child-dying-{}", std::process::id()));
   let root: String = logs.to_string_lossy().into_owned();

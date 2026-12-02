@@ -14,7 +14,7 @@ fn query(arguments: Value) -> GameLogQuery {
   GameLogQuery::of(&arguments).expect("the arguments read")
 }
 
-/// The mark an answer gives.
+/// Returns the mark in an answer.
 fn find_mark(answer: &str) -> GameLogMark {
   let text: &str = answer
     .lines()
@@ -24,7 +24,7 @@ fn find_mark(answer: &str) -> GameLogMark {
   GameLogMark::parse(text).expect("a mark reads")
 }
 
-/// A log of four records, the second an error of three lines.
+/// Writes a log of four records, the second a three-line error.
 fn write_log(logs: &Path, name: &str) -> PathBuf {
   let path: PathBuf = logs.join(name);
   let text: String = [
@@ -45,7 +45,7 @@ fn write_log(logs: &Path, name: &str) -> PathBuf {
   path
 }
 
-/// Dates the file at `path` a minute back, so another is the newest.
+/// Backdates `path` by a minute, so another file is newest.
 fn age(path: &Path) {
   fs::File::options()
     .write(true)

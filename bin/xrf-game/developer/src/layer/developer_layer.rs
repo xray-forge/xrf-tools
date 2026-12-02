@@ -18,43 +18,40 @@ use crate::layer::developer_view_click::DeveloperViewClick;
 use crate::paint::developer_paint::DeveloperPaint;
 use crate::panel::developer_panels::DeveloperPanels;
 
-/// The developer layer: an egui interface over the game, built on the main thread from the platform's events and sent
-/// to the renderer's layer pass as meshes, egui's core alone through a first-party pass. It shows the frame's readout
-/// in the top left corner and the camera's in the bottom right always, the panels the game lends it open
-/// (`DeveloperPanels`), a notice the game gives standing in the top right corner while it gives one, the bar as a strip
-/// across the top while tools mode is on, and the console as a drawer below it while open. While either is on it takes
-/// the keyboard and the mouse, for the bar, the drawer and the panels alike, and keeps a left click on the view between
-/// them for the game to pick by.
+/// Developer layer: an egui interface over the game, built on the main thread from platform events and sent to the
+/// renderer's layer pass as meshes. It always shows the frame readout top left and camera readout bottom right, plus
+/// lent panels (`DeveloperPanels`), a game notice top right, the tools mode bar, and the console drawer below it. While
+/// the bar or drawer is on it takes keyboard and mouse, keeping left clicks on the view for game picking.
 pub struct DeveloperLayer {
   context: egui::Context,
-  /// Input egui has not been given yet, in the order it came.
+  /// Input not yet passed to egui, in order.
   events: Vec<egui::Event>,
-  /// The modifier keys held down.
+  /// Held modifier keys.
   held: BTreeSet<PlatformScancode>,
   console: DeveloperConsole,
   panels: DeveloperPanels,
   is_open: bool,
   /// Whether tools mode is on, as the game holds it.
   is_tools: bool,
-  /// Tools mode as its key or Escape asked it since the last take, for the game to set.
+  /// Tools mode requested by its key or Escape since the last take, for the game to set.
   tools_asked: Option<bool>,
-  /// Whether the pause key asked the game's pause switched since the last take.
+  /// Whether the pause key requested a pause toggle since the last take.
   is_pause_asked: bool,
-  /// The last answer of a line the bar or a panel ran, shown for a while while the drawer is shut.
+  /// Last answer of a bar or panel line, shown briefly while the drawer is closed.
   toast: Option<DeveloperToast>,
-  /// Where the last build laid its parts out.
+  /// Last build's layout.
   room: DeveloperRoom,
   started: Instant,
-  /// The picture the loading view shows, let go once loading ends.
+  /// Loading view picture, dropped when loading ends.
   loading_picture: Option<egui::TextureHandle>,
-  /// Whether a copy, and a paste, was asked since the last build, and the last take.
+  /// Whether a copy was requested since the last build; `is_paste_asked` tracks pastes since the last take.
   is_copy_asked: bool,
   is_paste_asked: bool,
-  /// What the last build put on the clipboard, not yet taken.
+  /// Text the last build copied, not yet taken.
   copied: Option<String>,
-  /// The last left click on the view a build saw, not yet taken.
+  /// Last left click on the view, not yet taken.
   view_click: Option<DeveloperViewClick>,
-  /// What the last build took, by its parts.
+  /// Last build's times by part.
   build_times: DeveloperBuildTimes,
 }
 
@@ -90,30 +87,30 @@ impl Default for DeveloperLayer {
 }
 
 impl DeveloperLayer {
-  /// The share of the window's height the console's drawer opens to.
+  /// Window height share of the open console drawer.
   const CONSOLE_SHARE: f32 = 0.4;
 
-  /// What the last build took: egui's run, then the tessellation and painting into the layer; zero before the first.
+  /// Returns the last build's times: egui run, then tessellation and painting; zero before the first.
   pub fn get_build_times(&self) -> DeveloperBuildTimes {
     self.build_times
   }
 
-  /// Whether the console is open.
+  /// Returns whether the console is open.
   pub fn is_open(&self) -> bool {
     self.is_open
   }
 
-  /// Whether tools mode is on, as the game last set it.
+  /// Returns whether tools mode is on, as last set.
   pub fn is_tools(&self) -> bool {
     self.is_tools
   }
 
-  /// Whether the layer holds the keyboard and the mouse: while the drawer is open or tools mode is on.
+  /// Returns whether the layer holds keyboard and mouse: drawer open or tools mode on.
   pub fn is_holding(&self) -> bool {
     self.is_open || self.is_tools
   }
 
-  /// Sets tools mode as the game holds it; turned off with the drawer shut, any panel field lets the keyboard go.
+  /// Sets tools mode as the game holds it; turning it off with the drawer closed releases any panel field's keyboard.
   pub fn set_tools(&mut self, is_tools: bool) {
     self.is_tools = is_tools;
 
@@ -122,25 +119,25 @@ impl DeveloperLayer {
     }
   }
 
-  /// What tools mode its key or Escape asked since the last take, for the game to set as `tools on|off` sets it.
+  /// Takes the tools mode its key or Escape requested, for the game to apply as `tools on|off`.
   pub fn take_tools_asked(&mut self) -> Option<bool> {
     self.tools_asked.take()
   }
 
-  /// Whether the pause key asked since the last take that the game's pause be switched, as `pause` switches it.
+  /// Takes whether the pause key requested a pause toggle, as `pause` does.
   pub fn take_pause_asked(&mut self) -> bool {
     std::mem::take(&mut self.is_pause_asked)
   }
 
-  /// Shows `toast` from the next build for its time, replacing any shown; none while the drawer is open, whose log shows
-  /// the answer.
+  /// Shows `toast` from the next build, replacing any current one; nothing while the drawer is open, since its log
+  /// shows the answer.
   pub fn toast(&mut self, toast: DeveloperToast) {
     if !self.is_open {
       self.toast = Some(toast);
     }
   }
 
-  /// Where the last build laid its parts out.
+  /// Returns the last build's layout.
   pub fn get_room(&self) -> DeveloperRoom {
     self.room
   }
@@ -149,12 +146,12 @@ impl DeveloperLayer {
     &mut self.console
   }
 
-  /// Its panels' windows: where each stands, and which a close button shut.
+  /// Returns panel window state: positions and close-button closes.
   pub fn get_panels_mut(&mut self) -> &mut DeveloperPanels {
     &mut self.panels
   }
 
-  /// Shows `picture` behind the loading view while it is drawn; it is let go once a frame is built without one.
+  /// Shows `picture` behind the loading view; dropped once a frame is built without loading.
   pub fn set_loading_picture(&mut self, picture: &DeveloperPicture) {
     let size: [usize; 2] = [picture.width as usize, picture.height as usize];
     let image: egui::ColorImage = egui::ColorImage::from_rgba_unmultiplied(size, &picture.rgba);
@@ -166,10 +163,9 @@ impl DeveloperLayer {
     ));
   }
 
-  /// Takes a platform event in `view`, answering whether the layer kept it from the game: the console, tools and pause
-  /// keys always, and keys, text and the mouse while the drawer is open or tools mode is on, so none reaches the game
-  /// then; Escape shuts the drawer, else asks tools mode off, else is passed on for the game to pause by. Modifier keys
-  /// are followed either way, so one held as the console opens still counts.
+  /// Handles a platform event in `view`, returning whether the layer kept it from the game. Console, tools and pause
+  /// keys are always kept; keys, text and mouse are kept while the drawer or tools mode is on. Escape closes the
+  /// drawer, else turns tools mode off, else passes to the game; modifiers are always tracked.
   pub fn take(&mut self, event: &PlatformEvent, view: DeveloperView) -> bool {
     self.follow_modifiers(&event.kind);
 
@@ -302,13 +298,10 @@ impl DeveloperLayer {
     }
   }
 
-  /// Builds one frame of `build`, laid out from the top (`DeveloperRoom`): the bar's strip while tools mode is on, the
-  /// drawer under it while open, then in the room left the frame lines in its top left corner and the camera lines in
-  /// the window's bottom right, as xrf-app lays its viewport's readouts out, the notice in the room's top right beside
-  /// the frame lines, the panels lent, each a window, under both and over the camera lines, and the last toast at the
-  /// room's bottom while the drawer is shut; or, while the level loads, the load's view over the whole window in their
-  /// place, the notice over it. While the drawer is open or tools mode is on and no load shows, a left click on the
-  /// view is kept for `take_view_click`.
+  /// Builds one frame of `build`, laid out from the top (`DeveloperRoom`): bar in tools mode, drawer when open, then
+  /// frame readout top left and camera readout bottom right, the notice beside the frame readout, panels between, and a
+  /// toast at the bottom while the drawer is closed. While loading, the loading view covers everything except the
+  /// notice. With the drawer or tools mode on and no loading, left clicks on the view are kept for `take_view_click`.
   pub fn build(&mut self, build: DeveloperBuild<'_>) -> DeveloperFrame {
     let began: Instant = Instant::now();
     let DeveloperBuild {
@@ -471,9 +464,8 @@ impl DeveloperLayer {
     frame
   }
 
-  /// Paints `loading` over the whole of `ui`: an opaque backing, `picture` fitted whole above the middle where there is
-  /// one, as X-Ray's loading screen shows its level logo, and under it the title over a bar filled to its progress and
-  /// the detail.
+  /// Paints `loading` over all of `ui`: an opaque backing, `picture` fitted above centre when present, as X-Ray shows
+  /// its level logo, then the title over a progress bar and the detail line.
   fn show_loading(ui: &egui::Ui, loading: &DeveloperLoading, picture: Option<&egui::TextureHandle>) {
     let screen: egui::Rect = ui.ctx().content_rect();
     let painter: &egui::Painter = ui.painter();
@@ -529,9 +521,9 @@ impl DeveloperLayer {
     );
   }
 
-  /// Turns Control with C, X or V into what egui's fields copy, cut and paste by, as an integration of egui does: a
-  /// copy and a cut are egui's events; a paste is asked of the game, which reads the clipboard only then (`paste`). A
-  /// copy is noted too, so the console's rows are copied where no field had a selection to copy.
+  /// Maps Control with C, X or V to egui clipboard actions: copy and cut become egui events; paste is requested from
+  /// the game, which reads the clipboard only then (`paste`). Copies are also recorded, so console rows are copied when
+  /// no field had a selection.
   fn take_clipboard_key(&mut self, key: egui::Key) {
     match key {
       egui::Key::C => {
@@ -544,31 +536,29 @@ impl DeveloperLayer {
     }
   }
 
-  /// Whether a paste was asked since the last take, for the game to read the clipboard and hand its text to `paste`.
+  /// Takes whether a paste was requested, for the game to read the clipboard and call `paste`.
   pub fn take_paste_asked(&mut self) -> bool {
     std::mem::take(&mut self.is_paste_asked)
   }
 
-  /// Pastes `text` into the field that has the keyboard, at the next build.
+  /// Pastes `text` into the focused field on the next build.
   pub fn paste(&mut self, text: String) {
     self.events.push(egui::Event::Paste(text));
   }
 
-  /// What the last build put on the clipboard, for the game to write: a field's selection copied or cut, or, where a
-  /// copy was asked and no field copied, the console's rows that show (`DeveloperLog::format_shown`).
+  /// Takes the last build's clipboard text for the game to write: a field selection copied or cut, or the shown console
+  /// rows (`DeveloperLog::format_shown`) when a copy had no selection.
   pub fn take_copied(&mut self) -> Option<String> {
     self.copied.take()
   }
 
-  /// The last left click on the view since the last take, for the game to pick what is drawn there; none where every
-  /// click since landed on the layer.
+  /// Takes the last left click on the view, for the game to pick there; `None` when every click hit the layer.
   pub fn take_view_click(&mut self) -> Option<DeveloperViewClick> {
     self.view_click.take()
   }
 
-  /// Where a left click landed on `free`, the room the bar and the drawer leave: the view, as egui tells it from the
-  /// layer by its own hit test. The room is one widget under every window, readout and popup, so a click on any of
-  /// those is theirs, never the view's.
+  /// Returns where a left click landed on `free`, the area the bar and drawer leave, using egui's hit test. The area is
+  /// one widget beneath every window, readout and popup, so clicks on those never count.
   fn find_view_click(ui: &mut egui::Ui, free: egui::Rect) -> Option<egui::Pos2> {
     let response: egui::Response = ui.interact(free, egui::Id::unique("developer_view"), egui::Sense::click());
 
@@ -578,8 +568,8 @@ impl DeveloperLayer {
       .flatten()
   }
 
-  /// Keeps what a build copied, from egui's `commands`: the last text a field or a selection copied, else, where a copy
-  /// was asked, the console's rows that show, made only then.
+  /// Keeps the build's copied text from egui `commands`: the last copied text, else the shown console rows when a copy
+  /// was requested.
   fn take_copy(&mut self, commands: &[egui::OutputCommand]) {
     let copied: Option<String> = commands.iter().rev().find_map(|command| match command {
       egui::OutputCommand::CopyText(text) => Some(text.clone()),
@@ -595,8 +585,8 @@ impl DeveloperLayer {
     }
   }
 
-  /// Leaves the console's keyboard with its line once the drawer is shut, taken from any panel's field that had it,
-  /// which lets go of what was typed there; opened, the drawer's log shows what a toast would.
+  /// Returns the keyboard to the console line once the drawer closes, taking it from any panel field, which drops that
+  /// field's typing.
   fn close_console_if_closed(&mut self) {
     if self.is_open {
       self.toast = None;
@@ -606,7 +596,7 @@ impl DeveloperLayer {
     }
   }
 
-  /// Follows which modifier keys are held; losing focus lets all go, since their releases will never arrive.
+  /// Tracks held modifiers; focus loss releases all, since their releases never arrive.
   fn follow_modifiers(&mut self, kind: &PlatformEventKind) {
     match kind {
       PlatformEventKind::Key { scancode, is_down, .. } if DeveloperKeys::get_modifier(*scancode).is_some() => {
@@ -621,7 +611,7 @@ impl DeveloperLayer {
     }
   }
 
-  /// The modifiers the held keys make.
+  /// Returns the modifiers of the held keys.
   pub(crate) fn get_modifiers(&self) -> egui::Modifiers {
     self
       .held
@@ -630,8 +620,8 @@ impl DeveloperLayer {
       .fold(egui::Modifiers::NONE, |modifiers, modifier| modifiers | modifier)
   }
 
-  /// `toast` at the middle of the bottom of `free`, over the panels, in monospace on a dark backing, a failure in the
-  /// style's error colour; clicks pass through it to what lies under.
+  /// Draws `toast` centred at the bottom of `free` over the panels, monospace on a dark backing, failures in the error
+  /// colour; clicks pass through.
   fn show_toast(ui: &mut egui::Ui, free: egui::Rect, toast: &DeveloperToast) {
     let color: egui::Color32 = if toast.is_failed {
       ui.visuals().error_fg_color
@@ -656,9 +646,9 @@ impl DeveloperLayer {
       });
   }
 
-  /// `notice` in the top right corner of `free`, wrapped to the width `frame`, the frame readout where it shows, leaves
-  /// beside it, in monospace in the style's warning colour on a dark backing, and where it stands. It shows over a
-  /// floating panel, so it is never hidden while it holds, and clicks pass through it to what lies under.
+  /// Draws `notice` top right in `free`, wrapped to the width beside the `frame` readout, monospace in the warning
+  /// colour on a dark backing, and returns its rect. It sits above floating panels so it is never hidden; clicks pass
+  /// through.
   fn show_notice(ui: &mut egui::Ui, free: egui::Rect, frame: Option<egui::Rect>, notice: &str) -> egui::Rect {
     let left: f32 = frame.map_or(free.left(), |frame| frame.right()) + 8.0;
     // The whole notice's, its backing's margin within it.
@@ -685,8 +675,8 @@ impl DeveloperLayer {
       .rect
   }
 
-  /// A block of `lines` held to a corner of the window by `anchor`, `offset` in from it, over a dark backing, and where
-  /// it stands; none without lines.
+  /// Draws `lines` on a dark backing anchored to a window corner by `anchor` with `offset`, returning the rect; nothing
+  /// without lines.
   fn show_block(
     ui: &mut egui::Ui,
     name: &str,

@@ -3,15 +3,12 @@ use xrf_renderer::{RenderAntialiasing, RenderFrameReport};
 use crate::readout::developer_memory_line::DeveloperMemoryLine;
 use crate::readout::developer_process_memory::DeveloperProcessMemory;
 
-/// The renderer's side of the developer readout, its lines read from a frame report as xrf-app's
-/// `RenderFrameReadout` reads them: the frame rate and time, the memory the process and the GPU hold
-/// (`DeveloperMemoryLine`), the drawn size and its antialiasing, and where the scene is drawn at another size, what
-/// scales it and from which size.
+/// Renderer readout lines from a frame report, as xrf-app's `RenderFrameReadout` builds them: frame rate and time,
+/// process and GPU memory (`DeveloperMemoryLine`), drawn size and antialiasing, and any scene scaling.
 pub struct DeveloperReadout;
 
 impl DeveloperReadout {
-  /// The lines `report` gives, with what `process` holds of its own memory, each figure none where it could not be
-  /// read; one line saying none has come before the first report.
+  /// Returns the readout lines of `report` with `process` memory; one placeholder line before the first report.
   pub fn get_lines(report: Option<&RenderFrameReport>, process: DeveloperProcessMemory) -> Vec<String> {
     let Some(report) = report else {
       return vec![String::from("Waiting for a frame")];
@@ -31,8 +28,8 @@ impl DeveloperReadout {
     lines
   }
 
-  /// Where the scene is drawn or resolved at another size than the view's: the temporal resolve to the output, else
-  /// FSR 1 to the view, the target left out where it is the view's own size.
+  /// Returns the scaling line when the scene renders or resolves at another size: the temporal resolve to the output,
+  /// else FSR 1 to the view, omitting a target equal to the view size.
   fn get_scaling_line(report: &RenderFrameReport) -> Option<String> {
     let is_temporal: bool = report.antialiasing.is_temporal();
     let size = |width: u32, height: u32| format!("{width} × {height}");
@@ -69,7 +66,7 @@ impl DeveloperReadout {
     })
   }
 
-  /// What smooths a frame, as the readout and the graphics panel name it.
+  /// Returns the antialiasing name shown by the readout and graphics panel.
   pub(crate) fn get_antialiasing_name(antialiasing: RenderAntialiasing) -> &'static str {
     match antialiasing {
       RenderAntialiasing::None => "No AA",

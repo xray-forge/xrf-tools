@@ -14,34 +14,33 @@ use crate::panel::graphics::developer_setting::DeveloperSetting;
 use crate::panel::table::developer_table_view::DeveloperTableView;
 use crate::readout::developer_process_memory::DeveloperProcessMemory;
 
-/// The graphics panel: what the frames cost and what draws them, in sections a header opens or shuts, the recent frame
-/// times and the phases open at first; the game loop's tick times by span and the main thread's by part; the passes'
-/// GPU time behind a switch that times them; and the render, view and upscaling settings, each edited as text and set
-/// as the console sets it once Enter is pressed. It draws a `DeveloperGraphics` the game fills, and holds only the setting being typed into.
+/// Graphics panel: collapsible sections for recent frame times and phases (open initially), loop tick and main thread
+/// timings, GPU pass times behind a timing toggle, and render, view and upscaling settings edited as text and applied
+/// on Enter. It draws a game-filled `DeveloperGraphics` and holds only the setting being typed.
 #[derive(Debug, Default)]
 pub struct DeveloperGraphicsPanel {
   graphics: DeveloperGraphics,
-  /// The text typed into the field that had the keyboard in the last build, by its setting's path; none once no field
-  /// drawn had it, its section shut or its setting gone included.
+  /// Draft of the field focused in the last build, by setting path; cleared once no drawn field has focus, including a
+  /// closed section or removed setting.
   editing: Option<DeveloperDraft>,
 }
 
 impl DeveloperGraphicsPanel {
-  /// The most of the settings' list shown at once, in points; the rest scrolls.
+  /// Maximum settings list height in points; the rest scrolls.
   const SETTINGS_HEIGHT: f32 = 320.0;
 
-  /// How many characters wider than the longest value the settings' fields are, room to type a longer one.
+  /// Extra field width in characters beyond the longest value, for typing longer ones.
   const VALUE_ROOM: usize = 4;
 
-  /// What a section reading the frame report says before the first.
+  /// Text shown before the first frame report.
   const NO_REPORT: &'static str = "No frame reported yet";
 
-  /// What the panel shows, for the game to fill and to take what it asked.
+  /// Returns the panel data for the game to fill and drain.
   pub fn get_graphics_mut(&mut self) -> &mut DeveloperGraphics {
     &mut self.graphics
   }
 
-  /// The tables `report` makes, drawn by `add_tables`, or a weak line saying none came where there is no report.
+  /// Draws `report`'s tables with `add_tables`, or a weak placeholder without a report.
   fn show_report(
     ui: &mut egui::Ui,
     report: Option<&RenderFrameReport>,
@@ -57,7 +56,7 @@ impl DeveloperGraphicsPanel {
     }
   }
 
-  /// The switch timing each pass on the GPU, then what each cost, the dearest first, while it is on.
+  /// Draws the GPU pass timing toggle, then pass costs, most expensive first, while it is on.
   fn show_passes(&mut self, ui: &mut egui::Ui) {
     let mut is_timed: bool = self.graphics.is_gpu_timed();
 
@@ -76,8 +75,8 @@ impl DeveloperGraphicsPanel {
     });
   }
 
-  /// Each setting a row, its path and its field (`DeveloperField`), keyed by its path: a value entered is asked as the
-  /// console's line takes it.
+  /// Draws each setting as a row with its path and a `DeveloperField` keyed by path; entered values are requested as
+  /// console lines.
   fn show_settings(&mut self, ui: &mut egui::Ui, editing: Option<&DeveloperDraft>) {
     let mut asked: Vec<DeveloperSetting> = Vec::new();
     // Every field as wide as the longest value, so none is cut.
