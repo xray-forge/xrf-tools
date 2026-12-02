@@ -2,12 +2,12 @@ use xrf_engine_target::XrayEngine;
 
 /// How each engine steps particles: OpenXRay by 33 ms, Monolith by 33 ms times `particle_update_mod`.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ParticleEngineRules {
+pub struct ParticleEngineProfile {
   engine: XrayEngine,
   update_coefficient: f32,
 }
 
-impl ParticleEngineRules {
+impl ParticleEngineProfile {
   /// `uDT_STEP` and `CPEDef::m_uStep`: the step both engines start from, in milliseconds.
   pub const BASE_STEP_MILLISECONDS: u32 = 33;
 
@@ -17,7 +17,7 @@ impl ParticleEngineRules {
   /// `particle_update_mod`'s console bounds.
   pub const UPDATE_COEFFICIENT_RANGE: (f32, f32) = (0.04, 10.0);
 
-  /// The engine's rules; the coefficient is clamped to the console's bounds and read by Monolith alone.
+  /// The engine's profile; the coefficient is clamped to the console's bounds and read by Monolith alone.
   pub fn new(engine: XrayEngine, update_coefficient: f32) -> Self {
     Self {
       engine,
@@ -56,7 +56,7 @@ impl ParticleEngineRules {
   }
 }
 
-impl Default for ParticleEngineRules {
+impl Default for ParticleEngineProfile {
   fn default() -> Self {
     Self::new(XrayEngine::default(), Self::DEFAULT_UPDATE_COEFFICIENT)
   }
@@ -66,29 +66,29 @@ impl Default for ParticleEngineRules {
 mod tests {
   use xrf_engine_target::XrayEngine;
 
-  use super::ParticleEngineRules;
+  use super::ParticleEngineProfile;
 
   #[test]
   fn steps_openxray_by_33_milliseconds_whatever_the_coefficient() {
-    let rules: ParticleEngineRules = ParticleEngineRules::new(XrayEngine::Vanilla, 2.0);
+    let profile: ParticleEngineProfile = ParticleEngineProfile::new(XrayEngine::Vanilla, 2.0);
 
-    assert_eq!(rules.get_step_milliseconds(), 33);
-    assert_eq!(rules.get_step_seconds(), 0.033);
-    assert_eq!(rules.get_update_coefficient(), 1.0);
+    assert_eq!(profile.get_step_milliseconds(), 33);
+    assert_eq!(profile.get_step_seconds(), 0.033);
+    assert_eq!(profile.get_update_coefficient(), 1.0);
   }
 
   #[test]
   fn scales_monolith_steps_by_the_coefficient_truncating_milliseconds() {
-    let rules: ParticleEngineRules = ParticleEngineRules::new(XrayEngine::Extended, 0.5);
+    let profile: ParticleEngineProfile = ParticleEngineProfile::new(XrayEngine::Extended, 0.5);
 
-    assert_eq!(rules.get_step_milliseconds(), 16);
-    assert_eq!(rules.get_step_seconds(), 0.033 * 0.5);
+    assert_eq!(profile.get_step_milliseconds(), 16);
+    assert_eq!(profile.get_step_seconds(), 0.033 * 0.5);
   }
 
   #[test]
   fn clamps_the_coefficient_to_the_console_bounds() {
     assert_eq!(
-      ParticleEngineRules::new(XrayEngine::Extended, 0.0).get_update_coefficient(),
+      ParticleEngineProfile::new(XrayEngine::Extended, 0.0).get_update_coefficient(),
       0.04
     );
   }

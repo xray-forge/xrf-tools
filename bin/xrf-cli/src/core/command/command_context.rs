@@ -1,6 +1,6 @@
 use serde::Serialize;
 use serde_json::Value;
-use xrf_output::{OutputChannel, OutputOptions};
+use xrf_output::{OutputKind, OutputOptions};
 
 use crate::core::command::CommandResult;
 use crate::core::report::ReportingOptions;
@@ -39,7 +39,7 @@ impl CommandContext {
   /// Whether the run asked for verbose output, for a command whose line itself changes shape when it did; a line that
   /// only adds detail goes out through `xrf_output::verbose!` instead.
   pub(crate) fn is_verbose(&self) -> bool {
-    self.output.is_visible(OutputChannel::Verbose)
+    self.output.is_visible(OutputKind::Verbose)
   }
 
   /// Records what this command found, for whatever machine-readable report was requested.

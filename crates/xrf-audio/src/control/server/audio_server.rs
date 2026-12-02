@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use xrf_audio_scene::{AudioBus, AudioSceneInbox};
+use xrf_audio_scene::{AudioBus, AudioSceneProducer};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
@@ -170,8 +170,8 @@ impl AudioServer {
     self.post(ControlRequest::CloseTransport(id));
   }
 
-  /// Opens a scene the control thread plays from the frames sent through the inbox answered, its sounds read through
-  /// `assets`, its walls and rooms from `geometry` where the host has it. Dropping the inbox closes the scene.
+  /// Opens a scene the control thread plays from the frames sent through the producer answered, its sounds read through
+  /// `assets`, its walls and rooms from `geometry` where the host has it. Dropping the producer closes the scene.
   ///
   /// # Errors
   ///
@@ -180,15 +180,15 @@ impl AudioServer {
     &self,
     assets: Arc<dyn AudioAssetSource>,
     geometry: Option<Arc<dyn AudioSceneGeometry>>,
-  ) -> XrfResult<AudioSceneInbox> {
-    let (inbox, mailbox) = AudioSceneInbox::open();
+  ) -> XrfResult<AudioSceneProducer> {
+    let (producer, consumer) = AudioSceneProducer::open();
 
     if self.post(ControlRequest::OpenScene {
-      mailbox,
+      consumer,
       assets,
       geometry,
     }) {
-      Ok(inbox)
+      Ok(producer)
     } else {
       Err(Self::new_ended())
     }

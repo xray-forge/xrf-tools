@@ -127,7 +127,7 @@ impl VerifyCommand {
     Self::print_distribution(output, "Submesh model types", &stats.submesh_model_types);
     Self::print_distribution(output, "Vertex formats", &stats.vertex_formats);
     Self::print_distribution(output, "Texture formats", &stats.texture_formats);
-    Self::print_distribution(output, "Textures resolved by", &stats.texture_steps);
+    Self::print_distribution(output, "Textures resolved by", &stats.texture_search_paths);
     Self::print_distribution(output, "Texture sizes", &stats.texture_sizes);
   }
 

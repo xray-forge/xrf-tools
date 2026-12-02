@@ -22,7 +22,7 @@ impl TargetColorAction {
     let from: f32 = self.time_from * step.kill_old_time;
     let to: f32 = self.time_to * step.kill_old_time;
 
-    match step.rules.get_engine() {
+    match step.profile.get_engine() {
       // OpenXRay moves the packed colour a share of the step towards the target and packs it again.
       XrayEngine::Vanilla => {
         let share: f32 = self.scale * step.dt;
@@ -75,12 +75,12 @@ mod tests {
 
   use super::TargetColorAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   fn shifted(engine: XrayEngine, dt: f32) -> Vec4 {
-    let rules: ParticleEngineRules = ParticleEngineRules::new(engine, 1.0);
+    let profile: ParticleEngineProfile = ParticleEngineProfile::new(engine, 1.0);
     let mut pool: ParticlePool = ParticlePool::new(1, 1);
 
     pool.add(Particle {
@@ -94,7 +94,7 @@ mod tests {
       time_from: 0.0,
       time_to: 1.0,
     }
-    .execute(&mut pool, &ParticleActionStep::new(dt, &rules));
+    .execute(&mut pool, &ParticleActionStep::new(dt, &profile));
 
     pool.get_particles()[0].color
   }
@@ -117,9 +117,9 @@ mod tests {
 
   #[test]
   fn leaves_particles_outside_the_age_window() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(1, 1);
-    let mut step: ParticleActionStep<'_> = ParticleActionStep::new(0.033, &rules);
+    let mut step: ParticleActionStep<'_> = ParticleActionStep::new(0.033, &profile);
 
     step.kill_old_time = 0.25;
     pool.add(Particle {

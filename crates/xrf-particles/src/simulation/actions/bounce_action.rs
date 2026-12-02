@@ -163,13 +163,13 @@ mod tests {
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
   use crate::simulation::domain::particle_volume::ParticleVolume;
   use crate::simulation::domain::particle_volume_kind::ParticleVolumeKind;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn reflects_a_particle_crossing_a_plane_with_friction_and_resilience() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let floor: ParticleVolume = ParticleVolume {
       kind: ParticleVolumeKind::Plane,
       p1: Vec3::ZERO,
@@ -194,7 +194,7 @@ mod tests {
       previous_position: Vec3::ZERO,
       ..Particle::born(Vec3::new(0.0, 0.1, 0.0), Vec3::new(4.0, -8.0, 0.0))
     });
-    action.execute(&mut pool, &ParticleActionStep::new(0.033, &rules));
+    action.execute(&mut pool, &ParticleActionStep::new(0.033, &profile));
 
     // Tangent (4, 0, 0) halved, normal (0, -8, 0) reversed at a quarter.
     assert_eq!(pool.get_particles()[0].velocity, Vec3::new(2.0, 2.0, 0.0));

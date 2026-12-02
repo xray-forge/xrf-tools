@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use crate::asset::XrayAssetContainer;
 use crate::search::{
-  XrayLookupScope, XrayMountedEntry, XraySearch, XraySearchPlan, XraySearchStep, XrayShadowingEntry,
+  XrayLookupScope, XrayMountedEntry, XraySearch, XraySearchPath, XraySearchPlan, XrayShadowingEntry,
 };
 use crate::vfs::XrayVfs;
 use crate::vfs::tests::fixtures::{FakeArchiveSource, directory};
@@ -174,8 +174,9 @@ fn a_scope_narrows_the_listing_the_way_it_narrows_a_lookup() {
 
 #[test]
 fn a_search_folds_a_later_step_behind_an_earlier_one() {
-  // Two steps holding one path is the search's own shadowing: the asset's own tree answers before the installation
-  // behind it, and reporting only the winner would hide that arrangement exactly as dropping a mount would.
+  // Two search paths holding one path is the search's own shadowing: the asset's own tree answers before the
+  // installation behind it, and reporting only the winner would hide that arrangement exactly as dropping a mount
+  // would.
   let front: PathBuf = directory("mounted_entries_search_front", &["configs/system.ltx"]);
   let back: PathBuf = directory(
     "mounted_entries_search_back",
@@ -184,7 +185,7 @@ fn a_search_folds_a_later_step_behind_an_earlier_one() {
 
   let mut vfs: XrayVfs = XrayVfs::new();
 
-  let steps: Vec<XraySearchStep> = XraySearchPlan::new()
+  let search_paths: Vec<XraySearchPath> = XraySearchPlan::new()
     .with_root("front", &front)
     .expect("front plans")
     .with_root("back", &back)
@@ -192,7 +193,7 @@ fn a_search_folds_a_later_step_behind_an_earlier_one() {
     .mount_into(&mut vfs)
     .expect("both mount");
 
-  let search: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(search_paths);
   let entries: Vec<XrayShadowingEntry> = search.list_shadowing_entries();
 
   assert_eq!(
@@ -209,10 +210,10 @@ fn a_search_folds_a_later_step_behind_an_earlier_one() {
   assert_eq!(
     entries[1].shadowed[0].size,
     "mounted_entries_search_back".len() as u64,
-    "a copy hidden across steps is measured by the step that holds it"
+    "a copy hidden across search_paths is measured by the search_path that holds it"
   );
 
-  // The plain listing folds the same steps and keeps the same winner, holding nothing behind it.
+  // The plain listing folds the same search paths and keeps the same winner, holding nothing behind it.
   let lean: Vec<XrayMountedEntry> = search.list_entries();
 
   assert_eq!(

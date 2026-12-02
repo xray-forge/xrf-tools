@@ -1,4 +1,4 @@
-use xrf_geometry::ConvexOutline;
+use xrf_geometry::ConvexHull2d;
 use xrf_level_source::LevelObjectShape;
 use xrf_math::Vector3d;
 use xrf_math::glam::DVec2;
@@ -54,7 +54,7 @@ impl AnnotationOutline {
           .collect();
 
         Self::Polygon(
-          ConvexOutline::of(&corners)
+          ConvexHull2d::of(&corners)
             .iter()
             .map(|corner| corner.as_vec2().to_array())
             .collect(),

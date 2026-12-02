@@ -3,7 +3,9 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_audio_scene::{AudioBus, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneInbox, AudioSceneRules};
+use xrf_audio_scene::{
+  AudioBus, AudioEngineProfile, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneProducer,
+};
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
 use crate::control::engine::audio_engine_settings::AudioEngineSettings;
@@ -37,7 +39,7 @@ fn frame(time: Duration, emitters: Vec<AudioSceneEmitter>) -> Box<AudioSceneFram
   Box::new(AudioSceneFrame {
     scene: SCENE,
     time,
-    rules: AudioSceneRules::Vanilla,
+    profile: AudioEngineProfile::Vanilla,
     is_audible: true,
     is_room_heard: true,
     listener: AudioListener::default(),
@@ -49,7 +51,7 @@ fn frame(time: Duration, emitters: Vec<AudioSceneEmitter>) -> Box<AudioSceneFram
 // Ten milliseconds a frame, as the world sends them.
 fn play(
   session: &mut OfflineSession,
-  inbox: &mut AudioSceneInbox,
+  producer: &mut AudioSceneProducer,
   from: Duration,
   seconds: f32,
   emitters: &[AudioSceneEmitter],
@@ -58,9 +60,9 @@ fn play(
   let mut heard: Vec<f32> = Vec::new();
 
   for step in 0..steps {
-    while inbox.take_spent().is_some() {}
+    while producer.take_spent().is_some() {}
 
-    let _ = inbox.send(frame(
+    let _ = producer.send(frame(
       from + Duration::from_millis(u64::from(step) * 10),
       emitters.to_vec(),
     ));
@@ -79,13 +81,13 @@ fn report(session: &OfflineSession) -> AudioSceneReport {
 fn plays_dry_and_says_why_where_steam_audio_is_absent() {
   let acoustics: AudioAcoustics = AudioAcoustics::load(Path::new("no-such-directory"));
   let mut session: OfflineSession = OfflineSession::with_acoustics(AudioEngineSettings::default(), RATE, acoustics);
-  let mut inbox: AudioSceneInbox = session.open_scene(
+  let mut producer: AudioSceneProducer = session.open_scene(
     Arc::new(MemorySounds(HashMap::from([(String::from("tone"), tone(1.0))]))),
     None,
   );
   let heard: Vec<f32> = play(
     &mut session,
-    &mut inbox,
+    &mut producer,
     Duration::ZERO,
     0.5,
     &[emitter(1, "tone", [0.0, 0.0, 4.0])],
@@ -111,7 +113,7 @@ mod steam {
   use std::time::{Duration, Instant};
 
   use assert_no_alloc::{assert_no_alloc, reset_violation_count, violation_count};
-  use xrf_audio_scene::{AudioBus, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneInbox};
+  use xrf_audio_scene::{AudioBus, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneProducer};
   use xrf_error::XrfResult;
 
   use super::{emitter, frame, play, report};
@@ -277,7 +279,7 @@ mod steam {
   fn hear_through(mesh: Option<AudioSceneMesh>, at: [f32; 3]) -> Heard {
     let mut session: OfflineSession =
       OfflineSession::with_acoustics(AudioEngineSettings::default(), RATE, checkout_acoustics());
-    let mut inbox: AudioSceneInbox = session.open_scene(
+    let mut producer: AudioSceneProducer = session.open_scene(
       Arc::new(MemorySounds(HashMap::from([(String::from("tone"), tone(1.0))]))),
       mesh.map(|mesh| Arc::new(Geometry(mesh)) as Arc<dyn AudioSceneGeometry>),
     );
@@ -288,7 +290,7 @@ mod steam {
     // The simulation runs on its own thread in real time, while an offline render runs as fast as it can: wait for the
     // scene, then give the simulation a few of its runs with the tone in it.
     loop {
-      play(&mut session, &mut inbox, time, 0.1, &emitters);
+      play(&mut session, &mut producer, time, 0.1, &emitters);
       time += Duration::from_millis(100);
 
       let report: AudioSceneReport = report(&session);
@@ -306,12 +308,12 @@ mod steam {
     }
 
     for _ in 0..10 {
-      play(&mut session, &mut inbox, time, 0.02, &emitters);
+      play(&mut session, &mut producer, time, 0.02, &emitters);
       time += Duration::from_millis(20);
       std::thread::sleep(Duration::from_millis(40));
     }
 
-    let samples: Vec<f32> = play(&mut session, &mut inbox, time, 0.5, &emitters);
+    let samples: Vec<f32> = play(&mut session, &mut producer, time, 0.5, &emitters);
 
     Heard {
       report: report(&session),
@@ -412,7 +414,7 @@ mod steam {
     };
     let mut session: OfflineSession =
       OfflineSession::with_acoustics(AudioEngineSettings::default(), RATE, checkout_acoustics());
-    let mut inbox: AudioSceneInbox = session.open_scene(
+    let mut producer: AudioSceneProducer = session.open_scene(
       Arc::new(MemorySounds(HashMap::from([(String::from("burst"), tone(0.1))]))),
       Some(Arc::new(Geometry(room(size, absorbing)))),
     );
@@ -427,7 +429,7 @@ mod steam {
     let mut time: Duration = Duration::ZERO;
 
     loop {
-      play(&mut session, &mut inbox, time, 0.1, &burst);
+      play(&mut session, &mut producer, time, 0.1, &burst);
       time += Duration::from_millis(100);
 
       if report(&session).acoustics.reverb_times.iter().any(|time| *time > 0.0) {
@@ -438,7 +440,7 @@ mod steam {
       std::thread::sleep(Duration::from_millis(20));
     }
 
-    let heard: Vec<f32> = play(&mut session, &mut inbox, burst_at, 1.0, &burst);
+    let heard: Vec<f32> = play(&mut session, &mut producer, burst_at, 1.0, &burst);
     let frames = |seconds: f32| (seconds * RATE as f32) as usize * 2;
 
     Ring {
@@ -484,7 +486,7 @@ mod steam {
 
     let mut session: OfflineSession =
       OfflineSession::with_stepped_acoustics(AudioEngineSettings::default(), RATE, checkout_acoustics());
-    let mut inbox: AudioSceneInbox = session.open_scene(
+    let mut producer: AudioSceneProducer = session.open_scene(
       Arc::new(MemorySounds(HashMap::from([(String::from("tone"), tone(1.0))]))),
       Some(Arc::new(Geometry(mesh))),
     );
@@ -507,9 +509,9 @@ mod steam {
         })
         .collect();
 
-      while inbox.take_spent().is_some() {}
+      while producer.take_spent().is_some() {}
 
-      let _ = inbox.send(Box::new(AudioSceneFrame {
+      let _ = producer.send(Box::new(AudioSceneFrame {
         listener: AudioListener {
           position: [0.0, 0.0, seconds * 2.0 - 2.0],
           ..AudioListener::default()
@@ -654,7 +656,7 @@ mod steam {
         ..VoiceSpatialParameters::default()
       };
 
-      left.extend_from_slice(effects.apply(&parameters, block).ears.left);
+      left.extend_from_slice(effects.apply(&parameters, block).stereo.left);
     }
 
     let step = |at: usize| (left[at] - left[at - 1]).abs();

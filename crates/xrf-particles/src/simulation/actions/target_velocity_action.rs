@@ -43,13 +43,13 @@ mod tests {
 
   use super::TargetVelocityAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn shifts_the_velocity_a_share_of_the_way() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(1, 1);
 
     pool.add(Particle::born(Vec3::ZERO, Vec3::ZERO));
@@ -58,7 +58,7 @@ mod tests {
       velocity: Vec3::Y * 4.0,
       scale: 1.0,
     }
-    .execute(&mut pool, &ParticleActionStep::new(0.25, &rules));
+    .execute(&mut pool, &ParticleActionStep::new(0.25, &profile));
 
     assert_eq!(pool.get_particles()[0].velocity, Vec3::Y);
   }

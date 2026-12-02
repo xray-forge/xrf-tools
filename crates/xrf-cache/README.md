@@ -1,19 +1,19 @@
 # xrf-cache
 
 On-disk application caches for data that can be rebuilt, such as the renderer's compiled pipelines. Each client gets
-its own folder, and all folders are tidied together by age and size. The desktop app uses it, and any native host can
+its own folder, and all folders are pruned together by age and size. The desktop app uses it, and any native host can
 build the same caches over its own folder.
 
 ## Caches
 
-`AppCache::new(root)` manages a folder that holds caches only: a tidy deletes files in its client folders, so `root`
+`AppCache::new(root)` manages a folder that holds caches only: a prune deletes files in its client folders, so `root`
 must never hold saved files, logs or exports. `get_store(name)` returns the `AppCacheStore` for `root/<name>`.
 
-`tidy(policy, is_forced)` removes entries unused for longer than the policy allows, then the least recently used ones
-until the rest fit the size limit. It returns an `AppCacheTidy` with what was removed and kept.
+`prune(policy, is_forced)` removes entries unused for longer than the policy allows, then the least recently used ones
+until the rest fit the size limit. It returns an `AppCacheEviction` with what was removed and kept.
 
-- A tidy runs at most once a day unless forced. The modification time of `.tidied` records the last run.
-- A tidy takes a non-blocking lock (`.lock`) and skips when another instance holds it. Entries that cannot be removed
+- A prune runs at most once a day unless forced. The modification time of `.tidied` records the last run.
+- A prune takes a non-blocking lock (`.lock`) and skips when another instance holds it. Entries that cannot be removed
   are kept.
 - `AppCache::is_own_file(name)` tells these bookkeeping files apart from client data.
 
@@ -24,7 +24,7 @@ exported to the app's page as a generated constant.
 
 An `AppCacheStore` is a folder of entries, each written atomically by `write`. `read` returns an entry's bytes, or
 `None` when it is missing or unreadable. An entry's modification time is its last use: set on write and refreshed on
-read once it is an hour old, so tidies need no shared index.
+read once it is an hour old, so prunes need no shared index.
 
 ## Checks
 

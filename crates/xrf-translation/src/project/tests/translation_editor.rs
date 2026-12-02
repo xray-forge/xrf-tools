@@ -161,7 +161,7 @@ fn json_project(name: &str) -> XrfResult<(PathBuf, XraySearch, HashMap<String, T
 
   Ok((
     file,
-    XraySearch::new(vfs).with_step("project", XrayLookupScope::all()),
+    XraySearch::new(vfs).with_search_path("project", XrayLookupScope::all()),
     HashMap::from([(String::from("eng"), source.clone()), (String::from("rus"), source)]),
   ))
 }

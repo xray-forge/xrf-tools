@@ -1,7 +1,7 @@
 use xrf_game_movement::{MovementStep, WalkPace};
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial, GameMtlPair};
 use xrf_math::glam::Vec3;
-use xrf_world::{WorldSoundCue, WorldSoundKind};
+use xrf_world::{WorldOneShotSound, WorldSoundKind};
 
 use crate::sound::game_footsteps::GameFootsteps;
 
@@ -36,7 +36,7 @@ fn step(x: f32, ground: u16, pace: WalkPace) -> MovementStep {
 #[test]
 fn plays_each_step_from_the_listener_never_the_same_sound_twice_running() {
   let mut footsteps: GameFootsteps = GameFootsteps::of_materials(&create_materials(), 0.21, 7);
-  let steps: Vec<WorldSoundCue> = (0..6)
+  let steps: Vec<WorldOneShotSound> = (0..6)
     .filter_map(|index| footsteps.hear(&step(index as f32, DIRT, WalkPace::Run)))
     .collect();
 
@@ -61,8 +61,8 @@ fn plays_each_step_from_the_listener_never_the_same_sound_twice_running() {
 #[test]
 fn walking_steps_softer_than_sprinting() {
   let mut footsteps: GameFootsteps = GameFootsteps::of_materials(&create_materials(), 1.0, 7);
-  let walked: WorldSoundCue = footsteps.hear(&step(0.0, DIRT, WalkPace::Walk)).expect("a step");
-  let sprinted: WorldSoundCue = footsteps.hear(&step(0.0, DIRT, WalkPace::Sprint)).expect("a step");
+  let walked: WorldOneShotSound = footsteps.hear(&step(0.0, DIRT, WalkPace::Walk)).expect("a step");
+  let sprinted: WorldOneShotSound = footsteps.hear(&step(0.0, DIRT, WalkPace::Sprint)).expect("a step");
 
   assert!(walked.volume < sprinted.volume);
 }
@@ -78,7 +78,7 @@ fn plays_nothing_on_a_ground_with_no_step_sounds() {
 #[test]
 fn places_steps_at_the_feet_while_the_listener_stands_elsewhere() {
   let mut footsteps: GameFootsteps = GameFootsteps::of_materials(&create_materials(), 0.21, 7);
-  let heard: WorldSoundCue = footsteps
+  let heard: WorldOneShotSound = footsteps
     .hear_at_feet(&step(42.0, DIRT, WalkPace::Run))
     .expect("a step");
 

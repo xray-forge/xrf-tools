@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
-use xrf_audio_scene::{AudioListener, AudioSceneFrame, AudioSceneRules};
+use xrf_audio_scene::{AudioEngineProfile, AudioListener, AudioSceneFrame};
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderViewBurst, RenderWorkers};
@@ -14,8 +14,8 @@ use crate::contract::sound::report::world_sound_voice_report::WorldSoundVoiceRep
 use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
+use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::sound::world_sound::WorldSound;
-use crate::host::sound::world_sound_cues::WorldSoundCues;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::level::loading::loader_once::LoaderOnce;
@@ -23,7 +23,7 @@ use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::emitters::sound_outlet::SoundOutlet;
 use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::level::effect_sound::EffectSound;
-use crate::sound::level::queued_cue::QueuedCue;
+use crate::sound::level::queued_one_shot_sound::QueuedOneShotSound;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::schedule::level_music::LevelMusic;
 use crate::sound::schedule::static_sounds::StaticSounds;
@@ -56,10 +56,10 @@ pub(crate) struct LevelSound {
   listener: AudioListener,
   is_audible: bool,
   game_time: u32,
-  /// Host cues queued since the last frame, played at the host's clock.
-  cues: Receiver<QueuedCue>,
-  /// Sender host cues are queued on, given to each cue player.
-  cue_queue: Sender<QueuedCue>,
+  /// Host one-shot sounds queued since the last frame, played at the host's clock.
+  one_shots: Receiver<QueuedOneShotSound>,
+  /// Sender host one-shot sounds are queued on, given to each one-shot sound player.
+  one_shot_queue: Sender<QueuedOneShotSound>,
 }
 
 struct LevelSounds {
@@ -83,7 +83,7 @@ impl LevelSounds {
 
 impl LevelSound {
   pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
-    let (cue_queue, cues) = mpsc::channel::<QueuedCue>();
+    let (one_shot_queue, one_shots) = mpsc::channel::<QueuedOneShotSound>();
 
     Self {
       pending: Self::read_sounds(source, workers),
@@ -99,14 +99,14 @@ impl LevelSound {
       listener: AudioListener::default(),
       is_audible: false,
       game_time: 0,
-      cues,
-      cue_queue,
+      one_shots,
+      one_shot_queue,
     }
   }
 
-  /// Opens a host cue player whose cues start the frame after playing, with sounds read from `source`.
-  pub(crate) fn open_cues(&self, source: &Arc<dyn WorldLevelSource>) -> WorldSoundCues {
-    WorldSoundCues::new(Arc::clone(source), self.cue_queue.clone())
+  /// Opens a host one-shot sound player whose sounds start the frame after playing, with sounds read from `source`.
+  pub(crate) fn open_one_shot_sounds(&self, source: &Arc<dyn WorldLevelSource>) -> WorldOneShotSounds {
+    WorldOneShotSounds::new(Arc::clone(source), self.one_shot_queue.clone())
   }
 
   /// Reads the level's own sounds again from `source`, a next source of the same level whose spawn or helpers changed.
@@ -179,7 +179,7 @@ impl LevelSound {
       self.play_effect(engine, effect, now);
     }
 
-    self.play_cues(engine, now);
+    self.play_one_shots(engine, now);
     self.emitters.retire(now);
     self.send(context, engine);
   }
@@ -361,15 +361,15 @@ impl LevelSound {
     }
   }
 
-  /// Starts the host cues queued since the last frame at `now`; missing files play nothing.
-  fn play_cues(&mut self, engine: XrayEngine, now: Duration) {
-    for QueuedCue { cue, sound } in self.cues.try_iter() {
+  /// Starts the host one-shot sounds queued since the last frame at `now`; missing files play nothing.
+  fn play_one_shots(&mut self, engine: XrayEngine, now: Duration) {
+    for QueuedOneShotSound { one_shot, sound } in self.one_shots.try_iter() {
       self.emitters.play(
         engine,
         SoundPlay {
-          is_2d: cue.is_2d,
-          volume: cue.volume,
-          ..SoundPlay::new(&sound, cue.kind, cue.position, now)
+          is_2d: one_shot.is_2d,
+          volume: one_shot.volume,
+          ..SoundPlay::new(&sound, one_shot.kind, one_shot.position, now)
         },
       );
     }
@@ -407,9 +407,9 @@ impl LevelSound {
 
       sound.scene = context.scene.0;
       sound.time = now;
-      sound.rules = match engine {
-        XrayEngine::Vanilla => AudioSceneRules::Vanilla,
-        XrayEngine::Extended => AudioSceneRules::Extended,
+      sound.profile = match engine {
+        XrayEngine::Vanilla => AudioEngineProfile::Vanilla,
+        XrayEngine::Extended => AudioEngineProfile::Extended,
       };
       sound.is_audible = context.is_audible;
       sound.is_room_heard = context.is_room_heard;

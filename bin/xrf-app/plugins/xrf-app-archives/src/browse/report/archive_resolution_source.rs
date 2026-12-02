@@ -20,7 +20,7 @@ pub struct ArchiveResolutionSource {
   /// named directly. Absent for a source no plan named.
   pub origin: Option<String>,
   /// The root whose declaration reached this source, as the open named it.
-  pub step: String,
+  pub search_path: String,
   /// Logical base the source mounts at; empty for a complete root.
   pub base: String,
   /// Engine identities the source answers for, before anything searched ahead of it shadows one.
@@ -40,7 +40,7 @@ impl From<XraySearchedSource<'_>> for ArchiveResolutionSource {
       label: mounted.get_label().to_string(),
       origin: source.mount.get_origin().map(str::to_string),
       path: mounted.get_root_path().to_path_buf(),
-      step: source.step.to_string(),
+      search_path: source.search_path.to_string(),
       // Reversed for the same reason a set's own report is: the later volume of a merge is the one a lookup answers
       // out of, so the volume listed first is the one asked first.
       volumes: mounted.list_volumes().iter().rev().map(Into::into).collect(),

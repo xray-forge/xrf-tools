@@ -72,7 +72,7 @@ impl OgfTextureResolver {
       Err(unresolved) => return *unresolved,
     };
 
-    let step: String = resolution.get_step().unwrap_or_default().to_string();
+    let search_path: String = resolution.get_search_path().unwrap_or_default().to_string();
 
     let Some(asset) = resolution.get_asset() else {
       return TextureResolution::Missing {
@@ -84,11 +84,15 @@ impl OgfTextureResolver {
     };
 
     let Some(path) = asset.to_physical_path() else {
-      return TextureResolution::Located { step };
+      return TextureResolution::Located { search_path };
     };
 
     match self.header(&path) {
-      Ok((format, metadata)) => TextureResolution::Resolved { step, format, metadata },
+      Ok((format, metadata)) => TextureResolution::Resolved {
+        search_path,
+        format,
+        metadata,
+      },
       Err(reason) => TextureResolution::Unreadable { path, reason },
     }
   }

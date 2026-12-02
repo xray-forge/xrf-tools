@@ -52,13 +52,13 @@ mod tests {
 
   use super::GravitateAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn pulls_a_pair_together_equally() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(2, 1);
 
     pool.add(Particle::born(Vec3::ZERO, Vec3::ZERO));
@@ -71,7 +71,7 @@ mod tests {
       epsilon: 0.0,
       max_radius: 1.0e17,
     }
-    .execute(&mut pool, &ParticleActionStep::new(1.0, &rules));
+    .execute(&mut pool, &ParticleActionStep::new(1.0, &profile));
 
     let distance_sqr: f32 = 1.0 + EPS_S;
     let pull: f32 = 1.0 / (distance_sqr.sqrt() * distance_sqr);

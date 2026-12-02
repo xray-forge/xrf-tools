@@ -5,11 +5,11 @@ use std::time::{Duration, SystemTime};
 
 use xrf_utils::StagedFile;
 
+use crate::app_cache_eviction::AppCacheEviction;
 use crate::app_cache_policy::AppCachePolicy;
 use crate::app_cache_store::AppCacheStore;
-use crate::app_cache_tidy::AppCacheTidy;
 
-/// Application caches, one folder per client, tidied together. A tidy removes entries unused past the policy's age,
+/// Application caches, one folder per client, pruned together. A prune removes entries unused past the policy's age,
 /// then the least recently used until all caches fit the size limit. It runs at most once a day unless forced, and only
 /// while no other instance holds the caches.
 #[derive(Clone, Debug)]
@@ -17,7 +17,7 @@ pub struct AppCache {
   root: PathBuf,
 }
 
-/// Cache entry found by a tidy, with its size and last use.
+/// Cache entry found by a prune, with its size and last use.
 struct AppCacheEntry {
   path: PathBuf,
   bytes: u64,
@@ -25,19 +25,19 @@ struct AppCacheEntry {
 }
 
 impl AppCache {
-  /// Lock file held by the running tidy.
+  /// Lock file held by the running prune.
   const LOCK_FILE: &'static str = ".lock";
-  /// File whose modification time marks the last tidy.
-  const TIDIED_FILE: &'static str = ".tidied";
-  /// Interval between tidies.
-  const TIDY_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
+  /// File whose modification time marks the last prune, named `.tidied` as existing cache folders hold it.
+  const LAST_PRUNE_FILE: &'static str = ".tidied";
+  /// Interval between prunes.
+  const PRUNE_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 
   /// Returns whether `name` is a bookkeeping file at the caches' root rather than client data.
   pub fn is_own_file(name: &str) -> bool {
-    name == Self::LOCK_FILE || name == Self::TIDIED_FILE
+    name == Self::LOCK_FILE || name == Self::LAST_PRUNE_FILE
   }
 
-  /// Creates the caches in `root`, made on the first write. A tidy deletes files in `root`'s client folders, so `root`
+  /// Creates the caches in `root`, made on the first write. A prune deletes files in `root`'s client folders, so `root`
   /// must hold caches only.
   pub fn new(root: PathBuf) -> Self {
     Self { root }
@@ -48,44 +48,44 @@ impl AppCache {
     AppCacheStore::new(name, self.root.join(name))
   }
 
-  /// Tidies the caches by `policy` when a tidy is due or `is_forced`. Skips the tidy when another instance holds the
+  /// Prunes the caches by `policy` when a prune is due or `is_forced`. Skips the prune when another instance holds the
   /// lock.
-  pub fn tidy(&self, policy: AppCachePolicy, is_forced: bool) -> AppCacheTidy {
-    if !is_forced && !self.is_tidy_due() {
-      return AppCacheTidy::default();
+  pub fn prune(&self, policy: AppCachePolicy, is_forced: bool) -> AppCacheEviction {
+    if !is_forced && !self.is_prune_due() {
+      return AppCacheEviction::default();
     }
 
     let Some(lock) = self.try_lock() else {
-      return AppCacheTidy::default();
+      return AppCacheEviction::default();
     };
-    let tidy: AppCacheTidy = Self::tidy_entries(self.list_entries(), policy, SystemTime::now());
+    let eviction: AppCacheEviction = Self::prune_entries(self.list_entries(), policy, SystemTime::now());
 
-    if let Err(error) = StagedFile::write(&self.root.join(Self::TIDIED_FILE), &[]) {
-      log::warn!("Could not note when the caches were tidied: {error}");
+    if let Err(error) = StagedFile::write(&self.root.join(Self::LAST_PRUNE_FILE), &[]) {
+      log::warn!("Could not note when the caches were pruned: {error}");
     }
 
     drop(lock);
 
     log::info!(
-      "Tidied the caches: removed {} entries ({} bytes), kept {} ({} bytes), by {} days unused and {} bytes at most",
-      tidy.removed_entries,
-      tidy.removed_bytes,
-      tidy.kept_entries,
-      tidy.kept_bytes,
+      "Pruned the caches: removed {} entries ({} bytes), kept {} ({} bytes), by {} days unused and {} bytes at most",
+      eviction.removed_entries,
+      eviction.removed_bytes,
+      eviction.kept_entries,
+      eviction.kept_bytes,
       policy.unused_days,
       policy.size_limit
     );
 
-    tidy
+    eviction
   }
 
-  /// Returns whether no tidy ran within the interval.
-  fn is_tidy_due(&self) -> bool {
-    fs::metadata(self.root.join(Self::TIDIED_FILE))
+  /// Returns whether no prune ran within the interval.
+  fn is_prune_due(&self) -> bool {
+    fs::metadata(self.root.join(Self::LAST_PRUNE_FILE))
       .and_then(|metadata| metadata.modified())
       .ok()
-      .and_then(|tidied| tidied.elapsed().ok())
-      .is_none_or(|age| age >= Self::TIDY_INTERVAL)
+      .and_then(|pruned| pruned.elapsed().ok())
+      .is_none_or(|age| age >= Self::PRUNE_INTERVAL)
   }
 
   /// Takes the caches' lock, held while the returned file lives; `None` when another instance holds it.
@@ -102,12 +102,12 @@ impl AppCache {
       Ok(file) => match file.try_lock() {
         Ok(()) => Some(file),
         Err(TryLockError::WouldBlock) => {
-          log::info!("Another instance is tidying the caches; left to it");
+          log::info!("Another instance is pruning the caches; left to it");
 
           None
         }
         Err(TryLockError::Error(error)) => {
-          log::warn!("Could not lock the caches to tidy them: {error}");
+          log::warn!("Could not lock the caches to prune them: {error}");
 
           None
         }
@@ -122,11 +122,11 @@ impl AppCache {
 
   /// Removes entries unused past the policy's age, then the least recently used until the rest fit the size limit. An
   /// entry that cannot be removed counts as kept.
-  fn tidy_entries(mut entries: Vec<AppCacheEntry>, policy: AppCachePolicy, now: SystemTime) -> AppCacheTidy {
+  fn prune_entries(mut entries: Vec<AppCacheEntry>, policy: AppCachePolicy, now: SystemTime) -> AppCacheEviction {
     let unused: Duration = Duration::from_secs(u64::from(policy.unused_days) * 24 * 60 * 60);
-    let mut tidy: AppCacheTidy = AppCacheTidy {
+    let mut eviction: AppCacheEviction = AppCacheEviction {
       is_done: true,
-      ..AppCacheTidy::default()
+      ..AppCacheEviction::default()
     };
 
     // Oldest use first, so the size limit takes the least recently used.
@@ -139,15 +139,15 @@ impl AppCache {
 
       if (is_stale || held > policy.size_limit) && Self::remove(&entry.path) {
         held -= entry.bytes;
-        tidy.removed_entries += 1;
-        tidy.removed_bytes += entry.bytes;
+        eviction.removed_entries += 1;
+        eviction.removed_bytes += entry.bytes;
       } else {
-        tidy.kept_entries += 1;
-        tidy.kept_bytes += entry.bytes;
+        eviction.kept_entries += 1;
+        eviction.kept_bytes += entry.bytes;
       }
     }
 
-    tidy
+    eviction
   }
 
   /// Lists every client entry, skipping bookkeeping files and staged writes.

@@ -28,8 +28,8 @@ pub(crate) struct OgfVerificationStats {
   pub resolved_texture_references: usize,
   /// References that resolved inside an archive, which the sweep locates without reading a header.
   pub located_texture_references: usize,
-  /// Which search step answered each resolved reference, so an overlay shows what it still takes from its base.
-  pub texture_steps: BTreeMap<String, usize>,
+  /// Which search path answered each resolved reference, so an overlay shows what it still takes from its base.
+  pub texture_search_paths: BTreeMap<String, usize>,
   pub missing_texture_references: usize,
   pub unreadable_textures: usize,
   pub distinct_textures: usize,

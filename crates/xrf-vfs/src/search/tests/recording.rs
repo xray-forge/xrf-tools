@@ -23,20 +23,20 @@ fn loose_over_archive(case: &str, loose: &[&str], archived: &[&str]) -> (Arc<Xra
 
 fn search_of(vfs: &Arc<XrayVfs>, loose_id: XrayMountId, archive_id: XrayMountId) -> XraySearch {
   XraySearch::new(Arc::clone(vfs))
-    .with_step("loose", XrayLookupScope::only([loose_id]))
-    .with_step("archive", XrayLookupScope::only([archive_id]))
+    .with_search_path("loose", XrayLookupScope::only([loose_id]))
+    .with_search_path("archive", XrayLookupScope::only([archive_id]))
 }
 
 fn file(search: &XraySearch, path: &str) -> XrayInput {
   XrayInput::new(
-    XraySearchKey::of(search.get_steps()),
+    XraySearchKey::of(search.get_search_paths()),
     XrayInputKind::File(XrayLogicalPath::new(path).expect("test path is valid")),
   )
 }
 
 fn listing(search: &XraySearch, directory: Option<&str>) -> XrayInput {
   XrayInput::new(
-    XraySearchKey::of(search.get_steps()),
+    XraySearchKey::of(search.get_search_paths()),
     XrayInputKind::Listing(directory.map(|directory| XrayLogicalPath::new(directory).expect("test path is valid"))),
   )
 }
@@ -87,7 +87,7 @@ fn answers_a_file_as_its_record_would_without_reading_it() {
   assert_eq!(
     search.answer_file("sounds\\c.ogg"),
     Some(XrayInputAnswer::default()),
-    "a file no step holds answers no source"
+    "a file no search_path holds answers no source"
   );
   assert_eq!(
     record.get(&file(&search, "sounds\\a.ogg")),
@@ -192,13 +192,13 @@ fn records_a_listing_of_a_prefixed_search_by_the_subtree_it_covers() {
 
   let record: XrayInputRecord = XrayInputRecord::new();
   let split: XraySearch = XraySearch::new(Arc::clone(&vfs))
-    .with_step(
+    .with_search_path(
       "weapons",
       XrayLookupScope::only([loose_id])
         .with_prefix("configs\\weapons")
         .expect("prefix"),
     )
-    .with_step(
+    .with_search_path(
       "system",
       XrayLookupScope::only([archive_id])
         .with_prefix("configs\\system.ltx")
@@ -215,20 +215,20 @@ fn records_a_listing_of_a_prefixed_search_by_the_subtree_it_covers() {
 
   let record: XrayInputRecord = XrayInputRecord::new();
   let unnarrowed: XraySearch = XraySearch::new(Arc::clone(&vfs))
-    .with_step(
+    .with_search_path(
       "configs",
       XrayLookupScope::only([loose_id])
         .with_prefix("configs")
         .expect("prefix"),
     )
-    .with_step("everything", XrayLookupScope::only([archive_id]))
+    .with_search_path("everything", XrayLookupScope::only([archive_id]))
     .with_recording(&record);
 
   unnarrowed.list_shadowing_entries();
 
   assert!(
     record.get(&listing(&unnarrowed, None)).is_some(),
-    "a step with no prefix lists the whole root"
+    "a search_path with no prefix lists the whole root"
   );
 }
 
@@ -277,8 +277,8 @@ fn files_an_input_under_the_search_that_resolved_it() {
   let record: XrayInputRecord = XrayInputRecord::new();
   let forward: XraySearch = search_of(&vfs, loose_id, archive_id).with_recording(&record);
   let backward: XraySearch = XraySearch::new(Arc::clone(&vfs))
-    .with_step("archive", XrayLookupScope::only([archive_id]))
-    .with_step("loose", XrayLookupScope::only([loose_id]))
+    .with_search_path("archive", XrayLookupScope::only([archive_id]))
+    .with_search_path("loose", XrayLookupScope::only([loose_id]))
     .with_recording(&record);
 
   forward.find("configs\\system.ltx").expect("lookup succeeds");
@@ -294,9 +294,9 @@ fn files_inputs_under_steps_added_after_recording_began() {
   let (vfs, loose_id, archive_id) = loose_over_archive("late_step", &[], &["configs/system.ltx"]);
   let record: XrayInputRecord = XrayInputRecord::new();
   let search: XraySearch = XraySearch::new(vfs)
-    .with_step("loose", XrayLookupScope::only([loose_id]))
+    .with_search_path("loose", XrayLookupScope::only([loose_id]))
     .with_recording(&record)
-    .with_step("archive", XrayLookupScope::only([archive_id]));
+    .with_search_path("archive", XrayLookupScope::only([archive_id]));
 
   search.find("configs\\system.ltx").expect("lookup succeeds");
 

@@ -8,10 +8,10 @@ use crate::scene::render::bank::banked_sound::BankedSound;
 use crate::scene::render::bank::sound_bank::SoundBank;
 use crate::scene::render::emitter_culling::EmitterCulling;
 use crate::scene::render::emitter_loudness::EmitterLoudness;
+use crate::scene::render::scene::emitter::emitter_position::EmitterPosition;
 use crate::scene::render::scene::emitter::real_voice::RealVoice;
-use crate::scene::render::scene::emitter::sound_place::SoundPlace;
 use crate::scene::render::scene::scene_assets::SceneAssets;
-use crate::scene::render::scene::scene_moment::SceneMoment;
+use crate::scene::render::scene::tick_time::TickTime;
 use crate::scene::report::audio_scene_finding::AudioSceneFinding;
 use crate::voice::shared::voice_spatial_parameters::VoiceSpatialParameters;
 
@@ -87,7 +87,7 @@ impl RenderedEmitter {
   pub(crate) fn simulate(
     &mut self,
     listener: &AudioListener,
-    SceneMoment { now, horizon, seconds }: SceneMoment,
+    TickTime { now, horizon, seconds }: TickTime,
     bank: &mut SoundBank,
     assets: &SceneAssets,
     findings: &mut Vec<AudioSceneFinding>,
@@ -138,7 +138,7 @@ impl RenderedEmitter {
 
   /// Where its sound is at `now` by its start, offset, speed and loop; none once a sound played once is over, or while
   /// it is still being read.
-  pub(crate) fn locate(&self, now: Duration) -> Option<SoundPlace> {
+  pub(crate) fn locate(&self, now: Duration) -> Option<EmitterPosition> {
     let (frames, sample_rate): (u64, u32) = match &self.sound {
       BankedSound::Decoded(sound) => (sound.get_frames_count() as u64, sound.get_sample_rate()),
       BankedSound::Streamed { format, .. } => (format.frames_count, format.sample_rate),
@@ -154,13 +154,13 @@ impl RenderedEmitter {
     }
 
     if emitter.is_looped {
-      Some(SoundPlace {
+      Some(EmitterPosition {
         frame: frame % frames,
         frames,
         sample_rate,
       })
     } else {
-      (frame < frames).then_some(SoundPlace {
+      (frame < frames).then_some(EmitterPosition {
         frame,
         frames,
         sample_rate,

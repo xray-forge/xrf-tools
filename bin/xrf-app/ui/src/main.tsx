@@ -7,7 +7,7 @@ import { ApplicationProvider } from "@/ApplicationProvider";
 import { ApplicationRouter } from "@/ApplicationRouter";
 import { RootCrash } from "@/core/error/components/RootCrash";
 import { UI_LOG } from "@/core/logging/lib/ui-log";
-import { tidyAppCacheOnStart } from "@/core/settings/lib/app-cache";
+import { pruneAppCacheOnStart } from "@/core/settings/lib/app-cache";
 import { persistIpcProfiling } from "@/core/settings/lib/ipc-profiling";
 import { suppressNativeContextMenu } from "@/lib/dom/event/context-menu";
 
@@ -24,7 +24,7 @@ Logger.info("Start application");
 suppressNativeContextMenu();
 
 // Off the first paint's way: the backend lists the caches on its pool, at most once a day.
-tidyAppCacheOnStart();
+pruneAppCacheOnStart();
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>

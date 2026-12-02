@@ -1,7 +1,7 @@
 //! Two files in one mount claiming one engine identity, and prefixes a mount omits.
 //!
-//! Both are properties of a single source: a collision has no priority order to appeal to inside one mount, and ignoring is
-//! per source so an override tree can skip what the installation beneath it still serves.
+//! Both are properties of a single source: a collision has no priority order to appeal to inside one mount, and
+//! ignoring is per source so an override tree can skip what the installation beneath it still serves.
 
 use std::fs;
 use std::path::PathBuf;
@@ -17,7 +17,7 @@ use crate::vfs::tests::fixtures::FakeArchiveSource;
 
 /// A search over every mount, which is what reports what all of them collide on.
 fn search_all(vfs: XrayVfs) -> XraySearch {
-  XraySearch::new(vfs).with_step("all", XrayLookupScope::all())
+  XraySearch::new(vfs).with_search_path("all", XrayLookupScope::all())
 }
 
 /// Writes a tree whose file names differ only by case, which normalize to one logical path.
@@ -37,9 +37,10 @@ fn tree(name: &str, files: &[&str]) -> PathBuf {
 
 #[test]
 fn reports_collisions_from_every_mount_in_scope() {
-  // A real directory collision needs two paths that differ only by case, which a case-insensitive filesystem cannot hold —
-  // so it is a *cross-platform* authoring lint: authored on Windows, surfaced when the tree is read on Linux. That makes a
-  // source double the only way to exercise the reporting path here, and the aggregation is what this crate owns.
+  // A real directory collision needs two paths that differ only by case, which a case-insensitive filesystem cannot
+  // hold — so it is a *cross-platform* authoring lint: authored on Windows, surfaced when the tree is read on Linux.
+  // That makes a source double the only way to exercise the reporting path here, and the aggregation is what this crate
+  // owns.
   let mut vfs: XrayVfs = XrayVfs::new();
 
   vfs

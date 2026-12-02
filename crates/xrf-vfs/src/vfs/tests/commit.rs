@@ -22,7 +22,7 @@ const SYSTEM_LTX: &str = "configs\\system.ltx";
 
 /// A search over every mount of `vfs`.
 fn search(vfs: XrayVfs) -> XraySearch {
-  XraySearch::new(vfs).with_step("all", XrayLookupScope::all())
+  XraySearch::new(vfs).with_search_path("all", XrayLookupScope::all())
 }
 
 /// Commits `transaction` against the snapshot `search` reads, answering a search over the snapshot it leaves.
@@ -74,7 +74,7 @@ fn overwrites_a_loose_file_in_place_and_moves_its_revision() {
 
   let file = |path: &str| {
     XrayInput::new(
-      XraySearchKey::of(after.get_steps()),
+      XraySearchKey::of(after.get_search_paths()),
       XrayInputKind::File(XrayLogicalPath::new(path).unwrap()),
     )
   };
@@ -258,7 +258,7 @@ fn a_created_file_moves_every_directory_above_it_and_no_other() {
 
   let listing = |directory: Option<&str>| {
     XrayInput::new(
-      XraySearchKey::of(after.get_steps()),
+      XraySearchKey::of(after.get_search_paths()),
       XrayInputKind::Listing(directory.map(|directory| XrayLogicalPath::new(directory).unwrap())),
     )
   };
@@ -626,7 +626,7 @@ fn a_host_commit_publishes_the_next_snapshot() {
 }
 
 fn search_in(host: &XrayVfsHost) -> XraySearch {
-  XraySearch::new(host.get_vfs()).with_step("all", XrayLookupScope::all())
+  XraySearch::new(host.get_vfs()).with_search_path("all", XrayLookupScope::all())
 }
 
 // A write naming a file on disk lands in that file, in the mount whose root holds it, although a mount in front wins
@@ -640,7 +640,7 @@ fn writes_a_file_named_on_disk_in_the_mount_holding_it() {
   vfs.mount_directory("", &front).expect("the front tree mounts");
 
   let back_id: XrayMountId = vfs.mount_directory("", &back).expect("the back tree mounts");
-  let before: XraySearch = XraySearch::new(vfs).with_step("writable", XrayLookupScope::writable());
+  let before: XraySearch = XraySearch::new(vfs).with_search_path("writable", XrayLookupScope::writable());
 
   assert!(before.holds_file(&back.join("configs/system.ltx")));
   assert!(

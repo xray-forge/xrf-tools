@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use xrf_archive::ArchiveProject;
 use xrf_test_utils::GeneratedResources;
 use xrf_vfs::{
-  XrayArchiveSource, XrayMountMode, XrayOutsideEntries, XrayRoots, XraySearch, XraySearchPlan, XraySearchStep, XrayVfs,
+  XrayArchiveSource, XrayMountMode, XrayOutsideEntries, XrayRoots, XraySearch, XraySearchPath, XraySearchPlan, XrayVfs,
 };
 
 use crate::pack::config::{ArchivePackHeader, ArchivePackHeaderEntry};
@@ -83,7 +83,8 @@ fn the_same_entry_point_still_uses_the_later_volume() {
   let scope: &str = "same";
   let destination: PathBuf = empty_destination(&format!("entry_points/{scope}"));
 
-  // Spelled differently on purpose: the engine compares its paths without case, and `gamedata` is `$fs_root$\gamedata\`.
+  // Spelled differently on purpose: the engine compares its paths without case, and `gamedata` is
+  // `$fs_root$\gamedata\`.
   pack_at(scope, "a", "$fs_root$\\gamedata\\", &[("configs\\common.ltx", CONFIGS)]);
   pack_at(scope, "b", "gamedata", &[("configs\\common.ltx", SCRIPTS)]);
 
@@ -264,7 +265,7 @@ fn an_installation_places_gamedata_where_its_fsgame_file_declares() {
   // Asked again in turn, each plan finds what it opened rather than opening it once more.
   installed.mount_into(&mut vfs).expect("installation mounts again");
 
-  let steps: Vec<XraySearchStep> = bare.mount_into(&mut vfs).expect("volumes mount again");
+  let steps: Vec<XraySearchPath> = bare.mount_into(&mut vfs).expect("volumes mount again");
 
   assert_eq!(
     vfs.get_mounts().len(),
@@ -272,7 +273,7 @@ fn an_installation_places_gamedata_where_its_fsgame_file_declares() {
     "nothing opened twice under one data root"
   );
 
-  let bare: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let bare: XraySearch = XraySearch::new(vfs).with_search_paths(steps);
 
   assert!(bare.find("configs\\gamedata.ltx").expect("lookup").is_some());
   assert!(bare.find("configs\\data.ltx").expect("lookup").is_none());

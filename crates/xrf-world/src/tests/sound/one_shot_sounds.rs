@@ -8,8 +8,8 @@ use xrf_renderer::{RenderSceneId, RenderViewportId, RenderWorkers};
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::sink::world_sound_frame::WorldSoundFrame;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
-use crate::host::sound::world_sound_cue::WorldSoundCue;
-use crate::host::sound::world_sound_cues::WorldSoundCues;
+use crate::host::sound::world_one_shot_sound::WorldOneShotSound;
+use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::effects::campfire::Campfire;
 use crate::level::effects::level_campfires::LevelCampfires;
@@ -68,8 +68,8 @@ fn advance(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, now: Du
   sound.advance(now, None, &context, None, zones);
 }
 
-fn step() -> WorldSoundCue {
-  WorldSoundCue {
+fn step() -> WorldOneShotSound {
+  WorldOneShotSound {
     reference: String::from("material\\dirt\\step\\dirt1"),
     kind: WorldSoundKind::Footstep,
     position: [1.0, 2.0, 3.0],
@@ -79,25 +79,25 @@ fn step() -> WorldSoundCue {
 }
 
 #[test]
-fn opens_cues_only_for_a_viewport_showing_a_level_and_takes_them_after_it_is_let_go() {
+fn opens_one_shot_sounds_only_for_a_viewport_showing_a_level_and_takes_them_after_it_is_let_go() {
   let mut world: World = World::new(create_workers());
   let viewport: RenderViewportId = RenderViewportId(1);
 
   world.attach(viewport, Box::new(SilentSink));
 
-  assert!(world.open_sound_cues(viewport).is_none());
+  assert!(world.open_one_shot_sounds(viewport).is_none());
 
   world.show_level(viewport, Some(Arc::new(TestLevelSource::default())));
 
-  let mut cues: WorldSoundCues = world.open_sound_cues(viewport).expect("the level's cues");
+  let mut one_shots: WorldOneShotSounds = world.open_one_shot_sounds(viewport).expect("the level's one_shots");
 
   world.show_level(viewport, None);
-  // The level is gone: the cue has nowhere to play, and playing it is no fault.
-  cues.play(step());
+  // The level is gone: the one-shot sound has nowhere to play, and playing it is no fault.
+  one_shots.play(step());
 }
 
 #[test]
-fn plays_a_hosts_cue_once_from_the_listener_on_the_world_bus() {
+fn plays_a_hosts_one_shot_sound_once_from_the_listener_on_the_world_bus() {
   let sink: KeepingSink = KeepingSink::default();
   let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
   let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
@@ -109,12 +109,12 @@ fn plays_a_hosts_cue_once_from_the_listener_on_the_world_bus() {
   let mut zones: NoZones = NoZones(LevelCampfires::default());
   let opened: Instant = Instant::now();
 
-  let mut cues: WorldSoundCues = sound.open_cues(&source);
+  let mut one_shots: WorldOneShotSounds = sound.open_one_shot_sounds(&source);
 
-  // Played from a thread of the host's own, which holds nothing of the level's but its cues.
-  std::thread::spawn(move || cues.play(step()))
+  // Played from a thread of the host's own, which holds nothing of the level's but its one-shot sounds.
+  std::thread::spawn(move || one_shots.play(step()))
     .join()
-    .expect("the cue played");
+    .expect("the one-shot sound played");
   advance(&mut sound, &mut zones, opened, Duration::from_millis(100));
 
   let frames = sent.lock().unwrap();

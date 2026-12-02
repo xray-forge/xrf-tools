@@ -62,13 +62,13 @@ mod tests {
 
   use super::OrbitLineAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn pulls_towards_the_line_by_distance_plus_its_square() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(1, 1);
 
     pool.add(Particle {
@@ -84,7 +84,7 @@ mod tests {
       epsilon: 0.0,
       max_radius: 1.0e17,
     }
-    .execute(&mut pool, &ParticleActionStep::new(1.0, &rules));
+    .execute(&mut pool, &ParticleActionStep::new(1.0, &profile));
 
     // into = (-2, 0, 0), 6 / (2 + 4) = 1.
     assert_eq!(pool.get_particles()[0].velocity, Vec3::new(-2.0, 0.0, 0.0));

@@ -41,13 +41,13 @@ mod tests {
 
   use super::DampingAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn damps_only_speeds_inside_the_band() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let action: DampingAction = DampingAction {
       damping: Vec3::splat(0.5),
       v_low_sqr: 1.0,
@@ -57,7 +57,7 @@ mod tests {
 
     pool.add(Particle::born(Vec3::ZERO, Vec3::new(2.0, 0.0, 0.0)));
     pool.add(Particle::born(Vec3::ZERO, Vec3::new(0.5, 0.0, 0.0)));
-    action.execute(&mut pool, &ParticleActionStep::new(0.5, &rules));
+    action.execute(&mut pool, &ParticleActionStep::new(0.5, &profile));
 
     // 1 - (1 - 0.5) * 0.5 = 0.75.
     assert_eq!(pool.get_particles()[0].velocity.x, 1.5);

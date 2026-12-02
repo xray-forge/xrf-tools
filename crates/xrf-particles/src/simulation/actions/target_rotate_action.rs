@@ -36,13 +36,13 @@ mod tests {
 
   use super::TargetRotateAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn turns_towards_the_magnitude_on_either_side() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(2, 1);
 
     pool.add(Particle {
@@ -57,7 +57,7 @@ mod tests {
       rotation: -3.0,
       scale: 1.0,
     }
-    .execute(&mut pool, &ParticleActionStep::new(0.5, &rules));
+    .execute(&mut pool, &ParticleActionStep::new(0.5, &profile));
 
     assert_eq!(pool.get_particles()[0].rotation, 2.0);
     assert_eq!(pool.get_particles()[1].rotation, -2.0);

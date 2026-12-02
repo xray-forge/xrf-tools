@@ -150,7 +150,7 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(WorldLevelSounds::default())
   }
 
-  /// Reads the sound `reference` names (relative to `sounds\`, no extension) for a host cue; without info when the file
+  /// Reads the sound `reference` names (relative to `sounds\`, no extension) for a host one-shot sound; without info when the file
   /// is missing or the source plays no sounds.
   fn read_sound(&self, reference: &str) -> WorldSound {
     WorldSound::new(reference, None)

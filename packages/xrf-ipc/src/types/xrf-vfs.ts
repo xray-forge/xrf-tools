@@ -102,9 +102,9 @@ export enum EXrayResolution {
   RESOLVED = "resolved",
   /** The reference did not resolve, but the fallback the caller offered did. */
   SUBSTITUTED = "substituted",
-  /** Nothing resolved, across every step of the search. */
+  /** Nothing resolved, across every search path of the search. */
   MISSING = "missing",
-  /** There was nothing to search: the search had no step, or no step selected a mounted source. */
+  /** There was nothing to search: the search had no search path, or no search path selected a mounted source. */
   NO_SCOPE = "noScope",
   /** The reference could not be turned into a lookup at all, so none was attempted. */
   REJECTED = "rejected",
@@ -113,12 +113,12 @@ export enum EXrayResolution {
 /** What one reference lookup came to. */
 export type XrayResolution =
   /** The reference itself resolved. */
-  | { kind: "resolved"; step: string; assets: Array<XrayAsset> }
+  | { kind: "resolved"; searchPath: string; assets: Array<XrayAsset> }
   /** The reference did not resolve, but the fallback the caller offered did. */
-  | { kind: "substituted"; step: string; fallback: string; assets: Array<XrayAsset> }
-  /** Nothing resolved, across every step of the search. */
+  | { kind: "substituted"; searchPath: string; fallback: string; assets: Array<XrayAsset> }
+  /** Nothing resolved, across every search path of the search. */
   | { kind: "missing"; roots: Array<string> }
-  /** There was nothing to search: the search had no step, or no step selected a mounted source. */
+  /** There was nothing to search: the search had no search path, or no search path selected a mounted source. */
   | { kind: "noScope" }
   /** The reference could not be turned into a lookup at all, so none was attempted. */
   | { kind: "rejected"; reason: string };

@@ -6,14 +6,14 @@ use xrf_renderer::{LoaderReceiver, RenderWorkers};
 use xrf_visual::SectorPackage;
 
 use crate::host::world_level_source::WorldLevelSource;
-use crate::level::loading::loader_flight::LoaderFlight;
+use crate::level::loading::loader_in_flight_limit::LoaderInFlightLimit;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
 /// Packs a level's sectors side by side on the loader threads, no more than the pool's width of them running or queued
-/// at once (`LoaderFlight`), handing each to the render thread as it is done; the next start as the render thread takes
-/// the finished ones, once a frame. Dropped, it lets go of the sectors not started yet, so a level closed mid open
-/// stops costing work.
+/// at once (`LoaderInFlightLimit`), handing each to the render thread as it is done; the next start as the render
+/// thread takes the finished ones, once a frame. Dropped, it lets go of the sectors not started yet, so a level closed
+/// mid open stops costing work.
 pub(crate) struct LevelLoader {
   source: Arc<dyn WorldLevelSource>,
   workers: RenderWorkers,
@@ -21,7 +21,7 @@ pub(crate) struct LevelLoader {
   receiver: LoaderReceiver<SectorLoad>,
   total: u32,
   /// The sectors started, in order, and how many of them finished.
-  flight: LoaderFlight,
+  in_flight: LoaderInFlightLimit,
   is_cancelled: Arc<AtomicBool>,
 }
 
@@ -34,7 +34,7 @@ impl LevelLoader {
       workers: workers.clone(),
       sender,
       receiver,
-      flight: LoaderFlight::new(workers),
+      in_flight: LoaderInFlightLimit::new(workers),
       is_cancelled: Arc::new(AtomicBool::new(false)),
     };
 
@@ -59,10 +59,10 @@ impl LevelLoader {
 
   /// Starts the next sectors while the pool's width of them are not packing.
   fn refill(&mut self) {
-    while self.flight.get_started() < self.total
-      && let Some(finished) = self.flight.start()
+    while self.in_flight.get_started() < self.total
+      && let Some(finished) = self.in_flight.start()
     {
-      let sector: u32 = self.flight.get_started() - 1;
+      let sector: u32 = self.in_flight.get_started() - 1;
       let (sender, source, is_cancelled) = (
         self.sender.clone(),
         Arc::clone(&self.source),

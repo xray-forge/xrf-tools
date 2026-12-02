@@ -1,30 +1,30 @@
 use xrf_collections::rtrb::{Consumer, Producer, RingBuffer};
 
 use crate::audio_scene_frame::AudioSceneFrame;
-use crate::inbox::audio_scene_mailbox::AudioSceneMailbox;
+use crate::queue::audio_scene_consumer::AudioSceneConsumer;
 
 /// The host's end of a scene on the audio's control thread: frames go in through one ring and come back through
 /// another to be refilled, so a warm scene allocates nothing. Dropping it closes the scene, its voices fading out.
-pub struct AudioSceneInbox {
+pub struct AudioSceneProducer {
   frames: Producer<Box<AudioSceneFrame>>,
   spent: Consumer<Box<AudioSceneFrame>>,
 }
 
-impl AudioSceneInbox {
+impl AudioSceneProducer {
   /// Frames that wait for the control thread; one more is refused.
   const FRAMES_COUNT: usize = 4;
 
   /// Frames on their way back; the control thread keeps one more for itself.
   const SPENT_COUNT: usize = Self::FRAMES_COUNT + 2;
 
-  /// A scene's two ends: the host's, and the mailbox the audio plays the scene from.
-  pub fn open() -> (Self, AudioSceneMailbox) {
+  /// A scene's two ends: the host's, and the consumer the audio plays the scene from.
+  pub fn open() -> (Self, AudioSceneConsumer) {
     let (frames, received) = RingBuffer::new(Self::FRAMES_COUNT);
     let (returned, spent) = RingBuffer::new(Self::SPENT_COUNT);
 
     (
       Self { frames, spent },
-      AudioSceneMailbox {
+      AudioSceneConsumer {
         frames: received,
         spent: returned,
       },

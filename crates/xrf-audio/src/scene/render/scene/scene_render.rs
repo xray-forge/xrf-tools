@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_audio_scene::{AudioBus, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneRules};
+use xrf_audio_scene::{AudioBus, AudioEngineProfile, AudioListener, AudioSceneEmitter, AudioSceneFrame};
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
 use crate::acoustics::audio_spatialization::AudioSpatialization;
@@ -20,13 +20,13 @@ use crate::scene::host::audio_scene_geometry::AudioSceneGeometry;
 use crate::scene::render::bank::banked_sound::BankedSound;
 use crate::scene::render::emitter_loudness::EmitterLoudness;
 use crate::scene::render::listener_pan::ListenerPan;
+use crate::scene::render::scene::emitter::emitter_position::EmitterPosition;
 use crate::scene::render::scene::emitter::real_voice::RealVoice;
 use crate::scene::render::scene::emitter::rendered_emitter::RenderedEmitter;
-use crate::scene::render::scene::emitter::sound_place::SoundPlace;
 use crate::scene::render::scene::scene_assets::SceneAssets;
 use crate::scene::render::scene::scene_clock::SceneClock;
-use crate::scene::render::scene::scene_moment::SceneMoment;
 use crate::scene::render::scene::scene_tick::SceneTick;
+use crate::scene::render::scene::tick_time::TickTime;
 use crate::scene::report::audio_emitter_report::AudioEmitterReport;
 use crate::scene::report::audio_scene_finding::AudioSceneFinding;
 use crate::scene::report::audio_scene_report::AudioSceneReport;
@@ -44,7 +44,7 @@ use crate::voice::voice_spatial::VoiceSpatial;
 /// and the listener's.
 pub(crate) struct SceneRender {
   scene: u32,
-  rules: AudioSceneRules,
+  profile: AudioEngineProfile,
   clock: SceneClock,
   listener: AudioListener,
   is_audible: bool,
@@ -101,7 +101,7 @@ impl SceneRender {
   ) -> Self {
     Self {
       scene: 0,
-      rules: AudioSceneRules::default(),
+      profile: AudioEngineProfile::default(),
       clock: SceneClock::default(),
       listener: AudioListener::default(),
       is_audible: false,
@@ -126,7 +126,7 @@ impl SceneRender {
   /// before, a play no longer named ending.
   pub(crate) fn take(&mut self, frame: &AudioSceneFrame, mixer_frame: u64, rate: u32, generation: u64) {
     self.scene = frame.scene;
-    self.rules = frame.rules;
+    self.profile = frame.profile;
     self.listener = frame.listener;
     self.is_audible = frame.is_audible;
     self.is_room_heard = frame.is_room_heard;
@@ -165,7 +165,7 @@ impl SceneRender {
       return;
     };
     let seconds: f32 = self.ticked_at.map_or(0.0, |at| now.saturating_sub(at).as_secs_f32());
-    let moment: SceneMoment = SceneMoment {
+    let moment: TickTime = TickTime {
       now,
       horizon: now + tick.lookahead,
       seconds,
@@ -184,7 +184,7 @@ impl SceneRender {
       }
     }
 
-    let targets: usize = self.rules.get_targets();
+    let targets: usize = self.profile.get_targets();
 
     // A scene faded out holds no voice: its emitters simulate on, and take voices again where their clocks say once it
     // is heard, so silent scenes never crowd the pool.
@@ -292,7 +292,7 @@ impl SceneRender {
 
   /// The decay times of its room, each band's in seconds, where the host named its room the one heard and its acoustics
   /// run; none otherwise. The mixer has one reverb, which follows that room alone.
-  pub(crate) fn get_heard_room(&self) -> Option<[f32; 3]> {
+  pub(crate) fn get_listener_reverb_times(&self) -> Option<[f32; 3]> {
     (self.is_room_heard && self.acoustics.is_running()).then(|| self.acoustics.get_reverb_times())
   }
 
@@ -341,7 +341,7 @@ impl SceneRender {
         .collect(),
       findings: self.findings.clone(),
       real_voices: self.real_voices,
-      targets: self.rules.get_targets() as u32,
+      targets: self.profile.get_targets() as u32,
       mixer_load: 0.0,
       gains: AudioGains::default(),
       acoustics: self.acoustics.report(),
@@ -520,7 +520,12 @@ impl SceneRender {
   ///
   /// The lag is measured from the voice's own start at the rates it was set to, never the scene's clock, so neither a
   /// re-anchored clock nor a Doppler shift moves a voice. A voice the mixer has not taken up is never starved.
-  fn is_starved(playback: AudioVoicePlayback, voice: &RealVoice, place: &SoundPlace, tick: &SceneTick<'_>) -> bool {
+  fn is_starved(
+    playback: AudioVoicePlayback,
+    voice: &RealVoice,
+    place: &EmitterPosition,
+    tick: &SceneTick<'_>,
+  ) -> bool {
     match playback.state {
       AudioVoiceState::Ended => true,
       AudioVoiceState::Starting => false,

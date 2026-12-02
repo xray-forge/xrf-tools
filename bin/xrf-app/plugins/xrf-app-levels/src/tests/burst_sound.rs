@@ -6,8 +6,8 @@ use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use xrf_audio::{
-  AudioAssetSource, AudioBus, AudioEngineParts, AudioEngineSettings, AudioEvent, AudioListener, AudioSceneEmitter,
-  AudioSceneFrame, AudioSceneGeometry, AudioSceneMesh, AudioSceneRules, AudioServer,
+  AudioAssetSource, AudioBus, AudioEngineParts, AudioEngineProfile, AudioEngineSettings, AudioEvent, AudioListener,
+  AudioSceneEmitter, AudioSceneFrame, AudioSceneGeometry, AudioSceneMesh, AudioServer,
 };
 use xrf_error::XrfResult;
 use xrf_level_source::{BurstSoundFrame, BurstSoundTee};
@@ -127,7 +127,7 @@ fn record(name: &str, emitters: impl Fn(Duration) -> Vec<AudioSceneEmitter>) -> 
       frame: Box::new(AudioSceneFrame {
         scene: 1,
         time,
-        rules: AudioSceneRules::Vanilla,
+        profile: AudioEngineProfile::Vanilla,
         is_audible: true,
         is_room_heard: true,
         listener: AudioListener {

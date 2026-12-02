@@ -10,8 +10,8 @@ use xrf_utils::format_path;
 
 use crate::input::compiler_shaders::CompilerShaders;
 use crate::input::compiler_textures::CompilerTextures;
-use crate::shadow::shadow_class::ShadowClass;
-use crate::shadow::shadow_class_counts::ShadowClassCounts;
+use crate::shadow::shadow_casting::ShadowCasting;
+use crate::shadow::shadow_casting_counts::ShadowCastingCounts;
 use crate::shadow::shadow_face::ShadowFace;
 use crate::shadow::shadow_materials_request::ShadowMaterialsRequest;
 use crate::shadow::shadow_texture::ShadowTexture;
@@ -45,9 +45,9 @@ struct ShadowAlphaFace {
 /// One `build.prj` material's part in a light ray.
 #[derive(Clone, Copy, Debug)]
 enum ShadowMaterial {
-  Passes,
+  None,
   Opaque,
-  Alpha(ShadowImageSource),
+  AlphaTested(ShadowImageSource),
 }
 
 /// An alpha texture to load: its index in `build.prj`, and its size by its `.thm`.
@@ -97,9 +97,9 @@ impl ShadowMaterials {
         })?;
 
       faces.push(match material {
-        ShadowMaterial::Passes => ShadowFace::Passes,
+        ShadowMaterial::None => ShadowFace::None,
         ShadowMaterial::Opaque => ShadowFace::Opaque,
-        ShadowMaterial::Alpha(source) => {
+        ShadowMaterial::AlphaTested(source) => {
           let slot: u32 = *texture_slots[source.texture].get_or_insert_with(|| {
             loaded.push(source);
 
@@ -111,7 +111,7 @@ impl ShadowMaterials {
             coordinates: face.texture_coordinates,
           });
 
-          ShadowFace::Alpha((alpha_faces.len() - 1) as u32)
+          ShadowFace::AlphaTested((alpha_faces.len() - 1) as u32)
         }
       });
     }
@@ -143,11 +143,11 @@ impl ShadowMaterials {
   /// # Panics
   ///
   /// Panics when `face` is not a face of the ray model these were loaded for.
-  pub fn get_class(&self, face: u32) -> ShadowClass {
+  pub fn get_class(&self, face: u32) -> ShadowCasting {
     match self.faces[face as usize] {
-      ShadowFace::Passes => ShadowClass::Passes,
-      ShadowFace::Opaque => ShadowClass::Opaque,
-      ShadowFace::Alpha(_) => ShadowClass::Alpha,
+      ShadowFace::None => ShadowCasting::None,
+      ShadowFace::Opaque => ShadowCasting::Opaque,
+      ShadowFace::AlphaTested(_) => ShadowCasting::AlphaTested,
     }
   }
 
@@ -160,9 +160,9 @@ impl ShadowMaterials {
   /// Panics when the hit's face is not a face of the ray model these were loaded for.
   pub fn get_opacity(&self, hit: &TraceHit) -> f32 {
     match self.faces[hit.face as usize] {
-      ShadowFace::Passes => 0.0,
+      ShadowFace::None => 0.0,
       ShadowFace::Opaque => 1.0,
-      ShadowFace::Alpha(index) => self.textures[self.alpha_faces[index as usize].texture as usize]
+      ShadowFace::AlphaTested(index) => self.textures[self.alpha_faces[index as usize].texture as usize]
         .get_opacity(self.get_alpha_coordinates(index, hit)),
     }
   }
@@ -180,15 +180,15 @@ impl ShadowMaterials {
   }
 
   /// How many ray model faces are of each class.
-  pub fn count_classes(&self) -> ShadowClassCounts {
+  pub fn count_casting(&self) -> ShadowCastingCounts {
     self
       .faces
       .iter()
-      .fold(ShadowClassCounts::default(), |mut counts, face| {
+      .fold(ShadowCastingCounts::default(), |mut counts, face| {
         match face {
-          ShadowFace::Passes => counts.passes += 1,
+          ShadowFace::None => counts.non_casting += 1,
           ShadowFace::Opaque => counts.opaque += 1,
-          ShadowFace::Alpha(_) => counts.alpha += 1,
+          ShadowFace::AlphaTested(_) => counts.alpha_tested += 1,
         }
 
         counts
@@ -273,10 +273,10 @@ impl ShadowMaterials {
       };
 
       materials.push(Some(if !shader.casts_shadow() {
-        ShadowMaterial::Passes
+        ShadowMaterial::None
       } else {
         match *alpha_size {
-          Some(size) => ShadowMaterial::Alpha(ShadowImageSource { texture, size }),
+          Some(size) => ShadowMaterial::AlphaTested(ShadowImageSource { texture, size }),
           None => ShadowMaterial::Opaque,
         }
       }));

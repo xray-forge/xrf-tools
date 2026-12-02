@@ -20,13 +20,13 @@ const BANK: XrayAsset = {
 describe("getLocatedAsset", () => {
   it("counts a substituted reference as located", () => {
     // The engine's dummy is a real file and rendering it is what the game does, so it is fetched like any other.
-    expect(getLocatedAsset({ assets: [DUMMY], kind: "resolved", step: "asset root" })).toBe(DUMMY);
+    expect(getLocatedAsset({ assets: [DUMMY], kind: "resolved", searchPath: "asset root" })).toBe(DUMMY);
     expect(
       getLocatedAsset({
         assets: [DUMMY],
         fallback: "ed\\ed_not_existing_texture",
         kind: "substituted",
-        step: "install",
+        searchPath: "install",
       })
     ).toBe(DUMMY);
   });
@@ -42,7 +42,10 @@ describe("listLocatedAssets", () => {
   it("keeps every file a masked reference found", () => {
     // A texture reference answers with one file, but a motion reference may be a mask, and naming only the first
     // would misreport what the model actually animates from.
-    expect(listLocatedAssets({ assets: [BANK, DUMMY], kind: "resolved", step: "asset root" })).toEqual([BANK, DUMMY]);
+    expect(listLocatedAssets({ assets: [BANK, DUMMY], kind: "resolved", searchPath: "asset root" })).toEqual([
+      BANK,
+      DUMMY,
+    ]);
   });
 
   it("finds none for every outcome without a file", () => {
@@ -54,7 +57,7 @@ describe("listLocatedAssets", () => {
 
 describe("describeResolution", () => {
   it("names the step that answered, which is what explains an overlay surprise", () => {
-    expect(describeResolution({ assets: [DUMMY], kind: "resolved", step: "asset root" })).toBe(
+    expect(describeResolution({ assets: [DUMMY], kind: "resolved", searchPath: "asset root" })).toBe(
       "Resolved in asset root"
     );
   });
@@ -66,7 +69,7 @@ describe("describeResolution", () => {
         assets: [DUMMY],
         fallback: "ed\\ed_not_existing_texture",
         kind: "substituted",
-        step: "install",
+        searchPath: "install",
       })
     ).toBe("Missing, showing the engine placeholder from install");
   });

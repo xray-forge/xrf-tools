@@ -3,7 +3,7 @@ import { userEvent } from "@testing-library/user-event";
 import { ESystemCommand } from "@xrf/ipc/commands/system";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { AppStorageUsage, EAppStorageKind } from "@xrf/ipc/types/xrf-app-system";
-import { AppCacheTidy, DEFAULT_APP_CACHE_POLICY } from "@xrf/ipc/types/xrf-cache";
+import { AppCacheEviction, DEFAULT_APP_CACHE_POLICY } from "@xrf/ipc/types/xrf-cache";
 
 import { describeLastUse } from "@/core/settings/lib/app-storage";
 import { SettingsAppDataStorage } from "@/core/settings-dialog/components/SettingsDialog/SettingsStorageSection/SettingsAppDataStorage";
@@ -76,8 +76,8 @@ describe("SettingsAppDataStorage", () => {
     expect(queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
   });
 
-  it("tidies the caches now by the limits set here, and says what it removed", async () => {
-    const tidy = jest.fn((_: unknown): AppCacheTidy => ({
+  it("prunes the caches now by the limits set here, and says what it removed", async () => {
+    const prune = jest.fn((_: unknown): AppCacheEviction => ({
       isDone: true,
       keptBytes: 100,
       keptEntries: 1,
@@ -87,14 +87,14 @@ describe("SettingsAppDataStorage", () => {
 
     mockIpcCommands({
       [ESystemCommand.GET_APP_STORAGE]: () => mockUsage(400),
-      [ESystemCommand.TIDY_APP_CACHE]: tidy,
+      [ESystemCommand.PRUNE_APP_CACHE]: prune,
     });
 
     const { findByText, getByRole } = renderWithProviders(<SettingsAppDataStorage />);
 
     await userEvent.click(getByRole("button", { name: "Tidy now" }));
 
-    expect(tidy).toHaveBeenCalledWith({ isForced: true, policy: DEFAULT_APP_CACHE_POLICY });
+    expect(prune).toHaveBeenCalledWith({ isForced: true, policy: DEFAULT_APP_CACHE_POLICY });
     expect(await findByText("Removed 3 unused, 300 B; kept 100 B.")).toBeInTheDocument();
   });
 

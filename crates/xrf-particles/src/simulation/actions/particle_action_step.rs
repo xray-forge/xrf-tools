@@ -1,10 +1,10 @@
-use crate::simulation::particle_engine_rules::ParticleEngineRules;
+use crate::simulation::particle_engine_profile::ParticleEngineProfile;
 
 /// What `ParticleManager::Update` hands each action in turn: the step and the last `KillOld` age.
 pub(crate) struct ParticleActionStep<'a> {
   pub dt: f32,
   pub kill_old_time: f32,
-  pub rules: &'a ParticleEngineRules,
+  pub profile: &'a ParticleEngineProfile,
 }
 
 impl<'a> ParticleActionStep<'a> {
@@ -14,11 +14,11 @@ impl<'a> ParticleActionStep<'a> {
   /// `kill_old_time`'s value before any `KillOld` runs.
   pub(crate) const DEFAULT_KILL_OLD_TIME: f32 = 1.0;
 
-  pub(crate) fn new(dt: f32, rules: &'a ParticleEngineRules) -> Self {
+  pub(crate) fn new(dt: f32, profile: &'a ParticleEngineProfile) -> Self {
     Self {
       dt,
       kill_old_time: Self::DEFAULT_KILL_OLD_TIME,
-      rules,
+      profile,
     }
   }
 }

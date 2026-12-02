@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::mpsc::SyncSender;
 use std::time::Duration;
 
-use xrf_audio_scene::AudioSceneMailbox;
+use xrf_audio_scene::AudioSceneConsumer;
 use xrf_error::XrfResult;
 
 use crate::acoustics::audio_spatialization::AudioSpatialization;
@@ -36,10 +36,10 @@ pub(crate) enum ControlRequest {
   /// Sends the transport's state again on the next tick, whether or not it changed.
   ResendTransport(AudioTransportId),
   CloseTransport(AudioTransportId),
-  /// Plays a scene whose frames come through `mailbox`, its sounds read from `assets`, shaped by `geometry` where the
+  /// Plays a scene whose frames come through `consumer`, its sounds read from `assets`, shaped by `geometry` where the
   /// host has it.
   OpenScene {
-    mailbox: AudioSceneMailbox,
+    consumer: AudioSceneConsumer,
     assets: Arc<dyn AudioAssetSource>,
     geometry: Option<Arc<dyn AudioSceneGeometry>>,
   },

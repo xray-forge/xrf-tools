@@ -11,7 +11,7 @@ use crate::mount::{XrayMountId, XraySkippedMount};
 use crate::path::{XrayLogicalPath, XrayPathCollision};
 use crate::search::{
   XrayDirectoryListing, XrayLookupScope, XrayMountedEntry, XrayReadHandle, XrayResolution, XraySearchKey,
-  XraySearchStep, XraySearchedSource, XrayShadowedCopy, XrayShadowingEntry,
+  XraySearchPath, XraySearchedSource, XrayShadowedCopy, XrayShadowingEntry,
 };
 use crate::source::XrayOutsideEntries;
 use crate::vfs::XrayVfs;
@@ -21,7 +21,7 @@ use crate::vfs::XrayVfs;
 #[derive(Clone, Debug)]
 pub struct XraySearch {
   vfs: Arc<XrayVfs>,
-  steps: Arc<[XraySearchStep]>,
+  search_paths: Arc<[XraySearchPath]>,
   /// Where every input a lookup or read resolves is recorded, none for a search that records nothing.
   recording: Option<XraySearchRecording>,
 }
@@ -34,45 +34,45 @@ struct XraySearchRecording {
 }
 
 impl XraySearch {
-  /// A search over `vfs`, a snapshot owned or shared, with no step yet, to which steps are added in the order they are
-  /// searched.
+  /// A search over `vfs`, a snapshot owned or shared, with no search path yet, to which search paths are added in the
+  /// order they are searched.
   pub fn new(vfs: impl Into<Arc<XrayVfs>>) -> Self {
     Self {
       vfs: vfs.into(),
-      steps: Arc::from([]),
+      search_paths: Arc::from([]),
       recording: None,
     }
   }
 
-  /// This search with a step searched after the ones it has.
-  pub fn with_step(self, label: impl Into<String>, scope: XrayLookupScope) -> Self {
-    self.with_steps([XraySearchStep::new(label, scope)])
+  /// This search with a search path searched after the ones it has.
+  pub fn with_search_path(self, label: impl Into<String>, scope: XrayLookupScope) -> Self {
+    self.with_search_paths([XraySearchPath::new(label, scope)])
   }
 
-  /// This search with steps already planned searched after the ones it has, in the order they were planned.
-  pub fn with_steps(mut self, steps: impl IntoIterator<Item = XraySearchStep>) -> Self {
-    let mut extended: Vec<XraySearchStep> = self.steps.to_vec();
+  /// This search with search paths already planned searched after the ones it has, in the order they were planned.
+  pub fn with_search_paths(mut self, search_paths: impl IntoIterator<Item = XraySearchPath>) -> Self {
+    let mut extended: Vec<XraySearchPath> = self.search_paths.to_vec();
 
-    extended.extend(steps);
-    self.steps = Arc::from(extended);
+    extended.extend(search_paths);
+    self.search_paths = Arc::from(extended);
     self.refresh_key();
 
     self
   }
 
-  /// This search with every step searching the logical subtree `prefix` alone, as a config project reads one
-  /// directory: a step's own prefix, where it has one, is replaced.
+  /// This search with every search path searching the logical subtree `prefix` alone, as a config project reads one
+  /// directory: a search path's own prefix, where it has one, is replaced.
   ///
   /// # Errors
   ///
   /// Returns an error when `prefix` is not a valid X-Ray logical path.
   pub fn with_prefix(mut self, prefix: &str) -> XrfResult<Self> {
-    self.steps = self
-      .steps
+    self.search_paths = self
+      .search_paths
       .iter()
       .cloned()
-      .map(|step| step.with_prefix(prefix))
-      .collect::<XrfResult<Arc<[XraySearchStep]>>>()?;
+      .map(|search_path| search_path.with_prefix(prefix))
+      .collect::<XrfResult<Arc<[XraySearchPath]>>>()?;
     self.refresh_key();
 
     Ok(self)
@@ -97,7 +97,7 @@ impl XraySearch {
   pub fn with_recording(mut self, record: &XrayInputRecord) -> Self {
     self.recording = Some(XraySearchRecording {
       record: record.clone(),
-      key: XraySearchKey::of(&self.steps),
+      key: XraySearchKey::of(&self.search_paths),
     });
 
     self
@@ -108,9 +108,9 @@ impl XraySearch {
     &self.vfs
   }
 
-  /// The steps in search order.
-  pub fn get_steps(&self) -> &[XraySearchStep] {
-    &self.steps
+  /// The search paths in search order.
+  pub fn get_search_paths(&self) -> &[XraySearchPath] {
+    &self.search_paths
   }
 
   /// The record this search adds to, or `None` where it records nothing.
@@ -126,9 +126,9 @@ impl XraySearch {
     }
   }
 
-  /// Whether this search has nothing to search, because no step selects a mounted source.
+  /// Whether this search has nothing to search, because no search path selects a mounted source.
   pub fn is_empty(&self) -> bool {
-    !self.steps.iter().any(|step| self.has_mounts(step))
+    !self.search_paths.iter().any(|search_path| self.has_mounts(search_path))
   }
 
   /// Every source this search reaches, in the order it searches them and without duplicates.
@@ -136,12 +136,12 @@ impl XraySearch {
     let mut seen: HashSet<XrayMountId> = HashSet::new();
     let mut sources: Vec<XraySearchedSource<'_>> = Vec::new();
 
-    for step in self.steps.iter() {
-      for mount in self.vfs.mounts_in(step.get_scope()) {
+    for search_path in self.search_paths.iter() {
+      for mount in self.vfs.mounts_in(search_path.get_scope()) {
         if seen.insert(mount.get_id()) {
           sources.push(XraySearchedSource {
             mount,
-            step: step.get_label(),
+            search_path: search_path.get_label(),
           });
         }
       }
@@ -150,9 +150,9 @@ impl XraySearch {
     sources
   }
 
-  /// Sources this search's own steps named but could not open, in step order.
+  /// Sources this search's own search paths named but could not open, in search path order.
   pub fn list_skipped_sources(&self) -> Vec<&XraySkippedMount> {
-    self.steps.iter().flat_map(XraySearchStep::get_skipped).collect()
+    self.search_paths.iter().flat_map(XraySearchPath::get_skipped).collect()
   }
 
   /// Every source this search reaches, named by its root path, in search order and without duplicates.
@@ -192,7 +192,11 @@ impl XraySearch {
   /// Whether a writable loose source this search reaches holds `file` on disk below its root, there yet or not: where
   /// [`XrayTransaction::with_file_write`](crate::XrayTransaction::with_file_write) can place a write of it.
   pub fn holds_file(&self, file: &Path) -> bool {
-    let scopes: Vec<XrayLookupScope> = self.steps.iter().map(|step| step.get_scope().clone()).collect();
+    let scopes: Vec<XrayLookupScope> = self
+      .search_paths
+      .iter()
+      .map(|search_path| search_path.get_scope().clone())
+      .collect();
 
     !self.vfs.list_writable_holding(&scopes, file).is_empty()
   }
@@ -216,7 +220,7 @@ impl XraySearch {
       .collect()
   }
 
-  /// The copy of an exact logical path the first step holding it answers with, or `None` where none does.
+  /// The copy of an exact logical path the first search path holding it answers with, or `None` where none does.
   ///
   /// # Errors
   ///
@@ -252,7 +256,7 @@ impl XraySearch {
     directory.join(&XrayVfs::get_rules_of(asset_type)?.to_logical_path(reference))
   }
 
-  /// An exact logical path found as [`Self::find`] finds it, reported as a reference's resolution is: which step
+  /// An exact logical path found as [`Self::find`] finds it, reported as a reference's resolution is: which search path
   /// answered, or which roots were searched.
   ///
   /// # Errors
@@ -265,8 +269,8 @@ impl XraySearch {
     }
 
     Ok(match self.find_path(logical_path)? {
-      Some((step, asset)) => XrayResolution::Resolved {
-        step: step.to_string(),
+      Some((search_path, asset)) => XrayResolution::Resolved {
+        search_path: search_path.to_string(),
         assets: vec![asset],
       },
       None => XrayResolution::Missing {
@@ -291,7 +295,8 @@ impl XraySearch {
     self.locate(Self::join_beside(directory, asset_type, reference)?.as_str())
   }
 
-  /// Resolves an engine reference of one kind, step by step, first hit winning, into a report of what it came to.
+  /// Resolves an engine reference of one kind, search path by search path, first hit winning, into a report of what it
+  /// came to.
   ///
   /// Mask-aware: a motion reference such as `wpn\wpn_ak74_*.omf` is one reference with several answers.
   ///
@@ -304,8 +309,8 @@ impl XraySearch {
     }
 
     Ok(match self.locate_reference(asset_type, reference)? {
-      Some((step, assets)) => XrayResolution::Resolved {
-        step: step.to_string(),
+      Some((search_path, assets)) => XrayResolution::Resolved {
+        search_path: search_path.to_string(),
         assets,
       },
       None => XrayResolution::Missing {
@@ -318,7 +323,8 @@ impl XraySearch {
   ///
   /// # Errors
   ///
-  /// Returns an error when the kind has no canonical home, or when either reference cannot be normalized as an X-Ray path.
+  /// Returns an error when the kind has no canonical home, or when either reference cannot be normalized as an X-Ray
+  /// path.
   pub fn resolve_with_fallback(
     &self,
     asset_type: XrayAssetType,
@@ -329,16 +335,16 @@ impl XraySearch {
       return Ok(XrayResolution::NoScope);
     }
 
-    if let Some((step, assets)) = self.locate_reference(asset_type, reference)? {
+    if let Some((search_path, assets)) = self.locate_reference(asset_type, reference)? {
       return Ok(XrayResolution::Resolved {
-        step: step.to_string(),
+        search_path: search_path.to_string(),
         assets,
       });
     }
 
     match self.locate_reference(asset_type, fallback)? {
-      Some((step, assets)) => Ok(XrayResolution::Substituted {
-        step: step.to_string(),
+      Some((search_path, assets)) => Ok(XrayResolution::Substituted {
+        search_path: search_path.to_string(),
         fallback: fallback.to_string(),
         assets,
       }),
@@ -352,7 +358,8 @@ impl XraySearch {
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when no step holds the path, and otherwise whatever finding or reading it answers with.
+  /// Returns a not-found error when no search path holds the path, and otherwise whatever finding or reading it answers
+  /// with.
   pub fn read(&self, logical_path: &str) -> XrfResult<Vec<u8>> {
     self.read_asset(&self.require(logical_path)?)
   }
@@ -361,7 +368,7 @@ impl XraySearch {
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when no step holds the path, and otherwise whatever finding it answers with.
+  /// Returns a not-found error when no search path holds the path, and otherwise whatever finding it answers with.
   fn require(&self, logical_path: &str) -> XrfResult<XrayAsset> {
     self
       .find(logical_path)?
@@ -416,7 +423,7 @@ impl XraySearch {
   }
 
   /// The size in bytes of the copy of an exact logical path this search finds, without reading it; `None` where no
-  /// step holds it or its source cannot say.
+  /// search path holds it or its source cannot say.
   pub fn read_size(&self, logical_path: &str) -> Option<u64> {
     self.record_file(logical_path);
 
@@ -426,7 +433,7 @@ impl XraySearch {
   }
 
   /// The CRC32 of the copy of an exact logical path this search finds, where its source recorded one; `None` where no
-  /// step holds it or the source would have to read it to know, as a loose file's would.
+  /// search path holds it or the source would have to read it to know, as a loose file's would.
   pub fn read_recorded_crc(&self, logical_path: &str) -> Option<u32> {
     self.record_file(logical_path);
 
@@ -444,7 +451,7 @@ impl XraySearch {
     let path: XrayLogicalPath = XrayLogicalPath::new(logical_path).ok()?;
 
     Some(self.vfs.answer_input(&XrayInput::new(
-      XraySearchKey::of(&self.steps),
+      XraySearchKey::of(&self.search_paths),
       XrayInputKind::File(path),
     )))
   }
@@ -478,7 +485,7 @@ impl XraySearch {
     )))
   }
 
-  /// What sits directly inside one directory, merged across the steps this search searches.
+  /// What sits directly inside one directory, merged across the search paths this search searches.
   ///
   /// # Errors
   ///
@@ -495,12 +502,12 @@ impl XraySearch {
     let mut seen_directories: HashSet<String> = HashSet::new();
     let mut seen_files: HashSet<String> = HashSet::new();
 
-    for step in self.steps.iter() {
-      if !self.has_mounts(step) {
+    for search_path in self.search_paths.iter() {
+      if !self.has_mounts(search_path) {
         continue;
       }
 
-      let step_listing: XrayDirectoryListing = self.vfs.list_children_in(step.get_scope(), directory)?;
+      let step_listing: XrayDirectoryListing = self.vfs.list_children_in(search_path.get_scope(), directory)?;
 
       for name in step_listing.directories {
         if seen_directories.insert(name.clone()) {
@@ -508,7 +515,7 @@ impl XraySearch {
         }
       }
 
-      // Deduped the way a lookup resolves: an entry two steps hold is the one the earlier step holds.
+      // Deduped the way a lookup resolves: an entry two search paths hold is the one the earlier search path holds.
       for asset in step_listing.files {
         if seen_files.insert(asset.get_logical_path().as_str().to_string()) {
           listing.files.push(asset);
@@ -532,8 +539,8 @@ impl XraySearch {
     let mut files: Vec<XrayAsset> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
 
-    for step in self.steps.iter() {
-      for asset in self.vfs.list_entries_in(step.get_scope()) {
+    for search_path in self.search_paths.iter() {
+      for asset in self.vfs.list_entries_in(search_path.get_scope()) {
         if seen.insert(asset.get_logical_path().as_str().to_string()) {
           files.push(asset);
         }
@@ -545,15 +552,15 @@ impl XraySearch {
     files
   }
 
-  /// Every asset of one kind this search reaches, in step order and once per engine identity.
+  /// Every asset of one kind this search reaches, in search path order and once per engine identity.
   pub fn list_assets(&self, asset_type: XrayAssetType) -> Vec<XrayAsset> {
     self.record_listing();
 
     let mut assets: Vec<XrayAsset> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
 
-    for step in self.steps.iter() {
-      for asset in self.vfs.list_entries_of_type_in(step.get_scope(), asset_type) {
+    for search_path in self.search_paths.iter() {
+      for asset in self.vfs.list_entries_of_type_in(search_path.get_scope(), asset_type) {
         if seen.insert(asset.get_logical_path().as_str().to_string()) {
           assets.push(asset);
         }
@@ -565,15 +572,15 @@ impl XraySearch {
 
   /// Every entry this search reaches, once per engine identity, with the size of the copy that wins.
   ///
-  /// Sorted by engine identity, because the per-step listings are each sorted and concatenating them is not.
+  /// Sorted by engine identity, because the per-search-path listings are each sorted and concatenating them is not.
   pub fn list_entries(&self) -> Vec<XrayMountedEntry> {
     self.record_listing();
 
     let mut entries: Vec<XrayMountedEntry> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
 
-    for step in self.steps.iter() {
-      for entry in self.vfs.list_mounted_entries_in(step.get_scope()) {
+    for search_path in self.search_paths.iter() {
+      for entry in self.vfs.list_mounted_entries_in(search_path.get_scope()) {
         if seen.insert(entry.get_logical_path().to_string()) {
           entries.push(entry);
         }
@@ -593,13 +600,13 @@ impl XraySearch {
     let mut seen: HashMap<String, usize> = HashMap::new();
     let mut searched: HashSet<&XrayLookupScope> = HashSet::new();
 
-    for step in self.steps.iter() {
+    for search_path in self.search_paths.iter() {
       // A root named twice is mounted once, and its copies cannot hide themselves.
-      if !searched.insert(step.get_scope()) {
+      if !searched.insert(search_path.get_scope()) {
         continue;
       }
 
-      for entry in self.vfs.list_shadowing_entries_in(step.get_scope()) {
+      for entry in self.vfs.list_shadowing_entries_in(search_path.get_scope()) {
         match seen.get(entry.get_logical_path()) {
           Some(&index) => {
             let XrayShadowingEntry { entry, shadowed } = entry;
@@ -622,29 +629,29 @@ impl XraySearch {
     entries
   }
 
-  /// The first step holding an exact logical path, with the copy it holds.
+  /// The first search path holding an exact logical path, with the copy it holds.
   fn find_path(&self, logical_path: &str) -> XrfResult<Option<(&str, XrayAsset)>> {
     self.record_file(logical_path);
 
-    for step in self.steps.iter() {
-      if let Some(asset) = self.vfs.find_in(step.get_scope(), logical_path)? {
-        return Ok(Some((step.get_label(), asset)));
+    for search_path in self.search_paths.iter() {
+      if let Some(asset) = self.vfs.find_in(search_path.get_scope(), logical_path)? {
+        return Ok(Some((search_path.get_label(), asset)));
       }
     }
 
     Ok(None)
   }
 
-  /// The scope of the first step holding an exact logical path, for a question about that copy alone.
+  /// The scope of the first search path holding an exact logical path, for a question about that copy alone.
   fn find_scope_of(&self, logical_path: &str) -> Option<&XrayLookupScope> {
     self
-      .steps
+      .search_paths
       .iter()
-      .map(XraySearchStep::get_scope)
+      .map(XraySearchPath::get_scope)
       .find(|scope| matches!(self.vfs.find_in(scope, logical_path), Ok(Some(_))))
   }
 
-  /// The first step holding a reference, with everything it holds for it.
+  /// The first search path holding a reference, with everything it holds for it.
   fn locate_reference(&self, asset_type: XrayAssetType, reference: &str) -> XrfResult<Option<(&str, Vec<XrayAsset>)>> {
     self.record(|| {
       let rules: XrayAssetRules = XrayVfs::get_rules_of(asset_type).ok()?;
@@ -659,25 +666,27 @@ impl XraySearch {
         .map(|path| XrayInputKind::File(XrayLogicalPath::from_normalized(path)))
     });
 
-    for step in self.steps.iter() {
-      // A step selecting nothing is skipped rather than answered, so an unconfigured root does not end the search ahead of
-      // a configured one behind it.
-      if !self.has_mounts(step) {
+    for search_path in self.search_paths.iter() {
+      // A search path selecting nothing is skipped rather than answered, so an unconfigured root does not end the
+      // search ahead of a configured one behind it.
+      if !self.has_mounts(search_path) {
         continue;
       }
 
-      let assets: Vec<XrayAsset> = self.vfs.resolve_all_in(step.get_scope(), asset_type, reference)?;
+      let assets: Vec<XrayAsset> = self
+        .vfs
+        .resolve_all_in(search_path.get_scope(), asset_type, reference)?;
 
       if !assets.is_empty() {
-        return Ok(Some((step.get_label(), assets)));
+        return Ok(Some((search_path.get_label(), assets)));
       }
     }
 
     Ok(None)
   }
 
-  fn has_mounts(&self, step: &XraySearchStep) -> bool {
-    self.vfs.mounts_in(step.get_scope()).next().is_some()
+  fn has_mounts(&self, search_path: &XraySearchPath) -> bool {
+    self.vfs.mounts_in(search_path.get_scope()).next().is_some()
   }
 
   /// Records the input `kind` names where this search records, building it only then; `None` is a lookup the search
@@ -697,17 +706,20 @@ impl XraySearch {
     self.record(|| XrayLogicalPath::new(logical_path).ok().map(XrayInputKind::File));
   }
 
-  /// Records a whole listing as a listing of the directory it covers, so a change outside every step's subtree leaves
-  /// it standing.
+  /// Records a whole listing as a listing of the directory it covers, so a change outside every search path's subtree
+  /// leaves it standing.
   fn record_listing(&self) {
     self.record(|| Some(XrayInputKind::Listing(self.get_listed_directory())));
   }
 
-  /// The directory a whole listing of this search covers: the subtree its steps share, a common ancestor where their
-  /// prefixes differ, and the root where any step has none. Kind filters do not narrow it, since a file of another kind
-  /// moving under the directory moves the listing's revision too.
+  /// The directory a whole listing of this search covers: the subtree its search paths share, a common ancestor where
+  /// their prefixes differ, and the root where any search path has none. Kind filters do not narrow it, since a file of
+  /// another kind moving under the directory moves the listing's revision too.
   fn get_listed_directory(&self) -> Option<XrayLogicalPath> {
-    let mut prefixes = self.steps.iter().map(|step| step.get_scope().get_prefix());
+    let mut prefixes = self
+      .search_paths
+      .iter()
+      .map(|search_path| search_path.get_scope().get_prefix());
     let mut common: &str = prefixes.next()??;
 
     for prefix in prefixes {
@@ -736,10 +748,10 @@ impl XraySearch {
     &first[..length]
   }
 
-  /// Keeps the key a recording search files its inputs under in step with its steps.
+  /// Keeps the key a recording search files its inputs under in step with its search paths.
   fn refresh_key(&mut self) {
     if let Some(recording) = &mut self.recording {
-      recording.key = XraySearchKey::of(&self.steps);
+      recording.key = XraySearchKey::of(&self.search_paths);
     }
   }
 }

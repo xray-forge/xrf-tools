@@ -45,13 +45,13 @@ mod tests {
 
   use super::FollowAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn pulls_each_particle_towards_the_next_and_leaves_the_last() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(2, 1);
 
     pool.add(Particle::born(Vec3::ZERO, Vec3::ZERO));
@@ -64,7 +64,7 @@ mod tests {
       epsilon: 0.0,
       max_radius: 1.0e17,
     }
-    .execute(&mut pool, &ParticleActionStep::new(1.0, &rules));
+    .execute(&mut pool, &ParticleActionStep::new(1.0, &profile));
 
     // (2, 0, 0) * 1 / (2 * 4).
     assert_eq!(pool.get_particles()[0].velocity, Vec3::new(0.25, 0.0, 0.0));

@@ -118,7 +118,7 @@ mod tests {
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
   use crate::simulation::domain::particle_volume::ParticleVolume;
   use crate::simulation::domain::particle_volume_kind::ParticleVolumeKind;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   fn point(at: Vec3) -> ParticleVolume {
@@ -156,11 +156,11 @@ mod tests {
 
   #[test]
   fn emits_the_whole_rate_and_dithers_the_fraction() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(10, 1);
 
     // 2.5 particles this step; the first draw, 41 of 32767, is under the half, so three.
-    source(5.0).execute(&mut pool, &ParticleActionStep::new(0.5, &rules));
+    source(5.0).execute(&mut pool, &ParticleActionStep::new(0.5, &profile));
 
     assert_eq!(pool.len(), 3);
 
@@ -176,16 +176,16 @@ mod tests {
 
   #[test]
   fn emits_no_more_than_the_effect_holds_and_nothing_while_silent() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(2, 1);
     let mut action: SourceAction = source(100.0);
 
-    action.execute(&mut pool, &ParticleActionStep::new(1.0, &rules));
+    action.execute(&mut pool, &ParticleActionStep::new(1.0, &profile));
     assert_eq!(pool.len(), 2);
 
     pool.clear();
     action.set_silent(true);
-    action.execute(&mut pool, &ParticleActionStep::new(1.0, &rules));
+    action.execute(&mut pool, &ParticleActionStep::new(1.0, &profile));
     assert!(pool.is_empty());
   }
 

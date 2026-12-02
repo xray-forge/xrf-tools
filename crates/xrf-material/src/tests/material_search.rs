@@ -15,7 +15,7 @@ pub(crate) const COMPANION: &str = "act\\act_stalker_bump#";
 
 /// One mounted tree and a search naming it.
 pub(crate) fn search_over(vfs: impl Into<Arc<XrayVfs>>, id: XrayMountId) -> XraySearch {
-  XraySearch::new(vfs).with_step("tree", XrayLookupScope::only([id]))
+  XraySearch::new(vfs).with_search_path("tree", XrayLookupScope::only([id]))
 }
 
 pub(crate) fn describe(tree: &FixtureTree) -> XrayMaterialDescriptor {

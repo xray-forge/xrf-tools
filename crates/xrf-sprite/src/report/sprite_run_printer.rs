@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_dds::ImageFormat;
 use xrf_job::JobOutcome;
-use xrf_output::{OutputChannel, OutputOptions};
+use xrf_output::{OutputKind, OutputOptions};
 use xrf_texture::ImageFileReshape;
 use xrf_utils::format_path;
 
@@ -10,8 +10,8 @@ use crate::description::{DescriptionSpriteOptions, DescriptionSpriteResult};
 use crate::equipment::EquipmentSpritePackResult;
 use crate::report::{SpriteListener, SpriteNotice};
 
-/// What a person reads of a sprite run: the notices a run hands out and the counts it answers, kept in one place so every
-/// surface running one says the same thing about the same run.
+/// What a person reads of a sprite run: the notices a run hands out and the counts it answers, kept in one place so
+/// every surface running one says the same thing about the same run.
 ///
 /// The runs themselves print nothing; this renders what they hand back.
 pub struct SpriteRunPrinter;
@@ -19,7 +19,7 @@ pub struct SpriteRunPrinter;
 impl SpriteRunPrinter {
   /// A listener printing every notice to `output`, or none when warnings would not show.
   pub fn new_listener(output: &OutputOptions) -> Option<SpriteListener> {
-    if !output.is_visible(OutputChannel::Warning) {
+    if !output.is_visible(OutputKind::Warning) {
       return None;
     }
 
@@ -47,7 +47,8 @@ impl SpriteRunPrinter {
         previous,
         section,
       } => format!(
-        "Slot {x}:{y} is claimed by '{previous}' and '{section}' with different icons, only the last one packed survives"
+        "Slot {x}:{y} is claimed by '{previous}' and '{section}' with different icons, only the last one packed
+        survives"
       ),
       SpriteNotice::IconOutsideSheet { section } => {
         format!("Skip for possible section: '{section}' - icon is out of source file bonds")

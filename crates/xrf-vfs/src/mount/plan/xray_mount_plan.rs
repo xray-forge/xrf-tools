@@ -21,7 +21,7 @@ enum VolumeScan {
   Unreadable,
 }
 
-/// An ordered list of sources to mount, highest priority first: what one search step means before anything is opened.
+/// An ordered list of sources to mount, highest priority first: what one search path means before anything is opened.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct XrayMountPlan {
   mounts: Vec<XrayPlannedMount>,
@@ -164,8 +164,9 @@ impl XrayMountPlan {
         VolumeScan::Present => {
           plan = plan.with_kind(path, "", &declaration.alias, XraySourceKind::Archive)?;
         }
-        // The fsgame norm: most declared aliases resolve inside gamedata or name writable state, and a real installation
-        // omits some twenty of them. Recording those would make every healthy project report incomplete coverage.
+        // The fsgame norm: most declared aliases resolve inside gamedata or name writable state, and a real
+        // installation omits some twenty of them. Recording those would make every healthy project report incomplete
+        // coverage.
         VolumeScan::Absent => {}
       }
     }

@@ -2,7 +2,7 @@ use xrf_renderer::RenderSceneId;
 
 /// One scene the world plays, as the choice of the room heard sees it.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct HeardRoomCandidate {
+pub(crate) struct ListenerRoomCandidate {
   pub scene: RenderSceneId,
   /// Whether the listening viewport shows it.
   pub is_listened: bool,

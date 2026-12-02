@@ -2,14 +2,14 @@ use xrf_collections::rtrb::{Consumer, Producer};
 
 use crate::audio_scene_frame::AudioSceneFrame;
 
-/// The audio's end of a scene's [`crate::AudioSceneInbox`]: the frames the host sent, and the ring they go back through
-/// to be filled again.
-pub struct AudioSceneMailbox {
+/// The audio's end of a scene's [`crate::AudioSceneProducer`]: the frames the host sent, and the ring they go back
+/// through to be filled again.
+pub struct AudioSceneConsumer {
   pub(crate) frames: Consumer<Box<AudioSceneFrame>>,
   pub(crate) spent: Producer<Box<AudioSceneFrame>>,
 }
 
-impl AudioSceneMailbox {
+impl AudioSceneConsumer {
   /// The oldest frame the host sent and the audio has not taken, none while there is none.
   pub fn take(&mut self) -> Option<Box<AudioSceneFrame>> {
     self.frames.pop().ok()

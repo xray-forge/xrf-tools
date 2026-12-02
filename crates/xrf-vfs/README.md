@@ -48,7 +48,7 @@ let bytes: Vec<u8> = rawdata.read(&format!("{objects}\\editor\\axis.object"))?;
 | Logical path | `XrayLogicalPath` | An engine path: lower case, `\`-separated                  |
 | Search plan  | `XraySearchPlan`  | The ordered places to read, declared before anything opens |
 | VFS snapshot | `XrayVfs`         | The mounted sources, frozen while in use                   |
-| Search       | `XraySearch`      | Ordered steps over one snapshot; the first hit wins        |
+| Search       | `XraySearch`      | Ordered search paths over one snapshot; the first hit wins        |
 | Mount mode   | `XrayMountMode`   | How a caller's path turns into mounts                      |
 
 ### Logical path
@@ -64,7 +64,7 @@ The ordered search, declared before anything is opened.
 - `open_in` mounts it into a snapshot built with a cache policy or a read trace.
 - `mount_into` mounts it into a snapshot someone else holds.
 - `XrayRoots::to_search_plan` plans what a request names.
-- A root that is not there becomes an empty step, reported as skipped.
+- A root that is not there becomes an empty search path, reported as skipped.
 
 ### VFS snapshot
 
@@ -77,9 +77,9 @@ revisions of what they hold, and what it keeps after parsing.
 
 ### Search
 
-`XraySearch` is an ordered list of steps over one snapshot it owns, the first hit winning.
+`XraySearch` is an ordered list of search paths over one snapshot it owns, the first hit winning.
 
-- Each step is a label and an `XrayLookupScope`: which mounts, in what order, and which logical subtree.
+- Each search path is a label and an `XrayLookupScope`: which mounts, in what order, and which logical subtree.
 - A search has no lifetime, is cheap to clone, and can record every input it reads.
 
 ### Mount modes
@@ -142,7 +142,7 @@ for skipped in search.list_skipped_sources() {
 ```
 
 - `ignoring` hides logical prefixes in every loose directory the plan mounts; archive volumes are unaffected.
-- A source that fails to open is logged, recorded on the snapshot, and reported by its step, so a partly readable
+- A source that fails to open is logged, recorded on the snapshot, and reported by its search path, so a partly readable
   installation still resolves what it can.
 - A recorded failure stays settled: mounting the same plan again does not retry it until
   `XraySearchPlan::forget_skipped_in` clears it.
@@ -171,7 +171,7 @@ println!(
 # }
 ```
 
-Every listing holds one entry per logical path: the copy the earliest step answers with.
+Every listing holds one entry per logical path: the copy the earliest search path answers with.
 
 | Listing                  | Returns                                                 | Order        |
 | ------------------------ | ------------------------------------------------------- | ------------ |
@@ -179,7 +179,7 @@ Every listing holds one entry per logical path: the copy the earliest step answe
 | `list_entries`           | Winners with sizes; one metadata lookup per loose file  | Logical path |
 | `list_shadowing_entries` | Also the copies each winner hides, with their own sizes | Logical path |
 | `list_children`          | One directory level                                     | Logical path |
-| `list_assets`            | Every asset of one kind                                 | Step order   |
+| `list_assets`            | Every asset of one kind                                 | Search path order   |
 
 About the sources:
 
@@ -187,7 +187,7 @@ About the sources:
 - `list_outside_entries` reports, per volume, archived files the engine registers outside the gamedata directory.
   Entries register under `$fs_root$` at their volume's entry point, and only those under the `$game_data$` directory
   have a logical path. That directory comes from the installation's fsgame file, or is `gamedata` without one.
-- `list_sources` lists the mounts a search reaches and the step that reaches each.
+- `list_sources` lists the mounts a search reaches and the search path that reaches each.
 - `list_roots` and `list_containers` name the same sources by root path, or by individual volume.
 
 ## Resolve engine references
@@ -207,7 +207,7 @@ let search: XraySearch = XraySearchPlan::new()
 let texture: XrayResolution = search.resolve(XrayAssetType::Dds, "wpn\\wpn_ak74")?; // textures\wpn\wpn_ak74.dds
 let motions = search.resolve(XrayAssetType::Omf, "wpn\\wpn_ak74_*")?.into_assets(); // every matching animation set
 
-println!("{:?} answered, {} motions", texture.get_step(), motions.len());
+println!("{:?} answered, {} motions", texture.get_search_path(), motions.len());
 # Ok(())
 # }
 ```
@@ -231,7 +231,7 @@ Only kinds with one home resolve (`XrayAssetType::get_rules`):
 
 ## Change files
 
-A change goes through a transaction made from a search and is addressed through that search's steps. Committing
+A change goes through a transaction made from a search and is addressed through that search's search paths. Committing
 writes to disk and answers the next snapshot with an `XrayChangeSet`; the snapshot committed against stays as it was.
 
 ```rust,no_run
@@ -255,8 +255,8 @@ let transaction: XrayTransaction = XrayTransaction::new(&search)
   .with_expected(&record);
 let (next, changes): (XrayVfs, XrayChangeSet) = search.get_vfs().commit(&transaction)?;
 
-// Later reads go through a search over the new snapshot; the mounts and steps carry over unchanged.
-let search: XraySearch = XraySearch::new(next).with_steps(search.get_steps().to_vec());
+// Later reads go through a search over the new snapshot; the mounts and search_paths carry over unchanged.
+let search: XraySearch = XraySearch::new(next).with_search_paths(search.get_search_paths().to_vec());
 
 println!("revision {}: {} change(s)", changes.get_revision().get(), changes.get_changes().len());
 println!("{:?}", search.read_size("configs\\system.ltx"));
@@ -322,13 +322,13 @@ More flows are documented on their types:
 | `locate`, `resolve`                 | `Ok(XrayResolution::Missing)` | `Err` — invalid path or reference            |
 | `read`, `read_asset`                | `Err` (`NotFound` variant)    | `Err` — the source's own read error          |
 | `read_size`, `read_recorded_crc`    | `None`                        | `None` — a gate discards the difference      |
-| `XraySearchPlan::with_root_mode`    | Empty step, reported skipped  | `Err` — an existing root cannot be planned   |
+| `XraySearchPlan::with_root_mode`    | Empty search path, reported skipped  | `Err` — an existing root cannot be planned   |
 | `XraySearchPlan::open`              | n/a                           | `Err` only when a plan cannot be mounted     |
 | `XrayVfs::commit`, `XrayVfs::apply` | n/a                           | `Err`, with nothing changed                  |
 
 More detail:
 
-- `locate` and `resolve` answer `NoScope` instead of `Missing` when no step selects a mounted source.
+- `locate` and `resolve` answer `NoScope` instead of `Missing` when no search path selects a mounted source.
 - `resolve` also fails for a kind with no home, and a mask with more than one `*`.
 - `with_root_mode` fails for `Installation` on a path with no fsgame file, or an unreadable one; `open` reports an
   unopenable source as skipped instead.
@@ -346,8 +346,8 @@ Every module is private; supported names are re-exported from the crate root.
 | `path`   | What an engine identity is; the only place separators and case are decided                              |
 | `asset`  | What a resolved asset is, and the per-kind rules that turn a reference into one                         |
 | `source` | The mountable surface, and the engine's two sources (`directory/` holds the loose one)                  |
-| `mount`  | Ordering sources and planning mounts: `plan/` steps, `root/` caller paths, `fsgame/` layout files       |
-| `search` | Reading a snapshot: the ordered search, its `step/`s and scopes, and its `listing/`s                    |
+| `mount`  | Ordering sources and planning mounts: `plan/` search paths, `root/` caller paths, `fsgame/` layout files       |
+| `search` | Reading a snapshot: the ordered search, its `search_path/`s and scopes, and its `listing/`s                    |
 | `vfs`    | The snapshot (mounts, revisions) and its host; `cache/` retention after parsing, `trace/` what was read |
 | `change` | Changing a snapshot: a `transaction/` committed through the `disk/` swap, or external changes applied   |
 | `input`  | Which inputs a recording search resolved, and their revisions then                                      |

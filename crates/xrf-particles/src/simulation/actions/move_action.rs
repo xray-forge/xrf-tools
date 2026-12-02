@@ -20,13 +20,13 @@ mod tests {
 
   use super::MoveAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn moves_and_ages_by_the_step() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(1, 1);
 
     pool.add(Particle {
@@ -34,7 +34,7 @@ mod tests {
       age: 1.0,
       ..Particle::born(Vec3::X, Vec3::new(0.0, 2.0, 0.0))
     });
-    MoveAction.execute(&mut pool, &ParticleActionStep::new(0.5, &rules));
+    MoveAction.execute(&mut pool, &ParticleActionStep::new(0.5, &profile));
 
     let particle = pool.get_particles()[0];
 

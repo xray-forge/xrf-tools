@@ -19,7 +19,7 @@ level and ambient effects.
 ```rust,no_run
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_engine_target::XrayEngine;
-use xrf_particles::{ParticleEngineRules, ParticleLibrary, ParticleObject, ParticleUpdateContext, ParticlesFile};
+use xrf_particles::{ParticleEngineProfile, ParticleLibrary, ParticleObject, ParticleUpdateContext, ParticlesFile};
 
 fn main() -> xrf_error::XrfResult {
   let file = ParticlesFile::read_from_path(&"gamedata/particles.xr")?;
@@ -27,10 +27,10 @@ fn main() -> xrf_error::XrfResult {
   println!("{} effects, {} groups", file.effects.effects.len(), file.groups.groups.len());
 
   let library = ParticleLibrary::from(file);
-  let rules = ParticleEngineRules::new(XrayEngine::Vanilla, ParticleEngineRules::DEFAULT_UPDATE_COEFFICIENT);
+  let profile = ParticleEngineProfile::new(XrayEngine::Vanilla, ParticleEngineProfile::DEFAULT_UPDATE_COEFFICIENT);
   let context = ParticleUpdateContext {
     library: &library,
-    rules: &rules,
+    profile: &profile,
     collider: None,
   };
 
@@ -148,7 +148,7 @@ Instances follow the engine's `CParticleEffect` and `CParticleGroup`:
   view to every 525 ms at 200 m and beyond.
 
 `ParticleUpdateContext` carries what an update reads from outside: the library (for a group's effects and children),
-the `ParticleEngineRules`, and an optional `ParticleCollider`.
+the `ParticleEngineProfile`, and an optional `ParticleCollider`.
 
 - Without a collider, colliding effects collide with nothing.
 - A collider answers the nearest surface along a ray, as `CObjectSpace::RayPick` does. It must be `Send + Sync`, since
@@ -156,7 +156,7 @@ the `ParticleEngineRules`, and an optional `ParticleCollider`.
 
 ## Engine differences
 
-`ParticleEngineRules` names the engine ([xrf-engine-target](../xrf-engine-target/README.md)) and its update
+`ParticleEngineProfile` names the engine ([xrf-engine-target](../xrf-engine-target/README.md)) and its update
 coefficient:
 
 - OpenXRay (`XrayEngine::Vanilla`) steps every 33 ms and ignores the coefficient.
@@ -165,14 +165,14 @@ coefficient:
 
 ```rust
 use xrf_engine_target::XrayEngine;
-use xrf_particles::ParticleEngineRules;
+use xrf_particles::ParticleEngineProfile;
 
-let vanilla = ParticleEngineRules::new(XrayEngine::Vanilla, 2.0);
-let extended = ParticleEngineRules::new(XrayEngine::Extended, 0.5);
+let vanilla = ParticleEngineProfile::new(XrayEngine::Vanilla, 2.0);
+let extended = ParticleEngineProfile::new(XrayEngine::Extended, 0.5);
 
 assert_eq!(vanilla.get_step_milliseconds(), 33);
 assert_eq!(extended.get_step_milliseconds(), 16);
-assert_eq!(ParticleEngineRules::new(XrayEngine::Extended, 0.0).get_update_coefficient(), 0.04);
+assert_eq!(ParticleEngineProfile::new(XrayEngine::Extended, 0.0).get_update_coefficient(), 0.04);
 ```
 
 ## Flags
@@ -188,6 +188,6 @@ by hand rather than through the writer, so a reader cannot pass just by agreeing
 
 Sources: the [file](src/particles_file.rs), [effect](src/data/effect/particle_effect.rs),
 [group](src/data/group/particle_group.rs), [editor action](src/data/editor/particle_editor_action.rs),
-[library](src/simulation/particle_library.rs), [engine rules](src/simulation/particle_engine_rules.rs), and the
+[library](src/simulation/particle_library.rs), [engine rules](src/simulation/particle_engine_profile.rs), and the
 [malformed-input](src/tests/malformed.rs), [editor](src/tests/editor.rs) and [library editing](src/tests/library.rs)
 tests.

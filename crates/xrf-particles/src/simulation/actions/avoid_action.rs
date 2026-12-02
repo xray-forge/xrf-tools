@@ -201,13 +201,13 @@ mod tests {
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
   use crate::simulation::domain::particle_volume::ParticleVolume;
   use crate::simulation::domain::particle_volume_kind::ParticleVolumeKind;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn bends_a_particle_near_a_plane_keeping_its_speed() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(1, 1);
     let action: AvoidAction = AvoidAction {
       position_local: plane(),
@@ -221,7 +221,7 @@ mod tests {
       previous_position: Vec3::ZERO,
       ..Particle::born(Vec3::new(0.0, 1.0, 0.0), Vec3::new(2.0, 0.0, 0.0))
     });
-    action.execute(&mut pool, &ParticleActionStep::new(0.5, &rules));
+    action.execute(&mut pool, &ParticleActionStep::new(0.5, &profile));
 
     // dist = 1, so the up normal blends in by 0.5 / 1 against the unit direction; the speed of 2 is kept.
     let expected: Vec3 = Vec3::new(1.0, 0.5, 0.0) * (2.0 / Vec3::new(1.0, 0.5, 0.0).length());

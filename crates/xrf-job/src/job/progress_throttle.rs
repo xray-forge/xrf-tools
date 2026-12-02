@@ -2,14 +2,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 /// Decides when a running job's next snapshot is worth sending, and which thread sends it.
-pub(crate) struct EmissionGate {
+pub(crate) struct ProgressThrottle {
   started_at: Instant,
   interval: Duration,
   /// Milliseconds since `started_at` at the last emission, and the claim one thread wins to emit.
   last_emit: AtomicU64,
 }
 
-impl EmissionGate {
+impl ProgressThrottle {
   pub(crate) fn new(interval: Duration) -> Self {
     Self {
       started_at: Instant::now(),
@@ -18,7 +18,7 @@ impl EmissionGate {
     }
   }
 
-  /// A gate on the same clock that has never emitted.
+  /// A throttle on the same clock that has never emitted.
   pub(crate) fn sharing_clock(&self) -> Self {
     Self {
       started_at: self.started_at,

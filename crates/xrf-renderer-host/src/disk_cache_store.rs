@@ -1,7 +1,7 @@
 use xrf_cache::{AppCache, AppCacheStore};
 use xrf_renderer::RenderCacheStore;
 
-/// Renderer cache as a client of the application caches, which track use and tidy unused entries.
+/// Renderer cache as a client of the application caches, which track use and prune unused entries.
 pub struct DiskCacheStore {
   store: AppCacheStore,
 }

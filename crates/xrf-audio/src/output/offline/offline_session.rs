@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_audio_scene::AudioSceneInbox;
+use xrf_audio_scene::AudioSceneProducer;
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
 use crate::acoustics::audio_spatialization::AudioSpatialization;
@@ -86,22 +86,22 @@ impl OfflineSession {
     }
   }
 
-  /// Opens a scene fed through the returned inbox, its sounds read through `assets` and its walls from `geometry`.
+  /// Opens a scene fed through the returned producer, its sounds read through `assets` and its walls from `geometry`.
   pub fn open_scene(
     &mut self,
     assets: Arc<dyn AudioAssetSource>,
     geometry: Option<Arc<dyn AudioSceneGeometry>>,
-  ) -> AudioSceneInbox {
-    let (inbox, mailbox) = AudioSceneInbox::open();
+  ) -> AudioSceneProducer {
+    let (producer, consumer) = AudioSceneProducer::open();
 
     // Only a shut-down breaks the control's flow.
     let _ = self.control.handle(ControlRequest::OpenScene {
-      mailbox,
+      consumer,
       assets,
       geometry,
     });
 
-    inbox
+    producer
   }
 
   /// Places sounds for headphones or speakers from the next tick.

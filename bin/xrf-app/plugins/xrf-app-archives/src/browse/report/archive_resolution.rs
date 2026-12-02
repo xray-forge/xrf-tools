@@ -42,7 +42,7 @@ impl ArchiveResolution {
         label: label_from_path(&project.root),
         origin: Some(String::from("volumes")),
         path: project.root.clone(),
-        step: label_from_path(&project.root),
+        search_path: label_from_path(&project.root),
         volumes: project
           .archives
           .iter()

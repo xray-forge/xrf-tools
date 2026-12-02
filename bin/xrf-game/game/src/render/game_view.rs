@@ -17,8 +17,8 @@ use xrf_renderer::{
 };
 use xrf_renderer_host::DiskCacheStore;
 use xrf_world::{
-  World, WorldLevelSource, WorldMusicCommand, WorldObjectProvider, WorldSceneSound, WorldSoundCues, WorldViewProvider,
-  WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
+  World, WorldLevelSource, WorldMusicCommand, WorldObjectProvider, WorldOneShotSounds, WorldSceneSound,
+  WorldViewProvider, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
 };
 
 use crate::render::game_bundle::GameBundle;
@@ -267,13 +267,13 @@ impl GameView {
     level: Arc<dyn WorldLevelSource>,
     view: Arc<dyn WorldViewProvider>,
     objects: Arc<dyn WorldObjectProvider>,
-  ) -> Option<WorldSoundCues> {
+  ) -> Option<WorldOneShotSounds> {
     let mut world: MutexGuard<'_, World> = self.lock_world();
 
     world.show_level(Self::VIEWPORT, Some(level));
     world.set_view_provider(Self::VIEWPORT, view);
     world.set_object_provider(Self::VIEWPORT, objects);
-    world.open_sound_cues(Self::VIEWPORT)
+    world.open_one_shot_sounds(Self::VIEWPORT)
   }
 
   /// Detaches the view and stops the renderer in the order window drop needs: detach, detach handled, render thread

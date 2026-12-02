@@ -13,7 +13,7 @@ An `AudioSceneFrame` describes one moment on the scene's clock:
 | Field           | Holds                                                                      |
 | --------------- | -------------------------------------------------------------------------- |
 | `scene`, `time` | The host's id for the scene and the scene's clock                          |
-| `rules`         | `AudioSceneRules`: vanilla (32 voices at once) or extended (1024)          |
+| `profile`       | `AudioEngineProfile`: vanilla (32 voices at once) or extended (1024)          |
 | `is_audible`    | Whether the scene is heard; one that is not fades out and plays on, silent |
 | `is_room_heard` | Whether the mixer's one reverb follows its room; at most one scene at once |
 | `listener`      | `AudioListener`: where the scene is heard from                             |
@@ -22,25 +22,25 @@ An `AudioSceneFrame` describes one moment on the scene's clock:
 
 ## Send frames
 
-The host builds frames on its own thread and sends them through an `AudioSceneInbox`. The audio control thread takes
-them from the other end, the `AudioSceneMailbox`, and gives each back to be filled again, so a running scene allocates
+The host builds frames on its own thread and sends them through an `AudioSceneProducer`. The audio control thread takes
+them from the other end, the `AudioSceneConsumer`, and gives each back to be filled again, so a running scene allocates
 nothing.
 
 ```rust
-use xrf_audio_scene::{AudioSceneFrame, AudioSceneInbox};
+use xrf_audio_scene::{AudioSceneFrame, AudioSceneProducer};
 
-let (mut inbox, mut mailbox) = AudioSceneInbox::open();
+let (mut producer, mut consumer) = AudioSceneProducer::open();
 
-assert!(inbox.send(Box::new(AudioSceneFrame::default())).is_ok());
+assert!(producer.send(Box::new(AudioSceneFrame::default())).is_ok());
 
-let frame: Box<AudioSceneFrame> = mailbox.take().expect("the frame came through");
+let frame: Box<AudioSceneFrame> = consumer.take().expect("the frame came through");
 
-mailbox.give_back(frame);
-assert!(inbox.take_spent().is_some());
+consumer.give_back(frame);
+assert!(producer.take_spent().is_some());
 ```
 
 - `send` never waits: with four frames still untaken it hands the frame back, to fill again next time.
-- Dropping the inbox closes the scene and fades its voices out.
+- Dropping the producer closes the scene and fades its voices out.
 
 ## Checks
 

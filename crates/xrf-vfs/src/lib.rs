@@ -19,7 +19,7 @@ pub use mount::{
 pub use path::{XrayCollisionSite, XrayLogicalPath, XrayPathCollision};
 pub use search::{
   XrayDirectoryListing, XrayLookupScope, XrayMountedEntry, XrayReadHandle, XrayResolution, XraySearch, XraySearchKey,
-  XraySearchPlan, XraySearchStep, XraySearchedSource, XrayShadowedCopy, XrayShadowingEntry,
+  XraySearchPath, XraySearchPlan, XraySearchedSource, XrayShadowedCopy, XrayShadowingEntry,
 };
 pub use source::{
   XrayArchiveSource, XrayAssetSource, XrayFileStamp, XrayOutsideEntries, XraySourceKind, label_from_path,

@@ -2,9 +2,9 @@ use xrf_math::glam::DVec2;
 
 /// The convex hull of points in a plane by Andrew's monotone chain, as the SDK's fits outline a projection
 /// (`ConvexHull2D::ByIncremental` with `RemoveCollinear`).
-pub struct ConvexOutline;
+pub struct ConvexHull2d;
 
-impl ConvexOutline {
+impl ConvexHull2d {
   /// The hull's corners counter-clockwise from the least by x then y, no point twice and none collinear with its
   /// neighbours. Fewer than three distinct points come back sorted, as they are.
   #[must_use]
@@ -19,23 +19,23 @@ impl ConvexOutline {
     }
 
     let turn = |o: DVec2, a: DVec2, b: DVec2| (a - o).perp_dot(b - o);
-    let mut outline: Vec<DVec2> = Vec::with_capacity(sorted.len() + 1);
+    let mut hull: Vec<DVec2> = Vec::with_capacity(sorted.len() + 1);
 
     // The lower chain left to right, then the upper chain back, never popping into the lower one.
     for pass in [sorted.clone(), sorted.into_iter().rev().collect()] {
-      let start: usize = outline.len();
+      let start: usize = hull.len();
 
       for point in pass {
-        while outline.len() >= start + 2 && turn(outline[outline.len() - 2], outline[outline.len() - 1], point) <= 0.0 {
-          outline.pop();
+        while hull.len() >= start + 2 && turn(hull[hull.len() - 2], hull[hull.len() - 1], point) <= 0.0 {
+          hull.pop();
         }
 
-        outline.push(point);
+        hull.push(point);
       }
 
-      outline.pop();
+      hull.pop();
     }
 
-    outline
+    hull
   }
 }

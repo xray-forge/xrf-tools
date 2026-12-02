@@ -5,7 +5,7 @@ use crate::path::normalize;
 use crate::search::XrayMountSelection;
 use crate::source::XraySourceKind;
 
-/// Where one search step is allowed to look: which mounts, and which logical subtree of them.
+/// Where one search path is allowed to look: which mounts, and which logical subtree of them.
 #[derive(Clone, Debug, Default, Hash, PartialEq, Eq)]
 pub struct XrayLookupScope {
   selection: XrayMountSelection,

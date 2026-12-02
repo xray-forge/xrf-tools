@@ -2,7 +2,7 @@ use crate::output_verbosity::OutputVerbosity;
 
 /// The kind of a workflow message, and the only thing that decides how it is rendered.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub enum OutputChannel {
+pub enum OutputKind {
   Heading,
   Success,
   Warning,
@@ -12,7 +12,7 @@ pub enum OutputChannel {
   Verbose,
 }
 
-impl OutputChannel {
+impl OutputKind {
   /// Whether a message on this channel reaches the sink at `verbosity`.
   pub const fn is_visible_at(self, verbosity: OutputVerbosity) -> bool {
     match self {
@@ -25,7 +25,7 @@ impl OutputChannel {
 
 #[cfg(test)]
 mod tests {
-  use super::OutputChannel;
+  use super::OutputKind;
   use crate::output_verbosity::OutputVerbosity;
 
   #[test]
@@ -35,19 +35,19 @@ mod tests {
       OutputVerbosity::Normal,
       OutputVerbosity::Verbose,
     ] {
-      assert!(OutputChannel::Error.is_visible_at(verbosity));
-      assert!(OutputChannel::Failure.is_visible_at(verbosity));
+      assert!(OutputKind::Error.is_visible_at(verbosity));
+      assert!(OutputKind::Failure.is_visible_at(verbosity));
     }
   }
 
   #[test]
   fn mutes_chatter_when_silent() {
     for channel in [
-      OutputChannel::Heading,
-      OutputChannel::Success,
-      OutputChannel::Warning,
-      OutputChannel::Info,
-      OutputChannel::Verbose,
+      OutputKind::Heading,
+      OutputKind::Success,
+      OutputKind::Warning,
+      OutputKind::Info,
+      OutputKind::Verbose,
     ] {
       assert!(!channel.is_visible_at(OutputVerbosity::Silent));
     }
@@ -55,8 +55,8 @@ mod tests {
 
   #[test]
   fn renders_detail_only_when_asked_for() {
-    assert!(!OutputChannel::Verbose.is_visible_at(OutputVerbosity::Normal));
-    assert!(OutputChannel::Verbose.is_visible_at(OutputVerbosity::Verbose));
-    assert!(OutputChannel::Info.is_visible_at(OutputVerbosity::Normal));
+    assert!(!OutputKind::Verbose.is_visible_at(OutputVerbosity::Normal));
+    assert!(OutputKind::Verbose.is_visible_at(OutputVerbosity::Verbose));
+    assert!(OutputKind::Info.is_visible_at(OutputVerbosity::Normal));
   }
 }

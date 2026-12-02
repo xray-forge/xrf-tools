@@ -1,8 +1,8 @@
 use xrf_audio_scene::AudioBus;
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
-use crate::acoustics::effects::ear_blocks::EarBlocks;
 use crate::acoustics::effects::placed_block::PlacedBlock;
+use crate::acoustics::effects::stereo_buffers::StereoBuffers;
 use crate::mixer::gain_ramp::GainRamp;
 use crate::voice::audio_voice_id::AudioVoiceId;
 use crate::voice::cursor::voice_cursor::VoiceCursor;
@@ -243,7 +243,7 @@ impl Voice {
     let send: f32 = self.spatial_parameters.reverb_send;
     let PlacedBlock {
       direct,
-      ears: EarBlocks { left, right },
+      stereo: StereoBuffers { left, right },
     } = spatial.apply(&self.spatial_parameters, &block[..frames]);
     let pairs: &mut [[f32; 2]] = out.as_chunks_mut::<2>().0;
 

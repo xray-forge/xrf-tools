@@ -25,7 +25,7 @@ impl XraySdkInstallation {
   /// The alias the SDK's `fs.ltx` declares rawdata under.
   pub const RAWDATA_ALIAS: &'static str = "$server_data_root$";
 
-  /// The label a rawdata search step carries.
+  /// The label a rawdata search path carries.
   pub const RAWDATA_LABEL: &'static str = "rawdata";
 
   /// The SDK layout file a directory holds, if it holds one.

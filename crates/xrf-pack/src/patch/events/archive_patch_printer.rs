@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_output::{OutputChannel, OutputOptions};
+use xrf_output::{OutputKind, OutputOptions};
 use xrf_utils::{format_bytes, format_path};
 
 use crate::pack::events::ArchivePackPrinter;
@@ -19,7 +19,7 @@ impl ArchivePatchPrinter {
   /// A listener printing every event to `output`, or none when verbose lines would not be shown, so a run nobody is
   /// reading skips the work of producing its events.
   pub fn new_listener(output: &OutputOptions) -> Option<ArchivePatchListener> {
-    if !output.is_visible(OutputChannel::Verbose) {
+    if !output.is_visible(OutputKind::Verbose) {
       return None;
     }
 

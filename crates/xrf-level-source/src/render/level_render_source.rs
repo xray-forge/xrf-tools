@@ -2,14 +2,14 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_anm::AnmFile;
-use xrf_audio::{AudioAssetSource, AudioSceneGeometry, AudioSceneInbox};
+use xrf_audio::{AudioAssetSource, AudioSceneGeometry, AudioSceneProducer};
 use xrf_chunk::InMemoryChunkDataSource;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelGeomSource, LevelSector, LevelSectorComposition};
 use xrf_ltx::Ltx;
 use xrf_material::{XrayReducedTextures, XraySurfaceDescriptor};
-use xrf_particles::{ParticleCollider, ParticleEngineRules};
+use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
   RenderLevelSpawn, RenderLoadFailure, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels,
@@ -298,7 +298,7 @@ impl WorldLevelSource for LevelRenderSource {
 
     Ok(Some(RenderLevelParticles {
       library: Arc::new(packed.library),
-      rules: ParticleEngineRules::new(level.engine.engine, ParticleEngineRules::DEFAULT_UPDATE_COEFFICIENT),
+      profile: ParticleEngineProfile::new(level.engine.engine, ParticleEngineProfile::DEFAULT_UPDATE_COEFFICIENT),
       placements: packed.placements,
       surfaces: packed.surfaces,
       collider: collision
@@ -347,7 +347,7 @@ impl WorldLevelSource for LevelRenderSource {
     ));
     let geometry: Arc<dyn AudioSceneGeometry> =
       Arc::new(LevelSoundGeometry::new(Arc::clone(&self.level), Arc::clone(&self.host)));
-    let inbox: AudioSceneInbox = self
+    let producer: AudioSceneProducer = self
       .audio
       .server
       .open_scene(Arc::clone(&assets), Some(Arc::clone(&geometry)))
@@ -355,7 +355,7 @@ impl WorldLevelSource for LevelRenderSource {
       .ok()?;
 
     Some(Box::new(LevelSoundSink::new(
-      inbox,
+      producer,
       self.audio.bursts.clone(),
       assets,
       geometry,

@@ -28,7 +28,7 @@ function mockMotionRef(reference: string = "actors\\stalker_animation"): VisualM
     reference,
     resolution: {
       kind: "resolved",
-      step: "installation",
+      searchPath: "installation",
       assets: [{ container: { kind: "archive", path: "C:\\game\\db" }, logicalPath: `meshes\\${reference}.omf` }],
     },
   };

@@ -89,7 +89,7 @@ impl AppDirectories {
       .map(|directory| directory.join(Self::CACHE_DIRECTORY))
   }
 
-  /// Returns the caches over the cache folder only, so tidies never touch saved files, logs or exports; `None` without
+  /// Returns the caches over the cache folder only, so prunes never touch saved files, logs or exports; `None` without
   /// a data directory.
   pub fn get_cache(&self) -> Option<AppCache> {
     self.get_cache_root().map(AppCache::new)

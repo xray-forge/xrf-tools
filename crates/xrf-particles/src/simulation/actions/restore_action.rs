@@ -52,13 +52,13 @@ mod tests {
 
   use super::RestoreAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn pins_particles_once_the_time_runs_out() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(1, 1);
     let mut action: RestoreAction = RestoreAction { time_left: 0.0 };
 
@@ -66,7 +66,7 @@ mod tests {
       previous_position: Vec3::Y,
       ..Particle::born(Vec3::X, Vec3::Z)
     });
-    action.execute(&mut pool, &ParticleActionStep::new(0.5, &rules));
+    action.execute(&mut pool, &ParticleActionStep::new(0.5, &profile));
 
     assert_eq!(pool.get_particles()[0].position, Vec3::Y);
     assert_eq!(pool.get_particles()[0].velocity, Vec3::ZERO);
@@ -75,7 +75,7 @@ mod tests {
 
   #[test]
   fn steers_towards_the_previous_position_while_time_is_left() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(1, 1);
     let mut action: RestoreAction = RestoreAction { time_left: 1.0 };
 
@@ -83,7 +83,7 @@ mod tests {
       previous_position: Vec3::X,
       ..Particle::born(Vec3::ZERO, Vec3::ZERO)
     });
-    action.execute(&mut pool, &ParticleActionStep::new(0.5, &rules));
+    action.execute(&mut pool, &ParticleActionStep::new(0.5, &profile));
 
     // b = 3 * 1, a = -2 * 0.75: velocity 3 - 1.5 = 1.5 along x.
     assert_eq!(pool.get_particles()[0].velocity, Vec3::new(1.5, 0.0, 0.0));

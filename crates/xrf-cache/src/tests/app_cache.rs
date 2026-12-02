@@ -5,9 +5,9 @@ use std::time::{Duration, SystemTime};
 use xrf_test_utils::GeneratedResources;
 
 use crate::app_cache::AppCache;
+use crate::app_cache_eviction::AppCacheEviction;
 use crate::app_cache_policy::{AppCachePolicy, DEFAULT_APP_CACHE_POLICY};
 use crate::app_cache_store::AppCacheStore;
-use crate::app_cache_tidy::AppCacheTidy;
 
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -54,11 +54,11 @@ fn removes_what_went_unused_past_the_age_and_keeps_the_rest() {
   let stale: PathBuf = keep(&root, &renderer, "stale", 20, DAY * 9);
   let other: PathBuf = keep(&root, &materials, "zaton.json", 30, DAY * 30);
 
-  let tidy: AppCacheTidy = cache.tidy(DEFAULT_APP_CACHE_POLICY, true);
+  let eviction: AppCacheEviction = cache.prune(DEFAULT_APP_CACHE_POLICY, true);
 
   assert_eq!(
-    tidy,
-    AppCacheTidy {
+    eviction,
+    AppCacheEviction {
       is_done: true,
       removed_entries: 2,
       removed_bytes: 50,
@@ -84,14 +84,14 @@ fn removes_the_least_recently_used_until_the_rest_fit_the_limit() {
     unused_days: 7,
     size_limit: 550,
   };
-  let tidy: AppCacheTidy = cache.tidy(policy, true);
+  let eviction: AppCacheEviction = cache.prune(policy, true);
 
-  assert_eq!((tidy.removed_entries, tidy.removed_bytes), (2, 700));
-  assert_eq!((tidy.kept_entries, tidy.kept_bytes), (1, 300));
+  assert_eq!((eviction.removed_entries, eviction.removed_bytes), (2, 700));
+  assert_eq!((eviction.kept_entries, eviction.kept_bytes), (1, 300));
   assert!(newest.exists());
 }
 
-// However full the caches and however old the files beside them, a tidy removes nothing outside the cache folder: an
+// However full the caches and however old the files beside them, a prune removes nothing outside the cache folder: an
 // application's saved screenshots, bursts and views, logs, preferences and exports stay.
 #[test]
 fn removes_nothing_outside_the_cache_folder() {
@@ -126,27 +126,27 @@ fn removes_nothing_outside_the_cache_folder() {
     size_limit: 0,
   };
 
-  assert_eq!(cache.tidy(policy, true).removed_entries, 1);
+  assert_eq!(cache.prune(policy, true).removed_entries, 1);
   assert!(!stale.exists());
   assert!(kept.iter().all(|path| path.exists()), "{kept:?}");
 }
 
 #[test]
-fn tidies_once_a_day_unless_forced() {
+fn prunes_once_a_day_unless_forced() {
   let (cache, root) = caches("once_a_day");
   let store: AppCacheStore = cache.get_store("renderer");
 
-  assert!(cache.tidy(DEFAULT_APP_CACHE_POLICY, false).is_done);
+  assert!(cache.prune(DEFAULT_APP_CACHE_POLICY, false).is_done);
 
   let stale: PathBuf = keep(&root, &store, "stale", 10, DAY * 30);
 
-  assert!(!cache.tidy(DEFAULT_APP_CACHE_POLICY, false).is_done);
+  assert!(!cache.prune(DEFAULT_APP_CACHE_POLICY, false).is_done);
   assert!(stale.exists());
-  assert_eq!(cache.tidy(DEFAULT_APP_CACHE_POLICY, true).removed_entries, 1);
+  assert_eq!(cache.prune(DEFAULT_APP_CACHE_POLICY, true).removed_entries, 1);
 }
 
 #[test]
-fn leaves_a_tidy_another_instance_holds() {
+fn leaves_a_prune_another_instance_holds() {
   let (cache, root) = caches("held_by_another");
 
   fs::create_dir_all(&root).expect("the caches' folder is made");
@@ -160,7 +160,7 @@ fn leaves_a_tidy_another_instance_holds() {
 
   lock.lock().expect("the other instance holds the caches");
 
-  assert!(!cache.tidy(DEFAULT_APP_CACHE_POLICY, true).is_done);
+  assert!(!cache.prune(DEFAULT_APP_CACHE_POLICY, true).is_done);
 }
 
 #[test]

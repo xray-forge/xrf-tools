@@ -75,8 +75,8 @@ impl<'a> ShadersVerifier<'a> {
   }
 
   fn verify_renderer(&self, renderer: ShaderRenderer, result: &mut GamedataShadersVerificationResult) {
-    // Built with `\` rather than by joining host paths, so the prefix and every finding path read the same on Linux as on
-    // Windows. `xrf-shaders` wants a `Path`, but the value inside it is an engine identity.
+    // Built with `\` rather than by joining host paths, so the prefix and every finding path read the same on Linux as
+    // on Windows. `xrf-shaders` wants a `Path`, but the value inside it is an engine identity.
     let renderer_prefix: String = format!("{SHADERS_DIRECTORY}\\{}", renderer.directory_name());
     let renderer_root: PathBuf = PathBuf::from(&renderer_prefix);
 
@@ -93,8 +93,8 @@ impl<'a> ShadersVerifier<'a> {
       }
     };
 
-    // A VFS has no empty directories — they are derived from entries — so "nothing resolves here" is the only detectable
-    // form of an absent renderer root, and it covers both a missing tree and an empty one.
+    // A VFS has no empty directories — they are derived from entries — so "nothing resolves here" is the only
+    // detectable form of an absent renderer root, and it covers both a missing tree and an empty one.
     if entries.is_empty() {
       // Specific to OpenXray
       if renderer == ShaderRenderer::OpenGl {
@@ -116,8 +116,8 @@ impl<'a> ShadersVerifier<'a> {
       GamedataShaderSourceLoader::new(self.search).with_job(self.options.job.clone());
     let mut checked_sources: HashSet<PathBuf> = HashSet::new();
 
-    // Scripts and sources are different sets: a `.s` script is Lua the renderer runs, so a renderer holding only scripts is
-    // still checked rather than reported absent.
+    // Scripts and sources are different sets: a `.s` script is Lua the renderer runs, so a renderer holding only
+    // scripts is still checked rather than reported absent.
     for source in entries.iter().filter(|name| XRayShader::is_source_path(name)) {
       if self.options.job.is_cancelled() {
         break;
@@ -290,7 +290,7 @@ mod tests {
 
     vfs.mount_directory("", root)?;
 
-    Ok(XraySearch::new(vfs).with_step("gamedata", XrayLookupScope::all()))
+    Ok(XraySearch::new(vfs).with_search_path("gamedata", XrayLookupScope::all()))
   }
 
   #[test]

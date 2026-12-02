@@ -1,6 +1,6 @@
 use std::fmt::Display;
 
-use crate::output_channel::OutputChannel;
+use crate::output_kind::OutputKind;
 use crate::sink::Output;
 
 /// Discards every workflow message.
@@ -8,16 +8,16 @@ use crate::sink::Output;
 pub struct NoopOutput;
 
 impl Output for NoopOutput {
-  fn write(&self, _: OutputChannel, _: &dyn Display) {}
+  fn write(&self, _: OutputKind, _: &dyn Display) {}
 }
 
 #[cfg(test)]
 mod tests {
   use super::{NoopOutput, Output};
-  use crate::output_channel::OutputChannel;
+  use crate::output_kind::OutputKind;
 
   #[test]
   fn discards_every_message() {
-    NoopOutput.write(OutputChannel::Error, &"dropped");
+    NoopOutput.write(OutputKind::Error, &"dropped");
   }
 }

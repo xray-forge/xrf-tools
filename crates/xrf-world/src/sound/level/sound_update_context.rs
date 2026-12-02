@@ -17,9 +17,9 @@ pub(crate) struct SoundUpdateContext<'a> {
   pub at: Instant,
   /// Whether the scene is heard.
   pub is_audible: bool,
-  /// Whether its room is the one the mixer's single reverb follows ([`HeardRoom`]).
+  /// Whether its room is the one the mixer's single reverb follows ([`ListenerRoom`]).
   ///
-  /// [`HeardRoom`]: crate::sound::level::heard_room::HeardRoom
+  /// [`ListenerRoom`]: crate::sound::level::listener_room::ListenerRoom
   pub is_room_heard: bool,
   /// The camera, in engine space: where it stands, where it looks, which way is up.
   pub eye: Vec3,

@@ -936,7 +936,7 @@ export type ArchiveResolutionSource = {
    */
   origin: string | null;
   /** The root whose declaration reached this source, as the open named it. */
-  step: string;
+  searchPath: string;
   /** Logical base the source mounts at; empty for a complete root. */
   base: string;
   /** Engine identities the source answers for, before anything searched ahead of it shadows one. */

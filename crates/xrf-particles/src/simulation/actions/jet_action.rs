@@ -67,13 +67,13 @@ mod tests {
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
   use crate::simulation::domain::particle_volume::ParticleVolume;
   use crate::simulation::domain::particle_volume_kind::ParticleVolumeKind;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn accelerates_inside_the_radius_by_the_inverse_square_distance() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let point: ParticleVolume = ParticleVolume {
       kind: ParticleVolumeKind::Point,
       p1: Vec3::Y,
@@ -104,7 +104,7 @@ mod tests {
       previous_position: Vec3::ZERO,
       ..Particle::born(Vec3::new(5.0, 0.0, 0.0), Vec3::ZERO)
     });
-    action.execute(&mut pool, &ParticleActionStep::new(1.0, &rules));
+    action.execute(&mut pool, &ParticleActionStep::new(1.0, &profile));
 
     assert_eq!(pool.get_particles()[0].velocity, Vec3::new(0.0, 1.0, 0.0));
     assert_eq!(pool.get_particles()[1].velocity, Vec3::ZERO);

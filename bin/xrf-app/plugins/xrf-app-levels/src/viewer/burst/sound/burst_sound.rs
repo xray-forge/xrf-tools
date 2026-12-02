@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use xrf_app_core::TauriResult;
 use xrf_audio::{
-  AudioAcoustics, AudioEngineSettings, AudioSceneFrame, AudioSceneInbox, AudioServer, AudioSpatialization,
+  AudioAcoustics, AudioEngineSettings, AudioSceneFrame, AudioSceneProducer, AudioServer, AudioSpatialization,
   OfflineSession,
 };
 use xrf_level_source::{BurstSoundFrame, BurstSoundTee};
@@ -45,10 +45,10 @@ struct BurstSoundRender {
   scratch: Vec<f32>,
 }
 
-/// The offline session the burst's scene plays in, and the scene's inbox.
+/// The offline session the burst's scene plays in, and the scene's producer.
 struct PlayedScene {
   session: OfflineSession,
-  inbox: AudioSceneInbox,
+  producer: AudioSceneProducer,
 }
 
 /// The burst's frames on the sound's clock: `step` seconds apart, the first `lead_in` not kept.
@@ -219,9 +219,9 @@ impl BurstSoundRender {
 
         session.set_spatialization(self.spatialization);
 
-        let inbox: AudioSceneInbox = session.open_scene(assets, Some(geometry));
+        let producer: AudioSceneProducer = session.open_scene(assets, Some(geometry));
 
-        self.played = Some(PlayedScene { session, inbox });
+        self.played = Some(PlayedScene { session, producer });
         self.started = frame.time;
 
         0
@@ -237,12 +237,12 @@ impl BurstSoundRender {
     (time.saturating_sub(self.started).as_secs_f64() * f64::from(BurstSound::RATE)).round() as u64
   }
 
-  /// Hand `frame` to the scene; dropped when the inbox is full, as the next carries everything again.
+  /// Hand `frame` to the scene; dropped when the producer is full, as the next carries everything again.
   fn send(&mut self, frame: Box<AudioSceneFrame>) {
     if let Some(played) = &mut self.played {
-      while played.inbox.take_spent().is_some() {}
+      while played.producer.take_spent().is_some() {}
 
-      let _ = played.inbox.send(frame);
+      let _ = played.producer.send(frame);
     }
   }
 

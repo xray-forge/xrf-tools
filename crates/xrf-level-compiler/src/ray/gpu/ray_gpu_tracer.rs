@@ -496,12 +496,12 @@ impl RayGpuTracer {
       let corners: [[f32; 3]; 3] = tracer.get_triangle(face).corners.map(|corner| corner.to_array());
 
       match *part {
-        ShadowFace::Passes => skips.push(Self::NO_SKIP),
+        ShadowFace::None => skips.push(Self::NO_SKIP),
         ShadowFace::Opaque => {
           skips.push((opaque.len() / 3) as u32);
           opaque.extend(corners);
         }
-        ShadowFace::Alpha(index) => {
+        ShadowFace::AlphaTested(index) => {
           let start: usize = index as usize * 3;
 
           skips.push(Self::ALPHA_GEOMETRY | index);

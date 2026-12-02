@@ -10,7 +10,7 @@ pub(crate) enum TextureResolution {
   Missing { sources: Vec<String> },
   /// The texture resolved and its DDS header was read.
   Resolved {
-    step: String,
+    search_path: String,
     format: String,
     metadata: DdsMetadata,
   },
@@ -18,7 +18,7 @@ pub(crate) enum TextureResolution {
   ///
   /// Separate from [`TextureResolution::Resolved`] because the counting splits here: the reference is present,
   /// and its format stays unknown. Reading it would mean decompressing a whole entry to look at 148 bytes of header.
-  Located { step: String },
+  Located { search_path: String },
   /// The texture resolved, but its DDS header could not be read or parsed.
   Unreadable { path: PathBuf, reason: String },
   /// The visual's own root could not be searched, so none of its references could be looked for.

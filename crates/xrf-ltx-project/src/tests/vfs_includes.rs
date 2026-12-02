@@ -22,7 +22,7 @@ fn mount_search(name: &str, files: &[(&str, &str)]) -> XraySearch {
 
   vfs.mount_directory("", &root).expect("root mounts");
 
-  XraySearch::new(vfs).with_step("root", XrayLookupScope::all())
+  XraySearch::new(vfs).with_search_path("root", XrayLookupScope::all())
 }
 
 #[test]
@@ -69,8 +69,8 @@ fn a_config_outside_the_search_is_an_error() {
 
 #[test]
 fn reads_include_statements_declared_after_sections() {
-  // What Anomaly's `npc_loadouts.ltx` does: sections first, then the includes naming the files whose parents it defines.
-  // Missing them makes every file they name look like nothing includes it.
+  // What Anomaly's `npc_loadouts.ltx` does: sections first, then the includes naming the files whose parents it
+  // defines. Missing them makes every file they name look like nothing includes it.
   let search: XraySearch = mount_search(
     "trailing",
     &[(

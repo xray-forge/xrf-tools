@@ -179,7 +179,7 @@ The sink must hold no server handle, or the thread would keep itself alive.
 ## Scenes and acoustics
 
 `AudioServer::open_scene` opens a level's sound on the control thread. The host sends `AudioSceneFrame`s (the emitters
-playing, the listener, the clock) through the returned `AudioSceneInbox`, never waiting. These types come from
+playing, the listener, the clock) through the returned `AudioSceneProducer`, never waiting. These types come from
 [xrf-audio-scene](../xrf-audio-scene/README.md) and are re-exported here, so a host that only schedules sound need not
 depend on the device.
 

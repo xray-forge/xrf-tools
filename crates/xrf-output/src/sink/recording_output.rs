@@ -2,7 +2,7 @@ use std::fmt::Display;
 use std::mem;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use crate::output_channel::OutputChannel;
+use crate::output_kind::OutputKind;
 use crate::output_record::OutputRecord;
 use crate::sink::Output;
 
@@ -31,29 +31,29 @@ impl RecordingOutput {
 }
 
 impl Output for RecordingOutput {
-  fn write(&self, channel: OutputChannel, message: &dyn Display) {
-    self.lock().push(OutputRecord::render(channel, message));
+  fn write(&self, kind: OutputKind, message: &dyn Display) {
+    self.lock().push(OutputRecord::render(kind, message));
   }
 }
 
 #[cfg(test)]
 mod tests {
   use super::{Output, RecordingOutput};
-  use crate::output_channel::OutputChannel;
+  use crate::output_kind::OutputKind;
   use crate::output_record::OutputRecord;
 
   #[test]
   fn retains_messages_in_arrival_order() {
     let output: RecordingOutput = RecordingOutput::default();
 
-    output.write(OutputChannel::Info, &"first");
-    output.write(OutputChannel::Error, &"second");
+    output.write(OutputKind::Info, &"first");
+    output.write(OutputKind::Error, &"second");
 
     assert_eq!(
       output.list_records(),
       vec![
-        OutputRecord::new(OutputChannel::Info, "first"),
-        OutputRecord::new(OutputChannel::Error, "second"),
+        OutputRecord::new(OutputKind::Info, "first"),
+        OutputRecord::new(OutputKind::Error, "second"),
       ]
     );
   }
@@ -62,11 +62,11 @@ mod tests {
   fn empties_itself_when_taken() {
     let output: RecordingOutput = RecordingOutput::default();
 
-    output.write(OutputChannel::Info, &"first");
+    output.write(OutputKind::Info, &"first");
 
     assert_eq!(
       output.take_records(),
-      vec![OutputRecord::new(OutputChannel::Info, "first")]
+      vec![OutputRecord::new(OutputKind::Info, "first")]
     );
     assert!(output.take_records().is_empty());
   }

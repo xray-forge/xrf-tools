@@ -73,13 +73,13 @@ mod tests {
 
   use super::ExplosionAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn pushes_a_particle_on_the_wave_front_and_ages_the_wave() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut action: ExplosionAction = ExplosionAction {
       center_local: Vec3::ZERO,
       center: Vec3::ZERO,
@@ -95,7 +95,7 @@ mod tests {
       previous_position: Vec3::ZERO,
       ..Particle::born(Vec3::new(2.0, 0.0, 0.0), Vec3::ZERO)
     });
-    action.execute(&mut pool, &ParticleActionStep::new(0.5, &rules));
+    action.execute(&mut pool, &ParticleActionStep::new(0.5, &profile));
 
     // On the front (radius 2) the Gaussian is its peak 1 / sqrt(2 pi).
     let expected: f32 = 2.0 * (ExplosionAction::ONE_OVER_SQRT_TWO_PI * 0.5 / ((2.0 + EPS) * 4.0));

@@ -151,11 +151,11 @@ fn a_parallax_declaration_is_reported_as_parallax() {
 #[test]
 fn the_outcome_of_a_pair_is_the_worse_input() {
   let resolved: XrayResolution = XrayResolution::Resolved {
-    step: String::from("tree"),
+    search_path: String::from("tree"),
     assets: Vec::new(),
   };
   let dummy: XrayResolution = XrayResolution::Substituted {
-    step: String::from("tree"),
+    search_path: String::from("tree"),
     fallback: String::from(XrayBumpFallback::DummyBump.reference()),
     assets: Vec::new(),
   };

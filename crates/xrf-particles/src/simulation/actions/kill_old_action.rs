@@ -36,15 +36,15 @@ mod tests {
 
   use super::KillOldAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn kills_particles_at_or_past_the_limit_and_hands_it_on() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(3, 1);
-    let mut step: ParticleActionStep<'_> = ParticleActionStep::new(0.033, &rules);
+    let mut step: ParticleActionStep<'_> = ParticleActionStep::new(0.033, &profile);
 
     for age in [0.5, 2.0, 1.0] {
       pool.add(Particle {

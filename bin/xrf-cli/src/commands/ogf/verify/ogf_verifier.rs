@@ -293,10 +293,10 @@ impl<'a> OgfVerifier<'a> {
           ));
         }
         // Counted as resolved, and left out of the format stats: it is present, and what it is stays unread.
-        TextureResolution::Located { step, .. } => {
+        TextureResolution::Located { search_path, .. } => {
           stats.resolved_texture_references += 1;
           stats.located_texture_references += 1;
-          OgfVerificationStats::count(&mut stats.texture_steps, step);
+          OgfVerificationStats::count(&mut stats.texture_search_paths, search_path);
         }
         // Counted as missing, which leaves the check incomplete: what the root holds was never looked at.
         TextureResolution::RootUnreadable { root, reason } => {
@@ -327,10 +327,13 @@ impl<'a> OgfVerifier<'a> {
           ));
         }
         TextureResolution::Resolved {
-          step, format, metadata, ..
+          search_path,
+          format,
+          metadata,
+          ..
         } => {
           stats.resolved_texture_references += 1;
-          OgfVerificationStats::count(&mut stats.texture_steps, step);
+          OgfVerificationStats::count(&mut stats.texture_search_paths, search_path);
           OgfVerificationStats::count(&mut stats.texture_formats, format);
           OgfVerificationStats::count(
             &mut stats.texture_sizes,

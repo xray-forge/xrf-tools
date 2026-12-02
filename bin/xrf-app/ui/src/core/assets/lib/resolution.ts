@@ -42,10 +42,10 @@ export function listLocatedAssets(resolution: XrayResolution): Array<XrayAsset> 
 export function describeResolution(resolution: XrayResolution): string {
   switch (resolution.kind) {
     case EXrayResolution.RESOLVED:
-      return `Resolved in ${resolution.step}`;
+      return `Resolved in ${resolution.searchPath}`;
 
     case EXrayResolution.SUBSTITUTED:
-      return `Missing, showing the engine placeholder from ${resolution.step}`;
+      return `Missing, showing the engine placeholder from ${resolution.searchPath}`;
 
     case EXrayResolution.MISSING:
       return "Not present in any searched source";

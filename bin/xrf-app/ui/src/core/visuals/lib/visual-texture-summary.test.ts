@@ -25,7 +25,7 @@ function mockResolved(submeshIndex: number, logicalPath: string): VisualTextureD
   return {
     submeshIndex,
     reference: logicalPath,
-    resolution: { kind: "resolved", step: "asset", assets: [mockAsset(logicalPath)] },
+    resolution: { kind: "resolved", searchPath: "asset", assets: [mockAsset(logicalPath)] },
   };
 }
 

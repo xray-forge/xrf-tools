@@ -55,7 +55,7 @@ impl GameDirectories {
     self.data.get_logs_directories()
   }
 
-  /// Returns caches over the best own directory's `cache` folder only, since tidying removes files there; `None`
+  /// Returns caches over the best own directory's `cache` folder only, since pruning removes files there; `None`
   /// without an own directory.
   pub fn get_cache(&self) -> Option<AppCache> {
     self

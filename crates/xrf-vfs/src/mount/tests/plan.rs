@@ -5,7 +5,7 @@ use xrf_error::XrfResult;
 use xrf_test_utils::{GeneratedResources, HostFilesystem};
 
 use crate::mount::{FsgameFile, XrayMountMode, XrayMountPlan, XrayRoots};
-use crate::search::{XraySearch, XraySearchPlan, XraySearchStep};
+use crate::search::{XraySearch, XraySearchPath, XraySearchPlan};
 use crate::source::XraySourceKind;
 use crate::vfs::XrayVfs;
 
@@ -79,7 +79,8 @@ fn plan(name: &str, files: &[&str]) -> XrayMountPlan {
   XrayMountPlan::from_fsgame(&root).expect("fsgame plans")
 }
 
-/// Archive mount paths relative to the installation, so an assertion names what was declared rather than a scratch path.
+/// Archive mount paths relative to the installation, so an assertion names what was declared rather than a scratch
+/// path.
 fn archive_paths<'plan>(plan: &'plan XrayMountPlan, root: &Path) -> Vec<&'plan Path> {
   plan
     .get_mounts()
@@ -382,13 +383,13 @@ fn a_mounted_plan_names_each_source_by_the_alias_that_declared_it() {
   );
 
   let mut vfs: XrayVfs = XrayVfs::new();
-  let steps: Vec<XraySearchStep> = XrayRoots::one(root, XrayMountMode::Installation)
+  let search_paths: Vec<XraySearchPath> = XrayRoots::one(root, XrayMountMode::Installation)
     .to_search_plan()
     .expect("roots plan")
     .mount_into(&mut vfs)
     .expect("roots mount");
 
-  let search: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(search_paths);
 
   assert_eq!(
     search
@@ -456,21 +457,24 @@ fn a_source_that_failed_to_open_is_settled_rather_than_retried() {
     "nothing is settled before the first mount"
   );
 
-  let steps: Vec<XraySearchStep> = plan.mount_into(&mut vfs).expect("roots mount");
+  let search_paths: Vec<XraySearchPath> = plan.mount_into(&mut vfs).expect("roots mount");
 
   assert_eq!(
     plan.find_mounted(&vfs),
-    Some(steps.clone()),
+    Some(search_paths.clone()),
     "a recorded failure settles the plan, so a later search is found under a read"
   );
 
   // A second mount of the same plan must neither try the broken volume again nor record it twice.
-  assert_eq!(plan.mount_into(&mut vfs).expect("roots mount again"), steps);
+  assert_eq!(plan.mount_into(&mut vfs).expect("roots mount again"), search_paths);
   assert_eq!(vfs.get_skipped_mounts().len(), 1);
   assert_eq!(
-    XraySearch::new(vfs).with_steps(steps).list_skipped_sources().len(),
+    XraySearch::new(vfs)
+      .with_search_paths(search_paths)
+      .list_skipped_sources()
+      .len(),
     1,
-    "the step still reports what it could not open"
+    "the search_path still reports what it could not open"
   );
 }
 
@@ -523,7 +527,7 @@ fn forgets_the_failures_of_the_plan_it_is_asked_about_alone() {
 
   retried_plan.mount_into(&mut vfs).expect("roots mount");
 
-  let settled_steps: Vec<XraySearchStep> = settled_plan.mount_into(&mut vfs).expect("roots mount");
+  let settled_steps: Vec<XraySearchPath> = settled_plan.mount_into(&mut vfs).expect("roots mount");
 
   retried_plan.forget_skipped_in(&mut vfs);
 
@@ -552,12 +556,12 @@ fn a_fork_mounts_more_without_changing_the_world_it_came_from() {
     .expect("roots plan");
 
   let mut original: XrayVfs = XrayVfs::new();
-  let steps: Vec<XraySearchStep> = first_plan.mount_into(&mut original).expect("roots mount");
+  let search_paths: Vec<XraySearchPath> = first_plan.mount_into(&mut original).expect("roots mount");
   let mut fork: XrayVfs = original.fork();
 
   assert_eq!(
     first_plan.find_mounted(&fork),
-    Some(steps),
+    Some(search_paths),
     "a fork holds every mount it came from"
   );
 
@@ -596,13 +600,13 @@ fn a_search_lists_what_sits_directly_inside_a_directory() {
   );
 
   let mut vfs: XrayVfs = XrayVfs::new();
-  let steps: Vec<XraySearchStep> = XrayRoots::one(root, XrayMountMode::Installation)
+  let search_paths: Vec<XraySearchPath> = XrayRoots::one(root, XrayMountMode::Installation)
     .to_search_plan()
     .expect("roots plan")
     .mount_into(&mut vfs)
     .expect("roots mount");
 
-  let search: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(search_paths);
   let listing: crate::search::XrayDirectoryListing = search.list_children("levels").expect("levels listed");
 
   assert_eq!(

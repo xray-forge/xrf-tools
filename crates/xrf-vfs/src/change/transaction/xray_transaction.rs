@@ -25,7 +25,7 @@ impl XrayTransaction {
   /// An empty transaction addressing paths as `search` reads them.
   pub fn new(search: &XraySearch) -> Self {
     Self {
-      key: XraySearchKey::of(search.get_steps()),
+      key: XraySearchKey::of(search.get_search_paths()),
       writes: Vec::new(),
       expected: None,
       is_in_place: false,
@@ -82,8 +82,8 @@ impl XrayTransaction {
     self
   }
 
-  /// Refuses the commit unless a writable loose copy answers for every logical path it writes, so each lands in the file
-  /// the search answers with rather than in a new one created ahead of an archived copy.
+  /// Refuses the commit unless a writable loose copy answers for every logical path it writes, so each lands in the
+  /// file the search answers with rather than in a new one created ahead of an archived copy.
   pub fn with_write_in_place(mut self) -> Self {
     self.is_in_place = true;
 

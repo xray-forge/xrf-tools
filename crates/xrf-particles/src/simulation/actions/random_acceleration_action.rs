@@ -46,13 +46,13 @@ mod tests {
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
   use crate::simulation::domain::particle_volume::ParticleVolume;
   use crate::simulation::domain::particle_volume_kind::ParticleVolumeKind;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn adds_a_drawn_acceleration_times_the_step() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let line: ParticleVolume = ParticleVolume {
       kind: ParticleVolumeKind::Line,
       p1: Vec3::ZERO,
@@ -71,7 +71,7 @@ mod tests {
       acceleration_local: line.clone(),
       acceleration: line,
     }
-    .execute(&mut pool, &ParticleActionStep::new(0.5, &rules));
+    .execute(&mut pool, &ParticleActionStep::new(0.5, &profile));
 
     // The first draw from seed one is 41 of 32767 along the line.
     assert_eq!(pool.get_particles()[0].velocity.x, 32_767.0 * (41.0 / 32_767.0) * 0.5);

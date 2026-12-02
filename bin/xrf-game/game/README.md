@@ -366,9 +366,9 @@ The context owns the settings store (`GameSettingsStore`) and lends it to the co
 applies changed settings once a frame by group: view groups to the renderer, input to the running game, which rebinds
 its keys, and audio volumes to the mixer (`GameRunning::set_volumes`). Changes are saved on quit.
 
-Footsteps reach the level sound over a cue channel (`xrf-world` `WorldSoundCues`): the main thread reads a sound file on
-first use and queues the cue, and the world starts it next frame without taking the world lock, which the render thread
-holds for about 65 µs a frame on Zaton (0.3 ms at most).
+Footsteps reach the level sound over a one-shot sound channel (`xrf-world` `WorldOneShotSounds`): the main thread reads a sound
+file on first use and queues the sound, and the world starts it next frame without taking the world lock, which the render
+thread holds for about 65 µs a frame on Zaton (0.3 ms at most).
 
 A faulted or stopped loop ends the run with its reason. On quit the game stops the loop, detaches and stops the view,
 then drops the window.

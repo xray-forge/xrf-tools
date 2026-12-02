@@ -55,13 +55,13 @@ mod tests {
 
   use super::OrbitPointAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn pulls_only_particles_inside_the_radius() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(2, 1);
 
     pool.add(Particle {
@@ -79,7 +79,7 @@ mod tests {
       epsilon: 0.0,
       max_radius: 3.0,
     }
-    .execute(&mut pool, &ParticleActionStep::new(1.0, &rules));
+    .execute(&mut pool, &ParticleActionStep::new(1.0, &profile));
 
     assert_eq!(pool.get_particles()[0].velocity, Vec3::new(-2.0, 0.0, 0.0));
     assert_eq!(pool.get_particles()[1].velocity, Vec3::ZERO);

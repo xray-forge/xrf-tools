@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use xrf_test_utils::GeneratedResources;
 
 use crate::asset::XrayAssetType;
-use crate::search::{XrayResolution, XraySearch, XraySearchPlan, XraySearchStep};
+use crate::search::{XrayResolution, XraySearch, XraySearchPath, XraySearchPlan};
 use crate::vfs::XrayVfs;
 
 /// A loose X-Ray root, which is what an implied plan recognizes: a tree holding both `meshes` and `textures`.
@@ -32,7 +32,7 @@ fn searches_an_asset_own_root_before_a_declared_one() {
 
   let mut vfs: XrayVfs = XrayVfs::new();
 
-  let steps: Vec<XraySearchStep> = XraySearchPlan::new()
+  let search_paths: Vec<XraySearchPath> = XraySearchPlan::new()
     .with_asset(beside.join("meshes").join("wpn").join("wpn_ak74.ogf"))
     .expect("asset plans")
     .with_root("project gamedata", &project)
@@ -41,11 +41,11 @@ fn searches_an_asset_own_root_before_a_declared_one() {
     .expect("plan mounts");
 
   let resolution: XrayResolution = XraySearch::new(vfs)
-    .with_steps(steps)
+    .with_search_paths(search_paths)
     .resolve(XrayAssetType::Dds, "wpn\\wpn_ak74")
     .expect("lookup succeeds");
 
-  assert_eq!(resolution.get_step(), Some(XraySearchPlan::ASSET_STEP));
+  assert_eq!(resolution.get_search_path(), Some(XraySearchPlan::ASSET_STEP));
   assert_eq!(
     resolution.get_asset().and_then(|it| it.get_root()),
     Some(beside.as_path()),
@@ -60,7 +60,7 @@ fn falls_through_to_a_declared_root_for_what_the_asset_root_lacks() {
 
   let mut vfs: XrayVfs = XrayVfs::new();
 
-  let steps: Vec<XraySearchStep> = XraySearchPlan::new()
+  let search_paths: Vec<XraySearchPath> = XraySearchPlan::new()
     .with_asset(beside.join("meshes").join("wpn").join("wpn_ak74.ogf"))
     .expect("asset plans")
     .with_root("project gamedata", &project)
@@ -69,11 +69,11 @@ fn falls_through_to_a_declared_root_for_what_the_asset_root_lacks() {
     .expect("plan mounts");
 
   let resolution: XrayResolution = XraySearch::new(vfs)
-    .with_steps(steps)
+    .with_search_paths(search_paths)
     .resolve(XrayAssetType::Dds, "wpn\\wpn_ak74")
     .expect("lookup succeeds");
 
-  assert_eq!(resolution.get_step(), Some("project gamedata"));
+  assert_eq!(resolution.get_search_path(), Some("project gamedata"));
   assert_eq!(
     resolution.get_asset().and_then(|it| it.get_root()),
     Some(project.as_path())
@@ -84,7 +84,7 @@ fn falls_through_to_a_declared_root_for_what_the_asset_root_lacks() {
 fn a_root_that_is_not_a_directory_plans_a_step_that_searches_nothing() {
   let mut vfs: XrayVfs = XrayVfs::new();
 
-  let steps: Vec<XraySearchStep> = XraySearchPlan::new()
+  let search_paths: Vec<XraySearchPath> = XraySearchPlan::new()
     .with_root(
       "unconfigured",
       PathBuf::from("C:").join("does").join("not").join("exist"),
@@ -93,10 +93,14 @@ fn a_root_that_is_not_a_directory_plans_a_step_that_searches_nothing() {
     .mount_into(&mut vfs)
     .expect("plan mounts");
 
-  assert_eq!(steps.len(), 1, "the step stays visible even though it holds nothing");
+  assert_eq!(
+    search_paths.len(),
+    1,
+    "the search_path stays visible even though it holds nothing"
+  );
   assert_eq!(
     XraySearch::new(vfs)
-      .with_steps(steps)
+      .with_search_paths(search_paths)
       .resolve(XrayAssetType::Dds, "wpn\\wpn_ak74")
       .expect("lookup succeeds"),
     XrayResolution::NoScope
@@ -135,7 +139,7 @@ fn finds_the_steps_of_a_plan_only_once_it_is_mounted() {
 
   assert_eq!(plan.find_mounted(&vfs), None);
 
-  let steps: Vec<XraySearchStep> = plan.mount_into(&mut vfs).expect("plan mounts");
+  let search_paths: Vec<XraySearchPath> = plan.mount_into(&mut vfs).expect("plan mounts");
 
-  assert_eq!(plan.find_mounted(&vfs), Some(steps));
+  assert_eq!(plan.find_mounted(&vfs), Some(search_paths));
 }

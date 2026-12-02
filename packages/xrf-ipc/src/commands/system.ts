@@ -14,7 +14,7 @@ import {
   UiLogRecord,
 } from "#/types/xrf-app-system";
 import { BuildInfo } from "#/types/xrf-build-info";
-import { AppCachePolicy, AppCacheTidy } from "#/types/xrf-cache";
+import { AppCacheEviction, AppCachePolicy } from "#/types/xrf-cache";
 import { EnvFlagReading } from "#/types/xrf-env-flags";
 
 /** The wire name of every command of the `system` plugin. */
@@ -34,7 +34,7 @@ export enum ESystemCommand {
   REPORT_LEAVE_DECISION = "plugin:system|report_leave_decision",
   REVEAL_PATH = "plugin:system|reveal_path",
   REVEAL_WINDOW = "plugin:system|reveal_window",
-  TIDY_APP_CACHE = "plugin:system|tidy_app_cache",
+  PRUNE_APP_CACHE = "plugin:system|prune_app_cache",
   WRITE_UI_LOG = "plugin:system|write_ui_log",
 }
 
@@ -82,11 +82,11 @@ export const systemCommands = {
   /** Show the calling window once its page has drawn its first screen; a window already shown is left as it is. */
   revealWindow: () => __TAURI_INVOKE<null>(ESystemCommand.REVEAL_WINDOW),
   /**
-   * Tidies the application's caches by `policy`, the settings' limits: what went unused past its age goes, then the
+   * Prunes the application's caches by `policy`, the settings' limits: what went unused past its age goes, then the
    * least recently used past its size; once a day as the page starts, or now where `is_forced`.
    */
-  tidyAppCache: (policy: AppCachePolicy, isForced: boolean) =>
-    __TAURI_INVOKE<AppCacheTidy>(ESystemCommand.TIDY_APP_CACHE, { policy, isForced }),
+  pruneAppCache: (policy: AppCachePolicy, isForced: boolean) =>
+    __TAURI_INVOKE<AppCacheEviction>(ESystemCommand.PRUNE_APP_CACHE, { policy, isForced }),
   /**
    * Write a batch of the webview's records to this run's UI log in their order, each filtered again as the backend
    * filters its own; a batch over 512 records is refused whole.
@@ -114,6 +114,6 @@ export interface ISystemCommandSignatures {
   >;
   [ESystemCommand.REVEAL_PATH]: IIpcCommandSignature<typeof systemCommands.revealPath, ["path"]>;
   [ESystemCommand.REVEAL_WINDOW]: IIpcCommandSignature<typeof systemCommands.revealWindow, []>;
-  [ESystemCommand.TIDY_APP_CACHE]: IIpcCommandSignature<typeof systemCommands.tidyAppCache, ["policy", "isForced"]>;
+  [ESystemCommand.PRUNE_APP_CACHE]: IIpcCommandSignature<typeof systemCommands.pruneAppCache, ["policy", "isForced"]>;
   [ESystemCommand.WRITE_UI_LOG]: IIpcCommandSignature<typeof systemCommands.writeUiLog, ["records"]>;
 }

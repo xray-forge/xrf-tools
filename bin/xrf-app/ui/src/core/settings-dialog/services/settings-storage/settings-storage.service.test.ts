@@ -2,13 +2,13 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { ESystemCommand } from "@xrf/ipc/commands/system";
 import { mockIpcCommands } from "@xrf/ipc/testing";
 import { AppStorageUsage, EAppStorageKind } from "@xrf/ipc/types/xrf-app-system";
-import { AppCacheTidy } from "@xrf/ipc/types/xrf-cache";
+import { AppCacheEviction } from "@xrf/ipc/types/xrf-cache";
 
 import { SettingsStorageService } from "@/core/settings-dialog/services/settings-storage";
 import { mockInjectedService } from "@/fixtures/utils/container";
 import { deferred } from "@/fixtures/utils/promise";
 
-const TIDY: AppCacheTidy = { isDone: true, keptBytes: 100, keptEntries: 1, removedBytes: 300, removedEntries: 3 };
+const PRUNE: AppCacheEviction = { isDone: true, keptBytes: 100, keptEntries: 1, removedBytes: 300, removedEntries: 3 };
 
 function mockUsage(bytes: number): AppStorageUsage {
   return {
@@ -72,22 +72,22 @@ describe("SettingsStorageService", () => {
     expect(service.usage.value?.bytes).toBe(0);
   });
 
-  it("says what the last tidy did until the section shows again", async () => {
+  it("says what the last prune did until the section shows again", async () => {
     mockIpcCommands({
       [ESystemCommand.GET_APP_STORAGE]: () => mockUsage(100),
-      [ESystemCommand.TIDY_APP_CACHE]: () => TIDY,
+      [ESystemCommand.PRUNE_APP_CACHE]: () => PRUNE,
     });
 
     const { service } = mockInjectedService(SettingsStorageService);
 
-    await service.tidyNow();
+    await service.pruneNow();
 
-    expect(service.tidy.value).toEqual(TIDY);
+    expect(service.prune.value).toEqual(PRUNE);
     expect(service.usage.value?.bytes).toBe(100);
 
     await service.show();
 
-    expect(service.tidy.value).toBeNull();
+    expect(service.prune.value).toBeNull();
   });
 
   it("shows the folder it measured, and nothing before it has", async () => {

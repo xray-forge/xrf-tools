@@ -2,18 +2,18 @@ import { Injectable } from "@wirestate/core";
 import { ExclusiveFlow, LatestFlow, TFlow } from "@xrf/flow";
 import { systemCommands } from "@xrf/ipc/commands/system";
 import { AppStorageUsage, EAppStorageKind } from "@xrf/ipc/types/xrf-app-system";
-import { AppCacheTidy } from "@xrf/ipc/types/xrf-cache";
+import { AppCacheEviction } from "@xrf/ipc/types/xrf-cache";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
 import { ENotificationSeverity } from "@/core/notifications/lib";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { CommandReporter } from "@/core/operations/lib/command-reporter";
-import { tidyAppCache } from "@/core/settings/lib/app-cache";
+import { pruneAppCache } from "@/core/settings/lib/app-cache";
 
 /**
  * What the application keeps in its own folder on disk: measuring it by kind, clearing what is rebuilt on its own,
- * tidying the caches by the stored limits, and showing the folder.
+ * pruning the caches by the stored limits, and showing the folder.
  */
 @Injectable()
 export class SettingsStorageService {
@@ -22,16 +22,16 @@ export class SettingsStorageService {
   /** The folder by kind, as last measured; the previous measure shown while the next runs. */
   public readonly usage: CommandOperation<AppStorageUsage> = new CommandOperation(this.log);
 
-  /** What the last tidy asked here did, until the section shows again. */
-  public readonly tidy: CommandOperation<AppCacheTidy> = new CommandOperation(this.log);
+  /** What the last prune asked here did, until the section shows again. */
+  public readonly prune: CommandOperation<AppCacheEviction> = new CommandOperation(this.log);
 
   /** Reports the clears and the folder shown. */
   private readonly reporter: CommandReporter = new CommandReporter(this.log);
 
-  /** Measures the folder for a section just shown, forgetting the tidy said under the last one. */
+  /** Measures the folder for a section just shown, forgetting the prune said under the last one. */
   @LatestFlow("usage")
   public *show(): TFlow {
-    this.tidy.reset();
+    this.prune.reset();
 
     yield* this.measure();
   }
@@ -52,12 +52,12 @@ export class SettingsStorageService {
     yield* this.measure();
   }
 
-  /** Tidies the caches now by the stored limits, then measures the folder again. */
+  /** Prunes the caches now by the stored limits, then measures the folder again. */
   @ExclusiveFlow()
-  public *tidyNow(): TFlow {
-    yield* this.tidy.run({
+  public *pruneNow(): TFlow {
+    yield* this.prune.run({
       name: "Tidy application caches",
-      command: () => tidyAppCache(true),
+      command: () => pruneAppCache(true),
       failure: "Could not tidy the application's caches",
     });
 

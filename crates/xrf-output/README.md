@@ -26,7 +26,7 @@ output.warning("One optional asset is missing");
 assert_eq!(sink.list_records().len(), 2);
 ```
 
-`OutputOptions` has one method per `OutputChannel` (`heading`, `success`, `warning`, `failure`, `info`, `error`,
+`OutputOptions` has one method per `OutputKind` (`heading`, `success`, `warning`, `failure`, `info`, `error`,
 `verbose`), each taking any `Display`, and a matching macro (`xrf_output::info!(output, "...", args)`) that formats
 without allocating a `String` first. Options clone cheaply and share the sink.
 

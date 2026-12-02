@@ -46,13 +46,13 @@ mod tests {
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
   use crate::simulation::domain::particle_volume::ParticleVolume;
   use crate::simulation::domain::particle_volume_kind::ParticleVolumeKind;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn moves_by_a_point_volume_times_the_step() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let point: ParticleVolume = ParticleVolume {
       kind: ParticleVolumeKind::Point,
       p1: Vec3::new(0.0, 4.0, 0.0),
@@ -71,7 +71,7 @@ mod tests {
       displacement_local: point.clone(),
       displacement: point,
     }
-    .execute(&mut pool, &ParticleActionStep::new(0.25, &rules));
+    .execute(&mut pool, &ParticleActionStep::new(0.25, &profile));
 
     assert_eq!(pool.get_particles()[0].position, Vec3::new(0.0, 1.0, 0.0));
   }

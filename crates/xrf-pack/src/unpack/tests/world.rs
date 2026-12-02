@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_job::{ExecutionRequest, JobOutcome};
 use xrf_test_utils::GeneratedResources;
-use xrf_vfs::{XraySearch, XraySearchPlan, XraySearchStep, XrayVfs};
+use xrf_vfs::{XraySearch, XraySearchPath, XraySearchPlan, XrayVfs};
 
 use crate::unpack::xray_world_extractor::XrayWorldExtractor;
 use crate::unpack::{ArchiveExtractDirectoryResult, ArchiveExtractResult};
@@ -24,7 +24,7 @@ fn tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
 }
 
 /// A mod tree in front of the tree it overrides, which is the arrangement extraction has to answer for.
-fn layered(name: &str) -> (XrayVfs, Vec<XraySearchStep>) {
+fn layered(name: &str) -> (XrayVfs, Vec<XraySearchPath>) {
   let front: PathBuf = tree(
     &format!("{name}_front"),
     &[("configs/system.ltx", "front"), ("configs/only_front.ltx", "front")],
@@ -40,7 +40,7 @@ fn layered(name: &str) -> (XrayVfs, Vec<XraySearchStep>) {
 
   let mut vfs: XrayVfs = XrayVfs::new();
 
-  let steps: Vec<XraySearchStep> = XraySearchPlan::new()
+  let steps: Vec<XraySearchPath> = XraySearchPlan::new()
     .with_root("front", &front)
     .expect("front plans")
     .with_root("back", &back)
@@ -62,7 +62,7 @@ fn destination(name: &str) -> PathBuf {
 #[test]
 fn a_directory_extraction_writes_the_copy_the_world_resolves() {
   let (vfs, steps) = layered("directory");
-  let search: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(steps);
   let out: PathBuf = destination("directory");
 
   let result: ArchiveExtractDirectoryResult =
@@ -88,7 +88,7 @@ fn a_directory_extraction_writes_the_copy_the_world_resolves() {
 #[test]
 fn an_empty_prefix_extracts_the_whole_world_with_its_layout() {
   let (vfs, steps) = layered("whole");
-  let search: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(steps);
   let out: PathBuf = destination("whole");
 
   let result: ArchiveExtractDirectoryResult =
@@ -103,7 +103,7 @@ fn an_empty_prefix_extracts_the_whole_world_with_its_layout() {
 #[test]
 fn a_whole_world_extracts_across_several_workers() {
   let (vfs, steps) = layered("parallel");
-  let search: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(steps);
   let out: PathBuf = destination("parallel");
 
   let result: ArchiveExtractDirectoryResult =
@@ -125,7 +125,7 @@ fn a_whole_world_extracts_across_several_workers() {
 #[test]
 fn a_prefix_nothing_resolves_under_is_refused_rather_than_writing_an_empty_tree() {
   let (vfs, steps) = layered("absent");
-  let search: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(steps);
 
   assert!(XrayWorldExtractor::extract_directory(&search, "meshes", destination("absent")).is_err());
 }
@@ -139,13 +139,13 @@ fn a_prefix_matches_on_whole_segments() {
   );
 
   let mut vfs: XrayVfs = XrayVfs::new();
-  let steps: Vec<XraySearchStep> = XraySearchPlan::new()
+  let steps: Vec<XraySearchPath> = XraySearchPlan::new()
     .with_root("root", &root)
     .expect("plans")
     .mount_into(&mut vfs)
     .expect("mounts");
 
-  let search: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(steps);
   let out: PathBuf = destination("segments");
 
   let result: ArchiveExtractDirectoryResult =
@@ -159,7 +159,7 @@ fn a_prefix_matches_on_whole_segments() {
 #[test]
 fn one_file_is_written_where_the_caller_pointed() {
   let (vfs, steps) = layered("file");
-  let search: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(steps);
   let out: PathBuf = destination("file");
   let target: PathBuf = out.join("nested").join("picked.ltx");
 
@@ -178,7 +178,7 @@ fn one_file_is_written_where_the_caller_pointed() {
 #[test]
 fn a_file_nothing_resolves_is_refused() {
   let (vfs, steps) = layered("file_absent");
-  let search: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(steps);
 
   assert!(
     XrayWorldExtractor::extract_file(
@@ -195,7 +195,7 @@ fn an_entry_name_cannot_write_outside_the_destination() {
   // Names come from the mounts rather than from the caller, so containment is the writer's property: proven here
   // through the destination the extractor writes every entry through.
   let (vfs, steps) = layered("contained");
-  let search: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(steps);
   let out: PathBuf = destination("contained");
 
   XrayWorldExtractor::extract_directory(&search, "", &out).expect("the root resolves");

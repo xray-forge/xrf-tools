@@ -1,4 +1,4 @@
-use xrf_geometry::{ConvexOutline, SymmetricEigen};
+use xrf_geometry::{ConvexHull2d, SymmetricEigen};
 use xrf_level::BuildPrjPortal;
 use xrf_math::Vector3d;
 use xrf_math::glam::{DVec2, DVec3, Vec3};
@@ -46,7 +46,7 @@ impl LevelBuildPortal {
         DVec2::new(offset.dot(plane.right), offset.dot(plane.up))
       })
       .collect();
-    let mut hull: Vec<DVec2> = ConvexOutline::of(&flat);
+    let mut hull: Vec<DVec2> = ConvexHull2d::of(&flat);
 
     while hull.len() > BuildPrjPortal::MAXIMUM_VERTICES {
       if !Self::collapse_smallest_edge(&mut hull) {

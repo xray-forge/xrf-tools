@@ -70,7 +70,7 @@ pub use crate::simulation::instance::particle_group_instance::ParticleGroupInsta
 pub use crate::simulation::instance::particle_instance::ParticleInstance;
 pub use crate::simulation::instance::particle_object::ParticleObject;
 pub use crate::simulation::particle_collider::ParticleCollider;
-pub use crate::simulation::particle_engine_rules::ParticleEngineRules;
+pub use crate::simulation::particle_engine_profile::ParticleEngineProfile;
 pub use crate::simulation::particle_library::ParticleLibrary;
 pub use crate::simulation::particle_update_context::ParticleUpdateContext;
 pub use crate::simulation::pool::particle::Particle;

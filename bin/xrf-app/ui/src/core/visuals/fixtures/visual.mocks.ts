@@ -348,7 +348,7 @@ export function mockMaterialDescriptor(overrides: Partial<XrayMaterialDescriptor
         reference: "wpn\\wpn_ak74_bump",
         resolution: {
           kind: "resolved",
-          step: "asset root",
+          searchPath: "asset root",
           assets: [
             {
               container: { kind: "directory", relativePath: "textures\\wpn\\wpn_ak74_bump.dds", root: "C:\\gamedata" },
@@ -361,7 +361,7 @@ export function mockMaterialDescriptor(overrides: Partial<XrayMaterialDescriptor
         reference: "wpn\\wpn_ak74_bump#",
         resolution: {
           kind: "resolved",
-          step: "asset root",
+          searchPath: "asset root",
           assets: [
             {
               container: {
@@ -406,7 +406,7 @@ export function mockTextureDependency(overrides: Partial<VisualTextureDependency
     reference: "wpn\\wpn_ak74",
     resolution: {
       kind: "resolved",
-      step: "asset root",
+      searchPath: "asset root",
       assets: [
         {
           container: {

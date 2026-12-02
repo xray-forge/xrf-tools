@@ -1,7 +1,7 @@
 use std::fmt::Display;
 use std::sync::Arc;
 
-use crate::output_channel::OutputChannel;
+use crate::output_kind::OutputKind;
 use crate::output_record::OutputRecord;
 use crate::output_verbosity::OutputVerbosity;
 use crate::sink::{NoopOutput, Output};
@@ -25,45 +25,45 @@ impl OutputOptions {
   }
 
   pub fn heading(&self, message: impl Display) {
-    self.write(OutputChannel::Heading, &message);
+    self.write(OutputKind::Heading, &message);
   }
 
   pub fn success(&self, message: impl Display) {
-    self.write(OutputChannel::Success, &message);
+    self.write(OutputKind::Success, &message);
   }
 
   pub fn warning(&self, message: impl Display) {
-    self.write(OutputChannel::Warning, &message);
+    self.write(OutputKind::Warning, &message);
   }
 
   pub fn failure(&self, message: impl Display) {
-    self.write(OutputChannel::Failure, &message);
+    self.write(OutputKind::Failure, &message);
   }
 
   pub fn info(&self, message: impl Display) {
-    self.write(OutputChannel::Info, &message);
+    self.write(OutputKind::Info, &message);
   }
 
   pub fn error(&self, message: impl Display) {
-    self.write(OutputChannel::Error, &message);
+    self.write(OutputKind::Error, &message);
   }
 
   pub fn verbose(&self, message: impl Display) {
-    self.write(OutputChannel::Verbose, &message);
+    self.write(OutputKind::Verbose, &message);
   }
 
-  /// Whether a message on `channel` would be rendered at all.
+  /// Whether a message of `kind` would be rendered at all.
   ///
   /// The same test [`Self::write`] applies, published for a caller whose message costs something to build — a
   /// formatted size, a path turned into a string — so it can skip building it rather than build it to be dropped.
-  pub const fn is_visible(&self, channel: OutputChannel) -> bool {
-    channel.is_visible_at(self.verbosity)
+  pub const fn is_visible(&self, kind: OutputKind) -> bool {
+    kind.is_visible_at(self.verbosity)
   }
 
-  /// Sends one message on `channel`, when this verbosity renders that channel at all.
-  pub fn write(&self, channel: OutputChannel, message: &dyn Display) {
-    if self.is_visible(channel) {
-      self.output.write(channel, message);
+  /// Sends one message of `kind`, when this verbosity renders that kind at all.
+  pub fn write(&self, kind: OutputKind, message: &dyn Display) {
+    if self.is_visible(kind) {
+      self.output.write(kind, message);
     }
   }
 
@@ -88,7 +88,7 @@ mod tests {
   use std::sync::Arc;
 
   use super::{OutputOptions, OutputVerbosity};
-  use crate::output_channel::OutputChannel;
+  use crate::output_kind::OutputKind;
   use crate::output_record::OutputRecord;
   use crate::sink::RecordingOutput;
 
@@ -132,10 +132,10 @@ mod tests {
     let normal: OutputOptions = OutputOptions::new(Arc::<RecordingOutput>::clone(&output), OutputVerbosity::Normal);
     let silent: OutputOptions = OutputOptions::new(output, OutputVerbosity::Silent);
 
-    assert!(normal.is_visible(OutputChannel::Info));
-    assert!(!normal.is_visible(OutputChannel::Verbose));
-    assert!(!silent.is_visible(OutputChannel::Info));
-    assert!(silent.is_visible(OutputChannel::Error));
+    assert!(normal.is_visible(OutputKind::Info));
+    assert!(!normal.is_visible(OutputKind::Verbose));
+    assert!(!silent.is_visible(OutputKind::Info));
+    assert!(silent.is_visible(OutputKind::Error));
   }
 
   #[test]
@@ -181,7 +181,7 @@ mod tests {
     let output: Arc<RecordingOutput> = Arc::new(RecordingOutput::default());
     let options: OutputOptions = OutputOptions::new(Arc::<RecordingOutput>::clone(&output), OutputVerbosity::Silent);
 
-    options.write_record(&OutputRecord::new(OutputChannel::Verbose, "detail"));
+    options.write_record(&OutputRecord::new(OutputKind::Verbose, "detail"));
 
     assert_eq!(messages(&output), vec![String::from("Verbose:detail")]);
   }

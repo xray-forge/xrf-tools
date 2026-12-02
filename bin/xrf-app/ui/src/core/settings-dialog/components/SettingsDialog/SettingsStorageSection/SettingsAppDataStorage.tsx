@@ -1,7 +1,7 @@
 import { useInjection } from "@wirestate/react";
 import { formatBytes, formatCount } from "@xrf/format";
 import { AppStorageArea, AppStorageUsage, EAppStorageKind } from "@xrf/ipc/types/xrf-app-system";
-import { AppCachePolicy, AppCacheTidy } from "@xrf/ipc/types/xrf-cache";
+import { AppCacheEviction, AppCachePolicy } from "@xrf/ipc/types/xrf-cache";
 import { useMountEffect } from "@xrf/react/mount-effect";
 import { Nullable } from "@xrf/types";
 import { Button } from "@xrf/ui/button";
@@ -57,17 +57,17 @@ function describeFileCount(files: number): string {
 }
 
 /**
- * @param tidy - What a tidy did.
+ * @param prune - What a prune did.
  * @returns It in a sentence.
  */
-function describeTidy(tidy: AppCacheTidy): string {
-  if (!tidy.isDone) {
-    return "Another instance of the application is tidying the caches.";
+function describePrune(prune: AppCacheEviction): string {
+  if (!prune.isDone) {
+    return "Another instance of the application is pruning the caches.";
   }
 
-  return tidy.removedEntries
-    ? `Removed ${formatCount(tidy.removedEntries)} unused, ${formatBytes(tidy.removedBytes)}; kept ${formatBytes(tidy.keptBytes)}.`
-    : `Nothing to remove; the caches hold ${formatBytes(tidy.keptBytes)}.`;
+  return prune.removedEntries
+    ? `Removed ${formatCount(prune.removedEntries)} unused, ${formatBytes(prune.removedBytes)}; kept ${formatBytes(prune.keptBytes)}.`
+    : `Nothing to remove; the caches hold ${formatBytes(prune.keptBytes)}.`;
 }
 
 /**
@@ -82,7 +82,7 @@ export function SettingsAppDataStorage(): ReactElement {
   const [policy, setPolicy] = useStoredValue<AppCachePolicy>(APP_CACHE_POLICY_STORAGE_KEY, APP_CACHE_POLICY_CODEC);
   const usage: Nullable<AppStorageUsage> = storageService.usage.value;
   const failure: Nullable<Error> = storageService.usage.error;
-  const tidied: Nullable<AppCacheTidy> = storageService.tidy.value;
+  const pruned: Nullable<AppCacheEviction> = storageService.prune.value;
   const now: number = Date.now();
 
   const onConfirmClear = useCallback((): void => {
@@ -179,13 +179,17 @@ export function SettingsAppDataStorage(): ReactElement {
         />
 
         <div className={"flex items-center gap-4"}>
-          <Button size={"small"} disabled={storageService.tidy.isLoading} onClick={() => void storageService.tidyNow()}>
+          <Button
+            size={"small"}
+            disabled={storageService.prune.isLoading}
+            onClick={() => void storageService.pruneNow()}
+          >
             Tidy now
           </Button>
 
-          {tidied ? (
+          {pruned ? (
             <Typography className={"text-text-secondary"} variant={"caption"}>
-              {describeTidy(tidied)}
+              {describePrune(pruned)}
             </Typography>
           ) : null}
         </div>

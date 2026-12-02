@@ -7,7 +7,7 @@ use xrf_job::parallel::prelude::*;
 use xrf_material::{XraySurfaceDraw, XraySurfaceSampler};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::{
-  ParticleBounds, ParticleCollider, ParticleEffectInstance, ParticleEngineRules, ParticleLibrary, ParticleObject,
+  ParticleBounds, ParticleCollider, ParticleEffectInstance, ParticleEngineProfile, ParticleLibrary, ParticleObject,
   ParticleUpdateContext,
 };
 use xrf_renderer_core::{ProxyHandle, ProxyStore};
@@ -57,7 +57,7 @@ pub(crate) struct LevelParticles {
 /// What the effects are made from, and how each draws.
 struct LevelSystems {
   library: Arc<ParticleLibrary>,
-  rules: ParticleEngineRules,
+  profile: ParticleEngineProfile,
   collider: Option<Arc<dyn ParticleCollider>>,
   surfaces: Vec<ParticleSurface>,
   /// Each effect definition's surface, by the definition's address.
@@ -174,7 +174,7 @@ impl LevelParticles {
     });
     self.systems = Some(LevelSystems {
       library: read.library,
-      rules: read.rules,
+      profile: read.profile,
       collider: read.collider,
       surfaces,
       surface_of,
@@ -217,7 +217,7 @@ impl LevelParticles {
     };
     let context: ParticleUpdateContext<'_> = ParticleUpdateContext {
       library: &systems.library,
-      rules: &systems.rules,
+      profile: &systems.profile,
       collider: systems.collider.as_deref(),
     };
 
@@ -280,7 +280,7 @@ impl LevelParticles {
     let now: u64 = time.as_millis() as u64;
     let eye: Vec3 = EngineSpace::mirror(view.position);
     let frustum: CameraFrustum = view.get_frustum();
-    let (library, rules, collider) = (Arc::clone(&level.library), level.rules, level.collider.clone());
+    let (library, profile, collider) = (Arc::clone(&level.library), level.profile, level.collider.clone());
     let mut emitters: ProxyStore<ParticleEmitterProxy> = std::mem::take(&mut self.emitters);
 
     self.step = Some(self.workers.spawn_frame_task(move |is_parallel: bool| {
@@ -289,7 +289,7 @@ impl LevelParticles {
       let started: Instant = Instant::now();
       let context: ParticleUpdateContext<'_> = ParticleUpdateContext {
         library: &library,
-        rules: &rules,
+        profile: &profile,
         collider: collider.as_deref(),
       };
       // Most objects are neither in view nor due for the scheduler: only the rest are stepped, a few to a worker.

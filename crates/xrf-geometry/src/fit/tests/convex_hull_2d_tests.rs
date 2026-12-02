@@ -1,6 +1,6 @@
 use xrf_math::glam::DVec2;
 
-use crate::fit::convex_outline::ConvexOutline;
+use crate::fit::convex_hull_2d::ConvexHull2d;
 
 #[test]
 fn outlines_a_square_counter_clockwise_without_inner_or_collinear_points() {
@@ -15,7 +15,7 @@ fn outlines_a_square_counter_clockwise_without_inner_or_collinear_points() {
   points.extend(points.clone());
 
   assert_eq!(
-    ConvexOutline::of(&points),
+    ConvexHull2d::of(&points),
     [
       DVec2::new(0.0, 0.0),
       DVec2::new(4.0, 0.0),
@@ -31,14 +31,14 @@ fn outlines_points_on_a_line_by_their_ends() {
     .map(|index| DVec2::new(f64::from(index), 2.0 * f64::from(index)))
     .collect();
 
-  assert_eq!(ConvexOutline::of(&points), [DVec2::new(0.0, 0.0), DVec2::new(4.0, 8.0)]);
+  assert_eq!(ConvexHull2d::of(&points), [DVec2::new(0.0, 0.0), DVec2::new(4.0, 8.0)]);
 }
 
 #[test]
 fn gives_fewer_than_three_points_back_sorted() {
   let (a, b): (DVec2, DVec2) = (DVec2::new(1.0, 0.0), DVec2::new(0.0, 1.0));
 
-  assert_eq!(ConvexOutline::of(&[a, b, a]), [b, a]);
-  assert_eq!(ConvexOutline::of(&[a]), [a]);
-  assert!(ConvexOutline::of(&[]).is_empty());
+  assert_eq!(ConvexHull2d::of(&[a, b, a]), [b, a]);
+  assert_eq!(ConvexHull2d::of(&[a]), [a]);
+  assert!(ConvexHull2d::of(&[]).is_empty());
 }

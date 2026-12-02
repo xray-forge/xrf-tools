@@ -1,7 +1,8 @@
 //! Reads LTX through a mounted VFS, which is how configs come out of an installation.
 //!
 //! Trees are built on disk and mounted as directories rather than packed into volumes: what these check is include
-//! resolution over logical paths, and a directory source exercises that identically to an archive one while staying fast.
+//! resolution over logical paths, and a directory source exercises that identically to an archive one while staying
+//! fast.
 
 use std::fs;
 use std::path::PathBuf;
@@ -35,7 +36,7 @@ fn mount(name: &str, files: &[(&str, &str)]) -> (Arc<XrayVfs>, XrayLookupScope) 
 /// Reads a config through a search searching one scope, under standard rules, by its engine identity as a project
 /// names it.
 fn read(vfs: &Arc<XrayVfs>, scope: &XrayLookupScope, logical_path: &str) -> XrfResult<Ltx> {
-  let search: XraySearch = XraySearch::new(Arc::clone(vfs)).with_step("configs", scope.clone());
+  let search: XraySearch = XraySearch::new(Arc::clone(vfs)).with_search_path("configs", scope.clone());
   let logical_path: XrayLogicalPath = XrayLogicalPath::new(logical_path)?;
 
   Ok(
@@ -103,8 +104,8 @@ fn expands_a_wildcard_include_by_enumerating_its_directory() {
 
 #[test]
 fn a_wildcard_include_does_not_reach_into_nested_directories() {
-  // A prefix scope answers everything below it, but the statement names one directory. Without a direct-child check a mask
-  // would pull in files the engine never loads.
+  // A prefix scope answers everything below it, but the statement names one directory. Without a direct-child check a
+  // mask would pull in files the engine never loads.
   let (vfs, scope) = mount(
     "nested",
     &[
@@ -178,8 +179,8 @@ fn records_the_logical_path_it_was_read_from() {
 
 #[test]
 fn records_that_location_as_the_normalized_identity() {
-  // The recorded location is an engine identity, so it is derived by logical rules rather than host ones. Normalization is the
-  // half of that a Windows run can see; the separator half only shows up where `\` does not split a path.
+  // The recorded location is an engine identity, so it is derived by logical rules rather than host ones. Normalization
+  // is the half of that a Windows run can see; the separator half only shows up where `\` does not split a path.
   let (vfs, scope) = mount(
     "normalized",
     &[("configs\\system.ltx", "#include \"sections\\first.ltx\"\n")],

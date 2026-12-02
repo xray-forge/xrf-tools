@@ -5,7 +5,7 @@ use xrf_audio_scene::AudioBus;
 use xrf_collections::rtrb::{Consumer, Producer};
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
-use crate::acoustics::effects::ear_blocks::EarBlocks;
+use crate::acoustics::effects::stereo_buffers::StereoBuffers;
 use crate::control::engine::engine_shared::EngineShared;
 use crate::mixer::gain_ramp::GainRamp;
 use crate::mixer::meter::audio_mixer_meter::AudioMixerMeter;
@@ -20,8 +20,8 @@ use crate::voice::shared::voice_parameters::VoiceParameters;
 use crate::voice::shared::voice_status::VoiceStatus;
 use crate::voice::voice::Voice;
 
-/// The audio thread's half: a fixed pool of voice slots mixed into their buses, the buses and the listener's reverb into
-/// the master, and the master into the device's buffer; a tap takes the mix before the master.
+/// The audio thread's half: a fixed pool of voice slots mixed into their buses, the buses and the listener's reverb
+/// into the master, and the master into the device's buffer; a tap takes the mix before the master.
 pub struct AudioMixer {
   voices: Box<[Option<Box<Voice>>]>,
   commands: Consumer<MixerCommand>,
@@ -264,7 +264,7 @@ impl AudioMixer {
     }
 
     if let Some(reverb) = self.reverb.as_deref_mut() {
-      let EarBlocks { left, right } = reverb.apply(self.reverb_parameters.get_times(), &self.reverb_input);
+      let StereoBuffers { left, right } = reverb.apply(self.reverb_parameters.get_times(), &self.reverb_input);
 
       for ((pair, left), right) in self.block.as_chunks_mut::<2>().0.iter_mut().zip(left).zip(right) {
         pair[0] += left;
@@ -329,8 +329,9 @@ impl AudioMixer {
 
   /// Hands `tap` back to the control side, which frees it.
   fn retire_tap(tap: Option<Box<MixerTap>>, retired: &mut Producer<Box<MixerTap>>) {
-    // The control side never has more taps out than the ring holds (`AudioEngine::TAPS_MOST`), so it is never full; were
-    // it, a debug build stops on the sizing fault and a release one loses the tap rather than freeing it on this thread.
+    // The control side never has more taps out than the ring holds (`AudioEngine::TAPS_MOST`), so it is never full;
+    // were it, a debug build stops on the sizing fault and a release one loses the tap rather than freeing it on this
+    // thread.
     if let Some(tap) = tap
       && let Err(xrf_collections::rtrb::PushError::Full(tap)) = retired.push(tap)
     {

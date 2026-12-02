@@ -233,7 +233,7 @@ impl WorldLevelSource for TestLevelSource {
     Ok(self.sounds.clone())
   }
 
-  /// Returns every cue sound as found, one second long.
+  /// Returns every one-shot sound as found, one second long.
   fn read_sound(&self, reference: &str) -> WorldSound {
     crate::tests::sound::found(reference, 1)
   }

@@ -1,8 +1,8 @@
 /// One ray model face's part in a light ray.
 #[derive(Clone, Copy, Debug)]
 pub enum ShadowFace {
-  Passes,
+  None,
   Opaque,
   /// By its index among the alpha faces.
-  Alpha(u32),
+  AlphaTested(u32),
 }

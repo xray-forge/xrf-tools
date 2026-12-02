@@ -8,16 +8,19 @@ use crate::asset::XrayAsset;
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum XrayResolution {
   /// The reference itself resolved.
-  Resolved { step: String, assets: Vec<XrayAsset> },
+  Resolved {
+    search_path: String,
+    assets: Vec<XrayAsset>,
+  },
   /// The reference did not resolve, but the fallback the caller offered did.
   Substituted {
-    step: String,
+    search_path: String,
     fallback: String,
     assets: Vec<XrayAsset>,
   },
-  /// Nothing resolved, across every step of the search.
+  /// Nothing resolved, across every search path of the search.
   Missing { roots: Vec<String> },
-  /// There was nothing to search: the search had no step, or no step selected a mounted source.
+  /// There was nothing to search: the search had no search path, or no search path selected a mounted source.
   NoScope,
   /// The reference could not be turned into a lookup at all, so none was attempted.
   Rejected { reason: String },
@@ -50,10 +53,10 @@ impl XrayResolution {
     self.into_assets().into_iter().next()
   }
 
-  /// The search step that answered, for a located outcome.
-  pub fn get_step(&self) -> Option<&str> {
+  /// The search path that answered, for a located outcome.
+  pub fn get_search_path(&self) -> Option<&str> {
     match self {
-      Self::Resolved { step, .. } | Self::Substituted { step, .. } => Some(step),
+      Self::Resolved { search_path, .. } | Self::Substituted { search_path, .. } => Some(search_path),
       Self::Missing { .. } | Self::NoScope | Self::Rejected { .. } => None,
     }
   }

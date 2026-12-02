@@ -16,7 +16,7 @@ use crate::data::effect::particle_effect_sprite::ParticleEffectSprite;
 use crate::data::group::particle_group::ParticleGroup;
 use crate::data::group::particle_group_effect::ParticleGroupEffect;
 use crate::particles_file::ParticlesFile;
-use crate::simulation::particle_engine_rules::ParticleEngineRules;
+use crate::simulation::particle_engine_profile::ParticleEngineProfile;
 use crate::simulation::particle_library::ParticleLibrary;
 use crate::simulation::particle_update_context::ParticleUpdateContext;
 
@@ -134,11 +134,14 @@ pub(super) fn library(effects: Vec<ParticleEffect>, groups: Vec<ParticleGroup>) 
   })
 }
 
-/// An update reading a library and the engine's rules, colliding with nothing.
-pub(super) fn context<'a>(library: &'a ParticleLibrary, rules: &'a ParticleEngineRules) -> ParticleUpdateContext<'a> {
+/// An update reading a library and the engine's profile, colliding with nothing.
+pub(super) fn context<'a>(
+  library: &'a ParticleLibrary,
+  profile: &'a ParticleEngineProfile,
+) -> ParticleUpdateContext<'a> {
   ParticleUpdateContext {
     library,
-    rules,
+    profile,
     collider: None,
   }
 }

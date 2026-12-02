@@ -164,8 +164,8 @@ impl ParticleEffectInstance {
       return;
     }
 
-    let step_milliseconds: u32 = context.rules.get_step_milliseconds();
-    let step_seconds: f32 = context.rules.get_step_seconds();
+    let step_milliseconds: u32 = context.profile.get_step_milliseconds();
+    let step_seconds: f32 = context.profile.get_step_seconds();
     let mut steps: u32 = 0;
 
     self.memory_milliseconds += frame_milliseconds;
@@ -189,7 +189,7 @@ impl ParticleEffectInstance {
         }
       }
 
-      let mut step: ParticleActionStep<'_> = ParticleActionStep::new(step_seconds, context.rules);
+      let mut step: ParticleActionStep<'_> = ParticleActionStep::new(step_seconds, context.profile);
 
       for action in &mut self.actions {
         action.execute(&mut self.pool, &mut step);

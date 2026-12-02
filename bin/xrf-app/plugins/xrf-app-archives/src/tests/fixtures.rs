@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use xrf_pack::{ArchivePackConfig, ArchivePackDirectory, ArchivePacker};
 use xrf_test_utils::GeneratedResources;
-use xrf_vfs::{XrayRoots, XraySearch, XraySearchStep, XrayVfs};
+use xrf_vfs::{XrayRoots, XraySearch, XraySearchPath, XrayVfs};
 
 use crate::browse::ArchiveWorld;
 
@@ -31,13 +31,13 @@ pub(crate) fn tree(case: &str, files: &[(&str, &[u8])]) -> PathBuf {
 /// A search over `roots`, mounted as an open mounts them.
 pub(crate) fn search(roots: &XrayRoots) -> XraySearch {
   let mut vfs: XrayVfs = XrayVfs::new();
-  let steps: Vec<XraySearchStep> = roots
+  let steps: Vec<XraySearchPath> = roots
     .to_search_plan()
     .expect("the roots plan")
     .mount_into(&mut vfs)
     .expect("the roots mount");
 
-  XraySearch::new(vfs).with_steps(steps)
+  XraySearch::new(vfs).with_search_paths(steps)
 }
 
 /// The world a search over `roots` lists, read through the same snapshot.

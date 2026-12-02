@@ -15,7 +15,7 @@ fn mount_search(tree: &FixtureTree) -> XraySearch {
   let mut vfs: XrayVfs = XrayVfs::new();
   let id: XrayMountId = vfs.mount_directory("", tree.root()).expect("the tree mounts");
 
-  XraySearch::new(vfs).with_step("tree", XrayLookupScope::only([id]))
+  XraySearch::new(vfs).with_search_path("tree", XrayLookupScope::only([id]))
 }
 
 #[test]

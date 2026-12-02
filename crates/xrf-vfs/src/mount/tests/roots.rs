@@ -81,7 +81,7 @@ fn keeps_roots_in_declaration_order() {
 
 #[test]
 fn mounts_a_root_named_twice_once() {
-  // A fallback that repeats an earlier root is a second step over the same mount, not a second mount.
+  // A fallback that repeats an earlier root is a second search path over the same mount, not a second mount.
   let named: PathBuf = root("duplicate", r"configs\system.ltx");
 
   let spec: XrayRoots = XrayRoots::new([
@@ -90,7 +90,7 @@ fn mounts_a_root_named_twice_once() {
   ]);
   let search: XraySearch = open(&spec);
 
-  assert_eq!(search.get_steps().len(), 2);
+  assert_eq!(search.get_search_paths().len(), 2);
   assert_eq!(search.get_vfs().get_mounts().len(), 1);
   assert_eq!(searched_roots(&spec), vec![named.display().to_string()]);
 }
@@ -107,7 +107,7 @@ fn a_root_that_is_not_there_is_an_empty_step_reported_as_skipped() {
   ]);
   let search: XraySearch = open(&spec);
 
-  assert_eq!(search.get_steps().len(), 2);
+  assert_eq!(search.get_search_paths().len(), 2);
   assert_eq!(
     search
       .list_skipped_sources()
@@ -159,7 +159,7 @@ fn centres_on_an_asset_only_when_none_was_named() {
 }
 
 #[test]
-fn plans_search_steps_for_an_asset_and_its_roots() {
+fn plans_search_paths_for_an_asset_and_its_roots() {
   let first: PathBuf = root("search", r"configs\system.ltx");
   let spec: XrayRoots = XrayRoots {
     asset: Some(first.join("configs/system.ltx")),

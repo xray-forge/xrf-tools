@@ -10,13 +10,13 @@ use xrf_renderer::RenderWorkers;
 /// Its owner starts the next jobs from the render thread as it takes answers, once a frame, rather than each job
 /// starting the next as it ends: a job spawned from a pool thread goes to that thread's own queue, which the pool runs
 /// before anything queued from outside, so the loader would again hold every other job back for the whole level.
-pub(crate) struct LoaderFlight {
+pub(crate) struct LoaderInFlightLimit {
   bound: u32,
   started: u32,
   finished: Arc<AtomicU32>,
 }
 
-impl LoaderFlight {
+impl LoaderInFlightLimit {
   pub(crate) fn new(workers: &RenderWorkers) -> Self {
     Self {
       bound: u32::try_from(workers.get_width()).unwrap_or(u32::MAX).max(1),

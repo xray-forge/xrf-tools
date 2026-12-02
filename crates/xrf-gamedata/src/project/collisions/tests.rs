@@ -89,7 +89,7 @@ fn project(collisions: Vec<XrayPathCollision>) -> GamedataProject {
     .mount("", Box::new(CollidingSource::new(collisions)))
     .expect("the test source mounts at the logical root");
 
-  let search: XraySearch = XraySearch::new(vfs).with_step("gamedata", XrayLookupScope::all());
+  let search: XraySearch = XraySearch::new(vfs).with_search_path("gamedata", XrayLookupScope::all());
 
   GamedataProject {
     dialog_partners: std::sync::OnceLock::new(),

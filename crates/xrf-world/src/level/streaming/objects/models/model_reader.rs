@@ -6,15 +6,15 @@ use std::sync::{Arc, Mutex, PoisonError};
 use xrf_renderer::{LoaderReceiver, RenderLoadFailure, RenderSpawnLighting, RenderWorkers, StaticModel};
 
 use crate::host::world_level_source::WorldLevelSource;
-use crate::level::loading::loader_flight::LoaderFlight;
+use crate::level::loading::loader_in_flight_limit::LoaderInFlightLimit;
 use crate::level::streaming::objects::models::asked_visual::AskedVisual;
 use crate::level::streaming::objects::models::model_batch::ModelBatch;
 use crate::level::streaming::objects::models::model_load::ModelLoad;
 use crate::level::streaming::objects::models::model_name::ModelName;
 
 /// Reads scene object visuals on loader threads by name and pose, in single-pose batches in request order, at most the
-/// pool's width in flight (`LoaderFlight`). New batches start as the render thread takes models each frame; dropping it
-/// cancels unstarted batches.
+/// pool's width in flight (`LoaderInFlightLimit`). New batches start as the render thread takes models each frame;
+/// dropping it cancels unstarted batches.
 pub(crate) struct ModelReader {
   source: Arc<dyn WorldLevelSource>,
   workers: RenderWorkers,
@@ -27,7 +27,7 @@ pub(crate) struct ModelReader {
   sender: Sender<ModelBatch>,
   receiver: LoaderReceiver<ModelBatch>,
   /// Started batches and how many finished.
-  flight: LoaderFlight,
+  in_flight: LoaderInFlightLimit,
   /// Batches sent and taken.
   sent: Arc<AtomicU32>,
   taken: u32,
@@ -54,7 +54,7 @@ impl ModelReader {
       count: 0,
       sender,
       receiver,
-      flight: LoaderFlight::new(workers),
+      in_flight: LoaderInFlightLimit::new(workers),
       sent: Arc::new(AtomicU32::new(0)),
       taken: 0,
       landed: VecDeque::new(),
@@ -85,7 +85,7 @@ impl ModelReader {
   /// Returns whether every requested visual was read or failed and every model handed out.
   pub(crate) fn is_done(&self) -> bool {
     self.asked.is_empty()
-      && self.flight.is_landed()
+      && self.in_flight.is_landed()
       && self.sent.load(Ordering::Acquire) == self.taken
       && self.landed.is_empty()
   }
@@ -110,7 +110,7 @@ impl ModelReader {
   /// Starts batches until the pool's width is in flight.
   fn refill(&mut self) {
     while !self.asked.is_empty()
-      && let Some(finished) = self.flight.start()
+      && let Some(finished) = self.in_flight.start()
     {
       // A batch is read in one pose, so it takes the asks of the first one's pose that follow it.
       let pose: Option<Arc<str>> = self.asked.front().and_then(|visual| visual.name.pose.clone());

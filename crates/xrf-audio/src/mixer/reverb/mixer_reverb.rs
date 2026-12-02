@@ -10,7 +10,7 @@ pub(crate) use crate::acoustics::steam::mixer_reverb::MixerReverb;
 #[cfg(not(feature = "steam-audio"))]
 mod dry {
   use crate::acoustics::audio_acoustics::AudioAcoustics;
-  use crate::acoustics::effects::ear_blocks::EarBlocks;
+  use crate::acoustics::effects::stereo_buffers::StereoBuffers;
 
   pub(crate) enum MixerReverb {}
 
@@ -19,7 +19,7 @@ mod dry {
       None
     }
 
-    pub(crate) fn apply(&mut self, _: [f32; 3], _: &[f32]) -> EarBlocks<'_> {
+    pub(crate) fn apply(&mut self, _: [f32; 3], _: &[f32]) -> StereoBuffers<'_> {
       match *self {}
     }
   }

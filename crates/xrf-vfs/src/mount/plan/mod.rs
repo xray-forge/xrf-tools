@@ -1,4 +1,4 @@
-//! What one search step means before anything is opened, and how a snapshot mounts it.
+//! What one search path means before anything is opened, and how a snapshot mounts it.
 
 mod xray_mount_plan;
 mod xray_planned_mount;

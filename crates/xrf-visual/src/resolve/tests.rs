@@ -73,7 +73,7 @@ fn description(submeshes: Vec<VisualSubmesh>, motion_refs: Vec<String>) -> Visua
 
 /// One mounted tree and a search naming it, which is the smallest useful search order.
 fn search_over(vfs: impl Into<Arc<XrayVfs>>, id: XrayMountId) -> XraySearch {
-  XraySearch::new(vfs).with_step("tree", XrayLookupScope::only([id]))
+  XraySearch::new(vfs).with_search_path("tree", XrayLookupScope::only([id]))
 }
 
 #[test]
@@ -94,7 +94,7 @@ fn resolves_a_declared_texture_and_skips_a_submesh_declaring_none() {
   let texture: &VisualTextureDependency = dependencies.find_texture(1).expect("submesh 1 declares a texture");
 
   assert_eq!(texture.reference, "wpn\\wpn_ak74");
-  assert_eq!(texture.resolution.get_step(), Some("tree"));
+  assert_eq!(texture.resolution.get_search_path(), Some("tree"));
   assert_eq!(
     texture.resolution.get_asset().map(|it| it.get_logical_path().as_str()),
     Some("textures\\wpn\\wpn_ak74.dds")
@@ -159,7 +159,7 @@ fn resolves_a_motion_reference_without_substituting_anything() {
     &search_over(vfs, id),
   );
 
-  assert_eq!(dependencies.motions[0].resolution.get_step(), Some("tree"));
+  assert_eq!(dependencies.motions[0].resolution.get_search_path(), Some("tree"));
   assert!(
     matches!(dependencies.motions[1].resolution, XrayResolution::Missing { .. }),
     "nothing stands in for an absent motion set: {:?}",
@@ -212,7 +212,7 @@ fn one_rejected_reference_does_not_cost_the_model_its_other_assets() {
     dependencies.textures[0].resolution,
     XrayResolution::Rejected { .. }
   ));
-  assert_eq!(dependencies.textures[1].resolution.get_step(), Some("tree"));
+  assert_eq!(dependencies.textures[1].resolution.get_search_path(), Some("tree"));
 }
 
 #[test]
@@ -224,7 +224,7 @@ fn reports_no_scope_when_no_source_is_mounted() {
       vec![submesh(0, Some("wpn\\wpn_ak74"))],
       vec!["wpn\\wpn_ak74_hud".into()],
     ),
-    &XraySearch::new(vfs).with_step("nothing", XrayLookupScope::all()),
+    &XraySearch::new(vfs).with_search_path("nothing", XrayLookupScope::all()),
   );
 
   assert_eq!(dependencies.textures[0].resolution, XrayResolution::NoScope);

@@ -225,7 +225,7 @@ fn mounted(name: &str, files: &[&str]) -> XrayVfs {
 }
 
 fn search_of(vfs: XrayVfs) -> XraySearch {
-  XraySearch::new(vfs).with_step("root", XrayLookupScope::all())
+  XraySearch::new(vfs).with_search_path("root", XrayLookupScope::all())
 }
 
 /// Finds a file, as a build reading it would.
@@ -485,7 +485,8 @@ fn a_commit_moves_a_session_along_sharing_its_value_and_the_parts_it_did_not_tou
 
     2
   });
-  // Asked for, never built: what it would read is not known, so it is not carried, and is named for whoever waits on it.
+  // Asked for, never built: what it would read is not known, so it is not carried, and is named for whoever waits on
+  // it.
   opened
     .parts
     .record::<DependentPart, _>(&search, |search| read(search, "configs\\weather.ltx"));

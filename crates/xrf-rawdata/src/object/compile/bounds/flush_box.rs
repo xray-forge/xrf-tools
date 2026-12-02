@@ -1,4 +1,4 @@
-use xrf_geometry::{ConvexOutline, SymmetricEigen};
+use xrf_geometry::{ConvexHull2d, SymmetricEigen};
 use xrf_math::glam::{DVec2, DVec3};
 use xrf_math::{Obb, Vector3d};
 
@@ -100,7 +100,7 @@ impl FlushBox {
       .map(|point| DVec2::new(point.dot(u), point.dot(v)))
       .collect();
     let depth: f64 = Self::half_span(points.iter().map(|point| point.dot(normal))).max(floor);
-    let outline: Vec<DVec2> = ConvexOutline::of(&planar);
+    let outline: Vec<DVec2> = ConvexHull2d::of(&planar);
     let mut best: Option<(f64, DVec2)> = None;
 
     for (index, a) in outline.iter().enumerate() {

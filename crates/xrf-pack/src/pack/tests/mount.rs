@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_archive::ArchiveProject;
-use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XraySearchStep, XrayVfs};
+use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XraySearchPath, XrayVfs};
 
 use crate::pack::config::ArchivePackHeader;
 use crate::pack::tests::fixtures::{BINARY, CONFIG, empty_destination, open, pack, pack_volume, read, read_mounted};
@@ -52,14 +52,14 @@ fn a_named_volume_is_searched_as_a_root() {
   // Searched the way the asset commands search: a search plan over the roots, not a plain mount.
   fn find(root: &Path, logical_path: &str) -> bool {
     let mut vfs: XrayVfs = XrayVfs::new();
-    let steps: Vec<XraySearchStep> = XrayRoots::one(root.to_path_buf(), XrayMountMode::Auto)
+    let steps: Vec<XraySearchPath> = XrayRoots::one(root.to_path_buf(), XrayMountMode::Auto)
       .to_search_plan()
       .expect("roots plan")
       .mount_into(&mut vfs)
       .expect("plan mounts");
 
     XraySearch::new(vfs)
-      .with_steps(steps)
+      .with_search_paths(steps)
       .find(logical_path)
       .expect("lookup succeeds")
       .is_some()

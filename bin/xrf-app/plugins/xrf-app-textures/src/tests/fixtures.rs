@@ -33,7 +33,7 @@ pub(crate) fn mount(tree: &FixtureTree) -> (XrayVfs, XrayMountId) {
 }
 
 pub(crate) fn search_over(vfs: impl Into<Arc<XrayVfs>>, id: XrayMountId) -> XraySearch {
-  XraySearch::new(vfs).with_step("tree", XrayLookupScope::only([id]))
+  XraySearch::new(vfs).with_search_path("tree", XrayLookupScope::only([id]))
 }
 
 pub(crate) fn roots_of(tree: &FixtureTree) -> XrayRoots {
@@ -78,7 +78,8 @@ pub(crate) fn bumped_tree(case: &str) -> FixtureTree {
     .with_descriptor(BASE, &ThmFixture::image().with_bump(ThmBumpMode::Use, BUMP))
 }
 
-/// The fixture tree made an X-Ray root the VFS implies: it holds textures already, so a `meshes` directory completes it.
+/// The fixture tree made an X-Ray root the VFS implies: it holds textures already, so a `meshes` directory completes
+/// it.
 pub(crate) fn implied_root_tree(case: &str) -> FixtureTree {
   let tree: FixtureTree = FixtureTree::new(&format!("textures_{case}")).with_texture(BASE);
 

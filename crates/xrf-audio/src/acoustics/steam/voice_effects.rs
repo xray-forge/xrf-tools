@@ -6,8 +6,8 @@ use audionimbus::{
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
 use crate::acoustics::audio_spatialization::AudioSpatialization;
-use crate::acoustics::effects::ear_blocks::EarBlocks;
 use crate::acoustics::effects::placed_block::PlacedBlock;
+use crate::acoustics::effects::stereo_buffers::StereoBuffers;
 use crate::mixer::audio_mixer::AudioMixer;
 use crate::voice::shared::voice_spatial_parameters::VoiceSpatialParameters;
 
@@ -22,7 +22,7 @@ pub(crate) struct VoiceEffects {
   /// The block after the direct path.
   direct_out: Box<[f32]>,
   /// Both ears, the left's frames then the right's.
-  ears: Box<[f32]>,
+  stereo: Box<[f32]>,
   /// Both ears through the way the last block took, faded out over a block that switches between the HRTF and panning.
   fading: Box<[f32]>,
   /// How the last block reached the ears, none before the first.
@@ -77,7 +77,7 @@ impl VoiceEffects {
       )
       .map_err(|error| failed("panning effect", error))?,
       direct_out: vec![0.0; AudioMixer::BLOCK_FRAMES].into_boxed_slice(),
-      ears: vec![0.0; AudioMixer::BLOCK_FRAMES * 2].into_boxed_slice(),
+      stereo: vec![0.0; AudioMixer::BLOCK_FRAMES * 2].into_boxed_slice(),
       fading: vec![0.0; AudioMixer::BLOCK_FRAMES * 2].into_boxed_slice(),
       last_ears: None,
     })
@@ -119,7 +119,7 @@ impl VoiceEffects {
 
     if let Some(last) = switched {
       self.render_ears(last, [x, y, z]);
-      self.fading.copy_from_slice(&self.ears);
+      self.fading.copy_from_slice(&self.stereo);
 
       match ears {
         AudioSpatialization::Headphones => self.binaural.reset(),
@@ -133,11 +133,11 @@ impl VoiceEffects {
       self.cross_from_fading();
     }
 
-    let (left, right) = self.ears.split_at(AudioMixer::BLOCK_FRAMES);
+    let (left, right) = self.stereo.split_at(AudioMixer::BLOCK_FRAMES);
 
     PlacedBlock {
       direct: &self.direct_out,
-      ears: EarBlocks { left, right },
+      stereo: StereoBuffers { left, right },
     }
   }
 
@@ -146,7 +146,7 @@ impl VoiceEffects {
     // Buffers of the block's length and the effects' channel counts are always accepted, so the answers carry nothing.
     if let (Ok(input), Ok(mut output)) = (
       AudioBufferRef::try_from(&self.direct_out[..]),
-      AudioBufferMut::try_new(&mut self.ears[..], 2),
+      AudioBufferMut::try_new(&mut self.stereo[..], 2),
     ) {
       match ears {
         AudioSpatialization::Headphones => {
@@ -168,7 +168,11 @@ impl VoiceEffects {
   fn cross_from_fading(&mut self) {
     let frames: usize = AudioMixer::BLOCK_FRAMES;
 
-    for (ear, faded) in self.ears.chunks_exact_mut(frames).zip(self.fading.chunks_exact(frames)) {
+    for (ear, faded) in self
+      .stereo
+      .chunks_exact_mut(frames)
+      .zip(self.fading.chunks_exact(frames))
+    {
       for (frame, (sample, old)) in ear.iter_mut().zip(faded).enumerate() {
         let share: f32 = (frame + 1) as f32 / frames as f32;
 

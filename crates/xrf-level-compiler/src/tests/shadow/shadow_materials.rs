@@ -12,8 +12,8 @@ use xrf_test_utils::GeneratedResources;
 use xrf_thm::{ThmFile, ThmFormat, ThmTextureParamChunk};
 
 use crate::ray::ray_rules::RayRules;
-use crate::shadow::shadow_class::ShadowClass;
-use crate::shadow::shadow_class_counts::ShadowClassCounts;
+use crate::shadow::shadow_casting::ShadowCasting;
+use crate::shadow::shadow_casting_counts::ShadowCastingCounts;
 use crate::shadow::shadow_materials::ShadowMaterials;
 use crate::shadow::shadow_materials_request::ShadowMaterialsRequest;
 
@@ -202,19 +202,19 @@ fn classes_each_face_by_its_compiler_shader_and_texture() -> XrfResult {
   assert_eq!(
     (0..6).map(|face| materials.get_class(face)).collect::<Vec<_>>(),
     [
-      ShadowClass::Opaque,
-      ShadowClass::Alpha,
-      ShadowClass::Passes,
-      ShadowClass::Opaque,
-      ShadowClass::Opaque,
-      ShadowClass::Alpha,
+      ShadowCasting::Opaque,
+      ShadowCasting::AlphaTested,
+      ShadowCasting::None,
+      ShadowCasting::Opaque,
+      ShadowCasting::Opaque,
+      ShadowCasting::AlphaTested,
     ]
   );
   assert_eq!(
-    materials.count_classes(),
-    ShadowClassCounts {
-      passes: 1,
-      alpha: 2,
+    materials.count_casting(),
+    ShadowCastingCounts {
+      non_casting: 1,
+      alpha_tested: 2,
       opaque: 3,
     }
   );

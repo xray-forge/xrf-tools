@@ -61,7 +61,7 @@ describe("VisualSubmeshMaterial", () => {
 
     material.bump!.companion.resolution = {
       kind: "substituted",
-      step: "asset root",
+      searchPath: "asset root",
       fallback: "ed\\ed_dummy_bump#",
       assets: [DUMMY_COMPANION],
     };

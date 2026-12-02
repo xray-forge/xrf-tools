@@ -63,7 +63,7 @@ impl LtxProject {
 
     Self::open_at_search_opt(
       root,
-      &XraySearch::new(vfs).with_step(Self::SEARCH_STEP, XrayLookupScope::all()),
+      &XraySearch::new(vfs).with_search_path(Self::SEARCH_STEP, XrayLookupScope::all()),
       None,
       options,
     )

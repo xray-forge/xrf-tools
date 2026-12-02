@@ -19,7 +19,7 @@ describe("VisualMotionRow", () => {
           reference: "wpn\\wpn_ak74_*",
           resolution: {
             kind: "resolved",
-            step: "installation",
+            searchPath: "installation",
             assets: [mockMotion("meshes\\wpn_ak74_idle.omf"), mockMotion("meshes\\wpn_ak74_reload.omf")],
           },
         }}

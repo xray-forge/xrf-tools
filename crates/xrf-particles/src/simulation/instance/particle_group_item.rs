@@ -81,7 +81,7 @@ impl ParticleGroupItem {
   ) -> bool {
     let flags: ParticleGroupEffectFlags = ParticleGroupEffectFlags(definition.flags);
     let mut is_playing: bool = false;
-    let step_seconds: f32 = context.rules.get_step_seconds();
+    let step_seconds: f32 = context.profile.get_step_seconds();
 
     if let Some(effect) = &mut self.effect {
       effect.update(frame_milliseconds, context);

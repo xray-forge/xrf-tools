@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use xrf_game_movement::{MovementStep, WalkPace};
 use xrf_gamemtl::{GameMtlFile, GameMtlPair};
 use xrf_random::{RandomAddress, RandomStream};
-use xrf_world::{WorldSoundCue, WorldSoundKind};
+use xrf_world::{WorldOneShotSound, WorldSoundKind};
 
 use crate::sound::game_last_step::GameLastStep;
 
@@ -68,10 +68,10 @@ impl GameFootsteps {
   }
 
   /// Returns the sound of `step`; `None` on ground without step sounds.
-  pub fn hear(&mut self, step: &MovementStep) -> Option<WorldSoundCue> {
+  pub fn hear(&mut self, step: &MovementStep) -> Option<WorldOneShotSound> {
     let reference: String = self.pick(step.ground_material)?;
 
-    Some(WorldSoundCue {
+    Some(WorldOneShotSound {
       reference,
       kind: WorldSoundKind::Footstep,
       // A 2D sound's place is from the listener, not in the level: at the listener itself the step plays centred.
@@ -83,8 +83,8 @@ impl GameFootsteps {
 
   /// Returns the sound of `step` placed at its feet in the level, for a listener elsewhere such as a free camera;
   /// `None` on ground without step sounds.
-  pub fn hear_at_feet(&mut self, step: &MovementStep) -> Option<WorldSoundCue> {
-    Some(WorldSoundCue {
+  pub fn hear_at_feet(&mut self, step: &MovementStep) -> Option<WorldOneShotSound> {
+    Some(WorldOneShotSound {
       position: step.feet.to_array(),
       is_2d: false,
       ..self.hear(step)?

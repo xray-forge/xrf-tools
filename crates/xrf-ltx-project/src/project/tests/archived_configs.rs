@@ -1,8 +1,8 @@
 //! Covers what a project may and may not do with a config that has no file on disk.
 //!
-//! The distinction these pin down is the one an installation forces: a formatting *verdict* needs only content, so it must
-//! answer for an archived config, while *rewriting* one has nothing to write to and must refuse. Before this, both went
-//! through the same physical-path check and a single archived config aborted the whole check.
+//! The distinction these pin down is the one an installation forces: a formatting *verdict* needs only content, so it
+//! must answer for an archived config, while *rewriting* one has nothing to write to and must refuse. Before this, both
+//! went through the same physical-path check and a single archived config aborted the whole check.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -88,7 +88,7 @@ fn archived_project(entries: &[(&str, &str)]) -> LtxProject {
 
   LtxProject::open_at_search_opt(
     PathBuf::from("C:\\install\\gamedata\\configs"),
-    &XraySearch::new(vfs).with_step("archive", XrayLookupScope::all()),
+    &XraySearch::new(vfs).with_search_path("archive", XrayLookupScope::all()),
     None,
     Default::default(),
   )

@@ -119,7 +119,7 @@ fn a_loose_file_overrides_an_archived_one() {
   );
 }
 
-// Two steps over one mount, as a root named twice is, list its files once and hidden by nothing.
+// Two search paths over one mount, as a root named twice is, list its files once and hidden by nothing.
 #[test]
 fn a_mount_searched_by_two_steps_hides_none_of_its_own_files() {
   let loose: PathBuf = directory("repeated_step", &["configs/system.ltx"]);
@@ -128,8 +128,8 @@ fn a_mount_searched_by_two_steps_hides_none_of_its_own_files() {
   vfs.mount_directory("", &loose).expect("directory mounts");
 
   let search: crate::search::XraySearch = crate::search::XraySearch::new(vfs)
-    .with_step("first", XrayLookupScope::all())
-    .with_step("second", XrayLookupScope::all());
+    .with_search_path("first", XrayLookupScope::all())
+    .with_search_path("second", XrayLookupScope::all());
   let entries = search.list_shadowing_entries();
 
   assert_eq!(entries.len(), 1);
@@ -152,7 +152,7 @@ fn a_raw_read_and_a_parse_of_a_shadowed_copy_read_that_copy() {
 
   let search: crate::search::XraySearch =
     crate::search::XraySearch::new(vfs.with_cache_policy(crate::vfs::XrayCachePolicy::configs()))
-      .with_step("all", XrayLookupScope::all());
+      .with_search_path("all", XrayLookupScope::all());
   let shadowed: XrayAsset = search
     .list_shadowing_entries()
     .pop()

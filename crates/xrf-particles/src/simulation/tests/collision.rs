@@ -7,7 +7,7 @@ use crate::data::effect::particle_effect_collision::ParticleEffectCollision;
 use crate::data::effect::particle_effect_flags::ParticleEffectFlags;
 use crate::simulation::instance::particle_effect_instance::ParticleEffectInstance;
 use crate::simulation::particle_collider::ParticleCollider;
-use crate::simulation::particle_engine_rules::ParticleEngineRules;
+use crate::simulation::particle_engine_profile::ParticleEngineProfile;
 use crate::simulation::particle_library::ParticleLibrary;
 use crate::simulation::particle_update_context::ParticleUpdateContext;
 use crate::simulation::pool::particle_contact::ParticleContact;
@@ -54,7 +54,7 @@ fn falling(flags: u32) -> ParticleEffectInstance {
 
 #[test]
 fn reflects_a_particle_off_the_surface_it_crossed() {
-  let rules: ParticleEngineRules = ParticleEngineRules::default();
+  let profile: ParticleEngineProfile = ParticleEngineProfile::default();
   let library: ParticleLibrary = ParticleLibrary::default();
   let mut instance: ParticleEffectInstance = falling(ParticleEffectFlags::COLLISION);
 
@@ -62,7 +62,7 @@ fn reflects_a_particle_off_the_surface_it_crossed() {
     33,
     &ParticleUpdateContext {
       library: &library,
-      rules: &rules,
+      profile: &profile,
       collider: Some(&Floor),
     },
   );
@@ -79,7 +79,7 @@ fn reflects_a_particle_off_the_surface_it_crossed() {
 
 #[test]
 fn removes_a_particle_on_contact_when_the_effect_asks() {
-  let rules: ParticleEngineRules = ParticleEngineRules::default();
+  let profile: ParticleEngineProfile = ParticleEngineProfile::default();
   let library: ParticleLibrary = ParticleLibrary::default();
   let mut instance: ParticleEffectInstance =
     falling(ParticleEffectFlags::COLLISION | ParticleEffectFlags::COLLISION_DELETE);
@@ -88,7 +88,7 @@ fn removes_a_particle_on_contact_when_the_effect_asks() {
     33,
     &ParticleUpdateContext {
       library: &library,
-      rules: &rules,
+      profile: &profile,
       collider: Some(&Floor),
     },
   );
@@ -98,11 +98,11 @@ fn removes_a_particle_on_contact_when_the_effect_asks() {
 
 #[test]
 fn passes_through_without_a_collider() {
-  let rules: ParticleEngineRules = ParticleEngineRules::default();
+  let profile: ParticleEngineProfile = ParticleEngineProfile::default();
   let library: ParticleLibrary = ParticleLibrary::default();
   let mut instance: ParticleEffectInstance = falling(ParticleEffectFlags::COLLISION);
 
-  instance.update(33, &context(&library, &rules));
+  instance.update(33, &context(&library, &profile));
 
   assert!(instance.get_pool().get_particles()[0].position.y < 0.0);
 }

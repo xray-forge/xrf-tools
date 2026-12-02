@@ -7,7 +7,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopError, LoopFrame, LoopPace, LoopSta
 use xrf_game_movement::{MovementEvent, MovementHeading};
 use xrf_game_platform::PlatformEvent;
 use xrf_game_settings::{GameInputSettings, GameSettings};
-use xrf_world::{WorldHostCamera, WorldSoundCue, WorldSoundCues};
+use xrf_world::{WorldHostCamera, WorldOneShotSound, WorldOneShotSounds};
 
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
@@ -41,7 +41,7 @@ pub(crate) struct GameRunning {
   weather: GameWeather,
   footsteps: GameFootsteps,
   /// One-off sound target in the shown level, without the world; `None` when the view shows no level.
-  cues: Option<WorldSoundCues>,
+  one_shots: Option<WorldOneShotSounds>,
   /// Tree controls, under the player bindings.
   controls: GameControls,
   bindings: GameBindings,
@@ -96,7 +96,7 @@ impl GameRunning {
     let game_loop: GameLoop<GameState> =
       GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, loop_session)?;
 
-    let cues: Option<WorldSoundCues> = view.show(
+    let one_shots: Option<WorldOneShotSounds> = view.show(
       source,
       Arc::new(GameViewProvider::new(
         Arc::clone(game_loop.get_snapshots()),
@@ -119,7 +119,7 @@ impl GameRunning {
       game_loop,
       weather,
       footsteps,
-      cues,
+      one_shots,
       bindings: GameBindings::new(&controls, &settings.input),
       controls,
       host,
@@ -262,16 +262,16 @@ impl GameRunning {
     for told in self.game_loop.get_events().take() {
       match told.event {
         GameEvent::Movement(MovementEvent::Step(step)) => {
-          let sound: Option<WorldSoundCue> = if is_actor_heard {
+          let sound: Option<WorldOneShotSound> = if is_actor_heard {
             self.footsteps.hear(&step)
           } else {
             self.footsteps.hear_at_feet(&step)
           };
 
           if let Some(sound) = sound
-            && let Some(cues) = &mut self.cues
+            && let Some(one_shots) = &mut self.one_shots
           {
-            cues.play(sound);
+            one_shots.play(sound);
           }
         }
         GameEvent::Alife(event) => self.alife_history.keep(told.tick, event),

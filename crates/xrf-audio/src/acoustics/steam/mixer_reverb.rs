@@ -4,7 +4,7 @@ use audionimbus::{
 };
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
-use crate::acoustics::effects::ear_blocks::EarBlocks;
+use crate::acoustics::effects::stereo_buffers::StereoBuffers;
 use crate::mixer::audio_mixer::AudioMixer;
 
 /// The listener's reverb on the audio thread: what every voice sends it, a mono block, rendered by Steam Audio's
@@ -50,7 +50,7 @@ impl MixerReverb {
   }
 
   /// Renders one block of what the voices sent, decaying over `reverb_times` seconds in each band.
-  pub(crate) fn apply(&mut self, reverb_times: [f32; 3], input: &[f32]) -> EarBlocks<'_> {
+  pub(crate) fn apply(&mut self, reverb_times: [f32; 3], input: &[f32]) -> StereoBuffers<'_> {
     let parameters: ReflectionEffectParams<Parametric> =
       ReflectionEffectParams::<Parametric>::new(reverb_times, 2, self.impulse_response_size);
 
@@ -64,6 +64,6 @@ impl MixerReverb {
 
     let (left, right) = self.out.split_at(AudioMixer::BLOCK_FRAMES);
 
-    EarBlocks { left, right }
+    StereoBuffers { left, right }
   }
 }

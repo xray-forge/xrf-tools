@@ -6,7 +6,7 @@ use std::time::Duration;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::{
-  ParticleEffect, ParticleEffectSprite, ParticleEngineRules, ParticleInstance, ParticleLibrary, ParticleObject,
+  ParticleEffect, ParticleEffectSprite, ParticleEngineProfile, ParticleInstance, ParticleLibrary, ParticleObject,
   ParticleUpdateContext, ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk,
 };
 use xrf_renderer::{ParticleEmitterProxy, RenderSceneUpdate};
@@ -96,7 +96,7 @@ fn day() -> WeatherAmbients {
 /// particles simulate it, and the emitters whose effect finished told back with the next update.
 struct AmbientScene {
   library: ParticleLibrary,
-  rules: ParticleEngineRules,
+  profile: ParticleEngineProfile,
   effects: LevelAmbientEffects,
   allocator: ProxyAllocator<ParticleEmitterProxy>,
   emitters: HashMap<ProxyHandle<ParticleEmitterProxy>, SceneEmitter>,
@@ -114,7 +114,7 @@ impl AmbientScene {
   fn new(engine: XrayEngine, particles: &[&str]) -> Self {
     Self {
       library: library(particles),
-      rules: ParticleEngineRules::new(engine, ParticleEngineRules::DEFAULT_UPDATE_COEFFICIENT),
+      profile: ParticleEngineProfile::new(engine, ParticleEngineProfile::DEFAULT_UPDATE_COEFFICIENT),
       effects: LevelAmbientEffects::default(),
       allocator: ProxyAllocator::new(),
       emitters: HashMap::new(),
@@ -132,7 +132,7 @@ impl AmbientScene {
       &mut updates,
       AmbientSystems {
         library: &self.library,
-        engine: self.rules.get_engine(),
+        engine: self.profile.get_engine(),
         emitters: &mut self.allocator,
         finished: &finished,
       },
@@ -143,7 +143,7 @@ impl AmbientScene {
 
     let context: ParticleUpdateContext<'_> = ParticleUpdateContext {
       library: &self.library,
-      rules: &self.rules,
+      profile: &self.profile,
       collider: None,
     };
 

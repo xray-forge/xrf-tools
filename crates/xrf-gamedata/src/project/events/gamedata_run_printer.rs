@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_output::{OutputChannel, OutputOptions};
+use xrf_output::{OutputKind, OutputOptions};
 use xrf_utils::{format_duration, format_path};
 
 use crate::project::events::{GamedataEvent, GamedataListener};
@@ -18,7 +18,7 @@ impl GamedataRunPrinter {
   /// A listener printing every event to `output`, or none when nothing it prints would show. Findings are errors,
   /// which show at every verbosity, so in practice there always is one.
   pub fn new_listener(output: &OutputOptions) -> Option<GamedataListener> {
-    if !output.is_visible(OutputChannel::Error) {
+    if !output.is_visible(OutputKind::Error) {
       return None;
     }
 

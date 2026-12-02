@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 use xrf_test_utils::GeneratedResources;
 use xrf_utils::format_path;
-use xrf_vfs::{XrayAsset, XrayMountMode, XrayRoots, XraySearch, XraySearchStep, XrayVfs};
+use xrf_vfs::{XrayAsset, XrayMountMode, XrayRoots, XraySearch, XraySearchPath, XrayVfs};
 
 use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};
 use crate::pack::{ArchivePackResult, ArchivePacker};
@@ -82,13 +82,13 @@ pub(crate) fn pack_volume(
 /// Mounts the volumes under `root` as the explorer and game tools do.
 pub(crate) fn mount(root: &Path, mode: XrayMountMode) -> XraySearch {
   let mut vfs: XrayVfs = XrayVfs::new();
-  let steps: Vec<XraySearchStep> = XrayRoots::one(root.to_path_buf(), mode)
+  let steps: Vec<XraySearchPath> = XrayRoots::one(root.to_path_buf(), mode)
     .to_search_plan()
     .expect("roots plan")
     .mount_into(&mut vfs)
     .expect("plan mounts");
 
-  XraySearch::new(vfs).with_steps(steps)
+  XraySearch::new(vfs).with_search_paths(steps)
 }
 
 /// Reads `logical_path` from the volumes mounted under `root`; `None` when nothing is there.

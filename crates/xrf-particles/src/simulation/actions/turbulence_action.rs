@@ -31,9 +31,9 @@ impl TurbulenceAction {
 
     let noise: &ParticleNoise = ParticleNoise::get();
     // Monolith scales the push by its update coefficient.
-    let magnitude: f32 = match step.rules.get_engine() {
+    let magnitude: f32 = match step.profile.get_engine() {
       XrayEngine::Vanilla => self.magnitude,
-      XrayEngine::Extended => self.magnitude * step.rules.get_update_coefficient(),
+      XrayEngine::Extended => self.magnitude * step.profile.get_update_coefficient(),
     };
 
     for m in pool.get_particles_mut() {
@@ -72,13 +72,13 @@ mod tests {
   use super::TurbulenceAction;
   use crate::simulation::actions::particle_action_step::ParticleActionStep;
   use crate::simulation::domain::particle_noise::ParticleNoise;
-  use crate::simulation::particle_engine_rules::ParticleEngineRules;
+  use crate::simulation::particle_engine_profile::ParticleEngineProfile;
   use crate::simulation::pool::particle::Particle;
   use crate::simulation::pool::particle_pool::ParticlePool;
 
   #[test]
   fn turns_the_velocity_by_the_noise_gradient_keeping_its_speed() {
-    let rules: ParticleEngineRules = ParticleEngineRules::default();
+    let profile: ParticleEngineProfile = ParticleEngineProfile::default();
     let mut pool: ParticlePool = ParticlePool::new(1, 1);
     let mut action: TurbulenceAction = TurbulenceAction {
       frequency: 1.0,
@@ -94,7 +94,7 @@ mod tests {
       previous_position: Vec3::ZERO,
       ..Particle::born(start, Vec3::new(0.0, 0.0, 2.0))
     });
-    action.execute(&mut pool, &ParticleActionStep::new(0.5, &rules));
+    action.execute(&mut pool, &ParticleActionStep::new(0.5, &profile));
 
     let noise: &ParticleNoise = ParticleNoise::get();
     let point: Vec3 = start + Vec3::X * 0.5;

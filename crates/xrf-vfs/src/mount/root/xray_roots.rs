@@ -91,8 +91,8 @@ impl XrayRoots {
   /// # Errors
   ///
   /// Returns an error when the asset's own sources or one of the roots cannot be planned — `Installation` on a path
-  /// declaring none, or an fsgame file that cannot be read. A root that is not there is an empty step reported as
-  /// skipped, not an error.
+  /// declaring none, or an fsgame file that cannot be read. A root that is not there is an empty search path reported
+  /// as skipped, not an error.
   pub fn to_search_plan(&self) -> XrfResult<XraySearchPlan> {
     let mut plan: XraySearchPlan = XraySearchPlan::new();
 

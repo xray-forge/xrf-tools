@@ -2,7 +2,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use xrf_audio_scene::{AudioBus, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneInbox, AudioSceneRules};
+use xrf_audio_scene::{
+  AudioBus, AudioEngineProfile, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneProducer,
+};
 
 use crate::acoustics::distance_curve::DistanceCurve;
 use crate::acoustics::listener_space::ListenerSpace;
@@ -43,11 +45,11 @@ fn emitter(id: u64, sound: &str) -> AudioSceneEmitter {
   }
 }
 
-fn frame(time: Duration, rules: AudioSceneRules, emitters: Vec<AudioSceneEmitter>) -> Box<AudioSceneFrame> {
+fn frame(time: Duration, profile: AudioEngineProfile, emitters: Vec<AudioSceneEmitter>) -> Box<AudioSceneFrame> {
   Box::new(AudioSceneFrame {
     scene: 7,
     time,
-    rules,
+    profile,
     is_audible: true,
     is_room_heard: true,
     listener: AudioListener::default(),
@@ -56,14 +58,14 @@ fn frame(time: Duration, rules: AudioSceneRules, emitters: Vec<AudioSceneEmitter
   })
 }
 
-fn session() -> (OfflineSession, AudioSceneInbox) {
+fn session() -> (OfflineSession, AudioSceneProducer) {
   let mut session: OfflineSession = OfflineSession::new(AudioEngineSettings::default(), RATE);
-  let inbox: AudioSceneInbox = session.open_scene(
+  let producer: AudioSceneProducer = session.open_scene(
     Arc::new(MemorySounds(HashMap::from([(String::from("ambient\\tone"), tone())]))),
     None,
   );
 
-  (session, inbox)
+  (session, producer)
 }
 
 fn report(session: &OfflineSession) -> AudioSceneReport {
@@ -206,13 +208,13 @@ fn anchors_the_scene_clock_again_only_past_a_tenth_of_a_second() {
 
 #[test]
 fn plays_an_emitter_where_the_scene_hears_it() {
-  let (mut session, mut inbox) = session();
+  let (mut session, mut producer) = session();
 
   assert!(
-    inbox
+    producer
       .send(frame(
         Duration::ZERO,
-        AudioSceneRules::Vanilla,
+        AudioEngineProfile::Vanilla,
         vec![emitter(1, "ambient\\tone")]
       ))
       .is_ok()
@@ -229,13 +231,13 @@ fn plays_an_emitter_where_the_scene_hears_it() {
 // Full gains as the mixer starts; a bus turned down is reported so and plays quieter.
 #[test]
 fn reports_the_gains_the_mixer_was_last_handed() {
-  let (mut session, mut inbox) = session();
+  let (mut session, mut producer) = session();
 
   assert!(
-    inbox
+    producer
       .send(frame(
         Duration::ZERO,
-        AudioSceneRules::Vanilla,
+        AudioEngineProfile::Vanilla,
         vec![emitter(1, "ambient\\tone")]
       ))
       .is_ok()
@@ -266,7 +268,7 @@ fn reports_the_gains_the_mixer_was_last_handed() {
 #[test]
 fn plays_an_emitter_from_its_offset_into_its_sound() {
   let heard_from = |offset: Duration| -> f32 {
-    let (mut session, mut inbox) = session();
+    let (mut session, mut producer) = session();
     let played: AudioSceneEmitter = AudioSceneEmitter {
       is_looped: false,
       offset,
@@ -274,8 +276,8 @@ fn plays_an_emitter_from_its_offset_into_its_sound() {
     };
 
     assert!(
-      inbox
-        .send(frame(Duration::ZERO, AudioSceneRules::Vanilla, vec![played]))
+      producer
+        .send(frame(Duration::ZERO, AudioEngineProfile::Vanilla, vec![played]))
         .is_ok()
     );
 
@@ -292,18 +294,22 @@ fn plays_an_emitter_from_its_offset_into_its_sound() {
 // its own pace.
 #[test]
 fn moves_no_playing_voice_for_a_stepped_clock() {
-  let (mut session, mut inbox) = session();
+  let (mut session, mut producer) = session();
 
   for step in 0..20 {
     let time: Duration = Duration::from_millis(step * 150);
 
-    while let Some(spent) = inbox.take_spent() {
+    while let Some(spent) = producer.take_spent() {
       drop(spent);
     }
 
     assert!(
-      inbox
-        .send(frame(time, AudioSceneRules::Vanilla, vec![emitter(1, "ambient\\tone")]))
+      producer
+        .send(frame(
+          time,
+          AudioEngineProfile::Vanilla,
+          vec![emitter(1, "ambient\\tone")]
+        ))
         .is_ok()
     );
     session.render(2400);
@@ -319,7 +325,7 @@ fn moves_no_playing_voice_for_a_stepped_clock() {
 // starved stream.
 #[test]
 fn keeps_the_voice_of_a_sound_shifted_by_its_motion() {
-  let (mut session, mut inbox) = session();
+  let (mut session, mut producer) = session();
 
   for step in 0..80u32 {
     let time: Duration = Duration::from_millis(u64::from(step) * 50);
@@ -329,11 +335,15 @@ fn keeps_the_voice_of_a_sound_shifted_by_its_motion() {
       ..emitter(1, "ambient\\tone")
     };
 
-    while let Some(spent) = inbox.take_spent() {
+    while let Some(spent) = producer.take_spent() {
       drop(spent);
     }
 
-    assert!(inbox.send(frame(time, AudioSceneRules::Vanilla, vec![parting])).is_ok());
+    assert!(
+      producer
+        .send(frame(time, AudioEngineProfile::Vanilla, vec![parting]))
+        .is_ok()
+    );
     session.render(RATE as usize / 20);
   }
 
@@ -346,7 +356,7 @@ fn keeps_the_voice_of_a_sound_shifted_by_its_motion() {
 // OpenXRay's 32 targets go to the loudest; the rest simulate.
 #[test]
 fn realizes_the_loudest_up_to_the_engines_targets() {
-  let (mut session, mut inbox) = session();
+  let (mut session, mut producer) = session();
   let emitters: Vec<AudioSceneEmitter> = (0..40)
     .map(|index| AudioSceneEmitter {
       position: [0.0, 0.0, 3.0 + index as f32],
@@ -355,8 +365,8 @@ fn realizes_the_loudest_up_to_the_engines_targets() {
     .collect();
 
   assert!(
-    inbox
-      .send(frame(Duration::ZERO, AudioSceneRules::Vanilla, emitters))
+    producer
+      .send(frame(Duration::ZERO, AudioEngineProfile::Vanilla, emitters))
       .is_ok()
   );
   session.render(4800);
@@ -371,13 +381,13 @@ fn realizes_the_loudest_up_to_the_engines_targets() {
 
 #[test]
 fn refuses_a_sound_whose_file_is_missing() {
-  let (mut session, mut inbox) = session();
+  let (mut session, mut producer) = session();
 
   assert!(
-    inbox
+    producer
       .send(frame(
         Duration::ZERO,
-        AudioSceneRules::Vanilla,
+        AudioEngineProfile::Vanilla,
         vec![emitter(1, "ambient\\gone")]
       ))
       .is_ok()
@@ -393,25 +403,25 @@ fn refuses_a_sound_whose_file_is_missing() {
 
 #[test]
 fn fades_a_scene_no_longer_heard() {
-  let (mut session, mut inbox) = session();
+  let (mut session, mut producer) = session();
 
   assert!(
-    inbox
+    producer
       .send(frame(
         Duration::ZERO,
-        AudioSceneRules::Vanilla,
+        AudioEngineProfile::Vanilla,
         vec![emitter(1, "ambient\\tone")]
       ))
       .is_ok()
   );
   session.render(RATE as usize / 2);
   assert!(
-    inbox
+    producer
       .send(Box::new(AudioSceneFrame {
         is_audible: false,
         ..*frame(
           Duration::from_millis(500),
-          AudioSceneRules::Vanilla,
+          AudioEngineProfile::Vanilla,
           vec![emitter(1, "ambient\\tone")]
         )
       }))
@@ -429,10 +439,10 @@ fn fades_a_scene_no_longer_heard() {
   assert_eq!(silent.real_voices, 0);
   assert!(!silent.emitters[0].is_real);
   assert!(
-    inbox
+    producer
       .send(frame(
         Duration::from_secs(1),
-        AudioSceneRules::Vanilla,
+        AudioEngineProfile::Vanilla,
         vec![emitter(1, "ambient\\tone")]
       ))
       .is_ok()
@@ -443,9 +453,9 @@ fn fades_a_scene_no_longer_heard() {
 }
 
 // `click` holds one level, so its first frame is heard alone.
-fn clicking_session() -> (OfflineSession, AudioSceneInbox) {
+fn clicking_session() -> (OfflineSession, AudioSceneProducer) {
   let mut session: OfflineSession = OfflineSession::new(AudioEngineSettings::default(), RATE);
-  let inbox: AudioSceneInbox = session.open_scene(
+  let producer: AudioSceneProducer = session.open_scene(
     Arc::new(MemorySounds(HashMap::from([
       (String::from("ambient\\tone"), tone()),
       (String::from("click"), wav(RATE, 1, &[16_000; RATE as usize / 10])),
@@ -453,13 +463,13 @@ fn clicking_session() -> (OfflineSession, AudioSceneInbox) {
     None,
   );
 
-  (session, inbox)
+  (session, producer)
 }
 
 // Sends each frame `lead` mixer frames ahead of its time.
 fn play_ahead(
   session: &mut OfflineSession,
-  inbox: &mut AudioSceneInbox,
+  producer: &mut AudioSceneProducer,
   frames: u32,
   step: f64,
   lead: u64,
@@ -473,13 +483,13 @@ fn play_ahead(
 
     heard.extend(session.render((sent_at - heard.len() as u64 / 2) as usize));
 
-    while inbox.take_spent().is_some() {}
+    while producer.take_spent().is_some() {}
 
     assert!(
-      inbox
+      producer
         .send(frame(
           Duration::from_secs_f64(f64::from(index) * step),
-          AudioSceneRules::Vanilla,
+          AudioEngineProfile::Vanilla,
           emitters(index),
         ))
         .is_ok()
@@ -492,7 +502,7 @@ fn play_ahead(
 
 #[test]
 fn lands_a_start_inside_a_block_on_its_frame() {
-  let (mut session, mut inbox) = clicking_session();
+  let (mut session, mut producer) = clicking_session();
   let lead: u64 = session.get_lead_frames();
   // A second in, 37 frames into the 188th block and 37 frames past a tick.
   let start: u64 = u64::from(RATE) + 37;
@@ -502,7 +512,9 @@ fn lands_a_start_inside_a_block_on_its_frame() {
     start: Duration::from_secs_f64(start as f64 / f64::from(RATE)),
     ..emitter(1, "click")
   };
-  let heard: Vec<f32> = play_ahead(&mut session, &mut inbox, 90, 1.0 / 60.0, lead, |_| vec![click.clone()]);
+  let heard: Vec<f32> = play_ahead(&mut session, &mut producer, 90, 1.0 / 60.0, lead, |_| {
+    vec![click.clone()]
+  });
   let first: Option<usize> = heard.iter().step_by(2).position(|sample| *sample != 0.0);
 
   assert_eq!(first, Some(start as usize));
@@ -512,10 +524,10 @@ fn lands_a_start_inside_a_block_on_its_frame() {
 #[test]
 fn plays_the_same_frames_the_same_to_the_bit() {
   let listen = || {
-    let (mut session, mut inbox) = clicking_session();
+    let (mut session, mut producer) = clicking_session();
     let lead: u64 = session.get_lead_frames();
 
-    play_ahead(&mut session, &mut inbox, 120, 1.0 / 120.0, lead, |index| {
+    play_ahead(&mut session, &mut producer, 120, 1.0 / 120.0, lead, |index| {
       let mut emitters: Vec<AudioSceneEmitter> = (0..12)
         .map(|id| AudioSceneEmitter {
           // Pairs as loud as each other, either side of the listener.

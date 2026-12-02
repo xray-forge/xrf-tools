@@ -1,5 +1,5 @@
 import { systemCommands } from "@xrf/ipc/commands/system";
-import { AppCachePolicy, AppCacheTidy, DEFAULT_APP_CACHE_POLICY } from "@xrf/ipc/types/xrf-cache";
+import { AppCacheEviction, AppCachePolicy, DEFAULT_APP_CACHE_POLICY } from "@xrf/ipc/types/xrf-cache";
 import { Logger } from "@xrf/logging";
 import { isRecord } from "@xrf/types";
 
@@ -37,20 +37,20 @@ function toAppCachePolicy(stored: unknown): AppCachePolicy {
 export const APP_CACHE_POLICY_CODEC: IStoredValueCodec<AppCachePolicy> = jsonCodec(toAppCachePolicy);
 
 /**
- * Tidies the application's caches by the stored limits: what went unused past its age goes, then the least recently
+ * Prunes the application's caches by the stored limits: what went unused past its age goes, then the least recently
  * used past the size limit. The backend runs it at most once a day unless `isForced`, and leaves it to another instance
  * holding the caches.
  *
- * @param isForced - Whether to tidy now rather than when a day has passed since the last.
- * @returns What the tidy did.
+ * @param isForced - Whether to prune now rather than when a day has passed since the last.
+ * @returns What the prune did.
  */
-export async function tidyAppCache(isForced: boolean): Promise<AppCacheTidy> {
+export async function pruneAppCache(isForced: boolean): Promise<AppCacheEviction> {
   const policy: AppCachePolicy = new StoredValue(APP_CACHE_POLICY_STORAGE_KEY, APP_CACHE_POLICY_CODEC).value;
 
-  return systemCommands.tidyAppCache(policy, isForced);
+  return systemCommands.pruneAppCache(policy, isForced);
 }
 
-/** Tidies the caches as the page starts, when a day has passed since the last; a failure is logged, not shown. */
-export function tidyAppCacheOnStart(): void {
-  tidyAppCache(false).catch((error: unknown) => Logger.warn("Failed to tidy the application's caches:", error));
+/** Prunes the caches as the page starts, when a day has passed since the last; a failure is logged, not shown. */
+export function pruneAppCacheOnStart(): void {
+  pruneAppCache(false).catch((error: unknown) => Logger.warn("Failed to prune the application's caches:", error));
 }

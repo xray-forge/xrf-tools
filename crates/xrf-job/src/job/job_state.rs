@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::Duration;
 
-use crate::job::{EmissionGate, JobScope, LevelState};
+use crate::job::{JobScope, LevelState, ProgressThrottle};
 use crate::progress::{JobProgress, NoopSink, ProgressLevel, ProgressSink, ProgressUnit};
 
 /// Everything one job run shares, however many threads are doing its work.
@@ -11,7 +11,7 @@ pub(crate) struct JobState {
   /// False for an inert job, which skips the whole emission path rather than reporting into a sink that discards.
   is_reporting: bool,
   /// When the run started, and which thread may report right now.
-  gate: EmissionGate,
+  progress_throttle: ProgressThrottle,
   /// Relaxed, because nothing is published through this flag: the operation reads it, decides to stop, and reports what
   /// it had already finished through its own return value. Shared with every handle made by `without_progress`.
   cancelled: Arc<AtomicBool>,
@@ -25,7 +25,7 @@ impl JobState {
     Self {
       sink,
       is_reporting,
-      gate: EmissionGate::new(interval),
+      progress_throttle: ProgressThrottle::new(interval),
       cancelled: Arc::new(AtomicBool::new(false)),
       levels: RwLock::new(Vec::new()),
       detail: RwLock::new(None),
@@ -37,7 +37,7 @@ impl JobState {
     Self {
       sink: Arc::new(NoopSink),
       is_reporting: false,
-      gate: self.gate.sharing_clock(),
+      progress_throttle: self.progress_throttle.sharing_clock(),
       cancelled: Arc::clone(&self.cancelled),
       levels: RwLock::new(Vec::new()),
       detail: RwLock::new(None),
@@ -97,16 +97,16 @@ impl JobState {
   }
 
   pub(crate) fn elapsed(&self) -> Duration {
-    self.gate.elapsed()
+    self.progress_throttle.elapsed()
   }
 
-  /// One unit was counted somewhere; report it where the gate says this thread is the one to.
+  /// One unit was counted somewhere; report it where the throttle says this thread is the one to.
   pub(crate) fn report_if_due(&self) {
     if !self.is_reporting {
       return;
     }
 
-    if self.gate.is_immediate() || self.gate.claim() {
+    if self.progress_throttle.is_immediate() || self.progress_throttle.claim() {
       self.report();
     }
   }
@@ -117,7 +117,7 @@ impl JobState {
       return;
     }
 
-    self.gate.stamp();
+    self.progress_throttle.stamp();
     self.report();
   }
 
@@ -140,7 +140,7 @@ impl JobState {
         .iter()
         .map(|level| level.describe())
         .collect::<Vec<ProgressLevel>>(),
-      duration: self.gate.elapsed(),
+      duration: self.progress_throttle.elapsed(),
       detail: self.detail.read().unwrap_or_else(PoisonError::into_inner).clone(),
     }
   }

@@ -6,7 +6,7 @@ use std::time::{Duration, SystemTime};
 use xrf_utils::StagedFile;
 
 /// One client's cache: a folder of entries, each written atomically. An entry's modification time is its last use, set
-/// on write and refreshed on read, so tidies need no shared index.
+/// on write and refreshed on read, so prunes need no shared index.
 #[derive(Clone, Debug)]
 pub struct AppCacheStore {
   name: String,

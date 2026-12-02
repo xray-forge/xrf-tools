@@ -1,7 +1,7 @@
 //! Mounts a freshly packed volume set as an asset source.
 //!
-//! Packing and reading back is the only honest check: an archive source is correct when it answers for volumes the packer
-//! actually wrote, in the name form the header actually stores.
+//! Packing and reading back is the only honest check: an archive source is correct when it answers for volumes the
+//! packer actually wrote, in the name form the header actually stores.
 
 use std::fs;
 use std::path::PathBuf;
@@ -10,7 +10,7 @@ use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 use xrf_test_utils::GeneratedResources;
 use xrf_vfs::{
   XrayArchiveSource, XrayAsset, XrayAssetContainer, XrayAssetSource, XrayAssetType, XrayLookupScope, XrayMountMode,
-  XrayRootProbe, XraySearch, XraySearchPlan, XraySearchStep, XrayShadowedCopy, XrayShadowingEntry, XraySourceKind,
+  XrayRootProbe, XraySearch, XraySearchPath, XraySearchPlan, XrayShadowedCopy, XrayShadowingEntry, XraySourceKind,
   XrayVfs,
 };
 
@@ -24,7 +24,7 @@ const PATCHED: &[u8] = b"patched";
 
 /// A search over every mount of `vfs`, in mount order.
 fn search_all(vfs: XrayVfs) -> XraySearch {
-  XraySearch::new(vfs).with_step("all", XrayLookupScope::all())
+  XraySearch::new(vfs).with_search_path("all", XrayLookupScope::all())
 }
 
 /// A search over one loose root, planned as a person naming the directory would.
@@ -65,9 +65,9 @@ fn mount(scope: &str, files: &[(&str, &[u8])]) -> XrayArchiveSource {
 
 /// Packs each named tree into its own volume of one destination, in the order given.
 ///
-/// Two spellings of one name cannot share a directory on a case-insensitive filesystem, so they are authored in separate
-/// trees and meet only inside the volume set — which is how a case-only duplicate reaches a player's install in the
-/// first place, as a patch volume built elsewhere.
+/// Two spellings of one name cannot share a directory on a case-insensitive filesystem, so they are authored in
+/// separate trees and meet only inside the volume set — which is how a case-only duplicate reaches a player's install
+/// in the first place, as a patch volume built elsewhere.
 fn mount_volumes(scope: &str, volumes: &[(&str, &str, &[u8])]) -> XrayArchiveSource {
   let destination: PathBuf = GeneratedResources::path(&format!("archive_asset_source/{scope}/db"));
 
@@ -233,13 +233,13 @@ fn a_directory_of_volumes_is_planned_as_an_archive_source() {
   assert!(XrayRootProbe::holds_volumes(&volumes), "the packer wrote volumes there");
 
   let mut vfs: XrayVfs = XrayVfs::new();
-  let steps: Vec<XraySearchStep> = XraySearchPlan::new()
+  let steps: Vec<XraySearchPath> = XraySearchPlan::new()
     .with_root("browsed root", &volumes)
     .expect("volumes plan")
     .mount_into(&mut vfs)
     .expect("volumes mount");
 
-  let search: XraySearch = XraySearch::new(vfs).with_steps(steps);
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(steps);
   let listed: Vec<String> = search
     .list_assets(XrayAssetType::Ogf)
     .into_iter()

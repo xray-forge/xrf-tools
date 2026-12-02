@@ -1,7 +1,7 @@
 //! Assembles a project from a directory and works out its entry points.
 //!
-//! Paths are **logical**, relative to the project's mount, since the project reads through a VFS whether its configs are
-//! loose or archived.
+//! Paths are **logical**, relative to the project's mount, since the project reads through a VFS whether its configs
+//! are loose or archived.
 
 use std::fs;
 use std::path::PathBuf;
@@ -102,8 +102,8 @@ fn does_not_treat_a_named_included_file_as_an_entry() -> XrfResult {
 
 #[test]
 fn does_not_treat_a_file_included_after_a_section_as_an_entry() -> XrfResult {
-  // Anomaly places includes after sections, and the file they name inherits from the includer. Treated as an entry it would
-  // be read standalone and reported as inheriting an unknown section.
+  // Anomaly places includes after sections, and the file they name inherits from the includer. Treated as an entry it
+  // would be read standalone and reported as inheriting an unknown section.
   let root: PathBuf = create_root("trailing")?;
 
   fs::write(root.join("root.ltx"), "[base]\nvalue = 1\n\n#include \"child.ltx\"\n")?;
@@ -120,8 +120,8 @@ fn does_not_treat_a_file_included_after_a_section_as_an_entry() -> XrfResult {
 
 #[test]
 fn renders_a_loose_path_for_a_person_and_reads_it_through_the_project() -> XrfResult {
-  // What keeps reports reading as they did before the project moved onto a VFS: a logical path is stored, an absolute one is
-  // shown, and only the project knows how to open it.
+  // What keeps reports reading as they did before the project moved onto a VFS: a logical path is stored, an absolute
+  // one is shown, and only the project knows how to open it.
   let root: PathBuf = create_root("paths")?;
 
   fs::write(root.join("root.ltx"), "[section]\nvalue = 1\n")?;
@@ -167,7 +167,7 @@ fn places_config_names_in_whichever_scope_the_project_has() -> XrfResult {
 
   let at_game_root: LtxProject = LtxProject::open_at_search_opt(
     &configs,
-    &XraySearch::new(vfs).with_step("root", XrayLookupScope::all()),
+    &XraySearch::new(vfs).with_search_path("root", XrayLookupScope::all()),
     Some("configs"),
     Default::default(),
   )?;

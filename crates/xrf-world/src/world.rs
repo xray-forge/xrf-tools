@@ -21,14 +21,14 @@ use crate::contract::weather::world_weather_play::WorldWeatherPlay;
 use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
 use crate::contract::world_toggles::WorldToggles;
 use crate::host::object::world_object_provider::WorldObjectProvider;
-use crate::host::sound::world_sound_cues::WorldSoundCues;
+use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::world_event_sink::WorldEventSink;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_view_provider::WorldViewProvider;
 use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::world_level::WorldLevel;
-use crate::sound::level::heard_room::HeardRoom;
-use crate::sound::level::heard_room_candidate::HeardRoomCandidate;
+use crate::sound::level::listener_room::ListenerRoom;
+use crate::sound::level::listener_room_candidate::ListenerRoomCandidate;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::weather::viewport_weather::ViewportWeather;
 use crate::world_scene::WorldScene;
@@ -357,10 +357,10 @@ impl World {
     }
   }
 
-  /// Opens host sound cues for the level a viewport shows; `None` without a level. Open once per level and play from
+  /// Opens host one-shot sounds for the level a viewport shows; `None` without a level. Open once per level and play from
   /// the host's thread.
-  pub fn open_sound_cues(&self, viewport: RenderViewportId) -> Option<WorldSoundCues> {
-    self.get_scene(viewport).map(|scene| scene.level.open_sound_cues())
+  pub fn open_one_shot_sounds(&self, viewport: RenderViewportId) -> Option<WorldOneShotSounds> {
+    self.get_scene(viewport).map(|scene| scene.level.open_one_shot_sounds())
   }
 
   /// The scene a viewport shows.
@@ -442,8 +442,8 @@ impl RenderWorld for World {
   ) -> HashMap<RenderSceneId, RenderSceneFrame> {
     let mut frames: HashMap<RenderSceneId, RenderSceneFrame> = HashMap::with_capacity(self.scenes.len());
     let listener: Option<RenderViewportId> = self.get_listener();
-    let room: Option<RenderSceneId> = HeardRoom::choose(self.scenes.iter().map(|(id, scene)| {
-      HeardRoomCandidate {
+    let room: Option<RenderSceneId> = ListenerRoom::choose(self.scenes.iter().map(|(id, scene)| {
+      ListenerRoomCandidate {
         scene: *id,
         is_listened: listener.is_some_and(|listener| scene.viewers.contains(&listener)),
         is_bursting: scene

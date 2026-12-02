@@ -31,12 +31,12 @@ fn resolves_from_the_first_step_holding_the_reference() {
   );
 
   let resolution: XrayResolution = XraySearch::new(vfs)
-    .with_step("near", XrayLookupScope::only([near_id]))
-    .with_step("far", XrayLookupScope::only([far_id]))
+    .with_search_path("near", XrayLookupScope::only([near_id]))
+    .with_search_path("far", XrayLookupScope::only([far_id]))
     .resolve(XrayAssetType::Dds, "wpn\\wpn_ak74")
     .expect("lookup succeeds");
 
-  assert_eq!(resolution.get_step(), Some("near"));
+  assert_eq!(resolution.get_search_path(), Some("near"));
   assert_eq!(
     resolution.get_asset().and_then(|it| it.get_root()),
     Some(near.as_path())
@@ -52,12 +52,12 @@ fn falls_through_to_a_later_step_when_an_earlier_one_does_not_hold_the_reference
   );
 
   let resolution: XrayResolution = XraySearch::new(vfs)
-    .with_step("near", XrayLookupScope::only([near_id]))
-    .with_step("far", XrayLookupScope::only([far_id]))
+    .with_search_path("near", XrayLookupScope::only([near_id]))
+    .with_search_path("far", XrayLookupScope::only([far_id]))
     .resolve(XrayAssetType::Dds, "wpn\\wpn_abakan")
     .expect("lookup succeeds");
 
-  assert_eq!(resolution.get_step(), Some("far"));
+  assert_eq!(resolution.get_search_path(), Some("far"));
   assert_eq!(resolution.get_asset().and_then(|it| it.get_root()), Some(far.as_path()));
 }
 
@@ -70,23 +70,23 @@ fn a_step_selecting_no_mount_does_not_end_the_search() {
   );
 
   // An unconfigured root is the ordinary case for a search assembled from optional sources, and it must not shadow the
-  // configured step behind it.
+  // configured search path behind it.
   let resolution: XrayResolution = XraySearch::new(vfs)
-    .with_step("unconfigured", XrayLookupScope::only([]))
-    .with_step("far", XrayLookupScope::only([far_id]))
+    .with_search_path("unconfigured", XrayLookupScope::only([]))
+    .with_search_path("far", XrayLookupScope::only([far_id]))
     .resolve(XrayAssetType::Dds, "wpn\\wpn_abakan")
     .expect("lookup succeeds");
 
-  assert_eq!(resolution.get_step(), Some("far"));
+  assert_eq!(resolution.get_search_path(), Some("far"));
   assert_eq!(resolution.get_asset().and_then(|it| it.get_root()), Some(far.as_path()));
 }
 
 #[test]
 fn reports_no_scope_when_nothing_is_searchable() {
   let vfs: XrayVfs = XrayVfs::new();
-  let search: XraySearch = XraySearch::new(vfs).with_step("nothing", XrayLookupScope::all());
+  let search: XraySearch = XraySearch::new(vfs).with_search_path("nothing", XrayLookupScope::all());
 
-  assert!(search.is_empty(), "a step over an empty vfs searches nothing");
+  assert!(search.is_empty(), "a search_path over an empty vfs searches nothing");
   assert_eq!(
     search
       .resolve(XrayAssetType::Dds, "wpn\\wpn_ak74")
@@ -104,8 +104,8 @@ fn reports_every_searched_root_when_nothing_resolves() {
   );
 
   let resolution: XrayResolution = XraySearch::new(vfs)
-    .with_step("near", XrayLookupScope::only([near_id]))
-    .with_step("far", XrayLookupScope::only([far_id]))
+    .with_search_path("near", XrayLookupScope::only([near_id]))
+    .with_search_path("far", XrayLookupScope::only([far_id]))
     .resolve(XrayAssetType::Dds, "wpn\\wpn_absent")
     .expect("lookup succeeds");
 
@@ -126,15 +126,15 @@ fn substitutes_a_fallback_reference_and_names_it() {
   );
 
   let resolution: XrayResolution = XraySearch::new(vfs)
-    .with_step("near", XrayLookupScope::only([near_id]))
-    .with_step("far", XrayLookupScope::only([far_id]))
+    .with_search_path("near", XrayLookupScope::only([near_id]))
+    .with_search_path("far", XrayLookupScope::only([far_id]))
     .resolve_with_fallback(XrayAssetType::Dds, "wpn\\wpn_absent", "ed\\ed_not_existing_texture")
     .expect("lookup succeeds");
 
   assert_eq!(
     resolution,
     XrayResolution::Substituted {
-      step: "far".into(),
+      search_path: "far".into(),
       fallback: "ed\\ed_not_existing_texture".into(),
       assets: resolution.get_assets().to_vec()
     }
@@ -151,12 +151,12 @@ fn a_present_reference_is_never_substituted() {
   );
 
   let resolution: XrayResolution = XraySearch::new(vfs)
-    .with_step("near", XrayLookupScope::only([near_id]))
-    .with_step("far", XrayLookupScope::only([far_id]))
+    .with_search_path("near", XrayLookupScope::only([near_id]))
+    .with_search_path("far", XrayLookupScope::only([far_id]))
     .resolve_with_fallback(XrayAssetType::Dds, "wpn\\wpn_ak74", "ed\\ed_not_existing_texture")
     .expect("lookup succeeds");
 
-  assert_eq!(resolution.get_step(), Some("near"));
+  assert_eq!(resolution.get_search_path(), Some("near"));
   assert_eq!(
     resolution.get_asset().and_then(|it| it.get_root()),
     Some(near.as_path())
@@ -176,7 +176,7 @@ fn a_masked_motion_reference_is_one_outcome_holding_every_match() {
   );
 
   let resolution: XrayResolution = XraySearch::new(vfs)
-    .with_step("near", XrayLookupScope::only([near_id]))
+    .with_search_path("near", XrayLookupScope::only([near_id]))
     .resolve(XrayAssetType::Omf, "wpn\\wpn_ak74_*.omf")
     .expect("lookup succeeds");
 
@@ -205,7 +205,7 @@ fn reads_a_located_asset_and_a_path_through_the_searched_vfs() {
     )
     .expect("archive mounts");
 
-  let search: XraySearch = XraySearch::new(vfs).with_step("volume", XrayLookupScope::only([id]));
+  let search: XraySearch = XraySearch::new(vfs).with_search_path("volume", XrayLookupScope::only([id]));
 
   let resolution: XrayResolution = search
     .resolve(XrayAssetType::Ogf, "wpn\\wpn_ak74")
@@ -226,7 +226,7 @@ fn reads_a_located_asset_and_a_path_through_the_searched_vfs() {
       search.read("meshes\\wpn\\wpn_absent.ogf"),
       Err(XrfError::NotFound { .. })
     ),
-    "a path no step holds reads as not found"
+    "a path no search_path holds reads as not found"
   );
 }
 
@@ -247,8 +247,8 @@ fn finds_an_exact_logical_path_in_step_order() {
   );
 
   let search: XraySearch = XraySearch::new(vfs)
-    .with_step("near", XrayLookupScope::only([near_id]))
-    .with_step("far", XrayLookupScope::only([far_id]));
+    .with_search_path("near", XrayLookupScope::only([near_id]))
+    .with_search_path("far", XrayLookupScope::only([far_id]));
 
   let found: Option<XrayAsset> = search.find("textures\\wpn\\wpn_ak74.dds").expect("lookup succeeds");
 
@@ -256,7 +256,7 @@ fn finds_an_exact_logical_path_in_step_order() {
   assert_eq!(
     search.find("textures\\wpn\\wpn_absent.dds").expect("lookup succeeds"),
     None,
-    "an exact path that no step holds is absent, not an error"
+    "an exact path that no search_path holds is absent, not an error"
   );
 }
 
@@ -269,7 +269,7 @@ fn finds_a_reference_of_a_kind_beside_a_directory() {
     &["levels/l01_escape/meshes/brkbl#48.ogf", "meshes/brkbl#48.ogf"],
     &[],
   );
-  let search: XraySearch = XraySearch::new(vfs).with_step("near", XrayLookupScope::only([near_id]));
+  let search: XraySearch = XraySearch::new(vfs).with_search_path("near", XrayLookupScope::only([near_id]));
   let level: XrayLogicalPath = XrayLogicalPath::new("levels\\l01_escape").expect("a level path");
 
   let beside: Option<XrayAsset> = search
@@ -301,8 +301,8 @@ fn lists_assets_of_a_kind_once_per_identity_with_the_earlier_step_winning() {
   );
 
   let assets: Vec<XrayAsset> = XraySearch::new(vfs)
-    .with_step("near", XrayLookupScope::only([near_id]))
-    .with_step("far", XrayLookupScope::only([far_id]))
+    .with_search_path("near", XrayLookupScope::only([near_id]))
+    .with_search_path("far", XrayLookupScope::only([far_id]))
     .list_assets(XrayAssetType::Ogf);
 
   let mut listed: Vec<(&str, Option<&Path>)> = assets
@@ -330,21 +330,22 @@ fn lists_the_sources_it_searches_in_search_order_and_once_each() {
     &["textures/wpn/wpn_ak74.dds", "textures/wpn/wpn_abakan.dds"],
   );
 
-  // The far root is selected by two steps, which is what a roots spec produces when one root sits inside another.
+  // The far root is selected by two search paths, which is what a roots spec produces when one root sits inside
+  // another.
   let search: XraySearch = XraySearch::new(vfs)
-    .with_step("near", XrayLookupScope::only([near_id]))
-    .with_step("far", XrayLookupScope::only([far_id]))
-    .with_step("fallback", XrayLookupScope::only([far_id]));
+    .with_search_path("near", XrayLookupScope::only([near_id]))
+    .with_search_path("far", XrayLookupScope::only([far_id]))
+    .with_search_path("fallback", XrayLookupScope::only([far_id]));
 
   let sources: Vec<XraySearchedSource<'_>> = search.list_sources();
 
   assert_eq!(
     sources
       .iter()
-      .map(|source| (source.step, source.mount.get_source().get_root_path()))
+      .map(|source| (source.search_path, source.mount.get_source().get_root_path()))
       .collect::<Vec<(&str, &Path)>>(),
     [("near", near.as_path()), ("far", far.as_path())],
-    "a mount two steps select is listed once, under the step that reaches it first"
+    "a mount two search_paths select is listed once, under the search_path that reaches it first"
   );
 
   assert_eq!(

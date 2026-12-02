@@ -13,7 +13,7 @@ use crate::contract::sound::report::world_sound_report::WorldSoundReport;
 use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::host::object::world_object_provider::WorldObjectProvider;
-use crate::host::sound::world_sound_cues::WorldSoundCues;
+use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::level::ambient::started_effect::StartedEffect;
@@ -91,7 +91,8 @@ impl WorldLevel {
   }
 
   /// Plays on from `source`, a next source of the same level, reading again what `reload` names from it: what that
-  /// replaces leaves the scene with the next frame's posts, and everything else stays as it is drawn. The clock runs on.
+  /// replaces leaves the scene with the next frame's posts, and everything else stays as it is drawn. The clock runs
+  /// on.
   pub(crate) fn reload(&mut self, source: Arc<dyn WorldLevelSource>, reload: LevelParts, workers: &RenderWorkers) {
     // The camera's hemi estimator traces the collision form the particles collide with, so it is read again with them.
     if reload.contains(LevelPart::Particles) {
@@ -232,9 +233,9 @@ impl WorldLevel {
     }
   }
 
-  /// Opens host sound cues for the level, reading through its current source.
-  pub(crate) fn open_sound_cues(&self) -> WorldSoundCues {
-    self.sound.open_cues(self.get_source())
+  /// Opens host one-shot sounds for the level, reading through its current source.
+  pub(crate) fn open_one_shot_sounds(&self) -> WorldOneShotSounds {
+    self.sound.open_one_shot_sounds(self.get_source())
   }
 
   /// Does what a viewer asks of the level's music, answering whether it could.

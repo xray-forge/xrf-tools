@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use xrf_output::{OutputChannel, OutputOptions};
+use xrf_output::{OutputKind, OutputOptions};
 use xrf_utils::{format_duration, format_path};
 
 use crate::project::{LtxProject, LtxProjectFormatResult, LtxProjectVerifyResult, LtxVerifyEvent, LtxVerifyListener};
@@ -21,7 +21,7 @@ impl LtxRunPrinter {
   /// A listener printing each field a verification checks, or none when verbose lines would not show, so a run nobody
   /// is reading resolves no paths for it.
   pub fn new_listener(output: &OutputOptions) -> Option<LtxVerifyListener> {
-    if !output.is_visible(OutputChannel::Verbose) {
+    if !output.is_visible(OutputKind::Verbose) {
       return None;
     }
 

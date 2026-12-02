@@ -65,7 +65,7 @@ export function ArchiveResolutionSourceRow({
         </Typography>
 
         <Typography className={"block text-text-secondary"} variant={"caption"}>
-          {`${formatCount(source.entries)} entries · reached through ${source.step}`}
+          {`${formatCount(source.entries)} entries · reached through ${source.searchPath}`}
         </Typography>
 
         {source.volumes.length ? (

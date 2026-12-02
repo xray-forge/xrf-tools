@@ -253,7 +253,7 @@ impl LevelEffects {
     };
     let RenderLevelParticles {
       library,
-      rules,
+      profile,
       placements,
       surfaces,
       collider,
@@ -262,7 +262,7 @@ impl LevelEffects {
     updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::Particles(
       RenderParticleDefinitions {
         library: Arc::clone(&library),
-        rules,
+        profile,
         surfaces,
         collider,
       },
@@ -295,7 +295,7 @@ impl LevelEffects {
 
     self.systems = Some(EffectSystems {
       library,
-      engine: rules.get_engine(),
+      engine: profile.get_engine(),
       placed,
     });
   }

@@ -40,7 +40,7 @@ describe("VisualSubmeshTexture", () => {
     const { getByText } = render({
       submeshIndex: 0,
       reference: "wpn\\wpn_ak74",
-      resolution: { kind: "resolved", step: "asset", assets: [LOOSE] },
+      resolution: { kind: "resolved", searchPath: "asset", assets: [LOOSE] },
     });
 
     expect(getByText("textures\\wpn\\wpn_ak74.dds")).toBeInTheDocument();
@@ -52,7 +52,7 @@ describe("VisualSubmeshTexture", () => {
     const { getByText } = render({
       submeshIndex: 0,
       reference: "wpn\\wpn_ak74",
-      resolution: { kind: "resolved", step: "installation", assets: [ARCHIVED] },
+      resolution: { kind: "resolved", searchPath: "installation", assets: [ARCHIVED] },
     });
 
     expect(getByText("textures\\wpn\\wpn_ak74.dds")).toBeInTheDocument();
@@ -66,7 +66,7 @@ describe("VisualSubmeshTexture", () => {
       reference: "wpn\\wpn_missing",
       resolution: {
         kind: "substituted",
-        step: "asset",
+        searchPath: "asset",
         fallback: "ed\\ed_not_existing_texture",
         assets: [PLACEHOLDER],
       },
@@ -83,7 +83,7 @@ describe("VisualSubmeshTexture", () => {
         texture={{
           submeshIndex: 0,
           reference: "wpn\\wpn_ak74",
-          resolution: { kind: "resolved", step: "asset", assets: [LOOSE] },
+          resolution: { kind: "resolved", searchPath: "asset", assets: [LOOSE] },
         }}
         status={{ submeshIndex: 0, state: EVisualTextureState.APPLIED, reason: null }}
         textures={{ [LOOSE.logicalPath]: mockTextureDescriptor({ size: 2048, shape: SHAPE_WITHOUT_MIPS }) }}
@@ -101,7 +101,7 @@ describe("VisualSubmeshTexture", () => {
     const { queryByText } = render({
       submeshIndex: 0,
       reference: "wpn\\wpn_ak74",
-      resolution: { kind: "resolved", step: "asset", assets: [LOOSE] },
+      resolution: { kind: "resolved", searchPath: "asset", assets: [LOOSE] },
     });
 
     expect(queryByText("Size")).not.toBeInTheDocument();
@@ -124,7 +124,7 @@ describe("VisualSubmeshTexture decoded textures", () => {
   const TEXTURE: VisualTextureDependency = {
     submeshIndex: 0,
     reference: LOOSE.logicalPath,
-    resolution: { kind: "resolved", step: "asset", assets: [LOOSE] },
+    resolution: { kind: "resolved", searchPath: "asset", assets: [LOOSE] },
   };
 
   function renderWithState(state: EVisualTextureState): RenderResult {

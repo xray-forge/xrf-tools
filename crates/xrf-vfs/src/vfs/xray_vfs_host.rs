@@ -6,15 +6,15 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::change::{XrayChange, XrayChangeSet, XrayTransaction};
 use crate::mount::XrayRoots;
-use crate::search::{XrayLookupScope, XraySearch, XraySearchPlan, XraySearchStep};
+use crate::search::{XrayLookupScope, XraySearch, XraySearchPath, XraySearchPlan};
 use crate::vfs::XrayVfs;
 
 /// The one owner of the current VFS snapshot, through which every mount goes: what an analysis host is to its analyses.
 ///
 /// One snapshot for the process rather than one per request, because mounting is indexed eagerly and idempotent per
 /// planned path: a viewer stepping through fifty models under one root pays for one index instead of fifty. Callers
-/// never receive the snapshot to look up through, only a search over the steps their roots asked for, so an unscoped
-/// lookup cannot silently span two unrelated roots.
+/// never receive the snapshot to look up through, only a search over the search paths their roots asked for, so an
+/// unscoped lookup cannot silently span two unrelated roots.
 ///
 /// Mounting is copy-on-write: a search reads an immutable snapshot and holds no lock, and a mount forks the newest
 /// snapshot, mounts into the fork and publishes it whole. A search never waits for a mount and a mount never waits for
@@ -55,11 +55,12 @@ impl XrayVfsHost {
   /// Returns an error when the roots cannot be planned or a plan cannot be applied.
   pub fn search(&self, roots: &XrayRoots) -> XrfResult<XraySearch> {
     let plan: Arc<XraySearchPlan> = self.plan(roots)?;
-    let (vfs, steps): (Arc<XrayVfs>, Vec<XraySearchStep>) = self.mount(&plan, false)?;
+    let (vfs, search_paths): (Arc<XrayVfs>, Vec<XraySearchPath>) = self.mount(&plan, false)?;
 
-    // todo: Prepend open editor buffers as an in-memory step of their own, read before every file on disk, which a
+    // todo: Prepend open editor buffers as an in-memory search path of their own, read before every file on disk, which
+    // a
     //  save's transaction skips when it places its writes, so unsaved text is what every reader sees.
-    Ok(XraySearch::new(vfs).with_steps(steps))
+    Ok(XraySearch::new(vfs).with_search_paths(search_paths))
   }
 
   /// The same for a person opening the roots: planned from disk again, and every source that failed to open tried
@@ -72,15 +73,15 @@ impl XrayVfsHost {
     self.plans().remove(roots);
 
     let plan: Arc<XraySearchPlan> = self.plan(roots)?;
-    let (vfs, steps): (Arc<XrayVfs>, Vec<XraySearchStep>) = self.mount(&plan, true)?;
+    let (vfs, search_paths): (Arc<XrayVfs>, Vec<XraySearchPath>) = self.mount(&plan, true)?;
 
-    Ok(XraySearch::new(vfs).with_steps(steps))
+    Ok(XraySearch::new(vfs).with_search_paths(search_paths))
   }
 
   /// A search over every writable loose mount of the newest snapshot, in mount order, for a writer naming the files it
   /// writes on disk ([`XrayTransaction::with_file_write`]) rather than by logical path.
   pub fn search_writable(&self) -> XraySearch {
-    XraySearch::new(self.get_vfs()).with_step("writable", XrayLookupScope::writable())
+    XraySearch::new(self.get_vfs()).with_search_path("writable", XrayLookupScope::writable())
   }
 
   /// Applies a change for each loose file the cache retains a value of, among the mounts `search` reaches, that changed
@@ -92,7 +93,11 @@ impl XrayVfsHost {
   ///
   /// As [`XrayVfs::apply`], with nothing in the host changed.
   pub fn apply_changed_on_disk(&self, search: &XraySearch) -> XrfResult<XrayChangeSet> {
-    let scopes: Vec<XrayLookupScope> = search.get_steps().iter().map(|step| step.get_scope().clone()).collect();
+    let scopes: Vec<XrayLookupScope> = search
+      .get_search_paths()
+      .iter()
+      .map(|search_path| search_path.get_scope().clone())
+      .collect();
     let _mounting: MutexGuard<'_, ()> = self.recover(self.mounting.lock());
     let current: Arc<XrayVfs> = self.get_vfs();
     let changes: Vec<XrayChange> = current.list_changed_on_disk(&scopes);
@@ -153,9 +158,10 @@ impl XrayVfsHost {
     Ok(Arc::clone(self.plans().entry(roots.clone()).or_insert(plan)))
   }
 
-  /// The snapshot a plan is searched in and its steps: the newest one where it settles every source the plan names,
-  /// and a fork mounting the rest where it does not, or where `is_retrying` asks for the failures to be tried again.
-  fn mount(&self, plan: &XraySearchPlan, is_retrying: bool) -> XrfResult<(Arc<XrayVfs>, Vec<XraySearchStep>)> {
+  /// The snapshot a plan is searched in and its search paths: the newest one where it settles every source the plan
+  /// names, and a fork mounting the rest where it does not, or where `is_retrying` asks for the failures to be tried
+  /// again.
+  fn mount(&self, plan: &XraySearchPlan, is_retrying: bool) -> XrfResult<(Arc<XrayVfs>, Vec<XraySearchPath>)> {
     if let Some(found) = Self::find_settled(&self.get_vfs(), plan, is_retrying) {
       return Ok(found);
     }
@@ -181,27 +187,27 @@ impl XrayVfsHost {
       plan.forget_skipped_in(&mut fork);
     }
 
-    let steps: Vec<XraySearchStep> = plan
+    let search_paths: Vec<XraySearchPath> = plan
       .mount_into(&mut fork)
       .map_err(|error| XrfError::new_asset_error(format!("Failed to mount the asset roots: {error}")))?;
     let published: Arc<XrayVfs> = Arc::new(fork);
 
     *self.recover(self.current.write()) = Arc::clone(&published);
 
-    Ok((published, steps))
+    Ok((published, search_paths))
   }
 
-  /// A snapshot's steps for a plan where every source it names is settled there, and, for a retry, none of them by a
-  /// failure.
+  /// A snapshot's search paths for a plan where every source it names is settled there, and, for a retry, none of them
+  /// by a failure.
   fn find_settled(
     vfs: &Arc<XrayVfs>,
     plan: &XraySearchPlan,
     is_retrying: bool,
-  ) -> Option<(Arc<XrayVfs>, Vec<XraySearchStep>)> {
+  ) -> Option<(Arc<XrayVfs>, Vec<XraySearchPath>)> {
     plan
       .find_mounted(vfs)
       .filter(|_| !is_retrying || !plan.has_failed_in(vfs))
-      .map(|steps| (Arc::clone(vfs), steps))
+      .map(|search_paths| (Arc::clone(vfs), search_paths))
   }
 
   fn plans(&self) -> MutexGuard<'_, HashMap<XrayRoots, Arc<XraySearchPlan>>> {
