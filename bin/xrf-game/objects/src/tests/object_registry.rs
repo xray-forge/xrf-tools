@@ -82,6 +82,7 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
     id(0),
     ObjectPlace {
       position: Vec3::X,
+      direction: Vec3::ZERO,
       level: Some(118),
       game_vertex: Some(40),
       level_vertex: Some(41),
@@ -100,6 +101,7 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
     id(5),
     ObjectPlace {
       position: Vec3::Y,
+      direction: Vec3::new(0.0, 1.5, 0.0),
       level: Some(118),
       game_vertex: Some(42),
       level_vertex: Some(43),
@@ -110,9 +112,16 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
     vec![id(0), id(5), id(9)]
   );
   assert_eq!(registry.count_on_level(108), 0);
+  assert_eq!(
+    registry.get_records().get(id(5)).map(|record| record.direction),
+    Some(Vec3::new(0.0, 1.5, 0.0)),
+    "a move turns it as written"
+  );
+  assert_eq!(registry.get_place(id(0)).map(|place| place.direction), Some(Vec3::ZERO));
 
   let nowhere: ObjectPlace = ObjectPlace {
     position: Vec3::ZERO,
+    direction: Vec3::ZERO,
     level: None,
     game_vertex: None,
     level_vertex: None,
@@ -123,7 +132,7 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
   assert_eq!(registry.get_teleports(id(3)), 0);
 }
 
-/// Returns object `index`'s place moved to `position`, keeping level and vertices.
+/// Returns object `index`'s place moved to `position`, keeping facing, level and vertices.
 fn moved(registry: &ObjectRegistry, index: u32, position: Vec3) -> ObjectPlace {
   ObjectPlace {
     position,
@@ -139,6 +148,7 @@ fn counts_a_teleport_of_the_object_teleported_alone_and_a_move_nowhere() {
     registry.get_place(id(1)),
     Some(ObjectPlace {
       position: Vec3::ZERO,
+      direction: Vec3::Z,
       level: LEVEL,
       game_vertex: Some(1),
       level_vertex: Some(2),

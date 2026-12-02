@@ -145,6 +145,7 @@ fn weighs_only_the_current_level_and_what_nothing_holds_which_goes_with_its_hold
     id(1),
     ObjectPlace {
       position: Vec3::X,
+      direction: Vec3::ZERO,
       level: Some(OTHER_LEVEL),
       game_vertex: Some(0),
       level_vertex: Some(0),

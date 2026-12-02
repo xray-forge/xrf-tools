@@ -13,9 +13,9 @@ chunk (`xrf-spawn`'s `SpawnGraphsChunk`). It never changes during a game, so sys
 
 Cross tables, which map level nodes to vertices, are not kept because nothing offline needs them.
 
-`GamePatrols::of_spawn` reads the spawn's patrol paths by name (`CPatrolPathStorage`) as lists of `GamePatrolPoint`s
-(position, level node, game vertex), such as story squad spawn points. Links are not kept, since nothing offline walks
-patrols yet.
+`GamePatrols::of_spawn` reads the spawn's patrol paths by name (`CPatrolPathStorage`), such as story squad spawn
+points. A `GamePatrol` (`CPatrolPath`) holds its `GamePatrolPoint`s (position, level node, game vertex) in order and
+each point's weighted `GamePatrolLink`s to the points walked to from it.
 
 ## Checks
 

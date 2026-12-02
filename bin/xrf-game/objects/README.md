@@ -46,7 +46,7 @@ Rows and relations change only through registry methods, which keep tables, inde
   spawns and saves do.
 - `release` removes an object and everything it holds: each leaves its holder and squad, a released squad's members
   leave it, and all their rows go. It returns an `ObjectRelease`.
-- `set_parent` refuses loops. `move_to` and `teleport_to` write an `ObjectPlace` (position, level, vertices);
+- `set_parent` refuses loops. `move_to` and `teleport_to` write an `ObjectPlace` (position, facing, level, vertices);
   `get_place` reads one for partial changes.
 - `set_name`, `form_group`, `join_group` (leaving any previous squad), `set_schedule`, `set_creature`, `set_ammo`,
   `set_trader` (marking nothing used) and `assign_character` (marking the picked character used and freeing the old

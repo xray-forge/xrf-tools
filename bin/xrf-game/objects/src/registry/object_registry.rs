@@ -345,6 +345,7 @@ impl ObjectRegistry {
 
     Some(ObjectPlace {
       position: record.position,
+      direction: record.direction,
       level: self.get_level(id),
       game_vertex: record.game_vertex,
       level_vertex: record.level_vertex,
@@ -570,6 +571,7 @@ impl ObjectRegistry {
     };
 
     record.position = place.position;
+    record.direction = place.direction;
     record.game_vertex = place.game_vertex;
     record.level_vertex = place.level_vertex;
 

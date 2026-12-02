@@ -41,11 +41,16 @@ impl GameState {
   /// or level vertex, so the record holds none. Returns `false`, teleporting nothing, when the game has no player
   /// record.
   pub(crate) fn teleport_player(&mut self) -> bool {
+    let Some(standing) = self.progress.objects.get_place(self.progress.player) else {
+      return false;
+    };
+
     // todo: find the game and level vertices the player stands on once a system or a save reads them.
     self.progress.objects.teleport_to(
       self.progress.player,
       ObjectPlace {
         position: self.movement.get_feet(),
+        direction: standing.direction,
         level: self.level.graph_level,
         game_vertex: None,
         level_vertex: None,

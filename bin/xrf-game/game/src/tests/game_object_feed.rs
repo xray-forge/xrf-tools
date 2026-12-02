@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use xrf_game_loop::{LoopFeed, LoopFrame, LoopSpans, LoopState, LoopTime};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_world::{WorldFedObject, WorldObjectFeed, WorldObjectKey, WorldObjectRead};
@@ -208,6 +208,44 @@ fn draws_an_object_set_off_by_its_look_without_moving_its_pose() {
     frames.get_latest().expect("a frame").state.poses[0].position,
     Vec3::new(1.0, 0.0, 0.0)
   );
+}
+
+#[test]
+fn draws_an_object_facing_where_its_place_was_turned_to_go() {
+  let frames: Arc<LoopFeed<GameFrame>> = Arc::default();
+  let feed: GameObjectFeed = GameObjectFeed::new(Arc::clone(&frames), looks());
+  let travels: [Vec3; 5] = [
+    Vec3::Z,
+    Vec3::X,
+    Vec3::NEG_Z,
+    Vec3::new(-3.0, 0.0, 4.0),
+    Vec3::new(1.0, 2.0, -1.0),
+  ];
+
+  for (tick, travel) in (1..).zip(travels) {
+    frames.publish(
+      Instant::now(),
+      frame(
+        tick,
+        vec![GamePose {
+          direction: ObjectPlace::get_facing(travel),
+          ..pose(0, 0.0, None)
+        }],
+      ),
+    );
+
+    let read: FeedRead = read(&feed, None);
+    let drawn: Vec3 = read.objects[0].transform.z_axis.truncate();
+    // The forward axis mirrored back through `z` into engine space, as the mirror flips the axis and its `z` both.
+    let forward: Vec3 = Vec3::new(-drawn.x, -drawn.y, drawn.z);
+    let level: Vec3 = Vec3::new(travel.x, 0.0, travel.z).normalize();
+
+    // A climb faces level.
+    assert!(
+      forward.abs_diff_eq(level, 1e-5),
+      "facing {travel} drew forward {forward}"
+    );
+  }
 }
 
 #[test]

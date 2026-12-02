@@ -151,8 +151,14 @@ impl SimulationStart<'_> {
     if objects.get_group_members(id).is_empty() {
       report.issues.push(format!("Squad [{section}] created no member"));
     } else {
-      // The squad stands where its first member does (`register_member`), put there with no way between.
-      objects.teleport_to(id, self.place_of(place));
+      // The squad stands where its first member does (`register_member`), put there with no way between, facing as it
+      // was created.
+      let direction: Vec3 = objects
+        .get_records()
+        .get(id)
+        .map_or(Vec3::ZERO, |record| record.direction);
+
+      objects.teleport_to(id, self.place_of(place, direction));
     }
 
     report.squads += 1;
@@ -243,7 +249,7 @@ impl SimulationStart<'_> {
 
   /// Returns patrol `name`'s first point (`patrol(name):point(0)`).
   fn find_patrol_point(&self, name: &str) -> Option<SimulationPlace> {
-    let point = self.patrols.get(name)?.first()?;
+    let point = self.patrols.get(name)?.points.first()?;
 
     Some(SimulationPlace {
       position: point.position,
@@ -257,10 +263,11 @@ impl SimulationStart<'_> {
     self.graph.get_vertex(place.game_vertex).map(|vertex| vertex.level)
   }
 
-  /// Converts `place` to a registry place for `teleport_to`.
-  fn place_of(&self, place: SimulationPlace) -> ObjectPlace {
+  /// Converts `place` to a registry place facing `direction` for `teleport_to`.
+  fn place_of(&self, place: SimulationPlace, direction: Vec3) -> ObjectPlace {
     ObjectPlace {
       position: place.position,
+      direction,
       level: self.find_level(place),
       game_vertex: Some(place.game_vertex.0),
       level_vertex: Some(place.level_vertex),

@@ -86,6 +86,7 @@ fn updates_offline_objects_of_every_level() {
     id(6),
     ObjectPlace {
       position: Vec3::ZERO,
+      direction: Vec3::ZERO,
       level: Some(OTHER_LEVEL),
       game_vertex: Some(0),
       level_vertex: Some(0),
