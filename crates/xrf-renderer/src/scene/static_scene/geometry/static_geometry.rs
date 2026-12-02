@@ -181,6 +181,11 @@ impl StaticGeometry {
     self.row_records.add(row)
   }
 
+  /// A row to change, uploaded again at the next `flush`.
+  pub(crate) fn get_row_mut(&mut self, row: ProxyHandle<StaticRow>) -> Option<&mut StaticRow> {
+    self.row_records.get_mut(row)
+  }
+
   /// Takes a row out of the dense rows, the last moving into its place.
   pub(crate) fn remove_row(&mut self, row: ProxyHandle<StaticRow>) {
     self.row_records.remove(row);

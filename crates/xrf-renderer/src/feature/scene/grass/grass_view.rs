@@ -49,6 +49,7 @@ use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::grass_wind::GrassWind;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::view::record::view_record::ViewRecord;
+use crate::scene::static_scene::trace::static_trace::StaticTrace;
 
 /// Metres a detail slot spans, `dm_slot_size`.
 const SLOT_METERS: f32 = 2.0;
@@ -281,6 +282,8 @@ impl GrassView {
         blas,
         custom_index: GrassCards::INSTANCE,
         mask: self.card_mask,
+        // The cards stand in the renderer's space already.
+        transform: StaticTrace::IDENTITY,
       })
   }
 

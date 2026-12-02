@@ -1,6 +1,7 @@
 use std::time::Instant;
 
 use crate::host::object::world_fed_object::WorldFedObject;
+use crate::host::object::world_fed_transform::WorldFedTransform;
 use crate::host::object::world_object_read::WorldObjectRead;
 
 /// Where a host that runs its own objects, as the game's simulation does, tells a scene which objects stand and where,
@@ -15,4 +16,11 @@ pub trait WorldObjectFeed: Send + Sync + 'static {
   /// appending nothing, when `known` is that revision still. Before it has anything to stand it answers `Waiting`,
   /// which holds the scene's spawned objects unloaded: a level waiting on a feed does not stand ready.
   fn read(&self, now: Instant, known: Option<u64>, objects: &mut Vec<WorldFedObject>) -> WorldObjectRead;
+
+  /// Appends where each movable object stands at `now` to `transforms`, which the world hands it empty, once a scene's
+  /// frame after `read`, bounded as it is: those that moved since the last frame are enough, in any order, and a key
+  /// that stands no movable object is let be. A feed with no movable object appends nothing.
+  fn read_transforms(&self, now: Instant, transforms: &mut Vec<WorldFedTransform>) {
+    let _ = (now, transforms);
+  }
 }

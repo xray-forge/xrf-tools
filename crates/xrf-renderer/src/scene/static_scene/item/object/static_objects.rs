@@ -19,6 +19,10 @@ impl StaticObjects {
     self.store.get(handle)
   }
 
+  pub(crate) fn get_mut(&mut self, handle: ProxyHandle<StaticObjectProxy>) -> Option<&mut StaticObjectProxy> {
+    self.store.get_mut(handle)
+  }
+
   /// The object standing as a spawned object, where one does.
   pub(crate) fn find(&self, object: u32) -> Option<&StaticObjectProxy> {
     self.store.get(*self.by_object.get(&object)?)

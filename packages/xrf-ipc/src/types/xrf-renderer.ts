@@ -2675,6 +2675,8 @@ export type RenderStaticReport = {
   lods: RenderPoolUse;
   /** Clusters static draws are made of. */
   clusters: RenderPoolUse;
+  /** Movable spawned objects standing, drawn every frame apart from what the scene's caches keep. */
+  movableObjects: number;
   /** Entries the camera's visible list held, of the room it has. */
   surfaceList: RenderPoolUse;
   /** Indirect draws the camera's static batches issue a frame. */

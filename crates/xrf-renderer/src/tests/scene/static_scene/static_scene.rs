@@ -7,6 +7,7 @@ use xrf_visual::SectorSurface;
 
 use crate::contract::overlay::render_selection_target::RenderSelectionTarget;
 use crate::frame::frame_encoder::FrameEncoder;
+use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
 use crate::host::render_asset_source::RenderAssetSource;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
@@ -51,6 +52,7 @@ fn place(object: u32) -> StaticModelPlace {
     transform: Mat4::from_translation(Vec3::new(object as f32 * 10.0, 0.0, 0.0)),
     lighting: None,
     group: 0,
+    mobility: StaticModelMobility::Static,
   }
 }
 

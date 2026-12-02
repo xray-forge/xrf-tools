@@ -2,6 +2,7 @@ mod geometry_clusters;
 mod sector_fixture;
 mod static_row;
 mod static_scene;
+mod static_scene_transforms;
 mod static_sector_picks;
 mod static_surface_builder;
 mod static_trace;

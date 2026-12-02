@@ -46,8 +46,10 @@ pub use crate::contract::weather::world_weather_transition::WorldWeatherTransiti
 pub use crate::contract::world_toggles::WorldToggles;
 pub use crate::contract::world_viewport_event::WorldViewportEvent;
 pub use crate::host::object::world_fed_object::WorldFedObject;
+pub use crate::host::object::world_fed_transform::WorldFedTransform;
 pub use crate::host::object::world_object_feed::WorldObjectFeed;
 pub use crate::host::object::world_object_key::WorldObjectKey;
+pub use crate::host::object::world_object_mobility::WorldObjectMobility;
 pub use crate::host::object::world_object_read::WorldObjectRead;
 pub use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 pub use crate::host::sound::level::world_music_track::WorldMusicTrack;

@@ -11,6 +11,7 @@ use crate::feature::lighting::shadows::level_shadows::LevelShadows;
 use crate::feature::page::helpers_feature::HelpersFeature;
 use crate::feature::page::overlays_feature::OverlaysFeature;
 use crate::feature::page::pick_feature::PickFeature;
+use crate::feature::scene::drawable::movable::movable_view::MovableView;
 use crate::feature::scene::grass::grass_view::GrassView;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::feature::scene::wind::wind_feature::WindFeature;
@@ -50,6 +51,8 @@ pub(crate) struct SceneFeatures {
   pub wind: WindFeature,
   /// The level's grass as the view plants and draws it.
   pub grass: GrassView,
+  /// The scene's movable objects as the view casts them into the sun's cascades every frame.
+  pub movable: MovableView,
   /// The scene's particles as the view sorts and draws them.
   pub particles: ParticlesView,
   pub bloom: BloomFeature,
@@ -81,6 +84,7 @@ impl SceneFeatures {
       helpers: HelpersFeature::default(),
       wind: WindFeature::default(),
       grass: GrassView::new(device),
+      movable: MovableView::new(view_layout),
       particles: ParticlesView::default(),
       bloom: BloomFeature::default(),
       exposure: ExposureFeature::new(device, queue),
@@ -105,6 +109,7 @@ view_units!(SceneFeatures {
   helpers,
   wind,
   grass,
+  movable,
   particles,
   bloom,
   exposure,

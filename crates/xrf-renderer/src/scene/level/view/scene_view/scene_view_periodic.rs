@@ -22,6 +22,7 @@ impl SceneView {
     scheduler: &mut PeriodicScheduler,
     view_layout: &wgpu::BindGroupLayout,
   ) {
+    let casters: Vec<PerFrameCasters> = Self::list_sun_casters(&self.features);
     let Self { shared, features, .. } = self;
     let SceneFeatures {
       shadows,
@@ -36,7 +37,6 @@ impl SceneView {
       ..
     } = features;
     let statics: &StaticScene = &scene.statics;
-    let casters: Option<PerFrameCasters> = features.grass.get_sun_casters();
     let frame: ShadowFrame<'_> = ShadowFrame {
       scene: statics,
       camera: &shared.camera,
@@ -45,7 +45,7 @@ impl SceneView {
       is_sunlit: shared.lighting.is_sunlit(),
       switches: shared.switches,
       sway: ShadowSway::of(statics, &features.wind, scene.get_time()),
-      casters: casters.as_slice(),
+      casters: &casters,
     };
 
     shadows.prepare_cascades(device, view_layout, &frame, scheduler);
@@ -79,7 +79,8 @@ impl SceneView {
   }
 
   /// Readies what `scheduler` granted of what `offer_periodic` offered, which the frame's passes then draw, and writes
-  /// where the overhead maps now stand; `encoder` takes what readying them writes.
+  /// where the overhead maps now stand; `encoder` takes what readying them writes, and the movable objects' culls into
+  /// the cascades, which draw every frame.
   pub(crate) fn commit_periodic(
     &mut self,
     scene: &LevelScene,
@@ -87,6 +88,7 @@ impl SceneView {
     encoder: &mut FrameEncoder,
     scheduler: &PeriodicScheduler,
   ) {
+    let casters: Vec<PerFrameCasters> = Self::list_sun_casters(&self.features);
     let Self { shared, features, .. } = self;
     let SceneFeatures {
       shadows,
@@ -95,10 +97,10 @@ impl SceneView {
       surroundings,
       reflections,
       sky,
+      movable,
       ..
     } = features;
     let statics: &StaticScene = &scene.statics;
-    let casters: Option<PerFrameCasters> = features.grass.get_sun_casters();
     let frame: ShadowFrame<'_> = ShadowFrame {
       scene: statics,
       camera: &shared.camera,
@@ -107,10 +109,11 @@ impl SceneView {
       is_sunlit: shared.lighting.is_sunlit(),
       switches: shared.switches,
       sway: ShadowSway::of(statics, &features.wind, scene.get_time()),
-      casters: casters.as_slice(),
+      casters: &casters,
     };
 
     shadows.commit_cascades(device, encoder, &frame, scheduler);
+    movable.commit(device, encoder, statics, &shared.shadow_settings);
 
     if reflections.get_settings().is_drawn() {
       surroundings.commit(device, encoder, &frame, reflections.get_settings().probe, scheduler);
@@ -138,8 +141,8 @@ impl SceneView {
     scheduler: &PeriodicScheduler,
   ) {
     let time: LevelTime = scene.get_time();
+    let casters: Vec<PerFrameCasters> = Self::list_sun_casters(&self.features);
     let LevelScene { statics, lights, .. } = scene;
-    let casters: Option<PerFrameCasters> = self.features.grass.get_sun_casters();
     let frame: ShadowFrame<'_> = ShadowFrame {
       scene: statics,
       camera: &self.shared.camera,
@@ -148,9 +151,20 @@ impl SceneView {
       is_sunlit: self.shared.lighting.is_sunlit(),
       switches: self.shared.switches,
       sway: ShadowSway::of(statics, &self.features.wind, time),
-      casters: casters.as_slice(),
+      casters: &casters,
     };
 
     lights.commit_shadows(device, encoder, &frame, scheduler);
+  }
+
+  /// What the drawable kinds cast into the sun's cascades every frame: the grass's cards and the movable objects, each
+  /// where it casts.
+  fn list_sun_casters(features: &SceneFeatures) -> Vec<PerFrameCasters> {
+    features
+      .grass
+      .get_sun_casters()
+      .into_iter()
+      .chain(features.movable.get_sun_casters())
+      .collect()
   }
 }

@@ -41,6 +41,18 @@ fn row_windows(word: u32) -> u32 {
   return (word >> 8u) & 0xffffu;
 }
 
+// The band word's bit of a row whose place is movable (`StaticRow::MOVABLE`).
+const ROW_MOVABLE: u32 = 0x1000000u;
+
+fn is_row_movable(word: u32) -> bool {
+  return (word & ROW_MOVABLE) != 0u;
+}
+
+// A place's skin `w`: the bit of a movable place, whose last frame's transform follows its bone matrices as three
+// rows, and the bits counting its bones (`StaticPlace::MOVABLE`, `StaticPlace::BONES`).
+const PLACE_MOVABLE: u32 = 0x80000000u;
+const PLACE_BONES: u32 = 0x7fffffffu;
+
 // The shading classes a layout's batches run through, as `StaticClass` orders them: the two the G-buffer draws and
 // shadows cast first, then water, composited surfaces, wall marks and strictly sorted composited surfaces.
 const CLASS_COUNT: u32 = 6u;

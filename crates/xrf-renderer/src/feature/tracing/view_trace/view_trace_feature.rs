@@ -30,7 +30,8 @@ use crate::scene::static_scene::trace::static_trace_swaying::StaticTraceSwaying;
 /// within `REACH` metres, `MOST` of them and `MOST_VERTICES` vertices at most, swayed by the view's wind each frame in
 /// their trees' own space and their structures built over them again, standing in their unswayed instances' place and
 /// at their transforms; and the drawable kinds' instances after the scene's (`DrawableTraceInstance`: the grass's cards
-/// the view stands). The scene's top level where neither stands.
+/// the view stands, and each movable object where it stands this frame, which the scene's top level leaves out). Built
+/// again every frame any of these stands; the scene's top level where none does.
 #[derive(Default)]
 pub(crate) struct ViewTraceFeature {
   trace: Option<ViewTrace>,
@@ -65,7 +66,7 @@ impl ViewTraceFeature {
   const MOST_VERTICES: u32 = 1 << 20;
 
   /// Prepares the view's top level over the scene's `trace`: the nearest swaying trees (`choose`), each with its own
-  /// structure, then the drawable `kinds`' instances, such as the grass's cards.
+  /// structure, then the drawable `kinds`' instances, such as the grass's cards and the movable objects.
   ///
   /// With no wind the trees keep the scene's shared structures, quicker to trace than one refitted per tree; with no
   /// kinds either, the view traces the scene's own top level.
@@ -176,11 +177,10 @@ impl ViewTraceFeature {
 
     trace.fill_view_tlas(&mut tlas, &replaced);
 
-    // A kind's structure stands in the renderer's space already.
     for (index, kind) in kinds.iter().enumerate() {
       tlas[scene_instances + index] = Some(wgpu::TlasInstance::new(
         kind.blas,
-        StaticTrace::IDENTITY,
+        kind.transform,
         kind.custom_index,
         kind.mask,
       ));

@@ -17,6 +17,8 @@ pub struct RenderStaticReport {
   pub lods: RenderPoolUse,
   /// Clusters static draws are made of.
   pub clusters: RenderPoolUse,
+  /// Movable spawned objects standing, drawn every frame apart from what the scene's caches keep.
+  pub movable_objects: u32,
   /// Entries the camera's visible list held, of the room it has.
   pub surface_list: RenderPoolUse,
   /// Indirect draws the camera's static batches issue a frame.

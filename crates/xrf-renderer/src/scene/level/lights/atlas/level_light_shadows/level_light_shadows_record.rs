@@ -95,6 +95,8 @@ impl LevelLightShadows {
         let culls: Vec<FaceSlot> = slots.clone();
 
         move |context| {
+          // todo: cast the movable objects into the faces, which this cull leaves out since a face is kept until what
+          // it casts from changes; a lamp's shadow misses them until they are its casters too.
           for FaceSlot { due, cull, .. } in &culls {
             passes
               .scene

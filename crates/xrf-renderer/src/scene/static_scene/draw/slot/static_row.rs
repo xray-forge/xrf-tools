@@ -12,12 +12,17 @@ pub struct StaticRow {
   pub slot: u32,
   /// The impostor whose level of detail decides it, [`StaticRow::NO_LOD`] for none.
   pub lod: u32,
-  /// Its progressive band, the bands its mesh has and the windows they share: `band | bands << 4 | windows << 8`.
+  /// Its progressive band, the bands its mesh has and the windows they share: `band | bands << 4 | windows << 8`;
+  /// [`StaticRow::MOVABLE`] over them where its place is movable.
   pub band: u32,
 }
 
 impl StaticRow {
   pub const NO_LOD: u32 = u32::MAX;
+
+  /// The band word's bit of a row whose place is movable, above the windows' sixteen bits: the shadows' culls kept
+  /// across frames leave it out, and the movable rows' cull keeps it alone.
+  pub const MOVABLE: u32 = 1 << 24;
 
   /// The most slide windows a band word counts, its sixteen bits' worth; a mesh with more is graded as if it had
   /// these.

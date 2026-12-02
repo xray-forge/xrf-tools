@@ -4,9 +4,10 @@ use xrf_math::glam::Mat4;
 use xrf_renderer::RenderSpawnGroup;
 
 use crate::host::object::world_object_key::WorldObjectKey;
+use crate::host::object::world_object_mobility::WorldObjectMobility;
 
 /// One object a host's feed stands in a scene: its key, the name picks know it by, the visual it stands as and the
-/// cycle posing it, where, and the group showing it, if one does.
+/// cycle posing it, where, the group showing it, if one does, and whether it is static or movable.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldFedObject {
   pub key: WorldObjectKey,
@@ -24,4 +25,7 @@ pub struct WorldFedObject {
   /// Its category, whether a new game releases it, and whether a detector must reveal it, which a view shows it by;
   /// none for an object no spawn group holds, as a creature, which always stands.
   pub group: Option<RenderSpawnGroup>,
+  /// Whether it is static or movable: a movable one takes a transform update where its transform changes, never stood
+  /// again.
+  pub mobility: WorldObjectMobility,
 }

@@ -4,6 +4,7 @@ use xrf_math::glam::{Mat4, UVec4, Vec3, Vec4};
 use xrf_renderer_core::{ProxyHandle, Span};
 use xrf_visual::{SectorGeometry, SectorInstanceGroup, SectorPackage};
 
+use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
 use crate::scene::section_bytes::read_pods;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
@@ -71,47 +72,55 @@ impl StaticScene {
 
     self.cull.check_capacities(device, &capacities)?;
 
+    let is_movable: bool = place.mobility == StaticModelMobility::Movable;
     let span: Span = self.geometry.places.allocate(device, queue, 1)?;
-    let bones: Option<(Span, u32)> = match skin {
-      Some((_, bones)) => {
-        let bones: u32 = bones.max(1);
+    // A skinned model's bones, this frame's and the last's; a movable object's last frame's transform after them.
+    let bone_count: u32 = skin.map_or(0, |(_, bones)| bones.max(1));
+    let bone_rows: u32 = bone_count * 2 * 3 + if is_movable { 3 } else { 0 };
+    let bones: Option<(Span, u32)> = if bone_rows > 0 {
+      match self.geometry.bones.allocate(device, queue, bone_rows) {
+        // Both the bind pose until a pose is written, and the last frame's transform where it stands now.
+        Ok(rows) => {
+          let mut written: Vec<[Vec4; 3]> = vec![[Vec4::X, Vec4::Y, Vec4::Z]; bone_count as usize * 2];
 
-        match self.geometry.bones.allocate(device, queue, bones * 2 * 3) {
-          // This frame's matrices and the last's, both the bind pose until a pose is written.
-          Ok(rows) => {
-            let bind: Vec<[Vec4; 3]> = vec![[Vec4::X, Vec4::Y, Vec4::Z]; bones as usize * 2];
-
-            self.geometry.bones.write(&rows, 0, bytemuck::cast_slice(&bind));
-
-            Some((rows, bones))
+          if is_movable {
+            written.push(Self::get_transform_rows(&matrix));
           }
-          Err(error) => {
-            self.geometry.places.free(span);
 
-            return Err(error);
-          }
+          self.geometry.bones.write(&rows, 0, bytemuck::cast_slice(&written));
+
+          Some((rows, bone_count))
+        }
+        Err(error) => {
+          self.geometry.places.free(span);
+
+          return Err(error);
         }
       }
-      None => None,
+    } else {
+      None
     };
     let index: u32 = span.get_offset();
+    let cube: UVec4 = place.lighting.map_or(UVec4::ZERO, Self::pack_cube);
+    let movable: u32 = if is_movable { StaticPlace::MOVABLE } else { 0 };
+    let skin: UVec4 = match (&bones, skin) {
+      (Some((rows, bones)), Some((links, _))) => UVec4::new(
+        rows.get_offset(),
+        links,
+        vertex_start,
+        (*bones & StaticPlace::BONES) | movable,
+      ),
+      (Some((rows, _)), None) => UVec4::new(rows.get_offset(), 0, 0, movable),
+      _ => UVec4::ZERO,
+    };
 
     self.geometry.places.write(
       &span,
       0,
-      bytemuck::bytes_of(&StaticPlace {
-        transform: matrix,
-        // A model's normals carry no hemisphere, so the bias is its whole hemisphere where no cube lights it: half, as
-        // the engine lights an object before its first estimate (`CROS_impl`'s `hemi_value` and `hemi_smooth`).
-        info: Vec4::new(1.0, 0.5, -1.0, scale),
-        cube: place.lighting.map_or(UVec4::ZERO, Self::pack_cube),
-        skin: match (&bones, skin) {
-          (Some((rows, bones)), Some((links, _))) => UVec4::new(rows.get_offset(), links, vertex_start, *bones),
-          _ => UVec4::ZERO,
-        },
-      }),
+      bytemuck::bytes_of(&Self::create_object_place(matrix, cube, skin)),
     );
 
+    let band: u32 = StaticRow::pack_band(0, 1, 1) | if is_movable { StaticRow::MOVABLE } else { 0 };
     let rows: Vec<ProxyHandle<StaticRow>> = slots
       .iter()
       .map(|(slot, ..)| {
@@ -120,7 +129,7 @@ impl StaticScene {
           place: index,
           slot: *slot,
           lod: StaticRow::NO_LOD,
-          band: StaticRow::pack_band(0, 1, 1),
+          band,
         })
       })
       .collect();
@@ -139,6 +148,10 @@ impl StaticScene {
         capacities,
         transform: matrix,
         sphere: placed,
+        mobility: place.mobility,
+        cube,
+        skin,
+        updated_at: 0,
       },
     );
 

@@ -2,6 +2,7 @@ use xrf_renderer_core::{FrameGraph, GraphDeclaration, GraphTexture, UniformBindi
 
 use crate::contract::feature::tracing::render_reflection_settings::RenderReflectionSettings;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
+use crate::feature::scene::drawable::movable::movable_view::MovableView;
 use crate::feature::scene::grass::build::grass_planting::GrassPlanting;
 use crate::feature::scene::grass::cards::grass_card_handles::GrassCardHandles;
 use crate::feature::scene::grass::draw::grass_occlusion_parameters::GrassOcclusionParameters;
@@ -10,10 +11,15 @@ use crate::feature::scene::grass::level::grass_source::GrassSource;
 use crate::feature::scene::statics::cull::static_occlusion_uniform::StaticOcclusionUniform;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::view::view_binding::ViewBinding;
+use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// A drawable kind as the frame readied it ahead of the static scene's depth, a variant a kind: what the scene group's
 /// later phases cull, stand and draw, and the shadows draw its casters from.
 #[derive(Clone, Copy)]
+#[expect(
+  clippy::large_enum_variant,
+  reason = "a handful a frame, held in one short list; the kinds' phases copy it, which a box would not let them"
+)]
 pub(crate) enum DrawableKindReadied<'a> {
   /// The grass planted this frame, and its cards once they stand.
   Grass {
@@ -22,6 +28,9 @@ pub(crate) enum DrawableKindReadied<'a> {
     planting: GrassPlanting,
     cards: Option<GrassCardHandles>,
   },
+  /// The static scene's movable objects, casting into the sun's cascades this frame: culled, stood and drawn into the
+  /// G-buffer with the static scene, so their phases here are its casters alone.
+  Movable { view: &'a MovableView },
 }
 
 impl<'a> DrawableKindReadied<'a> {
@@ -37,6 +46,7 @@ impl<'a> DrawableKindReadied<'a> {
       Self::Grass {
         view, source, planting, ..
       } => view.add_cull(graph, source, planting, GrassOcclusionParameters { pyramid, occlusion }),
+      Self::Movable { .. } => {}
     }
   }
 
@@ -49,6 +59,7 @@ impl<'a> DrawableKindReadied<'a> {
         planting,
         cards,
       } => *cards = view.add_cards(declaration, *source, *planting),
+      Self::Movable { .. } => {}
     }
   }
 
@@ -56,6 +67,7 @@ impl<'a> DrawableKindReadied<'a> {
   pub(crate) fn is_reflected(&self, settings: &RenderReflectionSettings) -> bool {
     match self {
       Self::Grass { .. } => settings.is_grass_reflected,
+      Self::Movable { .. } => false,
     }
   }
 
@@ -74,21 +86,25 @@ impl<'a> DrawableKindReadied<'a> {
         planting,
         ..
       } => grass.add_draw(graph, source, targets, planting, view, textures),
+      Self::Movable { .. } => {}
     }
   }
 
-  /// What it casts into the sun's cascades and the lamps' faces, where it casts this frame.
+  /// What it casts into the sun's cascades and the lamps' faces, where it casts this frame, recorded as `record` says.
   pub(crate) fn get_shadow_casters(
     &self,
     declaration: GraphDeclaration<'_, 'a>,
-    textures: &'a wgpu::BindGroup,
+    record: ViewRecord<'a>,
   ) -> Option<DrawableKindRef<'a>> {
     match *self {
       Self::Grass {
         view, source, cards, ..
       } => view
-        .get_shadow_casters(declaration, source, textures, cards)
+        .get_shadow_casters(declaration, source, record.textures, cards)
         .map(DrawableKindRef::Grass),
+      Self::Movable { view } => view
+        .get_shadow_casters(declaration, record)
+        .map(DrawableKindRef::Movable),
     }
   }
 }

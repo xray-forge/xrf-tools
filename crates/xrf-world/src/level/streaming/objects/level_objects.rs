@@ -7,11 +7,13 @@ use std::vec::Drain;
 use xrf_math::glam::Mat4;
 use xrf_renderer::{
   LoaderReceiver, RenderLevelSpawn, RenderLoadFailure, RenderModelFailure, RenderSceneUpdate, RenderSpawnLighting,
-  RenderSpawnObject, RenderWorkers, StaticModelPlace, StaticModelProxy, StaticObjectProxy, take_answer,
+  RenderSpawnObject, RenderWorkers, StaticModelMobility, StaticModelPlace, StaticModelProxy, StaticObjectProxy,
+  StaticObjectTransform, take_answer,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 use crate::host::object::world_fed_object::WorldFedObject;
+use crate::host::object::world_fed_transform::WorldFedTransform;
 use crate::host::object::world_object_feed::WorldObjectFeed;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_read::WorldObjectRead;
@@ -115,6 +117,7 @@ impl LevelObjects {
       feed,
       revision: None,
       read: Vec::new(),
+      transforms: Vec::new(),
       estimates: ObjectEstimates::start(&self.source, &self.workers),
     };
   }
@@ -131,10 +134,13 @@ impl LevelObjects {
     self.clear(updates, animation);
     self.origin = match std::mem::replace(&mut self.origin, ObjectOrigin::Spawn(None)) {
       ObjectOrigin::Spawn(_) => Self::read_spawn(&self.source, &self.workers),
-      ObjectOrigin::Fed { feed, read, .. } => ObjectOrigin::Fed {
+      ObjectOrigin::Fed {
+        feed, read, transforms, ..
+      } => ObjectOrigin::Fed {
         feed,
         revision: None,
         read,
+        transforms,
         estimates: ObjectEstimates::start(&self.source, &self.workers),
       },
     };
@@ -237,8 +243,12 @@ impl LevelObjects {
     }
   }
 
-  /// Takes the spawn once read, or reads the feed, merging what it answers when it changed.
+  /// Takes the spawn once read, or reads the feed, merging what it answers when it changed, then updates the transforms
+  /// of its movable objects where it reads them this frame; every transform update the frame made is posted in one
+  /// batch.
   fn read_origin(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation, now: Instant) {
+    let mut updated: Vec<StaticObjectTransform> = Vec::new();
+
     match &mut self.origin {
       ObjectOrigin::Spawn(reading) => {
         if let Some(spawn) = take_answer(reading, "spawn").flatten() {
@@ -252,9 +262,64 @@ impl LevelObjects {
 
         if let WorldObjectRead::Changed { revision: changed } = feed.read(now, *revision, read) {
           *revision = Some(changed);
-          self.merge(updates, animation);
+          self.merge(updates, animation, &mut updated);
         }
+
+        self.read_transforms(now, &mut updated);
       }
+    }
+
+    if !updated.is_empty() {
+      updates.push(RenderSceneUpdate::UpdateTransforms(updated));
+    }
+  }
+
+  /// Updates the transform of each movable object the feed reads one for this frame, standing or not yet: a static
+  /// one, or a key no object has, is let be.
+  fn read_transforms(&mut self, now: Instant, updated: &mut Vec<StaticObjectTransform>) {
+    let Self { origin, wanted, .. } = self;
+    let ObjectOrigin::Fed { feed, transforms, .. } = origin else {
+      return;
+    };
+
+    transforms.clear();
+    feed.read_transforms(now, transforms);
+
+    for WorldFedTransform {
+      key,
+      transform,
+      is_teleport,
+    } in transforms.drain(..)
+    {
+      let Ok(index) = wanted.binary_search_by_key(&key, |object| object.key) else {
+        continue;
+      };
+
+      Self::update_transform(&mut wanted[index], transform, is_teleport, updated);
+    }
+  }
+
+  /// Updates a movable object's transform to `transform`, posting the update where it stands; a static one is let be.
+  // todo: carry a skinned movable object's skeleton with its transform updates, whose bones' segments stay where it
+  // first stood, and pose each movable object by its own motion rather than the scene's one pose.
+  fn update_transform(
+    object: &mut WantedObject,
+    transform: Mat4,
+    is_teleport: bool,
+    updated: &mut Vec<StaticObjectTransform>,
+  ) {
+    if object.place.mobility != StaticModelMobility::Movable || object.place.transform == transform {
+      return;
+    }
+
+    object.place.transform = transform;
+
+    if let Some(handle) = object.standing {
+      updated.push(StaticObjectTransform {
+        handle,
+        transform,
+        is_teleport,
+      });
     }
   }
 
@@ -291,6 +356,7 @@ impl LevelObjects {
             transform: Mat4::from_cols_array(&object.transform),
             lighting: None,
             group: object.group.get_index(),
+            mobility: StaticModelMobility::Static,
           },
           lighting: ObjectLighting::Unsettled,
           standing: None,
@@ -302,8 +368,14 @@ impl LevelObjects {
   }
 
   /// Merges what the feed appended into the wanted list in one walk over both, keys ascending: a key gone takes its
-  /// object out, a new one is wanted and its visual read, and one whose visual, place or group changed stands again.
-  fn merge(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) {
+  /// object out, a new one is wanted and its visual read, a movable one whose transform alone changed takes a transform
+  /// update into `updated`, and one whose visual, place, group or mobility changed stands again.
+  fn merge(
+    &mut self,
+    updates: &mut Vec<RenderSceneUpdate>,
+    animation: &mut LevelAnimation,
+    updated: &mut Vec<StaticObjectTransform>,
+  ) {
     let Self {
       origin,
       wanted,
@@ -335,6 +407,10 @@ impl LevelObjects {
 
       match before.next_if(|object| object.key == fed.key) {
         Some(same) if Self::is_unchanged(&same, &fed) => merged.push(same),
+        Some(mut same) if Self::is_transform_changed(&same, &fed) => {
+          Self::update_transform(&mut same, fed.transform, false, updated);
+          merged.push(same);
+        }
         same => {
           if let Some(same) = same {
             release(same, is_unsettled);
@@ -359,6 +435,7 @@ impl LevelObjects {
               transform: fed.transform,
               lighting: None,
               group,
+              mobility: fed.mobility.into(),
             },
             model,
             lighting: ObjectLighting::Unsettled,
@@ -375,13 +452,25 @@ impl LevelObjects {
     std::mem::swap(wanted, merged);
   }
 
-  /// Whether a wanted object is what the feed answers for its key still: the same visual, pose, place and group.
+  /// Whether a wanted object is what the feed answers for its key still: the same visual, pose, place, group and
+  /// mobility.
   fn is_unchanged(object: &WantedObject, fed: &WorldFedObject) -> bool {
+    Self::is_same_but_place(object, fed) && object.place.transform == fed.transform
+  }
+
+  /// Whether a movable wanted object is what the feed answers for its key but where it stands, which takes a transform
+  /// update.
+  fn is_transform_changed(object: &WantedObject, fed: &WorldFedObject) -> bool {
+    object.place.mobility == StaticModelMobility::Movable && Self::is_same_but_place(object, fed)
+  }
+
+  /// Whether a wanted object has the visual, pose, pick, group and mobility the feed answers for its key.
+  fn is_same_but_place(object: &WantedObject, fed: &WorldFedObject) -> bool {
     (Arc::ptr_eq(&object.model.visual, &fed.visual) || object.model.visual == fed.visual)
       && object.model.pose == fed.pose
       && object.place.object == fed.pick
-      && object.place.transform == fed.transform
       && object.place.group == Self::get_group_index(fed)
+      && object.place.mobility == StaticModelMobility::from(fed.mobility)
   }
 
   /// The visibility group a fed object stands in, from one; zero, always shown, for one no spawn group holds.
@@ -454,7 +543,13 @@ impl LevelObjects {
       };
       let object: &mut WantedObject = &mut self.wanted[index];
 
-      if object.lighting == ObjectLighting::Estimating && object.place.transform == transform {
+      // A movable object keeps the estimate asked where it stood: it would never settle while its transform updates.
+      // todo: ask a movable object's lighting again once it has moved far from where its estimate was taken, written
+      // into its standing place rather than standing it again.
+      let is_where_asked: bool =
+        object.place.transform == transform || object.place.mobility == StaticModelMobility::Movable;
+
+      if object.lighting == ObjectLighting::Estimating && is_where_asked {
         object.place.lighting = estimate.map(|estimate| (estimate.cube.to_renderer_space().faces, estimate.sky));
         object.lighting = ObjectLighting::Settled;
         self.is_unsettled = true;

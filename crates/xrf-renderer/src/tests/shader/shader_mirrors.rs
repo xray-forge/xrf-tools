@@ -49,6 +49,7 @@ use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
+use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
@@ -559,6 +560,25 @@ fn the_static_draws_count_clusters_rows_and_facets_as_rust_does() {
   assert_eq!(
     get_constant(&library, "static/records", "IMPOSTOR_FACETS") as usize,
     StaticImpostor::FACETS
+  );
+}
+
+/// The static draws tell a movable row and a movable place, and count a place's bones, by Rust's bits.
+#[test]
+fn the_static_draws_tell_what_is_movable_by_rust_s_bits() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "static/records", "ROW_MOVABLE"),
+    StaticRow::MOVABLE
+  );
+  assert_eq!(
+    get_constant(&library, "static/records", "PLACE_MOVABLE"),
+    StaticPlace::MOVABLE
+  );
+  assert_eq!(
+    get_constant(&library, "static/records", "PLACE_BONES"),
+    StaticPlace::BONES
   );
 }
 

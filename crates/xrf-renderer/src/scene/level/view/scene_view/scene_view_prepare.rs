@@ -185,6 +185,11 @@ impl SceneView {
       .features
       .water
       .follow_grass_cards(self.features.grass.get_trace_uniform().card_reach);
+    self.features.movable.prepare(
+      &scene.statics,
+      view.position,
+      is_cascaded.then_some(&options.features.shadows),
+    );
 
     let sway_amplitude: f32 = self.features.wind.get_sway_amplitude();
     let frame_lights: LightsFrame = LightsFrame {
@@ -244,11 +249,11 @@ impl SceneView {
       .features
       .reflections
       .prepare(frame, self.shared.resolve, &self.features.wet);
-    let trace_instances: Vec<DrawableTraceInstance<'_>> =
-      DrawableKindSource::list(&self.features.grass, scene, frame.passes)
-        .iter()
-        .filter_map(DrawableKindSource::get_trace_instance)
-        .collect();
+    let mut trace_instances: Vec<DrawableTraceInstance<'_>> = Vec::new();
+
+    for kind in DrawableKindSource::list(&self.features.grass, &self.features.movable, scene, frame.passes) {
+      kind.list_trace_instances(&mut trace_instances);
+    }
 
     self.features.view_trace.prepare(
       frame,

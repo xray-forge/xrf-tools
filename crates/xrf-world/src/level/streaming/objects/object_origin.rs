@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_renderer::{LoaderReceiver, RenderLevelSpawn};
 
 use crate::host::object::world_fed_object::WorldFedObject;
+use crate::host::object::world_fed_transform::WorldFedTransform;
 use crate::host::object::world_object_feed::WorldObjectFeed;
 use crate::level::streaming::objects::lighting::object_estimates::ObjectEstimates;
 
@@ -17,6 +18,8 @@ pub(crate) enum ObjectOrigin {
     revision: Option<u64>,
     /// What it appends to, kept between reads so a read allocates nothing once grown.
     read: Vec<WorldFedObject>,
+    /// What it appends its movable objects' transforms to, kept between frames as `read` is.
+    transforms: Vec<WorldFedTransform>,
     /// How the level lights each of its objects where it stands.
     estimates: ObjectEstimates,
   },

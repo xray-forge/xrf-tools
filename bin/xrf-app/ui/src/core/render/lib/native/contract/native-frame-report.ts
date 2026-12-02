@@ -19,6 +19,7 @@ export const EMPTY_RENDER_STATIC_REPORT: RenderStaticReport = {
   keptClusters: 0,
   keptTriangles: 0,
   lods: EMPTY_POOL,
+  movableObjects: 0,
   occludedClusters: 0,
   occludedTriangles: 0,
   places: EMPTY_POOL,

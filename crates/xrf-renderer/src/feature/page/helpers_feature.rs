@@ -324,8 +324,10 @@ struct HelperBuildKey {
   version: u64,
   /// How many frames had moved the set's carried objects.
   moved: u64,
-  /// The scene's spawned objects, by how many were added and removed so far.
+  /// The scene's spawned objects, by how many were added and removed so far, and where they stand, by how many frames
+  /// updated the transform of any: a movable object's box follows its transform updates.
   contents: usize,
+  transform_updates: usize,
   options: RenderHelperOptions,
   sounding: Vec<u32>,
 }
@@ -337,6 +339,7 @@ impl HelperBuildKey {
       version: sources.helpers.version,
       moved: sources.helpers.moved,
       contents: sources.statics.get_contents(),
+      transform_updates: sources.statics.get_transform_updates(),
       options,
       sounding: sounding.to_vec(),
     }
@@ -347,6 +350,7 @@ impl HelperBuildKey {
   fn is_of(&self, sources: HelperSources<'_>, part: HelperPart, is_carrying: bool) -> bool {
     self.version == sources.helpers.version
       && self.contents == sources.statics.get_contents()
+      && self.transform_updates == sources.statics.get_transform_updates()
       && (!is_carrying || self.moved == sources.helpers.moved)
       && match part {
         HelperPart::Singled => self.options == *sources.options && self.sounding == sources.sounding,

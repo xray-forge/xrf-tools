@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, Vec3, Vec4};
@@ -9,10 +10,13 @@ use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_requirements::can_trace;
 use crate::feature::lighting::lights::lights_uniform::LightsUniform;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
+use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
 use crate::feature::tracing::view_trace::trace_parameters::TraceParameters;
 use crate::frame::frame_encoder::FrameEncoder;
+use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
+use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
 use crate::host::render_asset_source::RenderAssetSource;
 use crate::scene::level::lights::light_record::LightRecord;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
@@ -233,9 +237,37 @@ fn traces_nothing_in_an_empty_scene() {
 fn run_probes(
   device: &wgpu::Device,
   queue: &wgpu::Queue,
-  mut encoder: FrameEncoder,
+  encoder: FrameEncoder,
   scene: &StaticScene,
   trace: &StaticTrace,
+  probes: &[[f32; 8]],
+) -> Vec<Answer> {
+  run_probes_through(
+    device,
+    queue,
+    encoder,
+    ProbedScene {
+      scene,
+      trace,
+      tlas: trace.get_structure().tlas,
+    },
+    probes,
+  )
+}
+
+/// What probes trace through: the static scene, its trace, and a top level over that trace, its own or a view's.
+struct ProbedScene<'a> {
+  scene: &'a StaticScene,
+  trace: &'a StaticTrace,
+  tlas: &'a wgpu::Tlas,
+}
+
+/// Traces each probe's ray against a top level over the scene's trace and reads back what it met.
+fn run_probes_through(
+  device: &wgpu::Device,
+  queue: &wgpu::Queue,
+  mut encoder: FrameEncoder,
+  ProbedScene { scene, trace, tlas }: ProbedScene<'_>,
   probes: &[[f32; 8]],
 ) -> Vec<Answer> {
   let scope: wgpu::ErrorScopeGuard = device.push_error_scope(wgpu::ErrorFilter::Validation);
@@ -389,7 +421,7 @@ fn run_probes(
 
   let empty: wgpu::BindingResource<'_> = trace.get_empty().as_entire_binding();
   // `TraceParameters`' resources in their order, each bound at its place in it.
-  let resources: Vec<wgpu::BindingResource<'_>> = [trace.get_structure().tlas.as_binding()]
+  let resources: Vec<wgpu::BindingResource<'_>> = [tlas.as_binding()]
     .into_iter()
     .chain(buffers.iter().map(|buffer| buffer.as_entire_binding()))
     .chain([
@@ -499,6 +531,7 @@ fn traces_spawned_objects_where_they_stand() {
       transform: Mat4::from_translation(Vec3::new(30.0 + index as f32 * 10.0, 2.0 + index as f32, 0.0)),
       lighting: None,
       group: 0,
+      mobility: StaticModelMobility::Static,
     };
 
     scene.add_object(device, queue, *handle, model, &place).unwrap();
@@ -535,4 +568,161 @@ fn traces_spawned_objects_where_they_stand() {
 
   assert!(answers[0].distance < 0.0, "{:?}", answers[0]);
   assert!((answers[1].distance - 7.0).abs() < 1e-3, "{:?}", answers[1]);
+}
+
+/// A view's own top level over `trace`, as `ViewTraceFeature` stands it: every instance the trace built, then each
+/// movable object of `scene` where it stands now.
+fn build_view_tlas(
+  device: &wgpu::Device,
+  encoder: &mut FrameEncoder,
+  scene: &StaticScene,
+  trace: &StaticTrace,
+) -> wgpu::Tlas {
+  let movable: Vec<DrawableTraceInstance<'_>> = trace.list_movable_instances(scene).collect();
+  let first: usize = trace.get_instance_count();
+  let mut tlas: wgpu::Tlas = device.create_tlas(&wgpu::CreateTlasDescriptor {
+    label: Some("trace test view"),
+    max_instances: (first + movable.len()).max(1) as u32,
+    flags: wgpu::AccelerationStructureFlags::PREFER_FAST_TRACE,
+    update_mode: wgpu::AccelerationStructureUpdateMode::Build,
+  });
+
+  trace.fill_view_tlas(&mut tlas, &HashMap::new());
+
+  for (index, instance) in movable.iter().enumerate() {
+    tlas[first + index] = Some(wgpu::TlasInstance::new(
+      instance.blas,
+      instance.transform,
+      instance.custom_index,
+      instance.mask,
+    ));
+  }
+
+  encoder.build_acceleration_structures(std::iter::empty::<&wgpu::BlasBuildEntry<'_>>(), std::iter::once(&tlas));
+
+  tlas
+}
+
+/// A movable object stands in no build of the scene's top level, and a transform update builds none: a view's own top
+/// level stands it each frame where it stands, on its model's structure and its own entry of the instance table.
+#[test]
+fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() {
+  let Some(context) = create_tracing_context() else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
+  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut models: ProxyAllocator<StaticModelProxy> = ProxyAllocator::new();
+  let mut objects: ProxyAllocator<StaticObjectProxy> = ProxyAllocator::new();
+  let model: ProxyHandle<StaticModelProxy> = models.allocate();
+  let (static_object, movable): (ProxyHandle<StaticObjectProxy>, ProxyHandle<StaticObjectProxy>) =
+    (objects.allocate(), objects.allocate());
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+  scene
+    .add_model(
+      &mut StaticItemContext {
+        device,
+        queue,
+        encoder: &mut encoder,
+        textures: &mut textures,
+        source: &source,
+      },
+      model,
+      &create_model(),
+    )
+    .unwrap();
+
+  for (object, handle, x, mobility) in [
+    (0, static_object, 30.0, StaticModelMobility::Static),
+    (1, movable, 40.0, StaticModelMobility::Movable),
+  ] {
+    let place: StaticModelPlace = StaticModelPlace {
+      object,
+      transform: Mat4::from_translation(Vec3::new(x, 3.0, 0.0)),
+      lighting: None,
+      group: 0,
+      mobility,
+    };
+
+    scene.add_object(device, queue, handle, model, &place).unwrap();
+  }
+
+  scene.prepare_draws(device, queue, &mut encoder);
+
+  let mut trace: StaticTrace = StaticTrace::new(device, queue);
+
+  trace.update(device, queue, &mut encoder, &scene);
+
+  let probes: [[f32; 8]; 3] = [
+    [30.0, 10.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0],
+    [40.0, 10.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0],
+    [50.0, 10.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0],
+  ];
+  let answers: Vec<Answer> = run_probes(device, queue, encoder, &scene, &trace, &probes);
+
+  assert_eq!(trace.get_instance_count(), 1, "the static object alone");
+  assert!((answers[0].distance - 7.0).abs() < 1e-3, "{:?}", answers[0]);
+  assert!(
+    answers[1].distance < 0.0,
+    "the scene's top level leaves the movable object out: {:?}",
+    answers[1]
+  );
+
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let view: wgpu::Tlas = build_view_tlas(device, &mut encoder, &scene, &trace);
+  let answers: Vec<Answer> = run_probes_through(
+    device,
+    queue,
+    encoder,
+    ProbedScene {
+      scene: &scene,
+      trace: &trace,
+      tlas: &view,
+    },
+    &probes,
+  );
+
+  assert!((answers[1].distance - 7.0).abs() < 1e-3, "{:?}", answers[1]);
+  assert_eq!(answers[1].record, answers[0].record, "the model's one record");
+  assert!(answers[1].error < 1e-3, "{:?}", answers[1]);
+  assert!(answers[2].distance < 0.0, "{:?}", answers[2]);
+
+  // Its transform updated, the scene's trace builds nothing again; the view's next top level stands it where it moved
+  // to.
+  let version: u64 = trace.get_version();
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+  scene.update_transforms(&[StaticObjectTransform {
+    handle: movable,
+    transform: Mat4::from_translation(Vec3::new(50.0, 3.0, 0.0)),
+    is_teleport: false,
+  }]);
+  scene.prepare_draws(device, queue, &mut encoder);
+  trace.update(device, queue, &mut encoder, &scene);
+
+  assert_eq!(
+    trace.get_version(),
+    version,
+    "a transform update builds no top level of the scene"
+  );
+
+  let view: wgpu::Tlas = build_view_tlas(device, &mut encoder, &scene, &trace);
+  let answers: Vec<Answer> = run_probes_through(
+    device,
+    queue,
+    encoder,
+    ProbedScene {
+      scene: &scene,
+      trace: &trace,
+      tlas: &view,
+    },
+    &probes,
+  );
+
+  assert!(answers[1].distance < 0.0, "{:?}", answers[1]);
+  assert!((answers[2].distance - 7.0).abs() < 1e-3, "{:?}", answers[2]);
+  assert!(answers[2].error < 1e-3, "{:?}", answers[2]);
 }

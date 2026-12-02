@@ -13,8 +13,17 @@ pub(crate) struct StaticPlace {
   /// has one.
   pub cube: UVec4,
   /// A skinned model's: its bone matrices' first row, its links' first vertex, its own first vertex in the model arena,
-  /// and how many bones it has, zero where it is rigid. The last frame's matrices follow this frame's.
+  /// and how many bones it has, zero where it is rigid. The last frame's matrices follow this frame's. A movable
+  /// object's `w` carries [`StaticPlace::MOVABLE`] over its bones, and its last frame's transform follows its matrices
+  /// as three rows more (a rigid one's first row is that transform's).
   pub skin: UVec4,
+}
+
+impl StaticPlace {
+  /// The skin's `w` bit of a movable place, whose last frame's transform its motion is read from.
+  pub(crate) const MOVABLE: u32 = 1 << 31;
+  /// The skin's `w` bits counting its bones.
+  pub(crate) const BONES: u32 = !Self::MOVABLE;
 }
 
 impl Default for StaticPlace {

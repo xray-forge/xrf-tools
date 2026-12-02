@@ -610,6 +610,8 @@ impl SurroundingsCube {
     ));
 
     // The shadow's cull: every tree row as a mesh whatever its level of detail, no water, nothing hidden early.
+    // todo: draw the movable objects into the faces, which the shadow's cull leaves out since a face is kept until what
+    // it holds changes; an untraced reflection off the screen misses them until then.
     graph
       .add_compute_pass(cull_pass)
       .parameters(&cull)

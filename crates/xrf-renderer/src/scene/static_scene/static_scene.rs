@@ -7,6 +7,7 @@ use crate::camera::camera_frustum::CameraFrustum;
 use crate::contract::report::frame::render_pool_use::RenderPoolUse;
 use crate::contract::report::scene::render_static_report::RenderStaticReport;
 use crate::frame::frame_encoder::FrameEncoder;
+use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
@@ -24,6 +25,7 @@ mod static_scene_models;
 mod static_scene_objects;
 mod static_scene_picks;
 mod static_scene_sectors;
+mod static_scene_transforms;
 
 /// Clusters a spawned model's row holds at most: the row cull walks a row's clusters on one thread.
 const MODEL_ROW_CLUSTERS: usize = 32;
@@ -48,6 +50,14 @@ pub(crate) struct StaticScene {
   /// `changes_from`; none (a negative radius) for an item standing nowhere, a model alone.
   changes: VecDeque<Vec4>,
   changes_from: usize,
+  /// Frames any movable object's transform was updated in, which no cache counts.
+  transform_updates: usize,
+  /// The movable objects updated this frame, and those updated the frame before, whose last frame's transform is
+  /// settled onto their own where they were not updated again.
+  updated: Vec<ProxyHandle<StaticObjectProxy>>,
+  previously_updated: Vec<ProxyHandle<StaticObjectProxy>>,
+  /// Frames prepared so far, which a movable object notes the one its transform was last updated in by.
+  frame: u64,
 }
 
 impl StaticScene {
@@ -70,6 +80,10 @@ impl StaticScene {
       contents: 0,
       changes: VecDeque::new(),
       changes_from: 0,
+      transform_updates: 0,
+      updated: Vec::new(),
+      previously_updated: Vec::new(),
+      frame: 1,
     }
   }
 
@@ -80,6 +94,7 @@ impl StaticScene {
         used: 0,
         capacity: self.cull.get_list_capacity(),
       },
+      movable_objects: self.get_movable_count(),
       ..self.geometry.get_pools()
     }
   }
@@ -138,16 +153,32 @@ impl StaticScene {
       .map(|(handle, model)| (handle, model.trace_geometries.as_slice()))
   }
 
-  /// Every spawned object standing as a traced model: its model, its place and its transform.
+  /// Every static spawned object standing as a traced model, which the scene's own top level stands: its model, its
+  /// place and its transform.
   pub(crate) fn list_trace_objects(&self) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, u32, &Mat4)> {
+    self.list_traced(StaticModelMobility::Static)
+  }
+
+  /// Every movable object standing as a traced model, which a view's own top level stands each frame where it stands
+  /// and the scene's leaves out: its model, its place and its transform.
+  pub(crate) fn list_traced_movable(&self) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, u32, &Mat4)> {
+    self.list_traced(StaticModelMobility::Movable)
+  }
+
+  /// Every spawned object of a `mobility` standing as a traced model: its model, its place and its transform.
+  fn list_traced(
+    &self,
+    mobility: StaticModelMobility,
+  ) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, u32, &Mat4)> {
     self
       .objects
       .iter()
-      .filter(|(_, object)| {
-        self
-          .models
-          .get(object.model)
-          .is_some_and(|model| !model.trace_geometries.is_empty())
+      .filter(move |(_, object)| {
+        object.mobility == mobility
+          && self
+            .models
+            .get(object.model)
+            .is_some_and(|model| !model.trace_geometries.is_empty())
       })
       .map(|(_, object)| (object.model, object.place.get_offset(), &object.transform))
   }
@@ -188,6 +219,7 @@ impl StaticScene {
 
   /// Uploads what was added, changed and removed since the last frame, and readies the culls' buffers for the frame.
   pub(crate) fn prepare_draws(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut FrameEncoder) {
+    self.settle_previous_transforms();
     self.geometry.flush(device, queue);
     self.cull.prepare(encoder);
   }

@@ -159,7 +159,7 @@ impl LevelShadows {
 
   /// How many of the nearest cascades casters standing `reach` metres from the eye are drawn into: the nearest whose
   /// width covers the reach and every nearer one.
-  fn get_reached_count(settings: &RenderShadowSettings, reach: f32) -> usize {
+  pub(crate) fn get_reached_count(settings: &RenderShadowSettings, reach: f32) -> usize {
     let count: usize = settings.get_cascade_count();
 
     (0..count)

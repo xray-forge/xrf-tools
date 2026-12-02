@@ -28,6 +28,10 @@ override IS_WATER: bool = false;
 // for trees redrawn often enough to follow the camera, never for a layer kept across its turns.
 override IS_RECEIVED: bool = false;
 
+// Whether a shadow keeps the movable rows alone, drawn every frame over what a cascade keeps; every other shadow, kept
+// across frames while nothing it holds changes, leaves them out, since a transform update is no change it hears of.
+override IS_MOVABLE: bool = false;
+
 // `EPS_S`, the least a fade's range is taken as.
 const RANGE_EPSILON: f32 = 1e-6;
 // Workgroups a row of the late phase's dispatch holds: the most one dimension may.
@@ -185,7 +189,8 @@ fn placed_sphere(sphere: vec4<f32>, place: Place) -> vec4<f32> {
 fn cs_cull_singles(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let index: u32 = compute_index(id, groups, 64u);
 
-  if (index >= params.cluster_count) {
+  // A single draw stands at a sector's place, which is static.
+  if (IS_MOVABLE || index >= params.cluster_count) {
     return;
   }
 
@@ -290,6 +295,11 @@ fn cs_cull_rows(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workg
   }
 
   let row: Row = rows[index];
+
+  // A shadow kept across frames holds what is static alone; what is movable is culled apart and drawn over it each frame.
+  if (IS_SHADOW && is_row_movable(row.band) != IS_MOVABLE) {
+    return;
+  }
 
   // A tree its clump's impostor stands in for is drawn only while the clump is near enough; a shadow casts it always.
   if (!IS_SHADOW && row.lod != NO_LOD && (terms[row.lod].w & LOD_TREES) == 0u) {

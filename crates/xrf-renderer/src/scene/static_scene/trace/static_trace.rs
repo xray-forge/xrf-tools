@@ -5,6 +5,7 @@ use wgpu::util::DeviceExt;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_core::{AccelerationStructureBinding, ProxyHandle};
 
+use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
 use crate::scene::static_scene::static_scene::StaticScene;
@@ -44,6 +45,9 @@ pub(crate) struct StaticTrace {
   built_over: (HashSet<u32>, HashSet<u32>),
   /// Every top-level instance as last built, its structure and transform, by its index.
   built_instances: Vec<(Structure, [f32; 12])>,
+  /// Each movable object's place as last built, with its entry of the instance table, after every instance's: the top
+  /// level leaves it out, and a view's own stands it each frame where it stands, by that entry.
+  movable_instances: HashMap<u32, u32>,
   /// The instances of trees' geometry, which the wind sways.
   swaying: Vec<StaticTraceSwaying>,
   /// Builds made, which a view's own top level is filled again after.
@@ -66,6 +70,16 @@ enum Structure {
   /// One of a sector's instanced meshes, by the sector's index and the mesh's.
   Group(u32, usize),
   Model(ProxyHandle<StaticModelProxy>),
+}
+
+/// What a build lists: the instance table, the records, every top-level instance with its structure and transform,
+/// the trees' instances among them, and each movable object's place with its entry of the table.
+struct ListedInstances {
+  table: Vec<StaticTraceInstance>,
+  records: Vec<StaticTraceRecord>,
+  instances: Vec<(Structure, [f32; 12])>,
+  swaying: Vec<StaticTraceSwaying>,
+  movable_instances: HashMap<u32, u32>,
 }
 
 /// A bottom-level structure waiting to be built over its geometries.
@@ -149,6 +163,7 @@ impl StaticTrace {
       built_at: None,
       built_over: (HashSet::new(), HashSet::new()),
       built_instances: Vec::new(),
+      movable_instances: HashMap::new(),
       swaying: Vec::new(),
       version: 0,
     }
@@ -182,6 +197,29 @@ impl StaticTrace {
   /// Top-level instances as last built.
   pub(crate) fn get_instance_count(&self) -> usize {
     self.built_instances.len()
+  }
+
+  /// Builds made so far.
+  #[cfg(test)]
+  pub(crate) fn get_version(&self) -> u64 {
+    self.version
+  }
+
+  /// Each movable object of `statics` the last build listed, as an instance of a view's own top level where it stands
+  /// now, on its model's structure, which every object standing as the model shares; one stood since waits for the
+  /// next build.
+  pub(crate) fn list_movable_instances<'s>(
+    &'s self,
+    statics: &'s StaticScene,
+  ) -> impl Iterator<Item = DrawableTraceInstance<'s>> + 's {
+    statics.list_movable().filter_map(|(_, object)| {
+      Some(DrawableTraceInstance {
+        blas: self.models.get(&object.model)?,
+        custom_index: *self.movable_instances.get(&object.place.get_offset())?,
+        mask: Self::MASK,
+        transform: StaticTraceGroup::pack_transform(&object.transform),
+      })
+    })
   }
 
   /// Fills a view's own top level with every instance as last built, those `swayed` names standing as the structure
@@ -242,7 +280,11 @@ impl StaticTrace {
   fn is_only_added(&self, statics: &StaticScene) -> bool {
     let (sectors, places) = &self.built_over;
     let present_sectors: HashSet<u32> = statics.list_trace_sectors().map(|(sector, ..)| sector).collect();
-    let present_places: HashSet<u32> = statics.list_trace_objects().map(|(_, place, _)| place).collect();
+    let present_places: HashSet<u32> = statics
+      .list_trace_objects()
+      .chain(statics.list_traced_movable())
+      .map(|(_, place, _)| place)
+      .collect();
 
     sectors.is_subset(&present_sectors) && places.is_subset(&present_places)
   }
@@ -259,7 +301,9 @@ impl StaticTrace {
       .filter(|(_, sections, groups)| !sections.is_empty() || !groups.is_empty())
       .collect();
     let objects: Vec<(ProxyHandle<StaticModelProxy>, u32, &Mat4)> = statics.list_trace_objects().collect();
-    let standing: HashSet<ProxyHandle<StaticModelProxy>> = objects.iter().map(|(model, ..)| *model).collect();
+    let movable: Vec<(ProxyHandle<StaticModelProxy>, u32, &Mat4)> = statics.list_traced_movable().collect();
+    let standing: HashSet<ProxyHandle<StaticModelProxy>> =
+      objects.iter().chain(&movable).map(|(model, ..)| *model).collect();
     // Only the models an object stands as: one whose objects all left the scene takes no memory.
     let models: Vec<(ProxyHandle<StaticModelProxy>, &[StaticTraceGeometry])> = statics
       .list_trace_models()
@@ -272,7 +316,13 @@ impl StaticTrace {
     self.models.retain(|model, _| standing.contains(model));
 
     let pending: Vec<PendingBuild<'_>> = self.create_structures(device, &sectors, &models);
-    let (table, records, instances, swaying) = Self::list_instances(&sectors, &models, &objects);
+    let ListedInstances {
+      table,
+      records,
+      instances,
+      swaying,
+      movable_instances,
+    } = Self::list_instances(&sectors, &models, &objects, &movable);
 
     self.write_tables(device, queue, &table, &records);
 
@@ -321,9 +371,10 @@ impl StaticTrace {
     encoder.build_acceleration_structures(entries.iter(), std::iter::once(&self.tlas));
 
     self.built_instances = instances;
+    self.movable_instances = movable_instances;
     self.built_over = (
       sectors.iter().map(|(sector, ..)| *sector).collect(),
-      objects.iter().map(|(_, place, _)| *place).collect(),
+      objects.iter().chain(&movable).map(|(_, place, _)| *place).collect(),
     );
     self.swaying = swaying;
     self.version += 1;
@@ -431,21 +482,14 @@ impl StaticTrace {
 
   /// The instance table, the records and every top-level instance (its structure and its transform), in one order: an
   /// instance's custom index is its place in the table. A model's records are listed once, its objects' instances
-  /// sharing them. And the instances of trees' geometry among them.
-  #[expect(
-    clippy::type_complexity,
-    reason = "borrowed views of three scene tables, each used once"
-  )]
+  /// sharing them. And the instances of trees' geometry among them, and the movable objects' entries after every
+  /// instance's, which no instance of the top level names.
   fn list_instances(
     sectors: &[(u32, &[StaticTraceGeometry], &[StaticTraceGroup])],
     models: &[(ProxyHandle<StaticModelProxy>, &[StaticTraceGeometry])],
     objects: &[(ProxyHandle<StaticModelProxy>, u32, &Mat4)],
-  ) -> (
-    Vec<StaticTraceInstance>,
-    Vec<StaticTraceRecord>,
-    Vec<(Structure, [f32; 12])>,
-    Vec<StaticTraceSwaying>,
-  ) {
+    movable: &[(ProxyHandle<StaticModelProxy>, u32, &Mat4)],
+  ) -> ListedInstances {
     let mut table: Vec<StaticTraceInstance> = Vec::new();
     let mut records: Vec<StaticTraceRecord> = Vec::new();
     let mut instances: Vec<(Structure, [f32; 12])> = Vec::new();
@@ -500,7 +544,26 @@ impl StaticTrace {
       instances.push((Structure::Model(*model), transform));
     }
 
-    (table, records, instances, swaying)
+    // A movable object's entry is read by the instance a view stands for it, its transform's scale its own however its
+    // transform is updated.
+    let mut listed: HashMap<u32, u32> = HashMap::with_capacity(movable.len());
+
+    for (model, place, transform) in movable {
+      listed.insert(*place, table.len() as u32);
+      table.push(StaticTraceInstance::new(
+        first_records[model],
+        *place,
+        &StaticTraceGroup::pack_transform(transform),
+      ));
+    }
+
+    ListedInstances {
+      table,
+      records,
+      instances,
+      swaying,
+      movable_instances: listed,
+    }
   }
 
   /// Writes the instance table and the records, each buffer made again larger where outgrown.

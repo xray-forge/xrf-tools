@@ -115,6 +115,7 @@ const REPORT: RenderFrameReport = {
     keptClusters: 1200,
     keptTriangles: 90_000,
     lods: { capacity: 64, used: 40 },
+    movableObjects: 0,
     occludedClusters: 300,
     occludedTriangles: 20_000,
     places: { capacity: 2048, used: 1500 },

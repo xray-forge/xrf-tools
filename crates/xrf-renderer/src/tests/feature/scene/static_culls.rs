@@ -3,19 +3,23 @@ use std::sync::Arc;
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::{
-  FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, ProxyAllocator,
+  FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, ProxyAllocator, StorageArrayMut,
 };
 use xrf_visual::SectorSurface;
 
 use crate::camera::camera_view::CameraView;
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::contract::viewport::render_rect::RenderRect;
+use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
+use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullParameters;
+use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::frame::targets::view_target_uses::ViewTargetUses;
 use crate::frame::targets::view_targets::ViewTargets;
+use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
 use crate::host::render_asset_source::RenderAssetSource;
 use crate::pass::level_passes::LevelPasses;
@@ -226,6 +230,190 @@ fn draw_views(
   counts
 }
 
+/// Culls `scene` into a shadow of `kind` seen as `view` sees it, answering the clusters it kept.
+fn cull_shadow(
+  gpu: &GpuState,
+  shaders: &ShaderLibrary,
+  scene: &mut StaticScene,
+  view: &mut TestView,
+  kind: ShadowCull,
+) -> u32 {
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&gpu.context.device, &gpu.context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+  scene.prepare_draws(device, queue, &mut encoder);
+
+  let scene: &StaticScene = scene;
+  // A shadow cut's own, its arguments read back.
+  let buffer = |label: &'static str, size: u64, usage: wgpu::BufferUsages| {
+    device.create_buffer(&wgpu::BufferDescriptor {
+      label: Some(label),
+      size,
+      usage: wgpu::BufferUsages::STORAGE | usage,
+      mapped_at_creation: false,
+    })
+  };
+  let shadow_lists: wgpu::Buffer = buffer(
+    "static culls test shadow lists",
+    scene.cull.get_list_bytes(),
+    wgpu::BufferUsages::empty(),
+  );
+  let shadow_args: wgpu::Buffer = buffer(
+    "static culls test shadow arguments",
+    StaticCullScratch::ARGS_SIZE,
+    wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
+  );
+  let shadow: ViewBinding = ViewBinding::new(device, &gpu.view_layout);
+
+  view.prepare(device, scene, &mut encoder);
+  scene.cull.reset_args(&mut encoder, &shadow_args);
+  shadow.write(
+    &mut encoder,
+    &CameraUniform::new(
+      &view.camera,
+      RenderRect {
+        x: 0,
+        y: 0,
+        width: WIDTH,
+        height: HEIGHT,
+      },
+      Vec4::ONE,
+    ),
+  );
+  queue.submit([encoder.finish().0]);
+
+  let passes: LevelPasses<'_> = gpu.get_level_passes(shaders);
+  let mut runtime: GraphRuntime = GraphRuntime::new(device, queue);
+
+  {
+    let mut graph: FrameGraph<'_> = FrameGraph::new();
+    let mut bindings: GraphBindings<'_> = GraphBindings::new();
+    let statics: StaticSceneHandles = view
+      .statics
+      .import(
+        GraphDeclaration::new(&mut graph, &mut bindings, &mut runtime),
+        scene,
+        &bytemuck::Zeroable::zeroed(),
+      )
+      .expect("the view's pyramid is made");
+    let lists = bindings.import_buffer(&mut graph, "static culls test shadow lists", &shadow_lists);
+    let args = bindings.import_buffer(&mut graph, "static culls test shadow arguments", &shadow_args);
+    let cull: StaticCullParameters =
+      statics.get_cull_parameters(StorageArrayMut::new(lists), StorageArrayMut::new(args));
+    let params: &StaticCullUniform = view.statics.get_cull();
+    let shadow: &ViewBinding = &shadow;
+
+    graph
+      .add_compute_pass("static culls test shadow cull")
+      .parameters(&cull)
+      .record(move |context| passes.scene.cull.record_shadow(context, shadow, &cull, params, kind));
+
+    let commands: Vec<wgpu::CommandBuffer> = graph
+      .compile(&GraphCompileOptions::default())
+      .unwrap()
+      .execute((device, queue), &mut runtime, &bindings)
+      .unwrap()
+      .commands;
+
+    queue.submit(commands);
+  }
+
+  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
+    label: Some("static culls test shadow counts"),
+    size: 16,
+    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+    mapped_at_creation: false,
+  });
+  let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
+
+  encoder.copy_buffer_to_buffer(&shadow_args, StaticCullScratch::STATS_OFFSET, &readback, 0, 16);
+  queue.submit([encoder.finish()]);
+  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
+  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+
+  let counts: [u32; 4] = bytemuck::pod_read_unaligned(&readback.slice(..).get_mapped_range().unwrap());
+
+  counts[0]
+}
+
+// A shadow kept across frames hears of no transform update, so it must hold nothing movable: the movable rows are
+// culled apart, into the movable rows' own lists drawn over it every frame.
+#[test]
+fn a_kept_shadow_leaves_the_movable_rows_to_the_movable_cull() {
+  let Some(context) = create_test_context("to draw with") else {
+    return;
+  };
+  let shaders: ShaderLibrary = ShaderLibrary::default();
+  let mut gpu: GpuState = build_test_gpu(context, &shaders, &TestBundle::checkout()).unwrap();
+  let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut scene: StaticScene = StaticScene::new(&gpu.context.device, &gpu.context.queue);
+  let mut models = ProxyAllocator::new();
+  let mut objects = ProxyAllocator::new();
+  let model = models.allocate();
+
+  {
+    let GpuState { context, textures, .. } = &mut gpu;
+    let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+    let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+    scene
+      .add_model(
+        &mut StaticItemContext {
+          device,
+          queue,
+          encoder: &mut encoder,
+          textures,
+          source: &source,
+        },
+        model,
+        &create_model(),
+      )
+      .unwrap();
+
+    // Two static objects ahead along `x` and one movable between them.
+    for (object, mobility) in [
+      (1u32, StaticModelMobility::Static),
+      (2, StaticModelMobility::Movable),
+      (3, StaticModelMobility::Static),
+    ] {
+      let place: StaticModelPlace = StaticModelPlace {
+        object,
+        transform: Mat4::from_translation(Vec3::new(object as f32 * 3.0, 0.0, 0.0)),
+        lighting: None,
+        group: 0,
+        mobility,
+      };
+
+      scene
+        .add_object(device, queue, objects.allocate(), model, &place)
+        .unwrap();
+    }
+
+    queue.submit([encoder.finish().0]);
+  }
+
+  let mut view: TestView = TestView::new(&gpu, Vec3::X);
+  let mut kept = |kind: ShadowCull| cull_shadow(&gpu, &shaders, &mut scene, &mut view, kind);
+
+  assert_eq!(
+    kept(ShadowCull::Cascade),
+    2,
+    "a cascade's kept layer holds what is static"
+  );
+  assert_eq!(kept(ShadowCull::CascadeReceived), 2);
+  assert_eq!(kept(ShadowCull::LightFace), 2, "a lamp's kept face too");
+  assert_eq!(
+    kept(ShadowCull::Movable),
+    1,
+    "the movable rows' cull keeps the movable object alone"
+  );
+
+  gpu.context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+
+  assert!(pollster::block_on(scope.pop()).is_none());
+}
+
 #[test]
 fn a_second_view_of_a_shared_scene_counts_its_own_cull_alone() {
   let Some(context) = create_test_context("to draw with") else {
@@ -266,6 +454,7 @@ fn a_second_view_of_a_shared_scene_counts_its_own_cull_alone() {
         transform: Mat4::from_translation(Vec3::new(object as f32 * 3.0, 0.0, 0.0)),
         lighting: None,
         group: 0,
+        mobility: StaticModelMobility::Static,
       };
 
       scene

@@ -143,10 +143,11 @@ impl SceneView {
 
     ViewTargets::add_distortion_clear(&mut *graph, handles);
 
-    let mut kinds: Vec<DrawableKindReadied<'a>> = DrawableKindSource::list(&self.features.grass, scene, passes)
-      .into_iter()
-      .filter_map(|kind| kind.add_ready(GraphDeclaration::new(graph, bindings, runtime)))
-      .collect();
+    let mut kinds: Vec<DrawableKindReadied<'a>> =
+      DrawableKindSource::list(&self.features.grass, &self.features.movable, scene, passes)
+        .into_iter()
+        .filter_map(|kind| kind.add_ready(GraphDeclaration::new(graph, bindings, runtime)))
+        .collect();
 
     self
       .features
@@ -220,7 +221,7 @@ impl SceneView {
   ) -> ShadowsRecorded {
     let casters: Vec<DrawableKindRef<'a>> = kinds
       .iter()
-      .filter_map(|kind| kind.get_shadow_casters(GraphDeclaration::new(graph, bindings, runtime), record.textures))
+      .filter_map(|kind| kind.get_shadow_casters(GraphDeclaration::new(graph, bindings, runtime), record))
       .collect();
 
     self
@@ -281,8 +282,8 @@ impl SceneView {
     let mut kinds_traced: Vec<DrawableKindTraced> = Vec::new();
 
     if let Some(trace) = ViewTraceFeature::get_scene_trace(scene, record.passes) {
-      for kind in DrawableKindSource::list(&self.features.grass, scene, record.passes) {
-        kinds_traced.push(kind.add_trace(
+      for kind in DrawableKindSource::list(&self.features.grass, &self.features.movable, scene, record.passes) {
+        kinds_traced.extend(kind.add_trace(
           GraphDeclaration::new(graph, bindings, runtime),
           record,
           kinds,

@@ -9,13 +9,15 @@ use std::time::{Duration, Instant};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{
   LevelPart, RenderLevelSpawn, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnCategory,
-  RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorld,
+  RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorld, StaticObjectTransform,
 };
 
 use crate::contract::world_toggles::WorldToggles;
 use crate::host::object::world_fed_object::WorldFedObject;
+use crate::host::object::world_fed_transform::WorldFedTransform;
 use crate::host::object::world_object_feed::WorldObjectFeed;
 use crate::host::object::world_object_key::WorldObjectKey;
+use crate::host::object::world_object_mobility::WorldObjectMobility;
 use crate::host::object::world_object_read::WorldObjectRead;
 use crate::tests::fixtures::{SilentSink, TestLevelSource};
 use crate::tests::test_workers::create_workers;
@@ -38,11 +40,13 @@ struct TestFeedState {
   objects: Vec<WorldFedObject>,
 }
 
-/// A feed answering whatever the test last set, counting the reads that appended.
+/// A feed answering whatever the test last set, counting the reads that appended, and the transforms the test asks for
+/// once.
 #[derive(Default)]
 struct TestObjectFeed {
   state: Mutex<TestFeedState>,
   appended: AtomicU32,
+  transforms: Mutex<Vec<WorldFedTransform>>,
 }
 
 impl TestObjectFeed {
@@ -52,6 +56,11 @@ impl TestObjectFeed {
       revision: Some(revision),
       objects,
     };
+  }
+
+  /// Answers `transforms` at the next frame alone.
+  fn update_transforms_once(&self, transforms: Vec<WorldFedTransform>) {
+    *self.transforms.lock().unwrap_or_else(PoisonError::into_inner) = transforms;
   }
 }
 
@@ -70,6 +79,23 @@ impl WorldObjectFeed for TestObjectFeed {
       }
     }
   }
+
+  fn read_transforms(&self, _: Instant, transforms: &mut Vec<WorldFedTransform>) {
+    transforms.append(&mut self.transforms.lock().unwrap_or_else(PoisonError::into_inner));
+  }
+}
+
+/// Every object transform update the frames posted, in order.
+fn list_transform_updates(frames: &[RenderSceneFrame]) -> Vec<StaticObjectTransform> {
+  frames
+    .iter()
+    .flat_map(|frame| &frame.updates)
+    .filter_map(|update| match update {
+      RenderSceneUpdate::UpdateTransforms(updates) => Some(updates.iter().copied()),
+      _ => None,
+    })
+    .flatten()
+    .collect()
 }
 
 /// The objects a scene's frames stood and took out, by count.
@@ -153,6 +179,7 @@ fn fed(key: u64, visual: &Arc<str>, x: f32) -> WorldFedObject {
     pose: None,
     transform: Mat4::from_translation(Vec3::new(x, 0.0, 0.0)),
     group: Some(PROP),
+    mobility: WorldObjectMobility::Static,
   }
 }
 
@@ -351,6 +378,93 @@ fn merges_nothing_while_the_feed_revision_holds() {
       removed: 2,
     }
   );
+}
+
+/// A movable fed prop, as `fed` makes one.
+fn movable(key: u64, visual: &Arc<str>, x: f32) -> WorldFedObject {
+  WorldFedObject {
+    mobility: WorldObjectMobility::Movable,
+    ..fed(key, visual, x)
+  }
+}
+
+#[test]
+fn updates_a_fed_movable_object_s_transform_without_standing_it_again() {
+  let Shown { mut world, viewport } = show(TestLevelSource {
+    visuals: vec![String::from("crate")],
+    ..TestLevelSource::default()
+  });
+  let feed: Arc<TestObjectFeed> = Arc::new(TestObjectFeed::default());
+  let crate_visual: Arc<str> = Arc::from("crate");
+
+  world.set_object_feed(viewport, Arc::clone(&feed) as Arc<dyn WorldObjectFeed>);
+  feed.set(1, vec![movable(1, &crate_visual, 0.0), fed(2, &crate_visual, 1.0)]);
+  advance_until_done(&mut world);
+
+  // The movable object's transform changes at a new revision: it takes a transform update, nothing taken out or
+  // stood.
+  feed.set(2, vec![movable(1, &crate_visual, 3.0), fed(2, &crate_visual, 1.0)]);
+
+  let frames: Vec<RenderSceneFrame> = advance(&mut world, 3);
+  let updates: Vec<StaticObjectTransform> = list_transform_updates(&frames);
+
+  assert_eq!(Stood::count(&frames), Stood::default());
+  assert_eq!(updates.len(), 1, "{updates:?}");
+  assert_eq!(updates[0].transform, Mat4::from_translation(Vec3::new(3.0, 0.0, 0.0)));
+  assert!(!updates[0].is_teleport);
+
+  // Read between revisions, a movable object takes the transform the feed reads; a static object named there is let
+  // be.
+  feed.update_transforms_once(vec![
+    WorldFedTransform {
+      key: WorldObjectKey::new(1),
+      transform: Mat4::from_translation(Vec3::new(4.0, 0.0, 0.0)),
+      is_teleport: true,
+    },
+    WorldFedTransform {
+      key: WorldObjectKey::new(2),
+      transform: Mat4::from_translation(Vec3::new(9.0, 0.0, 0.0)),
+      is_teleport: false,
+    },
+  ]);
+
+  let frames: Vec<RenderSceneFrame> = advance(&mut world, 3);
+  let updates: Vec<StaticObjectTransform> = list_transform_updates(&frames);
+
+  assert_eq!(Stood::count(&frames), Stood::default());
+  assert_eq!(updates.len(), 1, "the static object stays: {updates:?}");
+  assert!(updates[0].is_teleport);
+}
+
+#[test]
+fn stands_a_fed_object_again_once_when_its_mobility_changes() {
+  let Shown { mut world, viewport } = show(TestLevelSource {
+    visuals: vec![String::from("crate")],
+    ..TestLevelSource::default()
+  });
+  let feed: Arc<TestObjectFeed> = Arc::new(TestObjectFeed::default());
+  let crate_visual: Arc<str> = Arc::from("crate");
+
+  world.set_object_feed(viewport, Arc::clone(&feed) as Arc<dyn WorldObjectFeed>);
+  feed.set(1, vec![fed(1, &crate_visual, 0.0)]);
+  advance_until_done(&mut world);
+
+  feed.set(2, vec![movable(1, &crate_visual, 0.0)]);
+
+  let mut frames: Vec<RenderSceneFrame> = advance(&mut world, 1);
+
+  frames.extend(advance_until_done(&mut world));
+  frames.extend(advance(&mut world, 3));
+
+  assert_eq!(
+    Stood::count(&frames),
+    Stood {
+      models: 0,
+      added: 1,
+      removed: 1,
+    }
+  );
+  assert!(list_transform_updates(&frames).is_empty());
 }
 
 #[test]

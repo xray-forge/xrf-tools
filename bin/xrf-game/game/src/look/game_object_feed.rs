@@ -6,7 +6,7 @@ use xrf_game_loop::{LoopFeed, LoopFrame};
 use xrf_math::Vector3d;
 use xrf_math::glam::Mat4;
 use xrf_visual::VisualTransform;
-use xrf_world::{WorldFedObject, WorldObjectFeed, WorldObjectKey, WorldObjectRead};
+use xrf_world::{WorldFedObject, WorldObjectFeed, WorldObjectKey, WorldObjectMobility, WorldObjectRead};
 
 use crate::look::game_object_look::GameObjectLook;
 use crate::look::game_object_looks::GameObjectLooks;
@@ -118,6 +118,7 @@ impl WorldObjectFeed for GameObjectFeed {
         pose: look.pose.clone(),
         transform: Self::get_transform(pose, look),
         group: look.group,
+        mobility: WorldObjectMobility::Static,
       })
     }));
     // The poses are in id order, slot first; the world takes keys ascending by their raw value, generation first.

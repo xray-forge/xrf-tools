@@ -100,11 +100,17 @@ impl StaticCullPass {
     context.bind(parameters);
 
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
+    // The single draws are static, so a cull of the movable rows walks the rows alone.
+    let singles: u32 = if kind == ShadowCull::Movable {
+      0
+    } else {
+      params.cluster_count
+    };
 
     pass.set_bind_group(0, &view.bind_group, &[]);
 
     for (pipeline, count) in [
-      (&pipelines[0], params.cluster_count),
+      (&pipelines[0], singles),
       (&pipelines[1], params.row_count),
       (&pipelines[2], StaticBatch::LIST_COUNT as u32),
     ] {
@@ -190,6 +196,7 @@ impl StaticCullPass {
         create_shadow(ShadowCull::LightFace)?,
         create_shadow(ShadowCull::Water)?,
         create_shadow(ShadowCull::CascadeReceived)?,
+        create_shadow(ShadowCull::Movable)?,
       ],
     })
   }
@@ -198,6 +205,6 @@ impl StaticCullPass {
 /// The cull's pipelines: the camera's phases, then the singles, the rows and the clamp again for each shadow view's kind.
 struct StaticCullPipelines {
   camera: [wgpu::ComputePipeline; 6],
-  /// For a sun cascade's view, a light face's, the water's and a received cascade's.
-  shadows: [[wgpu::ComputePipeline; 3]; 4],
+  /// For a sun cascade's view, a light face's, the water's, a received cascade's and the movable rows'.
+  shadows: [[wgpu::ComputePipeline; 3]; ShadowCull::COUNT],
 }

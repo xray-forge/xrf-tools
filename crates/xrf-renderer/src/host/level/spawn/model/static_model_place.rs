@@ -1,6 +1,9 @@
 use xrf_math::glam::Mat4;
 
-/// Where one spawned object stands as its model, how the level lights it, and the group whose visibility shows it.
+use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
+
+/// Where one spawned object stands as its model, how the level lights it, the group whose visibility shows it, and
+/// whether it is static or movable.
 #[derive(Clone, Copy, Debug)]
 pub struct StaticModelPlace {
   /// The object, by its index among the level's spawned objects.
@@ -12,4 +15,5 @@ pub struct StaticModelPlace {
   pub lighting: Option<([f32; 6], f32)>,
   /// The visibility group it is shown in, from one; zero for always.
   pub group: u32,
+  pub mobility: StaticModelMobility,
 }

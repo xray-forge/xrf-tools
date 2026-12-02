@@ -253,8 +253,9 @@ fn skin_vertex(pulled: PulledVertex, is_previous: bool) -> SkinnedVertex {
   let stored: SkinnedVertex = SkinnedVertex(model_position(pulled), unpack4x8unorm(words[at + VERTEX_NORMAL]),
     unpack4x8unorm(words[at + VERTEX_TANGENT]), unpack4x8unorm(words[at + VERTEX_BINORMAL]));
   let skin: vec4<u32> = pulled.place.skin;
+  let bone_count: u32 = skin.w & PLACE_BONES;
 
-  if (skin.w == 0u) {
+  if (bone_count == 0u) {
     return stored;
   }
 
@@ -271,7 +272,7 @@ fn skin_vertex(pulled: PulledVertex, is_previous: bool) -> SkinnedVertex {
 
   let weights: vec4<f32> = raw / total;
   // The last frame's matrices follow this frame's, as many again.
-  let base: u32 = skin.x + select(0u, skin.w * 3u, is_previous);
+  let base: u32 = skin.x + select(0u, bone_count * 3u, is_previous);
   var position: vec3<f32> = vec3<f32>(0.0);
 
   for (var index: u32 = 0u; index < 4u; index++) {
@@ -290,9 +291,23 @@ fn model_vertex(pulled: PulledVertex) -> GBufferVarying {
   let at: u32 = pulled.word;
   let normal: vec4<f32> = skinned.normal;
 
-  if (place.skin.w != 0u) {
+  let bone_count: u32 = place.skin.w & PLACE_BONES;
+  let is_movable: bool = (place.skin.w & PLACE_MOVABLE) != 0u;
+
+  if (bone_count != 0u || is_movable) {
     // Where the bones stood it the frame before, for its motion.
-    let previous: vec3<f32> = (place.transform * vec4<f32>(skin_vertex(pulled, true).position, 1.0)).xyz;
+    var before: vec3<f32> = skinned.position;
+
+    if (bone_count != 0u) {
+      before = skin_vertex(pulled, true).position;
+    }
+
+    // A movable place stood where its last frame's transform, after its bones' matrices, put it.
+    var previous: vec3<f32> = (place.transform * vec4<f32>(before, 1.0)).xyz;
+
+    if (is_movable) {
+      previous = apply_bone(place.skin.x + bone_count * 6u, vec4<f32>(before, 1.0));
+    }
 
     out.moved = previous - out.world;
   }
