@@ -8,8 +8,8 @@ import {
 } from "@xrf/ipc/types/xrf-renderer";
 
 import { mockLevelFeatureOptions } from "@/core/level/fixtures/level.mocks";
+import { OPENXRAY_LEVEL_CONSOLE_PROFILE } from "@/core/level/lib/console-profile/level-console-profile";
 import { DEFAULT_LEVEL_LOD_OPTIONS } from "@/core/level/lib/lod/level-lod-options";
-import { OPENXRAY_LEVEL_LOOK } from "@/core/level/lib/look/level-look";
 import { ILevelViewOptionsInputs, toLevelViewOptions } from "@/core/level/lib/render/level-render-view";
 import { ELevelShading } from "@/core/level/lib/view/level-shading";
 import { DEFAULT_LEVEL_VIEW_OPTIONS } from "@/core/level/lib/view/level-view-options";
@@ -23,7 +23,7 @@ function toInputs(overrides: Partial<ILevelViewOptionsInputs> = {}): ILevelViewO
     features: mockRenderFeatures(),
     hemiStrength: 0.8,
     lod: DEFAULT_LEVEL_LOD_OPTIONS,
-    look: OPENXRAY_LEVEL_LOOK,
+    consoleProfile: OPENXRAY_LEVEL_CONSOLE_PROFILE,
     options: DEFAULT_LEVEL_VIEW_OPTIONS,
     output: NATIVE_RENDER_OUTPUT,
     sunShafts: DEFAULT_LEVEL_SUN_SHAFTS_OPTIONS,
@@ -77,11 +77,11 @@ describe("toLevelViewOptions", () => {
     expect(toLevelViewOptions(toInputs({ features })).output.upscaling).toEqual(features.upscaling);
   });
 
-  it("draws at the height the settings ask, and at the look's exposure", () => {
+  it("draws at the height the settings ask, and at the console profile's exposure", () => {
     const options: RenderViewOptions = toLevelViewOptions(toInputs({ output: { outputHeight: 1080, outputScale: 1 } }));
 
     expect(options.output.outputHeight).toBe(1080);
-    expect(options.features.exposure).toEqual(OPENXRAY_LEVEL_LOOK.exposure);
+    expect(options.features.exposure).toEqual(OPENXRAY_LEVEL_CONSOLE_PROFILE.exposure);
   });
 
   it("shows the shading chosen as a surface colour and a picture", () => {

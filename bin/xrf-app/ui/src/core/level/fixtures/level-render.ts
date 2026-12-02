@@ -8,8 +8,8 @@ import { ViewportEvent } from "@xrf/ipc/types/xrf-app-render";
 
 import { mockLevelPartResponses, mockSelectedLevelDescription } from "@/core/level/fixtures/level.mocks";
 import { mockLevelWeatherDescription } from "@/core/level/fixtures/weather.mocks";
+import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelLookService } from "@/core/level/services/level-look";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
@@ -48,7 +48,7 @@ export async function mockAttachedLevelRender(
     LevelViewService,
     LevelViewportService,
     LevelWeatherService,
-    LevelLookService,
+    LevelConsoleProfileService,
     LevelRenderService,
   ]);
 

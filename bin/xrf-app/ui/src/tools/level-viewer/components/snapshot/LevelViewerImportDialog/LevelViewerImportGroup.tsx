@@ -10,7 +10,7 @@ import { ILevelViewerSnapshotEntry } from "@/tools/level-viewer/lib/snapshot/lev
 /** The parts of a snapshot that are not renderer settings, by their key, as the dialog heads them. */
 const GROUP_LABELS: Readonly<Record<string, string>> = {
   camera: "Camera",
-  look: "Look",
+  look: "Post-processing",
   options: "Toolbar",
   output: "Output",
   settings: "Renderer",

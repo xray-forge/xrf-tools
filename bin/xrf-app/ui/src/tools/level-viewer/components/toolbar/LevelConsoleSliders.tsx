@@ -2,40 +2,40 @@ import { formatNumber } from "@xrf/format";
 import { EditorPopoverSliderRow } from "@xrf/ui/editor/popover-row";
 import { ReactElement, useCallback } from "react";
 
-import { ILevelLook } from "@/core/level/lib/look/level-look";
-import { ELevelLookFieldOff } from "@/tools/level-viewer/lib/look/level-look-field-off";
-import { ILevelLookField } from "@/tools/level-viewer/lib/look/level-look-fields";
+import { ILevelConsoleProfile } from "@/core/level/lib/console-profile/level-console-profile";
+import { ELevelConsoleFieldOff } from "@/tools/level-viewer/lib/console-profile/level-console-field-off";
+import { ILevelConsoleField } from "@/tools/level-viewer/lib/console-profile/level-console-fields";
 
-export interface ILevelLookSlidersProps {
-  /** The sliders, each a number of the look. */
-  fields: ReadonlyArray<ILevelLookField>;
-  /** The look they read and edit. */
-  look: ILevelLook;
+export interface ILevelConsoleSlidersProps {
+  /** The sliders, each a number of the console profile. */
+  fields: ReadonlyArray<ILevelConsoleField>;
+  /** The console profile they read and edit. */
+  consoleProfile: ILevelConsoleProfile;
   /** Whether the lighting is linear, which leaves the engine's own tonemap off. */
   isLinear: boolean;
   /** Whether linear lighting stands at real-world levels, which leave the game's flat ambient off too. */
   isPhysicalLevels: boolean;
   /** Whether every one is off, as where another mode draws in place of what they set. */
   isDisabled?: boolean;
-  /** Takes the look a slider edited. */
-  onEdit: (look: ILevelLook) => void;
+  /** Takes the console profile a slider edited. */
+  onEdit: (consoleProfile: ILevelConsoleProfile) => void;
 }
 
-/** A run of the look's sliders, each off where what it sets is not read. */
-export function LevelLookSliders({
+/** A run of the console profile's sliders, each off where what it sets is not read. */
+export function LevelConsoleSliders({
   fields,
-  look,
+  consoleProfile,
   isLinear,
   isPhysicalLevels,
   isDisabled = false,
   onEdit,
-}: ILevelLookSlidersProps): ReactElement {
+}: ILevelConsoleSlidersProps): ReactElement {
   const isOff = useCallback(
-    (field: ILevelLookField): boolean => {
+    (field: ILevelConsoleField): boolean => {
       switch (field.offUnder) {
-        case ELevelLookFieldOff.PHYSICAL_LIGHT:
+        case ELevelConsoleFieldOff.PHYSICAL_LIGHT:
           return isLinear;
-        case ELevelLookFieldOff.PHYSICAL_LEVELS:
+        case ELevelConsoleFieldOff.PHYSICAL_LEVELS:
           return isPhysicalLevels;
         default:
           return false;
@@ -48,17 +48,17 @@ export function LevelLookSliders({
 
   return (
     <div className={"flex flex-col gap-1"}>
-      {fields.map((field: ILevelLookField) => (
+      {fields.map((field: ILevelConsoleField) => (
         <EditorPopoverSliderRow
           key={field.label}
           label={field.label}
-          value={field.read(look)}
+          value={field.read(consoleProfile)}
           min={field.min}
           max={field.max}
           step={field.step}
           isDisabled={isDisabled || isOff(field)}
           format={field.format ?? onFormat}
-          onChange={(value: number) => onEdit(field.write(look, value))}
+          onChange={(value: number) => onEdit(field.write(consoleProfile, value))}
         />
       ))}
     </div>

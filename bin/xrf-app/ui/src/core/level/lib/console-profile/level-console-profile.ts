@@ -32,7 +32,7 @@ export interface ILevelBloom {
  * How a level is exposed, lit, bloomed and corrected: what the engine's console sets of it, rather than what the weather
  * does.
  */
-export interface ILevelLook {
+export interface ILevelConsoleProfile {
   exposure: TRenderExposureSettings;
   lightScales: ILevelLightScales;
   bloom: ILevelBloom;
@@ -63,7 +63,7 @@ export const NEUTRAL_LEVEL_IMAGE_CORRECTIONS: ILevelImageCorrections = {
  * What Anomaly ships in `default_controls.ltx`: the sun doubled, a tonemap brought to 1.5 floored at 0.5, and a bloom
  * too faint to see.
  */
-export const ANOMALY_LEVEL_LOOK: ILevelLook = {
+export const ANOMALY_LEVEL_CONSOLE_PROFILE: ILevelConsoleProfile = {
   bloom: { isEnabled: true, radius: 1, strength: 0.05, threshold: 0 },
   corrections: NEUTRAL_LEVEL_IMAGE_CORRECTIONS,
   exposure: { adaptation: 10, amount: 1, compensation: 0, isEnabled: true, lowLuminance: 0.5, middleGray: 1.5 },
@@ -75,8 +75,8 @@ export const ANOMALY_LEVEL_LOOK: ILevelLook = {
  * ambient at 0.25, a tonemap brought to 0.7 floored at 0.25, the frame's saturation at 1.05, graded towards a grey of
  * 0.5, and Anomaly's faint bloom.
  */
-export const GAMMA_LEVEL_LOOK: ILevelLook = {
-  bloom: ANOMALY_LEVEL_LOOK.bloom,
+export const GAMMA_LEVEL_CONSOLE_PROFILE: ILevelConsoleProfile = {
+  bloom: ANOMALY_LEVEL_CONSOLE_PROFILE.bloom,
   corrections: { exposure: 1, gamma: 1, grading: [0.5, 0.5, 0.5], saturation: 1.05 },
   exposure: { adaptation: 10, amount: 1, compensation: 0, isEnabled: true, lowLuminance: 0.25, middleGray: 0.7 },
   lightScales: { ambient: 0.25, hemi: 1, sun: 2.2 },
@@ -86,7 +86,7 @@ export const GAMMA_LEVEL_LOOK: ILevelLook = {
  * What XRF's render presets ship in `rspec_shared.ltx`: the hemisphere at 0.6 and the ambient at 0.1, a tonemap brought
  * to 1.1 floored at 0.4, and OpenXRay's bloom, which they leave alone.
  */
-export const XRF_LEVEL_LOOK: ILevelLook = {
+export const XRF_LEVEL_CONSOLE_PROFILE: ILevelConsoleProfile = {
   bloom: OPENXRAY_LEVEL_BLOOM,
   corrections: NEUTRAL_LEVEL_IMAGE_CORRECTIONS,
   exposure: { adaptation: 0.2, amount: 1, compensation: 0, isEnabled: true, lowLuminance: 0.4, middleGray: 1.1 },
@@ -94,7 +94,7 @@ export const XRF_LEVEL_LOOK: ILevelLook = {
 };
 
 /** OpenXRay's own console defaults: its exposure and bloom, nothing scaled or corrected. */
-export const OPENXRAY_LEVEL_LOOK: ILevelLook = {
+export const OPENXRAY_LEVEL_CONSOLE_PROFILE: ILevelConsoleProfile = {
   bloom: OPENXRAY_LEVEL_BLOOM,
   corrections: NEUTRAL_LEVEL_IMAGE_CORRECTIONS,
   exposure: DEFAULT_RENDER_EXPOSURE_SETTINGS,
@@ -103,9 +103,9 @@ export const OPENXRAY_LEVEL_LOOK: ILevelLook = {
 
 /**
  * @param exposure - The exposure the settings give every viewport.
- * @returns The look the settings alone make: their exposure, nothing scaled, bloomed or corrected.
+ * @returns The console profile the settings alone make: their exposure, nothing scaled, bloomed or corrected.
  */
-export function toSettingsLevelLook(exposure: TRenderExposureSettings): ILevelLook {
+export function toSettingsLevelConsoleProfile(exposure: TRenderExposureSettings): ILevelConsoleProfile {
   return {
     bloom: NO_LEVEL_BLOOM,
     corrections: NEUTRAL_LEVEL_IMAGE_CORRECTIONS,
@@ -118,13 +118,13 @@ export function toSettingsLevelLook(exposure: TRenderExposureSettings): ILevelLo
  * @param defaults - What the game's console defaults set, nothing where it ships none.
  * @param exposure - The settings' exposure, for whatever the game leaves to the engine.
  * @param engine - The engine the level is drawn as, whose own bloom stands for whatever the game leaves.
- * @returns The look the game ships its levels with.
+ * @returns The console profile the game ships its levels with.
  */
-export function toGameLevelLook(
+export function toGameLevelConsoleProfile(
   defaults: LevelConsoleDefaults,
   exposure: TRenderExposureSettings,
   engine: XrayEngine
-): ILevelLook {
+): ILevelConsoleProfile {
   const [r, g, b] = defaults.colorGrading ?? NEUTRAL_LEVEL_IMAGE_CORRECTIONS.grading;
   const bloom: ILevelBloom = engine === EXrayEngine.EXTENDED ? MONOLITH_LEVEL_BLOOM : OPENXRAY_LEVEL_BLOOM;
 

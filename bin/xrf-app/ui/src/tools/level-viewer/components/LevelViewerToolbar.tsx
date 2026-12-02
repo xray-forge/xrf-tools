@@ -21,7 +21,8 @@ import { LevelRainAction } from "@/tools/level-viewer/components/toolbar/environ
 import { LevelSkyAction } from "@/tools/level-viewer/components/toolbar/environment/LevelSkyAction";
 import { LevelWindAction } from "@/tools/level-viewer/components/toolbar/environment/LevelWindAction";
 import { LevelImageQualityAction } from "@/tools/level-viewer/components/toolbar/image/LevelImageQualityAction";
-import { LevelLookAction } from "@/tools/level-viewer/components/toolbar/image/LevelLookAction";
+import { LevelPostProcessAction } from "@/tools/level-viewer/components/toolbar/image/LevelPostProcessAction";
+import { LevelLightingAction } from "@/tools/level-viewer/components/toolbar/lighting/LevelLightingAction";
 import { LevelOcclusionAction } from "@/tools/level-viewer/components/toolbar/lighting/LevelOcclusionAction";
 import { LevelReflectionsAction } from "@/tools/level-viewer/components/toolbar/lighting/LevelReflectionsAction";
 import { LevelShadowAction } from "@/tools/level-viewer/components/toolbar/lighting/LevelShadowAction";
@@ -62,6 +63,7 @@ export function LevelViewerToolbar({
 
           <EditorToolbarSeparator />
 
+          <LevelLightingAction />
           <LevelSunAction />
           <LevelLightsAction />
           <LevelShadowAction />
@@ -78,7 +80,7 @@ export function LevelViewerToolbar({
 
           <EditorToolbarSeparator />
 
-          <LevelLookAction />
+          <LevelPostProcessAction />
           <LevelCameraEffectsAction />
           <LevelImageQualityAction />
 

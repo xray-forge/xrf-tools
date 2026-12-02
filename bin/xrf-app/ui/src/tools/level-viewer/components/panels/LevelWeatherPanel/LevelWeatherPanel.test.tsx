@@ -16,8 +16,8 @@ import {
   mockWorldWeatherReport,
 } from "@/core/level/fixtures/weather.mocks";
 import { ELevelWeatherSource } from "@/core/level/lib/weather/level-weather-source";
+import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelLookService } from "@/core/level/services/level-look";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelRenderWeather } from "@/core/level/services/level-render/level-render.service.weather";
 import { LevelViewService } from "@/core/level/services/level-view";
@@ -42,7 +42,7 @@ function mockPanelContainer(): Container {
 
   return mockContainer([
     LevelLoadService,
-    LevelLookService,
+    LevelConsoleProfileService,
     LevelViewService,
     LevelViewportService,
     LevelWeatherService,

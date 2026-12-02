@@ -25,8 +25,8 @@ import {
 } from "@/core/level/fixtures/level.mocks";
 import { ILevelGoTo } from "@/core/level/lib/camera/level-camera-goto";
 import { ELevelPick, TLevelObjectPick } from "@/core/level/lib/pick/level-pick";
+import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelLookService } from "@/core/level/services/level-look";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelRenderCamera } from "@/core/level/services/level-render/level-render.service.camera";
 import { LevelRenderPicks } from "@/core/level/services/level-render/level-render.service.picks";
@@ -98,7 +98,7 @@ async function renderPanel(
     LevelViewService,
     LevelViewportService,
     LevelWeatherService,
-    LevelLookService,
+    LevelConsoleProfileService,
     LevelViewerObjectsService,
   ]);
   const service: LevelLoadService = container.get(LevelLoadService);

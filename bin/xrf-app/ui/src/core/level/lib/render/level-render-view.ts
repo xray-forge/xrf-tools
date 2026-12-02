@@ -9,7 +9,7 @@ import { ILevelRenderConfig } from "@/core/level/lib/render/level-render-config"
 import { ELevelShading, getLevelShading, ILevelShadingChoice } from "@/core/level/lib/view/level-shading";
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 import { ILevelSunShaftsOptions } from "@/core/level/lib/weather/level-sun-shafts-options";
-import { TNativeLook, toNativeViewOptions } from "@/core/render/lib/native/contract/native-view-options";
+import { TNativeConsoleProfile, toNativeViewOptions } from "@/core/render/lib/native/contract/native-view-options";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { TRenderOutput } from "@/core/render/lib/settings/device/render-resolution";
 
@@ -54,7 +54,7 @@ export interface ILevelViewOptionsInputs {
   /** What the tool sets every viewport's features to, which the level's toolbar narrows. */
   features: IRenderFeatureSettings;
   /** How the level is exposed, lit and corrected. */
-  look: TNativeLook;
+  consoleProfile: TNativeConsoleProfile;
   /** What the viewport shows of its surfaces. */
   shading: ELevelShading;
   /** What the level's frame is resolved at before the viewport. */
@@ -66,7 +66,7 @@ export interface ILevelViewOptionsInputs {
  * @returns What the native viewport draws the level with.
  */
 export function toLevelViewOptions(inputs: ILevelViewOptionsInputs): RenderViewOptions {
-  const { options, hemiStrength, sunShafts, lod, view, features, look, shading, output } = inputs;
+  const { options, hemiStrength, sunShafts, lod, view, features, consoleProfile, shading, output } = inputs;
   const { debugView, surfaceColor }: ILevelShadingChoice = getLevelShading(shading);
 
   return toNativeViewOptions(
@@ -84,7 +84,7 @@ export function toLevelViewOptions(inputs: ILevelViewOptionsInputs): RenderViewO
       lod: toLevelRendererLod(features.lod, lod, options.isImpostors),
     },
     { ...options, sunShafts },
-    look,
+    consoleProfile,
     output
   );
 }

@@ -7,12 +7,12 @@ import { EXrayEngine, EXrayEngineChoice, EXrayEngineEvidence } from "@xrf/ipc/ty
 import { LevelConsoleDefaults, SelectedLevelDescription } from "@xrf/ipc/types/xrf-level-source";
 
 import { mockSelectedLevelDescription } from "@/core/level/fixtures/level.mocks";
-import { MONOLITH_LEVEL_BLOOM, OPENXRAY_LEVEL_BLOOM } from "@/core/level/lib/look/level-look";
-import { ELevelLookSource } from "@/core/level/lib/look/level-look-choice";
+import { MONOLITH_LEVEL_BLOOM, OPENXRAY_LEVEL_BLOOM } from "@/core/level/lib/console-profile/level-console-profile";
+import { ELevelConsoleProfileSource } from "@/core/level/lib/console-profile/level-console-profile-choice";
+import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile/level-console-profile.service";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelLookService } from "@/core/level/services/level-look/level-look.service";
 import { DEFAULT_RENDER_EXPOSURE_SETTINGS } from "@/core/render/lib/settings/choice/render-feature-defaults";
-import { clearLocalStorage, getLocalStorageValue, LEVEL_LOOK_STORAGE_KEY } from "@/core/storage";
+import { clearLocalStorage, getLocalStorageValue, LEVEL_CONSOLE_PROFILE_STORAGE_KEY } from "@/core/storage";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockContainer, mockInjectedService } from "@/fixtures/utils/container";
 
@@ -39,21 +39,21 @@ const UNSET: LevelConsoleDefaults = {
 async function mockOpenLook(
   defaults: LevelConsoleDefaults,
   level: SelectedLevelDescription = mockSelectedLevelDescription()
-): Promise<{ container: Container; service: LevelLookService }> {
+): Promise<{ container: Container; service: LevelConsoleProfileService }> {
   mockIpcCommands({
     [ELevelsCommand.DESCRIBE_CONSOLE_DEFAULTS]: mockSessionResponse(defaults),
     [ELevelsCommand.RESTORE_LEVEL]: mockSessionResponse(level),
   });
 
-  const container: Container = mockContainer([LevelLoadService, LevelLookService]).provision();
-  const service: LevelLookService = container.get(LevelLookService);
+  const container: Container = mockContainer([LevelLoadService, LevelConsoleProfileService]).provision();
+  const service: LevelConsoleProfileService = container.get(LevelConsoleProfileService);
 
   await waitFor(() => expect(service.defaults.isReady).toBe(true));
 
   return { container, service };
 }
 
-describe("LevelLookService", () => {
+describe("LevelConsoleProfileService", () => {
   beforeEach(() => {
     clearLocalStorage();
     resetMockInvoke();
@@ -68,26 +68,26 @@ describe("LevelLookService", () => {
       tonemapMiddleGray: 1.5,
     });
 
-    expect(service.look.lightScales.sun).toBe(2);
-    expect(service.look.exposure.middleGray).toBe(1.5);
-    expect(service.look.corrections.gamma).toBe(1.2);
+    expect(service.consoleProfile.lightScales.sun).toBe(2);
+    expect(service.consoleProfile.exposure.middleGray).toBe(1.5);
+    expect(service.consoleProfile.corrections.gamma).toBe(1.2);
 
-    service.setSource(ELevelLookSource.SETTINGS);
+    service.setSource(ELevelConsoleProfileSource.SETTINGS);
 
-    expect(service.look.lightScales.sun).toBe(1);
-    expect(service.look.exposure).toEqual(DEFAULT_RENDER_EXPOSURE_SETTINGS);
+    expect(service.consoleProfile.lightScales.sun).toBe(1);
+    expect(service.consoleProfile.exposure).toEqual(DEFAULT_RENDER_EXPOSURE_SETTINGS);
 
     container.deprovision();
   });
 
   it("looks as the settings say before a level opens", () => {
-    const { service } = mockInjectedService(LevelLookService, [LevelLoadService]);
+    const { service } = mockInjectedService(LevelConsoleProfileService, [LevelLoadService]);
 
-    expect(service.look.exposure).toEqual(DEFAULT_RENDER_EXPOSURE_SETTINGS);
+    expect(service.consoleProfile.exposure).toEqual(DEFAULT_RENDER_EXPOSURE_SETTINGS);
   });
 
-  // The look and the weather follow one engine, the level's: a look reading a setting of its own disagreed with the
-  // weather the level was opened with.
+  // The console profile and the weather follow one engine, the level's: a console profile reading a setting of its own
+  // disagreed with the weather the level was opened with.
   it("blooms as the engine the open level was read as", async () => {
     const { container, service } = await mockOpenLook(
       UNSET,
@@ -119,16 +119,21 @@ describe("LevelLookService", () => {
     container.deprovision();
   });
 
-  it("keeps a look edited by hand over runs", () => {
-    const { service } = mockInjectedService(LevelLookService, [LevelLoadService]);
+  it("keeps a console profile edited by hand over runs", () => {
+    const { service } = mockInjectedService(LevelConsoleProfileService, [LevelLoadService]);
 
-    service.edit({ ...service.look, lightScales: { ...service.look.lightScales, sun: 3 } });
+    service.edit({ ...service.consoleProfile, lightScales: { ...service.consoleProfile.lightScales, sun: 3 } });
 
-    expect(JSON.parse(getLocalStorageValue(LEVEL_LOOK_STORAGE_KEY) ?? "{}").source).toBe(ELevelLookSource.CUSTOM);
-    expect(mockInjectedService(LevelLookService, [LevelLoadService]).service.look.lightScales.sun).toBe(3);
+    expect(JSON.parse(getLocalStorageValue(LEVEL_CONSOLE_PROFILE_STORAGE_KEY) ?? "{}").source).toBe(
+      ELevelConsoleProfileSource.CUSTOM
+    );
+    expect(
+      mockInjectedService(LevelConsoleProfileService, [LevelLoadService]).service.consoleProfile.lightScales.sun
+    ).toBe(3);
   });
 
-  // A read that failed is not a game that ships none: the look says which, while both fall back to the engine's.
+  // A read that failed is not a game that ships none: the console profile says which, while both fall back to the
+  // engine's.
   it("holds a failed read of the defaults as failed, not as none shipped", async () => {
     mockIpcCommands({
       [ELevelsCommand.RESTORE_LEVEL]: mockSessionResponse(mockSelectedLevelDescription()),
@@ -137,8 +142,8 @@ describe("LevelLookService", () => {
       },
     });
 
-    const container: Container = mockContainer([LevelLoadService, LevelLookService]).provision();
-    const service: LevelLookService = container.get(LevelLookService);
+    const container: Container = mockContainer([LevelLoadService, LevelConsoleProfileService]).provision();
+    const service: LevelConsoleProfileService = container.get(LevelConsoleProfileService);
 
     await waitFor(() => expect(service.defaults.isFailed).toBe(true));
     expect(service.defaults.error?.message).toBe("the level's archive went");
@@ -153,8 +158,8 @@ describe("LevelLookService", () => {
       [ELevelsCommand.DESCRIBE_CONSOLE_DEFAULTS]: mockSessionResponse(UNSET),
     });
 
-    const container: Container = mockContainer([LevelLoadService, LevelLookService]).provision();
-    const service: LevelLookService = container.get(LevelLookService);
+    const container: Container = mockContainer([LevelLoadService, LevelConsoleProfileService]).provision();
+    const service: LevelConsoleProfileService = container.get(LevelConsoleProfileService);
 
     await waitFor(() => expect(service.defaults.value).toEqual(UNSET));
     expect(service.engine).toBe(EXrayEngine.VANILLA);

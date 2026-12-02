@@ -14,8 +14,8 @@ import { toLevelStartViewpoint } from "@/core/level/lib/camera/level-viewpoint";
 import { DEFAULT_LEVEL_RENDER_CONFIG, ILevelRenderConfig } from "@/core/level/lib/render/level-render-config";
 import { ILevelResident, toLevelResident } from "@/core/level/lib/render/level-resident";
 import { LevelSceneReadiness } from "@/core/level/lib/render/level-scene-readiness";
+import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelLookService } from "@/core/level/services/level-look";
 import { LevelRenderCamera } from "@/core/level/services/level-render/level-render.service.camera";
 import { LevelRenderCaptures } from "@/core/level/services/level-render/level-render.service.captures";
 import { ILevelRenderContext } from "@/core/level/services/level-render/level-render.service.context";
@@ -100,7 +100,7 @@ export class LevelRenderService extends NativeRenderSurfaceService {
     viewService: LevelViewService = inject(LevelViewService),
     private readonly viewportService: LevelViewportService = inject(LevelViewportService),
     private readonly weatherService: LevelWeatherService = inject(LevelWeatherService),
-    lookService: LevelLookService = inject(LevelLookService),
+    consoleProfileService: LevelConsoleProfileService = inject(LevelConsoleProfileService),
     renderSettingsService: RenderSettingsService = inject(RenderSettingsService)
   ) {
     super(renderSettingsService);
@@ -120,7 +120,7 @@ export class LevelRenderService extends NativeRenderSurfaceService {
     this.drawing = new LevelRenderDrawing(context, {
       config,
       loadService,
-      lookService,
+      consoleProfileService,
       renderSettingsService,
       viewService,
       viewportService,

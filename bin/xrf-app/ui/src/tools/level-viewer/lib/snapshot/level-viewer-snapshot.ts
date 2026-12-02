@@ -3,8 +3,11 @@ import { BuildInfo } from "@xrf/ipc/types/xrf-build-info";
 import { isRecord, Nullable } from "@xrf/types";
 
 import { toLevelCameraOptions } from "@/core/level/lib/camera/level-camera-options";
+import {
+  ELevelConsoleProfileSource,
+  toLevelConsoleProfileChoice,
+} from "@/core/level/lib/console-profile/level-console-profile-choice";
 import { toLevelFeatureOptions } from "@/core/level/lib/features/level-feature-options";
-import { ELevelLookSource, toLevelLookChoice } from "@/core/level/lib/look/level-look-choice";
 import {
   DEFAULT_LEVEL_HELPER_OPTIONS,
   ILevelHelperOptions,
@@ -193,9 +196,16 @@ function takeLevelViewerSnapshot(
         : {}),
     },
     look: {
-      ...(Object.values(ELevelLookSource).includes(look.source as ELevelLookSource) ? { source: look.source } : {}),
+      ...(Object.values(ELevelConsoleProfileSource).includes(look.source as ELevelConsoleProfileSource)
+        ? { source: look.source }
+        : {}),
       ...(isRecord(look.custom)
-        ? { custom: toLevelLookChoice({ custom: look.custom, source: ELevelLookSource.CUSTOM }, exposure).custom }
+        ? {
+            custom: toLevelConsoleProfileChoice(
+              { custom: look.custom, source: ELevelConsoleProfileSource.CUSTOM },
+              exposure
+            ).custom,
+          }
         : {}),
     },
     options: pickLike(file.options, current.options ?? {}),

@@ -1,22 +1,22 @@
 import { isRecord, Nullable } from "@xrf/types";
 
 import {
-  ANOMALY_LEVEL_LOOK,
-  GAMMA_LEVEL_LOOK,
+  ANOMALY_LEVEL_CONSOLE_PROFILE,
+  GAMMA_LEVEL_CONSOLE_PROFILE,
+  ILevelConsoleProfile,
   ILevelImageCorrections,
   ILevelLightScales,
-  ILevelLook,
   NEUTRAL_LEVEL_IMAGE_CORRECTIONS,
   NEUTRAL_LEVEL_LIGHT_SCALES,
   NO_LEVEL_BLOOM,
-  OPENXRAY_LEVEL_LOOK,
-  toSettingsLevelLook,
-  XRF_LEVEL_LOOK,
-} from "@/core/level/lib/look/level-look";
+  OPENXRAY_LEVEL_CONSOLE_PROFILE,
+  toSettingsLevelConsoleProfile,
+  XRF_LEVEL_CONSOLE_PROFILE,
+} from "@/core/level/lib/console-profile/level-console-profile";
 import { TRenderExposureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** Where a level's look comes from. */
-export enum ELevelLookSource {
+/** Where a level's console profile comes from. */
+export enum ELevelConsoleProfileSource {
   /** What the open level's game ships, or the settings' where it ships nothing. */
   GAME = "game",
   /** The settings' exposure, nothing scaled or corrected. */
@@ -34,62 +34,67 @@ export enum ELevelLookSource {
 }
 
 /**
- * What the level viewer's look is chosen as, kept over runs: where it comes from, and its own values while custom.
+ * What the level viewer's console profile is chosen as, kept over runs: where it comes from, and its own values while
+ * custom.
  */
-export interface ILevelLookChoice {
-  source: ELevelLookSource;
-  /** The values a custom look draws with. */
-  custom: Nullable<ILevelLook>;
+export interface ILevelConsoleProfileChoice {
+  source: ELevelConsoleProfileSource;
+  /** The values a custom console profile draws with. */
+  custom: Nullable<ILevelConsoleProfile>;
 }
 
-/** The game's own look. */
-export const DEFAULT_LEVEL_LOOK_CHOICE: ILevelLookChoice = {
+/** The game's own console profile. */
+export const DEFAULT_LEVEL_LOOK_CHOICE: ILevelConsoleProfileChoice = {
   custom: null,
-  source: ELevelLookSource.GAME,
+  source: ELevelConsoleProfileSource.GAME,
 };
 
 /**
- * @param choice - How the look is chosen.
- * @param game - The open level's game's look, or null where it ships none or none is open.
- * @param exposure - The settings' exposure, whose compensation a built-in look keeps, being no console setting.
- * @returns The look the level is drawn with.
+ * @param choice - How the console profile is chosen.
+ * @param game - The open level's game's console profile, or null where it ships none or none is open.
+ * @param exposure - The settings' exposure, whose compensation a built-in console profile keeps, being no console
+ * setting.
+ * @returns The console profile the level is drawn with.
  */
-export function resolveLevelLook(
-  choice: ILevelLookChoice,
-  game: Nullable<ILevelLook>,
+export function resolveLevelConsoleProfile(
+  choice: ILevelConsoleProfileChoice,
+  game: Nullable<ILevelConsoleProfile>,
   exposure: TRenderExposureSettings
-): ILevelLook {
+): ILevelConsoleProfile {
   switch (choice.source) {
-    case ELevelLookSource.CUSTOM:
-      return choice.custom ?? game ?? toSettingsLevelLook(exposure);
+    case ELevelConsoleProfileSource.CUSTOM:
+      return choice.custom ?? game ?? toSettingsLevelConsoleProfile(exposure);
 
-    case ELevelLookSource.GAME:
-      return game ?? toSettingsLevelLook(exposure);
+    case ELevelConsoleProfileSource.GAME:
+      return game ?? toSettingsLevelConsoleProfile(exposure);
 
-    case ELevelLookSource.SETTINGS:
-      return toSettingsLevelLook(exposure);
+    case ELevelConsoleProfileSource.SETTINGS:
+      return toSettingsLevelConsoleProfile(exposure);
 
-    case ELevelLookSource.XRF:
-      return withCompensation(XRF_LEVEL_LOOK, exposure);
+    case ELevelConsoleProfileSource.XRF:
+      return withCompensation(XRF_LEVEL_CONSOLE_PROFILE, exposure);
 
-    case ELevelLookSource.ANOMALY:
-      return withCompensation(ANOMALY_LEVEL_LOOK, exposure);
+    case ELevelConsoleProfileSource.ANOMALY:
+      return withCompensation(ANOMALY_LEVEL_CONSOLE_PROFILE, exposure);
 
-    case ELevelLookSource.GAMMA:
-      return withCompensation(GAMMA_LEVEL_LOOK, exposure);
+    case ELevelConsoleProfileSource.GAMMA:
+      return withCompensation(GAMMA_LEVEL_CONSOLE_PROFILE, exposure);
 
-    case ELevelLookSource.OPENXRAY:
-      return withCompensation(OPENXRAY_LEVEL_LOOK, exposure);
+    case ELevelConsoleProfileSource.OPENXRAY:
+      return withCompensation(OPENXRAY_LEVEL_CONSOLE_PROFILE, exposure);
   }
 }
 
 /**
- * @param look - A built-in look.
+ * @param consoleProfile - A built-in console profile.
  * @param exposure - The settings' exposure.
- * @returns The look at the settings' exposure compensation.
+ * @returns The console profile at the settings' exposure compensation.
  */
-function withCompensation(look: ILevelLook, exposure: TRenderExposureSettings): ILevelLook {
-  return { ...look, exposure: { ...look.exposure, compensation: exposure.compensation } };
+function withCompensation(
+  consoleProfile: ILevelConsoleProfile,
+  exposure: TRenderExposureSettings
+): ILevelConsoleProfile {
+  return { ...consoleProfile, exposure: { ...consoleProfile.exposure, compensation: exposure.compensation } };
 }
 
 /**
@@ -97,31 +102,41 @@ function withCompensation(look: ILevelLook, exposure: TRenderExposureSettings): 
  * the viewer.
  *
  * @param stored - What local storage held, parsed.
- * @param exposure - The settings' exposure, for a stored look missing some of its own.
+ * @param exposure - The settings' exposure, for a stored console profile missing some of its own.
  * @returns The choice.
  */
-export function toLevelLookChoice(stored: unknown, exposure: TRenderExposureSettings): ILevelLookChoice {
+export function toLevelConsoleProfileChoice(
+  stored: unknown,
+  exposure: TRenderExposureSettings
+): ILevelConsoleProfileChoice {
   if (!isRecord(stored)) {
     return DEFAULT_LEVEL_LOOK_CHOICE;
   }
 
-  const source: ELevelLookSource = Object.values(ELevelLookSource).includes(stored.source as ELevelLookSource)
-    ? (stored.source as ELevelLookSource)
-    : ELevelLookSource.GAME;
-  const custom: Nullable<ILevelLook> = isRecord(stored.custom) ? toLevelLook(stored.custom, exposure) : null;
+  const source: ELevelConsoleProfileSource = Object.values(ELevelConsoleProfileSource).includes(
+    stored.source as ELevelConsoleProfileSource
+  )
+    ? (stored.source as ELevelConsoleProfileSource)
+    : ELevelConsoleProfileSource.GAME;
+  const custom: Nullable<ILevelConsoleProfile> = isRecord(stored.custom)
+    ? toLevelConsoleProfile(stored.custom, exposure)
+    : null;
 
   return {
     custom,
-    source: source === ELevelLookSource.CUSTOM && !custom ? ELevelLookSource.GAME : source,
+    source: source === ELevelConsoleProfileSource.CUSTOM && !custom ? ELevelConsoleProfileSource.GAME : source,
   };
 }
 
-function toLevelLook(stored: Record<string, unknown>, exposure: TRenderExposureSettings): ILevelLook {
+function toLevelConsoleProfile(
+  stored: Record<string, unknown>,
+  exposure: TRenderExposureSettings
+): ILevelConsoleProfile {
   const storedExposure: Record<string, unknown> = isRecord(stored.exposure) ? stored.exposure : {};
   const scales: Record<string, unknown> = isRecord(stored.lightScales) ? stored.lightScales : {};
   const corrections: Record<string, unknown> = isRecord(stored.corrections) ? stored.corrections : {};
   const grading: Array<unknown> = Array.isArray(corrections.grading) ? corrections.grading : [];
-  // A look kept before the bloom was drawn blooms nothing, as it drew.
+  // A console profile kept before the bloom was drawn blooms nothing, as it drew.
   const bloom: Record<string, unknown> = isRecord(stored.bloom) ? stored.bloom : {};
 
   return {

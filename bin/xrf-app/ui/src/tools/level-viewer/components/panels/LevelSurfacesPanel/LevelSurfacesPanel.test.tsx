@@ -20,8 +20,8 @@ import {
 import { ELevelPick } from "@/core/level/lib/pick/level-pick";
 import { EMPTY_LEVEL_RESIDENT } from "@/core/level/lib/render/level-resident";
 import { ILevelTextureReport } from "@/core/level/lib/texture/level-texture-report";
+import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelLookService } from "@/core/level/services/level-look";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
@@ -86,7 +86,7 @@ async function renderPanel(
     LevelViewService,
     LevelViewportService,
     LevelWeatherService,
-    LevelLookService,
+    LevelConsoleProfileService,
   ]);
   const service: LevelLoadService = container.get(LevelLoadService);
 
@@ -142,7 +142,7 @@ describe("LevelSurfacesPanel", () => {
       LevelViewService,
       LevelViewportService,
       LevelWeatherService,
-      LevelLookService,
+      LevelConsoleProfileService,
     ]);
     const { getByText } = renderWithProviders(<LevelSurfacesPanel />, { container, route: "/level-viewer" });
 

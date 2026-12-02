@@ -49,7 +49,9 @@ export interface INativeViewSwitches
 }
 
 /** How a scene is exposed, lit, bloomed and corrected, beyond what its weather does. */
-export type TNativeLook = TSettled<Pick<RenderViewFeatures, "bloom" | "corrections" | "exposure" | "lightScales">>;
+export type TNativeConsoleProfile = TSettled<
+  Pick<RenderViewFeatures, "bloom" | "corrections" | "exposure" | "lightScales">
+>;
 
 /** Nothing switched on: what an asset viewer's scene of one model has none of. */
 const NO_NATIVE_VIEW_SWITCHES: INativeViewSwitches = {
@@ -81,7 +83,7 @@ export const NO_NATIVE_HELPERS: RenderHelperOptions = {
 };
 
 /** Nothing scaled, bloomed or corrected, as an asset viewer shows what it draws. */
-const NEUTRAL_NATIVE_LOOK: Omit<TNativeLook, "exposure"> = {
+const NEUTRAL_NATIVE_CONSOLE_PROFILE: Omit<TNativeConsoleProfile, "exposure"> = {
   bloom: { isEnabled: false, radius: 3, strength: 0.7, threshold: 0.00001 },
   corrections: { exposure: 1, gamma: 1, grading: [0, 0, 0], saturation: 1 },
   lightScales: { ambient: 1, hemi: 1, sun: 1 },
@@ -91,7 +93,7 @@ const NEUTRAL_NATIVE_LOOK: Omit<TNativeLook, "exposure"> = {
  * @param shading - How the view shades its scene.
  * @param features - What the tool sets every viewport's features to, as the view narrows them.
  * @param switches - What the view switches of its scene.
- * @param look - How the scene is exposed, lit and corrected.
+ * @param consoleProfile - How the scene is exposed, lit and corrected.
  * @param output - What the frame is resolved at before the viewport: a height, or a share of its sides.
  * @returns What a native viewport draws a level with; an asset viewer sets its own light and backdrop over it. What of
  *   the world plays goes to the world apart, {@link toNativeWorldToggles}.
@@ -100,11 +102,11 @@ export function toNativeViewOptions(
   shading: TNativeViewShading,
   features: IRenderFeatureSettings,
   switches: INativeViewSwitches,
-  look: TNativeLook,
+  consoleProfile: TNativeConsoleProfile,
   output: TRenderOutput = NATIVE_RENDER_OUTPUT
 ): RenderViewOptions {
   const { grass, shadows, water } = features;
-  const { corrections } = look;
+  const { corrections } = consoleProfile;
 
   return {
     asset: { backdrop: null, backdropCheckerboard: null, checker: 0, lighting: null, plainColor: null },
@@ -112,7 +114,7 @@ export function toNativeViewOptions(
     features: {
       ambientOcclusion: features.ambientOcclusion,
       antialiasing: features.antialiasing,
-      bloom: look.bloom,
+      bloom: consoleProfile.bloom,
       camera: features.camera,
       colorSpace: features.colorSpace,
       corrections: { ...corrections, grading: [...corrections.grading] },
@@ -122,7 +124,7 @@ export function toNativeViewOptions(
       sunTint: features.sunTint,
       enhancedBloom: features.enhancedBloom,
       grading: features.grading,
-      exposure: look.exposure,
+      exposure: consoleProfile.exposure,
       fog: features.fog,
       glass: features.glass,
       grass: { ...grass, isEnabled: grass.isEnabled && switches.isGrassy },
@@ -130,7 +132,7 @@ export function toNativeViewOptions(
       indirectLight: features.indirectLight,
       isDepthPrepassed: features.isDepthPrepassed,
       isOcclusionCulled: features.isOcclusionCulled,
-      lightScales: look.lightScales,
+      lightScales: consoleProfile.lightScales,
       lights: features.lights,
       rain: features.rain,
       reflections: features.reflections,
@@ -231,7 +233,7 @@ export function toNativeAssetViewOptions(
     // Nothing blooms over one asset, the enhanced bloom no more than the engine's.
     { ...features, enhancedBloom: { ...features.enhancedBloom, mode: ERenderBloomMode.ENGINE } },
     NO_NATIVE_VIEW_SWITCHES,
-    { ...NEUTRAL_NATIVE_LOOK, exposure: { ...features.exposure, isEnabled: false } },
+    { ...NEUTRAL_NATIVE_CONSOLE_PROFILE, exposure: { ...features.exposure, isEnabled: false } },
     output
   );
 }

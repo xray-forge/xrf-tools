@@ -19,12 +19,16 @@ import {
   toLevelGoTo,
   toRoundedLevelGoTo,
 } from "@/core/level/lib/camera/level-camera-goto";
+import {
+  ELevelConsoleProfileSource,
+  ILevelConsoleProfileChoice,
+  toLevelConsoleProfileChoice,
+} from "@/core/level/lib/console-profile/level-console-profile-choice";
 import { ILevelFeatureOptions, toLevelOutput } from "@/core/level/lib/features/level-feature-options";
-import { ELevelLookSource, ILevelLookChoice, toLevelLookChoice } from "@/core/level/lib/look/level-look-choice";
 import { ILevelHelperOptions, toLevelHelperOptions } from "@/core/level/lib/objects/level-helper-options";
 import { ELevelWeatherSource } from "@/core/level/lib/weather/level-weather-source";
+import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelLookService } from "@/core/level/services/level-look";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
@@ -80,7 +84,7 @@ export class LevelViewerSnapshotService {
     private readonly viewportService: LevelViewportService = inject(LevelViewportService),
     private readonly renderService: LevelRenderService = inject(LevelRenderService),
     private readonly weatherService: LevelWeatherService = inject(LevelWeatherService),
-    private readonly lookService: LevelLookService = inject(LevelLookService),
+    private readonly consoleProfileService: LevelConsoleProfileService = inject(LevelConsoleProfileService),
     private readonly loadService: LevelLoadService = inject(LevelLoadService),
     private readonly renderSettingsService: RenderSettingsService = inject(RenderSettingsService)
   ) {}
@@ -213,7 +217,7 @@ export class LevelViewerSnapshotService {
   public describe(build: Nullable<BuildInfo>): ILevelViewerSnapshot {
     const camera: Nullable<ILevelCamera> = this.viewportService.camera;
     const weather: LevelWeatherService = this.weatherService;
-    const look: ILevelLookChoice = this.lookService.choice;
+    const look: ILevelConsoleProfileChoice = this.consoleProfileService.choice;
     const features: ILevelFeatureOptions = this.viewService.features;
     const cycle: Maybe<string> = weather.source === ELevelWeatherSource.WEATHER ? weather.cycle.value?.name : null;
 
@@ -231,7 +235,10 @@ export class LevelViewerSnapshotService {
         time: Math.round(weather.clock.report?.time ?? weather.clock.time),
         isPlaying: !weather.clock.control.isPaused,
       },
-      look: { source: look.source, ...(look.source === ELevelLookSource.CUSTOM ? { custom: look.custom } : {}) },
+      look: {
+        source: look.source,
+        ...(look.source === ELevelConsoleProfileSource.CUSTOM ? { custom: look.custom } : {}),
+      },
       output: toLevelOutput(
         features.output,
         this.renderSettingsService.renderResolution,
@@ -322,24 +329,26 @@ export class LevelViewerSnapshotService {
     }
 
     if (typeof look?.source === "string") {
-      this.lookService.setSource(look.source as ELevelLookSource);
+      this.consoleProfileService.setSource(look.source as ELevelConsoleProfileSource);
     }
 
     if (look?.custom) {
       // The values chosen over the look drawn now, which edits it by hand.
-      const custom: ILevelLookChoice["custom"] = toLevelLookChoice(
+      const custom: ILevelConsoleProfileChoice["custom"] = toLevelConsoleProfileChoice(
         {
           custom: unflattenDottedRecord({
-            ...flattenDottedRecord(this.lookService.choice.custom ?? this.lookService.look),
+            ...flattenDottedRecord(
+              this.consoleProfileService.choice.custom ?? this.consoleProfileService.consoleProfile
+            ),
             ...flattenDottedRecord(look.custom),
           }),
-          source: ELevelLookSource.CUSTOM,
+          source: ELevelConsoleProfileSource.CUSTOM,
         },
         this.renderSettingsService.rendererFeatures.exposure
       ).custom;
 
       if (custom) {
-        this.lookService.edit(custom);
+        this.consoleProfileService.edit(custom);
       }
     }
 

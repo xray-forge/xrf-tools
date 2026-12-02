@@ -11,8 +11,8 @@ import { ReactNode } from "react";
 import { mockSelectedLevelDescription } from "@/core/level/fixtures/level.mocks";
 import { mockLevelWeatherDescription } from "@/core/level/fixtures/weather.mocks";
 import { LevelSceneReadiness } from "@/core/level/lib/render/level-scene-readiness";
+import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelLookService } from "@/core/level/services/level-look";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
@@ -27,7 +27,7 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 export interface ILevelViewContainerDescriptor {
   container: Container;
   load: LevelLoadService;
-  look: LevelLookService;
+  consoleProfileService: LevelConsoleProfileService;
   view: LevelViewService;
   viewport: LevelViewportService;
   weather: LevelWeatherService;
@@ -44,7 +44,7 @@ export interface ILevelViewContainerDescriptor {
 export function mockLevelViewContainer(bindings: Array<Binding> = []): ILevelViewContainerDescriptor {
   const container: Container = mockContainer([
     LevelLoadService,
-    LevelLookService,
+    LevelConsoleProfileService,
     LevelViewService,
     LevelViewportService,
     LevelWeatherService,
@@ -55,7 +55,7 @@ export function mockLevelViewContainer(bindings: Array<Binding> = []): ILevelVie
   return {
     container,
     load: container.get(LevelLoadService),
-    look: container.get(LevelLookService),
+    consoleProfileService: container.get(LevelConsoleProfileService),
     render: container.get(LevelRenderService),
     renderSettings: container.get(RenderSettingsService),
     view: container.get(LevelViewService),

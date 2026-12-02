@@ -28,8 +28,8 @@ import { toLevelFrameOverlays } from "@/core/level/lib/render/level-render-frame
 import { toLevelViewOptions } from "@/core/level/lib/render/level-render-view";
 import { ELevelShading, toShownLevelShading } from "@/core/level/lib/view/level-shading";
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
+import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelLookService } from "@/core/level/services/level-look";
 import { ILevelRenderContext } from "@/core/level/services/level-render/level-render.service.context";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
@@ -46,7 +46,7 @@ export interface ILevelRenderDrawingSources {
   /** The open level's extent and its listed objects, whose helpers are drawn. */
   loadService: LevelLoadService;
   /** How the level is exposed, lit and corrected. */
-  lookService: LevelLookService;
+  consoleProfileService: LevelConsoleProfileService;
   /** What the tool sets every viewport's features to. */
   renderSettingsService: RenderSettingsService;
   /** The toolbar's toggles, features, shading and helpers. */
@@ -60,8 +60,8 @@ export interface ILevelRenderDrawingSources {
 }
 
 /**
- * What the level is drawn with on the GPU drawing it: the toolbar, the look and the settings together, what the world
- * lets play, and the overlays over it.
+ * What the level is drawn with on the GPU drawing it: the toolbar, the console profile and the settings together, what
+ * the world lets play, and the overlays over it.
  */
 export class LevelRenderDrawing {
   /**
@@ -145,10 +145,10 @@ export class LevelRenderDrawing {
     );
   }
 
-  /** What the level is asked to be drawn with: the toolbar, the look and the settings together. */
+  /** What the level is asked to be drawn with: the toolbar, the console profile and the settings together. */
   @Computed()
   public get options(): RenderViewOptions {
-    const { lookService, renderSettingsService, viewService, viewportService, weatherService } = this.sources;
+    const { consoleProfileService, renderSettingsService, viewService, viewportService, weatherService } = this.sources;
     const output: Required<TLevelOutputOptions> = toLevelOutput(
       viewService.features.output,
       renderSettingsService.renderResolution,
@@ -159,7 +159,7 @@ export class LevelRenderDrawing {
       features: renderSettingsService.rendererFeatures,
       hemiStrength: viewService.hemiStrength,
       lod: viewService.lod,
-      look: lookService.look,
+      consoleProfile: consoleProfileService.consoleProfile,
       options: viewService.options,
       output: toRenderOutput(output.resolution, output.scale),
       shading: this.shading,

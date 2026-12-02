@@ -9,27 +9,30 @@ import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
-import { ILevelLook, toGameLevelLook } from "@/core/level/lib/look/level-look";
 import {
-  ELevelLookSource,
-  ILevelLookChoice,
-  resolveLevelLook,
-  toLevelLookChoice,
-} from "@/core/level/lib/look/level-look-choice";
+  ILevelConsoleProfile,
+  toGameLevelConsoleProfile,
+} from "@/core/level/lib/console-profile/level-console-profile";
+import {
+  ELevelConsoleProfileSource,
+  ILevelConsoleProfileChoice,
+  resolveLevelConsoleProfile,
+  toLevelConsoleProfileChoice,
+} from "@/core/level/lib/console-profile/level-console-profile-choice";
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { TRenderExposureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RenderSettingsService } from "@/core/render/services/render-settings.service";
-import { jsonCodec, LEVEL_LOOK_STORAGE_KEY, StoredValue } from "@/core/storage";
+import { jsonCodec, LEVEL_CONSOLE_PROFILE_STORAGE_KEY, StoredValue } from "@/core/storage";
 
 /**
  * How a level is exposed, lit and corrected: the game's console defaults, the settings', a built-in engine's, or a
- * look of the viewer's own, edited by hand. The choice is kept over runs.
+ * console profile of the viewer's own, edited by hand. The choice is kept over runs.
  */
 @Injectable()
-export class LevelLookService {
+export class LevelConsoleProfileService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  private readonly storedChoice: StoredValue<ILevelLookChoice>;
+  private readonly storedChoice: StoredValue<ILevelConsoleProfileChoice>;
 
   /** The open level's console defaults, read again where a commit lets the shipped ones go. */
   private readonly console: SessionPartResource<LevelConsoleDefaults>;
@@ -46,16 +49,17 @@ export class LevelLookService {
     private readonly renderSettingsService: RenderSettingsService = inject(RenderSettingsService)
   ) {
     this.console = new SessionPartResource(eventBus, [LEVEL_CONSOLE_PART], levelsCommands.describeConsoleDefaults);
-    // Built here rather than as a field, as reading a stored look takes the exposure the render settings hold.
+    // Built here rather than as a field, as reading a stored console profile takes the exposure the render settings
+    // hold.
     this.storedChoice = new StoredValue(
-      LEVEL_LOOK_STORAGE_KEY,
-      jsonCodec((stored: unknown) => toLevelLookChoice(stored, this.exposure))
+      LEVEL_CONSOLE_PROFILE_STORAGE_KEY,
+      jsonCodec((stored: unknown) => toLevelConsoleProfileChoice(stored, this.exposure))
     );
   }
 
-  /** Where the look comes from, and the custom one's values. */
+  /** Where the console profile comes from, and the custom one's values. */
   @Computed()
-  public get choice(): ILevelLookChoice {
+  public get choice(): ILevelConsoleProfileChoice {
     return this.storedChoice.value;
   }
 
@@ -66,8 +70,8 @@ export class LevelLookService {
   }
 
   /**
-   * The engine the open level is read as, which a look the game leaves to its engine follows, as the weather does;
-   * null with none open.
+   * The engine the open level is read as, which a console profile the game leaves to its engine follows, as the weather
+   * does; null with none open.
    */
   @Computed()
   public get engine(): Nullable<XrayEngine> {
@@ -75,20 +79,20 @@ export class LevelLookService {
   }
 
   /**
-   * The look the open level's game ships, its engine's own where the game leaves a command to it; null before its
-   * defaults are read or with none open.
+   * The console profile the open level's game ships, its engine's own where the game leaves a command to it; null
+   * before its defaults are read or with none open.
    */
   @Computed()
-  public get game(): Nullable<ILevelLook> {
+  public get game(): Nullable<ILevelConsoleProfile> {
     const defaults: Nullable<LevelConsoleDefaults> = this.defaults.value;
 
-    return defaults && this.engine ? toGameLevelLook(defaults, this.exposure, this.engine) : null;
+    return defaults && this.engine ? toGameLevelConsoleProfile(defaults, this.exposure, this.engine) : null;
   }
 
-  /** The look the level is drawn with. */
+  /** The console profile the level is drawn with. */
   @Computed()
-  public get look(): ILevelLook {
-    return resolveLevelLook(this.choice, this.game, this.exposure);
+  public get consoleProfile(): ILevelConsoleProfile {
+    return resolveLevelConsoleProfile(this.choice, this.game, this.exposure);
   }
 
   private get exposure(): TRenderExposureSettings {
@@ -110,24 +114,25 @@ export class LevelLookService {
   }
 
   /**
-   * @param source - Where the look comes from; the values edited by hand only once some were, since editing is what
+   * @param source - Where the console profile comes from; the values edited by hand only once some were, since editing
+   * is what
    *   makes them.
    */
   @BoundAction()
-  public setSource(source: ELevelLookSource): void {
-    if (source !== ELevelLookSource.CUSTOM || this.choice.custom) {
+  public setSource(source: ELevelConsoleProfileSource): void {
+    if (source !== ELevelConsoleProfileSource.CUSTOM || this.choice.custom) {
       this.storedChoice.set({ ...this.choice, source });
     }
   }
 
   /**
-   * Draws with values edited by hand, from whatever the look was.
+   * Draws with values edited by hand, from whatever the console profile was.
    *
-   * @param look - The values.
+   * @param consoleProfile - The values.
    */
   @BoundAction()
-  public edit(look: ILevelLook): void {
-    this.storedChoice.set({ custom: look, source: ELevelLookSource.CUSTOM });
+  public edit(consoleProfile: ILevelConsoleProfile): void {
+    this.storedChoice.set({ custom: consoleProfile, source: ELevelConsoleProfileSource.CUSTOM });
   }
 
   /**

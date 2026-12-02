@@ -1,5 +1,5 @@
+import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelLookService } from "@/core/level/services/level-look";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
@@ -19,7 +19,7 @@ export const container: IContainerDefinition = {
   bindings: [
     LevelViewerListService,
     LevelLoadService,
-    LevelLookService,
+    LevelConsoleProfileService,
     LevelRenderService,
     LevelViewService,
     LevelViewerCaptureService,

@@ -14,12 +14,7 @@ import { Optional } from "@xrf/types";
 import { EditorPopoverAction } from "@xrf/ui/editor/popover-action";
 import { EditorPopoverContent } from "@xrf/ui/editor/popover-content";
 import { EditorPopoverGroupSection } from "@xrf/ui/editor/popover-group";
-import {
-  EditorPopoverCheckboxRow,
-  EditorPopoverChoiceRow,
-  EditorPopoverNote,
-  EditorPopoverSelectRow,
-} from "@xrf/ui/editor/popover-row";
+import { EditorPopoverCheckboxRow, EditorPopoverChoiceRow, EditorPopoverSelectRow } from "@xrf/ui/editor/popover-row";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 import { ExposureIcon } from "@xrf/ui/icons/exposure";
@@ -33,9 +28,9 @@ import {
   useLevelFeatureReset,
 } from "@/core/level/components/viewport/toolbar/use-level-feature-reset";
 import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
-import { ILevelLook } from "@/core/level/lib/look/level-look";
-import { ELevelLookSource } from "@/core/level/lib/look/level-look-choice";
-import { LevelLookService } from "@/core/level/services/level-look";
+import { ILevelConsoleProfile } from "@/core/level/lib/console-profile/level-console-profile";
+import { ELevelConsoleProfileSource } from "@/core/level/lib/console-profile/level-console-profile-choice";
+import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
 import { RenderSettingEntry } from "@/core/render/components/settings/RenderSettingEntry";
@@ -44,57 +39,52 @@ import {
   RENDER_BLOOM_MODE_OPTIONS,
   RENDER_ENHANCED_BLOOM_SETTINGS,
 } from "@/core/render/lib/features/tone/render-bloom-choices";
-import {
-  explainRenderColorSpace,
-  RENDER_LIGHT_SETTINGS,
-} from "@/core/render/lib/features/tone/render-color-space-choices";
+import { RENDER_LIGHT_SETTINGS } from "@/core/render/lib/features/tone/render-color-space-choices";
 import { explainRenderDisplayTransform } from "@/core/render/lib/features/tone/render-display-transform-choices";
 import { RENDER_EXPOSURE_SETTINGS } from "@/core/render/lib/features/tone/render-exposure-choices";
 import { RENDER_GRADING_SETTINGS } from "@/core/render/lib/features/tone/render-grading-choices";
-import {
-  explainRenderLightLevel,
-  RENDER_LIGHT_LEVEL_OPTIONS,
-} from "@/core/render/lib/features/tone/render-light-level-choices";
 import {
   TRenderEnhancedBloomSettings,
   TRenderExposureSettings,
   TRenderGradingSettings,
   TRenderLightSettings,
 } from "@/core/render/lib/settings/choice/render-feature-settings";
-import { LevelLookSliders } from "@/tools/level-viewer/components/toolbar/image/LevelLookSliders";
+import { LevelConsoleSliders } from "@/tools/level-viewer/components/toolbar/LevelConsoleSliders";
 import {
-  LEVEL_LOOK_BLOOM_FIELDS,
-  LEVEL_LOOK_IMAGE_FIELDS,
-  LEVEL_LOOK_LIGHT_SCALE_FIELDS,
-  LEVEL_LOOK_TONEMAP_FIELDS,
-} from "@/tools/level-viewer/lib/look/level-look-fields";
+  LEVEL_CONSOLE_BLOOM_FIELDS,
+  LEVEL_CONSOLE_IMAGE_FIELDS,
+  LEVEL_CONSOLE_TONEMAP_FIELDS,
+} from "@/tools/level-viewer/lib/console-profile/level-console-fields";
 
 /** What the list's option for values edited by hand stands for. */
 const EDITED: string = "edited";
 
-/** The looks offered whatever was saved, by their sources. */
-const BUILT_IN_SOURCES: ReadonlyArray<Exclude<ELevelLookSource, ELevelLookSource.CUSTOM>> = [
-  ELevelLookSource.GAME,
-  ELevelLookSource.XRF,
-  ELevelLookSource.ANOMALY,
-  ELevelLookSource.GAMMA,
-  ELevelLookSource.OPENXRAY,
-  ELevelLookSource.SETTINGS,
+/** The console profile offered whatever was saved, by their sources. */
+const BUILT_IN_SOURCES: ReadonlyArray<Exclude<ELevelConsoleProfileSource, ELevelConsoleProfileSource.CUSTOM>> = [
+  ELevelConsoleProfileSource.GAME,
+  ELevelConsoleProfileSource.XRF,
+  ELevelConsoleProfileSource.ANOMALY,
+  ELevelConsoleProfileSource.GAMMA,
+  ELevelConsoleProfileSource.OPENXRAY,
+  ELevelConsoleProfileSource.SETTINGS,
 ];
 
-/** Each built-in look's name in the list. */
-const BUILT_IN_LABELS: Readonly<Record<Exclude<ELevelLookSource, ELevelLookSource.CUSTOM>, string>> = {
-  [ELevelLookSource.GAME]: "Game defaults",
-  [ELevelLookSource.XRF]: "XRF",
-  [ELevelLookSource.ANOMALY]: "Anomaly",
-  [ELevelLookSource.GAMMA]: "G.A.M.M.A.",
-  [ELevelLookSource.OPENXRAY]: "OpenXRay",
-  [ELevelLookSource.SETTINGS]: "Settings",
+/** Each built-in console profile's name in the list. */
+const BUILT_IN_LABELS: Readonly<
+  Record<Exclude<ELevelConsoleProfileSource, ELevelConsoleProfileSource.CUSTOM>, string>
+> = {
+  [ELevelConsoleProfileSource.GAME]: "Game defaults",
+  [ELevelConsoleProfileSource.XRF]: "XRF",
+  [ELevelConsoleProfileSource.ANOMALY]: "Anomaly",
+  [ELevelConsoleProfileSource.GAMMA]: "G.A.M.M.A.",
+  [ELevelConsoleProfileSource.OPENXRAY]: "OpenXRay",
+  [ELevelConsoleProfileSource.SETTINGS]: "Settings",
 };
 
 /**
  * @param defaults - What the open level's game ships as its console defaults, as far as they are read.
- * @returns What the game's look stands on beside its label: reading, unreadable, none shipped, or nothing to add.
+ * @returns What the game's console profile stands on beside its label: reading, unreadable, none shipped, or nothing to
+ * add.
  */
 function describeGameDefaults(defaults: AsyncState<LevelConsoleDefaults>): string {
   if (defaults.isLoading) {
@@ -109,15 +99,16 @@ function describeGameDefaults(defaults: AsyncState<LevelConsoleDefaults>): strin
 }
 
 /**
- * The look popover: a preset (console defaults, the settings', a built-in engine's) or hand-edited light, exposure,
- * display, bloom and image values, then the sky's debanding.
+ * The post-processing popover: the console profile's source (console defaults, the settings', a built-in engine's, or
+ * values edited by hand), then exposure, display, bloom and image values, and the sky's debanding. The profile's light
+ * scales are edited under Lighting.
  */
-export function LevelLookAction({
-  "data-testid": dataTestId = "level-look-action",
+export function LevelPostProcessAction({
+  "data-testid": dataTestId = "level-post-process-action",
   id,
   className,
 }: BaseComponentProps): ReactElement {
-  const lookService: LevelLookService = useInjection(LevelLookService);
+  const consoleProfileService: LevelConsoleProfileService = useInjection(LevelConsoleProfileService);
   const viewService: LevelViewService = useInjection(LevelViewService);
   const { features, drawn } = useLevelRenderFeatures();
   const { set: setBloom } = useLevelFeatureOverride("enhancedBloom");
@@ -136,48 +127,52 @@ export function LevelLookAction({
   const lightLevel: RenderLightLevel = drawn.lightLevel;
   const isPhysicalLevels: boolean = isLinear && lightLevel === ERenderLightLevel.PHYSICAL;
 
-  const { choice, look, defaults } = lookService;
-  const picked: string = choice.source === ELevelLookSource.CUSTOM ? EDITED : choice.source;
+  const { choice, consoleProfile, defaults } = consoleProfileService;
+  const picked: string = choice.source === ELevelConsoleProfileSource.CUSTOM ? EDITED : choice.source;
   const options: Array<IChoiceFormRowOption<string>> = [
     ...BUILT_IN_SOURCES.map((source) => ({
       label:
-        source === ELevelLookSource.GAME
+        source === ELevelConsoleProfileSource.GAME
           ? `${BUILT_IN_LABELS[source]}${describeGameDefaults(defaults)}`
           : BUILT_IN_LABELS[source],
       value: source as string,
     })),
-    // The values edited by hand stay offered once there are some, to go back to after trying another look.
+    // The values edited by hand stay offered once there are some, to go back to after trying another console profile.
     ...(choice.custom ? [{ label: "Edited by hand", value: EDITED }] : []),
   ];
 
   const onPick = useCallback(
     (value: string): void => {
-      const source = value === EDITED ? ELevelLookSource.CUSTOM : BUILT_IN_SOURCES.find((it) => it === value);
+      const source = value === EDITED ? ELevelConsoleProfileSource.CUSTOM : BUILT_IN_SOURCES.find((it) => it === value);
 
       if (source) {
-        lookService.setSource(source);
+        consoleProfileService.setSource(source);
       }
     },
-    [lookService]
+    [consoleProfileService]
   );
 
-  const onEdit = useCallback((edited: ILevelLook): void => lookService.edit(edited), [lookService]);
+  const onEdit = useCallback(
+    (edited: ILevelConsoleProfile): void => consoleProfileService.edit(edited),
+    [consoleProfileService]
+  );
 
-  const onSetLight = useCallback(
+  const onSetDisplay = useCallback(
     (part: Partial<TRenderLightSettings>): void => viewService.setFeatures({ ...features, ...part }),
     [viewService, features]
   );
 
-  // The look's own exposure, which its source presets, edited as the setting it is declares.
+  // The console profile's own exposure, which its source presets, edited as the setting it is declares.
   const onSetExposure = useCallback(
     (part: Partial<TRenderExposureSettings>): void =>
-      lookService.edit({ ...look, exposure: { ...look.exposure, ...part } }),
-    [lookService, look]
+      consoleProfileService.edit({ ...consoleProfile, exposure: { ...consoleProfile.exposure, ...part } }),
+    [consoleProfileService, consoleProfile]
   );
 
   const onEngineBloom = useCallback(
-    (isEnabled: boolean): void => lookService.edit({ ...look, bloom: { ...look.bloom, isEnabled } }),
-    [lookService, look]
+    (isEnabled: boolean): void =>
+      consoleProfileService.edit({ ...consoleProfile, bloom: { ...consoleProfile.bloom, isEnabled } }),
+    [consoleProfileService, consoleProfile]
   );
 
   const onBloomMode = useCallback((mode: RenderBloomMode): void => setBloom({ mode }), [setBloom]);
@@ -187,16 +182,18 @@ export function LevelLookAction({
       data-testid={dataTestId}
       id={id}
       className={className}
-      label={"Look"}
-      description={`Exposure, light and image as ${options.find((it) => it.value === picked)?.label ?? "set"}`}
+      label={"Post-processing"}
+      description={`Exposure, bloom and image as ${options.find((it) => it.value === picked)?.label ?? "set"}`}
       icon={<ExposureIcon />}
-      isActive={picked !== ELevelLookSource.GAME || isEnhancedBloom || isLinear}
+      isActive={picked !== ELevelConsoleProfileSource.GAME || isEnhancedBloom}
     >
-      <EditorPopoverContent label={"Look"} isWide>
+      <EditorPopoverContent label={"Post-processing"} isWide>
         <EditorPopoverSelectRow
-          data-testid={"level-look-source"}
+          data-testid={"level-post-process-source"}
           label={"Source"}
-          description={"Where the exposure, light scales, bloom and image corrections come from."}
+          description={
+            "Where the exposure, bloom and image corrections come from, and the light scales under Lighting."
+          }
           value={picked}
           renderValue={(value: string) => options.find((it) => it.value === value)?.label ?? value}
           onChange={onPick}
@@ -208,55 +205,18 @@ export function LevelLookAction({
           ))}
         </EditorPopoverSelectRow>
 
-        <EditorPopoverGroupSection label={"Light"} note={explainRenderColorSpace(colorSpace)}>
-          <RenderSettingEntry
-            settings={RENDER_LIGHT_SETTINGS}
-            name={"colorSpace"}
-            group={drawn}
-            features={drawn}
-            onSet={onSetLight}
-          />
-
-          <RenderSettingEntry
-            settings={RENDER_LIGHT_SETTINGS}
-            name={"lightLevel"}
-            group={drawn}
-            features={drawn}
-            options={RENDER_LIGHT_LEVEL_OPTIONS}
-            onSet={onSetLight}
-          />
-
-          {isLinear ? <EditorPopoverNote>{explainRenderLightLevel(lightLevel)}</EditorPopoverNote> : null}
-
-          <RenderSettingEntry
-            settings={RENDER_LIGHT_SETTINGS}
-            name={"sunTint"}
-            group={drawn}
-            features={drawn}
-            onSet={onSetLight}
-          />
-
-          <LevelLookSliders
-            fields={LEVEL_LOOK_LIGHT_SCALE_FIELDS}
-            look={look}
-            isLinear={isLinear}
-            isPhysicalLevels={isPhysicalLevels}
-            onEdit={onEdit}
-          />
-        </EditorPopoverGroupSection>
-
         <EditorPopoverGroupSection label={"Exposure"}>
           <RenderSettingEntries
             settings={RENDER_EXPOSURE_SETTINGS}
             names={["isEnabled", "compensation"]}
-            group={look.exposure}
+            group={consoleProfile.exposure}
             features={drawn}
             onSet={onSetExposure}
           />
 
-          <LevelLookSliders
-            fields={LEVEL_LOOK_TONEMAP_FIELDS}
-            look={look}
+          <LevelConsoleSliders
+            fields={LEVEL_CONSOLE_TONEMAP_FIELDS}
+            consoleProfile={consoleProfile}
             isLinear={isLinear}
             isPhysicalLevels={isPhysicalLevels}
             onEdit={onEdit}
@@ -272,7 +232,7 @@ export function LevelLookAction({
             name={"displayTransform"}
             group={drawn}
             features={drawn}
-            onSet={onSetLight}
+            onSet={onSetDisplay}
           />
 
           <RenderSettingEntries
@@ -300,14 +260,14 @@ export function LevelLookAction({
           <EditorPopoverCheckboxRow
             label={"Engine bloom"}
             description={"The engine's bloom: blurs the frame's bright parts over it. Game setting: phase_bloom."}
-            isChecked={look.bloom.isEnabled}
+            isChecked={consoleProfile.bloom.isEnabled}
             isDisabled={isEnhancedBloom}
             onChange={onEngineBloom}
           />
 
-          <LevelLookSliders
-            fields={LEVEL_LOOK_BLOOM_FIELDS}
-            look={look}
+          <LevelConsoleSliders
+            fields={LEVEL_CONSOLE_BLOOM_FIELDS}
+            consoleProfile={consoleProfile}
             isLinear={isLinear}
             isPhysicalLevels={isPhysicalLevels}
             isDisabled={isEnhancedBloom}
@@ -324,9 +284,9 @@ export function LevelLookAction({
         </EditorPopoverGroupSection>
 
         <EditorPopoverGroupSection label={"Image"} description={"The engine's corrections of the finished frame."}>
-          <LevelLookSliders
-            fields={LEVEL_LOOK_IMAGE_FIELDS}
-            look={look}
+          <LevelConsoleSliders
+            fields={LEVEL_CONSOLE_IMAGE_FIELDS}
+            consoleProfile={consoleProfile}
             isLinear={isLinear}
             isPhysicalLevels={isPhysicalLevels}
             onEdit={onEdit}

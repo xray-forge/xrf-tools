@@ -8,8 +8,8 @@ import { SessionChange } from "@xrf/ipc/types/xrf-app-core";
 import { LEVEL_CONSOLE_PART, LEVEL_SPAWN_PART, LevelConsoleDefaults } from "@xrf/ipc/types/xrf-level-source";
 
 import { mockSelectedLevelDescription } from "@/core/level/fixtures/level.mocks";
+import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile/level-console-profile.service";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelLookService } from "@/core/level/services/level-look/level-look.service";
 import { clearLocalStorage } from "@/core/storage";
 import { mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
@@ -45,7 +45,7 @@ afterEach(() => {
   clearLocalStorage();
 });
 
-describe("LevelLookService session changes", () => {
+describe("LevelConsoleProfileService session changes", () => {
   it("reads the console defaults again for a change naming them, and for no other part", async () => {
     let revision: number = 0;
 
@@ -56,8 +56,8 @@ describe("LevelLookService session changes", () => {
     });
 
     // The level the backend still holds, restored as the viewer restores it.
-    const container: Container = mockContainer([LevelLoadService, LevelLookService]).provision();
-    const service: LevelLookService = container.get(LevelLookService);
+    const container: Container = mockContainer([LevelLoadService, LevelConsoleProfileService]).provision();
+    const service: LevelConsoleProfileService = container.get(LevelConsoleProfileService);
 
     await waitFor(() => expect(service.defaults.value?.sunScale).toBe(1));
 
