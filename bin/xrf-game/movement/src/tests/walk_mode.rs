@@ -1,21 +1,32 @@
+use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_4, FRAC_PI_8, PI};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectRecord, ObjectRegistry};
+use xrf_game_vitals::{Stamina, StaminaConfig};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Mat3, Vec3};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
 use crate::camera::movement_camera::MovementCamera;
 use crate::camera::movement_heading::MovementHeading;
 use crate::event::movement_event::MovementEvent;
+use crate::event::movement_jump::MovementJump;
+use crate::event::movement_landing::MovementLanding;
 use crate::event::movement_step::MovementStep;
+use crate::hooks::movement_hooks::{MovementHooks, MovementJumpListener, MovementLandingListener};
 use crate::input::movement_action::MovementAction;
 use crate::input::movement_input::MovementInput;
 use crate::input::movement_input_kind::MovementInputKind;
+use crate::input::movement_input_state::MovementInputState;
+use crate::input::movement_lean::MovementLean;
+use crate::ladder::ladder_climb::LadderClimb;
+use crate::ladder::movement_ladder::MovementLadder;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::movement_mode::MovementMode;
 use crate::mode::movement_modes::MovementModes;
@@ -26,7 +37,7 @@ use crate::mode::walk_strides::WalkStrides;
 use crate::movement::Movement;
 use crate::movement_command::MovementCommand;
 use crate::movement_context::MovementContext;
-use crate::tests::fixtures::{objects, player_id};
+use crate::tests::fixtures::{hooks, objects, player_id};
 
 /// Creates a world with a 40 m floor at `y = 0`, faces wound clockwise from above as in X-Ray.
 fn floor() -> PhysicsWorld {
@@ -74,6 +85,42 @@ struct Stepped {
 
 /// Steps `movement` `ticks` ticks, returning the final player record and every event.
 fn stepped(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) -> Stepped {
+  stepped_with(movement, physics, &hooks(), ticks)
+}
+
+/// Steps `movement` `ticks` ticks calling `hooks` with full stamina, returning the final player record and every event.
+fn stepped_with(movement: &mut Movement, physics: &mut PhysicsWorld, hooks: &HookRegistry, ticks: usize) -> Stepped {
+  stepped_in(
+    movement,
+    physics,
+    StepWorld {
+      hooks,
+      stamina: &mut Stamina::default(),
+      ladders: &[],
+    },
+    ticks,
+  )
+}
+
+/// What a test's steps lend movement beyond physics: the hooks it calls, the stamina it spends and the ladders it
+/// climbs.
+struct StepWorld<'a> {
+  hooks: &'a HookRegistry,
+  stamina: &'a mut Stamina,
+  ladders: &'a [MovementLadder],
+}
+
+/// Steps `movement` `ticks` ticks in `world` at a time factor of 1, returning the final player record and every event.
+fn stepped_in(
+  movement: &mut Movement,
+  physics: &mut PhysicsWorld,
+  StepWorld {
+    hooks,
+    stamina,
+    ladders,
+  }: StepWorld<'_>,
+  ticks: usize,
+) -> Stepped {
   let time: LoopTime = LoopTime::new(Duration::from_millis(10));
   let mut objects: ObjectRegistry = objects();
   let mut events: Vec<MovementEvent> = Vec::new();
@@ -84,8 +131,12 @@ fn stepped(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) ->
         &time,
         MovementContext {
           physics: &mut *physics,
+          ladders,
           objects: &mut objects,
           player: player_id(),
+          stamina: &mut *stamina,
+          time_factor: 1.0,
+          hooks,
           events: &mut events,
         },
       )
@@ -220,7 +271,14 @@ fn tells_a_step_each_stride_of_the_ground_walked_and_none_standing() {
   movement.apply(press(MovementAction::Forward, true), ());
 
   let ran: Stepped = stepped(&mut movement, &mut physics, 400);
-  let steps: Vec<MovementStep> = ran.events.iter().map(|MovementEvent::Step(step)| *step).collect();
+  let steps: Vec<MovementStep> = ran
+    .events
+    .iter()
+    .filter_map(|event| match event {
+      MovementEvent::Step(step) => Some(*step),
+      _ => None,
+    })
+    .collect();
   let run: f32 = ran.player.position.z;
 
   // Running 1 m strides on material 0: about one step a metre run, each where the feet stood.
@@ -309,6 +367,248 @@ fn jumps_as_high_as_xrays_actor_and_lands_again() {
   assert!((movement.get_camera().position.y - eye()).abs() < 0.05);
 }
 
+/// Collects every jump and landing its hooks hear.
+#[derive(Default)]
+struct Heard {
+  jumps: Mutex<Vec<MovementJump>>,
+  landings: Mutex<Vec<MovementLanding>>,
+}
+
+impl Heard {
+  /// Replaces both hooks in `hooks` with listeners keeping what they hear in a shared `Heard`.
+  fn listen(hooks: &mut HookRegistry) -> Arc<Self> {
+    let heard: Arc<Self> = Arc::new(Self::default());
+    let jumps: Arc<Self> = Arc::clone(&heard);
+    let landings: Arc<Self> = Arc::clone(&heard);
+
+    hooks
+      .replace(
+        MovementHooks::ON_JUMP.name,
+        Arc::new(move |_: &ObjectRegistry, jump: &MovementJump| jumps.jumps.lock().expect("a lock").push(*jump))
+          as Arc<MovementJumpListener>,
+      )
+      .expect("replaces the jump hook");
+    hooks
+      .replace(
+        MovementHooks::ON_LAND.name,
+        Arc::new(move |_: &ObjectRegistry, landing: &MovementLanding| {
+          landings.landings.lock().expect("a lock").push(*landing);
+        }) as Arc<MovementLandingListener>,
+      )
+      .expect("replaces the landing hook");
+
+    heard
+  }
+}
+
+#[test]
+fn tells_and_hooks_a_jump_and_its_landing_at_the_jumps_speed() {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: Movement = walking();
+  let mut hooks: HookRegistry = hooks();
+  let heard: Arc<Heard> = Heard::listen(&mut hooks);
+
+  stepped_with(&mut movement, &mut physics, &hooks, 10);
+  movement.apply(press(MovementAction::Up, true), ());
+  stepped_with(&mut movement, &mut physics, &hooks, 1);
+  movement.apply(press(MovementAction::Up, false), ());
+
+  let mut landed_at: Option<usize> = None;
+  let mut events: Vec<MovementEvent> = Vec::new();
+
+  for tick in 0..200 {
+    let ran: Stepped = stepped_with(&mut movement, &mut physics, &hooks, 1);
+
+    if landed_at.is_none()
+      && ran
+        .events
+        .iter()
+        .any(|event| matches!(event, MovementEvent::Landing(_)))
+    {
+      landed_at = Some(tick);
+      // A landing faster than 4 m/s holds a landing a tenth of a second.
+      assert!(movement.get_walk().landing > 0.0);
+      assert!(movement.get_walk().is_airborne_or_landing());
+    }
+
+    events.extend(ran.events);
+  }
+
+  let jumps: Vec<MovementJump> = heard.jumps.lock().expect("a lock").clone();
+  let landings: Vec<MovementLanding> = heard.landings.lock().expect("a lock").clone();
+
+  assert_eq!(jumps.len(), 1, "one jump heard");
+  assert_eq!(landings.len(), 1, "one landing heard");
+  assert!(events.contains(&MovementEvent::Landing(landings[0])));
+  // Under X-Ray's gravity a jump at 6.85 m/s comes down near the speed it left at, about 0.7 s later.
+  assert!(
+    (landings[0].speed - 6.85).abs() < 0.4,
+    "landed at {} m/s",
+    landings[0].speed
+  );
+  assert!(
+    landed_at.is_some_and(|tick| (60..80).contains(&tick)),
+    "landed after {landed_at:?} ticks"
+  );
+  assert!(!movement.get_walk().is_airborne_or_landing());
+}
+
+#[test]
+fn holding_jump_jumps_once_and_waits_after_landing() {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: Movement = walking();
+  let count_jumps = |events: &[MovementEvent]| -> usize {
+    events
+      .iter()
+      .filter(|event| matches!(event, MovementEvent::Jump(_)))
+      .count()
+  };
+
+  stepped(&mut movement, &mut physics, 10);
+  movement.apply(press(MovementAction::Up, true), ());
+
+  // Held through the jump and long after its landing.
+  assert_eq!(count_jumps(&stepped(&mut movement, &mut physics, 300).events), 1);
+
+  // Released and pressed again, it jumps again.
+  movement.apply(press(MovementAction::Up, false), ());
+  stepped(&mut movement, &mut physics, 1);
+  movement.apply(press(MovementAction::Up, true), ());
+
+  assert_eq!(count_jumps(&stepped(&mut movement, &mut physics, 2).events), 1);
+}
+
+#[test]
+fn tells_a_landing_after_a_fall_and_none_after_a_step_down_too_short_to_fall() {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: Movement = Movement::new(
+    MovementCamera::looking_at(Vec3::new(0.0, 10.0, 0.0), Vec3::new(0.0, 10.0, 1.0)),
+    MovementMode::Walk,
+    MovementModes::default(),
+  );
+  let landings: Vec<MovementLanding> = stepped(&mut movement, &mut physics, 300)
+    .events
+    .iter()
+    .filter_map(|event| match event {
+      MovementEvent::Landing(landing) => Some(*landing),
+      _ => None,
+    })
+    .collect();
+  // From feet about 8.4 m up, v = sqrt(2 g h) under X-Ray's gravity: about 18 m/s.
+  let expected: f32 = (2.0 * -PhysicsWorld::GRAVITY.y * (10.0 - eye())).sqrt();
+
+  assert_eq!(landings.len(), 1);
+  assert!(
+    (landings[0].speed - expected).abs() < 1.0,
+    "landed at {} m/s",
+    landings[0].speed
+  );
+  assert_eq!(landings[0].ground_material, Some(0));
+
+  // A drop of a few centimetres is under the fall time and lands silently.
+  let mut low: Movement = Movement::new(
+    MovementCamera::looking_at(Vec3::new(0.0, eye() + 0.05, 0.0), Vec3::new(0.0, eye() + 0.05, 1.0)),
+    MovementMode::Walk,
+    MovementModes::default(),
+  );
+
+  assert!(
+    !stepped(&mut low, &mut physics, 100)
+      .events
+      .iter()
+      .any(|event| matches!(event, MovementEvent::Landing(_)))
+  );
+}
+
+#[test]
+fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() {
+  let hooks: HookRegistry = hooks();
+  let speed_with = |stamina: f32, actions: &[MovementAction]| -> (f32, Stepped) {
+    let mut physics: PhysicsWorld = floor();
+    let mut movement: Movement = walking();
+    let mut tired: Stamina = Stamina::new(StaminaConfig {
+      stand_power: 0.0,
+      satiety_restore: 0.0,
+      walk_power: 0.0,
+      jump_power: 0.0,
+      ..StaminaConfig::default()
+    });
+
+    tired.set_value(stamina);
+
+    for action in actions {
+      movement.apply(press(*action, true), ());
+    }
+
+    let ran: Stepped = stepped_in(
+      &mut movement,
+      &mut physics,
+      StepWorld {
+        hooks: &hooks,
+        stamina: &mut tired,
+        ladders: &[],
+      },
+      200,
+    );
+    let speed: f32 = movement.get_footing().map_or(0.0, |footing| footing.speed);
+
+    (speed, ran)
+  };
+  let sprint: [MovementAction; 2] = [MovementAction::Sprint, MovementAction::Forward];
+
+  assert!((speed_with(1.0, &sprint).0 - 5.76).abs() < 0.05);
+  // Limping under 0.18 neither runs nor sprints: a walk, its toggle kept.
+  assert!((speed_with(0.15, &sprint).0 - 1.15).abs() < 0.02, "limping walks");
+  // Under 0.0015 no key moves it.
+  assert!(
+    speed_with(0.001, &[MovementAction::Forward]).0 < 0.01,
+    "exhausted stands"
+  );
+  assert!(
+    !speed_with(0.05, &[MovementAction::Up])
+      .1
+      .events
+      .iter()
+      .any(|event| matches!(event, MovementEvent::Jump(_))),
+    "winded does not jump"
+  );
+
+  // Sprinting spends at sprint_k over a run's cost at accel_k.
+  let spent = |actions: &[MovementAction]| -> f32 {
+    let mut physics: PhysicsWorld = floor();
+    let mut movement: Movement = walking();
+    let mut stamina: Stamina = Stamina::new(StaminaConfig {
+      stand_power: 0.0,
+      satiety_restore: 0.0,
+      ..StaminaConfig::default()
+    });
+
+    for action in actions {
+      movement.apply(press(*action, true), ());
+    }
+
+    stepped_in(
+      &mut movement,
+      &mut physics,
+      StepWorld {
+        hooks: &hooks,
+        stamina: &mut stamina,
+        ladders: &[],
+      },
+      300,
+    );
+
+    1.0 - stamina.get_value()
+  };
+  let config: StaminaConfig = StaminaConfig::default();
+  let ratio: f32 = spent(&sprint) / spent(&[MovementAction::Forward]);
+
+  assert!(
+    (ratio - config.sprint_factor / config.run_factor).abs() < 0.1,
+    "sprint over run spends {ratio}"
+  );
+}
+
 #[test]
 fn lets_go_of_the_actor_when_it_flies_again() {
   let mut physics: PhysicsWorld = floor();
@@ -323,39 +623,68 @@ fn lets_go_of_the_actor_when_it_flies_again() {
 }
 
 #[test]
-fn sprints_sideways_but_not_backwards_alone_and_not_walking() {
-  let mut physics: PhysicsWorld = floor();
-  let mut movement: Movement = walking();
+fn sprints_only_running_forward_and_drops_the_toggle_otherwise() {
+  let sprinting_after = |actions: &[MovementAction]| -> bool {
+    let mut physics: PhysicsWorld = floor();
+    let mut movement: Movement = walking();
 
-  movement.apply(press(MovementAction::Sprint, true), ());
-  movement.apply(press(MovementAction::Forward, true), ());
-  step(&mut movement, &mut physics, 10);
+    movement.apply(press(MovementAction::Sprint, true), ());
+    movement.apply(press(MovementAction::Forward, true), ());
+    step(&mut movement, &mut physics, 10);
+    movement.apply(press(MovementAction::Forward, false), ());
 
-  // Sideways alone keeps the toggle, as X-Ray's does, though it adds no speed until forward again.
-  movement.apply(press(MovementAction::Forward, false), ());
-  movement.apply(press(MovementAction::Right, true), ());
-  step(&mut movement, &mut physics, 10);
-  assert!(movement.get_input().is_sprinting());
-  assert_eq!(movement.get_footing().map(|footing| footing.pace), Some(WalkPace::Run));
+    for action in actions {
+      movement.apply(press(*action, true), ());
+    }
 
-  // Back alone drops it.
-  movement.apply(press(MovementAction::Right, false), ());
-  movement.apply(press(MovementAction::Back, true), ());
-  step(&mut movement, &mut physics, 1);
-  assert!(!movement.get_input().is_sprinting());
+    step(&mut movement, &mut physics, 1);
 
-  // So does walking.
-  movement.apply(press(MovementAction::Back, false), ());
-  movement.apply(press(MovementAction::Sprint, true), ());
-  movement.apply(press(MovementAction::Forward, true), ());
-  step(&mut movement, &mut physics, 1);
-  movement.apply(press(MovementAction::Accel, true), ());
-  step(&mut movement, &mut physics, 1);
-  assert!(!movement.get_input().is_sprinting());
+    movement.get_input().is_sprinting()
+  };
+
+  // Monolith keeps the toggle only while forward runs standing (`g_cl_CheckControls`).
+  assert!(sprinting_after(&[MovementAction::Forward, MovementAction::Right]));
+  assert!(!sprinting_after(&[MovementAction::Right]));
+  assert!(!sprinting_after(&[MovementAction::Back]));
+  assert!(!sprinting_after(&[MovementAction::Forward, MovementAction::Accel]));
+  assert!(!sprinting_after(&[MovementAction::Forward, MovementAction::Down]));
 }
 
 #[test]
-fn strafes_at_the_strafe_factors_standing() {
+fn sprints_diagonally_leaning_forward_at_the_sprint_strafe_factor() {
+  let sprint_right = |sprint_strafe: f32| -> Vec3 {
+    let mut physics: PhysicsWorld = floor();
+    let mut movement: Movement = walking_as(WalkMode {
+      sprint_strafe,
+      ..WalkMode::default()
+    });
+
+    movement.apply(press(MovementAction::Sprint, true), ());
+    movement.apply(press(MovementAction::Forward, true), ());
+    movement.apply(press(MovementAction::Right, true), ());
+    step(&mut movement, &mut physics, 100);
+
+    let from: Vec3 = movement.get_camera().position;
+
+    step(&mut movement, &mut physics, 100);
+
+    movement.get_camera().position - from
+  };
+  let full: Vec3 = sprint_right(1.0);
+  let half: Vec3 = sprint_right(0.5);
+
+  // Sideways counts half: the path leans atan(0.5) off forward, at the full sprint of 5.76 m/s.
+  assert!((full.x / full.z - 0.5).abs() < 0.01, "a sprint along {full}");
+  assert!((full.length() - 5.76).abs() < 0.05, "a sprint of {}", full.length());
+  assert!(
+    (half.length() - 2.88).abs() < 0.05,
+    "a half sprint of {}",
+    half.length()
+  );
+}
+
+#[test]
+fn strafes_at_the_strafe_factors() {
   let side = |run_strafe: f32| -> f32 {
     let mut physics: PhysicsWorld = floor();
     let mut movement: Movement = walking_as(WalkMode {
@@ -378,11 +707,238 @@ fn strafes_at_the_strafe_factors_standing() {
 }
 
 #[test]
+fn leans_while_held_rolling_the_view_and_swinging_the_eye_to_that_side() {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: Movement = walking();
+
+  step(&mut movement, &mut physics, 10);
+  movement.apply(press(MovementAction::LeanRight, true), ());
+  step(&mut movement, &mut physics, 100);
+
+  let camera: MovementCamera = *movement.get_camera();
+  let view: MovementCamera = camera.leaned(movement.get_walk().lean_roll, movement.get_walk().eye);
+  // Half the roll swings the eye on a circle of half the eye height: right along `+x` facing `+z`, and down a little.
+  let radius: f32 = eye() * 0.5;
+  let swing: f32 = FRAC_PI_8;
+
+  assert_eq!(movement.get_walk().lean, Some(MovementLean::Right));
+  assert!((movement.get_walk().lean_roll - FRAC_PI_4).abs() < 0.01);
+  assert!(
+    (camera.position.y - eye()).abs() < 0.05,
+    "the eye stays upright: {}",
+    camera.position
+  );
+  assert!((view.position.x - camera.position.x - radius * swing.sin()).abs() < 0.01);
+  assert!((camera.position.y - view.position.y - radius * (1.0 - swing.cos())).abs() < 0.01);
+  // The view rolls a quarter of the torso's roll, its top tipped right.
+  assert!(
+    (view.get_up().x - (FRAC_PI_4 * 0.25).sin()).abs() < 0.01,
+    "{}",
+    view.get_up()
+  );
+  assert!(view.get_forward().abs_diff_eq(camera.get_forward(), 1e-4));
+
+  movement.apply(press(MovementAction::LeanRight, false), ());
+  step(&mut movement, &mut physics, 100);
+
+  assert_eq!(movement.get_walk().lean, None);
+  assert!(movement.get_walk().lean_roll.abs() < 0.01);
+  let upright: MovementCamera = movement.get_camera().leaned(movement.get_walk().lean_roll, eye());
+
+  assert!(upright.position.abs_diff_eq(movement.get_camera().position, 0.01));
+}
+
+#[test]
+fn walks_while_leaning_however_it_asks_to_run_or_sprint() {
+  let walk: f32 = measure_speed(&[MovementAction::Forward, MovementAction::Accel]);
+  let leaning: f32 = measure_speed(&[MovementAction::Forward, MovementAction::LeanLeft]);
+  let sprinting: f32 = measure_speed(&[
+    MovementAction::Sprint,
+    MovementAction::Forward,
+    MovementAction::LeanRight,
+  ]);
+
+  assert!((leaning - walk).abs() < 0.02, "a lean at {leaning} m/s");
+  assert!((sprinting - walk).abs() < 0.02, "a sprinting lean at {sprinting} m/s");
+}
+
+#[test]
+fn refuses_a_lean_to_both_sides_and_in_a_jump() {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: Movement = walking();
+
+  step(&mut movement, &mut physics, 10);
+  movement.apply(press(MovementAction::LeanLeft, true), ());
+  movement.apply(press(MovementAction::LeanRight, true), ());
+  step(&mut movement, &mut physics, 10);
+  assert_eq!(movement.get_walk().lean, None);
+
+  movement.apply(press(MovementAction::LeanRight, false), ());
+  step(&mut movement, &mut physics, 10);
+  assert_eq!(movement.get_walk().lean, Some(MovementLean::Left));
+
+  movement.apply(press(MovementAction::Up, true), ());
+  step(&mut movement, &mut physics, 5);
+  assert_eq!(movement.get_walk().lean, None, "no lean rising");
+
+  movement.apply(press(MovementAction::Up, false), ());
+  step(&mut movement, &mut physics, 200);
+  assert_eq!(
+    movement.get_walk().lean,
+    Some(MovementLean::Left),
+    "a lean again on its feet"
+  );
+}
+
+#[test]
+fn toggles_a_lean_off_and_across_and_keeps_it_when_every_key_goes() {
+  let mut input: MovementInputState = MovementInputState::default();
+
+  input.apply(MovementInputKind::ToggleLean(MovementLean::Left));
+  assert_eq!(input.get_lean(), Some(MovementLean::Left));
+
+  input.apply(MovementInputKind::ReleaseAll);
+  assert_eq!(input.get_lean(), Some(MovementLean::Left));
+
+  input.apply(MovementInputKind::ToggleLean(MovementLean::Right));
+  assert_eq!(input.get_lean(), Some(MovementLean::Right));
+
+  input.apply(MovementInputKind::ToggleLean(MovementLean::Right));
+  assert_eq!(input.get_lean(), None);
+}
+
+/// Creates a ladder 4 m high and 0.6 m wide on the floor, its 10 cm thin box grown backwards to 40 cm, its front at
+/// `z = 1` facing the walking actor's start.
+fn ladder() -> MovementLadder {
+  MovementLadder::new(
+    Vec3::new(0.0, 2.0, 1.0),
+    Mat3::from_rotation_y(PI),
+    Vec3::new(0.3, 2.0, 0.05),
+  )
+}
+
+/// Steps `movement` `ticks` ticks with the test ladder in reach.
+fn climbed(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) -> Stepped {
+  stepped_in(
+    movement,
+    physics,
+    StepWorld {
+      hooks: &hooks(),
+      stamina: &mut Stamina::default(),
+      ladders: &[ladder()],
+    },
+    ticks,
+  )
+}
+
+/// Returns how the walking actor climbs the test ladder; `None` holding none.
+fn get_climb(movement: &Movement) -> Option<LadderClimb> {
+  movement.get_walk().ladder.map(|ladder| ladder.climb)
+}
+
+#[test]
+fn sorts_a_ladders_box_into_its_run_width_and_normal() {
+  let ladder: MovementLadder = ladder();
+
+  assert!(ladder.axis.abs_diff_eq(Vec3::new(0.0, 2.0, 0.0), 1e-5));
+  assert!((ladder.side.length() - 0.3).abs() < 1e-5);
+  assert!(ladder.side.abs_diff_eq(Vec3::new(-0.3, 0.0, 0.0), 1e-5));
+  assert!(ladder.normal.abs_diff_eq(Vec3::new(0.0, 0.0, -0.2), 1e-5));
+  assert!(ladder.center.abs_diff_eq(Vec3::new(0.0, 2.0, 1.2), 1e-5));
+  assert!(ladder.get_lower_point().abs_diff_eq(Vec3::new(0.0, 0.0, 1.0), 1e-5));
+  assert!(ladder.get_upper_point().abs_diff_eq(Vec3::new(0.0, 4.0, 1.0), 1e-5));
+}
+
+#[test]
+fn climbs_a_ladder_walked_into_looking_at_it_without_passing_its_front() {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: Movement = walking();
+
+  climbed(&mut movement, &mut physics, 10);
+  movement.apply(press(MovementAction::Forward, true), ());
+  climbed(&mut movement, &mut physics, 100);
+
+  assert_eq!(get_climb(&movement), Some(LadderClimb::ClimbingUp));
+
+  let from: Vec3 = movement.get_feet();
+
+  climbed(&mut movement, &mut physics, 100);
+
+  let to: Vec3 = movement.get_feet();
+  // At a tenth of `walk_accel` times the climb factor, half of it up and half into the front the ladder stops.
+  let rate: f32 = 11.5 * 0.5 * 0.1 * FRAC_1_SQRT_2;
+
+  assert!(
+    (to.y - from.y - rate).abs() < 0.03,
+    "climbed {} m in a second",
+    to.y - from.y
+  );
+  assert!(to.z < 1.0 - 0.2, "the feet stay before the front: {to}");
+  assert_eq!(movement.get_footing().map(|footing| footing.pace), Some(WalkPace::Walk));
+}
+
+#[test]
+fn holds_still_on_a_ladder_without_keys_and_climbs_down_backing_off_it() {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: Movement = walking();
+
+  climbed(&mut movement, &mut physics, 10);
+  movement.apply(press(MovementAction::Forward, true), ());
+  climbed(&mut movement, &mut physics, 300);
+  movement.apply(press(MovementAction::Forward, false), ());
+  climbed(&mut movement, &mut physics, 10);
+
+  let held: f32 = movement.get_feet().y;
+
+  climbed(&mut movement, &mut physics, 100);
+  assert!(held > 0.5, "up the ladder: {held}");
+  assert!((movement.get_feet().y - held).abs() < 0.01, "no gravity on it");
+  assert!(movement.get_walk().is_climbing());
+
+  movement.apply(press(MovementAction::Back, true), ());
+  climbed(&mut movement, &mut physics, 50);
+  assert_eq!(get_climb(&movement), Some(LadderClimb::ClimbingDown));
+  assert!(movement.get_feet().y < held);
+
+  climbed(&mut movement, &mut physics, 600);
+  assert!(
+    movement.get_feet().y.abs() < 0.05,
+    "down on the floor: {}",
+    movement.get_feet()
+  );
+  assert!(!movement.get_walk().is_climbing());
+}
+
+#[test]
+fn steps_off_a_ladder_sideways_and_falls_to_the_floor() {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: Movement = walking();
+
+  climbed(&mut movement, &mut physics, 10);
+  movement.apply(press(MovementAction::Forward, true), ());
+  climbed(&mut movement, &mut physics, 300);
+  movement.apply(press(MovementAction::Forward, false), ());
+  movement.apply(press(MovementAction::Right, true), ());
+  climbed(&mut movement, &mut physics, 2);
+
+  assert!(matches!(get_climb(&movement), Some(LadderClimb::Departing { .. })));
+
+  // Looking at the ladder by its foot holds it again, climbing down to the end, where it lets go.
+  climbed(&mut movement, &mut physics, 300);
+  assert!(
+    movement.get_feet().y.abs() < 0.05,
+    "fell to the floor: {}",
+    movement.get_feet()
+  );
+}
+
+#[test]
 fn reads_the_trees_actor_and_keeps_it_through_noclip() {
   let file: ConfigFile = ConfigFile::parse(
     "system.ltx",
     "[actor]\nwalk_accel = 19\nrun_coef = 2.0\nrun_back_coef = 1.8\nwalk_back_coef = 0.5\nsprint_koef = 2.5\n\
-     crouch_coef = 0.30\nair_control_param = 0.1\njump_speed = 6.\ncamera_height_factor = 0.92\nph_mass = 94\n\
+     crouch_coef = 0.30\nclimb_coef = 0.7\nair_control_param = 0.1\njump_speed = 6.\ncamera_height_factor = 0.92\n\
+     ph_mass = 94\n\
      ph_box0_size = 0.30, 0.90, 0.30\nph_box1_size = 0.35, 0.67, 0.30\nph_box2_size = 0.35, 0.22, 0.35\n",
   )
   .expect("Call of Pripyat's [actor]");
@@ -392,6 +948,7 @@ fn reads_the_trees_actor_and_keeps_it_through_noclip() {
   assert!(issues.is_empty(), "{issues:?}");
   assert!((walk.get_speed(walk.run) - 3.8).abs() < 1e-5);
   assert!((walk.crouch_height - 1.34).abs() < 1e-5);
+  assert!((walk.climb - 0.7).abs() < 1e-5);
   assert!((walk.character.height - 1.8).abs() < 1e-5);
   assert!((walk.walk_strafe - 1.0).abs() < 1e-5, "1 where the configs set none");
 

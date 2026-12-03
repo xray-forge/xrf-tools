@@ -174,6 +174,8 @@ fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
       feet: position,
       mode: MovementMode::Fly,
       stance: WalkStance::Standing,
+      lean: 0.0,
+      control: 0.0,
       gait: None,
       ground: None,
       time_of_day: 0.0,

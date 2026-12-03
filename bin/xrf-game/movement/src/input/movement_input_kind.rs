@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::input::movement_action::MovementAction;
+use crate::input::movement_lean::MovementLean;
 
 /// Player input already mapped through bindings, so movement never sees keys or devices. Look direction comes from
 /// presentation as a heading (`MovementCommand::Face`), never mouse counts.
@@ -9,6 +10,9 @@ use crate::input::movement_action::MovementAction;
 pub enum MovementInputKind {
   /// Action key or button pressed or released.
   Action { action: MovementAction, is_pressed: bool },
+  /// Lean key pressed where the player's `lookout_toggle` setting toggles leaning (`g_lookout_toggle`): it leans to
+  /// that side until pressed again or the other side's key is pressed.
+  ToggleLean(MovementLean),
   /// Every action released, as when the window loses focus and releases never arrive.
   ReleaseAll,
 }

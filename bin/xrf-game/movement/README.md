@@ -3,7 +3,7 @@
 Player movement, a game loop system (`xrf-game-loop`'s `LoopSystem`): the camera, the heading presentation sets, held
 input, and the `MovementMode` that turns them into motion each step, either flying or walking in the physics world
 (`xrf-physics`). Each step's `MovementContext` provides the physics world, the object registry with the player's id,
-and the event destination.
+the event destination, the player's stamina (`xrf-game-vitals`), the game's time factor and the level's ladders.
 
 Each step writes the player's position at the feet, keeping the record's graph level and vertices: as a move
 (`ObjectRegistry::move_to`), or as a counted teleport (`teleport_to`) when the camera was posed since the last step.
@@ -23,8 +23,9 @@ walking actor of the level left behind), and steps keep it there.
   - `SetCamera`: a pose from the control endpoint. A walking actor is removed and recreated under the camera at its
     standing eye height, with no stride counted across the jump.
   - `ToggleMode`: the noclip toggle between flying and walking.
-- `MovementInputState` holds held actions and the sprint toggle (`Sprint` presses toggle it, like Call of Pripyat's
-  `g_sprint_toggle on`).
+- `MovementInputState` holds held actions, the sprint toggle (`Sprint` presses toggle it, like Call of Pripyat's
+  `g_sprint_toggle on`) and the toggled lean (`ToggleLean`, as `g_lookout_toggle` plays it: a press leans that side or
+  stands up, clearing the other, and a release of every key keeps it).
 
 ## Modes
 
@@ -46,6 +47,36 @@ Each step first applies the heading, then moves.
 - Down crouches (`WalkStance`) to `ph_box1`'s height, or `ph_box2`'s with accel, slowed by `crouch_coef`, only on the
   ground and where the shorter capsule fits. Releasing stands up once the standing capsule fits. Crouched, the actor
   cannot jump or sprint, and the eye eases to the new height.
+- Stamina gates the keys as `CanMove`, `CanJump`, `CanRun` and `CanSprint` do: exhausted, the move keys do nothing;
+  below the sprint threshold the actor neither sprints nor jumps; limping, it walks. Each step spends stamina by
+  activity over game time, and a jump spends it once.
+- `WalkState::control` keeps the control acceleration the keys pushed with, which presentation's camera effects read.
+
+## Jumping, falling and landing
+
+Up jumps from the ground once the jump key was released since the last jump or landing and `s_fJumpTime` has passed
+(`CanJump`). Off the ground for `s_fFallTime` the actor counts as falling; touching ground then is a landing, which
+latches the jump key and, faster than 4 m/s, holds a landing for `s_fLandingTime1`. Each jump and landing is a
+`MovementEvent` (`MovementJump`, `MovementLanding` with the impact speed), and `MovementHooks` registers the
+`actor.on_jump` and `actor.on_land` event hooks they call.
+
+## Leaning
+
+The lean keys roll the torso to `±π/4` (`ACTOR_LOOKOUT_ANGLE`), easing at four times the eye height's share a second
+(`angle_inertion_var`); both sides at once, a jump, a fall or a landing stand it up, and a leaning actor cannot run or
+sprint. `WalkState::lean_roll` is the roll; `MovementCamera::leaned` bends an upright eye by it as `CActor::cam_Update`
+does (the eye on a circle of half the eye height, the view rolled by a quarter), which presentation draws. The camera
+the loop keeps stays upright.
+
+## Ladders
+
+`MovementLadder` is a spawn climbable's box (`CClimableObject::net_Spawn`): its longest half-axis the run, pointing up,
+its middle one the width, its shortest the normal towards the climbing side, a box thinner than 0.2 m grown backwards.
+`WalkLadder` holds the ladder the actor touches and its `LadderClimb` state as `CElevatorState` steps it: walking into
+a ladder looking along it climbs it; near an end the keys walk the actor towards that end; climbing goes along the run
+at a tenth of the push times `climb_coef`, without gravity, standing and never running; backing off or stepping
+sideways departs. The level collision has no ladder shell, so the held ladder blocks the push through its front
+(`MovementLadder::block`).
 
 ## Footsteps and faults
 

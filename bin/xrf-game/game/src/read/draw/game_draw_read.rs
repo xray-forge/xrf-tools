@@ -123,18 +123,24 @@ impl GameRead for GameDrawRead {
         })
         .flatten(),
       graph: is_drawn(GameDrawKind::Graph).then(|| Arc::clone(&state.progress.alife.get_data().graph)),
+      ladders: if is_drawn(GameDrawKind::Ladders) {
+        state.level.ladders.to_vec()
+      } else {
+        Vec::new()
+      },
     }
   }
 
   /// Describes how much was read per kind.
   fn describe(report: GameDrawReport) -> ConsoleAnswer {
     ConsoleAnswer::succeed(vec![format!(
-      "{} squads, {} smart terrains, {} objects switching by distance",
+      "{} squads, {} smart terrains, {} objects switching by distance, {} ladders",
       report.squads.len(),
       report.smarts.len(),
       report
         .switch
-        .map_or(0, |switch| switch.online.len() + switch.offline.len())
+        .map_or(0, |switch| switch.online.len() + switch.offline.len()),
+      report.ladders.len()
     )])
   }
 }

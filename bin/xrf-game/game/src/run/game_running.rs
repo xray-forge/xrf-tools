@@ -29,6 +29,7 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 use crate::state::game_view_provider::GameViewProvider;
+use crate::view::camera_effects::game_camera_effects::GameCameraEffects;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_view_target::GameViewTarget;
 use crate::visual::game_object_provider::GameObjectProvider;
@@ -89,6 +90,7 @@ impl GameRunning {
       environment,
       state,
       footsteps,
+      camera_effects,
       controls,
       object_visuals,
       loop_session,
@@ -101,6 +103,7 @@ impl GameRunning {
     let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
     camera_manager.get_control_rotation().face(state.movement.get_heading());
+    camera_manager.set_effects(GameCameraEffects::new(camera_effects));
 
     let game_loop: GameLoop<GameState> =
       GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, loop_session)?;
@@ -366,6 +369,18 @@ impl GameRunning {
           {
             one_shots.play(sound);
           }
+        }
+        // todo: play the jump's and the landing's sounds by the ground's material, as footsteps are.
+        GameEvent::Movement(MovementEvent::Jump(jump)) => {
+          log::debug!("Actor jumped at tick {} from {}", told.tick, jump.feet);
+        }
+        GameEvent::Movement(MovementEvent::Landing(landing)) => {
+          log::debug!(
+            "Actor landed at tick {} at {:.2} m/s on {}",
+            told.tick,
+            landing.speed,
+            landing.feet
+          );
         }
         GameEvent::Alife(event) => self.alife_history.keep(told.tick, event),
       }

@@ -11,7 +11,7 @@ use crate::time::game_clock::GameClock;
 /// digested; recording digests read the state itself.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameFrame {
-  /// Player camera after the tick.
+  /// Player camera after the tick: the walking actor's upright eye, or the flying camera.
   pub camera: MovementCamera,
   /// Count of player teleports (a pose, a level entered) since the game began, from the registry. A change between two
   /// frames means the camera was placed, not moved.
@@ -24,6 +24,12 @@ pub struct GameFrame {
   pub mode: MovementMode,
   /// Walking stance after the tick; standing and meaningless in flight.
   pub stance: WalkStance,
+  /// Torso roll of the walking actor's lean in radians, right positive, which presentation leans the view by; zero in
+  /// flight.
+  pub lean: f32,
+  /// Control acceleration the walking actor's keys pushed with in m/s² (`WalkState::control`), which sets the camera's
+  /// move effects; zero in flight.
+  pub control: f32,
   /// Walking gait at the tick; `None` in flight and before the first walking step.
   pub gait: Option<WalkPace>,
   /// Ground under the walking actor after the tick, per physics; `None` in flight or when physics could not tell.

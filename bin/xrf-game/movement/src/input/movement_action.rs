@@ -14,10 +14,14 @@ pub enum MovementAction {
   Accel,
   /// Call of Pripyat's `sprint_toggle`: each press toggles sprinting, as with `g_sprint_toggle on`.
   Sprint,
+  /// Call of Pripyat's `llookout`: leans left while held.
+  LeanLeft,
+  /// Call of Pripyat's `rlookout`: leans right while held.
+  LeanRight,
 }
 
 impl MovementAction {
-  pub const ALL: [Self; 8] = [
+  pub const ALL: [Self; 10] = [
     Self::Forward,
     Self::Back,
     Self::Left,
@@ -26,6 +30,8 @@ impl MovementAction {
     Self::Down,
     Self::Accel,
     Self::Sprint,
+    Self::LeanLeft,
+    Self::LeanRight,
   ];
 
   /// Returns its index in [`Self::ALL`].

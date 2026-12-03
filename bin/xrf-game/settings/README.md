@@ -10,7 +10,8 @@ the store.
 
 - `render`, `view` (view features) and `upscaling`: renderer settings.
 - `window`: how the game window opens.
-- `input` (`GameInputSettings`): mouse `sensitivity` (0.0025 rad per count) and key overrides, `bindings` and
+- `input` (`GameInputSettings`): mouse `sensitivity` (0.0025 rad per count), `lookout_toggle` (off: the lean keys
+  lean while held; on: a press toggles, as X-Ray's `g_lookout_toggle`) and key overrides, `bindings` and
   `bindings_secondary`, one optional SDL key name per X-Ray action. Unset actions keep the tree's binding.
 - `audio` (`GameAudioSettings`): `volumes`, `xrf-audio`'s `AudioVolumes` as the desktop app uses them. Master, music,
   ambience, world and previews range from 0 to 1, all 1 by default, in place of X-Ray's `snd_volume_eff` and

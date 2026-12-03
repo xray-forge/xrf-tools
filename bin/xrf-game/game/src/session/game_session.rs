@@ -9,11 +9,12 @@ use xrf_game_alife::{Alife, AlifeData, AlifeHooks};
 use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::LoopSession;
-use xrf_game_movement::{FlyMode, Movement, MovementModes};
+use xrf_game_movement::{FlyMode, Movement, MovementHooks, MovementLadder, MovementModes};
 use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
 use xrf_game_simulation::{
   CharacterHooks, SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
 };
+use xrf_game_vitals::Stamina;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level_source::{LevelEnvironment, LevelRenderSource};
 use xrf_physics::PhysicsWorld;
@@ -31,6 +32,7 @@ use crate::load::game_load_stage::GameLoadStage;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
+use crate::session::game_ladders::GameLadders;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
@@ -44,6 +46,7 @@ use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::time::game_time::GameTime;
+use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
 use crate::visual::game_creature_visuals::GameCreatureVisuals;
 use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
@@ -61,6 +64,8 @@ pub struct GameSession {
   pub state: GameState,
   /// Player footsteps, played by presentation from loop frames.
   pub footsteps: GameFootsteps,
+  /// Camera effects over the actor's drawn view.
+  pub(crate) camera_effects: GameCameraEffectsConfig,
   /// Tree controls, under the player bindings.
   pub controls: GameControls,
   /// Looks of online objects, used by presentation to place them in the level.
@@ -161,9 +166,12 @@ impl GameSession {
       )
     }));
     let footsteps: GameFootsteps = GameFootsteps::of_materials(materials, start.player_config.step_volume, seed);
+    let camera_effects: GameCameraEffectsConfig = GameCameraEffectsConfig::read(tree, start.player_config.head_bob)?;
     let data: &AlifeData = start.alife.get_data();
     let locomotion: Arc<LocomotionConfig> = Arc::new(start.locomotion);
-    let levels: GameLevelLoader = GameLevelLoader::new(Arc::clone(&host), Arc::clone(&data.graph));
+    let all_ladders: Arc<GameLadders> = Arc::new(start.ladders);
+    let ladders: Arc<[MovementLadder]> = all_ladders.get(start.graph_level);
+    let levels: GameLevelLoader = GameLevelLoader::new(Arc::clone(&host), Arc::clone(&data.graph), all_ladders);
     let patrol_routes: PatrolRoutes = PatrolRoutes::new(
       Arc::clone(&data.patrols),
       Arc::clone(&data.graph),
@@ -181,6 +189,7 @@ impl GameSession {
         physics,
         graph_level: start.graph_level,
         navigation_grid,
+        ladders,
         entered: 0,
       },
       hooks: start.hooks,
@@ -192,6 +201,7 @@ impl GameSession {
           walk: start.player_config.walk,
         },
       ),
+      stamina: Stamina::new(start.player_config.stamina),
       patrol_routes,
       formation_slots: FormationSlots::new(Arc::clone(&locomotion)),
       navigation: Navigation::default(),
@@ -217,6 +227,7 @@ impl GameSession {
       source,
       state,
       footsteps,
+      camera_effects,
       controls: start.controls,
       object_visuals: Arc::new(start.object_visuals),
       loop_session,
@@ -277,6 +288,7 @@ impl GameSession {
 
     AlifeHooks::register(&mut hooks)?;
     CharacterHooks::register(&mut hooks)?;
+    MovementHooks::register(&mut hooks)?;
 
     Ok(hooks)
   }
@@ -329,6 +341,7 @@ impl GameSession {
 
     let poses: GameIdlePoses = GameIdlePoses::new();
     let spawn_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&spawn.placed, &objects, configs, &poses);
+    let ladders: GameLadders = GameLadders::of_spawn(&spawn.placed);
     let data: AlifeData = Self::read_alife_data(configs, spawn);
     let hooks: HookRegistry = Self::create_hooks()?;
     let picker: SimulationCharacters<'_> = SimulationCharacters {
@@ -400,6 +413,7 @@ impl GameSession {
       clock,
       hooks,
       graph_level,
+      ladders,
       player_config,
       locomotion,
       controls,

@@ -319,6 +319,8 @@ fn runs_the_day_forward_across_midnight_between_frames() {
     feet: Vec3::ZERO,
     mode: MovementMode::Fly,
     stance: WalkStance::Standing,
+    lean: 0.0,
+    control: 0.0,
     gait: None,
     ground: None,
     time_of_day,

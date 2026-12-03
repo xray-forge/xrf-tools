@@ -12,11 +12,20 @@ pub(crate) enum GameDrawKind {
   Graph,
   /// Smart terrain, restrictor, anomaly and level changer volumes.
   Volumes,
+  /// Ladders of the shown level: their boxes and the side each is climbed from.
+  Ladders,
 }
 
 impl GameDrawKind {
   /// Every kind in console and View menu order; adding one here lists it everywhere.
-  pub(crate) const ALL: [Self; 5] = [Self::Squads, Self::Smarts, Self::Switch, Self::Graph, Self::Volumes];
+  pub(crate) const ALL: [Self; 6] = [
+    Self::Squads,
+    Self::Smarts,
+    Self::Switch,
+    Self::Graph,
+    Self::Volumes,
+    Self::Ladders,
+  ];
 
   /// Returns the name `draw` takes and the status read writes.
   pub(crate) fn get_name(self) -> &'static str {
@@ -26,6 +35,7 @@ impl GameDrawKind {
       Self::Switch => "switch",
       Self::Graph => "graph",
       Self::Volumes => "volumes",
+      Self::Ladders => "ladders",
     }
   }
 
@@ -37,6 +47,7 @@ impl GameDrawKind {
       Self::Switch => "Switch distances",
       Self::Graph => "Game graph",
       Self::Volumes => "Volumes",
+      Self::Ladders => "Ladders",
     }
   }
 
@@ -55,6 +66,10 @@ impl GameDrawKind {
       Self::Graph => "the game graph's vertices on the level as pale grey points and its edges as pale grey lines",
       Self::Volumes => {
         "the level's smart terrain, restrictor, anomaly and level changer volumes, in the level viewer's colours"
+      }
+      Self::Ladders => {
+        "each ladder's box in yellow, through walls, with a white line out of the side it is climbed from and white \
+         points at its lower and upper climbing points"
       }
     }
   }

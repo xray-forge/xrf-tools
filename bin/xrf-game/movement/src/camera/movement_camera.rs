@@ -55,6 +55,28 @@ impl MovementCamera {
   pub fn get_heading(&self) -> MovementHeading {
     MovementHeading::of(self.get_forward())
   }
+
+  /// Returns this upright eye, `eye` metres over the feet, leaning by torso `roll` radians, right positive, as X-Ray's
+  /// actor camera does (`CActor::cam_Update`): the eye swings by half the roll on a circle of half the eye height
+  /// around the point that high over the feet, sideways along the ground, and the view rolls by a quarter of it.
+  pub fn leaned(&self, roll: f32, eye: f32) -> Self {
+    // todo: shorten the lean where the leaned eye would meet level geometry, as `cam_Lookout` does, so a lean against a
+    //  wall never looks through it.
+    if roll == 0.0 {
+      return *self;
+    }
+
+    let radius: f32 = eye * 0.5;
+    let (sin, cos): (f32, f32) = (roll * 0.5).sin_cos();
+    let (yaw_sin, yaw_cos): (f32, f32) = self.get_heading().yaw.sin_cos();
+    let right: Vec3 = Vec3::new(yaw_cos, 0.0, -yaw_sin);
+
+    Self {
+      position: self.position + right * (radius * sin) + Vec3::Y * (radius * cos - radius),
+      // Rolling about the view's forward axis by a negative angle tips its top to the right.
+      rotation: self.rotation * Quat::from_rotation_z(-roll * 0.25),
+    }
+  }
 }
 
 impl StateDigest for MovementCamera {

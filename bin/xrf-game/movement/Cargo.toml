@@ -15,8 +15,10 @@ log = { workspace = true }
 serde = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-config = { workspace = true }
+xrf-game-hooks = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
+xrf-game-vitals = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-utils = { workspace = true }

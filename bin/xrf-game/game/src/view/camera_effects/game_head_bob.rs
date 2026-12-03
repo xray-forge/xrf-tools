@@ -1,0 +1,74 @@
+use xrf_game_movement::{MovementCamera, MovementMode, WalkPace, WalkStance};
+use xrf_math::glam::Vec3;
+
+use crate::state::game_frame::GameFrame;
+use crate::view::camera_effects::game_camera_shake::GameCameraShake;
+use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
+
+/// Head bob of the walking actor's view (`CEffectorBobbing`): while its keys move it, the eye rises on every step and
+/// the view sways, fading in and out over a fifth of a second.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct GameHeadBob {
+  config: GameHeadBobConfig,
+  /// Seconds the bob has run, moving or not (`fTime`).
+  time: f32,
+  /// Share of the bob shown, easing to all of it while moving and none standing (`fReminderFactor`).
+  shown: f32,
+}
+
+impl GameHeadBob {
+  /// Shares of the bob faded in or out a second (`SPEED_REMINDER`).
+  const FADE_RATE: f32 = 5.0;
+
+  /// Factor on the swing and pace crouched (`CROUCH_FACTOR`).
+  const CROUCH_FACTOR: f32 = 0.75;
+
+  pub(crate) fn new(config: GameHeadBobConfig) -> Self {
+    Self {
+      config,
+      ..Self::default()
+    }
+  }
+
+  /// Runs the bob `seconds` on by `frame`'s walk and returns `camera` bobbed. Running and sprinting swing by the run
+  /// settings, walking and moving low by the walk settings (`isActorAccelerated`); crouching scales both.
+  pub(crate) fn apply(&mut self, camera: &MovementCamera, frame: &GameFrame, seconds: f32) -> MovementCamera {
+    let is_moving: bool = frame.mode == MovementMode::Walk && frame.control > 0.0;
+    let fade: f32 = if is_moving { Self::FADE_RATE } else { -Self::FADE_RATE };
+
+    self.time += seconds;
+    self.shown = (self.shown + fade * seconds).clamp(0.0, 1.0);
+
+    if self.shown <= 0.0 {
+      return *camera;
+    }
+
+    let is_accelerated: bool = frame.gait != Some(WalkPace::Walk) && frame.stance != WalkStance::CrouchingLow;
+    let crouch: f32 = if frame.stance == WalkStance::Standing {
+      1.0
+    } else {
+      Self::CROUCH_FACTOR
+    };
+    let (amplitude, speed): (f32, f32) = if is_accelerated {
+      (self.config.run_amplitude, self.config.run_speed)
+    } else {
+      (self.config.walk_amplitude, self.config.walk_speed)
+    };
+    let phase: f32 = speed * self.time * crouch;
+    let swing: f32 = amplitude * crouch * self.shown;
+    let rise: f32 = (phase.sin() * swing).abs();
+    let sway: f32 = phase.cos() * swing;
+    let lifted: MovementCamera = MovementCamera {
+      position: camera.position + Vec3::Y * rise,
+      ..*camera
+    };
+
+    GameCameraShake {
+      position: Vec3::ZERO,
+      heading: sway,
+      pitch: rise,
+      bank: sway,
+    }
+    .apply(&lifted, 1.0)
+  }
+}

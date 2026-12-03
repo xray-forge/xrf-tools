@@ -50,7 +50,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "2d6be8d1f9b2554f";
+const PINNED: &str = "f8ebd0e99df98693";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -162,13 +162,16 @@ fn changed(change: fn(&mut GameState)) -> GameStateDigest {
 fn moves_with_each_part_of_the_state() {
   let GameState {
     progress: _,
-    level: GameLevelState {
-      physics: _,
-      graph_level: _,
-      navigation_grid: _,
-      entered: _,
-    },
+    level:
+      GameLevelState {
+        physics: _,
+        graph_level: _,
+        navigation_grid: _,
+        ladders: _,
+        entered: _,
+      },
     movement: _,
+    stamina: _,
     patrol_routes: _,
     formation_slots: _,
     navigation: _,
@@ -234,6 +237,7 @@ fn moves_with_each_part_of_the_state() {
   moves("movement", |game| {
     game.movement.apply(MovementCommand::ToggleMode, ());
   });
+  moves("stamina", |game| game.stamina.set_value(0.5));
   moves("patrol routes", |game| {
     let mut followed: GameState = patrol_state();
 

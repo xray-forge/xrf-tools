@@ -3,12 +3,13 @@ use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
-use xrf_game_movement::{Movement, MovementContext, MovementEvent, MovementHeading, WalkState};
+use xrf_game_movement::{Movement, MovementContext, MovementEvent, MovementHeading, MovementMode, WalkState};
 use xrf_game_navigation::{
   FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolCommandContext,
   PatrolContext, PatrolRoutes,
 };
 use xrf_game_objects::{ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, StateDigest, StateHasher};
+use xrf_game_vitals::Stamina;
 use xrf_math::glam::Vec3;
 
 use crate::state::game_command::GameCommand;
@@ -32,6 +33,8 @@ pub struct GameState {
   pub progress: GameProgress,
   pub level: GameLevelState,
   pub movement: Movement,
+  /// The player's stamina, which movement spends and restores.
+  pub stamina: Stamina,
   /// Creatures' goal layer: patrol followers writing navigation's move requests.
   pub patrol_routes: PatrolRoutes,
   /// Creatures' goal layer for squads: followers in formation slots behind a walking commander.
@@ -149,6 +152,7 @@ impl StateDigest for GameState {
       progress,
       level,
       movement,
+      stamina,
       patrol_routes,
       formation_slots,
       navigation,
@@ -163,6 +167,7 @@ impl StateDigest for GameState {
     progress.digest(hasher);
     level.digest(hasher);
     movement.digest(hasher);
+    stamina.digest(hasher);
     patrol_routes.digest(hasher);
     formation_slots.digest(hasher);
     navigation.digest(hasher);
@@ -228,8 +233,12 @@ impl LoopState for GameState {
           time,
           MovementContext {
             physics: &mut self.level.physics,
+            ladders: &self.level.ladders,
             objects: &mut self.progress.objects,
             player: self.progress.player,
+            stamina: &mut self.stamina,
+            time_factor: self.progress.time.get_clock().factor,
+            hooks: &self.hooks,
             events: &mut movement_events,
           },
         )?;
@@ -346,9 +355,12 @@ impl LoopState for GameState {
           physics: _,
           graph_level: _,
           navigation_grid: _,
+          ladders: _,
           entered: _,
         },
       movement,
+      // The player's own numbers, keyed by no object.
+      stamina: _,
       patrol_routes,
       formation_slots,
       navigation,
@@ -379,6 +391,11 @@ impl LoopState for GameState {
       feet: self.movement.get_feet(),
       mode: self.movement.get_mode(),
       stance: walk.stance,
+      lean: walk.lean_roll,
+      control: match self.movement.get_mode() {
+        MovementMode::Walk => walk.control,
+        MovementMode::Fly => 0.0,
+      },
       gait: walk.footing.map(|footing| footing.pace),
       // Read, never stepped: a frame is presentation's copy and changes nothing it reads.
       ground: walk

@@ -8868,6 +8868,8 @@ dependencies = [
  "serde_json",
  "uuid",
  "windows",
+ "xrf-animation-envelope",
+ "xrf-anm",
  "xrf-audio",
  "xrf-cache",
  "xrf-character",
@@ -8892,6 +8894,7 @@ dependencies = [
  "xrf-game-platform",
  "xrf-game-settings",
  "xrf-game-simulation",
+ "xrf-game-vitals",
  "xrf-gamemtl",
  "xrf-job",
  "xrf-level",
@@ -9005,8 +9008,10 @@ dependencies = [
  "serde",
  "xrf-error",
  "xrf-game-config",
+ "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-game-vitals",
  "xrf-gamemtl",
  "xrf-level",
  "xrf-math",
@@ -9080,6 +9085,15 @@ dependencies = [
  "xrf-math",
  "xrf-random",
  "xrf-spawn",
+]
+
+[[package]]
+name = "xrf-game-vitals"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "xrf-game-config",
+ "xrf-game-objects",
 ]
 
 [[package]]

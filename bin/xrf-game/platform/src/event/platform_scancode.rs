@@ -52,6 +52,12 @@ impl PlatformScancode {
   /// X, sprint toggle by default.
   pub const X: Self = Self(27);
 
+  /// Q, lean left by default.
+  pub const Q: Self = Self(20);
+
+  /// E, lean right by default.
+  pub const E: Self = Self(8);
+
   /// N, fly toggle by default.
   pub const N: Self = Self(17);
 

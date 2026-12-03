@@ -5,6 +5,7 @@ mod game_alife_reading;
 mod game_arguments;
 mod game_audio_panel;
 mod game_bindings;
+mod game_camera_effects;
 mod game_console;
 mod game_control;
 mod game_control_input;

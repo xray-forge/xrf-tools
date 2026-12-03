@@ -32,9 +32,9 @@ impl GameViewProvider {
     }
   }
 
-  /// Returns the view camera at `now` by the view target.
+  /// Returns the view camera as drawn at `now` by the view target, with the actor view's camera effects.
   pub fn get_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> MovementCamera {
-    self.camera_manager.get_camera(&self.snapshots, read, now)
+    self.camera_manager.get_drawn_camera(&self.snapshots, read, now)
   }
 
   /// Returns the world day at `read`: blended a tick behind at the latest factor, or held at the latest tick at zero

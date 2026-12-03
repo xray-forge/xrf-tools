@@ -1,4 +1,4 @@
-use xrf_game_movement::{MovementAction, MovementCommand};
+use xrf_game_movement::{MovementAction, MovementCommand, MovementLean};
 use xrf_game_settings::GameBindingSettings;
 
 use crate::input::game_binding_press::GameBindingPress;
@@ -14,6 +14,10 @@ pub enum GameAction {
   Crouch,
   Accel,
   SprintToggle,
+  /// Lean left, X-Ray's `kL_LOOKOUT`.
+  LeanLeft,
+  /// Lean right, X-Ray's `kR_LOOKOUT`.
+  LeanRight,
   /// Switch between walking and flight, the game's own, unbound in Call of Pripyat.
   Noclip,
   /// Screenshot, X-Ray's `kSCREENSHOT`, bound to F12 in its trees.
@@ -22,7 +26,7 @@ pub enum GameAction {
 
 impl GameAction {
   /// Every bound action.
-  pub const ALL: [Self; 10] = [
+  pub const ALL: [Self; 12] = [
     Self::Forward,
     Self::Back,
     Self::StrafeLeft,
@@ -31,6 +35,8 @@ impl GameAction {
     Self::Crouch,
     Self::Accel,
     Self::SprintToggle,
+    Self::LeanLeft,
+    Self::LeanRight,
     Self::Noclip,
     Self::Screenshot,
   ];
@@ -46,6 +52,8 @@ impl GameAction {
       Self::Crouch => "crouch",
       Self::Accel => "accel",
       Self::SprintToggle => "sprint_toggle",
+      Self::LeanLeft => "llookout",
+      Self::LeanRight => "rlookout",
       Self::Noclip => "noclip",
       Self::Screenshot => "screenshot",
     }
@@ -62,6 +70,8 @@ impl GameAction {
       Self::Crouch => "crouches, or sinks in flight",
       Self::Accel => "walks while held, or boosts in flight",
       Self::SprintToggle => "turns sprinting on or off",
+      Self::LeanLeft => "leans left from cover",
+      Self::LeanRight => "leans right from cover",
       Self::Noclip => "switches between walking and flight",
       Self::Screenshot => "takes a screenshot",
     }
@@ -83,7 +93,18 @@ impl GameAction {
       Self::Crouch => Some(MovementAction::Down),
       Self::Accel => Some(MovementAction::Accel),
       Self::SprintToggle => Some(MovementAction::Sprint),
+      Self::LeanLeft => Some(MovementAction::LeanLeft),
+      Self::LeanRight => Some(MovementAction::LeanRight),
       Self::Noclip | Self::Screenshot => None,
+    }
+  }
+
+  /// Returns the side a lean key leans to, `None` for other actions.
+  pub fn get_lean(self) -> Option<MovementLean> {
+    match self {
+      Self::LeanLeft => Some(MovementLean::Left),
+      Self::LeanRight => Some(MovementLean::Right),
+      _ => None,
     }
   }
 
@@ -107,6 +128,8 @@ impl GameAction {
       Self::Crouch => bindings.crouch.as_deref(),
       Self::Accel => bindings.accel.as_deref(),
       Self::SprintToggle => bindings.sprint_toggle.as_deref(),
+      Self::LeanLeft => bindings.llookout.as_deref(),
+      Self::LeanRight => bindings.rlookout.as_deref(),
       Self::Noclip => bindings.noclip.as_deref(),
       Self::Screenshot => bindings.screenshot.as_deref(),
     }

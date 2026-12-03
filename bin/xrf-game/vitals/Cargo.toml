@@ -1,0 +1,19 @@
+[package]
+name = "xrf-game-vitals"
+version = "0.1.0"
+publish = false
+description = "XRF game: the player's vitals, stamina first"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+log = { workspace = true }
+xrf-game-config = { workspace = true }
+xrf-game-objects = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_graph::GameGraph;
+use xrf_game_movement::MovementLadder;
 use xrf_math::glam::Vec3;
 
 use crate::read::draw::game_draw_squad::GameDrawSquad;
@@ -18,4 +19,6 @@ pub(crate) struct GameDrawReport {
   pub switch: Option<GameDrawSwitch>,
   /// Whole game graph, shared since it never changes during a game.
   pub graph: Option<Arc<GameGraph>>,
+  /// Ladders of the shown level.
+  pub ladders: Vec<MovementLadder>,
 }

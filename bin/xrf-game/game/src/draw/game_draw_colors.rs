@@ -28,4 +28,10 @@ impl GameDrawColors {
 
   /// Game graph vertices and edges: pale grey `#e0e0e0`.
   pub(crate) const GRAPH: [f32; 3] = [0.878, 0.878, 0.878];
+
+  /// Ladder boxes: yellow `#ffd600`.
+  pub(crate) const LADDER: [f32; 3] = [1.0, 0.839, 0.0];
+
+  /// A ladder's climbing side and points: white `#ffffff`.
+  pub(crate) const LADDER_FRONT: [f32; 3] = [1.0, 1.0, 1.0];
 }

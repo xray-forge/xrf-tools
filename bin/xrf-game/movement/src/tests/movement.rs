@@ -19,7 +19,9 @@ use crate::mode::walk_stance::WalkStance;
 use crate::movement::Movement;
 use crate::movement_command::MovementCommand;
 use crate::movement_context::MovementContext;
-use crate::tests::fixtures::{objects, player_id, player_position};
+use xrf_game_vitals::Stamina;
+
+use crate::tests::fixtures::{hooks, objects, player_id, player_position};
 
 fn input(milliseconds: u64, kind: MovementInputKind) -> MovementCommand {
   MovementCommand::Input(MovementInput {
@@ -69,8 +71,12 @@ fn step_once(movement: &mut Movement, physics: &mut PhysicsWorld, objects: &mut 
       &LoopTime::new(Duration::from_millis(10)),
       MovementContext {
         physics,
+        ladders: &[],
         objects,
         player: player_id(),
+        stamina: &mut Stamina::default(),
+        time_factor: 1.0,
+        hooks: &hooks(),
         events: &mut events,
       },
     )

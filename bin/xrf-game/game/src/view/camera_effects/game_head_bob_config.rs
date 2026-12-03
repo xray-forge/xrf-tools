@@ -1,0 +1,45 @@
+use xrf_game_config::ConfigReader;
+
+/// Head bob settings from `[bobbing_effector]` (`CEffectorBobbing`): the view's swing in radians and metres, and its
+/// pace in radians a second, walking and running. Defaults are Anomaly's.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct GameHeadBobConfig {
+  /// Swing walking (`walk_amplitude`).
+  pub walk_amplitude: f32,
+  /// Swing running or sprinting (`run_amplitude`).
+  pub run_amplitude: f32,
+  /// Pace walking (`walk_speed`).
+  pub walk_speed: f32,
+  /// Pace running or sprinting (`run_speed`).
+  pub run_speed: f32,
+}
+
+impl Default for GameHeadBobConfig {
+  fn default() -> Self {
+    Self {
+      walk_amplitude: 0.005,
+      run_amplitude: 0.0075,
+      walk_speed: 6.26,
+      run_speed: 6.74,
+    }
+  }
+}
+
+impl GameHeadBobConfig {
+  /// Section holding the head bob (`BOBBING_SECT`).
+  pub(crate) const SECTION: &'static str = "bobbing_effector";
+
+  /// Reads the head bob from its section. Missing or invalid keys are issues and keep Anomaly's values, as X-Ray reads
+  /// each unconditioned.
+  // todo: read `limp_amplitude` and `limp_speed` once the actor limps on low health.
+  pub(crate) fn read(section: &mut ConfigReader<'_, '_>) -> Self {
+    let defaults: Self = Self::default();
+
+    Self {
+      walk_amplitude: section.require_or("walk_amplitude", defaults.walk_amplitude),
+      run_amplitude: section.require_or("run_amplitude", defaults.run_amplitude),
+      walk_speed: section.require_or("walk_speed", defaults.walk_speed),
+      run_speed: section.require_or("run_speed", defaults.run_speed),
+    }
+  }
+}

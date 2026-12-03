@@ -7,18 +7,21 @@ use xrf_math::glam::Vec3;
 
 use crate::input::game_control_rotation::GameControlRotation;
 use crate::state::game_frame::GameFrame;
+use crate::view::camera_effects::game_camera_effects::GameCameraEffects;
 use crate::view::game_free_flight::GameFreeFlight;
 use crate::view::game_view_target::GameViewTarget;
 
-/// Single owner of the view target (`GameViewTarget`) and the actor control rotation. The main thread changes them, and
-/// the view provider asks the manager for each frame camera; every camera reader goes through it, while control stays
-/// with the loop. The actor camera is interpolated between the two latest ticks unless a teleport happened between
-/// them.
+/// Single owner of the view target (`GameViewTarget`), the actor control rotation and the actor view's camera effects.
+/// The main thread changes them, and the view provider asks the manager for each frame camera; every camera reader goes
+/// through it, while control stays with the loop. The actor camera is interpolated between the two latest ticks unless
+/// a teleport happened between them; only the drawn view carries the camera effects.
 #[derive(Debug, Default)]
 pub struct GameCameraManager {
   /// Actor control rotation, turned by presentation.
   control_rotation: Arc<GameControlRotation>,
   view_target: Mutex<GameViewTarget>,
+  /// Camera effects over the drawn actor view, run by the view provider's frames.
+  effects: Mutex<GameCameraEffects>,
 }
 
 impl GameCameraManager {
@@ -50,7 +53,27 @@ impl GameCameraManager {
     }
   }
 
-  /// Returns the view camera at `now` from `snapshots` as the view provider reads it, for a reader on another thread;
+  /// Returns the view camera as drawn at `now` from `read` of `snapshots`: the view target's camera, with the camera
+  /// effects over the actor's. Only the view provider reads it, once a frame, since each read runs the effects on.
+  pub fn get_drawn_camera(
+    &self,
+    snapshots: &LoopSnapshots<GameFrame>,
+    read: &LoopRead<GameFrame>,
+    now: Instant,
+  ) -> MovementCamera {
+    // One read of the target, so a target changed meanwhile never takes the actor's effects to a free camera.
+    let view_target: GameViewTarget = self.get_view_target();
+    let mut effects: MutexGuard<'_, GameCameraEffects> = self.effects.lock().unwrap_or_else(PoisonError::into_inner);
+    let seconds: f32 = effects.advance_to(now, snapshots.is_paused());
+
+    match view_target {
+      GameViewTarget::Actor => effects.apply(&self.get_actor_camera(snapshots, read), &read.latest, seconds),
+      GameViewTarget::FreeCamera(flight) => flight.get_camera(now),
+    }
+  }
+
+  /// Returns the view camera at `now` from `snapshots` as the view provider reads it, without camera effects, for a
+  /// reader on another thread;
   /// `None` before the first loop frame.
   pub fn read_camera(&self, snapshots: &LoopSnapshots<GameFrame>, now: Instant) -> Option<MovementCamera> {
     snapshots.read(now).map(|read| self.get_camera(snapshots, &read, now))
@@ -62,20 +85,24 @@ impl GameCameraManager {
     snapshots.read(now).map(|read| self.get_actor_camera(snapshots, &read))
   }
 
-  /// Returns the actor eyes from `read` of `snapshots`, facing the current control rotation without delay. The position
-  /// is interpolated a tick behind between the two latest ticks, so motion changes within a tick are drawn as they
-  /// happened. It holds at the latest tick when the next is late, after a teleport between the two, and while the loop
-  /// stands still.
+  /// Returns the actor eyes from `read` of `snapshots`, facing the current control rotation without delay and leaning
+  /// with the actor (`MovementCamera::leaned`). The position and the lean are interpolated a tick behind between the
+  /// two latest ticks, so motion changes within a tick are drawn as they happened. They hold at the latest tick when
+  /// the next is late, after a teleport between the two, and while the loop stands still.
   pub fn get_actor_camera(&self, snapshots: &LoopSnapshots<GameFrame>, read: &LoopRead<GameFrame>) -> MovementCamera {
     let previous: &GameFrame = &read.previous.state;
     let latest: &GameFrame = &read.latest.state;
-    let position: Vec3 = if snapshots.is_paused() || !latest.is_moved_on_from(previous) {
-      latest.camera.position
+    let (position, lean): (Vec3, f32) = if snapshots.is_paused() || !latest.is_moved_on_from(previous) {
+      (latest.camera.position, latest.lean)
     } else {
-      previous.camera.position.lerp(latest.camera.position, read.alpha)
+      (
+        previous.camera.position.lerp(latest.camera.position, read.alpha),
+        previous.lean + (latest.lean - previous.lean) * read.alpha,
+      )
     };
+    let eye: f32 = latest.camera.position.y - latest.feet.y;
 
-    MovementCamera::facing(position, self.control_rotation.get())
+    MovementCamera::facing(position, self.control_rotation.get()).leaned(lean, eye)
   }
 
   /// Returns the actor feet at the `latest` tick, where the developer tools mark the model-less actor while the view
@@ -87,6 +114,11 @@ impl GameCameraManager {
   /// Returns the free camera flight as last changed; `None` while the view follows anything else.
   pub fn get_free_flight(&self) -> Option<GameFreeFlight> {
     self.get_view_target().get_flight().copied()
+  }
+
+  /// Plays `effects` over the drawn actor view from now on, in place of any before.
+  pub(crate) fn set_effects(&self, effects: GameCameraEffects) {
+    *self.effects.lock().unwrap_or_else(PoisonError::into_inner) = effects;
   }
 
   /// Makes the view follow a free camera starting at `camera` at `now`; returns whether it started, false when one

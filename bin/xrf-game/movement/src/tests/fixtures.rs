@@ -1,6 +1,14 @@
+use xrf_game_hooks::HookRegistry;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
+
+use crate::hooks::movement_hooks::MovementHooks;
+
+/// Creates a hook registry holding movement's defaults.
+pub(crate) fn hooks() -> HookRegistry {
+  MovementHooks::of_defaults().expect("movement's points")
+}
 
 /// Returns the player id in `objects()`.
 pub(crate) fn player_id() -> ObjectId {

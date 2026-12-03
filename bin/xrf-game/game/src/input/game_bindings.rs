@@ -15,6 +15,8 @@ use crate::input::game_key_names::GameKeyNames;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameBindings {
   keys: HashMap<PlatformScancode, GameAction>,
+  /// Whether lean keys toggle (`input.lookout_toggle`).
+  is_lookout_toggled: bool,
 }
 
 impl Default for GameBindings {
@@ -41,7 +43,10 @@ impl GameBindings {
       }
     }
 
-    Self { keys }
+    Self {
+      keys,
+      is_lookout_toggled: input.lookout_toggle,
+    }
   }
 
   /// Parses a key name, SDL's (`Left Shift`) or X-Ray's (`kLSHIFT`).
@@ -50,8 +55,9 @@ impl GameBindings {
       .or_else(|| GameKeyNames::to_sdl(name).and_then(|sdl| PlatformScancode::from_name(&sdl)))
   }
 
-  /// Returns what `event` asks by the bindings: a held or released movement, or a one-shot action on key down (mode
-  /// switch, screenshot). Repeats are not presses; losing focus releases every action, since its releases never arrive.
+  /// Returns what `event` asks by the bindings: a held or released movement, a lean toggled on key down where lean keys
+  /// toggle, or a one-shot action on key down (mode switch, screenshot). Repeats are not presses; losing focus releases
+  /// every action, since its releases never arrive.
   pub(crate) fn read(&self, event: &PlatformEvent) -> Option<GameBindingPress> {
     let kind: MovementInputKind = match &event.kind {
       PlatformEventKind::Key {
@@ -60,6 +66,15 @@ impl GameBindings {
         is_repeat: false,
       } => {
         let action: GameAction = *self.keys.get(scancode)?;
+
+        if self.is_lookout_toggled
+          && let Some(lean) = action.get_lean()
+        {
+          return is_down.then_some(GameBindingPress::Movement(MovementCommand::Input(MovementInput {
+            at: event.at,
+            kind: MovementInputKind::ToggleLean(lean),
+          })));
+        }
 
         match action.get_movement() {
           Some(movement) => MovementInputKind::Action {

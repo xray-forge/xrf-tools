@@ -1,5 +1,6 @@
 //! View target, the actor or a free camera, owned by presentation and separate from player control.
 
+pub(crate) mod camera_effects;
 pub(crate) mod game_camera_manager;
 pub(crate) mod game_free_flight;
 pub(crate) mod game_view_target;

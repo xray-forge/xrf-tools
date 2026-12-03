@@ -2,14 +2,17 @@
 //! record.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_loop::LoopStepper;
+use xrf_game_movement::MovementLadder;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Mat3, Vec3};
 use xrf_spawn::ClsId;
 
 use crate::draw::game_draw_kind::GameDrawKind;
+use crate::draw::game_draw_overlays::GameDrawOverlays;
 use crate::read::draw::game_draw_read::GameDrawRead;
 use crate::read::draw::game_draw_report::GameDrawReport;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
@@ -97,4 +100,28 @@ fn measures_the_switch_from_the_actor_record_not_the_camera() {
   assert_eq!(switch.online, [Vec3::new(0.0, 0.0, 20.0)]);
   assert!(switch.offline.len() >= 50);
   assert!(report.squads.is_empty() && report.smarts.is_empty(), "not asked");
+}
+
+#[test]
+fn reads_the_ladders_of_the_shown_level_only_when_asked_and_draws_each_box_and_climbing_side() {
+  let mut state: GameState = state();
+  let ladder: MovementLadder = MovementLadder::new(Vec3::new(3.0, 2.0, 1.0), Mat3::IDENTITY, Vec3::new(0.3, 2.0, 0.25));
+
+  state.level.ladders = Arc::from([ladder]);
+
+  let stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
+  let read = |kinds: &[GameDrawKind]| {
+    GameDrawRead {
+      kinds: kinds.iter().copied().collect::<BTreeSet<GameDrawKind>>(),
+    }
+    .read(&stepper)
+  };
+
+  assert!(read(&[GameDrawKind::Smarts]).ladders.is_empty(), "not asked");
+
+  let report: GameDrawReport = read(&[GameDrawKind::Ladders]);
+
+  assert_eq!(report.ladders, [ladder]);
+  // One line overlay of twelve edges and the climbing side, and one of the two climbing points.
+  assert_eq!(GameDrawOverlays::draw_ladders(&report.ladders).len(), 2);
 }

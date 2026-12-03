@@ -153,6 +153,7 @@ impl GameDrawing {
         GameDrawKind::Switch => overlays.extend(report.switch.iter().flat_map(GameDrawOverlays::draw_switch)),
         GameDrawKind::Graph => overlays.extend(Self::build_graph(&mut self.graph, report)),
         GameDrawKind::Volumes => {}
+        GameDrawKind::Ladders => overlays.extend(GameDrawOverlays::draw_ladders(&report.ladders)),
       }
     }
 

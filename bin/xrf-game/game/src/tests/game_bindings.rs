@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use xrf_game_config::ConfigIssues;
-use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind};
+use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind, MovementLean};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformPointer, PlatformScancode};
 use xrf_game_settings::{GameInputSettings, GameSettings};
 
@@ -65,6 +65,39 @@ fn reads_the_noclip_key_as_a_mode_toggle_on_its_press_alone() {
   assert_eq!(bindings.read(&key(17, true, false)), TOGGLE);
   assert_eq!(bindings.read(&key(17, true, true)), None);
   assert_eq!(bindings.read(&key(17, false, false)), None);
+}
+
+#[test]
+fn leans_on_q_and_e_while_held_or_toggles_on_their_presses_alone() {
+  let held: GameBindings = GameBindings::default();
+  let toggled: GameBindings = GameBindings::new(
+    &GameControls::default(),
+    &GameInputSettings {
+      lookout_toggle: true,
+      ..GameInputSettings::default()
+    },
+  );
+
+  assert_eq!(
+    held.read(&key(20, true, false)),
+    movement(MovementInputKind::Action {
+      action: MovementAction::LeanLeft,
+      is_pressed: true,
+    })
+  );
+  assert_eq!(
+    held.read(&key(8, false, false)),
+    movement(MovementInputKind::Action {
+      action: MovementAction::LeanRight,
+      is_pressed: false,
+    })
+  );
+  assert_eq!(
+    toggled.read(&key(8, true, false)),
+    movement(MovementInputKind::ToggleLean(MovementLean::Right))
+  );
+  assert_eq!(toggled.read(&key(8, true, true)), None, "a repeat toggles nothing");
+  assert_eq!(toggled.read(&key(8, false, false)), None, "let go, nothing");
 }
 
 #[test]

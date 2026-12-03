@@ -118,6 +118,8 @@ args = [
   "xrf-game-settings",
   "-p",
   "xrf-game-simulation",
+  "-p",
+  "xrf-game-vitals",
 ]
 
 [tasks.lint-game]
@@ -159,6 +161,8 @@ args = [
   "xrf-game-settings",
   "-p",
   "xrf-game-simulation",
+  "-p",
+  "xrf-game-vitals",
   "--",
   "-D",
   "warnings",

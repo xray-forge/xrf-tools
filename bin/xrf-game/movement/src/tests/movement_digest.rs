@@ -12,6 +12,9 @@ use crate::input::movement_action::MovementAction;
 use crate::input::movement_input::MovementInput;
 use crate::input::movement_input_kind::MovementInputKind;
 use crate::input::movement_input_state::MovementInputState;
+use crate::input::movement_lean::MovementLean;
+use crate::ladder::ladder_climb::LadderClimb;
+use crate::ladder::walk_ladder::WalkLadder;
 use crate::mode::fly_mode::FlyMode;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::movement_mode::MovementMode;
@@ -24,7 +27,9 @@ use crate::mode::walk_strides::WalkStrides;
 use crate::movement::Movement;
 use crate::movement_command::MovementCommand;
 use crate::movement_context::MovementContext;
-use crate::tests::fixtures::{DigestChange, assert_each_change_digests_apart, objects, player_id};
+use xrf_game_vitals::Stamina;
+
+use crate::tests::fixtures::{DigestChange, assert_each_change_digests_apart, hooks, objects, player_id};
 
 fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
   MovementCommand::Input(MovementInput {
@@ -58,8 +63,12 @@ fn walk(movement: &mut Movement, physics: &mut PhysicsWorld, ticks: usize) {
         &LoopTime::new(Duration::from_millis(10)),
         MovementContext {
           physics,
+          ladders: &[],
           objects: &mut objects,
           player: player_id(),
+          stamina: &mut Stamina::default(),
+          time_factor: 1.0,
+          hooks: &hooks(),
           events: &mut Vec::new(),
         },
       )
@@ -102,14 +111,17 @@ fn moves_with_each_field_of_the_modes() {
     walk_back: _,
     sprint: _,
     crouch: _,
+    climb: _,
     walk_strafe: _,
     run_strafe: _,
+    sprint_strafe: _,
     air_control: _,
     jump_speed: _,
     crouch_height: _,
     low_height: _,
     eye_factor: _,
     eye_speed: _,
+    lean_angle: _,
     character:
       CharacterControllerSettings {
         height: _,
@@ -143,14 +155,17 @@ fn moves_with_each_field_of_the_modes() {
       DigestChange::new("walk back", |walk| walk.walk_back = 1.0),
       DigestChange::new("sprint", |walk| walk.sprint = 1.0),
       DigestChange::new("crouch", |walk| walk.crouch = 1.0),
+      DigestChange::new("climb", |walk| walk.climb = 1.0),
       DigestChange::new("walk strafe", |walk| walk.walk_strafe = 0.5),
       DigestChange::new("run strafe", |walk| walk.run_strafe = 0.5),
+      DigestChange::new("sprint strafe", |walk| walk.sprint_strafe = 0.5),
       DigestChange::new("air control", |walk| walk.air_control = 1.0),
       DigestChange::new("jump speed", |walk| walk.jump_speed = 1.0),
       DigestChange::new("crouch height", |walk| walk.crouch_height = 1.0),
       DigestChange::new("low height", |walk| walk.low_height = 1.0),
       DigestChange::new("eye factor", |walk| walk.eye_factor = 1.0),
       DigestChange::new("eye speed", |walk| walk.eye_speed = 1.0),
+      DigestChange::new("lean angle", |walk| walk.lean_angle = 0.5),
       DigestChange::new("character height", |walk| walk.character.height = 1.0),
       DigestChange::new("character radius", |walk| walk.character.radius = 1.0),
       DigestChange::new("character mass", |walk| walk.character.mass = 1.0),
@@ -167,6 +182,15 @@ fn moves_with_each_field_of_what_walking_keeps() {
     stance: _,
     ground_velocity: _,
     fall: _,
+    air_time: _,
+    is_falling: _,
+    landing: _,
+    jump_wait: _,
+    is_jump_latched: _,
+    lean: _,
+    lean_roll: _,
+    control: _,
+    ladder: _,
     eye: _,
     footing: _,
   } = WalkState::default();
@@ -192,6 +216,20 @@ fn moves_with_each_field_of_what_walking_keeps() {
       DigestChange::new("stance", |walk| walk.stance = WalkStance::Crouching),
       DigestChange::new("ground velocity", |walk| walk.ground_velocity = Vec3::X),
       DigestChange::new("fall", |walk| walk.fall = -1.0),
+      DigestChange::new("air time", |walk| walk.air_time = 0.1),
+      DigestChange::new("falling", |walk| walk.is_falling = true),
+      DigestChange::new("landing", |walk| walk.landing = 0.1),
+      DigestChange::new("jump wait", |walk| walk.jump_wait = 0.3),
+      DigestChange::new("jump latch", |walk| walk.is_jump_latched = true),
+      DigestChange::new("lean", |walk| walk.lean = Some(MovementLean::Left)),
+      DigestChange::new("lean roll", |walk| walk.lean_roll = 0.1),
+      DigestChange::new("control", |walk| walk.control = 11.5),
+      DigestChange::new("ladder", |walk| {
+        walk.ladder = Some(WalkLadder {
+          index: 0,
+          climb: LadderClimb::Touching,
+        });
+      }),
       DigestChange::new("eye", |walk| walk.eye = 1.6),
       DigestChange::new("footing", |walk| walk.footing = Some(footing(0.0))),
     ],
@@ -245,6 +283,9 @@ fn moves_with_each_field_of_the_strides_and_the_input() {
             is_pressed,
           });
         }
+      }),
+      DigestChange::new("toggled lean", |input| {
+        input.apply(MovementInputKind::ToggleLean(MovementLean::Right));
       }),
     ],
   );

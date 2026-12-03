@@ -1,6 +1,7 @@
 use std::f32::consts::TAU;
 
 use xrf_game_graph::{GameGraph, GameVertexId};
+use xrf_game_movement::MovementLadder;
 use xrf_math::glam::Vec3;
 use xrf_renderer::{EngineSpace, RenderOverlay, RenderOverlaySegment};
 
@@ -30,6 +31,12 @@ impl GameDrawOverlays {
 
   /// Graph vertex disc size in device pixels.
   const GRAPH_SIZE: f32 = 5.0;
+
+  /// Length in metres a ladder's climbing-side line reaches past its front.
+  const LADDER_FRONT_LENGTH: f32 = 1.0;
+
+  /// Ladder climbing point disc size in device pixels.
+  const LADDER_POINT_SIZE: f32 = 8.0;
 
   /// Actor post height above the feet in metres, visible over roofs and trees from 100 m.
   pub(crate) const ACTOR_POST: f32 = 30.0;
@@ -199,6 +206,61 @@ impl GameDrawOverlays {
       switch.offline.clone(),
       GameDrawColors::OFFLINE,
       Self::SWITCHED_SIZE,
+    ));
+    overlays
+  }
+
+  /// Draws ladders through occluders: each box's twelve edges, a line from its centre out of its climbing side a metre
+  /// past its front, and points at its lower and upper climbing points.
+  pub(crate) fn draw_ladders(ladders: &[MovementLadder]) -> Vec<RenderOverlay> {
+    let (color, front): ([f32; 3], [f32; 3]) = (GameDrawColors::LADDER, GameDrawColors::LADDER_FRONT);
+    let segments: Vec<RenderOverlaySegment> = ladders
+      .iter()
+      .flat_map(|ladder| {
+        let corner = |run: f32, width: f32, depth: f32| {
+          ladder.center + ladder.axis * run + ladder.side * width + ladder.normal * depth
+        };
+        let signs: [f32; 2] = [-1.0, 1.0];
+        let mut edges: Vec<RenderOverlaySegment> = Vec::new();
+
+        for a in signs {
+          for b in signs {
+            edges.push(Self::create_segment(
+              corner(-1.0, a, b),
+              corner(1.0, a, b),
+              color,
+              color,
+            ));
+            edges.push(Self::create_segment(
+              corner(a, -1.0, b),
+              corner(a, 1.0, b),
+              color,
+              color,
+            ));
+            edges.push(Self::create_segment(
+              corner(a, b, -1.0),
+              corner(a, b, 1.0),
+              color,
+              color,
+            ));
+          }
+        }
+
+        let out: Vec3 = ladder.normal + ladder.normal.normalize_or_zero() * Self::LADDER_FRONT_LENGTH;
+
+        edges.push(Self::create_segment(ladder.center, ladder.center + out, front, front));
+        edges
+      })
+      .collect();
+    let mut overlays: Vec<RenderOverlay> = Self::create_lines(segments, false).into_iter().collect();
+
+    overlays.extend(Self::create_points(
+      ladders
+        .iter()
+        .flat_map(|ladder| [ladder.get_lower_point(), ladder.get_upper_point()])
+        .collect(),
+      front,
+      Self::LADDER_POINT_SIZE,
     ));
     overlays
   }

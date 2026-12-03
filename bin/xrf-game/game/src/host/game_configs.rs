@@ -5,6 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_movement::WalkMode;
+use xrf_game_vitals::StaminaConfig;
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx_project::LtxProject;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
@@ -13,6 +14,7 @@ use crate::host::game_alife_config::GameAlifeConfig;
 use crate::host::game_player_config::GamePlayerConfig;
 use crate::input::game_controls::GameControls;
 use crate::time::game_clock::GameClock;
+use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 
 /// Tree configs kept for the run: `configs\system.ltx` resolved once and other configs on request, in the tree's
 /// dialect, loose or archived. Systems read them through `xrf-game-config`, and failures become issues, never silent
@@ -73,19 +75,47 @@ impl GameConfigs {
       })
   }
 
-  /// Reads player settings from `system.ltx`: walking from `[actor]` and own step volume from `[hud_sound]
-  /// hud_step_sound_vol_k` (1 when unset), as `InitHudSoundSettings` reads it.
+  /// Reads player settings from `system.ltx`: walking from `[actor]`, stamina from the section its `condition_sect`
+  /// names (`[actor]` itself where unset, as `LoadCondition` reads it), and own step volume from `[hud_sound]
+  /// hud_step_sound_vol_k` (1 when unset), as `InitHudSoundSettings` reads it, and the head bob from
+  /// `[bobbing_effector]`.
   pub(crate) fn read_player_config(&self, issues: &mut ConfigIssues) -> GamePlayerConfig {
-    let walk: WalkMode = self
+    let (walk, condition): (WalkMode, String) = self
       .system
       .require_section(WalkMode::ACTOR_SECTION, issues)
-      .map_or_else(WalkMode::default, |mut section| WalkMode::read(&mut section));
+      .map_or_else(
+        || (WalkMode::default(), String::from(WalkMode::ACTOR_SECTION)),
+        |mut section| {
+          let condition: String = section.read_or(
+            StaminaConfig::CONDITION_SECTION_KEY,
+            String::from(WalkMode::ACTOR_SECTION),
+          );
+
+          (WalkMode::read(&mut section), condition)
+        },
+      );
+    let stamina: StaminaConfig = self
+      .system
+      .require_section(&condition, issues)
+      .map_or_else(StaminaConfig::default, |mut section| StaminaConfig::read(&mut section));
     let step_volume: f32 = self
       .system
       .read_section(Self::HUD_SOUND_SECTION, issues)
       .map_or(1.0, |mut section| section.read_or(Self::STEP_VOLUME_KEY, 1.0));
 
-    GamePlayerConfig { walk, step_volume }
+    let head_bob: GameHeadBobConfig = self
+      .system
+      .require_section(GameHeadBobConfig::SECTION, issues)
+      .map_or_else(GameHeadBobConfig::default, |mut section| {
+        GameHeadBobConfig::read(&mut section)
+      });
+
+    GamePlayerConfig {
+      walk,
+      stamina,
+      step_volume,
+      head_bob,
+    }
   }
 
   /// Reads NPC profiles and specific characters from the files `[profiles]` lists; unreadable files and repeated ids

@@ -52,6 +52,7 @@ or Call of Pripyat defaults when absent:
 
 - W, S, A, D move; Space jumps (rises in flight); Left Ctrl sinks in flight; Left Shift walks (flies faster); X toggles
   sprint.
+- Q and E lean left and right while held (`llookout`, `rlookout`), or toggle with `input.lookout_toggle`.
 - N switches between walking and flight, like noclip.
 - F12 takes a screenshot (`bind screenshot kF12`).
 - Grave opens the console drawer; F10 toggles tools mode.
@@ -146,6 +147,20 @@ stay with the actor, so objects past the offline distance from the actor are not
   `GameRequestKind::check_pose`): the actor pose is a recorded command answered at the tick that takes it; `free` moves
   the free camera at once. Without a target it keeps the view facing.
 
+### Actor view
+
+The actor eyes lean with the frame's lean (`GameFrame::lean`, `MovementCamera::leaned`), interpolated like the
+position. Only the drawn view (`GameCameraManager::get_drawn_camera`, read once a frame by the view provider) carries
+the camera effects (`view/camera_effects/`), run by presentation and never by the loop; every other reader gets the eyes
+without them.
+
+- The head bob (`GameHeadBob`, `CEffectorBobbing`, settings from `[bobbing_effector]`) lifts the eye and sways the view
+  while the keys move the actor, fading in and out over a fifth of a second, with the run settings running or
+  sprinting, the walk settings otherwise, and three quarters crouched.
+- A move starting on the ground (sprint, strafe, forward, back) plays its `anims\camera_effects\actor_move` animation
+  once (`GameCameraAnimation`, `CAnimatorCamLerpEffectorConst`) at the push's share of 70 m/s², one at a time; a move
+  the tree has no animation for plays none (Anomaly ships the strafes alone).
+
 ## Pausing and stepping
 
 The loop pauses by named reasons (`xrf-game-loop`); the game uses `GamePauseReason::DEVELOPER` and `MENU`, each
@@ -193,7 +208,9 @@ options), sent only on change and never to the loop or a recording.
 - `draw [kind] [on|off]` and the View menu switch kinds, all off at start and never saved: `squads` (magenta with a
   member online, dim purple without, a line to the smart terrain), `smarts` (blue 15 m posts), `switch` (green and red
   rings at the online and offline distances around the actor record, a point per switching object), `graph` (game graph
-  vertices and edges, depth-tested) and `volumes` (smart terrain, restrictor, anomaly and level changer helpers). A
+  vertices and edges, depth-tested), `volumes` (smart terrain, restrictor, anomaly and level changer helpers) and
+  `ladders` (each ladder's box in yellow, a white line out of its climbing side and white points at its climbing
+  points). A
   `GameDrawRead` snapshot feeds them four times a second while any is drawn; the status reports `drawn`. No labels: the
   renderer draws no world text.
 - `debug_view [view|off]` and the View menu show a renderer debug view instead of the normal picture (`GameDebugView`,

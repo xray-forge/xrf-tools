@@ -1357,7 +1357,9 @@ fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_no
   assert!(played.run("draw").lines[1].starts_with("draw smarts on - "));
   assert_eq!(
     played.run("draw labels"),
-    ConsoleAnswer::fail("Nothing to draw is named 'labels': draw one of squads, smarts, switch, graph, volumes")
+    ConsoleAnswer::fail(
+      "Nothing to draw is named 'labels': draw one of squads, smarts, switch, graph, volumes, ladders"
+    )
   );
   assert_eq!(
     played.run("draw smarts maybe"),
@@ -1787,9 +1789,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 5 kinds by 2, debug_view's 31, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 10
+  // draw's 6 kinds by 2, debug_view's 31, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 12
   // actions each, which show the action's key, and jump_to_level's 2 levels of the game played.
-  assert_eq!(lines.len(), 10 + 31 + 10 + 2 + 5 * 2 + 2 * 10 + 2, "{lines:?}");
+  assert_eq!(lines.len(), 12 + 31 + 10 + 2 + 5 * 2 + 2 * 12 + 2, "{lines:?}");
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);
@@ -1810,7 +1812,10 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
   assert!(draw.lines[0].starts_with("draw [kind] [on|off] - lists what the view can draw"));
   assert_eq!(
     draw.lines[1..],
-    ["kind: squads, smarts, switch, graph, volumes", "switch: on, off"]
+    [
+      "kind: squads, smarts, switch, graph, volumes, ladders",
+      "switch: on, off"
+    ]
   );
   assert!(
     played.run("help debug_view").lines[1].starts_with("view: off, ai_links, ai_high_cover, ai_low_cover, albedo,")

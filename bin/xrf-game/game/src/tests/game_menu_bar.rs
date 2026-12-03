@@ -282,7 +282,8 @@ fn lists_the_free_camera_then_every_kind_in_the_view_menu_each_checked_as_it_is_
       "draw smarts on",
       "draw switch off",
       "draw graph on",
-      "draw volumes on"
+      "draw volumes on",
+      "draw ladders on"
     ]
   );
 }

@@ -8,10 +8,13 @@ use xrf_math::glam::Vec3;
 use crate::camera::movement_camera::MovementCamera;
 use crate::camera::movement_heading::MovementHeading;
 use crate::event::movement_event::MovementEvent;
+use crate::event::movement_step::MovementStep;
+use crate::hooks::movement_hooks::MovementHooks;
 use crate::input::movement_input_state::MovementInputState;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::movement_mode::MovementMode;
 use crate::mode::movement_modes::MovementModes;
+use crate::mode::walk_context::WalkContext;
 use crate::mode::walk_stance::WalkStance;
 use crate::mode::walk_state::WalkState;
 use crate::mode::walk_strides::WalkStrides;
@@ -49,6 +52,7 @@ impl Movement {
     }
   }
 
+  /// Returns the camera: the walking actor's upright eye, or the flying camera.
   pub fn get_camera(&self) -> &MovementCamera {
     &self.camera
   }
@@ -152,18 +156,24 @@ impl LoopSystem for Movement {
   }
 
   /// Applies the presented heading and moves. Flying releases any walking actor; walking creates one when missing or
-  /// after a pose, and emits completed strides. The player record then moves to the feet, as a teleport after any pose,
-  /// else as a move.
+  /// after a pose. The player record then moves to the feet, as a teleport after any pose, else as a move. A jump or a
+  /// landing is then told to its hook and emitted, followed by a completed stride.
   fn step(
     &mut self,
     time: &LoopTime,
     MovementContext {
       physics,
+      ladders,
       objects,
       player,
+      stamina,
+      time_factor,
+      hooks,
       events,
     }: MovementContext<'_>,
   ) -> XrfResult<()> {
+    let mut walk_events: Vec<MovementEvent> = Vec::new();
+
     self.camera = MovementCamera::facing(self.camera.position, self.heading);
 
     match self.mode {
@@ -186,17 +196,23 @@ impl LoopSystem for Movement {
           self.strides = WalkStrides::default();
         }
 
-        self
-          .modes
-          .walk
-          .step(&mut self.camera, &mut self.input, &mut self.walk, physics, time.step)?;
+        self.modes.walk.step(
+          &mut self.camera,
+          &mut self.input,
+          &mut self.walk,
+          WalkContext {
+            physics,
+            ladders,
+            stamina,
+            step: time.step,
+            time_factor,
+            events: &mut walk_events,
+          },
+        )?;
       }
     }
 
-    if let Some(step) = self.strides.take(self.walk.footing.as_ref()) {
-      events.push(MovementEvent::Step(step));
-    }
-
+    let stride: Option<MovementStep> = self.strides.take(self.walk.footing.as_ref());
     let is_teleport: bool = std::mem::take(&mut self.is_teleported);
     // Movement follows no graph vertex or level of its own: the player keeps those the game teleported it to.
     let place: ObjectPlace = objects
@@ -213,6 +229,17 @@ impl LoopSystem for Movement {
     } else {
       objects.move_to(player, place);
     }
+
+    for event in &walk_events {
+      match event {
+        MovementEvent::Jump(jump) => hooks.get(&MovementHooks::ON_JUMP)?(objects, jump),
+        MovementEvent::Landing(landing) => hooks.get(&MovementHooks::ON_LAND)?(objects, landing),
+        MovementEvent::Step(_) => {}
+      }
+    }
+
+    events.extend(walk_events);
+    events.extend(stride.map(MovementEvent::Step));
 
     Ok(())
   }

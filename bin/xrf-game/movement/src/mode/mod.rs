@@ -2,6 +2,7 @@ pub(crate) mod fly_mode;
 pub(crate) mod movement_footing;
 pub(crate) mod movement_mode;
 pub(crate) mod movement_modes;
+pub(crate) mod walk_context;
 pub(crate) mod walk_mode;
 pub(crate) mod walk_mode_read;
 pub(crate) mod walk_pace;

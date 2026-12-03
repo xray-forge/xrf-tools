@@ -42,6 +42,8 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
   assert_eq!(
     split_lines(&answer),
     [
+      ["actor.on_jump", "event", "default"],
+      ["actor.on_land", "event", "default"],
       ["alife.can_switch_offline", "guard", "default"],
       ["alife.can_switch_online", "guard", "default"],
       ["alife.on_switched", "event", "default"],
@@ -77,10 +79,15 @@ fn says_a_point_a_script_replaced() {
     .map(|listing| listing.name.as_str())
     .collect();
 
+  let switched: usize = listed
+    .iter()
+    .position(|listing| listing.name == AlifeHooks::ON_SWITCHED.name)
+    .expect("the switch point listed");
+
   assert_eq!(replaced, ["alife.on_switched"]);
-  assert_eq!(listed[2].kind, HookKind::Event);
+  assert_eq!(listed[switched].kind, HookKind::Event);
   assert_eq!(
-    split_lines(&GameHooksRead::describe(listed))[2],
+    split_lines(&GameHooksRead::describe(listed))[switched],
     ["alife.on_switched", "event", "replaced"]
   );
   assert_eq!(

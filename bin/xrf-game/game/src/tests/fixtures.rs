@@ -14,13 +14,15 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::DeveloperViewClick;
 use xrf_game_graph::{GameGraph, GamePatrols};
+use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopPace, LoopSession, LoopStepper};
 use xrf_game_movement::{
-  Movement, MovementCamera, MovementInputState, MovementMode, MovementModes, WalkMode, WalkStance,
+  Movement, MovementCamera, MovementHooks, MovementInputState, MovementMode, MovementModes, WalkMode, WalkStance,
 };
 use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_vitals::Stamina;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
 use xrf_logging::{LogFilter, LogLevels};
@@ -172,6 +174,8 @@ pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       feet: Vec3::ZERO,
       mode: MovementMode::Fly,
       stance: WalkStance::Standing,
+      lean: 0.0,
+      control: 0.0,
       gait: None,
       ground: None,
       time_of_day: 9.0 * 3600.0,
@@ -388,6 +392,10 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
 
   assert_eq!(player, Some(player_id()));
 
+  let mut hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
+
+  MovementHooks::register(&mut hooks).expect("movement's hooks");
+
   let mut state: GameState = GameState {
     progress: GameProgress {
       seed: 7,
@@ -400,14 +408,16 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
       physics,
       graph_level: Some(LEVEL),
       navigation_grid: None,
+      ladders: Arc::from([]),
       entered: 0,
     },
     movement,
+    stamina: Stamina::default(),
     patrol_routes: PatrolRoutes::default(),
     formation_slots: FormationSlots::default(),
     navigation: Navigation::default(),
     locomotion: Locomotion::default(),
-    hooks: AlifeHooks::of_defaults().expect("A-Life's hooks"),
+    hooks,
   };
 
   assert!(state.teleport_player(), "the player's record");
@@ -610,6 +620,7 @@ pub(crate) fn next_level(graph_level: Option<u8>, navigation_grid: Option<Naviga
       physics: PhysicsWorld::new().expect("a world"),
       graph_level,
       navigation_grid,
+      ladders: Arc::from([]),
       entered: 0,
     },
   }

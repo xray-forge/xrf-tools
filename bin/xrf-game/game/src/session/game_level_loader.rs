@@ -11,21 +11,24 @@ use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
+use crate::session::game_ladders::GameLadders;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 
 /// Reads the simulated part of a level by name, beside the loop: its physics world and navigation grid, on the game
-/// graph level of that name. A game's start reads its first level's parts under its own load stages; a level change
-/// and a replay that changes levels read every later one here. Cheap to clone, so a travel thread takes its own.
+/// graph level of that name, with its ladders from the spawn. A game's start reads its first level's parts under its
+/// own load stages; a level change and a replay that changes levels read every later one here. Cheap to clone, so a
+/// travel thread takes its own.
 #[derive(Clone)]
 pub struct GameLevelLoader {
   host: Arc<GameHost>,
   graph: Arc<GameGraph>,
+  ladders: Arc<GameLadders>,
 }
 
 impl GameLevelLoader {
-  pub fn new(host: Arc<GameHost>, graph: Arc<GameGraph>) -> Self {
-    Self { host, graph }
+  pub(crate) fn new(host: Arc<GameHost>, graph: Arc<GameGraph>, ladders: Arc<GameLadders>) -> Self {
+    Self { host, graph, ladders }
   }
 
   pub fn get_host(&self) -> &Arc<GameHost> {
@@ -78,6 +81,7 @@ impl GameLevelLoader {
         physics: physics?,
         graph_level: Some(level.id),
         navigation_grid: navigation_grid?,
+        ladders: self.ladders.get(Some(level.id)),
         entered: 0,
       },
     })

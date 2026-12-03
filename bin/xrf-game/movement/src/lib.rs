@@ -2,7 +2,9 @@
 
 pub(crate) mod camera;
 pub(crate) mod event;
+pub(crate) mod hooks;
 pub(crate) mod input;
+pub(crate) mod ladder;
 pub(crate) mod mode;
 pub(crate) mod movement;
 pub(crate) mod movement_command;
@@ -14,11 +16,18 @@ mod tests;
 pub use crate::camera::movement_camera::MovementCamera;
 pub use crate::camera::movement_heading::MovementHeading;
 pub use crate::event::movement_event::MovementEvent;
+pub use crate::event::movement_jump::MovementJump;
+pub use crate::event::movement_landing::MovementLanding;
 pub use crate::event::movement_step::MovementStep;
+pub use crate::hooks::movement_hooks::{MovementHooks, MovementJumpListener, MovementLandingListener};
 pub use crate::input::movement_action::MovementAction;
 pub use crate::input::movement_input::MovementInput;
 pub use crate::input::movement_input_kind::MovementInputKind;
 pub use crate::input::movement_input_state::MovementInputState;
+pub use crate::input::movement_lean::MovementLean;
+pub use crate::ladder::ladder_climb::LadderClimb;
+pub use crate::ladder::movement_ladder::MovementLadder;
+pub use crate::ladder::walk_ladder::WalkLadder;
 pub use crate::mode::fly_mode::FlyMode;
 pub use crate::mode::movement_footing::MovementFooting;
 pub use crate::mode::movement_mode::MovementMode;
