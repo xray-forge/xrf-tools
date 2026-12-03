@@ -14,15 +14,17 @@ use crate::layer::developer_toast::DeveloperToast;
 use crate::layer::developer_view::DeveloperView;
 use crate::layer::developer_view_click::DeveloperViewClick;
 use crate::layer::developer_work_area::DeveloperWorkArea;
+use crate::main_menu::developer_main_menu::DeveloperMainMenu;
+use crate::main_menu::developer_main_menu_view::DeveloperMainMenuView;
 use crate::menu_bar::developer_menu_bar_view::DeveloperMenuBarView;
 use crate::paint::developer_paint::DeveloperPaint;
 use crate::panel::developer_panels::DeveloperPanels;
 
 /// Developer layer: an egui interface over the game, built on the main thread from platform events and sent to the
 /// renderer's UI overlay pass as meshes. It always shows the frame readout top left and camera readout bottom right,
-/// plus lent panels (`DeveloperPanels`), a game notice top right, the tools mode menu bar, and the console drawer below
-/// it. While the menu bar or drawer is on it takes keyboard and mouse, keeping left clicks on the view for game
-/// picking.
+/// plus lent panels (`DeveloperPanels`), a game notice top right, the tools mode menu bar, the console drawer below it
+/// and the game's main menu. While the menu bar, drawer or main menu is on it takes keyboard and mouse, keeping left
+/// clicks on the view for game picking in the first two.
 pub struct DeveloperLayer {
   context: egui::Context,
   /// Input not yet passed to egui, in order.
@@ -36,6 +38,10 @@ pub struct DeveloperLayer {
   is_tools: bool,
   /// Tools mode requested by its key or Escape since the last take, for the game to set.
   tools_asked: Option<bool>,
+  /// Whether the game's main menu shows, as the game holds it.
+  is_menu: bool,
+  /// Whether Escape asked the menu closed since the last take.
+  is_menu_close_asked: bool,
   /// Whether the pause key requested a pause toggle since the last take.
   is_pause_asked: bool,
   /// Last answer of a menu bar or panel line, shown briefly while the drawer is closed.
@@ -73,6 +79,8 @@ impl Default for DeveloperLayer {
       is_open: false,
       is_tools: false,
       tools_asked: None,
+      is_menu: false,
+      is_menu_close_asked: false,
       is_pause_asked: false,
       toast: None,
       work_area: DeveloperWorkArea::default(),
@@ -106,18 +114,38 @@ impl DeveloperLayer {
     self.is_tools
   }
 
-  /// Returns whether the layer holds keyboard and mouse: drawer open or tools mode on.
-  pub fn is_holding(&self) -> bool {
-    self.is_open || self.is_tools
+  /// Returns whether the main menu shows, as last set.
+  pub fn is_menu(&self) -> bool {
+    self.is_menu
   }
 
-  /// Sets tools mode as the game holds it; turning it off with the drawer closed releases any panel field's keyboard.
+  /// Returns whether the layer holds keyboard and mouse: drawer open, tools mode on or the main menu showing.
+  pub fn is_holding(&self) -> bool {
+    self.is_open || self.is_tools || self.is_menu
+  }
+
+  /// Sets tools mode as the game holds it; turning it off with nothing else holding releases any panel field's
+  /// keyboard.
   pub fn set_tools(&mut self, is_tools: bool) {
     self.is_tools = is_tools;
 
     if !self.is_holding() {
       self.context.memory_mut(egui::Memory::stop_text_input);
     }
+  }
+
+  /// Sets whether the main menu shows, as the game holds it; while it does the layer holds keyboard and mouse.
+  pub fn set_menu(&mut self, is_menu: bool) {
+    self.is_menu = is_menu;
+
+    if !self.is_holding() {
+      self.context.memory_mut(egui::Memory::stop_text_input);
+    }
+  }
+
+  /// Takes whether Escape asked the main menu closed, for the game to run as `menu off`.
+  pub fn take_menu_close_asked(&mut self) -> bool {
+    std::mem::take(&mut self.is_menu_close_asked)
   }
 
   /// Takes the tools mode its key or Escape requested, for the game to apply as `tools on|off`.
@@ -165,8 +193,9 @@ impl DeveloperLayer {
   }
 
   /// Handles a platform event in `view`, returning whether the layer kept it from the game. Console, tools and pause
-  /// keys are always kept; keys, text and mouse are kept while the drawer or tools mode is on. Escape closes the
-  /// drawer, else turns tools mode off, else passes to the game; modifiers are always tracked.
+  /// keys are always kept; keys, text and mouse are kept while the drawer, tools mode or the main menu is on. Escape
+  /// closes the drawer, else turns tools mode off, else asks the main menu closed, else passes to the game; modifiers
+  /// are always tracked.
   pub fn take(&mut self, event: &PlatformEvent, view: DeveloperView) -> bool {
     self.follow_modifiers(&event.kind);
 
@@ -214,8 +243,10 @@ impl DeveloperLayer {
         if self.is_open {
           self.is_open = false;
           self.close_console_if_closed();
-        } else {
+        } else if self.is_tools {
           self.tools_asked = Some(false);
+        } else {
+          self.is_menu_close_asked = true;
         }
 
         true
@@ -301,9 +332,9 @@ impl DeveloperLayer {
 
   /// Builds one frame of `build`, laid out from the top (`DeveloperWorkArea`): menu bar in tools mode, drawer when
   /// open, then frame readout top left and camera readout bottom right, the notice beside the frame readout, panels
-  /// between, and a toast at the bottom while the drawer is closed. While loading, the loading view covers everything
-  /// except the notice. With the drawer or tools mode on and no loading, left clicks on the view are kept for
-  /// `take_view_click`.
+  /// between, the main menu centred over a game dimmed or over none outside tools mode, and a toast at the bottom
+  /// while the drawer is closed. While loading, the loading view covers everything except the notice. With the drawer
+  /// or tools mode on and no loading, left clicks on the view are kept for `take_view_click`.
   pub fn build(&mut self, build: DeveloperBuild<'_>) -> DeveloperFrame {
     let began: Instant = Instant::now();
     let DeveloperBuild {
@@ -313,8 +344,11 @@ impl DeveloperLayer {
       loading,
       panels: mut views,
       mut menu_bar,
+      main_menu,
       notice,
     } = build;
+    // Tools mode hides the main menu, so the level it covers can be looked at; a load covers it as it covers all.
+    let mut main_menu: Option<&mut DeveloperMainMenu> = main_menu.filter(|_| !self.is_tools && loading.is_none());
     let scale: f32 = view.get_scale();
     let mut input: egui::RawInput = egui::RawInput {
       screen_rect: Some(egui::Rect::from_min_size(
@@ -367,6 +401,11 @@ impl DeveloperLayer {
       // Painted first, so the menu bar and the drawer show over it.
       if let Some(loading) = loading {
         Self::show_loading(ui, loading, image);
+      }
+
+      // The paused game dimmed under everything else, the readouts and the drawer included.
+      if let Some(main_menu) = main_menu.as_deref() {
+        DeveloperMainMenuView::dim(ui, main_menu);
       }
 
       // The menu bar is tools mode's own strip across the top; leaving tools mode closes a menu open in it, as egui
@@ -436,6 +475,10 @@ impl DeveloperLayer {
       work_area.panels = egui::Rect::from_x_y_ranges(work_area.free.x_range(), top..=bottom);
 
       panels.show(ui.ctx(), work_area.panels, &mut views);
+
+      if let Some(main_menu) = main_menu.as_deref_mut() {
+        DeveloperMainMenuView::show(ui, main_menu);
+      }
 
       // Kept only while the drawer is shut (`toast`), whose log shows every answer while it is open.
       if let Some(toast) = toast {

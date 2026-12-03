@@ -19,7 +19,7 @@ impl GameConsoleShown {
   pub(crate) fn create_toast(&self, now: Instant) -> Option<DeveloperToast> {
     let is_toasted: bool = match self.source {
       GameConsoleSource::Tools | GameConsoleSource::Screenshot | GameConsoleSource::Takeover => true,
-      GameConsoleSource::Key => self.answer.is_failed,
+      GameConsoleSource::Key | GameConsoleSource::Menu => self.answer.is_failed,
       GameConsoleSource::Drawer | GameConsoleSource::Agent => false,
     };
 

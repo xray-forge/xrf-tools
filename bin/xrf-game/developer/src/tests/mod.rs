@@ -9,6 +9,7 @@ mod developer_inspector_panel;
 mod developer_layer;
 mod developer_log;
 mod developer_log_view;
+mod developer_main_menu;
 mod developer_menu_bar;
 mod developer_paint;
 mod developer_panel_opening;

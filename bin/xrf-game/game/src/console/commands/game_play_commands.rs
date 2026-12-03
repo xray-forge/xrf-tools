@@ -1,17 +1,19 @@
 use std::str::SplitWhitespace;
 
-use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry};
+use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
+use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::host::game_file_system::GameFileSystem;
 use crate::read::game_status_read::GameStatusRead;
 use crate::read::hooks::game_hooks_read::GameHooksRead;
+use crate::run::game_flow_stage::GameFlowStage;
 use crate::session::game_load_source::GameLoadSource;
 
 /// Console commands for play as a whole: starting a game from a spawn and stopping it, as X-Ray's `start` and
-/// `disconnect`, quitting, status and hook points.
+/// `disconnect`, the menu, quitting, status and hook points.
 pub(crate) struct GamePlayCommands;
 
 impl GamePlayCommands {
@@ -24,8 +26,37 @@ impl GamePlayCommands {
   /// Line stopping the game back to no game.
   pub(crate) const STOP: &'static str = "stop";
 
+  /// Command opening and closing the menu.
+  pub(crate) const MENU: &'static str = "menu";
+
+  /// Spawn the menu's Start and New game start from.
+  pub(crate) const MENU_SPAWN: &'static str = "all";
+
+  /// Creates the line starting a new game from `spawn` with a seed from the clock.
+  pub(crate) fn create_start_line(spawn: &str) -> String {
+    format!("{} {spawn}", Self::START)
+  }
+
+  /// Creates the line that opens (`On`), closes (`Off`) or switches (`None`) the menu, as Escape does.
+  pub(crate) fn create_menu_line(switch: Option<GameConsoleSwitch>) -> String {
+    match switch {
+      Some(switch) => format!("{} {}", Self::MENU, switch.get_word()),
+      None => String::from(Self::MENU),
+    }
+  }
+
   /// Registers play commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
+    registry.register(
+      ConsoleCommand::new(
+        Self::MENU,
+        "[on|off]",
+        "opens the menu over the game played, holding it paused, or closes it; switches with none, as Escape does. \
+         With no game the menu always shows",
+        |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::menu(state, argument),
+      )
+      .with_argument(GameConsoleSwitch::create_argument()),
+    );
     registry.register(ConsoleCommand::new(
       Self::START,
       "<spawn> [seed]",
@@ -66,6 +97,28 @@ impl GamePlayCommands {
        and whether it holds its default or was replaced",
       |state: &mut GameConsoleState<'_>, _| state.ask(GameHooksRead),
     ));
+  }
+
+  /// Runs `menu [on|off]`: over a game played it holds or releases the game under the menu's own reason; with no game
+  /// the menu shows already and cannot close; while a game loads it refuses, as the load's view covers the window.
+  fn menu(state: &GameConsoleState<'_>, argument: Option<&str>) -> ConsoleReply {
+    let switch: Option<GameConsoleSwitch> = match GameConsoleSwitch::read(argument.unwrap_or_default()) {
+      Ok(switch) => switch,
+      Err(refusal) => return ConsoleReply::Now(refusal),
+    };
+
+    match state.flow {
+      GameFlowStage::Playing => state.with_pace(|pace| pace.menu(switch)),
+      GameFlowStage::Loading => ConsoleReply::Now(ConsoleAnswer::fail(
+        "A game loads: the menu opens over it once it plays, and 'stop' ends the load",
+      )),
+      GameFlowStage::Menu if switch == Some(GameConsoleSwitch::Off) => ConsoleReply::Now(ConsoleAnswer::fail(
+        "No game runs: the menu shows until one starts, as with 'start <spawn>'",
+      )),
+      GameFlowStage::Menu => ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from(
+        "The menu shows: no game runs",
+      )])),
+    }
   }
 
   /// Asks play to start the game `line` names, a spawn and an optional seed, answering the seed it plays. Refuses no

@@ -1,10 +1,14 @@
 use serde::{Deserialize, Serialize};
 
-/// Wait goal, named by `goal`: a tick, a tick count, game seconds, or a log record containing a text logged after the
-/// request.
+use crate::wire::game_wait_flow::GameWaitFlow;
+
+/// Wait goal, named by `goal`: a tick, a tick count, game seconds, a log record containing a text logged after the
+/// request, or the game's flow reaching a stage.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "goal", rename_all = "snake_case")]
 pub enum GameWaitUntil {
+  /// Flow standing at `flow`: the menu, a load, or a game played.
+  Flow { flow: GameWaitFlow },
   /// Latest loop frame at or past `tick`.
   Tick { tick: u64 },
   /// `ticks` ticks past the latest frame at request time.

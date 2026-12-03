@@ -12,6 +12,7 @@ use crate::wire::game_read_subject::GameReadSubject;
 use crate::wire::game_request::GameRequest;
 use crate::wire::game_request_kind::GameRequestKind;
 use crate::wire::game_response::GameResponse;
+use crate::wire::game_wait_flow::GameWaitFlow;
 use crate::wire::game_wait_request::GameWaitRequest;
 use crate::wire::game_wait_until::GameWaitUntil;
 
@@ -235,6 +236,21 @@ fn reads_a_wait_of_each_goal() {
     Some(GameRequestKind::Wait(request(GameWaitUntil::Log {
       text: String::from("Game loop paused")
     })))
+  );
+  assert_eq!(
+    wait(r#"{"id":"8","kind":"wait","goal":"flow","flow":"playing","console":"start all"}"#),
+    Some(GameRequestKind::Wait(GameWaitRequest {
+      until: GameWaitUntil::Flow {
+        flow: GameWaitFlow::Playing
+      },
+      timeout_ms: None,
+      console: Some(String::from("start all")),
+    }))
+  );
+  assert_eq!(
+    wait(r#"{"id":"9","kind":"wait","goal":"flow","flow":"lobby"}"#),
+    None,
+    "a flow the game has no stage of"
   );
   assert_eq!(wait(r#"{"id":"5","kind":"wait","goal":"dawn"}"#), None);
   assert_eq!(

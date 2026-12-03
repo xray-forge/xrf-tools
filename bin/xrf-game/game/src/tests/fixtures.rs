@@ -52,6 +52,7 @@ use crate::read::presentation_status::game_presentation_status_tools::GamePresen
 use crate::read::presentation_status::game_presentation_status_view::GamePresentationStatusView;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
+use crate::run::game_flow_stage::GameFlowStage;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
@@ -195,11 +196,17 @@ pub(crate) fn presentation_status_game() -> GamePresentationStatusGame {
   }
 }
 
-/// Creates a presentation status now with `game` or none: actor view without a camera, nothing drawn, normal picture,
-/// tools off and window input playing.
+/// Creates a presentation status now with `game` played or none, the menu then showing: actor view without a camera,
+/// nothing drawn, normal picture, tools off and window input playing.
 pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> GamePresentationStatus {
   GamePresentationStatus {
     at: Instant::now(),
+    flow: if game.is_some() {
+      GameFlowStage::Playing
+    } else {
+      GameFlowStage::Menu
+    },
+    is_menu_open: game.is_none(),
     game,
     view: GamePresentationStatusView {
       view_target: GameViewTarget::Actor,
@@ -212,7 +219,8 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
   }
 }
 
-/// Creates the play lend for a console line over `settings`, `panels` and `window_input`, with nothing timed.
+/// Creates the play lend for a console line over `settings`, `panels` and `window_input`, with nothing timed and a game
+/// played.
 pub(crate) fn lend_play<'a>(
   settings: &'a mut GameSettingsStore,
   panels: &'a mut GamePanels,
@@ -223,6 +231,7 @@ pub(crate) fn lend_play<'a>(
     panels,
     window_input,
     main_times: &UNTIMED,
+    flow: GameFlowStage::Playing,
   }
 }
 

@@ -4,6 +4,7 @@ use crate::read::alife::game_alife_status_reading::GameAlifeStatusReading;
 use crate::read::game_camera_reading::GameCameraReading;
 use crate::read::game_free_camera_reading::GameFreeCameraReading;
 use crate::read::game_memory_reading::GameMemoryReading;
+use crate::read::game_status_flow_reading::GameStatusFlowReading;
 use crate::read::game_status_shown::GameStatusShown;
 use crate::read::movement::game_movement_reading::GameMovementReading;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
@@ -21,6 +22,9 @@ use crate::timing::game_tick_times_reading::GameTickTimesReading;
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatusReading<'a> {
+  /// Flow stage, the menu and window input, all a status with no game holds.
+  #[serde(flatten)]
+  pub flow: GameStatusFlowReading,
   /// Level shown.
   pub level: &'a str,
   /// Loop tick at the read.
@@ -41,8 +45,6 @@ pub(crate) struct GameStatusReading<'a> {
   pub alife: GameAlifeStatusReading,
   /// Whether a recorded session replays, dropping live commands.
   pub is_replaying: bool,
-  /// Window keyboard and mouse input: `on`, or `off` while only control endpoint input plays.
-  pub window_input: &'static str,
   /// Overlays drawn into the view, by `draw` names, so a capture's overlays are known; empty when none.
   pub drawn: Vec<&'static str>,
   /// Debug view shown, by `debug_view` name, or `off` for the normal picture.
@@ -75,12 +77,6 @@ pub(crate) struct GameStatusReading<'a> {
 }
 
 impl<'a> GameStatusReading<'a> {
-  /// Window input value while it plays, as `game_start` and console `window_input` name it.
-  const ON: &'static str = "on";
-
-  /// Window input value while it plays nothing.
-  const OFF: &'static str = "off";
-
   /// Reason `movement` is null before the first loop frame.
   pub(crate) const NO_FRAME: &'static str = "the loop published no frame yet";
 
@@ -94,6 +90,7 @@ impl<'a> GameStatusReading<'a> {
       .map(|latest| GameMovementReading::of(latest, game.previous.as_deref().unwrap_or(latest)));
 
     Some(Self {
+      flow: GameStatusFlowReading::of(presentation),
       level: &game.level,
       tick: status.tick,
       time_of_day: status.format_time_of_day(),
@@ -108,11 +105,6 @@ impl<'a> GameStatusReading<'a> {
         .map(|flight| GameFreeCameraReading::of(flight, presentation.at)),
       alife: GameAlifeStatusReading::of(&status.alife),
       is_replaying: game.is_replaying,
-      window_input: if presentation.is_window_input {
-        Self::ON
-      } else {
-        Self::OFF
-      },
       drawn: presentation.view.drawn.iter().map(|kind| kind.get_name()).collect(),
       debug_view: presentation.view.debug_view.get_name(),
       sim_state: GameSimStateReading::of(&game.sim_state),

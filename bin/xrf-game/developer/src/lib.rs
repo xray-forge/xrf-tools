@@ -3,6 +3,7 @@
 pub(crate) mod console;
 pub(crate) mod input;
 pub(crate) mod layer;
+pub(crate) mod main_menu;
 pub(crate) mod menu_bar;
 pub(crate) mod paint;
 pub(crate) mod panel;
@@ -27,6 +28,8 @@ pub use crate::layer::developer_toast::DeveloperToast;
 pub use crate::layer::developer_view::DeveloperView;
 pub use crate::layer::developer_view_click::DeveloperViewClick;
 pub use crate::layer::developer_work_area::DeveloperWorkArea;
+pub use crate::main_menu::developer_main_menu::DeveloperMainMenu;
+pub use crate::main_menu::developer_main_menu_item::DeveloperMainMenuItem;
 pub use crate::menu_bar::developer_menu::DeveloperMenu;
 pub use crate::menu_bar::developer_menu_bar::DeveloperMenuBar;
 pub use crate::menu_bar::developer_menu_item::DeveloperMenuItem;

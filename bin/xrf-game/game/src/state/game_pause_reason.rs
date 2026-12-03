@@ -5,7 +5,10 @@ use xrf_game_loop::LoopPauseReason;
 pub(crate) struct GamePauseReason;
 
 impl GamePauseReason {
-  /// Developer pause: console `pause` and `step`, Escape where the game has it, the Pause key, the bar Time menu, the
-  /// weather panel controls and `--paused`.
+  /// Developer pause: console `pause` and `step`, the Pause key, the bar Time menu, the weather panel controls and
+  /// `--paused`.
   pub(crate) const DEVELOPER: LoopPauseReason = LoopPauseReason::new("developer");
+
+  /// Menu open over a game: console `menu`, Escape where the game has it, and the menu's Resume.
+  pub(crate) const MENU: LoopPauseReason = LoopPauseReason::new("menu");
 }

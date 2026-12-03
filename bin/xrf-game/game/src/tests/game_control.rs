@@ -9,7 +9,7 @@ use log::{Level, Record};
 use serde_json::Value;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply, Pending};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepTaken, LoopStepper};
-use xrf_game_mcp::{GameCaptureMode, GameResponse, GameWaitUntil};
+use xrf_game_mcp::{GameCaptureMode, GameResponse, GameWaitFlow, GameWaitUntil};
 use xrf_logging::LogWatches;
 
 use crate::console::flight::game_console_flights::GameConsoleFlights;
@@ -20,6 +20,7 @@ use crate::control::game_control_read::GameControlRead;
 use crate::control::game_wait::GameWait;
 use crate::control::game_wait_goal::GameWaitGoal;
 use crate::control::game_wait_log::GameWaitLog;
+use crate::run::game_flow_stage::GameFlowStage;
 use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
@@ -179,7 +180,7 @@ fn poll(wait: &mut GameWait, game_loop: &GameLoop<GameState>) -> Result<Value, S
   let deadline: Instant = Instant::now() + WAIT;
 
   loop {
-    if let Some(answer) = wait.check(Some(game_loop), Instant::now()) {
+    if let Some(answer) = wait.check(GameFlowStage::Playing, Some(game_loop), Instant::now()) {
       return answer;
     }
 
@@ -238,7 +239,7 @@ fn fails_a_tick_wait_at_once_while_paused() {
     let tick: u64 = wait_goal_tick(&wait);
 
     assert_eq!(
-      wait.check(Some(&game_loop), Instant::now()),
+      wait.check(GameFlowStage::Playing, Some(&game_loop), Instant::now()),
       Some(Err(format!(
         "Not met: the loop is paused at tick {paused}, short of tick {tick}"
       )))
@@ -250,7 +251,7 @@ fn fails_a_tick_wait_at_once_while_paused() {
 
   assert!(
     reached
-      .check(Some(&game_loop), Instant::now())
+      .check(GameFlowStage::Playing, Some(&game_loop), Instant::now())
       .is_some_and(|answer| answer.is_ok())
   );
 }
@@ -273,7 +274,10 @@ fn waits_for_the_step_its_own_console_line_runs_while_paused() {
   // Its line run but unanswered: the loop has not taken the step yet, and the wait does not judge it short.
   wait.console = Some(GameConsoleRequestId(0));
 
-  assert_eq!(wait.check(Some(&game_loop), Instant::now()), None);
+  assert_eq!(
+    wait.check(GameFlowStage::Playing, Some(&game_loop), Instant::now()),
+    None
+  );
 
   let taken: LoopStepTaken = game_loop
     .step(GamePauseReason::DEVELOPER, 3)
@@ -300,14 +304,17 @@ fn holds_a_met_goal_until_its_console_line_answers_so_the_answer_carries_it() {
   // Met at once, but its line is unheard: held.
   wait.console = Some(GameConsoleRequestId(0));
 
-  assert_eq!(wait.check(Some(&game_loop), Instant::now()), None);
+  assert_eq!(
+    wait.check(GameFlowStage::Playing, Some(&game_loop), Instant::now()),
+    None
+  );
   assert_eq!(
     wait.hear_console(ConsoleAnswer::succeed(vec![String::from("done")])),
     None
   );
 
   let met: Value = wait
-    .check(Some(&game_loop), Instant::now())
+    .check(GameFlowStage::Playing, Some(&game_loop), Instant::now())
     .expect("answered once heard")
     .expect("met");
 
@@ -324,7 +331,11 @@ fn holds_a_met_goal_until_its_console_line_answers_so_the_answer_carries_it() {
   unheard.console = Some(GameConsoleRequestId(1));
 
   assert_eq!(
-    unheard.check(Some(&game_loop), Instant::now() + Duration::from_millis(60)),
+    unheard.check(
+      GameFlowStage::Playing,
+      Some(&game_loop),
+      Instant::now() + Duration::from_millis(60)
+    ),
     Some(Err(String::from("Met, but its console line gave no answer in 0.05 s")))
   );
 }
@@ -371,15 +382,23 @@ fn fails_a_wait_at_its_timeout_naming_the_tick() {
   );
   let taken: Instant = Instant::now();
 
-  assert_eq!(wait.check(Some(&game_loop), taken), None, "within its time it waits");
+  assert_eq!(
+    wait.check(GameFlowStage::Playing, Some(&game_loop), taken),
+    None,
+    "within its time it waits"
+  );
 
   let failed: String = wait
-    .check(Some(&game_loop), taken + Duration::from_millis(60))
+    .check(
+      GameFlowStage::Playing,
+      Some(&game_loop),
+      taken + Duration::from_millis(60),
+    )
     .expect("answered at its timeout")
     .expect_err("not met");
 
   assert!(
-    failed.starts_with("Not met in 0.05 s: the loop stands at tick "),
+    failed.starts_with("Not met in 0.05 s: the flow stands at playing, the loop at tick "),
     "{failed}"
   );
   assert!(failed.ends_with(", running"), "{failed}");
@@ -400,8 +419,72 @@ fn fails_a_wait_at_its_timeout_naming_the_tick() {
   );
 
   assert_eq!(
-    none.check(None, taken + Duration::from_millis(60)),
-    Some(Err(String::from("Not met in 0.05 s: no game loop runs yet")))
+    none.check(GameFlowStage::Menu, None, taken + Duration::from_millis(60)),
+    Some(Err(String::from(
+      "Not met in 0.05 s: the flow stands at menu, no game loop runs"
+    )))
+  );
+}
+
+#[test]
+fn meets_a_flow_wait_once_the_flow_stands_there_and_its_line_answered() {
+  let log: GameWaitLog = create_log();
+  let taken: Instant = Instant::now();
+  let goal: GameWaitGoal = GameWaitGoal::of(
+    GameWaitUntil::Flow {
+      flow: GameWaitFlow::Playing,
+    },
+    None,
+    &log,
+  )
+  .expect("a flow goal needs no loop");
+  let mut wait: GameWait = GameWait::new(String::from("1"), goal, Duration::from_millis(50), taken);
+
+  wait.console = Some(GameConsoleRequestId(1));
+
+  assert_eq!(
+    wait.check(GameFlowStage::Loading, None, taken),
+    None,
+    "loading, it waits"
+  );
+  assert_eq!(
+    wait.check(GameFlowStage::Playing, None, taken),
+    None,
+    "its line unanswered, it waits"
+  );
+  assert_eq!(
+    wait.hear_console(ConsoleAnswer::succeed(vec![String::from("Starting")])),
+    None
+  );
+
+  let met: Value = wait
+    .check(GameFlowStage::Playing, None, taken)
+    .expect("met")
+    .expect("met");
+
+  assert_eq!(met["flow"], "playing");
+  assert_eq!(met["tick"], Value::Null, "no loop, no tick");
+  assert_eq!(met["console"][0], "Starting");
+
+  let mut stopped: GameWait = GameWait::new(
+    String::from("2"),
+    GameWaitGoal::of(
+      GameWaitUntil::Flow {
+        flow: GameWaitFlow::Playing,
+      },
+      None,
+      &log,
+    )
+    .expect("a flow goal needs no loop"),
+    Duration::from_millis(50),
+    taken,
+  );
+
+  assert_eq!(
+    stopped.check(GameFlowStage::Menu, None, taken + Duration::from_millis(60)),
+    Some(Err(String::from(
+      "Not met in 0.05 s: the flow stands at menu, no game loop runs"
+    )))
   );
 }
 
@@ -431,7 +514,7 @@ fn answers_a_log_wait_with_a_line_logged_after_it_never_a_console_lines_echo() {
   );
 
   assert_eq!(
-    wait.check(Some(&game_loop), Instant::now()),
+    wait.check(GameFlowStage::Playing, Some(&game_loop), Instant::now()),
     None,
     "logged before it was armed"
   );
@@ -449,7 +532,7 @@ fn answers_a_log_wait_with_a_line_logged_after_it_never_a_console_lines_echo() {
   );
 
   assert_eq!(
-    wait.check(Some(&game_loop), Instant::now()),
+    wait.check(GameFlowStage::Playing, Some(&game_loop), Instant::now()),
     None,
     "an echo meets nothing"
   );
@@ -457,7 +540,7 @@ fn answers_a_log_wait_with_a_line_logged_after_it_never_a_console_lines_echo() {
   see(LOOP_TARGET, Level::Info, "Game loop paused at tick 9 by developer");
 
   let met: Value = wait
-    .check(Some(&game_loop), Instant::now())
+    .check(GameFlowStage::Playing, Some(&game_loop), Instant::now())
     .expect("met at once")
     .expect("met");
 

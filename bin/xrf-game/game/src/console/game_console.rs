@@ -95,6 +95,7 @@ impl GameConsole {
       panels,
       window_input,
       main_times,
+      flow,
     } = play;
 
     GameConsoleState {
@@ -102,6 +103,7 @@ impl GameConsole {
       panels,
       window_input,
       main_times,
+      flow,
       effects,
       game,
     }

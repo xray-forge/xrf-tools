@@ -938,13 +938,37 @@ fn answers_an_object_read_with_why_there_is_none() {
 }
 
 #[test]
+fn answers_the_status_read_with_no_game_with_where_play_stands_alone() {
+  let lending: Lending = Lending::new();
+  let mut shown: GameStatusShown = show(presentation_status(None));
+
+  shown.presentation_status.is_window_input = false;
+
+  let status: Value =
+    answer(GameControlRead::default().read(GameReadSubject::Status, &lending.lend(None), || shown.clone()))
+      .expect("a status with no game");
+
+  assert_eq!(
+    status,
+    json!({ "flow": "menu", "menuOpen": true, "windowInput": "off" })
+  );
+
+  // A game played holds the same three among the rest, its menu open or not.
+  let game: GameLoop<GameState> = start(state());
+  let played: Value = read_status(&game, &show_nothing());
+
+  assert_eq!(played["flow"], "playing");
+  assert_eq!(played["menuOpen"], false);
+  assert_eq!(played["windowInput"], "on");
+}
+
+#[test]
 fn fails_a_read_of_what_no_running_game_holds() {
   let lending: Lending = Lending::new();
   let mut read: GameControlRead = GameControlRead::default();
   let mut fail = |subject: GameReadSubject| answer(read.read(subject, &lending.lend(None), show_nothing)).err();
 
   for subject in [
-    GameReadSubject::Status,
     GameReadSubject::Alife { rows: None },
     GameReadSubject::Object { object_id: 1 },
   ] {

@@ -40,6 +40,7 @@ use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_switch::GameConsoleSwitch;
+use crate::developer::game_main_menu::GameMainMenu;
 use crate::developer::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
@@ -48,6 +49,7 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::run::game_flow_stage::GameFlowStage;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
@@ -114,8 +116,18 @@ impl Played {
     }
   }
 
+  /// Returns the flow stage: a game played, or the menu with none.
+  fn get_flow(&self) -> GameFlowStage {
+    if self.game.is_some() {
+      GameFlowStage::Playing
+    } else {
+      GameFlowStage::Menu
+    }
+  }
+
   /// Runs `line` with the store and game lent, returning its reply.
   fn ask(&mut self, line: &str) -> ConsoleReply {
+    let flow: GameFlowStage = self.get_flow();
     let weather: &mut GameWeather = &mut self.weather;
     let frame_times: &Mutex<GameFrameTimes> = &self.frame_times;
     let camera_manager: &Arc<GameCameraManager> = &self.camera_manager;
@@ -138,6 +150,7 @@ impl Played {
         panels: &mut self.panels,
         window_input: &mut self.window_input,
         main_times: &self.main_times,
+        flow,
       },
       game,
       line,
@@ -167,12 +180,15 @@ impl Played {
 
   /// Completes `line` as Tab does in the drawer.
   fn complete(&mut self, line: &str) -> ConsoleCompletion {
+    let flow: GameFlowStage = self.get_flow();
+
     self.console.complete(
       GameConsolePlay {
         settings: &mut self.store,
         panels: &mut self.panels,
         window_input: &mut self.window_input,
         main_times: &self.main_times,
+        flow,
       },
       line,
     )
@@ -189,11 +205,13 @@ impl Played {
   /// Sends `command` to the running game as a console line does, answering `done` once taken.
   fn send(&mut self, command: GameCommand, done: &str) -> ConsoleReply {
     let mut effects: Vec<GameConsoleEffect> = Vec::new();
+    let flow: GameFlowStage = self.get_flow();
     let state: GameConsoleState<'_> = GameConsoleState {
       settings: &mut self.store,
       panels: &mut self.panels,
       window_input: &mut self.window_input,
       main_times: &self.main_times,
+      flow,
       effects: &mut effects,
       game: self.game.as_ref().map(|game_loop| GameConsoleGame {
         game_loop,
@@ -472,6 +490,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "inspect",
       "log_level",
       "main_times",
+      "menu",
       "music",
       "music_list",
       "noclip",
@@ -628,6 +647,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
       panels: &mut played.panels,
       window_input: &mut played.window_input,
       main_times: &played.main_times,
+      flow: GameFlowStage::Playing,
     },
     Some(running),
     "status",
@@ -1630,6 +1650,13 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     .into_iter()
     .map(GamePaceCommands::create_pause_line)
     .chain(DeveloperWeatherPanel::STEPS.map(GamePaceCommands::create_step_line))
+    .chain(switches.map(GamePlayCommands::create_menu_line))
+    .chain(
+      [true, false]
+        .into_iter()
+        .flat_map(GameMainMenu::create_items)
+        .map(|item| item.line),
+    )
     .collect();
 
   for is_on in [true, false] {
@@ -1710,9 +1737,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 5 kinds by 2, debug_view's 31, panel's 5 by 2, screenshot's 2, 4 switches' 2 each, and bind's and
+  // draw's 5 kinds by 2, debug_view's 31, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, and bind's and
   // bind_sec's 10 actions each, which show the action's key.
-  assert_eq!(lines.len(), 10 + 31 + 10 + 2 + 4 * 2 + 2 * 10, "{lines:?}");
+  assert_eq!(lines.len(), 10 + 31 + 10 + 2 + 5 * 2 + 2 * 10, "{lines:?}");
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);
@@ -1750,6 +1777,50 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
     ]
   );
   assert!(played.run("help nosuch").is_failed);
+}
+
+#[test]
+fn menu_holds_the_game_under_its_own_reason_leaving_the_developer_pause_alone() {
+  let mut played: Played = Played::running(LoopSession::default());
+  let opened: ConsoleAnswer = wait_answer(&mut played.ask("menu"));
+
+  assert_eq!(opened.lines[0], "Menu open");
+  assert!(opened.lines[1].starts_with("Paused at tick "), "{opened:?}");
+  assert!(read_pace(&played).is_held_by(GamePauseReason::MENU));
+  assert!(!read_pace(&played).is_held_by(GamePauseReason::DEVELOPER));
+
+  // The developer pause stands on its own: closing the menu leaves it holding, and `pause` never opens a menu.
+  wait_answer(&mut played.ask("pause on"));
+
+  assert_eq!(
+    wait_answer(&mut played.ask("menu")).lines,
+    ["Menu closed", "Still paused by: developer"]
+  );
+  assert!(!read_pace(&played).is_held_by(GamePauseReason::MENU));
+  assert_eq!(wait_answer(&mut played.ask("pause off")).lines, ["Running"]);
+
+  wait_answer(&mut played.ask("menu on"));
+
+  assert_eq!(
+    wait_answer(&mut played.ask("menu off")).lines,
+    ["Menu closed", "Running"]
+  );
+  assert!(played.run("menu maybe").is_failed);
+}
+
+#[test]
+fn menu_with_no_game_shows_already_and_refuses_to_close() {
+  let mut stopped: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(
+    stopped.run("menu"),
+    ConsoleAnswer::succeed(vec![String::from("The menu shows: no game runs")])
+  );
+  assert_eq!(
+    stopped.run("menu on"),
+    ConsoleAnswer::succeed(vec![String::from("The menu shows: no game runs")])
+  );
+  assert!(stopped.run("menu off").is_failed);
 }
 
 #[test]

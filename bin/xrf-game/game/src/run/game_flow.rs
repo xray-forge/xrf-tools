@@ -21,13 +21,13 @@ use crate::run::game_running::GameRunning;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_session::GameSession;
+use crate::state::game_pause_reason::GamePauseReason;
 use crate::view::game_camera_manager::GameCameraManager;
 
-/// Main thread flow between window frames: no game, a game loading, drawing its view over the window with the player
-/// held while the game opens on its own thread and its level streams, or the game played. A game starts from a
-/// request and stops back to no game; starting stops the one before. The main thread never waits on a load and draws
-/// its view every frame. The run's host, built by the first load, is kept for every later game.
-// todo: a menu to show with no game, once the game has one: the flow's Menu stage holds nothing yet.
+/// Main thread flow between window frames: no game, the menu showing, a game loading, drawing its view over the window
+/// with the player held while the game opens on its own thread and its level streams, or the game played. A game
+/// starts from a request and stops back to no game; starting stops the one before. The main thread never waits on a
+/// load and draws its view every frame. The run's host, built by the first load, is kept for every later game.
 pub(crate) struct GameFlow {
   loading: Option<GameLoading>,
   opening: Option<GameOpening>,
@@ -48,6 +48,8 @@ pub(crate) struct GameFlow {
   loading_view: Option<DeveloperLoading>,
   /// Load picture from its arrival until the loading view layer takes it.
   loading_picture: Option<DeveloperImage>,
+  /// Why the last game did not open, until the developer layer takes it to show.
+  failure: Option<String>,
   /// Waker the load thread and game loop use to wake the main thread.
   waker: Waker,
 }
@@ -68,6 +70,7 @@ impl GameFlow {
       camera_manager: Arc::new(GameCameraManager::default()),
       loading_view: None,
       loading_picture: None,
+      failure: None,
       waker,
     }
   }
@@ -113,6 +116,7 @@ impl GameFlow {
       self.waker.clone(),
     )?);
     self.is_failure_fatal = is_failure_fatal;
+    self.failure = None;
 
     if is_renderer_starting {
       progress.begin(GameLoadStage::Renderer);
@@ -183,6 +187,24 @@ impl GameFlow {
     }
   }
 
+  /// Returns whether the menu shows: always with no game, over a game played while the menu holds it, never while one
+  /// loads.
+  pub(crate) fn is_menu_open(&self) -> bool {
+    match self.get_stage() {
+      GameFlowStage::Menu => true,
+      GameFlowStage::Loading => false,
+      GameFlowStage::Playing => self
+        .running
+        .as_ref()
+        .is_some_and(|running| running.get_pace().is_held_by(GamePauseReason::MENU)),
+    }
+  }
+
+  /// Takes why the last game did not open, once.
+  pub(crate) fn take_failure(&mut self) -> Option<String> {
+    self.failure.take()
+  }
+
   /// Returns the running game, under the loading view or played; `None` while it opens or none runs.
   pub(crate) fn get_running(&self) -> Option<&GameRunning> {
     self.running.as_ref()
@@ -194,7 +216,8 @@ impl GameFlow {
 
   /// Advances the load by a frame: takes opening news (keeping the host and the picture, starting the game in `view`
   /// with current `settings`), follows renderer stages and keeps the loading view. Once every stage ended, the game is
-  /// played. A game that does not open leaves no game, logged, unless its start made the failure fatal.
+  /// played. A game that does not open leaves no game, logged and kept to show (`take_failure`), unless its start made
+  /// the failure fatal.
   ///
   /// # Errors
   ///
@@ -213,7 +236,10 @@ impl GameFlow {
             Ok(session) => session,
             Err(error) if self.is_failure_fatal => return Err(error),
             Err(error) => {
-              log::error!("The game did not start: {error}");
+              let failure: String = format!("The game did not start: {error}");
+
+              log::error!("{failure}");
+              self.failure = Some(failure);
               self.stop(view);
 
               return Ok(());

@@ -147,12 +147,14 @@ impl McpTools {
       },
       {
         "name": "game_read",
-        "description": "Read, as JSON, what a developer panel shows: `status` (level, tick, time of day and factor, \
-          the actor's camera, `view` (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether a \
-          replay plays, `windowInput` `on` or `off`, `drawn`: what `draw` draws into the view, `debugView`: the \
-          picture `debug_view` shows, `off` for the normal one, `simState`: `kind` `running`, `paused` or `stepping`, \
-          `pauseReasons` the names of the reasons that pause it (`developer`), `untilTick` the tick a step holds still \
-          at, `seed`, `weatherCycle`, `gameElapsedMs` (as of the latest frame), `tools`: `isOn` (tools mode), `panels` \
+        "description": "Read, as JSON, what a developer panel shows: `status` (`flow`: `menu` with no game, `loading` \
+          or `playing`, `menuOpen`: whether the menu shows, over a game it holds paused (`menu`); with no game loop \
+          only these and `windowInput`; then level, tick, time of day and factor, the actor's camera, `view` \
+          (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether a replay plays, \
+          `windowInput` `on` or `off`, `drawn`: what `draw` draws into the view, `debugView`: the picture \
+          `debug_view` shows, `off` for the normal one, `simState`: `kind` `running`, `paused` or `stepping`, \
+          `pauseReasons` the names of the reasons that pause it (`developer`, `menu`), `untilTick` the tick a step \
+          holds still at, `seed`, `weatherCycle`, `gameElapsedMs` (as of the latest frame), `tools`: `isOn` (tools mode), `panels` \
           open, `inspectedId` the object the open inspector shows, `isDrawerOpen`, `recording`: `recordPath` and \
           `replayPath`, `movement`: the player's as of the loop's latest frame, `mode` `walk` or `fly`, `isNoclip`, \
           `stance` (`standing`, `crouching`, `crouchingLow`) and `gait` (`walk`, `run`, `sprint`, `crouch`) and \
@@ -377,12 +379,14 @@ impl McpTools {
         "name": "game_wait",
         "description": "Wait in the game for exactly one goal: `tick` (the loop's latest frame at that tick), `ticks` \
           (that many past the latest as the game takes the request), `game_seconds` (that much game time past the \
-          latest frame's) or `log` (a record whose message or target holds the text, case and all, logged after the \
-          game took the request). Answers `met`, the tick, time of day and simulation state (`simState`) it stood at, \
-          and the record met. A tick or time goal fails at once while the game is paused short of it (`pause`; a \
-          `step` that ends short fails as it ends) or its loop stopped, and every goal fails at `timeout_ms` naming \
-          the tick it stood at. A log wait sees only the records the logger takes at the levels standing \
-          (`log_level`), and never a console line's own echo (`xrf_game::console::line`), its own `console` line's or \
+          latest frame's), `log` (a record whose message or target holds the text, case and all, logged after the \
+          game took the request) or `flow` (the game's flow standing at `menu`, `loading` or `playing`, as game_read \
+          `status` gives it: pass `console` `start all` with `flow` `playing` to wait for a game started late, or \
+          `stop` with `menu`). Answers `met`, the `flow`, the tick, time of day and simulation state (`simState`) it \
+          stood at (null with no game), and the record met. A tick or time goal fails at once while the game is \
+          paused short of it (`pause`; a `step` that ends short fails as it ends) or its loop stopped, and every goal \
+          fails at `timeout_ms` naming where it stood. A log wait sees only the records the logger takes at the \
+          levels standing (`log_level`), and never a console line's own echo (`xrf_game::console::line`), its own `console` line's or \
           another's: only what the game logs otherwise meets it. The bridge takes one request at a time, so pass \
           `console` to run a line once the wait is armed, as `game_console` runs it (`step 10` with `ticks` 10, \
           `pause` with `log` `Game loop paused`); its answer comes with the wait's.",
@@ -397,6 +401,11 @@ impl McpTools {
               "minLength": 1,
               "maxLength": GameWaitUntil::LONGEST_TEXT,
               "description": "Text a record's message or target holds, as written"
+            },
+            "flow": {
+              "type": "string",
+              "enum": ["menu", "loading", "playing"],
+              "description": "Where the game's flow stands: the menu with no game, a load, or a game played"
             },
             "timeout_ms": {
               "type": "integer",
@@ -601,6 +610,13 @@ impl McpTools {
       });
     }
 
+    if let Some(flow) = arguments.get("flow") {
+      goals.push(GameWaitUntil::Flow {
+        flow: serde_json::from_value(flow.clone())
+          .map_err(|_| GameFailure::refused("'flow' must be one of 'menu', 'loading' or 'playing'"))?,
+      });
+    }
+
     let timeout_ms: Option<u64> = match arguments.get("timeout_ms") {
       Some(timeout) => Some(timeout.as_u64().ok_or_else(|| invalid("timeout_ms"))?),
       None => None,
@@ -611,7 +627,7 @@ impl McpTools {
     };
     let [until] = <[GameWaitUntil; 1]>::try_from(goals).map_err(|goals| {
       GameFailure::refused(format!(
-        "name exactly one of 'tick', 'ticks', 'game_seconds' or 'log' to wait for, not {}",
+        "name exactly one of 'tick', 'ticks', 'game_seconds', 'log' or 'flow' to wait for, not {}",
         goals.len()
       ))
     })?;

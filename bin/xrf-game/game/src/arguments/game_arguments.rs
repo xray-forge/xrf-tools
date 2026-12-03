@@ -51,8 +51,8 @@ pub struct GameArguments {
   /// playing on. Spawn, seed and mode come from the recording, so naming them or `--record` is refused.
   #[arg(long, value_name = "FILE")]
   pub replay: Option<PathBuf>,
-  /// Starts the game `--start` or `--replay` begins paused at the first tick until `pause off`, Escape or `step`; a
-  /// replay is then stepped from its start.
+  /// Starts the game `--start` or `--replay` begins paused at the first tick until `pause off`, the Pause key or
+  /// `step`; a replay is then stepped from its start.
   #[arg(long)]
   pub paused: bool,
   /// Whether window keyboard, mouse and gamepads play from the start. `off` leaves only control endpoint input, so an

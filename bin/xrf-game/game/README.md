@@ -21,7 +21,8 @@ cargo make run-game --root C:\Games\anomaly --start all
   audio kept (`GameHost`), for every game the run starts.
 - `--start <spawn>` starts a new game at once from `spawns\<spawn>.spawn`, as the console's `start <spawn>` does; a
   spawn is named, never a path. The level is the one the spawn's actor stands on, and the game refuses a spawn with no
-  actor. Without `--start` or `--replay` no game runs until `start` starts one.
+  actor. Without `--start` or `--replay` the game opens on its [menu](#the-menu) and no game runs until `start` starts
+  one.
 - `--mode fly|walk` flies a free camera (the default) or plays on foot over the level collision, in every game the run
   starts.
 - `--seed <number>` keys every random draw of the `--start` game, so the same seed starts the same game. Without it a
@@ -33,7 +34,7 @@ cargo make run-game --root C:\Games\anomaly --start all
   `--seed` or `--record` is refused, and so are `--seed`, `--record` or `--paused` with no game started, in the same
   words as the bridge `game_start` (`GameArguments::check_replay`, `check_start`).
 - `--paused` starts the `--start` or `--replay` game paused at the first tick, still drawing, until `pause off` or
-  Escape runs it or `step` runs some ticks; with `--replay` the recording is stepped through from its start.
+  the Pause key runs it or `step` runs some ticks; with `--replay` the recording is stepped through from its start.
 - `--mcp` starts the control endpoint on standard input and output, as the
   [xrf-game-mcp](../mcp/README.md) bridge starts the game; the game quits when its input ends.
 - `--listen` starts the endpoint for a game started by hand: it listens on a loopback port and writes `attach.json`
@@ -54,8 +55,9 @@ or Call of Pripyat defaults when absent:
 - N switches between walking and flight, like noclip.
 - F12 takes a screenshot (`bind screenshot kF12`).
 - Grave opens the console drawer; F10 toggles tools mode.
-- Escape closes the drawer, else leaves tools mode, else ends a free camera flight, else pauses or resumes the game.
-- Pause/Break pauses or resumes the game whatever holds the keyboard.
+- Escape closes the drawer, else leaves tools mode, else closes the menu, else ends a free camera flight, else opens
+  the menu over a game played. It does nothing while a game loads.
+- Pause/Break pauses or resumes the game whatever holds the keyboard, and opens no menu.
 
 Player bindings (`input.bindings`, `input.bindings_secondary`, set by console `bind` and `bind_sec`) are laid over the
 tree keys (`GameBindings`), and the settings file keeps only those. Every key the game reads directly is named on
@@ -146,13 +148,14 @@ stay with the actor, so objects past the offline distance from the actor are not
 
 ## Pausing and stepping
 
-The loop pauses by named reasons (`xrf-game-loop`); the game uses `GamePauseReason::DEVELOPER`.
+The loop pauses by named reasons (`xrf-game-loop`); the game uses `GamePauseReason::DEVELOPER` and `MENU`, each
+released only by its own asker.
 
 - `pause [on|off]` (no argument toggles) holds or releases the developer pause (`LoopPace::is_still_by`).
 - `step [ticks]` (default 1, at most 360,000) runs that many ticks at the tick rate, then pauses (`GameConsolePace`).
   A pause during a step stops it (`Step to tick 4300 stopped: paused at tick 4210`); `pause off` ends it and runs.
-- Escape (when no layer keeps it), the Pause key, the menu bar Time menu and the weather panel Pause and Step run these
-  lines.
+- The Pause key, the menu bar Time menu and the weather panel Pause and Step run these lines; the menu holds its own
+  reason ([The menu](#the-menu)).
 
 While paused, A-Life, physics and game time stop; the view holds at the latest tick and the fed day holds at rate 0
 (`GameViewProvider`). Drawing, panels, console and sound go on. The player layer sends the loop nothing and releases
@@ -231,9 +234,10 @@ failure is answered with its reason alone.
   requests, and the next bridge starts with nothing held.
 - `pose` (`GameControlPose`) moves the actor through a loop camera command, refused during a replay, or with
   `camera: "free"` the free camera at once, paused or replaying.
-- `wait` (`GameWait`) waits for a tick, ticks or game seconds from the latest frame, or a log record holding a text
-  (a `LogWatch` on the logger, without console echo), within its own timeout. It fails at once when the loop is paused
-  short of a tick or time goal, or stopped. A goal met before its `console` line answered is held until it does.
+- `wait` (`GameWait`) waits for a tick, ticks or game seconds from the latest frame, a log record holding a text
+  (a `LogWatch` on the logger, without console echo), or the flow standing at a stage (`menu`, `loading`, `playing`,
+  `GameFlowStage`), within its own timeout. It fails at once when the loop is paused short of a tick or time goal, or
+  stopped. A goal met before its `console` line answered is held until it does.
 - `capture` takes a [screenshot](#screenshots), `tools` unless `clean` is asked, into `appdata/xrf-game/captures/`,
   answering `path`, `widthPx`, `heightPx`, `sizeBytes` and `metadata`.
 - `console` and `quit` run a line and quit. A console line, loop read or capture waits at most 35 s, past the bridge
@@ -246,8 +250,9 @@ failure is answered with its reason alone.
 
 The status read joins the loop read (tick, time of day, actor camera, A-Life) with `GameStatusShown`: the presentation
 status below and readout measurements (commit and private working set, `loop` and `main` times in microseconds). It
-reports view, window input, drawn overlays, debug view, `isReplaying`, `simState` (`running`, `paused` or `stepping`,
-`pauseReasons`, `untilTick`), `seed`, `weatherCycle`, `gameElapsedMs`, `tools`, `recording` and `movement`
+reports `flow` and `menuOpen` (`GameStatusFlowReading`, all it answers while no game loop runs), view, window input,
+drawn overlays, debug view, `isReplaying`, `simState` (`running`, `paused` or `stepping`, `pauseReasons`,
+`untilTick`), `seed`, `weatherCycle`, `gameElapsedMs`, `tools`, `recording` and `movement`
 (`GameMovementReading` from the last two frames: `mode`, `isNoclip`, walking `stance`, `gait` and `isOnGround`,
 `speedMPerS`, `held`). The loop `tick` may be one ahead of the latest frame `gameElapsedMs`.
 
@@ -263,16 +268,17 @@ Every reading (each `...Reading`, and the `pose`, `wait` and `capture` answers) 
 <!-- todo: name the units of the renderer's and the world's report fields an agent reads, as the game's views do -->
 
 `GamePresentationStatus` (`read/presentation_status/`) is built once on the main thread (`GamePresentationStatus::read`)
-and holds presentation state: the running game (level, seed, `LoopPace`, weather cycle, latest frame, record or replay
-file), the view (view target, camera, overlays, debug view), tools (mode, open panels, inspected object, drawer) and
-window input. The status read, capture metadata and the developer readout all render it, so shared facts come from the
-same field. It sends the loop nothing and is never recorded.
+and holds presentation state: the flow stage and whether the menu shows, the running game (level, seed, `LoopPace`,
+weather cycle, latest frame, record or replay file), the view (view target, camera, overlays, debug view), tools
+(mode, open panels, inspected object, drawer) and window input. The status read, capture metadata and the developer
+readout all render it, so shared facts come from the same field. It sends the loop nothing and is never recorded.
 
 ## Developer tools
 
 `GameDeveloper` holds the tools menu bar, console drawer with log records, frame and camera readouts, open panels,
-toasts for tool lines while the drawer is closed, and the loading view. Tools mode is toggled by `tools [on|off]`, which
-F10 and Escape run; while it is on or the drawer is open the layer holds keyboard and mouse.
+toasts for tool lines while the drawer is closed, the loading view and the [menu](#the-menu). Tools mode is toggled by
+`tools [on|off]`, which F10 and Escape run; while it is on, the drawer is open or the menu shows the layer holds
+keyboard and mouse.
 
 `panel` lists panels and `panel <name> [on|off]` opens, closes or sets one; the open set (`GamePanels`) is forgotten at
 exit. Each panel has a source (`GamePanelSource`, in `GamePanelSources`) that fills it only while open and releases its
@@ -296,6 +302,17 @@ The menu bar (`GameMenuBar`) has General (Save settings, Window input, Screensho
 Time (Pause, Step 1, 10 and 100) and View (Free camera, every `draw` kind, every offered debug view). Each item runs its
 console line as the tools source (`GameConsoleSource::Tools`). Lines run by anything but the drawer are built by their
 command module (`create_*_line`), and one test runs every built line through the console.
+
+### The menu
+
+`menu [on|off]` (no argument toggles) opens a centred window over the game played, holding it paused under
+`GamePauseReason::MENU` beside the developer pause, and closes it releasing only its own hold. With no game the menu
+always shows, over the clear colour; while a game loads it does not, and `menu` is refused. Over a game it offers
+Resume (`menu off`), New game (`start all`), Stop game (`stop`) and Quit, over the level dimmed; with none Start
+(`start all`) and Quit (`GameMainMenu`). Each button hints its line and runs it as the menu's source
+(`GameConsoleSource::Menu`), toasted only on failure. Tools mode hides the window, and the drawer, console and F10 work
+over it. A game that does not open leaves the menu with its error toasted (`GameFlow::take_failure`) and logged. The
+menu is presentation: its hold sends the loop no state command and is never recorded.
 
 ## Weather and music
 
@@ -372,7 +389,8 @@ Each frame `GamePlay` waits for events until a layer is due (`GameLayer::get_due
 a second in play and 30 otherwise, and takes a request within 0.1 ms. It offers events down the chain until one is kept
 (`GameInputReply`), advances the flow and layers from the top, and draws from the bottom. A layer that seizes input
 makes the layers below release theirs and frees the cursor (`GameCursor`). Unkept events go to the window: close,
-resize, and Escape to pause. A new layer is its type plus a `push` where `GameRun` builds the chain.
+resize, and Escape to open the menu over a game played. A new layer is its type plus a `push` where `GameRun` builds
+the chain.
 
 Every command sender (console, bridge `pose`, player) goes through `GameLoop::send` (`GameRunning::send`) or
 `send_answered`, which report why a command is not taken (`LoopError`). The state answers at the tick that takes a

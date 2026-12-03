@@ -6,10 +6,12 @@ use xrf_logging::LogWatch;
 
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_wait_log::GameWaitLog;
+use crate::run::game_flow_stage::GameFlowStage;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 
-/// Wait goal made absolute when taken: a tick, game time in milliseconds since start, or a log watch armed then.
+/// Wait goal made absolute when taken: a tick, game time in milliseconds since start, a log watch armed then, or a flow
+/// stage.
 #[derive(Debug)]
 pub(crate) enum GameWaitGoal {
   /// Tick the latest frame reaches.
@@ -18,6 +20,8 @@ pub(crate) enum GameWaitGoal {
   Elapsed(u64),
   /// Log watch.
   Log(LogWatch),
+  /// Flow stage the main thread reaches, with or without a game.
+  Flow(GameFlowStage),
 }
 
 impl GameWaitGoal {
@@ -35,6 +39,7 @@ impl GameWaitGoal {
 
     match until {
       GameWaitUntil::Log { text } => Ok(Self::Log(log.arm(&text))),
+      GameWaitUntil::Flow { flow } => Ok(Self::Flow(GameFlowStage::from(flow))),
       GameWaitUntil::Tick { tick } => latest().map(|_| Self::Tick(tick)),
       GameWaitUntil::Ticks { ticks } => {
         latest().map(|frame| Self::Tick(frame.map_or(0, |frame| frame.tick).saturating_add(ticks)))
@@ -50,21 +55,22 @@ impl GameWaitGoal {
     }
   }
 
-  /// Returns whether the latest `frame` meets the goal; never for log goals.
+  /// Returns whether the latest `frame` meets the goal; never for log and flow goals.
   pub(crate) fn is_reached(&self, frame: &LoopFrame<GameFrame>) -> bool {
     match self {
       Self::Tick(tick) => frame.tick >= *tick,
       Self::Elapsed(elapsed) => frame.state.elapsed >= *elapsed,
-      Self::Log(_) => false,
+      Self::Log(_) | Self::Flow(_) => false,
     }
   }
 
-  /// Describes the goal for failures: `tick 4210`, `game time 3600.0 s`, or the log watch.
+  /// Describes the goal for failures: `tick 4210`, `game time 3600.0 s`, the log watch, or `the flow playing`.
   pub(crate) fn describe(&self) -> String {
     match self {
       Self::Tick(tick) => format!("tick {tick}"),
       Self::Elapsed(elapsed) => format!("game time {:.1} s", *elapsed as f64 / 1000.0),
       Self::Log(_) => String::from("the log record"),
+      Self::Flow(stage) => format!("the flow {}", stage.get_name()),
     }
   }
 }

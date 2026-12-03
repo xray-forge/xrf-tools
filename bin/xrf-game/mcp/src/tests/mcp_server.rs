@@ -310,9 +310,14 @@ fn refuses_a_wait_naming_no_goal_or_two_or_out_of_bounds_before_a_game_is_asked(
   for (arguments, refusal) in [
     (
       "{}",
-      "name exactly one of 'tick', 'ticks', 'game_seconds' or 'log' to wait for, not 0",
+      "name exactly one of 'tick', 'ticks', 'game_seconds', 'log' or 'flow' to wait for, not 0",
     ),
     (r#"{"tick":5,"log":"paused"}"#, "not 2"),
+    (r#"{"tick":5,"flow":"menu"}"#, "not 2"),
+    (
+      r#"{"flow":"lobby"}"#,
+      "'flow' must be one of 'menu', 'loading' or 'playing'",
+    ),
     (r#"{"tick":-1}"#, "'tick' must be a whole number at or above 0"),
     (r#"{"ticks":1.5}"#, "'ticks' must be a whole number at or above 0"),
     (r#"{"game_seconds":-3}"#, "-3 is no span of game seconds"),

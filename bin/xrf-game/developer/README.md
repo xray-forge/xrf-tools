@@ -3,16 +3,16 @@
 The game's developer layer: an [egui](https://github.com/emilk/egui) interface drawn over the game in development
 builds. It always shows a frame readout in the top left corner (frame rate and time, process commit and private working
 set, GPU memory, drawn size, antialiasing, scene scaling, game tick, tick and main thread costs) and a camera readout in
-the bottom right. Tools mode adds a menu bar across the top, the console opens as a drawer under it, and developer
-panels open as windows over the game.
+the bottom right. Tools mode adds a menu bar across the top, the console opens as a drawer under it, developer panels
+open as windows over the game, and the game's main menu shows centred while the game holds it open.
 
 ## How it works
 
 The layer uses egui's core alone, with no integration crate. The game feeds it platform events on the main thread and
-calls `DeveloperLayer::build` with a `DeveloperBuild` (view, readouts, open panels, menu bar, loading view). The build
-returns a `DeveloperFrame`: tessellated meshes and texture changes as the renderer's `RenderUiOverlay` types, drawn by
-the renderer's UI overlay pass at the end of the window pass. `get_build_times` reports the egui run and tessellation
-cost.
+calls `DeveloperLayer::build` with a `DeveloperBuild` (view, readouts, open panels, menu bar, main menu, loading view).
+The build returns a `DeveloperFrame`: tessellated meshes and texture changes as the renderer's `RenderUiOverlay` types,
+drawn by the renderer's UI overlay pass at the end of the window pass. `get_build_times` reports the egui run and
+tessellation cost.
 
 Each build lays out its parts once from the top (`DeveloperWorkArea`, `get_work_area`): the menu bar, the drawer, the
 two readouts, an optional notice beside the frame readout, and the panel area between the readouts. Panels give way in
@@ -23,7 +23,8 @@ Rules the game relies on:
 - Mouse positions arrive in window coordinates and are converted to egui points with the window's pixel density and
   scale.
 - Texture changes must reach the renderer before the layer that uses them, and none may be skipped.
-- Models (`DeveloperMenuBar`, `DeveloperToast`, `DeveloperLog`, panel models) name no egui type; views draw them.
+- Models (`DeveloperMenuBar`, `DeveloperMainMenu`, `DeveloperToast`, `DeveloperLog`, panel models) name no egui type;
+  views draw them.
 
 ## Keyboard and mouse
 
@@ -31,15 +32,16 @@ Rules the game relies on:
 | -------------------------- | ------------------------------------------------------------------------------------ |
 | Console key (scancode 53)  | Opens or closes the drawer.                                                          |
 | F10 (scancode 67)          | Asks the game to switch tools mode (`take_tools_asked`; the game calls `set_tools`). |
-| Escape                     | Shuts the drawer, else leaves tools mode, else passes to the game, which pauses.     |
+| Escape                     | Shuts the drawer, else leaves tools mode, else asks the menu closed, else passes on. |
 | Pause/Break (scancode 72)  | Always asks the game to switch pause (`take_pause_asked`).                           |
 | Control+L / Control+O      | Steps the log filter level down / switches to answers only.                          |
 | Control+F                  | Moves the keyboard to the log filter field and back; Enter also returns it.          |
 | Up / Down, Tab             | Picks a suggestion or recalls the last 100 lines; Tab completes.                     |
 | Control+C / Control+X / +V | Copy, cut and paste.                                                                 |
 
-While the drawer is open or tools mode is on, the layer takes every keyboard and mouse event, and the game frees the
-cursor and accepts text. With the drawer shut, only a panel's field can take typing.
+While the drawer is open, tools mode is on or the main menu shows (`set_menu`), the layer takes every keyboard and
+mouse event, and the game frees the cursor and accepts text. Escape over the main menu alone asks it closed
+(`take_menu_close_asked`). With the drawer shut, only a panel's field can take typing.
 
 A left click on the free work area (no panel, readout or menu) while the drawer is open or tools mode is on, and no load
 shows, belongs to the view: it is kept in points (`DeveloperViewClick`) for the game to pick by (`take_view_click`). A
@@ -50,6 +52,9 @@ click while a menu or list is open only closes it.
 - **Menu bar** (`DeveloperMenuBar`, drawn by `DeveloperMenuBarView`): shown in tools mode only. Menus hold items with a
   label, the console line a click asks for (shown as its hint) and an optional check. A click keeps the line for the
   game (`take_asked`) and closes the menu; leaving tools mode closes an open menu.
+- **Main menu** (`DeveloperMainMenu`, drawn by `DeveloperMainMenuView`): a centred column of buttons, each with the
+  console line a click asks for as its hint, kept for the game (`take_asked`). Over a game it dims the whole window
+  under everything the layer draws. Tools mode and a loading view hide it.
 - **Toast** (`DeveloperToast`): the answer of a line the game's tools ran, shown 4 s at the bottom middle while the
   drawer is shut, in the error colour on failure. The next toast replaces it; opening the drawer dismisses it.
 - **Notice** (`DeveloperBuild::notice`): text the game gives, such as window input being off, shown in the warning

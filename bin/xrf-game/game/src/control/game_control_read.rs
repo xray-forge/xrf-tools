@@ -17,6 +17,7 @@ use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::find::game_find_read::GameFindRead;
 use crate::read::game_read::GameRead;
+use crate::read::game_status_flow_reading::GameStatusFlowReading;
 use crate::read::game_status_read::GameStatusRead;
 use crate::read::game_status_reading::GameStatusReading;
 use crate::read::game_status_shown::GameStatusShown;
@@ -33,10 +34,10 @@ use crate::weather::game_weather_reading::GameWeatherReading;
 use crate::weather::game_weather_shown::GameWeatherShown;
 
 /// Control endpoint reads: each panel's own read, written as JSON, with status adding what presentation shows
-/// (`GameStatusShown`). Loop reads (status, A-Life, object, find) answer between ticks; presentation reads (events,
-/// frame, weather, sound) answer at once, with bounds already checked (`GameReadSubject::check`). Sound is read at most
-/// once per period, reusing the last read with its age, so looping agents cost at most four audio control ticks a
-/// second.
+/// (`GameStatusShown`), and with no game loop answering only where play stands (`GameStatusFlowReading`). Loop reads
+/// (status, A-Life, object, find) answer between ticks; presentation reads (events, frame, weather, sound) answer at
+/// once, with bounds already checked (`GameReadSubject::check`). Sound is read at most once per period, reusing the
+/// last read with its age, so looping agents cost at most four audio control ticks a second.
 pub(crate) struct GameControlRead {
   /// Control's own sound read.
   sound: GameSoundRead,
@@ -71,6 +72,11 @@ impl GameControlRead {
     match subject {
       GameReadSubject::Status => {
         let shown: GameStatusShown = show();
+
+        // With no loop to read, where play stands is all there is to tell: the menu, or a game still opening.
+        if context.game_loop.is_none() {
+          return GameReadReply::Now(Self::encode(&GameStatusFlowReading::of(&shown.presentation_status)));
+        }
 
         Self::ask(context, GameStatusRead, move |status| {
           GameStatusReading::of(&status, &shown)

@@ -100,6 +100,7 @@ impl<'a> GameLayerContext<'a> {
         panels: &mut self.panels,
         window_input: &mut self.window_input,
         main_times: &self.main_times,
+        flow: self.flow.get_stage(),
       },
       self.flow.get_running_mut().map(|running| running.lend_console(view)),
       text,
@@ -190,6 +191,7 @@ impl<'a> GameLayerContext<'a> {
         panels: &mut self.panels,
         window_input: &mut self.window_input,
         main_times: &self.main_times,
+        flow: self.flow.get_stage(),
       },
       text,
     )

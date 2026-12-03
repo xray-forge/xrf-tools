@@ -5,8 +5,8 @@ use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 
-/// Loop lent to pace commands: the developer pause and steps. Neither changes state, so neither is recorded and both
-/// work during replays; each answers once the loop takes it.
+/// Loop lent to pace commands: the developer pause, the menu's hold and steps. None changes state, so none is recorded
+/// and all work during replays; each answers once the loop takes it.
 pub(crate) struct GameConsolePace<'a> {
   /// Running game loop.
   pub game_loop: &'a GameLoop<GameState>,
@@ -39,6 +39,39 @@ impl GameConsolePace<'_> {
         Self::describe_resumed,
       )
     }
+  }
+
+  /// Runs `menu [on|off]` over a game played: opens the menu (`On`), holding the game under its own reason, closes it
+  /// (`Off`), releasing only that, or switches (`None`). The developer pause is left as it stands either way.
+  pub(crate) fn menu(&self, switch: Option<GameConsoleSwitch>) -> ConsoleReply {
+    let is_open: bool = match switch {
+      Some(switch) => switch.is_on(),
+      // Open while its hold stands, a step run under it included.
+      None => !self
+        .game_loop
+        .get_snapshots()
+        .get_pace()
+        .is_held_by(GamePauseReason::MENU),
+    };
+
+    if is_open {
+      ConsoleReply::later(self.game_loop.pause(GamePauseReason::MENU), |taken: LoopPaceTaken| {
+        Self::describe_menu("Menu open", Self::describe_paused(taken))
+      })
+    } else {
+      ConsoleReply::later(self.game_loop.resume(GamePauseReason::MENU), |taken: LoopPaceTaken| {
+        Self::describe_menu("Menu closed", Self::describe_resumed(taken))
+      })
+    }
+  }
+
+  /// Leads the pace `answer` with what the menu did, as `Menu open`, then `Paused at tick 4210`.
+  fn describe_menu(done: &str, answer: ConsoleAnswer) -> ConsoleAnswer {
+    let ConsoleAnswer { mut lines, is_failed } = answer;
+
+    lines.insert(0, String::from(done));
+
+    ConsoleAnswer { lines, is_failed }
   }
 
   /// Runs `step [ticks]`: runs `ticks` ticks (1 by default) at the normal rate, then pauses. Refuses counts outside 1

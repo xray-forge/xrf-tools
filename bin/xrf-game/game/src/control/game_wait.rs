@@ -9,6 +9,7 @@ use xrf_logging::LogEntry;
 use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_wait_goal::GameWaitGoal;
+use crate::run::game_flow_stage::GameFlowStage;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 use crate::time::game_clock::GameClock;
@@ -64,11 +65,12 @@ impl GameWait {
     None
   }
 
-  /// Returns the answer at `now` against `game_loop` (`None` without a game). Met: tick, time of day, simulation state,
-  /// matched record and console answer, once the line answered. Failed: loop stopped or faulted, stands still short of
-  /// a tick or time goal, or timeout; `None` while waiting.
+  /// Returns the answer at `now` against the flow at `stage` and `game_loop` (`None` without a game). Met: flow, tick,
+  /// time of day, simulation state, matched record and console answer, once the line answered. Failed: loop stopped or
+  /// faulted, stands still short of a tick or time goal, or timeout; `None` while waiting.
   pub(crate) fn check(
     &mut self,
+    stage: GameFlowStage,
     game_loop: Option<&GameLoop<GameState>>,
     now: Instant,
   ) -> Option<Result<Value, String>> {
@@ -87,6 +89,8 @@ impl GameWait {
           self.entry = Some(entry);
         }
       }
+      // Met only once the line run with it answered, as a `start` is taken before its game opens.
+      GameWaitGoal::Flow(goal) => self.is_met |= self.console.is_none() && stage == *goal,
       goal => {
         let Some(game_loop) = game_loop else {
           return Some(Err(String::from(GameControlRead::NO_LOOP)));
@@ -117,17 +121,24 @@ impl GameWait {
     }
 
     if self.is_met && self.console.is_none() {
-      return Some(Ok(self.describe_met(latest.as_deref(), pace.as_ref())));
+      return Some(Ok(self.describe_met(stage, latest.as_deref(), pace.as_ref())));
     }
 
-    (now >= self.deadline).then(|| Err(self.describe_timeout(latest.as_deref(), pace.as_ref())))
+    (now >= self.deadline).then(|| Err(self.describe_timeout(stage, latest.as_deref(), pace.as_ref())))
   }
 
-  /// Describes a goal met at the latest `frame` with loop `pace`, plus the matched record and console answer.
-  fn describe_met(&mut self, frame: Option<&LoopFrame<GameFrame>>, pace: Option<&LoopPace>) -> Value {
+  /// Describes a goal met at flow `stage` and the latest `frame` with loop `pace`, plus the matched record and console
+  /// answer.
+  fn describe_met(
+    &mut self,
+    stage: GameFlowStage,
+    frame: Option<&LoopFrame<GameFrame>>,
+    pace: Option<&LoopPace>,
+  ) -> Value {
     let mut met: Map<String, Value> = Map::new();
 
     met.insert(String::from("met"), Value::Bool(true));
+    met.insert(String::from("flow"), json!(stage.get_name()));
     met.insert(String::from("tick"), json!(frame.map(|frame| frame.tick)));
     met.insert(
       String::from("timeOfDay"),
@@ -145,17 +156,26 @@ impl GameWait {
     Value::Object(met)
   }
 
-  /// Describes a timeout: goal met but console line unheard, or where the loop stood at `frame` and `pace`, or that
-  /// none runs.
-  fn describe_timeout(&self, frame: Option<&LoopFrame<GameFrame>>, pace: Option<&LoopPace>) -> String {
+  /// Describes a timeout: goal met but console line unheard, or where the flow stood at `stage` and the loop at `frame`
+  /// and `pace`, or that none runs.
+  fn describe_timeout(
+    &self,
+    stage: GameFlowStage,
+    frame: Option<&LoopFrame<GameFrame>>,
+    pace: Option<&LoopPace>,
+  ) -> String {
     let waited: f64 = self.timeout.as_secs_f64();
+    let flow: &str = stage.get_name();
 
     match (self.is_met, frame, pace) {
       (true, ..) => format!("Met, but its console line gave no answer in {waited} s"),
       (false, Some(frame), Some(pace)) => {
-        format!("Not met in {waited} s: the loop stands at tick {}, {pace}", frame.tick)
+        format!(
+          "Not met in {waited} s: the flow stands at {flow}, the loop at tick {}, {pace}",
+          frame.tick
+        )
       }
-      _ => format!("Not met in {waited} s: no game loop runs yet"),
+      _ => format!("Not met in {waited} s: the flow stands at {flow}, no game loop runs"),
     }
   }
 }

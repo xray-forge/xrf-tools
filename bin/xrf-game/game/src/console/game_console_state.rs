@@ -20,6 +20,7 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_read::GameRead;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::run::game_flow_stage::GameFlowStage;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_state::GameState;
@@ -27,12 +28,14 @@ use crate::timing::game_main_times::GameMainTimes;
 use crate::timing::game_tick_times::GameTickTimes;
 
 /// State one console line runs against: the settings store (the console's variables), open panels, window input, main
-/// thread times, the effects queue and the lent running game (loop, weather, view), absent while it opens.
+/// thread times, the flow stage, the effects queue and the lent running game (loop, weather, view), absent while it
+/// opens.
 pub(crate) struct GameConsoleState<'a> {
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) panels: &'a mut GamePanels,
   pub(crate) window_input: &'a mut GameWindowInput,
   pub(crate) main_times: &'a GameMainTimes,
+  pub(crate) flow: GameFlowStage,
   pub(crate) effects: &'a mut Vec<GameConsoleEffect>,
   pub(crate) game: Option<GameConsoleGame<'a>>,
 }

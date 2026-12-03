@@ -97,12 +97,13 @@ finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths coun
   - `text`, `click`, `wheel` and `wait` complete the set. `GameInput::get_length` gives each step's duration.
 - **`console`** runs a line as the drawer does and answers with the console's lines.
 - **`wait`** (`GameWaitRequest`) waits for one `goal` (`GameWaitUntil`): `tick`, `ticks` past the latest frame,
-  `game_seconds` past the latest frame, or `log` (`text` in a later record's message or target):
+  `game_seconds` past the latest frame, `log` (`text` in a later record's message or target), or `flow` (`menu`,
+  `loading` or `playing`, `GameWaitFlow`, met once its `console` line answered):
   `{"id":"9","kind":"wait","goal":"ticks","ticks":10,"timeout_ms":5000,"console":"step 10"}`. The optional `console`
   line runs once the wait is armed, so the line that meets the goal goes in the same request. A met goal answers `met`,
-  `tick`, `timeOfDay`, `simState`, `line` and `console`. It fails at `timeout_ms` (30,000 by default) naming the tick,
-  or at once when the loop is stopped or paused short of a tick or time goal. Log waits see only records the logger
-  takes, never a console line's own echo.
+  `flow`, `tick`, `timeOfDay`, `simState`, `line` and `console`. It fails at `timeout_ms` (30,000 by default) naming
+  where it stood, or at once when the loop is stopped or paused short of a tick or time goal. Log waits see only records
+  the logger takes, never a console line's own echo.
 - **`capture`** writes the next frame as a PNG in `mode` (`GameCaptureMode`): `tools` (the presented frame, default)
   or `clean` (the world alone). It answers, once written off the main thread, with `path`, `widthPx`, `heightPx`,
   `sizeBytes` and the `metadata` in its `xrf-game` text chunk.
@@ -128,7 +129,7 @@ lost (`The game did not answer in time: ...`, `The game exited with exit code 2 
 | `game_pose`    | Sends a `pose` request.                                                                   |
 | `game_input`   | Sends an `input` request.                                                                 |
 | `game_console` | Runs a console line; `help <command>` and `help <setting>` describe arguments and bounds. |
-| `game_wait`    | Sends a `wait` with one goal: `tick`, `ticks`, `game_seconds` or `log`.                   |
+| `game_wait`    | Sends a `wait` with one goal: `tick`, `ticks`, `game_seconds`, `log` or `flow`.           |
 | `game_capture` | Sends a `capture`; a lossless PNG at the `png` crate's fast level, about 16 MB at 4K.     |
 | `game_log`     | Reads the newest log records.                                                             |
 | `game_errors`  | Summarizes warnings and errors since the game started.                                    |

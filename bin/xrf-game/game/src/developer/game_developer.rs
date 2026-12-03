@@ -7,16 +7,19 @@ use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleChoice, ConsoleCompletion};
 use xrf_game_developer::{
   DeveloperBuild, DeveloperEntry, DeveloperEntryKind, DeveloperFrame, DeveloperLayer, DeveloperPanelKind,
-  DeveloperProcessMemory, DeveloperReadout, DeveloperSuggestion, DeveloperView,
+  DeveloperProcessMemory, DeveloperReadout, DeveloperSuggestion, DeveloperToast, DeveloperView,
 };
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
 
 use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
+use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
+use crate::console::game_console_switch::GameConsoleSwitch;
+use crate::developer::game_main_menu::GameMainMenu;
 use crate::developer::game_menu_bar::GameMenuBar;
 use crate::developer::game_menu_bar_context::GameMenuBarContext;
 use crate::developer::game_panel_context::GamePanelContext;
@@ -30,15 +33,16 @@ use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
+use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::timing::game_tick_times::GameTickTimes;
 use crate::view::game_view_target::GameViewTarget;
 
 /// Developer layer as the game runs it, above every other layer: menu bar, console drawer, toasts, readouts, open
-/// panels, tool drawings, the window input notice and the loading view. It takes keyboard and mouse while the drawer is
-/// open or tools mode is on (`GamePanels`). It builds about 30 times a second, sooner after input, timing each build
-/// into `GameMainTimes`.
+/// panels, tool drawings, the window input notice, the loading view and the main menu. It takes keyboard and mouse
+/// while the drawer is open, tools mode is on (`GamePanels`) or the main menu shows (`GameFlow::is_menu_open`). It
+/// builds about 30 times a second, sooner after input, timing each build into `GameMainTimes`.
 pub(crate) struct GameDeveloper {
   layer: DeveloperLayer,
   /// Log records the console shows.
@@ -51,6 +55,8 @@ pub(crate) struct GameDeveloper {
   sources: GamePanelSources,
   /// Menu bar source, owning the menu bar.
   menu_bar: GameMenuBar,
+  /// Main menu source, owning the main menu.
+  main_menu: GameMainMenu,
   /// Tool drawings, sent from each build.
   drawing: GameDrawing,
 }
@@ -74,6 +80,7 @@ impl GameDeveloper {
       is_changed: false,
       sources: GamePanelSources::default(),
       menu_bar: GameMenuBar::default(),
+      main_menu: GameMainMenu::default(),
       drawing: GameDrawing::default(),
     }
   }
@@ -188,8 +195,9 @@ impl GameDeveloper {
 
 impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
   /// Handles `event`: the screenshot key while the drawer is shut, the console, tools and pause keys always, and all
-  /// input while the drawer or tools mode is on, seizing or releasing input as they open or close. Screenshot, tools,
-  /// Escape and pause keys run `screenshot`, `tools` and `pause` lines, so each has one home.
+  /// input while the drawer, tools mode or the main menu is on, seizing or releasing input as they open or close.
+  /// Screenshot, tools, Escape and pause keys run `screenshot`, `tools`, `menu off` and `pause` lines, so each has one
+  /// home.
   fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputReply {
     let was_holding: bool = self.layer.is_holding();
 
@@ -221,9 +229,17 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       context.run_console(&GamePanelCommands::create_tools_line(is_tools), GameConsoleSource::Key);
     }
 
-    // As Escape's fallthrough, only where a game runs: there is nothing to pause before.
+    // Only where a game runs: there is nothing to pause before.
     if self.layer.take_pause_asked() && context.flow.get_running().is_some() {
       context.run_console(&GamePaceCommands::create_pause_line(None), GameConsoleSource::Key);
+    }
+
+    // Only over a game played: with none the menu is all there is.
+    if self.layer.take_menu_close_asked() && context.flow.get_stage() == GameFlowStage::Playing {
+      context.run_console(
+        &GamePlayCommands::create_menu_line(Some(GameConsoleSwitch::Off)),
+        GameConsoleSource::Key,
+      );
     }
 
     self.layer.set_tools(context.panels.is_tools());
@@ -231,15 +247,17 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     Self::find_reply(was_holding, self.layer.is_holding())
   }
 
-  /// Follows tools mode changed by a console line, seizing or releasing input.
+  /// Follows tools mode and the main menu changed by a console line or the flow, seizing or releasing input.
   fn settle_input(&mut self, context: &mut GameLayerContext<'_>) -> GameInputReply {
     let was_holding: bool = self.layer.is_holding();
+    let is_menu: bool = context.flow.is_menu_open();
 
-    if self.layer.is_tools() == context.panels.is_tools() {
+    if self.layer.is_tools() == context.panels.is_tools() && self.layer.is_menu() == is_menu {
       return GameInputReply::Unhandled;
     }
 
     self.layer.set_tools(context.panels.is_tools());
+    self.layer.set_menu(is_menu);
     self.is_changed = true;
 
     match Self::find_reply(was_holding, self.layer.is_holding()) {
@@ -291,6 +309,16 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
     // The last tools' line answered shows as a toast, which the layer keeps only while the drawer is shut.
     if let Some(toast) = shown.iter().rev().find_map(|shown| shown.create_toast(Instant::now())) {
       self.layer.toast(toast);
+      self.is_changed = true;
+    }
+
+    // A game that did not open leaves the menu, telling why.
+    if let Some(failure) = context.flow.take_failure() {
+      self.layer.toast(DeveloperToast {
+        line: failure,
+        is_failed: true,
+        at: Instant::now(),
+      });
       self.is_changed = true;
     }
 
@@ -379,6 +407,13 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       });
     }
 
+    // The main menu is filled only while it shows: with no game, or over one it holds.
+    let is_menu: bool = self.layer.is_menu();
+
+    if is_menu {
+      self.main_menu.fill(status.game.is_some());
+    }
+
     let game_side: Duration = now.elapsed();
     let frame: DeveloperFrame = {
       xrf_profiler::scope!("developer layer build");
@@ -390,16 +425,21 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
         loading: context.flow.get_loading_view(),
         panels: self.sources.get_views_mut(open),
         menu_bar: Some(self.menu_bar.lend_menu_bar()),
+        main_menu: is_menu.then(|| self.main_menu.lend_main_menu()),
         notice: context.window_input.get_notice(),
       })
     };
 
     // A window's close button shut these in the build; what the panels and the menu bar asked in it runs after, its
-    // answers shown in the drawer and toasted while it is shut.
+    // answers shown in the drawer and toasted while it is shut, then what the main menu asked, toasted on failure.
     context.panels.close(self.layer.get_panels_mut().take_closed());
 
     for ask in self.sources.take_asks().into_iter().chain(self.menu_bar.take_asks()) {
       ask.run(context);
+    }
+
+    for line in self.main_menu.take_asked() {
+      context.run_console(&line, GameConsoleSource::Menu);
     }
 
     context.view.draw_ui_overlay(frame);

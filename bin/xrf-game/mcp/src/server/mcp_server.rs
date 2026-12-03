@@ -30,16 +30,17 @@ impl McpServer {
   const INSTRUCTIONS: &'static str = "Tools for the native XRF game (xrf-tools' xrf-game), a separate program from the \
     C++ game the xrf-engine-game server drives. Build it with `cargo make build-game` in xrf-tools, then call \
     game_start with a tree's root and a spawn, as `all`, or with no spawn to open the game's menu and start one \
-    later with game_console `start <spawn>` (`stop` goes back to the menu); its answer says where a newer build of this bridge stands, which runs \
-    once the server is reconnected. For testing, checking, measuring \
+    later with game_console `start <spawn>` (`stop` goes back to the menu), waiting for it with game_wait `flow` \
+    `playing`; `menu` opens the menu over a game, holding it paused. Its answer says where a newer build of this \
+    bridge stands, which runs once the server is reconnected. For testing, checking, measuring \
     and captures pass game_start `window_input` `off`, so input reaching the focused window cannot move the player; \
     leave it on when the user asked for help in a game they play or will test after your setup, and hand the \
     keyboard and mouse back with game_console `window_input on` once a scene is set. A person at the machine can take \
     them back with Ctrl+Shift+F10, so a pose may move after that: game_read `status` tells whether window input \
     plays (`windowInput`). Call game_errors after each step \
     of a check, passing its mark as `after`, and read game_log after a failure: both read the log from disk. Wait for \
-    a tick, game time or a log line with game_wait rather than sleeping, passing the console line that should meet it \
-    as its `console`; `pause` and `step` in game_console hold the game still and step it. To walk, hold the key \
+    a tick, game time, a log line or the game's flow with game_wait rather than sleeping, passing the console line \
+    that should meet it as its `console`; `pause` and `step` in game_console hold the game still and step it. To walk, hold the key \
     through game_input (`down` `W`, `wait`, `up` `W`): a `press` is a tap of a few centimetres. Steer with `turn`, \
     which spreads its counts over its time as a hand does, before walking or while the key is held; a `move` turns \
     its whole count in one frame, a jump of the view that bends the path, so keep it for one jump of the look or for \

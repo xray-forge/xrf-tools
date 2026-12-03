@@ -5,11 +5,13 @@ use xrf_game_platform::{Platform, PlatformEvent, PlatformEventKind, PlatformScan
 use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
 
 use crate::console::commands::game_input_commands::GameInputCommands;
-use crate::console::commands::game_pace_commands::GamePaceCommands;
+use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::flight::game_console_source::GameConsoleSource;
+use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::run::game_cursor::GameCursor;
+use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_startup::GameStartup;
 use crate::timing::game_main_lap::GameMainLap;
 use crate::timing::game_main_part::GameMainPart;
@@ -30,10 +32,10 @@ pub(crate) struct GamePlay<'a> {
 }
 
 impl<'a> GamePlay<'a> {
-  /// Pause toggle key when no layer kept it: Escape, after the developer layer uses it to close the drawer or leave
-  /// tools mode and the player layer uses it to end a free camera flight. The Pause key belongs to the developer layer
-  /// (`DeveloperKeys::PAUSE`).
-  const ESCAPE_PAUSE: PlatformScancode = PlatformScancode::ESCAPE;
+  /// Menu key when no layer kept it: Escape, after the developer layer uses it to close the drawer, leave tools mode or
+  /// close the menu, and the player layer uses it to end a free camera flight. The Pause key belongs to the developer
+  /// layer (`DeveloperKeys::PAUSE`).
+  const ESCAPE_MENU: PlatformScancode = PlatformScancode::ESCAPE;
 
   /// Poll interval for showing the hidden window, since drawn frames wake nobody and only the first few matter.
   const HIDDEN_WAIT: Duration = Duration::from_millis(4);
@@ -214,8 +216,8 @@ impl<'a> GamePlay<'a> {
   }
 
   /// Takes one platform event: window events first (close ends play, resize fits the view), then down the chain,
-  /// handing the cursor as layers seize or release input. Escape not kept by a layer toggles the developer pause while
-  /// a game runs.
+  /// handing the cursor as layers seize or release input. Escape not kept by a layer opens the menu over a game played;
+  /// it does nothing while a game loads or none runs.
   fn take_event(&mut self, event: &PlatformEvent) {
     match &event.kind {
       PlatformEventKind::Quit => return self.context.quit(),
@@ -227,19 +229,20 @@ impl<'a> GamePlay<'a> {
 
     self.hand_cursor();
 
-    if !is_kept && self.context.flow.get_running().is_some() && Self::is_escape_pause(&event.kind) {
-      self
-        .context
-        .run_console(&GamePaceCommands::create_pause_line(None), GameConsoleSource::Key);
+    if !is_kept && self.context.flow.get_stage() == GameFlowStage::Playing && Self::is_escape_menu(&event.kind) {
+      self.context.run_console(
+        &GamePlayCommands::create_menu_line(Some(GameConsoleSwitch::On)),
+        GameConsoleSource::Key,
+      );
     }
   }
 
-  /// Returns whether `kind` presses Escape, ignoring repeats, so a held key toggles the pause once.
-  pub(crate) fn is_escape_pause(kind: &PlatformEventKind) -> bool {
+  /// Returns whether `kind` presses Escape, ignoring repeats, so a held key opens the menu once.
+  pub(crate) fn is_escape_menu(kind: &PlatformEventKind) -> bool {
     matches!(
       kind,
       PlatformEventKind::Key {
-        scancode: Self::ESCAPE_PAUSE,
+        scancode: Self::ESCAPE_MENU,
         is_down: true,
         is_repeat: false,
       }

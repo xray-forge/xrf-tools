@@ -1,0 +1,37 @@
+use serde::Serialize;
+
+use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
+
+/// Where play stands whatever the game: the flow stage, whether the menu shows and whether window input plays. A status
+/// read answers it alone while no game loop runs, and every full status holds it.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct GameStatusFlowReading {
+  /// Flow stage: `menu` with no game, `loading` or `playing`.
+  pub flow: &'static str,
+  /// Whether the menu shows: with no game, or over a game it holds paused.
+  pub menu_open: bool,
+  /// Window keyboard and mouse input: `on`, or `off` while only control endpoint input plays.
+  pub window_input: &'static str,
+}
+
+impl GameStatusFlowReading {
+  /// Window input value while it plays, as `game_start` and console `window_input` name it.
+  const ON: &'static str = "on";
+
+  /// Window input value while it plays nothing.
+  const OFF: &'static str = "off";
+
+  /// Creates the reading of `presentation`.
+  pub(crate) fn of(presentation: &GamePresentationStatus) -> Self {
+    Self {
+      flow: presentation.flow.get_name(),
+      menu_open: presentation.is_menu_open,
+      window_input: if presentation.is_window_input {
+        Self::ON
+      } else {
+        Self::OFF
+      },
+    }
+  }
+}

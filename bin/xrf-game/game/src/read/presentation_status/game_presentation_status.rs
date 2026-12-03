@@ -6,15 +6,20 @@ use crate::layer::game_layer_context::GameLayerContext;
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
 use crate::read::presentation_status::game_presentation_status_view::GamePresentationStatusView;
+use crate::run::game_flow_stage::GameFlowStage;
 use crate::state::game_frame::GameFrame;
 
-/// Game state as presentation holds it at one instant: running game, view, developer tools and window input. Built once
-/// on the main thread and rendered by the status read, capture metadata and frame readout, so all three read each fact
-/// from the same field. Nothing of it is sent to the loop or recorded.
+/// Game state as presentation holds it at one instant: flow and menu, running game, view, developer tools and window
+/// input. Built once on the main thread and rendered by the status read, capture metadata and frame readout, so all
+/// three read each fact from the same field. Nothing of it is sent to the loop or recorded.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GamePresentationStatus {
   /// Instant of the read, at which a free camera position is taken.
   pub at: Instant,
+  /// Flow stage: the menu with no game, a load, or a game played.
+  pub flow: GameFlowStage,
+  /// Whether the menu shows, with no game or over one it holds.
+  pub is_menu_open: bool,
   /// Running game state; `None` while no game runs.
   pub game: Option<GamePresentationStatusGame>,
   /// View state.
@@ -30,6 +35,8 @@ impl GamePresentationStatus {
   pub(crate) fn read(context: &GameLayerContext<'_>, now: Instant) -> Self {
     Self {
       at: now,
+      flow: context.flow.get_stage(),
+      is_menu_open: context.flow.is_menu_open(),
       game: context
         .flow
         .get_running()
