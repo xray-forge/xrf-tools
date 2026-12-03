@@ -405,3 +405,83 @@ fn reads_the_trees_actor_and_keeps_it_through_noclip() {
 
   assert!((run - 3.8).abs() < 0.03, "a run of {run} m/s");
 }
+
+/// Creates a world of steep rough ground around `origin`: two by two 0.5 m cells whose corners lie up to 0.7 m off
+/// it, most faces too steep to stand on, with a pit between them about 0.5 m under `origin + (0.1, 0, 0.8)`.
+fn steep_rough_ground(origin: Vec3) -> PhysicsWorld {
+  const HEIGHTS: [[f32; 3]; 3] = [
+    [-0.0544, -0.692, 0.1896],
+    [0.284, -0.584, -0.552],
+    [-0.316, 0.6176, 0.4744],
+  ];
+  const SIDE: usize = HEIGHTS.len();
+
+  let vertices: Vec<Vector3d<f32>> = (0..SIDE * SIDE)
+    .map(|index: usize| {
+      let (x, z): (usize, usize) = (index % SIDE, index / SIDE);
+
+      Vector3d {
+        x: origin.x + x as f32 * 0.5 - 0.5,
+        y: origin.y + HEIGHTS[z][x],
+        z: origin.z + z as f32 * 0.5 + 0.5,
+      }
+    })
+    .collect();
+  let face = |vertices: [usize; 3]| LevelCformFace {
+    vertices: vertices.map(|vertex: usize| u32::try_from(vertex).expect("a small grid")),
+    material: 0,
+    is_shadow_suppressed: false,
+    is_wallmark_suppressed: false,
+    sector: 0,
+  };
+  // Two faces a cell, wound clockwise from above.
+  let faces: Vec<LevelCformFace> = (0..(SIDE - 1) * (SIDE - 1))
+    .flat_map(|cell: usize| {
+      let corner: usize = cell / (SIDE - 1) * SIDE + cell % (SIDE - 1);
+
+      [
+        face([corner, corner + SIDE + 1, corner + SIDE]),
+        face([corner, corner + 1, corner + SIDE + 1]),
+      ]
+    })
+    .collect();
+  let geometry: LevelCformGeometry = LevelCformGeometry::new(vertices, faces).expect("the ground");
+  let materials: GameMtlFile = GameMtlFile::new(Vec::new(), Vec::new());
+
+  PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the ground")).expect("a world")
+}
+
+#[test]
+fn stands_still_in_a_pit_of_steep_ground_far_from_the_origin() {
+  // Far from the origin the pit's ground reads steep on most ticks though the actor cannot slide.
+  for origin in [
+    Vec3::new(100.0, 0.0, 100.0),
+    Vec3::new(500.0, 20.0, -400.0),
+    Vec3::new(1000.0, 0.0, 0.0),
+  ] {
+    let mut physics: PhysicsWorld = steep_rough_ground(origin);
+    let camera: Vec3 = origin + Vec3::new(0.1, eye(), 0.8);
+    let mut movement: Movement = Movement::new(
+      MovementCamera::looking_at(camera, camera + Vec3::Z),
+      MovementMode::Walk,
+      MovementModes::default(),
+    );
+
+    step(&mut movement, &mut physics, 200);
+
+    let mut feet: (f32, f32) = (movement.get_feet().y, movement.get_feet().y);
+    let mut fall: f32 = 0.0;
+
+    for _ in 0..1500 {
+      step(&mut movement, &mut physics, 1);
+      feet = (feet.0.min(movement.get_feet().y), feet.1.max(movement.get_feet().y));
+      fall = fall.min(movement.get_walk().fall);
+    }
+
+    // Still to a millimetre, and never falling faster than a tick of gravity.
+    assert!(
+      feet.1 - feet.0 < 1e-3 && fall >= PhysicsWorld::GRAVITY.y * 0.01,
+      "at {origin} the feet ranged over {feet:?} and the fall reached {fall} m/s"
+    );
+  }
+}

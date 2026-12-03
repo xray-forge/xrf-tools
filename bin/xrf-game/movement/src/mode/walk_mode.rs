@@ -222,6 +222,12 @@ impl WalkMode {
 
     let after: CharacterControllerState =
       physics.move_character(character, state.ground_velocity + Vec3::Y * state.fall, seconds)?;
+    // Falling is never faster than the feet went down: ground that holds the actor, however steep it reads, keeps
+    // gravity from building speed the actor cannot use, while a slide keeps the speed it slid at.
+    if state.fall < 0.0 {
+      state.fall = state.fall.max(((after.feet.y - before.feet.y) / seconds).min(0.0));
+    }
+
     let eye: f32 = self.get_eye_height(state.stance);
 
     state.eye += (eye - state.eye).clamp(-self.eye_speed * seconds, self.eye_speed * seconds);
