@@ -74,7 +74,7 @@ impl<S: LoopState> GameLoop<S> {
     let events: Arc<LoopEvents<S::Event>> = Arc::new(LoopEvents::default());
     let is_stopping: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let mut holds: LoopHolds = LoopHolds::default();
-    let window: LoopTimingWindow = LoopTimingWindow::new(S::SPANS, clock.get_step());
+    let window: LoopTimingWindow = LoopTimingWindow::new(&S::get_spans(), clock.get_step());
 
     if let Some(reason) = paused_by {
       holds.hold(reason);
@@ -99,7 +99,7 @@ impl<S: LoopState> GameLoop<S> {
         step: None,
         replay,
         observer,
-        times: LoopTickTimes::new(S::SPANS.len()),
+        times: LoopTickTimes::new(S::SYSTEMS.len()),
         window,
       };
 

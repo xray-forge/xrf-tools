@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 use xrf_game_hooks::EventBuffer;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
-use xrf_game_objects::{ObjectRegistry, StateDigest, StateHasher};
+use xrf_game_objects::{ObjectLifecycle, ObjectRegistry, StateDigest, StateHasher};
 
 use crate::alife_context::AlifeContext;
 use crate::alife_data::AlifeData;
@@ -113,11 +113,16 @@ impl LoopSystem for Alife {
   /// No external commands yet.
   type Command = Infallible;
   type Error = Infallible;
+  type CommandContext<'a> = ();
   type Context<'a> = AlifeContext<'a>;
+  type Deferred = ObjectLifecycle;
 
-  fn apply(&mut self, command: Infallible) -> LoopOutcome<Infallible> {
+  fn apply(&mut self, command: Infallible, (): ()) -> LoopOutcome<Infallible> {
     match command {}
   }
+
+  /// Keeps no row per object: its schedule's cursor is an id the walk passes on once it names nothing.
+  fn apply_deferred(&mut self, _: &ObjectLifecycle) {}
 
   fn step(&mut self, time: &LoopTime, context: AlifeContext<'_>) -> XrfResult<()> {
     self.until_update = self.until_update.saturating_sub(time.step);

@@ -2,9 +2,7 @@ use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_loop::{
-  GameLoop, LoopClock, LoopFrame, LoopOutcome, LoopRead, LoopSession, LoopSnapshots, LoopState, LoopStepper,
-};
+use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopRead, LoopSession, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{
   Movement, MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
   MovementInputState, MovementMode, WalkStance,
@@ -170,27 +168,25 @@ fn releases_an_object_from_every_table_of_the_state() {
 }
 
 #[test]
-fn hands_on_what_a_command_and_each_step_did_to_objects() {
+fn hands_on_what_was_done_to_objects_before_a_command_and_in_each_step() {
   let mut state: GameState = state();
 
   state.progress.objects.bring_online(ObjectId::of_index(2), 0);
   assert!(!state.progress.objects.get_lifecycle().is_empty());
 
-  // Handed on by the command's apply, whatever its system.
-  assert_eq!(
-    LoopState::apply(
-      &mut state,
-      GameCommand::Time(GameTimeCommand::SetFactor { factor: 2.0 })
-    ),
-    LoopOutcome::Taken
-  );
+  // The state hands on what is pending whenever the loop asks it.
+  state.apply_deferred();
   assert!(state.progress.objects.get_lifecycle().is_empty());
 
-  // Handed on after the step whose A-Life brought the field online.
+  // A change before a command is handed on with it, and A-Life's switch after its step.
+  state.progress.objects.bring_online(ObjectId::of_index(3), 0);
+
   let online: usize = state.progress.objects.get_online().len();
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
 
-  stepper.step([]).expect("a step");
+  stepper
+    .step([GameCommand::Time(GameTimeCommand::SetFactor { factor: 2.0 })])
+    .expect("a step");
 
   let objects: &ObjectRegistry = &stepper.get_state().progress.objects;
 

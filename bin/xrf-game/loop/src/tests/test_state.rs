@@ -7,7 +7,6 @@ use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
 use crate::state::loop_system::LoopSystem;
 use crate::timing::loop_span::LoopSpan;
-use crate::timing::loop_spans::LoopSpans;
 
 /// Composition root with a speed and one system, which it passes the speed each step.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -41,9 +40,11 @@ pub(crate) struct TestFrame(pub f32);
 impl LoopSystem for TestCounter {
   type Command = f32;
   type Error = Infallible;
+  type CommandContext<'a> = ();
   type Context<'a> = &'a f32;
+  type Deferred = ();
 
-  fn apply(&mut self, value: f32) -> LoopOutcome<Infallible> {
+  fn apply(&mut self, value: f32, (): ()) -> LoopOutcome<Infallible> {
     self.value += value;
 
     LoopOutcome::Taken
@@ -59,6 +60,8 @@ impl LoopSystem for TestCounter {
 
     Ok(())
   }
+
+  fn apply_deferred(&mut self, (): &()) {}
 }
 
 impl TestState {
@@ -75,12 +78,14 @@ impl LoopState for TestState {
   /// Value after each step, sent every step.
   type Event = f32;
   type Error = String;
+  /// Its one system, the counter.
+  type System = ();
 
-  const SPANS: &'static [LoopSpan] = &[Self::COUNTER];
+  const SYSTEMS: &'static [((), LoopSpan)] = &[((), Self::COUNTER)];
 
   fn apply(&mut self, command: TestCommand) -> LoopOutcome<String> {
     match command {
-      TestCommand::Add(value) => return self.counter.apply(value).map_refusal(|never| match never {}),
+      TestCommand::Add(value) => return self.counter.apply(value, ()).map_error(|never| match never {}),
       TestCommand::SetSpeed(speed) => self.speed = speed,
       TestCommand::Fail => self.counter.is_failing = true,
       TestCommand::Refuse => return LoopOutcome::Refused(String::from(Self::REFUSAL)),
@@ -89,16 +94,15 @@ impl LoopState for TestState {
     LoopOutcome::Taken
   }
 
-  fn step(&mut self, time: &LoopTime, events: &mut Vec<f32>, spans: &mut LoopSpans<'_>) -> XrfResult<()> {
-    {
-      let _timed = spans.time(Self::COUNTER);
-
-      self.counter.step(time, &self.speed)?;
-    }
+  fn step_system(&mut self, (): (), time: &LoopTime, events: &mut Vec<f32>) -> XrfResult<()> {
+    self.counter.step(time, &self.speed)?;
     events.push(self.counter.value);
 
     Ok(())
   }
+
+  /// Defers nothing.
+  fn apply_deferred(&mut self) {}
 
   fn get_frame(&self) -> TestFrame {
     TestFrame(self.counter.value)

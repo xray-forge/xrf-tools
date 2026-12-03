@@ -34,8 +34,8 @@ fn press(milliseconds: u64, action: MovementAction, is_pressed: bool) -> Movemen
 fn holds_what_the_player_pressed_until_released() {
   let mut movement: Movement = Movement::default();
 
-  movement.apply(press(1, MovementAction::Forward, true));
-  movement.apply(press(2, MovementAction::Accel, true));
+  movement.apply(press(1, MovementAction::Forward, true), ());
+  movement.apply(press(2, MovementAction::Accel, true), ());
 
   assert_eq!(
     movement
@@ -45,7 +45,7 @@ fn holds_what_the_player_pressed_until_released() {
   );
   assert!(movement.get_input().is_held(MovementAction::Accel));
 
-  movement.apply(press(3, MovementAction::Back, true));
+  movement.apply(press(3, MovementAction::Back, true), ());
   assert_eq!(
     movement
       .get_input()
@@ -53,7 +53,7 @@ fn holds_what_the_player_pressed_until_released() {
     0.0
   );
 
-  movement.apply(input(4, MovementInputKind::ReleaseAll));
+  movement.apply(input(4, MovementInputKind::ReleaseAll), ());
   assert!(!movement.get_input().is_held(MovementAction::Forward));
   assert!(!movement.get_input().is_held(MovementAction::Accel));
 }
@@ -87,14 +87,17 @@ fn faces_where_presentation_turned_it_and_flies_along_it() {
     pitch: 0.0,
   };
 
-  movement.apply(MovementCommand::Face(heading));
-  movement.apply(input(
-    0,
-    MovementInputKind::Action {
-      action: MovementAction::Forward,
-      is_pressed: true,
-    },
-  ));
+  movement.apply(MovementCommand::Face(heading), ());
+  movement.apply(
+    input(
+      0,
+      MovementInputKind::Action {
+        action: MovementAction::Forward,
+        is_pressed: true,
+      },
+    ),
+    (),
+  );
   step_once(&mut movement, &mut physics, &mut objects);
 
   // A quarter turn faces `+x`, and the step flew 10 cm along it at 10 m/s.
@@ -116,7 +119,7 @@ fn stands_the_camera_where_a_command_puts_it_and_keeps_it_through_a_step() {
   let camera: MovementCamera = MovementCamera::looking_at(Vec3::new(5.0, 1.0, 2.0), Vec3::ZERO);
   let mut objects: ObjectRegistry = objects();
 
-  movement.apply(MovementCommand::SetCamera(camera));
+  movement.apply(MovementCommand::SetCamera(camera), ());
   step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut objects);
 
   assert!(movement.get_camera().position.abs_diff_eq(camera.position, 1e-5));
@@ -141,8 +144,8 @@ fn teleports_the_player_once_a_step_however_many_times_the_camera_was_stood() {
   let far: MovementCamera = MovementCamera::looking_at(Vec3::new(50.0, 1.0, 2.0), Vec3::ZERO);
   let near: MovementCamera = MovementCamera::looking_at(Vec3::new(5.0, 1.0, 2.0), Vec3::ZERO);
 
-  movement.apply(MovementCommand::SetCamera(far));
-  movement.apply(MovementCommand::SetCamera(near));
+  movement.apply(MovementCommand::SetCamera(far), ());
+  movement.apply(MovementCommand::SetCamera(near), ());
   step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut objects);
 
   assert_eq!(objects.get_teleports(player_id()), 1);
@@ -161,7 +164,7 @@ fn moves_a_walking_actor_where_a_command_stands_the_camera() {
   let pose: MovementCamera = MovementCamera::looking_at(Vec3::new(300.0, 40.0, -120.0), Vec3::new(301.0, 40.0, -120.0));
 
   step_once(&mut movement, &mut physics, &mut objects);
-  movement.apply(MovementCommand::SetCamera(pose));
+  movement.apply(MovementCommand::SetCamera(pose), ());
 
   let events: Vec<MovementEvent> = step_once(&mut movement, &mut physics, &mut objects);
 

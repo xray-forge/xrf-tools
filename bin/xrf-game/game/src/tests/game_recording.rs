@@ -215,8 +215,8 @@ fn walks_a_recorded_session_on_the_physics_to_the_same_digests_and_state_every_t
 fn walks_to_the_same_digests_and_state_with_its_spans_timed_as_untimed() {
   let untimed: Walked = walk();
   let mut stepper: LoopStepper<GameState> = stepper();
-  let mut times: Vec<Duration> = vec![Duration::ZERO; GameState::SPANS.len()];
-  let mut timed: Vec<Duration> = vec![Duration::ZERO; GameState::SPANS.len()];
+  let mut times: Vec<Duration> = vec![Duration::ZERO; GameState::SYSTEMS.len()];
+  let mut timed: Vec<Duration> = vec![Duration::ZERO; GameState::SYSTEMS.len()];
   let mut digests: Vec<GameStateDigest> = Vec::new();
 
   for tick in 0..TICKS {

@@ -5,10 +5,10 @@ use xrf_error::XrfResult;
 use crate::clock::loop_time::LoopTime;
 use crate::state::loop_outcome::LoopOutcome;
 use crate::timing::loop_span::LoopSpan;
-use crate::timing::loop_spans::LoopSpans;
 
 /// Whole game state and the composition root: the loop's only view of gameplay. It routes commands to systems, steps
-/// systems in order with their [`crate::LoopSystem::Context`], and publishes frames and events.
+/// each of its systems with their [`crate::LoopSystem::Context`] when the loop asks, hands on what each deferred, and
+/// publishes frames and events.
 pub trait LoopState: Send + 'static {
   /// External change from the player, the console or an agent.
   type Command: Send + 'static;
@@ -18,21 +18,31 @@ pub trait LoopState: Send + 'static {
   type Event: Send + 'static;
   /// Why a command is refused, in one line, returned to listening senders.
   type Error: fmt::Debug + fmt::Display + Send + 'static;
+  /// Names one of its systems for [`Self::step_system`].
+  type System: Copy + Send + Sync + 'static;
 
-  /// Timed parts of its step by index, so the loop can show per-system costs without knowing them; none by default.
-  const SPANS: &'static [LoopSpan] = &[];
+  /// Its systems in step order, each with the span the loop times it as; span indexes follow this order.
+  const SYSTEMS: &'static [(Self::System, LoopSpan)];
 
   /// Applies an external change between steps, in arrival order; a refused command leaves the state unchanged.
   fn apply(&mut self, command: Self::Command) -> LoopOutcome<Self::Error>;
 
-  /// Advances every system one tick from `time`, appending events to `events` and timing `SPANS` through `spans`, which
-  /// it only passes on; timing changes nothing.
+  /// Advances `system` one tick from `time`, appending events to `events`.
   ///
   /// # Errors
   ///
-  /// Returns a system's fault, after which the loop stops.
-  fn step(&mut self, time: &LoopTime, events: &mut Vec<Self::Event>, spans: &mut LoopSpans<'_>) -> XrfResult<()>;
+  /// Returns the system's fault, after which the loop stops.
+  fn step_system(&mut self, system: Self::System, time: &LoopTime, events: &mut Vec<Self::Event>) -> XrfResult<()>;
+
+  /// Hands every system what the last command or system step deferred, such as objects released; the loop calls it
+  /// after each.
+  fn apply_deferred(&mut self);
 
   /// Returns the frame presentation reads of the current state.
   fn get_frame(&self) -> Self::Frame;
+
+  /// Returns the spans of [`Self::SYSTEMS`] in order.
+  fn get_spans() -> Vec<LoopSpan> {
+    Self::SYSTEMS.iter().map(|(_, span)| *span).collect()
+  }
 }

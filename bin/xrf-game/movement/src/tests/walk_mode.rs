@@ -134,7 +134,7 @@ fn measure_speed_of(mut movement: Movement, actions: &[MovementAction]) -> f32 {
   let mut physics: PhysicsWorld = floor();
 
   for action in actions {
-    movement.apply(press(*action, true));
+    movement.apply(press(*action, true), ());
   }
 
   step(&mut movement, &mut physics, 100);
@@ -176,13 +176,13 @@ fn lowers_the_eye_to_the_crouched_box_and_raises_it_again() {
   let mut physics: PhysicsWorld = floor();
   let mut movement: Movement = walking();
 
-  movement.apply(press(MovementAction::Down, true));
+  movement.apply(press(MovementAction::Down, true), ());
   step(&mut movement, &mut physics, 100);
 
   assert_eq!(movement.get_walk().stance, WalkStance::Crouching);
   assert!((movement.get_camera().position.y - mode.get_eye_height(WalkStance::Crouching)).abs() < 0.01);
 
-  movement.apply(press(MovementAction::Down, false));
+  movement.apply(press(MovementAction::Down, false), ());
   step(&mut movement, &mut physics, 100);
 
   assert_eq!(movement.get_walk().stance, WalkStance::Standing);
@@ -194,7 +194,7 @@ fn reports_the_ground_and_pace_it_walks_at() {
   let mut physics: PhysicsWorld = floor();
   let mut movement: Movement = walking();
 
-  movement.apply(press(MovementAction::Forward, true));
+  movement.apply(press(MovementAction::Forward, true), ());
   step(&mut movement, &mut physics, 100);
 
   let footing: MovementFooting = movement.get_footing().expect("walking");
@@ -203,7 +203,7 @@ fn reports_the_ground_and_pace_it_walks_at() {
   assert_eq!(footing.pace, WalkPace::Run);
   assert!((footing.speed - 2.77).abs() < 0.02);
 
-  movement.apply(MovementCommand::ToggleMode);
+  movement.apply(MovementCommand::ToggleMode, ());
   step(&mut movement, &mut physics, 1);
 
   assert_eq!(movement.get_footing(), None);
@@ -217,7 +217,7 @@ fn tells_a_step_each_stride_of_the_ground_walked_and_none_standing() {
   // Settled on the floor, standing still: no steps.
   assert!(stepped(&mut movement, &mut physics, 50).events.is_empty());
 
-  movement.apply(press(MovementAction::Forward, true));
+  movement.apply(press(MovementAction::Forward, true), ());
 
   let ran: Stepped = stepped(&mut movement, &mut physics, 400);
   let steps: Vec<MovementStep> = ran.events.iter().map(|MovementEvent::Step(step)| *step).collect();
@@ -243,8 +243,8 @@ fn walks_along_the_ground_however_it_looks_with_the_eye_over_the_feet() {
   let mut movement: Movement = walking();
 
   // Looking down at the floor walks no slower along it.
-  movement.apply(MovementCommand::Face(MovementHeading { yaw: 0.0, pitch: 0.75 }));
-  movement.apply(press(MovementAction::Forward, true));
+  movement.apply(MovementCommand::Face(MovementHeading { yaw: 0.0, pitch: 0.75 }), ());
+  movement.apply(press(MovementAction::Forward, true), ());
   step(&mut movement, &mut physics, 200);
 
   let position: Vec3 = movement.get_camera().position;
@@ -259,12 +259,12 @@ fn stopping_ends_a_sprint() {
   let mut physics: PhysicsWorld = floor();
   let mut movement: Movement = walking();
 
-  movement.apply(press(MovementAction::Sprint, true));
-  movement.apply(press(MovementAction::Forward, true));
+  movement.apply(press(MovementAction::Sprint, true), ());
+  movement.apply(press(MovementAction::Forward, true), ());
   step(&mut movement, &mut physics, 10);
   assert!(movement.get_input().is_sprinting());
 
-  movement.apply(press(MovementAction::Forward, false));
+  movement.apply(press(MovementAction::Forward, false), ());
   step(&mut movement, &mut physics, 1);
   assert!(!movement.get_input().is_sprinting());
 }
@@ -278,7 +278,7 @@ fn falls_to_the_floor_from_where_flight_left_it() {
     MovementModes::default(),
   );
 
-  movement.apply(MovementCommand::ToggleMode);
+  movement.apply(MovementCommand::ToggleMode, ());
 
   let player: ObjectRecord = step(&mut movement, &mut physics, 300);
 
@@ -295,9 +295,9 @@ fn jumps_as_high_as_xrays_actor_and_lands_again() {
   let mut highest: f32 = 0.0;
 
   step(&mut movement, &mut physics, 10);
-  movement.apply(press(MovementAction::Up, true));
+  movement.apply(press(MovementAction::Up, true), ());
   step(&mut movement, &mut physics, 1);
-  movement.apply(press(MovementAction::Up, false));
+  movement.apply(press(MovementAction::Up, false), ());
 
   for _ in 0..200 {
     step(&mut movement, &mut physics, 1);
@@ -317,7 +317,7 @@ fn lets_go_of_the_actor_when_it_flies_again() {
   step(&mut movement, &mut physics, 1);
   assert!(movement.get_walk().character.is_some());
 
-  movement.apply(MovementCommand::ToggleMode);
+  movement.apply(MovementCommand::ToggleMode, ());
   step(&mut movement, &mut physics, 1);
   assert!(movement.get_walk().character.is_none());
 }
@@ -327,29 +327,29 @@ fn sprints_sideways_but_not_backwards_alone_and_not_walking() {
   let mut physics: PhysicsWorld = floor();
   let mut movement: Movement = walking();
 
-  movement.apply(press(MovementAction::Sprint, true));
-  movement.apply(press(MovementAction::Forward, true));
+  movement.apply(press(MovementAction::Sprint, true), ());
+  movement.apply(press(MovementAction::Forward, true), ());
   step(&mut movement, &mut physics, 10);
 
   // Sideways alone keeps the toggle, as X-Ray's does, though it adds no speed until forward again.
-  movement.apply(press(MovementAction::Forward, false));
-  movement.apply(press(MovementAction::Right, true));
+  movement.apply(press(MovementAction::Forward, false), ());
+  movement.apply(press(MovementAction::Right, true), ());
   step(&mut movement, &mut physics, 10);
   assert!(movement.get_input().is_sprinting());
   assert_eq!(movement.get_footing().map(|footing| footing.pace), Some(WalkPace::Run));
 
   // Back alone drops it.
-  movement.apply(press(MovementAction::Right, false));
-  movement.apply(press(MovementAction::Back, true));
+  movement.apply(press(MovementAction::Right, false), ());
+  movement.apply(press(MovementAction::Back, true), ());
   step(&mut movement, &mut physics, 1);
   assert!(!movement.get_input().is_sprinting());
 
   // So does walking.
-  movement.apply(press(MovementAction::Back, false));
-  movement.apply(press(MovementAction::Sprint, true));
-  movement.apply(press(MovementAction::Forward, true));
+  movement.apply(press(MovementAction::Back, false), ());
+  movement.apply(press(MovementAction::Sprint, true), ());
+  movement.apply(press(MovementAction::Forward, true), ());
   step(&mut movement, &mut physics, 1);
-  movement.apply(press(MovementAction::Accel, true));
+  movement.apply(press(MovementAction::Accel, true), ());
   step(&mut movement, &mut physics, 1);
   assert!(!movement.get_input().is_sprinting());
 }
@@ -363,7 +363,7 @@ fn strafes_at_the_strafe_factors_standing() {
       ..WalkMode::default()
     });
 
-    movement.apply(press(MovementAction::Right, true));
+    movement.apply(press(MovementAction::Right, true), ());
     step(&mut movement, &mut physics, 100);
 
     let from: f32 = movement.get_camera().position.x;
@@ -398,8 +398,8 @@ fn reads_the_trees_actor_and_keeps_it_through_noclip() {
   // Flying and walking again keeps the tree's walk, not the default.
   let mut movement: Movement = walking_as(walk);
 
-  movement.apply(MovementCommand::ToggleMode);
-  movement.apply(MovementCommand::ToggleMode);
+  movement.apply(MovementCommand::ToggleMode, ());
+  movement.apply(MovementCommand::ToggleMode, ());
 
   let run: f32 = measure_speed_of(movement, &[MovementAction::Forward]);
 

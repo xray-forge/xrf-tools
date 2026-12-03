@@ -7,11 +7,11 @@ pub enum LoopOutcome<R> {
 }
 
 impl<R> LoopOutcome<R> {
-  /// Maps the refusal with `map`, as a composed state wraps a system's refusal.
-  pub fn map_refusal<T>(self, map: impl FnOnce(R) -> T) -> LoopOutcome<T> {
+  /// Maps the error with `map`, as a composed state wraps a system's error.
+  pub fn map_error<T>(self, map: impl FnOnce(R) -> T) -> LoopOutcome<T> {
     match self {
       Self::Taken => LoopOutcome::Taken,
-      Self::Refused(refusal) => LoopOutcome::Refused(map(refusal)),
+      Self::Refused(error) => LoopOutcome::Refused(map(error)),
     }
   }
 }

@@ -28,6 +28,7 @@ fn measured() -> GameTickTimes {
       timing("step", 400, 380, 1_200),
       timing("movement", 40, 35, 90),
       timing("physics step", 300, 290, 1_000),
+      timing("game time", 1, 1, 3),
       timing("alife", 5, 6, 480),
       timing("frame", 30, 28, 60),
     ],
@@ -71,6 +72,7 @@ fn tabulates_each_span_then_the_lateness_in_milliseconds_and_says_what_the_windo
       "step            0.400    0.380     1.200",
       "movement        0.040    0.035     0.090",
       "physics step    0.300    0.290     1.000",
+      "game time       0.001    0.001     0.003",
       "alife           0.005    0.006     0.480",
       "frame           0.030    0.028     0.060",
       "lateness        0.700    0.650    12.500",
@@ -79,18 +81,18 @@ fn tabulates_each_span_then_the_lateness_in_milliseconds_and_says_what_the_windo
   );
   assert_eq!(
     measured().create_table().format_lines(),
-    measured().describe()[..8],
+    measured().describe()[..9],
     "the panel's table is the command's"
   );
 }
 
 #[test]
 fn names_each_of_the_games_spans_at_its_own_index() {
-  let names: Vec<&str> = GameState::SPANS.iter().map(|span| span.get_name()).collect();
+  let names: Vec<&str> = GameState::get_spans().iter().map(|span| span.get_name()).collect();
 
-  assert_eq!(names, ["movement", "physics step", "alife"]);
+  assert_eq!(names, ["movement", "physics step", "game time", "alife"]);
   assert!(
-    GameState::SPANS
+    GameState::get_spans()
       .iter()
       .enumerate()
       .all(|(index, span)| span.get_index() == index)

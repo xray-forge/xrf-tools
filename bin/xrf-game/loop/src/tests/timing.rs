@@ -200,7 +200,7 @@ fn times_a_span_only_into_times_it_was_given() {
 fn steps_to_the_same_state_timed_or_not() {
   let mut timed: LoopStepper<TestState> = LoopStepper::new(STEP, TestState::default());
   let mut untimed: LoopStepper<TestState> = LoopStepper::new(STEP, TestState::default());
-  let mut times: Vec<Duration> = vec![Duration::MAX; TestState::SPANS.len()];
+  let mut times: Vec<Duration> = vec![Duration::MAX; TestState::SYSTEMS.len()];
 
   for value in 0..20 {
     let commands = [TestCommand::Add(value as f32), TestCommand::SetSpeed(0.5)];

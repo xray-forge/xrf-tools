@@ -57,7 +57,8 @@ impl<S: LoopState> LoopStepper<S> {
   }
 
   /// Steps as `step_timed` does, passing each command's outcome to `answer` in order before stepping. Refused commands
-  /// still count as taken by the tick.
+  /// still count as taken by the tick. Every command and every system step is followed by the state's
+  /// `apply_deferred`, and each system is timed as its span.
   ///
   /// # Errors
   ///
@@ -74,9 +75,19 @@ impl<S: LoopState> LoopStepper<S> {
 
     for command in commands {
       answer(self.state.apply(command));
+      self.state.apply_deferred();
     }
 
-    self.state.step(&self.time, &mut events, &mut spans)?;
+    for (system, span) in S::SYSTEMS {
+      {
+        let _timed = spans.time(*span);
+
+        self.state.step_system(*system, &self.time, &mut events)?;
+      }
+
+      self.state.apply_deferred();
+    }
+
     self.time = self.time.next();
 
     Ok(events)

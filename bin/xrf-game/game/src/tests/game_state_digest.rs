@@ -189,7 +189,7 @@ fn moves_with_each_part_of_the_state() {
     game.progress.time.advance(Duration::from_millis(10));
   });
   moves("time factor", |game| {
-    game.progress.time.apply(GameTimeCommand::SetFactor { factor: 2.0 });
+    game.progress.time.apply(GameTimeCommand::SetFactor { factor: 2.0 }, ());
   });
   moves("clock's start", |game| {
     game.progress.time = GameTime::new(GameClock {
@@ -224,7 +224,7 @@ fn moves_with_each_part_of_the_state() {
   moves("player", |game| game.progress.player = ObjectId::of_index(0));
   moves("graph level", |game| game.level.graph_level = None);
   moves("movement", |game| {
-    game.movement.apply(MovementCommand::ToggleMode);
+    game.movement.apply(MovementCommand::ToggleMode, ());
   });
 }
 

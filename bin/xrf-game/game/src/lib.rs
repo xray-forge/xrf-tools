@@ -64,6 +64,7 @@ pub use crate::state::game_level_entry::GameLevelEntry;
 pub use crate::state::game_level_state::GameLevelState;
 pub use crate::state::game_progress::GameProgress;
 pub use crate::state::game_state::GameState;
+pub use crate::state::game_system::GameSystem;
 pub use crate::state::game_view_provider::GameViewProvider;
 pub use crate::time::game_clock::GameClock;
 pub use crate::time::game_time::GameTime;

@@ -1,7 +1,8 @@
 use std::time::Duration;
 
-use xrf_game_loop::LoopOutcome;
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_error::XrfResult;
+use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
+use xrf_game_objects::{ObjectLifecycle, StateDigest, StateHasher};
 
 use crate::time::game_clock::GameClock;
 use crate::time::game_time_command::GameTimeCommand;
@@ -52,10 +53,18 @@ impl GameTime {
 
     self.elapsed = self.elapsed.saturating_add(game.round() as u64);
   }
+}
+
+impl LoopSystem for GameTime {
+  type Command = GameTimeCommand;
+  type Error = GameTimeError;
+  type CommandContext<'a> = ();
+  type Context<'a> = ();
+  type Deferred = ObjectLifecycle;
 
   /// Applies `command`: a new factor from now, or an advance to a time of day. A factor that is not a number above zero
   /// is refused and the factor is kept.
-  pub fn apply(&mut self, command: GameTimeCommand) -> LoopOutcome<GameTimeError> {
+  fn apply(&mut self, command: GameTimeCommand, (): ()) -> LoopOutcome<GameTimeError> {
     match command {
       GameTimeCommand::SetFactor { factor } if !(factor.is_finite() && factor > 0.0) => {
         return LoopOutcome::Refused(GameTimeError::Factor { factor });
@@ -72,4 +81,14 @@ impl GameTime {
 
     LoopOutcome::Taken
   }
+
+  /// Advances by the tick's step.
+  fn step(&mut self, time: &LoopTime, (): ()) -> XrfResult<()> {
+    self.advance(time.step);
+
+    Ok(())
+  }
+
+  /// Keeps nothing by object id.
+  fn apply_deferred(&mut self, _: &ObjectLifecycle) {}
 }

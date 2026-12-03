@@ -2,7 +2,7 @@ use std::convert::Infallible;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
-use xrf_game_objects::{ObjectPlace, StateDigest, StateHasher};
+use xrf_game_objects::{ObjectLifecycle, ObjectPlace, StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 
 use crate::camera::movement_camera::MovementCamera;
@@ -132,9 +132,11 @@ impl LoopSystem for Movement {
   type Command = MovementCommand;
   /// Every movement command is taken.
   type Error = Infallible;
+  type CommandContext<'a> = ();
   type Context<'a> = MovementContext<'a>;
+  type Deferred = ObjectLifecycle;
 
-  fn apply(&mut self, command: MovementCommand) -> LoopOutcome<Infallible> {
+  fn apply(&mut self, command: MovementCommand, (): ()) -> LoopOutcome<Infallible> {
     match command {
       MovementCommand::Input(input) => self.input.apply(input.kind),
       MovementCommand::Face(heading) => self.heading = heading,
@@ -210,4 +212,7 @@ impl LoopSystem for Movement {
 
     Ok(())
   }
+
+  /// Keeps nothing by object id but the player, whom the registry never releases while the game runs.
+  fn apply_deferred(&mut self, _: &ObjectLifecycle) {}
 }

@@ -727,7 +727,18 @@ fn answers_the_status_read_with_the_loops_tick_times_by_span_in_microseconds() {
     .filter_map(|span| span["name"].as_str())
     .collect();
 
-  assert_eq!(names, ["tick", "step", "movement", "physics step", "alife", "frame"]);
+  assert_eq!(
+    names,
+    [
+      "tick",
+      "step",
+      "movement",
+      "physics step",
+      "game time",
+      "alife",
+      "frame"
+    ]
+  );
   assert_eq!(ticks["windowTicks"], 100, "a second at the default rate");
   assert_eq!(ticks["tickLengthUs"], 10_000.0);
   assert!(ticks["lateTicks"].is_u64(), "{ticks}");

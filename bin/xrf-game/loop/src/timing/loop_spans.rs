@@ -4,7 +4,8 @@ use crate::timing::loop_span::LoopSpan;
 use crate::timing::loop_span_timed::LoopSpanTimed;
 
 /// Span timing for a step: into per-index times on the loop thread, or into nothing, without reading the clock,
-/// elsewhere. The state only passes it on, so steps behave the same timed or not and replays match their recording.
+/// elsewhere. The stepper times each system through it and the state never sees it, so steps behave the same timed or
+/// not and replays match their recording.
 #[derive(Debug)]
 pub struct LoopSpans<'a> {
   /// Time per span; `None` when untimed.

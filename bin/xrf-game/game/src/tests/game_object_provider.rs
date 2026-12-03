@@ -4,14 +4,13 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_loop::{LoopFrame, LoopSnapshots, LoopSpans, LoopState, LoopTime};
+use xrf_game_loop::{LoopFrame, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_world::{WorldHostObject, WorldObjectKey, WorldObjectProvider, WorldObjectRead};
 
-use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
@@ -269,18 +268,11 @@ fn frames_each_online_object_with_what_holds_it() {
 
   assert!(state.progress.objects.set_parent(held, Some(holder)));
 
-  state
-    .step(
-      &LoopTime {
-        tick: 0,
-        step: Duration::from_millis(10),
-      },
-      &mut Vec::<GameEvent>::new(),
-      &mut LoopSpans::untimed(),
-    )
-    .expect("a step");
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
 
-  let poses: Vec<GamePose> = state.get_frame().poses;
+  stepper.step([]).expect("a step");
+
+  let poses: Vec<GamePose> = stepper.get_state().get_frame().poses;
   let holder_of = |id: ObjectId| poses.iter().find(|pose| pose.id == id).map(|pose| pose.holder);
 
   assert_eq!(holder_of(held), Some(Some(holder)));

@@ -6,20 +6,24 @@ knows no gameplay; the game composes its systems into one `LoopState`, which the
 ## Step
 
 `LoopStepper` holds the state and its `LoopTime` (tick and step length). `step` applies the commands that arrived since
-the last tick, in arrival order, then advances the state and returns its events. It has no clock, so the same
-commands always produce the same frames, which recorded sessions check (`src/tests/loop_stepper.rs`).
+the last tick, in arrival order, then steps each of the state's `SYSTEMS` in order and returns their events. After
+every command and every system step it calls the state's `apply_deferred`, so what one deferred reaches every system
+before the next runs (`src/tests/loop_deferred.rs`). It has no clock, so the same commands always produce the same
+frames, which recorded sessions check (`src/tests/loop_stepper.rs`).
 
 - `LoopState` is the composition root. Its `Command` is any external change from the player, console or an agent. It
-  routes commands to systems, steps systems in order, emits `Event`s, publishes a `Frame`, and names its timed `SPANS`
-  ([presentation data](#presentation-data)).
+  routes commands to systems, steps the `System` the loop names (`step_system`), hands on what each deferred, emits
+  `Event`s, publishes a `Frame`, and lists its `SYSTEMS` with their timed spans ([presentation data](#presentation-data)).
 - `apply` returns a `LoopOutcome`: `Taken`, or `Refused` with a one-line `Error` and no state change. Systems return
   their own `LoopSystem::Error` (`Infallible` when they take everything), which the root maps
-  (`LoopOutcome::map_refusal`). Refused commands still count as taken by the tick, so recordings keep them and replays
+  (`LoopOutcome::map_error`). Refused commands still count as taken by the tick, so recordings keep them and replays
   reach the same refusal; outcomes are never recorded.
 - `LoopSystem` is one part of the state with its rules, such as movement or A-Life. It owns its state and reaches the
-  rest only through its `Context`, handed in by the root each step (`()` when it needs none). Dependencies are typed
-  parameters rather than container lookups, so the borrow checker proves no two systems write the same data, and tests
-  build a context alone (`src/tests/test_state.rs`).
+  rest only through its `CommandContext` and `Context`, handed in by the root with each command and each step (`()`
+  when it needs none), and
+  takes what the root hands on as its `Deferred` (`apply_deferred`). Dependencies are typed parameters rather than
+  container lookups, so the borrow checker proves no two systems write the same data, and tests build a context alone
+  (`src/tests/test_state.rs`).
 - A step fault is returned rather than stepping on half-applied state; the loop stops, logs it once and reports it in
   its status.
 - Game time belongs to the game state: the loop counts ticks and passes each step's length, and the game advances its
@@ -81,9 +85,9 @@ takes it, so paused and stepped sessions replay to the same values as straight o
 - `get_timings` returns `LoopTimings`, published every tick beside the pace, never in frames: whole tick without
   sleep, state step, each named span and frame assembly, each a `LoopTiming` with its latest time and its mean and
   worst over the last one-second window; tick lateness; and the window's count of ticks late by more than a tick.
-- The state names spans in `LoopState::SPANS` (`LoopSpan`s by index) and times them through the `LoopSpans` passed to
-  its step (`spans.time(span)` until dropped). Only the loop thread reads the clock: `LoopStepper::step` times nothing,
-  and `step_timed` writes into given slots. The state never reads times back, so timed and untimed steps match and
+- The state names each system's span in `LoopState::SYSTEMS` (`LoopSpan`s by index), and the stepper times each system
+  through `LoopSpans` (`spans.time(span)` until dropped). Only the loop thread reads the clock: `LoopStepper::step`
+  times nothing, and `step_timed` writes into given slots. The state never reads times back, so timed and untimed steps match and
   nothing timed is recorded or digested. A tick reads the clock eleven times besides sleeping and allocates nothing.
 - `LoopTimingSums` does the window arithmetic and is public, so the game's main thread aggregates its own times the
   same way over clock-based windows.

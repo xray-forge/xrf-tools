@@ -1,9 +1,9 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_hooks::HookRegistry;
-use xrf_game_loop::{LoopOutcome, LoopSpan, LoopSpans, LoopState, LoopSystem, LoopTime};
+use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{Movement, MovementContext, MovementEvent, WalkState};
-use xrf_game_objects::{ObjectPlace, ObjectRecord, ObjectRegistry, StateDigest, StateHasher};
+use xrf_game_objects::{ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 
 use crate::state::game_command::GameCommand;
@@ -13,11 +13,12 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
+use crate::state::game_system::GameSystem;
 
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in a fixed
 /// order, and each gets its context from here rather than looking it up. Data lives for the game (`progress`,
 /// `movement`, `hooks`) or for the played level (`level`, replaced whole on a level change). A new system adds a field,
-/// a command route, its hook points at game start, a context line in `step` and its line in `hand_on_lifecycle`.
+/// a command route, its hook points at game start, a `GameSystem` with its step and its line in `apply_deferred`.
 #[derive(Debug)]
 pub struct GameState {
   pub progress: GameProgress,
@@ -33,8 +34,11 @@ impl GameState {
   /// Level physics step span.
   pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(1, "physics step");
 
+  /// Game time advance span.
+  pub(crate) const TIME: LoopSpan = LoopSpan::new(2, "game time");
+
   /// A-Life switch, schedule and hooks span.
-  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(2, "alife");
+  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(3, "alife");
 
   /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
   /// the registry level index and every actor position reader agree with the played level. A level start names no game
@@ -56,27 +60,6 @@ impl GameState {
         level_vertex: None,
       },
     )
-  }
-
-  /// Routes `command` to its system.
-  fn route(&mut self, command: GameCommand) -> LoopOutcome<GameError> {
-    match command {
-      GameCommand::Movement(command) => self.movement.apply(command).map_refusal(|never| match never {}),
-      GameCommand::Time(command) => self.progress.time.apply(command).map_refusal(GameError::Time),
-      GameCommand::ReplaceLevel(entry) => {
-        log::info!(
-          "Game moves to graph level {:?}, {} ms of game time in",
-          entry.level.graph_level,
-          self.progress.time.get_elapsed()
-        );
-        self.level = entry.level;
-        self.movement.enter_level(entry.start);
-        // A game holding no record of its player faults at its next step, whose write needs it.
-        self.teleport_player();
-
-        LoopOutcome::Taken
-      }
-    }
   }
 }
 
@@ -105,79 +88,131 @@ impl LoopState for GameState {
   type Event = GameEvent;
   type Error = GameError;
 
-  const SPANS: &'static [LoopSpan] = &[Self::MOVEMENT, Self::PHYSICS, Self::ALIFE];
+  type System = GameSystem;
 
-  /// Routes `command` to its system, then hands on what it did to objects.
+  /// Movement in the level physics, then physics bodies, game time and A-Life, which sees the player after this tick's
+  /// move.
+  const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
+    (GameSystem::Movement, Self::MOVEMENT),
+    (GameSystem::Physics, Self::PHYSICS),
+    (GameSystem::Time, Self::TIME),
+    (GameSystem::Alife, Self::ALIFE),
+  ];
+
+  /// Routes `command` to its system.
   fn apply(&mut self, command: GameCommand) -> LoopOutcome<GameError> {
-    let outcome: LoopOutcome<GameError> = self.route(command);
+    match command {
+      GameCommand::Movement(command) => self.movement.apply(command, ()).map_error(|never| match never {}),
+      GameCommand::Time(command) => self.progress.time.apply(command, ()).map_error(GameError::Time),
+      GameCommand::ReplaceLevel(entry) => {
+        log::info!(
+          "Game moves to graph level {:?}, {} ms of game time in",
+          entry.level.graph_level,
+          self.progress.time.get_elapsed()
+        );
+        self.level = entry.level;
+        self.movement.enter_level(entry.start);
+        // A game holding no record of its player faults at its next step, whose write needs it.
+        self.teleport_player();
 
-    self.hand_on_lifecycle();
-
-    outcome
+        LoopOutcome::Taken
+      }
+    }
   }
 
-  /// Steps movement in the level physics, then physics bodies, game time and A-Life, which sees the player after this
-  /// tick's move. What a system lending the registry did to objects is handed on before the next one steps. Events go to
-  /// `events`, A-Life's after its own hooks heard them. Each system is timed as its span through `spans`, which no
-  /// system receives.
-  fn step(&mut self, time: &LoopTime, events: &mut Vec<GameEvent>, spans: &mut LoopSpans<'_>) -> XrfResult<()> {
-    let mut movement_events: Vec<MovementEvent> = Vec::new();
+  /// Steps `system` with the context built from its fields. Events go to `events`, A-Life's after its own hooks heard
+  /// them.
+  fn step_system(&mut self, system: GameSystem, time: &LoopTime, events: &mut Vec<GameEvent>) -> XrfResult<()> {
+    match system {
+      GameSystem::Movement => {
+        xrf_profiler::scope!("movement");
 
-    {
-      xrf_profiler::scope!("movement");
-      let _timed = spans.time(Self::MOVEMENT);
+        let mut movement_events: Vec<MovementEvent> = Vec::new();
 
-      self.movement.step(
-        time,
-        MovementContext {
-          physics: &mut self.level.physics,
-          objects: &mut self.progress.objects,
-          player: self.progress.player,
-          events: &mut movement_events,
-        },
-      )?;
+        self.movement.step(
+          time,
+          MovementContext {
+            physics: &mut self.level.physics,
+            objects: &mut self.progress.objects,
+            player: self.progress.player,
+            events: &mut movement_events,
+          },
+        )?;
+        events.extend(movement_events.into_iter().map(GameEvent::Movement));
+      }
+      GameSystem::Physics => {
+        xrf_profiler::scope!("physics step");
+
+        self.level.physics.step(time.step.as_secs_f32())?;
+      }
+      GameSystem::Time => {
+        xrf_profiler::scope!("game time");
+
+        self.progress.time.step(time, ())?;
+      }
+      GameSystem::Alife => {
+        xrf_profiler::scope!("alife");
+
+        let GameProgress {
+          objects, alife, player, ..
+        } = &mut self.progress;
+        let actor: Vec3 = objects
+          .get_records()
+          .get(*player)
+          .ok_or_else(|| XrfError::new_unexpected_error(format!("the game holds no record of its player {player}")))?
+          .position;
+        let mut alife_events: Vec<AlifeEvent> = Vec::new();
+
+        alife.step(
+          time,
+          AlifeContext {
+            objects,
+            hooks: &self.hooks,
+            level: self.level.graph_level,
+            actor,
+            events: &mut alife_events,
+          },
+        )?;
+        events.extend(alife_events.into_iter().map(GameEvent::Alife));
+      }
     }
-    events.extend(movement_events.into_iter().map(GameEvent::Movement));
-    self.hand_on_lifecycle();
-
-    {
-      xrf_profiler::scope!("physics step");
-      let _timed = spans.time(Self::PHYSICS);
-
-      self.level.physics.step(time.step.as_secs_f32())?;
-    }
-
-    self.progress.time.advance(time.step);
-
-    let GameProgress {
-      objects, alife, player, ..
-    } = &mut self.progress;
-    let actor: Vec3 = objects
-      .get_records()
-      .get(*player)
-      .ok_or_else(|| XrfError::new_unexpected_error(format!("the game holds no record of its player {player}")))?
-      .position;
-    let mut alife_events: Vec<AlifeEvent> = Vec::new();
-
-    {
-      xrf_profiler::scope!("alife");
-      let _timed = spans.time(Self::ALIFE);
-
-      alife.step(
-        time,
-        AlifeContext {
-          objects,
-          hooks: &self.hooks,
-          level: self.level.graph_level,
-          actor,
-          events: &mut alife_events,
-        },
-      )?;
-    }
-    events.extend(alife_events.into_iter().map(GameEvent::Alife));
-    self.hand_on_lifecycle();
 
     Ok(())
+  }
+
+  /// Takes what the registry's methods did to objects since the last hand-off and hands it to every system. Every field
+  /// is named, so a new field does not build until it takes the lifecycle or is skipped with a reason.
+  fn apply_deferred(&mut self) {
+    let lifecycle: ObjectLifecycle = self.progress.objects.take_lifecycle();
+
+    if lifecycle.is_empty() {
+      return;
+    }
+
+    let Self {
+      progress:
+        GameProgress {
+          // Numbers and the player's id, which the registry never releases while the game runs.
+          seed: _,
+          player: _,
+          time,
+          // Wrote the lifecycle and keeps its own tables with it.
+          objects: _,
+          alife,
+        },
+      // The physics world holds the walking player alone, and the graph level is a number.
+      level: GameLevelState {
+        physics: _,
+        graph_level: _,
+      },
+      movement,
+      // Functions by name, keyed by no object.
+      hooks: _,
+    } = self;
+
+    movement.apply_deferred(&lifecycle);
+    time.apply_deferred(&lifecycle);
+    alife.apply_deferred(&lifecycle);
   }
 
   fn get_frame(&self) -> GameFrame {

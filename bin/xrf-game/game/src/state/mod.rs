@@ -8,7 +8,7 @@ pub(crate) mod game_pause_reason;
 pub(crate) mod game_pose;
 pub(crate) mod game_progress;
 pub(crate) mod game_state;
-pub(crate) mod game_state_lifecycle;
 pub(crate) mod game_state_release;
 pub(crate) mod game_status;
+pub(crate) mod game_system;
 pub(crate) mod game_view_provider;

@@ -277,28 +277,28 @@ fn moves_with_each_field_of_the_movement() {
     &base,
     &[
       DigestChange::new("camera, with its heading and its teleport", |movement| {
-        movement.apply(MovementCommand::SetCamera(MovementCamera::looking_at(
-          Vec3::X,
-          Vec3::ZERO,
-        )));
+        movement.apply(
+          MovementCommand::SetCamera(MovementCamera::looking_at(Vec3::X, Vec3::ZERO)),
+          (),
+        );
       }),
       DigestChange::new("heading", |movement| {
-        movement.apply(MovementCommand::Face(MovementHeading { yaw: 1.0, pitch: 0.0 }));
+        movement.apply(MovementCommand::Face(MovementHeading { yaw: 1.0, pitch: 0.0 }), ());
       }),
       DigestChange::new("input", |movement| {
-        movement.apply(press(MovementAction::Back, true));
+        movement.apply(press(MovementAction::Back, true), ());
       }),
       DigestChange::new("mode", |movement| {
-        movement.apply(MovementCommand::ToggleMode);
+        movement.apply(MovementCommand::ToggleMode, ());
       }),
       // Stood where it stands: only the teleport changes.
       DigestChange::new("teleport", |movement| {
-        movement.apply(MovementCommand::SetCamera(start()));
+        movement.apply(MovementCommand::SetCamera(start()), ());
       }),
       DigestChange::new("walk and strides, with the camera", |movement| {
-        movement.apply(MovementCommand::ToggleMode);
+        movement.apply(MovementCommand::ToggleMode, ());
         walk(movement, &mut PhysicsWorld::new().expect("a world"), 1);
-        movement.apply(MovementCommand::ToggleMode);
+        movement.apply(MovementCommand::ToggleMode, ());
       }),
     ],
   );
@@ -323,7 +323,7 @@ fn digests_the_same_walk_in_two_physics_worlds_alike() {
   let walked = || -> Movement {
     let mut movement: Movement = Movement::new(start(), MovementMode::Walk, MovementModes::default());
 
-    movement.apply(press(MovementAction::Forward, true));
+    movement.apply(press(MovementAction::Forward, true), ());
     walk(&mut movement, &mut PhysicsWorld::new().expect("a world"), 30);
 
     movement

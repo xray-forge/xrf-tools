@@ -1,4 +1,4 @@
-/// Named timed part of a step, by index in [`crate::LoopState::SPANS`]. The loop keeps its last, mean and worst time
+/// Named timed part of a step, by index in [`crate::LoopState::SYSTEMS`]. The loop keeps its last, mean and worst time
 /// per second, so the state names its systems while the loop knows none, and the state never holds times.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LoopSpan {

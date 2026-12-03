@@ -72,8 +72,9 @@ cargo make run-game-tracy-memory --root <tree> --level <level>
 Connect Tracy 0.14, then run. Switching features rebuilds in the same folder. Threads keep their names
 (`xrf-game-loop`, `xrf-game-open`, renderer and pool threads), and scopes are coarse, none per object:
 
-- loop thread: `loop tick` (without sleep), `loop step`, `movement`, `physics step`, `alife` with `alife switch`,
-  `alife schedule` and `alife hooks`, `game frame`, and `loop observer` and `state digest` while recording or replaying;
+- loop thread: `loop tick` (without sleep), `loop step`, `movement`, `physics step`, `game time`, `alife` with
+  `alife switch`, `alife schedule` and `alife hooks`, `game frame`, and `loop observer` and `state digest` while
+  recording or replaying;
 - main thread: `main iteration` with `main wait`, `main events`, `main flow`, `main console`, `main layers update`
   (with `main snapshot read`) and `main draw` (with `developer build`, `developer panels` and `developer layer build`);
 - load: `load tree`, `load level`, `load new game`, `load physics`, `load audio` and `load level source`.
@@ -156,9 +157,9 @@ shows `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
 ## Tick and main thread costs
 
 The loop times every tick and publishes the figures beside its pace (`LoopSnapshots::get_timings`,
-[xrf-game-loop](../loop/README.md)): the whole tick without sleep, the step, each system span (`GameState::SPANS`:
-`movement`, `physics step`, `alife`) and frame assembly, with latest, mean and worst over the last second, plus how late
-ticks began. `GameTickTimes` (`timing/`) formats all views of it: the readout line
+[xrf-game-loop](../loop/README.md)): the whole tick without sleep, the step, each system span (`GameState::SYSTEMS`:
+`movement`, `physics step`, `game time`, `alife`) and frame assembly, with latest, mean and worst over the last
+second, plus how late ticks began. `GameTickTimes` (`timing/`) formats all views of it: the readout line
 (`Loop  0.42 ms · worst  1.30 ms · late  0.90 ms`, then `· 2 late` when any tick was late), the graphics panel Loop
 ticks table, console `tick_times`, and status `loop`. Timing never reaches the state, a recording or a digest
 (`src/tests/game_recording.rs` reaches the same digests timed and untimed).
@@ -333,9 +334,9 @@ Each tick the loop publishes a `GameFrame`: player camera and teleport count, he
 object poses in id order with their own teleport counts (`GamePose::teleports`). Frames are never digested. One-off
 happenings are events (`GameEvent`): player steps, played by `GameFootsteps`, and A-Life switches, kept in a bounded
 history (`GameAlifeHistory`, `read/events/`, the last 5,000) for the A-Life panel, the bridge `events` read and
-`alife_events [count]`. After each command, each system step lending the registry and `GameState::release`, the
-registry's `ObjectLifecycle` (created, released, online, offline) is handed to every system (`hand_on_lifecycle`); each
-field is named, so a new table does not build until it handles the lifecycle.
+`alife_events [count]`. After each command and each system step the loop calls `GameState::apply_deferred` (and
+`GameState::release` calls it too), which hands the registry's `ObjectLifecycle` (created, released, online, offline)
+to every system's `apply_deferred`; each field is named, so a new table does not build until it handles the lifecycle.
 
 The control rotation is presentation state (`GameControlRotation`): the mouse turns it at once on the main thread, the
 view provider reads it each frame (`GameViewProvider`), and the loop gets the heading once per changed frame
