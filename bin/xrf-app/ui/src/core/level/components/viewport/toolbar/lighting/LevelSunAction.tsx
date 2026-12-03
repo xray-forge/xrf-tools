@@ -180,7 +180,7 @@ export function LevelSunAction({
 
           {isMarched ? null : (
             <EditorPopoverNote>
-              The froxel volumetrics draw the shafts; their steps apply with Engine volumetrics.
+              The froxel volumetrics draw the shafts; their steps apply with light shafts.
             </EditorPopoverNote>
           )}
 

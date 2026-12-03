@@ -19,7 +19,7 @@ import { DEFAULT_LEVEL_MANUAL_WEATHER } from "@/core/level/lib/weather/level-man
 import { clearLocalStorage } from "@/core/storage";
 
 /** What the sun popover says under the steps while the froxel volumetrics draw the shafts. */
-const STEPS_UNMARCHED: string = "The froxel volumetrics draw the shafts; their steps apply with Engine volumetrics.";
+const STEPS_UNMARCHED: string = "The froxel volumetrics draw the shafts; their steps apply with light shafts.";
 
 /**
  * @param opening - The level and weather to open; none unless given.
