@@ -4,7 +4,7 @@ use xrf_renderer_core::{GraphBuffer, GraphDeclaration, StorageArray, StorageArra
 use crate::contract::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 use crate::feature::lighting::shadows::level_shadows::LevelShadows;
 use crate::feature::lighting::shadows::shadow_view::ShadowView;
-use crate::feature::scene::drawable::casters::per_frame_casters::PerFrameCasters;
+use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::movable::movable_cut::MovableCut;
 use crate::feature::scene::drawable::movable::movable_shadow_casters::MovableShadowCasters;
 use crate::feature::view::view_feature::ViewFeature;
@@ -20,8 +20,8 @@ pub(crate) struct MovableView {
   /// Farthest movable object reach from the eye, while any exists and sun cascades shadow the view.
   reach: Option<f32>,
   cuts: Vec<ShadowView>,
-  /// Number of cuts readied this frame, nearest cascades first.
-  readied: usize,
+  /// Cuts readied this frame, by cascade: those this frame draws the movable objects into.
+  readied: [bool; RENDER_MAX_SHADOW_CASCADES],
 }
 
 impl MovableView {
@@ -30,14 +30,14 @@ impl MovableView {
       view_layout: view_layout.clone(),
       reach: None,
       cuts: Vec::new(),
-      readied: 0,
+      readied: [false; RENDER_MAX_SHADOW_CASCADES],
     }
   }
 
   /// Computes how far from `eye` the movable objects of `statics` reach, when `cascades` shadow the view; `None`
   /// without movable objects or cascades.
   pub(crate) fn prepare(&mut self, statics: &StaticScene, eye: Vec3, cascades: Option<&RenderShadowSettings>) {
-    self.readied = 0;
+    self.readied = [false; RENDER_MAX_SHADOW_CASCADES];
     self.reach = cascades
       .and_then(|settings| settings.get_reach(RENDER_MAX_SHADOW_CASCADES as u32))
       .and_then(|farthest| {
@@ -49,8 +49,8 @@ impl MovableView {
       });
   }
 
-  /// Returns the per-frame sun casters out to the reach; `None` when nothing casts.
-  pub(crate) fn get_sun_casters(&self) -> Option<PerFrameCasters> {
+  /// Returns the dynamic sun casters out to the reach; `None` when nothing casts.
+  pub(crate) fn get_sun_casters(&self) -> Option<DynamicCasters> {
     self.reach.map(MovableShadowCasters::get_sun_casters)
   }
 
@@ -59,14 +59,15 @@ impl MovableView {
     self.reach.is_some()
   }
 
-  /// Readies a cut for each cascade in `settings` the reach may land in: lists sized like the scene's and reset
-  /// arguments, written through `encoder`.
+  /// Readies a cut for each cascade in `settings` the reach may land in that this frame draws them into (`drawn`):
+  /// lists sized like the scene's and reset arguments, written through `encoder`.
   pub(crate) fn commit(
     &mut self,
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
     statics: &StaticScene,
     settings: &RenderShadowSettings,
+    drawn: [bool; RENDER_MAX_SHADOW_CASCADES],
   ) {
     let count: usize = self
       .reach
@@ -79,7 +80,9 @@ impl MovableView {
         .push(ShadowView::new(device, &self.view_layout, "sun shadow movable"));
     }
 
-    for cut in &mut self.cuts[..count] {
+    self.readied = std::array::from_fn(|index| index < count && drawn[index]);
+
+    for (cut, _) in self.cuts.iter_mut().zip(self.readied).filter(|(_, readied)| *readied) {
       cut.reserve_lists(device, list_bytes);
       statics.cull.reset_args(encoder, &cut.args);
     }
@@ -88,8 +91,6 @@ impl MovableView {
     for cut in &mut self.cuts[count..] {
       cut.release_lists();
     }
-
-    self.readied = count;
   }
 
   /// Returns this frame's movable sun casters through the readied cuts; `None` when none was readied.
@@ -104,13 +105,18 @@ impl MovableView {
       ..
     }: ViewRecord<'a>,
   ) -> Option<MovableShadowCasters<'a>> {
-    if self.readied == 0 {
+    if !self.readied.contains(&true) {
       return None;
     }
 
     let mut cuts: [Option<MovableCut>; RENDER_MAX_SHADOW_CASCADES] = [None; RENDER_MAX_SHADOW_CASCADES];
 
-    for (cut, readied) in cuts.iter_mut().zip(&self.cuts[..self.readied]) {
+    for ((cut, readied), _) in cuts
+      .iter_mut()
+      .zip(&self.cuts)
+      .zip(self.readied)
+      .filter(|(_, is_readied)| *is_readied)
+    {
       let args: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow movable arguments", &readied.args);
       let lists: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow movable lists", readied.get_lists());
 
@@ -134,6 +140,6 @@ impl ViewFeature for MovableView {
   fn release(&mut self) {
     self.reach = None;
     self.cuts.clear();
-    self.readied = 0;
+    self.readied = [false; RENDER_MAX_SHADOW_CASCADES];
   }
 }

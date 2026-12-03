@@ -1,5 +1,3 @@
-use std::collections::VecDeque;
-
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::{ProxyHandle, ProxyStore};
 
@@ -17,6 +15,7 @@ use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectP
 use crate::scene::static_scene::item::object::static_objects::StaticObjects;
 use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
 use crate::scene::static_scene::item::static_sorted_place::StaticSortedPlace;
+use crate::scene::static_scene::static_change_log::StaticChangeLog;
 use crate::scene::static_scene::surface::static_surfaces::StaticSurfaces;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
@@ -44,12 +43,12 @@ pub(crate) struct StaticScene {
   swaying: Vec<(Vec4, f32)>,
   /// The farthest any swaying vertex reaches from its tree's foot, weighted by its rigidity and scaled by its place.
   sway_reach: f32,
-  /// Items added and removed, which a view drawn with another count is drawn again for.
-  contents: usize,
-  /// The sphere in the world of each item added or removed lately, the first the change after `contents` was
-  /// `changes_from`; none (a negative radius) for an item standing nowhere, a model alone.
-  changes: VecDeque<Vec4>,
-  changes_from: usize,
+  /// Items added and removed, which a view drawn with another count is drawn again for; an item standing nowhere, a
+  /// model alone, is logged nowhere.
+  contents: StaticChangeLog,
+  /// Movable objects moved, posed, added and removed, at their spheres before and after, which what draws them over a
+  /// kept layer draws again for.
+  movable_contents: StaticChangeLog,
   /// Frames with any movable transform update; no cache counts them.
   transform_updates: usize,
   /// Movable objects updated this frame and the previous one; those not updated again get last frame's transform
@@ -61,9 +60,6 @@ pub(crate) struct StaticScene {
 }
 
 impl StaticScene {
-  /// Changes the log keeps, past which a cache drawn before them all is drawn again whole.
-  const CHANGES_KEPT: usize = 1024;
-
   /// Where an item standing nowhere of its own changes the scene: no sphere reaches it.
   const NOWHERE: Vec4 = Vec4::new(0.0, 0.0, 0.0, -1.0);
 
@@ -77,9 +73,8 @@ impl StaticScene {
       objects: StaticObjects::default(),
       swaying: Vec::new(),
       sway_reach: 0.0,
-      contents: 0,
-      changes: VecDeque::new(),
-      changes_from: 0,
+      contents: StaticChangeLog::default(),
+      movable_contents: StaticChangeLog::default(),
       transform_updates: 0,
       updated: Vec::new(),
       previously_updated: Vec::new(),
@@ -100,16 +95,21 @@ impl StaticScene {
   }
 
   /// Stands a skinned object in a pose: each bone's matrix as three rows, from its bind to where it stands, this frame
-  /// and the last, as many as its model has bones each; written with the scene's other changes.
+  /// and the last, as many as its model has bones each; written with the scene's other changes. A movable one's pose
+  /// counts as its change.
   pub(crate) fn write_pose(
     &mut self,
     handle: ProxyHandle<StaticObjectProxy>,
     current: &[[Vec4; 3]],
     previous: &[[Vec4; 3]],
   ) {
-    let Some((span, bones)) = self.objects.get(handle).and_then(|object| object.bones.as_ref()) else {
+    let Some(object) = self.objects.get(handle) else {
       return;
     };
+    let Some((span, bones)) = object.bones.as_ref() else {
+      return;
+    };
+    let movable: Option<Vec4> = (object.mobility == StaticModelMobility::Movable).then_some(object.sphere);
     let count: usize = *bones as usize;
     let mut rows: Vec<[Vec4; 3]> = vec![[Vec4::X, Vec4::Y, Vec4::Z]; count * 2];
 
@@ -122,6 +122,10 @@ impl StaticScene {
     }
 
     self.geometry.bones.write(span, 0, bytemuck::cast_slice(&rows));
+
+    if let Some(sphere) = movable {
+      self.note_movable_change(sphere);
+    }
   }
 
   /// Whether the device traces rays, so the vertices and indices are acceleration structures' input.
@@ -155,65 +159,66 @@ impl StaticScene {
 
   /// Lists every static spawned object traced in the scene's top level: model, place and transform.
   pub(crate) fn list_trace_objects(&self) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, u32, &Mat4)> {
-    self.list_traced(StaticModelMobility::Static)
+    self.list_traced(
+      self
+        .objects
+        .iter()
+        .filter(|(_, object)| object.mobility == StaticModelMobility::Static),
+    )
   }
 
   /// Lists every movable traced object: model, place and transform. A view's top level places them each frame; the
   /// scene's leaves them out.
   pub(crate) fn list_traced_movable(&self) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, u32, &Mat4)> {
-    self.list_traced(StaticModelMobility::Movable)
+    self.list_traced(self.objects.list_movable())
   }
 
-  /// Lists every traced spawned object of `mobility`: model, place and transform.
-  fn list_traced(
-    &self,
-    mobility: StaticModelMobility,
-  ) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, u32, &Mat4)> {
-    self
-      .objects
-      .iter()
-      .filter(move |(_, object)| {
-        object.mobility == mobility
-          && self
-            .models
-            .get(object.model)
-            .is_some_and(|model| !model.trace_geometries.is_empty())
+  /// Lists the traced ones of `objects`: model, place and transform.
+  fn list_traced<'s>(
+    &'s self,
+    objects: impl Iterator<Item = (ProxyHandle<StaticObjectProxy>, &'s StaticObjectProxy)> + 's,
+  ) -> impl Iterator<Item = (ProxyHandle<StaticModelProxy>, u32, &'s Mat4)> + 's {
+    objects
+      .filter(|(_, object)| {
+        self
+          .models
+          .get(object.model)
+          .is_some_and(|model| !model.trace_geometries.is_empty())
       })
       .map(|(_, object)| (object.model, object.place.get_offset(), &object.transform))
   }
 
   /// Items added and removed so far: what a cache notes it was drawn with, and asks `is_changed_since` about.
   pub(crate) fn get_contents(&self) -> usize {
-    self.contents
+    self.contents.get_count()
   }
 
   /// Whether an item added or removed since the scene held `since` changes stands where `touches` says a sphere in the
   /// world reaches what a cache holds; anything did where the log no longer reaches back that far.
   pub(crate) fn is_changed_since(&self, since: usize, touches: impl Fn(Vec4) -> bool) -> bool {
-    if since >= self.contents {
-      return false;
-    }
+    self.contents.is_changed_since(since, touches)
+  }
 
-    if since < self.changes_from {
-      return true;
-    }
+  /// Movable objects' changes so far (moved, posed, added, removed): what a draw of them over a kept layer notes it was
+  /// drawn with, and asks `is_movable_changed_since` about.
+  pub(crate) fn get_movable_contents(&self) -> usize {
+    self.movable_contents.get_count()
+  }
 
-    self
-      .changes
-      .iter()
-      .skip(since - self.changes_from)
-      .any(|sphere| sphere.w >= 0.0 && touches(*sphere))
+  /// Whether a movable object changed since the scene held `since` movable changes where `touches` says a sphere in the
+  /// world, its own before or after the change, reaches what a draw holds; anything did past the log's reach.
+  pub(crate) fn is_movable_changed_since(&self, since: usize, touches: impl Fn(Vec4) -> bool) -> bool {
+    self.movable_contents.is_changed_since(since, touches)
   }
 
   /// Counts a change of what the scene holds, at the sphere of the item added or removed.
   fn note_change(&mut self, sphere: Vec4) {
-    self.contents += 1;
-    self.changes.push_back(sphere);
+    self.contents.note(sphere);
+  }
 
-    if self.changes.len() > Self::CHANGES_KEPT {
-      self.changes.pop_front();
-      self.changes_from += 1;
-    }
+  /// Counts a change of a movable object, at a sphere it stood at.
+  fn note_movable_change(&mut self, sphere: Vec4) {
+    self.movable_contents.note(sphere);
   }
 
   /// Uploads what was added, changed and removed since the last frame, and readies the culls' buffers for the frame.

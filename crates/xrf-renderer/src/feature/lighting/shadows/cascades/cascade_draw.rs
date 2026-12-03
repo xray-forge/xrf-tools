@@ -7,7 +7,7 @@ pub(crate) enum CascadeDraw {
   Static,
   /// Its static layer copied into its map, the trees over it.
   Swaying,
-  /// Its kept layer copied into its map, what moves every frame over it: the trees as last drawn, waiting their turn.
+  /// Its kept layer copied into its map, its dynamic casters over it: the trees as last drawn, waiting their turn.
   Cached,
   /// One band of its rows: its static layer's rows restored into its map, the trees over them, so a sway redraw
   /// spreads over `BANDS` frames.

@@ -137,6 +137,10 @@ impl StaticScene {
     self.cull.add_capacities(&capacities);
     self.note_change(placed);
 
+    if is_movable {
+      self.note_movable_change(placed);
+    }
+
     let replaced: Option<ProxyHandle<StaticObjectProxy>> = self.objects.insert(
       handle,
       StaticObjectProxy {
@@ -181,6 +185,10 @@ impl StaticScene {
     }
 
     self.note_change(object.sphere);
+
+    if object.mobility == StaticModelMobility::Movable {
+      self.note_movable_change(object.sphere);
+    }
 
     true
   }

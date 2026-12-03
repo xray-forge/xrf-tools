@@ -6,12 +6,14 @@ use crate::feature::lighting::shadows::level_shadows::BANDED_FROM;
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct CascadeSplitState {
   pub index: usize,
-  /// What moves every frame lands in it this frame.
+  /// Dynamic casters land in it this frame.
   pub has_moving: bool,
-  /// What moves every frame was drawn into it last time, which a draw without it must clear.
+  /// Dynamic casters were drawn into it last time, which a draw without them must clear.
   pub has_drawn_moving: bool,
-  /// It keeps a layer of its trees as last drawn, which what moves every frame is drawn over between their redraws.
+  /// It keeps a layer of its trees as last drawn, which its dynamic casters are drawn over between their redraws.
   pub is_kept: bool,
+  /// Its map still shows its dynamic casters as they stand: none changed where it reaches since its last draw of them.
+  pub is_dynamic_current: bool,
   /// Its static layer still holds at the cascade's fit, nothing having changed under it.
   pub is_held: bool,
   /// Its trees must be drawn again whatever their sway: never drawn, its static layer not held or swapped for the one
@@ -27,10 +29,10 @@ pub(crate) struct CascadeSplitState {
 
 impl CascadeSplitState {
   /// The draw the cascade asks for this frame and whether it is drawn at once whatever its stagger; none where nothing
-  /// is due. One what moves every frame lands in draws every frame over its kept layer while its trees wait their
-  /// interval, and one whose trees are due for the sway alone waits a frame while another kept cascade redraws its
-  /// trees (`is_trees_taken`, which this sets where it redraws its own), so the redraws spread over frames. A sway-only
-  /// redraw goes band by band, the near cascades' bands at once so the sweep keeps the sway's rate.
+  /// is due. One dynamic casters land in draws them over its kept layer whenever they changed while its trees wait
+  /// their interval, and one whose trees are due for the sway alone waits a frame while another kept cascade redraws
+  /// its trees (`is_trees_taken`, which this sets where it redraws its own), so the redraws spread over frames. A
+  /// sway-only redraw goes band by band, the near cascades' bands at once so the sweep keeps the sway's rate.
   pub(crate) fn choose(&self, is_trees_taken: &mut bool) -> Option<(CascadeDraw, bool)> {
     let is_kept: bool = self.has_moving && self.is_kept;
     let is_trees_due: bool = self.is_stale || (self.is_swayed && !(is_kept && *is_trees_taken && self.can_wait));
@@ -44,7 +46,7 @@ impl CascadeSplitState {
     }
 
     if is_kept && !is_trees_due {
-      return Some((CascadeDraw::Cached, true));
+      return (!self.is_dynamic_current).then_some((CascadeDraw::Cached, true));
     }
 
     let has_moved: bool = self.has_moving || self.has_drawn_moving;

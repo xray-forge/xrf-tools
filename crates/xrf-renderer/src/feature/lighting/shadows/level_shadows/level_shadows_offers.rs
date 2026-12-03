@@ -47,7 +47,7 @@ impl LevelShadows {
     // The points of each kind's reach the camera sees, as the sun's pass shades them (`sun_shadow`): the cascades tile
     // the view, the far ones starting where the near ones end, so each shades a part of it.
     let mut sampled: Vec<Vec<SeenPoint>> = self
-      .per_frame
+      .dynamic
       .iter()
       .map(|landed| {
         Self::sample_seen(frame.camera, landed.casters.reach + landed.casters.standing)
@@ -81,7 +81,7 @@ impl LevelShadows {
 
       // A kind lands in a cascade where the cascade first shades a point of its reach, or blends into it from the one
       // nearer, while its reach draws into the cascade at all.
-      for (landed, points) in self.per_frame.iter_mut().zip(&mut sampled) {
+      for (landed, points) in self.dynamic.iter_mut().zip(&mut sampled) {
         let is_reached: bool = index < Self::get_reached_count(frame.settings, landed.casters.reach);
 
         for seen in points.iter_mut() {
@@ -97,29 +97,46 @@ impl LevelShadows {
         }
       }
 
-      let has_moving: bool = self.per_frame.iter().any(|landed| landed.cascades[index]);
+      let has_moving: bool = self.dynamic.iter().any(|landed| landed.cascades[index]);
+      // Its last draw of what lands in it still stands where nothing it drew changed within the box it drew at.
+      let drawn: CameraFrustum = cascade.drawn_fit.view.get_frustum();
+      let is_dynamic_current: bool = Self::is_dynamic_current(
+        cascade.drawn_dynamic.as_ref(),
+        self
+          .dynamic
+          .iter()
+          .filter(|landed| landed.cascades[index])
+          .map(|landed| landed.casters),
+        |since| scene.is_movable_changed_since(since, |sphere| drawn.reaches(sphere)),
+      );
 
       Self::swap_prefetched(index, cascade);
-      self.offers.extend(Self::offer_split(
+
+      let offer: Option<CascadeOffer> = Self::offer_split(
         index,
         cascade,
         frame,
         CascadeSplit {
           has_moving,
+          is_dynamic_current,
           is_trees_taken: &mut is_trees_taken,
         },
         scheduler,
-      ));
+      );
 
-      // What moves every frame is drawn with the cascade wherever it lands, which then always draws this frame: offered
-      // for what it costs, a job a kind.
-      for landed in self.per_frame.iter().filter(|landed| landed.cascades[index]) {
-        scheduler.offer(TimeSliceJob::new_now(
-          std::slice::from_ref(&landed.casters.passes[index]),
-          landed.casters.seed,
-          1.0,
-        ));
+      // The dynamic casters are drawn with the cascade wherever they land and it draws: offered for what they cost, a
+      // job a kind.
+      if offer.is_some() {
+        for landed in self.dynamic.iter().filter(|landed| landed.cascades[index]) {
+          scheduler.offer(TimeSliceJob::new_now(
+            std::slice::from_ref(&landed.casters.passes[index]),
+            landed.casters.seed,
+            1.0,
+          ));
+        }
       }
+
+      self.offers.extend(offer);
 
       if index >= BANDED_FROM {
         cascade
@@ -178,18 +195,19 @@ impl LevelShadows {
     ))
   }
 
-  /// Offers the draw a cascade keeping a static layer wants this frame, while the trees sway or anything moves every
-  /// frame, as [`CascadeSplitState::choose`] chooses it: over its static layer, at the fit that layer was drawn at,
-  /// while the cascade's fit holds by it and nothing changed under it (the nearest cascade's only at the same snapped
-  /// place, the sun alone turned); else a new static layer at the cascade's fit. One what moves every frame lands in
-  /// (`has_moving`) draws every frame, at once: the grass sways every frame, and a shadow drawn at the sway's interval
-  /// would trail the blades drawn over it wherever the frame rate passes it.
+  /// Offers the draw a cascade keeping a static layer wants this frame, while the trees sway or anything moves, as
+  /// [`CascadeSplitState::choose`] chooses it: over its static layer, at the fit that layer was drawn at, while the
+  /// cascade's fit holds by it and nothing changed under it (the nearest cascade's only at the same snapped place, the
+  /// sun alone turned); else a new static layer at the cascade's fit. One dynamic casters land in (`has_moving`) draws
+  /// at once every frame they changed: the grass sways every frame, and a shadow drawn at the sway's interval would
+  /// trail the blades drawn over it wherever the frame rate passes it.
   fn offer_split(
     index: usize,
     cascade: &mut ShadowCascadeView,
     frame: &ShadowFrame<'_>,
     CascadeSplit {
       has_moving,
+      is_dynamic_current,
       is_trees_taken,
     }: CascadeSplit<'_>,
     scheduler: &mut TimeSliceScheduler,
@@ -219,6 +237,7 @@ impl LevelShadows {
       has_moving,
       has_drawn_moving: cascade.has_drawn_moving,
       is_kept: cascade.is_kept,
+      is_dynamic_current,
       is_held,
       is_stale: cascade.drawn.is_none() || !is_held || cascade.is_swapped || is_left,
       is_swayed: frame.settings.is_swaying(index)

@@ -46,7 +46,7 @@ struct CascadeTextures {
 impl LevelShadows {
   /// Declares the cascades due this frame and the bands drawn ahead: every one culled into its own lists in one compute
   /// pass, then each cascade drawn into its layer of the maps, whole or over its static layer's copy with what of the
-  /// drawable `kinds` moves every frame over those it lands in, and each band into its cascade's hidden static layer.
+  /// drawable `kinds` moves over those it lands in, and each band into its cascade's hidden static layer.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -168,7 +168,7 @@ impl LevelShadows {
 
   /// Declares cascade `index` drawn as `draw` with its cut's `handles`: its layer of the maps copied from its kept
   /// layer, a band of its static layer restored, its static layer copied in under the trees, or drawn whole; then what
-  /// of the drawable `kinds` moves every frame and lands in it, over a static or kept layer's copy.
+  /// of the drawable `kinds` moves and lands in it, over a static or kept layer's copy.
   fn add_cascade<'a>(
     &'a self,
     (graph, bindings): (&mut FrameGraph<'a>, &mut GraphBindings<'a>),
@@ -201,9 +201,9 @@ impl LevelShadows {
         );
       });
     };
-    // What moves every frame and lands in the cascade, drawn over its map by each kind.
+    // The dynamic casters landing in the cascade, drawn over its map by each kind.
     let add_moving = |graph: &mut FrameGraph<'a>| {
-      for landed in self.per_frame.iter().filter(|landed| landed.cascades[index]) {
+      for landed in self.dynamic.iter().filter(|landed| landed.cascades[index]) {
         for kind in kinds.iter().filter(|kind| kind.get_kind() == landed.casters.kind) {
           kind.add_sun_pass(
             graph,

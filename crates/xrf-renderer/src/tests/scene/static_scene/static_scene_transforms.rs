@@ -219,6 +219,139 @@ fn updates_a_movable_object_s_transform_without_counting_a_change_and_lets_a_sta
   queue.submit([encoder.finish().0]);
 }
 
+/// Whether a sphere stands within a metre and a half of `x` along the `x` axis.
+fn near(x: f32) -> impl Fn(Vec4) -> bool {
+  move |sphere: Vec4| (sphere.x - x).abs() < 1.5
+}
+
+// A draw of a moved object holds it where it left and must show it where it went: both are its change, nothing else.
+#[test]
+fn logs_a_moved_object_where_it_left_and_where_it_went_and_nowhere_else() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let Scene { mut scene, movable, .. } = stand(device, queue, &mut encoder);
+  let since: usize = scene.get_movable_contents();
+
+  assert!(
+    !scene.is_movable_changed_since(since, |_| true),
+    "a still frame logs nothing"
+  );
+
+  scene.update_transforms(&[StaticObjectTransform {
+    handle: movable,
+    transform: at(25.0),
+    is_teleport: false,
+  }]);
+
+  assert!(scene.is_movable_changed_since(since, near(20.0)), "where it left");
+  assert!(scene.is_movable_changed_since(since, near(25.0)), "where it went");
+  assert!(!scene.is_movable_changed_since(since, near(60.0)), "nowhere else");
+
+  queue.submit([encoder.finish().0]);
+}
+
+#[test]
+fn logs_a_teleported_object_where_it_left_and_where_it_landed() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let Scene { mut scene, movable, .. } = stand(device, queue, &mut encoder);
+  let since: usize = scene.get_movable_contents();
+
+  scene.update_transforms(&[StaticObjectTransform {
+    handle: movable,
+    transform: at(90.0),
+    is_teleport: true,
+  }]);
+
+  assert!(scene.is_movable_changed_since(since, near(20.0)));
+  assert!(scene.is_movable_changed_since(since, near(90.0)));
+  assert!(!scene.is_movable_changed_since(since, near(55.0)));
+
+  queue.submit([encoder.finish().0]);
+}
+
+#[test]
+fn logs_a_movable_object_s_pose_and_not_a_static_one_s() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let Scene {
+    mut scene,
+    static_object,
+    movable,
+  } = stand(device, queue, &mut encoder);
+  let since: usize = scene.get_movable_contents();
+
+  scene.write_pose(static_object, &[], &[]);
+
+  assert_eq!(
+    scene.get_movable_contents(),
+    since,
+    "a static object's pose is no movable change"
+  );
+
+  scene.write_pose(movable, &[], &[]);
+
+  assert!(
+    scene.is_movable_changed_since(since, near(20.0)),
+    "its pose changes its shadow"
+  );
+
+  queue.submit([encoder.finish().0]);
+}
+
+#[test]
+fn logs_a_movable_object_added_and_removed_and_not_a_static_one() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let Scene {
+    mut scene,
+    static_object,
+    movable,
+  } = stand(device, queue, &mut encoder);
+
+  assert!(
+    scene.is_movable_changed_since(0, near(20.0)),
+    "the movable object's add"
+  );
+  assert!(
+    !scene.is_movable_changed_since(0, near(10.0)),
+    "the static object's add is not"
+  );
+
+  let since: usize = scene.get_movable_contents();
+
+  scene.remove_object(static_object);
+
+  assert_eq!(
+    scene.get_movable_contents(),
+    since,
+    "a static object's remove is no movable change"
+  );
+
+  scene.remove_object(movable);
+
+  assert!(
+    scene.is_movable_changed_since(since, near(20.0)),
+    "the movable object's remove"
+  );
+  assert_eq!(scene.get_movable_count(), 0);
+  assert_eq!(scene.list_movable().count(), 0);
+
+  queue.submit([encoder.finish().0]);
+}
+
 #[test]
 fn keeps_a_movable_object_s_last_frame_transform_for_its_motion() {
   let Some(context) = create_test_context("to hold a scene") else {

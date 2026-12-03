@@ -3,7 +3,8 @@ use xrf_renderer_core::{FrameGraph, GraphBufferAccess, GraphDepthAttachment};
 use crate::contract::feature::lighting::render_shadow_settings::RENDER_MAX_SHADOW_CASCADES;
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
-use crate::feature::scene::drawable::casters::per_frame_casters::PerFrameCasters;
+use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
+use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::drawable::movable::movable_cut::MovableCut;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
@@ -44,10 +45,12 @@ impl<'a> MovableShadowCasters<'a> {
   /// Estimated cascade cull and draw cost in milliseconds before the timer measures one.
   const SUN_SEED: f32 = 0.05;
 
-  /// Returns the per-frame sun casters for movable objects within `reach` metres of the eye.
-  pub(crate) fn get_sun_casters(reach: f32) -> PerFrameCasters {
-    PerFrameCasters {
+  /// Returns the dynamic sun casters for movable objects within `reach` metres of the eye, drawn again where the scene
+  /// logs a change of them.
+  pub(crate) fn get_sun_casters(reach: f32) -> DynamicCasters {
+    DynamicCasters {
       kind: DrawableKind::Movable,
+      update: ShadowUpdateMode::OnChange,
       reach,
       standing: Self::STANDING,
       passes: &SUN_PASSES,

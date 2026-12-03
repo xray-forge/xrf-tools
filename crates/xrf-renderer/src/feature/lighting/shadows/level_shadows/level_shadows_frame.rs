@@ -8,6 +8,7 @@ use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCasc
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::level_shadows::{BANDS, LandedCasters, LevelShadows, STATIC_LAYERS};
 use crate::feature::lighting::shadows::shadow_view::ShadowView;
+use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::pass::view::camera_uniform::CameraUniform;
@@ -39,16 +40,14 @@ impl LevelShadows {
     self.due.clear();
     self.bands.clear();
 
-    self.per_frame.clear();
-    self
-      .per_frame
-      .extend(frame.casters.iter().map(|&casters| LandedCasters {
-        casters,
-        cascades: [false; RENDER_MAX_SHADOW_CASCADES],
-      }));
+    self.dynamic.clear();
+    self.dynamic.extend(frame.casters.iter().map(|&casters| LandedCasters {
+      casters,
+      cascades: [false; RENDER_MAX_SHADOW_CASCADES],
+    }));
     self.values.blends = Self::get_cascade_blends(settings.blend);
 
-    // The static layers pay only while the trees sway or anything moves every frame: still, a cascade draws again only
+    // The static layers pay only while the trees sway or any dynamic casters cast: still, a cascade draws again only
     // where its static layer would.
     let is_moving: bool = frame.sway.amplitude * frame.sway.reach > 0.0 || !frame.casters.is_empty();
 
@@ -124,6 +123,7 @@ impl LevelShadows {
 
     for offer in std::mem::take(&mut self.offers) {
       let has_moving: bool = self.has_moving(offer.index);
+      let landed: Vec<DrawableKind> = self.list_landed(offer.index).map(|casters| casters.kind).collect();
       let cascade: &mut ShadowCascadeView = &mut self.cascades[offer.index];
 
       if !scheduler.is_granted(offer.ticket) {
@@ -133,6 +133,20 @@ impl LevelShadows {
       }
 
       match offer.draw {
+        // A kept layer's copy culls nothing, so its cut takes no lists or arguments; its view stays the fit's.
+        CascadeDraw::Cached => cascade.cut.view.write(
+          encoder,
+          &CameraUniform::new(
+            &offer.fit.view,
+            RenderRect {
+              x: 0,
+              y: 0,
+              width: resolution,
+              height: resolution,
+            },
+            Vec4::ZERO,
+          ),
+        ),
         CascadeDraw::Banded(band) => {
           let [x, y, width, height] = Self::get_band_region(band, resolution);
 
@@ -188,6 +202,7 @@ impl LevelShadows {
       cascade.is_swapped = false;
       cascade.has_drawn_moving = offer.draw != CascadeDraw::Full && has_moving;
       cascade.is_kept = offer.draw != CascadeDraw::Full && self.kept.is_some() && has_moving;
+      cascade.drawn_dynamic = cascade.has_drawn_moving.then(|| (scene.get_movable_contents(), landed));
 
       // Swaying or kept trees are drawn only where their shadows can fall in view, so they follow the camera.
       if matches!(offer.draw, CascadeDraw::Static | CascadeDraw::Swaying) {

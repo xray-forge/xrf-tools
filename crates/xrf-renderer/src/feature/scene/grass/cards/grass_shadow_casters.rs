@@ -4,8 +4,9 @@ use xrf_renderer_core::{
 
 use crate::contract::feature::lighting::render_shadow_settings::RENDER_MAX_SHADOW_CASCADES;
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
+use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
-use crate::feature::scene::drawable::casters::per_frame_casters::PerFrameCasters;
+use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::grass::cards::grass_card_shadow_parameters::GrassCardShadowParameters;
 use crate::feature::scene::grass::grass_pass::GrassPass;
@@ -43,9 +44,10 @@ impl<'a> GrassShadowCasters<'a> {
   const LEAN: f32 = 0.3;
 
   /// The cards as the sun's cascades draw them every frame, standing out to `reach` metres from the eye.
-  pub(crate) fn get_sun_casters(reach: f32) -> PerFrameCasters {
-    PerFrameCasters {
+  pub(crate) fn get_sun_casters(reach: f32) -> DynamicCasters {
+    DynamicCasters {
       kind: DrawableKind::Grass,
+      update: ShadowUpdateMode::EveryFrame,
       reach,
       standing: Self::STANDING,
       passes: &SUN_PASSES,

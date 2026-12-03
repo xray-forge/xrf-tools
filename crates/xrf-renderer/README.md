@@ -150,7 +150,7 @@ enum that the all-kinds consumers dispatch through (`feature/scene/drawable/`).
 - The scene group draws it into the G-buffer in phases: `DrawableKindSource` readies it before the static scene draws;
   `DrawableKindReadied` culls it against that depth, prepares its casters, and draws it before or after the reflections
   keep their depth.
-- The sun's cascades and the lights' shadows take its casters as values (`PerFrameCasters`, `LightCasters`), drawn
+- The sun's cascades and the lights' shadows take its casters as values (`DynamicCasters`, `LightCasters`), drawn
   through `DrawableKindRef`. The view's ray-tracing top level takes its instances (`DrawableTraceInstance`). None of
   these know the kind.
 - A kind that ray hits read has its own bindings in `TraceParameters` and the trace shaders.

@@ -1,12 +1,19 @@
 use xrf_math::glam;
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Vec3, Vec4};
 
 use crate::camera::camera_frustum::CameraFrustum;
 use crate::camera::camera_view::CameraView;
 use crate::contract::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_FILTER, RenderShadowSettings};
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSplitState;
+use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::level_shadows::LevelShadows;
+use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
+use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
+use crate::feature::scene::drawable::drawable_kind::DrawableKind;
+use crate::pass::view::view_binding::ViewBinding;
+use crate::scene::static_scene::static_change_log::StaticChangeLog;
+use crate::tests::support::test_context::create_test_context;
 
 /// A camera at `position` looking along `heading` degrees about the up axis and `pitch` degrees down, through `fov`.
 fn camera(position: Vec3, (heading, pitch): (f32, f32), fov: f32) -> CameraView {
@@ -174,6 +181,174 @@ fn clears_what_moved_every_frame_once_it_leaves_the_cascade() {
     }),
     Some((CascadeDraw::Swaying, true))
   );
+}
+
+/// A cascade kept with dynamic casters landing in it whose map still shows them as they stand.
+fn current(index: usize) -> CascadeSplitState {
+  CascadeSplitState {
+    has_moving: true,
+    has_drawn_moving: true,
+    is_kept: true,
+    is_dynamic_current: true,
+    ..held(index)
+  }
+}
+
+#[test]
+fn composes_nothing_on_a_frame_nothing_it_drew_changed() {
+  assert_eq!(choose(current(0)), None);
+  assert_eq!(choose(current(3)), None);
+  assert_eq!(
+    choose(CascadeSplitState {
+      is_dynamic_current: false,
+      ..current(3)
+    }),
+    Some((CascadeDraw::Cached, true)),
+    "a change composes it over its kept layer, at once"
+  );
+}
+
+// Current dynamic casters hold back no redraw the rules already ask for: a stale static layer, trees due, casters gone.
+#[test]
+fn draws_what_the_cascade_is_otherwise_due_though_its_dynamic_casters_are_current() {
+  assert_eq!(
+    choose(CascadeSplitState {
+      is_held: false,
+      is_stale: true,
+      ..current(3)
+    }),
+    Some((CascadeDraw::Static, true))
+  );
+  assert_eq!(
+    choose(CascadeSplitState {
+      is_swayed: true,
+      can_wait: false,
+      ..current(1)
+    }),
+    Some((CascadeDraw::Swaying, true))
+  );
+  assert_eq!(
+    choose(CascadeSplitState {
+      has_moving: false,
+      ..current(2)
+    }),
+    Some((CascadeDraw::Swaying, true))
+  );
+}
+
+fn casters(kind: DrawableKind, update: ShadowUpdateMode) -> DynamicCasters {
+  DynamicCasters {
+    kind,
+    update,
+    reach: 100.0,
+    standing: 2.0,
+    passes: &["0", "1", "2", "3"],
+    seed: 0.05,
+  }
+}
+
+fn movable() -> DynamicCasters {
+  casters(DrawableKind::Movable, ShadowUpdateMode::OnChange)
+}
+
+fn grass() -> DynamicCasters {
+  casters(DrawableKind::Grass, ShadowUpdateMode::EveryFrame)
+}
+
+#[test]
+fn keeps_dynamic_casters_current_only_while_nothing_they_drew_changed() {
+  let drawn: (usize, Vec<DrawableKind>) = (7, vec![DrawableKind::Movable]);
+
+  assert!(LevelShadows::is_dynamic_current(
+    Some(&drawn),
+    [movable()].into_iter(),
+    |since| {
+      assert_eq!(since, 7, "asked since its last draw of them");
+
+      false
+    }
+  ));
+  assert!(!LevelShadows::is_dynamic_current(
+    Some(&drawn),
+    [movable()].into_iter(),
+    |_| true
+  ));
+  assert!(
+    !LevelShadows::is_dynamic_current(None, [movable()].into_iter(), |_| false),
+    "never drawn"
+  );
+}
+
+#[test]
+fn recomposes_a_kind_that_changes_every_frame_and_a_kind_starting_or_stopping() {
+  let still = |_: usize| false;
+
+  assert!(
+    !LevelShadows::is_dynamic_current(Some(&(7, vec![DrawableKind::Grass])), [grass()].into_iter(), still),
+    "the grass's cards change every frame"
+  );
+  assert!(
+    !LevelShadows::is_dynamic_current(
+      Some(&(7, vec![DrawableKind::Movable])),
+      [grass(), movable()].into_iter(),
+      still
+    ),
+    "a kind starting to land"
+  );
+  assert!(
+    !LevelShadows::is_dynamic_current(
+      Some(&(7, vec![DrawableKind::Grass, DrawableKind::Movable])),
+      [movable()].into_iter(),
+      still
+    ),
+    "a kind stopping, whose shadow its map still shows"
+  );
+}
+
+// A moved caster is drawn again by every cascade whose box held it before or holds it now, and by no other: three
+// boxes looking north, east and south, the caster going from north to east.
+#[test]
+fn recomposes_every_cascade_a_moved_caster_s_old_or_new_sphere_reaches_and_no_other() {
+  let mut log: StaticChangeLog = StaticChangeLog::default();
+  let drawn: (usize, Vec<DrawableKind>) = (log.get_count(), vec![DrawableKind::Movable]);
+
+  log.note(Vec4::new(0.0, 0.0, -50.0, 1.0));
+  log.note(Vec4::new(50.0, 0.0, 0.0, 1.0));
+
+  let is_current = |heading: f32| {
+    let frustum: CameraFrustum = camera(Vec3::ZERO, (heading, 0.0), 30.0).get_frustum();
+
+    LevelShadows::is_dynamic_current(Some(&drawn), [movable()].into_iter(), |since| {
+      log.is_changed_since(since, |sphere| frustum.reaches(sphere))
+    })
+  };
+
+  assert!(!is_current(0.0), "where it left");
+  assert!(!is_current(90.0), "where it went");
+  assert!(is_current(180.0), "nowhere it stood");
+}
+
+#[test]
+fn forgets_its_dynamic_casters_when_abandoned_released_or_its_static_layer_forgotten() {
+  let Some(context) = create_test_context("to hold a cascade") else {
+    return;
+  };
+  let device: &wgpu::Device = &context.device;
+  let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
+  let mut cascade: ShadowCascadeView = ShadowCascadeView::new(device, &layout, 1);
+  let drawn: Option<(usize, Vec<DrawableKind>)> = Some((3, vec![DrawableKind::Movable]));
+
+  cascade.drawn_dynamic.clone_from(&drawn);
+  cascade.abandon();
+  assert_eq!(cascade.drawn_dynamic, None, "a frame not submitted");
+
+  cascade.drawn_dynamic.clone_from(&drawn);
+  cascade.forget_static(1);
+  assert_eq!(cascade.drawn_dynamic, None, "its static layer forgotten");
+
+  cascade.drawn_dynamic.clone_from(&drawn);
+  cascade.release(1);
+  assert_eq!(cascade.drawn_dynamic, None, "released");
 }
 
 // Widths and a filter from a stored setting or a page are bounded where they are read: a width of nought made a NaN

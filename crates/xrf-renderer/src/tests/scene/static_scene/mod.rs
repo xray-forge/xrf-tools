@@ -1,5 +1,6 @@
 mod geometry_clusters;
 mod sector_fixture;
+mod static_change_log;
 mod static_row;
 mod static_scene;
 mod static_scene_transforms;

@@ -1,5 +1,6 @@
 use crate::feature::effects::rain::shadow::rain_shadow_map::RainShadowMap;
-use crate::feature::scene::drawable::casters::per_frame_casters::PerFrameCasters;
+use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
+use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::view::scene_features::SceneFeatures;
 use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
 use crate::frame::frame_encoder::FrameEncoder;
@@ -22,7 +23,7 @@ impl SceneView {
     scheduler: &mut TimeSliceScheduler,
     view_layout: &wgpu::BindGroupLayout,
   ) {
-    let casters: Vec<PerFrameCasters> = Self::list_sun_casters(&self.features);
+    let casters: Vec<DynamicCasters> = Self::list_sun_casters(&self.features);
     let Self { shared, features, .. } = self;
     let SceneFeatures {
       shadows,
@@ -87,7 +88,7 @@ impl SceneView {
     encoder: &mut FrameEncoder,
     scheduler: &TimeSliceScheduler,
   ) {
-    let casters: Vec<PerFrameCasters> = Self::list_sun_casters(&self.features);
+    let casters: Vec<DynamicCasters> = Self::list_sun_casters(&self.features);
     let Self { shared, features, .. } = self;
     let SceneFeatures {
       shadows,
@@ -112,7 +113,13 @@ impl SceneView {
     };
 
     shadows.commit_cascades(device, encoder, &frame, scheduler);
-    movable.commit(device, encoder, statics, &shared.shadow_settings);
+    movable.commit(
+      device,
+      encoder,
+      statics,
+      &shared.shadow_settings,
+      shadows.get_drawn_cascades(DrawableKind::Movable),
+    );
 
     if reflections.get_settings().is_drawn() {
       reflection_probe.commit(device, encoder, &frame, reflections.get_settings().probe, scheduler);
@@ -140,7 +147,7 @@ impl SceneView {
     scheduler: &TimeSliceScheduler,
   ) {
     let time: LevelTime = scene.get_time();
-    let casters: Vec<PerFrameCasters> = Self::list_sun_casters(&self.features);
+    let casters: Vec<DynamicCasters> = Self::list_sun_casters(&self.features);
     let LevelScene { statics, lights, .. } = scene;
     let frame: ShadowFrame<'_> = ShadowFrame {
       scene: statics,
@@ -156,8 +163,8 @@ impl SceneView {
     lights.commit_shadows(device, encoder, &frame, scheduler);
   }
 
-  /// Lists what drawable kinds cast into the sun cascades every frame: grass cards and movable objects.
-  fn list_sun_casters(features: &SceneFeatures) -> Vec<PerFrameCasters> {
+  /// Lists what drawable kinds cast into the sun cascades as they move: grass cards and movable objects.
+  fn list_sun_casters(features: &SceneFeatures) -> Vec<DynamicCasters> {
     features
       .grass
       .get_sun_casters()

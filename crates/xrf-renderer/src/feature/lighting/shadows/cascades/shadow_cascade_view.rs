@@ -2,6 +2,7 @@ use xrf_math::glam::Vec3;
 
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::shadow_view::ShadowView;
+use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::scene::level::level_time::LevelTime;
 
@@ -18,12 +19,15 @@ pub(crate) struct ShadowCascadeView {
   pub drawn_fit: SunCascade,
   /// Frames it has waited for a draw it wants.
   pub waited: u32,
-  /// Whether its map holds what moves every frame (the grass's cards), which stands where it stood when it was drawn:
+  /// Whether its map holds dynamic casters (the grass's cards, movable objects), standing where they stood when drawn:
   /// it draws again once nothing moving lands in it, so none of it stays behind.
   pub has_drawn_moving: bool,
   /// Whether its kept layer holds its static layer and trees as its map was last drawn from, which a frame drawing
-  /// only what moves every frame copies in.
+  /// only its dynamic casters copies in.
   pub is_kept: bool,
+  /// The scene's movable changes and the kinds of dynamic casters its map last drew over its static or kept layer, none
+  /// where it drew none: drawn again over its kept layer only once either changed.
+  pub drawn_dynamic: Option<(usize, Vec<DrawableKind>)>,
   /// The eye and look its trees were last drawn for, where they were drawn only about the camera's view: a swaying
   /// cascade, or one whose trees went into its kept layer.
   pub received_at: Option<(Vec3, Vec3)>,
@@ -52,6 +56,7 @@ impl ShadowCascadeView {
       waited: 0,
       has_drawn_moving: false,
       is_kept: false,
+      drawn_dynamic: None,
       received_at: None,
       sway_sweep: None,
       static_layer: index as u32,
@@ -72,6 +77,17 @@ impl ShadowCascadeView {
     self.forget_static(index);
   }
 
+  /// Forgets that its draw this frame was drawn, where the frame was not submitted: drawn again, its static layer, kept
+  /// layer and dynamic casters with it.
+  pub(crate) fn abandon(&mut self) {
+    self.drawn = None;
+    self.drawn_static = None;
+    self.is_kept = false;
+    self.drawn_dynamic = None;
+    self.received_at = None;
+    self.sway_sweep = None;
+  }
+
   /// Forgets its static layer: drawn again before it is read, from the cascade's own layer.
   pub(crate) fn forget_static(&mut self, index: usize) {
     self.static_layer = index as u32;
@@ -79,6 +95,7 @@ impl ShadowCascadeView {
     self.prefetch = None;
     self.is_swapped = false;
     self.is_kept = false;
+    self.drawn_dynamic = None;
     self.received_at = None;
     self.sway_sweep = None;
   }

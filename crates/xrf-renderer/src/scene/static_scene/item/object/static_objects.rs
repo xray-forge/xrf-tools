@@ -2,16 +2,18 @@ use std::collections::HashMap;
 
 use xrf_renderer_core::{ProxyHandle, ProxyStore};
 
+use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 
 /// The spawned objects standing in a static scene, found by their handle, by the spawned object they are and by the
-/// place they stand at.
+/// place they stand at, and the movable ones listed apart.
 #[derive(Default)]
 pub(crate) struct StaticObjects {
   store: ProxyStore<StaticObjectProxy>,
   by_object: HashMap<u32, ProxyHandle<StaticObjectProxy>>,
   by_place: HashMap<u32, ProxyHandle<StaticObjectProxy>>,
+  movable: Vec<ProxyHandle<StaticObjectProxy>>,
 }
 
 impl StaticObjects {
@@ -46,6 +48,19 @@ impl StaticObjects {
     self.store.iter()
   }
 
+  /// The movable objects, without walking the static ones.
+  pub(crate) fn list_movable(&self) -> impl Iterator<Item = (ProxyHandle<StaticObjectProxy>, &StaticObjectProxy)> {
+    self
+      .movable
+      .iter()
+      .filter_map(|handle| Some((*handle, self.store.get(*handle)?)))
+  }
+
+  /// How many objects are movable.
+  pub(crate) fn get_movable_count(&self) -> usize {
+    self.movable.len()
+  }
+
   /// The objects standing as a model.
   pub(crate) fn list_standing(&self, model: ProxyHandle<StaticModelProxy>) -> Vec<ProxyHandle<StaticObjectProxy>> {
     self
@@ -69,6 +84,10 @@ impl StaticObjects {
   ) -> Option<ProxyHandle<StaticObjectProxy>> {
     let (index, place): (u32, u32) = (object.object, object.place.get_offset());
 
+    if object.mobility == StaticModelMobility::Movable {
+      self.movable.push(handle);
+    }
+
     self.store.insert(handle, object);
     self.by_place.insert(place, handle);
 
@@ -84,6 +103,10 @@ impl StaticObjects {
     }
 
     self.by_place.remove(&object.place.get_offset());
+
+    if let Some(at) = self.movable.iter().position(|movable| *movable == handle) {
+      self.movable.swap_remove(at);
+    }
 
     Some(object)
   }

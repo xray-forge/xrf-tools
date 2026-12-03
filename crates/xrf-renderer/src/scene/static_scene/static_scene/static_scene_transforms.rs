@@ -10,7 +10,7 @@ use crate::scene::static_scene::static_scene::StaticScene;
 impl StaticScene {
   /// Moves each movable object to its updated transform: place, last frame's transform on its first update this frame
   /// (the new one when teleported), and row and object spheres. No scene cache holds movable objects, so this is not a
-  /// content change; updates of removed or static objects are ignored.
+  /// content change, only a movable one at both spheres; updates of removed or static objects are ignored.
   pub(crate) fn update_transforms(&mut self, updates: &[StaticObjectTransform]) {
     let frame: u64 = self.frame;
     let mut is_updated: bool = false;
@@ -63,10 +63,15 @@ impl StaticScene {
         }
       }
 
+      let before: Vec4 = object.sphere;
+
       object.transform = *transform;
       object.sphere = placed;
       object.updated_at = frame;
       self.updated.push(*handle);
+      // A draw of it stands both where it left and where it went.
+      self.note_movable_change(before);
+      self.note_movable_change(placed);
       is_updated = true;
     }
 
@@ -112,20 +117,12 @@ impl StaticScene {
 
   /// Returns the number of movable objects.
   pub(crate) fn get_movable_count(&self) -> u32 {
-    self
-      .objects
-      .as_slice()
-      .iter()
-      .filter(|object| object.mobility == StaticModelMobility::Movable)
-      .count() as u32
+    self.objects.get_movable_count() as u32
   }
 
   /// Lists every movable object by handle.
   pub(crate) fn list_movable(&self) -> impl Iterator<Item = (ProxyHandle<StaticObjectProxy>, &StaticObjectProxy)> {
-    self
-      .objects
-      .iter()
-      .filter(|(_, object)| object.mobility == StaticModelMobility::Movable)
+    self.objects.list_movable()
   }
 
   /// Creates a spawned object's place at `transform` with hemisphere `cube` and `skin` words.
