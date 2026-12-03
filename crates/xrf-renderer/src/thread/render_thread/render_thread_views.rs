@@ -264,7 +264,7 @@ impl RenderThread {
 
   /// Asks for the heights where a view's enhanced parallax or the heights' debug view reads them.
   fn ask_heights(textures: &mut TextureCache, options: &RenderViewOptions) {
-    if options.features.parallax.is_enhanced() || options.mode.debug_view == RenderDebugView::Heights {
+    if options.features.parallax.is_enhanced() || options.mode.debug_view == RenderDebugView::HeightMaps {
       textures.want_heights();
     }
   }

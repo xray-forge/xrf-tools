@@ -186,12 +186,12 @@ describe("VisualPreviewToolbar bump toggle", () => {
       />
     );
 
-    expect(DEFAULT_VISUAL_PREVIEW_VIEW_OPTIONS.isBumpVisible).toBe(true);
+    expect(DEFAULT_VISUAL_PREVIEW_VIEW_OPTIONS.isNormalMapped).toBe(true);
 
     fireEvent.click(getByRole("button", { name: "Bump" }));
 
     expect(changes).toHaveLength(1);
-    expect(changes[0].isBumpVisible).toBe(false);
+    expect(changes[0].isNormalMapped).toBe(false);
   });
 });
 

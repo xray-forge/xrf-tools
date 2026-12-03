@@ -85,7 +85,10 @@ impl RenderViewOptions {
       || !self.show.is_alpha_visible
       || matches!(
         self.mode.debug_view,
-        RenderDebugView::Parallax | RenderDebugView::Bumps | RenderDebugView::Heights | RenderDebugView::SampledMip
+        RenderDebugView::Parallax
+          | RenderDebugView::NormalMaps
+          | RenderDebugView::HeightMaps
+          | RenderDebugView::SampledMip
       )
   }
 

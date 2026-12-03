@@ -30,7 +30,7 @@ impl TextureCache {
         continue;
       };
 
-      if self.states[slot] == RenderTextureState::Deferred || !self.is_named(slot, names) {
+      if self.states[slot] == RenderTextureState::NotResident || !self.is_named(slot, names) {
         continue;
       }
 
@@ -68,7 +68,7 @@ impl TextureCache {
     };
     let (reference, recorded) = (self.references[index].clone(), self.stamps[index]);
 
-    if recorded.is_none() || self.states[index] == RenderTextureState::Deferred {
+    if recorded.is_none() || self.states[index] == RenderTextureState::NotResident {
       return;
     }
 

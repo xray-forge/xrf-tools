@@ -499,10 +499,10 @@ fn surface_relief(in: GBufferVarying, at: Footprint, position: vec3<f32>, plane:
 // without a base texture grey.
 fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> GBufferOutput {
   let is_parallax: bool = IS_INSPECTED && has_surfaces_bit(SURFACES_PARALLAX_SHOWN);
-  let is_heights: bool = IS_INSPECTED && has_surfaces_bit(SURFACES_HEIGHTS_SHOWN);
+  let is_height_maps: bool = IS_INSPECTED && has_surfaces_bit(SURFACES_HEIGHT_MAPS_SHOWN);
   let is_mip: bool = IS_INSPECTED && has_surfaces_bit(SURFACES_MIP_SHOWN);
 
-  if (!is_parallax && !is_heights && !is_mip && !(IS_INSPECTED && has_surfaces_bit(SURFACES_BUMPS_SHOWN))) {
+  if (!is_parallax && !is_height_maps && !is_mip && !(IS_INSPECTED && has_surfaces_bit(SURFACES_NORMAL_MAPS_SHOWN))) {
     return shaded;
   }
 
@@ -540,7 +540,7 @@ fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> G
     return out;
   }
 
-  if (is_heights) {
+  if (is_height_maps) {
     out.albedo = vec4<f32>(vec3<f32>(0.04, 0.06, 0.14) * (0.5 + brightness), shaded.albedo.a);
 
     if ((flags & SURFACE_IS_TERRAIN) != 0u) {

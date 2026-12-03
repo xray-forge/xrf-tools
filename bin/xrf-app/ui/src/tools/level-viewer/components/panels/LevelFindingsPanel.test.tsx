@@ -62,8 +62,8 @@ async function renderFindings({ isPresent, unreadable, resident }: IRenderFindin
     textures: isPresent
       ? EMPTY_LEVEL_TEXTURE_REPORT
       : {
-          deferred: 0,
-          dressing: new Map(),
+          notResident: 0,
+          residency: new Map(),
           findings: [
             {
               group: ERenderTextureGroup.SURFACES,

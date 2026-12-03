@@ -73,7 +73,7 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   let view: u32 = light_view();
 
   // The lamps' and the overdraw's views keep the sun out of what they count.
-  if (depth <= 0.0 || view == LIGHT_VIEW_LAMPS || view == LIGHT_VIEW_OVERDRAW) {
+  if (depth <= 0.0 || view == LIGHT_VIEW_LIGHTS_PER_CLUSTER || view == LIGHT_VIEW_OVERDRAW) {
     return SunSplitTargets(vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0));
   }
 

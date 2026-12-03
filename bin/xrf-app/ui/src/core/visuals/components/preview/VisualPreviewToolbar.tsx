@@ -123,10 +123,10 @@ export function VisualPreviewToolbar({
           <EditorViewToggle
             label={"Bump"}
             icon={<GrainIcon />}
-            isOn={options.isBumpVisible}
+            isOn={options.isNormalMapped}
             isDisabled={!hasBump}
             unavailableTitle={"No bump material in this model"}
-            onToggle={() => onToggle("isBumpVisible")}
+            onToggle={() => onToggle("isNormalMapped")}
           />
 
           <EditorToolbarSeparator />

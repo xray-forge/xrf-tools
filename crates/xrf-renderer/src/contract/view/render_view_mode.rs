@@ -16,7 +16,7 @@ pub struct RenderViewMode {
   /// What colour surfaces' albedo is drawn with: their textures, clay, or their shader's tint.
   pub surface_color: RenderSurfaceColor,
   /// Whether bump textures bend the normal.
-  pub is_bumped: bool,
+  pub is_normal_mapped: bool,
   /// Which picture the viewport shows: its frame, or one of the targets the frame was built from.
   pub debug_view: RenderDebugView,
   /// Whether a spot meter reads the light at the view's centre into its frame reports.
@@ -29,7 +29,7 @@ impl Default for RenderViewMode {
       is_lit: true,
       is_wireframe: false,
       surface_color: RenderSurfaceColor::Textured,
-      is_bumped: true,
+      is_normal_mapped: true,
       debug_view: RenderDebugView::Final,
       is_metered: false,
     }

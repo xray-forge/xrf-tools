@@ -72,10 +72,10 @@ export function TextureWorkspaceToolbar({
           <EditorViewToggle
             label={"Bump"}
             icon={<GrainIcon />}
-            isOn={options.isBumped && options.isLit}
+            isOn={options.isNormalMapped && options.isLit}
             isDisabled={!isSurface || !hasBump || !options.isLit}
             unavailableTitle={describeUnavailableBump(isSurface, hasBump, options.isLit)}
-            onToggle={() => onChangeOptions({ ...options, isBumped: !options.isBumped })}
+            onToggle={() => onChangeOptions({ ...options, isNormalMapped: !options.isNormalMapped })}
           />
 
           <TextureBodyOptions options={options} onChangeOptions={onChangeOptions} />

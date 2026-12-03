@@ -76,7 +76,7 @@ pub(crate) struct TextureCache {
   sources: Vec<Option<Arc<dyn RenderAssetSource>>>,
   /// `texture_lod`: how much coarser than stored the textures load, the engine's rule deciding each one's levels.
   lod: u32,
-  /// Whether a terrain's heights are loaded: held deferred, their neutral standing in, until a view first reads them.
+  /// Whether a terrain's heights are loaded: not resident, their neutral standing in, until a view first reads them.
   is_heights_wanted: bool,
   /// The stamp of the file each slot was last read from, none where it has none.
   stamps: Vec<Option<u64>>,
@@ -261,7 +261,7 @@ impl TextureCache {
       .insert(reference.to_owned(), slot);
 
     if role == TextureRole::TerrainHeight && !self.is_heights_wanted {
-      self.states[slot as usize] = RenderTextureState::Deferred;
+      self.states[slot as usize] = RenderTextureState::NotResident;
     } else {
       self.load(slot);
     }
@@ -269,8 +269,8 @@ impl TextureCache {
     slot
   }
 
-  /// Loads the terrains' heights from now on, those held deferred among them, once a view first reads them: each costs
-  /// an integration where the installation brings none, so they wait for an enhanced parallax or the heights view.
+  /// Loads the terrains' heights from now on, those not resident among them, once a view first reads them: each costs
+  /// an integration where the installation brings none, so they wait for an enhanced parallax or the height maps view.
   pub(crate) fn want_heights(&mut self) {
     if self.is_heights_wanted {
       return;
@@ -279,7 +279,7 @@ impl TextureCache {
     self.is_heights_wanted = true;
 
     for slot in 1..self.views.len() {
-      if self.states[slot] == RenderTextureState::Deferred {
+      if self.states[slot] == RenderTextureState::NotResident {
         self.states[slot] = RenderTextureState::Loading;
         self.load(slot as u32);
       }
@@ -295,7 +295,7 @@ impl TextureCache {
     self.lod = lod;
 
     for slot in 1..self.views.len() {
-      if self.keys[slot].is_some() && self.states[slot] != RenderTextureState::Deferred {
+      if self.keys[slot].is_some() && self.states[slot] != RenderTextureState::NotResident {
         self.generations[slot] = self.generations[slot].wrapping_add(1);
         self.load(slot as u32);
       }

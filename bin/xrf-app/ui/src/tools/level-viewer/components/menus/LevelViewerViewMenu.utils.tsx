@@ -74,7 +74,7 @@ function toShadingSubmenu(state: ILevelViewerViewMenuState, viewService: LevelVi
       })),
       [
         toOptionToggle(state, viewService, { option: "isWireframe", label: "Wireframe" }),
-        toOptionToggle(state, viewService, { option: "isBumped", label: "Bumps" }),
+        toOptionToggle(state, viewService, { option: "isNormalMapped", label: "Normal maps" }),
         {
           ...toOptionToggle(state, viewService, { option: "isParallaxed", label: "Parallax" }),
           isChecked: state.options.isParallaxed && state.isParallaxDrawn,

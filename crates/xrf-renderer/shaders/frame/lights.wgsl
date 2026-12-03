@@ -62,7 +62,7 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
     threshold);
 
   // The lamps' view: how many lamps the pixel's cluster lists, which the sun left nought under.
-  if (view == LIGHT_VIEW_LAMPS) {
+  if (view == LIGHT_VIEW_LIGHTS_PER_CLUSTER) {
     return LightsSplitTargets(vec4<f32>(f32(counts[pixel.cluster]), 0.0, 0.0, 0.0), vec4<f32>(0.0));
   }
   let material_texel: vec4<f32> = textureLoad(material_target, texel, 0);

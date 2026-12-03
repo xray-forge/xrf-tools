@@ -17,7 +17,7 @@ import { TSettled } from "@/core/render/lib/settings/schema/render-settled";
 
 /** What a view decides of how its scene is shaded, beside the features every viewport shares. */
 export type TNativeViewShading = TSettled<
-  Pick<RenderViewMode, "debugView" | "isBumped" | "isLit" | "isMetered" | "isWireframe" | "surfaceColor"> &
+  Pick<RenderViewMode, "debugView" | "isNormalMapped" | "isLit" | "isMetered" | "isWireframe" | "surfaceColor"> &
     Pick<RenderViewFeatures, "hemiStrength">
 >;
 
@@ -150,7 +150,7 @@ export function toNativeViewOptions(
     },
     mode: {
       debugView: shading.debugView,
-      isBumped: shading.isBumped,
+      isNormalMapped: shading.isNormalMapped,
       isLit: shading.isLit,
       isMetered: shading.isMetered,
       isWireframe: shading.isWireframe,
@@ -218,7 +218,7 @@ export const NATIVE_WORLD_SOUND_TOGGLES: WorldSoundToggles = {
  * @returns What a native viewport draws the asset with, before the viewer's light and backdrop.
  */
 export function toNativeAssetViewOptions(
-  shading: Pick<TNativeViewShading, "isBumped" | "isLit" | "isWireframe">,
+  shading: Pick<TNativeViewShading, "isNormalMapped" | "isLit" | "isWireframe">,
   features: IRenderFeatureSettings,
   output: TRenderOutput = NATIVE_RENDER_OUTPUT
 ): RenderViewOptions {

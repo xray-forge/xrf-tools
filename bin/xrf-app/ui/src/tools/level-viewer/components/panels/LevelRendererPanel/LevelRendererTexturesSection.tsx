@@ -22,7 +22,7 @@ export function LevelRendererTexturesSection({
   return (
     <EditorPanelSection data-testid={dataTestId} id={id} className={className} title={"Textures"}>
       <EditorPanelProperty label={"Uploaded"} value={formatCount(textures.uploaded)} />
-      <EditorPanelProperty label={"Deferred"} value={formatCount(textures.deferred)} />
+      <EditorPanelProperty label={"Not resident"} value={formatCount(textures.notResident)} />
       <EditorPanelProperty label={"Unusable"} value={formatCount(textures.findings.length)} />
     </EditorPanelSection>
   );

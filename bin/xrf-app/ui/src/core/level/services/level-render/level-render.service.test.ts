@@ -224,7 +224,7 @@ describe("LevelRenderService", () => {
 
     expect(resident.surfaces.get(7)).toEqual({ drawables: 3, narrowest: SPAN, span: SPAN, triangles: 40 });
     expect(resident.textures.uploaded).toBe(2);
-    expect(resident.textures.dressing.get("terrain\\terrain_escape")?.upload).toBe("1024×512 · DXT1 · 10 levels");
+    expect(resident.textures.residency.get("terrain\\terrain_escape")?.upload).toBe("1024×512 · DXT1 · 10 levels");
     expect(resident.textures.findings).toEqual([
       {
         group: ERenderTextureGroup.SURFACES,

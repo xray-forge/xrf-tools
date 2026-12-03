@@ -11,7 +11,7 @@ import { ITextureSurfaceOptions } from "@/core/textures/lib/texture-surface";
 
 const OPTIONS: ITextureSurfaceOptions = {
   alpha: ETextureSurfaceAlpha.BLENDED,
-  isBumped: false,
+  isNormalMapped: false,
   isLit: false,
   shape: ETextureSurfaceShape.CUBE,
   tiling: 3,
@@ -43,7 +43,7 @@ describe("toTextureViewOptions", () => {
     const options: RenderViewOptions = toTextureViewOptions(OPTIONS, DEFAULT_TEXTURE_LIGHTING, mockRenderFeatures(), 2);
 
     expect(options.mode.isLit).toBe(false);
-    expect(options.mode.isBumped).toBe(false);
+    expect(options.mode.isNormalMapped).toBe(false);
     expect(options.asset.backdropCheckerboard?.size).toBe(VIEWPORT.checkerboardSquare * 2);
     expect(options.show.isSkyVisible).toBe(false);
     expect(options.features.exposure.isEnabled).toBe(false);

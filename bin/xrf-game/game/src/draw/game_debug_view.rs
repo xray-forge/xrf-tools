@@ -23,11 +23,11 @@ pub(crate) enum GameDebugView {
   /// The surfaces' view space normals.
   Normals,
   /// The surfaces' bump normals.
-  Bumps,
+  NormalMaps,
   /// How far parallax shifts each texture.
   Parallax,
-  /// The heights parallax reads.
-  Heights,
+  /// The height maps parallax reads.
+  HeightMaps,
   /// The mip each base texture is read at.
   SampledMip,
   /// The lighting model each surface is shaded with.
@@ -42,16 +42,16 @@ pub(crate) enum GameDebugView {
   DetailSun,
   /// The sky the grass's detail slots store.
   DetailHemi,
-  /// The lamps' light the grass's detail slots store.
+  /// The local light the grass's detail slots store.
   DetailLight,
-  /// The light the sun and the lamps accumulate.
+  /// The light the sun and the lights accumulate.
   Light,
-  /// The specular the sun and the lamps accumulate.
+  /// The specular the sun and the lights accumulate.
   Specular,
   /// The sun's shadow cascades.
   Cascades,
-  /// How many lamps each pixel's cluster lists.
-  LampsPerCluster,
+  /// How many lights each pixel's cluster lists.
+  LightsPerCluster,
   /// The screen-space ambient occlusion.
   AmbientOcclusion,
   /// The gathered bounced light.
@@ -65,7 +65,7 @@ pub(crate) enum GameDebugView {
   /// How many surfaces were drawn over each pixel.
   Overdraw,
   /// How far each surface moved on the screen since the last frame.
-  Motion,
+  MotionVectors,
 }
 
 impl GameDebugView {
@@ -80,9 +80,9 @@ impl GameDebugView {
     Self::AlbedoRange,
     Self::Gloss,
     Self::Normals,
-    Self::Bumps,
+    Self::NormalMaps,
     Self::Parallax,
-    Self::Heights,
+    Self::HeightMaps,
     Self::SampledMip,
     Self::Material,
     Self::Depth,
@@ -94,14 +94,14 @@ impl GameDebugView {
     Self::Light,
     Self::Specular,
     Self::Cascades,
-    Self::LampsPerCluster,
+    Self::LightsPerCluster,
     Self::AmbientOcclusion,
     Self::IndirectLight,
     Self::Reflections,
     Self::ReflectionEnds,
     Self::Luminance,
     Self::Overdraw,
-    Self::Motion,
+    Self::MotionVectors,
   ];
 
   /// Returns the name `debug_view` takes and the status read writes; `off` for normal.
@@ -115,9 +115,9 @@ impl GameDebugView {
       Self::AlbedoRange => "albedo_range",
       Self::Gloss => "gloss",
       Self::Normals => "normals",
-      Self::Bumps => "bumps",
+      Self::NormalMaps => "normal_maps",
       Self::Parallax => "parallax",
-      Self::Heights => "heights",
+      Self::HeightMaps => "height_maps",
       Self::SampledMip => "sampled_mip",
       Self::Material => "material",
       Self::Depth => "depth",
@@ -129,14 +129,14 @@ impl GameDebugView {
       Self::Light => "light",
       Self::Specular => "specular",
       Self::Cascades => "cascades",
-      Self::LampsPerCluster => "lamps_per_cluster",
+      Self::LightsPerCluster => "lights_per_cluster",
       Self::AmbientOcclusion => "ambient_occlusion",
       Self::IndirectLight => "indirect_light",
       Self::Reflections => "reflections",
       Self::ReflectionEnds => "reflection_ends",
       Self::Luminance => "luminance",
       Self::Overdraw => "overdraw",
-      Self::Motion => "motion",
+      Self::MotionVectors => "motion_vectors",
     }
   }
 
@@ -151,9 +151,9 @@ impl GameDebugView {
       Self::AlbedoRange => "Albedo range",
       Self::Gloss => "Gloss",
       Self::Normals => "Normals",
-      Self::Bumps => "Bumps",
+      Self::NormalMaps => "Normal maps",
       Self::Parallax => "Parallax",
-      Self::Heights => "Heights",
+      Self::HeightMaps => "Height maps",
       Self::SampledMip => "Sampled mip",
       Self::Material => "Material",
       Self::Depth => "Depth",
@@ -161,18 +161,18 @@ impl GameDebugView {
       Self::Sun => "Baked sun",
       Self::DetailSun => "Detail slot sun",
       Self::DetailHemi => "Detail slot hemisphere",
-      Self::DetailLight => "Detail slot lamps",
+      Self::DetailLight => "Detail slot lights",
       Self::Light => "Accumulated light",
       Self::Specular => "Accumulated specular",
       Self::Cascades => "Shadow cascades",
-      Self::LampsPerCluster => "Lamps per cluster",
+      Self::LightsPerCluster => "Lights per cluster",
       Self::AmbientOcclusion => "Ambient occlusion",
       Self::IndirectLight => "Indirect light",
       Self::Reflections => "Reflections",
       Self::ReflectionEnds => "Reflection rays",
       Self::Luminance => "Luminance",
       Self::Overdraw => "Overdraw",
-      Self::Motion => "Motion",
+      Self::MotionVectors => "Motion vectors",
     }
   }
 
@@ -195,9 +195,11 @@ impl GameDebugView {
       Self::AlbedoRange => "each surface's colour as linear albedo: grey within 3% to 90%, blue darker, red brighter",
       Self::Gloss => "how glossy each surface is, from black for matte to white",
       Self::Normals => "the way each surface faces, relative to the camera, as colour",
-      Self::Bumps => "each bumped surface's bump normal as colour, lavender where flat; red where a surface has none",
+      Self::NormalMaps => {
+        "each normal-mapped surface's normal as colour, lavender where flat; red without a normal map"
+      }
       Self::Parallax => "how far parallax shifts each texture, across in red and down in green; grey where none is",
-      Self::Heights => "the heights parallax reads, from black low to white high; dim blue where a surface has none",
+      Self::HeightMaps => "the height maps parallax reads, black low to white high; dim blue where a surface has none",
       Self::SampledMip => "the mip each texture is read at: green its full size, blue magnified, yellow to red smaller",
       Self::Material => "the lighting model each surface is shaded with, one grey a model",
       Self::Depth => "the distance from the camera, from dark near to light far",
@@ -205,18 +207,18 @@ impl GameDebugView {
       Self::Sun => "how much of the sun each surface gets, as the level compiler baked it",
       Self::DetailSun => "the sun each 2 m grass slot stores, its sixteen steps as greys; dim elsewhere",
       Self::DetailHemi => "how much sky each 2 m grass slot stores, its sixteen steps as greys; dim elsewhere",
-      Self::DetailLight => "the lamps' light each 2 m grass slot stores, as its colour; dim elsewhere",
-      Self::Light => "the light the sun and the lamps add up to, before the surfaces' colour",
-      Self::Specular => "the highlights the sun and the lamps add up to, apart from their diffuse light",
+      Self::DetailLight => "the local light each 2 m grass slot stores, as its colour; dim elsewhere",
+      Self::Light => "the light the sun and the lights add up to, before the surfaces' colour",
+      Self::Specular => "the highlights the sun and the lights add up to, apart from their diffuse light",
       Self::Cascades => "the sun's shadow cascade shading each pixel, a tint a cascade, darker where shadowed",
-      Self::LampsPerCluster => "how many lamps each pixel's cluster lists: black none, blue one, to red at sixteen",
+      Self::LightsPerCluster => "how many lights each pixel's cluster lists: black none, blue one, to red at sixteen",
       Self::AmbientOcclusion => "how much ambient light the screen-space occlusion leaves; white where it is off",
       Self::IndirectLight => "the bounced light as it would light a white surface; black where none is gathered",
       Self::Reflections => "what each reflection ray met; deep blue where it met nothing, black where none is traced",
       Self::ReflectionEnds => "how each reflection ray ended, one colour a reason; black where none is traced",
       Self::Luminance => "the brightness in stops from middle grey: grey at it, blue below, green to red above",
       Self::Overdraw => "how many surfaces were drawn over each pixel, hidden or not: black none, blue one, red eight",
-      Self::Motion => "how far each surface moved on the screen since the last frame: red across, green down",
+      Self::MotionVectors => "how far each surface moved on the screen since the last frame: red across, green down",
     }
   }
 
@@ -248,9 +250,9 @@ impl GameDebugView {
       Self::AlbedoRange => RenderDebugView::AlbedoRange,
       Self::Gloss => RenderDebugView::Gloss,
       Self::Normals => RenderDebugView::Normal,
-      Self::Bumps => RenderDebugView::Bumps,
+      Self::NormalMaps => RenderDebugView::NormalMaps,
       Self::Parallax => RenderDebugView::Parallax,
-      Self::Heights => RenderDebugView::Heights,
+      Self::HeightMaps => RenderDebugView::HeightMaps,
       Self::SampledMip => RenderDebugView::SampledMip,
       Self::Material => RenderDebugView::Material,
       Self::Depth => RenderDebugView::Depth,
@@ -262,14 +264,14 @@ impl GameDebugView {
       Self::Light => RenderDebugView::Light,
       Self::Specular => RenderDebugView::Specular,
       Self::Cascades => RenderDebugView::Cascades,
-      Self::LampsPerCluster => RenderDebugView::LampsPerCluster,
+      Self::LightsPerCluster => RenderDebugView::LightsPerCluster,
       Self::AmbientOcclusion => RenderDebugView::AmbientOcclusion,
       Self::IndirectLight => RenderDebugView::IndirectLight,
       Self::Reflections => RenderDebugView::Reflections,
       Self::ReflectionEnds => RenderDebugView::ReflectionEnds,
       Self::Luminance => RenderDebugView::Luminance,
       Self::Overdraw => RenderDebugView::Overdraw,
-      Self::Motion => RenderDebugView::Motion,
+      Self::MotionVectors => RenderDebugView::MotionVectors,
     }
   }
 

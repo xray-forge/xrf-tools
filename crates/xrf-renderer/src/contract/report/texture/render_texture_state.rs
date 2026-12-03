@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 pub enum RenderTextureState {
   Loading,
   /// Held for what reads it, unread until something does: a terrain's heights while no parallax marches them.
-  Deferred,
+  NotResident,
   #[serde(rename_all = "camelCase")]
   Loaded {
     width: u32,

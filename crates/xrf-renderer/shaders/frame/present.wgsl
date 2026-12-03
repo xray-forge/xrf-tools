@@ -30,18 +30,18 @@ const VIEW_SUN: u32 = 5u;
 const VIEW_MATERIAL: u32 = 6u;
 const VIEW_DEPTH: u32 = 7u;
 const VIEW_LIGHT: u32 = 8u;
-const VIEW_MOTION: u32 = 10u;
+const VIEW_MOTION_VECTORS: u32 = 10u;
 const VIEW_INDIRECT_LIGHT: u32 = 11u;
 const VIEW_REFLECTIONS: u32 = 12u;
 const VIEW_REFLECTION_ENDS: u32 = 13u;
 const VIEW_PARALLAX: u32 = 14u;
-const VIEW_BUMPS: u32 = 15u;
-const VIEW_HEIGHTS: u32 = 16u;
+const VIEW_NORMAL_MAPS: u32 = 15u;
+const VIEW_HEIGHT_MAPS: u32 = 16u;
 const VIEW_LUMINANCE: u32 = 17u;
 const VIEW_ALBEDO_RANGE: u32 = 18u;
 const VIEW_OVERDRAW: u32 = 19u;
 const VIEW_CASCADES: u32 = 20u;
-const VIEW_LAMPS: u32 = 21u;
+const VIEW_LIGHTS_PER_CLUSTER: u32 = 21u;
 const VIEW_SAMPLED_MIP: u32 = 22u;
 const VIEW_SPECULAR: u32 = 23u;
 const VIEW_DETAIL_SUN: u32 = 24u;
@@ -76,7 +76,7 @@ const UNSLOTTED_DIM: f32 = 0.25;
 
 // The counts the overdraw and the lamps views reach red at.
 const OVERDRAW_MOST: f32 = 8.0;
-const LAMPS_MOST: f32 = 16.0;
+const LIGHTS_MOST: f32 = 16.0;
 
 // How much of a cascade's tint stays where it shadows, and the drawn texels a stripe of the grass's reach repeats over
 // and spans.
@@ -143,7 +143,7 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
     case VIEW_SPECULAR: {
       return vec3<f32>(textureLoad(light_target, texel, 0).a);
     }
-    case VIEW_MOTION: {
+    case VIEW_MOTION_VECTORS: {
       let pixels: vec2<f32> = textureLoad(motion_target, texel, 0).xy * camera.viewport.xy;
 
       return vec3<f32>(pixels / MOTION_VIEW_RANGE + 0.5, 0.5);
@@ -175,7 +175,7 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
       return select(met, srgb_encoded(met), present.inspect.z > 0.5);
     }
     // The G-buffer draws the parallax, the bumps, the heights or the sampled mip into the albedo for these views alone.
-    case VIEW_PARALLAX, VIEW_BUMPS, VIEW_HEIGHTS, VIEW_SAMPLED_MIP: {
+    case VIEW_PARALLAX, VIEW_NORMAL_MAPS, VIEW_HEIGHT_MAPS, VIEW_SAMPLED_MIP: {
       return textureLoad(albedo_target, texel, 0).rgb;
     }
     case VIEW_LUMINANCE: {
@@ -199,12 +199,12 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
       return count_colour(textureLoad(light_target, texel, 0).x, OVERDRAW_MOST);
     }
     // The lamps' pass wrote the pixel's cluster's count into the light target, the sun nought.
-    case VIEW_LAMPS: {
+    case VIEW_LIGHTS_PER_CLUSTER: {
       if (stored <= 0.0) {
         return vec3<f32>(0.0);
       }
 
-      return count_colour(textureLoad(light_target, texel, 0).x, LAMPS_MOST);
+      return count_colour(textureLoad(light_target, texel, 0).x, LIGHTS_MOST);
     }
     // The sun's pass wrote the cascade the pixel reads, from one, and how much of the sun reaches it.
     case VIEW_CASCADES: {

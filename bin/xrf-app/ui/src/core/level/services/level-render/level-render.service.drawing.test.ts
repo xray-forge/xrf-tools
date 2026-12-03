@@ -34,7 +34,7 @@ describe("LevelRenderDrawing", () => {
         features: expect.objectContaining({
           lod: expect.objectContaining({ isImpostors: true, ssaA: 32, ssaB: 24, ssaDiscard: 3.5 }),
         }),
-        mode: expect.objectContaining({ isBumped: true, surfaceColor: ERenderSurfaceColor.TEXTURED }),
+        mode: expect.objectContaining({ isNormalMapped: true, surfaceColor: ERenderSurfaceColor.TEXTURED }),
       }),
       viewport: LEVEL_VIEWPORT,
     });

@@ -30,16 +30,19 @@ beforeEach(() => {
 });
 
 describe("LevelReliefAction", () => {
-  it("opens the relief on a click, and turns the bumps over by their own checkbox", async () => {
+  it("opens the relief on a click, and turns the normal maps over by their own checkbox", async () => {
     const { getByRole, findByRole, view } = renderAction();
 
-    expect(getByRole("button", { name: "Relief" })).toHaveAccessibleDescription("Bumps");
+    expect(getByRole("button", { name: "Relief" })).toHaveAccessibleDescription("Normal maps");
 
     await userEvent.click(getByRole("button", { name: "Relief" }));
     await findByRole("dialog", { name: "Relief" });
-    await userEvent.click(getByRole("checkbox", { name: "Bumps" }));
+    await userEvent.click(getByRole("checkbox", { name: "Normal maps" }));
 
-    expect(view.options).toEqual({ ...DEFAULT_LEVEL_VIEW_OPTIONS, isBumped: !DEFAULT_LEVEL_VIEW_OPTIONS.isBumped });
+    expect(view.options).toEqual({
+      ...DEFAULT_LEVEL_VIEW_OPTIONS,
+      isNormalMapped: !DEFAULT_LEVEL_VIEW_OPTIONS.isNormalMapped,
+    });
     // The open popover hides the toolbar behind it from assistive technology.
     expect(getByRole("button", { name: "Relief", hidden: true })).toHaveAccessibleDescription("Flat");
   });
@@ -68,7 +71,7 @@ describe("LevelReliefAction", () => {
 
     expect(enhanced.view.options.isParallaxed).toBe(false);
     expect(enhanced.getByRole("button", { name: "Relief", hidden: true })).toHaveAccessibleDescription(
-      "Bumps, without parallax"
+      "Normal maps, without parallax"
     );
 
     enhanced.unmount();

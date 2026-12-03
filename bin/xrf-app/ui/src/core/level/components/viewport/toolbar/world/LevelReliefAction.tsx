@@ -54,20 +54,20 @@ export function LevelReliefAction({
       className={className}
       label={"Relief"}
       description={[
-        options.isBumped ? "Bumps" : "Flat",
+        options.isNormalMapped ? "Normal maps" : "Flat",
         isParallaxed || !isParallaxAvailable ? null : "without parallax",
         isTerrainVaried ? "varied terrain" : null,
       ]
         .filter((it): it is string => it !== null)
         .join(", ")}
       icon={<TextureIcon />}
-      isActive={options.isBumped || isParallaxed || isTerrainVaried}
+      isActive={options.isNormalMapped || isParallaxed || isTerrainVaried}
     >
       <EditorPopoverGroupSection
-        label={"Bumps"}
+        label={"Normal maps"}
         description={"Shades each surface with its textures' bump maps."}
-        isOn={options.isBumped}
-        onToggle={() => viewService.toggleOption("isBumped")}
+        isOn={options.isNormalMapped}
+        onToggle={() => viewService.toggleOption("isNormalMapped")}
       />
 
       <EditorPopoverGroupSection

@@ -10,7 +10,7 @@ export interface IVisualPreviewViewOptions {
   /** Draws the bind pose over the mesh. */
   isSkeletonVisible: boolean;
   /** Shades bumped materials the way the game does, or draws them flat. */
-  isBumpVisible: boolean;
+  isNormalMapped: boolean;
   /** Cuts out and blends the surfaces whose shader reads alpha, the way the game does, or draws them solid. */
   isAlphaVisible: boolean;
 }
@@ -24,6 +24,6 @@ export const DEFAULT_VISUAL_PREVIEW_VIEW_OPTIONS: IVisualPreviewViewOptions = {
   isAxesVisible: false,
   isCheckerVisible: false,
   isSkeletonVisible: false,
-  isBumpVisible: true,
+  isNormalMapped: true,
   isAlphaVisible: true,
 };

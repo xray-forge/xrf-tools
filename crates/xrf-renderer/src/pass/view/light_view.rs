@@ -10,7 +10,7 @@ pub(crate) enum LightView {
   /// The sun the cascade it reads, from one, and how much of it reaches; the lamps nothing.
   Cascades = 1,
   /// The lamps the count their cluster lists; the sun nothing.
-  LampsPerCluster = 2,
+  LightsPerCluster = 2,
   /// Neither anything, which the overdraw's count is added into.
   Overdraw = 3,
 }
@@ -20,7 +20,7 @@ impl LightView {
   pub(crate) fn of(view: RenderDebugView) -> Self {
     match view {
       RenderDebugView::Cascades => Self::Cascades,
-      RenderDebugView::LampsPerCluster => Self::LampsPerCluster,
+      RenderDebugView::LightsPerCluster => Self::LightsPerCluster,
       RenderDebugView::Overdraw => Self::Overdraw,
       _ => Self::Light,
     }

@@ -38,7 +38,7 @@ describe("toLevelEditorViewOptions", () => {
       helpers,
       lighting: DEFAULT_LEVEL_EDITOR_LIGHTING,
       output: NATIVE_RENDER_OUTPUT,
-      surfaces: { isBumped: true, isWireframe: false },
+      surfaces: { isNormalMapped: true, isWireframe: false },
     });
 
     expect(options.helpers).toEqual(helpers);
@@ -47,7 +47,7 @@ describe("toLevelEditorViewOptions", () => {
     expect(options.asset.backdrop).toBeNull();
     expect(options.mode).toMatchObject({
       debugView: ERenderDebugView.FINAL,
-      isBumped: true,
+      isNormalMapped: true,
       isLit: true,
       isWireframe: false,
       surfaceColor: ERenderSurfaceColor.TEXTURED,
@@ -62,9 +62,9 @@ describe("toLevelEditorViewOptions", () => {
         helpers: NO_NATIVE_HELPERS,
         lighting: DEFAULT_LEVEL_EDITOR_LIGHTING,
         output: NATIVE_RENDER_OUTPUT,
-        surfaces: { isBumped: false, isWireframe: true },
+        surfaces: { isNormalMapped: false, isWireframe: true },
       }).mode
-    ).toMatchObject({ isBumped: false, isWireframe: true });
+    ).toMatchObject({ isNormalMapped: false, isWireframe: true });
   });
 });
 

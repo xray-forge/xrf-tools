@@ -7,24 +7,24 @@ import { Nullable } from "@xrf/types";
  * reading the first alone explains nothing: a surface whose file could not be read is drawn from a checker, and a
  * checker multiplied into a wall is a rectangle that looks like a blending fault and is not one.
  */
-export enum ELevelSurfaceDressing {
+export enum ETextureResidency {
   /** Uploaded: the surface is drawn from the file the level names. */
-  UPLOADED = "uploaded",
+  RESIDENT = "resident",
   /** Asked for: the renderer is fetching the file, and draws nothing with it until it is up. */
-  FETCHING = "fetching",
+  LOADING = "loading",
   /** A checker stands in, because the file could not be read. */
-  STOOD_IN = "stood-in",
+  FALLBACK = "fallback",
   /** Held unread on purpose, until a mode that reads it draws: no problem, and not uploaded either. */
-  DEFERRED = "deferred",
+  NOT_RESIDENT = "not-resident",
   /** Never asked for, because no resident sector names it yet. */
-  UNREAD = "unread",
+  UNREQUESTED = "unrequested",
 }
 
 /** One texture of an entry, and what the renderer had to draw from. */
-export interface ILevelSurfaceDressing {
+export interface ILevelSurfaceTexture {
   /** The reference as the shader table spells it. */
   reference: string;
-  state: ELevelSurfaceDressing;
+  state: ETextureResidency;
   /** Why there is no texture, for the one state that has a reason. */
   reason: Nullable<string>;
   /** How it was uploaded, described where it was uploaded rather than read off the texture here. */
@@ -34,24 +34,24 @@ export interface ILevelSurfaceDressing {
 /**
  * What one texture of an entry is called in a panel, quiet where there is nothing to report.
  *
- * @param dressing - What became of the texture.
+ * @param texture - What became of the texture.
  * @returns The reference, and what happened to it where that is not simply that it arrived.
  */
-export function describeLevelSurfaceDressing(dressing: ILevelSurfaceDressing): string {
-  switch (dressing.state) {
-    case ELevelSurfaceDressing.STOOD_IN:
-      return `${dressing.reference} · a checker stands in: ${dressing.reason}`;
+export function describeLevelSurfaceTexture(texture: ILevelSurfaceTexture): string {
+  switch (texture.state) {
+    case ETextureResidency.FALLBACK:
+      return `${texture.reference} · a checker stands in: ${texture.reason}`;
 
-    case ELevelSurfaceDressing.UNREAD:
-      return `${dressing.reference} · not read yet`;
+    case ETextureResidency.UNREQUESTED:
+      return `${texture.reference} · not read yet`;
 
-    case ELevelSurfaceDressing.DEFERRED:
-      return `${dressing.reference} · held until an enhanced parallax or the heights view reads it`;
+    case ETextureResidency.NOT_RESIDENT:
+      return `${texture.reference} · held until an enhanced parallax or the height maps view reads it`;
 
-    case ELevelSurfaceDressing.FETCHING:
-      return `${dressing.reference} · on its way`;
+    case ETextureResidency.LOADING:
+      return `${texture.reference} · on its way`;
 
     default:
-      return dressing.upload ? `${dressing.reference} · ${dressing.upload}` : dressing.reference;
+      return texture.upload ? `${texture.reference} · ${texture.upload}` : texture.reference;
   }
 }

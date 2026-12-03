@@ -23,7 +23,7 @@ import { Nullable } from "@xrf/types";
 
 import { createRoots } from "@/core/assets/lib/roots";
 import { ILevelFeatureOptions } from "@/core/level/lib/features/level-feature-options";
-import { ELevelSurfaceDressing } from "@/core/level/lib/surface/level-surface-dressing";
+import { ETextureResidency } from "@/core/level/lib/surface/level-surface-texture";
 import { ILevelTextureReport } from "@/core/level/lib/texture/level-texture-report";
 import { mockVisualBounds, mockVisualTransform } from "@/core/visuals/fixtures/visual.mocks";
 import { mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
@@ -227,13 +227,13 @@ export interface IMockLevelTexture {
  */
 export function mockLevelTextureReport(entries: Record<string, IMockLevelTexture> = {}): ILevelTextureReport {
   return {
-    dressing: new Map(
+    residency: new Map(
       Object.entries(entries).map(([reference, loaded]) => [
         reference,
         {
           reason: loaded.reason,
           reference,
-          state: loaded.reason ? ELevelSurfaceDressing.STOOD_IN : ELevelSurfaceDressing.UPLOADED,
+          state: loaded.reason ? ETextureResidency.FALLBACK : ETextureResidency.RESIDENT,
           upload: loaded.upload,
         },
       ])
@@ -245,7 +245,7 @@ export function mockLevelTextureReport(entries: Record<string, IMockLevelTexture
         reason: loaded.reason as string,
         reference,
       })),
-    deferred: 0,
+    notResident: 0,
     uploaded: Object.keys(entries).length,
   };
 }

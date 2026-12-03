@@ -48,8 +48,8 @@ fn selection_run(index: u32) -> vec2<u32> {
 // albedo for its debug view; and the terrain's details read by hex tiles (`RenderTerrainTiling::Varied`).
 const SURFACES_STEEP: u32 = 1u;
 const SURFACES_PARALLAX_SHOWN: u32 = 2u;
-const SURFACES_BUMPS_SHOWN: u32 = 4u;
-const SURFACES_HEIGHTS_SHOWN: u32 = 8u;
+const SURFACES_NORMAL_MAPS_SHOWN: u32 = 4u;
+const SURFACES_HEIGHT_MAPS_SHOWN: u32 = 8u;
 const SURFACES_ENHANCED: u32 = 16u;
 const SURFACES_MIP_SHOWN: u32 = 32u;
 const SURFACES_TERRAIN_VARIED: u32 = 64u;
@@ -63,7 +63,7 @@ fn has_surfaces_bit(bit: u32) -> bool {
 // their cluster's count, the sun nothing; for the overdraw view neither anything.
 const LIGHT_VIEW_LIGHT: u32 = 0u;
 const LIGHT_VIEW_CASCADES: u32 = 1u;
-const LIGHT_VIEW_LAMPS: u32 = 2u;
+const LIGHT_VIEW_LIGHTS_PER_CLUSTER: u32 = 2u;
 const LIGHT_VIEW_OVERDRAW: u32 = 3u;
 
 fn light_view() -> u32 {

@@ -50,7 +50,7 @@ export function toVisualViewOptions(
   output: TRenderOutput = NATIVE_RENDER_OUTPUT
 ): RenderViewOptions {
   const view: RenderViewOptions = toNativeAssetViewOptions(
-    { isBumped: options.isBumpVisible, isLit: true, isWireframe: options.isWireframe },
+    { isNormalMapped: options.isNormalMapped, isLit: true, isWireframe: options.isWireframe },
     features,
     output
   );

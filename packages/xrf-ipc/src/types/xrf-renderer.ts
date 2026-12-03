@@ -1014,7 +1014,7 @@ export enum ERenderDebugView {
   /** The screen's occlusion, white where it is off. */
   AMBIENT_OCCLUSION = "ambientOcclusion",
   /** How far each surface moved on the screen since the last frame: red across, green down, grey still. */
-  MOTION = "motion",
+  MOTION_VECTORS = "motionVectors",
   /** The indirect light as it would light a white surface, black where it is not gathered. */
   INDIRECT_LIGHT = "indirectLight",
   /**
@@ -1031,15 +1031,16 @@ export enum ERenderDebugView {
    */
   PARALLAX = "parallax",
   /**
-   * Which surfaces are bumped: a bumped one's normal in its own tangent space as a normal map colours it, lavender
-   * where flat, a terrain's by its four details' bumps; a surface without a bump red by its brightness.
+   * Which surfaces are normal mapped: a normal-mapped one's normal in its own tangent space as a normal map colours
+   * it, lavender where flat, a terrain's by its four details' normal maps; a surface without one red by its
+   * brightness.
    */
-  BUMPS = "bumps",
+  NORMAL_MAPS = "normalMaps",
   /**
-   * The heights parallax reads: a terrain's details' weighed by its mask, an installation's own or derived from their
-   * bumps, and a steep surface's, grey from black low to white high; every other surface a dim blue.
+   * The height maps parallax reads: a terrain's details' weighed by its mask, an installation's own or derived from
+   * their normal maps, and a steep surface's, grey from black low to white high; every other surface a dim blue.
    */
-  HEIGHTS = "heights",
+  HEIGHT_MAPS = "heightMaps",
   /**
    * The scene's luminance in stops about middle grey, one colour a stop: blues below, grey at middle grey, green to
    * red above, white six stops over and black six under.
@@ -1058,10 +1059,10 @@ export enum ERenderDebugView {
    */
   CASCADES = "cascades",
   /**
-   * How many lamps the cluster each pixel falls in lists: black none, then blue through green and yellow to red at
+   * How many lights the cluster each pixel falls in lists: black none, then blue through green and yellow to red at
    * sixteen.
    */
-  LAMPS_PER_CLUSTER = "lampsPerCluster",
+  LIGHTS_PER_CLUSTER = "lightsPerCluster",
   /**
    * The mip a surface's base texture is read at: green its own size, blue where it is magnified, yellow to red as
    * smaller mips are read; grey where a surface has no base texture.
@@ -2788,7 +2789,7 @@ export type RenderTextureReport = {
 export enum ERenderTextureState {
   LOADING = "loading",
   /** Held for what reads it, unread until something does: a terrain's heights while no parallax marches them. */
-  DEFERRED = "deferred",
+  NOT_RESIDENT = "notResident",
   LOADED = "loaded",
   /** Its reference resolved to no file. */
   MISSING = "missing",
@@ -2800,7 +2801,7 @@ export enum ERenderTextureState {
 export type RenderTextureState =
   | { kind: "loading" }
   /** Held for what reads it, unread until something does: a terrain's heights while no parallax marches them. */
-  | { kind: "deferred" }
+  | { kind: "notResident" }
   | {
       kind: "loaded";
       width: number;
@@ -2935,7 +2936,7 @@ export type RenderViewMode = {
   /** What colour surfaces' albedo is drawn with: their textures, clay, or their shader's tint. */
   surfaceColor: RenderSurfaceColor;
   /** Whether bump textures bend the normal. */
-  isBumped: boolean;
+  isNormalMapped: boolean;
   /** Which picture the viewport shows: its frame, or one of the targets the frame was built from. */
   debugView: RenderDebugView;
   /** Whether a spot meter reads the light at the view's centre into its frame reports. */

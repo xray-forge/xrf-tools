@@ -25,7 +25,7 @@ export const TEXTURE_TILING_STEPS: ReadonlyArray<number> = [1, 2, 4];
  */
 export const DEFAULT_TEXTURE_PREVIEW_OPTIONS: ITexturePreviewOptions = {
   alpha: ETextureSurfaceAlpha.IGNORED,
-  isBumped: true,
+  isNormalMapped: true,
   isLit: true,
   mode: ETexturePreviewMode.IMAGE,
   shape: ETextureSurfaceShape.PLANE,

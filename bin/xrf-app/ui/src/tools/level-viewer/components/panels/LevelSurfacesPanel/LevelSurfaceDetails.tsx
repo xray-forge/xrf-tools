@@ -4,13 +4,13 @@ import { EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
 
-import { describeLevelSurfaceDressing, ILevelSurfaceDressing } from "@/core/level/lib/surface/level-surface-dressing";
 import {
   describeLevelSurfaceGeometry,
   describeLevelSurfaceSpan,
   ILevelSurfaceGeometry,
 } from "@/core/level/lib/surface/level-surface-geometry";
 import { describeLevelSurface, ILevelSurfaceSummary } from "@/core/level/lib/surface/level-surface-summary";
+import { describeLevelSurfaceTexture, ILevelSurfaceTexture } from "@/core/level/lib/surface/level-surface-texture";
 import {
   describeSurfaceDeclaration,
   describeSurfaceDraw,
@@ -22,7 +22,7 @@ import { describeLevelSurfacePass } from "@/tools/level-viewer/lib/surface/level
 interface ILevelSurfaceDetailsProps extends BaseComponentProps {
   summary: ILevelSurfaceSummary;
   /** What the renderer got for each texture the entry names, which is not always what the entry asked for. */
-  dressing: ReadonlyArray<ILevelSurfaceDressing>;
+  textures: ReadonlyArray<ILevelSurfaceTexture>;
   /** How much the entry draws across the resident sectors, which is the shape its shader cannot say. */
   geometry: ILevelSurfaceGeometry;
   /** Why the renderer has not said how much the entry draws, in place of the count; null once it has. */
@@ -37,7 +37,7 @@ export function LevelSurfaceDetails({
   id,
   className,
   summary,
-  dressing,
+  textures,
   geometry,
   unmeasured = null,
 }: ILevelSurfaceDetailsProps): ReactElement {
@@ -61,11 +61,11 @@ export function LevelSurfaceDetails({
 
       <EditorPanelProperty label={"Drawn in"} value={describeLevelSurfacePass(descriptor)} />
 
-      {dressing.length ? (
+      {textures.length ? (
         <EditorPanelProperty
           label={"Dresses with"}
-          value={dressing.map((it: ILevelSurfaceDressing) => (
-            <div key={it.reference}>{describeLevelSurfaceDressing(it)}</div>
+          value={textures.map((it: ILevelSurfaceTexture) => (
+            <div key={it.reference}>{describeLevelSurfaceTexture(it)}</div>
           ))}
         />
       ) : null}

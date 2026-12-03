@@ -6,7 +6,7 @@ import {
   RenderTextureState,
 } from "@xrf/ipc/types/xrf-renderer";
 
-import { ELevelSurfaceDressing, ILevelSurfaceDressing } from "@/core/level/lib/surface/level-surface-dressing";
+import { ETextureResidency, ILevelSurfaceTexture } from "@/core/level/lib/surface/level-surface-texture";
 
 /** One reference the textures have something to say about, for a viewer reporting what a level is missing. */
 export interface ILevelTextureFinding {
@@ -23,17 +23,17 @@ export interface ILevelTextureReport {
   /** References uploaded, which is what a viewer counts. */
   uploaded: number;
   /** References held unread on purpose until a mode that reads them draws, which are neither uploaded nor problems. */
-  deferred: number;
+  notResident: number;
   /** Every reference that could not be answered for properly, in the order they were read. */
   findings: ReadonlyArray<ILevelTextureFinding>;
   /** What became of each reference that has been asked for, keyed by it. */
-  dressing: ReadonlyMap<string, ILevelSurfaceDressing>;
+  residency: ReadonlyMap<string, ILevelSurfaceTexture>;
 }
 
 /** Nothing read yet, which is also what a closed level reports. */
 export const EMPTY_LEVEL_TEXTURE_REPORT: ILevelTextureReport = {
-  deferred: 0,
-  dressing: new Map(),
+  notResident: 0,
+  residency: new Map(),
   findings: [],
   uploaded: 0,
 };
@@ -45,13 +45,13 @@ export const EMPTY_LEVEL_TEXTURE_REPORT: ILevelTextureReport = {
  * @param report - What the level's textures came to.
  * @returns One answer per reference, in the same order.
  */
-export function listLevelSurfaceDressing(
+export function listLevelSurfaceTextures(
   references: ReadonlyArray<string>,
   report: ILevelTextureReport = EMPTY_LEVEL_TEXTURE_REPORT
-): Array<ILevelSurfaceDressing> {
+): Array<ILevelSurfaceTexture> {
   return references.map(
     (reference: string) =>
-      report.dressing.get(reference) ?? { reason: null, reference, state: ELevelSurfaceDressing.UNREAD, upload: null }
+      report.residency.get(reference) ?? { reason: null, reference, state: ETextureResidency.UNREQUESTED, upload: null }
   );
 }
 
@@ -60,36 +60,36 @@ export function listLevelSurfaceDressing(
  * @returns The same, as the level's panels read it.
  */
 export function toLevelTextureReport(described: Array<RenderTextureReport>): ILevelTextureReport {
-  const dressing: Map<string, ILevelSurfaceDressing> = new Map(
-    described.map(({ reference, state }: RenderTextureReport) => [reference, toLevelSurfaceDressing(reference, state)])
+  const residency: Map<string, ILevelSurfaceTexture> = new Map(
+    described.map(({ reference, state }: RenderTextureReport) => [reference, toLevelSurfaceTexture(reference, state)])
   );
   const groups: Map<string, RenderTextureGroup> = new Map(
     described.map(({ group, reference }: RenderTextureReport) => [reference, group])
   );
   const findings: Array<ILevelTextureFinding> = [];
   let uploaded: number = 0;
-  let deferred: number = 0;
+  let notResident: number = 0;
 
-  dressing.forEach(({ reason, reference, state }: ILevelSurfaceDressing) => {
+  residency.forEach(({ reason, reference, state }: ILevelSurfaceTexture) => {
     if (reason) {
       findings.push({ group: groups.get(reference) ?? ERenderTextureGroup.SURFACES, reason, reference });
     }
 
-    // A stand-in is uploaded as much as a file is; a load on its way is neither yet, and a deferred one neither at all.
-    if (state === ELevelSurfaceDressing.DEFERRED) {
-      deferred += 1;
-    } else if (state !== ELevelSurfaceDressing.FETCHING) {
+    // A fallback is uploaded as a file is; a load on its way is not yet, and one not resident not at all.
+    if (state === ETextureResidency.NOT_RESIDENT) {
+      notResident += 1;
+    } else if (state !== ETextureResidency.LOADING) {
       uploaded += 1;
     }
   });
 
-  return { deferred, dressing, findings, uploaded };
+  return { notResident, residency, findings, uploaded };
 }
 
-function toLevelSurfaceDressing(reference: string, state: RenderTextureState): ILevelSurfaceDressing {
+function toLevelSurfaceTexture(reference: string, state: RenderTextureState): ILevelSurfaceTexture {
   switch (state.kind) {
     case ERenderTextureState.LOADING:
-      return { reason: null, reference, state: ELevelSurfaceDressing.FETCHING, upload: null };
+      return { reason: null, reference, state: ETextureResidency.LOADING, upload: null };
 
     case ERenderTextureState.LOADED: {
       const levels: string = `${state.levels} ${state.levels === 1 ? "level" : "levels"}`;
@@ -98,23 +98,23 @@ function toLevelSurfaceDressing(reference: string, state: RenderTextureState): I
       return {
         reason: null,
         reference,
-        state: ELevelSurfaceDressing.UPLOADED,
+        state: ETextureResidency.RESIDENT,
         upload: `${state.width}×${state.height} · ${state.layout} · ${levels}${expanded}`,
       };
     }
 
-    case ERenderTextureState.DEFERRED:
-      return { reason: null, reference, state: ELevelSurfaceDressing.DEFERRED, upload: null };
+    case ERenderTextureState.NOT_RESIDENT:
+      return { reason: null, reference, state: ETextureResidency.NOT_RESIDENT, upload: null };
 
     case ERenderTextureState.MISSING:
       return {
         reason: "Nothing in the mounted roots answers to it",
         reference,
-        state: ELevelSurfaceDressing.STOOD_IN,
+        state: ETextureResidency.FALLBACK,
         upload: null,
       };
 
     default:
-      return { reason: state.reason, reference, state: ELevelSurfaceDressing.STOOD_IN, upload: null };
+      return { reason: state.reason, reference, state: ETextureResidency.FALLBACK, upload: null };
   }
 }

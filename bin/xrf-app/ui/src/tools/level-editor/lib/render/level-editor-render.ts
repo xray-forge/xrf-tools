@@ -81,7 +81,7 @@ export function toLevelEditorWorldToggles(inputs: ILevelEditorWorldTogglesInputs
 
 /** What a scene's view options are made of. */
 export interface ILevelEditorViewOptionsInputs {
-  surfaces: Pick<ILevelSurfaceOptions, "isBumped" | "isWireframe">;
+  surfaces: Pick<ILevelSurfaceOptions, "isNormalMapped" | "isWireframe">;
   /** What the tool sets every viewport's features to. */
   features: IRenderFeatureSettings;
   /** What lights the scene in place of a weather. */
@@ -98,7 +98,7 @@ export interface ILevelEditorViewOptionsInputs {
 export function toLevelEditorViewOptions(inputs: ILevelEditorViewOptionsInputs): RenderViewOptions {
   const { surfaces, features, lighting, output, helpers } = inputs;
   const view: RenderViewOptions = toNativeAssetViewOptions(
-    { isBumped: surfaces.isBumped, isLit: true, isWireframe: surfaces.isWireframe },
+    { isNormalMapped: surfaces.isNormalMapped, isLit: true, isWireframe: surfaces.isWireframe },
     features,
     output
   );

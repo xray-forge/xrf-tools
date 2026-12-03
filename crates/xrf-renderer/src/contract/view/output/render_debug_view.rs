@@ -27,7 +27,7 @@ pub enum RenderDebugView {
   /// The screen's occlusion, white where it is off.
   AmbientOcclusion,
   /// How far each surface moved on the screen since the last frame: red across, green down, grey still.
-  Motion,
+  MotionVectors,
   /// The indirect light as it would light a white surface, black where it is not gathered.
   IndirectLight,
   /// The screen-space reflections as traced: what a ray met in its colour, deep blue where it met nothing and the cube
@@ -39,12 +39,13 @@ pub enum RenderDebugView {
   /// reach, over full blue; a half in both where a surface takes parallax but stands past its reach; every other
   /// surface a dim grey of its own brightness.
   Parallax,
-  /// Which surfaces are bumped: a bumped one's normal in its own tangent space as a normal map colours it, lavender
-  /// where flat, a terrain's by its four details' bumps; a surface without a bump red by its brightness.
-  Bumps,
-  /// The heights parallax reads: a terrain's details' weighed by its mask, an installation's own or derived from their
-  /// bumps, and a steep surface's, grey from black low to white high; every other surface a dim blue.
-  Heights,
+  /// Which surfaces are normal mapped: a normal-mapped one's normal in its own tangent space as a normal map colours
+  /// it, lavender where flat, a terrain's by its four details' normal maps; a surface without one red by its
+  /// brightness.
+  NormalMaps,
+  /// The height maps parallax reads: a terrain's details' weighed by its mask, an installation's own or derived from
+  /// their normal maps, and a steep surface's, grey from black low to white high; every other surface a dim blue.
+  HeightMaps,
   /// The scene's luminance in stops about middle grey, one colour a stop: blues below, grey at middle grey, green to
   /// red above, white six stops over and black six under.
   Luminance,
@@ -56,9 +57,9 @@ pub enum RenderDebugView {
   /// Which of the sun's cascades shades each pixel, a tint a cascade from the nearest, darker where it shadows, grey
   /// past them all; striped within the reach the grass's cards cast their shadows to.
   Cascades,
-  /// How many lamps the cluster each pixel falls in lists: black none, then blue through green and yellow to red at
+  /// How many lights the cluster each pixel falls in lists: black none, then blue through green and yellow to red at
   /// sixteen.
-  LampsPerCluster,
+  LightsPerCluster,
   /// The mip a surface's base texture is read at: green its own size, blue where it is magnified, yellow to red as
   /// smaller mips are read; grey where a surface has no base texture.
   SampledMip,

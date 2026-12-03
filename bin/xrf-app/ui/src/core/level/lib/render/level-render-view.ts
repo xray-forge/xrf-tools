@@ -73,7 +73,7 @@ export function toLevelViewOptions(inputs: ILevelViewOptionsInputs): RenderViewO
     {
       debugView,
       hemiStrength: options.isBaked ? hemiStrength : 0,
-      isBumped: options.isBumped,
+      isNormalMapped: options.isNormalMapped,
       isLit: true,
       isMetered: options.isMetered,
       isWireframe: options.isWireframe,

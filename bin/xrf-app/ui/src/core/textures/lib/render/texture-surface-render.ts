@@ -62,7 +62,7 @@ export function toTextureViewOptions(
   output: TRenderOutput = NATIVE_RENDER_OUTPUT
 ): RenderViewOptions {
   const view: RenderViewOptions = toNativeAssetViewOptions(
-    { isBumped: options.isBumped, isLit: options.isLit, isWireframe: false },
+    { isNormalMapped: options.isNormalMapped, isLit: options.isLit, isWireframe: false },
     features,
     output
   );

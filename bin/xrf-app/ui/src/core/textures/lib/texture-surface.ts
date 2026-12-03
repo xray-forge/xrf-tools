@@ -56,7 +56,7 @@ export function describeTextureSurfaceAlpha(alpha: ETextureSurfaceAlpha): string
 export interface ITextureSurfaceOptions {
   shape: ETextureSurfaceShape;
   /** Whether the bump pair shades the surface, so the same body can be compared flat. */
-  isBumped: boolean;
+  isNormalMapped: boolean;
   /**
    * Whether a light shades the surface at all.
    *

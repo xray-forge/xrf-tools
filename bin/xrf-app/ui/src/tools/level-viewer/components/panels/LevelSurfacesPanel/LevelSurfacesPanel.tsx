@@ -12,7 +12,6 @@ import { ReactElement, ReactNode, useCallback, useEffect, useMemo, useRef, useSt
 import { describeLevelResidentWait } from "@/core/level/lib/load/level-resident-wait";
 import { ELevelPick, TLevelPick } from "@/core/level/lib/pick/level-pick";
 import { EMPTY_LEVEL_RESIDENT, ILevelResident } from "@/core/level/lib/render/level-resident";
-import { ILevelSurfaceDressing } from "@/core/level/lib/surface/level-surface-dressing";
 import { ILevelSurfaceGeometry, NO_LEVEL_SURFACE_GEOMETRY } from "@/core/level/lib/surface/level-surface-geometry";
 import {
   findLevelSurface,
@@ -20,7 +19,8 @@ import {
   listLevelSurfaces,
   listNamedLevelSurfaces,
 } from "@/core/level/lib/surface/level-surface-summary";
-import { listLevelSurfaceDressing } from "@/core/level/lib/texture/level-texture-report";
+import { ILevelSurfaceTexture } from "@/core/level/lib/surface/level-surface-texture";
+import { listLevelSurfaceTextures } from "@/core/level/lib/texture/level-texture-report";
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
@@ -82,8 +82,8 @@ export function LevelSurfacesPanel({
 
   const resident: ILevelResident = renderService.resident.value ?? EMPTY_LEVEL_RESIDENT;
   const selected: Nullable<ILevelSurfaceSummary> = tree.selectedId ? (byId.get(tree.selectedId) ?? null) : null;
-  const dressing: Array<ILevelSurfaceDressing> = selected
-    ? listLevelSurfaceDressing(selected.textures, resident.textures)
+  const textures: Array<ILevelSurfaceTexture> = selected
+    ? listLevelSurfaceTextures(selected.textures, resident.textures)
     : [];
 
   const geometry: ILevelSurfaceGeometry = selected
@@ -236,7 +236,7 @@ export function LevelSurfacesPanel({
         <div className={"max-h-1/2 shrink-0 overflow-y-auto border-t border-divider"}>
           <LevelSurfaceDetails
             summary={selected}
-            dressing={dressing}
+            textures={textures}
             geometry={geometry}
             unmeasured={describeLevelResidentWait(renderService.resident.state, "how much it draws")}
           />

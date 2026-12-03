@@ -28,7 +28,7 @@ function toOutcomes(reports: Array<RenderTextureReport>): Map<string, IVisualTex
 
       switch (state.kind) {
         case ERenderTextureState.LOADING:
-        case ERenderTextureState.DEFERRED:
+        case ERenderTextureState.NOT_RESIDENT:
           return [toLogicalKey(report.reference), PENDING];
 
         case ERenderTextureState.LOADED:

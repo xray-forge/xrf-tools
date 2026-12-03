@@ -273,8 +273,8 @@ fn the_present_numbers_debug_views_as_rust_does() {
   let library: ShaderLibrary = ShaderLibrary::default();
 
   assert_eq!(
-    get_constant(&library, "frame/present", "VIEW_HEIGHTS"),
-    RenderDebugView::Heights.get_index()
+    get_constant(&library, "frame/present", "VIEW_HEIGHT_MAPS"),
+    RenderDebugView::HeightMaps.get_index()
   );
 
   for (name, view) in [
@@ -282,7 +282,7 @@ fn the_present_numbers_debug_views_as_rust_does() {
     ("VIEW_ALBEDO_RANGE", RenderDebugView::AlbedoRange),
     ("VIEW_OVERDRAW", RenderDebugView::Overdraw),
     ("VIEW_CASCADES", RenderDebugView::Cascades),
-    ("VIEW_LAMPS", RenderDebugView::LampsPerCluster),
+    ("VIEW_LIGHTS_PER_CLUSTER", RenderDebugView::LightsPerCluster),
     ("VIEW_SAMPLED_MIP", RenderDebugView::SampledMip),
     ("VIEW_SPECULAR", RenderDebugView::Specular),
     ("VIEW_DETAIL_SUN", RenderDebugView::DetailSun),
@@ -301,7 +301,7 @@ fn the_present_numbers_debug_views_as_rust_does() {
 
   for (name, view) in [
     ("LIGHT_VIEW_CASCADES", LightView::Cascades),
-    ("LIGHT_VIEW_LAMPS", LightView::LampsPerCluster),
+    ("LIGHT_VIEW_LIGHTS_PER_CLUSTER", LightView::LightsPerCluster),
     ("LIGHT_VIEW_OVERDRAW", LightView::Overdraw),
   ] {
     assert_eq!(get_constant(&library, "frame/sun", name), view as u32, "{name}");
