@@ -5,6 +5,7 @@ use xrf_visual::SectorPackage;
 use crate::host::level::part::render_level_part::RenderLevelPart;
 use crate::host::level::particles::placed_effect::PlacedEffect;
 use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
+use crate::host::level::spawn::model::static_object_lighting::StaticObjectLighting;
 use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
 use crate::scene::level::particles::placed::particle_emitter_proxy::ParticleEmitterProxy;
 use crate::scene::static_scene::item::model::static_model::StaticModel;
@@ -34,6 +35,9 @@ pub enum RenderSceneUpdate {
   /// This frame's transforms of the movable objects that moved. Movable transforms touch no scene cache, so this is not
   /// a content change; static objects are never updated.
   UpdateTransforms(Vec<StaticObjectTransform>),
+  /// This frame's lighting of the movable objects whose lighting changed. Lighting moves no shadow, so this is
+  /// neither a content change nor a movable one; static objects are never updated.
+  UpdateLighting(Vec<StaticObjectLighting>),
   /// A part of the level, once read whole, in place of any read before.
   SetPart(RenderLevelPart),
   /// A particle emitter, where it stands and the seed its effects' runs start from, nothing playing at it yet.

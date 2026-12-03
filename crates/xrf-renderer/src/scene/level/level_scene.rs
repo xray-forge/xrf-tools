@@ -510,6 +510,7 @@ impl LevelScene {
           self.statics.remove_object(handle);
         }
         RenderSceneUpdate::UpdateTransforms(updates) => self.statics.update_transforms(&updates),
+        RenderSceneUpdate::UpdateLighting(updates) => self.statics.update_lighting(&updates),
         RenderSceneUpdate::SetPart(part) => match part {
           RenderLevelPart::Lights(lights) => self.lights.add_lights(lights, textures, assets),
           RenderLevelPart::Grass(details) => self.grass.replace(device, details, &mut *textures, assets),

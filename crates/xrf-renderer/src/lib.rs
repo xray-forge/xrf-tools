@@ -196,6 +196,7 @@ pub use crate::host::level::spawn::model::render_motion::RenderMotion;
 pub use crate::host::level::spawn::model::render_spawn_model::RenderSpawnModel;
 pub use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 pub use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
+pub use crate::host::level::spawn::model::static_object_lighting::StaticObjectLighting;
 pub use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
 pub use crate::host::level::spawn::render_level_spawn::RenderLevelSpawn;
 pub use crate::host::level::spawn::render_spawn_category::RenderSpawnCategory;

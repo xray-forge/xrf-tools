@@ -1,14 +1,14 @@
 use std::collections::HashMap;
 use std::iter::Peekable;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use std::vec::Drain;
 
-use xrf_math::glam::Mat4;
+use xrf_math::glam::{Mat4, Vec4};
 use xrf_renderer::{
   LoaderReceiver, RenderLevelSpawn, RenderLoadFailure, RenderModelFailure, RenderSceneUpdate, RenderSpawnLighting,
-  RenderSpawnObject, RenderWorkers, StaticModelMobility, StaticModelPlace, StaticModelProxy, StaticObjectProxy,
-  StaticObjectTransform, take_answer,
+  RenderSpawnObject, RenderWorkers, StaticModelMobility, StaticModelPlace, StaticModelProxy, StaticObjectLighting,
+  StaticObjectProxy, StaticObjectTransform, take_answer,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
@@ -20,7 +20,7 @@ use crate::host::object::world_object_read::WorldObjectRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
-use crate::level::streaming::objects::lighting::estimate_ask::EstimateAsk;
+use crate::level::streaming::objects::lighting::estimate_request::EstimateRequest;
 use crate::level::streaming::objects::lighting::object_estimate::ObjectEstimate;
 use crate::level::streaming::objects::lighting::object_estimates::ObjectEstimates;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
@@ -34,8 +34,8 @@ use crate::level::streaming::spawn_filter::SpawnFilter;
 
 /// Scene objects by key from one origin: the level's spawn, read once, or a host's provider, read each frame. Each
 /// visual and pose is read once and posted as a model. An object is placed once its model is in, its lighting settled
-/// and its group shown, and removed when unwanted or hidden. Hosted objects get estimated lighting; spawned ones use
-/// the level source's.
+/// and its group shown, and removed when unwanted or hidden. Hosted objects get estimated lighting, a movable one's
+/// estimated again once it moves away and blended toward; spawned ones use the level source's.
 pub(crate) struct LevelObjects {
   source: Arc<dyn WorldLevelSource>,
   workers: RenderWorkers,
@@ -61,11 +61,24 @@ pub(crate) struct LevelObjects {
   failed_models: Vec<RenderLoadFailure>,
   /// Whether a change may place or remove an object, so a pass over the wanted list is due.
   is_unsettled: bool,
+  /// Objects whose drawn lighting differs from their latest estimate, each once.
+  blending: Vec<WorldObjectKey>,
 }
 
 impl LevelObjects {
   /// Maximum models posted per frame.
   const MODELS_PER_FRAME: usize = 16;
+
+  /// How far a movable object moves from where its lighting was estimated before it is estimated again, in metres.
+  const RELIGHT_DISTANCE: f32 = 1.0;
+
+  /// The share of the way to its latest estimate an object's drawn lighting moves a second; xray16:
+  /// `ps_r2_lt_smooth`.
+  const LIGHTING_SMOOTHING: f32 = 1.0;
+
+  /// How near every term of the drawn lighting comes to the estimate before it lands on it: half a step of the byte a
+  /// face is packed into, and of an 8-bit display, so nothing seen changes.
+  const LIGHTING_EPSILON: f32 = 0.5 / 255.0;
 
   /// Starts reading the level's spawn from `source` on the workers.
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
@@ -83,6 +96,7 @@ impl LevelObjects {
       hidden_objects: Vec::new(),
       failed_models: Vec::new(),
       is_unsettled: false,
+      blending: Vec::new(),
       source,
     }
   }
@@ -165,23 +179,46 @@ impl LevelObjects {
     }
 
     self.wanted.clear();
+    self.blending.clear();
     self.models.clear();
     self.spawn_lighting.clear();
     self.failed_models.clear();
     self.reader = ModelReader::new(Arc::clone(&self.source), &self.workers);
   }
 
-  /// Returns whether the origin answered, every visual was read or failed, and every hosted object's lighting is
-  /// estimated.
+  /// Returns whether the origin answered, every visual was read or failed, and every hosted object's first lighting
+  /// estimate is in; a movable object estimated again keeps it done.
   pub(crate) fn is_done(&self) -> bool {
     let is_read: bool = match &self.origin {
       ObjectOrigin::Spawn(reading) => reading.is_none(),
-      ObjectOrigin::Host {
-        revision, estimates, ..
-      } => revision.is_some() && estimates.is_idle(),
+      ObjectOrigin::Host { revision, .. } => revision.is_some(),
     };
 
-    is_read && self.reader.is_done()
+    is_read
+      && self.reader.is_done()
+      && self
+        .wanted
+        .iter()
+        .all(|object| object.lighting != ObjectLighting::Estimating)
+  }
+
+  /// Returns the number of lighting estimates requested of the provider's objects so far.
+  #[cfg(test)]
+  pub(crate) fn count_estimate_requests(&self) -> usize {
+    match &self.origin {
+      ObjectOrigin::Host { estimates, .. } => estimates.count_requested(),
+      ObjectOrigin::Spawn(_) => 0,
+    }
+  }
+
+  /// Returns the wanted object at `key`, if any.
+  #[cfg(test)]
+  pub(crate) fn find_object(&self, key: WorldObjectKey) -> Option<&WantedObject> {
+    self
+      .wanted
+      .binary_search_by_key(&key, |object| object.key)
+      .ok()
+      .map(|index| &self.wanted[index])
   }
 
   /// Lists unreadable visuals and refused models so far.
@@ -220,18 +257,20 @@ impl LevelObjects {
     }
   }
 
-  /// Posts this frame's changes: the origin's current wants, a few finished models, estimated lighting, and objects
-  /// placed or removed per these and `hidden`.
+  /// Posts this frame's changes, `step` after the last: the origin's current wants, a few finished models, estimated
+  /// lighting and the blend toward it, and objects placed or removed per these and `hidden`.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
     now: Instant,
+    step: Duration,
     hidden: SpawnFilter<'_>,
   ) {
     self.read_origin(updates, animation, now);
     self.take_models(updates);
     self.take_estimates();
+    self.blend_lighting(updates, step);
 
     if self.hidden_groups != hidden.groups || self.hidden_objects != hidden.objects {
       self.hidden_groups = hidden.groups;
@@ -278,12 +317,17 @@ impl LevelObjects {
     }
   }
 
-  /// Applies this frame's provider transforms to movable objects, placed or not; static objects and unknown keys are
-  /// ignored.
+  /// Applies this frame's provider transforms to movable objects, placed or not, and requests the lighting of those far
+  /// from where it was estimated; static objects and unknown keys are ignored.
   fn read_transforms(&mut self, now: Instant, updated: &mut Vec<StaticObjectTransform>) {
-    let Self { origin, wanted, .. } = self;
+    let Self {
+      origin, wanted, models, ..
+    } = self;
     let ObjectOrigin::Host {
-      provider, transforms, ..
+      provider,
+      transforms,
+      estimates,
+      ..
     } = origin
     else {
       return;
@@ -302,11 +346,14 @@ impl LevelObjects {
         continue;
       };
 
-      Self::update_transform(&mut wanted[index], transform, is_teleport, updated);
+      if Self::update_transform(&mut wanted[index], transform, is_teleport, updated) {
+        Self::relight(&mut wanted[index], models, estimates);
+      }
     }
   }
 
-  /// Sets a movable object's transform, posting the update when placed; static objects are ignored.
+  /// Sets a movable object's transform, posting the update when placed, and returns whether it moved; static objects
+  /// are ignored.
   // todo: carry a skinned movable object's skeleton with its transform updates, whose bones' segments stay where it
   // first stood, and pose each movable object by its own motion rather than the scene's one pose.
   fn update_transform(
@@ -314,9 +361,9 @@ impl LevelObjects {
     transform: Mat4,
     is_teleport: bool,
     updated: &mut Vec<StaticObjectTransform>,
-  ) {
+  ) -> bool {
     if object.place.mobility != StaticModelMobility::Movable || object.place.transform == transform {
-      return;
+      return false;
     }
 
     object.place.transform = transform;
@@ -328,6 +375,33 @@ impl LevelObjects {
         is_teleport,
       });
     }
+
+    true
+  }
+
+  /// Requests a settled object's lighting again once it stands `RELIGHT_DISTANCE` or more from where it was last
+  /// estimated, one request at a time; its drawn lighting stays until the answer.
+  fn relight(object: &mut WantedObject, models: &HashMap<ModelName, ObjectModel>, estimates: &mut ObjectEstimates) {
+    let distance: f32 = object.place.transform.w_axis.truncate().distance(object.estimated_at);
+
+    if object.lighting != ObjectLighting::Settled || distance < Self::RELIGHT_DISTANCE {
+      return;
+    }
+
+    if let Some(ObjectModel::Posted { sphere, .. }) = models.get(&object.model) {
+      Self::request_estimate(object, *sphere, estimates);
+      object.lighting = ObjectLighting::Updating;
+    }
+  }
+
+  /// Requests an object's lighting where it stands now, with its model's `sphere`.
+  fn request_estimate(object: &mut WantedObject, sphere: Vec4, estimates: &mut ObjectEstimates) {
+    estimates.request(EstimateRequest {
+      key: object.key,
+      transform: object.place.transform,
+      sphere,
+    });
+    object.estimated_at = object.place.transform.w_axis.truncate();
   }
 
   /// Wants every spawn object, keyed by index, and reads its visuals in order.
@@ -355,17 +429,21 @@ impl LevelObjects {
       .objects
       .iter()
       .filter_map(|object: &RenderSpawnObject| {
+        let transform: Mat4 = Mat4::from_cols_array(&object.transform);
+
         Some(WantedObject {
           key: WorldObjectKey::new(u64::from(object.index)),
           model: names.get(object.visual as usize)?.clone(),
           place: StaticModelPlace {
             object: object.index,
-            transform: Mat4::from_cols_array(&object.transform),
+            transform,
             lighting: None,
             group: object.group.get_index(),
             mobility: StaticModelMobility::Static,
           },
           lighting: ObjectLighting::Unsettled,
+          estimate: None,
+          estimated_at: transform.w_axis.truncate(),
           standing: None,
         })
       })
@@ -392,7 +470,7 @@ impl LevelObjects {
       is_unsettled,
       ..
     } = self;
-    let ObjectOrigin::Host { read, .. } = origin else {
+    let ObjectOrigin::Host { read, estimates, .. } = origin else {
       return;
     };
     let mut release = |object: WantedObject, is_unsettled: &mut bool| {
@@ -414,7 +492,10 @@ impl LevelObjects {
       match before.next_if(|object| object.key == hosted.key) {
         Some(same) if Self::is_unchanged(&same, &hosted) => merged.push(same),
         Some(mut same) if Self::is_transform_changed(&same, &hosted) => {
-          Self::update_transform(&mut same, hosted.transform, false, updated);
+          if Self::update_transform(&mut same, hosted.transform, false, updated) {
+            Self::relight(&mut same, models, estimates);
+          }
+
           merged.push(same);
         }
         same => {
@@ -445,6 +526,8 @@ impl LevelObjects {
             },
             model,
             lighting: ObjectLighting::Unsettled,
+            estimate: None,
+            estimated_at: hosted.transform.w_axis.truncate(),
             standing: None,
           });
         }
@@ -530,9 +613,17 @@ impl LevelObjects {
     }
   }
 
-  /// Settles the lighting of each hosted object whose estimate returned while it is still there.
+  /// Settles the lighting of each hosted object whose estimate returned while it is still there: a first estimate is
+  /// drawn whole, a later one blended toward.
   fn take_estimates(&mut self) {
-    let ObjectOrigin::Host { estimates, .. } = &mut self.origin else {
+    let Self {
+      origin,
+      wanted,
+      blending,
+      is_unsettled,
+      ..
+    } = self;
+    let ObjectOrigin::Host { estimates, .. } = origin else {
       return;
     };
 
@@ -542,22 +633,98 @@ impl LevelObjects {
       estimate,
     } in estimates.take()
     {
-      let Ok(index) = self.wanted.binary_search_by_key(&key, |object| object.key) else {
+      let Ok(index) = wanted.binary_search_by_key(&key, |object| object.key) else {
         continue;
       };
-      let object: &mut WantedObject = &mut self.wanted[index];
+      let object: &mut WantedObject = &mut wanted[index];
+      let lighting: Option<([f32; 6], f32)> =
+        estimate.map(|estimate| (estimate.cube.to_renderer_space().faces, estimate.sky));
 
-      // A movable object keeps the estimate asked where it stood: it would never settle while its transform updates.
-      // todo: ask a movable object's lighting again once it has moved far from where its estimate was taken, written
-      // into its standing place rather than standing it again.
-      let is_where_asked: bool =
-        object.place.transform == transform || object.place.mobility == StaticModelMobility::Movable;
+      match object.lighting {
+        // A movable object takes the estimate wherever it stands by now: it would never settle while it moves.
+        ObjectLighting::Estimating
+          if object.place.transform == transform || object.place.mobility == StaticModelMobility::Movable =>
+        {
+          object.place.lighting = lighting;
+          object.estimate = lighting;
+          object.lighting = ObjectLighting::Settled;
+          *is_unsettled = true;
+        }
+        ObjectLighting::Updating => {
+          let is_blending: bool = object.place.lighting != object.estimate;
 
-      if object.lighting == ObjectLighting::Estimating && is_where_asked {
-        object.place.lighting = estimate.map(|estimate| (estimate.cube.to_renderer_space().faces, estimate.sky));
-        object.lighting = ObjectLighting::Settled;
-        self.is_unsettled = true;
+          object.estimate = lighting;
+          object.lighting = ObjectLighting::Settled;
+
+          if !is_blending && object.place.lighting != lighting {
+            blending.push(key);
+          }
+        }
+        _ => {}
       }
+    }
+  }
+
+  /// Moves each blending object's drawn lighting toward its latest estimate by `step` of X-Ray's smoothing, posting
+  /// those standing in one batch; lighting either side of which is unknown is drawn whole.
+  fn blend_lighting(&mut self, updates: &mut Vec<RenderSceneUpdate>, step: Duration) {
+    if self.blending.is_empty() {
+      return;
+    }
+
+    let Self { wanted, blending, .. } = self;
+    // xray16: `CROS_impl::update_smooth`.
+    let share: f32 = (step.as_secs_f32() * Self::LIGHTING_SMOOTHING).clamp(0.0, 1.0);
+    let mut lit: Vec<StaticObjectLighting> = Vec::with_capacity(blending.len());
+
+    blending.retain(|key| {
+      let Ok(index) = wanted.binary_search_by_key(key, |object| object.key) else {
+        return false;
+      };
+      let object: &mut WantedObject = &mut wanted[index];
+      let blended: Option<([f32; 6], f32)> = match (object.place.lighting, object.estimate) {
+        (Some(drawn), Some(estimate)) => Some(Self::blend(drawn, estimate, share)),
+        (_, estimate) => estimate,
+      };
+
+      if blended != object.place.lighting {
+        object.place.lighting = blended;
+
+        if let Some(handle) = object.standing {
+          lit.push(StaticObjectLighting {
+            handle,
+            lighting: blended,
+          });
+        }
+      }
+
+      blended != object.estimate
+    });
+
+    if !lit.is_empty() {
+      updates.push(RenderSceneUpdate::UpdateLighting(lit));
+    }
+  }
+
+  /// Moves `drawn` lighting `share` of the way to `estimate`, landing on it once every term is within
+  /// `LIGHTING_EPSILON`.
+  fn blend(
+    (faces, sky): ([f32; 6], f32),
+    (estimate_faces, estimate_sky): ([f32; 6], f32),
+    share: f32,
+  ) -> ([f32; 6], f32) {
+    let faces: [f32; 6] = std::array::from_fn(|face| faces[face] + (estimate_faces[face] - faces[face]) * share);
+    let sky: f32 = sky + (estimate_sky - sky) * share;
+    let is_near: bool = (sky - estimate_sky).abs() < Self::LIGHTING_EPSILON
+      && faces
+        .iter()
+        .zip(&estimate_faces)
+        .all(|(face, estimate)| (face - estimate).abs() < Self::LIGHTING_EPSILON);
+
+    if is_near {
+      (estimate_faces, estimate_sky)
+    } else {
+      (faces, sky)
     }
   }
 
@@ -604,20 +771,17 @@ impl LevelObjects {
         match origin {
           ObjectOrigin::Spawn(_) => {
             object.place.lighting = spawn_lighting.get(&object.place.object).map(|lit| (lit.cube, lit.sky));
+            object.estimate = object.place.lighting;
             object.lighting = ObjectLighting::Settled;
           }
           ObjectOrigin::Host { estimates, .. } => {
-            estimates.ask(EstimateAsk {
-              key: object.key,
-              transform: object.place.transform,
-              sphere: *sphere,
-            });
+            Self::request_estimate(object, *sphere, estimates);
             object.lighting = ObjectLighting::Estimating;
           }
         }
       }
 
-      if object.lighting != ObjectLighting::Settled {
+      if !object.lighting.is_settled() {
         continue;
       }
 

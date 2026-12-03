@@ -1,3 +1,4 @@
+use xrf_math::glam::Vec3;
 use xrf_renderer::{StaticModelPlace, StaticObjectProxy};
 use xrf_renderer_core::ProxyHandle;
 
@@ -10,9 +11,13 @@ use crate::level::streaming::objects::models::model_name::ModelName;
 pub(crate) struct WantedObject {
   pub key: WorldObjectKey,
   pub model: ModelName,
-  /// Transform, settled lighting and group; `object` is the pick and hiding name.
+  /// Transform, drawn lighting and group; `object` is the pick and hiding name.
   pub place: StaticModelPlace,
   pub lighting: ObjectLighting,
+  /// Latest settled lighting, which the drawn one blends toward.
+  pub estimate: Option<([f32; 6], f32)>,
+  /// Where its latest lighting estimate was requested, in renderer space.
+  pub estimated_at: Vec3,
   /// Scene handle while placed.
   pub standing: Option<ProxyHandle<StaticObjectProxy>>,
 }

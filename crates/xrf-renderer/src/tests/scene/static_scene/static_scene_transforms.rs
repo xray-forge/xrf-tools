@@ -1,5 +1,5 @@
-//! Movable object transform updates in the static scene: position, rows and last frame's transform, without counting a
-//! content change.
+//! Movable object transform and lighting updates in the static scene: position, rows, last frame's transform and
+//! hemisphere cube, without counting a content change.
 
 use std::sync::Arc;
 
@@ -10,6 +10,7 @@ use xrf_visual::SectorSurface;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
+use crate::host::level::spawn::model::static_object_lighting::StaticObjectLighting;
 use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
 use crate::host::render_asset_source::RenderAssetSource;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
@@ -402,4 +403,85 @@ fn keeps_a_movable_object_s_last_frame_transform_for_its_motion() {
 
   assert_eq!(place.transform, at(90.0));
   assert_eq!(previous, rows_of(at(90.0)), "a teleported object streaks nothing");
+}
+
+#[test]
+fn updates_a_movable_object_s_lighting_which_a_later_transform_update_keeps() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let Scene {
+    mut scene,
+    static_object,
+    movable,
+  } = stand(device, queue, &mut encoder);
+
+  queue.submit([encoder.finish().0]);
+
+  let (contents, movable_contents): (usize, usize) = (scene.get_contents(), scene.get_movable_contents());
+  // Every face full, a byte each, and the sky share's own bits.
+  let lit: UVec4 = UVec4::new(u32::MAX, 0xFFFF, 0.25_f32.to_bits(), 1);
+
+  scene.update_lighting(&[
+    StaticObjectLighting {
+      handle: movable,
+      lighting: Some(([1.0; 6], 0.25)),
+    },
+    StaticObjectLighting {
+      handle: static_object,
+      lighting: Some(([1.0; 6], 0.25)),
+    },
+  ]);
+
+  assert_eq!(scene.get_contents(), contents, "lighting changes nothing a cache holds");
+  assert_eq!(
+    scene.get_movable_contents(),
+    movable_contents,
+    "lighting moves no shadow"
+  );
+  assert_eq!(scene.get_transform_updates(), 0);
+
+  let (place, _): (StaticPlace, [Vec4; 3]) = read_movable(device, queue, &mut scene);
+
+  assert_eq!(place.cube, lit);
+  assert_eq!(place.transform, at(20.0), "it stands where it stood");
+
+  scene.update_transforms(&[StaticObjectTransform {
+    handle: movable,
+    transform: at(22.0),
+    is_teleport: false,
+  }]);
+
+  let (place, _): (StaticPlace, [Vec4; 3]) = read_movable(device, queue, &mut scene);
+
+  assert_eq!(place.transform, at(22.0));
+  assert_eq!(place.cube, lit, "a transform update keeps the lighting written last");
+}
+
+#[test]
+fn skips_a_lighting_update_of_an_object_gone() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let Scene { mut scene, movable, .. } = stand(device, queue, &mut encoder);
+
+  scene.remove_object(movable);
+
+  let (contents, movable_contents): (usize, usize) = (scene.get_contents(), scene.get_movable_contents());
+
+  scene.update_lighting(&[StaticObjectLighting {
+    handle: movable,
+    lighting: None,
+  }]);
+
+  assert_eq!(
+    (scene.get_contents(), scene.get_movable_contents()),
+    (contents, movable_contents)
+  );
+
+  queue.submit([encoder.finish().0]);
 }

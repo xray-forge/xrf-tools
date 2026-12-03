@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use xrf_renderer::{
   LevelPart, LevelParts, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelPart, RenderLoadFailure,
@@ -188,13 +188,14 @@ impl LevelStreaming {
     self.objects.set_provider(updates, animation, provider);
   }
 
-  /// Posts this frame's changes at `now`: objects placed and removed per origin and `hidden`, lights and grass once
-  /// read, and some finished sectors.
+  /// Posts this frame's changes at `now`, `step` after the last on the engine's clock: objects placed, removed and lit
+  /// per origin and `hidden`, lights and grass once read, and some finished sectors.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
     now: Instant,
+    step: Duration,
     hidden: SpawnFilter<'_>,
   ) {
     if let Some(grass) = self.grass.take() {
@@ -245,7 +246,7 @@ impl LevelStreaming {
       }
     }
 
-    self.objects.stream(updates, animation, now, hidden);
+    self.objects.stream(updates, animation, now, step, hidden);
   }
 
   /// How far the level has streamed into its scene.

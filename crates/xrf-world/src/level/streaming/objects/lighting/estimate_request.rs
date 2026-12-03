@@ -4,7 +4,7 @@ use crate::host::object::world_object_key::WorldObjectKey;
 
 /// Lighting request for one object: its transform and model sphere.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct EstimateAsk {
+pub(crate) struct EstimateRequest {
   pub key: WorldObjectKey,
   /// `XFORM` in renderer space.
   pub transform: Mat4,

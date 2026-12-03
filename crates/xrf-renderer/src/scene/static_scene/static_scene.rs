@@ -20,6 +20,7 @@ use crate::scene::static_scene::surface::static_surfaces::StaticSurfaces;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 
+mod static_scene_lighting;
 mod static_scene_models;
 mod static_scene_objects;
 mod static_scene_picks;

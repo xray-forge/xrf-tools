@@ -1,16 +1,19 @@
 //! Scene object placement by key: the level spawn once its models are read, or a host provider merged only on revision
-//! changes, each object lit before placement and removed when unwanted or hidden.
+//! changes, each object lit before placement, a movable one lit again as it moves, and removed when unwanted or hidden.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{
   LevelPart, RenderLevelSpawn, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnCategory,
-  RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorld, StaticObjectTransform,
+  RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorkers, RenderWorld, StaticObjectLighting,
+  StaticObjectTransform,
 };
+use xrf_visual::HemiEstimator;
 
 use crate::contract::world_toggles::WorldToggles;
 use crate::host::object::world_host_object::WorldHostObject;
@@ -19,6 +22,13 @@ use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_mobility::WorldObjectMobility;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::object::world_object_read::WorldObjectRead;
+use crate::host::world_level_source::WorldLevelSource;
+use crate::level::animation::level_animation::LevelAnimation;
+use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
+use crate::level::streaming::objects::level_objects::LevelObjects;
+use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
+use crate::level::streaming::objects::wanted_object::WantedObject;
+use crate::level::streaming::spawn_filter::SpawnFilter;
 use crate::tests::fixtures::{SilentSink, TestLevelSource};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
@@ -464,6 +474,273 @@ fn stands_a_hosted_object_again_once_when_its_mobility_changes() {
     }
   );
   assert!(list_transform_updates(&frames).is_empty());
+}
+
+/// One object's lighting, as a place holds it.
+type Lighting = Option<([f32; 6], f32)>;
+
+/// Hosted objects streamed from `LevelObjects` alone, each frame a chosen step after the last.
+struct Streamed {
+  objects: LevelObjects,
+  animation: LevelAnimation,
+  provider: Arc<TestObjectProvider>,
+}
+
+impl Streamed {
+  /// Streams `hosted` over a level whose sky a roof three metres up covers beyond five metres along `x`.
+  fn start(hosted: Vec<WorldHostObject>) -> Self {
+    let workers: RenderWorkers = create_workers();
+    let corners: [Vec3; 4] = [
+      Vec3::new(5.0, 3.0, -500.0),
+      Vec3::new(500.0, 3.0, -500.0),
+      Vec3::new(500.0, 3.0, 500.0),
+      Vec3::new(5.0, 3.0, 500.0),
+    ];
+    // Wound both ways, so it blocks from either side.
+    let roof: BvhTracer = BvhTracer::new(&corners, &[[0, 1, 2], [0, 2, 3], [2, 1, 0], [3, 2, 0]]);
+    let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+      visuals: vec![String::from("crate")],
+      hemi: Some(Arc::new(HemiEstimator::new(Arc::new(roof), &[]))),
+      ..TestLevelSource::default()
+    });
+    let mut objects: LevelObjects = LevelObjects::start(source, &workers);
+    let mut animation: LevelAnimation = LevelAnimation::new(&workers);
+    let provider: Arc<TestObjectProvider> = Arc::new(TestObjectProvider::default());
+
+    objects.set_provider(
+      &mut Vec::new(),
+      &mut animation,
+      Arc::clone(&provider) as Arc<dyn WorldObjectProvider>,
+    );
+    provider.set(1, hosted);
+
+    Self {
+      objects,
+      animation,
+      provider,
+    }
+  }
+
+  /// Streams one frame `step` after the last, returning its updates.
+  fn stream(&mut self, step: Duration) -> Vec<RenderSceneUpdate> {
+    let mut updates: Vec<RenderSceneUpdate> = Vec::new();
+    let hidden: SpawnFilter<'_> = SpawnFilter {
+      groups: HiddenSpawnGroups::default(),
+      objects: &[],
+    };
+
+    self
+      .objects
+      .stream(&mut updates, &mut self.animation, Instant::now(), step, hidden);
+
+    updates
+  }
+
+  /// Streams frames with no time between them until `until` holds, returning their updates.
+  fn stream_until(&mut self, until: impl Fn(&Self) -> bool) -> Vec<RenderSceneUpdate> {
+    let started: Instant = Instant::now();
+    let mut updates: Vec<RenderSceneUpdate> = Vec::new();
+
+    while started.elapsed() < WAIT {
+      updates.extend(self.stream(Duration::ZERO));
+
+      if until(self) {
+        return updates;
+      }
+
+      std::thread::sleep(Duration::from_millis(2));
+    }
+
+    panic!("the objects never came to what the test waits for");
+  }
+
+  /// Returns the object at `key`.
+  fn find(&self, key: u64) -> &WantedObject {
+    self
+      .objects
+      .find_object(WorldObjectKey::new(key))
+      .expect("the object wanted")
+  }
+
+  /// Returns whether the object at `key` stands with its lighting settled.
+  fn is_settled(&self, key: u64) -> bool {
+    let object: &WantedObject = self.find(key);
+
+    object.standing.is_some() && object.lighting == ObjectLighting::Settled
+  }
+
+  /// Moves the object at `key` to `x` metres along `x` on the next frame.
+  fn move_to(&self, key: u64, x: f32) {
+    self.provider.update_transforms_once(vec![WorldHostTransform {
+      key: WorldObjectKey::new(key),
+      transform: Mat4::from_translation(Vec3::new(x, 0.0, 0.0)),
+      is_teleport: false,
+    }]);
+  }
+}
+
+/// Lists every lighting update the updates hold, in order.
+fn list_lighting_updates(updates: &[RenderSceneUpdate]) -> Vec<StaticObjectLighting> {
+  updates
+    .iter()
+    .filter_map(|update| match update {
+      RenderSceneUpdate::UpdateLighting(updates) => Some(updates.iter().copied()),
+      _ => None,
+    })
+    .flatten()
+    .collect()
+}
+
+#[test]
+fn estimates_a_movable_object_s_lighting_again_once_a_metre_away_one_request_at_a_time() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut streamed: Streamed = Streamed::start(vec![movable(1, &crate_visual, -30.0), hosted(2, &crate_visual, -40.0)]);
+
+  streamed.stream_until(|streamed| streamed.is_settled(1) && streamed.is_settled(2));
+
+  assert_eq!(streamed.objects.count_estimate_requests(), 2, "a first estimate each");
+
+  streamed.move_to(1, -29.5);
+  streamed.stream(Duration::ZERO);
+
+  assert_eq!(
+    streamed.objects.count_estimate_requests(),
+    2,
+    "under a metre asks nothing"
+  );
+
+  streamed.move_to(1, -29.0);
+  streamed.stream(Duration::ZERO);
+
+  assert_eq!(streamed.objects.count_estimate_requests(), 3, "a metre asks once");
+  assert_eq!(streamed.find(1).lighting, ObjectLighting::Updating);
+
+  // The answer is taken after the frame's moves: the next frame's move still finds the request in flight.
+  streamed.move_to(1, -26.0);
+  streamed.stream(Duration::ZERO);
+
+  assert_eq!(
+    streamed.objects.count_estimate_requests(),
+    3,
+    "one request in flight at a time"
+  );
+
+  streamed.move_to(2, 20.0);
+  streamed.stream_until(|streamed| streamed.is_settled(1));
+
+  assert_eq!(
+    streamed.objects.count_estimate_requests(),
+    3,
+    "a static object is never estimated again"
+  );
+  assert_eq!(
+    streamed.find(1).estimated_at,
+    Vec3::new(-29.0, 0.0, 0.0),
+    "where it was asked"
+  );
+}
+
+#[test]
+fn draws_a_first_estimate_whole_and_blends_toward_a_later_one_by_x_ray_s_rule() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut streamed: Streamed = Streamed::start(vec![movable(1, &crate_visual, -30.0)]);
+  let stood: Vec<RenderSceneUpdate> = streamed.stream_until(|streamed| streamed.is_settled(1));
+  let open: Lighting = streamed.find(1).estimate;
+
+  assert!(open.is_some());
+  assert!(
+    stood
+      .iter()
+      .any(|update| matches!(update, RenderSceneUpdate::AddObject { place, .. } if place.lighting == open)),
+    "it stands lit by its first estimate whole"
+  );
+
+  // Under the roof, the request answered: nothing posted until time passes.
+  streamed.move_to(1, 20.0);
+
+  let answered: Vec<RenderSceneUpdate> =
+    streamed.stream_until(|streamed| streamed.find(1).lighting == ObjectLighting::Settled);
+  let (sheltered, drawn): (Lighting, Lighting) = (streamed.find(1).estimate, streamed.find(1).place.lighting);
+
+  assert!(list_lighting_updates(&answered).is_empty());
+  assert_eq!(drawn, open);
+  assert!(
+    sheltered.is_some_and(|(_, sky)| sky < open.unwrap().1),
+    "the roof hides some of the sky: {sheltered:?} under, {open:?} open"
+  );
+
+  // Each tenth of a second moves a tenth of the way, until within half a byte it lands.
+  let step: Duration = Duration::from_millis(100);
+  let share: f32 = 0.1;
+  let ((target_faces, target_sky), mut expected): (([f32; 6], f32), ([f32; 6], f32)) =
+    (sheltered.unwrap(), open.unwrap());
+  let mut frames: usize = 0;
+
+  loop {
+    let lit: Vec<StaticObjectLighting> = list_lighting_updates(&streamed.stream(step));
+
+    if lit.is_empty() {
+      break;
+    }
+
+    frames += 1;
+    expected = (
+      std::array::from_fn(|face| expected.0[face] + (target_faces[face] - expected.0[face]) * share),
+      expected.1 + (target_sky - expected.1) * share,
+    );
+
+    let (faces, sky): ([f32; 6], f32) = lit[0].lighting.unwrap();
+
+    assert_eq!(lit.len(), 1);
+    assert!(frames < 100, "it settles");
+
+    if (faces, sky) == (target_faces, target_sky) {
+      let is_near: bool = (expected.1 - target_sky).abs() < 0.5 / 255.0
+        && (0..6).all(|face| (expected.0[face] - target_faces[face]).abs() < 0.5 / 255.0);
+
+      assert!(is_near, "it lands only within half a byte: {expected:?}");
+
+      expected = (target_faces, target_sky);
+    } else {
+      assert!((sky - expected.1).abs() < 1e-6, "{sky} for {}", expected.1);
+      assert!((0..6).all(|face| (faces[face] - expected.0[face]).abs() < 1e-6));
+    }
+  }
+
+  assert!(frames > 2, "it blends over frames: {frames}");
+  assert_eq!(streamed.find(1).place.lighting, sheltered, "landed on the estimate");
+  assert!(
+    list_lighting_updates(&streamed.stream(step)).is_empty(),
+    "settled lighting posts nothing"
+  );
+}
+
+#[test]
+fn forgets_the_lighting_request_of_an_object_removed_while_it_runs() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut streamed: Streamed = Streamed::start(vec![movable(1, &crate_visual, -30.0)]);
+
+  streamed.stream_until(|streamed| streamed.is_settled(1));
+  streamed.move_to(1, 20.0);
+  streamed.stream(Duration::ZERO);
+  streamed.provider.set(2, Vec::new());
+
+  let mut updates: Vec<RenderSceneUpdate> = Vec::new();
+
+  for _ in 0..50 {
+    updates.extend(streamed.stream(Duration::from_millis(100)));
+    std::thread::sleep(Duration::from_millis(2));
+  }
+
+  assert!(list_lighting_updates(&updates).is_empty());
+  assert_eq!(
+    updates
+      .iter()
+      .filter(|update| matches!(update, RenderSceneUpdate::RemoveObject(_)))
+      .count(),
+    1
+  );
+  assert!(streamed.objects.find_object(WorldObjectKey::new(1)).is_none());
 }
 
 #[test]

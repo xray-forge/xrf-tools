@@ -179,6 +179,7 @@ impl WorldLevel {
       &mut updates,
       &mut self.animation,
       now,
+      self.engine_clock.get_step(),
       context.toggles.get_spawn_filter(),
     );
     self.animation.pose(&mut updates, self.streaming.get_source());
