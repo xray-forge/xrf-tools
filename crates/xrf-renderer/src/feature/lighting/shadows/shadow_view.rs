@@ -25,12 +25,12 @@ impl ShadowView {
   }
 
   /// Makes the lists hold at least `size` bytes for a cull this frame, doubling them where they are too small; a cull
-  /// fills them whole, so nothing they held is kept.
-  pub(crate) fn reserve_lists(&mut self, device: &wgpu::Device, size: u64) {
+  /// fills them whole, so nothing they held is kept. Returns whether they were made anew, holding nothing.
+  pub(crate) fn reserve_lists(&mut self, device: &wgpu::Device, size: u64) -> bool {
     let held: u64 = self.lists.as_ref().map_or(0, wgpu::Buffer::size);
 
     if size <= held {
-      return;
+      return false;
     }
 
     self.lists = Some(device.create_buffer(&wgpu::BufferDescriptor {
@@ -39,6 +39,8 @@ impl ShadowView {
       usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
       mapped_at_creation: false,
     }));
+
+    true
   }
 
   /// The lists a cull this frame reserved.

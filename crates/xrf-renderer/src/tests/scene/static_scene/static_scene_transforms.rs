@@ -48,7 +48,7 @@ fn create_model() -> StaticModel {
   }
 }
 
-fn at(x: f32) -> Mat4 {
+pub(crate) fn at(x: f32) -> Mat4 {
   Mat4::from_translation(Vec3::new(x, 0.0, 0.0))
 }
 
@@ -60,13 +60,13 @@ fn rows_of(transform: Mat4) -> [Vec4; 3] {
 }
 
 /// Scene with one model, a static object at 10 m along `x` and a movable one at 20 m.
-struct Scene {
-  scene: StaticScene,
-  static_object: ProxyHandle<StaticObjectProxy>,
-  movable: ProxyHandle<StaticObjectProxy>,
+pub(crate) struct Scene {
+  pub scene: StaticScene,
+  pub static_object: ProxyHandle<StaticObjectProxy>,
+  pub movable: ProxyHandle<StaticObjectProxy>,
 }
 
-fn stand(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut FrameEncoder) -> Scene {
+pub(crate) fn stand(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut FrameEncoder) -> Scene {
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
   let mut scene: StaticScene = StaticScene::new(device, queue);

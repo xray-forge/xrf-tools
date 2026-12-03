@@ -1,5 +1,7 @@
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Vec3, Vec4};
 
+use crate::camera::camera_frustum::CameraFrustum;
+use crate::camera::camera_view::CameraView;
 use crate::contract::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 use crate::contract::report::applied::render_applied_shadows::RenderAppliedShadows;
@@ -130,8 +132,8 @@ struct SeenPoint {
 /// A level's sun shadow: its cascades fitted along the camera's view every frame, each culled and drawn into its map
 /// only when its box moved, the scene changed under it, its trees' sway shows or what moves in it changed.
 /// Its casters go by how often they move: what stands still into a cascade's static layer, the trees swaying over its
-/// copy at the sway's interval, and the drawable kinds' dynamic casters (the grass's cards, movable objects) over a kept
-/// layer whenever they change.
+/// copy at the sway's interval, and the drawable kinds' dynamic casters (the grass's cards, movable objects) over a
+/// kept layer whenever they change.
 #[derive(Default)]
 pub(crate) struct LevelShadows {
   /// The maps, while any cascade is drawn.
@@ -149,9 +151,9 @@ pub(crate) struct LevelShadows {
   /// The cascades this frame draws, as `commit_cascades` took them, and how; and the bands, by cascade, band and layer.
   due: Vec<(usize, CascadeDraw)>,
   bands: Vec<(usize, u32, u32)>,
-  /// The dynamic casters this frame, by kind, and the cascades they land in: each the sun's pass samples somewhere in
-  /// their reach the camera sees, so their shadows end where they end (the grass's where the cards fade out) and not at
-  /// the edge of a cascade the view turns.
+  /// The dynamic casters this frame, by kind, and the cascades they land in: by reach, each the sun's pass samples
+  /// somewhere in their reach the camera sees, so their shadows end where they end (the grass's where the cards fade
+  /// out) and not at the edge of a cascade the view turns; by bounds, each whose map can show any of them.
   dynamic: Vec<LandedCasters>,
 }
 
@@ -170,16 +172,26 @@ impl LevelShadows {
       .map(|landed| landed.casters)
   }
 
-  /// The cascades this frame draws `kind`'s dynamic casters into: those drawn over a static or kept layer that it
-  /// lands in.
-  pub(crate) fn get_drawn_cascades(&self, kind: DrawableKind) -> [bool; RENDER_MAX_SHADOW_CASCADES] {
-    let mut drawn: [bool; RENDER_MAX_SHADOW_CASCADES] = [false; RENDER_MAX_SHADOW_CASCADES];
+  /// The view each cascade this frame draws `kind`'s dynamic casters into is drawn at: those drawn over a static or
+  /// kept layer that it lands in.
+  pub(crate) fn get_drawn_cascades(&self, kind: DrawableKind) -> [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] {
+    let mut drawn: [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] = [None; RENDER_MAX_SHADOW_CASCADES];
 
     for (index, draw) in &self.due {
-      drawn[*index] = *draw != CascadeDraw::Full && self.list_landed(*index).any(|casters| casters.kind == kind);
+      if *draw != CascadeDraw::Full && self.list_landed(*index).any(|casters| casters.kind == kind) {
+        drawn[*index] = Some(self.cascades[*index].drawn_fit.view);
+      }
     }
 
     drawn
+  }
+
+  /// Whether any of a kind's casters' `bounds` reaches a fit a cascade may draw at (`fits`), as the cull it is drawn by
+  /// keeps a caster: whatever it can draw into the map lands in the cascade.
+  pub(crate) fn is_cast_into(fits: &[CameraFrustum], bounds: impl IntoIterator<Item = Vec4>) -> bool {
+    bounds
+      .into_iter()
+      .any(|sphere| fits.iter().any(|frustum| frustum.reaches(sphere)))
   }
 
   /// Whether a cascade's map still shows the dynamic casters landing in it (`landed`) as they stand: its last draw of

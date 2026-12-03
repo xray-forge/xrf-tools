@@ -185,11 +185,10 @@ impl SceneView {
       .features
       .water
       .follow_grass_cards(self.features.grass.get_trace_uniform().card_reach);
-    self.features.movable.prepare(
-      &scene.statics,
-      view.position,
-      is_cascaded.then_some(&options.features.shadows),
-    );
+    self
+      .features
+      .movable
+      .prepare(&scene.statics, is_cascaded.then_some(&options.features.shadows));
 
     let sway_amplitude: f32 = self.features.wind.get_sway_amplitude();
     let frame_lights: LightsFrame = LightsFrame {

@@ -14,6 +14,7 @@ use crate::feature::lighting::shadows::level_shadows::{
   WHOLE_SEEDS,
 };
 use crate::feature::lighting::shadows::shadow_view::ShadowView;
+use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
@@ -45,19 +46,21 @@ impl LevelShadows {
     }
 
     // The points of each kind's reach the camera sees, as the sun's pass shades them (`sun_shadow`): the cascades tile
-    // the view, the far ones starting where the near ones end, so each shades a part of it.
+    // the view, the far ones starting where the near ones end, so each shades a part of it. A kind landing by its
+    // bounds samples none.
     let mut sampled: Vec<Vec<SeenPoint>> = self
       .dynamic
       .iter()
-      .map(|landed| {
-        Self::sample_seen(frame.camera, landed.casters.reach + landed.casters.standing)
+      .map(|landed| match landed.casters.culling {
+        ShadowCasterCulling::Reach => Self::sample_seen(frame.camera, landed.casters.reach + landed.casters.standing)
           .into_iter()
           .map(|point| SeenPoint {
             point,
             shaded_by: None,
             is_blended: false,
           })
-          .collect()
+          .collect(),
+        ShadowCasterCulling::Bounds => Vec::new(),
       })
       .collect();
     // Whether a kept cascade already redraws its trees this frame: the others wait theirs, so the redraws spread.
@@ -76,11 +79,31 @@ impl LevelShadows {
         continue;
       }
 
+      Self::swap_prefetched(index, cascade);
+
       let projection: Mat4 = cascade.cascade.view.get_view_projection();
       let has_next: bool = index + 1 < count;
+      // Every fit the cascade may draw at this frame: its own, its static layer's and its last draw's, where drawn.
+      let current: CameraFrustum = cascade.cascade.view.get_frustum();
+      let fits: [CameraFrustum; 3] = [
+        current,
+        cascade
+          .drawn_static
+          .map_or(current, |_| cascade.static_fit.view.get_frustum()),
+        cascade.drawn.map_or(current, |_| cascade.drawn_fit.view.get_frustum()),
+      ];
 
-      // A kind lands in a cascade where the cascade first shades a point of its reach, or blends into it from the one
-      // nearer, while its reach draws into the cascade at all.
+      // A kind landing by its bounds lands in a cascade wherever any of its casters can be drawn into the map.
+      for landed in self
+        .dynamic
+        .iter_mut()
+        .filter(|landed| landed.casters.culling == ShadowCasterCulling::Bounds)
+      {
+        landed.cascades[index] = Self::is_cast_into(&fits, scene.list_movable().map(|(_, object)| object.sphere));
+      }
+
+      // A kind landing by its reach lands in a cascade where the cascade first shades a point of its reach, or blends
+      // into it from the one nearer, while its reach draws into the cascade at all.
       for (landed, points) in self.dynamic.iter_mut().zip(&mut sampled) {
         let is_reached: bool = index < Self::get_reached_count(frame.settings, landed.casters.reach);
 
@@ -109,9 +132,6 @@ impl LevelShadows {
           .map(|landed| landed.casters),
         |since| scene.is_movable_changed_since(since, |sphere| drawn.reaches(sphere)),
       );
-
-      Self::swap_prefetched(index, cascade);
-
       let offer: Option<CascadeOffer> = Self::offer_split(
         index,
         cascade,

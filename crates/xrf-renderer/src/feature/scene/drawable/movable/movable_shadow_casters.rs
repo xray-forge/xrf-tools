@@ -4,6 +4,7 @@ use crate::contract::feature::lighting::render_shadow_settings::RENDER_MAX_SHADO
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
+use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
 use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::drawable::movable::movable_cut::MovableCut;
@@ -27,8 +28,8 @@ static CULL_PASSES: [&str; RENDER_MAX_SHADOW_CASCADES] = [
   "sun shadow movable cull 3",
 ];
 
-/// Movable objects cast into the sun cascades they reach: per cascade, a cull of movable rows and a draw over the kept
-/// cascade, using the static shadow pipelines.
+/// Movable objects cast into the sun cascades they reach: per cascade, a cull of movable rows where its kept lists no
+/// longer hold and a draw over the kept cascade, using the static shadow pipelines.
 #[derive(Clone, Copy)]
 pub(crate) struct MovableShadowCasters<'a> {
   pub passes: LevelPasses<'a>,
@@ -45,12 +46,13 @@ impl<'a> MovableShadowCasters<'a> {
   /// Estimated cascade cull and draw cost in milliseconds before the timer measures one.
   const SUN_SEED: f32 = 0.05;
 
-  /// Returns the dynamic sun casters for movable objects within `reach` metres of the eye, drawn again where the scene
-  /// logs a change of them.
+  /// Returns the dynamic sun casters for movable objects, landing where their bounds reach a cascade out to `reach`
+  /// metres from the eye, drawn again where the scene logs a change of them.
   pub(crate) fn get_sun_casters(reach: f32) -> DynamicCasters {
     DynamicCasters {
       kind: DrawableKind::Movable,
       update: ShadowUpdateMode::OnChange,
+      culling: ShadowCasterCulling::Bounds,
       reach,
       standing: Self::STANDING,
       passes: &SUN_PASSES,
@@ -58,7 +60,8 @@ impl<'a> MovableShadowCasters<'a> {
     }
   }
 
-  /// Declares the movable rows' cull into sun cascade `target` and their draw over it; nothing when no cut was readied.
+  /// Declares the movable rows' cull into sun cascade `target`, where its kept lists no longer hold, and their draw
+  /// over it; nothing when no cut was readied.
   pub(crate) fn add_pass(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -69,7 +72,13 @@ impl<'a> MovableShadowCasters<'a> {
       view,
     }: CascadeTarget<'a>,
   ) {
-    let Some(MovableCut { args, cull, layouts }) = self.cuts.get(layer as usize).copied().flatten() else {
+    let Some(MovableCut {
+      args,
+      cull,
+      layouts,
+      is_culled,
+    }) = self.cuts.get(layer as usize).copied().flatten()
+    else {
       return;
     };
     let Self {
@@ -79,15 +88,18 @@ impl<'a> MovableShadowCasters<'a> {
       ..
     } = *self;
 
-    graph
-      .add_compute_pass(CULL_PASSES[layer as usize])
-      .parameters(&cull)
-      .record(move |context| {
-        passes
-          .scene
-          .cull
-          .record_shadow(context, view, &cull, params, ShadowCull::Movable);
-      });
+    if is_culled {
+      graph
+        .add_compute_pass(CULL_PASSES[layer as usize])
+        .parameters(&cull)
+        .record(move |context| {
+          passes
+            .scene
+            .cull
+            .record_shadow(context, view, &cull, params, ShadowCull::Movable);
+        });
+    }
+
     StaticDraws::declare_layouts(
       graph
         .add_raster_pass(name)

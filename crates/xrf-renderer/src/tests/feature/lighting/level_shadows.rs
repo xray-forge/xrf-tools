@@ -3,14 +3,19 @@ use xrf_math::glam::{Vec3, Vec4};
 
 use crate::camera::camera_frustum::CameraFrustum;
 use crate::camera::camera_view::CameraView;
-use crate::contract::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_FILTER, RenderShadowSettings};
+use crate::contract::feature::lighting::render_shadow_settings::{
+  RENDER_MAX_SHADOW_CASCADES, RENDER_MAX_SHADOW_FILTER, RenderShadowSettings,
+};
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSplitState;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::level_shadows::LevelShadows;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
+use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
 use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
+use crate::lighting::sun::sun_cascade::SunCascade;
+use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::static_scene::static_change_log::StaticChangeLog;
 use crate::tests::support::test_context::create_test_context;
@@ -236,10 +241,11 @@ fn draws_what_the_cascade_is_otherwise_due_though_its_dynamic_casters_are_curren
   );
 }
 
-fn casters(kind: DrawableKind, update: ShadowUpdateMode) -> DynamicCasters {
+fn casters(kind: DrawableKind, update: ShadowUpdateMode, culling: ShadowCasterCulling) -> DynamicCasters {
   DynamicCasters {
     kind,
     update,
+    culling,
     reach: 100.0,
     standing: 2.0,
     passes: &["0", "1", "2", "3"],
@@ -248,11 +254,19 @@ fn casters(kind: DrawableKind, update: ShadowUpdateMode) -> DynamicCasters {
 }
 
 fn movable() -> DynamicCasters {
-  casters(DrawableKind::Movable, ShadowUpdateMode::OnChange)
+  casters(
+    DrawableKind::Movable,
+    ShadowUpdateMode::OnChange,
+    ShadowCasterCulling::Bounds,
+  )
 }
 
 fn grass() -> DynamicCasters {
-  casters(DrawableKind::Grass, ShadowUpdateMode::EveryFrame)
+  casters(
+    DrawableKind::Grass,
+    ShadowUpdateMode::EveryFrame,
+    ShadowCasterCulling::Reach,
+  )
 }
 
 #[test]
@@ -349,6 +363,126 @@ fn forgets_its_dynamic_casters_when_abandoned_released_or_its_static_layer_forgo
   cascade.drawn_dynamic.clone_from(&drawn);
   cascade.release(1);
   assert_eq!(cascade.drawn_dynamic, None, "released");
+}
+
+/// The default cascades fitted, nearest first, to a camera at the origin looking north and down a little, the light
+/// travelling along `direction` over a level a kilometre deep each way along it.
+fn fit_cascades(direction: Vec3) -> [SunCascade; RENDER_MAX_SHADOW_CASCADES] {
+  let view: CameraView = camera(Vec3::ZERO, (0.0, 10.0), 67.5);
+  let settings: RenderShadowSettings = RenderShadowSettings::default();
+  let mut rays: SunViewRays = SunViewRays::new(&view);
+
+  std::array::from_fn(|index| {
+    let mut cascade: SunCascade = SunCascade::default();
+
+    cascade.fit(
+      &view,
+      &mut rays,
+      direction.normalize(),
+      settings.get_cascade_width(index),
+      2048,
+      Some((-1000.0, 1000.0)),
+    );
+
+    cascade
+  })
+}
+
+/// Which of `cascades` a movable caster at each of `bounds` lands in.
+fn land(cascades: &[SunCascade; RENDER_MAX_SHADOW_CASCADES], bounds: &[Vec4]) -> [bool; RENDER_MAX_SHADOW_CASCADES] {
+  std::array::from_fn(|index| LevelShadows::is_cast_into(&[cascades[index].view.get_frustum()], bounds.iter().copied()))
+}
+
+/// The point of a cascade's map at `(x, y)` from its centre, as a share of its half width, halfway down its depth.
+fn on_map(cascade: &SunCascade, (x, y): (f32, f32)) -> Vec3 {
+  cascade
+    .view
+    .get_view_projection()
+    .inverse()
+    .project_point3(Vec3::new(x, y, 0.5))
+}
+
+const HIGH_SUN: Vec3 = Vec3::new(0.2, -1.0, 0.1);
+const LOW_SUN: Vec3 = Vec3::new(1.0, -0.15, 0.0);
+
+#[test]
+fn lands_no_caster_where_none_stands_or_every_one_stands_past_the_last_cascade() {
+  let cascades: [SunCascade; RENDER_MAX_SHADOW_CASCADES] = fit_cascades(HIGH_SUN);
+
+  assert_eq!(land(&cascades, &[]), [false; 4]);
+  assert_eq!(
+    land(
+      &cascades,
+      &[Vec4::new(3000.0, 0.0, 0.0, 1.0), Vec4::new(0.0, 0.0, 4000.0, 1.0)]
+    ),
+    [false; 4]
+  );
+}
+
+// Whatever a cascade's map shows the shadow of stands over it along the light: a caster up-sun of any point of the
+// map, however far, lands in the cascade.
+#[test]
+fn lands_every_caster_whose_shadow_can_fall_in_a_cascade() {
+  for sun in [HIGH_SUN, LOW_SUN] {
+    let cascades: [SunCascade; RENDER_MAX_SHADOW_CASCADES] = fit_cascades(sun);
+
+    for (index, cascade) in cascades.iter().enumerate() {
+      for x in [-0.95, -0.5, 0.0, 0.5, 0.95] {
+        for y in [-0.95, -0.5, 0.0, 0.5, 0.95] {
+          let caster: Vec3 = on_map(cascade, (x, y)) - sun.normalize() * 30.0;
+
+          assert!(
+            land(&cascades, &[caster.extend(0.5)])[index],
+            "cascade {index} under {sun}, map point {x}, {y}"
+          );
+        }
+      }
+    }
+  }
+}
+
+// A low sun's long shadow: a caster 150 m up-sun and 22 m up, far past the nearest cascade's width from the eye, still
+// shades a point that cascade shows.
+#[test]
+fn lands_a_caster_far_outside_the_nearest_cascade_whose_shadow_falls_in_it() {
+  let cascades: [SunCascade; RENDER_MAX_SHADOW_CASCADES] = fit_cascades(LOW_SUN);
+  let receiver: Vec3 = on_map(&cascades[0], (0.0, 0.0));
+  let caster: Vec3 = receiver - LOW_SUN.normalize() * 150.0;
+
+  assert!(caster.length() > 100.0);
+  assert!(land(&cascades, &[caster.extend(1.0)])[0]);
+}
+
+// A point in the nearest cascade's blend band is shaded by it and the next: a caster over it lands in both.
+#[test]
+fn lands_a_caster_over_a_blend_band_in_both_cascades_it_blends() {
+  let cascades: [SunCascade; RENDER_MAX_SHADOW_CASCADES] = fit_cascades(HIGH_SUN);
+  let next: CameraFrustum = cascades[1].view.get_frustum();
+  let band: Vec3 = [(0.9, 0.0), (-0.9, 0.0), (0.0, 0.9), (0.0, -0.9)]
+    .into_iter()
+    .map(|at| on_map(&cascades[0], at))
+    .find(|point| next.reaches(point.extend(0.0)))
+    .expect("the next cascade covers some of the nearest one's edge");
+  let caster: Vec3 = band - HIGH_SUN.normalize() * 20.0;
+  let landed: [bool; RENDER_MAX_SHADOW_CASCADES] = land(&cascades, &[caster.extend(0.5)]);
+
+  assert!(landed[0] && landed[1], "{landed:?}");
+}
+
+// A caster no fit of a cascade can draw lands in no draw of it: past the nearest map's side, it skips that cascade.
+#[test]
+fn lands_no_caster_in_a_cascade_its_map_cannot_show() {
+  let cascades: [SunCascade; RENDER_MAX_SHADOW_CASCADES] = fit_cascades(HIGH_SUN);
+  let caster: Vec3 = on_map(&cascades[0], (1.8, 0.0));
+
+  let nearest: CameraFrustum = cascades[0].view.get_frustum();
+  let seeing: CameraFrustum = camera(caster + Vec3::Z * 10.0, (0.0, 0.0), 60.0).get_frustum();
+
+  assert!(!land(&cascades, &[caster.extend(0.5)])[0]);
+  assert!(
+    LevelShadows::is_cast_into(&[nearest, seeing], [caster.extend(0.5)]),
+    "drawn at another fit too, it lands where any of them shows it"
+  );
 }
 
 // Widths and a filter from a stored setting or a page are bounded where they are read: a width of nought made a NaN

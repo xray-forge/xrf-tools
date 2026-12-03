@@ -6,6 +6,7 @@ use crate::contract::feature::lighting::render_shadow_settings::RENDER_MAX_SHADO
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
+use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
 use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::grass::cards::grass_card_shadow_parameters::GrassCardShadowParameters;
@@ -48,6 +49,7 @@ impl<'a> GrassShadowCasters<'a> {
     DynamicCasters {
       kind: DrawableKind::Grass,
       update: ShadowUpdateMode::EveryFrame,
+      culling: ShadowCasterCulling::Reach,
       reach,
       standing: Self::STANDING,
       passes: &SUN_PASSES,

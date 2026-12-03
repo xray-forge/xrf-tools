@@ -116,9 +116,9 @@ impl SceneView {
     movable.commit(
       device,
       encoder,
-      statics,
+      (statics, features.statics.get_cull()),
       &shared.shadow_settings,
-      shadows.get_drawn_cascades(DrawableKind::Movable),
+      &shadows.get_drawn_cascades(DrawableKind::Movable),
     );
 
     if reflections.get_settings().is_drawn() {

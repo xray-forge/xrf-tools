@@ -79,6 +79,7 @@ impl SceneView {
     self.features.pick.abandon();
     // What the frame drew of the time-sliced work was never drawn.
     self.features.shadows.abandon_frame();
+    self.features.movable.abandon_frame();
     self.features.reflection_probe.abandon_frame();
     self.features.sky.abandon_frame();
 

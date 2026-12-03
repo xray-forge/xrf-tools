@@ -1,27 +1,34 @@
-use xrf_math::glam::Vec3;
 use xrf_renderer_core::{GraphBuffer, GraphDeclaration, StorageArray, StorageArrayMut};
 
+use crate::camera::camera_frustum::CameraFrustum;
+use crate::camera::camera_view::CameraView;
 use crate::contract::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 use crate::feature::lighting::shadows::level_shadows::LevelShadows;
 use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
+use crate::feature::scene::drawable::movable::movable_cull_key::MovableCullKey;
 use crate::feature::scene::drawable::movable::movable_cut::MovableCut;
 use crate::feature::scene::drawable::movable::movable_shadow_casters::MovableShadowCasters;
+use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::level::view::record::view_record::ViewRecord;
 use crate::scene::static_scene::static_scene::StaticScene;
 
-/// Movable objects as a view casts them into sun cascades: the farthest reach from the eye, which picks cascades, and
-/// one cut per cascade filled by each frame's movable cull. The cascade's own view culls and draws, so a cut's view is
-/// unused.
+/// Movable objects as a view casts them into sun cascades: the cascades' reach while any stands, and one cut per
+/// cascade whose lists a cull of the movable rows fills, kept while nothing that cull reads changed. The cascade's own
+/// view culls and draws, so a cut's view is unused.
 pub(crate) struct MovableView {
   view_layout: wgpu::BindGroupLayout,
-  /// Farthest movable object reach from the eye, while any exists and sun cascades shadow the view.
+  /// The farthest cascade's reach from the eye, while any movable object stands and sun cascades shadow the view.
   reach: Option<f32>,
   cuts: Vec<ShadowView>,
+  /// What each cut's lists were last culled by, none where they hold nothing a draw may read.
+  culled: [Option<MovableCullKey>; RENDER_MAX_SHADOW_CASCADES],
   /// Cuts readied this frame, by cascade: those this frame draws the movable objects into.
   readied: [bool; RENDER_MAX_SHADOW_CASCADES],
+  /// Cuts culled this frame, by cascade: the readied ones whose kept lists no longer hold.
+  is_culled: [bool; RENDER_MAX_SHADOW_CASCADES],
 }
 
 impl MovableView {
@@ -30,23 +37,20 @@ impl MovableView {
       view_layout: view_layout.clone(),
       reach: None,
       cuts: Vec::new(),
+      culled: [None; RENDER_MAX_SHADOW_CASCADES],
       readied: [false; RENDER_MAX_SHADOW_CASCADES],
+      is_culled: [false; RENDER_MAX_SHADOW_CASCADES],
     }
   }
 
-  /// Computes how far from `eye` the movable objects of `statics` reach, when `cascades` shadow the view; `None`
-  /// without movable objects or cascades.
-  pub(crate) fn prepare(&mut self, statics: &StaticScene, eye: Vec3, cascades: Option<&RenderShadowSettings>) {
+  /// Takes the farthest cascade's reach while `statics` holds any movable object and `cascades` shadow the view; `None`
+  /// otherwise. Which cascades they land in, the cascades find from their bounds.
+  pub(crate) fn prepare(&mut self, statics: &StaticScene, cascades: Option<&RenderShadowSettings>) {
     self.readied = [false; RENDER_MAX_SHADOW_CASCADES];
+    self.is_culled = [false; RENDER_MAX_SHADOW_CASCADES];
     self.reach = cascades
       .and_then(|settings| settings.get_reach(RENDER_MAX_SHADOW_CASCADES as u32))
-      .and_then(|farthest| {
-        statics
-          .list_movable()
-          .map(|(_, object)| object.sphere.truncate().distance(eye) + object.sphere.w)
-          .reduce(f32::max)
-          .map(|reach| reach.min(farthest))
-      });
+      .filter(|_| statics.get_movable_count() > 0);
   }
 
   /// Returns the dynamic sun casters out to the reach; `None` when nothing casts.
@@ -59,15 +63,22 @@ impl MovableView {
     self.reach.is_some()
   }
 
-  /// Readies a cut for each cascade in `settings` the reach may land in that this frame draws them into (`drawn`):
-  /// lists sized like the scene's and reset arguments, written through `encoder`.
+  /// Whether the cut of `cascade` is culled this frame, rather than its kept lists drawn.
+  #[cfg(test)]
+  pub(crate) fn is_culled(&self, cascade: usize) -> bool {
+    self.is_culled[cascade]
+  }
+
+  /// Readies a cut for each cascade in `settings` this frame draws the movable objects into, through the view it draws
+  /// at (`drawn`): its kept lists where nothing its last cull read changed, else lists sized like the scene's and reset
+  /// arguments, written through `encoder`, for a cull with the view's cull uniform `params`.
   pub(crate) fn commit(
     &mut self,
     device: &wgpu::Device,
     encoder: &mut FrameEncoder,
-    statics: &StaticScene,
+    (statics, params): (&StaticScene, &StaticCullUniform),
     settings: &RenderShadowSettings,
-    drawn: [bool; RENDER_MAX_SHADOW_CASCADES],
+    drawn: &[Option<CameraView>; RENDER_MAX_SHADOW_CASCADES],
   ) {
     let count: usize = self
       .reach
@@ -80,16 +91,42 @@ impl MovableView {
         .push(ShadowView::new(device, &self.view_layout, "sun shadow movable"));
     }
 
-    self.readied = std::array::from_fn(|index| index < count && drawn[index]);
+    for (index, cut) in self.cuts.iter_mut().enumerate().take(count) {
+      let Some(view) = drawn[index] else {
+        continue;
+      };
+      let key: MovableCullKey = MovableCullKey::new(&view, params, statics);
+      let frustum: CameraFrustum = view.get_frustum();
+      let is_made: bool = cut.reserve_lists(device, list_bytes);
+      let is_held: bool = !is_made
+        && self.culled[index].is_some_and(|culled| {
+          key.is_held_by(&culled, |since| {
+            statics.is_movable_changed_since(since, |sphere| frustum.reaches(sphere))
+          })
+        });
 
-    for (cut, _) in self.cuts.iter_mut().zip(self.readied).filter(|(_, readied)| *readied) {
-      cut.reserve_lists(device, list_bytes);
-      statics.cull.reset_args(encoder, &cut.args);
+      if !is_held {
+        statics.cull.reset_args(encoder, &cut.args);
+        self.culled[index] = Some(key);
+      }
+
+      self.readied[index] = true;
+      self.is_culled[index] = !is_held;
     }
 
     // A cascade they no longer reach keeps no lists.
-    for cut in &mut self.cuts[count..] {
+    for (cut, culled) in self.cuts.iter_mut().zip(&mut self.culled).skip(count) {
       cut.release_lists();
+      *culled = None;
+    }
+  }
+
+  /// Forgets what the cuts were culled by, where the frame was not submitted: a cull it held never ran.
+  pub(crate) fn abandon_frame(&mut self) {
+    for (culled, is_culled) in self.culled.iter_mut().zip(self.is_culled) {
+      if is_culled {
+        *culled = None;
+      }
     }
   }
 
@@ -111,11 +148,12 @@ impl MovableView {
 
     let mut cuts: [Option<MovableCut>; RENDER_MAX_SHADOW_CASCADES] = [None; RENDER_MAX_SHADOW_CASCADES];
 
-    for ((cut, readied), _) in cuts
+    for (((cut, readied), _), is_culled) in cuts
       .iter_mut()
       .zip(&self.cuts)
       .zip(self.readied)
-      .filter(|(_, is_readied)| *is_readied)
+      .zip(self.is_culled)
+      .filter(|((_, is_readied), _)| *is_readied)
     {
       let args: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow movable arguments", &readied.args);
       let lists: GraphBuffer = bindings.import_buffer(&mut *graph, "sun shadow movable lists", readied.get_lists());
@@ -124,6 +162,7 @@ impl MovableView {
         args,
         cull: statics.get_cull_parameters(StorageArrayMut::new(lists), StorageArrayMut::new(args)),
         layouts: statics.get_layout_draws(StorageArray::new(lists)),
+        is_culled,
       });
     }
 
@@ -140,6 +179,8 @@ impl ViewFeature for MovableView {
   fn release(&mut self) {
     self.reach = None;
     self.cuts.clear();
+    self.culled = [None; RENDER_MAX_SHADOW_CASCADES];
     self.readied = [false; RENDER_MAX_SHADOW_CASCADES];
+    self.is_culled = [false; RENDER_MAX_SHADOW_CASCADES];
   }
 }
