@@ -7,6 +7,7 @@ use xrf_level_source::{LevelSpawnCategory, LevelSpawnRelease};
 use xrf_ltx::Ltx;
 use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeClass, AlifeObject, SpawnPlacedObjects};
+use xrf_world::WorldObjectMobility;
 
 use crate::host::game_configs::GameConfigs;
 use crate::visual::game_idle_poses::GameIdlePoses;
@@ -46,7 +47,7 @@ impl GameObjectVisuals {
 
   /// Creates object visuals for spawn-placed registry objects, found by their records' spawn ids, by level viewer
   /// rules: visual, category, release marks from new-game releases, and hidden-until-detected artefacts per
-  /// `system.ltx`. Creatures idle in their class cycle from `poses`.
+  /// `system.ltx`. Creatures idle in their class cycle from `poses` and stand movable.
   pub(crate) fn of_spawn(
     placed: &SpawnPlacedObjects,
     objects: &ObjectRegistry,
@@ -82,11 +83,21 @@ impl GameObjectVisuals {
           pose: poses.get(&AlifeClass::from_cls_id(&record.class)),
           group: Some(category.get_group(object, LevelSpawnRelease::find(&released, object), Some(sections))),
           offset: Vec3::ZERO,
+          mobility: Self::get_mobility(objects, id),
         })
       })
       .collect();
 
     Self::new(object_visuals)
+  }
+
+  /// Returns the mobility `id` stands with: `Movable` for a creature, which may walk, `Static` for anything else.
+  pub(crate) fn get_mobility(objects: &ObjectRegistry, id: ObjectId) -> WorldObjectMobility {
+    if objects.get_creatures().contains(id) {
+      WorldObjectMobility::Movable
+    } else {
+      WorldObjectMobility::Static
+    }
   }
 
   /// Returns `id`'s object visual; `None` when drawn as nothing.

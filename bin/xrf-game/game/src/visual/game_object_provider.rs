@@ -1,21 +1,26 @@
+use std::iter::Peekable;
+use std::slice::Iter;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
-use xrf_game_loop::{LoopFrame, LoopSnapshots};
+use xrf_game_loop::{LoopBlend, LoopFrame, LoopRead, LoopSnapshots};
 use xrf_math::Vector3d;
 use xrf_math::glam::Mat4;
 use xrf_visual::VisualTransform;
-use xrf_world::{WorldHostObject, WorldObjectKey, WorldObjectMobility, WorldObjectProvider, WorldObjectRead};
+use xrf_world::{
+  WorldHostObject, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
+};
 
 use crate::state::game_frame::GameFrame;
 use crate::state::game_pose::GamePose;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// World provider of online A-Life objects from the latest loop frame: each unheld object with an object visual, keyed
-/// by id and picked by slot. Its revision hashes drawn ids and places once per tick, so the world merges only when
-/// objects switch, move, or are picked up or dropped. Objects stand where the latest tick left them, with no blending.
+/// World provider of online A-Life objects from the loop frames: each unheld object with an object visual, keyed by id
+/// and picked by slot. Its revision hashes what stands and how, and where static objects stand, once per tick, so the
+/// world merges only when objects switch, a static one moves, or one is picked up or dropped. Movable objects are drawn
+/// between the two latest ticks, as the actor view is.
 pub(crate) struct GameObjectProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   object_visuals: Arc<GameObjectVisuals>,
@@ -49,35 +54,70 @@ impl GameObjectProvider {
     self.object_visuals.get(pose.id)
   }
 
-  /// Returns the revision at `latest`'s tick, computed once per tick and stable while nothing drawn changes.
+  /// Returns the revision at `latest`'s tick, computed once per tick and stable while nothing that stands changes or a
+  /// static object moves.
   fn get_revision(&self, latest: &LoopFrame<GameFrame>) -> u64 {
     if self.seen_tick.load(Ordering::Relaxed) == latest.tick {
       return self.seen_revision.load(Ordering::Relaxed);
     }
 
-    let revision: u64 = latest
-      .state
-      .poses
-      .iter()
-      .filter(|pose| self.get_drawn_look(pose).is_some())
-      .fold(Self::HASH_START, |hash, pose| {
+    let revision: u64 = latest.state.poses.iter().fold(Self::HASH_START, |hash, pose| {
+      let Some(object_visual) = self.get_drawn_look(pose) else {
+        return hash;
+      };
+      let hash: u64 = Self::hash_visual(hash, pose, object_visual);
+
+      if object_visual.mobility == WorldObjectMobility::Movable {
+        return hash;
+      }
+
+      Self::hash_words(
+        hash,
         [
-          pose.id.get_raw(),
-          u64::from(pose.position.x.to_bits()),
-          u64::from(pose.position.y.to_bits()),
-          u64::from(pose.position.z.to_bits()),
-          u64::from(pose.direction.x.to_bits()),
-          u64::from(pose.direction.y.to_bits()),
-          u64::from(pose.direction.z.to_bits()),
+          pose.position.x,
+          pose.position.y,
+          pose.position.z,
+          pose.direction.x,
+          pose.direction.y,
+          pose.direction.z,
         ]
-        .into_iter()
-        .fold(hash, |hash, word| (hash ^ word).wrapping_mul(Self::HASH_PRIME))
-      });
+        .map(|value| u64::from(value.to_bits())),
+      )
+    });
 
     self.seen_revision.store(revision, Ordering::Relaxed);
     self.seen_tick.store(latest.tick, Ordering::Relaxed);
 
     revision
+  }
+
+  /// Returns `hash` folded with what stands for `pose`: its id, visual, posing cycle, group and mobility.
+  fn hash_visual(hash: u64, pose: &GamePose, object_visual: &GameObjectVisual) -> u64 {
+    let hash: u64 = Self::hash_words(
+      hash,
+      [
+        pose.id.get_raw(),
+        u64::from(object_visual.group.map_or(0, |group| group.get_index())),
+        u64::from(object_visual.mobility == WorldObjectMobility::Movable),
+      ],
+    );
+    let hash: u64 = Self::hash_text(hash, &object_visual.visual);
+
+    Self::hash_text(hash, object_visual.pose.as_deref().unwrap_or_default())
+  }
+
+  /// Returns `hash` folded with `text`'s length and bytes.
+  fn hash_text(hash: u64, text: &str) -> u64 {
+    let hash: u64 = Self::hash_words(hash, [text.len() as u64]);
+
+    Self::hash_words(hash, text.bytes().map(u64::from))
+  }
+
+  /// Returns `hash` folded with each of `words`.
+  fn hash_words(hash: u64, words: impl IntoIterator<Item = u64>) -> u64 {
+    words
+      .into_iter()
+      .fold(hash, |hash, word| (hash ^ word).wrapping_mul(Self::HASH_PRIME))
   }
 
   /// Returns the display transform from `pose` and `object_visual`'s offset: `CGameObject::net_Spawn`'s `XFORM` in
@@ -94,7 +134,7 @@ impl GameObjectProvider {
 }
 
 impl WorldObjectProvider for GameObjectProvider {
-  /// Reads nothing before the first loop frame.
+  /// Reads nothing before the first loop frame. Objects stand where the latest tick left them.
   fn read(&self, _: Instant, known: Option<u64>, objects: &mut Vec<WorldHostObject>) -> WorldObjectRead {
     let Some(latest) = self.snapshots.get_latest() else {
       return WorldObjectRead::Waiting;
@@ -115,12 +155,51 @@ impl WorldObjectProvider for GameObjectProvider {
         pose: object_visual.pose.clone(),
         transform: Self::get_transform(pose, object_visual),
         group: object_visual.group,
-        mobility: WorldObjectMobility::Static,
+        mobility: object_visual.mobility,
       })
     }));
     // The poses are in id order, slot first; the world takes keys ascending by their raw value, generation first.
     objects.sort_unstable_by_key(|object| object.key);
 
     WorldObjectRead::Changed { revision }
+  }
+
+  /// Appends each drawn movable object's transform at `now` in one walk over both frames' poses: blended a tick behind
+  /// by the frames' factor, or the latest pose while the loop stands still. One teleported between the two frames, or
+  /// only in the latest, snaps there as a teleport.
+  fn read_transforms(&self, now: Instant, transforms: &mut Vec<WorldHostTransform>) {
+    let Some(read): Option<LoopRead<GameFrame>> = self.snapshots.read(now) else {
+      return;
+    };
+    let is_paused: bool = self.snapshots.is_paused();
+    let mut previous: Peekable<Iter<'_, GamePose>> = read.previous.state.poses.iter().peekable();
+
+    for pose in &read.latest.state.poses {
+      let Some(object_visual) = self
+        .get_drawn_look(pose)
+        .filter(|object_visual| object_visual.mobility == WorldObjectMobility::Movable)
+      else {
+        continue;
+      };
+      let slot: u32 = pose.id.get_index();
+
+      while previous.next_if(|before| before.id.get_index() < slot).is_some() {}
+
+      // A slot taken by another object since the previous frame holds no earlier pose of this one.
+      let before: Option<&GamePose> = previous
+        .next_if(|before| before.id.get_index() == slot)
+        .filter(|before| before.id == pose.id);
+      let is_teleport: bool = before.is_none_or(|before| !pose.is_moved_on_from(before));
+      let drawn: GamePose = match before {
+        Some(before) if !is_teleport && !is_paused => before.blend(pose, read.alpha),
+        _ => *pose,
+      };
+
+      transforms.push(WorldHostTransform {
+        key: WorldObjectKey::new(pose.id.get_raw()),
+        transform: Self::get_transform(&drawn, object_visual),
+        is_teleport,
+      });
+    }
   }
 }

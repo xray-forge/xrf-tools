@@ -14,6 +14,7 @@ use xrf_game_settings::GameSettings;
 use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderDebugView, RenderOverlay, RenderSelection, RenderSelectionTarget};
 use xrf_spawn::ClsId;
+use xrf_world::WorldObjectMobility;
 
 use crate::developer::game_panel_outline::GamePanelOutline;
 use crate::draw::game_debug_view::GameDebugView;
@@ -112,6 +113,7 @@ fn object_visuals() -> GameObjectVisuals {
     pose: None,
     group: None,
     offset: Vec3::ZERO,
+    mobility: WorldObjectMobility::Static,
   }))
 }
 

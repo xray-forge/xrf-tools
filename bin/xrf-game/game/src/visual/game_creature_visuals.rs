@@ -32,7 +32,8 @@ impl GameCreatureVisuals {
 
   /// Lists object visuals for game-created creatures in `objects`, one `Arc` per visual, spread around their squad
   /// points: monsters by `sections`, stalkers by `characters`, skipping those without a visual. Then adds spawned
-  /// traders whose character names a visual, using `spawned`; each rests in its class cycle from `poses`.
+  /// traders whose character names a visual, using `spawned`; each rests in its class cycle from `poses`, and a
+  /// creature stands movable.
   pub(crate) fn list(
     objects: &ObjectRegistry,
     sections: &Ltx,
@@ -71,6 +72,7 @@ impl GameCreatureVisuals {
           pose: poses.get(&AlifeClass::from_cls_id(&record.class)),
           group: None,
           offset: places.get(&id).map_or(Vec3::ZERO, Self::get_ring_offset),
+          mobility: GameObjectVisuals::get_mobility(objects, id),
         });
       }
     }

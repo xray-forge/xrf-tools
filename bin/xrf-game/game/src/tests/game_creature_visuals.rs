@@ -1,16 +1,19 @@
 //! Looks of created creatures: monsters use their section visual, stalkers their specific character visual, spawned
-//! traders keep their packet's object visual with the character visual, and an object visual never passes to a later
-//! object in the same slot.
+//! traders keep their packet's object visual with the character visual, creatures stand movable, and an object visual
+//! never passes to a later object in the same slot.
 
 use std::sync::Arc;
 
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_objects::{ObjectCharacter, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader};
+use xrf_game_objects::{
+  ObjectCharacter, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader,
+};
 use xrf_ltx::Ltx;
 use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_spawn::{AlifeClass, ClsId};
+use xrf_world::WorldObjectMobility;
 
 use crate::visual::game_creature_visuals::GameCreatureVisuals;
 use crate::visual::game_idle_poses::GameIdlePoses;
@@ -160,6 +163,7 @@ fn gives_a_spawned_trader_its_characters_visual_in_its_packets_look() {
     pose: Some(Arc::from(GameIdlePoses::STALKER)),
     group: Some(group),
     offset: Vec3::ZERO,
+    mobility: WorldObjectMobility::Movable,
   }]);
   let creature: Vec<GameObjectVisual> =
     GameCreatureVisuals::list(&objects, &sections, &characters(), &spawned, &GameIdlePoses::new());
@@ -271,6 +275,46 @@ fn keeps_a_squad_of_one_at_its_point() {
 }
 
 #[test]
+fn stands_every_creature_movable_and_anything_else_static() {
+  let sections: Ltx = Ltx::read_from_str(SECTIONS).expect("sections");
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let dog: ObjectId = objects
+    .create(record("dog_weak", ClsId::SmDogS, ObjectRecord::NO_SPAWN_ID), None)
+    .expect("a dog");
+  let stalker: ObjectId = objects
+    .create(record("stalker_novice", ClsId::AiStlS, ObjectRecord::NO_SPAWN_ID), None)
+    .expect("a stalker");
+  let prop: ObjectId = objects
+    .create(record("crate", ClsId::OPhysS, 4), None)
+    .expect("a crate");
+
+  for creature in [dog, stalker] {
+    assert!(objects.set_creature(creature, ObjectCreature { health: 1.0 }));
+  }
+
+  assign(&mut objects, stalker, "novice_1");
+
+  let object_visuals: GameObjectVisuals = list(&objects, &sections);
+
+  for creature in [dog, stalker] {
+    assert_eq!(
+      object_visuals.get(creature).map(|object_visual| object_visual.mobility),
+      Some(WorldObjectMobility::Movable)
+    );
+  }
+
+  // A spawned object's visual stands as the registry says it is: a creature or not.
+  assert_eq!(
+    GameObjectVisuals::get_mobility(&objects, dog),
+    WorldObjectMobility::Movable
+  );
+  assert_eq!(
+    GameObjectVisuals::get_mobility(&objects, prop),
+    WorldObjectMobility::Static
+  );
+}
+
+#[test]
 fn gives_no_look_to_another_object_of_the_same_slot() {
   let visual: Arc<str> = Arc::from("monsters\\dog\\dog_red");
   let first: ObjectId = ObjectId::new(5, 0).expect("an id");
@@ -281,6 +325,7 @@ fn gives_no_look_to_another_object_of_the_same_slot() {
     pose: None,
     group: None,
     offset: Vec3::ZERO,
+    mobility: WorldObjectMobility::Movable,
   };
 
   // A released spawned object's object visual: a created object taking its slot a generation on finds nothing.

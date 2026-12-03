@@ -1,3 +1,6 @@
+use std::f32::consts::{PI, TAU};
+
+use xrf_game_loop::LoopBlend;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
@@ -14,4 +17,33 @@ pub struct GamePose {
   /// Teleport count (`ObjectRegistry::get_teleports`); a change between two frames means the object was placed, not
   /// moved.
   pub teleports: u64,
+}
+
+impl GamePose {
+  /// Returns whether the object moved here from `previous` over the tick, so it may be drawn in between; false after a
+  /// teleport.
+  pub fn is_moved_on_from(&self, previous: &Self) -> bool {
+    self.teleports == previous.teleports
+  }
+
+  /// Returns the angle `alpha` of the way from `from` to `to` by the shorter way round.
+  fn blend_angle(from: f32, to: f32, alpha: f32) -> f32 {
+    from + ((to - from + PI).rem_euclid(TAU) - PI) * alpha
+  }
+}
+
+impl LoopBlend for GamePose {
+  /// Lerps the position and turns each direction angle by the shorter way round, exactly the same while the object
+  /// stands still; the rest is `next`'s.
+  fn blend(&self, next: &Self, alpha: f32) -> Self {
+    Self {
+      position: self.position.lerp_monotonic(next.position, alpha),
+      direction: Vec3::new(
+        Self::blend_angle(self.direction.x, next.direction.x, alpha),
+        Self::blend_angle(self.direction.y, next.direction.y, alpha),
+        Self::blend_angle(self.direction.z, next.direction.z, alpha),
+      ),
+      ..*next
+    }
+  }
 }

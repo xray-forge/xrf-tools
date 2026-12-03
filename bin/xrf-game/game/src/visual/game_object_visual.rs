@@ -3,8 +3,9 @@ use std::sync::Arc;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 use xrf_renderer::RenderSpawnGroup;
+use xrf_world::WorldObjectMobility;
 
-/// Online object's visual: its model, posing cycle and display group.
+/// Online object's visual: its model, posing cycle, display group and mobility.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameObjectVisual {
   pub id: ObjectId,
@@ -17,4 +18,6 @@ pub struct GameObjectVisual {
   pub group: Option<RenderSpawnGroup>,
   /// Display offset from the record's place in engine space: a squad member's ring place, else zero.
   pub offset: Vec3,
+  /// `Movable` for a creature, which may walk, for its whole life; `Static` for anything else.
+  pub mobility: WorldObjectMobility,
 }
