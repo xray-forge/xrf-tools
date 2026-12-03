@@ -1655,9 +1655,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 5 kinds by 2, debug_view's 30, panel's 5 by 2, screenshot's 2, 4 switches' 2 each, and bind's and
+  // draw's 5 kinds by 2, debug_view's 31, panel's 5 by 2, screenshot's 2, 4 switches' 2 each, and bind's and
   // bind_sec's 10 actions each, which show the action's key.
-  assert_eq!(lines.len(), 10 + 30 + 10 + 2 + 4 * 2 + 2 * 10, "{lines:?}");
+  assert_eq!(lines.len(), 10 + 31 + 10 + 2 + 4 * 2 + 2 * 10, "{lines:?}");
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);
