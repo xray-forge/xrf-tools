@@ -149,6 +149,40 @@ fn showing_another_level_leaves_the_last_scene() {
   assert!(list_drivers(&mut world).is_empty());
 }
 
+// Shown its own level again, a viewport keeps the scene as it is drawn and reads nothing again; a level no key names
+// streams anew.
+#[test]
+fn showing_the_shown_level_again_keeps_its_scene() {
+  let mut world: World = World::new(create_workers());
+  let reads: Arc<TestLevelReads> = Arc::default();
+  let viewport: RenderViewportId = RenderViewportId(1);
+  let counted = |key: Option<&str>| -> Arc<dyn WorldLevelSource> {
+    Arc::new(TestLevelSource {
+      key: key.map(String::from),
+      reads: Arc::clone(&reads),
+      ..TestLevelSource::default()
+    })
+  };
+
+  world.attach(viewport, Box::new(SilentSink));
+
+  let shown: Option<RenderSceneId> = world.show_level(viewport, Some(counted(Some("zaton"))));
+  let started: Instant = Instant::now();
+
+  while reads.count()[1..3].contains(&0) && started.elapsed() < Duration::from_secs(10) {
+    list_drivers(&mut world);
+    std::thread::sleep(Duration::from_millis(2));
+  }
+
+  assert_eq!(world.show_level(viewport, Some(counted(Some("zaton")))), shown);
+  // Given time to read again, the kept scene does not: its weather and spawn were read once.
+  std::thread::sleep(Duration::from_millis(100));
+  list_drivers(&mut world);
+  assert_eq!(reads.count()[1..3], [1, 1]);
+
+  assert_ne!(world.show_level(viewport, Some(counted(None))), shown);
+}
+
 #[test]
 fn restarting_the_scenes_streams_each_again_under_its_id_and_driver() {
   let mut world: World = World::new(create_workers());

@@ -1,12 +1,10 @@
-use xrf_visual::ZoneSphere;
-
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::world_sound::WorldSound;
 
 /// One of a level's zones that sounds (`CCustomZone`), its position in engine space.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldZoneSound {
-  /// The spawned object's id, which a campfire is switched by.
+  /// The spawned object's id, which a campfire is switched and a zone run slow by.
   pub id: u16,
   /// The level object it is, by the id its helper carries; none where the level's objects could not be listed.
   pub object: Option<u32>,
@@ -19,9 +17,6 @@ pub struct WorldZoneSound {
   pub disabled: Option<WorldSound>,
   /// The object motion a torrid zone follows (`motion_name`).
   pub motion: Option<String>,
-  /// The sphere its distance from the camera is measured to; none for a zone always fast (`[fast_mode] always_fast`),
-  /// which never slows.
-  pub zone_sphere: Option<ZoneSphere>,
 }
 
 impl WorldZoneSound {

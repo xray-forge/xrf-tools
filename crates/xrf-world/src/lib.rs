@@ -72,4 +72,6 @@ pub use crate::host::world_level_source::WorldLevelSource;
 pub use crate::host::world_level_weather::WorldLevelWeather;
 pub use crate::host::world_view_provider::WorldViewProvider;
 pub use crate::host::world_wind_blast::WorldWindBlast;
+pub use crate::host::zone::world_level_zones::WorldLevelZones;
+pub use crate::host::zone::world_zone::WorldZone;
 pub use crate::world::World;

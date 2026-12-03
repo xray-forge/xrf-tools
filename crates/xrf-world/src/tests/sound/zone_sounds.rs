@@ -1,12 +1,10 @@
 // A level's zones' sounds against `CCustomZone` and `CZoneCampfire`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use xrf_engine_target::XrayEngine;
-use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_visual::ZoneSphere;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::level::world_zone_sound::WorldZoneSound;
@@ -22,12 +20,18 @@ use crate::tests::sound::{found, missing, seconds};
 #[derive(Default)]
 struct States {
   campfires: LevelCampfires,
+  /// The zones whose slow mode stops their idle, by id.
+  stopped: HashSet<u16>,
   places: HashMap<String, Vec3>,
 }
 
 impl ZoneStates for States {
   fn get_campfire(&mut self, id: u16) -> Campfire {
     *self.campfires.get(id)
+  }
+
+  fn is_idle_stopped(&self, id: u16) -> bool {
+    self.stopped.contains(&id)
   }
 
   fn get_place(&mut self, motion: &str) -> Option<Vec3> {
@@ -44,10 +48,6 @@ fn anomaly() -> WorldZoneSound {
     is_campfire: false,
     disabled: None,
     motion: None,
-    zone_sphere: Some(ZoneSphere {
-      offset: Vector3d::new(0.0, 0.0, 0.0),
-      radius: 5.0,
-    }),
   }
 }
 
@@ -78,10 +78,6 @@ fn sounds_of(emitters: &SoundEmitters, now: Duration) -> Vec<String> {
     .collect()
 }
 
-fn eye(metres: f32) -> Vec3 {
-  Vec3::new(metres, 0.0, 0.0)
-}
-
 #[test]
 fn hums_from_the_first_frame_looped_at_the_zone_as_its_object() {
   let mut zones: ZoneSounds = ZoneSounds::new(vec![anomaly()]);
@@ -91,7 +87,6 @@ fn hums_from_the_first_frame_looped_at_the_zone_as_its_object() {
     &mut emitters,
     XrayEngine::Vanilla,
     &mut States::default(),
-    eye(10.0),
     Duration::ZERO,
   );
 
@@ -104,60 +99,33 @@ fn hums_from_the_first_frame_looped_at_the_zone_as_its_object() {
   assert_eq!(hum[0].emitter.position, [0.0; 3]);
 }
 
-// Monolith stops the idle past a hundred metres from the sphere and plays it afresh on return; Vanilla's slowing
-// touches only the light, so the same play goes on.
+// The idle stops while its zone's slow mode stops it and plays afresh once it no longer does (`StopIdleParticles`,
+// `PlayIdleParticles`).
 #[test]
-fn falls_silent_past_the_fast_distance_on_monolith_only() {
-  for (engine, is_heard_far) in [(XrayEngine::Vanilla, true), (XrayEngine::Extended, false)] {
-    let mut zones: ZoneSounds = ZoneSounds::new(vec![anomaly()]);
-    let mut emitters: SoundEmitters = SoundEmitters::default();
-    let mut states: States = States::default();
-
-    zones.update(&mut emitters, engine, &mut states, eye(100.0), Duration::ZERO);
-
-    let near: u64 = playing(&emitters, Duration::ZERO)[0].emitter.id;
-
-    // 104 metres from the centre is 99 outside the sphere: still fast.
-    zones.update(&mut emitters, engine, &mut states, eye(104.0), seconds(1));
-    assert_eq!(playing(&emitters, seconds(1))[0].emitter.id, near);
-
-    zones.update(&mut emitters, engine, &mut states, eye(106.0), seconds(2));
-    emitters.retire(seconds(2));
-    assert_eq!(!playing(&emitters, seconds(2)).is_empty(), is_heard_far, "{engine:?}");
-    // A stopped idle fades out over a tenth of a second rather than cuts.
-    assert!(emitters.is_playing(near, Duration::from_millis(2099)), "{engine:?}");
-    assert_eq!(
-      emitters.is_playing(near, Duration::from_millis(2100)),
-      is_heard_far,
-      "{engine:?}"
-    );
-
-    zones.update(&mut emitters, engine, &mut states, eye(50.0), seconds(3));
-
-    let back: Vec<LiveEmitter> = playing(&emitters, seconds(3));
-
-    assert_eq!(back.len(), 1, "{engine:?}");
-    assert_eq!(back[0].emitter.id == near, is_heard_far, "{engine:?}");
-  }
-}
-
-#[test]
-fn keeps_an_always_fast_zone_humming_however_far() {
-  let mut zones: ZoneSounds = ZoneSounds::new(vec![WorldZoneSound {
-    zone_sphere: None,
-    ..anomaly()
-  }]);
+fn falls_silent_while_its_zones_slow_mode_stops_its_idle() {
+  let mut zones: ZoneSounds = ZoneSounds::new(vec![anomaly()]);
   let mut emitters: SoundEmitters = SoundEmitters::default();
+  let mut states: States = States::default();
 
-  zones.update(
-    &mut emitters,
-    XrayEngine::Extended,
-    &mut States::default(),
-    eye(5000.0),
-    Duration::ZERO,
-  );
+  zones.update(&mut emitters, XrayEngine::Extended, &mut states, Duration::ZERO);
 
-  assert_eq!(playing(&emitters, Duration::ZERO).len(), 1);
+  let near: u64 = playing(&emitters, Duration::ZERO)[0].emitter.id;
+
+  states.stopped.insert(4);
+  zones.update(&mut emitters, XrayEngine::Extended, &mut states, seconds(2));
+  emitters.retire(seconds(2));
+  assert!(playing(&emitters, seconds(2)).is_empty());
+  // A stopped idle fades out over a tenth of a second rather than cuts.
+  assert!(emitters.is_playing(near, Duration::from_millis(2099)));
+  assert!(!emitters.is_playing(near, Duration::from_millis(2100)));
+
+  states.stopped.clear();
+  zones.update(&mut emitters, XrayEngine::Extended, &mut states, seconds(3));
+
+  let back: Vec<LiveEmitter> = playing(&emitters, seconds(3));
+
+  assert_eq!(back.len(), 1);
+  assert_ne!(back[0].emitter.id, near);
 }
 
 #[test]
@@ -172,13 +140,7 @@ fn moves_a_torrid_zones_sound_with_its_motion() {
   states
     .places
     .insert(String::from("torrid_path"), Vec3::new(1.0, 2.0, 3.0));
-  zones.update(
-    &mut emitters,
-    XrayEngine::Extended,
-    &mut states,
-    eye(0.0),
-    Duration::ZERO,
-  );
+  zones.update(&mut emitters, XrayEngine::Extended, &mut states, Duration::ZERO);
 
   let id: u64 = playing(&emitters, Duration::ZERO)[0].emitter.id;
 
@@ -187,21 +149,12 @@ fn moves_a_torrid_zones_sound_with_its_motion() {
   states
     .places
     .insert(String::from("torrid_path"), Vec3::new(4.0, 2.0, 3.0));
-  zones.update(&mut emitters, XrayEngine::Extended, &mut states, eye(0.0), seconds(1));
+  zones.update(&mut emitters, XrayEngine::Extended, &mut states, seconds(1));
 
   let moved: Vec<LiveEmitter> = playing(&emitters, seconds(1));
 
   assert_eq!(moved[0].emitter.id, id);
   assert_eq!(moved[0].emitter.position, [4.0, 2.0, 3.0]);
-
-  // Monolith measures the far switch from where the motion carried the zone, not its spawn.
-  states
-    .places
-    .insert(String::from("torrid_path"), Vec3::new(200.0, 2.0, 3.0));
-  zones.update(&mut emitters, XrayEngine::Extended, &mut states, eye(0.0), seconds(2));
-  emitters.retire(seconds(2));
-
-  assert!(playing(&emitters, seconds(2)).is_empty());
 }
 
 // Put out, the idle stops half a second into the turn; lit again, the idle waits for the turn's last second.
@@ -214,7 +167,7 @@ fn switches_a_campfires_sounds_as_it_is_put_out_and_lit_again() {
     let now: Duration = Duration::from_millis(millis);
 
     states.campfires.prepare(state, now);
-    zones.update(&mut emitters, XrayEngine::Vanilla, &mut states, eye(1.0), now);
+    zones.update(&mut emitters, XrayEngine::Vanilla, &mut states, now);
     emitters.retire(now);
 
     sounds_of(&emitters, now)
@@ -237,13 +190,7 @@ fn loops_the_disabled_sound_of_a_campfire_out_from_the_first() {
   let mut states: States = States::default();
 
   states.campfires.prepare(CampfireState::Out, Duration::ZERO);
-  zones.update(
-    &mut emitters,
-    XrayEngine::Extended,
-    &mut states,
-    eye(1.0),
-    Duration::ZERO,
-  );
+  zones.update(&mut emitters, XrayEngine::Extended, &mut states, Duration::ZERO);
 
   let out: Vec<LiveEmitter> = playing(&emitters, Duration::ZERO);
 
@@ -254,21 +201,16 @@ fn loops_the_disabled_sound_of_a_campfire_out_from_the_first() {
 }
 
 #[test]
-fn quiets_a_far_campfire_on_monolith() {
+fn quiets_a_lit_campfire_its_slow_mode_stops() {
   let mut zones: ZoneSounds = ZoneSounds::new(vec![campfire()]);
   let mut emitters: SoundEmitters = SoundEmitters::default();
   let mut states: States = States::default();
 
-  zones.update(
-    &mut emitters,
-    XrayEngine::Extended,
-    &mut states,
-    eye(1.0),
-    Duration::ZERO,
-  );
+  zones.update(&mut emitters, XrayEngine::Extended, &mut states, Duration::ZERO);
   assert_eq!(sounds_of(&emitters, Duration::ZERO), ["ambient\\fire"]);
 
-  zones.update(&mut emitters, XrayEngine::Extended, &mut states, eye(500.0), seconds(1));
+  states.stopped.insert(7);
+  zones.update(&mut emitters, XrayEngine::Extended, &mut states, seconds(1));
   emitters.retire(seconds(1));
   assert!(sounds_of(&emitters, seconds(1)).is_empty());
 }
@@ -285,7 +227,6 @@ fn plays_nothing_for_a_missing_idle_sound() {
     &mut emitters,
     XrayEngine::Vanilla,
     &mut States::default(),
-    eye(1.0),
     Duration::ZERO,
   );
 

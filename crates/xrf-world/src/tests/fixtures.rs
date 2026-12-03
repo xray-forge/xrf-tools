@@ -21,6 +21,7 @@ use crate::host::sound::world_sound::WorldSound;
 use crate::host::world_event_sink::WorldEventSink;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::host::zone::world_level_zones::WorldLevelZones;
 
 /// How a test level packs a sector.
 pub(crate) type TestSectorPack = Box<dyn Fn(u32) -> XrfResult<SectorPackage> + Send + Sync>;
@@ -49,6 +50,7 @@ pub(crate) struct TestLevelSource {
   pub pack: TestSectorPack,
   pub motions: HashMap<String, AnmFile>,
   pub sounds: WorldLevelSounds,
+  pub zones: WorldLevelZones,
   /// The sink the scene's sound frames go to, taken by the first scene asking.
   pub sound_sink: Mutex<Option<Box<dyn WorldSoundSink>>>,
   pub reads: Arc<TestLevelReads>,
@@ -72,6 +74,7 @@ impl Default for TestLevelSource {
       pack: Box::new(|_| Err(Self::none())),
       motions: HashMap::new(),
       sounds: WorldLevelSounds::default(),
+      zones: WorldLevelZones::default(),
       sound_sink: Mutex::new(None),
       reads: Arc::default(),
       helpers_delay: Duration::ZERO,
@@ -219,6 +222,10 @@ impl WorldLevelSource for TestLevelSource {
     self.reads.particles.fetch_add(1, Ordering::SeqCst);
 
     Ok(None)
+  }
+
+  fn read_zones(&self) -> XrfResult<WorldLevelZones> {
+    Ok(self.zones.clone())
   }
 
   fn read_hemi(&self) -> Option<Arc<HemiEstimator>> {

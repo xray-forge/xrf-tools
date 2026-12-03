@@ -27,7 +27,6 @@ fn zone(object: Option<u32>, idle: Option<WorldSound>, disabled: Option<WorldSou
     is_campfire: disabled.is_some(),
     disabled,
     motion: None,
-    zone_sphere: None,
   }
 }
 

@@ -6,9 +6,8 @@ use xrf_ltx::{Ltx, Section};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{RenderHelperObject, RenderHelperShape};
 use xrf_session::SessionSnapshot;
-use xrf_spawn::{AlifeObject, AlifeObjectCustomZone, AlifeObjectInherited, AlifeObjectMotion, ClsId};
+use xrf_spawn::{AlifeObject, AlifeObjectMotion, ClsId};
 use xrf_vfs::XraySearch;
-use xrf_visual::ZoneSphere;
 use xrf_world::{WorldSound, WorldStaticSound, WorldZoneSound};
 
 use crate::level::SelectedLevel;
@@ -155,12 +154,8 @@ impl LevelSoundEmitters {
     place: Option<u32>,
     files: &LevelSoundFiles<'_>,
   ) -> Option<WorldZoneSound> {
-    let (motion, zone): (Option<&AlifeObjectMotion>, &AlifeObjectCustomZone) = match &object.inherited {
-      AlifeObjectInherited::CseAlifeAnomalousZone(zone) => (None, &zone.base.base),
-      AlifeObjectInherited::CseAlifeZoneVisual(zone) => (None, &zone.base.base),
-      AlifeObjectInherited::CseAlifeTorridZone(zone) => (Some(&zone.motion), &zone.base),
-      _ => return None,
-    };
+    object.inherited.get_custom_zone()?;
+
     let section: &Section = sections.section(&object.header.section)?;
     let read = |key: &str| section.get(key).map(str::trim).filter(|value| !value.is_empty());
     let is_campfire: bool = read("class").and_then(ClsId::from_class_name) == Some(ClsId::ZCFire);
@@ -184,8 +179,11 @@ impl LevelSoundEmitters {
       idle,
       is_campfire,
       disabled,
-      motion: motion.and_then(AlifeObjectMotion::get_name).map(str::to_owned),
-      zone_sphere: ZoneSphere::of_custom_zone(zone, (&object.header.position, &object.header.direction)),
+      motion: object
+        .inherited
+        .get_zone_motion()
+        .and_then(AlifeObjectMotion::get_name)
+        .map(str::to_owned),
     })
   }
 }

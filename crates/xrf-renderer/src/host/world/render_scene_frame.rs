@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -31,6 +31,9 @@ pub struct RenderSceneFrame {
   pub gust: AmbientGust,
   /// How much of each campfire's idle light shows this frame, by its spawned object's id.
   pub campfire_shares: HashMap<u16, f32>,
+  /// The zones running slow this frame (`o_switch_2_slow`), by their spawned objects' ids, whose torrid idle lights
+  /// are out.
+  pub slow_zones: HashSet<u16>,
   /// Whether the lights of the artefacts a detector must reveal are lit, as their models are drawn.
   pub is_detector_hidden_lit: bool,
   /// Each object motion's pose and velocity this frame, by motion name.

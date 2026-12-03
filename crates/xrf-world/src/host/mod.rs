@@ -10,3 +10,4 @@ pub(crate) mod world_level_source;
 pub(crate) mod world_level_weather;
 pub(crate) mod world_view_provider;
 pub(crate) mod world_wind_blast;
+pub(crate) mod zone;

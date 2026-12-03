@@ -2,7 +2,6 @@ use std::time::Duration;
 
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
-use xrf_renderer::ZONE_FAST_DISTANCE;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::level::world_zone_sound::WorldZoneSound;
@@ -44,13 +43,12 @@ impl ZoneSounds {
     self.zones.iter().map(|zone| &zone.record)
   }
 
-  /// Plays each on to `now`, the level's clock, as `states` stand its zones, heard from `eye` in engine space.
+  /// Plays each on to `now`, the level's clock, as `states` stand its zones.
   pub(crate) fn update(
     &mut self,
     emitters: &mut SoundEmitters,
     engine: XrayEngine,
     states: &mut dyn ZoneStates,
-    eye: Vec3,
     now: Duration,
   ) {
     for zone in &mut self.zones {
@@ -60,12 +58,7 @@ impl ZoneSounds {
         .as_deref()
         .and_then(|motion| states.get_place(motion))
         .unwrap_or(Vec3::from(record.position));
-      // Only Monolith stops a slowed zone's idle (`o_switch_2_slow`); Vanilla's slowing puts out its light alone.
-      let is_far: bool = engine == XrayEngine::Extended
-        && record
-          .zone_sphere
-          .as_ref()
-          .is_some_and(|sphere| sphere.get_distance(place.to_array(), eye.to_array()) > ZONE_FAST_DISTANCE);
+      let is_idle_stopped: bool = states.is_idle_stopped(record.id);
       let kind: WorldSoundKind = record.get_kind();
       let start = |emitters: &mut SoundEmitters, playing: &mut Option<u64>, sound: Option<&WorldSound>| {
         if let Some(sound) = sound
@@ -99,14 +92,14 @@ impl ZoneSounds {
         }
 
         // A turn holds the idle as it holds the particles; an out campfire takes no far switch, being disabled.
-        if campfire.is_lit() && !is_far {
+        if campfire.is_lit() && !is_idle_stopped {
           if campfire.can_play_idle(now) {
             start(emitters, &mut zone.idle, record.idle.as_ref());
           }
         } else if campfire.can_stop_idle(now) {
           stop(emitters, &mut zone.idle);
         }
-      } else if is_far {
+      } else if is_idle_stopped {
         stop(emitters, &mut zone.idle);
       } else {
         start(emitters, &mut zone.idle, record.idle.as_ref());

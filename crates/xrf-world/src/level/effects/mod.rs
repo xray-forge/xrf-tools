@@ -8,3 +8,4 @@ pub(crate) mod level_effects;
 pub(crate) mod level_object_motions;
 pub(crate) mod placed_emitter;
 pub(crate) mod placed_world;
+pub(crate) mod zone_fast_modes;

@@ -215,6 +215,7 @@ impl SceneView {
       frame_lights,
       LightGates {
         campfire_shares: &scene.campfire_shares,
+        slow_zones: &scene.slow_zones,
         is_detector_hidden_lit: scene.is_detector_hidden_lit,
       },
     );

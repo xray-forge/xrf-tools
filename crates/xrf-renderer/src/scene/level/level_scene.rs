@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -29,6 +29,7 @@ use crate::host::world::render_scene_id::RenderSceneId;
 use crate::host::world::render_scene_update::RenderSceneUpdate;
 use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::lighting::wind::ambient_gust::AmbientGust;
+use crate::scene::level::level_clock::LevelClock;
 use crate::scene::level::level_grass::LevelGrass;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::asks::light_asks::LightAsks;
@@ -64,9 +65,7 @@ pub(crate) struct LevelScene {
   /// The cubes the scene's environment-mapped models mix toward, by environment slot from the second, as of the cache's
   /// generation of them.
   pub environments: (u64, Vec<String>),
-  /// When the level's clock began (`RenderSceneFrame::opened`) and this frame's time, both on the frames' clock.
-  started: Instant,
-  now: Instant,
+  clock: LevelClock,
   pub lights: LevelLights,
   pub(super) particles: LevelParticles,
   /// Milliseconds the last sector taken in took to put into the scene.
@@ -82,9 +81,10 @@ pub(crate) struct LevelScene {
   /// The level objects' helper wires, and the ids of those whose objects sound, ascending, which draw lit.
   pub helpers: LevelHelpers,
   pub sounding: Vec<u32>,
-  /// The wind the ambient effects blow, and how much of each campfire's idle light shows.
+  /// The wind the ambient effects blow, how much of each campfire's idle light shows, and which zones run slow.
   pub gust: AmbientGust,
   pub campfire_shares: HashMap<u16, f32>,
+  pub slow_zones: HashSet<u16>,
   /// Whether the lights of the artefacts a detector must reveal are lit.
   pub is_detector_hidden_lit: bool,
   /// The driving camera's smoothed hemi, none where it is not estimated.
@@ -126,8 +126,7 @@ impl LevelScene {
       statics,
       trace: None,
       environments: (0, Vec::new()),
-      started: opened,
-      now: opened,
+      clock: LevelClock::new(opened),
       sector_time: 0.0,
       load: LevelLoad::new(made),
       texture_slots: Vec::new(),
@@ -137,6 +136,7 @@ impl LevelScene {
       sounding: Vec::new(),
       gust: AmbientGust::default(),
       campfire_shares: HashMap::new(),
+      slow_zones: HashSet::new(),
       is_detector_hidden_lit: true,
       camera_hemi: None,
       wetness: LevelWetness::default(),
@@ -178,6 +178,7 @@ impl LevelScene {
       skeleton_segments,
       gust,
       campfire_shares,
+      slow_zones,
       is_detector_hidden_lit,
       motions,
       camera_hemi,
@@ -246,6 +247,7 @@ impl LevelScene {
     self.skeleton_segments = skeleton_segments;
     self.gust = gust;
     self.campfire_shares = campfire_shares;
+    self.slow_zones = slow_zones;
     self.is_detector_hidden_lit = is_detector_hidden_lit;
     self.camera_hemi = camera_hemi;
     self.sounding = sounding;
@@ -320,23 +322,23 @@ impl LevelScene {
 
   /// Moves it to the time this frame is drawn at on the frames' clock, which everything living in it moves by.
   pub(crate) fn set_now(&mut self, now: Instant) {
-    self.now = now;
+    self.clock.set_now(now);
   }
 
   /// The time this frame is drawn at, on the frames' clock.
   pub(crate) fn get_now(&self) -> Instant {
-    self.now
+    self.clock.get_now()
   }
 
   /// How long it has lived at this frame, on the frames' clock: what its clouds, sway, water, lights and effects move
   /// by.
   pub(crate) fn get_time(&self) -> LevelTime {
-    LevelTime::new(self.now.saturating_duration_since(self.started))
+    self.clock.get_time()
   }
 
   /// The frames' clock instant `time` after the level began opening; none if the platform clock overflows.
   pub(crate) fn get_instant(&self, time: Duration) -> Option<Instant> {
-    self.started.checked_add(time)
+    self.clock.get_instant(time)
   }
 
   /// Takes the feedback for the world since the last call: failed sectors and models, finished effects, readiness.

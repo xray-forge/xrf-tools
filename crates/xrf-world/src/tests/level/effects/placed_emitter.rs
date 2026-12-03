@@ -16,7 +16,6 @@ fn emitter() -> PlacedEmitter {
     },
     Mat4::IDENTITY,
     None,
-    None,
   )
 }
 

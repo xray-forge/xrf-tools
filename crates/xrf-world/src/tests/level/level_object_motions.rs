@@ -13,7 +13,7 @@ use crate::tests::fixtures::TestLevelSource;
 use crate::tests::test_workers::create_workers;
 
 /// `line.anm`: two seconds carrying its object 3 metres a second along x.
-fn create_line_motion() -> AnmFile {
+pub(crate) fn create_line_motion() -> AnmFile {
   let key = |time: f32, value: f32| AnimationKey {
     value,
     time,

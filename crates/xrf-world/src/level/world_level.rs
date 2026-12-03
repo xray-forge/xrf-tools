@@ -106,6 +106,11 @@ impl WorldLevel {
 
     self.effects.follow_motions(&source, reload);
 
+    // The zones are the spawn's.
+    if reload.contains(LevelPart::Spawn) {
+      self.effects.reload_zones(&source, workers);
+    }
+
     // The level's sounds name their level objects by helper index, so new helpers mean reading the sounds again.
     if reload.contains(LevelPart::Helpers) {
       self.sound.reload(&source, workers);
@@ -225,6 +230,7 @@ impl WorldLevel {
       skeleton_segments: self.animation.list_segments(),
       gust: effects.gust,
       campfire_shares: effects.campfire_shares,
+      slow_zones: effects.slow_zones,
       is_detector_hidden_lit,
       motions: effects.motions,
       camera_hemi: effects.camera_hemi,

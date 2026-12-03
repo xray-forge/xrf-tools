@@ -18,7 +18,6 @@ use crate::data::lights::light_motion::LightMotion;
 use crate::data::lights::light_source::LightSource;
 use crate::data::lights::light_volumetric::LightVolumetric;
 use crate::data::lights::lights_description::LightsDescription;
-use crate::data::lights::zone_sphere::ZoneSphere;
 use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::lights::lights_packer::LightsPacker;
@@ -524,9 +523,9 @@ fn torrid(shape: Shape, custom_data: &str) -> AlifeObjectTorridZone {
   }
 }
 
-// A torrid zone's light rides its motion, standing the section's height over where the motion has the zone, and
-// carries its zone's sphere, offset from the light in renderer space, to go out by. A campfire's section makes the
-// engine's object a campfire, which no motion carries, whatever its spawn.
+// A torrid zone's light rides its motion, standing the section's height over where the motion has the zone, and names
+// its zone, whose slow mode puts it out. A campfire's section makes the engine's object a campfire, which no motion
+// carries, whatever its spawn.
 #[test]
 fn carries_a_torrid_zones_light_along_its_motion() {
   let ltx: Ltx = sections();
@@ -562,35 +561,33 @@ fn carries_a_torrid_zones_light_along_its_motion() {
     })
   );
 
-  let sphere: &ZoneSphere = fireball.source.get_zone_sphere().unwrap();
-
-  assert_close(&sphere.offset, vector(-1.0, -0.7, 0.0));
-  assert_eq!(sphere.radius, 3.0);
+  assert_eq!(fireball.source.get_slow_mode_zone(), Some(7));
   assert_eq!(campfire.source, LightSource::Campfire { id: 7 });
 }
 
-// A zone its custom data keeps always fast never puts its light out.
+// Only a torrid zone puts its idle light out in slow mode (`light_in_slow_mode`); any other zone's stays lit.
 #[test]
-fn keeps_an_always_fast_torrid_zones_light_on() {
+fn keeps_a_still_zones_light_on_in_slow_mode() {
   let ltx: Ltx = sections();
   let animations: LightAnimFile = animations();
   let mut packer: LightsPacker<'_> = LightsPacker::new(Some(&animations)).with_sections(&ltx);
   let mut zone: AlifeObject = object("fireball", lamp(FLAG_R2, 0));
-  let torrid: AlifeObjectTorridZone = torrid(
-    Shape::Sphere(Sphere {
-      center: vector(0.0, 0.0, 0.0),
-      radius: 3.0,
-    }),
-    "[fast_mode]\nalways_fast = true\n",
-  );
 
+  zone.header.id = 9;
   zone.header.section = String::from("fireball");
-  packer.add_zone(&zone, Some(&torrid));
+  packer.add_zone(&zone, None);
 
   let description: LightsDescription = packer.pack();
 
-  assert_eq!(description.lights[0].source.get_zone_sphere(), None);
-  assert!(description.lights[0].source.get_motion().is_some());
+  assert_eq!(
+    description.lights[0].source,
+    LightSource::Zone {
+      id: 9,
+      motion: None,
+      is_lit_in_slow_mode: true,
+    }
+  );
+  assert_eq!(description.lights[0].source.get_slow_mode_zone(), None);
 }
 
 // The engine refuses a zone whose animation `LALib` lacks, and a level read without `lanims.xr` lacks every one.
@@ -675,31 +672,6 @@ fn knows_a_signal_rocket_by_its_binder_where_the_configs_are_read() {
   assert_close(&lit.position, vector(20.0, 3.0, -5.0));
 }
 
-// How far a point stands outside a zone's sphere, `distance_to(P) - s.R`, the sphere offset from what it rides.
-#[test]
-fn measures_how_far_a_point_stands_outside_a_zone_sphere() {
-  let sphere: ZoneSphere = ZoneSphere {
-    offset: vector(0.0, 1.0, 0.0),
-    radius: 2.0,
-  };
-
-  assert!((sphere.get_distance([10.0, 0.0, 0.0], [10.0, 1.0, 5.0]) - 3.0).abs() < 1e-6);
-  // Inside it, the distance is below nothing.
-  assert!(sphere.get_distance([10.0, 0.0, 0.0], [10.0, 1.0, 1.0]) < 0.0);
-  // Into renderer space from a light standing half a metre over the zone: lowered by it and mirrored through z.
-  assert_eq!(
-    ZoneSphere {
-      offset: vector(1.0, 1.0, 2.0),
-      radius: 2.0
-    }
-    .to_renderer_space(0.5),
-    ZoneSphere {
-      offset: vector(1.0, 0.5, -2.0),
-      radius: 2.0
-    }
-  );
-}
-
 // A lamp's main light sets its shafts, asked for by the spawn's flag and carrying the spawn's values; its ambient light
 // sets them unasked with the light's own, which only Monolith's forcing turns on.
 #[test]
@@ -760,13 +732,14 @@ fn sets_a_zones_shafts_only_where_its_section_asks() {
 
   assert_eq!(fire.volumetric, None);
   // A zone of any class but `Z_CFIRE` gives a zone's light, which no campfire switches.
-  assert_eq!(
+  assert!(matches!(
     volumetric.source,
     LightSource::Zone {
       motion: None,
-      sphere: None
+      is_lit_in_slow_mode: true,
+      ..
     }
-  );
+  ));
   assert_eq!(
     volumetric.volumetric,
     Some(LightVolumetric {

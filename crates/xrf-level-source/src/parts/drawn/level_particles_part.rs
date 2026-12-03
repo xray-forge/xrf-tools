@@ -10,11 +10,9 @@ use xrf_math::Vector3d;
 use xrf_particles::{ParticleLibrary, ParticlesFile};
 use xrf_renderer::{RenderParticlePlacement, RenderParticleSource};
 use xrf_session::{SessionPart, SessionSnapshot};
-use xrf_spawn::{
-  AlifeObject, AlifeObjectCustomZone, AlifeObjectInherited, AlifeObjectItemArtefact, AlifeObjectMotion, ClsId,
-};
+use xrf_spawn::{AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact, AlifeObjectMotion, ClsId};
 use xrf_vfs::XraySearch;
-use xrf_visual::{VisualRestPose, VisualTransform, ZoneSphere};
+use xrf_visual::{VisualRestPose, VisualTransform};
 
 use crate::level::{LevelSource, SelectedLevel};
 use crate::parts::{
@@ -75,7 +73,6 @@ impl LevelParticlesPart {
       },
       transform,
       motion: None,
-      zone_sphere: None,
     }
   }
 
@@ -172,12 +169,7 @@ impl LevelParticlesPart {
   /// Places a zone's idle particles at its `XFORM` (`CCustomZone::PlayIdleParticles`); torrid zones move them along
   /// their motion, and campfires switch them.
   fn place_zone(object: &AlifeObject, sections: &Ltx) -> Option<RenderParticlePlacement> {
-    let (motion, zone): (Option<&AlifeObjectMotion>, &AlifeObjectCustomZone) = match &object.inherited {
-      AlifeObjectInherited::CseAlifeAnomalousZone(zone) => (None, &zone.base.base),
-      AlifeObjectInherited::CseAlifeZoneVisual(zone) => (None, &zone.base.base),
-      AlifeObjectInherited::CseAlifeTorridZone(zone) => (Some(&zone.motion), &zone.base),
-      _ => return None,
-    };
+    object.inherited.get_custom_zone()?;
 
     let section: &Section = sections.section(&object.header.section)?;
     let read = |key: &str| {
@@ -199,7 +191,10 @@ impl LevelParticlesPart {
         disabled,
         enabling,
       },
-      _ => RenderParticleSource::Zone { idle },
+      _ => RenderParticleSource::Zone {
+        id: object.header.id,
+        idle,
+      },
     };
 
     Some(RenderParticlePlacement {
@@ -207,8 +202,11 @@ impl LevelParticlesPart {
       transform: VisualTransform::of_spawn(&object.header.position, &object.header.direction)
         .mirrored()
         .to_matrix(),
-      motion: motion.and_then(AlifeObjectMotion::get_name).map(str::to_owned),
-      zone_sphere: ZoneSphere::of_custom_zone(zone, (&object.header.position, &object.header.direction)),
+      motion: object
+        .inherited
+        .get_zone_motion()
+        .and_then(AlifeObjectMotion::get_name)
+        .map(str::to_owned),
     })
   }
 
@@ -250,7 +248,6 @@ impl LevelParticlesPart {
       // Mirrored through `z` from the renderer's space into the engine's, which the simulation runs in.
       transform: Self::get_upright_transform(&Vector3d::new(at.x, at.y, -at.z)),
       motion: None,
-      zone_sphere: None,
     })
   }
 
@@ -273,7 +270,7 @@ impl LevelParticlesPart {
       .iter()
       .flat_map(|placement| match &placement.source {
         RenderParticleSource::Static { name } => vec![name.as_str()],
-        RenderParticleSource::Zone { idle } | RenderParticleSource::Artefact { idle, .. } => vec![idle.as_str()],
+        RenderParticleSource::Zone { idle, .. } | RenderParticleSource::Artefact { idle, .. } => vec![idle.as_str()],
         RenderParticleSource::Campfire {
           idle,
           disabled,

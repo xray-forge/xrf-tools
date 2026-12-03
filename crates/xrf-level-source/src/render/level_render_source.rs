@@ -18,7 +18,7 @@ use xrf_renderer_host::{ResolvedTexture, TextureResolver};
 use xrf_session::SessionSnapshot;
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::{HemiEstimator, LightsDescription, SectorAttributes, SectorPackage, SectorPacker, VisualPoser};
-use xrf_world::{WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldSound, WorldSoundSink};
+use xrf_world::{WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldSound, WorldSoundSink};
 
 use crate::level::SelectedLevel;
 use crate::objects::LevelObjectsDescription;
@@ -306,6 +306,15 @@ impl WorldLevelSource for LevelRenderSource {
         .ok()
         .map(|tracer| Arc::new(LevelParticleCollider::new(tracer)) as Arc<dyn ParticleCollider>),
     }))
+  }
+
+  fn read_zones(&self) -> XrfResult<WorldLevelZones> {
+    let spawn = LevelSpawnPart::get(&self.level, &self.search()?)?;
+
+    Ok(WorldLevelZones {
+      engine: self.level.engine.engine,
+      zones: spawn.list_zones(),
+    })
   }
 
   /// Returns the level's hemi estimator; failures are reported where it is built.

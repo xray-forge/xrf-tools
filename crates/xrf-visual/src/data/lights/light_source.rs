@@ -1,5 +1,4 @@
 use crate::data::lights::light_motion::LightMotion;
-use crate::data::lights::zone_sphere::ZoneSphere;
 
 /// Light source, which decides how the light switches, moves and how large it glows.
 #[derive(Clone, Debug, PartialEq)]
@@ -10,11 +9,12 @@ pub enum LightSource {
   Level,
   /// An anomalous zone's idle light (`CCustomZone::StartIdleLight`).
   Zone {
+    /// The zone's spawned object id, which its slow mode is switched by.
+    id: u16,
     /// Motion moving a torrid zone's light each frame; `None` for a static zone.
     motion: Option<LightMotion>,
-    /// Torrid zone sphere in renderer space, relative to the light; the light goes out while the camera is far
-    /// (`CTorridZone::light_in_slow_mode`). `None` for an always-on light.
-    sphere: Option<ZoneSphere>,
+    /// Whether it stays lit while its zone runs slow (`light_in_slow_mode`): a torrid zone's goes out.
+    is_lit_in_slow_mode: bool,
   },
   /// Campfire idle light (`CZoneCampfire`), faded by switching, with the spawned object id.
   Campfire { id: u16 },
@@ -43,10 +43,14 @@ impl LightSource {
     }
   }
 
-  /// Returns the sphere that switches a torrid zone's light.
-  pub fn get_zone_sphere(&self) -> Option<&ZoneSphere> {
+  /// Returns the spawned id of the zone whose slow mode puts the light out: a torrid zone's.
+  pub fn get_slow_mode_zone(&self) -> Option<u16> {
     match self {
-      Self::Zone { sphere, .. } => sphere.as_ref(),
+      Self::Zone {
+        id,
+        is_lit_in_slow_mode: false,
+        ..
+      } => Some(*id),
       _ => None,
     }
   }

@@ -154,9 +154,7 @@ impl LevelSound {
         .statics
         .update(&mut self.emitters, level.engine, context.game_time, now);
       level.music.update(&mut self.emitters, context.game_time, now);
-      level
-        .zones
-        .update(&mut self.emitters, level.engine, zones, context.eye, now);
+      level.zones.update(&mut self.emitters, level.engine, zones, now);
     }
 
     if let Some(weather) = weather {

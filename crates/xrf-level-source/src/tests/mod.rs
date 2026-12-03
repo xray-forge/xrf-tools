@@ -9,6 +9,7 @@ mod level_placements;
 mod level_sound_files;
 mod level_source;
 mod level_spawn_render;
+mod level_spawn_zones;
 mod level_start;
 mod music_tracks;
 mod new_game;

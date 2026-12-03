@@ -19,6 +19,7 @@ use crate::data::alife::inherited::alife_object_breakable::AlifeObjectBreakable;
 use crate::data::alife::inherited::alife_object_car::AlifeObjectCar;
 use crate::data::alife::inherited::alife_object_climable::AlifeObjectClimable;
 use crate::data::alife::inherited::alife_object_creature::AlifeObjectCreature;
+use crate::data::alife::inherited::alife_object_custom_zone::AlifeObjectCustomZone;
 use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
 use crate::data::alife::inherited::alife_object_hanging_lamp::AlifeObjectHangingLamp;
 use crate::data::alife::inherited::alife_object_helicopter::AlifeObjectHelicopter;
@@ -38,6 +39,7 @@ use crate::data::alife::inherited::alife_object_item_weapon::AlifeObjectItemWeap
 use crate::data::alife::inherited::alife_object_item_weapon_magazined::AlifeObjectItemWeaponMagazined;
 use crate::data::alife::inherited::alife_object_item_weapon_magazined_wgl::AlifeObjectItemWeaponMagazinedWgl;
 use crate::data::alife::inherited::alife_object_item_weapon_shotgun::AlifeObjectItemWeaponShotgun;
+use crate::data::alife::inherited::alife_object_motion::AlifeObjectMotion;
 use crate::data::alife::inherited::alife_object_ph_skeleton_object::AlifeObjectPhSkeletonObject;
 use crate::data::alife::inherited::alife_object_physic::AlifeObjectPhysic;
 use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
@@ -488,6 +490,25 @@ impl AlifeObjectInherited {
       Self::SeSmartCover(object) => Some(&mut object.base.shape),
       Self::ClearSkySeSmartTerrain(object) => Some(&mut object.base.base.shape),
       Self::ClearSkySeSimFaction(object) => Some(&mut object.base.base.shape),
+      _ => None,
+    }
+  }
+
+  /// The zone a `CCustomZone` plays the object as, anomalous, visual or torrid, whose section names its idle effects;
+  /// `None` for any other class.
+  pub fn get_custom_zone(&self) -> Option<&AlifeObjectCustomZone> {
+    match self {
+      Self::CseAlifeAnomalousZone(object) => Some(&object.base.base),
+      Self::CseAlifeZoneVisual(object) => Some(&object.base.base),
+      Self::CseAlifeTorridZone(object) => Some(&object.base),
+      _ => None,
+    }
+  }
+
+  /// The object motion a torrid zone follows (`CTorridZone`); `None` for any other class.
+  pub fn get_zone_motion(&self) -> Option<&AlifeObjectMotion> {
+    match self {
+      Self::CseAlifeTorridZone(object) => Some(&object.motion),
       _ => None,
     }
   }

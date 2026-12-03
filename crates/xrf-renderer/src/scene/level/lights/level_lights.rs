@@ -11,7 +11,6 @@ use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::host::level::zone_fast_mode::ZONE_FAST_DISTANCE;
 use crate::host::render_asset_source::RenderAssetSource;
 use crate::host::world::render_motion_pose::RenderMotionPose;
 use crate::lighting::lamp::light_basis::LightBasis;
@@ -255,6 +254,13 @@ impl LevelLights {
       .iter()
       .filter(|(_, light)| settings.is_level_lights || light.source != LightSource::Level)
       .filter(|(_, light)| gates.is_detector_hidden_lit || !light.source.is_detector_hidden())
+      // A torrid zone's idle light: out while its zone runs slow (`o_switch_2_slow`), as the world switched it.
+      .filter(|(_, light)| {
+        light
+          .source
+          .get_slow_mode_zone()
+          .is_none_or(|id| !gates.slow_zones.contains(&id))
+      })
       .filter_map(|(handle, light)| {
         // A campfire's idle light: out while it is, faded over a turn (`UpdateWorkload`).
         let share: f32 = light
@@ -264,15 +270,6 @@ impl LevelLights {
 
         if share <= 0.0 {
           return None;
-        }
-
-        // A torrid zone's idle light: out while the camera stands far from its zone (`o_switch_2_slow`).
-        if let Some(sphere) = light.source.get_zone_sphere() {
-          let at: [f32; 3] = [light.position.x, light.position.y, light.position.z];
-
-          if sphere.get_distance(at, eye.to_array()) > ZONE_FAST_DISTANCE {
-            return None;
-          }
         }
 
         let basis: LightBasis = LightBasis::of(light);

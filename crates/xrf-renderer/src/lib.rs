@@ -203,7 +203,6 @@ pub use crate::host::level::spawn::render_spawn_group::RenderSpawnGroup;
 pub use crate::host::level::spawn::render_spawn_lighting::RenderSpawnLighting;
 pub use crate::host::level::spawn::render_spawn_models::RenderSpawnModels;
 pub use crate::host::level::spawn::render_spawn_object::RenderSpawnObject;
-pub use crate::host::level::zone_fast_mode::ZONE_FAST_DISTANCE;
 pub use crate::host::render_asset_source::{RenderAssetSource, get_texture_name};
 pub use crate::host::render_cache_store::RenderCacheStore;
 pub use crate::host::render_event_sink::RenderEventSink;

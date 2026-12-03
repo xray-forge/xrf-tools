@@ -3,7 +3,6 @@ use std::sync::Arc;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{ParticleEmitterProxy, PlacedEffect, RenderParticleSource, RenderSceneUpdate};
 use xrf_renderer_core::ProxyHandle;
-use xrf_visual::ZoneSphere;
 
 /// One placement of a level's particles: the emitter the scene plays its effects at, what it plays and where it stands
 /// this frame, which effects the world has the scene play there, and for a campfire whether it was lit when last
@@ -15,8 +14,6 @@ pub(crate) struct PlacedEmitter {
   pub transform: Mat4,
   /// The object motion carrying its zone, which moves it each frame.
   pub motion: Option<String>,
-  /// Its zone's sphere, offset from the transform's place, which Monolith measures how far the camera stands by.
-  pub zone_sphere: Option<ZoneSphere>,
   pub campfire_lit: Option<bool>,
   /// Which effects the scene was told to play here and not told to stop since.
   played: [bool; PlacedEffect::COUNT],
@@ -28,14 +25,12 @@ impl PlacedEmitter {
     source: RenderParticleSource,
     transform: Mat4,
     motion: Option<String>,
-    zone_sphere: Option<ZoneSphere>,
   ) -> Self {
     Self {
       handle,
       source: Arc::new(source),
       transform,
       motion,
-      zone_sphere,
       campfire_lit: None,
       played: [false; PlacedEffect::COUNT],
     }

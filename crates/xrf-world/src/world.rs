@@ -183,8 +183,9 @@ impl World {
   }
 
   /// Shows a level in a viewport, or none, and plays its weather there: the scene of the same level another viewport
-  /// shows where its source shares one, else a scene of its own streaming in from the next frame. Answers the scene,
-  /// which its load reports name.
+  /// shows where its source shares one, else a scene of its own streaming in from the next frame. A viewport already
+  /// showing the scene its source shares keeps it as it is drawn, its weather playing on. Answers the scene, which its
+  /// load reports name.
   pub fn show_level(
     &mut self,
     viewport: RenderViewportId,
@@ -195,11 +196,18 @@ impl World {
       return None;
     }
 
+    let key: Option<String> = source.as_ref().and_then(|source| source.get_scene_key());
+
+    if let Some(id) = key.as_deref().and_then(|key| self.find_shown_scene(viewport, key)) {
+      self.last_shown = Some(viewport);
+
+      return Some(id);
+    }
+
     self.leave_scene(viewport);
     self.get_viewport(viewport).weather.show(source.clone());
 
     let source: Arc<dyn WorldLevelSource> = source?;
-    let key: Option<String> = source.get_scene_key();
     let id: RenderSceneId = match key.as_deref().and_then(|key| self.find_scene(key)) {
       Some(id) => id,
       None => {
@@ -375,6 +383,13 @@ impl World {
       .iter()
       .find(|(_, scene)| scene.key.as_deref() == Some(key))
       .map(|(id, _)| *id)
+  }
+
+  /// The scene sources share by `key` where the viewport shows it already.
+  fn find_shown_scene(&self, viewport: RenderViewportId, key: &str) -> Option<RenderSceneId> {
+    let id: RenderSceneId = self.viewports.get(&viewport)?.scene?;
+
+    (self.scenes.get(&id)?.key.as_deref() == Some(key)).then_some(id)
   }
 
   /// The id the next scene takes, which no scene took before.

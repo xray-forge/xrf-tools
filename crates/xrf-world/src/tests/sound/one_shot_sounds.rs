@@ -43,6 +43,10 @@ impl ZoneStates for NoZones {
     *self.0.get(id)
   }
 
+  fn is_idle_stopped(&self, _: u16) -> bool {
+    false
+  }
+
   fn get_place(&mut self, _: &str) -> Option<Vec3> {
     None
   }

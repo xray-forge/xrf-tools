@@ -4,7 +4,7 @@ mod engine_clock;
 mod hidden_spawn_groups;
 mod level_animation;
 mod level_loader;
-mod level_object_motions;
+pub(crate) mod level_object_motions;
 mod level_objects;
 mod level_streaming;
 mod surface_tally;

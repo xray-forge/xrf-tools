@@ -16,7 +16,6 @@ use crate::data::lights::light_motion::LightMotion;
 use crate::data::lights::light_source::LightSource;
 use crate::data::lights::light_volumetric::LightVolumetric;
 use crate::data::lights::lights_description::LightsDescription;
-use crate::data::lights::zone_sphere::ZoneSphere;
 use crate::data::visual::skeleton::bind_transform::BindTransform;
 use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
@@ -226,8 +225,8 @@ impl<'a> LightsPacker<'a> {
 
   /// `CCustomZone::Load` and `StartIdleLight`: a zone whose section lights it a point light `idle_light_height` over
   /// it, its colour its animation's alone, its range straying each frame, carried along the motion of a torrid zone,
-  /// whose light also goes out far from the camera. One whose animation the library lacks, which the engine would
-  /// refuse, lights nothing.
+  /// whose light also goes out while the zone runs slow (`CTorridZone::light_in_slow_mode`). One whose animation the
+  /// library lacks, which the engine would refuse, lights nothing.
   pub(crate) fn add_zone(&mut self, object: &AlifeObject, torrid: Option<&AlifeObjectTorridZone>) {
     let Some(section) = self.find_section(&object.header.section) else {
       return;
@@ -286,15 +285,12 @@ impl<'a> LightsPacker<'a> {
         LightSource::Campfire { id: object.header.id }
       } else {
         LightSource::Zone {
+          id: object.header.id,
           motion: torrid.and_then(|zone| zone.motion.get_name()).map(|name| LightMotion {
             name: name.to_owned(),
             height,
           }),
-          sphere: torrid
-            .and_then(|zone| {
-              ZoneSphere::of_custom_zone(&zone.base, (&object.header.position, &object.header.direction))
-            })
-            .map(|sphere| sphere.to_renderer_space(height)),
+          is_lit_in_slow_mode: torrid.is_none(),
         }
       },
       volumetric,

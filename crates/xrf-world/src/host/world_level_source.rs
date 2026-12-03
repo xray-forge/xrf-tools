@@ -13,6 +13,7 @@ use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::host::zone::world_level_zones::WorldLevelZones;
 
 /// An open level as the world plays it: the application reads its parts on demand, on the renderer's loader threads,
 /// and the world hands what the scene draws to the renderer, which reads the rest through [`RenderLevelSource`].
@@ -108,6 +109,17 @@ pub trait WorldLevelSource: RenderLevelSource {
   ///
   /// Returns an error when the game's particle library cannot be read.
   fn read_particles(&self) -> XrfResult<Option<RenderLevelParticles>>;
+
+  /// The level's zones that slow while the camera stands far, which their idle lights, particles and sounds follow,
+  /// called from a loader thread as the level opens and again with the spawn for a next source that reloads it; none
+  /// for a source with no level.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the level's spawn cannot be read.
+  fn read_zones(&self) -> XrfResult<WorldLevelZones> {
+    Ok(WorldLevelZones::default())
+  }
 
   /// How the level lights an object standing anywhere, `CROS_impl`'s estimate, which the camera's hemi is read from:
   /// the fog's indoor share, the ambient effects' indoor test and the rain's loudness. Called from a loader thread as the

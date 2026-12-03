@@ -7,7 +7,7 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::ParticleLibrary;
 use xrf_renderer::{
   AmbientGust, LevelParts, ParticleEmitterProxy, PlacedEffect, RenderLevelPart, RenderLevelParticles, RenderMotionPose,
-  RenderParticleDefinitions, RenderParticleSource, RenderSceneUpdate, RenderWorkers, ZONE_FAST_DISTANCE,
+  RenderParticleDefinitions, RenderParticleSource, RenderSceneUpdate, RenderWorkers,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
@@ -24,14 +24,15 @@ use crate::level::effects::level_campfires::LevelCampfires;
 use crate::level::effects::level_object_motions::LevelObjectMotions;
 use crate::level::effects::placed_emitter::PlacedEmitter;
 use crate::level::effects::placed_world::PlacedWorld;
+use crate::level::effects::zone_fast_modes::ZoneFastModes;
 use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::sound::schedule::zone_states::ZoneStates;
 
 /// A level's effects as the world plays them: its particle systems, read on a loader thread and each placed at an
-/// emitter of the scene's; the weather's ambient effects and the wind they bring; its campfires' switching; and the
-/// object motions its moving zones follow. Its posts tell the scene what plays where; the scene simulates and draws it,
-/// and tells which effects finished.
+/// emitter of the scene's; the weather's ambient effects and the wind they bring; its campfires' switching; its zones'
+/// fast and slow modes; and the object motions its moving zones follow. Its posts tell the scene what plays where; the
+/// scene simulates and draws it, and tells which effects finished.
 pub(crate) struct LevelEffects {
   pending: LoaderOnce<Option<RenderLevelParticles>>,
   systems: Option<EffectSystems>,
@@ -42,6 +43,7 @@ pub(crate) struct LevelEffects {
   finished: Vec<ProxyHandle<ParticleEmitterProxy>>,
   ambient: LevelAmbientEffects,
   campfires: LevelCampfires,
+  zones: ZoneFastModes,
   motions: LevelObjectMotions,
   /// The engine's clock at the last frame it moved on.
   now: Duration,
@@ -64,6 +66,7 @@ impl LevelEffects {
       finished: Vec::new(),
       ambient: LevelAmbientEffects::default(),
       campfires: LevelCampfires::new(),
+      zones: ZoneFastModes::start(source, workers),
       motions: LevelObjectMotions::new(source, workers),
       now: Duration::ZERO,
     }
@@ -113,6 +116,11 @@ impl LevelEffects {
   /// `reload` names them.
   pub(crate) fn follow_motions(&mut self, source: &Arc<dyn WorldLevelSource>, reload: LevelParts) {
     self.motions.follow(source, reload);
+  }
+
+  /// Reads the zones again from `source`, a next source whose spawn changed; they switch on as they were until read.
+  pub(crate) fn reload_zones(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) {
+    self.zones.reload(source, workers);
   }
 
   /// Whether its loader has answered, whatever it answered.
@@ -188,10 +196,11 @@ impl LevelEffects {
       );
     }
 
-    // The campfires switch and the moving zones move whether or not their particles are drawn, so their lights follow
-    // them alike.
+    // The campfires switch, the moving zones move and the zones run fast or slow whether or not their particles are
+    // drawn, so their lights and sounds follow them alike.
     self.campfires.prepare(CampfireState::of(toggles.is_campfire_lit), now);
     self.motions.prepare(clocks.level);
+    self.zones.advance(eye, &mut self.motions);
 
     let placed: &[PlacedEmitter] = self.systems.as_ref().map_or(&[], |systems| &systems.placed);
     let mut campfire_shares: HashMap<u16, f32> = HashMap::new();
@@ -227,8 +236,8 @@ impl LevelEffects {
         updates,
         systems,
         PlacedWorld {
-          eye,
           wind: gust.get_velocity(),
+          zones: &self.zones,
           toggles,
         },
         &mut self.campfires,
@@ -239,6 +248,7 @@ impl LevelEffects {
     EffectsFrame {
       gust,
       campfire_shares,
+      slow_zones: self.zones.list_slow().clone(),
       motions,
       camera_hemi: self.hemi.get_smooth(),
       open_sky: self.hemi.get_open_sky(),
@@ -281,13 +291,7 @@ impl LevelEffects {
           seed,
         });
 
-        PlacedEmitter::new(
-          handle,
-          placement.source,
-          transform,
-          placement.motion,
-          placement.zone_sphere,
-        )
+        PlacedEmitter::new(handle, placement.source, transform, placement.motion)
       })
       .collect();
 
@@ -301,36 +305,29 @@ impl LevelEffects {
   }
 
   /// Plays what each placement's source plays: a planted system always; a zone's idle effect while it is enabled,
-  /// stopped on Monolith while the camera stands past `ZONE_FAST_DISTANCE` (`o_switch_2_slow`) and played afresh once
-  /// it comes back (`o_switch_2_fast`); a campfire's as `CZoneCampfire` switches them, following its campfire's state,
-  /// its idle particles carried by the wind; an artefact's while it shows, which for one a detector must reveal is
-  /// while the toggles show those. A placement a motion carries moves first.
+  /// stopped while its zone's slow mode stops it (`o_switch_2_slow`) and played afresh once it runs fast
+  /// (`o_switch_2_fast`); a campfire's as `CZoneCampfire` switches them, following its campfire's state, its idle
+  /// particles carried by the wind; an artefact's while it shows, which for one a detector must reveal is while the
+  /// toggles show those. A placement a motion carries moves first.
   fn place(
     updates: &mut Vec<RenderSceneUpdate>,
     systems: &mut EffectSystems,
-    PlacedWorld { eye, wind, toggles }: PlacedWorld<'_>,
+    PlacedWorld { wind, zones, toggles }: PlacedWorld<'_>,
     campfires: &mut LevelCampfires,
     motions: &HashMap<String, RenderMotionPose>,
   ) {
-    // Only Monolith stops a slowed zone's idle particles.
-    let is_slowed: bool = systems.engine == XrayEngine::Extended;
-
     for emitter in &mut systems.placed {
       if let Some(pose) = emitter.motion.as_ref().and_then(|name| motions.get(name)) {
         emitter.move_to(updates, pose.transform, pose.velocity);
       }
 
-      let is_far: bool = is_slowed
-        && emitter.zone_sphere.as_ref().is_some_and(|sphere| {
-          sphere.get_distance(emitter.transform.w_axis.truncate().to_array(), eye.to_array()) > ZONE_FAST_DISTANCE
-        });
-
       let source: Arc<RenderParticleSource> = Arc::clone(&emitter.source);
+      let is_idle_stopped: bool = source.get_zone().is_some_and(|id| zones.is_idle_stopped(id));
 
       match &*source {
         RenderParticleSource::Static { name } => emitter.play(updates, PlacedEffect::Idle, name),
-        RenderParticleSource::Zone { .. } if is_far => emitter.stop(updates, PlacedEffect::Idle),
-        RenderParticleSource::Zone { idle } => emitter.play(updates, PlacedEffect::Idle, idle),
+        RenderParticleSource::Zone { .. } if is_idle_stopped => emitter.stop(updates, PlacedEffect::Idle),
+        RenderParticleSource::Zone { idle, .. } => emitter.play(updates, PlacedEffect::Idle, idle),
         RenderParticleSource::Artefact {
           is_detector_hidden: true,
           ..
@@ -366,9 +363,9 @@ impl LevelEffects {
 
           emitter.campfire_lit = Some(campfire.is_lit());
 
-          // The zone's idle effect through the campfire's gates: played while lit and near, taking over from the
-          // enabling one; stopped while out, or while far on Monolith.
-          if campfire.is_lit() && !is_far {
+          // The zone's idle effect through the campfire's gates: played while lit and not stopped by its slow mode,
+          // taking over from the enabling one; stopped while out, or while its slow mode stops it.
+          if campfire.is_lit() && !is_idle_stopped {
             if campfire.can_play_idle(at) {
               emitter.play(updates, PlacedEffect::Idle, idle);
               emitter.stop(updates, PlacedEffect::Enabling);
@@ -384,11 +381,15 @@ impl LevelEffects {
   }
 }
 
-/// The campfires and the object motions as the last `advance` moved them on, which the zones' sounds follow as their
-/// particles do.
+/// The campfires, the zones' modes and the object motions as the last `advance` moved them on, which the zones' sounds
+/// follow as their particles do.
 impl ZoneStates for LevelEffects {
   fn get_campfire(&mut self, id: u16) -> Campfire {
     *self.campfires.get(id)
+  }
+
+  fn is_idle_stopped(&self, id: u16) -> bool {
+    self.zones.is_idle_stopped(id)
   }
 
   fn get_place(&mut self, motion: &str) -> Option<Vec3> {

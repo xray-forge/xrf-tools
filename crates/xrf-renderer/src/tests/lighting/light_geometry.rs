@@ -300,18 +300,20 @@ fn light_bulb_takes_its_sources_size() {
   assert_eq!(of(LightSource::Campfire { id: 7 }), 0.25);
   assert_eq!(
     of(LightSource::Zone {
+      id: 3,
       motion: None,
-      sphere: None
+      is_lit_in_slow_mode: true,
     }),
     0.5
   );
   assert_eq!(
     of(LightSource::Zone {
+      id: 4,
       motion: Some(LightMotion {
         name: String::from("fireball.anm"),
         height: 0.7,
       }),
-      sphere: None,
+      is_lit_in_slow_mode: false,
     }),
     0.5
   );
