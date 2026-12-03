@@ -50,7 +50,7 @@ struct GBufferVarying {
   @location(11) world: vec3<f32>,
   @location(12) moved: vec3<f32>,
   // Whether a tree's leaves are lit as foliage, the wetness, which bends their normal up harder, and whether these are
-  // leaves at all.
+  // leaves at all, however the wind moves them.
   @location(13) @interpolate(flat) flora: vec3<f32>,
 };
 
@@ -143,6 +143,10 @@ fn vs_tree(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) in
     unpack4x8unorm(words[at + VERTEX_TANGENT]), unpack4x8unorm(words[at + VERTEX_BINORMAL]), rigidity,
     vec2<f32>(kind, uv.y));
 
+  // A swaying tree's cut-out branches are its leaves, under the engine's sway as under the flow-field motion; a tree
+  // that stands still is a model stored as one, a vehicle or a wreck.
+  out.flora.z = select(0.0, 1.0, kind == FOLIAGE_BRANCH);
+
   // Under the flow-field motion a crown's leaves are lit as a sphere about its foot rather than by their cards, and
   // never darker than three tenths of the sky.
   if (kind == FOLIAGE_BRANCH && is_flow_field_foliage(wind, vec2<f32>(kind, uv.y))) {
@@ -157,7 +161,6 @@ fn vs_tree(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) in
     out.tangent = view * (linear * t);
     out.binormal = view * (linear * normalize(cross(n, t)));
     out.hemi = clamp(out.hemi, 0.3, 1.0);
-    out.flora.z = 1.0;
 
     if (wind.foliage_flora.w > 0.5) {
       out.flora = vec3<f32>(1.0, wind.foliage_flora.z, 1.0);

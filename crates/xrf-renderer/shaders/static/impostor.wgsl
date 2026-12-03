@@ -116,8 +116,8 @@ fn fs_impostor(in: ImpostorVarying) -> GBufferOutput {
 
   out.albedo = vec4<f32>(mix(untextured_color(surface.color), color.rgb, camera.switches.x), DEFAULT_GLOSS);
   out.normal = octahedral_encode(vec3<f32>(baked.xy, -baked.z));
-  // No baked sun term, as a tree writes none.
-  out.material = vec4<f32>(companion.a * in.hemi, 1.0, IMPOSTOR_SLICE, 0.0);
+  // No baked sun term, as a tree writes none; marked a plant, as the leaves it stands for are.
+  out.material = vec4<f32>(companion.a * in.hemi, 1.0, IMPOSTOR_SLICE, f32(GBUFFER_FLAG_PLANT) / 255.0);
   out.motion = camera_motion(in.world, in.world);
 
   return out;

@@ -7,7 +7,7 @@ use crate::draw::game_draw_kind::GameDrawKind;
 
 /// Every renderer debug view as its type lists them. `game_view` matches each without a wildcard, so a new renderer
 /// view fails this build until it is listed and mapped.
-const RENDER_VIEWS: [RenderDebugView; 35] = [
+const RENDER_VIEWS: [RenderDebugView; 36] = [
   RenderDebugView::Final,
   RenderDebugView::Albedo,
   RenderDebugView::Gloss,
@@ -38,6 +38,7 @@ const RENDER_VIEWS: [RenderDebugView; 35] = [
   RenderDebugView::AiHighCover,
   RenderDebugView::AiLowCover,
   RenderDebugView::AiLinks,
+  RenderDebugView::GBufferFlags,
   RenderDebugView::FsrMasks,
   RenderDebugView::FsrHistoryTrust,
   RenderDebugView::FsrLocks,
@@ -78,6 +79,7 @@ fn game_view(view: RenderDebugView) -> Option<GameDebugView> {
     RenderDebugView::AiHighCover => GameDebugView::AiHighCover,
     RenderDebugView::AiLowCover => GameDebugView::AiLowCover,
     RenderDebugView::AiLinks => GameDebugView::AiLinks,
+    RenderDebugView::GBufferFlags => GameDebugView::GBufferFlags,
     RenderDebugView::FsrMasks
     | RenderDebugView::FsrHistoryTrust
     | RenderDebugView::FsrLocks

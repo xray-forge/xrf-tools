@@ -36,6 +36,7 @@ export enum ELevelShading {
   AI_LOW_COVER = "aiLowCover",
   AI_LINKS = "aiLinks",
   MATERIAL = "material",
+  G_BUFFER_FLAGS = "gBufferFlags",
   DEPTH = "depth",
   LIGHT = "light",
   SPECULAR = "specular",
@@ -172,6 +173,14 @@ export const LEVEL_SHADINGS: ReadonlyArray<ILevelShadingChoice> = (
       description: "The lighting model each surface is shaded with, one grey a model.",
       value: ELevelShading.MATERIAL,
       debugView: ERenderDebugView.MATERIAL,
+    },
+    {
+      section: "Surfaces",
+      label: "G-buffer flags",
+      description:
+        "Each surface's kind: grass light green, leaves deep green, self-lit yellow, terrain brown, marched steep blue.",
+      value: ELevelShading.G_BUFFER_FLAGS,
+      debugView: ERenderDebugView.G_BUFFER_FLAGS,
     },
     {
       section: "Surfaces",

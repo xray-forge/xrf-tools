@@ -50,8 +50,9 @@ const VIEW_DETAIL_LIGHT: u32 = 26u;
 const VIEW_AI_HIGH_COVER: u32 = 27u;
 const VIEW_AI_LOW_COVER: u32 = 28u;
 const VIEW_AI_LINKS: u32 = 29u;
+const VIEW_GBUFFER_FLAGS: u32 = 30u;
 // The first of FSR's debug views, which FSR draws in place of the frame it resolved.
-const VIEW_FSR_FIRST: u32 = 30u;
+const VIEW_FSR_FIRST: u32 = 31u;
 // What the reflections view shows where no ray was traced and the cube stands.
 const REFLECTION_MISS: vec3<f32> = vec3<f32>(0.05, 0.1, 0.45);
 // Drawn pixels of motion the motion view spans from black to full colour on each axis.
@@ -71,8 +72,47 @@ const ALBEDO_MOST: f32 = 0.9;
 const ALBEDO_UNDER: vec3<f32> = vec3<f32>(0.1, 0.25, 0.95);
 const ALBEDO_OVER: vec3<f32> = vec3<f32>(0.95, 0.15, 0.1);
 
-// How bright the detail slots' and the AI map's views show the albedo where they show no slot or node.
-const UNSLOTTED_DIM: f32 = 0.25;
+// How bright the detail slots', the AI map's and the G-buffer flags' views show the albedo where they show nothing of
+// their own: no slot, no node, no flag they tell.
+const ALBEDO_DIM: f32 = 0.25;
+
+// The colour the G-buffer flags view shows each kind of surface it tells in, and the share of it a plant not lit as
+// foliage keeps.
+const FLAGS_GRASS: vec3<f32> = vec3<f32>(0.55, 0.9, 0.25);
+const FLAGS_LEAVES: vec3<f32> = vec3<f32>(0.1, 0.5, 0.15);
+const FLAGS_EMISSIVE: vec3<f32> = vec3<f32>(1.0, 0.85, 0.2);
+const FLAGS_TERRAIN: vec3<f32> = vec3<f32>(0.6, 0.4, 0.2);
+const FLAGS_RELIEF: vec3<f32> = vec3<f32>(0.3, 0.45, 0.95);
+const FLAGS_UNLIT_PLANT: f32 = 0.6;
+
+// A drawn texel's surface by the flags the G-buffer holds for it, the first that holds of grass, leaves (a plant not
+// grass), self-lit, terrain and a steep surface parallax marched; a plant dimmer where not lit as foliage; any other
+// surface a dim grey of its albedo. The selection and the wind's motion are the outline's and FSR's masks'.
+fn gbuffer_flags_colour(flags: f32, albedo: vec3<f32>) -> vec3<f32> {
+  let foliage: f32 = select(FLAGS_UNLIT_PLANT, 1.0, has_gbuffer_flag(flags, GBUFFER_FLAG_FLORA));
+
+  if (has_gbuffer_flag(flags, GBUFFER_FLAG_GRASS)) {
+    return FLAGS_GRASS * foliage;
+  }
+
+  if (has_gbuffer_flag(flags, GBUFFER_FLAG_PLANT)) {
+    return FLAGS_LEAVES * foliage;
+  }
+
+  if (has_gbuffer_flag(flags, GBUFFER_FLAG_EMISSIVE)) {
+    return FLAGS_EMISSIVE;
+  }
+
+  if (has_gbuffer_flag(flags, GBUFFER_FLAG_TERRAIN)) {
+    return FLAGS_TERRAIN;
+  }
+
+  if (has_gbuffer_flag(flags, GBUFFER_FLAG_RELIEF)) {
+    return FLAGS_RELIEF;
+  }
+
+  return vec3<f32>(luminance(albedo) * ALBEDO_DIM);
+}
 
 // The counts the overdraw and the lamps views reach red at.
 const OVERDRAW_MOST: f32 = 8.0;
@@ -227,7 +267,14 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
         return slot.rgb;
       }
 
-      return vec3<f32>(select(0.0, luminance(textureLoad(albedo_target, texel, 0).rgb) * UNSLOTTED_DIM, stored > 0.0));
+      return vec3<f32>(select(0.0, luminance(textureLoad(albedo_target, texel, 0).rgb) * ALBEDO_DIM, stored > 0.0));
+    }
+    case VIEW_GBUFFER_FLAGS: {
+      if (stored <= 0.0) {
+        return vec3<f32>(0.0);
+      }
+
+      return gbuffer_flags_colour(textureLoad(material_target, texel, 0).a, textureLoad(albedo_target, texel, 0).rgb);
     }
     case VIEW_REFLECTION_ENDS: {
       if (present.is_reflected == 0u || stored <= 0.0) {

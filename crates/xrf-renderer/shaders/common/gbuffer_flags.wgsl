@@ -1,9 +1,9 @@
 // The flags the G-buffer's material target holds in its alpha, a bit each: what is selected, which the present
 // outlines, what is self-lit, whose light the sun pass fills, what is lit as foliage, which passes light through from
-// behind, what is terrain, which reflects the sky where a reflection meets nothing, and what is a plant (grass and
-// leaves, however lit), which rain does not wet and which reflects little, what moved by itself since the last frame
-// (swayed by the wind), whose shading its motion does not fully carry, and what is grass, which casts contact shadows
-// only as far as the grass's shadows reach.
+// behind, what is terrain, which reflects the sky where a reflection meets nothing, and what is a plant (grass, a
+// swaying tree's leaves however lit and moved, and the impostors standing for trees), which rain does not wet and which
+// reflects little, what moved by itself since the last frame (swayed by the wind), whose shading its motion does not
+// fully carry, and what is grass, which casts contact shadows only as far as the grass's shadows reach.
 const GBUFFER_FLAG_SELECTED: u32 = 128u;
 const GBUFFER_FLAG_EMISSIVE: u32 = 64u;
 const GBUFFER_FLAG_FLORA: u32 = 32u;

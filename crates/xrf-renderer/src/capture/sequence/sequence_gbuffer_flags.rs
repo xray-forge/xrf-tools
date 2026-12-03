@@ -9,7 +9,7 @@ pub struct SequenceGbufferFlags {
 }
 
 impl SequenceGbufferFlags {
-  /// What is a plant: grass and leaves, however lit.
+  /// What is a plant: grass, a swaying tree's leaves however lit and moved, and the impostors standing for trees.
   pub const PLANT: u8 = 8;
   /// What moved by itself since the last frame, swayed by the wind.
   pub const MOVED: u8 = 2;

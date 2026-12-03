@@ -32,6 +32,8 @@ pub(crate) enum GameDebugView {
   SampledMip,
   /// The lighting model each surface is shaded with.
   Material,
+  /// The kind of surface the G-buffer's flags tell.
+  GBufferFlags,
   /// The distance from the camera.
   Depth,
   /// The baked hemisphere occlusion.
@@ -71,7 +73,7 @@ pub(crate) enum GameDebugView {
 impl GameDebugView {
   /// Every view in console order, which the View menu filters by `is_offered`: normal, AI map, surfaces, light, frame.
   /// Adding a view here lists it everywhere.
-  pub(crate) const ALL: [Self; 30] = [
+  pub(crate) const ALL: [Self; 31] = [
     Self::Final,
     Self::AiLinks,
     Self::AiHighCover,
@@ -85,6 +87,7 @@ impl GameDebugView {
     Self::HeightMaps,
     Self::SampledMip,
     Self::Material,
+    Self::GBufferFlags,
     Self::Depth,
     Self::Hemi,
     Self::Sun,
@@ -120,6 +123,7 @@ impl GameDebugView {
       Self::HeightMaps => "height_maps",
       Self::SampledMip => "sampled_mip",
       Self::Material => "material",
+      Self::GBufferFlags => "gbuffer_flags",
       Self::Depth => "depth",
       Self::Hemi => "hemi",
       Self::Sun => "sun",
@@ -156,6 +160,7 @@ impl GameDebugView {
       Self::HeightMaps => "Height maps",
       Self::SampledMip => "Sampled mip",
       Self::Material => "Material",
+      Self::GBufferFlags => "G-buffer flags",
       Self::Depth => "Depth",
       Self::Hemi => "Baked hemisphere",
       Self::Sun => "Baked sun",
@@ -202,6 +207,10 @@ impl GameDebugView {
       Self::HeightMaps => "the height maps parallax reads, black low to white high; dim blue where a surface has none",
       Self::SampledMip => "the mip each texture is read at: green its full size, blue magnified, yellow to red smaller",
       Self::Material => "the lighting model each surface is shaded with, one grey a model",
+      Self::GBufferFlags => {
+        "the kind of surface the G-buffer's flags tell: grass light green, leaves deep green, both dimmer where not lit \
+         as foliage, self-lit yellow, terrain brown, parallax-marched steep surfaces blue; others dim albedo grey"
+      }
       Self::Depth => "the distance from the camera, from dark near to light far",
       Self::Hemi => "how much of the sky each surface sees, as the level compiler baked it",
       Self::Sun => "how much of the sun each surface gets, as the level compiler baked it",
@@ -255,6 +264,7 @@ impl GameDebugView {
       Self::HeightMaps => RenderDebugView::HeightMaps,
       Self::SampledMip => RenderDebugView::SampledMip,
       Self::Material => RenderDebugView::Material,
+      Self::GBufferFlags => RenderDebugView::GBufferFlags,
       Self::Depth => RenderDebugView::Depth,
       Self::Hemi => RenderDebugView::Hemi,
       Self::Sun => RenderDebugView::Sun,

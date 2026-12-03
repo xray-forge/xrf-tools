@@ -291,6 +291,7 @@ fn the_present_numbers_debug_views_as_rust_does() {
     ("VIEW_AI_HIGH_COVER", RenderDebugView::AiHighCover),
     ("VIEW_AI_LOW_COVER", RenderDebugView::AiLowCover),
     ("VIEW_AI_LINKS", RenderDebugView::AiLinks),
+    ("VIEW_GBUFFER_FLAGS", RenderDebugView::GBufferFlags),
   ] {
     assert_eq!(
       get_constant(&library, "frame/present", name),

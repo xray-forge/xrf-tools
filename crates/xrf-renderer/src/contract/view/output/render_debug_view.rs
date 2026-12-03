@@ -80,6 +80,10 @@ pub enum RenderDebugView {
   /// How many neighbours each AI map node lacks, shown as `AiHighCover`: green for none, then yellow, orange, red and
   /// dark red for one to four.
   AiLinks,
+  /// The kind of surface the G-buffer's flags tell at each pixel, the first that holds: grass light green, leaves and
+  /// the impostors standing for trees deep green, both dimmer where not lit as foliage, self-lit yellow, terrain brown,
+  /// a steep surface parallax marched blue; every other surface a dim grey of its albedo, black where nothing is drawn.
+  GBufferFlags,
   /// FSR's masks at each pixel's drawn texel: how reactive it is (moving apart from what it lands on, or a plant the
   /// wind moved) in red, how disoccluded in green, how far its shading changed in blue.
   FsrMasks,
