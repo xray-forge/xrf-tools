@@ -55,11 +55,6 @@ impl<'a> ShadowSway<'a> {
         .is_none_or(|waited| waited >= interval * (1.0 - SWAY_SLACK))
   }
 
-  /// Whether a map drawn at `drawn_at` has waited less than `most` seconds.
-  pub(crate) fn can_wait(&self, drawn_at: LevelTime, most: f32) -> bool {
-    self.get_waited(drawn_at).is_some_and(|waited| waited < most)
-  }
-
   /// Seconds since `drawn_at`; none where it lies ahead of the clock, as after a sequence from an earlier time, which
   /// makes such a map due.
   fn get_waited(&self, drawn_at: LevelTime) -> Option<f32> {

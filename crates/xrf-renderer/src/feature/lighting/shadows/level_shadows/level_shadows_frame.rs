@@ -6,13 +6,13 @@ use crate::contract::viewport::render_rect::RenderRect;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
-use crate::feature::lighting::shadows::level_shadows::{BANDS, LandedCasters, LevelShadows, STATIC_LAYERS};
+use crate::feature::lighting::shadows::level_shadows::{LandedCasters, LevelShadows, STATIC_LAYERS};
 use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
+use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::pass::view::camera_uniform::CameraUniform;
-use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
 
 impl LevelShadows {
@@ -120,40 +120,48 @@ impl LevelShadows {
       scene.cull.reset_args(encoder, &cut.args);
       cut.view.write(encoder, &CameraUniform::new(view, rect, Vec4::ZERO));
     };
+    let whole: RenderRect = RenderRect {
+      x: 0,
+      y: 0,
+      width: resolution,
+      height: resolution,
+    };
 
     for offer in std::mem::take(&mut self.offers) {
       let has_moving: bool = self.has_moving(offer.index);
+      let has_kept: bool = self.kept.is_some();
       let landed: Vec<DrawableKind> = self.list_landed(offer.index).map(|casters| casters.kind).collect();
       let cascade: &mut ShadowCascadeView = &mut self.cascades[offer.index];
 
-      if !scheduler.is_granted(offer.ticket) {
+      // A draw that waits its turn has its kept layer's copy drawn in its place, where that was offered, at the fit the
+      // kept layer was drawn at.
+      let (draw, fit): (CascadeDraw, SunCascade) = if scheduler.is_granted(offer.ticket) {
+        cascade.waited = 0;
+
+        (offer.draw, offer.fit)
+      } else {
         cascade.waited += 1;
 
-        continue;
-      }
+        match offer.cached.filter(|ticket| scheduler.is_granted(*ticket)) {
+          Some(_) => (CascadeDraw::Cached, cascade.drawn_fit),
+          None => continue,
+        }
+      };
 
-      match offer.draw {
+      match draw {
         // A kept layer's copy culls nothing, so its cut takes no lists or arguments; its view stays the fit's.
-        CascadeDraw::Cached => cascade.cut.view.write(
-          encoder,
-          &CameraUniform::new(
-            &offer.fit.view,
-            RenderRect {
-              x: 0,
-              y: 0,
-              width: resolution,
-              height: resolution,
-            },
-            Vec4::ZERO,
-          ),
-        ),
+        CascadeDraw::Cached => cascade
+          .cut
+          .view
+          .write(encoder, &CameraUniform::new(&fit.view, whole, Vec4::ZERO)),
+        // A band's cut sees its rows alone, so the dynamic casters drawn over the whole map take a view of their own.
         CascadeDraw::Banded(band) => {
           let [x, y, width, height] = Self::get_band_region(band, resolution);
 
           ready(
             &mut cascade.cut,
             encoder,
-            &offer.fit.get_rows_view((y, y + height), resolution),
+            &fit.get_rows_view((y, y + height), resolution),
             RenderRect {
               x: x.cast_signed(),
               y: y.cast_signed(),
@@ -161,65 +169,30 @@ impl LevelShadows {
               height,
             },
           );
-        }
-        _ => ready(
-          &mut cascade.cut,
-          encoder,
-          &offer.fit.view,
-          RenderRect {
-            x: 0,
-            y: 0,
-            width: resolution,
-            height: resolution,
-          },
-        ),
-      }
 
-      self.due.push((offer.index, offer.draw));
-      cascade.drawn = Some((offer.fit.version, offer.contents));
-
-      // A kept layer's copy shows the trees as last drawn, so their interval runs on from that draw; a banded sweep's
-      // from its start, once its last band is drawn.
-      match offer.draw {
-        CascadeDraw::Cached => {}
-        CascadeDraw::Banded(band) => {
-          let started: LevelTime = cascade.sway_sweep.map_or(frame.sway.time, |(started, _)| started);
-
-          cascade.sway_sweep = (band + 1 < BANDS).then_some((started, band + 1));
-
-          if cascade.sway_sweep.is_none() {
-            cascade.drawn_at = started;
+          if has_moving {
+            cascade
+              .dynamic_view
+              .write(encoder, &CameraUniform::new(&fit.view, whole, Vec4::ZERO));
           }
         }
-        _ => {
-          cascade.drawn_at = frame.sway.time;
-          cascade.sway_sweep = None;
-        }
+        _ => ready(&mut cascade.cut, encoder, &fit.view, whole),
       }
 
-      cascade.drawn_fit = offer.fit;
-      cascade.waited = 0;
-      cascade.is_swapped = false;
-      cascade.has_drawn_moving = offer.draw != CascadeDraw::Full && has_moving;
-      cascade.is_kept = offer.draw != CascadeDraw::Full && self.kept.is_some() && has_moving;
+      self.due.push((offer.index, draw));
+      cascade.note_drawn(draw, fit, offer.contents, frame.sway.time, (has_moving, has_kept));
       cascade.drawn_dynamic = cascade.has_drawn_moving.then(|| (scene.get_movable_contents(), landed));
 
       // Swaying or kept trees are drawn only where their shadows can fall in view, so they follow the camera.
-      if matches!(offer.draw, CascadeDraw::Static | CascadeDraw::Swaying) {
+      if matches!(draw, CascadeDraw::Static | CascadeDraw::Swaying) {
         cascade.received_at = (cascade.is_kept || frame.settings.is_swaying(offer.index))
           .then(|| (frame.camera.position, frame.camera.get_look()));
-      } else if offer.draw == CascadeDraw::Full {
+      } else if draw == CascadeDraw::Full {
         cascade.received_at = None;
       }
 
-      if offer.draw == CascadeDraw::Static {
-        cascade.drawn_static = Some(offer.contents);
-        cascade.static_fit = offer.fit;
-        cascade.prefetch = None;
-      }
-
-      self.values.matrices[offer.index] = offer.fit.view.get_view_projection();
-      self.values.texels[offer.index] = offer.fit.texel;
+      self.values.matrices[offer.index] = fit.view.get_view_projection();
+      self.values.texels[offer.index] = fit.texel;
     }
 
     for (index, ticket) in std::mem::take(&mut self.band_offers) {

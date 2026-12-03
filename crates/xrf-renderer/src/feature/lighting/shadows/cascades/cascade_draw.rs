@@ -1,3 +1,5 @@
+use crate::lighting::sun::sun_cascade::SunCascade;
+
 /// How a cascade due this frame is drawn.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum CascadeDraw {
@@ -9,7 +11,19 @@ pub(crate) enum CascadeDraw {
   Swaying,
   /// Its kept layer copied into its map, its dynamic casters over it: the trees as last drawn, waiting their turn.
   Cached,
-  /// One band of its rows: its static layer's rows restored into its map, the trees over them, so a sway redraw
-  /// spreads over `BANDS` frames.
+  /// One band of its rows: its static layer's rows restored, the trees over them, so a sway redraw spreads over
+  /// `BANDS` frames. Into its kept layer where dynamic casters land, copied into its map under them; else its map.
   Banded(u32),
+}
+
+impl CascadeDraw {
+  /// The fit it is drawn at: the cascade's own (`current`) for a new static layer or a whole draw, the fit its static
+  /// layer was drawn at for the trees over it, and the fit its kept layer was last drawn at (`drawn`) for that copied.
+  pub(crate) fn get_fit(self, current: SunCascade, static_fit: SunCascade, drawn: SunCascade) -> SunCascade {
+    match self {
+      Self::Swaying | Self::Banded(_) => static_fit,
+      Self::Cached => drawn,
+      Self::Full | Self::Static => current,
+    }
+  }
 }

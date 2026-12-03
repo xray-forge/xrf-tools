@@ -10,8 +10,7 @@ use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch
 use crate::feature::lighting::shadows::level_shadows::{
   BAND_PASSES, BAND_WAIT_MOST, BANDED_FROM, BANDS, CascadeOffer, CascadeRequest, CascadeSplit, KEPT_PASSES, KEPT_SEED,
   LevelShadows, NEAR_BLEND, NEAR_BLENDED, PREFETCH_HOLD, RECEIVED_MOVE_MOST, RECEIVED_TURN_MOST, SEEN_GRID,
-  SEEN_SHARES, STATIC_PASSES, SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SeenPoint, TREES_WAIT_MOST, WHOLE_PASSES,
-  WHOLE_SEEDS,
+  SEEN_SHARES, STATIC_PASSES, SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SeenPoint, WHOLE_PASSES, WHOLE_SEEDS,
 };
 use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
@@ -63,8 +62,6 @@ impl LevelShadows {
         ShadowCasterCulling::Bounds => Vec::new(),
       })
       .collect();
-    // Whether a kept cascade already redraws its trees this frame: the others wait theirs, so the redraws spread.
-    let mut is_trees_taken: bool = false;
 
     for (index, cascade) in self.cascades.iter_mut().take(count).enumerate() {
       let width: f32 = frame.settings.get_cascade_width(index);
@@ -139,7 +136,6 @@ impl LevelShadows {
         CascadeSplit {
           has_moving,
           is_dynamic_current,
-          is_trees_taken: &mut is_trees_taken,
         },
         scheduler,
       );
@@ -211,6 +207,7 @@ impl LevelShadows {
         draw: CascadeDraw::Full,
         fit,
         is_urgent: cascade.has_drawn_moving,
+        is_cached_while_waiting: false,
       },
     ))
   }
@@ -219,8 +216,9 @@ impl LevelShadows {
   /// [`CascadeSplitState::choose`] chooses it: over its static layer, at the fit that layer was drawn at, while the
   /// cascade's fit holds by it and nothing changed under it (the nearest cascade's only at the same snapped place, the
   /// sun alone turned); else a new static layer at the cascade's fit. One dynamic casters land in (`has_moving`) draws
-  /// at once every frame they changed: the grass sways every frame, and a shadow drawn at the sway's interval would
-  /// trail the blades drawn over it wherever the frame rate passes it.
+  /// them at once every frame they changed: the grass sways every frame, and a shadow drawn at the sway's interval
+  /// would trail the blades drawn over it wherever the frame rate passes it. Where its own draw waits, its kept layer's
+  /// copy with them over it is offered too, drawn in its place.
   fn offer_split(
     index: usize,
     cascade: &mut ShadowCascadeView,
@@ -228,24 +226,24 @@ impl LevelShadows {
     CascadeSplit {
       has_moving,
       is_dynamic_current,
-      is_trees_taken,
-    }: CascadeSplit<'_>,
+    }: CascadeSplit,
     scheduler: &mut TimeSliceScheduler,
   ) -> Option<CascadeOffer> {
     let scene = frame.scene;
     let current: SunCascade = cascade.cascade;
     let static_fit: SunCascade = cascade.static_fit;
-    let is_held: bool = cascade.drawn_static.is_some_and(|contents| {
-      let is_fit: bool = if index == 0 {
+    let is_changed: bool = cascade.drawn_static.is_some_and(|contents| {
+      let frustum: CameraFrustum = static_fit.view.get_frustum();
+
+      scene.is_changed_since(contents, |sphere| frustum.reaches(sphere))
+    });
+    let is_held: bool = cascade.drawn_static.is_some()
+      && !is_changed
+      && if index == 0 {
         current.is_held_in_place_by(&static_fit)
       } else {
         current.is_held_by(&static_fit)
       };
-
-      let frustum: CameraFrustum = static_fit.view.get_frustum();
-
-      is_fit && !scene.is_changed_since(contents, |sphere| frustum.reaches(sphere))
-    });
     // Trees kept only where the camera saw their shadows are drawn again once it turned or moved far from where it was.
     let is_left: bool = cascade.received_at.is_some_and(|(eye, look)| {
       eye.distance(frame.camera.position) > RECEIVED_MOVE_MOST
@@ -259,23 +257,18 @@ impl LevelShadows {
       is_kept: cascade.is_kept,
       is_dynamic_current,
       is_held,
+      is_changed,
       is_stale: cascade.drawn.is_none() || !is_held || cascade.is_swapped || is_left,
       is_swayed: frame.settings.is_swaying(index)
         && frame
           .sway
           .is_redrawn_every(frame.sway.reach, current.texel, cascade.drawn_at, interval),
-      can_wait: frame.sway.can_wait(cascade.drawn_at, interval * TREES_WAIT_MOST),
       sweep: cascade.sway_sweep.map(|(_, band)| band),
     };
-    let Some((draw, is_urgent)) = state.choose(is_trees_taken) else {
+    let Some((draw, is_urgent)) = state.choose() else {
       cascade.waited = 0;
 
       return None;
-    };
-    let fit: SunCascade = match draw {
-      CascadeDraw::Swaying | CascadeDraw::Banded(_) => static_fit,
-      CascadeDraw::Cached => cascade.drawn_fit,
-      CascadeDraw::Full | CascadeDraw::Static => current,
     };
 
     Some(Self::offer(
@@ -283,19 +276,51 @@ impl LevelShadows {
       cascade,
       frame,
       scheduler,
-      CascadeRequest { draw, fit, is_urgent },
+      CascadeRequest {
+        draw,
+        fit: draw.get_fit(current, static_fit, cascade.drawn_fit),
+        is_urgent,
+        is_cached_while_waiting: state.is_cached_while_waiting(),
+      },
     ))
   }
 
   /// Offers the draw a cascade asks for (`request`): at once for the nearest, one never drawn, staggering off, one whose
-  /// box strayed past its map, or an urgent one; else within its stagger.
+  /// box strayed past its map, or an urgent one; else within its stagger, its kept layer's copy offered at once beside
+  /// it where that is drawn in its place while it waits.
   fn offer(
     index: usize,
     cascade: &ShadowCascadeView,
     frame: &ShadowFrame<'_>,
     scheduler: &mut TimeSliceScheduler,
-    CascadeRequest { draw, fit, is_urgent }: CascadeRequest,
+    CascadeRequest {
+      draw,
+      fit,
+      is_urgent,
+      is_cached_while_waiting,
+    }: CascadeRequest,
   ) -> CascadeOffer {
+    // The nearest is seen closest, and a cascade never drawn or strayed past its map shows wrong until drawn.
+    let is_now: bool = index == 0
+      || is_urgent
+      || cascade.drawn.is_none()
+      || !frame.settings.is_staggered
+      || !cascade.cascade.is_held_by(&cascade.drawn_fit);
+
+    CascadeOffer {
+      index,
+      ticket: scheduler.offer(Self::get_cascade_job(index, draw, is_now, cascade.waited)),
+      draw,
+      fit,
+      contents: frame.scene.get_contents(),
+      cached: (!is_now && is_cached_while_waiting)
+        .then(|| scheduler.offer(Self::get_cascade_job(index, CascadeDraw::Cached, true, 0))),
+    }
+  }
+
+  /// The job a cascade's `draw` is offered as: at once where `is_now`, else within its stagger of `2^index` frames,
+  /// having waited `waited`.
+  pub(crate) fn get_cascade_job(index: usize, draw: CascadeDraw, is_now: bool, waited: u32) -> TimeSliceJob {
     let (passes, seed): (&'static [&'static str], f32) = match draw {
       CascadeDraw::Full => (&WHOLE_PASSES[index], WHOLE_SEEDS[index]),
       CascadeDraw::Static => (&STATIC_PASSES[index], WHOLE_SEEDS[index]),
@@ -303,24 +328,11 @@ impl LevelShadows {
       CascadeDraw::Cached => (&KEPT_PASSES[index], KEPT_SEED),
       CascadeDraw::Banded(_) => (&SWAY_PASSES[index], SWAY_SEEDS[index] / BANDS as f32),
     };
-    // The nearest is seen closest, and a cascade never drawn or strayed past its map shows wrong until drawn.
-    let is_now: bool = index == 0
-      || is_urgent
-      || cascade.drawn.is_none()
-      || !frame.settings.is_staggered
-      || !cascade.cascade.is_held_by(&cascade.drawn_fit);
-    let job: TimeSliceJob = if is_now {
+
+    if is_now {
       TimeSliceJob::new_now(passes, seed, 1.0)
     } else {
-      TimeSliceJob::new_waiting(passes, seed, 1.0, cascade.waited, 1 << index)
-    };
-
-    CascadeOffer {
-      index,
-      ticket: scheduler.offer(job),
-      draw,
-      fit,
-      contents: frame.scene.get_contents(),
+      TimeSliceJob::new_waiting(passes, seed, 1.0, waited, 1 << index)
     }
   }
 

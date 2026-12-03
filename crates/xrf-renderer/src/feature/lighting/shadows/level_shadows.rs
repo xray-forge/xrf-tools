@@ -56,8 +56,6 @@ const WHOLE_SEEDS: [f32; RENDER_MAX_SHADOW_CASCADES] = [0.35, 0.45, 0.7, 1.0];
 const SWAY_SEEDS: [f32; RENDER_MAX_SHADOW_CASCADES] = [0.12, 0.15, 0.25, 0.35];
 /// Milliseconds a kept layer's copy costs before the timer measured one.
 const KEPT_SEED: f32 = 0.12;
-/// Sway intervals a kept cascade's trees wait at most for another's redraw this frame.
-const TREES_WAIT_MOST: f32 = 2.0;
 /// Metres the camera moves and degrees it turns at most before trees kept only where it saw their shadows are drawn
 /// again, within the widening of the frustum they were kept for.
 const RECEIVED_MOVE_MOST: f32 = 4.0;
@@ -81,7 +79,7 @@ const NEAR_BLENDED: usize = 2;
 pub(super) const BANDED_FROM: usize = 2;
 /// Bands a static layer drawn ahead, or a sweep of the trees' sway, is drawn in, one a frame at most: four frames at
 /// 120 Hz keep the sway's 30 Hz. Then the most frames a band drawn ahead waits.
-const BANDS: u32 = 4;
+pub(crate) const BANDS: u32 = 4;
 const BAND_WAIT_MOST: u32 = 2;
 /// The share of what a static layer may hold past which its next is drawn ahead.
 const PREFETCH_HOLD: f32 = 0.5;
@@ -89,30 +87,30 @@ const PREFETCH_HOLD: f32 = 0.5;
 const STATIC_LAYERS: u32 = (2 * RENDER_MAX_SHADOW_CASCADES - BANDED_FROM) as u32;
 
 /// A cascade's draw offered this frame: which, its ticket, how it would be drawn, the fit it is drawn at, and what the
-/// scene holds.
+/// scene holds; and the ticket of its kept layer's copy with its dynamic casters, drawn in its place where it waits.
 struct CascadeOffer {
   index: usize,
   ticket: TimeSliceTicket,
   draw: CascadeDraw,
   fit: SunCascade,
   contents: usize,
+  cached: Option<TimeSliceTicket>,
 }
 
-/// The draw a cascade asks for: how it is drawn, the fit it is drawn at, and whether it is drawn at once whatever its
-/// stagger, as one what moves every frame lands in is.
+/// The draw a cascade asks for: how it is drawn, the fit it is drawn at, whether it is drawn at once whatever its
+/// stagger, and whether its kept layer's copy with its dynamic casters is drawn in its place while it waits.
 struct CascadeRequest {
   draw: CascadeDraw,
   fit: SunCascade,
   is_urgent: bool,
+  is_cached_while_waiting: bool,
 }
 
-/// What a cascade keeping a static layer is offered by: whether dynamic casters land in it, whether its map still shows
-/// them as they stand, and whether another kept cascade already redraws its trees this frame, which it notes where it
-/// redraws its own.
-struct CascadeSplit<'s> {
+/// What a cascade keeping a static layer is offered by: whether dynamic casters land in it, and whether its map still
+/// shows them as they stand.
+struct CascadeSplit {
   has_moving: bool,
   is_dynamic_current: bool,
-  is_trees_taken: &'s mut bool,
 }
 
 /// A drawable kind's dynamic casters, as this frame offered them, and the cascades they land in.
@@ -184,6 +182,15 @@ impl LevelShadows {
     }
 
     drawn
+  }
+
+  /// The `kept` layer a cascade's trees drawn as `draw` go into, copied into its map under its dynamic casters: where
+  /// any land in it (`has_moving`). None where they go into its map, or it draws no trees over a layer.
+  pub(crate) fn get_kept_target<T: Copy>(draw: CascadeDraw, kept: Option<T>, has_moving: bool) -> Option<T> {
+    match draw {
+      CascadeDraw::Static | CascadeDraw::Swaying | CascadeDraw::Banded(_) => kept.filter(|_| has_moving),
+      CascadeDraw::Full | CascadeDraw::Cached => None,
+    }
   }
 
   /// Whether any of a kind's casters' `bounds` reaches a fit a cascade may draw at (`fits`), as the cull it is drawn by

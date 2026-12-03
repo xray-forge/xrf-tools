@@ -201,8 +201,8 @@ impl LevelShadows {
         );
       });
     };
-    // The dynamic casters landing in the cascade, drawn over its map by each kind.
-    let add_moving = |graph: &mut FrameGraph<'a>| {
+    // The dynamic casters landing in the cascade, drawn over its whole map by each kind as `view` sees it.
+    let add_moving = |graph: &mut FrameGraph<'a>, view: &'a ViewBinding| {
       for landed in self.dynamic.iter().filter(|landed| landed.cascades[index]) {
         for kind in kinds.iter().filter(|kind| kind.get_kind() == landed.casters.kind) {
           kind.add_sun_pass(
@@ -211,7 +211,7 @@ impl LevelShadows {
               name: landed.casters.passes[index],
               maps,
               layer,
-              view: &cut.view,
+              view,
             },
           );
         }
@@ -226,14 +226,15 @@ impl LevelShadows {
           TextureLayer { texture: kept, layer },
           TextureLayer { texture: maps, layer },
         );
-        add_moving(&mut *graph);
+        add_moving(&mut *graph, &cut.view);
       }
-      (CascadeDraw::Banded(band), Some(_), _) => {
+      (CascadeDraw::Banded(band), Some(_), kept) => {
         let Some(static_views) = self.statics.as_ref() else {
           return;
         };
         let region: [u32; 4] = Self::get_band_region(band, self.maps.as_ref().map_or(1, |maps| maps.resolution));
-        // Its static layer's rows restored by a draw, a depth target taking no partial copy, the trees over them.
+        // Its static layer's rows restored by a draw, a depth target taking no partial copy, the trees over them: into
+        // its kept layer where anything moving lands, which is then copied in under what moves.
         let restore: ShadowTileRestoreParameters = ShadowTileRestoreParameters {
           static_atlas: bindings.import_view(
             &mut *graph,
@@ -241,11 +242,13 @@ impl LevelShadows {
             &static_views.layers[static_layer as usize],
           ),
         };
+        let kept: Option<GraphTexture> = Self::get_kept_target(draw, kept, self.has_moving(index));
+        let target: GraphTexture = kept.unwrap_or(maps);
 
         StaticDraws::declare_layouts(
           graph
             .add_raster_pass(SWAY_PASSES[index][0])
-            .depth(GraphDepthAttachment::new(maps, wgpu::LoadOp::Load).with_array_layer(layer))
+            .depth(GraphDepthAttachment::new(target, wgpu::LoadOp::Load).with_array_layer(layer))
             .buffer(args, GraphBufferAccess::Indirect)
             .parameters(&restore),
           &layouts,
@@ -262,12 +265,23 @@ impl LevelShadows {
             ShadowCasters::Swaying,
           );
         });
+
+        if let Some(kept) = kept {
+          add_layer_copy(
+            &mut *graph,
+            KEPT_PASSES[index][0],
+            TextureLayer { texture: kept, layer },
+            TextureLayer { texture: maps, layer },
+          );
+        }
+
+        add_moving(&mut *graph, &self.cascades[index].dynamic_view);
       }
       (CascadeDraw::Static | CascadeDraw::Swaying, Some(statics), kept) => {
         let [static_pass, copy_pass, sway_pass] = STATIC_PASSES[index];
-        // Where anything moving every frame lands, the trees go into the kept layer, which later frames copy in under
-        // what moves alone.
-        let kept: Option<GraphTexture> = kept.filter(|_| self.has_moving(index));
+        // Where anything moving lands, the trees go into the kept layer, which later frames copy in under what moves
+        // alone.
+        let kept: Option<GraphTexture> = Self::get_kept_target(draw, kept, self.has_moving(index));
         let target: GraphTexture = kept.unwrap_or(maps);
 
         if draw == CascadeDraw::Static {
@@ -304,7 +318,7 @@ impl LevelShadows {
           );
         }
 
-        add_moving(&mut *graph);
+        add_moving(&mut *graph, &cut.view);
       }
       _ => draw_casters(
         &mut *graph,

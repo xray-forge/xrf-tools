@@ -269,9 +269,7 @@ fn redraws_a_shadow_drawn_after_the_clock_moved_back() {
   let ahead: LevelTime = at(600.0);
 
   assert!(sway.is_redrawn(20.0, 0.1, ahead));
-  assert!(!sway.can_wait(ahead, ShadowSway::INTERVAL * 4.0));
   assert!(!ShadowSway { amplitude: 0.0, ..sway }.is_redrawn(20.0, 0.1, ahead));
-  assert!(sway.can_wait(at(1.0 - f64::from(ShadowSway::INTERVAL)), ShadowSway::INTERVAL * 4.0));
 }
 
 #[test]

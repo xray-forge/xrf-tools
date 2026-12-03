@@ -1,9 +1,12 @@
 use xrf_math::glam::Vec3;
 
+use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
+use crate::feature::lighting::shadows::level_shadows::BANDS;
 use crate::feature::lighting::shadows::shadow_view::ShadowView;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::lighting::sun::sun_cascade::SunCascade;
+use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
 
 /// One cascade of a level's sun shadow: its fit, the cut it is culled and drawn by, and what its map was last drawn at;
@@ -11,6 +14,8 @@ use crate::scene::level::level_time::LevelTime;
 pub(crate) struct ShadowCascadeView {
   pub cascade: SunCascade,
   pub cut: ShadowView,
+  /// The view its dynamic casters are drawn by over its whole map, where its cut draws one band of it.
+  pub dynamic_view: ViewBinding,
   /// The version and what the scene held when its map was last drawn, or none before it was drawn.
   pub drawn: Option<(u64, usize)>,
   /// The level's clock its map was last drawn at.
@@ -50,6 +55,7 @@ impl ShadowCascadeView {
     Self {
       cascade: SunCascade::default(),
       cut: ShadowView::new(device, view_layout, "sun shadow"),
+      dynamic_view: ViewBinding::new(device, view_layout),
       drawn: None,
       drawn_at: LevelTime::default(),
       drawn_fit: SunCascade::default(),
@@ -65,6 +71,50 @@ impl ShadowCascadeView {
       prefetch: None,
       band: None,
       is_swapped: false,
+    }
+  }
+
+  /// Notes its draw this frame as `draw` at `fit`, the scene holding `contents`, at the sway's `time`, with dynamic
+  /// casters landing in it or not and kept layers made or not (`has_moving`, `has_kept`).
+  pub(crate) fn note_drawn(
+    &mut self,
+    draw: CascadeDraw,
+    fit: SunCascade,
+    contents: usize,
+    time: LevelTime,
+    (has_moving, has_kept): (bool, bool),
+  ) {
+    self.drawn = Some((fit.version, contents));
+
+    // A kept layer's copy shows the trees as last drawn, so their interval runs on from that draw, and a static layer
+    // swapped in is still to be shown; a banded sweep's interval runs from its start, once its last band is drawn.
+    match draw {
+      CascadeDraw::Cached => {}
+      CascadeDraw::Banded(band) => {
+        let started: LevelTime = self.sway_sweep.map_or(time, |(started, _)| started);
+
+        self.sway_sweep = (band + 1 < BANDS).then_some((started, band + 1));
+        self.is_swapped = false;
+
+        if self.sway_sweep.is_none() {
+          self.drawn_at = started;
+        }
+      }
+      _ => {
+        self.drawn_at = time;
+        self.sway_sweep = None;
+        self.is_swapped = false;
+      }
+    }
+
+    self.drawn_fit = fit;
+    self.has_drawn_moving = draw != CascadeDraw::Full && has_moving;
+    self.is_kept = draw != CascadeDraw::Full && has_kept && has_moving;
+
+    if draw == CascadeDraw::Static {
+      self.drawn_static = Some(contents);
+      self.static_fit = fit;
+      self.prefetch = None;
     }
   }
 
