@@ -18,6 +18,9 @@ pub(crate) struct GameMemoryReading {
   pub gpu_budget_bytes: Option<u64>,
   /// Bytes held by the renderer allocator.
   pub renderer_allocated_bytes: Option<u64>,
+  /// Resources the renderer allocator holds allocated, textures and buffers of every viewport, so one a level leaves
+  /// behind shows as a count that does not come back down.
+  pub renderer_allocations: Option<u32>,
 }
 
 impl GameMemoryReading {
@@ -29,6 +32,10 @@ impl GameMemoryReading {
       gpu_used_bytes: report.and_then(|report| report.memory.used),
       gpu_budget_bytes: report.and_then(|report| report.memory.budget),
       renderer_allocated_bytes: report.and_then(|report| report.memory.allocated),
+      // The sections hold every allocation, those past the listed ones summed into the last.
+      renderer_allocations: report
+        .filter(|report| report.memory.allocated.is_some())
+        .map(|report| report.memory.sections.iter().map(|section| section.count).sum()),
     }
   }
 }

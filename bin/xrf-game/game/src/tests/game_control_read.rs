@@ -17,7 +17,7 @@ use xrf_game_movement::{FlyMode, MovementCamera, MovementHeading};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderFrameReport, RenderMemoryReport, RenderSceneId};
+use xrf_renderer::{RenderFrameReport, RenderMemoryReport, RenderMemorySection, RenderSceneId};
 use xrf_spawn::ClsId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundKind, WorldSoundReport, WorldSoundVoiceReport};
 
@@ -813,6 +813,18 @@ fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
       used: Some(3_000_000_000),
       budget: Some(15_000_000_000),
       allocated: Some(2_500_000_000),
+      sections: vec![
+        RenderMemorySection {
+          name: String::from("Texture"),
+          bytes: 2_000_000_000,
+          count: 900,
+        },
+        RenderMemorySection {
+          name: String::from("Other"),
+          bytes: 500_000_000,
+          count: 120,
+        },
+      ],
       ..RenderMemoryReport::default()
     },
     ..RenderFrameReport::default()
@@ -833,6 +845,7 @@ fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
       "gpuUsedBytes": 3_000_000_000_u64,
       "gpuBudgetBytes": 15_000_000_000_u64,
       "rendererAllocatedBytes": 2_500_000_000_u64,
+      "rendererAllocations": 1020,
     })
   );
   assert_eq!(
@@ -843,6 +856,7 @@ fn reads_the_memory_the_readout_shows_in_bytes_and_null_where_not_read() {
       "gpuUsedBytes": null,
       "gpuBudgetBytes": null,
       "rendererAllocatedBytes": null,
+      "rendererAllocations": null,
     }),
     "a figure not read is null, never a zero"
   );

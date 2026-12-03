@@ -161,7 +161,8 @@ impl McpTools {
           `isOnGround` while walking (null in flight), `speedMPerS` the feet's distance between the last two frames \
           over the ticks between them (null with `speedAbsent` where it cannot be told), `held` the movement actions \
           the loop holds; null with `movementAbsent` before the first frame, `memory`: the readout's bytes, the \
-          process's own commit and private working set and the GPU's memory used against its budget, `loop`: what the \
+          process's own commit and private working set, the GPU's memory used against its budget, and the bytes and \
+          count of the resources the renderer holds allocated (`rendererAllocations`), `loop`: what the \
           loop's ticks cost, `spans` (`tick` with its sleep left out, `step`, each system in it, `frame`) each with \
           its `lastUs`, and its `meanUs` and `worstUs` over the last `windowTicks` (a second), the `lateness` of a \
           tick's start after its due time, and `lateTicks` begun more than `tickLengthUs` late), `main`: what the main \
