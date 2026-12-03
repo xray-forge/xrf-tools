@@ -36,6 +36,11 @@ pub struct GameFrame {
   pub time_factor: f32,
   /// Poses of every online object, by id.
   pub poses: Vec<GamePose>,
+  /// Levels the game entered before the played one (`GameLevelState::entered`): a change between two frames means the
+  /// loop entered a level, which presentation then shows.
+  pub level_entered: u32,
+  /// Game graph level played; `None` when the graph has no vertices on it.
+  pub graph_level: Option<u8>,
 }
 
 impl GameFrame {

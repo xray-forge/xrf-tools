@@ -93,6 +93,8 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
       elapsed: 0,
       time_factor: 1.0,
       poses,
+      level_entered: 0,
+      graph_level: None,
     },
   }
 }

@@ -96,6 +96,7 @@ impl GameConsole {
       window_input,
       main_times,
       flow,
+      levels,
     } = play;
 
     GameConsoleState {
@@ -104,6 +105,7 @@ impl GameConsole {
       window_input,
       main_times,
       flow,
+      levels,
       effects,
       game,
     }

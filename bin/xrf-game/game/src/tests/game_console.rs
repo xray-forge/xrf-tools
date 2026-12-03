@@ -11,11 +11,10 @@ use xrf_game_developer::{DeveloperPanelKind, DeveloperToast, DeveloperWeatherPan
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopObserver, LoopPace, LoopPauseReason, LoopSession, LoopStepper,
 };
-use xrf_game_movement::{MovementCamera, MovementCommand, MovementMode};
+use xrf_game_movement::{MovementCommand, MovementMode};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_math::glam::Vec3;
-use xrf_physics::PhysicsWorld;
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::console::commands::game_draw_commands::GameDrawCommands;
@@ -56,12 +55,11 @@ use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::session::game_load_source::GameLoadSource;
 use crate::state::game_command::GameCommand;
-use crate::state::game_level_entry::GameLevelEntry;
-use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{
-  CommandCount, GameScreenshotAskedFixture, LEVEL, STALKERS, StubView, console, player_id, screenshot_saved, state,
+  CommandCount, GameScreenshotAskedFixture, NEXT_LEVEL, STALKERS, StubView, console, next_level, player_id,
+  screenshot_saved, state,
 };
 use crate::time::game_time_command::GameTimeCommand;
 use crate::timing::game_main_lap::GameMainLap;
@@ -125,9 +123,19 @@ impl Played {
     }
   }
 
+  /// Returns the test graph's levels while a game runs, as play lends them.
+  fn list_levels(&self) -> Vec<String> {
+    if self.game.is_some() {
+      vec![String::from("zaton"), String::from("jupiter")]
+    } else {
+      Vec::new()
+    }
+  }
+
   /// Runs `line` with the store and game lent, returning its reply.
   fn ask(&mut self, line: &str) -> ConsoleReply {
     let flow: GameFlowStage = self.get_flow();
+    let levels: Vec<String> = self.list_levels();
     let weather: &mut GameWeather = &mut self.weather;
     let frame_times: &Mutex<GameFrameTimes> = &self.frame_times;
     let camera_manager: &Arc<GameCameraManager> = &self.camera_manager;
@@ -151,6 +159,7 @@ impl Played {
         window_input: &mut self.window_input,
         main_times: &self.main_times,
         flow,
+        levels,
       },
       game,
       line,
@@ -173,7 +182,10 @@ impl Played {
 
           Some(GameScreenshotAskedFixture { kind, place })
         }
-        GameConsoleEffect::Quit | GameConsoleEffect::Start { .. } | GameConsoleEffect::Stop => None,
+        GameConsoleEffect::Quit
+        | GameConsoleEffect::Start { .. }
+        | GameConsoleEffect::Stop
+        | GameConsoleEffect::JumpToLevel { .. } => None,
       })
       .collect()
   }
@@ -181,6 +193,7 @@ impl Played {
   /// Completes `line` as Tab does in the drawer.
   fn complete(&mut self, line: &str) -> ConsoleCompletion {
     let flow: GameFlowStage = self.get_flow();
+    let levels: Vec<String> = self.list_levels();
 
     self.console.complete(
       GameConsolePlay {
@@ -189,6 +202,7 @@ impl Played {
         window_input: &mut self.window_input,
         main_times: &self.main_times,
         flow,
+        levels,
       },
       line,
     )
@@ -206,12 +220,14 @@ impl Played {
   fn send(&mut self, command: GameCommand, done: &str) -> ConsoleReply {
     let mut effects: Vec<GameConsoleEffect> = Vec::new();
     let flow: GameFlowStage = self.get_flow();
+    let levels: Vec<String> = self.list_levels();
     let state: GameConsoleState<'_> = GameConsoleState {
       settings: &mut self.store,
       panels: &mut self.panels,
       window_input: &mut self.window_input,
       main_times: &self.main_times,
       flow,
+      levels,
       effects: &mut effects,
       game: self.game.as_ref().map(|game_loop| GameConsoleGame {
         game_loop,
@@ -460,6 +476,46 @@ fn refuses_a_start_with_no_spawn_name_a_seed_that_is_no_number_or_extra_words_as
 }
 
 #[test]
+fn asks_play_to_move_the_game_to_a_level_of_its_graph_named_in_any_case() {
+  let mut played: Played = Played::running(LoopSession::default());
+  let moved: ConsoleAnswer = played.run("jump_to_level JUPITER");
+
+  assert!(!moved.is_failed, "{moved:?}");
+  assert_eq!(moved.lines, ["Moving to level 'jupiter'"]);
+  assert!(matches!(
+    played.console.take_effects().as_slice(),
+    [GameConsoleEffect::JumpToLevel { level }] if level == "jupiter"
+  ));
+
+  // Completed from the game's own levels.
+  assert_eq!(played.complete("jump_to_level ju").line, "jump_to_level jupiter ");
+
+  let unknown: ConsoleAnswer = played.run("jump_to_level pripyat");
+
+  assert!(unknown.is_failed);
+  assert_eq!(
+    unknown.lines,
+    ["No level was entered: the game graph has no level 'pripyat'; it has zaton, jupiter"]
+  );
+
+  // With no game played, or one replaying its own level changes, nothing is asked.
+  let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
+
+  log.end_at(1_000_000);
+
+  let mut replaying: Played = Played::running(LoopSession {
+    replay: Some(log),
+    ..LoopSession::default()
+  });
+  let mut idle: Played = Played::new(GameSettings::default(), Vec::new());
+
+  for played in [&mut replaying, &mut idle] {
+    assert!(played.run("jump_to_level jupiter").is_failed);
+    assert!(played.console.take_effects().is_empty());
+  }
+}
+
+#[test]
 fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
   let names: Vec<String> = played
@@ -488,6 +544,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "goto",
       "hooks",
       "inspect",
+      "jump_to_level",
       "log_level",
       "main_times",
       "menu",
@@ -648,6 +705,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
       window_input: &mut played.window_input,
       main_times: &played.main_times,
       flow: GameFlowStage::Playing,
+      levels: Vec::new(),
     },
     Some(running),
     "status",
@@ -667,21 +725,13 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
 #[test]
 fn answers_a_read_asked_as_the_level_is_replaced() {
   let mut played: Played = Played::running(LoopSession::default());
-  let entry: GameLevelEntry = GameLevelEntry {
-    level: GameLevelState {
-      physics: PhysicsWorld::new().expect("a world"),
-      graph_level: Some(LEVEL + 1),
-      navigation_grid: None,
-    },
-    start: MovementCamera::looking_at(Vec3::new(30.0, 4.0, -7.0), Vec3::new(30.0, 4.0, 1.0)),
-  };
 
   assert!(
     played
       .game
       .as_ref()
       .expect("a game runs")
-      .send(GameCommand::ReplaceLevel(Box::new(entry)))
+      .send(GameCommand::ReplaceLevel(Box::new(next_level(Some(NEXT_LEVEL), None))))
       .is_ok()
   );
 
@@ -1737,9 +1787,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 5 kinds by 2, debug_view's 31, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, and bind's and
-  // bind_sec's 10 actions each, which show the action's key.
-  assert_eq!(lines.len(), 10 + 31 + 10 + 2 + 5 * 2 + 2 * 10, "{lines:?}");
+  // draw's 5 kinds by 2, debug_view's 31, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 10
+  // actions each, which show the action's key, and jump_to_level's 2 levels of the game played.
+  assert_eq!(lines.len(), 10 + 31 + 10 + 2 + 5 * 2 + 2 * 10 + 2, "{lines:?}");
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);

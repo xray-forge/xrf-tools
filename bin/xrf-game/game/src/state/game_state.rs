@@ -1,8 +1,9 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
+use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
-use xrf_game_movement::{Movement, MovementContext, MovementEvent, WalkState};
+use xrf_game_movement::{Movement, MovementContext, MovementEvent, MovementHeading, WalkState};
 use xrf_game_navigation::{
   FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolCommandContext,
   PatrolContext, PatrolRoutes,
@@ -14,6 +15,8 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
+use crate::state::game_level_entry::GameLevelEntry;
+use crate::state::game_level_error::GameLevelError;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
@@ -66,25 +69,77 @@ impl GameState {
   pub(crate) const ALIFE: LoopSpan = LoopSpan::new(7, "alife");
 
   /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
-  /// the registry level index and every actor position reader agree with the played level. A level start names no game
-  /// or level vertex, so the record holds none. Returns `false`, teleporting nothing, when the game has no player
-  /// record.
+  /// the registry level index and every actor position reader agree with the played level: on the level's game vertex
+  /// nearest the feet and the AI map node under them, each `None` where the level has none. Returns `false`, teleporting
+  /// nothing, when the game has no player record.
   pub(crate) fn teleport_player(&mut self) -> bool {
     let Some(standing) = self.progress.objects.get_place(self.progress.player) else {
       return false;
     };
+    let feet: Vec3 = self.movement.get_feet();
+    let level: Option<u8> = self.level.graph_level;
 
-    // todo: find the game and level vertices the player stands on once a system or a save reads them.
     self.progress.objects.teleport_to(
       self.progress.player,
       ObjectPlace {
-        position: self.movement.get_feet(),
+        position: feet,
         direction: standing.direction,
-        level: self.level.graph_level,
-        game_vertex: None,
-        level_vertex: None,
+        level,
+        game_vertex: level
+          .and_then(|level| self.patrol_routes.get_graph().find_nearest_on_level(level, feet))
+          .map(|vertex| vertex.0),
+        level_vertex: self
+          .level
+          .navigation_grid
+          .as_ref()
+          .and_then(|grid| grid.find_node(feet, standing.level_vertex)),
       },
     )
+  }
+
+  /// Enters `entry`'s level where xray16's `jump_to_level` arrives: on the vertex the game graph finds from the one the
+  /// player stands on (`GameGraph::find_level_arrival`), standing at its level point, facing angles zero, on its game
+  /// and level vertices. Refuses, keeping the played level, when the entered level or the player's has no graph level
+  /// or the graph finds no arrival.
+  fn enter_level(&mut self, entry: GameLevelEntry) -> Result<(), GameLevelError> {
+    let GameLevelEntry { name, mut level } = entry;
+    let target: u8 = level
+      .graph_level
+      .ok_or_else(|| GameLevelError::LevelOffGraph { level: name.clone() })?;
+    let player: Option<ObjectPlace> = self.progress.objects.get_place(self.progress.player);
+    let graph: &GameGraph = self.patrol_routes.get_graph();
+    let departure: GameVertexId = player
+      .and_then(|place| {
+        place
+          .game_vertex
+          .map(GameVertexId)
+          .or_else(|| graph.find_nearest_on_level(place.level?, place.position))
+      })
+      .ok_or(GameLevelError::PlayerOffGraph)?;
+    let (arrival, vertex): (GameVertexId, &GameVertex) = graph
+      .find_level_arrival(departure, target)
+      .and_then(|arrival| Some((arrival, graph.get_vertex(arrival)?)))
+      .ok_or(GameLevelError::ArrivalNotFound { level: name.clone() })?;
+    let place: ObjectPlace = ObjectPlace {
+      position: vertex.level_point,
+      direction: Vec3::ZERO,
+      level: Some(target),
+      game_vertex: Some(arrival.0),
+      level_vertex: Some(vertex.level_vertex),
+    };
+
+    log::info!(
+      "Game moves to level '{name}' (graph level {target}), {} ms of game time in",
+      self.progress.time.get_elapsed()
+    );
+
+    level.entered = self.level.entered + 1;
+    self.level = level;
+    self.movement.enter_level(place.position, MovementHeading::default());
+    // A game holding no record of its player faults at its next step, whose write needs it.
+    self.progress.objects.teleport_to(self.progress.player, place);
+
+    Ok(())
   }
 }
 
@@ -153,19 +208,10 @@ impl LoopState for GameState {
           },
         )
         .map_error(GameError::Patrol),
-      GameCommand::ReplaceLevel(entry) => {
-        log::info!(
-          "Game moves to graph level {:?}, {} ms of game time in",
-          entry.level.graph_level,
-          self.progress.time.get_elapsed()
-        );
-        self.level = entry.level;
-        self.movement.enter_level(entry.start);
-        // A game holding no record of its player faults at its next step, whose write needs it.
-        self.teleport_player();
-
-        LoopOutcome::Taken
-      }
+      GameCommand::ReplaceLevel(entry) => match self.enter_level(*entry) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Level(error)),
+      },
     }
   }
 
@@ -295,11 +341,13 @@ impl LoopState for GameState {
         },
       // The physics world holds the walking player alone, the graph level is a number and the navigation grid is the
       // level's ground, keyed by no object.
-      level: GameLevelState {
-        physics: _,
-        graph_level: _,
-        navigation_grid: _,
-      },
+      level:
+        GameLevelState {
+          physics: _,
+          graph_level: _,
+          navigation_grid: _,
+          entered: _,
+        },
       movement,
       patrol_routes,
       formation_slots,
@@ -356,6 +404,8 @@ impl LoopState for GameState {
           })
         })
         .collect(),
+      level_entered: self.level.entered,
+      graph_level: self.level.graph_level,
     }
   }
 }

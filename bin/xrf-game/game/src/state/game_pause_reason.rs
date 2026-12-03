@@ -11,4 +11,7 @@ impl GamePauseReason {
 
   /// Menu open over a game: console `menu`, Escape where the game has it, and the menu's Resume.
   pub(crate) const MENU: LoopPauseReason = LoopPauseReason::new("menu");
+
+  /// Level change loading: held from `jump_to_level`, or a replay entering a level, until the level streamed in.
+  pub(crate) const LOAD: LoopPauseReason = LoopPauseReason::new("load");
 }

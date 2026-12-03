@@ -116,23 +116,11 @@ impl GameRecorder {
 
 impl LoopObserver<GameState> for GameRecorder {
   fn on_commands(&mut self, tick: u64, commands: &[GameCommand]) {
-    // A tick is kept whole or not at all: a replay stepping half of what a tick took would part from the session.
-    let Some(kept) = commands
-      .iter()
-      .map(GameRecordedCommand::of)
-      .collect::<Option<Vec<GameRecordedCommand>>>()
-    else {
-      log::warn!(
-        "The recording '{}' ends at tick {tick}, which took a command it cannot keep",
-        self.file.display()
-      );
-      self.end();
-
-      return;
-    };
-
-    for command in kept {
-      self.record(&GameRecordingLine::Command { tick, command });
+    for command in commands {
+      self.record(&GameRecordingLine::Command {
+        tick,
+        command: GameRecordedCommand::of(command),
+      });
       self.commands += 1;
     }
   }

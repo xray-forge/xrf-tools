@@ -32,11 +32,13 @@ impl GamePlayCommands {
   /// Spawn the menu's Start and New game start from.
   pub(crate) const MENU_SPAWN: &'static str = "all";
 
+  /// Command moving the game played to another level, as X-Ray's `jump_to_level`.
+  pub(crate) const JUMP_TO_LEVEL: &'static str = "jump_to_level";
+
   /// Creates the line starting a new game from `spawn` with a seed from the clock.
   pub(crate) fn create_start_line(spawn: &str) -> String {
     format!("{} {spawn}", Self::START)
   }
-
   /// Creates the line that opens (`On`), closes (`Off`) or switches (`None`) the menu, as Escape does.
   pub(crate) fn create_menu_line(switch: Option<GameConsoleSwitch>) -> String {
     match switch {
@@ -63,6 +65,15 @@ impl GamePlayCommands {
       "starts a new game from a spawn of the tree's spawns folder, as all, on its actor's level, stopping any game \
        before; the seed keys every random draw, from the clock unless given",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::start(state, argument.unwrap_or_default()),
+    ));
+    registry.register(ConsoleCommand::new(
+      Self::JUMP_TO_LEVEL,
+      "<level>",
+      "moves the game played to a level of its game graph, holding it while the level loads; the actor arrives where \
+       X-Ray's jump_to_level puts it, on the level's vertex nearest along the graph from where it stands",
+      |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+        Self::jump_to_level(state, argument.unwrap_or_default())
+      },
     ));
     registry.register(ConsoleCommand::new(
       Self::STOP,
@@ -119,6 +130,34 @@ impl GamePlayCommands {
         "The menu shows: no game runs",
       )])),
     }
+  }
+
+  /// Asks play to move the game played to the level `line` names, ignoring case. Refuses with no game played, one
+  /// that replays a recording (which enters its own levels), or a name that is none of the game graph's levels.
+  fn jump_to_level(state: &mut GameConsoleState<'_>, line: &str) -> ConsoleAnswer {
+    let named: &str = line.trim();
+
+    if state.flow != GameFlowStage::Playing {
+      return ConsoleAnswer::fail("No game is played: jump_to_level moves a game once it plays");
+    }
+
+    if state.game.as_ref().is_some_and(|game| game.game_loop.is_replaying()) {
+      return ConsoleAnswer::fail("The game replays a recording, which enters its own levels");
+    }
+
+    let Some(level) = state.levels.iter().find(|level| level.eq_ignore_ascii_case(named)) else {
+      return ConsoleAnswer::fail(format!(
+        "No level was entered: the game graph has no level '{named}'; it has {}",
+        state.levels.join(", ")
+      ));
+    };
+    let level: String = level.clone();
+
+    state
+      .effects
+      .push(GameConsoleEffect::JumpToLevel { level: level.clone() });
+
+    ConsoleAnswer::succeed(vec![format!("Moving to level '{level}'")])
   }
 
   /// Asks play to start the game `line` names, a spawn and an optional seed, answering the seed it plays. Refuses no

@@ -2,10 +2,11 @@ use std::fmt::Display;
 use std::path::Path;
 use std::sync::Mutex;
 
-use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleVariable, Pending};
+use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable, Pending};
 use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
 use xrf_game_settings::{GameSettingDescription, GameSettingEntry, GameSettingsStore};
 
+use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::context::game_console_camera::GameConsoleCamera;
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
@@ -28,14 +29,16 @@ use crate::timing::game_main_times::GameMainTimes;
 use crate::timing::game_tick_times::GameTickTimes;
 
 /// State one console line runs against: the settings store (the console's variables), open panels, window input, main
-/// thread times, the flow stage, the effects queue and the lent running game (loop, weather, view), absent while it
-/// opens.
+/// thread times, the flow stage, the levels a game can move to, the effects queue and the lent running game (loop,
+/// weather, view), absent while it opens.
 pub(crate) struct GameConsoleState<'a> {
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) panels: &'a mut GamePanels,
   pub(crate) window_input: &'a mut GameWindowInput,
   pub(crate) main_times: &'a GameMainTimes,
   pub(crate) flow: GameFlowStage,
+  /// Game graph level names of the game running; empty with none.
+  pub(crate) levels: Vec<String>,
   pub(crate) effects: &'a mut Vec<GameConsoleEffect>,
   pub(crate) game: Option<GameConsoleGame<'a>>,
 }
@@ -280,5 +283,14 @@ impl ConsoleContext for GameConsoleState<'_> {
     }
 
     Some(lines)
+  }
+
+  /// Offers `jump_to_level` the levels of the game running.
+  fn list_argument_values(&self, command: &str, place: usize) -> Vec<ConsoleValue> {
+    if command != GamePlayCommands::JUMP_TO_LEVEL || place != 0 {
+      return Vec::new();
+    }
+
+    self.levels.iter().map(|level| ConsoleValue::new(level, "")).collect()
   }
 }

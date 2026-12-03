@@ -29,8 +29,8 @@ use xrf_math::{Aabb, Vector3d};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_renderer::{RenderCapture, RenderPick};
 use xrf_spawn::{
-  ClsId, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk, SpawnPatrolsChunk,
-  U32Bytes,
+  ClsId, GraphEdge, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk,
+  SpawnPatrolsChunk, U32Bytes,
 };
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
@@ -64,6 +64,7 @@ use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
+use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
@@ -177,6 +178,8 @@ pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       elapsed: tick * 10,
       time_factor: 10.0,
       poses: Vec::new(),
+      level_entered: 0,
+      graph_level: Some(LEVEL),
     },
   }
 }
@@ -232,6 +235,7 @@ pub(crate) fn lend_play<'a>(
     window_input,
     main_times: &UNTIMED,
     flow: GameFlowStage::Playing,
+    levels: Vec::new(),
   }
 }
 
@@ -396,6 +400,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
       physics,
       graph_level: Some(LEVEL),
       navigation_grid: None,
+      entered: 0,
     },
     movement,
     patrol_routes: PatrolRoutes::default(),
@@ -561,8 +566,76 @@ pub(crate) fn squad_state() -> GameState {
   state
 }
 
-/// Creates a game graph of one vertex, on the test level.
+/// Where the test graph arrives on the next level, [`NEXT_LEVEL`], in that level's space.
+pub(crate) const ARRIVAL: Vec3 = Vec3::new(30.0, 4.0, -7.0);
+
+/// Graph level joined to the test level by the test graph's one edge.
+pub(crate) const NEXT_LEVEL: u8 = LEVEL + 1;
+
+/// AI map node of the test graph's arrival vertex.
+pub(crate) const ARRIVAL_NODE: u32 = 7;
+
+/// Creates the test game over the test graph, from whose vertex on the test level an edge leads to [`ARRIVAL`] on
+/// [`NEXT_LEVEL`].
+pub(crate) fn travel_state() -> GameState {
+  let mut state: GameState = state();
+
+  give_travel_graph(&mut state);
+
+  state
+}
+
+/// Gives `state` the test graph, the player's record stood on it anew.
+pub(crate) fn give_travel_graph(state: &mut GameState) {
+  state.patrol_routes = PatrolRoutes::new(
+    Arc::new(GamePatrols::default()),
+    Arc::new(graph()),
+    Arc::new(LocomotionConfig::default()),
+  );
+  assert!(state.teleport_player(), "the player's record");
+}
+
+/// Builds level `name` as a replay's loader does: the next level of the test graph.
+pub(crate) fn load_next_level(name: &str) -> XrfResult<GameLevelEntry> {
+  assert_eq!(name, "jupiter", "the level the recording entered");
+
+  Ok(next_level(Some(NEXT_LEVEL), None))
+}
+
+/// Creates the next level's state, entered as the level is built beside the loop.
+pub(crate) fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGrid>) -> GameLevelEntry {
+  GameLevelEntry {
+    name: String::from("jupiter"),
+    level: GameLevelState {
+      physics: PhysicsWorld::new().expect("a world"),
+      graph_level,
+      navigation_grid,
+      entered: 0,
+    },
+  }
+}
+
+/// Creates a game graph of a vertex at the origin of the test level and one at [`ARRIVAL`] on [`NEXT_LEVEL`], joined
+/// by a kilometre-long edge.
 fn graph() -> GameGraph {
+  let vertex = |level_id: u8, level_point: Vec3, game_x: f32, level_vertex_id: u32| GraphVertex {
+    level_point: Vector3d::new(level_point.x, level_point.y, level_point.z),
+    game_point: Vector3d::new(game_x, 0.0, 0.0),
+    level_id,
+    level_vertex_id,
+    vertex_type: U32Bytes(0, 0, 0, 0),
+    edges_offset: 0,
+    level_points_offset: 0,
+    edges_count: 1,
+    level_points_count: 0,
+  };
+  let level = |id: u8, name: &str| GraphLevel {
+    name: String::from(name),
+    offset: Vector3d::new(0.0, 0.0, 0.0),
+    id,
+    section: format!("level_{name}"),
+    guid: Uuid::nil(),
+  };
   let mut graphs: SpawnGraphsChunk = SpawnGraphsChunk {
     header: GraphHeader {
       version: 10,
@@ -572,25 +645,21 @@ fn graph() -> GameGraph {
       guid: Uuid::nil(),
       levels_count: 0,
     },
-    levels: vec![GraphLevel {
-      name: String::from("zaton"),
-      offset: Vector3d::new(0.0, 0.0, 0.0),
-      id: LEVEL,
-      section: String::from("level_zaton"),
-      guid: Uuid::nil(),
-    }],
-    vertices: vec![GraphVertex {
-      level_point: Vector3d::new(0.0, 0.0, 0.0),
-      game_point: Vector3d::new(0.0, 0.0, 0.0),
-      level_id: LEVEL,
-      level_vertex_id: 0,
-      vertex_type: U32Bytes(0, 0, 0, 0),
-      edges_offset: 0,
-      level_points_offset: 0,
-      edges_count: 0,
-      level_points_count: 0,
-    }],
-    edges: Vec::new(),
+    levels: vec![level(LEVEL, "zaton"), level(NEXT_LEVEL, "jupiter")],
+    vertices: vec![
+      vertex(LEVEL, Vec3::ZERO, 0.0, 0),
+      vertex(NEXT_LEVEL, ARRIVAL, 1000.0, ARRIVAL_NODE),
+    ],
+    edges: vec![
+      GraphEdge {
+        game_vertex_id: 1,
+        distance: 1000.0,
+      },
+      GraphEdge {
+        game_vertex_id: 0,
+        distance: 1000.0,
+      },
+    ],
     points: Vec::new(),
     cross_tables: Vec::new(),
   };

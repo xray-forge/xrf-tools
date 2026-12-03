@@ -1,3 +1,4 @@
+pub(crate) mod game_level_loader;
 pub(crate) mod game_load_request;
 pub(crate) mod game_load_source;
 pub(crate) mod game_recording_request;

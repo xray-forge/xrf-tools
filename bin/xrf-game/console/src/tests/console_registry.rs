@@ -61,13 +61,15 @@ impl Log for KeptLog {
 
 static KEPT_LOG: KeptLog = KeptLog(Mutex::new(Vec::new()));
 
-/// Context with two number variables, a `bump` run counter, and the reply channel for `later`.
+/// Context with two number variables, a `bump` run counter, the reply channel for `later`, and shade kinds it offers
+/// beyond those `shade` lists.
 #[derive(Default)]
 struct Counter {
   resolution: u32,
   steps: u32,
   bumped: u32,
   asked: Vec<Sender<u32>>,
+  kinds: Vec<ConsoleValue>,
 }
 
 impl ConsoleContext for Counter {
@@ -99,6 +101,15 @@ impl ConsoleContext for Counter {
 
   fn describe_variable(&self, name: &str) -> Option<Vec<String>> {
     (name == "view.shadows.resolution").then(|| vec![String::from("a whole number, held from 256 to 4096")])
+  }
+
+  /// Offers `bump` the count bumped so far and `shade` the kinds of its own.
+  fn list_argument_values(&self, command: &str, place: usize) -> Vec<ConsoleValue> {
+    match (command, place) {
+      ("bump", 0) => vec![ConsoleValue::new(self.bumped.to_string(), "bumped so far")],
+      ("shade", 0) => self.kinds.clone(),
+      _ => Vec::new(),
+    }
   }
 }
 
@@ -481,6 +492,30 @@ fn completes_a_word_past_the_name_from_the_list_its_place_takes() {
     }
   );
   assert_eq!(complete("bump 3").choices, Vec::new());
+}
+
+#[test]
+fn completes_a_word_from_the_values_the_state_offers_after_those_listed() {
+  let registry: ConsoleRegistry<Counter> = create_registry();
+  let counter: Counter = Counter {
+    bumped: 12,
+    kinds: vec![ConsoleValue::new("stippled", "Offered by the state")],
+    ..Counter::default()
+  };
+  let complete = |line: &str| registry.complete(&counter, line);
+  let names = |completion: &ConsoleCompletion| -> Vec<String> {
+    completion.choices.iter().map(|choice| choice.name.clone()).collect()
+  };
+
+  // A command listing no argument completes from the state's values alone.
+  assert_eq!(complete("bump 1").line, "bump 12 ");
+  assert_eq!(names(&complete("shade s")), ["soft", "sharp", "smooth", "stippled"]);
+  assert_eq!(complete("shade st").line, "shade stippled ");
+  assert_eq!(
+    complete("shade sharp o").choices.len(),
+    2,
+    "no value offered at the second place"
+  );
 }
 
 #[test]

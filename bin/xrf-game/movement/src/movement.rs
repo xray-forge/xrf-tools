@@ -12,6 +12,7 @@ use crate::input::movement_input_state::MovementInputState;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::movement_mode::MovementMode;
 use crate::mode::movement_modes::MovementModes;
+use crate::mode::walk_stance::WalkStance;
 use crate::mode::walk_state::WalkState;
 use crate::mode::walk_strides::WalkStrides;
 use crate::movement_command::MovementCommand;
@@ -86,12 +87,15 @@ impl Movement {
     }
   }
 
-  /// Moves into another level's physics world with the camera at `camera`. Walking state of the old level is dropped,
-  /// and the next walking step creates the actor in the new world. The game teleports the player record to the entered
-  /// level, so the next step moves it on instead of counting another teleport.
-  pub fn enter_level(&mut self, camera: MovementCamera) {
-    self.camera = camera;
-    self.heading = camera.get_heading();
+  /// Moves into another level's physics world standing at `feet`, facing `heading`, the camera at the standing eye
+  /// height over them in either mode. Walking state of the old level is dropped, and the next walking step creates the
+  /// actor in the new world. The game teleports the player record to the entered level, so the next step moves it on
+  /// instead of counting another teleport.
+  pub fn enter_level(&mut self, feet: Vec3, heading: MovementHeading) {
+    let eye: f32 = self.modes.walk.get_eye_height(WalkStance::Standing);
+
+    self.camera = MovementCamera::facing(feet + Vec3::Y * eye, heading);
+    self.heading = heading;
     self.walk = WalkState::default();
     self.strides = WalkStrides::default();
   }

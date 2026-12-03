@@ -23,7 +23,7 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{player_id, walking_state};
+use crate::tests::fixtures::{NEXT_LEVEL, give_travel_graph, load_next_level, next_level, player_id, walking_state};
 use crate::time::game_time_command::GameTimeCommand;
 
 /// Length of the recorded walk in ticks.
@@ -170,7 +170,10 @@ fn read_lines(file: &Path) -> Lines {
   for line in std::fs::read_to_string(file).expect("the recording reads").lines() {
     match serde_json::from_str::<GameRecordingLine>(line).expect("a recording's line") {
       GameRecordingLine::Header(read) => assert_eq!(read, header()),
-      GameRecordingLine::Command { tick, command } => lines.log.push(tick, command.into()).expect("in order"),
+      GameRecordingLine::Command { tick, command } => lines
+        .log
+        .push(tick, command.into_command(&mut load_next_level).expect("a level built"))
+        .expect("in order"),
       GameRecordingLine::Digest { tick, digest } => {
         lines.digests.insert(tick, digest);
       }
@@ -283,7 +286,7 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
   assert_eq!(recorded.log.len(), commands);
   assert_eq!(recorded.digests.len() as u64, TICKS / GameStateDigest::INTERVAL);
 
-  let LoopSession { replay, observer, .. } = replayed.into_session();
+  let LoopSession { replay, observer, .. } = replayed.into_session(load_next_level).expect("a session");
   let log: LoopCommandLog<GameCommand> = replay.expect("a replay's commands");
 
   assert!(observer.is_some());
@@ -298,6 +301,81 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
 
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), recorded.digests.len());
+
+  std::fs::remove_file(&file).expect("the recording is removed");
+}
+
+#[test]
+fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
+  const ENTERED_AT: u64 = 120;
+  const LEVEL_TICKS: u64 = 300;
+  let file: PathBuf = recording_file("levels");
+  let create = || {
+    let mut state: GameState = walking_state();
+
+    give_travel_graph(&mut state);
+
+    LoopStepper::new(Duration::from_millis(10), state)
+  };
+  let commands_at = |tick: u64| -> Vec<GameCommand> {
+    if tick == ENTERED_AT {
+      vec![GameCommand::ReplaceLevel(Box::new(next_level(Some(NEXT_LEVEL), None)))]
+    } else {
+      commands_at(tick)
+    }
+  };
+
+  {
+    let mut recorder: GameRecorder = GameRecorder::create(&file, &header()).expect("the recording starts");
+    let mut stepper: LoopStepper<GameState> = create();
+
+    for tick in 0..LEVEL_TICKS {
+      let commands: Vec<GameCommand> = commands_at(tick);
+
+      recorder.on_commands(tick, &commands);
+      stepper.step(commands).expect("a step");
+      recorder.on_step(&stepper);
+    }
+
+    assert_eq!(stepper.get_state().level.graph_level, Some(NEXT_LEVEL));
+  }
+
+  // Kept by the level's name, which the replay's loader is asked for as the replay opens.
+  let text: String = std::fs::read_to_string(&file).expect("the recording reads");
+  let mut asked: Vec<String> = Vec::new();
+
+  assert!(text.contains(r#"{"replace_level":{"level":"jupiter"}}"#), "{text}");
+
+  let LoopSession { replay, .. } = GameReplay::read(&file)
+    .expect("the recording reads back")
+    .into_session(|name| {
+      asked.push(name.to_owned());
+      load_next_level(name)
+    })
+    .expect("a session");
+  let mut log: LoopCommandLog<GameCommand> = replay.expect("a replay's commands");
+  let mut check: GameReplayCheck = GameReplayCheck::new(read_lines(&file).digests, LEVEL_TICKS);
+  let mut replayed: LoopStepper<GameState> = create();
+
+  assert_eq!(asked, ["jupiter"]);
+
+  for tick in 0..log.get_end() {
+    replayed.step(log.take_at(tick)).expect("a step");
+    check.compare(replayed.get_time().tick, replayed.get_state());
+  }
+
+  // Through the level change and after it, digest for digest.
+  assert_eq!(check.get_parted_at(), None);
+  assert_eq!(check.count_matched() as u64, LEVEL_TICKS / GameStateDigest::INTERVAL);
+  assert_eq!(replayed.get_state().level.entered, 1);
+
+  // A level the loader cannot build leaves no session.
+  assert!(
+    GameReplay::read(&file)
+      .expect("the recording reads back")
+      .into_session(|_| Err(xrf_error::XrfError::new_not_found_error("no such level")))
+      .is_err()
+  );
 
   std::fs::remove_file(&file).expect("the recording is removed");
 }

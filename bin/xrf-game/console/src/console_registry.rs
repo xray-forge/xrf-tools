@@ -213,13 +213,17 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
       };
     }
 
-    let Some(argument) = self.commands.get(name).and_then(|command| command.arguments.get(place)) else {
+    let Some(command) = self.commands.get(name) else {
       return Self::leave(line);
     };
+    let offered: Vec<ConsoleValue> = context.list_argument_values(name, place);
     let lowered: String = word.to_ascii_lowercase();
-    let values: Vec<&ConsoleValue> = argument
-      .values
+    let values: Vec<&ConsoleValue> = command
+      .arguments
+      .get(place)
+      .map_or(&[][..], |argument| &argument.values)
       .iter()
+      .chain(&offered)
       .filter(|value| value.name.to_ascii_lowercase().starts_with(&lowered))
       .collect();
     let names: Vec<&str> = values.iter().map(|value| value.name.as_str()).collect();

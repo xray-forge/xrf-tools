@@ -332,8 +332,17 @@ Data lives for the run, the game or the level:
   server);
 - game: `GameProgress` (seed, `GameTime`, object registry, A-Life, player object), player movement, and the hook
   registry (`xrf-game-hooks`, each point holding its system default until a script replaces it);
-- level: `GameLevelState` (physics world, game graph level) and the world view. `GameCommand::ReplaceLevel` hands the
-  loop a level built beside it; the player is placed at its start and teleported there (`GameState::teleport_player`).
+- level: `GameLevelState` (physics world, game graph level, navigation grid, levels entered before it) and the world
+  view. `GameCommand::ReplaceLevel` hands the loop a level built beside it (`GameLevelLoader`); the player arrives
+  where X-Ray's `jump_to_level` puts it: the level's game vertex nearest along the graph's edges from the vertex it
+  stands on, searched to 6,000 m of path, else the one nearest in a straight line (`GameGraph::find_level_arrival`),
+  standing on its level point facing angle zero. A level the graph cannot reach is refused (`GameLevelError`).
+
+Console `jump_to_level <level>`, completed from the graph's levels, holds the loop (`GamePauseReason::LOAD`) while
+`GameTravel` reads the level for the world and the simulation on its own thread under a loading view (Level, Physics,
+Streaming); the level is sent to the loop, entered at one stepped tick, then shown (`GameRunning::show_level`, with its
+weather), and the hold ends once it streamed in. A replay entering a level holds the same way while the world reads it,
+noticed from the frame's `level_entered`. A level that does not read or is refused leaves the game where it stood.
 
 Console `start <spawn> [seed]` and `--start` (or `--replay`, from its header) build a `GameLoadRequest`, and `GameFlow`
 starts it, stopping any game first; console `stop` goes back to no game. Stopping drops the game and its level: the
@@ -347,7 +356,8 @@ beside the executable, dry without it), world view and a new `GameState`:
 - objects from `spawns\<spawn>.spawn` in the registry (`xrf-game-objects`), with the spawn actor as player, read once
   with the game graph and patrols (`GameFileSystem::read_spawn`, `GameSpawn`); the level is the actor's game vertex's
   (`GameSpawnStart`), and a spawn with no actor is refused;
-- the player record teleported to the opened level before the first frame (`GameState::teleport_player`);
+- the player record teleported to the opened level before the first frame, on its nearest game vertex and the AI map
+  node under it (`GameState::teleport_player`);
 - A-Life (`xrf-game-alife`) from `[alife]`, switching objects around the player, and the day clock from `start_time`
   and `time_factor` (`GameClock`);
 - configs through `GameConfigs` (`xrf-game-config`, DLTX overrides applied, `system.ltx` resolved), logging unreadable
@@ -428,8 +438,10 @@ mismatch. Input resumes after the end. With `--paused` the replay starts held an
 sent while paused is recorded at the tick that took it.
 
 A recording is a debugging aid, not a save. The format stays at 1 with no compatibility promise until the first release;
-other versions are refused by name, and a build whose steps changed diverges at the first digest. Level changes are not
-recorded yet; a recording ends at one. A recording covers the `--start` game alone and ends when it stops.
+other versions are refused by name, and a build whose steps changed diverges at the first digest. A level change is
+recorded by the level's name (`{"replace_level":{"level":"k00_marsh"}}`), and a replay builds each level it enters as
+it opens (`GameReplay::into_session`), since the loop thread builds none. A recording covers the `--start` game alone
+and ends when it stops.
 
 ## Files
 

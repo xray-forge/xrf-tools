@@ -6,16 +6,19 @@ use std::path::Path;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopCommandLog, LoopSession};
 
+use crate::record::game_recorded_command::GameRecordedCommand;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay_check::GameReplayCheck;
 use crate::state::game_command::GameCommand;
+use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_state::GameState;
 
-/// Recording read back for replay: the session start, commands by tick and the expected state digests.
+/// Recording read back for replay: the session start, commands by tick as recorded and the expected state digests.
 pub struct GameReplay {
   header: GameRecordingHeader,
-  log: LoopCommandLog<GameCommand>,
+  commands: Vec<(u64, GameRecordedCommand)>,
+  end: u64,
   digests: BTreeMap<u64, String>,
 }
 
@@ -39,7 +42,8 @@ impl GameReplay {
   pub fn read(file: &Path) -> XrfResult<Self> {
     let mut lines = Self::read_lines(file)?;
     let header: GameRecordingHeader = Self::take_header(file, &mut lines)?;
-    let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
+    let mut commands: Vec<(u64, GameRecordedCommand)> = Vec::new();
+    let mut end: u64 = 0;
     let mut digests: BTreeMap<u64, String> = BTreeMap::new();
 
     for line in lines {
@@ -50,25 +54,39 @@ impl GameReplay {
             file.display()
           )));
         }
-        GameRecordingLine::Command { tick, command } => log.push(tick, command.into())?,
+        GameRecordingLine::Command { tick, command } => {
+          if commands.last().is_some_and(|(last, _)| tick < *last) {
+            return Err(XrfError::new_invalid_error(format!(
+              "the recording '{}' holds a command at tick {tick} after one at a later tick",
+              file.display()
+            )));
+          }
+
+          commands.push((tick, command));
+          end = end.max(tick);
+        }
         GameRecordingLine::Digest { tick, digest } => {
           digests.insert(tick, digest);
           // A recording cut short has no end line: it ends at its last digest then.
-          log.end_at(tick);
+          end = end.max(tick);
         }
-        GameRecordingLine::End { tick } => log.end_at(tick),
+        GameRecordingLine::End { tick } => end = end.max(tick),
       }
     }
 
     log::info!(
-      "Recording '{}' read: {} commands and {} state digests to tick {}",
+      "Recording '{}' read: {} commands and {} state digests to tick {end}",
       file.display(),
-      log.len(),
+      commands.len(),
       digests.len(),
-      log.get_end()
     );
 
-    Ok(Self { header, log, digests })
+    Ok(Self {
+      header,
+      commands,
+      end,
+      digests,
+    })
   }
 
   pub fn get_header(&self) -> &GameRecordingHeader {
@@ -77,18 +95,32 @@ impl GameReplay {
 
   /// Returns the end tick of the recording.
   pub fn get_end(&self) -> u64 {
-    self.log.get_end()
+    self.end
   }
 
-  /// Converts the replay into a loop session that checks each digest on the way.
-  pub fn into_session(self) -> LoopSession<GameState> {
-    let end: u64 = self.log.get_end();
+  /// Converts the replay into a loop session that checks each digest on the way, building each level it enters with
+  /// `load` now, as the loop thread that replays it builds none.
+  ///
+  /// # Errors
+  ///
+  /// Returns `load`'s error for a level that does not build, or an error for commands out of tick order.
+  pub fn into_session(
+    self,
+    mut load: impl FnMut(&str) -> XrfResult<GameLevelEntry>,
+  ) -> XrfResult<LoopSession<GameState>> {
+    let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 
-    LoopSession {
-      replay: Some(self.log),
-      observer: Some(Box::new(GameReplayCheck::new(self.digests, end))),
-      ..LoopSession::default()
+    for (tick, command) in self.commands {
+      log.push(tick, command.into_command(&mut load)?)?;
     }
+
+    log.end_at(self.end);
+
+    Ok(LoopSession {
+      replay: Some(log),
+      observer: Some(Box::new(GameReplayCheck::new(self.digests, self.end))),
+      ..LoopSession::default()
+    })
   }
 
   /// Returns the recording lines in `file`, each read lazily.

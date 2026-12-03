@@ -2,6 +2,7 @@ use std::fmt;
 
 use xrf_game_navigation::PatrolError;
 
+use crate::state::game_level_error::GameLevelError;
 use crate::time::game_time_error::GameTimeError;
 
 /// Reason the game state refuses a command, by refusing system, in that system's words.
@@ -9,6 +10,7 @@ use crate::time::game_time_error::GameTimeError;
 pub enum GameError {
   Time(GameTimeError),
   Patrol(PatrolError),
+  Level(GameLevelError),
 }
 
 impl fmt::Display for GameError {
@@ -16,6 +18,7 @@ impl fmt::Display for GameError {
     match self {
       Self::Time(error) => error.fmt(formatter),
       Self::Patrol(error) => error.fmt(formatter),
+      Self::Level(error) => error.fmt(formatter),
     }
   }
 }

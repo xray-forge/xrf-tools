@@ -1,26 +1,33 @@
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::mpsc::TryRecvError;
 use std::task::Waker;
 
 use rayon::ThreadPool;
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_game_developer::{DeveloperImage, DeveloperLoading};
+use xrf_game_loop::{LoopAnswer, LoopOutcome};
 use xrf_game_movement::MovementMode;
 use xrf_game_settings::GameSettings;
 
 use crate::host::game_host::GameHost;
 use crate::input::game_control_rotation::GameControlRotation;
+use crate::load::game_arrival::GameArrival;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_loading::GameLoading;
 use crate::load::game_opened::GameOpened;
 use crate::load::game_opening::GameOpening;
+use crate::load::game_travel::GameTravel;
+use crate::load::game_travel_level::GameTravelLevel;
+use crate::load::game_travelled::GameTravelled;
 use crate::render::game_view::GameView;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_session::GameSession;
+use crate::state::game_command::GameCommand;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::view::game_camera_manager::GameCameraManager;
 
@@ -32,6 +39,12 @@ pub(crate) struct GameFlow {
   loading: Option<GameLoading>,
   opening: Option<GameOpening>,
   running: Option<GameRunning>,
+  /// Level change reading beside the running game, which its loop holds for (`GamePauseReason::LOAD`).
+  travel: Option<GameTravel>,
+  /// Level read for a level change, shown once the loop entered it.
+  arrival: Option<GameArrival>,
+  /// Whether a level change holds the running game's loop, released once its level streamed in or the change failed.
+  is_held_for_travel: bool,
   /// Run's host: the mounted tree, configs, materials and audio, kept from the first load that built it.
   host: Option<Arc<GameHost>>,
   /// Tree every game of the run is started on.
@@ -62,6 +75,9 @@ impl GameFlow {
       loading: None,
       opening: None,
       running: None,
+      travel: None,
+      arrival: None,
+      is_held_for_travel: false,
       host: None,
       tree,
       mode,
@@ -131,6 +147,9 @@ impl GameFlow {
     let is_opening: bool = self.opening.take().is_some();
     let is_loading: bool = self.loading.take().is_some();
 
+    self.travel = None;
+    self.arrival = None;
+    self.is_held_for_travel = false;
     self.loading_view = None;
     self.loading_picture = None;
     // A free camera flying over the stopped game lands, so the next game's view starts on its actor.
@@ -146,6 +165,170 @@ impl GameFlow {
     }
 
     true
+  }
+
+  /// Moves the game played to game graph level `level`, as `jump_to_level` does: holds its loop, reads the level beside
+  /// it, enters it at a stepped tick and shows it, releasing the loop once it streamed in.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error with no game played, while a load or another level change runs, or when the reading thread
+  /// cannot start.
+  pub(crate) fn jump_to_level(&mut self, level: &str) -> XrfResult<()> {
+    if self.get_stage() != GameFlowStage::Playing || self.travel.is_some() || self.arrival.is_some() {
+      return Err(XrfError::new_invalid_error(
+        "a level changes only in a game played, with no load running",
+      ));
+    }
+
+    self.begin_travel(level.to_owned(), None)
+  }
+
+  /// Lists the game graph's level names of the running game; empty with none.
+  pub(crate) fn list_levels(&self) -> Vec<String> {
+    self
+      .running
+      .as_ref()
+      .map(GameRunning::list_level_names)
+      .unwrap_or_default()
+  }
+
+  /// Holds the running game's loop and starts reading level `name`, simulated part included unless the loop `entered`
+  /// it already, under a loading view of its own.
+  fn begin_travel(&mut self, name: String, entered: Option<u32>) -> XrfResult<()> {
+    let Some(running) = &self.running else {
+      return Err(XrfError::new_invalid_error("no game runs to change the level of"));
+    };
+    let progress: Arc<GameLoadProgress> =
+      Arc::new(GameLoadProgress::new(&GameLoadStage::list_travel(entered.is_none())));
+
+    log::info!("Moving the game to level '{name}'");
+
+    let travel: GameTravel = GameTravel::start(
+      running.get_levels().clone(),
+      name.clone(),
+      entered,
+      running.get_seed(),
+      Arc::clone(&self.pool),
+      Arc::clone(&progress),
+      self.waker.clone(),
+    )?;
+
+    // The game stands still while its next level reads, as X-Ray's does; a replay too, which entered it already.
+    drop(running.get_loop().pause(GamePauseReason::LOAD));
+    self.is_held_for_travel = true;
+    self.travel = Some(travel);
+    self.loading = Some(GameLoading::new(&name, progress));
+    self.failure = None;
+
+    Ok(())
+  }
+
+  /// Takes the level change's news: the loading picture, then the level read, sent to the loop to enter at a stepped
+  /// tick, and the loop's answer, after which `view` shows the level. A level that does not read or that the loop
+  /// refuses leaves the game on its level, released, with why kept to show.
+  fn advance_travel(&mut self, view: &GameView) {
+    let travelled: Vec<GameTravelled> = self.travel.as_ref().map(GameTravel::take).unwrap_or_default();
+
+    for event in travelled {
+      match event {
+        GameTravelled::Picture(image) => self.loading_picture = Some(image),
+        GameTravelled::Level(level) => {
+          let entered: Option<u32> = self.travel.take().and_then(|travel| travel.get_entered());
+
+          match *level {
+            Ok(level) => self.send_arrival(level, entered),
+            Err(error) => {
+              // A level a replay entered is not read again each frame: the replay plays on unseen.
+              if let (Some(entered), Some(running)) = (entered, &mut self.running) {
+                running.pass_level(entered);
+              }
+
+              self.fail_travel(format!("The level did not load: {error}"));
+            }
+          }
+        }
+      }
+    }
+
+    let Some(arrival) = &self.arrival else {
+      return;
+    };
+    let entered: Result<(), String> = match &arrival.answer {
+      None => Ok(()),
+      Some(answer) => match answer.try_recv() {
+        Ok(LoopAnswer {
+          outcome: LoopOutcome::Taken,
+          ..
+        }) => Ok(()),
+        Ok(LoopAnswer {
+          outcome: LoopOutcome::Refused(refusal),
+          ..
+        }) => Err(refusal.to_string()),
+        Err(TryRecvError::Empty) => return,
+        Err(TryRecvError::Disconnected) => Err(String::from("the game loop stopped before entering it")),
+      },
+    };
+
+    match (entered, self.arrival.take(), &mut self.running) {
+      (Ok(()), Some(arrival), Some(running)) => running.show_level(view, arrival.level, arrival.entered),
+      (Err(refusal), _, _) => self.fail_travel(format!("The level was not entered: {refusal}")),
+      _ => {}
+    }
+  }
+
+  /// Sends `level`'s simulated part to the loop, which takes it at the one tick stepped under the hold, or waits no
+  /// answer for one a replay `entered` already.
+  fn send_arrival(&mut self, mut level: GameTravelLevel, entered: Option<u32>) {
+    let Some(running) = &self.running else {
+      return;
+    };
+    let arrival: GameArrival = match (level.entry.take(), entered) {
+      (Some(entry), _) => match running
+        .get_loop()
+        .send_answered(GameCommand::ReplaceLevel(Box::new(entry)))
+      {
+        Ok(answer) => {
+          drop(running.get_loop().step(GamePauseReason::LOAD, 1));
+
+          GameArrival {
+            level,
+            answer: Some(answer),
+            entered: running.get_entered() + 1,
+          }
+        }
+        Err(refusal) => return self.fail_travel(format!("The level was not entered: {refusal}")),
+      },
+      (None, entered) => GameArrival {
+        level,
+        answer: None,
+        entered: entered.unwrap_or_default(),
+      },
+    };
+
+    self.arrival = Some(arrival);
+  }
+
+  /// Ends a level change that failed for `failure`, logged and kept to show, the game released on its level.
+  fn fail_travel(&mut self, failure: String) {
+    log::error!("{failure}");
+    self.failure = Some(failure);
+    self.travel = None;
+    self.arrival = None;
+    self.loading = None;
+    self.loading_view = None;
+    self.release_travel();
+  }
+
+  /// Releases the running game's loop from the level change's hold, once.
+  fn release_travel(&mut self) {
+    if !std::mem::take(&mut self.is_held_for_travel) {
+      return;
+    }
+
+    if let Some(running) = &self.running {
+      drop(running.get_loop().resume(GamePauseReason::LOAD));
+    }
   }
 
   /// Returns the loading view to draw this frame; `None` while no load covers the level.
@@ -253,11 +436,33 @@ impl GameFlow {
       }
     }
 
-    self.loading_view = self.loading.as_mut().and_then(|loading| loading.update(view));
+    self.advance_travel(view);
+
+    // A replay entered a level the view does not show: it reads for the world while the replay holds.
+    if self.travel.is_none()
+      && self.arrival.is_none()
+      && self.loading.is_none()
+      && let Some((name, entered)) = self.running.as_ref().and_then(GameRunning::find_level_entered)
+      && let Err(error) = self.begin_travel(name, Some(entered))
+    {
+      if let Some(running) = &mut self.running {
+        running.pass_level(entered);
+      }
+
+      self.fail_travel(format!("The level the replay entered did not load: {error}"));
+    }
+
+    // While a level change reads, the view still shows the level left, so it is not followed yet.
+    self.loading_view = if self.travel.is_some() || self.arrival.is_some() {
+      self.loading.as_ref().map(|loading| loading.describe(None))
+    } else {
+      self.loading.as_mut().and_then(|loading| loading.update(view))
+    };
 
     // Done, or its wait ran out: the view gives way, to the game, or to none until a slow game opens.
     if self.loading_view.is_none() {
       self.loading = None;
+      self.release_travel();
     }
 
     Ok(())

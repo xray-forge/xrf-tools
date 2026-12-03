@@ -7,7 +7,8 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopError, LoopFrame, LoopPace, LoopSta
 use xrf_game_movement::{MovementEvent, MovementHeading};
 use xrf_game_platform::PlatformEvent;
 use xrf_game_settings::{GameInputSettings, GameSettings};
-use xrf_world::{WorldHostCamera, WorldOneShotSound, WorldOneShotSounds};
+use xrf_level_source::LevelEnvironment;
+use xrf_world::{WorldHostCamera, WorldLevelSource, WorldOneShotSound, WorldOneShotSounds};
 
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
@@ -16,8 +17,10 @@ use crate::host::game_host::GameHost;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
+use crate::load::game_travel_level::GameTravelLevel;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::render::game_view::GameView;
+use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
 use crate::sound::game_footsteps::GameFootsteps;
@@ -52,8 +55,12 @@ pub(crate) struct GameRunning {
   /// Object visuals shared with the world object provider, which the developer tools read to tell drawn objects from
   /// others.
   object_visuals: Arc<GameObjectVisuals>,
-  /// Shown level as the load named it, used to name and mark screenshots.
+  /// Shown level as the load or the level change named it, used to name and mark screenshots.
   level: String,
+  /// Levels the shown one came after (`GameFrame::level_entered`), so a frame entering another is told apart.
+  entered: u32,
+  /// Reads the levels the game moves to.
+  levels: GameLevelLoader,
   /// Seed the game was created with, kept so presentation reads it without asking the loop.
   seed: u64,
   /// Recording the session writes or replays; `None` for a live one. Owned by presentation, never the loop.
@@ -87,54 +94,129 @@ impl GameRunning {
       loop_session,
       recording,
       level,
+      levels,
     } = session;
     let seed: u64 = state.progress.seed;
+    let entered: u32 = state.level.entered;
     let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
     camera_manager.get_control_rotation().face(state.movement.get_heading());
 
     let game_loop: GameLoop<GameState> =
       GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, loop_session)?;
-
-    let one_shots: Option<WorldOneShotSounds> = view.show(
-      source,
-      Arc::new(GameViewProvider::new(
-        Arc::clone(game_loop.get_snapshots()),
-        Arc::clone(camera_manager),
-        WorldHostCamera::default(),
-      )),
-      Arc::new(GameObjectProvider::new(
-        Arc::clone(game_loop.get_snapshots()),
-        Arc::clone(&object_visuals),
-      )),
-    );
-    let names: GameWeatherNames = environment.as_deref().map(GameWeatherNames::read).unwrap_or_default();
-    let mut weather: GameWeather = GameWeather::new(names);
-
-    // The level's weather from its first frame on, so the game's day is seen; a request made now plays once the world
-    // has read the level's weather.
-    weather.start(view);
-
-    let running: Self = Self {
+    let mut running: Self = Self {
       game_loop,
-      weather,
+      weather: GameWeather::new(GameWeatherNames::default()),
       footsteps,
-      one_shots,
+      one_shots: None,
       bindings: GameBindings::new(&controls, &settings.input),
       controls,
       host,
       camera_manager: Arc::clone(camera_manager),
       object_visuals,
       level,
+      entered,
+      levels,
       seed,
       recording,
       alife_history: GameAlifeHistory::default(),
     };
 
+    running.show(view, source, environment.as_deref());
     // Nothing of the level is heard until it stands ready, seconds after it is shown.
     running.set_volumes(&settings.audio.volumes);
 
     Ok(running)
+  }
+
+  /// Shows the level the loop entered, `travelled`, in `view` in place of the one shown: its world source with fresh
+  /// providers, its weather and its name. The game's day plays on into its cycle.
+  pub(crate) fn show_level(&mut self, view: &GameView, travelled: GameTravelLevel, entered: u32) {
+    let GameTravelLevel {
+      name,
+      source,
+      environment,
+      entry: _,
+    } = travelled;
+
+    // Hidden first, so the view forgets the shown level's load and readiness and follows the new one's.
+    view.hide();
+    self.level = name;
+    self.entered = entered;
+    self.show(view, source, environment.as_deref());
+
+    log::info!(
+      "Showing level '{}', entered {entered} levels after the first",
+      self.level
+    );
+  }
+
+  /// Returns the level the latest frame stands on when it is not the shown one: the game graph level name and how many
+  /// levels came before it; `None` while the shown level is the loop's, or for a level the graph does not name.
+  pub(crate) fn find_level_entered(&self) -> Option<(String, u32)> {
+    let frame: Arc<LoopFrame<GameFrame>> = self.get_latest()?;
+
+    if frame.state.level_entered == self.entered {
+      return None;
+    }
+
+    let graph_level: u8 = frame.state.graph_level?;
+    let name: &str = self
+      .levels
+      .get_graph()
+      .get_levels()
+      .iter()
+      .find(|level| level.id == graph_level)
+      .map(|level| level.name.as_str())?;
+
+    Some((name.to_owned(), frame.state.level_entered))
+  }
+
+  /// Shows `source` in `view` with providers over the loop's frames, and starts the weather of `environment`.
+  fn show(&mut self, view: &GameView, source: Arc<dyn WorldLevelSource>, environment: Option<&LevelEnvironment>) {
+    self.one_shots = view.show(
+      source,
+      Arc::new(GameViewProvider::new(
+        Arc::clone(self.game_loop.get_snapshots()),
+        Arc::clone(&self.camera_manager),
+        WorldHostCamera::default(),
+      )),
+      Arc::new(GameObjectProvider::new(
+        Arc::clone(self.game_loop.get_snapshots()),
+        Arc::clone(&self.object_visuals),
+      )),
+    );
+    self.weather = GameWeather::new(environment.map(GameWeatherNames::read).unwrap_or_default());
+    // The level's weather from its first frame on, so the game's day is seen; a request made now plays once the world
+    // has read the level's weather.
+    self.weather.start(view);
+  }
+
+  /// Returns how many levels the shown one came after.
+  pub(crate) fn get_entered(&self) -> u32 {
+    self.entered
+  }
+
+  /// Takes the level the loop entered after `entered` levels as passed though not shown, so a level that did not load
+  /// for the world is not read again.
+  pub(crate) fn pass_level(&mut self, entered: u32) {
+    self.entered = entered;
+  }
+
+  /// Returns the reader of the levels the game moves to.
+  pub(crate) fn get_levels(&self) -> &GameLevelLoader {
+    &self.levels
+  }
+
+  /// Lists the game graph's level names, in graph order.
+  pub(crate) fn list_level_names(&self) -> Vec<String> {
+    self
+      .levels
+      .get_graph()
+      .get_levels()
+      .iter()
+      .map(|level| level.name.clone())
+      .collect()
   }
 
   /// Stops the game: `view` lets go of its level and providers first, so the renderer reads nothing more of it, then

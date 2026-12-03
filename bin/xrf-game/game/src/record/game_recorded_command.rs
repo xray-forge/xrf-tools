@@ -1,13 +1,14 @@
 use serde::{Deserialize, Serialize};
+use xrf_error::XrfResult;
 use xrf_game_movement::MovementCommand;
 use xrf_game_navigation::PatrolCommand;
 
 use crate::state::game_command::GameCommand;
+use crate::state::game_level_entry::GameLevelEntry;
 use crate::time::game_time_command::GameTimeCommand;
 
-/// Command as a recording keeps it: the game commands that are plain values. A level change carries a level built
-/// beside the loop, which no line can hold.
-// todo: record a level change by the level's name, the replay opening that level again, once the game changes levels.
+/// Command as a recording keeps it: the game commands as plain values. A level change carries a level built beside the
+/// loop, which no line can hold, so it is kept by the level's name and a replay builds that level again.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GameRecordedCommand {
@@ -16,26 +17,36 @@ pub enum GameRecordedCommand {
   Time(GameTimeCommand),
   /// Patrol walk started or ended.
   Patrol(PatrolCommand),
+  /// Level entered, by its game graph name.
+  ReplaceLevel {
+    level: String,
+  },
 }
 
 impl GameRecordedCommand {
-  /// Creates the recorded form of `command`; `None` for one a recording cannot keep.
-  pub fn of(command: &GameCommand) -> Option<Self> {
+  /// Creates the recorded form of `command`.
+  pub fn of(command: &GameCommand) -> Self {
     match command {
-      GameCommand::Movement(command) => Some(Self::Movement(*command)),
-      GameCommand::Time(command) => Some(Self::Time(*command)),
-      GameCommand::Patrol(command) => Some(Self::Patrol(command.clone())),
-      GameCommand::ReplaceLevel(_) => None,
+      GameCommand::Movement(command) => Self::Movement(*command),
+      GameCommand::Time(command) => Self::Time(*command),
+      GameCommand::Patrol(command) => Self::Patrol(command.clone()),
+      GameCommand::ReplaceLevel(entry) => Self::ReplaceLevel {
+        level: entry.name.clone(),
+      },
     }
   }
-}
 
-impl From<GameRecordedCommand> for GameCommand {
-  fn from(command: GameRecordedCommand) -> Self {
-    match command {
-      GameRecordedCommand::Movement(command) => Self::Movement(command),
-      GameRecordedCommand::Time(command) => Self::Time(command),
-      GameRecordedCommand::Patrol(command) => Self::Patrol(command),
-    }
+  /// Converts the recorded command back into the game command, building a level entered with `load`.
+  ///
+  /// # Errors
+  ///
+  /// Returns `load`'s error for a level that does not build.
+  pub fn into_command(self, load: &mut impl FnMut(&str) -> XrfResult<GameLevelEntry>) -> XrfResult<GameCommand> {
+    Ok(match self {
+      Self::Movement(command) => GameCommand::Movement(command),
+      Self::Time(command) => GameCommand::Time(command),
+      Self::Patrol(command) => GameCommand::Patrol(command),
+      Self::ReplaceLevel { level } => GameCommand::ReplaceLevel(Box::new(load(&level)?)),
+    })
   }
 }

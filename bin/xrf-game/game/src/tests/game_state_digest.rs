@@ -50,7 +50,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "0e41b4532cf4ed9f";
+const PINNED: &str = "2d6be8d1f9b2554f";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -166,6 +166,7 @@ fn moves_with_each_part_of_the_state() {
       physics: _,
       graph_level: _,
       navigation_grid: _,
+      entered: _,
     },
     movement: _,
     patrol_routes: _,
@@ -229,6 +230,7 @@ fn moves_with_each_part_of_the_state() {
   });
   moves("player", |game| game.progress.player = ObjectId::of_index(0));
   moves("graph level", |game| game.level.graph_level = None);
+  moves("levels entered", |game| game.level.entered += 1);
   moves("movement", |game| {
     game.movement.apply(MovementCommand::ToggleMode, ());
   });

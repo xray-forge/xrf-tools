@@ -15,9 +15,8 @@ use xrf_game_simulation::{
   CharacterHooks, SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
 };
 use xrf_gamemtl::GameMtlFile;
-use xrf_level::{LevelAiFile, LevelAiNodes, LevelCformGeometry};
-use xrf_level_source::{LevelEnvironment, LevelRenderSource, LevelSource};
-use xrf_physics::{PhysicsLevel, PhysicsWorld};
+use xrf_level_source::{LevelEnvironment, LevelRenderSource};
+use xrf_physics::PhysicsWorld;
 use xrf_world::WorldLevelSource;
 
 use crate::host::game_alife_config::GameAlifeConfig;
@@ -32,6 +31,7 @@ use crate::load::game_load_stage::GameLoadStage;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
+use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
@@ -72,6 +72,8 @@ pub struct GameSession {
   pub recording: Option<GameRecordingRequest>,
   /// Level name from the request.
   pub level: String,
+  /// Reads the levels the game moves to.
+  pub levels: GameLevelLoader,
 }
 
 impl GameSession {
@@ -97,7 +99,14 @@ impl GameSession {
     let level_name: &str = &spawn.level.name.clone();
     let started: Instant = Instant::now();
     // First, so a recording that cannot be written or does not read stops the load before the level is read.
-    let loop_session: LoopSession<GameState> = Self::open_loop_session(request)?;
+    let recorder: Option<GameRecorder> = match &request.recording {
+      Some(GameRecordingRequest::Record(file)) => Some(GameRecorder::create(file, &GameRecordingHeader::of(request))?),
+      _ => None,
+    };
+    let replay: Option<GameReplay> = match &request.recording {
+      Some(GameRecordingRequest::Replay(file)) => Some(GameReplay::read(file)?),
+      _ => None,
+    };
 
     log::info!("New game seed {seed}; start {} {seed} starts the same game", spawn.name);
 
@@ -128,13 +137,13 @@ impl GameSession {
       scope.spawn(|_| {
         physics = Some(progress.run(GameLoadStage::Physics, || {
           xrf_profiler::scope!("load physics");
-          Self::read_physics(tree, level_name, materials)
+          GameLevelLoader::read_physics(tree, level_name, materials)
         }));
       });
       // Read well inside the collision's time, so it reports under no stage of its own.
       scope.spawn(|_| {
         xrf_profiler::scope!("load navigation grid");
-        navigation_grid = Some(Self::read_navigation_grid(tree, level_name));
+        navigation_grid = Some(GameLevelLoader::read_navigation_grid(tree, level_name));
       });
     });
 
@@ -154,6 +163,7 @@ impl GameSession {
     let footsteps: GameFootsteps = GameFootsteps::of_materials(materials, start.player_config.step_volume, seed);
     let data: &AlifeData = start.alife.get_data();
     let locomotion: Arc<LocomotionConfig> = Arc::new(start.locomotion);
+    let levels: GameLevelLoader = GameLevelLoader::new(Arc::clone(&host), Arc::clone(&data.graph));
     let patrol_routes: PatrolRoutes = PatrolRoutes::new(
       Arc::clone(&data.patrols),
       Arc::clone(&data.graph),
@@ -171,6 +181,7 @@ impl GameSession {
         physics,
         graph_level: start.graph_level,
         navigation_grid,
+        entered: 0,
       },
       hooks: start.hooks,
       movement: Movement::new(
@@ -196,6 +207,8 @@ impl GameSession {
       )));
     }
 
+    let loop_session: LoopSession<GameState> = Self::open_loop_session(request, recorder, replay, &levels)?;
+
     log::info!("Level '{level_name}' opened in {:.1?}", started.elapsed());
 
     Ok(Self {
@@ -209,19 +222,30 @@ impl GameSession {
       loop_session,
       recording: request.recording.clone(),
       level: level_name.to_owned(),
+      levels,
     })
   }
 
-  /// Creates the loop session `request` asks for: recorded, replayed with digest checks, or live and unwatched. It
-  /// starts under the developer pause when the request says so.
-  fn open_loop_session(request: &GameLoadRequest) -> XrfResult<LoopSession<GameState>> {
-    let session: LoopSession<GameState> = match &request.recording {
-      None => LoopSession::default(),
-      Some(GameRecordingRequest::Record(file)) => LoopSession {
-        observer: Some(Box::new(GameRecorder::create(file, &GameRecordingHeader::of(request))?)),
+  /// Creates the loop session `request` asks for: recorded by `recorder`, `replay` checked against its digests with
+  /// each level it enters built by `levels`, or live and unwatched. It starts under the developer pause when the
+  /// request says so.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a level the replay enters that does not build.
+  fn open_loop_session(
+    request: &GameLoadRequest,
+    recorder: Option<GameRecorder>,
+    replay: Option<GameReplay>,
+    levels: &GameLevelLoader,
+  ) -> XrfResult<LoopSession<GameState>> {
+    let session: LoopSession<GameState> = match (recorder, replay) {
+      (Some(recorder), _) => LoopSession {
+        observer: Some(Box::new(recorder)),
         ..LoopSession::default()
       },
-      Some(GameRecordingRequest::Replay(file)) => GameReplay::read(file)?.into_session(),
+      (None, Some(replay)) => replay.into_session(|name| levels.load(name))?,
+      (None, None) => LoopSession::default(),
     };
 
     Ok(LoopSession {
@@ -381,56 +405,6 @@ impl GameSession {
       controls,
       object_visuals,
     })
-  }
-
-  /// Reads the physics world of `level_name` with a mesh per game material. It takes a second or two for a large level,
-  /// so it is built in parallel with the rest.
-  fn read_physics(tree: &GameFileSystem, level_name: &str, materials: &GameMtlFile) -> XrfResult<PhysicsWorld> {
-    let started: Instant = Instant::now();
-    let collision: LevelCformGeometry = tree.read_collision(level_name)?;
-    let level: PhysicsLevel = PhysicsLevel::of_cform(&collision, materials)?;
-    let world: PhysicsWorld = PhysicsWorld::with_level(&level)?;
-
-    log::info!(
-      "Physics: '{level_name}' has {} faces, {} passable left out, {} too thin dropped, built in {:.1?}",
-      collision.get_faces().len(),
-      level.get_passable(),
-      level.get_dropped(),
-      started.elapsed()
-    );
-
-    Ok(world)
-  }
-
-  /// Reads the navigation grid of `level_name` from its AI map (`levels\<name>\level.ai`), as the level viewer reads
-  /// it for drawing; `None` for a level without one.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the map is present but unreadable.
-  fn read_navigation_grid(tree: &GameFileSystem, level_name: &str) -> XrfResult<Option<NavigationGrid>> {
-    let started: Instant = Instant::now();
-    let source: LevelSource = LevelSource::Asset {
-      logical_path: format!("{}\\{level_name}", LevelSource::LEVELS_DIRECTORY),
-    };
-    let Some(bytes) = source.read_optional_file(&tree.search()?, LevelAiFile::FILE_NAME)? else {
-      log::info!("Navigation grid: '{level_name}' has no AI map, so creatures walk toward their targets' heights");
-
-      return Ok(None);
-    };
-    let (file, nodes): (LevelAiFile, LevelAiNodes) = LevelAiFile::read_with_nodes_from_bytes(bytes)
-      .map_err(|error| source.create_read_error(LevelAiFile::FILE_NAME, &error))?;
-    let grid: NavigationGrid = NavigationGrid::new(file.header, nodes)
-      .map_err(|error| source.create_read_error(LevelAiFile::FILE_NAME, &error))?;
-
-    log::info!(
-      "Navigation grid: '{level_name}' has {} AI map nodes, {:.1} MB kept, read in {:.1?}",
-      grid.get_node_count(),
-      grid.get_size() as f64 / 1_048_576.0,
-      started.elapsed()
-    );
-
-    Ok(Some(grid))
   }
 
   /// Builds the A-Life input: spawn graph and patrols, and simulation configs from `configs` for the spawn smart

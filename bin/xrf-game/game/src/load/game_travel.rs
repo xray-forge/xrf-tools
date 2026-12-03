@@ -1,0 +1,148 @@
+use std::sync::Arc;
+use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::task::Waker;
+use std::thread;
+
+use rayon::ThreadPool;
+use xrf_error::{XrfError, XrfResult};
+use xrf_game_developer::DeveloperImage;
+use xrf_level_source::LevelRenderSource;
+use xrf_world::WorldLevelSource;
+
+use crate::host::game_file_system::GameFileSystem;
+use crate::host::game_host::GameHost;
+use crate::level::game_level::GameLevel;
+use crate::level::game_loading_picture::GameLoadingPicture;
+use crate::load::game_load_progress::GameLoadProgress;
+use crate::load::game_load_stage::GameLoadStage;
+use crate::load::game_travel_level::GameTravelLevel;
+use crate::load::game_travelled::GameTravelled;
+use crate::session::game_level_loader::GameLevelLoader;
+use crate::state::game_level_entry::GameLevelEntry;
+
+/// Level change reading on its own thread while the main thread draws the loading view and the loop holds: the level
+/// for the world and, when the game enters it, its simulated part (`GameLevelLoader::load`), each on the pool at once.
+/// Dropped early, its thread finishes alone and its result is discarded.
+pub(crate) struct GameTravel {
+  events: Receiver<GameTravelled>,
+  /// Levels the one read comes after when the loop entered it already (a replay); `None` when the game enters it.
+  entered: Option<u32>,
+}
+
+impl GameTravel {
+  /// Starts reading graph level `name` with `levels` on `pool`, its simulated part too unless the loop `entered` it
+  /// already after that many levels, reporting to `progress` and waking the main thread through `waker` for each
+  /// message. `seed` picks the loading picture.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the thread cannot start.
+  pub(crate) fn start(
+    levels: GameLevelLoader,
+    name: String,
+    entered: Option<u32>,
+    seed: u64,
+    pool: Arc<ThreadPool>,
+    progress: Arc<GameLoadProgress>,
+    waker: Waker,
+  ) -> XrfResult<Self> {
+    let is_entering: bool = entered.is_none();
+    let (sender, events) = mpsc::channel::<GameTravelled>();
+
+    thread::Builder::new()
+      .name(String::from("xrf-game-travel"))
+      .spawn(move || {
+        let tell = |travelled: GameTravelled| {
+          // A main thread that stopped waiting has let the change go.
+          if sender.send(travelled).is_ok() {
+            waker.wake_by_ref();
+          }
+        };
+        let image: Option<DeveloperImage> = levels
+          .get_host()
+          .get_file_system()
+          .search()
+          .ok()
+          .and_then(|search| GameLoadingPicture::read(&search, &name, seed));
+
+        if let Some(image) = image {
+          tell(GameTravelled::Picture(image));
+        }
+
+        let level: XrfResult<GameTravelLevel> = Self::read(&levels, name, is_entering, &pool, &progress);
+
+        tell(GameTravelled::Level(Box::new(level)));
+      })?;
+
+    Ok(Self { events, entered })
+  }
+
+  /// Returns how many levels the one read comes after when the loop entered it already; `None` when the game enters it.
+  pub(crate) fn get_entered(&self) -> Option<u32> {
+    self.entered
+  }
+
+  /// Takes messages since the last take, in order; a thread that ended without a level reports a panic.
+  pub(crate) fn take(&self) -> Vec<GameTravelled> {
+    let mut travelled: Vec<GameTravelled> = Vec::new();
+
+    loop {
+      match self.events.try_recv() {
+        Ok(event) => travelled.push(event),
+        Err(TryRecvError::Empty) => return travelled,
+        Err(TryRecvError::Disconnected) => {
+          if !travelled.iter().any(|event| matches!(event, GameTravelled::Level(_))) {
+            travelled.push(GameTravelled::Level(Box::new(Err(XrfError::new_unexpected_error(
+              "reading the level panicked",
+            )))));
+          }
+
+          return travelled;
+        }
+      }
+    }
+  }
+
+  /// Reads level `name` for the world, and its simulated part when `is_entering`, at once on `pool`.
+  fn read(
+    levels: &GameLevelLoader,
+    name: String,
+    is_entering: bool,
+    pool: &ThreadPool,
+    progress: &GameLoadProgress,
+  ) -> XrfResult<GameTravelLevel> {
+    let host: &Arc<GameHost> = levels.get_host();
+    let tree: &GameFileSystem = host.get_file_system();
+    let (level, entry): (XrfResult<GameLevel>, XrfResult<Option<GameLevelEntry>>) = pool.join(
+      || {
+        progress.run(GameLoadStage::Level, || {
+          xrf_profiler::scope!("travel level");
+          GameLevel::open(tree, &name, pool)
+        })
+      },
+      || {
+        is_entering
+          .then(|| progress.run(GameLoadStage::Physics, || levels.load(&name)))
+          .transpose()
+      },
+    );
+    let level: GameLevel = level?;
+    // A simulated part that does not read ends the change before the world's source is built for nothing.
+    let entry: Option<GameLevelEntry> = entry?;
+    let source: Arc<dyn WorldLevelSource> = Arc::new(pool.install(|| {
+      xrf_profiler::scope!("travel level source");
+      LevelRenderSource::new(
+        Arc::clone(level.get_snapshot()),
+        Arc::clone(tree.get_host()),
+        host.get_audio().clone(),
+      )
+    }));
+
+    Ok(GameTravelLevel {
+      name,
+      source,
+      environment: level.get_environment().cloned(),
+      entry,
+    })
+  }
+}

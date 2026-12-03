@@ -101,6 +101,7 @@ impl<'a> GameLayerContext<'a> {
         window_input: &mut self.window_input,
         main_times: &self.main_times,
         flow: self.flow.get_stage(),
+        levels: self.flow.list_levels(),
       },
       self.flow.get_running_mut().map(|running| running.lend_console(view)),
       text,
@@ -112,6 +113,11 @@ impl<'a> GameLayerContext<'a> {
         GameConsoleEffect::Start { spawn, game } => self.start_game(&spawn, game),
         GameConsoleEffect::Stop => {
           self.flow.stop(view);
+        }
+        GameConsoleEffect::JumpToLevel { level } => {
+          if let Err(error) = self.flow.jump_to_level(&level) {
+            log::error!("The game did not move to level '{level}': {error}");
+          }
         }
         GameConsoleEffect::Screenshot(ask) => self.take_screenshot(ask),
       }
@@ -192,6 +198,7 @@ impl<'a> GameLayerContext<'a> {
         window_input: &mut self.window_input,
         main_times: &self.main_times,
         flow: self.flow.get_stage(),
+        levels: self.flow.list_levels(),
       },
       text,
     )

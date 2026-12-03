@@ -10,6 +10,8 @@ pub(crate) enum GameConsoleEffect {
   Start { spawn: String, game: GameLoadSource },
   /// Stops any game running or loading, back to no game.
   Stop,
+  /// Moves the game played to game graph level `level`, named as the graph names it.
+  JumpToLevel { level: String },
   /// Screenshot of the drawn view, handed to the writer; the line answers once saved.
   Screenshot(GameScreenshotAsk),
 }

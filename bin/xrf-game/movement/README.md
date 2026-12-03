@@ -8,7 +8,8 @@ and the event destination.
 Each step writes the player's position at the feet, keeping the record's graph level and vertices: as a move
 (`ObjectRegistry::move_to`), or as a counted teleport (`teleport_to`) when the camera was posed since the last step.
 Movement knows no graph levels: the game teleports the player record at new game start and level entry
-(`Movement::enter_level` places the camera at the level start), and steps keep it there.
+(`Movement::enter_level` stands the camera at eye height over the arrival's feet with the heading given, leaving any
+walking actor of the level left behind), and steps keep it there.
 
 ## Commands and input
 

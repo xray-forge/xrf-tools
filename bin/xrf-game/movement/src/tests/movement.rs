@@ -14,6 +14,8 @@ use crate::input::movement_input::MovementInput;
 use crate::input::movement_input_kind::MovementInputKind;
 use crate::mode::movement_mode::MovementMode;
 use crate::mode::movement_modes::MovementModes;
+use crate::mode::walk_mode::WalkMode;
+use crate::mode::walk_stance::WalkStance;
 use crate::movement::Movement;
 use crate::movement_command::MovementCommand;
 use crate::movement_context::MovementContext;
@@ -184,7 +186,7 @@ fn moves_a_walking_actor_where_a_command_stands_the_camera() {
 }
 
 #[test]
-fn enters_another_level_at_its_start_leaving_the_walking_actor_behind() {
+fn enters_another_level_standing_on_its_arrival_leaving_the_walking_actor_behind() {
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
   let mut objects: ObjectRegistry = objects();
   let mut movement: Movement = Movement::new(
@@ -192,22 +194,27 @@ fn enters_another_level_at_its_start_leaving_the_walking_actor_behind() {
     MovementMode::Walk,
     MovementModes::default(),
   );
-  let start: MovementCamera = MovementCamera::looking_at(Vec3::new(50.0, 3.0, 9.0), Vec3::new(51.0, 3.0, 9.0));
+  let feet: Vec3 = Vec3::new(50.0, 1.0, 9.0);
+  let eye: f32 = WalkMode::default().get_eye_height(WalkStance::Standing);
 
   step_once(&mut movement, &mut physics, &mut objects);
   assert!(movement.get_walk().character.is_some());
 
-  movement.enter_level(start);
+  movement.enter_level(feet, MovementHeading::default());
 
-  assert_eq!(*movement.get_camera(), start);
+  // Standing on the arrival with the eye over it, facing `+z` as X-Ray's arrival does.
+  assert_eq!(
+    *movement.get_camera(),
+    MovementCamera::facing(feet + Vec3::Y * eye, MovementHeading::default())
+  );
   assert!(movement.get_walk().character.is_none());
   assert_eq!(movement.get_mode(), MovementMode::Walk);
 
   // The game teleports the player to the level entered, so the next step moves its record on from there, putting the
-  // walking actor into the new world under the start.
+  // walking actor into the new world on the arrival.
   step_once(&mut movement, &mut physics, &mut objects);
   assert_eq!(objects.get_teleports(player_id()), 0);
   assert!(movement.get_walk().character.is_some());
   assert!(player_position(&objects).distance(movement.get_feet()) < 1e-5);
-  assert!(player_position(&objects).distance(start.position) < 2.0);
+  assert!(player_position(&objects).distance(feet) < 2.0);
 }

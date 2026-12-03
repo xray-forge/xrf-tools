@@ -83,6 +83,38 @@ fn lists_the_tree_stages_only_for_the_runs_first_load_and_the_renderer_only_at_l
 }
 
 #[test]
+fn lists_a_level_changes_collision_only_when_the_game_enters_it() {
+  assert_eq!(
+    GameLoadStage::list_travel(true),
+    [GameLoadStage::Level, GameLoadStage::Physics, GameLoadStage::Streaming]
+  );
+  assert_eq!(
+    GameLoadStage::list_travel(false),
+    [GameLoadStage::Level, GameLoadStage::Streaming],
+    "a replay entered it already"
+  );
+}
+
+#[test]
+fn moves_no_game_to_a_level_while_none_is_played() {
+  let mut flow: GameFlow = flow();
+
+  assert!(flow.jump_to_level("jupiter").is_err());
+  assert!(flow.list_levels().is_empty());
+
+  flow
+    .start(
+      flow.create_request("all", GameLoadSource::New { seed: 7 }),
+      false,
+      false,
+    )
+    .expect("the load starts");
+
+  assert!(flow.jump_to_level("jupiter").is_err(), "a game loading moves nowhere");
+  assert_eq!(flow.get_stage(), GameFlowStage::Loading);
+}
+
+#[test]
 fn tells_why_a_game_did_not_open() {
   let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(true, false)));
   let woken: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));

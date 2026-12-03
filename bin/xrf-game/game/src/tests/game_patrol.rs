@@ -24,8 +24,8 @@ use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{
-  PATROL, console, lend_play, navigation_grid, patrol_state, run_line, squad_id, squad_members, squad_state,
-  start_loop, wait_line, walker_id,
+  PATROL, console, lend_play, load_next_level, navigation_grid, patrol_state, run_line, squad_id, squad_members,
+  squad_state, start_loop, wait_line, walker_id,
 };
 use crate::view::game_camera_manager::GameCameraManager;
 
@@ -142,7 +142,9 @@ fn record_and_replay(
           patrols.push(command.clone());
         }
 
-        log.push(tick, command.into()).expect("in order");
+        log
+          .push(tick, command.into_command(&mut load_next_level).expect("a command"))
+          .expect("in order");
       }
       GameRecordingLine::Digest { tick, digest } => {
         digests.insert(tick, digest);

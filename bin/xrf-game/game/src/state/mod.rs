@@ -3,6 +3,7 @@ pub(crate) mod game_error;
 pub(crate) mod game_event;
 pub(crate) mod game_frame;
 pub(crate) mod game_level_entry;
+pub(crate) mod game_level_error;
 pub(crate) mod game_level_state;
 pub(crate) mod game_pause_reason;
 pub(crate) mod game_pose;

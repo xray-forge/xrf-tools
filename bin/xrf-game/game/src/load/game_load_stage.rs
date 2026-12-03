@@ -36,6 +36,15 @@ impl GameLoadStage {
     .collect()
   }
 
+  /// Lists a level change's stages in start order: the level for the world, its collision when the game enters it
+  /// (`is_entering`, not when a replay entered it already), and streaming.
+  pub(crate) fn list_travel(is_entering: bool) -> Vec<Self> {
+    [Self::Level, Self::Physics, Self::Streaming]
+      .into_iter()
+      .filter(|stage| is_entering || *stage != Self::Physics)
+      .collect()
+  }
+
   /// Returns the loading view title.
   pub(crate) fn get_title(self) -> &'static str {
     match self {

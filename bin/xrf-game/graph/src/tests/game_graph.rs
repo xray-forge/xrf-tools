@@ -109,6 +109,69 @@ fn measures_straight_lines_between_game_points() {
   assert_eq!(graph.get_distance(GameVertexId(0), GameVertexId(4)), None);
 }
 
+/// Creates `graphs()` with a far `jupiter` vertex 4 joined to `zaton`'s end by an edge `crossing` long, past the lone
+/// one at 900 m in straight line.
+fn joined_graphs(crossing: f32) -> SpawnGraphsChunk {
+  let mut graphs: SpawnGraphsChunk = graphs();
+
+  graphs.vertices = vec![
+    vertex(1, 0.0, 1),
+    vertex(1, 30.0, 2),
+    vertex(1, 70.0, 2),
+    vertex(2, 900.0, 0),
+    vertex(2, 2000.0, 1),
+  ];
+  graphs.edges = vec![
+    edge(1, 31.5),
+    edge(0, 31.5),
+    edge(2, 42.0),
+    edge(1, 42.0),
+    edge(4, crossing),
+    edge(2, crossing),
+  ];
+  graphs.derive_layout().expect("the test graph lays out");
+  graphs
+}
+
+#[test]
+fn arrives_on_a_level_where_the_edges_lead_first_else_nearest_in_straight_line() {
+  let joined: GameGraph = GameGraph::of_spawn(&joined_graphs(50.0)).expect("the graph reads");
+
+  // Already on the level: where it stands.
+  assert_eq!(joined.find_level_arrival(GameVertexId(1), 1), Some(GameVertexId(1)));
+  // Along the edges, though another of the level's vertices lies nearer in straight line.
+  assert_eq!(joined.find_level_arrival(GameVertexId(0), 2), Some(GameVertexId(4)));
+
+  // A path past the search's range, or none at all, falls back to the nearest game point.
+  let far: GameGraph = GameGraph::of_spawn(&joined_graphs(GameGraph::ARRIVAL_RANGE + 1.0)).expect("the graph reads");
+  let lone: GameGraph = GameGraph::of_spawn(&graphs()).expect("the graph reads");
+
+  assert_eq!(far.find_level_arrival(GameVertexId(0), 2), Some(GameVertexId(3)));
+  assert_eq!(lone.find_level_arrival(GameVertexId(0), 2), Some(GameVertexId(3)));
+  assert_eq!(
+    lone.find_level_arrival(GameVertexId(0), 9),
+    None,
+    "a level of no vertex"
+  );
+  assert_eq!(lone.find_level_arrival(GameVertexId(40), 1), None, "an unknown start");
+}
+
+#[test]
+fn finds_the_vertex_nearest_a_level_position_on_that_level_alone() {
+  let graph: GameGraph = GameGraph::of_spawn(&graphs()).expect("the graph reads");
+
+  assert_eq!(
+    graph.find_nearest_on_level(1, Vec3::new(45.0, 0.0, 0.0)),
+    Some(GameVertexId(1))
+  );
+  assert_eq!(
+    graph.find_nearest_on_level(2, Vec3::ZERO),
+    Some(GameVertexId(3)),
+    "however far"
+  );
+  assert_eq!(graph.find_nearest_on_level(9, Vec3::ZERO), None);
+}
+
 #[test]
 fn refuses_edges_off_the_edge_table() {
   let mut graphs: SpawnGraphsChunk = graphs();

@@ -2,7 +2,9 @@ use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopRead, LoopSession, LoopSnapshots, LoopState, LoopStepper};
+use xrf_game_loop::{
+  GameLoop, LoopClock, LoopFrame, LoopOutcome, LoopRead, LoopSession, LoopSnapshots, LoopState, LoopStepper,
+};
 use xrf_game_movement::{
   Movement, MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
   MovementInputState, MovementMode, WalkStance,
@@ -11,7 +13,6 @@ use xrf_game_navigation::NavigationGrid;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_settings::GameInputSettings;
 use xrf_math::glam::Vec3;
-use xrf_physics::PhysicsWorld;
 use xrf_world::{WorldHostCamera, WorldHostView, WorldViewProvider};
 
 use crate::input::game_control_rotation::GameControlRotation;
@@ -21,13 +22,15 @@ use crate::read::find::game_goto_read::GameGotoRead;
 use crate::read::find::game_goto_report::GameGotoReport;
 use crate::read::game_read::GameRead;
 use crate::state::game_command::GameCommand;
+use crate::state::game_error::GameError;
 use crate::state::game_frame::GameFrame;
-use crate::state::game_level_entry::GameLevelEntry;
-use crate::state::game_level_state::GameLevelState;
+use crate::state::game_level_error::GameLevelError;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_view_provider::GameViewProvider;
-use crate::tests::fixtures::{LEVEL, SPAWN_LEVEL, navigation_grid, player_id, state};
+use crate::tests::fixtures::{
+  ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, navigation_grid, next_level, player_id, state, travel_state,
+};
 use crate::time::game_time_command::GameTimeCommand;
 use crate::view::game_camera_manager::GameCameraManager;
 
@@ -322,6 +325,8 @@ fn runs_the_day_forward_across_midnight_between_frames() {
     elapsed: 0,
     time_factor: 10.0,
     poses: Vec::new(),
+    level_entered: 0,
+    graph_level: None,
   };
   let time: f32 = frame(86_399.0).blend_time_of_day(&frame(1.0), 0.5);
 
@@ -509,29 +514,27 @@ fn read_until(game_loop: &GameLoop<GameState>, done: impl Fn(&Seen) -> bool) -> 
 fn replaces_the_level_under_a_running_loop_keeping_the_game() {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
   let game_loop: GameLoop<GameState> = GameLoop::start(
-    LoopStepper::new(clock.get_step(), state()),
+    LoopStepper::new(clock.get_step(), travel_state()),
     clock,
     LoopSession::default(),
   )
   .expect("the loop starts");
   let before: Seen = read_until(&game_loop, |seen| seen.tick > 5);
-  let start: MovementCamera = MovementCamera::looking_at(Vec3::new(30.0, 4.0, -7.0), Vec3::new(30.0, 4.0, 1.0));
+
   // The next level, built beside the running loop as the pool builds one.
-  let entry: GameLevelEntry = GameLevelEntry {
-    level: GameLevelState {
-      physics: PhysicsWorld::new().expect("a world"),
-      graph_level: Some(LEVEL + 1),
-      navigation_grid: None,
-    },
-    start,
-  };
+  assert!(
+    game_loop
+      .send(GameCommand::ReplaceLevel(Box::new(next_level(Some(NEXT_LEVEL), None))))
+      .is_ok()
+  );
 
-  assert!(game_loop.send(GameCommand::ReplaceLevel(Box::new(entry))).is_ok());
-
-  let after: Seen = read_until(&game_loop, |seen| seen.graph_level == Some(LEVEL + 1));
+  let after: Seen = read_until(&game_loop, |seen| seen.graph_level == Some(NEXT_LEVEL));
 
   // The level and where the player stands are the new level's; the game and its time went on.
-  assert_eq!(after.camera, start);
+  assert_eq!(
+    (after.camera.position.x, after.camera.position.z),
+    (ARRIVAL.x, ARRIVAL.z)
+  );
   assert_eq!(after.objects, before.objects);
   assert!(after.tick > before.tick);
   assert!(after.elapsed > before.elapsed);
@@ -539,7 +542,7 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
   // The loop steps on over the new level.
   let later: Seen = read_until(&game_loop, |seen| seen.tick > after.tick + 5);
 
-  assert_eq!(later.graph_level, Some(LEVEL + 1));
+  assert_eq!(later.graph_level, Some(NEXT_LEVEL));
 }
 
 /// Returns whether the registry level index of `level` holds the player.
@@ -552,10 +555,21 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
   let started: GameState = state();
   let place: ObjectPlace = started.progress.objects.get_place(player_id()).expect("a place");
 
-  // Where movement stands its feet, on the level played, on no vertex the start names, teleported with no way between.
+  // Where movement stands its feet, on the level played, teleported with no way between; on no vertex of a graph that
+  // holds none, nor a node of a level without an AI map.
   assert_near(place.position, started.movement.get_feet());
   assert_eq!(place.level, Some(LEVEL));
   assert_eq!((place.game_vertex, place.level_vertex), (None, None));
+  assert_eq!(
+    travel_state()
+      .progress
+      .objects
+      .get_place(player_id())
+      .expect("a place")
+      .game_vertex,
+    Some(0),
+    "the level's vertex nearest the feet"
+  );
   assert!(holds_player(&started.progress.objects, LEVEL));
   assert!(!holds_player(&started.progress.objects, SPAWN_LEVEL));
   assert_eq!(started.progress.objects.get_teleports(player_id()), 1);
@@ -601,58 +615,90 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
 }
 
 #[test]
-fn teleports_the_players_record_to_the_level_entered_counting_it_once() {
-  let mut stepper: LoopStepper<GameState> = stepper();
-  let start: MovementCamera = MovementCamera::looking_at(Vec3::new(30.0, 4.0, -7.0), Vec3::new(30.0, 4.0, 1.0));
+fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counted() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), travel_state());
 
   stepper.step([]).expect("a step");
 
   let before: LoopFrame<GameFrame> = stepper.get_frame();
 
   stepper
-    .step([GameCommand::ReplaceLevel(Box::new(GameLevelEntry {
-      level: GameLevelState {
-        physics: PhysicsWorld::new().expect("a world"),
-        graph_level: Some(LEVEL + 1),
-        navigation_grid: None,
-      },
-      start,
-    }))])
+    .step([GameCommand::ReplaceLevel(Box::new(next_level(Some(NEXT_LEVEL), None)))])
     .expect("a step");
 
   let entered: LoopFrame<GameFrame> = stepper.get_frame();
-  let objects: &ObjectRegistry = &stepper.get_state().progress.objects;
+  let state: &GameState = stepper.get_state();
+  let objects: &ObjectRegistry = &state.progress.objects;
+  let place: ObjectPlace = objects.get_place(player_id()).expect("a place");
 
-  assert_eq!(objects.get_level(player_id()), Some(LEVEL + 1));
-  assert!(holds_player(objects, LEVEL + 1));
+  // On the arrival vertex's level point, game and level vertices, angles zero.
+  assert_eq!(
+    (place.level, place.game_vertex, place.level_vertex),
+    (Some(NEXT_LEVEL), Some(1), Some(ARRIVAL_NODE))
+  );
+  assert_eq!(place.direction, Vec3::ZERO);
+  assert!(holds_player(objects, NEXT_LEVEL));
   assert!(!holds_player(objects, LEVEL));
+  assert_eq!(state.movement.get_heading(), MovementHeading::default());
+  assert_eq!(
+    (entered.state.camera.position.x, entered.state.camera.position.z),
+    (ARRIVAL.x, ARRIVAL.z)
+  );
+
+  // Told apart from the level left: teleported once, not moved, one level more entered.
   assert_eq!(entered.state.teleports, before.state.teleports + 1);
   assert!(
     !entered.state.is_moved_on_from(&before.state),
     "stood there, not moved there"
   );
-  assert_near(
-    objects.get_place(player_id()).expect("a place").position,
-    start.position,
+  assert_eq!(
+    (entered.state.level_entered, entered.state.graph_level),
+    (before.state.level_entered + 1, Some(NEXT_LEVEL))
+  );
+}
+
+#[test]
+fn refuses_a_level_the_graph_leads_to_no_vertex_of_keeping_the_level_played() {
+  let refusal = |mut state: GameState, entered: Option<u8>| {
+    let LoopOutcome::Refused(error) = state.apply(GameCommand::ReplaceLevel(Box::new(next_level(entered, None))))
+    else {
+      panic!("the level change was taken");
+    };
+
+    assert_eq!(state.level.graph_level, Some(LEVEL), "the level played is kept");
+    assert_eq!(state.level.entered, 0);
+
+    error
+  };
+
+  assert_eq!(
+    refusal(travel_state(), None),
+    GameError::Level(GameLevelError::LevelOffGraph {
+      level: String::from("jupiter")
+    })
+  );
+  assert_eq!(
+    refusal(travel_state(), Some(NEXT_LEVEL + 1)),
+    GameError::Level(GameLevelError::ArrivalNotFound {
+      level: String::from("jupiter")
+    })
+  );
+  // A graph holding no vertex the player stands on, nor one on the played level.
+  assert_eq!(
+    refusal(state(), Some(NEXT_LEVEL)),
+    GameError::Level(GameLevelError::PlayerOffGraph)
   );
 }
 
 #[test]
 fn replaces_the_navigation_grid_with_the_level() {
-  let mut game: GameState = state();
+  let mut game: GameState = travel_state();
 
   game.level.navigation_grid = Some(navigation_grid(0));
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
   let enter = |navigation_grid: Option<NavigationGrid>| {
-    GameCommand::ReplaceLevel(Box::new(GameLevelEntry {
-      level: GameLevelState {
-        physics: PhysicsWorld::new().expect("a world"),
-        graph_level: Some(LEVEL + 1),
-        navigation_grid,
-      },
-      start: MovementCamera::looking_at(Vec3::new(0.0, 4.0, 20.0), Vec3::new(0.0, 4.0, 21.0)),
-    }))
+    GameCommand::ReplaceLevel(Box::new(next_level(Some(NEXT_LEVEL), navigation_grid)))
   };
 
   stepper.step([enter(Some(navigation_grid(500)))]).expect("a step");
@@ -665,6 +711,11 @@ fn replaces_the_navigation_grid_with_the_level() {
     stepper.get_state().level.navigation_grid,
     None,
     "a level without a map keeps none"
+  );
+  assert_eq!(
+    stepper.get_state().level.entered,
+    2,
+    "the same level entered again counts"
   );
 }
 

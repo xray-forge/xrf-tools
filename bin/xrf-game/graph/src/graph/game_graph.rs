@@ -1,3 +1,6 @@
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec3;
 use xrf_spawn::{GraphEdge, GraphVertex, SpawnGraphsChunk};
@@ -17,6 +20,9 @@ pub struct GameGraph {
 }
 
 impl GameGraph {
+  /// Path length a level arrival is searched to before the straight-line fallback (`SGameLevel`'s `max_range`).
+  pub const ARRIVAL_RANGE: f32 = 6000.0;
+
   /// Reads the graph from a spawn's graph chunk, without the cross tables.
   ///
   /// # Errors
@@ -109,6 +115,91 @@ impl GameGraph {
     let to: Vec3 = self.get_vertex(to)?.game_point;
 
     Some(from.distance(to))
+  }
+
+  /// Finds the vertex on graph level `level` whose level point lies nearest `position` in level space, the first of
+  /// equals; `None` when the level has none.
+  pub fn find_nearest_on_level(&self, level: u8, position: Vec3) -> Option<GameVertexId> {
+    self
+      .list_on_level(level)
+      .min_by(|(_, one), (_, other)| {
+        one
+          .level_point
+          .distance_squared(position)
+          .total_cmp(&other.level_point.distance_squared(position))
+      })
+      .map(|(id, _)| id)
+  }
+
+  /// Finds where a jump from vertex `from` to graph level `level` arrives, as xray16's `jump_to_level` picks it: the
+  /// level's vertex nearest along the edges, searched to [`Self::ARRIVAL_RANGE`] of path, else the level's vertex
+  /// whose game point lies nearest `from`'s. `from` itself where it stands on `level`; `None` when the level has no
+  /// vertex or `from` is unknown.
+  pub fn find_level_arrival(&self, from: GameVertexId, level: u8) -> Option<GameVertexId> {
+    let start: Vec3 = self.get_vertex(from)?.game_point;
+
+    self.find_nearest_by_path(from, level).or_else(|| {
+      self
+        .list_on_level(level)
+        .min_by(|(_, one), (_, other)| {
+          one
+            .game_point
+            .distance_squared(start)
+            .total_cmp(&other.game_point.distance_squared(start))
+        })
+        .map(|(id, _)| id)
+    })
+  }
+
+  /// Searches the edges outward from `from`, shortest path first (Dijkstra), for the first vertex on `level` within
+  /// [`Self::ARRIVAL_RANGE`]; ties go to the lower id.
+  fn find_nearest_by_path(&self, from: GameVertexId, level: u8) -> Option<GameVertexId> {
+    let mut distances: Vec<f32> = vec![f32::INFINITY; self.vertices.len()];
+    // Distances are never negative, so their bit patterns order as the values do.
+    let mut open: BinaryHeap<Reverse<(u32, u16)>> = BinaryHeap::new();
+
+    *distances.get_mut(from.get_index())? = 0.0;
+    open.push(Reverse((0.0_f32.to_bits(), from.0)));
+
+    while let Some(Reverse((bits, index))) = open.pop() {
+      let distance: f32 = f32::from_bits(bits);
+      let id: GameVertexId = GameVertexId(index);
+
+      if distance > Self::ARRIVAL_RANGE {
+        return None;
+      }
+
+      if distance > distances[id.get_index()] {
+        continue;
+      }
+
+      if self.get_vertex(id).is_some_and(|vertex| vertex.level == level) {
+        return Some(id);
+      }
+
+      for edge in self.get_edges(id) {
+        let through: f32 = distance + edge.distance.max(0.0);
+
+        if let Some(known) = distances.get_mut(edge.to.get_index())
+          && through < *known
+        {
+          *known = through;
+          open.push(Reverse((through.to_bits(), edge.to.0)));
+        }
+      }
+    }
+
+    None
+  }
+
+  /// Lists the vertices on graph level `level` with their ids, in id order.
+  fn list_on_level(&self, level: u8) -> impl Iterator<Item = (GameVertexId, &GameVertex)> {
+    self
+      .vertices
+      .iter()
+      .enumerate()
+      .filter(move |(_, vertex)| vertex.level == level)
+      .filter_map(|(index, vertex)| Some((GameVertexId(u16::try_from(index).ok()?), vertex)))
   }
 
   fn create_vertex(vertex: &GraphVertex, first_edge: u32) -> GameVertex {
