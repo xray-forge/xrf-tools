@@ -15,8 +15,8 @@ pub struct ObjectPlace {
 
 impl ObjectPlace {
   /// Returns the angles facing level along engine-space `travel`, whose forward axis `Fmatrix::setHPB` turns that way;
-  /// a vertical or zero `travel` faces `+z`.
+  /// a vertical or zero `travel` faces `+z`. Computed in software (`libm`), so it is the same on every platform.
   pub fn get_facing(travel: Vec3) -> Vec3 {
-    Vec3::new(0.0, (-travel.x).atan2(travel.z), 0.0)
+    Vec3::new(0.0, libm::atan2f(-travel.x, travel.z), 0.0)
   }
 }

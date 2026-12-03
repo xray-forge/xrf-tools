@@ -9017,6 +9017,7 @@ dependencies = [
 name = "xrf-game-objects"
 version = "0.1.0"
 dependencies = [
+ "libm",
  "xrf-math",
  "xrf-spawn",
 ]
