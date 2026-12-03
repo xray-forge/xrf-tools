@@ -129,6 +129,6 @@ fn refuses_on_receipt_a_pose_that_is_no_finite_place_and_one_while_the_game_open
       .stand(None, &camera_manager, Instant::now())
       .err()
       .as_deref(),
-    Some(GameControlRead::OPENING)
+    Some(GameControlRead::NO_LOOP)
   );
 }

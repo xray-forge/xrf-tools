@@ -47,6 +47,13 @@ impl CameraController {
     *self = Self::Host(HostCameraController::new(provider));
   }
 
+  /// Lets go of the host's provider, the viewport's own default camera taking over; a world camera stays as it is.
+  pub(crate) fn release_provider(&mut self) {
+    if let Self::Host(_) = self {
+      *self = Self::default();
+    }
+  }
+
   pub(crate) fn command(&mut self, command: WorldCameraCommand) {
     match self {
       Self::Fly(controller) => controller.command(command),

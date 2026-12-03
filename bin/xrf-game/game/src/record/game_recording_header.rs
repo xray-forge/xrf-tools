@@ -12,8 +12,8 @@ use crate::session::game_load_source::GameLoadSource;
 pub struct GameRecordingHeader {
   /// Recording format version; other versions are refused.
   pub version: u32,
-  /// Level name in the tree.
-  pub level: String,
+  /// Spawn name in the tree, the level being its actor's.
+  pub spawn: String,
   /// New game seed.
   pub seed: u64,
   /// Player movement mode at the session start.
@@ -33,7 +33,7 @@ impl GameRecordingHeader {
 
     Self {
       version: Self::VERSION,
-      level: request.level.clone(),
+      spawn: request.spawn.clone(),
       seed,
       mode: request.mode,
       tick_rate: LoopClock::DEFAULT_TICK_RATE,

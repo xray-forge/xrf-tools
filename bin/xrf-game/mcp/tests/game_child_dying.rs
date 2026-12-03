@@ -1,6 +1,6 @@
 //! Bridge-started game dying while a request is in flight. This executable is the game stand-in: the bridge passes
-//! `--mcp`, so the target has no harness. It logs a panic, reports ready, then on level `dies` exits at the first
-//! request, else runs until input closes.
+//! `--mcp`, so the target has no harness. It logs a panic, reports ready on a level named as its spawn, then started
+//! from spawn `dies` exits at the first request, else runs until input closes.
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -10,10 +10,10 @@ use log::{Level, Record};
 use xrf_game_mcp::{GameBridge, GameEvent, GameLaunch, GameLogs, GameRequestKind};
 use xrf_logging::{LogLayout, LogPanic, LogTimestamp};
 
-/// Level on which the stand-in dies at a request.
+/// Spawn from which the stand-in dies at a request.
 const DIES: &str = "dies";
 
-/// Level on which the stand-in runs until quit.
+/// Spawn from which the stand-in runs until quit.
 const LIVES: &str = "lives";
 
 /// Exit code of a dying stand-in.
@@ -39,17 +39,17 @@ fn read_option<'a>(arguments: &'a [String], name: &str) -> &'a str {
     .unwrap_or_else(|| panic!("the bridge passes --{name}"))
 }
 
-/// Plays the stand-in: writes a log ending in a panic and an error under `--root`, reports `--level` ready, then dies
-/// at the first request or runs on.
+/// Plays the stand-in: writes a log ending in a panic and an error under `--root`, reports the `--start` spawn's
+/// level ready, then dies at the first request or runs on.
 fn play_stand_in(arguments: &[String]) {
   let logs: &Path = Path::new(read_option(arguments, "root"));
-  let level: &str = read_option(arguments, "level");
+  let spawn: &str = read_option(arguments, "start");
 
   write_log(logs, std::process::id());
 
   let mut output: io::Stdout = io::stdout();
   let ready: String = serde_json::to_string(&GameEvent::Ready {
-    level: level.to_owned(),
+    level: Some(spawn.to_owned()),
   })
   .expect("written");
 
@@ -59,7 +59,7 @@ fn play_stand_in(arguments: &[String]) {
 
   let mut lines = io::stdin().lock().lines();
 
-  if level == DIES {
+  if spawn == DIES {
     lines.next().expect("a request").expect("read");
     std::process::exit(EXIT_CODE);
   }

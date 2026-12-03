@@ -60,7 +60,7 @@ fn commands_at(tick: u64) -> Vec<GameCommand> {
 fn header() -> GameRecordingHeader {
   GameRecordingHeader {
     version: GameRecordingHeader::VERSION,
-    level: String::from("zaton"),
+    spawn: String::from("all"),
     seed: 7,
     mode: MovementMode::Fly,
     tick_rate: 100,

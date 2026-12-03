@@ -40,8 +40,8 @@ use crate::state::game_state::GameState;
 pub(crate) struct GameControl {
   /// Request source and answer sink.
   endpoint: GameEndpoint,
-  /// Level shown, as the ready event names it.
-  level: String,
+  /// Whether a game was started at launch, which readiness then waits for; else the first frame drawn is ready.
+  is_starting: bool,
   /// Panel reads, with their own sound read.
   read: GameControlRead,
   /// Whether readiness was announced.
@@ -64,11 +64,12 @@ impl GameControl {
   /// Answer to requests unanswered when play ends.
   const ENDED: &'static str = "the game ended before it answered";
 
-  /// Creates a handler for `endpoint` showing `level`, its waits watching `log`.
-  pub(crate) fn new(endpoint: GameEndpoint, level: &str, log: GameWaitLog) -> Self {
+  /// Creates a handler for `endpoint`, ready once a game started at launch stands ready when `is_starting`, its waits
+  /// watching `log`.
+  pub(crate) fn new(endpoint: GameEndpoint, is_starting: bool, log: GameWaitLog) -> Self {
     Self {
       endpoint,
-      level: level.to_owned(),
+      is_starting,
       read: GameControlRead::default(),
       is_announced: false,
       input: GameControlInput::default(),
@@ -79,10 +80,16 @@ impl GameControl {
 
   /// Settles one frame in the type's order.
   fn serve(&mut self, context: &mut GameLayerContext<'_>) {
-    if !self.is_announced && context.view.is_ready() {
+    let is_ready: bool = if self.is_starting {
+      context.view.is_ready()
+    } else {
+      context.view.count_drawn() > 0
+    };
+
+    if !self.is_announced && is_ready {
       self.is_announced = true;
       self.endpoint.announce(&GameEvent::Ready {
-        level: self.level.clone(),
+        level: context.flow.get_running().map(|running| running.get_level().to_owned()),
       });
     }
 

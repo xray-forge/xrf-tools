@@ -8,7 +8,7 @@ use crate::server::mcp_tools::McpTools;
 
 /// MCP server over standard streams speaking newline-delimited JSON-RPC 2.0 like the engine's
 /// (`xrf-engine/cli/mcp/McpStdioServer.ts`): `initialize`, `ping`, `tools/list` and `tools/call`, ignoring
-/// notifications. Calls run one at a time; a start waits for its level.
+/// notifications. Calls run one at a time; a start waits for the game to stand ready.
 pub struct McpServer {
   bridge: GameBridge,
 }
@@ -29,7 +29,8 @@ impl McpServer {
   /// Agent instructions shown with the tools.
   const INSTRUCTIONS: &'static str = "Tools for the native XRF game (xrf-tools' xrf-game), a separate program from the \
     C++ game the xrf-engine-game server drives. Build it with `cargo make build-game` in xrf-tools, then call \
-    game_start with a tree's root and a level; its answer says where a newer build of this bridge stands, which runs \
+    game_start with a tree's root and a spawn, as `all`, or with no spawn to open the game's menu and start one \
+    later with game_console `start <spawn>` (`stop` goes back to the menu); its answer says where a newer build of this bridge stands, which runs \
     once the server is reconnected. For testing, checking, measuring \
     and captures pass game_start `window_input` `off`, so input reaching the focused window cannot move the player; \
     leave it on when the user asked for help in a game they play or will test after your setup, and hand the \

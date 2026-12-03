@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::{Wake, Waker};
@@ -18,16 +19,14 @@ use crate::session::game_load_source::GameLoadSource;
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// Creates a load of a missing tree, which fails once its thread tries to mount it.
-fn request() -> GameLoadRequest {
-  GameLoadRequest {
-    tree: std::env::temp_dir().join(format!("xrf-game-no-tree-{}", std::process::id())),
-    level: String::from("zaton"),
-    game: GameLoadSource::New { seed: 7 },
-    mode: MovementMode::Fly,
-    recording: None,
-    is_paused: false,
-  }
+/// Returns a tree that is not there, which a load fails to mount.
+fn missing_tree() -> PathBuf {
+  std::env::temp_dir().join(format!("xrf-game-no-tree-{}", std::process::id()))
+}
+
+/// Creates a flow on the missing tree.
+fn flow() -> GameFlow {
+  GameFlow::new(missing_tree(), MovementMode::Fly, pool(), Waker::noop().clone())
 }
 
 /// Waker double that notes it was woken.
@@ -44,20 +43,59 @@ fn pool() -> Arc<ThreadPool> {
 }
 
 #[test]
-fn launches_into_loading_with_no_game_running_while_it_opens() {
-  let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::LAUNCH));
-  let flow: GameFlow = GameFlow::launch(&request(), pool(), progress, Waker::noop().clone()).expect("the load starts");
+fn starts_with_no_game_until_one_is_started() {
+  let flow: GameFlow = flow();
+
+  assert_eq!(flow.get_stage(), GameFlowStage::Menu);
+  assert!(flow.get_running().is_none());
+}
+
+#[test]
+fn makes_a_request_of_the_runs_tree_and_mode_from_a_spawn() {
+  let request: GameLoadRequest = flow().create_request("all", GameLoadSource::New { seed: 7 });
+
+  assert_eq!(request.tree, missing_tree());
+  assert_eq!(request.spawn, "all");
+  assert_eq!(request.game, GameLoadSource::New { seed: 7 });
+  assert_eq!(request.mode, MovementMode::Fly);
+  assert!(request.recording.is_none() && !request.is_paused);
+}
+
+#[test]
+fn loads_a_started_game_with_none_running_while_it_opens() {
+  let mut flow: GameFlow = flow();
+  let request: GameLoadRequest = flow.create_request("all", GameLoadSource::New { seed: 7 });
+
+  flow.start(request, false, false).expect("the load starts");
 
   assert_eq!(flow.get_stage(), GameFlowStage::Loading);
   assert!(flow.get_running().is_none());
 }
 
 #[test]
+fn lists_the_tree_stages_only_for_the_runs_first_load_and_the_renderer_only_at_launch() {
+  let first: Vec<GameLoadStage> = GameLoadStage::list(true, true);
+  let later: Vec<GameLoadStage> = GameLoadStage::list(false, false);
+
+  assert!(first.contains(&GameLoadStage::Tree) && first.contains(&GameLoadStage::Renderer));
+  assert!(!later.contains(&GameLoadStage::Tree) && !later.contains(&GameLoadStage::Renderer));
+  assert!(first.contains(&GameLoadStage::Spawn) && later.contains(&GameLoadStage::Spawn));
+}
+
+#[test]
 fn tells_why_a_game_did_not_open() {
-  let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::LAUNCH));
+  let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(true, false)));
   let woken: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
   let opening: GameOpening = GameOpening::start(
-    request(),
+    GameLoadRequest {
+      tree: missing_tree(),
+      spawn: String::from("all"),
+      game: GameLoadSource::New { seed: 7 },
+      mode: MovementMode::Fly,
+      recording: None,
+      is_paused: false,
+    },
+    None,
     pool(),
     Arc::clone(&progress),
     Waker::from(Arc::new(NotingWake(Arc::clone(&woken)))),
@@ -68,7 +106,7 @@ fn tells_why_a_game_did_not_open() {
   let error: String = loop {
     let session = opening.take().into_iter().find_map(|event| match event {
       GameOpened::Session(session) => Some(*session),
-      GameOpened::Picture(_) => None,
+      GameOpened::Host(_) | GameOpened::Picture(_) => None,
     });
 
     if let Some(session) = session {

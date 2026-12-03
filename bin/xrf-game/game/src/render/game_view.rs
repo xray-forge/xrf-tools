@@ -12,8 +12,8 @@ use xrf_game_settings::GameSettings;
 use xrf_level_source::LevelObjectKind;
 use xrf_renderer::{
   RenderCapture, RenderCommand, RenderDebugView, RenderFrameReport, RenderHelperOptions, RenderLoadReport,
-  RenderOverlay, RenderPick, RenderQueue, RenderRect, RenderScreenshot, RenderSelection, RenderViewOptions,
-  RenderViewportId, RenderViewportLayout, RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
+  RenderOverlay, RenderPick, RenderQueue, RenderRect, RenderSceneId, RenderScreenshot, RenderSelection,
+  RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
 };
 use xrf_renderer_host::DiskCacheStore;
 use xrf_world::{
@@ -34,6 +34,9 @@ use crate::weather::game_weather_view::GameWeatherView;
 pub struct GameView {
   queue: RenderQueue,
   world: Arc<Mutex<World>>,
+  /// Scene of the shown level, as showing it answered; [`GameRenderSink::NO_SCENE`] while none is shown. Only its load
+  /// reports count, so a level hidden reports nothing more.
+  scene: Arc<AtomicU64>,
   /// Whether the shown level became ready, as the renderer reported.
   ready: Arc<AtomicBool>,
   /// Load progress of the shown level, as last reported.
@@ -89,6 +92,7 @@ impl GameView {
     Self {
       queue,
       world,
+      scene: Arc::new(AtomicU64::new(GameRenderSink::NO_SCENE)),
       ready: Arc::new(AtomicBool::new(false)),
       load: Arc::new(Mutex::new(None)),
       drawn: Arc::new(AtomicU64::new(0)),
@@ -144,6 +148,7 @@ impl GameView {
       id: Self::VIEWPORT,
       host,
       sink: Box::new(GameRenderSink {
+        scene: Arc::clone(&self.scene),
         ready: Arc::clone(&self.ready),
         load: Arc::clone(&self.load),
         drawn: Arc::clone(&self.drawn),
@@ -269,11 +274,29 @@ impl GameView {
     objects: Arc<dyn WorldObjectProvider>,
   ) -> Option<WorldOneShotSounds> {
     let mut world: MutexGuard<'_, World> = self.lock_world();
+    let scene: Option<RenderSceneId> = world.show_level(Self::VIEWPORT, Some(level));
 
-    world.show_level(Self::VIEWPORT, Some(level));
+    // Under the world lock, which the render thread holds across its frame, so no report of the scene comes first.
+    self.scene.store(
+      scene.map_or(GameRenderSink::NO_SCENE, |scene| u64::from(scene.0)),
+      Ordering::Release,
+    );
     world.set_view_provider(Self::VIEWPORT, view);
     world.set_object_provider(Self::VIEWPORT, objects);
     world.open_one_shot_sounds(Self::VIEWPORT)
+  }
+
+  /// Hides the shown level: the world lets go of its scene, with the objects provider, and of the view provider, and
+  /// the view forgets its load and readiness, so the next level shown loads afresh and nothing of a stopped game stays
+  /// held by the world.
+  pub fn hide(&self) {
+    let mut world: MutexGuard<'_, World> = self.lock_world();
+
+    world.show_level(Self::VIEWPORT, None);
+    world.release_view_provider(Self::VIEWPORT);
+    self.scene.store(GameRenderSink::NO_SCENE, Ordering::Release);
+    self.ready.store(false, Ordering::Release);
+    *self.load.lock().unwrap_or_else(PoisonError::into_inner) = None;
   }
 
   /// Detaches the view and stops the renderer in the order window drop needs: detach, detach handled, render thread

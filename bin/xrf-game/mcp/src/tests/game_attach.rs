@@ -65,7 +65,7 @@ impl PlayedGame {
   /// Starts a game listening in a folder named for `name`.
   fn start(name: &str) -> Self {
     let directory: PathBuf = create_directory(&format!("attach-{name}"));
-    let endpoint: GameEndpoint = GameEndpoint::listen(&directory, "zaton", Waker::noop().clone()).expect("listening");
+    let endpoint: GameEndpoint = GameEndpoint::listen(&directory, Waker::noop().clone()).expect("listening");
     let (sender, taken) = mpsc::channel::<GameEndpointMessage>();
     let (stop, stopped) = mpsc::channel::<()>();
     let until: Instant = Instant::now() + WAIT;
@@ -113,7 +113,6 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
   let game: PlayedGame = PlayedGame::start("token");
   let attach: GameAttach = game.read_attach();
 
-  assert_eq!(attach.level, "zaton");
   assert_eq!(attach.process, std::process::id());
 
   // A stranger's first line is no token: turned away, its request never reaching the game.
@@ -177,7 +176,7 @@ fn a_session_ending_leaves_an_attached_game_running_and_the_game_hears_the_bridg
     .expect("served");
 
   assert!(
-    String::from_utf8_lossy(&answers).contains("Attached to the game showing 'zaton'"),
+    String::from_utf8_lossy(&answers).contains(&format!("Attached to the game (process {})", std::process::id())),
     "{}",
     String::from_utf8_lossy(&answers)
   );
@@ -217,7 +216,7 @@ fn checks_the_game_it_attaches_to_by_reading_its_status() {
   let attached: String = bridge.attach().expect("attached");
 
   assert!(
-    attached.starts_with("Attached to the game showing 'zaton'"),
+    attached.starts_with(&format!("Attached to the game (process {})", std::process::id())),
     "{attached}"
   );
   assert!(matches!(
@@ -267,7 +266,6 @@ fn says_an_attach_file_a_game_that_no_longer_runs_left_behind_is_left_over_and_k
     port,
     token: String::from("token"),
     process: exited.get_id(),
-    level: String::from("zaton"),
   };
 
   fs::write(&file, serde_json::to_vec(&attach).expect("written")).expect("the attach file");

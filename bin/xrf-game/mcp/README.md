@@ -10,7 +10,7 @@ line protocol:
   - `--mcp` (`GameEndpoint::start`): the game runs as the bridge's child over standard input and output, and quits
     when input ends.
   - `--listen` (`GameEndpoint::listen`): a hand-started game listens on a loopback port and writes `attach.json`
-    (`GameAttach`: port, per-run token, process, level) to its folder, removed on exit. A connection's first line must
+    (`GameAttach`: port, per-run token, process) to its folder, removed on exit. A connection's first line must
     be the token, within 5 s and at most 64 bytes. One connection drives at a time; when it leaves, the game drops its
     pending requests and releases its held input, so the next bridge finds an undriven game.
 - **Bridge** (the `xrf-game-mcp` executable): an MCP server over its own standard streams. It starts the game built
@@ -46,7 +46,8 @@ its log file holds every record.
   departed bridge is never taken by the next.
 - **Answer** (`GameResponse`): the id, `ok`, and a `result` or an `error` in the game's words.
 - **Event** (`GameEvent`): `{"event":"ready","level":"zaton"}`, sent once the renderer reports every sector, particle
-  and texture settled, so a capture after it shows the whole level.
+  and texture of the started game's level settled, so a capture after it shows the whole level. A game started with no
+  spawn opens on its menu and sends `{"event":"ready","level":null}` once its first frame is drawn.
 
 The game's input ending quits it, so a dead bridge never leaves a game holding its executable; an attached connection
 ending is a leave, never a quit.
@@ -120,7 +121,7 @@ lost (`The game did not answer in time: ...`, `The game exited with exit code 2 
 
 | Tool           | Does                                                                                      |
 | -------------- | ----------------------------------------------------------------------------------------- |
-| `game_start`   | Starts a game (`GameLaunch`) and waits up to 300 s for its level.                         |
+| `game_start`   | Starts a game (`GameLaunch`) and waits up to 300 s for it to stand ready.                 |
 | `game_attach`  | Attaches to a `--listen` game by its `attach.json`, checked with a status read.           |
 | `game_detach`  | Leaves an attached game running, releasing its requests and input; quits a started one.   |
 | `game_read`    | Sends a `read` request.                                                                   |
@@ -133,11 +134,12 @@ lost (`The game did not answer in time: ...`, `The game exited with exit code 2 
 | `game_errors`  | Summarizes warnings and errors since the game started.                                    |
 | `game_quit`    | Quits the game.                                                                           |
 
-`game_start` has one field per game command-line option: `root`, `level`, `mode` (`fly` or `walk`), `seed`, `replay`,
-`record`, `paused`, `preset`, `set` (a list of `path=value`) and `window_input` (`on` or `off`). Unset fields take the
-game's defaults. Bounds (paths 1,024 characters, names 128, seed 2^53 - 1, 64 settings of 512 characters) and the
-game's own refusals (`replay` with `record`, `level`, `mode` or `seed`; a malformed `set`; no level and no replay) are
-checked before a process starts. Options pass as `--name=value` arguments, never through a shell. Agents pass
+`game_start` has one field per game command-line option: `root`, `spawn` (passed as `--start`), `mode` (`fly` or
+`walk`), `seed`, `replay`, `record`, `paused`, `preset`, `set` (a list of `path=value`) and `window_input` (`on` or
+`off`). Unset fields take the game's defaults; with neither `spawn` nor `replay` the game opens on its menu, and
+`game_console` `start <spawn>` starts a game later. Bounds (paths 1,024 characters, names 128, seed 2^53 - 1, 64
+settings of 512 characters) and the game's own refusals (`replay` with `record`, `spawn`, `mode` or `seed`; `seed`,
+`record` or `paused` with no game started; a malformed `set`) are checked before a process starts. Options pass as `--name=value` arguments, never through a shell. Agents pass
 `window_input` `off` for tests, checks and captures; a person takes input back with Ctrl+Shift+F10, and
 `game_read` `status` reports it as `windowInput`.
 

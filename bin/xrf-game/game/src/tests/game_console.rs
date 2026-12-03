@@ -52,6 +52,7 @@ use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::session::game_load_source::GameLoadSource;
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
@@ -159,7 +160,7 @@ impl Played {
 
           Some(GameScreenshotAskedFixture { kind, place })
         }
-        GameConsoleEffect::Quit => None,
+        GameConsoleEffect::Quit | GameConsoleEffect::Start { .. } | GameConsoleEffect::Stop => None,
       })
       .collect()
   }
@@ -374,7 +375,7 @@ fn quits_as_an_effect_and_says_a_game_command_is_not_taken_while_no_game_runs() 
 
   assert_eq!(
     played.run("noclip"),
-    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
   // Asked of a game that is not there, a read fails at once rather than waits.
   assert!(played.run("status").is_failed);
@@ -386,6 +387,58 @@ fn quits_as_an_effect_and_says_a_game_command_is_not_taken_while_no_game_runs() 
     played.console.take_effects().as_slice(),
     [GameConsoleEffect::Quit]
   ));
+}
+
+#[test]
+fn starts_a_game_from_a_spawn_by_its_seed_or_a_clock_seed_and_stops_it_as_effects() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(
+    played.run("start all 7"),
+    ConsoleAnswer::succeed(vec![String::from("Starting a new game from spawn 'all' with seed 7")])
+  );
+  assert!(played.run("start all").lines[0].starts_with("Starting a new game from spawn 'all' with seed "));
+
+  played.run(GamePlayCommands::STOP);
+
+  assert!(matches!(
+    played.console.take_effects().as_slice(),
+    [
+      GameConsoleEffect::Start {
+        spawn,
+        game: GameLoadSource::New { seed: 7 },
+      },
+      GameConsoleEffect::Start { .. },
+      GameConsoleEffect::Stop,
+    ] if spawn == "all"
+  ));
+}
+
+#[test]
+fn refuses_a_start_with_no_spawn_name_a_seed_that_is_no_number_or_extra_words_asking_nothing() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+
+  for (line, refusal) in [
+    ("start", "No game was started: name the spawn to start, as 'all'"),
+    ("start ../all", "No game was started: "),
+    ("start all.spawn", "No game was started: "),
+    (
+      "start all seven",
+      "No game was started: the seed is a whole number from 0, as 7",
+    ),
+    ("start all -1", "No game was started: the seed is a whole number"),
+    (
+      "start all 7 more",
+      "'more' is past what start takes: a spawn and a seed",
+    ),
+  ] {
+    let answer: ConsoleAnswer = played.run(line);
+
+    assert!(answer.is_failed, "{line}");
+    assert!(answer.lines.concat().starts_with(refusal), "{line}: {answer:?}");
+  }
+
+  assert!(played.console.take_effects().is_empty());
 }
 
 #[test]
@@ -434,8 +487,10 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "set_patrol_path",
       "set_weather",
       "set_weather_fx",
+      "start",
       "status",
       "step",
+      "stop",
       "tick_times",
       "tools",
       "weather",
@@ -470,7 +525,7 @@ fn says_the_newest_of_alifes_events_as_counted_within_the_reads_bounds() {
 
   assert_eq!(
     played.run("alife_events"),
-    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
 
   played = Played::running(LoopSession::default());
@@ -943,7 +998,7 @@ fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
 
   assert_eq!(
     played.run("inspect 3"),
-    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
   assert!(
     !played.panels.is_open(DeveloperPanelKind::Inspector),
@@ -1027,7 +1082,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
 
   assert_eq!(
     idle.run("tick_times"),
-    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
 
   // Held from its start: every span named, no figure known.
@@ -1457,7 +1512,7 @@ fn pause_switches_the_developer_hold() {
 
   assert_eq!(
     stopped.run("pause"),
-    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
 
   let mut played: Played = Played::running(LoopSession::default());
@@ -1775,7 +1830,7 @@ fn free_camera_switches_the_flight_from_where_the_actor_view_stands() {
 
   assert_eq!(
     stopped.run("free_camera"),
-    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
 
   let mut played: Played = Played::running(LoopSession::default());
@@ -2008,7 +2063,7 @@ fn screenshot_while_the_level_opens_says_no_game_runs() {
 
   assert_eq!(
     played.run("screenshot"),
-    ConsoleAnswer::fail("No game runs yet: the level is still opening")
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
   assert!(played.answer_screenshots(|kind| Ok(screenshot_saved(kind))).is_empty());
 }

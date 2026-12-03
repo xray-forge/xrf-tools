@@ -59,19 +59,18 @@ impl GameEndpoint {
     })
   }
 
-  /// Listens on a loopback port and writes `directory`'s `attach.json` for the game showing `level`, waking the game
-  /// through `waker` for each request.
+  /// Listens on a loopback port and writes `directory`'s `attach.json` for this game process, waking the game through
+  /// `waker` for each request.
   ///
   /// # Errors
   ///
   /// Returns an error when the port, attach file or listener thread fails.
-  pub fn listen(directory: &Path, level: &str, waker: Waker) -> XrfResult<Self> {
+  pub fn listen(directory: &Path, waker: Waker) -> XrfResult<Self> {
     let listener: TcpListener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     let attach: GameAttach = GameAttach {
       port: listener.local_addr()?.port(),
       token: uuid::Uuid::new_v4().simple().to_string(),
       process: std::process::id(),
-      level: level.to_owned(),
     };
     let attach_file: PathBuf = directory.join(GameAttach::FILE_NAME);
 

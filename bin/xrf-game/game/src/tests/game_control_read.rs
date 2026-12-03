@@ -948,7 +948,7 @@ fn fails_a_read_of_what_no_running_game_holds() {
     GameReadSubject::Alife { rows: None },
     GameReadSubject::Object { object_id: 1 },
   ] {
-    assert_eq!(fail(subject).as_deref(), Some(GameControlRead::OPENING));
+    assert_eq!(fail(subject).as_deref(), Some(GameControlRead::NO_LOOP));
   }
 
   assert_eq!(

@@ -89,7 +89,7 @@ impl GameWait {
       }
       goal => {
         let Some(game_loop) = game_loop else {
-          return Some(Err(String::from(GameControlRead::OPENING)));
+          return Some(Err(String::from(GameControlRead::NO_LOOP)));
         };
 
         match game_loop.get_snapshots().get_status() {

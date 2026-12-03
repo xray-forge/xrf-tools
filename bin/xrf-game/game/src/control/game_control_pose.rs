@@ -82,7 +82,7 @@ impl GameControlPose {
     camera_manager: &GameCameraManager,
     now: Instant,
   ) -> Result<Value, String> {
-    let game_loop: &GameLoop<GameState> = game_loop.ok_or(GameControlRead::OPENING)?;
+    let game_loop: &GameLoop<GameState> = game_loop.ok_or(GameControlRead::NO_LOOP)?;
     let stood: GameControlStood<()> = self.stand_camera(game_loop, camera_manager, now, |command| {
       game_loop
         .send(command)

@@ -159,6 +159,14 @@ impl World {
     }
   }
 
+  /// Lets go of the host's view provider of a viewport, its own default camera drawing from the next frame, so nothing
+  /// of the host's stays held. Host-only channel, not part of the page contract.
+  pub fn release_view_provider(&mut self, viewport: RenderViewportId) {
+    if let Some(world) = self.viewports.get_mut(&viewport) {
+      world.camera.release_provider();
+    }
+  }
+
   /// Places the objects of a viewport's scene from the host's provider from the next frame, replacing the level's spawn
   /// for every viewport showing it. The scene keeps the provider across reopens and renderer restarts; viewports
   /// without a level are ignored. Host-only channel, not part of the page contract.

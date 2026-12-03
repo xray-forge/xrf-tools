@@ -19,8 +19,6 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::layer::game_player_layer::GamePlayerLayer;
-use crate::load::game_load_progress::GameLoadProgress;
-use crate::load::game_load_stage::GameLoadStage;
 use crate::logging::game_log::GameLog;
 use crate::run::game_app::GameApp;
 use crate::run::game_flow::GameFlow;
@@ -29,36 +27,47 @@ use crate::screenshot::file::game_screenshot_folders::GameScreenshotFolders;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::session::game_load_request::GameLoadRequest;
 
-/// One game run: starts the requested load on its own thread, then the app (window and renderer) on the main thread,
-/// playing through the presentation layers built here (control endpoint when asked, developer, player). It draws the
-/// loading view, then the game, until a quit, and stops everything in the order window drop needs.
+/// One game run: starts the game the command line asks for on its own thread, if any, then the app (window and
+/// renderer) on the main thread, playing through the presentation layers built here (control endpoint when asked,
+/// developer, player). It draws no game, a loading view or a game, as games start and stop, until a quit, and stops
+/// everything in the order window drop needs.
 pub struct GameRun;
 
 impl GameRun {
-  /// Plays the level `arguments` name until the player or an agent quits; the console shows `log` records and sets its
-  /// levels.
+  /// Plays on the tree `arguments` name, starting the game they ask for, until the player or an agent quits; the
+  /// console shows `log` records and sets its levels.
   ///
   /// # Errors
   ///
-  /// Returns an error for a missing tree or level, a game that does not open (`GameSession::open`), or a window,
-  /// renderer, loop or endpoint that cannot start.
+  /// Returns an error for a missing tree or conflicting arguments, a game started for the bridge that does not open
+  /// (`GameSession::open`), or a window, renderer, loop or endpoint that cannot start.
   pub fn run(
     arguments: &GameArguments,
     settings: &GameSettings,
     directories: &GameDirectories,
     log: GameLog,
   ) -> XrfResult<()> {
-    let request: GameLoadRequest = arguments.read_request()?;
+    let start: Option<GameLoadRequest> = arguments.read_start()?;
     let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
-    let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::LAUNCH));
-    // The load reads on the pool while the main thread starts the app, which needs no level: the renderer's own
-    // start no longer waits for the level's.
     // Made before the platform it wakes, for the threads that start before it: the load's, the endpoint's reader.
     let waker: PlatformWaker = PlatformWaker::default();
-    let flow: GameFlow = GameFlow::launch(&request, Arc::clone(&pool), Arc::clone(&progress), waker.to_waker())?;
+    let mut flow: GameFlow = GameFlow::new(
+      arguments.read_tree()?,
+      arguments.read_mode(),
+      Arc::clone(&pool),
+      waker.to_waker(),
+    );
+    let is_starting: bool = start.is_some();
+
+    // The load reads on the pool while the main thread starts the app, which needs no level: the renderer's own start
+    // does not wait for the level's. A bridge's own start that fails ends the run, so the bridge tells why.
+    if let Some(request) = start {
+      flow.start(request, true, arguments.mcp)?;
+    }
+
     let control: Option<GameControl> = Self::start_control(
       arguments,
-      &request.level,
+      is_starting,
       directories,
       GameWaitLog {
         watches: Arc::clone(&log.watches),
@@ -69,9 +78,7 @@ impl GameRun {
     let screenshots: GameScreenshotWriter =
       GameScreenshotWriter::start(GameScreenshotFolders::of(directories), waker.to_waker())?;
 
-    progress.begin(GameLoadStage::Renderer);
-
-    let mut app: GameApp = GameApp::start(&request.level, settings, directories, &pool, &waker)?;
+    let mut app: GameApp = GameApp::start(settings, directories, &pool, &waker)?;
     // Play, and with it the flow and the game's loop, ends before the app is stopped, however it ends.
     let played: XrfResult<()> = {
       // The presentation layers, topmost first: input runs down them, and they draw from the bottom up.
@@ -99,10 +106,13 @@ impl GameRun {
         layers,
       );
       let played: XrfResult<()> = play.run(&mut app.platform);
+      let context: &mut GameLayerContext<'_> = play.get_context_mut();
 
       // However play ended, what was changed while it ran is kept for the next run, as X-Ray saves its console's on
       // exit.
-      Self::save_settings(&mut play.get_context_mut().settings);
+      Self::save_settings(&mut context.settings);
+      // The game ends while the renderer still runs, so its level is let go as any stopped game's is.
+      context.flow.stop(context.view);
 
       played
     };
@@ -135,11 +145,12 @@ impl GameRun {
   }
 
   /// Starts the control endpoint `arguments` ask for: standard input for a bridge child (`--mcp`), a listener for a
-  /// bridge attaching to a hand-started game (`--listen`), or none. Its reader wakes the main thread through the `log`
-  /// waker on each request, and its waits watch `log`.
+  /// bridge attaching to a hand-started game (`--listen`), or none. It announces readiness once the game started at
+  /// launch stands ready, or the first frame is drawn when `is_starting` is false. Its reader wakes the main thread
+  /// through the `log` waker on each request, and its waits watch `log`.
   fn start_control(
     arguments: &GameArguments,
-    level_name: &str,
+    is_starting: bool,
     directories: &GameDirectories,
     log: GameWaitLog,
   ) -> XrfResult<Option<GameControl>> {
@@ -151,11 +162,11 @@ impl GameRun {
         .get_attach_directory()
         .ok_or_else(|| XrfError::new_not_found_error("the game has no folder to write how to attach to it"))?;
 
-      GameEndpoint::listen(&directory, level_name, waker)?
+      GameEndpoint::listen(&directory, waker)?
     } else {
       return Ok(None);
     };
 
-    Ok(Some(GameControl::new(endpoint, level_name, log)))
+    Ok(Some(GameControl::new(endpoint, is_starting, log)))
   }
 }

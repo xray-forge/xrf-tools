@@ -11,16 +11,13 @@ use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::{FlyMode, Movement, MovementModes};
 use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_simulation::{
   CharacterHooks, SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
 };
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiFile, LevelAiNodes, LevelCformGeometry};
-use xrf_level_source::{LevelAudio, LevelEnvironment, LevelRenderSource, LevelSource};
-use xrf_math::glam::Vec3;
+use xrf_level_source::{LevelEnvironment, LevelRenderSource, LevelSource};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
-use xrf_spawn::ClsId;
 use xrf_world::WorldLevelSource;
 
 use crate::host::game_alife_config::GameAlifeConfig;
@@ -39,9 +36,9 @@ use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_spawn::GameSpawn;
+use crate::session::game_spawn_start::GameSpawnStart;
 use crate::session::game_start::GameStart;
 use crate::sound::game_footsteps::GameFootsteps;
-use crate::sound::game_sound::GameSound;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
@@ -52,10 +49,10 @@ use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// Everything a load opens before the loop steps: the host (tree, configs, materials, audio server), the world level
-/// source and the game state. It knows nothing of the window, render thread or loop.
+/// Everything a load opens before the loop steps, with the run's host (tree, configs, materials, audio server): the
+/// world level source and the game state. It knows nothing of the window, render thread or loop.
 pub struct GameSession {
-  pub host: GameHost,
+  pub host: Arc<GameHost>,
   /// Level source for the world.
   pub source: Arc<dyn WorldLevelSource>,
   /// Level environment for weather presentation; `None` when it does not read.
@@ -81,29 +78,33 @@ impl GameSession {
   /// Maximum simulation config issue lines logged before the rest are only counted.
   const LOGGED_ISSUES: usize = 10;
 
-  /// Opens what `request` asks on the mounted `tree`: level, game, level physics and navigation grid, read in parallel
-  /// on `pool` with each stage reported to `progress`.
+  /// Opens what `request` asks from `spawn` with the run's `host`: the actor's level, the new game, level physics and
+  /// navigation grid, read in parallel on `pool` with each stage reported to `progress`.
   ///
   /// # Errors
   ///
-  /// Returns an error for a level the tree lacks (listing the levels it has) or an unreadable level, spawn, config or
+  /// Returns an error for a recording that cannot be written or does not read, or an unreadable level, config or
   /// collision.
   pub(crate) fn open(
     request: &GameLoadRequest,
-    tree: GameFileSystem,
+    host: Arc<GameHost>,
+    spawn: GameSpawnStart,
     pool: &ThreadPool,
     progress: &GameLoadProgress,
   ) -> XrfResult<Self> {
     let GameLoadSource::New { seed } = request.game;
-    let level_name: &str = &request.level;
+    // Kept apart from the spawn, which the new game's read takes.
+    let level_name: &str = &spawn.level.name.clone();
     let started: Instant = Instant::now();
     // First, so a recording that cannot be written or does not read stops the load before the level is read.
     let loop_session: LoopSession<GameState> = Self::open_loop_session(request)?;
 
-    log::info!("New game seed {seed}; --seed {seed} starts the same game");
+    log::info!("New game seed {seed}; start {} {seed} starts the same game", spawn.name);
 
+    let tree: &GameFileSystem = host.get_file_system();
     // The level's physics and the player's footsteps both read the game materials.
-    let materials: GameMtlFile = tree.read_materials()?;
+    let materials: &GameMtlFile = host.get_materials();
+    let configs: &GameConfigs = host.get_configs();
     // The level, the new game and the level's physics read different files and share nothing until the state is put
     // together, so each reads on the pool at once.
     let mut level: Option<XrfResult<GameLevel>> = None;
@@ -115,25 +116,25 @@ impl GameSession {
       scope.spawn(|_| {
         level = Some(progress.run(GameLoadStage::Level, || {
           xrf_profiler::scope!("load level");
-          GameLevel::open(&tree, level_name, pool)
+          GameLevel::open(tree, level_name, pool)
         }));
       });
       scope.spawn(|_| {
         start = Some(progress.run(GameLoadStage::Game, || {
           xrf_profiler::scope!("load new game");
-          Self::read_start(&tree, level_name, seed)
+          Self::read_start(tree, configs, spawn, seed)
         }));
       });
       scope.spawn(|_| {
         physics = Some(progress.run(GameLoadStage::Physics, || {
           xrf_profiler::scope!("load physics");
-          Self::read_physics(&tree, level_name, &materials)
+          Self::read_physics(tree, level_name, materials)
         }));
       });
       // Read well inside the collision's time, so it reports under no stage of its own.
       scope.spawn(|_| {
         xrf_profiler::scope!("load navigation grid");
-        navigation_grid = Some(Self::read_navigation_grid(&tree, level_name));
+        navigation_grid = Some(Self::read_navigation_grid(tree, level_name));
       });
     });
 
@@ -142,19 +143,15 @@ impl GameSession {
     let start: GameStart = start.ok_or_else(unread)??;
     let physics: PhysicsWorld = physics.ok_or_else(unread)??;
     let navigation_grid: Option<NavigationGrid> = navigation_grid.ok_or_else(unread)??;
-    let audio: LevelAudio = {
-      xrf_profiler::scope!("load audio");
-      GameSound::start()?
-    };
     let source: Arc<dyn WorldLevelSource> = Arc::new(pool.install(|| {
       xrf_profiler::scope!("load level source");
       LevelRenderSource::new(
         Arc::clone(level.get_snapshot()),
         Arc::clone(tree.get_host()),
-        audio.clone(),
+        host.get_audio().clone(),
       )
     }));
-    let footsteps: GameFootsteps = GameFootsteps::of_materials(&materials, start.player_config.step_volume, seed);
+    let footsteps: GameFootsteps = GameFootsteps::of_materials(materials, start.player_config.step_volume, seed);
     let data: &AlifeData = start.alife.get_data();
     let locomotion: Arc<LocomotionConfig> = Arc::new(start.locomotion);
     let patrol_routes: PatrolRoutes = PatrolRoutes::new(
@@ -190,8 +187,8 @@ impl GameSession {
       locomotion: Locomotion::new(locomotion),
     };
 
-    // The spawn stands the actor where its own level puts it, which need not be the level opened; teleported before
-    // the loop publishes its first frame, so every frame counts the start alike and none is drawn as stood anew.
+    // Movement starts at the level's camera; the actor is stood where the spawn placed it before the loop publishes its
+    // first frame, so every frame counts the start alike and none is drawn as stood anew.
     if !state.teleport_player() {
       return Err(XrfError::new_unexpected_error(format!(
         "the game holds no record of its player {}",
@@ -202,7 +199,7 @@ impl GameSession {
     log::info!("Level '{level_name}' opened in {:.1?}", started.elapsed());
 
     Ok(Self {
-      host: GameHost::new(tree, start.configs, materials, audio),
+      host,
       environment: level.get_environment().cloned(),
       source,
       state,
@@ -260,37 +257,24 @@ impl GameSession {
     Ok(hooks)
   }
 
-  /// Reads what a new game starts with besides player movement: spawn objects and simulation start squads including the
-  /// player, and A-Life from the tree `[alife]` over the spawn graph and simulation configs. The game starts on
-  /// `level_name` with every draw keyed by `seed`.
-  fn read_start(tree: &GameFileSystem, level_name: &str, seed: u64) -> XrfResult<GameStart> {
-    let started: Instant = Instant::now();
-    let spawn: GameSpawn = tree.read_spawn()?;
-    let mut objects: ObjectRegistry = ObjectRegistry::of_spawn(&spawn.placed);
-    let graph_level: Option<u8> = spawn.graph.find_level(level_name).map(|level| level.id);
-    let on_level: usize = graph_level.map_or(0, |level| objects.count_on_level(level));
-
-    log::info!(
-      "New game holds {} of the spawn's {} objects, {on_level} on '{level_name}', {} skipped, on a graph of {} vertices \
-       and {} edges, read in {:.1?}",
-      objects.get_records().len(),
-      spawn.placed.total,
-      spawn.placed.skipped.len(),
-      spawn.graph.len(),
-      spawn.graph.count_edges(),
-      started.elapsed()
-    );
-
-    for skipped in spawn.placed.skipped.iter().take(5) {
-      log::warn!("Spawn object {} skipped: {}", skipped.index, skipped.reason);
-    }
-
-    let player: ObjectId = Self::find_player(&mut objects)?;
-    let opened: Instant = Instant::now();
-    let configs: GameConfigs = tree.open_configs()?;
-
-    log::info!("Configs opened, system.ltx resolved, in {:.1?}", opened.elapsed());
-
+  /// Reads what a new game starts with besides player movement from `start` and the run's `configs` on `tree`: spawn
+  /// objects and simulation start squads including the player, and A-Life from the tree `[alife]` over the spawn graph
+  /// and simulation configs. The game starts on the actor's level with every draw keyed by `seed`.
+  fn read_start(
+    tree: &GameFileSystem,
+    configs: &GameConfigs,
+    start: GameSpawnStart,
+    seed: u64,
+  ) -> XrfResult<GameStart> {
+    let GameSpawnStart {
+      spawn,
+      mut objects,
+      player,
+      level,
+      ..
+    } = start;
+    let level_name: &str = &level.name;
+    let graph_level: Option<u8> = Some(level.id);
     let mut issues: ConfigIssues = ConfigIssues::default();
     let GameAlifeConfig { settings, clock } = configs.read_alife(&mut issues);
     let player_config: GamePlayerConfig = configs.read_player_config(&mut issues);
@@ -320,8 +304,8 @@ impl GameSession {
     );
 
     let poses: GameIdlePoses = GameIdlePoses::new();
-    let spawn_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&spawn.placed, &objects, &configs, &poses);
-    let data: AlifeData = Self::read_alife_data(&configs, spawn);
+    let spawn_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&spawn.placed, &objects, configs, &poses);
+    let data: AlifeData = Self::read_alife_data(configs, spawn);
     let hooks: HookRegistry = Self::create_hooks()?;
     let picker: SimulationCharacters<'_> = SimulationCharacters {
       characters: &characters,
@@ -395,44 +379,8 @@ impl GameSession {
       player_config,
       locomotion,
       controls,
-      configs,
       object_visuals,
     })
-  }
-
-  /// Finds the player object: the spawn actor, as X-Ray spawns it for a new game, or a new one when the spawn has none.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the object id space is exhausted.
-  fn find_player(objects: &mut ObjectRegistry) -> XrfResult<ObjectId> {
-    if let Some((id, _)) = objects
-      .get_records()
-      .iter()
-      .find(|(_, record)| record.class == ClsId::SActor)
-    {
-      return Ok(id);
-    }
-
-    log::warn!("The spawn holds no actor; the game makes one for the player");
-
-    objects
-      .create(
-        ObjectRecord {
-          section: String::from("actor"),
-          name: String::from("actor"),
-          class: ClsId::SActor,
-          position: Vec3::ZERO,
-          direction: Vec3::ZERO,
-          game_vertex: None,
-          level_vertex: None,
-          story_id: None,
-          spawn_id: ObjectRecord::NO_SPAWN_ID,
-          switching: ObjectSwitching::ByDistance,
-        },
-        None,
-      )
-      .ok_or_else(|| XrfError::new_unexpected_error("no object id is left for the player"))
   }
 
   /// Reads the physics world of `level_name` with a mesh per game material. It takes a second or two for a large level,

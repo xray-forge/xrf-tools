@@ -1,7 +1,8 @@
 # xrf-game
 
-The native game binary, an early prototype. It opens a level of an X-Ray game tree in a window and walks the actor over
-it, or flies the camera. The library holds everything but `main`, so it is tested: arguments, directories, logging, key
+The native game binary, an early prototype. It starts a new game from a spawn of an X-Ray game tree, as X-Ray's
+`start` does, shows the level the spawn's actor stands on in a window, and walks the actor over it, or flies the
+camera. The library holds everything but `main`, so it is tested: arguments, directories, logging, key
 bindings, the tree and level, the view, the game systems composed into the loop state, and the run that ties them.
 Settings come from [xrf-game-settings](../settings/README.md).
 
@@ -9,27 +10,30 @@ Settings come from [xrf-game-settings](../settings/README.md).
 
 ```powershell
 cargo make build-game
-cargo make run-game --root C:\Games\anomaly --level zaton
+cargo make run-game --root C:\Games\anomaly --start all
 ```
 
 `build-game` builds the game and its MCP bridge with the `dev-optimized` profile into `target/dev-optimized`.
 `run-game` runs that build and passes every argument after the task name to the game.
 
 - `--root <path>` names the game tree: an installation with archives (Anomaly), a folder of volumes, or loose
-  `gamedata`, mounted as the tools mount it (`GameFileSystem`). Without `--level` the game lists the tree levels and
-  exits.
-- `--level <name>` names the level by its folder under `levels` (`GameLevel`). The camera starts at the level start: an
-  arrival or the actor eye under open sky nearest the centre.
-- `--mode fly|walk` flies a free camera (the default) or starts on foot over the level collision.
-- `--seed <number>` keys every random draw, so the same seed starts the same game. Without it a seed is made from the
-  clock and logged.
+  `gamedata`, mounted as the tools mount it (`GameFileSystem`). The tree stays mounted, its configs, materials and
+  audio kept (`GameHost`), for every game the run starts.
+- `--start <spawn>` starts a new game at once from `spawns\<spawn>.spawn`, as the console's `start <spawn>` does; a
+  spawn is named, never a path. The level is the one the spawn's actor stands on, and the game refuses a spawn with no
+  actor. Without `--start` or `--replay` no game runs until `start` starts one.
+- `--mode fly|walk` flies a free camera (the default) or plays on foot over the level collision, in every game the run
+  starts.
+- `--seed <number>` keys every random draw of the `--start` game, so the same seed starts the same game. Without it a
+  seed is made from the clock and logged.
 - `--preset <name>` starts from a settings preset; `--set <path>=<value>`, repeatable, overrides one setting for this
   run without saving it.
-- `--record <file>` records the session; `--replay <file>` replays one on the same tree, taking level, seed and mode
-  from the recording ([Recording and replaying](#recording-and-replaying)). `--replay` with `--level`, `--mode`,
-  `--seed` or `--record` is refused, in the same words as the bridge `game_start` (`GameArguments::check_replay`).
-- `--paused` starts paused at the first tick, still drawing, until `pause off` or Escape runs it or `step` runs some
-  ticks; with `--replay` the recording is stepped through from its start.
+- `--record <file>` records the `--start` game; `--replay <file>` replays one on the same tree, taking spawn, seed and
+  mode from the recording ([Recording and replaying](#recording-and-replaying)). `--replay` with `--start`, `--mode`,
+  `--seed` or `--record` is refused, and so are `--seed`, `--record` or `--paused` with no game started, in the same
+  words as the bridge `game_start` (`GameArguments::check_replay`, `check_start`).
+- `--paused` starts the `--start` or `--replay` game paused at the first tick, still drawing, until `pause off` or
+  Escape runs it or `step` runs some ticks; with `--replay` the recording is stepped through from its start.
 - `--mcp` starts the control endpoint on standard input and output, as the
   [xrf-game-mcp](../mcp/README.md) bridge starts the game; the game quits when its input ends.
 - `--listen` starts the endpoint for a game started by hand: it listens on a loopback port and writes `attach.json`
@@ -65,8 +69,8 @@ line tables, in `target/tracy`):
 
 ```powershell
 cargo make build-game-tracy
-cargo make run-game-tracy --root <tree> --level <level>
-cargo make run-game-tracy-memory --root <tree> --level <level>
+cargo make run-game-tracy --root <tree> --start <spawn>
+cargo make run-game-tracy-memory --root <tree> --start <spawn>
 ```
 
 Connect Tracy 0.14, then run. Switching features rebuilds in the same folder. Threads keep their names
@@ -314,13 +318,18 @@ Data lives for the run, the game or the level:
 - level: `GameLevelState` (physics world, game graph level) and the world view. `GameCommand::ReplaceLevel` hands the
   loop a level built beside it; the player is placed at its start and teleported there (`GameState::teleport_player`).
 
-Arguments build a `GameLoadRequest`. The load runs on its own thread (`GameOpening`) while the main thread starts the
-app and draws the loading view; `GameFlow` moves from Loading to Playing once the level has streamed. `GameSession`
-opens the level, sound (`GameSound`: Steam Audio from `.sdks` or beside the executable, dry without it), world view and
-a new `GameState`:
+Console `start <spawn> [seed]` and `--start` (or `--replay`, from its header) build a `GameLoadRequest`, and `GameFlow`
+starts it, stopping any game first; console `stop` goes back to no game. Stopping drops the game and its level: the
+loop and its thread, the world's level and view provider, and the load waiting on the renderer; the host, window,
+renderer and its pipelines stay. A game that does not open is logged and leaves no game, unless the bridge started it
+with `--start`, which ends the run. The load runs on its own thread (`GameOpening`), mounting the tree first in the
+run's first load, while the main thread starts the app and draws the loading view; `GameFlow` moves from Loading to
+Playing once the level has streamed. `GameSession` opens the level, sound (`GameSound`: Steam Audio from `.sdks` or
+beside the executable, dry without it), world view and a new `GameState`:
 
-- objects from the tree `all.spawn` in the registry (`xrf-game-objects`), with the spawn actor as player, read once
-  with the game graph and patrols (`GameFileSystem::read_spawn`, `GameSpawn`);
+- objects from `spawns\<spawn>.spawn` in the registry (`xrf-game-objects`), with the spawn actor as player, read once
+  with the game graph and patrols (`GameFileSystem::read_spawn`, `GameSpawn`); the level is the actor's game vertex's
+  (`GameSpawnStart`), and a spawn with no actor is refused;
 - the player record teleported to the opened level before the first frame (`GameState::teleport_player`);
 - A-Life (`xrf-game-alife`) from `[alife]`, switching objects around the player, and the day clock from `start_time`
   and `time_factor` (`GameClock`);
@@ -383,7 +392,7 @@ then drops the window.
 ## Recording and replaying
 
 `--record <file>` writes a session as the loop steps (`GameRecorder`, a loop observer), one JSON value per line
-(`GameRecordingLine`): the header (`GameRecordingHeader`: format version, level, seed, mode, tick rate), each command
+(`GameRecordingLine`): the header (`GameRecordingHeader`: format version, spawn, seed, mode, tick rate), each command
 with its tick (`GameRecordedCommand`), a state digest every hundred ticks, and the end tick. Lines are flushed with each
 digest, so a crash loses at most a second.
 
@@ -402,7 +411,7 @@ sent while paused is recorded at the tick that took it.
 
 A recording is a debugging aid, not a save. The format stays at 1 with no compatibility promise until the first release;
 other versions are refused by name, and a build whose steps changed diverges at the first digest. Level changes are not
-recorded yet; a recording ends at one.
+recorded yet; a recording ends at one. A recording covers the `--start` game alone and ends when it stops.
 
 ## Files
 

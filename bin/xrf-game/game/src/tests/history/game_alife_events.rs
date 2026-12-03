@@ -187,7 +187,9 @@ fn answers_the_bridges_events_read_as_json_each_kind_with_its_own_fields() {
   );
   assert_eq!(
     read_events(None, None, None),
-    Err(String::from("No game runs yet: the level is still opening"))
+    Err(String::from(
+      "No game runs: wait for the one opening, or start one with 'start <spawn>'"
+    ))
   );
 }
 

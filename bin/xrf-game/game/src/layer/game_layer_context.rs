@@ -27,6 +27,8 @@ use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::screenshot::game_screenshot_job::GameScreenshotJob;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
+use crate::session::game_load_request::GameLoadRequest;
+use crate::session::game_load_source::GameLoadSource;
 use crate::state::game_command::GameCommand;
 use crate::timing::game_main_times::GameMainTimes;
 
@@ -106,11 +108,26 @@ impl<'a> GameLayerContext<'a> {
     for effect in self.console.take_effects() {
       match effect {
         GameConsoleEffect::Quit => self.is_quitting = true,
+        GameConsoleEffect::Start { spawn, game } => self.start_game(&spawn, game),
+        GameConsoleEffect::Stop => {
+          self.flow.stop(view);
+        }
         GameConsoleEffect::Screenshot(ask) => self.take_screenshot(ask),
       }
     }
 
     self.console_flights.begin(text, reply, source, Instant::now())
+  }
+
+  /// Stops any game, then starts `game` from `spawn`; a game that does not open leaves no game, logged.
+  fn start_game(&mut self, spawn: &str, game: GameLoadSource) {
+    self.flow.stop(self.view);
+
+    let request: GameLoadRequest = self.flow.create_request(spawn, game);
+
+    if let Err(error) = self.flow.start(request, false, false) {
+      log::error!("The game from spawn '{spawn}' did not start: {error}");
+    }
   }
 
   /// Takes the `ask` screenshot of the current view, answered once the writer saves it or at once with why not. The

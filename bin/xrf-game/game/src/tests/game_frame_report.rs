@@ -20,6 +20,7 @@ fn report(cpu_time: f32) -> Box<RenderFrameReport> {
 fn lends_the_latest_frame_report_to_every_reader_until_the_next() {
   let frame: Arc<Mutex<Option<Arc<RenderFrameReport>>>> = Arc::new(Mutex::new(None));
   let sink: GameRenderSink = GameRenderSink {
+    scene: Arc::new(AtomicU64::new(GameRenderSink::NO_SCENE)),
     ready: Arc::new(AtomicBool::new(false)),
     load: Arc::new(Mutex::new(None)),
     drawn: Arc::new(AtomicU64::new(0)),

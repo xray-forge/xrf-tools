@@ -199,7 +199,7 @@ fn refuses_a_track_the_level_has_not_no_track_no_level_and_no_game() {
 
   assert_eq!(
     refusal(none.run(&view, "music_list")),
-    "No game runs yet: the level is still opening"
+    "No game runs: wait for the one opening, or start one with 'start <spawn>'"
   );
 }
 

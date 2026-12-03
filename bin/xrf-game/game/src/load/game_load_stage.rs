@@ -1,9 +1,11 @@
-/// Level load stage, named by the loading view and timed in the log. Loads declare their stages; only the first launch
-/// starts the renderer.
+/// Level load stage, named by the loading view and timed in the log. Each load lists its stages: only the run's first
+/// mounts the tree, and only one before the renderer first drew waits for it.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub(crate) enum GameLoadStage {
   /// Tree mounted and engine detected.
   Tree,
+  /// Spawn read and the actor's level found.
+  Spawn,
   /// Spawn objects, simulation and player configs.
   Game,
   /// Level read for the world.
@@ -17,20 +19,28 @@ pub(crate) enum GameLoadStage {
 }
 
 impl GameLoadStage {
-  /// First launch stages in start order.
-  pub(crate) const LAUNCH: [Self; 6] = [
-    Self::Tree,
-    Self::Game,
-    Self::Level,
-    Self::Physics,
-    Self::Renderer,
-    Self::Streaming,
-  ];
+  /// Lists a load's stages in start order: the tree's when it is mounted for the load, the renderer's when it has not
+  /// drawn yet.
+  pub(crate) fn list(is_mounting: bool, is_renderer_starting: bool) -> Vec<Self> {
+    [
+      (Self::Tree, is_mounting),
+      (Self::Spawn, true),
+      (Self::Game, true),
+      (Self::Level, true),
+      (Self::Physics, true),
+      (Self::Renderer, is_renderer_starting),
+      (Self::Streaming, true),
+    ]
+    .into_iter()
+    .filter_map(|(stage, is_listed)| is_listed.then_some(stage))
+    .collect()
+  }
 
   /// Returns the loading view title.
   pub(crate) fn get_title(self) -> &'static str {
     match self {
       Self::Tree => "Mounting the game",
+      Self::Spawn => "Reading the spawn",
       Self::Game => "Starting a new game",
       Self::Level => "Reading the level",
       Self::Physics => "Building the level's collision",

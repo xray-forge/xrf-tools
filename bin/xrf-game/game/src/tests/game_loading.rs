@@ -41,8 +41,8 @@ fn counts_each_stage_an_equal_share_and_a_running_one_its_fraction() {
 
 #[test]
 fn names_the_stages_running_and_the_streamings_counts() {
-  let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::LAUNCH));
-  let loading: GameLoading = GameLoading::new("zaton", Arc::clone(&progress));
+  let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(true, true)));
+  let loading: GameLoading = GameLoading::new("all", Arc::clone(&progress));
 
   progress.begin(GameLoadStage::Physics);
   progress.advance(GameLoadStage::Streaming, 0.5);
@@ -55,8 +55,8 @@ fn names_the_stages_running_and_the_streamings_counts() {
     ..RenderLoadReport::default()
   }));
 
-  assert_eq!(shown.title, "Loading zaton");
-  assert!((shown.progress - 0.5 / 6.0).abs() < 1e-6);
+  assert_eq!(shown.title, "Loading all");
+  assert!((shown.progress - 0.5 / 7.0).abs() < 1e-6);
   assert_eq!(
     shown.detail,
     "Building the level's collision · Streaming the level: sectors 30 of 100, textures 470 of 900"

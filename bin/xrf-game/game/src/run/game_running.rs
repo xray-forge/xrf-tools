@@ -45,8 +45,8 @@ pub(crate) struct GameRunning {
   /// Tree controls, under the player bindings.
   controls: GameControls,
   bindings: GameBindings,
-  /// Run host, used to open the next level and read by the developer panels for audio.
-  host: GameHost,
+  /// Run host, shared with the flow, which keeps it for the next game; read by the developer panels for audio.
+  host: Arc<GameHost>,
   /// View target, drawn by the view provider and used to place footsteps.
   camera_manager: Arc<GameCameraManager>,
   /// Object visuals shared with the world object provider, which the developer tools read to tell drawn objects from
@@ -135,6 +135,16 @@ impl GameRunning {
     running.set_volumes(&settings.audio.volumes);
 
     Ok(running)
+  }
+
+  /// Stops the game: `view` lets go of its level and providers first, so the renderer reads nothing more of it, then
+  /// the loop's thread is joined and everything the game and its level own is dropped. The run's host stays with the
+  /// flow.
+  pub(crate) fn stop(self, view: &GameView) {
+    view.hide();
+    drop(self);
+
+    log::info!("Game stopped");
   }
 
   /// Returns the binding press for a platform `event`; `None` when no binding reads it.

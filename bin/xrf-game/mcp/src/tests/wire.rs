@@ -609,8 +609,13 @@ fn tells_an_answer_from_an_event_and_skips_anything_else() {
   assert_eq!(
     GameLine::parse(r#"{"event":"ready","level":"zaton"}"#),
     Some(GameLine::Event(GameEvent::Ready {
-      level: String::from("zaton")
+      level: Some(String::from("zaton"))
     }))
+  );
+  assert_eq!(
+    GameLine::parse(r#"{"event":"ready","level":null}"#),
+    Some(GameLine::Event(GameEvent::Ready { level: None })),
+    "ready on the menu, no game started"
   );
   assert_eq!(
     GameLine::parse(r#"{"id":"2","ok":true,"result":{"tick":5}}"#),

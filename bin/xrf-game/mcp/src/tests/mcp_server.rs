@@ -347,8 +347,8 @@ fn says_who_refused_once_and_with_no_second_prefix() {
   for (name, arguments) in [
     ("game_read", r#"{"what":"status"}"#),
     ("game_read", r#"{"what":"alife","rows":201}"#),
-    ("game_start", r#"{"root":"r"}"#),
-    ("game_start", r#"{"root":"r","level":"l","arguments":[]}"#),
+    ("game_start", r#"{"root":"r","seed":7}"#),
+    ("game_start", r#"{"root":"r","spawn":"l","arguments":[]}"#),
     ("game_log", r#"{"lines":0}"#),
     ("game_errors", "{}"),
     ("game_attach", "{}"),
@@ -489,7 +489,7 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
     ),
     (
       "game_start",
-      "/properties/level",
+      "/properties/spawn",
       "maxLength",
       GameLaunch::LONGEST_NAME as f64,
     ),

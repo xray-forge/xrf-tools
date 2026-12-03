@@ -51,8 +51,9 @@ impl Default for GameControlRead {
 }
 
 impl GameControlRead {
-  /// Answer to loop reads while the game opens.
-  pub(crate) const OPENING: &'static str = "the game is still opening; no loop runs yet";
+  /// Answer to loop reads while no game runs: one opening, or none started.
+  pub(crate) const NO_LOOP: &'static str =
+    "no game runs: one is still opening, or none was started; console 'start <spawn>' starts one";
 
   /// Answer when the loop stopped before replying.
   pub(crate) const LOST: &'static str = "the game loop did not answer: it stopped before it read";
@@ -73,7 +74,7 @@ impl GameControlRead {
 
         Self::ask(context, GameStatusRead, move |status| {
           GameStatusReading::of(&status, &shown)
-            .ok_or_else(|| String::from(Self::OPENING))
+            .ok_or_else(|| String::from(Self::NO_LOOP))
             .and_then(|reading| Self::encode(&reading))
         })
       }
@@ -120,7 +121,7 @@ impl GameControlRead {
     describe: impl FnOnce(Q::Report) -> Result<Value, String> + 'static,
   ) -> GameReadReply {
     let Some(game_loop) = context.game_loop else {
-      return GameReadReply::Now(Err(String::from(Self::OPENING)));
+      return GameReadReply::Now(Err(String::from(Self::NO_LOOP)));
     };
 
     GameReadReply::Later(read.ask(game_loop, describe, Self::LOST))

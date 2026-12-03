@@ -2,12 +2,16 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::task::Waker;
 use std::thread;
+use std::time::Instant;
 
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_developer::DeveloperImage;
+use xrf_level_source::LevelAudio;
 
+use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
+use crate::host::game_host::GameHost;
 use crate::level::game_loading_picture::GameLoadingPicture;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
@@ -15,22 +19,26 @@ use crate::load::game_opened::GameOpened;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_session::GameSession;
+use crate::session::game_spawn_start::GameSpawnStart;
+use crate::sound::game_sound::GameSound;
 
-/// Game opening on its own thread while the main thread draws the loading view: mounts the tree, sends the picture,
-/// then opens the session with pool reads. Dropped early, its thread finishes alone and its result is discarded.
+/// Game opening on its own thread while the main thread draws the loading view: builds the run's host unless one is
+/// handed over (sending it at once), reads the spawn and the actor's level, sends the level's picture, then opens the
+/// session with pool reads. Dropped early, its thread finishes alone and its result is discarded.
 pub(crate) struct GameOpening {
   events: Receiver<GameOpened>,
 }
 
 impl GameOpening {
-  /// Starts opening `request` on `pool`, reporting to `progress` and waking the main thread through `waker` for each
-  /// message.
+  /// Starts opening `request` on `pool` with the run's `host`, or a host built from the request's tree when `None`,
+  /// reporting to `progress` and waking the main thread through `waker` for each message.
   ///
   /// # Errors
   ///
   /// Returns an error when the thread cannot start.
   pub(crate) fn start(
     request: GameLoadRequest,
+    host: Option<Arc<GameHost>>,
     pool: Arc<ThreadPool>,
     progress: Arc<GameLoadProgress>,
     waker: Waker,
@@ -47,7 +55,7 @@ impl GameOpening {
           }
         };
 
-        Self::open(&request, &pool, &progress, &tell);
+        Self::open(&request, host, &pool, &progress, &tell);
       })?;
 
     Ok(Self { events })
@@ -76,33 +84,88 @@ impl GameOpening {
     }
   }
 
-  /// Opens `request`, sending each result through `tell`, the session last.
-  fn open(request: &GameLoadRequest, pool: &ThreadPool, progress: &GameLoadProgress, tell: &dyn Fn(GameOpened)) {
-    let session: XrfResult<GameSession> = progress
-      .run(GameLoadStage::Tree, || {
-        xrf_profiler::scope!("load tree");
-        GameFileSystem::mount(&request.tree)
-      })
-      .and_then(|tree| {
-        log::info!(
-          "Game tree {} mounted, engine {:?}",
-          request.tree.display(),
-          tree.get_engine().engine
-        );
-
+  /// Opens `request` with `host`, sending each result through `tell`, the session last.
+  fn open(
+    request: &GameLoadRequest,
+    host: Option<Arc<GameHost>>,
+    pool: &ThreadPool,
+    progress: &GameLoadProgress,
+    tell: &dyn Fn(GameOpened),
+  ) {
+    let session: XrfResult<GameSession> =
+      Self::open_host(request, host, pool, progress, tell).and_then(|(host, start)| {
         let GameLoadSource::New { seed } = request.game;
-        let image: Option<DeveloperImage> = tree
+        let image: Option<DeveloperImage> = host
+          .get_file_system()
           .search()
           .ok()
-          .and_then(|search| GameLoadingPicture::read(&search, &request.level, seed));
+          .and_then(|search| GameLoadingPicture::read(&search, &start.level.name, seed));
 
         if let Some(image) = image {
           tell(GameOpened::Picture(image));
         }
 
-        GameSession::open(request, tree, pool, progress)
+        GameSession::open(request, host, start, pool, progress)
       });
 
     tell(GameOpened::Session(Box::new(session)));
+  }
+
+  /// Returns the run's host, `host` or one built from the request's tree and sent through `tell`, with the request's
+  /// spawn read. Building a host mounts the tree, then opens its configs and materials while the spawn reads.
+  fn open_host(
+    request: &GameLoadRequest,
+    host: Option<Arc<GameHost>>,
+    pool: &ThreadPool,
+    progress: &GameLoadProgress,
+    tell: &dyn Fn(GameOpened),
+  ) -> XrfResult<(Arc<GameHost>, GameSpawnStart)> {
+    if let Some(host) = host {
+      let start: GameSpawnStart = progress.run(GameLoadStage::Spawn, || {
+        GameSpawnStart::read(host.get_file_system(), &request.spawn)
+      })?;
+
+      return Ok((host, start));
+    }
+
+    let tree: GameFileSystem = progress.run(GameLoadStage::Tree, || {
+      xrf_profiler::scope!("load tree");
+      GameFileSystem::mount(&request.tree)
+    })?;
+
+    log::info!(
+      "Game tree {} mounted, engine {:?}",
+      request.tree.display(),
+      tree.get_engine().engine
+    );
+
+    let (host_parts, start) = pool.join(
+      || {
+        xrf_profiler::scope!("load host");
+        let opened: Instant = Instant::now();
+        let configs: GameConfigs = tree.open_configs()?;
+
+        log::info!("Configs opened, system.ltx resolved, in {:.1?}", opened.elapsed());
+
+        XrfResult::Ok((configs, tree.read_materials()?))
+      },
+      || {
+        progress.run(GameLoadStage::Spawn, || {
+          xrf_profiler::scope!("load spawn");
+          GameSpawnStart::read(&tree, &request.spawn)
+        })
+      },
+    );
+    let (configs, materials) = host_parts?;
+    let audio: LevelAudio = {
+      xrf_profiler::scope!("load audio");
+      GameSound::start()?
+    };
+    let host: Arc<GameHost> = Arc::new(GameHost::new(tree, configs, materials, audio));
+
+    // Kept by the flow before the spawn is looked at, so a spawn that does not read leaves the host for the next start.
+    tell(GameOpened::Host(Arc::clone(&host)));
+
+    Ok((host, start?))
   }
 }

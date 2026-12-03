@@ -70,7 +70,6 @@ fn an_attached_game_whose_connection_closes_mid_request_is_said_gone_with_its_lo
     token: String::from("token"),
     // The bridge asks whether this process runs the game by its image: this test executable stands in for it.
     process: std::process::id(),
-    level: String::from("zaton"),
   };
 
   fs::create_dir_all(&logs).expect("the folder");
@@ -133,12 +132,12 @@ fn a_game_that_exits_before_it_is_ready_is_said_to_by_its_exit_code_and_a_new_st
 
   for _ in 0..2 {
     let gone: String = bridge
-      .start(&GameLaunch::new("no-root", "no-level"))
+      .start(&GameLaunch::new("no-root", "no-spawn"))
       .expect_err("it exits")
       .to_string();
 
     assert!(gone.contains("The game exited with exit code "), "{gone}");
-    assert!(gone.contains(" before it showed the level."), "{gone}");
+    assert!(gone.contains(" before it stood ready."), "{gone}");
     assert!(
       gone.contains("the reason"),
       "the newest log is read where none is the process's own: {gone}"

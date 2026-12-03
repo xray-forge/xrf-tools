@@ -4,7 +4,7 @@ use std::sync::Arc;
 use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_dltx::DltxDialect;
 use xrf_engine_target::{XrayEngine, XrayEngineChoice, XrayEngineDetector, XrayEngineResolution};
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformFile, LevelCformGeometry};
@@ -29,8 +29,14 @@ impl GameFileSystem {
   /// File cache budget, as in the desktop app.
   const CACHE_BUDGET: u64 = 64 * 1024 * 1024;
 
-  /// Game spawn, placing a new game's objects on every level.
-  const SPAWN_FILE: &'static str = "spawns\\all.spawn";
+  /// Folder of the spawns a new game starts from, each placing its objects on every level.
+  const SPAWNS_DIRECTORY: &'static str = "spawns";
+
+  /// Spawn file extension.
+  const SPAWN_EXTENSION: &'static str = "spawn";
+
+  /// Longest spawn name in characters.
+  pub const LONGEST_SPAWN_NAME: usize = 128;
 
   /// Config folder.
   const CONFIGS_DIRECTORY: &'static str = "configs";
@@ -80,14 +86,42 @@ impl GameFileSystem {
     DltxDialect::select(self.engine.engine == XrayEngine::Extended)
   }
 
-  /// Reads a new game's start from `spawns\all.spawn` in one pass: every placed object with its level, skipping
-  /// unreadable ones, plus the game graph.
+  /// Returns why `name` names no spawn, if so: empty, too long, or more than a name, as a path or an extension, since a
+  /// spawn is read only from the tree's `spawns` folder.
+  pub fn check_spawn_name(name: &str) -> Option<String> {
+    let length: usize = name.chars().count();
+
+    if name.trim().is_empty() {
+      return Some(String::from("name the spawn to start, as 'all'"));
+    }
+
+    if length > Self::LONGEST_SPAWN_NAME {
+      return Some(format!(
+        "the spawn name is {length} characters long, past the {}",
+        Self::LONGEST_SPAWN_NAME
+      ));
+    }
+
+    name
+      .contains(['\\', '/', ':', '.'])
+      .then(|| format!("'{name}' is no spawn name: give the name alone, as 'all' for spawns\\all.spawn"))
+  }
+
+  /// Reads a new game's start from spawn `name` (`spawns\<name>.spawn`) in one pass: every placed object with its level,
+  /// skipping unreadable ones, plus the game graph and patrols.
   ///
   /// # Errors
   ///
-  /// Returns an error when the spawn is missing or its chunks or graph do not read.
-  pub fn read_spawn(&self) -> XrfResult<GameSpawn> {
-    let bytes: Vec<u8> = self.search()?.read(Self::SPAWN_FILE)?;
+  /// Returns an error when `name` is no spawn name, or the spawn is missing or its chunks or graph do not read.
+  pub fn read_spawn(&self, name: &str) -> XrfResult<GameSpawn> {
+    if let Some(reason) = Self::check_spawn_name(name) {
+      return Err(XrfError::new_invalid_error(reason));
+    }
+
+    let bytes: Vec<u8> =
+      self
+        .search()?
+        .read(&format!("{}\\{name}.{}", Self::SPAWNS_DIRECTORY, Self::SPAWN_EXTENSION))?;
     let chunks: Vec<ChunkReader<InMemoryChunkDataSource>> = ChunkReader::from_vec(bytes)?.read_children()?;
 
     Ok(GameSpawn {

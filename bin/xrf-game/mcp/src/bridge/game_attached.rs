@@ -11,7 +11,7 @@ use crate::wire::game_attach::GameAttach;
 /// opened. Leaving shuts the connection, which the game reads as the bridge leaving; it quits nothing, so the next
 /// bridge can attach.
 pub(crate) struct GameAttached {
-  /// Attach details: port, token, process and level.
+  /// Attach details: port, token and process.
   pub(crate) attach: GameAttach,
   /// Line protocol over the connection.
   pub(crate) channel: GameChannel,

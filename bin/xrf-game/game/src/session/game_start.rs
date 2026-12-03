@@ -3,14 +3,13 @@ use xrf_game_hooks::HookRegistry;
 use xrf_game_navigation::LocomotionConfig;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
-use crate::host::game_configs::GameConfigs;
 use crate::host::game_player_config::GamePlayerConfig;
 use crate::input::game_controls::GameControls;
 use crate::time::game_clock::GameClock;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// New game start read from the tree spawn and configs while the level opens: spawn objects and the player, A-Life,
-/// default hook registry, start graph level, player and creature configs and the configs the run keeps.
+/// New game start read from the tree spawn and the run's configs while the level opens: spawn objects and the player,
+/// A-Life, default hook registry, start graph level, and player and creature configs.
 pub(crate) struct GameStart {
   pub(crate) objects: ObjectRegistry,
   pub(crate) player: ObjectId,
@@ -24,7 +23,6 @@ pub(crate) struct GameStart {
   pub(crate) locomotion: LocomotionConfig,
   /// Tree controls, under the player bindings.
   pub(crate) controls: GameControls,
-  pub(crate) configs: GameConfigs,
   /// Looks of spawn objects when online, owned by presentation outside the state.
   pub(crate) object_visuals: GameObjectVisuals,
 }

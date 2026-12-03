@@ -535,7 +535,7 @@ fn the_general_menu_offers_both_screenshots_as_the_console_s_lines() {
   for GamePanelAsk::Console(line) in menu_bar.take_asks() {
     assert_eq!(
       run(&mut console, &mut panels, &line),
-      "No game runs yet: the level is still opening"
+      "No game runs: wait for the one opening, or start one with 'start <spawn>'"
     );
   }
 }

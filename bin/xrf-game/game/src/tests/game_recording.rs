@@ -117,7 +117,7 @@ fn recording_file(name: &str) -> PathBuf {
 fn header() -> GameRecordingHeader {
   GameRecordingHeader {
     version: GameRecordingHeader::VERSION,
-    level: String::from("zaton"),
+    spawn: String::from("all"),
     seed: 7,
     mode: MovementMode::Walk,
     tick_rate: 100,

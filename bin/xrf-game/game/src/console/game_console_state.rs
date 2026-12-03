@@ -45,7 +45,7 @@ impl GameConsoleState<'_> {
   const WINDOW_NEXT_START: &'static str = "The window takes it the next time the game starts";
 
   /// Answer to game reads while no game runs, also shown by panels for such controls.
-  pub(crate) const NO_GAME: &'static str = "No game runs yet: the level is still opening";
+  pub(crate) const NO_GAME: &'static str = "No game runs: wait for the one opening, or start one with 'start <spawn>'";
 
   /// Asks the running game `read`, answered once the loop reads it between ticks and wakes the main thread; at once
   /// when no game runs.

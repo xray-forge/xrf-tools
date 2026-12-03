@@ -51,9 +51,11 @@ impl McpTools {
     json!([
       {
         "name": "game_start",
-        "description": "Start the native game on a level of an X-Ray game tree and wait until it shows it, up to \
-          300 s: a first run compiles shaders for a while, and a game showing no level by then is stopped. One game \
-          at a time. Unset, each option is the game's default: the camera \
+        "description": "Start the native game on an X-Ray game tree and wait until it stands ready, up to 300 s: \
+          with `spawn` a new game starts from that spawn at once and is ready once its level shows; without it the game \
+          opens on its menu, and game_console `start <spawn>` starts one later. A first run compiles shaders for a \
+          while, and a game not ready by then is stopped. One game at a time. Unset, each option is the game's \
+          default: the camera \
           flies (`mode` `fly`), a new seed is made from the clock and logged, the game runs, the settings file's \
           preset and values hold, and the window's keyboard and mouse play. Pass `window_input` `off` when testing, \
           checking, measuring or capturing: input reaching the focused window has moved the player in earlier runs, \
@@ -61,8 +63,9 @@ impl McpTools {
           will test after your setup, or hand it back once the scene is set with game_console `window_input on`. A \
           person at the machine can take the input back with Ctrl+Shift+F10, after which the pose may move; \
           game_read `status` tells whether it plays (`windowInput`). \
-          Contradictions (`replay` with `record`, or with `level`, `mode` or `seed`, which a replay takes from its \
-          recording) and values past their bounds are refused before a game starts.",
+          Contradictions (`replay` with `record`, or with `spawn`, `mode` or `seed`, which a replay takes from its \
+          recording; `seed`, `record` or `paused` with neither `spawn` nor `replay`) and values past their bounds are \
+          refused before a game starts.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -72,11 +75,12 @@ impl McpTools {
               "maxLength": GameLaunch::LONGEST_PATH,
               "description": "The game tree's root folder: an installation, volumes or gamedata"
             },
-            "level": {
+            "spawn": {
               "type": "string",
               "minLength": 1,
               "maxLength": GameLaunch::LONGEST_NAME,
-              "description": "The level's name, as `zaton`; needed unless `replay` names a recording"
+              "description": "The spawn a new game starts from at once, by name under the tree's `spawns`, as `all`; \
+                its actor's level is the level shown"
             },
             "mode": {
               "type": "string",
@@ -93,7 +97,7 @@ impl McpTools {
               "type": "string",
               "minLength": 1,
               "maxLength": GameLaunch::LONGEST_PATH,
-              "description": "A recording to step again on this tree, its level, seed and mode its own"
+              "description": "A recording to step again on this tree, its spawn, seed and mode its own"
             },
             "record": {
               "type": "string",

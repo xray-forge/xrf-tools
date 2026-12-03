@@ -10,10 +10,11 @@ use crate::load::game_load_stage::GameLoadStage;
 use crate::render::game_view::GameView;
 
 /// One level load as play shows it: shared progress and the loading view over the level until every stage ends, with
-/// player input held. The main thread holds one per load (launch, new game, saved game or level travel) and follows the
+/// player input held. The main thread holds one per load (new game, saved game or level travel) and follows the
 /// view-only stages here: the renderer's first frame and streaming.
 pub(crate) struct GameLoading {
-  level: String,
+  /// What loads, as the view and the log name it: a new game's spawn.
+  name: String,
   progress: Arc<GameLoadProgress>,
   started: Instant,
 }
@@ -22,10 +23,10 @@ impl GameLoading {
   /// Maximum loading view time, so a renderer that never settles still leaves a playable level.
   const WAIT: Duration = Duration::from_secs(60);
 
-  /// Creates the load of `level`, reporting to `progress`.
-  pub(crate) fn new(level: &str, progress: Arc<GameLoadProgress>) -> Self {
+  /// Creates the load named `name`, reporting to `progress`.
+  pub(crate) fn new(name: &str, progress: Arc<GameLoadProgress>) -> Self {
     Self {
-      level: level.to_owned(),
+      name: name.to_owned(),
       progress,
       started: Instant::now(),
     }
@@ -49,8 +50,9 @@ impl GameLoading {
 
     if self.progress.is_done() {
       log::info!(
-        "Level '{}' loaded {:.1?} after launch",
-        self.level,
+        "Game '{}' loaded in {:.1?}, {:.1?} after launch",
+        self.name,
+        self.started.elapsed(),
         ProcessStart::get_uptime()
       );
 
@@ -59,8 +61,8 @@ impl GameLoading {
 
     if self.started.elapsed() > Self::WAIT {
       log::warn!(
-        "Level '{}' not loaded after {:?}, still {:?}; the loading view gives way",
-        self.level,
+        "Game '{}' not loaded after {:?}, still {:?}; the loading view gives way",
+        self.name,
         Self::WAIT,
         self.progress.list_running()
       );
@@ -91,7 +93,7 @@ impl GameLoading {
       .collect();
 
     DeveloperLoading {
-      title: format!("Loading {}", self.level),
+      title: format!("Loading {}", self.name),
       progress: self.progress.get_progress(),
       detail: running.join(" · "),
     }

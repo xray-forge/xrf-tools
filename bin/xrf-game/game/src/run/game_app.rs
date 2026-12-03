@@ -15,8 +15,8 @@ use crate::directories::game_directories::GameDirectories;
 use crate::render::game_view::GameView;
 
 /// Level-independent application started on the main thread as SDL requires: platform, window (hidden until its first
-/// frame) and renderer. It starts while the session opens, so renderer startup (device, DLSS, passes) overlaps level
-/// reading.
+/// frame) and renderer. It starts while a game started at launch opens, so renderer startup (device, DLSS, passes)
+/// overlaps level reading.
 pub(crate) struct GameApp {
   pub(crate) platform: Platform,
   pub(crate) window: PlatformWindow,
@@ -25,14 +25,16 @@ pub(crate) struct GameApp {
 }
 
 impl GameApp {
-  /// Opens the window titled for `level` with `settings` and starts the renderer on `pool` workers. The platform takes
-  /// `waker`, so threads holding it, the renderer included, end the main thread event wait.
+  /// Window title.
+  const TITLE: &'static str = "XRF";
+
+  /// Opens the window with `settings` and starts the renderer on `pool` workers. The platform takes `waker`, so threads
+  /// holding it, the renderer included, end the main thread event wait.
   ///
   /// # Errors
   ///
   /// Returns an error when SDL, the window or its host cannot start.
   pub(crate) fn start(
-    level: &str,
     settings: &GameSettings,
     directories: &GameDirectories,
     pool: &Arc<ThreadPool>,
@@ -44,7 +46,7 @@ impl GameApp {
 
     let window: PlatformWindow = platform
       .open_window(&PlatformWindowRequest {
-        title: format!("XRF: {level}"),
+        title: String::from(Self::TITLE),
         size: PlatformSize {
           width: settings.window.width,
           height: settings.window.height,

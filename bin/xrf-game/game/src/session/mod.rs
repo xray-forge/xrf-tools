@@ -3,4 +3,5 @@ pub(crate) mod game_load_source;
 pub(crate) mod game_recording_request;
 pub(crate) mod game_session;
 pub(crate) mod game_spawn;
+pub(crate) mod game_spawn_start;
 pub(crate) mod game_start;

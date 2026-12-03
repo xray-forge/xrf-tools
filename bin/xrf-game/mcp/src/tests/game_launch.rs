@@ -22,15 +22,26 @@ fn refuse(arguments: Value) -> String {
 }
 
 #[test]
-fn starts_the_root_and_level_alone_with_every_other_option_the_games_default() {
-  let started: GameLaunch = launch(json!({ "root": "C:/Games/anomaly", "level": "zaton" }));
+fn starts_the_root_and_spawn_alone_with_every_other_option_the_games_default() {
+  let started: GameLaunch = launch(json!({ "root": "C:/Games/anomaly", "spawn": "all" }));
 
-  assert_eq!(started, GameLaunch::new("C:/Games/anomaly", "zaton"));
+  assert_eq!(started, GameLaunch::new("C:/Games/anomaly", "all"));
   assert_eq!(started.check(), None);
   assert_eq!(
     started.create_command_line(),
-    ["--root=C:/Games/anomaly", "--level=zaton"],
+    ["--root=C:/Games/anomaly", "--start=all"],
     "no window input passed: the game's own default, on"
+  );
+}
+
+#[test]
+fn opens_the_menu_with_the_root_alone() {
+  let opened: GameLaunch = launch(json!({ "root": "C:/Games/anomaly", "preset": "high" }));
+
+  assert_eq!(opened.check(), None);
+  assert_eq!(
+    opened.create_command_line(),
+    ["--root=C:/Games/anomaly", "--preset=high"]
   );
 }
 
@@ -38,7 +49,7 @@ fn starts_the_root_and_level_alone_with_every_other_option_the_games_default() {
 fn makes_each_typed_field_the_option_it_names() {
   let started: GameLaunch = launch(json!({
     "root": "C:/Games/anomaly",
-    "level": "zaton",
+    "spawn": "all",
     "mode": "walk",
     "seed": 7,
     "record": "C:/runs/walk.jsonl",
@@ -55,7 +66,7 @@ fn makes_each_typed_field_the_option_it_names() {
     started.create_command_line(),
     [
       "--root=C:/Games/anomaly",
-      "--level=zaton",
+      "--start=all",
       "--mode=walk",
       "--seed=7",
       "--preset=high",
@@ -67,9 +78,9 @@ fn makes_each_typed_field_the_option_it_names() {
     ]
   );
   assert_eq!(
-    launch(json!({ "root": "r", "level": "l", "mode": "fly", "window_input": "on", "paused": false }))
+    launch(json!({ "root": "r", "spawn": "l", "mode": "fly", "window_input": "on", "paused": false }))
       .create_command_line(),
-    ["--root=r", "--level=l", "--mode=fly", "--window-input=on"]
+    ["--root=r", "--start=l", "--mode=fly", "--window-input=on"]
   );
 }
 
@@ -87,14 +98,14 @@ fn starts_a_replay_by_its_recording_alone() {
 
 #[test]
 fn keeps_a_value_starting_with_a_dash_its_options_own_word() {
-  let started: GameLaunch = launch(json!({ "root": "--mcp", "level": "-zaton" }));
+  let started: GameLaunch = launch(json!({ "root": "--mcp", "spawn": "-all" }));
 
-  assert_eq!(started.create_command_line(), ["--root=--mcp", "--level=-zaton"]);
+  assert_eq!(started.create_command_line(), ["--root=--mcp", "--start=-all"]);
 }
 
 #[test]
 fn refuses_a_free_argument_list_and_any_field_the_tool_has_not_naming_those_it_has() {
-  let refusal: String = refuse(json!({ "root": "r", "level": "l", "arguments": ["--seed", "7"] }));
+  let refusal: String = refuse(json!({ "root": "r", "spawn": "l", "arguments": ["--seed", "7"] }));
 
   assert!(refusal.contains("unknown field `arguments`"), "{refusal}");
   assert!(
@@ -106,18 +117,26 @@ fn refuses_a_free_argument_list_and_any_field_the_tool_has_not_naming_those_it_h
 #[test]
 fn refuses_what_the_game_would_refuse_or_ignore_before_it_starts() {
   for (arguments, refusal) in [
-    (json!({ "level": "zaton" }), "missing field `root`"),
+    (json!({ "spawn": "all" }), "missing field `root`"),
     (
-      json!({ "root": "r" }),
-      "name the 'level' to play, or a recording to 'replay'",
+      json!({ "root": "r", "seed": 7 }),
+      "'seed' is of the game started at once: name its 'spawn' too",
+    ),
+    (
+      json!({ "root": "r", "record": "b.jsonl" }),
+      "'record' is of the game started at once",
+    ),
+    (
+      json!({ "root": "r", "paused": true }),
+      "'paused' is of the game started at once",
     ),
     (
       json!({ "root": "r", "replay": "a.jsonl", "record": "b.jsonl" }),
       "'replay' and 'record' cannot go together",
     ),
     (
-      json!({ "root": "r", "replay": "a.jsonl", "level": "zaton" }),
-      "'level' cannot go with 'replay': a replay takes its level, seed and mode from its recording",
+      json!({ "root": "r", "replay": "a.jsonl", "spawn": "all" }),
+      "'spawn' cannot go with 'replay': a replay takes its spawn, seed and mode from its recording",
     ),
     (
       json!({ "root": "r", "replay": "a.jsonl", "mode": "walk" }),
@@ -128,23 +147,23 @@ fn refuses_what_the_game_would_refuse_or_ignore_before_it_starts() {
       "'seed' cannot go with 'replay'",
     ),
     (
-      json!({ "root": "r", "level": "l", "mode": "swim" }),
+      json!({ "root": "r", "spawn": "l", "mode": "swim" }),
       "unknown variant `swim`",
     ),
     (
-      json!({ "root": "r", "level": "l", "window_input": "maybe" }),
+      json!({ "root": "r", "spawn": "l", "window_input": "maybe" }),
       "unknown variant `maybe`",
     ),
     (
-      json!({ "root": "r", "level": "l", "seed": -1 }),
+      json!({ "root": "r", "spawn": "l", "seed": -1 }),
       "invalid value: integer `-1`",
     ),
     (
-      json!({ "root": "r", "level": "l", "seed": 1.5 }),
+      json!({ "root": "r", "spawn": "l", "seed": 1.5 }),
       "invalid type: floating point `1.5`",
     ),
     (
-      json!({ "root": "r", "level": "l", "paused": "yes" }),
+      json!({ "root": "r", "spawn": "l", "paused": "yes" }),
       "invalid type: string \"yes\"",
     ),
   ] {
@@ -162,51 +181,51 @@ fn refuses_each_value_past_its_bound() {
   let many_sets: Vec<String> = vec![String::from("view.x=1"); GameLaunch::MOST_SETS + 1];
 
   for (arguments, refusal) in [
-    (json!({ "root": "", "level": "l" }), "'root' is empty".to_owned()),
-    (json!({ "root": "  ", "level": "l" }), "'root' is empty".to_owned()),
+    (json!({ "root": "", "spawn": "l" }), "'root' is empty".to_owned()),
+    (json!({ "root": "  ", "spawn": "l" }), "'root' is empty".to_owned()),
     (
-      json!({ "root": long_path, "level": "l" }),
+      json!({ "root": long_path, "spawn": "l" }),
       "'root' is 1025 characters long, past the 1024".to_owned(),
     ),
     (
-      json!({ "root": "r", "level": long_name }),
-      "'level' is 129 characters long, past the 128".to_owned(),
+      json!({ "root": "r", "spawn": long_name }),
+      "'spawn' is 129 characters long, past the 128".to_owned(),
     ),
-    (json!({ "root": "r", "level": "" }), "'level' is empty".to_owned()),
+    (json!({ "root": "r", "spawn": "" }), "'spawn' is empty".to_owned()),
     (
       json!({ "root": "r", "replay": long_path }),
       "'replay' is 1025 characters long".to_owned(),
     ),
     (
-      json!({ "root": "r", "level": "l", "record": long_path }),
+      json!({ "root": "r", "spawn": "l", "record": long_path }),
       "'record' is 1025 characters long".to_owned(),
     ),
     (
-      json!({ "root": "r", "level": "l", "preset": long_name }),
+      json!({ "root": "r", "spawn": "l", "preset": long_name }),
       "'preset' is 129 characters long".to_owned(),
     ),
     (
-      json!({ "root": "r", "level": "l", "seed": GameLaunch::MOST_SEED + 1 }),
+      json!({ "root": "r", "spawn": "l", "seed": GameLaunch::MOST_SEED + 1 }),
       format!("'seed' {} is past {}", GameLaunch::MOST_SEED + 1, GameLaunch::MOST_SEED),
     ),
     (
-      json!({ "root": "r", "level": "l", "seed": u64::MAX }),
+      json!({ "root": "r", "spawn": "l", "seed": u64::MAX }),
       format!("'seed' {} is past", u64::MAX),
     ),
     (
-      json!({ "root": "r", "level": "l", "set": many_sets }),
+      json!({ "root": "r", "spawn": "l", "set": many_sets }),
       "'set' holds 65 settings, past the 64".to_owned(),
     ),
     (
-      json!({ "root": "r", "level": "l", "set": [long_set] }),
+      json!({ "root": "r", "spawn": "l", "set": [long_set] }),
       "a 'set' entry is 519 characters long, past the 512".to_owned(),
     ),
     (
-      json!({ "root": "r", "level": "l", "set": ["windowed"] }),
+      json!({ "root": "r", "spawn": "l", "set": ["windowed"] }),
       "'set' entry 'windowed' is not path=value".to_owned(),
     ),
     (
-      json!({ "root": "r", "level": "l", "set": [" =2"] }),
+      json!({ "root": "r", "spawn": "l", "set": [" =2"] }),
       "'set' entry ' =2' is not path=value".to_owned(),
     ),
   ] {
@@ -216,7 +235,7 @@ fn refuses_each_value_past_its_bound() {
   }
 
   assert_eq!(
-    launch(json!({ "root": "r", "level": "l", "seed": GameLaunch::MOST_SEED })).check(),
+    launch(json!({ "root": "r", "spawn": "l", "seed": GameLaunch::MOST_SEED })).check(),
     None,
     "the largest seed itself is taken"
   );
@@ -231,7 +250,7 @@ fn refuses_a_start_before_any_process_starts() {
     .start(&GameLaunch {
       record: Some(String::from("b.jsonl")),
       replay: Some(String::from("a.jsonl")),
-      level: None,
+      spawn: None,
       ..GameLaunch::new("r", "l")
     })
     .expect_err("refused")

@@ -2,6 +2,8 @@ use clap::Parser;
 use xrf_game_mcp::{GameLaunch, GameLaunchMode};
 
 use crate::arguments::game_arguments::GameArguments;
+use crate::session::game_load_request::GameLoadRequest;
+use crate::session::game_load_source::GameLoadSource;
 
 /// Parses the command line `words`.
 fn parse(words: &[&str]) -> GameArguments {
@@ -16,7 +18,7 @@ fn refuses_a_replay_beside_what_it_takes_from_its_recording_as_the_bridge_does_i
   let launch = |change: fn(&mut GameLaunch)| -> Option<String> {
     let mut launch: GameLaunch = GameLaunch {
       replay: Some(String::from("a.jsonl")),
-      level: None,
+      spawn: None,
       ..GameLaunch::new("r", "l")
     };
 
@@ -25,8 +27,8 @@ fn refuses_a_replay_beside_what_it_takes_from_its_recording_as_the_bridge_does_i
   };
 
   assert_eq!(
-    replay(&["--level", "zaton"]).check_replay(),
-    launch(|launch| launch.level = Some(String::from("zaton")))
+    replay(&["--start", "all"]).check_replay(),
+    launch(|launch| launch.spawn = Some(String::from("all")))
   );
   assert_eq!(
     replay(&["--mode", "walk"]).check_replay(),
@@ -40,16 +42,78 @@ fn refuses_a_replay_beside_what_it_takes_from_its_recording_as_the_bridge_does_i
     replay(&["--record", "b.jsonl"]).check_replay(),
     launch(|launch| launch.record = Some(String::from("b.jsonl")))
   );
-  assert!(replay(&["--level", "zaton"]).check_replay().is_some());
+  assert!(replay(&["--start", "all"]).check_replay().is_some());
   assert!(
-    replay(&["--level", "zaton"])
-      .read_request()
-      .is_err_and(|error| error.to_string().contains("'level' cannot go with 'replay'")),
+    replay(&["--start", "all"])
+      .read_start()
+      .is_err_and(|error| error.to_string().contains("'spawn' cannot go with 'replay'")),
     "refused before the recording is read"
   );
   assert_eq!(replay(&["--paused", "--window-input", "off"]).check_replay(), None);
   assert_eq!(
-    parse(&["xrf-game", "--root", "r", "--level", "l", "--mode", "fly"]).check_replay(),
+    parse(&["xrf-game", "--root", "r", "--start", "l", "--mode", "fly"]).check_replay(),
     None
   );
+}
+
+#[test]
+fn refuses_an_option_of_the_game_started_at_once_with_none_started_as_the_bridge_does_in_its_words() {
+  let opened = |extra: &[&str]| -> GameArguments { parse(&[["xrf-game", "--root", "r"].as_slice(), extra].concat()) };
+  let launch = |change: fn(&mut GameLaunch)| -> Option<String> {
+    let mut launch: GameLaunch = GameLaunch {
+      spawn: None,
+      ..GameLaunch::new("r", "l")
+    };
+
+    change(&mut launch);
+    launch.check()
+  };
+
+  assert_eq!(
+    opened(&["--seed", "7"]).check_start(),
+    launch(|launch| launch.seed = Some(7))
+  );
+  assert_eq!(
+    opened(&["--record", "b.jsonl"]).check_start(),
+    launch(|launch| launch.record = Some(String::from("b.jsonl")))
+  );
+  assert_eq!(
+    opened(&["--paused"]).check_start(),
+    launch(|launch| launch.is_paused = true)
+  );
+  assert!(opened(&["--seed", "7"]).check_start().is_some());
+  assert_eq!(
+    opened(&["--start", "all", "--seed", "7", "--paused"]).check_start(),
+    None
+  );
+}
+
+#[test]
+fn starts_no_game_unless_a_spawn_is_named_and_the_named_one_with_its_seed() {
+  assert!(
+    parse(&["xrf-game", "--root", "r"])
+      .read_start()
+      .expect("the menu opens")
+      .is_none()
+  );
+
+  let request: GameLoadRequest = parse(&["xrf-game", "--root", "r", "--start", "all", "--seed", "7"])
+    .read_start()
+    .expect("the start reads")
+    .expect("a game starts");
+
+  assert_eq!(request.spawn, "all");
+  assert_eq!(request.game, GameLoadSource::New { seed: 7 });
+}
+
+#[test]
+fn refuses_a_start_that_names_no_spawn_of_the_spawns_folder() {
+  for spawn in ["../all", "all.spawn", "C:all", "spawns\\all"] {
+    assert!(
+      parse(&["xrf-game", "--root", "r", "--start", spawn])
+        .read_start()
+        .is_err(),
+      "{spawn}"
+    );
+  }
 }

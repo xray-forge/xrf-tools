@@ -51,12 +51,12 @@ impl GameChannel {
     format!("{}-{}", self.prefix, self.next_id)
   }
 
-  /// Waits for the game's ready line, returning its level.
+  /// Waits for the game's ready line, returning the level shown; `None` with no game started.
   ///
   /// # Errors
   ///
   /// Returns an error when the output closes first or `timeout` passes.
-  pub(crate) fn wait_ready(&mut self, timeout: Duration) -> XrfResult<String> {
+  pub(crate) fn wait_ready(&mut self, timeout: Duration) -> XrfResult<Option<String>> {
     let deadline: Instant = Instant::now() + timeout;
 
     loop {

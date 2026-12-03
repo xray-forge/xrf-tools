@@ -475,7 +475,7 @@ fn refuses_a_tick_goal_while_no_loop_runs_and_fails_a_wait_whose_console_line_wa
 
   assert_eq!(
     GameWaitGoal::of(GameWaitUntil::Ticks { ticks: 3 }, None, &log).err(),
-    Some(String::from(GameControlRead::OPENING))
+    Some(String::from(GameControlRead::NO_LOOP))
   );
 
   let game_loop: GameLoop<GameState> = start_loop();

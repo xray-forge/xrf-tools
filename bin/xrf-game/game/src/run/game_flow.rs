@@ -1,13 +1,17 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::task::Waker;
 
 use rayon::ThreadPool;
 use xrf_error::XrfResult;
 use xrf_game_developer::{DeveloperImage, DeveloperLoading};
+use xrf_game_movement::MovementMode;
 use xrf_game_settings::GameSettings;
 
+use crate::host::game_host::GameHost;
 use crate::input::game_control_rotation::GameControlRotation;
 use crate::load::game_load_progress::GameLoadProgress;
+use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_loading::GameLoading;
 use crate::load::game_opened::GameOpened;
 use crate::load::game_opening::GameOpening;
@@ -15,17 +19,29 @@ use crate::render::game_view::GameView;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::session::game_load_request::GameLoadRequest;
+use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_session::GameSession;
 use crate::view::game_camera_manager::GameCameraManager;
 
-/// Main thread flow between window frames: a load while one runs, drawing its view over the window with the player held
-/// while the game opens on its own thread and its level streams, then the game played. The main thread never waits on a
-/// load and draws its view every frame.
+/// Main thread flow between window frames: no game, a game loading, drawing its view over the window with the player
+/// held while the game opens on its own thread and its level streams, or the game played. A game starts from a
+/// request and stops back to no game; starting stops the one before. The main thread never waits on a load and draws
+/// its view every frame. The run's host, built by the first load, is kept for every later game.
 // todo: a menu to show with no game, once the game has one: the flow's Menu stage holds nothing yet.
 pub(crate) struct GameFlow {
   loading: Option<GameLoading>,
   opening: Option<GameOpening>,
   running: Option<GameRunning>,
+  /// Run's host: the mounted tree, configs, materials and audio, kept from the first load that built it.
+  host: Option<Arc<GameHost>>,
+  /// Tree every game of the run is started on.
+  tree: PathBuf,
+  /// Movement mode a game started by name plays in.
+  mode: MovementMode,
+  /// Whether a game that does not open ends play, as for a bridge's own start, rather than leaving no game.
+  is_failure_fatal: bool,
+  /// Pool the loads read on.
+  pool: Arc<ThreadPool>,
   /// Camera manager: view target and actor control rotation, whichever game runs.
   camera_manager: Arc<GameCameraManager>,
   /// Loading view at the last flow advance; `None` once the load gave way.
@@ -37,27 +53,95 @@ pub(crate) struct GameFlow {
 }
 
 impl GameFlow {
-  /// Starts loading `request` with reads on `pool` and stages reported to `progress` for the loading view. The load
-  /// thread, and later the game loop, wake the main thread through `waker`.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the load thread cannot be started.
-  pub(crate) fn launch(
-    request: &GameLoadRequest,
-    pool: Arc<ThreadPool>,
-    progress: Arc<GameLoadProgress>,
-    waker: Waker,
-  ) -> XrfResult<Self> {
-    Ok(Self {
-      loading: Some(GameLoading::new(&request.level, Arc::clone(&progress))),
-      opening: Some(GameOpening::start(request.clone(), pool, progress, waker.clone())?),
+  /// Creates the flow with no game, starting games on `tree` in movement `mode` with reads on `pool`. Load threads, and
+  /// later game loops, wake the main thread through `waker`.
+  pub(crate) fn new(tree: PathBuf, mode: MovementMode, pool: Arc<ThreadPool>, waker: Waker) -> Self {
+    Self {
+      loading: None,
+      opening: None,
       running: None,
+      host: None,
+      tree,
+      mode,
+      is_failure_fatal: false,
+      pool,
       camera_manager: Arc::new(GameCameraManager::default()),
       loading_view: None,
       loading_picture: None,
       waker,
-    })
+    }
+  }
+
+  /// Creates the request of unrecorded `game` from spawn `name` on the run's tree in its movement mode.
+  pub(crate) fn create_request(&self, name: &str, game: GameLoadSource) -> GameLoadRequest {
+    GameLoadRequest {
+      tree: self.tree.clone(),
+      spawn: name.to_owned(),
+      game,
+      mode: self.mode,
+      recording: None,
+      is_paused: false,
+    }
+  }
+
+  /// Starts loading `request` with no game running or loading (`stop` first), waiting on the renderer's first frame
+  /// too while `is_renderer_starting`. A game that does not open ends play when `is_failure_fatal`, else it leaves no
+  /// game.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the load thread cannot be started.
+  pub(crate) fn start(
+    &mut self,
+    request: GameLoadRequest,
+    is_renderer_starting: bool,
+    is_failure_fatal: bool,
+  ) -> XrfResult<()> {
+    let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(
+      self.host.is_none(),
+      is_renderer_starting,
+    )));
+
+    log::info!("Starting a new game from spawn '{}'", request.spawn);
+
+    self.loading = Some(GameLoading::new(&request.spawn, Arc::clone(&progress)));
+    self.opening = Some(GameOpening::start(
+      request,
+      self.host.clone(),
+      Arc::clone(&self.pool),
+      Arc::clone(&progress),
+      self.waker.clone(),
+    )?);
+    self.is_failure_fatal = is_failure_fatal;
+
+    if is_renderer_starting {
+      progress.begin(GameLoadStage::Renderer);
+    }
+
+    Ok(())
+  }
+
+  /// Stops the game running or loading, `view` letting go of its level, back to no game; returns whether there was one.
+  /// A load stopped finishes alone on its thread, its result discarded.
+  pub(crate) fn stop(&mut self, view: &GameView) -> bool {
+    let is_opening: bool = self.opening.take().is_some();
+    let is_loading: bool = self.loading.take().is_some();
+
+    self.loading_view = None;
+    self.loading_picture = None;
+    // A free camera flying over the stopped game lands, so the next game's view starts on its actor.
+    self.camera_manager.follow_actor();
+
+    match self.running.take() {
+      Some(running) => running.stop(view),
+      None if is_opening || is_loading => {
+        view.hide();
+        log::info!("Game load stopped");
+      }
+      None => return false,
+    }
+
+    true
   }
 
   /// Returns the loading view to draw this frame; `None` while no load covers the level.
@@ -88,15 +172,18 @@ impl GameFlow {
     }
   }
 
+  /// Returns the flow stage: loading while a load's view shows or its game still opens, else playing or no game.
   pub(crate) fn get_stage(&self) -> GameFlowStage {
-    match (&self.loading, &self.running) {
-      (Some(_), _) => GameFlowStage::Loading,
-      (None, Some(_)) => GameFlowStage::Playing,
-      (None, None) => GameFlowStage::Menu,
+    if self.loading.is_some() || self.opening.is_some() {
+      GameFlowStage::Loading
+    } else if self.running.is_some() {
+      GameFlowStage::Playing
+    } else {
+      GameFlowStage::Menu
     }
   }
 
-  /// Returns the running game, under the loading view or played; `None` while it opens.
+  /// Returns the running game, under the loading view or played; `None` while it opens or none runs.
   pub(crate) fn get_running(&self) -> Option<&GameRunning> {
     self.running.as_ref()
   }
@@ -105,24 +192,36 @@ impl GameFlow {
     self.running.as_mut()
   }
 
-  /// Advances the load by a frame: takes opening news (keeping the picture, starting the game in `view` with current
-  /// `settings`), follows renderer stages and keeps the loading view. Once every stage ended, the game is played.
+  /// Advances the load by a frame: takes opening news (keeping the host and the picture, starting the game in `view`
+  /// with current `settings`), follows renderer stages and keeps the loading view. Once every stage ended, the game is
+  /// played. A game that does not open leaves no game, logged, unless its start made the failure fatal.
   ///
   /// # Errors
   ///
-  /// Returns an error when the game did not open or its loop did not start.
+  /// Returns an error when a game whose failure is fatal did not open, or a loop did not start.
   pub(crate) fn advance(&mut self, view: &GameView, settings: &GameSettings) -> XrfResult<()> {
     let opened: Vec<GameOpened> = self.opening.as_ref().map(GameOpening::take).unwrap_or_default();
 
     for event in opened {
       match event {
+        GameOpened::Host(host) => self.host = Some(host),
         GameOpened::Picture(image) => self.loading_picture = Some(image),
         GameOpened::Session(session) => {
-          let mut session: GameSession = (*session)?;
+          self.opening = None;
+
+          let mut session: GameSession = match *session {
+            Ok(session) => session,
+            Err(error) if self.is_failure_fatal => return Err(error),
+            Err(error) => {
+              log::error!("The game did not start: {error}");
+              self.stop(view);
+
+              return Ok(());
+            }
+          };
 
           // The loop wakes the main thread to each frame it publishes, rather than be looked at.
           session.loop_session.waker = Some(self.waker.clone());
-          self.opening = None;
           self.running = Some(GameRunning::start(session, view, &self.camera_manager, settings)?);
         }
       }

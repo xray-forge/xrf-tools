@@ -40,7 +40,7 @@ pub struct GameBridge {
 }
 
 impl GameBridge {
-  /// Start timeout for the level to show; a first run compiles the renderer's shaders.
+  /// Start timeout for the game to stand ready; a first run compiles the renderer's shaders.
   const READY_WAIT: Duration = Duration::from_secs(300);
 
   /// Time a game with closed output gets to exit before it counts as hung; a panicking game unwinds and writes its log
@@ -96,12 +96,13 @@ impl GameBridge {
     }
   }
 
-  /// Starts the game as `launch` asks and waits up to [`Self::READY_WAIT`] for its level.
+  /// Starts the game as `launch` asks and waits up to [`Self::READY_WAIT`] for it to stand ready: the level of the game
+  /// its spawn starts shown, or its first frame drawn with none started.
   ///
   /// # Errors
   ///
   /// Returns an error when `launch` is refused (`GameLaunch::check`), a game already runs, it cannot start, it exits
-  /// first (its log says why), or no level shows in time, which stops it.
+  /// first (its log says why), or it is not ready in time, which stops it.
   pub fn start(&mut self, launch: &GameLaunch) -> Result<String, GameFailure> {
     if let Some(reason) = launch.check() {
       return Err(GameFailure::refused(reason));
@@ -119,13 +120,14 @@ impl GameBridge {
       Ok(shown) => {
         self.game = Some(GameLink::Child(game));
 
-        Ok(self.tell_newer(format!("The game shows '{shown}'")))
+        Ok(self.tell_newer(match shown {
+          Some(level) => format!("The game shows '{level}'"),
+          None => String::from("The game runs with no game started; game_console 'start all' starts one"),
+        }))
       }
-      Err(error) if Self::is_gone(&error) => {
-        Err(self.describe_gone(GameLink::Child(game), "before it showed the level"))
-      }
+      Err(error) if Self::is_gone(&error) => Err(self.describe_gone(GameLink::Child(game), "before it stood ready")),
       Err(_) => Err(GameFailure::Lost(format!(
-        "The game showed no level within {} s; it is stopped",
+        "The game was not ready within {} s; it is stopped",
         Self::READY_WAIT.as_secs()
       ))),
     }
@@ -181,10 +183,7 @@ impl GameBridge {
       )
       .map_err(GameFailure::of_error)?;
 
-    let answer: String = format!(
-      "Attached to the game showing '{}' (process {})",
-      game.attach.level, game.attach.process
-    );
+    let answer: String = format!("Attached to the game (process {})", game.attach.process);
 
     self.game = Some(GameLink::Attached(game));
 
