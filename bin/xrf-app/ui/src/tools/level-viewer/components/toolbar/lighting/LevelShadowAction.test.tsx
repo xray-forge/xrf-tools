@@ -60,7 +60,7 @@ describe("LevelShadowAction", () => {
     // Only the mode is the view's own, so the strengths still follow the settings.
     expect(view.features.shadows).toEqual({ contact: { mode: ERenderContactShadowMode.ENHANCED } });
     expect(within(contact).getByRole("slider", { name: "Length" })).toBeEnabled();
-    expect(within(contact).getByRole("slider", { name: "Lamps" })).toHaveAttribute("aria-valuetext", "4 lights");
+    expect(within(contact).getByRole("slider", { name: "Lights" })).toHaveAttribute("aria-valuetext", "4 lights");
     expect(getByRole("button", { hidden: true, name: "Sun shadows" })).toHaveAccessibleDescription(
       "Sun shadows in 4 cascades, the widest 480 m across, at 2048, with contact shadows. Right-click for its settings"
     );

@@ -18,7 +18,7 @@ export function SettingsRendererVolumetric(): ReactElement {
   const onSet = useRendererOverride("volumetric");
 
   return (
-    <DetailSection title={"Volumetric light"} description={"Light scattered by the air, from the sun and the lamps."}>
+    <DetailSection title={"Volumetric light"} description={"Light scattered by the air, from the sun and the lights."}>
       <div className={"mt-4 flex flex-col gap-6"}>
         <RenderSettingRows
           settings={RENDER_VOLUMETRIC_SETTINGS}

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import { userEvent } from "@testing-library/user-event";
 import { ERenderParallaxMode, ERenderTerrainTiling } from "@xrf/ipc/types/xrf-renderer";
 
-import { LevelReliefAction } from "@/core/level/components/viewport/toolbar/world/LevelReliefAction";
+import { LevelSurfaceDetailAction } from "@/core/level/components/viewport/toolbar/world/LevelSurfaceDetailAction";
 import {
   ILevelViewContainerDescriptor,
   mockLevelViewContainer,
@@ -22,21 +22,21 @@ function renderAction(parallax: TRenderParallaxSettings = DEFAULT_RENDER_PARALLA
 
   descriptor.renderSettings.setRendererOverrides({ parallax, terrain: DEFAULT_RENDER_TERRAIN_SETTINGS });
 
-  return renderLevelView(<LevelReliefAction />, descriptor);
+  return renderLevelView(<LevelSurfaceDetailAction />, descriptor);
 }
 
 beforeEach(() => {
   clearLocalStorage();
 });
 
-describe("LevelReliefAction", () => {
-  it("opens the relief on a click, and turns the normal maps over by their own checkbox", async () => {
+describe("LevelSurfaceDetailAction", () => {
+  it("opens the surface detail on a click, and turns the normal maps over by their own checkbox", async () => {
     const { getByRole, findByRole, view } = renderAction();
 
-    expect(getByRole("button", { name: "Relief" })).toHaveAccessibleDescription("Normal maps");
+    expect(getByRole("button", { name: "Surface detail" })).toHaveAccessibleDescription("Normal maps");
 
-    await userEvent.click(getByRole("button", { name: "Relief" }));
-    await findByRole("dialog", { name: "Relief" });
+    await userEvent.click(getByRole("button", { name: "Surface detail" }));
+    await findByRole("dialog", { name: "Surface detail" });
     await userEvent.click(getByRole("checkbox", { name: "Normal maps" }));
 
     expect(view.options).toEqual({
@@ -44,15 +44,15 @@ describe("LevelReliefAction", () => {
       isNormalMapped: !DEFAULT_LEVEL_VIEW_OPTIONS.isNormalMapped,
     });
     // The open popover hides the toolbar behind it from assistive technology.
-    expect(getByRole("button", { name: "Relief", hidden: true })).toHaveAccessibleDescription("Flat");
+    expect(getByRole("button", { name: "Surface detail", hidden: true })).toHaveAccessibleDescription("Flat");
   });
 
   // They have no settings to tune, so no popover holds them.
   it("offers neither the shadings nor the wireframe and wall marks", async () => {
     const { getByRole, findByRole, queryByRole } = renderAction();
 
-    await userEvent.click(getByRole("button", { name: "Relief" }));
-    await findByRole("dialog", { name: "Relief" });
+    await userEvent.click(getByRole("button", { name: "Surface detail" }));
+    await findByRole("dialog", { name: "Surface detail" });
 
     expect(queryByRole("option", { name: "Clay" })).toBeNull();
     expect(queryByRole("checkbox", { name: "Wireframe" })).toBeNull();
@@ -65,12 +65,12 @@ describe("LevelReliefAction", () => {
       mode: ERenderParallaxMode.ENHANCED,
     });
 
-    await userEvent.click(enhanced.getByRole("button", { name: "Relief" }));
-    await enhanced.findByRole("dialog", { name: "Relief" });
+    await userEvent.click(enhanced.getByRole("button", { name: "Surface detail" }));
+    await enhanced.findByRole("dialog", { name: "Surface detail" });
     await userEvent.click(enhanced.getByRole("checkbox", { name: "Parallax" }));
 
     expect(enhanced.view.options.isParallaxed).toBe(false);
-    expect(enhanced.getByRole("button", { name: "Relief", hidden: true })).toHaveAccessibleDescription(
+    expect(enhanced.getByRole("button", { name: "Surface detail", hidden: true })).toHaveAccessibleDescription(
       "Normal maps, without parallax"
     );
 
@@ -82,8 +82,8 @@ describe("LevelReliefAction", () => {
       mode: ERenderParallaxMode.ENGINE,
     });
 
-    await userEvent.click(none.getByRole("button", { name: "Relief" }));
-    await none.findByRole("dialog", { name: "Relief" });
+    await userEvent.click(none.getByRole("button", { name: "Surface detail" }));
+    await none.findByRole("dialog", { name: "Surface detail" });
 
     expect(none.getByRole("checkbox", { name: "Parallax" })).toBeDisabled();
   });
@@ -91,8 +91,8 @@ describe("LevelReliefAction", () => {
   it("offers a section's reset only while the view sets its values, and gives them back to the settings", async () => {
     const { getByRole, findByRole, queryByRole, view } = renderAction();
 
-    await userEvent.click(getByRole("button", { name: "Relief" }));
-    await findByRole("dialog", { name: "Relief" });
+    await userEvent.click(getByRole("button", { name: "Surface detail" }));
+    await findByRole("dialog", { name: "Surface detail" });
 
     expect(queryByRole("button", { name: "Parallax: Back to the settings" })).toBeNull();
 
@@ -110,20 +110,20 @@ describe("LevelReliefAction", () => {
   it("varies the terrain's tiling for the view and turns it back to the engine's grid", async () => {
     const { getByRole, findByRole, queryByRole, view } = renderAction();
 
-    await userEvent.click(getByRole("button", { name: "Relief" }));
-    await findByRole("dialog", { name: "Relief" });
+    await userEvent.click(getByRole("button", { name: "Surface detail" }));
+    await findByRole("dialog", { name: "Surface detail" });
 
-    expect(getByRole("checkbox", { name: "Varied terrain" })).not.toBeChecked();
+    expect(getByRole("checkbox", { name: "Hex tiling" })).not.toBeChecked();
 
-    await userEvent.click(getByRole("checkbox", { name: "Varied terrain" }));
+    await userEvent.click(getByRole("checkbox", { name: "Hex tiling" }));
 
-    expect(view.features.terrain).toEqual({ tiling: ERenderTerrainTiling.VARIED });
-    expect(getByRole("button", { name: "Varied terrain: Back to the settings" })).toBeInTheDocument();
-    expect(getByRole("checkbox", { name: "Varied terrain" })).toBeChecked();
+    expect(view.features.terrain).toEqual({ tiling: ERenderTerrainTiling.HEX_TILING });
+    expect(getByRole("button", { name: "Hex tiling: Back to the settings" })).toBeInTheDocument();
+    expect(getByRole("checkbox", { name: "Hex tiling" })).toBeChecked();
 
-    await userEvent.click(getByRole("checkbox", { name: "Varied terrain" }));
+    await userEvent.click(getByRole("checkbox", { name: "Hex tiling" }));
 
     expect(view.features.terrain).toEqual({ tiling: ERenderTerrainTiling.ENGINE });
-    expect(queryByRole("button", { name: "Varied terrain: Back to the settings" })).toBeNull();
+    expect(queryByRole("button", { name: "Hex tiling: Back to the settings" })).toBeNull();
   });
 });

@@ -432,7 +432,7 @@ export type TLevelFeatureToggles = Pick<
   | "isAntialiased"
   | "isDepthPrepassed"
   | "isGrassy"
-  | "isLamplit"
+  | "isLightsVisible"
   | "isOccluded"
   | "isOcclusionCulled"
   | "isShadowed"
@@ -444,7 +444,7 @@ export const LEVEL_FEATURE_TOGGLES_ON: Readonly<TLevelFeatureToggles> = {
   isAntialiased: true,
   isDepthPrepassed: true,
   isGrassy: true,
-  isLamplit: true,
+  isLightsVisible: true,
   isOccluded: true,
   isOcclusionCulled: true,
   isShadowed: true,
@@ -513,7 +513,7 @@ export function toLevelRendererFeatures(
     isOcclusionCulled: settings.isOcclusionCulled && toggles.isOcclusionCulled,
     lightLevel: view.lightLevel ?? settings.lightLevel,
     sunTint: view.sunTint ?? settings.sunTint,
-    lights: toLevelRendererFeature("lights", settings, view, toggles.isLamplit),
+    lights: toLevelRendererFeature("lights", settings, view, toggles.isLightsVisible),
     parallax: toLevelModeFeature("parallax", settings, view),
     rain: toLevelModeFeature("rain", settings, view),
     reflections: toLevelModeFeature("reflections", settings, view),

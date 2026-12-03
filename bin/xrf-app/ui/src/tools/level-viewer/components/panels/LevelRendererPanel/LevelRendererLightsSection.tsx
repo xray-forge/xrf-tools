@@ -19,7 +19,7 @@ export function LevelRendererLightsSection({
   lights,
 }: ILevelRendererLightsSectionProps): ReactElement {
   return (
-    <EditorPanelSection data-testid={dataTestId} id={id} className={className} title={"Lamps"}>
+    <EditorPanelSection data-testid={dataTestId} id={id} className={className} title={"Lights"}>
       <EditorPanelProperty label={"In view"} value={formatCount(lights.inView)} />
       <EditorPanelProperty label={"Shadowed"} value={formatCount(lights.shadowed)} />
       <EditorPanelProperty

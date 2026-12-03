@@ -19,7 +19,7 @@ const RENDER_TERRAIN_LIMITS = {
 const RENDER_TERRAIN_TILING_DESCRIPTIONS: Readonly<Record<RenderTerrainTiling, string>> = {
   [ERenderTerrainTiling.ENGINE]:
     "The terrain's details repeat as a grid, every few metres the same, as the game draws them.",
-  [ERenderTerrainTiling.VARIED]:
+  [ERenderTerrainTiling.HEX_TILING]:
     "The terrain's details are shifted at random over small hexagons and blended at their seams, so no repeat of the " +
     "ground lines up with the next.",
 };
@@ -35,7 +35,7 @@ export function explainRenderTerrainTiling(tiling: RenderTerrainTiling): string 
 /** The terrain tilings, in the order they are offered. */
 export const RENDER_TERRAIN_TILING_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderTerrainTiling>> = [
   { label: "Engine", value: ERenderTerrainTiling.ENGINE },
-  { label: "Varied", value: ERenderTerrainTiling.VARIED },
+  { label: "Hex tiling", value: ERenderTerrainTiling.HEX_TILING },
 ];
 
 /** @returns How many hexagons the tiling lays to the hex tiling demo's one, as a multiple. */
@@ -58,7 +58,7 @@ function isEngineTiling(terrain: TRenderTerrainSettings): boolean {
   return terrain.tiling === ERenderTerrainTiling.ENGINE;
 }
 
-/** How each terrain setting is set, in the settings and the Relief popover alike. */
+/** How each terrain setting is set, in the settings and the Surface detail popover alike. */
 export const RENDER_TERRAIN_SETTINGS: TRenderSettings<TRenderTerrainSettings> = {
   rotation: {
     control: ERenderSettingControl.SLIDER,

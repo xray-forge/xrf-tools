@@ -25,8 +25,8 @@ function formatStops(stops: Nullable<number>): string {
 /**
  * What the spot meter read: the light in stops about middle grey as exposed, then the light before the exposure, in
  * cd/m² with the exposure value at ISO 100 where the lighting is linear, or in the engine's units with the exposure's
- * scale; then, where a surface lies under the spot, its albedo, gloss and distance, and the light the sun and the lamps
- * gave it. A value the meter did not read shows as absent.
+ * scale; then, where a surface lies under the spot, its albedo, gloss and distance, and the light the sun and the
+ * lights gave it. A value the meter did not read shows as absent.
  *
  * @param meter - The meter's reading.
  * @returns Its lines.

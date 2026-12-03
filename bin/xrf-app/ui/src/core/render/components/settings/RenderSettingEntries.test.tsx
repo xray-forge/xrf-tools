@@ -17,7 +17,7 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 
 const FEATURES: IRenderFeatureSettings = RENDER_PRESETS[ERenderPreset.BASE];
 
-/** Lamps without shafts, which the shafts' values tune nothing of. */
+/** Lights without shafts, which the shafts' values tune nothing of. */
 const LIGHTS: TRenderLightsSettings = {
   ...FEATURES.lights,
   isVolumetric: false,
@@ -43,7 +43,7 @@ describe("RenderSettingEntries", () => {
 
     expect(getByRole("checkbox", { name: "Shafts" })).toBeEnabled();
     expect(getByRole("slider", { name: "Strength" })).toBeDisabled();
-    expect(getByRole("button", { name: "Every lamp" })).toBeDisabled();
+    expect(getByRole("button", { name: "Every light" })).toBeDisabled();
   });
 
   it("describes every setting by what it does, saying it under its row only where its declaration asks", () => {

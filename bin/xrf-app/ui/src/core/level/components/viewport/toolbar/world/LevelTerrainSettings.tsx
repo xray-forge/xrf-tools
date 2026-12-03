@@ -9,7 +9,7 @@ import { RENDER_TERRAIN_SETTINGS } from "@/core/render/lib/features/world/render
 import { TRenderTerrainSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * How this view's varied terrain tiling lays its hexagons: how small, how far their copies turn, how sharply they meet.
+ * How this view's terrain hex tiling lays its hexagons: how small, how far their copies turn, how sharply they meet.
  * The section's heading resets them.
  */
 export function LevelTerrainSettings({

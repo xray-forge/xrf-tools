@@ -41,7 +41,7 @@ impl Default for RenderTerrainSettings {
 
 impl RenderTerrainSettings {
   /// Whether the details are read by hex tiles rather than repeating as a grid.
-  pub fn is_varied(&self) -> bool {
-    self.tiling == RenderTerrainTiling::Varied
+  pub fn is_hex_tiled(&self) -> bool {
+    self.tiling == RenderTerrainTiling::HexTiling
   }
 }

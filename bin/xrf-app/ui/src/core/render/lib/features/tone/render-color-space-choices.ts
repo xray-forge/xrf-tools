@@ -22,8 +22,8 @@ import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-
 const RENDER_COLOR_SPACE_DESCRIPTIONS: Readonly<Record<RenderColorSpace, string>> = {
   [ERenderColorSpace.GAMMA]: "Lights textures and colours as the stored display values they are, as the game does.",
   [ERenderColorSpace.LINEAR]:
-    "Lights in linear light: textures, the weather's and the lamps' colours decoded first, the frame encoded for the " +
-    "display once it is tonemapped. In development: its light ratios and tonemap are not yet calibrated.",
+    "Lights in linear light: textures, the weather's and the lights' colours decoded first, the frame encoded for " +
+    "the display once it is tonemapped. In development: its light ratios and tonemap are not yet calibrated.",
 };
 
 /**

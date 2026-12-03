@@ -24,7 +24,7 @@ describe("LevelTerrainSettings", () => {
 
     act(() =>
       renderSettings.setRendererOverrides({
-        terrain: { ...DEFAULT_RENDER_TERRAIN_SETTINGS, tiling: ERenderTerrainTiling.VARIED },
+        terrain: { ...DEFAULT_RENDER_TERRAIN_SETTINGS, tiling: ERenderTerrainTiling.HEX_TILING },
       })
     );
 

@@ -108,9 +108,9 @@ const BASE_PRESET: IRenderFeatureSettings = {
   // The opaque surfaces' depth drawn first, so a pixel under stacked walls, decks and trunks is shaded once.
   isDepthPrepassed: true,
   isOcclusionCulled: true,
-  // The weathers' and the lamps' own brightness, where the lighting is linear.
+  // The weathers' and the lights' own brightness, where the lighting is linear.
   lightLevel: ERenderLightLevel.AUTHORED,
-  // Anomaly's soft shadows for the lamps.
+  // Anomaly's soft shadows for the lights.
   lights: { ...DEFAULT_RENDER_LIGHTS_SETTINGS, shadowFilter: ERenderLightShadowFilter.SOFT },
   // Trees stand in as impostors twice as far as the engine's: a clump's screen area falls with its distance squared
   // and the thresholds are squared, so half the engine's `r_ssaLOD_A` and `r_ssaLOD_B`.
@@ -142,7 +142,7 @@ const BASE_PRESET: IRenderFeatureSettings = {
     swayRate: 30,
   },
   // The terrain's details hex tiled, so no repeat of the ground lines up with the next.
-  terrain: { ...DEFAULT_RENDER_TERRAIN_SETTINGS, tiling: ERenderTerrainTiling.VARIED },
+  terrain: { ...DEFAULT_RENDER_TERRAIN_SETTINGS, tiling: ERenderTerrainTiling.HEX_TILING },
   textureFiltering: ERenderTextureFiltering.ANISOTROPIC16,
   // The engine's full quality, `texture_lod 0`, as Anomaly's extreme preset sets it.
   textureLod: 0,
@@ -214,7 +214,7 @@ const EDITING_PRESET: IRenderFeatureSettings = {
   indirectLight: DEFAULT_RENDER_INDIRECT_LIGHT_SETTINGS,
   isDepthPrepassed: false,
   isOcclusionCulled: true,
-  // The weathers' and the lamps' own brightness, where the lighting is linear.
+  // The weathers' and the lights' own brightness, where the lighting is linear.
   lightLevel: ERenderLightLevel.AUTHORED,
   // Unshadowed, the lights cost a pass over the screen: an editor keeps seeing what lights a room.
   lights: { ...DEFAULT_RENDER_LIGHTS_SETTINGS, isShadowed: false },

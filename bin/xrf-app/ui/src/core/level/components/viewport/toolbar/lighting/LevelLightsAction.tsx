@@ -19,15 +19,15 @@ import { RENDER_LIGHTS_SETTINGS } from "@/core/render/lib/features/lighting/rend
 import { TRenderLightsSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * Whether this view lights the level with its lamps, how they fall off, and with the level file's own lights too; their
- * shadows; which lamps draw shafts how strongly; and how the light the air scatters is drawn.
+ * Whether this view lights the level with its spawned lights, how they fall off, and with the level file's own lights
+ * too; their shadows; which lights draw shafts how strongly; and how the light the air scatters is drawn.
  */
 export function LevelLightsAction({
   "data-testid": dataTestId = "level-lights-action",
   id,
   className,
 }: BaseComponentProps): ReactElement {
-  const { isOn, toggle } = useLevelViewToggle("isLamplit");
+  const { isOn, toggle } = useLevelViewToggle("isLightsVisible");
   const { state, set } = useLevelFeature("lights");
   const onReset: Optional<() => void> = useLevelFeatureReset("lights");
   const { drawn } = useLevelRenderFeatures();
@@ -39,21 +39,21 @@ export function LevelLightsAction({
       data-testid={dataTestId}
       id={id}
       className={className}
-      label={"Lamps"}
+      label={"Lights"}
       description={describeLevelFeatureToggle({
         isAvailable: state.isAvailable,
         isOn,
         isPlural: true,
-        label: "Lamps",
-        off: "Lamps off: only the sun and the baked light",
+        label: "Lights",
+        off: "Lights off: only the sun and the baked light",
         on:
-          `The level's lamps${lights.isLevelLights ? " and the level file's own lights" : ""}, ` +
+          `The spawned lights${lights.isLevelLights ? " and the level file's own lights" : ""}, ` +
           (lights.isShadowed ? "shadowed" : "unshadowed"),
       })}
       icon={<LightIcon />}
       isOn={isOn && state.isAvailable}
       isDisabled={!state.isAvailable}
-      toggleLabel={"Lamps"}
+      toggleLabel={"Lights"}
       resetLabel={LEVEL_SETTINGS_RESET_LABEL}
       onToggle={toggle}
       onReset={onReset}

@@ -54,8 +54,8 @@ export interface ILevelViewOptions extends ILevelSurfaceOptions {
   isGrassy: boolean;
   /** Displaces the surfaces by their height, while the settings draw parallax. */
   isParallaxed: boolean;
-  /** Lights the level with its lamps, while the settings draw lights. */
-  isLamplit: boolean;
+  /** Lights the level with its spawned lights, while the settings draw lights. */
+  isLightsVisible: boolean;
   /** Draws the water, while the settings draw it. */
   isWaterVisible: boolean;
   /** Plays and draws the particle systems the level plants and its zones play. */
@@ -106,7 +106,7 @@ export const DEFAULT_LEVEL_VIEW_OPTIONS: ILevelViewOptions = {
   isGrassy: true,
   isGridVisible: false,
   isImpostors: true,
-  isLamplit: true,
+  isLightsVisible: true,
   isLensFlared: true,
   isMetered: false,
   isMusicHeard: true,

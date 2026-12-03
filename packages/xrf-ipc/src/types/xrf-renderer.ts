@@ -453,7 +453,7 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
     rotation: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
     scale: { isInteger: false, kind: "number", max: 8.0, min: 0.25, recommended: null, wastedAbove: null },
     sharpness: { isInteger: false, kind: "number", max: 32.0, min: 1.0, recommended: null, wastedAbove: null },
-    tiling: { kind: "choice", values: ["engine", "varied"] },
+    tiling: { kind: "choice", values: ["engine", "hexTiling"] },
   },
   textureFiltering: {
     kind: "choice",
@@ -2745,7 +2745,7 @@ export enum ERenderTerrainTiling {
    * Hex tiling (Mikkelsen, "Practical Real-Time Hex-Tiling", JCGT 2022): each detail read in three randomly offset and
    * turned copies blended over a grid of hexagons, so no repeat lines up with the next.
    */
-  VARIED = "varied",
+  HEX_TILING = "hexTiling",
 }
 
 /** Every `ERenderTerrainTiling` as the spelling it crosses IPC as, for a value no member has narrowed. */

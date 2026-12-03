@@ -25,11 +25,12 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * The surfaces' relief: their bumps, their parallax, and the terrain's details varied or tiled, each with its settings.
+ * The surfaces' detail: their normal maps, their parallax, and the terrain's details hex-tiled or repeated, each with
+ * its settings.
  * The shadings, the wireframe and the wall marks have no settings to tune, so they are chosen elsewhere.
  */
-export function LevelReliefAction({
-  "data-testid": dataTestId = "level-relief-action",
+export function LevelSurfaceDetailAction({
+  "data-testid": dataTestId = "level-surface-detail-action",
   id,
   className,
 }: BaseComponentProps): ReactElement {
@@ -45,27 +46,27 @@ export function LevelReliefAction({
   const isParallaxAvailable: boolean = isRenderParallaxDrawn(parallax);
   const isParallaxed: boolean = options.isParallaxed && isParallaxAvailable;
   const terrain: TRenderTerrainSettings = toLevelModeFeature("terrain", settings, features);
-  const isTerrainVaried: boolean = terrain.tiling === ERenderTerrainTiling.VARIED;
+  const isTerrainHexTiled: boolean = terrain.tiling === ERenderTerrainTiling.HEX_TILING;
 
   return (
     <EditorPopoverGroup
       data-testid={dataTestId}
       id={id}
       className={className}
-      label={"Relief"}
+      label={"Surface detail"}
       description={[
         options.isNormalMapped ? "Normal maps" : "Flat",
         isParallaxed || !isParallaxAvailable ? null : "without parallax",
-        isTerrainVaried ? "varied terrain" : null,
+        isTerrainHexTiled ? "hex tiling" : null,
       ]
         .filter((it): it is string => it !== null)
         .join(", ")}
       icon={<TextureIcon />}
-      isActive={options.isNormalMapped || isParallaxed || isTerrainVaried}
+      isActive={options.isNormalMapped || isParallaxed || isTerrainHexTiled}
     >
       <EditorPopoverGroupSection
         label={"Normal maps"}
-        description={"Shades each surface with its textures' bump maps."}
+        description={"Shades each surface with its textures' normal maps."}
         isOn={options.isNormalMapped}
         onToggle={() => viewService.toggleOption("isNormalMapped")}
       />
@@ -88,12 +89,12 @@ export function LevelReliefAction({
 
       <EditorPopoverGroupSection
         data-testid={"level-terrain-tiling"}
-        label={"Varied terrain"}
-        description={explainRenderTerrainTiling(ERenderTerrainTiling.VARIED)}
-        isOn={isTerrainVaried}
+        label={"Hex tiling"}
+        description={explainRenderTerrainTiling(ERenderTerrainTiling.HEX_TILING)}
+        isOn={isTerrainHexTiled}
         resetLabel={LEVEL_SETTINGS_RESET_LABEL}
         onToggle={() =>
-          setTerrain({ tiling: isTerrainVaried ? ERenderTerrainTiling.ENGINE : ERenderTerrainTiling.VARIED })
+          setTerrain({ tiling: isTerrainHexTiled ? ERenderTerrainTiling.ENGINE : ERenderTerrainTiling.HEX_TILING })
         }
         onReset={onTerrainReset}
       >

@@ -11,7 +11,7 @@ import { LevelCameraAction } from "@/core/level/components/viewport/toolbar/view
 import { LevelShowAction } from "@/core/level/components/viewport/toolbar/view/LevelShowAction";
 import { LevelCullingAction } from "@/core/level/components/viewport/toolbar/world/LevelCullingAction";
 import { LevelGrassAction } from "@/core/level/components/viewport/toolbar/world/LevelGrassAction";
-import { LevelReliefAction } from "@/core/level/components/viewport/toolbar/world/LevelReliefAction";
+import { LevelSurfaceDetailAction } from "@/core/level/components/viewport/toolbar/world/LevelSurfaceDetailAction";
 import { LevelWaterAction } from "@/core/level/components/viewport/toolbar/world/LevelWaterAction";
 import { RenderSliderReference } from "@/core/render/components/controls/RenderSliderReference";
 import { ERenderSliderReferenceSource } from "@/core/render/lib/settings/choice/render-slider-reference-source";
@@ -56,7 +56,7 @@ export function LevelViewerToolbar({
 
           <EditorToolbarSeparator />
 
-          <LevelReliefAction />
+          <LevelSurfaceDetailAction />
           <LevelGrassAction />
           <LevelWaterAction />
           <LevelCullingAction />

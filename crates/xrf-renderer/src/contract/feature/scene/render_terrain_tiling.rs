@@ -11,5 +11,5 @@ pub enum RenderTerrainTiling {
   Engine,
   /// Hex tiling (Mikkelsen, "Practical Real-Time Hex-Tiling", JCGT 2022): each detail read in three randomly offset and
   /// turned copies blended over a grid of hexagons, so no repeat lines up with the next.
-  Varied,
+  HexTiling,
 }

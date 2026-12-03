@@ -175,7 +175,7 @@ describe("SettingsRenderSection", () => {
     expect(within(fog).getByRole("slider", { name: "Height" })).toBeEnabled();
   });
 
-  it("sets the volumetric light beside the lamps on Lighting", async () => {
+  it("sets the volumetric light beside the lights on Lighting", async () => {
     const { settings, view } = renderSection();
 
     await userEvent.click(view.getByRole("tab", { name: "Lighting" }));

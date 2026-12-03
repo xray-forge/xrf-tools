@@ -658,13 +658,13 @@ fn terrain_sample(
   detail_slot: u32,
   bump_slot: u32,
   tiles: HexTiles,
-  is_varied: bool,
+  is_hex_tiled: bool,
   uv: vec2<f32>,
   base: vec2<f32>,
   dx: vec2<f32>,
   dy: vec2<f32>,
 ) -> TerrainRead {
-  if (!is_varied) {
+  if (!is_hex_tiled) {
     // `.wzyx`: the normal in the last three channels, the gloss in the first.
     let bump: vec4<f32> = sample_slot(bump_slot, uv, dx, dy).wzyx;
 
@@ -867,11 +867,11 @@ fn terrain_texel(
   // Where the details are hex tiled, by the camera's scale, rotation and sharpness (`camera.terrain`), the march runs
   // in the copy nearest the coordinate, which shows alone across most of its hexagon, so the relief lies under the
   // picture; elsewhere in the one copy that leaves everything where it is.
-  let is_varied: bool = has_surfaces_bit(SURFACES_TERRAIN_VARIED);
+  let is_hex_tiled: bool = has_surfaces_bit(SURFACES_TERRAIN_HEX_TILED);
   var tiles: HexTiles;
   var nearest: HexCopy = hex_unmoved();
 
-  if (is_varied) {
+  if (is_hex_tiled) {
     tiles = hex_tiles(uv, camera.terrain.x, camera.terrain.y);
     nearest = hex_copy(tiles, hex_nearest(tiles));
   }
@@ -943,10 +943,10 @@ fn terrain_texel(
     // How far the march moved the layer, as the surface has it.
     let moved: vec2<f32> = hex_back(nearest, coords[layer] - start);
     let read: TerrainRead = terrain_sample(surface.terrain.details[layer], surface.terrain.bumps[layer], tiles,
-      is_varied, coords[layer], uv + moved, dx, dy);
+      is_hex_tiled, coords[layer], uv + moved, dx, dy);
     var height: f32 = heights[layer];
 
-    if (is_marched && is_varied) {
+    if (is_marched && is_hex_tiled) {
       height = terrain_height(surface.terrain.heights[layer], tiles, read.shares, uv + moved, lods[layer]);
     }
 

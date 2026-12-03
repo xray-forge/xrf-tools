@@ -25,8 +25,8 @@ describe("LevelLightsAction", () => {
 
     const { getByRole, findByRole, queryByRole, view } = renderLevelView(<LevelLightsAction />, descriptor);
 
-    await userEvent.pointer({ keys: "[MouseRight]", target: getByRole("button", { name: "Lamps" }) });
-    await findByRole("dialog", { name: "Lamps" });
+    await userEvent.pointer({ keys: "[MouseRight]", target: getByRole("button", { name: "Lights" }) });
+    await findByRole("dialog", { name: "Lights" });
 
     const shadows: HTMLElement = getByRole("group", { name: "Shadows" });
 
@@ -35,10 +35,10 @@ describe("LevelLightsAction", () => {
       within(within(shadows).getByRole("group", { name: "Filter" })).getByRole("button", { name: "Soft" })
     ).toBeDisabled();
 
-    await userEvent.click(getByRole("button", { name: "Lamps: Back to the settings" }));
+    await userEvent.click(getByRole("button", { name: "Lights: Back to the settings" }));
 
     expect(view.features).toEqual({ ...before, lights: {} });
-    expect(queryByRole("button", { name: "Lamps: Back to the settings" })).toBeNull();
+    expect(queryByRole("button", { name: "Lights: Back to the settings" })).toBeNull();
   });
 
   it("opens on a click, saying why, while the settings keep the lights off", async () => {
@@ -48,22 +48,22 @@ describe("LevelLightsAction", () => {
 
     const { getByRole, findByRole } = renderLevelView(<LevelLightsAction />, descriptor);
 
-    expect(getByRole("button", { name: "Lamps" })).toHaveAccessibleDescription(
-      "Lamps are off in Settings, under Rendering"
+    expect(getByRole("button", { name: "Lights" })).toHaveAccessibleDescription(
+      "Lights are off in Settings, under Rendering"
     );
 
-    await userEvent.click(getByRole("button", { name: "Lamps" }));
+    await userEvent.click(getByRole("button", { name: "Lights" }));
 
-    expect(await findByRole("dialog", { name: "Lamps" })).toHaveTextContent(
-      "Lamps are off in Settings, under Rendering"
+    expect(await findByRole("dialog", { name: "Lights" })).toHaveTextContent(
+      "Lights are off in Settings, under Rendering"
     );
   });
 
-  it("lets the lamps fall off by the game's curve on asking, physically by default", async () => {
+  it("lets the lights fall off by the game's curve on asking, physically by default", async () => {
     const { getByRole, findByRole, view } = renderLevelView(<LevelLightsAction />, mockLevelViewContainer());
 
-    await userEvent.pointer({ keys: "[MouseRight]", target: getByRole("button", { name: "Lamps" }) });
-    await findByRole("dialog", { name: "Lamps" });
+    await userEvent.pointer({ keys: "[MouseRight]", target: getByRole("button", { name: "Lights" }) });
+    await findByRole("dialog", { name: "Lights" });
 
     const falloff: HTMLElement = getByRole("group", { name: "Falloff" });
 
@@ -74,30 +74,30 @@ describe("LevelLightsAction", () => {
     expect(view.features.lights).toEqual({ falloff: ERenderLightFalloff.ENGINE });
   });
 
-  it("gives every shadowed lamp shafts on asking, the engine's own by default", async () => {
+  it("gives every shadowed light shafts on asking, the engine's own by default", async () => {
     const { getByRole, findByRole, view } = renderLevelView(<LevelLightsAction />, mockLevelViewContainer());
 
-    await userEvent.pointer({ keys: "[MouseRight]", target: getByRole("button", { name: "Lamps" }) });
-    await findByRole("dialog", { name: "Lamps" });
+    await userEvent.pointer({ keys: "[MouseRight]", target: getByRole("button", { name: "Lights" }) });
+    await findByRole("dialog", { name: "Lights" });
 
     const shafts: HTMLElement = within(getByRole("group", { name: "Shafts" })).getByRole("group", { name: "From" });
 
     expect(within(shafts).getByRole("button", { name: "Engine" })).toHaveAttribute("aria-pressed", "true");
 
-    await userEvent.click(within(shafts).getByRole("button", { name: "Every lamp" }));
+    await userEvent.click(within(shafts).getByRole("button", { name: "Every light" }));
 
     expect(view.features.lights).toEqual({ shafts: ERenderLightShafts.SHADOWED });
   });
 
-  it("sets the view's volumetric light beside the lamps' shafts it replaces", async () => {
+  it("sets the view's volumetric light beside the lights' shafts it replaces", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
     descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.ENGINE } });
 
     const { getByRole, findByRole, view } = renderLevelView(<LevelLightsAction />, descriptor);
 
-    await userEvent.pointer({ keys: "[MouseRight]", target: getByRole("button", { name: "Lamps" }) });
-    await findByRole("dialog", { name: "Lamps" });
+    await userEvent.pointer({ keys: "[MouseRight]", target: getByRole("button", { name: "Lights" }) });
+    await findByRole("dialog", { name: "Lights" });
     await userEvent.click(getByRole("checkbox", { name: "Enhanced volumetric light" }));
 
     expect(view.features.volumetric).toEqual({ mode: ERenderVolumetricMode.ENHANCED });

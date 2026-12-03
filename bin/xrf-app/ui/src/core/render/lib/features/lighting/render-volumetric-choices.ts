@@ -9,9 +9,9 @@ import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-
 
 const RENDER_VOLUMETRIC_MODE_DESCRIPTIONS: Readonly<Record<RenderVolumetricMode, string>> = {
   [ERenderVolumetricMode.ENGINE]:
-    "Draws the game's shafts: the sun's marched along each pixel's ray, the shadowed lamps' apart.",
+    "Draws the game's shafts: the sun's marched along each pixel's ray, the shadowed lights' apart.",
   [ERenderVolumetricMode.ENHANCED]:
-    "Scatters the sun and every lamp through their shadows in one volume along the view, in place of the shafts.",
+    "Scatters the sun and every light through their shadows in one volume along the view, in place of the shafts.",
 };
 
 /**
@@ -43,7 +43,7 @@ function isEngineVolumetric(volumetric: TRenderVolumetricSettings): boolean {
   return volumetric.mode === ERenderVolumetricMode.ENGINE;
 }
 
-/** How each volumetric lighting setting is set, in the settings and the Lamps popover alike. */
+/** How each volumetric lighting setting is set, in the settings and the Lights popover alike. */
 export const RENDER_VOLUMETRIC_SETTINGS: TRenderSettings<TRenderVolumetricSettings> = {
   anisotropy: {
     control: ERenderSettingControl.SLIDER,

@@ -16,17 +16,17 @@ import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-
 
 const RENDER_LIGHT_FALLOFF_DESCRIPTIONS: Readonly<Record<RenderLightFalloff, string>> = {
   [ERenderLightFalloff.PHYSICAL]:
-    "At the anchored light level lamps fall off as light does in the world: a pool about the bulb, dimmer towards " +
+    "At the anchored light level lights fall off as light does in the world: a pool about the bulb, dimmer towards " +
     "their reach, as much light within it as the game's.",
   [ERenderLightFalloff.ENGINE]:
-    "At the anchored light level lamps fall off by the game's own curve: flat lamp-lit rooms.",
+    "At the anchored light level lights fall off by the game's own curve: flat lamp-lit rooms.",
 };
 
 const RENDER_LIGHT_SHAFTS_DESCRIPTIONS: Readonly<Record<RenderLightShafts, string>> = {
   [ERenderLightShafts.ENGINE]:
-    "The lamps the game gives shafts: those the level asks for, or every lamp under Anomaly's engine.",
+    "The lights the game gives shafts: those the level asks for, or every light under Anomaly's engine.",
   [ERenderLightShafts.SHADOWED]:
-    "Every shadowed lamp, as Anomaly forces them on: shafts on a level whose lamps ask for none.",
+    "Every shadowed light, as Anomaly forces them on: shafts on a level whose lights ask for none.",
 };
 
 const RENDER_LIGHT_SHADOW_FILTER_NAMES: Readonly<Record<RenderLightShadowFilter, string>> = {
@@ -43,7 +43,7 @@ export function explainRenderLightFalloff(falloff: RenderLightFalloff): string {
 }
 
 /**
- * @param shafts - Which lamps draw shafts.
+ * @param shafts - Which lights draw shafts.
  * @returns What it does, in a sentence.
  */
 export function explainRenderLightShafts(shafts: RenderLightShafts): string {
@@ -69,10 +69,10 @@ export const RENDER_LIGHT_FALLOFF_OPTIONS: ReadonlyArray<IChoiceFormRowOption<Re
   { label: "Physical", value: ERenderLightFalloff.PHYSICAL },
 ];
 
-/** Which lamps draw shafts, in the order offered. */
+/** Which lights draw shafts, in the order offered. */
 export const RENDER_LIGHT_SHAFTS_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderLightShafts>> = [
   { label: "Engine", value: ERenderLightShafts.ENGINE },
-  { label: "Every lamp", value: ERenderLightShafts.SHADOWED },
+  { label: "Every light", value: ERenderLightShafts.SHADOWED },
 ];
 
 /** The filters a lamp's shadow is offered in, in the order they are offered. */
@@ -83,7 +83,7 @@ export const RENDER_LIGHT_SHADOW_FILTER_OPTIONS: ReadonlyArray<IChoiceFormRowOpt
   }));
 
 /**
- * How each lamp setting is set, in the settings and the Lamps popover alike, whose shadows and shafts each head a
+ * How each light setting is set, in the settings and the Lights popover alike, whose shadows and shafts each head a
  * section of their values.
  */
 export const RENDER_LIGHTS_SETTINGS: TRenderSettings<TRenderLightsSettings> = {
@@ -97,7 +97,7 @@ export const RENDER_LIGHTS_SETTINGS: TRenderSettings<TRenderLightsSettings> = {
   isEnabled: {
     control: ERenderSettingControl.CHECKBOX,
     description: "Off, only the sun and baked lighting remain.",
-    label: "Lamps",
+    label: "Lights",
   },
   isLevelLights: {
     control: ERenderSettingControl.CHECKBOX,
@@ -112,9 +112,9 @@ export const RENDER_LIGHTS_SETTINGS: TRenderSettings<TRenderLightsSettings> = {
   },
   isVolumetric: {
     control: ERenderSettingControl.CHECKBOX,
-    description: "Shafts of light from the shadowed lamps. Game setting: r2_volumetric_lights.",
+    description: "Shafts of light from the shadowed lights. Game setting: r2_volumetric_lights.",
     entryLabel: "Shafts",
-    label: "Lamp shafts",
+    label: "Light shafts",
   },
   shadowFilter: {
     control: ERenderSettingControl.CHOICE,
@@ -135,7 +135,7 @@ export const RENDER_LIGHTS_SETTINGS: TRenderSettings<TRenderLightsSettings> = {
   },
   shaftStrength: {
     control: ERenderSettingControl.SLIDER,
-    description: "How strong every lamp's shafts are against the game's, in either volumetric light.",
+    description: "How strong every light's shafts are against the game's, in either volumetric light.",
     entryLabel: "Strength",
     format: formatShaftStrength,
     isInert: (lights: TRenderLightsSettings) => !lights.isVolumetric,

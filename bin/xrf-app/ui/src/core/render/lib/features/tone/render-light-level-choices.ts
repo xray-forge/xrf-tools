@@ -4,7 +4,7 @@ import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
 const RENDER_LIGHT_LEVEL_DESCRIPTIONS: Readonly<Record<RenderLightLevel, string>> = {
   [ERenderLightLevel.AUTHORED]:
-    "The weathers' and the lamps' own light, balanced against each other as the game authors it.",
+    "The weathers' and the lights' own light, balanced against each other as the game authors it.",
   [ERenderLightLevel.ANCHORED]:
     "The authored light made additive: each light anchored to the game's look where it shines alone, adding linearly where several do.",
   [ERenderLightLevel.PHYSICAL]:

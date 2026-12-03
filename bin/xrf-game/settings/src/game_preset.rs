@@ -86,7 +86,7 @@ impl GamePreset {
     // The opaque surfaces' depth drawn first, so a pixel under stacked walls, decks and trunks is shaded once.
     view.is_depth_prepassed = true;
     view.is_occlusion_culled = true;
-    // Anomaly's soft shadows for the lamps.
+    // Anomaly's soft shadows for the lights.
     view.lights.shadow_filter = RenderLightShadowFilter::Soft;
     // Trees stand in as impostors twice as far as the engine's: a clump's screen area falls with its distance squared
     // and the thresholds are squared, so half the engine's `r_ssaLOD_A` and `r_ssaLOD_B`.
@@ -113,7 +113,7 @@ impl GamePreset {
     view.shadows.filter = RENDER_MAX_SHADOW_FILTER;
     view.shadows.resolution = 4096;
     // The terrain's details hex tiled, so no repeat of the ground lines up with the next.
-    view.terrain.tiling = RenderTerrainTiling::Varied;
+    view.terrain.tiling = RenderTerrainTiling::HexTiling;
     // The physical light levels' sun in the atmosphere's colour alone.
     view.sun_tint = 0.0;
     // The scene held as linear light and tonemapped once at the viewport's size, as an upscaler wants it.

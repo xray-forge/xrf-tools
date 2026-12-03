@@ -162,7 +162,7 @@ export const LEVEL_APPLIED_SECTIONS: ReadonlyArray<ILevelAppliedSection> = [
             : "The cube alone",
       },
       {
-        label: "Lamps",
+        label: "Lights",
         read: (applied) =>
           applied.lights
             ? [

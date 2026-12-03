@@ -23,7 +23,7 @@ describe("LevelViewerToolbar", () => {
     expect(actions).toEqual([
       "level-show-action",
       "level-camera-action",
-      "level-relief-action",
+      "level-surface-detail-action",
       "level-grass-action",
       "level-water-action",
       "level-culling-action",

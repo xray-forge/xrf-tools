@@ -90,7 +90,7 @@ impl CameraUniform {
           | (u8::from(options.mode.debug_view == RenderDebugView::HeightMaps) << 3)
           | (u8::from(options.features.parallax.is_enhanced()) << 4)
           | (u8::from(options.mode.debug_view == RenderDebugView::SampledMip) << 5)
-          | (u8::from(options.features.terrain.is_varied()) << 6),
+          | (u8::from(options.features.terrain.is_hex_tiled()) << 6),
       ),
     )
   }

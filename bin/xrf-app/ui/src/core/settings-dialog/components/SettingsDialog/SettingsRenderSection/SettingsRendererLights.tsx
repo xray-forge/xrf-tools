@@ -21,7 +21,7 @@ export function SettingsRendererLights(): ReactElement {
   const onSet = useRendererOverride("lights");
 
   return (
-    <DetailSection title={"Lamps"} description={"The level's point and spot lamps."}>
+    <DetailSection title={"Lights"} description={"The level's point and spot lights."}>
       <div className={"mt-4 flex flex-col gap-6"}>
         <RenderSettingRows
           settings={RENDER_LIGHTS_SETTINGS}
