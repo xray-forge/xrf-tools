@@ -7,7 +7,7 @@ use crate::equipment::{EquipmentGridRect, EquipmentSlotClaim, LTX_FIELD_INVENTOR
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EquipmentSlotOccupant {
+pub struct EquipmentSprite {
   pub section: String,
   pub claim: EquipmentSlotClaim,
   /// Where the section reads its icon from, when it overrides the default of `<section>.dds` beside the source.
@@ -20,18 +20,18 @@ pub struct EquipmentSlotOccupant {
   pub h: u32,
 }
 
-impl EquipmentSlotOccupant {
+impl EquipmentSprite {
   /// Every section of a resolved config that occupies a slot, in the order the config declares them.
   pub fn new_list_from_ltx(ltx: &Ltx) -> Vec<Self> {
-    let mut occupants: Vec<Self> = Vec::new();
+    let mut sprites: Vec<Self> = Vec::new();
 
     for (section_name, section) in ltx {
-      if let Some(occupant) = Self::new_optional_from_section(section_name, section) {
-        occupants.push(occupant);
+      if let Some(sprite) = Self::new_optional_from_section(section_name, section) {
+        sprites.push(sprite);
       }
     }
 
-    occupants
+    sprites
   }
 
   /// Describes the slot a section occupies, if it occupies one.

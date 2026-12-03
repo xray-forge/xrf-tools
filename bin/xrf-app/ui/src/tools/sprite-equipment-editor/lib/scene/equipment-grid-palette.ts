@@ -1,4 +1,4 @@
-import { EEquipmentSlotClaim, EquipmentSlotOccupant } from "@xrf/ipc/types/xrf-sprite";
+import { EEquipmentSlotClaim, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { alpha, Theme } from "@xrf/ui/theme/styles";
 
 /**
@@ -20,7 +20,7 @@ export interface IEquipmentGridPalette {
   outsideEdge: string;
   /** Cell under the pointer. */
   hover: string;
-  /** Cell whose occupants are being shown. */
+  /** Cell whose sprites are being shown. */
   selected: string;
   /** Outline of that cell. */
   selectedEdge: string;
@@ -37,7 +37,7 @@ export function toEquipmentGridPalette(theme: Theme): IEquipmentGridPalette {
     declared: alpha(theme.palette.primary.main, 0.3),
     hover: alpha(theme.palette.common.white, 0.28),
     line: alpha(theme.palette.common.black, 0.45),
-    // Half the weight of a declared slot, and no more: on Anomaly every one of the 2,096 occupants is probable, so a
+    // Half the weight of a declared slot, and no more: on Anomaly every one of the 2,096 sprites is probable, so a
     // treatment faint enough to read as absent would wash out the whole sheet.
     probable: alpha(theme.palette.primary.main, 0.15),
     outside: alpha(theme.palette.error.main, 0.2),
@@ -48,12 +48,12 @@ export function toEquipmentGridPalette(theme: Theme): IEquipmentGridPalette {
 }
 
 /**
- * How strongly one occupant's slot is shaded.
+ * How strongly one sprite's slot is shaded.
  *
  * @param palette - Colours in force.
- * @param occupant - Section occupying the slot.
+ * @param sprite - Section occupying the slot.
  * @returns The fill that says whether an icon there was authored or inferred.
  */
-export function toClaimFill(palette: IEquipmentGridPalette, occupant: EquipmentSlotOccupant): string {
-  return occupant.claim === EEquipmentSlotClaim.DECLARED ? palette.declared : palette.probable;
+export function toClaimFill(palette: IEquipmentGridPalette, sprite: EquipmentSprite): string {
+  return sprite.claim === EEquipmentSlotClaim.DECLARED ? palette.declared : palette.probable;
 }

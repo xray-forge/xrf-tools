@@ -5,7 +5,7 @@ use xrf_app_core::execution::ExecutionState;
 use xrf_app_core::session::SessionSnapshot;
 
 use crate::request::SpriteEquipmentOpenRequest;
-use crate::sprite::{EquipmentSpriteDocument, EquipmentSpriteMetadata, EquipmentSprites};
+use crate::sprite::{EquipmentSpriteDocument, EquipmentSpriteDocuments, EquipmentSpriteMetadata};
 
 /// Open an equipment sheet with the configuration naming what sits on it, read on the pool.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
@@ -14,14 +14,14 @@ pub(crate) async fn sprite_equipment_open_sprite(
   request: SpriteEquipmentOpenRequest,
   assets: State<'_, AssetMountState>,
   execution: State<'_, ExecutionState>,
-  sprites: State<'_, EquipmentSprites>,
+  documents: State<'_, EquipmentSpriteDocuments>,
 ) -> TauriResult<SessionSnapshot<EquipmentSpriteMetadata>> {
   let SpriteEquipmentOpenRequest { session_id, open } = request;
 
   log::info!("Opening equipment sheet: {}", open.sheet.label());
 
   let assets: AssetMountState = AssetMountState::clone(&assets);
-  let opened = sprites
+  let opened = documents
     .open_on_pool(&execution, session_id, "Opening an equipment sheet", move || {
       EquipmentSpriteDocument::read(&assets, open)
     })

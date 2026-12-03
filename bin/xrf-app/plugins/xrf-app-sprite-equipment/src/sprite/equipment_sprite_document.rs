@@ -10,12 +10,12 @@ use xrf_dltx::DltxDialect;
 use xrf_error::XrfResult;
 use xrf_ltx::Ltx;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
-use xrf_sprite::EquipmentSlotOccupant;
+use xrf_sprite::EquipmentSprite;
 use xrf_utils::error_to_string;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath, XraySearch};
 
 use crate::sprite::{
-  EquipmentSheetLocation, EquipmentSheetSource, EquipmentSpriteMetadata, EquipmentSpriteOpen, EquipmentSprites,
+  EquipmentSheetLocation, EquipmentSheetSource, EquipmentSpriteDocuments, EquipmentSpriteMetadata, EquipmentSpriteOpen,
 };
 
 /// One opened sheet: what the editor is told about it, and the picture it is drawn from.
@@ -39,9 +39,9 @@ impl EquipmentSpriteDocument {
       .then(|| assets.search_fresh(&open.roots))
       .transpose()?;
     let (preview, location): (DdsPng, EquipmentSheetLocation) = Self::read_sheet(search.as_ref(), &open.sheet)?;
-    let (occupants, config_error): (Vec<EquipmentSlotOccupant>, Option<String>) =
-      match Self::read_occupants(search.as_ref(), &open) {
-        Ok(occupants) => (occupants, None),
+    let (sprites, config_error): (Vec<EquipmentSprite>, Option<String>) =
+      match Self::read_sprites(search.as_ref(), &open) {
+        Ok(sprites) => (sprites, None),
         Err(error) => (Vec::new(), Some(error)),
       };
 
@@ -50,7 +50,7 @@ impl EquipmentSpriteDocument {
         open,
         location,
         config_error,
-        occupants,
+        sprites,
       },
       preview: Bytes::from(preview.bytes),
     })
@@ -63,7 +63,7 @@ impl EquipmentSpriteDocument {
   ///
   /// Returns an error where `previous` holds nothing, `id` cannot be reserved, or the sheet cannot be read again.
   pub async fn reload(
-    sprites: &EquipmentSprites,
+    documents: &EquipmentSpriteDocuments,
     execution: &ExecutionState,
     assets: &AssetMountState,
     id: SessionId,
@@ -71,7 +71,7 @@ impl EquipmentSpriteDocument {
   ) -> TauriResult<Arc<SessionSnapshot<Self>>> {
     let assets: AssetMountState = AssetMountState::clone(assets);
 
-    sprites
+    documents
       .reload_on_pool(execution, id, previous, "Reloading an equipment sheet", move |held| {
         log::info!("Reloading equipment sheet: {}", held.metadata.open.sheet.label());
 
@@ -118,16 +118,13 @@ impl EquipmentSpriteDocument {
   }
 
   /// Reads the configuration and lists what it puts on the sheet.
-  fn read_occupants(
-    search: Option<&XraySearch>,
-    open: &EquipmentSpriteOpen,
-  ) -> Result<Vec<EquipmentSlotOccupant>, String> {
+  fn read_sprites(search: Option<&XraySearch>, open: &EquipmentSpriteOpen) -> Result<Vec<EquipmentSprite>, String> {
     let Some(config) = open.config.as_ref() else {
       return Ok(Vec::new());
     };
 
     Self::read_config(search, open, config)
-      .map(|ltx| EquipmentSlotOccupant::new_list_from_ltx(&ltx))
+      .map(|ltx| EquipmentSprite::new_list_from_ltx(&ltx))
       .map_err(|error| format!("Could not read '{}': {error}", config.label()))
   }
 

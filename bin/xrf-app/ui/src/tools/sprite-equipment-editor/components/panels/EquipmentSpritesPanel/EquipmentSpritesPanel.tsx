@@ -10,14 +10,14 @@ import { EditorSearchHeader } from "@/core/shell/chrome/EditorSearchHeader";
 import { isSameCell, TEquipmentCell } from "@/core/sprite-equipment/lib";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 
-import { IEquipmentOccupantRow, toEquipmentOccupantRows } from "./equipment-occupant-rows";
-import { EquipmentOccupantRow } from "./EquipmentOccupantRow";
+import { IEquipmentSpriteRow, toEquipmentSpriteRows } from "./equipment-sprite-rows";
+import { EquipmentSpriteRow } from "./EquipmentSpriteRow";
 
 /**
  * Every section the configuration puts on the sheet, as a jump list.
  */
-export function EquipmentOccupantsPanel({
-  "data-testid": dataTestId = "equipment-occupants-panel",
+export function EquipmentSpritesPanel({
+  "data-testid": dataTestId = "equipment-sprites-panel",
   id,
   className,
 }: BaseComponentProps): ReactElement {
@@ -26,8 +26,8 @@ export function EquipmentOccupantsPanel({
   const [query, setQuery] = useState<string>("");
 
   const selectedCell: Nullable<TEquipmentCell> = gridService.selectedCell;
-  const rows: Array<IEquipmentOccupantRow> = useMemo(
-    () => toEquipmentOccupantRows(gridService.layout, query),
+  const rows: Array<IEquipmentSpriteRow> = useMemo(
+    () => toEquipmentSpriteRows(gridService.layout, query),
     [gridService.layout, query]
   );
 
@@ -36,20 +36,20 @@ export function EquipmentOccupantsPanel({
   return (
     <div data-testid={dataTestId} id={id} className={cn("flex h-full min-h-0 flex-col", className)}>
       <EditorSearchHeader
-        title={"Occupants"}
+        title={"Sprites"}
         count={rows.length}
         query={query}
         placeholder={"Filter by section or config"}
-        ariaLabel={"Filter occupants"}
+        ariaLabel={"Filter sprites"}
         onClear={onClear}
         onQueryChange={setQuery}
       />
 
       <List dense={true} className={"min-h-0 grow overflow-auto py-0"}>
-        {rows.map((row: IEquipmentOccupantRow) => (
-          <EquipmentOccupantRow
-            key={row.occupant.section}
-            occupant={row.occupant}
+        {rows.map((row: IEquipmentSpriteRow) => (
+          <EquipmentSpriteRow
+            key={row.sprite.section}
+            sprite={row.sprite}
             isSelected={isSameCell(selectedCell, row.cell)}
             onReveal={() => gridService.revealCell(row.cell)}
           />

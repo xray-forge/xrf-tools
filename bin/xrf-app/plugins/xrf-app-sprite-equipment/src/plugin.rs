@@ -2,7 +2,7 @@ use tauri::plugin::TauriPlugin;
 use tauri::{Manager, Runtime};
 use xrf_app_core::session::SessionScopes;
 
-use crate::sprite::EquipmentSprites;
+use crate::sprite::EquipmentSpriteDocuments;
 
 /// The `sprite-equipment` plugin: equipment sheets opened, previewed, reloaded and packed.
 pub struct SpriteEquipmentPlugin;
@@ -12,7 +12,7 @@ impl SpriteEquipmentPlugin {
   pub fn init<R: Runtime>() -> TauriPlugin<R> {
     crate::ipc::sprite_equipment::builder()
       .setup(|application, _| {
-        application.manage(EquipmentSprites::new(
+        application.manage(EquipmentSpriteDocuments::new(
           "equipment sprite",
           &application.state::<SessionScopes>(),
         ));

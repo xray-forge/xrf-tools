@@ -1,4 +1,4 @@
-import { EEquipmentSlotClaim, EquipmentSlotOccupant } from "@xrf/ipc/types/xrf-sprite";
+import { EEquipmentSlotClaim, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Chip } from "@xrf/ui/badge";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ListItemButton } from "@xrf/ui/list";
@@ -6,23 +6,23 @@ import { cn } from "@xrf/ui/theme";
 import { Typography } from "@xrf/ui/typography";
 import { ReactElement } from "react";
 
-interface IEquipmentOccupantRowProps extends BaseComponentProps {
-  occupant: EquipmentSlotOccupant;
+interface IEquipmentSpriteRowProps extends BaseComponentProps {
+  sprite: EquipmentSprite;
   isSelected: boolean;
   onReveal: () => void;
 }
 
 /**
- * One occupant: what it is, whether the packing tools act on it, where it sits, and which config declared it.
+ * One sprite: what it is, whether the packing tools act on it, where it sits, and which config declared it.
  */
-export function EquipmentOccupantRow({
-  "data-testid": dataTestId = "equipment-occupant-row",
+export function EquipmentSpriteRow({
+  "data-testid": dataTestId = "equipment-sprite-row",
   id,
   className,
-  occupant,
+  sprite,
   isSelected,
   onReveal,
-}: IEquipmentOccupantRowProps): ReactElement {
+}: IEquipmentSpriteRowProps): ReactElement {
   return (
     <ListItemButton
       data-testid={dataTestId}
@@ -33,10 +33,10 @@ export function EquipmentOccupantRow({
     >
       <div className={"flex items-center gap-1"}>
         <Typography className={"grow break-all"} variant={"body2"}>
-          {occupant.section}
+          {sprite.section}
         </Typography>
 
-        {occupant.claim === EEquipmentSlotClaim.DECLARED ? (
+        {sprite.claim === EEquipmentSlotClaim.DECLARED ? (
           <Chip
             size={"small"}
             variant={"outlined"}
@@ -47,13 +47,13 @@ export function EquipmentOccupantRow({
         ) : null}
 
         <Typography variant={"caption"} color={"text.secondary"}>
-          {`${occupant.x}:${occupant.y}`}
+          {`${sprite.x}:${sprite.y}`}
         </Typography>
       </div>
 
-      {occupant.origin ? (
+      {sprite.origin ? (
         <Typography className={"break-all"} variant={"caption"} color={"text.secondary"}>
-          {occupant.origin}
+          {sprite.origin}
         </Typography>
       ) : null}
     </ListItemButton>

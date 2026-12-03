@@ -1,4 +1,4 @@
-import { EquipmentSlotOccupant } from "@xrf/ipc/types/xrf-sprite";
+import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { IPanZoomRect, IPanZoomSize, IPanZoomTransform, toViewportRect } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 
@@ -7,8 +7,8 @@ import {
   IEquipmentLayout,
   TEquipmentCell,
   toCellRect,
-  toOccupantRect,
   toOutsideSheetRects,
+  toSpriteRect,
 } from "@/core/sprite-equipment/lib";
 
 import { IEquipmentGridPalette, toClaimFill } from "./equipment-grid-palette";
@@ -19,7 +19,7 @@ const MINIMUM_LEGIBLE_CELL: number = 4;
 
 /** Everything one frame of the overlay is drawn from. */
 export interface IEquipmentGridFrame {
-  /** The lattice and its occupants. */
+  /** The lattice and its sprites. */
   layout: IEquipmentLayout;
   /** Where the sheet sits in the viewport. */
   transform: IPanZoomTransform;
@@ -78,12 +78,12 @@ function paintOccupancy(context: CanvasRenderingContext2D, frame: IEquipmentGrid
     return;
   }
 
-  for (const occupant of layout.occupants) {
-    fillRect(context, toOccupantViewportRect(frame, occupant), toClaimFill(palette, occupant));
+  for (const sprite of layout.sprites) {
+    fillRect(context, toSpriteViewportRect(frame, sprite), toClaimFill(palette, sprite));
   }
 
-  for (const occupant of layout.outside) {
-    strokeRect(context, toOccupantViewportRect(frame, occupant), palette.outsideEdge, 1);
+  for (const sprite of layout.outside) {
+    strokeRect(context, toSpriteViewportRect(frame, sprite), palette.outsideEdge, 1);
   }
 }
 
@@ -150,7 +150,7 @@ function paintHoveredCell(context: CanvasRenderingContext2D, frame: IEquipmentGr
 }
 
 /**
- * Marks the cell whose occupants are being shown.
+ * Marks the cell whose sprites are being shown.
  *
  * @param context - Context to draw into.
  * @param frame - What to draw.
@@ -177,9 +177,9 @@ function toCellViewportRect(frame: IEquipmentGridFrame, cell: TEquipmentCell): I
 
 /**
  * @param frame - Frame being drawn.
- * @param occupant - Rectangle in cells.
+ * @param sprite - Rectangle in cells.
  * @returns Where that rectangle lands in the viewport.
  */
-function toOccupantViewportRect(frame: IEquipmentGridFrame, occupant: EquipmentSlotOccupant): IPanZoomRect {
-  return toViewportRect(frame.transform, toOccupantRect(frame.layout.grid, occupant));
+function toSpriteViewportRect(frame: IEquipmentGridFrame, sprite: EquipmentSprite): IPanZoomRect {
+  return toViewportRect(frame.transform, toSpriteRect(frame.layout.grid, sprite));
 }

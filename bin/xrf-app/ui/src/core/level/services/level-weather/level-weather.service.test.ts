@@ -23,13 +23,13 @@ import {
   mockWorldWeatherReport,
 } from "@/core/level/fixtures/weather.mocks";
 import { DEFAULT_LEVEL_MANUAL_WEATHER } from "@/core/level/lib/weather/level-manual-weather";
-import { DEFAULT_LEVEL_SUN_SHAFTS_OPTIONS } from "@/core/level/lib/weather/level-sun-shafts-options";
-import { ILevelWeatherHold } from "@/core/level/lib/weather/level-weather-hold";
 import {
-  readLevelWeatherMemory,
-  toLevelWeatherMemoryKey,
-  writeLevelWeatherMemory,
-} from "@/core/level/lib/weather/level-weather-memory";
+  readLevelPersistedWeather,
+  toLevelPersistedWeatherKey,
+  writeLevelPersistedWeather,
+} from "@/core/level/lib/weather/level-persisted-weather";
+import { ILevelSavedWeather } from "@/core/level/lib/weather/level-saved-weather";
+import { DEFAULT_LEVEL_SUN_SHAFTS_OPTIONS } from "@/core/level/lib/weather/level-sun-shafts-options";
 import { ELevelWeatherSource } from "@/core/level/lib/weather/level-weather-source";
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelWeatherService } from "@/core/level/services/level-weather/level-weather.service";
@@ -113,7 +113,7 @@ describe("LevelWeatherService", () => {
   });
 
   it("plays the remembered cycle where the level offers no cycle", async () => {
-    writeLevelWeatherMemory(toLevelWeatherMemoryKey(LEVEL_WEATHER_SELECTED.value), {
+    writeLevelPersistedWeather(toLevelPersistedWeatherKey(LEVEL_WEATHER_SELECTED.value), {
       base: null,
       control: { factor: 12, isDynamicSun: false, isPaused: true },
       cycle: "w_clear",
@@ -198,7 +198,7 @@ describe("LevelWeatherService", () => {
     expect(service.weather).toEqual({ kind: EWorldWeatherPlay.CYCLE, name: "default_rain" });
     expect(service.transition).toBe(EWorldWeatherTransition.FADE);
     expect(service.clock.control).toEqual({ factor: 1000, isDynamicSun: false, isPaused: false });
-    expect(readLevelWeatherMemory(toLevelWeatherMemoryKey(LEVEL_WEATHER_SELECTED.value))).toEqual({
+    expect(readLevelPersistedWeather(toLevelPersistedWeatherKey(LEVEL_WEATHER_SELECTED.value))).toEqual({
       base: null,
       control: { factor: 1000, isDynamicSun: false, isPaused: false },
       cycle: "default_rain",
@@ -213,7 +213,7 @@ describe("LevelWeatherService", () => {
     service.clock.noteReport(mockWorldWeatherReport({ time: 9_000, weight: 0.25 }));
     await mockOpenLevelWeather(service, null);
 
-    expect(readLevelWeatherMemory(toLevelWeatherMemoryKey(LEVEL_WEATHER_SELECTED.value))?.time).toBe(9_000);
+    expect(readLevelPersistedWeather(toLevelPersistedWeatherKey(LEVEL_WEATHER_SELECTED.value))?.time).toBe(9_000);
     expect(service.clock.control.isPaused).toBe(true);
 
     await mockOpenLevelWeather(service, LEVEL_WEATHER_SELECTED);
@@ -232,30 +232,30 @@ describe("LevelWeatherService", () => {
     });
 
     const service: LevelWeatherService = createLevelWeatherService();
-    const key: string = toLevelWeatherMemoryKey(LEVEL_WEATHER_SELECTED.value);
+    const key: string = toLevelPersistedWeatherKey(LEVEL_WEATHER_SELECTED.value);
 
     await mockOpenLevelWeather(service, LEVEL_WEATHER_SELECTED);
     await service.selectCycle("default_rain");
     service.clock.setPlaying(true);
 
-    const held: ILevelWeatherHold = service.hold();
+    const held: ILevelSavedWeather = service.hold();
 
     expect(service.clock.control.isPaused).toBe(true);
-    expect(readLevelWeatherMemory(key)?.control.isPaused).toBe(false);
+    expect(readLevelPersistedWeather(key)?.control.isPaused).toBe(false);
 
     await service.cutTo("map");
 
     expect(service.weather).toEqual({ kind: EWorldWeatherPlay.CYCLE, name: "map" });
     expect(service.transition).toBe(EWorldWeatherTransition.CUT);
     expect(service.clock.control.isPaused).toBe(true);
-    expect(readLevelWeatherMemory(key)?.cycle).toBe("default_rain");
+    expect(readLevelPersistedWeather(key)?.cycle).toBe("default_rain");
 
     await service.release(held);
 
     expect(service.weather).toEqual({ kind: EWorldWeatherPlay.CYCLE, name: "default_rain" });
     expect(service.transition).toBe(EWorldWeatherTransition.CUT);
     expect(service.clock.control.isPaused).toBe(false);
-    expect(readLevelWeatherMemory(key)?.control.isPaused).toBe(false);
+    expect(readLevelPersistedWeather(key)?.control.isPaused).toBe(false);
   });
 
   // A floor set for one level is that level's: the next opens with its own, or with none.
@@ -280,7 +280,9 @@ describe("LevelWeatherService", () => {
     service.setSunShafts(shafts);
 
     // Remembered as it is set, so a window closed straight after keeps it.
-    expect(readLevelWeatherMemory(toLevelWeatherMemoryKey(LEVEL_WEATHER_SELECTED.value))?.sunShafts).toEqual(shafts);
+    expect(readLevelPersistedWeather(toLevelPersistedWeatherKey(LEVEL_WEATHER_SELECTED.value))?.sunShafts).toEqual(
+      shafts
+    );
 
     await mockOpenLevelWeather(service, other);
 
@@ -342,7 +344,7 @@ describe("LevelWeatherService", () => {
 
     await mockOpenLevelWeather(service, LEVEL_WEATHER_SELECTED);
 
-    const held: ILevelWeatherHold = service.hold();
+    const held: ILevelSavedWeather = service.hold();
     const rain: Promise<void> = flowResult(service.selectCycle("default_rain"));
 
     await flowResult(service.release(held));
@@ -364,7 +366,7 @@ describe("LevelWeatherService", () => {
     };
     let release!: () => void;
 
-    writeLevelWeatherMemory(toLevelWeatherMemoryKey(other.value), {
+    writeLevelPersistedWeather(toLevelPersistedWeatherKey(other.value), {
       base: null,
       control: { factor: 12, isDynamicSun: false, isPaused: true },
       cycle: "",
@@ -395,7 +397,7 @@ describe("LevelWeatherService", () => {
     await rain;
 
     expect(service.source).toBe(ELevelWeatherSource.MANUAL);
-    expect(readLevelWeatherMemory(toLevelWeatherMemoryKey(other.value))?.source).toBe(ELevelWeatherSource.MANUAL);
+    expect(readLevelPersistedWeather(toLevelPersistedWeatherKey(other.value))?.source).toBe(ELevelWeatherSource.MANUAL);
     expect(toWeatherKeyframe(service.weather)?.rainDensity).toBe(0.3);
   });
 
@@ -424,7 +426,7 @@ describe("LevelWeatherService", () => {
   });
 
   it("plays the level's own cycle where the remembered one no longer reads", async () => {
-    writeLevelWeatherMemory(toLevelWeatherMemoryKey(LEVEL_WEATHER_SELECTED.value), {
+    writeLevelPersistedWeather(toLevelPersistedWeatherKey(LEVEL_WEATHER_SELECTED.value), {
       base: null,
       control: { factor: 12, isDynamicSun: false, isPaused: true },
       cycle: "gone",

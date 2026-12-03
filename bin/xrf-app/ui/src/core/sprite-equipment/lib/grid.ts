@@ -1,4 +1,4 @@
-import { EquipmentSlotOccupant } from "@xrf/ipc/types/xrf-sprite";
+import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Nullable } from "@xrf/types";
 
 import { TEquipmentCell } from "@/core/sprite-equipment/lib/equipment";
@@ -38,14 +38,14 @@ export interface IEquipmentGrid {
  * @param width - Sheet width in pixels.
  * @param height - Sheet height in pixels.
  * @param size - Cell side in pixels.
- * @param occupants - Rectangles the configuration declares, measured in cells.
+ * @param sprites - Rectangles the configuration declares, measured in cells.
  * @returns The lattice, spanning the image and every claimed rectangle.
  */
 export function toEquipmentGrid(
   width: number,
   height: number,
   size: number,
-  occupants: ReadonlyArray<EquipmentSlotOccupant>
+  sprites: ReadonlyArray<EquipmentSprite>
 ): IEquipmentGrid {
   // A partly covered cell is still a cell someone can point at, so the image rounds up rather than down. Flooring is
   // what dropped Anomaly's last row, where eighty-two cells of fifty pixels overrun a 4096 pixel sheet by four.
@@ -55,9 +55,9 @@ export function toEquipmentGrid(
   let columns: number = sheetColumns;
   let rows: number = sheetRows;
 
-  for (const occupant of occupants) {
-    columns = Math.max(columns, occupant.x + occupant.w);
-    rows = Math.max(rows, occupant.y + occupant.h);
+  for (const sprite of sprites) {
+    columns = Math.max(columns, sprite.x + sprite.w);
+    rows = Math.max(rows, sprite.y + sprite.h);
   }
 
   return { columns, rows, sheetColumns, sheetHeight: height, sheetRows, sheetWidth: width, size };
@@ -80,15 +80,15 @@ export function toCellRect(grid: IEquipmentGrid, cell: TEquipmentCell): IEquipme
  * Where a declared rectangle sits on the sheet.
  *
  * @param grid - Lattice the rectangle is measured against.
- * @param occupant - Rectangle in cells.
+ * @param sprite - Rectangle in cells.
  * @returns Its rectangle in sheet pixels.
  */
-export function toOccupantRect(grid: IEquipmentGrid, occupant: EquipmentSlotOccupant): IEquipmentRect {
+export function toSpriteRect(grid: IEquipmentGrid, sprite: EquipmentSprite): IEquipmentRect {
   return {
-    x: occupant.x * grid.size,
-    y: occupant.y * grid.size,
-    width: occupant.w * grid.size,
-    height: occupant.h * grid.size,
+    x: sprite.x * grid.size,
+    y: sprite.y * grid.size,
+    width: sprite.w * grid.size,
+    height: sprite.h * grid.size,
   };
 }
 
@@ -154,11 +154,11 @@ export function isCellWithin(grid: IEquipmentGrid, cell: TEquipmentCell): boolea
  * Whether a declared rectangle leaves the image.
  *
  * @param grid - Lattice the rectangle is measured against.
- * @param occupant - Rectangle in cells.
+ * @param sprite - Rectangle in cells.
  * @returns Whether any part of it falls outside the sheet.
  */
-export function isOccupantOutsideSheet(grid: IEquipmentGrid, occupant: EquipmentSlotOccupant): boolean {
-  return occupant.x + occupant.w > grid.sheetColumns || occupant.y + occupant.h > grid.sheetRows;
+export function isSpriteOutsideSheet(grid: IEquipmentGrid, sprite: EquipmentSprite): boolean {
+  return sprite.x + sprite.w > grid.sheetColumns || sprite.y + sprite.h > grid.sheetRows;
 }
 
 /**

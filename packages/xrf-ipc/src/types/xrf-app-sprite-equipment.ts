@@ -2,7 +2,7 @@
 
 import { AssetSource } from "#/types/xrf-app-core";
 import { SessionId } from "#/types/xrf-session";
-import { EquipmentSlotOccupant } from "#/types/xrf-sprite";
+import { EquipmentSprite } from "#/types/xrf-sprite";
 import { XrayAsset, XrayRoots } from "#/types/xrf-vfs";
 
 /** Packing loose inventory icons into an equipment sprite sheet. */
@@ -42,7 +42,7 @@ export type EquipmentSpriteMetadata = {
   /** Why the configuration was not read, when it was asked for and could not be. */
   configError: string | null;
   /** Every section occupying a slot on the sheet, in the order the configuration declares them. */
-  occupants: Array<EquipmentSlotOccupant>;
+  sprites: Array<EquipmentSprite>;
 };
 
 /** Everything one opening of a sheet was asked to read. */

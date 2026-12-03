@@ -1,8 +1,8 @@
 import { EMPTY_ARRAY } from "@xrf/collections";
-import { EquipmentSlotOccupant } from "@xrf/ipc/types/xrf-sprite";
+import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 
 import { TEquipmentCell } from "@/core/sprite-equipment/lib/equipment";
-import { IEquipmentGrid, isOccupantOutsideSheet, toEquipmentGrid } from "@/core/sprite-equipment/lib/grid";
+import { IEquipmentGrid, isSpriteOutsideSheet, toEquipmentGrid } from "@/core/sprite-equipment/lib/grid";
 
 /** Nothing occupies most cells, and every caller reads the same array back for them. */
 
@@ -11,11 +11,11 @@ export interface IEquipmentLayout {
   /** The lattice the sheet is read through. */
   grid: IEquipmentGrid;
   /** Every section occupying a slot, in declaration order. */
-  occupants: ReadonlyArray<EquipmentSlotOccupant>;
+  sprites: ReadonlyArray<EquipmentSprite>;
   /** The rectangles that leave the image, kept and reported rather than discarded. */
-  outside: ReadonlyArray<EquipmentSlotOccupant>;
+  outside: ReadonlyArray<EquipmentSprite>;
   /**  Rectangles covering a cell, in declaration order. */
-  at(cell: TEquipmentCell): ReadonlyArray<EquipmentSlotOccupant>;
+  at(cell: TEquipmentCell): ReadonlyArray<EquipmentSprite>;
 }
 
 /**
@@ -24,48 +24,48 @@ export interface IEquipmentLayout {
  * @param width - Sheet width in pixels.
  * @param height - Sheet height in pixels.
  * @param size - Cell side in pixels.
- * @param occupants - Rectangles the configuration declares, measured in cells.
- * @returns The lattice and its occupants.
+ * @param sprites - Rectangles the configuration declares, measured in cells.
+ * @returns The lattice and its sprites.
  */
 export function toEquipmentLayout(
   width: number,
   height: number,
   size: number,
-  occupants: ReadonlyArray<EquipmentSlotOccupant>
+  sprites: ReadonlyArray<EquipmentSprite>
 ): IEquipmentLayout {
-  const grid: IEquipmentGrid = toEquipmentGrid(width, height, size, occupants);
+  const grid: IEquipmentGrid = toEquipmentGrid(width, height, size, sprites);
 
   // Sparse: a dense row-by-column array of Anomaly's lattice is over thirteen thousand entries to describe two
   // thousand rectangles, and every empty one of them is allocated and walked.
-  const cells: Map<number, Array<EquipmentSlotOccupant>> = new Map();
-  const outside: Array<EquipmentSlotOccupant> = [];
+  const cells: Map<number, Array<EquipmentSprite>> = new Map();
+  const outside: Array<EquipmentSprite> = [];
 
-  for (const occupant of occupants) {
-    if (isOccupantOutsideSheet(grid, occupant)) {
-      outside.push(occupant);
+  for (const sprite of sprites) {
+    if (isSpriteOutsideSheet(grid, sprite)) {
+      outside.push(sprite);
     }
 
-    for (let row = occupant.y; row < occupant.y + occupant.h; row++) {
-      for (let column = occupant.x; column < occupant.x + occupant.w; column++) {
+    for (let row = sprite.y; row < sprite.y + sprite.h; row++) {
+      for (let column = sprite.x; column < sprite.x + sprite.w; column++) {
         const key: number = row * grid.columns + column;
-        const held: Array<EquipmentSlotOccupant> | undefined = cells.get(key);
+        const held: Array<EquipmentSprite> | undefined = cells.get(key);
 
         if (held) {
-          held.push(occupant);
+          held.push(sprite);
         } else {
-          cells.set(key, [occupant]);
+          cells.set(key, [sprite]);
         }
       }
     }
   }
 
   return {
-    at([row, column]: TEquipmentCell): ReadonlyArray<EquipmentSlotOccupant> {
-      // Unique per cell because the lattice spans every occupant it was built from, which is what building both
+    at([row, column]: TEquipmentCell): ReadonlyArray<EquipmentSprite> {
+      // Unique per cell because the lattice spans every sprite it was built from, which is what building both
       // here guarantees.
       return cells.get(row * grid.columns + column) ?? EMPTY_ARRAY;
     },
-    occupants,
+    sprites,
     grid,
     outside,
   };

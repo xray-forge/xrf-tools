@@ -1,6 +1,6 @@
 import { EAssetSource } from "@xrf/ipc/types/xrf-app-core";
 import { EquipmentSpriteMetadata } from "@xrf/ipc/types/xrf-app-sprite-equipment";
-import { EquipmentSlotOccupant } from "@xrf/ipc/types/xrf-sprite";
+import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { EXrayAssetContainer } from "@xrf/ipc/types/xrf-vfs";
 import { Nullable } from "@xrf/types";
 import { IEditorFinding } from "@xrf/ui/editor/findings";
@@ -21,7 +21,7 @@ export enum EEquipmentFindingRule {
  * Everything worth saying about the open sheet, worst first.
  *
  * @param metadata - The open sheet as the backend described it, or null while nothing is open.
- * @param layout - The lattice and its occupants, or null while nothing is open.
+ * @param layout - The lattice and its sprites, or null while nothing is open.
  * @returns The findings to list, in the order they should be read.
  */
 export function toEquipmentFindings(
@@ -42,15 +42,15 @@ export function toEquipmentFindings(
     });
   }
 
-  const outside: ReadonlyArray<EquipmentSlotOccupant> = layout?.outside ?? [];
+  const outside: ReadonlyArray<EquipmentSprite> = layout?.outside ?? [];
 
   if (outside.length && layout) {
     findings.push({
       rule: EEquipmentFindingRule.OUTSIDE,
-      subject: `${outside.length} of ${layout.occupants.length}`,
+      subject: `${outside.length} of ${layout.sprites.length}`,
       message:
         `The sheet covers ${layout.grid.sheetColumns} by ${layout.grid.sheetRows} cells and these reach past it: ` +
-        outside.map((occupant: EquipmentSlotOccupant) => occupant.section).join(", "),
+        outside.map((sprite: EquipmentSprite) => sprite.section).join(", "),
     });
   }
 

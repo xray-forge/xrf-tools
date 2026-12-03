@@ -6,7 +6,7 @@ import {
   EquipmentSpriteOpen,
 } from "@xrf/ipc/types/xrf-app-sprite-equipment";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
-import { EEquipmentSlotClaim, EquipmentSlotOccupant, EquipmentSpritePackResult } from "@xrf/ipc/types/xrf-sprite";
+import { EEquipmentSlotClaim, EquipmentSprite, EquipmentSpritePackResult } from "@xrf/ipc/types/xrf-sprite";
 import { Nullable } from "@xrf/types";
 
 /**
@@ -17,12 +17,12 @@ import { Nullable } from "@xrf/types";
  *
  * @param section - Section owning the slot.
  * @param overrides - What this case varies; a one-cell slot at the origin otherwise.
- * @returns The occupant as the backend would report it.
+ * @returns The sprite as the backend would report it.
  */
-export function mockEquipmentOccupant(
+export function mockEquipmentSprite(
   section: string,
-  overrides: Partial<Omit<EquipmentSlotOccupant, "section">> = {}
-): EquipmentSlotOccupant {
+  overrides: Partial<Omit<EquipmentSprite, "section">> = {}
+): EquipmentSprite {
   return {
     section,
     claim: EEquipmentSlotClaim.PROBABLE,
@@ -77,7 +77,7 @@ export function mockEquipmentSpriteMetadata(overrides: Partial<EquipmentSpriteMe
     open,
     location: mockEquipmentSheetLocation(open),
     configError: null,
-    occupants: [],
+    sprites: [],
     ...overrides,
   };
 }

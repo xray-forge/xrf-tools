@@ -73,7 +73,7 @@ export function SpriteEquipmentEditorOpenForm({
   const [reference, setReference] = useState<string>(DEFAULT_SHEET_REFERENCE);
 
   // Opt-in rather than detected: a patched Anomaly tree and a vanilla one look alike, and resolving one under the
-  // other's rules answers the wrong slot occupants rather than failing.
+  // other's rules answers the wrong slot sprites rather than failing.
   const [isDltx, setDltx] = useState<boolean>(false);
 
   const isGame: boolean = mode === EEquipmentOpenMode.GAME;

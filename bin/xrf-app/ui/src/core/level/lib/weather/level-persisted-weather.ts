@@ -26,12 +26,12 @@ const REMEMBERED_LEVELS: number = 32;
 const REMEMBERED_LENGTH: number = 64 * 1024;
 
 /** The shape a memory is written in: one of any other is let go rather than read, and nothing is migrated. */
-const LEVEL_WEATHER_MEMORY_VERSION: number = 4;
+const LEVEL_PERSISTED_WEATHER_VERSION: number = 4;
 
 /**
  * How a level's weather was last played, which it plays again when it opens.
  */
-export interface ILevelWeatherMemory {
+export interface ILevelPersistedWeather {
   source: ELevelWeatherSource;
   /** The cycle's name. */
   cycle: string;
@@ -53,7 +53,7 @@ export interface ILevelWeatherMemory {
  * @returns What its memory is kept under: the level and the roots it was opened in, so two games' levels of one name
  *   are remembered apart.
  */
-export function toLevelWeatherMemoryKey(level: SelectedLevelDescription): string {
+export function toLevelPersistedWeatherKey(level: SelectedLevelDescription): string {
   const source: string = level.source.kind === ELevelSource.ASSET ? level.source.logicalPath : level.source.path;
 
   return [...level.roots.roots.map((root) => root.path), source].join("|").toLowerCase();
@@ -63,21 +63,21 @@ export function toLevelWeatherMemoryKey(level: SelectedLevelDescription): string
  * @param key - The level's memory key.
  * @returns How it was last played, or null for a level never played or a memory that no longer reads.
  */
-export function readLevelWeatherMemory(key: string): Nullable<ILevelWeatherMemory> {
-  return toLevelWeatherMemory(readMemories()[key]);
+export function readLevelPersistedWeather(key: string): Nullable<ILevelPersistedWeather> {
+  return toLevelPersistedWeather(readMemories()[key]);
 }
 
 /**
  * @param key - The level's memory key.
  * @param memory - How it plays now.
  */
-export function writeLevelWeatherMemory(key: string, memory: ILevelWeatherMemory): void {
+export function writeLevelPersistedWeather(key: string, memory: ILevelPersistedWeather): void {
   const memories: Record<string, unknown> = readMemories();
 
   delete memories[key];
 
   // Insertion order is recency: the newest last, the oldest first to go.
-  const entry: [string, unknown] = [key, { ...memory, version: LEVEL_WEATHER_MEMORY_VERSION }];
+  const entry: [string, unknown] = [key, { ...memory, version: LEVEL_PERSISTED_WEATHER_VERSION }];
   const kept: Array<[string, unknown]> = [...Object.entries(memories), entry].slice(-REMEMBERED_LEVELS);
 
   let written: string = JSON.stringify(Object.fromEntries(kept));
@@ -94,8 +94,8 @@ export function writeLevelWeatherMemory(key: string, memory: ILevelWeatherMemory
  * @param stored - A value read back from storage.
  * @returns The memory it holds, every field checked, or null where it does not read as one.
  */
-export function toLevelWeatherMemory(stored: unknown): Nullable<ILevelWeatherMemory> {
-  if (!isRecord(stored) || !isRecord(stored.control) || stored.version !== LEVEL_WEATHER_MEMORY_VERSION) {
+export function toLevelPersistedWeather(stored: unknown): Nullable<ILevelPersistedWeather> {
+  if (!isRecord(stored) || !isRecord(stored.control) || stored.version !== LEVEL_PERSISTED_WEATHER_VERSION) {
     return null;
   }
 

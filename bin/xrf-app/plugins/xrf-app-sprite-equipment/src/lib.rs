@@ -10,6 +10,6 @@ mod sprite;
 mod tests;
 
 pub use sprite::{
-  EquipmentSheetLocation, EquipmentSheetSource, EquipmentSpriteDocument, EquipmentSpriteMetadata, EquipmentSpriteOpen,
-  EquipmentSprites,
+  EquipmentSheetLocation, EquipmentSheetSource, EquipmentSpriteDocument, EquipmentSpriteDocuments,
+  EquipmentSpriteMetadata, EquipmentSpriteOpen,
 };

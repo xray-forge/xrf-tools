@@ -42,7 +42,7 @@ impl InventorySpriteDescriptor {
   ///
   /// A section opts in with `$inventory_icon = true`. Placement alone is not enough here, because this decides what
   /// gets written: the grid fields are also inherited by variants that own no icon file of their own, and packing
-  /// those would write art nobody authored. [`crate::EquipmentSlotOccupant`] asks the weaker question, for reading.
+  /// those would write art nobody authored. [`crate::EquipmentSprite`] asks the weaker question, for reading.
   pub fn new_optional_from_section<T>(section_name: T, section: &Section) -> Option<Self>
   where
     T: Into<String>,

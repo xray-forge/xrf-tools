@@ -13,7 +13,10 @@ import {
 } from "@/core/level/fixtures/level-weather";
 import { mockLevelWeatherDescription, mockWorldWeatherReport } from "@/core/level/fixtures/weather.mocks";
 import { ILevelManualWeather, toLevelManualWeather } from "@/core/level/lib/weather/level-manual-weather";
-import { readLevelWeatherMemory, toLevelWeatherMemoryKey } from "@/core/level/lib/weather/level-weather-memory";
+import {
+  readLevelPersistedWeather,
+  toLevelPersistedWeatherKey,
+} from "@/core/level/lib/weather/level-persisted-weather";
 import { ELevelWeatherSource } from "@/core/level/lib/weather/level-weather-source";
 import { LevelWeatherService } from "@/core/level/services/level-weather/level-weather.service";
 import { clearLocalStorage } from "@/core/storage";
@@ -86,7 +89,7 @@ describe("LevelWeatherService, set by hand", () => {
     expect(service.isManualResettable(["skyTexture"])).toBe(false);
     expect(service.isManualResettable(["skyTexture", "rainDensity"])).toBe(true);
     expect(
-      readLevelWeatherMemory(toLevelWeatherMemoryKey(LEVEL_WEATHER_SELECTED.value))?.seed?.weather?.skyTexture
+      readLevelPersistedWeather(toLevelPersistedWeatherKey(LEVEL_WEATHER_SELECTED.value))?.seed?.weather?.skyTexture
     ).toBe("sky\\sky_night");
   });
 
@@ -116,7 +119,7 @@ describe("LevelWeatherService, set by hand", () => {
     expect(toWeatherKeyframe(service.weather)?.rainDensity).toBe(0.5);
     expect(toWeatherKeyframe(service.weather)?.skyTextureEnv).toBe("sky\\sky_night_env");
     expect(toWeatherKeyframe(service.weather)?.ambient).toBe("ambient_rain");
-    expect(readLevelWeatherMemory(toLevelWeatherMemoryKey(LEVEL_WEATHER_SELECTED.value))?.base?.ambient).toBe(
+    expect(readLevelPersistedWeather(toLevelPersistedWeatherKey(LEVEL_WEATHER_SELECTED.value))?.base?.ambient).toBe(
       "ambient_rain"
     );
 
@@ -124,9 +127,9 @@ describe("LevelWeatherService, set by hand", () => {
 
     expect(toWeatherKeyframe(service.weather)?.skyTexture).toBe("sky\\sky_noon");
     expect(service.transition).toBe(EWorldWeatherTransition.EASE);
-    expect(readLevelWeatherMemory(toLevelWeatherMemoryKey(LEVEL_WEATHER_SELECTED.value))?.manual?.skyTexture).toBe(
-      "sky\\sky_noon"
-    );
+    expect(
+      readLevelPersistedWeather(toLevelPersistedWeatherKey(LEVEL_WEATHER_SELECTED.value))?.manual?.skyTexture
+    ).toBe("sky\\sky_noon");
   });
 
   // The renderer reports a few times a second while its clock runs, and the level's toolbar is drawn from the keyframe

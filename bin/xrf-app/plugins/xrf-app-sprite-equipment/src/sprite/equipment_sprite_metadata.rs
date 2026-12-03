@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_sprite::EquipmentSlotOccupant;
+use xrf_sprite::EquipmentSprite;
 
 use crate::sprite::{EquipmentSheetLocation, EquipmentSpriteOpen};
 
@@ -15,5 +15,5 @@ pub struct EquipmentSpriteMetadata {
   /// Why the configuration was not read, when it was asked for and could not be.
   pub config_error: Option<String>,
   /// Every section occupying a slot on the sheet, in the order the configuration declares them.
-  pub occupants: Vec<EquipmentSlotOccupant>,
+  pub sprites: Vec<EquipmentSprite>,
 }

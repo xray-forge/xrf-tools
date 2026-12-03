@@ -27,16 +27,16 @@ import {
   toLevelManualWeather,
 } from "@/core/level/lib/weather/level-manual-weather";
 import {
+  ILevelPersistedWeather,
+  readLevelPersistedWeather,
+  toLevelPersistedWeatherKey,
+  writeLevelPersistedWeather,
+} from "@/core/level/lib/weather/level-persisted-weather";
+import { ILevelSavedWeather } from "@/core/level/lib/weather/level-saved-weather";
+import {
   DEFAULT_LEVEL_SUN_SHAFTS_OPTIONS,
   ILevelSunShaftsOptions,
 } from "@/core/level/lib/weather/level-sun-shafts-options";
-import { ILevelWeatherHold } from "@/core/level/lib/weather/level-weather-hold";
-import {
-  ILevelWeatherMemory,
-  readLevelWeatherMemory,
-  toLevelWeatherMemoryKey,
-  writeLevelWeatherMemory,
-} from "@/core/level/lib/weather/level-weather-memory";
 import { ILevelWeatherSeed } from "@/core/level/lib/weather/level-weather-seed";
 import { ELevelWeatherSource } from "@/core/level/lib/weather/level-weather-source";
 import { LevelLoadService } from "@/core/level/services/level-load";
@@ -285,8 +285,8 @@ export class LevelWeatherService {
    * @returns What played until now.
    */
   @BoundAction()
-  public hold(): ILevelWeatherHold {
-    const held: ILevelWeatherHold = {
+  public hold(): ILevelSavedWeather {
+    const held: ILevelSavedWeather = {
       cycle: this.cycle.value?.name ?? this.remembered,
       source: this.source,
       control: this.clock.control,
@@ -329,7 +329,7 @@ export class LevelWeatherService {
    * @param held - What played when the weather was borrowed.
    */
   @LatestFlow("cycle")
-  public *release(held: ILevelWeatherHold): TFlow {
+  public *release(held: ILevelSavedWeather): TFlow {
     const sessionId: Nullable<string> = this.sessionId;
 
     if (!sessionId) {
@@ -454,8 +454,8 @@ export class LevelWeatherService {
       return;
     }
 
-    const memoryKey: string = toLevelWeatherMemoryKey(selected.value);
-    const memory: Nullable<ILevelWeatherMemory> = readLevelWeatherMemory(memoryKey);
+    const memoryKey: string = toLevelPersistedWeatherKey(selected.value);
+    const memory: Nullable<ILevelPersistedWeather> = readLevelPersistedWeather(memoryKey);
 
     this.sessionId = selected.sessionId;
     this.memoryKey = memoryKey;
@@ -524,7 +524,7 @@ export class LevelWeatherService {
    * @param memory - How the level's weather was last played, which it plays from again.
    */
   @BoundAction()
-  private restore(memory: ILevelWeatherMemory): void {
+  private restore(memory: ILevelPersistedWeather): void {
     this.source = memory.source;
     this.clock.restore(memory);
     this.manual = memory.manual;
@@ -706,7 +706,7 @@ export class LevelWeatherService {
     const cycle: string = this.cycle.value?.name ?? this.remembered;
 
     if (this.memoryKey && (cycle || this.manual)) {
-      writeLevelWeatherMemory(this.memoryKey, {
+      writeLevelPersistedWeather(this.memoryKey, {
         control: this.clock.control,
         cycle,
         base: this.base,

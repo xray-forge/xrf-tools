@@ -150,7 +150,7 @@ mod tests {
   use xrf_app_levels::{SelectedLevels, SelectedScenes, ShownLevels, ShownScenes};
   use xrf_app_render::{RenderViewports, Renderer, TextureReloads, ViewportShows, WorldState};
   use xrf_app_spawn::SpawnFiles;
-  use xrf_app_sprite_equipment::EquipmentSprites;
+  use xrf_app_sprite_equipment::EquipmentSpriteDocuments;
   use xrf_app_system::MachineProbeState;
   use xrf_app_textures::{TextureBrowses, TextureComparisons};
   use xrf_app_translations::TranslationProjects;
@@ -212,7 +212,7 @@ mod tests {
     assert!(application.try_state::<ExportsProjects>().is_some());
     assert!(application.try_state::<DialogProjects>().is_some());
     assert!(application.try_state::<SpawnFiles>().is_some());
-    assert!(application.try_state::<EquipmentSprites>().is_some());
+    assert!(application.try_state::<EquipmentSpriteDocuments>().is_some());
     assert!(application.try_state::<MachineProbeState>().is_some());
 
     application.state::<RenderViewports>().shut_down();

@@ -9,8 +9,8 @@ a texture as a job.
 One type to a file, grouped by concern:
 
 - `sprite/`: the opened sheet.
-  - `EquipmentSprites`: the open sheets, each held by the tool that opened it; a reload is a handle of its own that
-    replaces the reloaded one once it commits.
+  - `EquipmentSpriteDocuments`: the open sheets, each held by the tool that opened it; a reload is a handle of its own
+    that replaces the reloaded one once it commits.
   - `EquipmentSpriteOpen`: everything one opening of a sheet was asked to read.
   - `EquipmentSheetSource` and `EquipmentSheetLocation`: where a sheet is read from (a loose `.dds` file or the sheet
     its engine reference names in the roots), and where it was found and whether it is writable.
@@ -25,7 +25,7 @@ One type to a file, grouped by concern:
 
 ## In the application
 
-`SpriteEquipmentPlugin` manages `EquipmentSprites`. The `sprite-equipment` domain serves the bulk route
+`SpriteEquipmentPlugin` manages `EquipmentSpriteDocuments`. The `sprite-equipment` domain serves the bulk route
 `read_preview` and runs the job `sprite-equipment.pack`.
 
 ## Checks

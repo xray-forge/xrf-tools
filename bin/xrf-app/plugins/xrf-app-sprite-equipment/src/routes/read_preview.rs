@@ -4,7 +4,7 @@ use xrf_app_core::TauriResult;
 use xrf_app_core::transport::TransportResponse;
 
 use crate::request::SpriteEquipmentReadPreviewRequest;
-use crate::sprite::EquipmentSprites;
+use crate::sprite::EquipmentSpriteDocuments;
 
 /// The sheet `session_id` holds, as the PNG it is drawn from, served as held.
 pub(crate) async fn sprite_equipment_read_preview(
@@ -12,7 +12,7 @@ pub(crate) async fn sprite_equipment_read_preview(
   request: SpriteEquipmentReadPreviewRequest,
 ) -> TauriResult<TransportResponse> {
   let preview: Bytes = app
-    .state::<EquipmentSprites>()
+    .state::<EquipmentSpriteDocuments>()
     .require(request.session_id)?
     .preview
     .clone();

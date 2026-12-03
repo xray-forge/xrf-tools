@@ -2,13 +2,13 @@ import { BoundAction, comparer, makeObservable, RefObservable } from "@wirestate
 import { WorldWeatherReport } from "@xrf/ipc/types/xrf-world";
 import { Nullable } from "@xrf/types";
 
+import { ILevelPersistedWeather } from "@/core/level/lib/weather/level-persisted-weather";
 import {
   DEFAULT_LEVEL_WEATHER_CONTROL,
   ILevelWeatherControl,
   LEVEL_WEATHER_NOON,
   toLevelWeatherFactor,
 } from "@/core/level/lib/weather/level-weather-control";
-import { ILevelWeatherMemory } from "@/core/level/lib/weather/level-weather-memory";
 
 /**
  * The level's weather clock: how it runs, where it stands, and what the renderer last reported of it. The renderer owns
@@ -103,7 +103,7 @@ export class LevelWeatherClock {
    * @param memory - How the level's clock ran and where it stood when its weather was last played.
    */
   @BoundAction()
-  public restore(memory: Pick<ILevelWeatherMemory, "control" | "time">): void {
+  public restore(memory: Pick<ILevelPersistedWeather, "control" | "time">): void {
     this.control = memory.control;
     this.time = memory.time;
   }

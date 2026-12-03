@@ -4,7 +4,7 @@ use xrf_app_core::assets::AssetMountState;
 use xrf_app_core::execution::ExecutionState;
 use xrf_app_core::session::{SessionId, SessionSnapshot};
 
-use crate::sprite::{EquipmentSpriteDocument, EquipmentSpriteMetadata, EquipmentSprites};
+use crate::sprite::{EquipmentSpriteDocument, EquipmentSpriteDocuments, EquipmentSpriteMetadata};
 
 /// Read the sheet `previous_id` holds again, as it was asked for, into the new handle `session_id`; the previous handle
 /// is left as it is, for the page to close once the reload is shown, and a failed reload leaves it untouched.
@@ -15,9 +15,9 @@ pub(crate) async fn sprite_equipment_reload_sprite(
   previous_id: SessionId,
   assets: State<'_, AssetMountState>,
   execution: State<'_, ExecutionState>,
-  sprites: State<'_, EquipmentSprites>,
+  documents: State<'_, EquipmentSpriteDocuments>,
 ) -> TauriResult<SessionSnapshot<EquipmentSpriteMetadata>> {
-  let reloaded = EquipmentSpriteDocument::reload(&sprites, &execution, &assets, session_id, previous_id).await?;
+  let reloaded = EquipmentSpriteDocument::reload(&documents, &execution, &assets, session_id, previous_id).await?;
 
   Ok(reloaded.map(|document| document.metadata.clone()))
 }

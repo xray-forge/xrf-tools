@@ -10,7 +10,7 @@ import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/se
 import { toEquipmentFindings } from "./equipment-findings";
 
 /**
- * Everything worth saying about the open sheet that is not an occupant.
+ * Everything worth saying about the open sheet that is not a sprite.
  */
 export function EquipmentFindingsPanel({
   "data-testid": dataTestId = "equipment-problems-panel",

@@ -7,9 +7,12 @@ import { EWorldViewportEvent, EWorldWeatherPlay, EWorldWeatherTransition } from 
 import { emitViewportEvent, LEVEL_VIEWPORT, mockAttachedLevelRender } from "@/core/level/fixtures/level-render";
 import { mockSelectedLevelDescription } from "@/core/level/fixtures/level.mocks";
 import { mockWorldWeatherReport } from "@/core/level/fixtures/weather.mocks";
+import {
+  toLevelPersistedWeatherKey,
+  writeLevelPersistedWeather,
+} from "@/core/level/lib/weather/level-persisted-weather";
 import { DEFAULT_LEVEL_SUN_SHAFTS_OPTIONS } from "@/core/level/lib/weather/level-sun-shafts-options";
 import { DEFAULT_LEVEL_WEATHER_CONTROL } from "@/core/level/lib/weather/level-weather-control";
-import { toLevelWeatherMemoryKey, writeLevelWeatherMemory } from "@/core/level/lib/weather/level-weather-memory";
 import { ELevelWeatherSource } from "@/core/level/lib/weather/level-weather-source";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { clearLocalStorage } from "@/core/storage";
@@ -23,7 +26,7 @@ describe("LevelRenderWeather", () => {
 
   // The renderer's clock starts at noon, so the time a level was left at reaches it with the level's weather.
   it("plays a level's weather on from the time it was last left at", async () => {
-    writeLevelWeatherMemory(toLevelWeatherMemoryKey(mockSelectedLevelDescription()), {
+    writeLevelPersistedWeather(toLevelPersistedWeatherKey(mockSelectedLevelDescription()), {
       base: null,
       control: DEFAULT_LEVEL_WEATHER_CONTROL,
       cycle: "",

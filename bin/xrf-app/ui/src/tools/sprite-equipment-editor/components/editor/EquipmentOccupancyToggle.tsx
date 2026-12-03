@@ -19,7 +19,7 @@ export function EquipmentOccupancyToggle({
   const gridService: EquipmentGridService = useInjection(EquipmentGridService);
 
   const isOn: boolean = spriteEquipmentService.isOccupancyVisible;
-  const hasOccupants: boolean = Boolean(gridService.layout?.occupants.length);
+  const hasSprites: boolean = Boolean(gridService.layout?.sprites.length);
 
   const onToggle = useCallback(
     () => spriteEquipmentService.setOccupancyVisibility(!isOn),
@@ -31,13 +31,13 @@ export function EquipmentOccupancyToggle({
       data-testid={dataTestId}
       id={id}
       className={className}
-      label={"Occupants"}
+      label={"Sprites"}
       description={
         isOn ? "Stop shading the slots the configuration claims" : "Shade the slots the configuration claims"
       }
       icon={<HighlightIcon />}
       isOn={isOn}
-      isDisabled={!hasOccupants}
+      isDisabled={!hasSprites}
       unavailableTitle={"Nothing is claimed on this sheet"}
       onToggle={onToggle}
     />

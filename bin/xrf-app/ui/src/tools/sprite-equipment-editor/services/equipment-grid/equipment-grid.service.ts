@@ -28,12 +28,7 @@ export class EquipmentGridService {
     const sprite = this.editorService.spriteImage.value;
 
     return sprite
-      ? toEquipmentLayout(
-          sprite.image.width,
-          sprite.image.height,
-          this.editorService.gridSize,
-          sprite.metadata.occupants
-        )
+      ? toEquipmentLayout(sprite.image.width, sprite.image.height, this.editorService.gridSize, sprite.metadata.sprites)
       : null;
   }
 

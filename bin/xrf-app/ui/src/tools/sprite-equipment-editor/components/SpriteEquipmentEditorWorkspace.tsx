@@ -68,7 +68,7 @@ export function SpriteEquipmentEditorWorkspace({
     spriteImage
       ? [
           `${spriteImage.image.width} x ${spriteImage.image.height}`,
-          `${spriteImage.metadata.occupants.length} occupants`,
+          `${spriteImage.metadata.sprites.length} sprites`,
           // Only when there are any: a sheet whose configuration fits inside it should not carry a zero.
           ...(outsideCount ? [`${outsideCount} outside`] : []),
           // Where the sheet came from, said only when it is the case worth knowing about.

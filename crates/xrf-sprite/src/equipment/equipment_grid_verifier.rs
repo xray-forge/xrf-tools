@@ -28,9 +28,9 @@ impl EquipmentGridVerifier {
 
     let mut counted: HashMap<(String, String), (u32, (u32, u32))> = HashMap::new();
 
-    for (cell, occupants) in cells {
-      for (index, first) in occupants.iter().enumerate() {
-        for second in occupants.iter().skip(index + 1) {
+    for (cell, sprites) in cells {
+      for (index, first) in sprites.iter().enumerate() {
+        for second in sprites.iter().skip(index + 1) {
           if Self::is_same_rect(first, second) {
             continue;
           }

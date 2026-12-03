@@ -14,7 +14,7 @@ export enum EEquipmentSlotClaim {
 export type EquipmentSlotClaim = `${EEquipmentSlotClaim}`;
 
 /** A section that occupies part of an equipment sheet, as the editor reads it. */
-export type EquipmentSlotOccupant = {
+export type EquipmentSprite = {
   section: string;
   claim: EquipmentSlotClaim;
   /** Where the section reads its icon from, when it overrides the default of `<section>.dds` beside the source. */

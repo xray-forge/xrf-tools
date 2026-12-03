@@ -11,7 +11,7 @@ pub use crate::description::{
   TextureFileDescriptor, TextureSpriteDescriptor,
 };
 pub use crate::equipment::{
-  EquipmentGridOverlap, EquipmentGridVerifier, EquipmentSlotClaim, EquipmentSlotOccupant, EquipmentSpritePackOptions,
+  EquipmentGridOverlap, EquipmentGridVerifier, EquipmentSlotClaim, EquipmentSprite, EquipmentSpritePackOptions,
   EquipmentSpritePackResult, EquipmentSpritePacker, EquipmentSpriteUnpackOptions, EquipmentSpriteUnpacker,
   InventorySpriteDescriptor,
 };

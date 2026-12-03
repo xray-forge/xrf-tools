@@ -17,8 +17,8 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { ILevelCamera } from "@/core/level/lib/camera/level-camera";
 import { ILevelRenderJob } from "@/core/level/lib/render/level-render-job";
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
+import { ILevelSavedWeather } from "@/core/level/lib/weather/level-saved-weather";
 import { LEVEL_WEATHER_NOON } from "@/core/level/lib/weather/level-weather-control";
-import { ILevelWeatherHold } from "@/core/level/lib/weather/level-weather-hold";
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
@@ -350,7 +350,7 @@ export class LevelViewerCaptureService {
     const { mode } = request;
     const name: string = LEVEL_CAPTURE_NAMES[mode];
     const options: ILevelViewOptions = this.viewService.options;
-    const weather: ILevelWeatherHold = this.weatherService.hold();
+    const weather: ILevelSavedWeather = this.weatherService.hold();
     const stem: string = toLevelViewerFileStem(toLevelViewerLevelName(this.level?.source), new Date());
 
     this.isViewHeld = true;
@@ -479,7 +479,7 @@ export class LevelViewerCaptureService {
    * @param options - Its options then.
    * @param weather - Its weather then.
    */
-  private async restoreLook(options: ILevelViewOptions, weather: ILevelWeatherHold): Promise<void> {
+  private async restoreLook(options: ILevelViewOptions, weather: ILevelSavedWeather): Promise<void> {
     this.viewService.setOptions(options);
 
     try {

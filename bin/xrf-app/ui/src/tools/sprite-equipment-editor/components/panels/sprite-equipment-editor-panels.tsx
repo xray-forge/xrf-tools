@@ -3,16 +3,16 @@ import { WarningAmberIcon as WarningIcon } from "@xrf/ui/icons/warning-amber";
 
 import { IShellPanel } from "@/core/shell/panels/shell-panel";
 import { EquipmentFindingsPanel } from "@/tools/sprite-equipment-editor/components/panels/EquipmentFindingsPanel";
-import { EquipmentOccupantsPanel } from "@/tools/sprite-equipment-editor/components/panels/EquipmentOccupantsPanel";
+import { EquipmentSpritesPanel } from "@/tools/sprite-equipment-editor/components/panels/EquipmentSpritesPanel";
 
 /** The panels the sprite editor offers. */
 export const SPRITE_EQUIPMENT_EDITOR_PANELS: Array<IShellPanel> = [
   {
     icon: <ListIcon />,
-    id: "occupants",
+    id: "sprites",
     isOpenByDefault: true,
-    label: "Occupants",
-    render: () => <EquipmentOccupantsPanel />,
+    label: "Sprites",
+    render: () => <EquipmentSpritesPanel />,
   },
   {
     icon: <WarningIcon />,
