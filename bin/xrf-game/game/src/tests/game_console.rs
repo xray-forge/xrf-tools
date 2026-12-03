@@ -596,6 +596,7 @@ fn answers_a_read_asked_as_the_level_is_replaced() {
     level: GameLevelState {
       physics: PhysicsWorld::new().expect("a world"),
       graph_level: Some(LEVEL + 1),
+      navigation_grid: None,
     },
     start: MovementCamera::looking_at(Vec3::new(30.0, 4.0, -7.0), Vec3::new(30.0, 4.0, 1.0)),
   };

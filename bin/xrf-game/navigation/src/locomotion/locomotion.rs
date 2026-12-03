@@ -11,10 +11,12 @@ use crate::locomotion::locomotion_config::LocomotionConfig;
 use crate::locomotion::locomotion_context::LocomotionContext;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
 use crate::locomotion::move_target::MoveTarget;
+use crate::navigation::navigation_grid::NavigationGrid;
 
 /// Locomotion, a game loop system: moves each online object with a move target toward it at the target's speed in
-/// the level's plane, its height following in step, and turns it toward where it travels at its section's rotation
-/// rate. Places are written as moves, and only when they change. Navigation sets the targets, lent by the game state.
+/// the level's plane, stands it on the navigation grid's ground (its height following in step off the grid), and turns
+/// it toward where it travels at its section's rotation rate. Places are written as moves, and only when they change.
+/// Navigation sets the targets, lent by the game state.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Locomotion {
   /// Move targets by object, set by navigation.
@@ -94,6 +96,22 @@ impl Locomotion {
     }
   }
 
+  /// Returns `moved` stood on the ground of `grid`: its height on the plane of the node under it and its level vertex
+  /// that node's, found from the vertex `from` stood on and its height. Off the grid or over a cell with no node,
+  /// `moved` is kept as [`Self::advance`] gave it.
+  pub fn ground(moved: ObjectPlace, from: &ObjectPlace, grid: &NavigationGrid) -> ObjectPlace {
+    let probe: Vec3 = Vec3::new(moved.position.x, from.position.y, moved.position.z);
+
+    match grid.project_point(probe, from.level_vertex) {
+      Some(location) => ObjectPlace {
+        position: location.position,
+        level_vertex: Some(location.level_vertex),
+        ..moved
+      },
+      None => moved,
+    }
+  }
+
   /// Returns `angle` in radians brought within half a turn of zero.
   fn wrap_angle(angle: f32) -> f32 {
     angle - TAU * (angle / TAU).round()
@@ -124,9 +142,16 @@ impl LoopSystem for Locomotion {
     match command {}
   }
 
-  /// Advances every object with a target in id order. One whose section has no settings stands, as the patrol command
-  /// refuses it.
-  fn step(&mut self, time: &LoopTime, LocomotionContext { objects }: LocomotionContext<'_>) -> XrfResult<()> {
+  /// Advances every object with a target in id order, standing it on the navigation grid's ground where the grid covers
+  /// it. One whose section has no settings stands, as the patrol command refuses it.
+  fn step(
+    &mut self,
+    time: &LoopTime,
+    LocomotionContext {
+      objects,
+      navigation_grid,
+    }: LocomotionContext<'_>,
+  ) -> XrfResult<()> {
     let step: f32 = time.step.as_secs_f32();
 
     for (id, target) in self.targets.iter() {
@@ -140,7 +165,11 @@ impl LoopSystem for Locomotion {
       else {
         continue;
       };
-      let moved: ObjectPlace = Self::advance(place, target, settings, step);
+      let advanced: ObjectPlace = Self::advance(place, target, settings, step);
+      let moved: ObjectPlace = match navigation_grid {
+        Some(grid) => Self::ground(advanced, &place, grid),
+        None => advanced,
+      };
 
       if moved != place {
         objects.move_to(id, moved);

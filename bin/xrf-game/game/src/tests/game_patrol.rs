@@ -6,9 +6,10 @@ use std::time::Duration;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopObserver, LoopSession, LoopStepper};
 use xrf_game_movement::MovementMode;
-use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
+use xrf_game_navigation::{NavigationGrid, PatrolCommand, PatrolRouteType};
+use xrf_game_objects::ObjectPlace;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Vec3, Vec3Swizzles};
 
 use crate::console::commands::game_patrol_commands::GamePatrolCommands;
 use crate::console::game_console::GameConsole;
@@ -23,8 +24,8 @@ use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{
-  PATROL, console, lend_play, patrol_state, run_line, squad_id, squad_members, squad_state, start_loop, wait_line,
-  walker_id,
+  PATROL, console, lend_play, navigation_grid, patrol_state, run_line, squad_id, squad_members, squad_state,
+  start_loop, wait_line, walker_id,
 };
 use crate::view::game_camera_manager::GameCameraManager;
 
@@ -259,6 +260,49 @@ fn records_a_follow_and_a_stop_and_replays_them_to_every_digest() {
     ]
   );
   assert_eq!(walker_at(&replayed.replayed), stopped_at);
+}
+
+#[test]
+fn walks_a_creature_on_the_levels_ai_map_and_toward_its_points_on_a_level_without_one() {
+  let walked = |navigation_grid: Option<NavigationGrid>| -> ObjectPlace {
+    let mut state: GameState = patrol_state();
+
+    state.level.navigation_grid = navigation_grid;
+
+    let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
+
+    stepper.step([GameCommand::Patrol(follow())]).expect("a step");
+
+    for _ in 0..300 {
+      stepper.step([]).expect("a step");
+    }
+
+    stepper
+      .get_state()
+      .progress
+      .objects
+      .get_place(walker_id())
+      .expect("the walker's place")
+  };
+  let on_map: ObjectPlace = walked(Some(navigation_grid(250)));
+  let off_map: ObjectPlace = walked(None);
+
+  // The same way across the ground, the map standing the walker on its plane and naming the node under it; without
+  // one, at the patrol points' height on the points' own vertex.
+  assert_eq!(on_map.position.xz(), off_map.position.xz());
+  assert!(
+    off_map.position.distance(Vec3::new(0.0, 0.0, 20.0)) > 1.0,
+    "{}",
+    off_map.position
+  );
+  assert!((on_map.position.y - 0.25).abs() < 1e-4, "{}", on_map.position);
+  assert_eq!(off_map.position.y, 0.0);
+
+  let column: u32 = (on_map.position.x + 5.0 + 0.5).floor() as u32;
+  let row: u32 = (on_map.position.z - 15.0 + 0.5).floor() as u32;
+
+  assert_eq!(on_map.level_vertex, Some(column * 16 + row));
+  assert_eq!(off_map.level_vertex, Some(40));
 }
 
 #[test]

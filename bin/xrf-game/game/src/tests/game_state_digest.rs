@@ -165,6 +165,7 @@ fn moves_with_each_part_of_the_state() {
     level: GameLevelState {
       physics: _,
       graph_level: _,
+      navigation_grid: _,
     },
     movement: _,
     patrol_routes: _,

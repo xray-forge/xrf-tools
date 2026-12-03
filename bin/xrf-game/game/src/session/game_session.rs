@@ -10,14 +10,14 @@ use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::{FlyMode, Movement, MovementModes};
-use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, PatrolRoutes};
+use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_simulation::{
   CharacterHooks, SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
 };
 use xrf_gamemtl::GameMtlFile;
-use xrf_level::LevelCformGeometry;
-use xrf_level_source::{LevelAudio, LevelEnvironment, LevelRenderSource};
+use xrf_level::{LevelAiFile, LevelAiNodes, LevelCformGeometry};
+use xrf_level_source::{LevelAudio, LevelEnvironment, LevelRenderSource, LevelSource};
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_spawn::ClsId;
@@ -81,8 +81,8 @@ impl GameSession {
   /// Maximum simulation config issue lines logged before the rest are only counted.
   const LOGGED_ISSUES: usize = 10;
 
-  /// Opens what `request` asks on the mounted `tree`: level, game and level physics, read in parallel on `pool` with
-  /// each stage reported to `progress`.
+  /// Opens what `request` asks on the mounted `tree`: level, game, level physics and navigation grid, read in parallel
+  /// on `pool` with each stage reported to `progress`.
   ///
   /// # Errors
   ///
@@ -109,6 +109,7 @@ impl GameSession {
     let mut level: Option<XrfResult<GameLevel>> = None;
     let mut start: Option<XrfResult<GameStart>> = None;
     let mut physics: Option<XrfResult<PhysicsWorld>> = None;
+    let mut navigation_grid: Option<XrfResult<Option<NavigationGrid>>> = None;
 
     pool.scope(|scope| {
       scope.spawn(|_| {
@@ -129,12 +130,18 @@ impl GameSession {
           Self::read_physics(&tree, level_name, &materials)
         }));
       });
+      // Read well inside the collision's time, so it reports under no stage of its own.
+      scope.spawn(|_| {
+        xrf_profiler::scope!("load navigation grid");
+        navigation_grid = Some(Self::read_navigation_grid(&tree, level_name));
+      });
     });
 
     let unread = || XrfError::new_unexpected_error("a part of the level was not read");
     let level: GameLevel = level.ok_or_else(unread)??;
     let start: GameStart = start.ok_or_else(unread)??;
     let physics: PhysicsWorld = physics.ok_or_else(unread)??;
+    let navigation_grid: Option<NavigationGrid> = navigation_grid.ok_or_else(unread)??;
     let audio: LevelAudio = {
       xrf_profiler::scope!("load audio");
       GameSound::start()?
@@ -166,6 +173,7 @@ impl GameSession {
       level: GameLevelState {
         physics,
         graph_level: start.graph_level,
+        navigation_grid,
       },
       hooks: start.hooks,
       movement: Movement::new(
@@ -444,6 +452,37 @@ impl GameSession {
     );
 
     Ok(world)
+  }
+
+  /// Reads the navigation grid of `level_name` from its AI map (`levels\<name>\level.ai`), as the level viewer reads
+  /// it for drawing; `None` for a level without one.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the map is present but unreadable.
+  fn read_navigation_grid(tree: &GameFileSystem, level_name: &str) -> XrfResult<Option<NavigationGrid>> {
+    let started: Instant = Instant::now();
+    let source: LevelSource = LevelSource::Asset {
+      logical_path: format!("{}\\{level_name}", LevelSource::LEVELS_DIRECTORY),
+    };
+    let Some(bytes) = source.read_optional_file(&tree.search()?, LevelAiFile::FILE_NAME)? else {
+      log::info!("Navigation grid: '{level_name}' has no AI map, so creatures walk toward their targets' heights");
+
+      return Ok(None);
+    };
+    let (file, nodes): (LevelAiFile, LevelAiNodes) = LevelAiFile::read_with_nodes_from_bytes(bytes)
+      .map_err(|error| source.create_read_error(LevelAiFile::FILE_NAME, &error))?;
+    let grid: NavigationGrid = NavigationGrid::new(file.header, nodes)
+      .map_err(|error| source.create_read_error(LevelAiFile::FILE_NAME, &error))?;
+
+    log::info!(
+      "Navigation grid: '{level_name}' has {} AI map nodes, {:.1} MB kept, read in {:.1?}",
+      grid.get_node_count(),
+      grid.get_size() as f64 / 1_048_576.0,
+      started.elapsed()
+    );
+
+    Ok(Some(grid))
   }
 
   /// Builds the A-Life input: spawn graph and patrols, and simulation configs from `configs` for the spawn smart

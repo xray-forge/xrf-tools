@@ -229,6 +229,7 @@ impl LoopState for GameState {
           time,
           LocomotionContext {
             objects: &mut self.progress.objects,
+            navigation_grid: self.level.navigation_grid.as_ref(),
           },
         )?;
       }
@@ -292,10 +293,12 @@ impl LoopState for GameState {
           objects: _,
           alife,
         },
-      // The physics world holds the walking player alone, and the graph level is a number.
+      // The physics world holds the walking player alone, the graph level is a number and the navigation grid is the
+      // level's ground, keyed by no object.
       level: GameLevelState {
         physics: _,
         graph_level: _,
+        navigation_grid: _,
       },
       movement,
       patrol_routes,

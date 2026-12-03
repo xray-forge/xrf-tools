@@ -51,14 +51,21 @@ a follower releases its slot alone.
   and it turns half a turn a second, as no key names its rate; a monster's `Velocity_WalkFwdNormal` and
   `Velocity_RunFwdNormal` give linear speed first and turning speed second. A section with no walking speed has no
   settings, and a follow of its creature is refused.
-- Each step moves an object at most its target's speed toward the target in the level's plane, never past it, its
-  height following by the same share of the way, and turns it toward its travel at its rotation rate. The facing is
-  computed by `ObjectPlace::get_facing`, in software, and everything else by basic float operations, so a recorded
-  session repeats on every platform.
+- Each step moves an object at most its target's speed toward the target in the level's plane, never past it, and
+  turns it toward its travel at its rotation rate. The facing is computed by `ObjectPlace::get_facing`, in software,
+  and everything else by basic float operations, so a recorded session repeats on every platform.
+- Where the level's `NavigationGrid` (X-Ray's AI map, `level.ai`) has a node under the new position, the object stands
+  on that node's plane and takes its id as its level vertex. Off the grid, over a cell with no node, or on a level
+  without a map, its height follows the target's by the same share of the way and it takes the target's level vertex.
+- `NavigationGrid::find_node` keeps the hint (the vertex the object stood on) while the point stays in its cell, then
+  tries the hint's four neighbours, then binary-searches the cells, which the map keeps sorted. Of floors stacked in
+  one cell it takes the highest at or under the point, else the lowest over it, as X-Ray's `CLevelGraph::vertex_id`.
+- Navigation judges a goal reached in the level's plane, as the ground a walker stands on need not touch its goal.
 
 Every system's tables are digested; the patrols, the game graph and the settings are read once and shared.
 
-The crate depends on the loop, the object registry, the game graph and the configs, never on another system.
+The crate depends on the loop, the object registry, the game graph, the configs and `xrf-level`'s AI map, never on
+another system.
 
 ## Checks
 

@@ -18,14 +18,14 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopPace, Loop
 use xrf_game_movement::{
   Movement, MovementCamera, MovementInputState, MovementMode, MovementModes, WalkMode, WalkStance,
 };
-use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, PatrolRoutes};
+use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_gamemtl::GameMtlFile;
-use xrf_level::{LevelCformFace, LevelCformGeometry};
+use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
 use xrf_logging::{LogFilter, LogLevels};
-use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
+use xrf_math::{Aabb, Vector3d};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_renderer::{RenderCapture, RenderPick};
 use xrf_spawn::{
@@ -386,6 +386,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     level: GameLevelState {
       physics,
       graph_level: Some(LEVEL),
+      navigation_grid: None,
     },
     movement,
     patrol_routes: PatrolRoutes::default(),
@@ -464,6 +465,51 @@ pub(crate) fn patrol_state() -> GameState {
   state.locomotion = Locomotion::new(config);
 
   state
+}
+
+/// Creates a navigation grid of one-metre cells under the patrol state's patrol, x from -5 to 5 and z from 15 to 30,
+/// flat at `height` in thousandths of a metre, each node linked across its four sides.
+pub(crate) fn navigation_grid(height: u16) -> NavigationGrid {
+  const NO_LINK: u32 = (1 << 23) - 1;
+  let (columns, rows): (u32, u32) = (11, 16);
+  let index = |column: u32, row: u32| {
+    if column < columns && row < rows {
+      column * rows + row
+    } else {
+      NO_LINK
+    }
+  };
+  let nodes: Vec<LevelAiNode> = (0..columns)
+    .flat_map(|column| (0..rows).map(move |row| (column, row)))
+    .map(|(column, row)| LevelAiNode {
+      links: [
+        column.checked_sub(1).map_or(NO_LINK, |left| index(left, row)),
+        index(column, row + 1),
+        index(column + 1, row),
+        row.checked_sub(1).map_or(NO_LINK, |back| index(column, back)),
+      ],
+      high_cover: [0; 4],
+      low_cover: [0; 4],
+      plane: Vector3d::new(0.0, 1.0, 0.0).to_compressed_normal(),
+      packed_xz: column * rows + row,
+      packed_y: height,
+      light: 0,
+    })
+    .collect();
+  let header: LevelAiHeader = LevelAiHeader {
+    version: LevelAiVersion::CsCop as u32,
+    count: nodes.len() as u32,
+    size: 1.0,
+    size_y: 65.535,
+    bounds: Aabb {
+      min: Vector3d::new(-5.0, 0.0, 15.0),
+      max: Vector3d::new(5.0, 65.535, 30.0),
+    },
+    guid: Uuid::nil(),
+  };
+  let packed: LevelAiNodes = LevelAiNodes::from_nodes(LevelAiVersion::CsCop, &nodes).expect("the test nodes pack");
+
+  NavigationGrid::new(header, packed).expect("the test grid reads")
 }
 
 /// Squad of the squad state, created after the player.

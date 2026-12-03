@@ -22,6 +22,8 @@ pub use crate::navigation::move_request::MoveRequest;
 pub use crate::navigation::move_status::MoveStatus;
 pub use crate::navigation::navigation::Navigation;
 pub use crate::navigation::navigation_context::NavigationContext;
+pub use crate::navigation::navigation_grid::NavigationGrid;
+pub use crate::navigation::navigation_location::NavigationLocation;
 pub use crate::patrol::patrol_command::PatrolCommand;
 pub use crate::patrol::patrol_command_context::PatrolCommandContext;
 pub use crate::patrol::patrol_context::PatrolContext;

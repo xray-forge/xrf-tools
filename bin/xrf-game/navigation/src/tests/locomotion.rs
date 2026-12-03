@@ -3,14 +3,15 @@ use std::time::Duration;
 
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry};
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Vec3, Vec3Swizzles};
 use xrf_spawn::ClsId;
 
 use crate::locomotion::locomotion::Locomotion;
 use crate::locomotion::locomotion_context::LocomotionContext;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
 use crate::locomotion::move_target::MoveTarget;
-use crate::tests::fixtures::{LEVEL, create, locomotion};
+use crate::navigation::navigation_grid::NavigationGrid;
+use crate::tests::fixtures::{LEVEL, create, locomotion, navigation_grid};
 
 /// Place at `position` facing heading `yaw`, on the test level.
 fn place(position: Vec3, yaw: f32) -> ObjectPlace {
@@ -109,7 +110,13 @@ fn moves_an_object_by_a_hand_written_target_writing_its_place_as_a_move() {
 
   for _ in 0..100 {
     locomotion
-      .step(&time, LocomotionContext { objects: &mut objects })
+      .step(
+        &time,
+        LocomotionContext {
+          objects: &mut objects,
+          navigation_grid: None,
+        },
+      )
       .expect("locomotion steps");
   }
 
@@ -120,6 +127,93 @@ fn moves_an_object_by_a_hand_written_target_writing_its_place_as_a_move() {
   assert!((moved.direction.y - -FRAC_PI_2).abs() < 1e-6, "{}", moved.direction.y);
   assert_eq!(moved.level_vertex, Some(9));
   assert_eq!(objects.get_teleports(dog), 0, "moved, never teleported");
+}
+
+/// Walks a dog from `start` toward `goal` at a metre a second over the test navigation grid, returning its place after
+/// each of `ticks` ticks of ten milliseconds.
+fn walk_on_grid(start: Vec3, goal: Vec3, ticks: usize) -> Vec<ObjectPlace> {
+  let grid: NavigationGrid = navigation_grid();
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let dog: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, start, LEVEL);
+  let mut locomotion: Locomotion = locomotion();
+  let time: LoopTime = LoopTime::new(Duration::from_millis(10));
+
+  locomotion.set_target(dog, target(goal, 1.0));
+
+  (0..ticks)
+    .map(|_| {
+      locomotion
+        .step(
+          &time,
+          LocomotionContext {
+            objects: &mut objects,
+            navigation_grid: Some(&grid),
+          },
+        )
+        .expect("locomotion steps");
+      objects.get_place(dog).expect("a place")
+    })
+    .collect()
+}
+
+#[test]
+fn follows_the_plane_of_a_slope_writing_the_node_it_stands_on() {
+  // The target floats 3 m up, so a height following it would climb a metre and a half by the slope's centre.
+  let walked: Vec<ObjectPlace> = walk_on_grid(Vec3::ZERO, Vec3::new(2.0, 3.0, 0.0), 250);
+  // By the cell a point rounds into, as the grid finds it.
+  let ground = |x: f32| match (x + 0.5).floor() as i32 {
+    0 => 0.0,
+    1 => 0.5 + 0.5 * (x - 1.0),
+    _ => 1.0,
+  };
+
+  for place in &walked {
+    assert!(
+      (place.position.y - ground(place.position.x)).abs() < 1e-4,
+      "{} off the ground",
+      place.position
+    );
+  }
+
+  assert!((walked[99].position.x - 1.0).abs() < 1e-4);
+  assert_eq!(walked[99].level_vertex, Some(3), "the slope's node, not the target's");
+  assert_eq!(walked[249].position.xz(), Vec3::new(2.0, 3.0, 0.0).xz());
+  assert_eq!(walked[249].level_vertex, Some(4));
+}
+
+#[test]
+fn falls_back_to_the_targets_height_off_the_grid() {
+  // From the flat node at 1 m into the empty cell from x 2.5 on, toward a target 3 m up at its centre.
+  let goal: Vec3 = Vec3::new(3.0, 3.0, 0.0);
+  let walked: Vec<ObjectPlace> = walk_on_grid(Vec3::new(2.0, 1.0, 0.0), goal, 120);
+
+  assert!((walked[39].position.y - 1.0).abs() < 1e-4, "{}", walked[39].position);
+  assert_eq!(walked[39].level_vertex, Some(4));
+
+  let off: ObjectPlace = walked[69];
+
+  assert!(off.position.y > 1.0 && off.position.y < 3.0, "{}", off.position);
+  assert_eq!(off.level_vertex, Some(9), "the target's vertex off the grid");
+  assert_eq!(walked[119].position, goal);
+}
+
+#[test]
+fn walks_the_same_bits_twice() {
+  let bits = || -> Vec<[u32; 4]> {
+    walk_on_grid(Vec3::new(0.0, 0.0, 0.3), Vec3::new(3.0, 3.0, -0.2), 400)
+      .iter()
+      .map(|place| {
+        [
+          place.position.x.to_bits(),
+          place.position.y.to_bits(),
+          place.position.z.to_bits(),
+          place.level_vertex.unwrap_or(u32::MAX),
+        ]
+      })
+      .collect()
+  };
+
+  assert_eq!(bits(), bits());
 }
 
 #[test]
@@ -141,7 +235,10 @@ fn leaves_an_object_at_its_target_and_one_of_a_section_with_no_settings_where_th
   locomotion
     .step(
       &LoopTime::new(Duration::from_millis(10)),
-      LocomotionContext { objects: &mut objects },
+      LocomotionContext {
+        objects: &mut objects,
+        navigation_grid: None,
+      },
     )
     .expect("locomotion steps");
 

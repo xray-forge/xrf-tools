@@ -88,6 +88,20 @@ fn targets_a_hand_written_requests_goal_and_says_it_reached_within_the_acceptanc
 }
 
 #[test]
+fn says_a_goal_off_the_ground_reached_once_stood_under_it() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let dog: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);
+  let mut navigation: Navigation = Navigation::default();
+  let mut locomotion: Locomotion = locomotion();
+
+  navigation.request_move(dog, request());
+  stand(&mut objects, dog, GOAL - Vec3::new(0.0, 0.6, 0.05));
+  step(&mut navigation, &objects, &mut locomotion);
+
+  assert_eq!(navigation.get_status(dog), Some(MoveStatus::Reached));
+}
+
+#[test]
 fn drops_the_target_and_status_of_an_aborted_move_and_fails_one_for_an_unknown_object() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let dog: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);

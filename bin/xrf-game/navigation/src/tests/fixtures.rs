@@ -6,8 +6,9 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectLifecycle, ObjectRecord, ObjectRegistry, ObjectSwitching};
-use xrf_math::Vector3d;
+use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::glam::Vec3;
+use xrf_math::{Aabb, Vector3d};
 use xrf_spawn::{
   ClsId, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk, SpawnPatrolsChunk,
   U32Bytes,
@@ -20,6 +21,7 @@ use crate::locomotion::locomotion_config::LocomotionConfig;
 use crate::locomotion::locomotion_context::LocomotionContext;
 use crate::navigation::navigation::Navigation;
 use crate::navigation::navigation_context::NavigationContext;
+use crate::navigation::navigation_grid::NavigationGrid;
 use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_command_context::PatrolCommandContext;
 use crate::patrol::patrol_context::PatrolContext;
@@ -172,6 +174,58 @@ pub(crate) fn patrols() -> GamePatrols {
       patrol("far", &[origin], 1, &[]),
     ],
   })
+}
+
+/// No neighbour across a test grid node's edge: past its nodes.
+const NO_LINK: u32 = (1 << 23) - 1;
+
+/// Creates the test navigation grid of one-metre cells from the origin, four columns along x by two rows along z,
+/// heights in thousandths of a metre:
+///
+/// - node 0, cell (0, 0): flat at 0;
+/// - nodes 1 and 2, cell (0, 1): two floors, flat at 0 and at 3;
+/// - node 3, cell (1, 0): rising half a metre a metre along x, 0.5 at its centre;
+/// - node 4, cell (2, 0): flat at 1.
+///
+/// Cell (3, 0) and the rest of row 1 hold none. Nodes 0, 3 and 4 link along x, and node 0 to the lower floor along z.
+pub(crate) fn navigation_grid() -> NavigationGrid {
+  let flat: u16 = Vector3d::new(0.0, 1.0, 0.0).to_compressed_normal();
+  let node = |column: u32, row: u32, height: u16, plane: u16, links: [u32; 4]| LevelAiNode {
+    links,
+    high_cover: [0; 4],
+    low_cover: [0; 4],
+    plane,
+    packed_xz: column * 2 + row,
+    packed_y: height,
+    light: 0,
+  };
+  let nodes: [LevelAiNode; 5] = [
+    node(0, 0, 0, flat, [NO_LINK, 1, 3, NO_LINK]),
+    node(0, 1, 0, flat, [NO_LINK, NO_LINK, NO_LINK, 0]),
+    node(0, 1, 3_000, flat, [NO_LINK; 4]),
+    node(
+      1,
+      0,
+      500,
+      Vector3d::new(-0.5, 1.0, 0.0).to_compressed_normal(),
+      [0, NO_LINK, 4, NO_LINK],
+    ),
+    node(2, 0, 1_000, flat, [3, NO_LINK, NO_LINK, NO_LINK]),
+  ];
+  let header: LevelAiHeader = LevelAiHeader {
+    version: LevelAiVersion::CsCop as u32,
+    count: nodes.len() as u32,
+    size: 1.0,
+    size_y: 65.535,
+    bounds: Aabb {
+      min: Vector3d::new(0.0, 0.0, 0.0),
+      max: Vector3d::new(3.0, 65.535, 1.0),
+    },
+    guid: Uuid::nil(),
+  };
+  let packed: LevelAiNodes = LevelAiNodes::from_nodes(LevelAiVersion::CsCop, &nodes).expect("the test nodes pack");
+
+  NavigationGrid::new(header, packed).expect("the test grid reads")
 }
 
 /// Creates the patrol followers over the test patrols, graph and settings.
@@ -346,6 +400,7 @@ impl World {
         &self.time,
         LocomotionContext {
           objects: &mut self.objects,
+          navigation_grid: None,
         },
       )
       .expect("locomotion steps");

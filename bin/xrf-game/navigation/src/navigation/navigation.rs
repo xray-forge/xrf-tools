@@ -3,6 +3,7 @@ use std::convert::Infallible;
 use xrf_error::XrfResult;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectTable, StateDigest, StateHasher};
+use xrf_math::glam::Vec3;
 
 use crate::locomotion::move_target::MoveTarget;
 use crate::navigation::move_request::MoveRequest;
@@ -52,9 +53,12 @@ impl Navigation {
     &self.statuses
   }
 
-  /// Returns whether an object standing at `place` has reached `request`'s goal.
+  /// Returns whether an object standing at `place` has reached `request`'s goal, measured in the level's plane: the
+  /// object stands on the ground, which a goal placed above or below it need not touch.
   fn judge(place: &ObjectPlace, request: &MoveRequest) -> MoveStatus {
-    if place.position.distance_squared(request.goal) <= request.acceptance_radius * request.acceptance_radius {
+    let offset: Vec3 = place.position - request.goal;
+
+    if offset.x * offset.x + offset.z * offset.z <= request.acceptance_radius * request.acceptance_radius {
       MoveStatus::Reached
     } else {
       MoveStatus::Moving

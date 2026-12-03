@@ -1,0 +1,101 @@
+use xrf_math::glam::{Vec3, Vec3Swizzles};
+
+use crate::navigation::navigation_grid::NavigationGrid;
+use crate::navigation::navigation_location::NavigationLocation;
+use crate::tests::fixtures::navigation_grid;
+
+/// Asserts `grid` stands `position` on `node` at `height`, within a tenth of a millimetre, keeping its x and z.
+fn assert_ground(grid: &NavigationGrid, position: Vec3, hint: Option<u32>, node: u32, height: f32) {
+  let found: NavigationLocation = grid
+    .project_point(position, hint)
+    .unwrap_or_else(|| panic!("no ground under {position}"));
+
+  assert_eq!(found.level_vertex, node, "the node under {position}");
+  assert!(
+    (found.position.y - height).abs() < 1e-4,
+    "{} is not {height} under {position}",
+    found.position.y
+  );
+  assert_eq!(found.position.xz(), position.xz());
+}
+
+#[test]
+fn stands_a_point_on_the_flat_node_under_it() {
+  let grid: NavigationGrid = navigation_grid();
+
+  assert_eq!(grid.get_node_count(), 5);
+  assert_eq!(grid.get_size(), 5 * 23);
+  assert_ground(&grid, Vec3::new(0.2, 5.0, -0.3), None, 0, 0.0);
+  assert_ground(&grid, Vec3::new(2.0, -4.0, 0.0), None, 4, 1.0);
+}
+
+#[test]
+fn gives_a_sloped_nodes_plane_at_its_centre_and_corners() {
+  let grid: NavigationGrid = navigation_grid();
+
+  assert_ground(&grid, Vec3::new(1.0, 0.0, 0.0), None, 3, 0.5);
+  assert_ground(&grid, Vec3::new(0.5, 0.0, -0.5), None, 3, 0.25);
+  assert_ground(&grid, Vec3::new(0.5, 0.0, 0.49), None, 3, 0.25);
+  assert_ground(&grid, Vec3::new(1.49, 0.0, -0.5), None, 3, 0.745);
+  assert_ground(&grid, Vec3::new(1.49, 0.0, 0.49), None, 3, 0.745);
+  assert!(
+    grid
+      .get_height(3, 2.0, 7.0)
+      .is_some_and(|height| (height - 1.0).abs() < 1e-4),
+    "the plane runs on past its cell"
+  );
+  assert_eq!(grid.get_height(5, 1.0, 0.0), None, "past the nodes");
+}
+
+#[test]
+fn takes_a_point_between_two_nodes_by_the_cell_it_rounds_into() {
+  let grid: NavigationGrid = navigation_grid();
+
+  // A cell spans half a metre either side of its node, its upper edge the next cell's.
+  assert_ground(&grid, Vec3::new(1.499, 0.0, 0.0), None, 3, 0.7495);
+  assert_ground(&grid, Vec3::new(1.5, 0.0, 0.0), None, 4, 1.0);
+  assert_ground(&grid, Vec3::new(0.499, 0.0, 0.0), None, 0, 0.0);
+}
+
+#[test]
+fn finds_no_ground_over_a_cell_without_a_node_or_off_the_grid() {
+  let grid: NavigationGrid = navigation_grid();
+
+  for position in [
+    Vec3::new(3.0, 0.0, 0.0),
+    Vec3::new(1.0, 0.0, 1.0),
+    Vec3::new(-1.0, 0.0, 0.0),
+    Vec3::new(0.0, 0.0, 5.0),
+    Vec3::new(9.0, 0.0, -9.0),
+  ] {
+    assert_eq!(grid.project_point(position, None), None, "{position}");
+    assert_eq!(grid.project_point(position, Some(4)), None, "{position} with a hint");
+  }
+}
+
+#[test]
+fn picks_of_stacked_floors_the_highest_under_the_point_else_the_lowest_over_it() {
+  let grid: NavigationGrid = navigation_grid();
+  let at = |y: f32| Vec3::new(0.0, y, 1.0);
+
+  assert_ground(&grid, at(0.5), None, 1, 0.0);
+  assert_ground(&grid, at(3.2), None, 2, 3.0);
+  // The floor under wins over a nearer one above, as the engine's lookup has it.
+  assert_ground(&grid, at(2.9), None, 1, 0.0);
+  assert_ground(&grid, at(-1.0), None, 1, 0.0);
+}
+
+#[test]
+fn takes_the_hint_and_its_neighbours_first_and_answers_a_wrong_hint_by_search() {
+  let grid: NavigationGrid = navigation_grid();
+
+  assert_ground(&grid, Vec3::new(0.1, 0.0, 0.2), Some(0), 0, 0.0);
+  assert_ground(&grid, Vec3::new(1.0, 0.0, 0.0), Some(0), 3, 0.5);
+  // Walked in from the ground floor, a point keeps to the floor linked to it whatever its height.
+  assert_ground(&grid, Vec3::new(0.0, 3.5, 1.0), Some(0), 1, 0.0);
+
+  // A hint far from the point, or past the nodes, leaves the search to answer.
+  assert_ground(&grid, Vec3::new(0.0, 0.0, 0.0), Some(4), 0, 0.0);
+  assert_ground(&grid, Vec3::new(0.0, 3.5, 1.0), Some(4), 2, 3.0);
+  assert_ground(&grid, Vec3::new(1.0, 0.0, 0.0), Some(u32::MAX), 3, 0.5);
+}

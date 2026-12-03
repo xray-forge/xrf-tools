@@ -7,6 +7,7 @@ use xrf_game_movement::{
   Movement, MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
   MovementInputState, MovementMode, WalkStance,
 };
+use xrf_game_navigation::NavigationGrid;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_settings::GameInputSettings;
 use xrf_math::glam::Vec3;
@@ -26,7 +27,7 @@ use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_view_provider::GameViewProvider;
-use crate::tests::fixtures::{LEVEL, SPAWN_LEVEL, player_id, state};
+use crate::tests::fixtures::{LEVEL, SPAWN_LEVEL, navigation_grid, player_id, state};
 use crate::time::game_time_command::GameTimeCommand;
 use crate::view::game_camera_manager::GameCameraManager;
 
@@ -520,6 +521,7 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
     level: GameLevelState {
       physics: PhysicsWorld::new().expect("a world"),
       graph_level: Some(LEVEL + 1),
+      navigation_grid: None,
     },
     start,
   };
@@ -612,6 +614,7 @@ fn teleports_the_players_record_to_the_level_entered_counting_it_once() {
       level: GameLevelState {
         physics: PhysicsWorld::new().expect("a world"),
         graph_level: Some(LEVEL + 1),
+        navigation_grid: None,
       },
       start,
     }))])
@@ -631,6 +634,37 @@ fn teleports_the_players_record_to_the_level_entered_counting_it_once() {
   assert_near(
     objects.get_place(player_id()).expect("a place").position,
     start.position,
+  );
+}
+
+#[test]
+fn replaces_the_navigation_grid_with_the_level() {
+  let mut game: GameState = state();
+
+  game.level.navigation_grid = Some(navigation_grid(0));
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+  let enter = |navigation_grid: Option<NavigationGrid>| {
+    GameCommand::ReplaceLevel(Box::new(GameLevelEntry {
+      level: GameLevelState {
+        physics: PhysicsWorld::new().expect("a world"),
+        graph_level: Some(LEVEL + 1),
+        navigation_grid,
+      },
+      start: MovementCamera::looking_at(Vec3::new(0.0, 4.0, 20.0), Vec3::new(0.0, 4.0, 21.0)),
+    }))
+  };
+
+  stepper.step([enter(Some(navigation_grid(500)))]).expect("a step");
+
+  assert_eq!(stepper.get_state().level.navigation_grid, Some(navigation_grid(500)));
+
+  stepper.step([enter(None)]).expect("a step");
+
+  assert_eq!(
+    stepper.get_state().level.navigation_grid,
+    None,
+    "a level without a map keeps none"
   );
 }
 

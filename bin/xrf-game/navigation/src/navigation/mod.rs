@@ -4,3 +4,5 @@ pub(crate) mod move_request;
 pub(crate) mod move_status;
 pub(crate) mod navigation;
 pub(crate) mod navigation_context;
+pub(crate) mod navigation_grid;
+pub(crate) mod navigation_location;

@@ -9027,6 +9027,7 @@ dependencies = [
  "xrf-game-graph",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-level",
  "xrf-math",
  "xrf-random",
  "xrf-spawn",
