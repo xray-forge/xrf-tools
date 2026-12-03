@@ -17,4 +17,5 @@ pub(crate) mod game_time_of_day_read;
 pub(crate) mod hooks;
 pub(crate) mod inspect;
 pub(crate) mod movement;
+pub(crate) mod patrol;
 pub(crate) mod presentation_status;

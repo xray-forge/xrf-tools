@@ -62,7 +62,8 @@ objects start at zero. Both writes reindex the level only when it changes.
 `release` names every registry table, so a new table does not build until its release is handled. `create`,
 `release`, `bring_online` and `take_offline` log what they did in an `ObjectLifecycle`; the composing game state takes
 it (`take_lifecycle`) after each command and system step and hands it on, and tables kept by id outside the registry
-drop released rows with `ObjectTable::forget`. The lifecycle is left out of the digest, as it is taken where written.
+drop released rows with `ObjectTable::forget`, and tables of online objects alone those taken offline with
+`forget_offline`. The lifecycle is left out of the digest, as it is taken where written.
 
 `ObjectIds` reuses freed slots before new ones, lowest first, at the next generation, and retires exhausted slots.
 X-Ray's `CID_Generator` prefers unused ids because its 16-bit ids have no generation, and still runs out.

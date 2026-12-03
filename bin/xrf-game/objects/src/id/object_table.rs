@@ -57,6 +57,20 @@ impl<T> ObjectTable<T> {
     self.rows.retain(|row| !lifecycle.is_released(row.id));
   }
 
+  /// Removes the rows of every object `lifecycle` took offline, in one walk, for tables of online objects alone.
+  pub fn forget_offline(&mut self, lifecycle: &ObjectLifecycle) {
+    if lifecycle.get_offline().is_empty() {
+      return;
+    }
+
+    self.rows.retain(|row| !lifecycle.is_offline(row.id));
+  }
+
+  /// Keeps only the rows `keep` answers `true` for, in one walk.
+  pub fn retain(&mut self, mut keep: impl FnMut(ObjectId, &T) -> bool) {
+    self.rows.retain(|row| keep(row.id, &row.value));
+  }
+
   pub fn get(&self, id: ObjectId) -> Option<&T> {
     let index: usize = self.find(id).ok()?;
 

@@ -8866,6 +8866,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "uuid",
  "windows",
  "xrf-audio",
  "xrf-cache",
@@ -8886,6 +8887,7 @@ dependencies = [
  "xrf-game-loop",
  "xrf-game-mcp",
  "xrf-game-movement",
+ "xrf-game-navigation",
  "xrf-game-objects",
  "xrf-game-platform",
  "xrf-game-settings",
@@ -9011,6 +9013,22 @@ dependencies = [
  "xrf-physics",
  "xrf-spawn",
  "xrf-utils",
+]
+
+[[package]]
+name = "xrf-game-navigation"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "uuid",
+ "xrf-error",
+ "xrf-game-config",
+ "xrf-game-graph",
+ "xrf-game-loop",
+ "xrf-game-objects",
+ "xrf-math",
+ "xrf-random",
+ "xrf-spawn",
 ]
 
 [[package]]

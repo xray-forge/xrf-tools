@@ -1,0 +1,240 @@
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use xrf_game_console::ConsoleAnswer;
+use xrf_game_loop::{GameLoop, LoopCommandLog, LoopObserver, LoopSession, LoopStepper};
+use xrf_game_movement::MovementMode;
+use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
+use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_math::glam::Vec3;
+
+use crate::console::commands::game_patrol_commands::GamePatrolCommands;
+use crate::console::game_console::GameConsole;
+use crate::developer::game_panels::GamePanels;
+use crate::input::game_window_input::GameWindowInput;
+use crate::record::game_recorded_command::GameRecordedCommand;
+use crate::record::game_recorder::GameRecorder;
+use crate::record::game_recording_header::GameRecordingHeader;
+use crate::record::game_recording_line::GameRecordingLine;
+use crate::record::game_replay_check::GameReplayCheck;
+use crate::record::game_state_digest::GameStateDigest;
+use crate::state::game_command::GameCommand;
+use crate::state::game_state::GameState;
+use crate::tests::fixtures::{PATROL, console, lend_play, patrol_state, run_line, start_loop, wait_line, walker_id};
+use crate::view::game_camera_manager::GameCameraManager;
+
+/// Length of the recorded session in ticks.
+const TICKS: u64 = 1_000;
+
+/// Tick the walk starts at.
+const FOLLOWED: u64 = 10;
+
+/// Tick the walk stops at.
+const STOPPED: u64 = 700;
+
+fn follow() -> PatrolCommand {
+  PatrolCommand::Follow {
+    object: walker_id().get_raw(),
+    patrol: String::from(PATROL),
+    route_type: PatrolRouteType::Continue,
+  }
+}
+
+/// Returns the session's commands at `tick`: the walker follows the patrol, then stops.
+fn commands_at(tick: u64) -> Vec<GameCommand> {
+  match tick {
+    FOLLOWED => vec![GameCommand::Patrol(follow())],
+    STOPPED => vec![GameCommand::Patrol(PatrolCommand::Stop {
+      object: walker_id().get_raw(),
+    })],
+    _ => Vec::new(),
+  }
+}
+
+fn header() -> GameRecordingHeader {
+  GameRecordingHeader {
+    version: GameRecordingHeader::VERSION,
+    level: String::from("zaton"),
+    seed: 7,
+    mode: MovementMode::Fly,
+    tick_rate: 100,
+  }
+}
+
+/// Returns where the walker stands in `stepper`'s state.
+fn walker_at(stepper: &LoopStepper<GameState>) -> Vec3 {
+  stepper
+    .get_state()
+    .progress
+    .objects
+    .get_records()
+    .get(walker_id())
+    .expect("the walker's record")
+    .position
+}
+
+#[test]
+fn records_a_follow_and_a_stop_and_replays_them_to_every_digest() {
+  let file: PathBuf = std::env::temp_dir().join(format!("xrf-game-patrol-{}.jsonl", std::process::id()));
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), patrol_state());
+  let start: Vec3 = walker_at(&stepper);
+  let mut stopped_at: Vec3 = start;
+
+  {
+    let mut recorder: GameRecorder = GameRecorder::create(&file, &header()).expect("the recording starts");
+
+    for tick in 0..TICKS {
+      let commands: Vec<GameCommand> = commands_at(tick);
+
+      recorder.on_commands(tick, &commands);
+      stepper.step(commands).expect("a step");
+      recorder.on_step(&stepper);
+
+      if tick == STOPPED {
+        stopped_at = walker_at(&stepper);
+      }
+    }
+    // Dropped, the recorder writes where the session ended.
+  }
+
+  // The walker walked several metres while it followed, and stood where the stop found it.
+  assert!(stopped_at.distance(start) > 3.0, "{start} to {stopped_at}");
+  assert_eq!(walker_at(&stepper), stopped_at);
+  assert!(stepper.get_state().patrol_routes.get_routes().is_empty());
+
+  let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
+  let mut digests: BTreeMap<u64, String> = BTreeMap::new();
+  let mut patrols: Vec<PatrolCommand> = Vec::new();
+
+  for line in std::fs::read_to_string(&file).expect("the recording reads").lines() {
+    match serde_json::from_str::<GameRecordingLine>(line).expect("a recording's line") {
+      GameRecordingLine::Header(read) => assert_eq!(read, header()),
+      GameRecordingLine::Command { tick, command } => {
+        if let GameRecordedCommand::Patrol(command) = &command {
+          patrols.push(command.clone());
+        }
+
+        log.push(tick, command.into()).expect("in order");
+      }
+      GameRecordingLine::Digest { tick, digest } => {
+        digests.insert(tick, digest);
+      }
+      GameRecordingLine::End { tick } => log.end_at(tick),
+    }
+  }
+
+  assert_eq!(
+    patrols,
+    [
+      follow(),
+      PatrolCommand::Stop {
+        object: walker_id().get_raw()
+      }
+    ]
+  );
+  assert_eq!(digests.len() as u64, TICKS / GameStateDigest::INTERVAL);
+
+  // Stepped again from the same game through the file's own lines, the state follows the recording digest for digest.
+  let mut replayed: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), patrol_state());
+  let mut check: GameReplayCheck = GameReplayCheck::new(digests.clone(), TICKS);
+
+  for tick in 0..log.get_end() {
+    replayed.step(log.take_at(tick)).expect("a step");
+    check.compare(replayed.get_time().tick, replayed.get_state());
+  }
+
+  assert_eq!(check.get_parted_at(), None);
+  assert_eq!(check.count_matched(), digests.len());
+  assert_eq!(walker_at(&replayed), stopped_at);
+
+  std::fs::remove_file(&file).expect("the recording is removed");
+}
+
+#[test]
+fn reads_a_patrol_line_into_its_command_or_says_why_not() {
+  assert_eq!(
+    GamePatrolCommands::read_command("12 walk"),
+    Ok(PatrolCommand::Follow {
+      object: 12,
+      patrol: String::from("walk"),
+      route_type: PatrolRouteType::Continue,
+    })
+  );
+  assert_eq!(
+    GamePatrolCommands::read_command(" 12  walk  STOP "),
+    Ok(PatrolCommand::Follow {
+      object: 12,
+      patrol: String::from("walk"),
+      route_type: PatrolRouteType::Stop,
+    })
+  );
+  assert_eq!(
+    GamePatrolCommands::read_command("12"),
+    Ok(PatrolCommand::Stop { object: 12 })
+  );
+
+  for line in ["", "twelve walk", "12 walk back", "12 walk stop now"] {
+    assert!(GamePatrolCommands::read_command(line).is_err(), "'{line}'");
+  }
+}
+
+#[test]
+fn walks_and_stops_a_creature_by_console_lines_answered_once_the_tick_took_them() {
+  let game: GameLoop<GameState> = start_loop(patrol_state(), LoopSession::default());
+  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
+  let mut console: GameConsole = console();
+  let mut answer =
+    |line: &str| -> ConsoleAnswer { wait_line(&mut run_line(&mut console, Some(&game), &camera_manager, line)) };
+
+  assert_eq!(
+    answer("set_patrol_path 1 walk"),
+    ConsoleAnswer::succeed(vec![String::from(
+      "Object 1 walks patrol 'walk', turning back at a dead end"
+    )])
+  );
+  assert_eq!(
+    answer("set_patrol_path 1 walk stop"),
+    ConsoleAnswer::succeed(vec![String::from(
+      "Object 1 walks patrol 'walk', stopping at a dead end"
+    )])
+  );
+  assert_eq!(
+    answer("set_patrol_path 1"),
+    ConsoleAnswer::succeed(vec![String::from("Object 1 stops its patrol walk")])
+  );
+  assert_eq!(
+    answer("set_patrol_path 1"),
+    ConsoleAnswer::fail("Not taken: object 1 follows no patrol")
+  );
+  assert_eq!(
+    answer("set_patrol_path 999 walk"),
+    ConsoleAnswer::fail("Not taken: no object has id 999")
+  );
+  assert!(answer("set_patrol_path one walk").is_failed);
+  // The patrol is 20.1 m from the actor at the origin, at its first point.
+  assert_eq!(answer("patrol_list").lines, ["walk    3 points    20.1 m"]);
+  assert!(answer("patrol_list 0").is_failed);
+}
+
+#[test]
+fn completes_the_patrol_commands_by_name() {
+  let mut console: GameConsole = console();
+  let mut settings: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut panels: GamePanels = GamePanels::default();
+  let mut window_input: GameWindowInput = GameWindowInput::default();
+
+  assert_eq!(
+    console
+      .complete(lend_play(&mut settings, &mut panels, &mut window_input), "set_pat")
+      .line,
+    "set_patrol_path "
+  );
+  assert_eq!(
+    console
+      .complete(lend_play(&mut settings, &mut panels, &mut window_input), "patrol_l")
+      .line,
+    "patrol_list "
+  );
+}

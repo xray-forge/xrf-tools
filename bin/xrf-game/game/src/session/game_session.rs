@@ -10,6 +10,7 @@ use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::{FlyMode, Movement, MovementModes};
+use xrf_game_navigation::{Locomotion, LocomotionConfig, Navigation, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_simulation::{
   CharacterHooks, SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
@@ -147,6 +148,13 @@ impl GameSession {
       )
     }));
     let footsteps: GameFootsteps = GameFootsteps::of_materials(&materials, start.player_config.step_volume, seed);
+    let data: &AlifeData = start.alife.get_data();
+    let locomotion: Arc<LocomotionConfig> = Arc::new(start.locomotion);
+    let patrol_routes: PatrolRoutes = PatrolRoutes::new(
+      Arc::clone(&data.patrols),
+      Arc::clone(&data.graph),
+      Arc::clone(&locomotion),
+    );
     let mut state: GameState = GameState {
       progress: GameProgress {
         seed,
@@ -168,6 +176,9 @@ impl GameSession {
           walk: start.player_config.walk,
         },
       ),
+      patrol_routes,
+      navigation: Navigation::default(),
+      locomotion: Locomotion::new(locomotion),
     };
 
     // The spawn stands the actor where its own level puts it, which need not be the level opened; teleported before
@@ -274,7 +285,10 @@ impl GameSession {
     let mut issues: ConfigIssues = ConfigIssues::default();
     let GameAlifeConfig { settings, clock } = configs.read_alife(&mut issues);
     let player_config: GamePlayerConfig = configs.read_player_config(&mut issues);
+    let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
     let controls: GameControls = configs.read_controls(&mut issues)?;
+
+    log::info!("Locomotion: {} creature sections walk", locomotion.len());
     let read: Instant = Instant::now();
     let characters: Characters = configs.read_characters(&mut issues);
 
@@ -370,6 +384,7 @@ impl GameSession {
       hooks,
       graph_level,
       player_config,
+      locomotion,
       controls,
       configs,
       object_visuals,

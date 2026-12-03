@@ -14,6 +14,7 @@ use crate::console::commands::game_movement_commands::GameMovementCommands;
 use crate::console::commands::game_music_commands::GameMusicCommands;
 use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
+use crate::console::commands::game_patrol_commands::GamePatrolCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
@@ -47,6 +48,7 @@ impl GameConsole {
     GameInputCommands::register(&mut registry);
     GameAlifeCommands::register(&mut registry);
     GameTimeCommands::register(&mut registry);
+    GamePatrolCommands::register(&mut registry);
     GamePaceCommands::register(&mut registry);
     GameLoopCommands::register(&mut registry);
     GameMainCommands::register(&mut registry);

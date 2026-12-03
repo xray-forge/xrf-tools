@@ -1,0 +1,25 @@
+#![doc = include_str!("../README.md")]
+
+pub(crate) mod locomotion;
+pub(crate) mod navigation;
+pub(crate) mod patrol;
+
+#[cfg(test)]
+mod tests;
+
+pub use crate::locomotion::locomotion::Locomotion;
+pub use crate::locomotion::locomotion_config::LocomotionConfig;
+pub use crate::locomotion::locomotion_context::LocomotionContext;
+pub use crate::locomotion::locomotion_settings::LocomotionSettings;
+pub use crate::locomotion::move_target::MoveTarget;
+pub use crate::navigation::move_request::MoveRequest;
+pub use crate::navigation::move_status::MoveStatus;
+pub use crate::navigation::navigation::Navigation;
+pub use crate::navigation::navigation_context::NavigationContext;
+pub use crate::patrol::patrol_command::PatrolCommand;
+pub use crate::patrol::patrol_command_context::PatrolCommandContext;
+pub use crate::patrol::patrol_context::PatrolContext;
+pub use crate::patrol::patrol_error::PatrolError;
+pub use crate::patrol::patrol_route::PatrolRoute;
+pub use crate::patrol::patrol_route_type::PatrolRouteType;
+pub use crate::patrol::patrol_routes::PatrolRoutes;

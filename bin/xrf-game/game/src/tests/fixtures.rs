@@ -6,16 +6,20 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
+use uuid::Uuid;
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks, AlifeSettings};
+use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::DeveloperViewClick;
+use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopPace, LoopSession, LoopStepper};
 use xrf_game_movement::{
   Movement, MovementCamera, MovementInputState, MovementMode, MovementModes, WalkMode, WalkStance,
 };
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_navigation::{Locomotion, LocomotionConfig, Navigation, PatrolRoutes};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformFace, LevelCformGeometry};
@@ -24,7 +28,10 @@ use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_renderer::{RenderCapture, RenderPick};
-use xrf_spawn::ClsId;
+use xrf_spawn::{
+  ClsId, GraphHeader, GraphLevel, GraphVertex, Patrol, PatrolLink, PatrolPoint, SpawnGraphsChunk, SpawnPatrolsChunk,
+  U32Bytes,
+};
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::context::game_console_game::GameConsoleGame;
@@ -381,12 +388,119 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
       graph_level: Some(LEVEL),
     },
     movement,
+    patrol_routes: PatrolRoutes::default(),
+    navigation: Navigation::default(),
+    locomotion: Locomotion::default(),
     hooks: AlifeHooks::of_defaults().expect("A-Life's hooks"),
   };
 
   assert!(state.teleport_player(), "the player's record");
 
   state
+}
+
+/// Patrol the patrol state's stalker walks: a fork by stalker 1, whose two ends each lead back.
+pub(crate) const PATROL: &str = "walk";
+
+/// Stalker the patrol state walks, 20 m along the field.
+pub(crate) fn walker_id() -> ObjectId {
+  ObjectId::of_index(1)
+}
+
+/// Creates the test game with patrol `walk` on its level by stalker 1, every stalker a living creature walking at 1.1
+/// m/s, and stalker 1 online.
+pub(crate) fn patrol_state() -> GameState {
+  let mut state: GameState = state();
+  let point = |name: &str, x: f32, z: f32| PatrolPoint {
+    name: String::from(name),
+    position: Vector3d::new(x, 0.0, z),
+    flags: 0,
+    level_vertex_id: 40,
+    game_vertex_id: 0,
+  };
+  let patrols: GamePatrols = GamePatrols::of_spawn(&SpawnPatrolsChunk {
+    patrols: vec![Patrol {
+      name: String::from(PATROL),
+      points: vec![
+        point("wp00", 2.0, 20.0),
+        point("wp01", 2.0, 26.0),
+        point("wp02", -3.0, 24.0),
+      ],
+      links: vec![
+        PatrolLink {
+          index: 0,
+          links: vec![(1, 1.0), (2, 1.0)],
+        },
+        PatrolLink {
+          index: 1,
+          links: vec![(0, 1.0)],
+        },
+        PatrolLink {
+          index: 2,
+          links: vec![(0, 1.0)],
+        },
+      ],
+    }],
+  });
+  let mut issues: ConfigIssues = ConfigIssues::default();
+  let config: Arc<LocomotionConfig> = Arc::new(LocomotionConfig::read(
+    &ConfigFile::parse(
+      "system.ltx",
+      "[stalker]\nmovement_speeds = speeds\n[speeds]\nfree_stand_walk_forward = 1.1\nfree_stand_run_forward = 3.0\n",
+    )
+    .expect("the test system.ltx reads"),
+    &mut issues,
+  ));
+  let objects: &mut ObjectRegistry = &mut state.progress.objects;
+
+  for index in 0..u32::from(STALKERS) {
+    objects.set_creature(ObjectId::of_index(index), ObjectCreature { health: 1.0 });
+  }
+
+  objects.bring_online(walker_id(), 0);
+  state.patrol_routes = PatrolRoutes::new(Arc::new(patrols), Arc::new(graph()), Arc::clone(&config));
+  state.locomotion = Locomotion::new(config);
+
+  state
+}
+
+/// Creates a game graph of one vertex, on the test level.
+fn graph() -> GameGraph {
+  let mut graphs: SpawnGraphsChunk = SpawnGraphsChunk {
+    header: GraphHeader {
+      version: 10,
+      vertices_count: 0,
+      edges_count: 0,
+      points_count: 0,
+      guid: Uuid::nil(),
+      levels_count: 0,
+    },
+    levels: vec![GraphLevel {
+      name: String::from("zaton"),
+      offset: Vector3d::new(0.0, 0.0, 0.0),
+      id: LEVEL,
+      section: String::from("level_zaton"),
+      guid: Uuid::nil(),
+    }],
+    vertices: vec![GraphVertex {
+      level_point: Vector3d::new(0.0, 0.0, 0.0),
+      game_point: Vector3d::new(0.0, 0.0, 0.0),
+      level_id: LEVEL,
+      level_vertex_id: 0,
+      vertex_type: U32Bytes(0, 0, 0, 0),
+      edges_offset: 0,
+      level_points_offset: 0,
+      edges_count: 0,
+      level_points_count: 0,
+    }],
+    edges: Vec::new(),
+    points: Vec::new(),
+    cross_tables: Vec::new(),
+  };
+
+  graphs.derive_layout().expect("the test graph lays out");
+
+  GameGraph::of_spawn(&graphs).expect("the test graph reads")
 }
 
 /// Creates the metadata of a `kind` shot on `zaton` at tick 597 with no frame reported: every field set, or null when

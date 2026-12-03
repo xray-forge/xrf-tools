@@ -3,6 +3,9 @@ use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{Movement, MovementContext, MovementEvent, WalkState};
+use xrf_game_navigation::{
+  Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolCommandContext, PatrolContext, PatrolRoutes,
+};
 use xrf_game_objects::{ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 
@@ -17,13 +20,20 @@ use crate::state::game_system::GameSystem;
 
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in a fixed
 /// order, and each gets its context from here rather than looking it up. Data lives for the game (`progress`,
-/// `movement`, `hooks`) or for the played level (`level`, replaced whole on a level change). A new system adds a field,
-/// a command route, its hook points at game start, a `GameSystem` with its step and its line in `apply_deferred`.
+/// `movement`, the movement layers, `hooks`) or for the played level (`level`, replaced whole on a level change). A new
+/// system adds a field, a command route, its hook points at game start, a `GameSystem` with its step and its line in
+/// `apply_deferred`.
 #[derive(Debug)]
 pub struct GameState {
   pub progress: GameProgress,
   pub level: GameLevelState,
   pub movement: Movement,
+  /// Creatures' goal layer: patrol followers writing navigation's move requests.
+  pub patrol_routes: PatrolRoutes,
+  /// Creatures' navigation layer, owning the move requests and their statuses.
+  pub navigation: Navigation,
+  /// Creatures' locomotion layer, owning the move targets.
+  pub locomotion: Locomotion,
   pub hooks: HookRegistry,
 }
 
@@ -31,14 +41,23 @@ impl GameState {
   /// Player movement span in a step, as loop readouts name it.
   pub(crate) const MOVEMENT: LoopSpan = LoopSpan::new(0, "movement");
 
+  /// Patrol route followers span.
+  pub(crate) const PATROL: LoopSpan = LoopSpan::new(1, "patrol");
+
+  /// Navigation span.
+  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(2, "navigation");
+
+  /// Locomotion span.
+  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(3, "locomotion");
+
   /// Level physics step span.
-  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(1, "physics step");
+  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(4, "physics step");
 
   /// Game time advance span.
-  pub(crate) const TIME: LoopSpan = LoopSpan::new(2, "game time");
+  pub(crate) const TIME: LoopSpan = LoopSpan::new(5, "game time");
 
   /// A-Life switch, schedule and hooks span.
-  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(3, "alife");
+  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(6, "alife");
 
   /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
   /// the registry level index and every actor position reader agree with the played level. A level start names no game
@@ -69,6 +88,9 @@ impl StateDigest for GameState {
       progress,
       level,
       movement,
+      patrol_routes,
+      navigation,
+      locomotion,
       // Functions, not data: each point holds its default from the game's start and no step writes one; whether a point
       // was replaced is told to readers alone and steers no step.
       // todo: digest what a script's hook keeps between calls once scripts replace hooks, as such state steers the
@@ -79,6 +101,9 @@ impl StateDigest for GameState {
     progress.digest(hasher);
     level.digest(hasher);
     movement.digest(hasher);
+    patrol_routes.digest(hasher);
+    navigation.digest(hasher);
+    locomotion.digest(hasher);
   }
 }
 
@@ -90,10 +115,13 @@ impl LoopState for GameState {
 
   type System = GameSystem;
 
-  /// Movement in the level physics, then physics bodies, game time and A-Life, which sees the player after this tick's
-  /// move.
+  /// Movement in the level physics, then the creatures' layers from goal to place, physics bodies, game time and
+  /// A-Life, which sees the player and creatures after this tick's moves.
   const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
     (GameSystem::Movement, Self::MOVEMENT),
+    (GameSystem::Patrol, Self::PATROL),
+    (GameSystem::Navigation, Self::NAVIGATION),
+    (GameSystem::Locomotion, Self::LOCOMOTION),
     (GameSystem::Physics, Self::PHYSICS),
     (GameSystem::Time, Self::TIME),
     (GameSystem::Alife, Self::ALIFE),
@@ -104,6 +132,17 @@ impl LoopState for GameState {
     match command {
       GameCommand::Movement(command) => self.movement.apply(command, ()).map_error(|never| match never {}),
       GameCommand::Time(command) => self.progress.time.apply(command, ()).map_error(GameError::Time),
+      GameCommand::Patrol(command) => self
+        .patrol_routes
+        .apply(
+          command,
+          PatrolCommandContext {
+            objects: &self.progress.objects,
+            player: self.progress.player,
+            navigation: &mut self.navigation,
+          },
+        )
+        .map_error(GameError::Patrol),
       GameCommand::ReplaceLevel(entry) => {
         log::info!(
           "Game moves to graph level {:?}, {} ms of game time in",
@@ -139,6 +178,38 @@ impl LoopState for GameState {
           },
         )?;
         events.extend(movement_events.into_iter().map(GameEvent::Movement));
+      }
+      GameSystem::Patrol => {
+        xrf_profiler::scope!("patrol");
+
+        self.patrol_routes.step(
+          time,
+          PatrolContext {
+            seed: self.progress.seed,
+            navigation: &mut self.navigation,
+          },
+        )?;
+      }
+      GameSystem::Navigation => {
+        xrf_profiler::scope!("navigation");
+
+        self.navigation.step(
+          time,
+          NavigationContext {
+            objects: &self.progress.objects,
+            locomotion: &mut self.locomotion,
+          },
+        )?;
+      }
+      GameSystem::Locomotion => {
+        xrf_profiler::scope!("locomotion");
+
+        self.locomotion.step(
+          time,
+          LocomotionContext {
+            objects: &mut self.progress.objects,
+          },
+        )?;
       }
       GameSystem::Physics => {
         xrf_profiler::scope!("physics step");
@@ -206,11 +277,17 @@ impl LoopState for GameState {
         graph_level: _,
       },
       movement,
+      patrol_routes,
+      navigation,
+      locomotion,
       // Functions by name, keyed by no object.
       hooks: _,
     } = self;
 
     movement.apply_deferred(&lifecycle);
+    patrol_routes.apply_deferred(&lifecycle);
+    navigation.apply_deferred(&lifecycle);
+    locomotion.apply_deferred(&lifecycle);
     time.apply_deferred(&lifecycle);
     alife.apply_deferred(&lifecycle);
   }

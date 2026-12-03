@@ -29,6 +29,10 @@ fn keeps_each_patrols_points_in_order_by_name() {
 
   assert_eq!(patrols.len(), 1);
   assert!(patrols.get("absent").is_none());
+  assert_eq!(
+    patrols.iter().map(|(name, _)| name).collect::<Vec<&str>>(),
+    ["zat_sim_15_spawn"]
+  );
 
   let patrol: &GamePatrol = patrols.get("zat_sim_15_spawn").expect("the patrol");
 

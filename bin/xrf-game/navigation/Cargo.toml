@@ -1,0 +1,28 @@
+[package]
+name = "xrf-game-navigation"
+version = "0.1.0"
+publish = false
+description = "XRF game: creatures moving on a level, from a goal such as a patrol route to the place they stand"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+serde = { workspace = true }
+xrf-error = { workspace = true }
+xrf-game-config = { workspace = true }
+xrf-game-graph = { workspace = true }
+xrf-game-loop = { workspace = true }
+xrf-game-objects = { workspace = true }
+xrf-math = { workspace = true }
+xrf-random = { workspace = true }
+
+[dev-dependencies]
+uuid = { workspace = true }
+xrf-spawn = { workspace = true }
+
+[lints]
+workspace = true

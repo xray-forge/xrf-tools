@@ -96,6 +96,9 @@ to set it, as in X-Ray ([xrf-game-console](../console/README.md)); the bridge `g
 - A command that changes the game sends the loop a `GameCommand` and answers once a tick takes it, or with
   `Not taken: <reason>` when refused (a replay dropping live commands, a stopped loop, or a state refusal such as a
   time factor not above 0). While paused it answers at once `Taken once the game steps again`.
+- `set_patrol_path <id> <patrol> [continue|stop]` walks an online creature along a spawn patrol
+  ([xrf-game-navigation](../navigation/README.md)), and `set_patrol_path <id>` stops it; `patrol_list [count]` lists
+  the patrols of the actor's level, nearest first.
 - A command that shows state (`status`, `alife_status`, `hooks`) asks the loop for a `GameRead` (`read/`), run
   between two ticks and described on the main thread.
 - A line not answered in 20 s (`GameConsoleFlights::ANSWER_DEADLINE`, under the bridge 30 s) is answered
@@ -158,8 +161,8 @@ shows `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
 
 The loop times every tick and publishes the figures beside its pace (`LoopSnapshots::get_timings`,
 [xrf-game-loop](../loop/README.md)): the whole tick without sleep, the step, each system span (`GameState::SYSTEMS`:
-`movement`, `physics step`, `game time`, `alife`) and frame assembly, with latest, mean and worst over the last
-second, plus how late ticks began. `GameTickTimes` (`timing/`) formats all views of it: the readout line
+`movement`, `patrol`, `navigation`, `locomotion`, `physics step`, `game time`, `alife`) and frame assembly, with
+latest, mean and worst over the last second, plus how late ticks began. `GameTickTimes` (`timing/`) formats all views of it: the readout line
 (`Loop  0.42 ms · worst  1.30 ms · late  0.90 ms`, then `· 2 late` when any tick was late), the graphics panel Loop
 ticks table, console `tick_times`, and status `loop`. Timing never reaches the state, a recording or a digest
 (`src/tests/game_recording.rs` reaches the same digests timed and untimed).
@@ -384,8 +387,8 @@ with its tick (`GameRecordedCommand`), a state digest every hundred ticks, and t
 digest, so a crash loses at most a second.
 
 `GameStateDigest` hashes the state between two ticks: seed and time, every object registry table, A-Life state, the
-game graph level and player movement, fed to `xrf-game-objects` `StateHasher` (FNV-1a over value bytes) through
-`StateDigest`. Every state type names each field, so a new field does not build until it is digested or skipped with a
+game graph level, player movement and the creatures' patrol routes, move requests, statuses and targets, fed to
+`xrf-game-objects` `StateHasher` (FNV-1a over value bytes) through `StateDigest`. Every state type names each field, so a new field does not build until it is digested or skipped with a
 reason. Physics is covered through the player it moves, hooks hold functions, and A-Life settings and reports are not
 step state. A test (`src/tests/game_state_digest.rs`) pins the digest of a fixed flight; when it moves, kept replays
 are recorded again.

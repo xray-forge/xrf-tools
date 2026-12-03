@@ -90,7 +90,18 @@ fn tabulates_each_span_then_the_lateness_in_milliseconds_and_says_what_the_windo
 fn names_each_of_the_games_spans_at_its_own_index() {
   let names: Vec<&str> = GameState::get_spans().iter().map(|span| span.get_name()).collect();
 
-  assert_eq!(names, ["movement", "physics step", "game time", "alife"]);
+  assert_eq!(
+    names,
+    [
+      "movement",
+      "patrol",
+      "navigation",
+      "locomotion",
+      "physics step",
+      "game time",
+      "alife"
+    ]
+  );
   assert!(
     GameState::get_spans()
       .iter()

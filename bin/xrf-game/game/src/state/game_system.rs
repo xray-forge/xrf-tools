@@ -3,6 +3,12 @@
 pub enum GameSystem {
   /// Player movement in the level physics.
   Movement,
+  /// Patrol route followers writing move requests.
+  Patrol,
+  /// Navigation turning move requests into move targets.
+  Navigation,
+  /// Locomotion moving creatures toward their move targets.
+  Locomotion,
   /// The level's physics bodies.
   Physics,
   /// Game time.

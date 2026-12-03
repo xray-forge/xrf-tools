@@ -423,6 +423,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "music_list",
       "noclip",
       "panel",
+      "patrol_list",
       "pause",
       "pose",
       "quit",
@@ -430,6 +431,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "screenshot",
       "sensitivity",
       "set_music",
+      "set_patrol_path",
       "set_weather",
       "set_weather_fx",
       "status",
@@ -1040,6 +1042,9 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
       "tick                -        -         -",
       "step                -        -         -",
       "movement            -        -         -",
+      "patrol              -        -         -",
+      "navigation          -        -         -",
+      "locomotion          -        -         -",
       "physics step        -        -         -",
       "game time           -        -         -",
       "alife               -        -         -",
@@ -1062,17 +1067,17 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   let answer: ConsoleAnswer = played.run("tick_times");
 
   assert!(!answer.is_failed);
-  assert_eq!(answer.lines.len(), 10, "{:?}", answer.lines);
+  assert_eq!(answer.lines.len(), 13, "{:?}", answer.lines);
   assert!(
-    answer.lines[1..9].iter().all(|line| !line.contains(" -")),
+    answer.lines[1..12].iter().all(|line| !line.contains(" -")),
     "{:?}",
     answer.lines
   );
   assert!(
-    answer.lines[9].starts_with("Over the last 100 ticks, ")
-      && answer.lines[9].ends_with(" began more than a tick (10.0 ms) late"),
+    answer.lines[12].starts_with("Over the last 100 ticks, ")
+      && answer.lines[12].ends_with(" began more than a tick (10.0 ms) late"),
     "{}",
-    answer.lines[9]
+    answer.lines[12]
   );
 }
 

@@ -35,6 +35,7 @@ mod game_music_commands;
 mod game_object_provider;
 mod game_panel_read;
 mod game_panel_sources;
+mod game_patrol;
 mod game_play;
 mod game_player_input;
 mod game_readout_lines;

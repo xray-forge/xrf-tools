@@ -51,6 +51,7 @@ xrf-game-hooks = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-mcp = { workspace = true }
 xrf-game-movement = { workspace = true }
+xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-platform = { workspace = true }
 xrf-game-settings = { workspace = true }
@@ -83,6 +84,7 @@ windows = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
+uuid = { workspace = true }
 xrf-environment = { workspace = true }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 

@@ -36,4 +36,9 @@ impl GamePatrols {
   pub fn get(&self, name: &str) -> Option<&GamePatrol> {
     self.patrols.get(name)
   }
+
+  /// Iterates the patrols with their names in name order.
+  pub fn iter(&self) -> impl Iterator<Item = (&str, &GamePatrol)> {
+    self.patrols.iter().map(|(name, patrol)| (name.as_str(), patrol))
+  }
 }

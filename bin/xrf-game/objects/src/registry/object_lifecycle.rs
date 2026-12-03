@@ -36,6 +36,11 @@ impl ObjectLifecycle {
     self.released.binary_search(&id).is_ok()
   }
 
+  /// Returns whether `id` was taken offline.
+  pub fn is_offline(&self, id: ObjectId) -> bool {
+    self.offline.binary_search(&id).is_ok()
+  }
+
   /// Returns whether nothing happened to any object.
   pub fn is_empty(&self) -> bool {
     self.created.is_empty() && self.released.is_empty() && self.online.is_empty() && self.offline.is_empty()

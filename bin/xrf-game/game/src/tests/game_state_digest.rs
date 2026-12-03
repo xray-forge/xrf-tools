@@ -2,8 +2,9 @@ use std::time::Duration;
 
 use xrf_game_alife::{AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_hooks::HookRegistry;
-use xrf_game_loop::{LoopStepper, LoopSystem, LoopTime};
+use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind};
+use xrf_game_navigation::{MoveRequest, MoveStatus, MoveTarget, NavigationContext, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
@@ -13,7 +14,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, state};
+use crate::tests::fixtures::{LEVEL, PATROL, patrol_state, state, walker_id};
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
@@ -49,7 +50,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "47eee9838754e03f";
+const PINNED: &str = "84a1952dc45ebfbf";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -166,6 +167,9 @@ fn moves_with_each_part_of_the_state() {
       graph_level: _,
     },
     movement: _,
+    patrol_routes: _,
+    navigation: _,
+    locomotion: _,
     hooks: _,
   } = state();
   let GameProgress {
@@ -226,6 +230,84 @@ fn moves_with_each_part_of_the_state() {
   moves("movement", |game| {
     game.movement.apply(MovementCommand::ToggleMode, ());
   });
+  moves("patrol routes", |game| {
+    let mut followed: GameState = patrol_state();
+
+    assert_eq!(followed.apply(GameCommand::Patrol(follow())), LoopOutcome::Taken);
+    game.patrol_routes = followed.patrol_routes;
+  });
+  moves("move requests", |game| {
+    game.navigation.request_move(walker_id(), request());
+  });
+  moves("move targets", |game| {
+    game.locomotion.set_target(
+      walker_id(),
+      MoveTarget {
+        position: Vec3::X,
+        speed: 1.0,
+        level_vertex: 0,
+      },
+    );
+  });
+
+  // A status, judged by a navigation step whose target is then cleared, moves the digest past its request alone.
+  let judged: GameStateDigest = changed(|game| {
+    game.navigation.request_move(walker_id(), request());
+    game
+      .navigation
+      .step(
+        &LoopTime::new(Duration::from_millis(10)),
+        NavigationContext {
+          objects: &game.progress.objects,
+          locomotion: &mut game.locomotion,
+        },
+      )
+      .expect("navigation steps");
+    game.locomotion.clear_target(walker_id());
+
+    assert_eq!(game.navigation.get_status(walker_id()), Some(MoveStatus::Moving));
+  });
+
+  assert_ne!(
+    judged,
+    changed(|game| game.navigation.request_move(walker_id(), request())),
+    "a change of move statuses moves no digest"
+  );
+}
+
+/// Creates the follow of the patrol state's walker along its patrol.
+fn follow() -> PatrolCommand {
+  PatrolCommand::Follow {
+    object: walker_id().get_raw(),
+    patrol: String::from(PATROL),
+    route_type: PatrolRouteType::Continue,
+  }
+}
+
+/// Creates a request to walk to `+x`.
+fn request() -> MoveRequest {
+  MoveRequest {
+    goal: Vec3::X,
+    level_vertex: 0,
+    speed: 1.0,
+    acceptance_radius: MoveRequest::ACCEPTANCE_RADIUS,
+  }
+}
+
+/// The patrols, game graph and settings the movement layers share are read once and never written.
+#[test]
+fn leaves_the_patrols_graph_and_settings_the_movement_layers_share_out_of_the_digest() {
+  let base: GameStateDigest = changed(|_| {});
+
+  assert_eq!(
+    changed(|game| {
+      let shared: GameState = patrol_state();
+
+      game.patrol_routes = shared.patrol_routes;
+      game.locomotion = shared.locomotion;
+    }),
+    base
+  );
 }
 
 /// Physics is compared through the player it moves and hooks hold functions, so neither is digested.

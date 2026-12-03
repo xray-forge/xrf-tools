@@ -1,5 +1,6 @@
 use crate::id::object_id::ObjectId;
 use crate::id::object_table::ObjectTable;
+use crate::registry::object_lifecycle::ObjectLifecycle;
 use crate::registry::object_registry::ObjectRegistry;
 use crate::tests::fixtures::record;
 
@@ -55,6 +56,36 @@ fn finds_nothing_by_an_id_of_another_generation_of_a_rows_slot() {
   assert!(table.get_mut(older).is_none());
   assert_eq!(table.remove(older), None);
   assert_eq!(table.get(newer), Some(&"newer"));
+}
+
+#[test]
+fn forgets_the_rows_of_objects_taken_offline_or_released_and_keeps_those_asked() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut table: ObjectTable<u32> = ObjectTable::default();
+
+  for index in 0..4 {
+    let created: ObjectId = registry.create(record(), None).expect("an id");
+
+    registry.bring_online(created, 0);
+    table.insert(created, index);
+  }
+
+  registry.take_lifecycle();
+  registry.take_offline(id(1));
+  registry.release(id(2));
+
+  let lifecycle: ObjectLifecycle = registry.take_lifecycle();
+
+  assert!(lifecycle.is_offline(id(1)) && !lifecycle.is_offline(id(2)));
+
+  table.forget_offline(&lifecycle);
+  table.forget(&lifecycle);
+
+  assert_eq!(table.iter().map(|(id, _)| id.get_index()).collect::<Vec<_>>(), [0, 3]);
+
+  table.retain(|_, value| *value != 3);
+
+  assert_eq!(table.iter().map(|(id, _)| id.get_index()).collect::<Vec<_>>(), [0]);
 }
 
 #[test]

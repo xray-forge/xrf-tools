@@ -11,6 +11,7 @@ pub(crate) mod game_movement_commands;
 pub(crate) mod game_music_commands;
 pub(crate) mod game_pace_commands;
 pub(crate) mod game_panel_commands;
+pub(crate) mod game_patrol_commands;
 pub(crate) mod game_play_commands;
 pub(crate) mod game_render_commands;
 pub(crate) mod game_screenshot_commands;
