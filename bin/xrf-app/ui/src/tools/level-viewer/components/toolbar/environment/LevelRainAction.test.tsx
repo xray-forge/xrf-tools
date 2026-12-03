@@ -81,7 +81,7 @@ describe("LevelRainAction", () => {
 
     await userEvent.click(getByRole("checkbox", { name: "Puddles" }));
 
-    expect(view.features.rain).toEqual({ mode: ERenderRainMode.ENHANCED });
+    expect(view.features.rain).toEqual({ mode: ERenderRainMode.PUDDLES });
     expect(getByRole("checkbox", { name: "Puddles" })).toBeChecked();
     expect(getByRole("slider", { name: "Amount" })).toBeEnabled();
     expect(getByRole("slider", { name: "Amount" })).toHaveAttribute("aria-valuetext", "50%");
@@ -103,7 +103,7 @@ describe("LevelRainAction", () => {
     descriptor.renderSettings.setRendererOverrides({ rain: DEFAULT_RENDER_RAIN_SETTINGS });
     descriptor.view.setFeatures({
       ...descriptor.view.features,
-      rain: { dropSquare: 20, drops: ERenderRainDropsMode.ENHANCED, mode: ERenderRainMode.ENHANCED },
+      rain: { dropSquare: 20, drops: ERenderRainDropsMode.REFRACTIVE_DROPS, mode: ERenderRainMode.PUDDLES },
     });
 
     const { getByRole, findByRole, queryByRole, view } = renderLevelView(<LevelRainAction />, descriptor);
@@ -112,7 +112,7 @@ describe("LevelRainAction", () => {
     await findByRole("dialog", { name: "Rain" });
     await userEvent.click(getByRole("button", { name: "Refracting drops: Back to the settings" }));
 
-    expect(view.features.rain).toEqual({ mode: ERenderRainMode.ENHANCED });
+    expect(view.features.rain).toEqual({ mode: ERenderRainMode.PUDDLES });
     expect(queryByRole("button", { name: "Refracting drops: Back to the settings" })).toBeNull();
     expect(getByRole("button", { name: "Puddles: Back to the settings" })).toBeInTheDocument();
   });
@@ -144,7 +144,7 @@ describe("LevelRainAction", () => {
 
     await userEvent.click(getByRole("checkbox", { name: "Refracting drops" }));
 
-    expect(view.features.rain).toEqual({ drops: ERenderRainDropsMode.ENHANCED });
+    expect(view.features.rain).toEqual({ drops: ERenderRainDropsMode.REFRACTIVE_DROPS });
     expect(getByRole("checkbox", { name: "Refracting drops" })).toBeChecked();
     expect(getByRole("checkbox", { name: "Puddles" })).not.toBeChecked();
   });

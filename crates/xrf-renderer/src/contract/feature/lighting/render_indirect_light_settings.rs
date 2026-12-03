@@ -27,7 +27,7 @@ impl Default for RenderIndirectLightSettings {
   /// The engine's own: no bounced light, and all of it from three metres around for when it is gathered.
   fn default() -> Self {
     Self {
-      mode: RenderIndirectLightMode::Engine,
+      mode: RenderIndirectLightMode::Ambient,
       intensity: 1.0,
       radius: 3.0,
       steps: 2,
@@ -43,8 +43,8 @@ impl RenderIndirectLightSettings {
     self.steps.clamp(Self::STEPS_RANGE.0, Self::STEPS_RANGE.1)
   }
 
-  /// Whether it is gathered at all: enhanced, and its intensity above none.
+  /// Whether it is gathered at all: in screen space, and its intensity above none.
   pub fn is_drawn(&self) -> bool {
-    self.mode == RenderIndirectLightMode::Enhanced && self.intensity > 0.0
+    self.mode == RenderIndirectLightMode::ScreenSpace && self.intensity > 0.0
   }
 }

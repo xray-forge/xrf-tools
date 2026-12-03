@@ -9,7 +9,7 @@ pub enum RenderFoliageMode {
   /// The engine's own: each tree leant by a wind turning through the weather's `trees_*` keys, each waving tuft by
   /// its wave.
   #[default]
-  Engine,
+  Sway,
   /// Trunks swinging downwind and branches and grass carried by a flow field drifting with the weather's wind.
-  Enhanced,
+  FlowField,
 }

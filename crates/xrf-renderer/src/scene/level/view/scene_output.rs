@@ -21,7 +21,7 @@ pub(crate) struct SceneOutput {
   pub reflections: GraphTexture,
   /// How the reflections' rays ended, which a debug view shows; a texel of no ray where they are not traced.
   pub reflection_ends: GraphTexture,
-  /// The bloom the present lays over the frame: the enhanced bloom's where it draws, the engine's target otherwise.
+  /// The bloom the present lays over the frame: the mip-chain bloom's where it draws, the engine's target otherwise.
   pub bloom: GraphTexture,
   /// The models the view's helpers mark, in their colours, a texel of none where none is marked.
   pub marks: GraphTexture,

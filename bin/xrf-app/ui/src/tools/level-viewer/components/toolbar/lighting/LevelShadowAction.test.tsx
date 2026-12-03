@@ -55,10 +55,10 @@ describe("LevelShadowAction", () => {
 
     expect(within(contact).getByRole("slider", { name: "Length" })).toBeDisabled();
 
-    await userEvent.click(within(contact).getByRole("button", { name: "Enhanced" }));
+    await userEvent.click(within(contact).getByRole("button", { name: "Screen space" }));
 
     // Only the mode is the view's own, so the strengths still follow the settings.
-    expect(view.features.shadows).toEqual({ contact: { mode: ERenderContactShadowMode.ENHANCED } });
+    expect(view.features.shadows).toEqual({ contact: { mode: ERenderContactShadowMode.SCREEN_SPACE } });
     expect(within(contact).getByRole("slider", { name: "Length" })).toBeEnabled();
     expect(within(contact).getByRole("slider", { name: "Lights" })).toHaveAttribute("aria-valuetext", "4 lights");
     expect(getByRole("button", { hidden: true, name: "Sun shadows" })).toHaveAccessibleDescription(

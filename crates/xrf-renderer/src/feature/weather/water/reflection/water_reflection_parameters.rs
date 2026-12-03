@@ -1,10 +1,10 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageArrayMut, UniformBinding};
 
-use crate::feature::weather::water::enhanced::enhanced_water_uniform::EnhancedWaterUniform;
+use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What the enhanced water's reflection and its resolve read and write beside the scene. Group 4, past the request
+/// What the refractive water's reflection and its resolve read and write beside the scene. Group 4, past the request
 /// list's.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 4)]
@@ -14,7 +14,7 @@ pub(crate) struct WaterReflectionParameters<'a> {
   #[uniform]
   pub water: UniformBinding<WaterUniform>,
   #[uniform]
-  pub enhanced: UniformBinding<EnhancedWaterUniform>,
+  pub refractive: UniformBinding<RefractiveWaterUniform>,
   /// The G-buffer's depth, which the reflection is marched over.
   #[texture(d2, depth)]
   pub depth_target: GraphTexture,

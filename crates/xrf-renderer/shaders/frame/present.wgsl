@@ -17,7 +17,7 @@
 
 // The scene, the targets a debug view shows, what
 // the frame shows, the frame upscaled or the scene again, the bloom, finished in
-// the engine's 256-square target or at half the frame's size for the enhanced bloom, the indirect light gathered at
+// the engine's 256-square target or at half the frame's size for the mip-chain bloom, the indirect light gathered at
 // half the frame's size or traced at its size, and the reflections and how their rays ended, at the size they are
 // traced at.
 #import "generated/frame/present"
@@ -57,9 +57,9 @@ const REFLECTION_MISS: vec3<f32> = vec3<f32>(0.05, 0.1, 0.45);
 // Drawn pixels of motion the motion view spans from black to full colour on each axis.
 const MOTION_VIEW_RANGE: f32 = 16.0;
 
-// `is_bloomed` for the engine's bloom and for the enhanced one.
+// `is_bloomed` for the engine's bloom and for the mip chain.
 const BLOOM_ENGINE: u32 = 1u;
-const BLOOM_ENHANCED: u32 = 2u;
+const BLOOM_MIP_CHAIN: u32 = 2u;
 
 // Metres the depth view spreads over, logarithmically, so a metre up close and a kilometre away both read.
 const DEPTH_VIEW_RANGE: f32 = 5000.0;
@@ -396,8 +396,8 @@ fn fs_present(in: FullscreenVarying) -> @location(0) vec4<f32> {
   // transform and encoding, before everything the engine lays over its displayed frame.
   var color: vec3<f32> = shown_for_display(light, display);
 
-  // The enhanced bloom screened over the frame, `1 - (1 - img)(1 - bloom)`, before its corrections.
-  if (present.is_bloomed == BLOOM_ENHANCED) {
+  // The mip-chain bloom screened over the frame, `1 - (1 - img)(1 - bloom)`, before its corrections.
+  if (present.is_bloomed == BLOOM_MIP_CHAIN) {
     let bloom: vec3<f32> = textureSampleLevel(bloom_target, bloom_sampler, (pixel + 0.5) / present.size, 0.0).rgb;
     let finished: vec3<f32> = on_film(corrected(1.0 - (1.0 - saturate(color)) * (1.0 - bloom)), pixel);
     return vec4<f32>(laid_over(finished, texel) + output_dither(in.clip.xy), 1.0);

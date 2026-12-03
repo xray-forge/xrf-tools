@@ -9,7 +9,7 @@ import { RenderSettingsService } from "@/core/render/services/render-settings.se
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** How glass is drawn: blended over what is behind it as the game does, or the enhanced glass refracting it. */
+/** How glass is drawn: blended over what is behind it as the game does, or the refractive glass refracting it. */
 export function SettingsRendererGlass(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

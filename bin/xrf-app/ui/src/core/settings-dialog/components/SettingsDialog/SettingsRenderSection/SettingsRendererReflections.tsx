@@ -32,9 +32,9 @@ export function SettingsRendererReflections(): ReactElement {
         <CheckboxFormRow
           label={RENDER_REFLECTION_SETTINGS.mode.label}
           description={explainRenderReflectionMode(reflections.mode)}
-          isChecked={reflections.mode === ERenderReflectionMode.ENHANCED}
+          isChecked={reflections.mode === ERenderReflectionMode.SCREEN_SPACE}
           onChange={(isOn: boolean) =>
-            onSet({ mode: isOn ? ERenderReflectionMode.ENHANCED : ERenderReflectionMode.ENGINE })
+            onSet({ mode: isOn ? ERenderReflectionMode.SCREEN_SPACE : ERenderReflectionMode.CUBE_MAP })
           }
         />
 

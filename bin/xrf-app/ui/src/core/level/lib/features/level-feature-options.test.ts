@@ -75,7 +75,7 @@ describe("level feature options", () => {
 
   it("keeps what a partial reset leaves the view, the values given back dropped", () => {
     expect(
-      withoutLevelFeatureKeys({ distance: 200, mode: ERenderWaterMode.ENHANCED, steps: 3 }, ["mode", "steps"])
+      withoutLevelFeatureKeys({ distance: 200, mode: ERenderWaterMode.REFRACTIVE, steps: 3 }, ["mode", "steps"])
     ).toEqual({ distance: 200 });
     expect(withoutLevelFeatureKeys<{ distance: number }>({}, ["distance"])).toEqual({});
   });
@@ -187,27 +187,27 @@ describe("level feature options", () => {
     expect(toLevelFeatureOptions({ reflections }).reflections).toEqual(reflections);
   });
 
-  it("keeps the water's mode and its enhanced strengths, held to their bounds, and drops a mode it does not know", () => {
+  it("keeps the water's mode and its strengths, held to their bounds, and drops a mode it does not know", () => {
     expect(
       toLevelFeatureOptions({
-        water: { enhanced: { softBorder: 0.5, turbidity: 40 }, mode: ERenderWaterMode.ENHANCED },
+        water: { refractive: { softBorder: 0.5, turbidity: 40 }, mode: ERenderWaterMode.REFRACTIVE },
       }).water
-    ).toEqual({ enhanced: { softBorder: 0.5, turbidity: 10 }, mode: ERenderWaterMode.ENHANCED });
-    expect(toLevelFeatureOptions({ water: { enhanced: { refraction: 1.2 }, mode: "ocean" } }).water).toEqual({
-      enhanced: { refraction: 1.2 },
+    ).toEqual({ refractive: { softBorder: 0.5, turbidity: 10 }, mode: ERenderWaterMode.REFRACTIVE });
+    expect(toLevelFeatureOptions({ water: { refractive: { refraction: 1.2 }, mode: "ocean" } }).water).toEqual({
+      refractive: { refraction: 1.2 },
     });
   });
 
   it("keeps the contact shadows' own values, held to their bounds, over the settings' others", () => {
     const view: ILevelFeatureOptions = toLevelFeatureOptions({
-      shadows: { contact: { length: 9, mode: ERenderContactShadowMode.ENGINE } },
+      shadows: { contact: { length: 9, mode: ERenderContactShadowMode.CASCADES_ONLY } },
     });
 
-    expect(view.shadows).toEqual({ contact: { length: 4, mode: ERenderContactShadowMode.ENGINE } });
+    expect(view.shadows).toEqual({ contact: { length: 4, mode: ERenderContactShadowMode.CASCADES_ONLY } });
     expect(toLevelRendererFeature("shadows", SETTINGS, view, true).contact).toEqual({
       ...SETTINGS.shadows.contact,
       length: 4,
-      mode: ERenderContactShadowMode.ENGINE,
+      mode: ERenderContactShadowMode.CASCADES_ONLY,
     });
   });
 
@@ -220,15 +220,15 @@ describe("level feature options", () => {
 
   it("keeps the indirect light's own mode and intensity, held to their bounds, over the settings'", () => {
     const view: ILevelFeatureOptions = toLevelFeatureOptions({
-      indirectLight: { intensity: 9, mode: ERenderIndirectLightMode.ENGINE, steps: 3 },
+      indirectLight: { intensity: 9, mode: ERenderIndirectLightMode.AMBIENT, steps: 3 },
     });
 
-    expect(view.indirectLight).toEqual({ intensity: 4, mode: ERenderIndirectLightMode.ENGINE, steps: 3 });
+    expect(view.indirectLight).toEqual({ intensity: 4, mode: ERenderIndirectLightMode.AMBIENT, steps: 3 });
     expect(toLevelModeFeature("indirectLight", SETTINGS, mockLevelFeatureOptions())).toEqual(SETTINGS.indirectLight);
     expect(toLevelModeFeature("indirectLight", SETTINGS, view)).toEqual({
       ...SETTINGS.indirectLight,
       intensity: 4,
-      mode: ERenderIndirectLightMode.ENGINE,
+      mode: ERenderIndirectLightMode.AMBIENT,
       steps: 3,
     });
     expect(toLevelFeatureOptions({ indirectLight: { mode: "radiosity" } }).indirectLight).toEqual({});
@@ -236,16 +236,16 @@ describe("level feature options", () => {
 
   it("keeps the reflections' own mode and strengths, held to their bounds, over the settings'", () => {
     const view: ILevelFeatureOptions = toLevelFeatureOptions({
-      reflections: { distance: 900, intensity: 7, mode: ERenderReflectionMode.ENGINE, steps: 12 },
+      reflections: { distance: 900, intensity: 7, mode: ERenderReflectionMode.CUBE_MAP, steps: 12 },
     });
 
-    expect(view.reflections).toEqual({ distance: 200, intensity: 4, mode: ERenderReflectionMode.ENGINE, steps: 16 });
+    expect(view.reflections).toEqual({ distance: 200, intensity: 4, mode: ERenderReflectionMode.CUBE_MAP, steps: 16 });
     expect(toLevelModeFeature("reflections", SETTINGS, mockLevelFeatureOptions())).toEqual(SETTINGS.reflections);
     expect(toLevelModeFeature("reflections", SETTINGS, view)).toEqual({
       ...SETTINGS.reflections,
       distance: 200,
       intensity: 4,
-      mode: ERenderReflectionMode.ENGINE,
+      mode: ERenderReflectionMode.CUBE_MAP,
       steps: 16,
     });
     expect(toLevelFeatureOptions({ reflections: { mode: "raytraced" } }).reflections).toEqual({});
@@ -253,28 +253,28 @@ describe("level feature options", () => {
 
   it("keeps the fog's, the sky debanding's, the glass's and the bloom's own modes and strengths, held to their bounds", () => {
     const view: ILevelFeatureOptions = toLevelFeatureOptions({
-      debanding: { mode: ERenderDebandingMode.ENGINE, passes: 9 },
-      enhancedBloom: { lens: 2, mode: ERenderBloomMode.ENHANCED, threshold: 0.5 },
-      fog: { density: 9, height: 6, mode: ERenderFogMode.ENGINE, steps: 3 },
-      glass: { blur: 1, mode: ERenderGlassMode.ENGINE, refraction: 5 },
+      debanding: { mode: ERenderDebandingMode.OFF, passes: 9 },
+      mipChainBloom: { lens: 2, mode: ERenderBloomMode.MIP_CHAIN, threshold: 0.5 },
+      fog: { density: 9, height: 6, mode: ERenderFogMode.DISTANCE, steps: 3 },
+      glass: { blur: 1, mode: ERenderGlassMode.BLENDED, refraction: 5 },
     });
 
-    expect(view.fog).toEqual({ density: 5, height: 6, mode: ERenderFogMode.ENGINE });
-    expect(view.glass).toEqual({ mode: ERenderGlassMode.ENGINE, refraction: 2 });
-    expect(toLevelModeFeature("glass", SETTINGS, view)).toEqual({ mode: ERenderGlassMode.ENGINE, refraction: 2 });
+    expect(view.fog).toEqual({ density: 5, height: 6, mode: ERenderFogMode.DISTANCE });
+    expect(view.glass).toEqual({ mode: ERenderGlassMode.BLENDED, refraction: 2 });
+    expect(toLevelModeFeature("glass", SETTINGS, view)).toEqual({ mode: ERenderGlassMode.BLENDED, refraction: 2 });
     // A value the settings do not take is dropped.
-    expect(view.debanding).toEqual({ mode: ERenderDebandingMode.ENGINE });
-    expect(view.enhancedBloom).toEqual({ mode: ERenderBloomMode.ENHANCED, threshold: 1 });
+    expect(view.debanding).toEqual({ mode: ERenderDebandingMode.OFF });
+    expect(view.mipChainBloom).toEqual({ mode: ERenderBloomMode.MIP_CHAIN, threshold: 1 });
     expect(toLevelModeFeature("fog", SETTINGS, mockLevelFeatureOptions())).toEqual(SETTINGS.fog);
     expect(toLevelModeFeature("fog", SETTINGS, view)).toEqual({
       ...SETTINGS.fog,
       density: 5,
       height: 6,
-      mode: ERenderFogMode.ENGINE,
+      mode: ERenderFogMode.DISTANCE,
     });
-    expect(toLevelModeFeature("enhancedBloom", SETTINGS, view)).toEqual({
-      ...SETTINGS.enhancedBloom,
-      mode: ERenderBloomMode.ENHANCED,
+    expect(toLevelModeFeature("mipChainBloom", SETTINGS, view)).toEqual({
+      ...SETTINGS.mipChainBloom,
+      mode: ERenderBloomMode.MIP_CHAIN,
       threshold: 1,
     });
     expect(toLevelFeatureOptions({ fog: { mode: "volumetric" } }).fog).toEqual({});
@@ -282,15 +282,15 @@ describe("level feature options", () => {
 
   it("keeps the volumetric lighting's own mode and strengths, held to their bounds", () => {
     const view: ILevelFeatureOptions = toLevelFeatureOptions({
-      volumetric: { anisotropy: 2, distance: 10, mode: ERenderVolumetricMode.ENGINE, steps: 64 },
+      volumetric: { anisotropy: 2, distance: 10, mode: ERenderVolumetricMode.SHAFTS, steps: 64 },
     });
 
-    expect(view.volumetric).toEqual({ anisotropy: 0.9, distance: 25, mode: ERenderVolumetricMode.ENGINE });
+    expect(view.volumetric).toEqual({ anisotropy: 0.9, distance: 25, mode: ERenderVolumetricMode.SHAFTS });
     expect(toLevelModeFeature("volumetric", SETTINGS, view)).toEqual({
       ...SETTINGS.volumetric,
       anisotropy: 0.9,
       distance: 25,
-      mode: ERenderVolumetricMode.ENGINE,
+      mode: ERenderVolumetricMode.SHAFTS,
     });
     expect(toLevelModeFeature("volumetric", SETTINGS, mockLevelFeatureOptions())).toEqual(SETTINGS.volumetric);
     expect(toLevelFeatureOptions({ volumetric: { mode: "froxel" } }).volumetric).toEqual({});

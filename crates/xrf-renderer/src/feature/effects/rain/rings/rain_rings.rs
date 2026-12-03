@@ -1,4 +1,4 @@
-/// The rings the enhanced drops leave where they land, seen from overhead over the tile their columns repeat over,
+/// The rings the refractive drops leave where they land, seen from overhead over the tile their columns repeat over,
 /// wrapping: each texel the tilt the rings give the water in renderer `x` and `z` and that tilt's square, reduced level
 /// by level so water seen far off reads them filtered.
 pub(crate) struct RainRings {

@@ -1,9 +1,9 @@
-// The rings the enhanced drops leave where they land (`feature/effects/rain/rings/rain_rings.rs`): a tile of the level
-// seen from overhead, wrapping, which the drops' columns repeat over, each texel the tilt the rings give the water in
-// renderer `x` and `z`, then that tilt's square, so a level reduced from many rings keeps the tilt they lost to each
-// other as its variance, then the square of what landings in water made of it. Inside the drops' square each ring is a
-// drop seen landing, and only those landing in water ring; past it the tile's rings repeat, every one of them, as the
-// rain past the square would ripple.
+// The rings the refractive drops leave where they land (`feature/effects/rain/rings/rain_rings.rs`): a tile of the
+// level seen from overhead, wrapping, which the drops' columns repeat over, each texel the tilt the rings give the
+// water in renderer `x` and `z`, then that tilt's square, so a level reduced from many rings keeps the tilt they lost
+// to each other as its variance, then the square of what landings in water made of it. Inside the drops' square each
+// ring is a drop seen landing, and only those landing in water ring; past it the tile's rings repeat, every one of
+// them, as the rain past the square would ripple.
 
 // The share of the rings' reach they ripple at their full strength over, fading out over the rest.
 const RINGS_FULL: f32 = 0.8;

@@ -63,12 +63,12 @@ struct GBufferOutput {
   @location(2) material: vec4<f32>,
   // How far the point moved on the screen since the last frame, as `camera_motion` measures it.
   @location(3) motion: vec2<f32>,
-  // How far the surface sinks below its relief's top where the enhanced parallax marches it, and how far below the top
+  // How far the surface sinks below its relief's top where the parallax occlusion marches it, and how far below the top
   // water there must stand for its reflection to be cut by the relief, from one (`ViewTargets::RELIEF`).
   @location(4) relief: vec2<f32>,
 };
 
-// A vertex placed in the world, swayed by as much of the wind as its rigidity takes, or by the enhanced motion as its
+// A vertex placed in the world, swayed by as much of the wind as its rigidity takes, or by the flow-field motion as its
 // `foliage` kind and texture `v` say: none for a sector's geometry.
 fn place_vertex(pulled: PulledVertex, position: vec3<f32>, normal: vec4<f32>, tangent: vec4<f32>, binormal: vec4<f32>,
   rigidity: f32, foliage: vec2<f32>) -> GBufferVarying {
@@ -136,16 +136,16 @@ fn vs_tree(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) in
   let is_still: bool = (surfaces[pulled.surface].flags & SURFACE_NO_WIND) != 0u;
   let rigidity: f32 = select(unpack_shorts(words[at + VERTEX_EXTRA]).x / 2048.0, 0.0, is_still);
   let uv: vec2<f32> = unpack_shorts(words[at + VERTEX_UV]) / 2048.0;
-  // The enhanced motion swings a trunk and tosses a cut-out branch or leaf, as `tree_branch` draws those.
+  // The flow-field motion swings a trunk and tosses a cut-out branch or leaf, as `tree_branch` draws those.
   let is_branch: bool = (surfaces[pulled.surface].flags & SURFACE_IS_CUT_OUT) != 0u;
   let kind: f32 = tree_foliage_kind(is_still, is_branch);
   var out: GBufferVarying = place_vertex(pulled, position, unpack4x8unorm(words[at + VERTEX_NORMAL]),
     unpack4x8unorm(words[at + VERTEX_TANGENT]), unpack4x8unorm(words[at + VERTEX_BINORMAL]), rigidity,
     vec2<f32>(kind, uv.y));
 
-  // Under the enhanced motion a crown's leaves are lit as a sphere about its foot rather than by their cards, and never
-  // darker than three tenths of the sky.
-  if (kind == FOLIAGE_BRANCH && is_foliage_enhanced(wind, vec2<f32>(kind, uv.y))) {
+  // Under the flow-field motion a crown's leaves are lit as a sphere about its foot rather than by their cards, and
+  // never darker than three tenths of the sky.
+  if (kind == FOLIAGE_BRANCH && is_flow_field_foliage(wind, vec2<f32>(kind, uv.y))) {
     let place: Place = pulled.place;
     let linear: mat3x3<f32> = mat3x3<f32>(place.transform[0].xyz, place.transform[1].xyz, place.transform[2].xyz);
     let view: mat3x3<f32> = mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz);
@@ -331,7 +331,7 @@ struct Footprint {
   uv: vec2<f32>,
   // The base coordinate before any parallax moved it, which the detail is read at, as the engines leave it.
   origin: vec2<f32>,
-  // Where the enhanced parallax marched a steep surface: how far its low ground darkens, how much of the sun its
+  // Where the parallax occlusion marched a steep surface: how far its low ground darkens, how much of the sun its
   // relief keeps from its hollows, and how far the point sinks below its relief's top; none, all and none, and
   // unmarked, where it did not.
   cavity: f32,
@@ -363,11 +363,11 @@ const STEEP_STEPS: vec2<f32> = vec2<f32>(25.0, 5.0);
 const STEEP_REACH: f32 = -0.0156;
 
 // How far a marched terrain's coordinate moved, its layers weighed as they blend, out of the most its march reaches,
-// which the parallax view shows; set where the enhanced parallax marched the invocation's terrain.
+// which the parallax view shows; set where the parallax occlusion marched the invocation's terrain.
 var<private> terrain_moved: vec2<f32> = vec2<f32>(0.0);
 var<private> is_terrain_marched: bool = false;
 
-// Where an enhanced march stands a surface the engines leave flat under its relief's top: at the middle, so a height
+// Where an occlusion march stands a surface the engines leave flat under its relief's top: at the middle, so a height
 // that barely varies, about a half throughout, leaves the coordinate where it was.
 const BUMPED_PLANE: f32 = 0.5;
 
@@ -375,9 +375,9 @@ const BUMPED_PLANE: f32 = 0.5;
 // marched, all of it read as the deepest hollow, darkened and flooded whole wherever its faces lay level.
 const RELIEF_LEAST_MEAN: f32 = 2.0 / 255.0;
 
-// Whether the enhanced parallax marches a surface the engines leave flat (`SURFACE_IS_RELIEF_BUMPED`).
+// Whether the parallax occlusion marches a surface the engines leave flat (`SURFACE_IS_RELIEF_BUMPED`).
 fn is_relief_bumped(flags: u32) -> bool {
-  return has_surfaces_bit(SURFACES_STEEP) && has_surfaces_bit(SURFACES_ENHANCED) &&
+  return has_surfaces_bit(SURFACES_STEEP) && has_surfaces_bit(SURFACES_PARALLAX_OCCLUSION) &&
     (flags & SURFACE_IS_RELIEF_BUMPED) != 0u;
 }
 
@@ -401,7 +401,7 @@ fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
     return at;
   }
 
-  if (has_surfaces_bit(SURFACES_ENHANCED)) {
+  if (has_surfaces_bit(SURFACES_PARALLAX_OCCLUSION)) {
     return surface_relief(in, at, position, 0.0);
   }
 
@@ -444,7 +444,7 @@ fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
   return out;
 }
 
-// The enhanced parallax on a steep surface, in place of the engines', or on a bumped one they leave flat: its bump
+// The parallax occlusion on a steep surface, in place of the engines', or on a bumped one they leave flat: its bump
 // pair's second's alpha marched as a terrain's layer is, the surface drawn standing `plane` under the relief's top,
 // within `parallax_mix.w` metres and `parallax_mix.z` of its coordinate deep, its hollows darkened and shadowed towards
 // the sun.
@@ -528,9 +528,9 @@ fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> G
   if (is_parallax) {
     let is_steep: bool = (has_surfaces_bit(SURFACES_STEEP) && (flags & SURFACE_IS_STEEP) != 0u) ||
       is_relief_bumped(flags);
-    // The most a march reaches: the engines' fixed one, or an enhanced surface's depth over the grazing bias.
+    // The most a march reaches: the engines' fixed one, or an occlusion-marched surface's depth over the grazing bias.
     let reach: f32 = select(abs(STEEP_REACH), max(camera.parallax_mix.z / RELIEF_GRAZING, 1e-4),
-      has_surfaces_bit(SURFACES_ENHANCED));
+      has_surfaces_bit(SURFACES_PARALLAX_OCCLUSION));
     let moved: vec2<f32> = select((at.uv - at.origin) / reach, terrain_moved, is_terrain_marched);
 
     out.albedo = vec4<f32>(select(vec3<f32>(0.08 + 0.25 * brightness),
@@ -605,7 +605,7 @@ fn base_texel(in: GBufferVarying, at: Footprint) -> vec4<f32> {
 
 // What a terrain lays over its base (`deffer_impl_flat` with `USE_4_DETAIL` and `USE_4_BUMP`): its four details,
 // their bumps in tangent space at twice the contrast, and their gloss, each weighed by its mask's channel over the
-// mask's sum; and what the enhanced parallax darkens its low ground by and keeps of the sun from its hollows, none and
+// mask's sum; and what the parallax occlusion darkens its low ground by and keeps of the sun from its hollows, none and
 // all without it.
 struct TerrainTexel {
   detail: vec3<f32>,
@@ -619,7 +619,7 @@ struct TerrainTexel {
   clearance: f32,
 };
 
-// The enhanced parallax, a terrain's and a steep surface's: the steps a march takes looking straight down, at least;
+// The parallax occlusion, a terrain's and a steep surface's: the steps a march takes looking straight down, at least;
 // what is added to the eye's rise over the surface, so a grazing look reaches a bounded way along it rather than
 // without end; the halvings a refined march settles by; how far the lowest ground darkens at most; and the steps a
 // shadow ray takes towards the sun and how sharply one passing under the relief is shadowed. Then the band of height
@@ -838,7 +838,7 @@ fn terrain_texel(
   var out: TerrainTexel = TerrainTexel(vec3<f32>(0.0), vec3<f32>(0.0), 0.0, 0.0, 1.0, 0.0, 1.0);
   let position: vec3<f32> = (camera.view * vec4<f32>(in.world, 1.0)).xyz;
   let range: f32 = camera.parallax.y;
-  let is_marched: bool = has_surfaces_bit(SURFACES_ENHANCED) && -position.z < range;
+  let is_marched: bool = has_surfaces_bit(SURFACES_PARALLAX_OCCLUSION) && -position.z < range;
   var reach: vec2<f32> = vec2<f32>(0.0);
   var to_sun: vec2<f32> = vec2<f32>(0.0);
   var steps: f32 = 0.0;
@@ -1068,7 +1068,7 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
     sun = lightmap.g;
   }
 
-  // A terrain's and a marched steep surface's sun term is what the enhanced parallax keeps of the sun, which the sun
+  // A terrain's and a marched steep surface's sun term is what the parallax occlusion keeps of the sun, which the sun
   // pass takes, the baked sun unread as the deferred engines leave it.
   if (is_terrain || at.is_relief) {
     sun = relief;

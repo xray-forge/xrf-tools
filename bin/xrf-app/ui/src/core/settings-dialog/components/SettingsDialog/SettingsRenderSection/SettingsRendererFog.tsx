@@ -9,7 +9,7 @@ import { RenderSettingsService } from "@/core/render/services/render-settings.se
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** How the fog is drawn beyond the weather's distance and colour: the game's, or the enhanced fog and its strengths. */
+/** How the fog is drawn beyond the weather's distance and colour: the game's, or the height fog and its strengths. */
 export function SettingsRendererFog(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

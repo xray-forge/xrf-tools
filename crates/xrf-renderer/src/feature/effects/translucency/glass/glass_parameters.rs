@@ -5,8 +5,8 @@ use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// What the enhanced glass reads beside its textures: the frame's lighting and exposure, the material table, the sun's
-/// shadow cascades, its strengths, and the frame as it stood before the glass with the depth it stands on.
+/// What the refractive glass reads beside its textures: the frame's lighting and exposure, the material table, the
+/// sun's shadow cascades, its strengths, and the frame as it stood before the glass with the depth it stands on.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 3)]
 pub(crate) struct GlassParameters<'a> {

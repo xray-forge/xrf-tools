@@ -131,11 +131,11 @@ impl WeatherPasses {
     use crate::feature::weather::volumetric::volumetric_lights::volumetric_light_parameters::VolumetricLightParameters;
     use crate::feature::weather::water::draw::water_depth_parameters::WaterDepthParameters;
     use crate::feature::weather::water::draw::water_surface_parameters::WaterSurfaceParameters;
-    use crate::feature::weather::water::enhanced::enhanced_water_parameters::EnhancedWaterParameters;
-    use crate::feature::weather::water::enhanced::enhanced_water_uniform::EnhancedWaterUniform;
     use crate::feature::weather::water::reflection::water_blur_parameters::WaterBlurParameters;
     use crate::feature::weather::water::reflection::water_blur_uniform::WaterBlurUniform;
     use crate::feature::weather::water::reflection::water_reflection_parameters::WaterReflectionParameters;
+    use crate::feature::weather::water::refractive::refractive_water_parameters::RefractiveWaterParameters;
+    use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
     use crate::feature::weather::water::water_uniform::WaterUniform;
     use crate::feature::weather::wet::draw::wet_apply_parameters::WetApplyParameters;
     use crate::feature::weather::wet::draw::wet_patch_parameters::WetPatchParameters;
@@ -150,7 +150,7 @@ impl WeatherPasses {
       .declare::<FroxelUniform>()
       .declare::<GrassPuddlesUniform>()
       .declare::<WaterUniform>()
-      .declare::<EnhancedWaterUniform>()
+      .declare::<RefractiveWaterUniform>()
       .declare::<WaterBlurUniform>()
       .declare::<FogScatteringUniform>()
       .declare::<PuddleSitesUniform>()
@@ -160,7 +160,7 @@ impl WeatherPasses {
     modules
       .add::<WaterDepthParameters>("generated/static/water")?
       .add::<WaterSurfaceParameters<'_>>("generated/static/water")?
-      .add::<EnhancedWaterParameters<'_>>("generated/static/water_enhanced")?
+      .add::<RefractiveWaterParameters<'_>>("generated/static/water_refractive")?
       .add::<WaterReflectionParameters<'_>>("generated/static/water_reflection")?
       .add::<WaterBlurParameters<'_>>("generated/frame/water_blur")?
       .add::<FogScatteringParameters<'_>>("generated/frame/fog_scattering")?

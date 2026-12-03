@@ -12,11 +12,11 @@ use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::view::record::view_record::ViewRecord;
 
-/// The camera hemi under which the enhanced fog's height fog is gone and over which it is whole, about the engine's
+/// The camera hemi under which the height fog's height fog is gone and over which it is whole, about the engine's
 /// indoors at `0.05` (`CGamePersistent::WeathersUpdate`).
 const INDOOR_HEMI_FADE: (f32, f32) = (0.03, 0.1);
 
-/// The enhanced fog: its height fog as applied this frame, and the scattering's three stages over the scene.
+/// The height fog: its height fog as applied this frame, and the scattering's three stages over the scene.
 #[derive(Default)]
 pub(crate) struct FogFeature {
   height: Option<RenderAppliedHeightFog>,
@@ -24,7 +24,7 @@ pub(crate) struct FogFeature {
 }
 
 impl FogFeature {
-  /// The share of the enhanced fog's height fog a camera standing at a hemi (`camera_hemi`, none where the level gives
+  /// The share of the height fog's height fog a camera standing at a hemi (`camera_hemi`, none where the level gives
   /// none) sees: none indoors, rising smoothly to whole outdoors, by its hemi as the engine tells indoors.
   pub(crate) fn get_indoor_share(camera_hemi: Option<f32>) -> f32 {
     camera_hemi.map_or(1.0, |hemi| {
@@ -34,7 +34,7 @@ impl FogFeature {
     })
   }
 
-  /// Takes this frame's fog: the enhanced height fog where the view draws the weather's fog, faded indoors by the
+  /// Takes this frame's fog: the height fog where the view draws the weather's fog, faded indoors by the
   /// camera's hemi (`camera_hemi`), and the scattering's stages for a frame `size` texels across.
   pub(crate) fn prepare(
     &mut self,
@@ -50,7 +50,7 @@ impl FogFeature {
 
     self.stages =
       size.and_then(|size| FogScatteringUniform::for_view(options, lighting.fog.as_ref(), size, noise_time));
-    self.height = (is_fogged && fog.is_enhanced()).then(|| RenderAppliedHeightFog {
+    self.height = (is_fogged && fog.is_height_fog()).then(|| RenderAppliedHeightFog {
       height: fog.height,
       density: fog.density,
       sun_color: fog.sun_color,
@@ -59,7 +59,7 @@ impl FogFeature {
     });
   }
 
-  /// The height fog as applied this frame, where the enhanced fog draws.
+  /// The height fog as applied this frame, where the height fog draws.
   pub(crate) fn get_applied(&self) -> Option<RenderAppliedHeightFog> {
     self.height
   }

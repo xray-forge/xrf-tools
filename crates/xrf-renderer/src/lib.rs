@@ -48,7 +48,7 @@ pub use crate::contract::feature::effects::render_rain_mode::RenderRainMode;
 pub use crate::contract::feature::effects::render_rain_settings::RenderRainSettings;
 pub use crate::contract::feature::image::bloom::render_bloom_mode::RenderBloomMode;
 pub use crate::contract::feature::image::bloom::render_bloom_settings::RenderBloomSettings;
-pub use crate::contract::feature::image::bloom::render_enhanced_bloom_settings::RenderEnhancedBloomSettings;
+pub use crate::contract::feature::image::bloom::render_mip_chain_bloom_settings::RenderMipChainBloomSettings;
 pub use crate::contract::feature::image::display::render_debanding_mode::RenderDebandingMode;
 pub use crate::contract::feature::image::display::render_debanding_settings::RenderDebandingSettings;
 pub use crate::contract::feature::image::display::render_display_transform::RenderDisplayTransform;
@@ -98,7 +98,7 @@ pub use crate::contract::feature::weather::render_light_shafts::RenderLightShaft
 pub use crate::contract::feature::weather::render_sun_shafts::RenderSunShafts;
 pub use crate::contract::feature::weather::render_volumetric_mode::RenderVolumetricMode;
 pub use crate::contract::feature::weather::render_volumetric_settings::RenderVolumetricSettings;
-pub use crate::contract::feature::weather::water::render_enhanced_water_settings::RenderEnhancedWaterSettings;
+pub use crate::contract::feature::weather::water::render_refractive_water_settings::RenderRefractiveWaterSettings;
 pub use crate::contract::feature::weather::water::render_water_mode::RenderWaterMode;
 pub use crate::contract::feature::weather::water::render_water_settings::RenderWaterSettings;
 pub use crate::contract::overlay::render_helper_icon::{RENDER_HELPER_ICONS, RenderHelperIcon, RenderHelperIconEntry};

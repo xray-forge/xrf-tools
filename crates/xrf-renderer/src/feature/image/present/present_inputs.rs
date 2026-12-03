@@ -17,8 +17,8 @@ pub(crate) struct PresentInputs {
   pub selection_color: Option<[f32; 3]>,
   pub marks: PresentMarks,
   pub is_engine_bloomed: bool,
-  pub is_enhanced_bloomed: bool,
-  /// Whether the engine's bloom is built this frame, shown or under the enhanced one; the distortion blurs towards it.
+  pub is_mip_chain_bloomed: bool,
+  /// Whether the engine's bloom is built this frame, shown or under the mip chain; the distortion blurs towards it.
   pub is_engine_built: bool,
   /// Metres from the camera the grass's cards cast the sun's shadow to, none where they cast none.
   pub grass_reach: Option<f32>,

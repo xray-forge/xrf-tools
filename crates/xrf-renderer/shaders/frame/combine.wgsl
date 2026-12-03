@@ -120,7 +120,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   let is_empty: bool = depth <= 0.0 || fog >= 1.0;
 
   if (is_empty) {
-    // `sky2.ps`: the sky's high part is the sky as drawn, within `def_hdr` (`sky_high`); where the enhanced fog fades
+    // `sky2.ps`: the sky's high part is the sky as drawn, within `def_hdr` (`sky_high`); where the height fog fades
     // only past a share, the sky the far ground fades into, so where the fog ends it meets the faded ground.
     if (is_sky_drawn) {
       var sky: vec3<f32> = sky_drawn(lighting, direction, toward, exposed);
@@ -190,7 +190,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   let terms: HmodelTerms = shaded_terms(vec4<f32>(albedo.rgb, lit_gloss), lit_light, normal, position, material.z,
     occlusion, bounced);
   var shaded: vec3<f32> = terms.base;
-  // What the surface shows of the light it scatters, which the enhanced specular takes its share from.
+  // What the surface shows of the light it scatters, which the screen-space specular takes its share from.
   var diffuse: vec3<f32> = terms.lit;
 
   // The light the frame's surfaces bounce onto this one, lighting its albedo as the hemisphere does.
@@ -201,8 +201,8 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
     diffuse += indirect;
   }
 
-  // What the surface reflects, before the fog, which lies between the camera and it alike. Engine: the environment
-  // `hmodel` reflects by the engine's own weight. Enhanced: a physically based specular in its place, the split-sum
+  // What the surface reflects, before the fog, which lies between the camera and it alike. Cube map: the environment
+  // `hmodel` reflects by the engine's own weight. Screen space: a physically based specular in its place, the split-sum
   // environment BRDF over the surface's reflectance head on (a dielectric's, a metal's by its gloss, water's under a
   // puddle's coat) and roughness (its gloss's, widened by the ripples the wet patch filtered away), times the
   // intensity, over the traced reflection where there is one and the prefiltered sky, seen as the hemisphere lets it,
@@ -265,8 +265,8 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   }
 
   // The engine fogs towards `fog_color` before the tonemap, then fades into the sky itself by the fog squared, both
-  // parts alike (`skyblend` in either's alpha). The enhanced fog thickens the first and tints it below its height;
-  // the sky's fade stays the distance fog's, by its square or, where the enhanced fog asks, only past a share of it, so
+  // parts alike (`skyblend` in either's alpha). The height fog thickens the first and tints it below its height;
+  // the sky's fade stays the distance fog's, by its square or, where the height fog asks, only past a share of it, so
   // the middle distance is veiled rather than shown through to the sky.
   let height: f32 = camera.position.y + (transpose(camera.view) * vec4<f32>(position, 0.0)).y;
   let thickened: f32 = select(0.0, fog_amount_at(lighting, position, height), is_fogged);

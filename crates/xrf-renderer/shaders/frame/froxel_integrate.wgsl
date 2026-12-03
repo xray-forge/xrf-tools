@@ -1,6 +1,6 @@
 #import "common/froxel"
 
-// The enhanced volumetric lighting's froxels integrated along the view, front to back: what each froxel scatters, less
+// The froxel volumetric lighting's froxels integrated along the view, front to back: what each froxel scatters, less
 // what the air before it takes, added up to its far edge, and how much of what stands behind still shows.
 
 #import "generated/frame/froxel_integrate"

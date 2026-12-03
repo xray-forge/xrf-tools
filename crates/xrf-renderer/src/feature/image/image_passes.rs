@@ -3,7 +3,7 @@ use xrf_error::XrfResult;
 use crate::feature::image::antialiasing::fxaa_pass::FxaaPass;
 use crate::feature::image::antialiasing::smaa_pass::SmaaPass;
 use crate::feature::image::bloom::bloom_pass::BloomPass;
-use crate::feature::image::bloom::enhanced::enhanced_bloom_pass::EnhancedBloomPass;
+use crate::feature::image::bloom::mip_chain::mip_chain_bloom_pass::MipChainBloomPass;
 use crate::feature::image::camera::camera_effects_pass::CameraEffectsPass;
 use crate::feature::image::exposure::exposure_pass::ExposurePass;
 use crate::feature::image::meter::meter_pass::MeterPass;
@@ -19,7 +19,7 @@ use crate::shader::generated_modules::GeneratedModules;
 /// upscale, the camera's effects, the exposure and the spot meter.
 pub(crate) struct ImagePasses {
   pub bloom: BloomPass,
-  pub enhanced_bloom: EnhancedBloomPass,
+  pub mip_chain_bloom: MipChainBloomPass,
   pub fxaa: FxaaPass,
   /// None where its lookup textures could not be read, and the frame smooths as FXAA does.
   pub smaa: Option<SmaaPass>,
@@ -32,7 +32,7 @@ pub(crate) struct ImagePasses {
 }
 
 impl ImagePasses {
-  /// Builds every pass at once, each on a thread of its own; the enhanced bloom and the camera's effects make their
+  /// Builds every pass at once, each on a thread of its own; the mip-chain bloom and the camera's effects make their
   /// pipelines on demand, the camera's made ahead here too, beside the others, so the first frame an effect is turned
   /// on does not compile them on the render thread.
   ///
@@ -67,7 +67,7 @@ impl ImagePasses {
 
       Ok(Self {
         bloom: PassBuild::join(bloom)?,
-        enhanced_bloom: EnhancedBloomPass::new(source.device, view),
+        mip_chain_bloom: MipChainBloomPass::new(source.device, view),
         fxaa: PassBuild::join(fxaa)?,
         smaa: PassBuild::join(smaa)
           .inspect_err(|error| log::error!("SMAA cannot be built, antialiasing as FXAA does instead: {error}"))
@@ -110,8 +110,8 @@ impl ImagePasses {
     use crate::feature::image::antialiasing::smaa_parameters::SmaaParameters;
     use crate::feature::image::bloom::bloom_parameters::BloomParameters;
     use crate::feature::image::bloom::bloom_uniform::BloomUniform;
-    use crate::feature::image::bloom::enhanced::enhanced_bloom_parameters::EnhancedBloomParameters;
-    use crate::feature::image::bloom::enhanced::enhanced_bloom_uniform::EnhancedBloomUniform;
+    use crate::feature::image::bloom::mip_chain::mip_chain_bloom_parameters::MipChainBloomParameters;
+    use crate::feature::image::bloom::mip_chain::mip_chain_bloom_uniform::MipChainBloomUniform;
     use crate::feature::image::camera::camera_effects_parameters::CameraEffectsParameters;
     use crate::feature::image::camera::camera_effects_uniform::CameraEffectsUniform;
     use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
@@ -132,7 +132,7 @@ impl ImagePasses {
       .declare::<AntialiasingUniform>()
       .declare::<UpscaleUniform>()
       .declare::<BloomUniform>()
-      .declare::<EnhancedBloomUniform>()
+      .declare::<MipChainBloomUniform>()
       .declare::<ExposureUniform>()
       .declare::<ExposureBuffer>()
       .declare::<ExposureState>()
@@ -144,7 +144,7 @@ impl ImagePasses {
     modules
       .add::<UpscaleParameters>("generated/frame/upscale")?
       .add::<BloomParameters<'_>>("generated/frame/bloom")?
-      .add::<EnhancedBloomParameters<'_>>("generated/frame/enhanced_bloom")?
+      .add::<MipChainBloomParameters<'_>>("generated/frame/mip_chain_bloom")?
       .add::<FxaaParameters<'_>>("generated/frame/fxaa")?
       .add::<SmaaParameters<'_>>("generated/frame/smaa")?
       .add::<ExposureParameters>("generated/frame/exposure")?

@@ -7,7 +7,7 @@ use crate::contract::feature::effects::render_rain_settings::RenderRainSettings;
 use crate::feature::effects::over_scene::add_over_scene;
 use crate::feature::effects::rain::draw::rain_counts::RainCounts;
 use crate::feature::effects::rain::draw::rain_parameters::RainParameters;
-use crate::feature::effects::rain::enhanced::rain_look_parameters::RainLookParameters;
+use crate::feature::effects::rain::drops::rain_look_parameters::RainLookParameters;
 use crate::feature::effects::rain::rain_fall::RainFall;
 use crate::feature::effects::rain::rain_frame::RainFrame;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
@@ -49,7 +49,7 @@ pub(crate) struct FallingRainFeature {
   clock: f64,
   /// The pace and the lean it fell at last frame, eased towards the weather's.
   eased: Option<(f32, Vec3)>,
-  /// The rings the enhanced drops leave where they land, made once they first fall.
+  /// The rings the refractive drops leave where they land, made once they first fall.
   rings: Option<RainRings>,
 }
 
@@ -123,7 +123,7 @@ impl FallingRainFeature {
     let uniform: RainUniform = target.clocked(LevelTime::wrap(self.clock, RainUniform::CLOCK_PERIOD), pace, axis);
     let flat = |reference: Option<&str>| weather_textures.get_view(reference, WeatherTextureKind::Flat).clone();
 
-    if uniform.is_enhanced != 0 {
+    if uniform.is_refractive != 0 {
       let size: u32 = RainRings::get_size(uniform.near);
 
       if self.rings.as_ref().is_none_or(|rings| rings.size != size) {
@@ -150,7 +150,7 @@ impl FallingRainFeature {
     self.clock
   }
 
-  /// The tile the enhanced drops' rings wrap over this frame (`RainUniform::get_rings`), none while none are drawn.
+  /// The tile the refractive drops' rings wrap over this frame (`RainUniform::get_rings`), none while none are drawn.
   pub(crate) fn get_rings(&self) -> f32 {
     match self.draw {
       Some(_) => self.uniform.get_rings(),
@@ -168,9 +168,9 @@ impl FallingRainFeature {
     self.draw.is_some()
   }
 
-  /// Whether the enhanced splashes write into the distortion target this frame, bending the ground under them.
+  /// Whether the refractive splashes write into the distortion target this frame, bending the ground under them.
   pub(crate) fn is_distorting(&self) -> bool {
-    self.uniform.is_enhanced != 0 && self.draw.is_some_and(|counts| counts.splash_indices > 0)
+    self.uniform.is_refractive != 0 && self.draw.is_some_and(|counts| counts.splash_indices > 0)
   }
 
   /// Follows the rain shadow map to where it stands once it has moved, as the drops read it.
@@ -188,17 +188,17 @@ impl FallingRainFeature {
   }
 
   /// Follows the level water's and the level surface's maps where `windows` gives them, none where the surfaces are not
-  /// drawn, which the enhanced drops land on.
+  /// drawn, which the refractive drops land on.
   pub(crate) fn follow_surfaces(&mut self, windows: Option<TopDownWindows>) {
-    let landing: Option<TopDownWindows> = windows.filter(|_| self.uniform.is_enhanced != 0);
+    let landing: Option<TopDownWindows> = windows.filter(|_| self.uniform.is_refractive != 0);
 
     self.uniform.water = landing.map_or(Vec4::ZERO, |it| it.water);
     self.uniform.surface = landing.map_or(Vec4::ZERO, |it| it.surface);
     self.uniform.water_shape = landing.map_or(Vec4::ZERO, |it| it.surface_shape);
   }
 
-  /// Adds the rain over the scene, falling onto `covers`: the engine's streaks and splashes, or the enhanced splashes
-  /// and the distortion under the enhanced streaks, which draw after the resolve (`add_over_resolved`).
+  /// Adds the rain over the scene, falling onto `covers`: the engine's streaks and splashes, or the refractive splashes
+  /// and the distortion under the refractive streaks, which draw after the resolve (`add_over_resolved`).
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -217,9 +217,9 @@ impl FallingRainFeature {
     else {
       return;
     };
-    // The enhanced splashes bend the ground and the streaks undo the water's distortion under them, which the window
+    // The refractive splashes bend the ground and the streaks undo the water's distortion under them, which the window
     // pass would bend the drops drawn after the resolve by; neither reads a blurred image.
-    let look: Option<RainLookParameters<'a>> = (self.uniform.is_enhanced != 0).then(|| {
+    let look: Option<RainLookParameters<'a>> = (self.uniform.is_refractive != 0).then(|| {
       let nothing: GraphTexture = bindings.import_view(&mut *graph, "rain nothing", passes.effects.rain.get_nothing());
 
       self.get_look(GraphDeclaration::new(graph, bindings, runtime), record, nothing)
@@ -240,8 +240,8 @@ impl FallingRainFeature {
     });
   }
 
-  /// Adds the enhanced streaks over a copy of the image the resolve shows (`chain`), so no history holds them; answers
-  /// the copy, which the window pass shows in its place, none without enhanced rain.
+  /// Adds the refractive streaks over a copy of the image the resolve shows (`chain`), so no history holds them;
+  /// answers the copy, which the window pass shows in its place, none without refractive drops.
   pub(crate) fn add_over_resolved<'a>(
     &'a self,
     GraphDeclaration {
@@ -259,7 +259,7 @@ impl FallingRainFeature {
   ) -> Option<GraphTexture> {
     let ViewRecord { passes, view, .. } = record;
 
-    if self.uniform.is_enhanced == 0 {
+    if self.uniform.is_refractive == 0 {
       return None;
     }
 
@@ -293,7 +293,7 @@ impl FallingRainFeature {
     Some(layer)
   }
 
-  /// Adds the rings the enhanced drops leave where they land on `covers`; answers them, none without them.
+  /// Adds the rings the refractive drops leave where they land on `covers`; answers them, none without them.
   pub(crate) fn add_rings<'a>(
     &'a self,
     GraphDeclaration {
@@ -367,7 +367,7 @@ impl FallingRainFeature {
     ))
   }
 
-  /// What the enhanced rain reads beside it, the image it bends being `refracted`.
+  /// What the refractive drops read beside it, the image it bends being `refracted`.
   fn get_look<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,

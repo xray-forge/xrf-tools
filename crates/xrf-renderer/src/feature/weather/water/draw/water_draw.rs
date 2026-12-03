@@ -17,7 +17,7 @@ use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 /// trace and the texture cache's group.
 pub(crate) struct WaterDraw<'a> {
   pub targets: ViewTargetHandles,
-  /// The frame as it stood before the water, which the enhanced water refracts and reflects; none for the engine's.
+  /// The frame as it stood before the water, which the refractive water refracts and reflects; none for the engine's.
   pub before_water: Option<GraphTexture>,
   pub view: &'a ViewBinding,
   pub textures: &'a wgpu::BindGroup,
@@ -33,12 +33,12 @@ pub(crate) struct WaterDraw<'a> {
   pub depth_pyramid: &'a DepthPyramidPass,
   pub scene_trace: &'a SceneTracePass,
   pub traced: Option<TracedWater<'a>>,
-  /// The enhanced drops' rings, which the enhanced water ripples by; a texel of nothing without them.
+  /// The refractive drops' rings, which the refractive water ripples by; a texel of nothing without them.
   pub rings: GraphTexture,
-  /// How much of the sun reaches each pixel, as the sun pass found it, where the enhanced water's sun shines on its
+  /// How much of the sun reaches each pixel, as the sun pass found it, where the refractive water's sun shines on its
   /// bottom.
   pub sun_seen: GraphTexture,
-  /// The guides ray reconstruction reads, which the enhanced water writes where it draws; none where it does not
+  /// The guides ray reconstruction reads, which the refractive water writes where it draws; none where it does not
   /// reconstruct.
   pub guides: Option<RayGuides>,
 }

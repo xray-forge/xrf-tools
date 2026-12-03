@@ -8,8 +8,8 @@ import { TRenderFogSettings } from "@/core/render/lib/settings/choice/render-fea
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
 const RENDER_FOG_MODE_DESCRIPTIONS: Readonly<Record<RenderFogMode, string>> = {
-  [ERenderFogMode.ENGINE]: "Draws the weather's distance fog, as the game does.",
-  [ERenderFogMode.ENHANCED]:
+  [ERenderFogMode.DISTANCE]: "Draws the weather's distance fog, as the game does.",
+  [ERenderFogMode.HEIGHT]:
     "Thickens the distance fog low down, tints it towards the sun and scatters the frame's bright parts into it.",
 };
 
@@ -23,8 +23,8 @@ export function explainRenderFogMode(mode: RenderFogMode): string {
 
 /** The fog modes, in the order they are offered. */
 export const RENDER_FOG_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderFogMode>> = [
-  { label: "Engine", value: ERenderFogMode.ENGINE },
-  { label: "Enhanced", value: ERenderFogMode.ENHANCED },
+  { label: "Distance", value: ERenderFogMode.DISTANCE },
+  { label: "Height fog", value: ERenderFogMode.HEIGHT },
 ];
 
 const RENDER_FOG_COLOUR_DESCRIPTIONS: Readonly<Record<RenderFogColour, string>> = {
@@ -65,14 +65,14 @@ export function formatFogSkyFade(share: number): string {
   return share > 0 ? `${Math.round(share * 100)}% fog` : "Engine";
 }
 
-/** @returns A share of the enhanced fog's: its sun colour or its scattering. */
+/** @returns A share of the height fog's: its sun colour or its scattering. */
 export function formatFogShare(share: number): string {
   return formatPercent(share);
 }
 
-/** Whether the fog is the weather's distance fog alone, which none of the enhanced fog's values tune. */
+/** Whether the fog is the weather's distance fog alone, which none of the height fog's values tune. */
 function isEngineFog(fog: TRenderFogSettings): boolean {
-  return fog.mode === ERenderFogMode.ENGINE;
+  return fog.mode === ERenderFogMode.DISTANCE;
 }
 
 /** How each fog setting is set, in the settings and the Fog popover alike. */

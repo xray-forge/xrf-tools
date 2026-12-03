@@ -7,14 +7,14 @@
 // splash a copy of its model, each placed by its streak's fall, which is `Born` and `RenewItem` made stateless. Each
 // streak falls again and again at its own speed from a column of the level a square about the camera wraps as it
 // moves, and stops where the cover under that column stands, which is where its splash is. The fall's shape is the
-// uniform's: Monolith's for both drops, the enhanced ones as Screen Space Shaders' rain shapes it (`ssfx_rain_1`,
-// `drops_setup`). The enhanced streaks draw after the temporal resolve, over a copy of the image it shows, so no
+// uniform's: Monolith's for both drops, the refractive ones as Screen Space Shaders' rain shapes it (`ssfx_rain_1`,
+// `drops_setup`). The refractive streaks draw after the temporal resolve, over a copy of the image it shows, so no
 // history carries them; where they land, each leaves a ring on the water, drawn into the rain's rings from overhead, a
 // tile of the level its columns repeat over.
 
 // The rain, its cover, the streak's and the splash's textures, and the splash's model in renderer space (its position,
-// then its coordinate, a vertex); for the enhanced rain, the shown image blurred small, their maps and their sampler,
-// the depth, the light, the lighting and the exposure.
+// then its coordinate, a vertex); for the refractive drops, the shown image blurred small, their maps and their
+// sampler, the depth, the light, the lighting and the exposure.
 #import "generated/frame/rain"
 #import "common/math"
 #import "common/luminance"
@@ -26,7 +26,7 @@ const SPLASH_TIME: f32 = 0.3;
 // `effects_rain.ps`: how far a drop bends the blurred scene behind it, in screen widths, before its refraction.
 const DROP_BEND: f32 = 0.0125;
 
-// Metres from the eye over which an enhanced drop fades in: one nearer would cover much of the screen as a soft
+// Metres from the eye over which an refractive drop fades in: one nearer would cover much of the screen as a soft
 // pillar, where a real one passes too fast to be seen.
 const NEAR_FADE: vec2<f32> = vec2<f32>(0.5, 2.0);
 
@@ -39,17 +39,17 @@ const SUN_SCATTER: f32 = 0.1;
 // tinted sky barely tints the drops.
 const SCATTER_GREY: f32 = 0.75;
 
-// The least of its length and of its width an enhanced streak is drawn at, each fall picking between it and all.
+// The least of its length and of its width an refractive streak is drawn at, each fall picking between it and all.
 const STREAK_LEAST: vec2<f32> = vec2<f32>(0.6, 0.75);
 
 // How large a splash stands as it lands, of its full size, which it opens to as it fades.
 const SPLASH_OPENING: f32 = 0.6;
 
-// How much of an enhanced splash shows where it lands on water, whose rings show the drop's landing: a grey crown over
-// dark water would draw the eye.
+// How much of an refractive splash shows where it lands on water, whose rings show the drop's landing: a grey crown
+// over dark water would draw the eye.
 const SPLASH_ON_WATER: f32 = 0.35;
 
-// A ring an enhanced drop leaves where it lands, at its designed size (`rain.fall.w` scales it): seconds it spreads
+// A ring an refractive drop leaves where it lands, at its designed size (`rain.fall.w` scales it): seconds it spreads
 // for, the metres its front starts at and spreads a second, its waves' length, and how many of them its train runs
 // behind the front.
 const RING_TIME: f32 = 0.7;
@@ -72,11 +72,11 @@ const FAR_RINGS_MOST: u32 = 8u;
 // copied four times about the rings' tile, a copy a quad of two triangles.
 const RING_VERTICES: u32 = 48u;
 
-// How far through its period an enhanced drop lands, the rest waited out before it falls again, as Monolith's drops
+// How far through its period an refractive drop lands, the rest waited out before it falls again, as Monolith's drops
 // are born again as they land.
-const ENHANCED_LANDING: f32 = 0.85;
+const REFRACTIVE_LANDING: f32 = 0.85;
 
-// Metres over the level's surface without its trees a landing stands on foliage, which an enhanced drop vanishes into
+// Metres over the level's surface without its trees a landing stands on foliage, which an refractive drop vanishes into
 // without a splash or a ring: the rain shadow map holds the trees, which keep the ground under them dry, where
 // Monolith's pick of the level's collision passes through them.
 const FOLIAGE_GAP: f32 = 1.0;
@@ -102,7 +102,7 @@ struct Fall {
   // Whether it lands on foliage, over the level's surface without its trees, which neither splashes nor rings.
   is_on_foliage: bool,
   // Whether it lands on the level's water rather than the cover, and whether it is a near drop, of the square every
-  // enhanced drop falls in, whose landings ring the water and splash.
+  // refractive drop falls in, whose landings ring the water and splash.
   is_on_water: bool,
   is_near: bool,
   is_falling: bool,
@@ -131,7 +131,7 @@ struct RingVarying {
   @location(3) in_water: f32,
 };
 
-// What the enhanced rain draws before the resolve: its colour over the scene, and the distortion under it, by their
+// What the refractive drops draw before the resolve: its colour over the scene, and the distortion under it, by their
 // alpha.
 struct RainLook {
   @location(0) color: vec4<f32>,
@@ -169,7 +169,7 @@ fn fall_of(streak: u32) -> Fall {
   return fall_back(streak, 0u);
 }
 
-// Where a far enhanced drop falls (`rain.near_count` and on): the cell of the level it falls in, a cell a near square
+// Where a far refractive drop falls (`rain.near_count` and on): the cell of the level it falls in, a cell a near square
 // wide, the one under the near square's centre and rings of them about it, and which of the cell's drops it is. The
 // centre's cell holds as many as the near square, for what of it the near square, following the camera, leaves out;
 // a ring `k` cells out `near_count / 4k²` a cell, so the drops on screen stay about as many at every distance, as a
@@ -228,11 +228,11 @@ fn fall_back(streak: u32, back: u32) -> Fall {
   let eye: vec3<f32> = camera.position.xyz;
   // Monolith's `Born` aims ahead of where the camera looks (`aim`).
   let centre: vec2<f32> = eye.xz + rain.aim.xy;
-  let is_enhanced: bool = rain.is_enhanced != 0u;
+  let is_refractive: bool = rain.is_refractive != 0u;
   // The near square's side, every drop in it falling, and the cell a far drop falls in, its draws seeded by the cell
   // and its place in it, so it stays the same drop where it falls however the camera moves.
   let tile: f32 = rain.near;
-  let is_far: bool = is_enhanced && streak >= rain.near_count;
+  let is_far: bool = is_refractive && streak >= rain.near_count;
   let far: FarDrop = far_drop(streak - min(streak, rain.near_count));
   let cell: vec2<i32> = vec2<i32>(floor(centre / tile)) + far.cell;
   let cell_key: u32 = hash(bitcast<u32>(cell.x) * 0x9e3779b1u ^ hash(bitcast<u32>(cell.y) + far.index * 0x85ebca6bu));
@@ -254,7 +254,8 @@ fn fall_back(streak: u32, back: u32) -> Fall {
   let direction: vec3<f32> = direction_of(key, cycle);
   // It starts `source_offset` over the camera, set back along its way so it falls through its column.
   let start: f32 = rain.fall.x / -direction.y;
-  // The enhanced drops land on the level's water where it stands over the cover (`rain.water`, none for the engine's).
+  // The refractive drops land on the level's water where it stands over the cover (`rain.water`, none for the
+  // engine's).
   let water: f32 = select(-1e9, top_down_height(surface_water, rain.water, rain.water_shape.x, rain.water_shape.y,
     column), rain.water.z > 0.0);
   let covered: f32 = top_down_height(cover, rain.window, rain.cover_shape.x, rain.cover_shape.y, column);
@@ -273,11 +274,11 @@ fn fall_back(streak: u32, back: u32) -> Fall {
     (!is_far || (out > tile * 0.5 && out <= rain.fall.z * 0.5));
   fall.cycle = cycle;
 
-  // The enhanced drop lands at its column at a set moment of its period, so where and when it lands, which its ring
+  // The refractive drop lands at its column at a set moment of its period, so where and when it lands, which its ring
   // and splash show, holds still however the camera moves; its fall is laid back up its way from there, shown from
   // `source_offset` over the camera.
-  if (is_enhanced) {
-    let landing: f32 = period * ENHANCED_LANDING;
+  if (is_refractive) {
+    let landing: f32 = period * REFRACTIVE_LANDING;
     let is_landing: bool = ground > eye.y - rain.fall.y;
 
     fall.landing = select(NEVER_LANDS, landing, is_landing);
@@ -300,14 +301,14 @@ fn fall_back(streak: u32, back: u32) -> Fall {
 
 // A streak's quad facing the camera from its tail to its head through `view_projection`, collapsed onto its head while
 // it has landed or is not drawn; its coordinate one of the engine's two sets, one mirroring the other, picked each
-// fall; each enhanced fall its own length and width, so the streaks do not read as one set of lines.
+// fall; each refractive fall its own length and width, so the streaks do not read as one set of lines.
 fn streak_vertex(vertex_index: u32, view_projection: mat4x4<f32>) -> RainVarying {
   let streak: u32 = vertex_index / 6u;
   var corners: array<vec2<f32>, 6> = CORNERS;
   let corner: vec2<f32> = corners[vertex_index % 6u];
   let fall: Fall = fall_of(streak);
   let picked: vec2<f32> = vec2<f32>(random(fall.key, fall.cycle, 11u), random(fall.key, fall.cycle, 12u));
-  let size: vec2<f32> = select(vec2<f32>(1.0), mix(STREAK_LEAST, vec2<f32>(1.0), picked), rain.is_enhanced != 0u);
+  let size: vec2<f32> = select(vec2<f32>(1.0), mix(STREAK_LEAST, vec2<f32>(1.0), picked), rain.is_refractive != 0u);
   let tail: vec3<f32> = fall.head - fall.direction * rain.color.w * rain.streak.x * size.x;
   let middle: vec3<f32> = mix(tail, fall.head, 0.5);
   let side: vec3<f32> = cross(normalize(middle - camera.position.xyz), fall.direction);
@@ -331,14 +332,14 @@ fn vs_streak(@builtin(vertex_index) vertex_index: u32) -> RainVarying {
   return streak_vertex(vertex_index, camera.view_projection);
 }
 
-// The enhanced streaks drawn over the image the temporal resolve shows, through the camera without its jitter.
+// The refractive streaks drawn over the image the temporal resolve shows, through the camera without its jitter.
 @vertex
 fn vs_streak_over(@builtin(vertex_index) vertex_index: u32) -> RainVarying {
   return streak_vertex(vertex_index, camera.motion_current);
 }
 
-// `CEffect_Rain::Hit`: half the drops that land leave a splash (the enhanced, `splash_look.w` of them), turned at
-// random and shrinking to nothing; the enhanced splash opens from `SPLASH_OPENING` of its size to all of it instead,
+// `CEffect_Rain::Hit`: half the drops that land leave a splash (the refractive, `splash_look.w` of them), turned at
+// random and shrinking to nothing; the refractive splash opens from `SPLASH_OPENING` of its size to all of it instead,
 // as it fades.
 @vertex
 fn vs_splash(@builtin(vertex_index) vertex_index: u32) -> RainVarying {
@@ -349,12 +350,12 @@ fn vs_splash(@builtin(vertex_index) vertex_index: u32) -> RainVarying {
   let fall: Fall = fall_of(streak);
   let since: f32 = (fall.age - fall.landing) / rain.pace;
   let life: f32 = saturate(since / SPLASH_TIME);
-  let scale: f32 = select(1.0 - life, mix(SPLASH_OPENING, 1.0, life), rain.is_enhanced != 0u);
+  let scale: f32 = select(1.0 - life, mix(SPLASH_OPENING, 1.0, life), rain.is_refractive != 0u);
   let turn: f32 = random(fall.key, fall.cycle, 7u) * PI * 2.0;
   let c: f32 = cos(turn);
   let s: f32 = sin(turn);
   let turned: vec3<f32> = vec3<f32>(position.x * c + position.z * s, position.y, position.z * c - position.x * s);
-  let splashing: f32 = select(0.5, rain.splash_look.w, rain.is_enhanced != 0u);
+  let splashing: f32 = select(0.5, rain.splash_look.w, rain.is_refractive != 0u);
   let is_shown: bool =
     fall.is_falling && fall.is_near && !fall.is_on_foliage && random(fall.key, fall.cycle, 8u) < splashing &&
     since >= 0.0 &&
@@ -507,7 +508,7 @@ fn light_about(at: vec2<f32>) -> vec3<f32> {
   return light;
 }
 
-// How much of an enhanced drop shows: its map's alpha, faded out within `NEAR_FADE` of the eye.
+// How much of an refractive drop shows: its map's alpha, faded out within `NEAR_FADE` of the eye.
 fn drop_cover(texel: vec4<f32>, view_at: vec3<f32>) -> f32 {
   return texel.a * smoothstep(NEAR_FADE.x, NEAR_FADE.y, -view_at.z);
 }
@@ -534,7 +535,7 @@ fn scattered(view_at: vec3<f32>) -> vec3<f32> {
 // forward passes draw, the light read as it is, as `s_accumulator` is read: the image behind and the light scattered
 // taken to the pictures the frame's display shows them as (`picture_from_display`), the drop entering through it.
 @fragment
-fn fs_streak_enhanced(in: RainVarying) -> @location(0) vec4<f32> {
+fn fs_streak_refractive(in: RainVarying) -> @location(0) vec4<f32> {
   let texel: vec4<f32> = textureSample(drop_map, map_sampler, in.uv);
   let bend: vec2<f32> = texel.xy * 2.0 - 1.0;
   let at: vec2<f32> = in.clip.xy / rain.aim.zw;
@@ -565,7 +566,7 @@ fn fs_streak_enhanced(in: RainVarying) -> @location(0) vec4<f32> {
 // the distortion target, `splash_look.y` of its units, as a distorting particle's `l_special` pass writes it, so the
 // ground bends at the frame's own size where SSS bent a blurred copy of it.
 @fragment
-fn fs_splash_enhanced(in: RainVarying) -> RainLook {
+fn fs_splash_refractive(in: RainVarying) -> RainLook {
   let texel: vec4<f32> = textureSample(splash_map, map_sampler, in.uv);
   let outward: vec2<f32> = texel.xy * 2.0 - 1.0;
   let cover: f32 = texel.a * (1.0 - in.life) * (1.0 - in.life) * mix(1.0, SPLASH_ON_WATER, in.on_water);

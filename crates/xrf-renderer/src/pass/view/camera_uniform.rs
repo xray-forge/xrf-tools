@@ -31,7 +31,7 @@ pub(crate) struct CameraUniform {
   pub planes: [Vec4; 6],
   /// Textured, bumped, the baked hemisphere's strength, and the surfaces' bits: one where the engines' steep parallax
   /// is drawn, two, four and eight where the G-buffer draws the parallax, the bumps or the heights in place of the
-  /// albedo for their debug views, sixteen where the enhanced parallax is marched, thirty two where it draws the
+  /// albedo for their debug views, sixteen where the parallax occlusion is marched, thirty two where it draws the
   /// sampled mip.
   pub switches: Vec4,
   /// One where the static surfaces draw as their triangles' edges; times a uv checker repeats in place of every
@@ -53,7 +53,7 @@ pub(crate) struct CameraUniform {
   pub selection: UVec4,
   /// The selection's runs of clusters, two a row: each its first and the one past its last.
   pub selection_runs: [UVec4; SELECTION_ROWS],
-  /// The enhanced parallax's steps at most, its range in metres, its depth in detail coordinates, and one where its
+  /// The parallax occlusion's steps at most, its range in metres, its depth in detail coordinates, and one where its
   /// march is refined; the sun's direction in view space and how much of it its relief keeps from its hollows; how far
   /// a terrain's layers blend by height, how much its low ground darkens, and a steep surface's depth and range.
   pub parallax: Vec4,
@@ -76,8 +76,8 @@ const SELECTION_ROWS: usize = 32;
 
 impl CameraUniform {
   /// What a viewport's own camera draws the static scene with by its `options`: textured, bumped, the hemisphere's
-  /// strength, then the surfaces' bits (steep, the parallax, bumps and heights debug views, enhanced, the sampled mip's
-  /// debug view, the terrain's details hex tiled).
+  /// strength, then the surfaces' bits (steep, the parallax, bumps and heights debug views, parallax occlusion, the
+  /// sampled mip's debug view, the terrain's details hex tiled).
   pub(crate) fn get_switches(options: &RenderViewOptions) -> Vec4 {
     Vec4::new(
       f32::from(u8::from(options.mode.surface_color == RenderSurfaceColor::Textured)),
@@ -88,7 +88,7 @@ impl CameraUniform {
           | (u8::from(options.mode.debug_view == RenderDebugView::Parallax) << 1)
           | (u8::from(options.mode.debug_view == RenderDebugView::NormalMaps) << 2)
           | (u8::from(options.mode.debug_view == RenderDebugView::HeightMaps) << 3)
-          | (u8::from(options.features.parallax.is_enhanced()) << 4)
+          | (u8::from(options.features.parallax.is_occlusion()) << 4)
           | (u8::from(options.mode.debug_view == RenderDebugView::SampledMip) << 5)
           | (u8::from(options.features.terrain.is_hex_tiled()) << 6),
       ),
@@ -131,7 +131,7 @@ impl CameraUniform {
     self
   }
 
-  /// The same camera marching the enhanced parallax by `settings`, shadowing towards the sun along `to_sun`, a view
+  /// The same camera marching the parallax occlusion by `settings`, shadowing towards the sun along `to_sun`, a view
   /// space direction.
   pub(crate) fn with_parallax(mut self, settings: &RenderParallaxSettings, to_sun: Vec3) -> Self {
     self.parallax = Vec4::new(

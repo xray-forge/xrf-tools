@@ -50,7 +50,7 @@ export function LevelGrassAction({
   );
 
   const grass: TRenderGrassSettings = state.value;
-  const isEnhancedFoliage: boolean = grass.foliage.mode === ERenderFoliageMode.ENHANCED;
+  const isFlowFieldFoliage: boolean = grass.foliage.mode === ERenderFoliageMode.FLOW_FIELD;
 
   const setFoliage = useCallback(
     (part: Partial<TRenderFoliageSettings>): void => setNested("foliage", part),
@@ -106,7 +106,7 @@ export function LevelGrassAction({
 
       <EditorPopoverGroupSection
         label={"Light through leaves"}
-        note={isEnhancedFoliage ? undefined : "Comes with the Enhanced foliage motion, under Wind."}
+        note={isFlowFieldFoliage ? undefined : "Comes with the Flow field foliage motion, under Wind."}
       >
         <RenderSettingEntries
           settings={RENDER_FOLIAGE_SETTINGS}

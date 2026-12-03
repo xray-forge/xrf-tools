@@ -32,9 +32,9 @@ export function SettingsRendererIndirectLight(): ReactElement {
         <CheckboxFormRow
           label={RENDER_INDIRECT_LIGHT_SETTINGS.mode.label}
           description={explainRenderIndirectLightMode(indirectLight.mode)}
-          isChecked={indirectLight.mode === ERenderIndirectLightMode.ENHANCED}
+          isChecked={indirectLight.mode === ERenderIndirectLightMode.SCREEN_SPACE}
           onChange={(isOn: boolean) =>
-            onSet({ mode: isOn ? ERenderIndirectLightMode.ENHANCED : ERenderIndirectLightMode.ENGINE })
+            onSet({ mode: isOn ? ERenderIndirectLightMode.SCREEN_SPACE : ERenderIndirectLightMode.AMBIENT })
           }
         />
 

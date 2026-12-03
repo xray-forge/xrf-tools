@@ -6,9 +6,9 @@ use xrf_renderer_core::{
 
 use crate::feature::effects::rain::draw::rain_counts::RainCounts;
 use crate::feature::effects::rain::draw::rain_parameters::RainParameters;
-use crate::feature::effects::rain::enhanced::enhanced_rain_maps::EnhancedRainMaps;
-use crate::feature::effects::rain::enhanced::rain_blur_parameters::RainBlurParameters;
-use crate::feature::effects::rain::enhanced::rain_look_parameters::RainLookParameters;
+use crate::feature::effects::rain::drops::rain_blur_parameters::RainBlurParameters;
+use crate::feature::effects::rain::drops::rain_drop_maps::RainDropMaps;
+use crate::feature::effects::rain::drops::rain_look_parameters::RainLookParameters;
 use crate::feature::effects::rain::rings::rain_rings::RainRings;
 use crate::feature::effects::rain::rings::rain_rings_draw::RainRingsDraw;
 use crate::feature::effects::rain::rings::rain_rings_reduce_parameters::RainRingsReduceParameters;
@@ -19,7 +19,7 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
 /// Draws the rain over a viewport's finished scene as `RenderLast` does after the forward surfaces: the streaks, then
-/// the splashes, blended by their alpha and tested against the G-buffer's depth without writing it. The enhanced
+/// the splashes, blended by their alpha and tested against the G-buffer's depth without writing it. The refractive
 /// streaks draw after the temporal resolve instead, over a copy of the image it shows, which they bend blurred at an
 /// eighth of its size, after the frame's distortion, so the water's waves do not bend them. Where they land they draw
 /// rings into the rain's rings, which the water and the puddles ripple by.
@@ -30,29 +30,29 @@ pub(crate) struct RainPass {
   blur_layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   sampler: wgpu::Sampler,
-  /// The enhanced maps' sampler: anisotropic, so a drop keeps its length's detail however thin it is drawn.
+  /// The drop maps' sampler: anisotropic, so a drop keeps its length's detail however thin it is drawn.
   map_sampler: wgpu::Sampler,
-  /// The engine's streaks and splashes and the enhanced splashes, in the scene; the enhanced streaks over the shown
-  /// image; and the enhanced drops' rings.
+  /// The engine's streaks and splashes and the refractive splashes, in the scene; the refractive streaks over the shown
+  /// image; and the refractive drops' rings.
   pipelines: PipelineSet<[wgpu::RenderPipeline; 5]>,
   /// The rings' first level reduced into the rest.
   reduce: PipelineSet<wgpu::ComputePipeline>,
   /// The image's blocks at an eighth of its size, then their blur, then the image copied whole.
   blur: PipelineSet<[wgpu::RenderPipeline; 3]>,
-  maps: EnhancedRainMaps,
-  /// A texel covering nothing, bound where the scene's enhanced passes read no blurred image.
+  maps: RainDropMaps,
+  /// A texel covering nothing, bound where the scene's refractive passes read no blurred image.
   nothing: wgpu::TextureView,
 }
 
 impl RainPass {
-  /// How many times smaller the enhanced drops' blurred image is than the image, as `rt_ssfx_rain` is.
+  /// How many times smaller the refractive drops' blurred image is than the image, as `rt_ssfx_rain` is.
   pub(crate) const BLUR_SCALE: u32 = 8;
 
   /// Vertices a near drop's rings take, as `vs_ring` lays them out: its fall's ring and its last fall's, each copied
   /// four times about the rings' tile, each copy a quad of two triangles.
   pub(crate) const RING_VERTICES: u32 = 2 * 4 * 6;
 
-  /// What the enhanced streaks draw over: the shown image copied, at the scene's own precision.
+  /// What the refractive streaks draw over: the shown image copied, at the scene's own precision.
   pub(crate) const LAYER: wgpu::TextureFormat = ViewTargets::SCENE;
 
   /// # Errors
@@ -94,7 +94,7 @@ impl RainPass {
       ),
       blur: PipelineSet::new(source.cache, Self::create_blur(source, &blur_layout)?),
       reduce: PipelineSet::new(source.cache, Self::create_reduce(source, &reduce_layout)?),
-      maps: EnhancedRainMaps::new(device, queue, resources, &nothing),
+      maps: RainDropMaps::new(device, queue, resources, &nothing),
       sampler: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("rain"),
         mag_filter: wgpu::FilterMode::Linear,
@@ -145,12 +145,12 @@ impl RainPass {
     &self.sampler
   }
 
-  /// The enhanced drops' and splash's maps.
-  pub(crate) fn get_maps(&self) -> &EnhancedRainMaps {
+  /// The refractive drops' and splash's maps.
+  pub(crate) fn get_maps(&self) -> &RainDropMaps {
     &self.maps
   }
 
-  /// The sampler the enhanced maps are read through.
+  /// The sampler the drop maps are read through.
   pub(crate) fn get_map_sampler(&self) -> &wgpu::Sampler {
     &self.map_sampler
   }
@@ -160,8 +160,8 @@ impl RainPass {
     &self.nothing
   }
 
-  /// Declares the enhanced drops' blur of `image`, of `size`, into a transient an eighth of it across: its blocks, then
-  /// their blur, which it answers.
+  /// Declares the refractive drops' blur of `image`, of `size`, into a transient an eighth of it across: its blocks,
+  /// then their blur, which it answers.
   pub(crate) fn add_blur<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -174,7 +174,7 @@ impl RainPass {
     self.add_fullscreen(&mut *graph, "rain refraction", &self.blur[1], blocks, small)
   }
 
-  /// Declares `image`, of `size`, copied whole into a layer of the enhanced streaks' own, which it answers.
+  /// Declares `image`, of `size`, copied whole into a layer of the refractive streaks' own, which it answers.
   pub(crate) fn add_layer<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -184,7 +184,7 @@ impl RainPass {
     self.add_fullscreen(&mut *graph, "rain layer", &self.blur[2], image, size)
   }
 
-  /// Declares the enhanced drops' rings drawn into the rain's rings' first level, the near drops' each alone, then
+  /// Declares the refractive drops' rings drawn into the rain's rings' first level, the near drops' each alone, then
   /// reduced into the rest of the `levels` in one dispatch.
   pub(crate) fn add_rings<'a>(
     &'a self,
@@ -260,7 +260,7 @@ impl RainPass {
   }
 
   /// Draws in the scene the splashes where the model has indices, and the engine's streaks falling: the engine's, or
-  /// with `look` the enhanced splashes, whose streaks draw over the shown image instead.
+  /// with `look` the refractive splashes, whose streaks draw over the shown image instead.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,
@@ -299,7 +299,7 @@ impl RainPass {
     }
   }
 
-  /// Draws the enhanced streaks over the shown image's layer.
+  /// Draws the refractive streaks over the shown image's layer.
   pub(crate) fn record_over(
     &self,
     context: &mut RasterContext<'_>,
@@ -341,7 +341,7 @@ impl RainPass {
       }),
       write_mask: wgpu::ColorWrites::ALL,
     };
-    // The distortion under an enhanced streak or splash taken towards its own by its cover, the target's alpha kept.
+    // The distortion under an refractive streak or splash taken towards its own by its cover, the target's alpha kept.
     let distorting: wgpu::ColorTargetState = wgpu::ColorTargetState {
       format: ViewTargets::DISTORTION,
       blend: Some(wgpu::BlendState {
@@ -376,7 +376,7 @@ impl RainPass {
       write_mask: wgpu::ColorWrites::ALL,
     })];
     let engine: [Option<&wgpu::BindGroupLayout>; 2] = [Some(view_layout), Some(layout)];
-    let enhanced: [Option<&wgpu::BindGroupLayout>; 3] = [Some(view_layout), Some(layout), Some(look_layout)];
+    let drops: [Option<&wgpu::BindGroupLayout>; 3] = [Some(view_layout), Some(layout), Some(look_layout)];
     // Both sides, as the engine's `CULL_NONE`; tested against the scene's depth, where one is attached.
     let create = |(vertex, fragment): (&'static str, &'static str),
                   (layouts, targets): (&[Option<&wgpu::BindGroupLayout>], &[Option<wgpu::ColorTargetState>]),
@@ -403,10 +403,10 @@ impl RainPass {
     Ok([
       create(("vs_streak", "fs_streak"), (&engine, &engine_targets), true)?,
       create(("vs_splash", "fs_splash"), (&engine, &engine_targets), true)?,
-      create(("vs_splash", "fs_splash_enhanced"), (&enhanced, &splash_targets), true)?,
+      create(("vs_splash", "fs_splash_refractive"), (&drops, &splash_targets), true)?,
       create(
-        ("vs_streak_over", "fs_streak_enhanced"),
-        (&enhanced, &over_targets),
+        ("vs_streak_over", "fs_streak_refractive"),
+        (&drops, &over_targets),
         false,
       )?,
       create(("vs_ring", "fs_ring"), (&engine, &ring_targets), false)?,

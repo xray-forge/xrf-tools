@@ -46,7 +46,7 @@ export function describeLevelSurfaceTexture(texture: ILevelSurfaceTexture): stri
       return `${texture.reference} · not read yet`;
 
     case ETextureResidency.NOT_RESIDENT:
-      return `${texture.reference} · held until an enhanced parallax or the height maps view reads it`;
+      return `${texture.reference} · held until an parallax occlusion or the height maps view reads it`;
 
     case ETextureResidency.LOADING:
       return `${texture.reference} · on its way`;

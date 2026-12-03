@@ -51,9 +51,9 @@ export function LevelSunAction({
   const renderService: LevelRenderService = useInjection(LevelRenderService);
   const manual: ILevelManualWeather = weatherService.shown;
   const { settings, features } = useLevelRenderFeatures();
-  // The enhanced volumetrics draw the sun's shafts in the engine's march's place, which its steps then leave alone.
+  // The froxel volumetrics draw the sun's shafts in the engine's march's place, which its steps then leave alone.
   const isMarched: boolean =
-    toLevelModeFeature("volumetric", settings, features).mode !== ERenderVolumetricMode.ENHANCED;
+    toLevelModeFeature("volumetric", settings, features).mode !== ERenderVolumetricMode.FROXELS;
   // The sun the open level was compiled against, or null where it names none.
   const sun: Nullable<LevelSunDescription> = loadService.level.value?.selected.value.sun ?? null;
   // The sun or moon the sky draws now, by its `suns.ltx` section, or null where it shows neither.
@@ -180,7 +180,7 @@ export function LevelSunAction({
 
           {isMarched ? null : (
             <EditorPopoverNote>
-              The enhanced volumetrics draw the shafts; their steps apply with Engine volumetrics.
+              The froxel volumetrics draw the shafts; their steps apply with Engine volumetrics.
             </EditorPopoverNote>
           )}
 

@@ -4,15 +4,15 @@ use xrf_renderer_core::{
   UniformBinding,
 };
 
-use crate::feature::weather::water::enhanced::enhanced_water_uniform::EnhancedWaterUniform;
 use crate::feature::weather::water::reflection::water_blur_parameters::WaterBlurParameters;
 use crate::feature::weather::water::reflection::water_blur_way::WaterBlurWay;
 use crate::feature::weather::water::reflection::water_reflection::WaterReflection;
+use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Blurs the enhanced water's reflection one way at a time into half-size targets. Its owner, the water pass, refreshes
-/// it.
+/// Blurs the refractive water's reflection one way at a time into half-size targets. Its owner, the water pass,
+/// refreshes it.
 pub(crate) struct WaterBlurPass {
   /// Its parameters' layout, made once, so a pipeline made again keys the cache as the last did.
   layout: wgpu::BindGroupLayout,
@@ -64,7 +64,7 @@ impl WaterBlurPass {
       way,
       rects,
     }: WaterBlurWay,
-    enhanced: UniformBinding<EnhancedWaterUniform>,
+    refractive: UniformBinding<RefractiveWaterUniform>,
   ) -> GraphTexture {
     let target: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
       name,
@@ -75,7 +75,7 @@ impl WaterBlurPass {
     let parameters: WaterBlurParameters<'a> = WaterBlurParameters {
       source,
       source_sampler: &self.sampler,
-      enhanced,
+      refractive,
       blur: runtime.push_uniform(&way),
     };
 

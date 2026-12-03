@@ -44,7 +44,7 @@ export const RENDER_GRASS_DENSITY_LIMITS: IRenderLimits = {
   step: 0.05,
 };
 
-/** @returns One of the enhanced foliage motion's strengths. */
+/** @returns One of the flow-field foliage motion's strengths. */
 export function formatFoliageStrength(strength: number): string {
   return formatNumber(strength, 2);
 }
@@ -84,9 +84,9 @@ export function formatGrassHeight(height: number): string {
 }
 
 const RENDER_FOLIAGE_MODE_DESCRIPTIONS: Readonly<Record<RenderFoliageMode, string>> = {
-  [ERenderFoliageMode.ENGINE]:
+  [ERenderFoliageMode.SWAY]:
     "Leans each tree by the weather's tree wind and waves each tuft on its own, as the game does.",
-  [ERenderFoliageMode.ENHANCED]:
+  [ERenderFoliageMode.FLOW_FIELD]:
     "Swings trunks downwind and moves branches and grass on a flow field drifting with the wind.",
 };
 
@@ -100,8 +100,8 @@ export function explainRenderFoliageMode(mode: RenderFoliageMode): string {
 
 /** The foliage motion modes, in the order they are offered. */
 export const RENDER_FOLIAGE_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderFoliageMode>> = [
-  { label: "Engine", value: ERenderFoliageMode.ENGINE },
-  { label: "Enhanced", value: ERenderFoliageMode.ENHANCED },
+  { label: "Sway", value: ERenderFoliageMode.SWAY },
+  { label: "Flow field", value: ERenderFoliageMode.FLOW_FIELD },
 ];
 
 /** Whether the grass casts no shadows, which none of its shadows' values tune. */
@@ -185,7 +185,7 @@ export const RENDER_GRASS_SETTINGS: TRenderSettings<TRenderGrassSettings> = {
  * @param label - What it is called.
  * @param limits - Between what it is offered.
  * @param format - How it reads.
- * @returns One of the enhanced foliage's values, which tune nothing of the game's motion.
+ * @returns One of the flow-field foliage's values, which tune nothing of the game's motion.
  */
 function toFoliageSlider(
   label: string,
@@ -195,7 +195,7 @@ function toFoliageSlider(
   return {
     control: ERenderSettingControl.SLIDER,
     format,
-    isInert: (foliage: TRenderFoliageSettings) => foliage.mode !== ERenderFoliageMode.ENHANCED,
+    isInert: (foliage: TRenderFoliageSettings) => foliage.mode !== ERenderFoliageMode.FLOW_FIELD,
     label,
     limits,
   };
@@ -220,7 +220,7 @@ export const RENDER_FOLIAGE_SETTINGS: TRenderSettings<TRenderFoliageSettings> = 
       toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.gustSpacing, 1),
       formatGrassRadius
     ),
-    isInert: (foliage: TRenderFoliageSettings) => foliage.mode !== ERenderFoliageMode.ENHANCED || foliage.gusts <= 0,
+    isInert: (foliage: TRenderFoliageSettings) => foliage.mode !== ERenderFoliageMode.FLOW_FIELD || foliage.gusts <= 0,
   },
   minSpeed: toFoliageSlider(
     "Least wind",

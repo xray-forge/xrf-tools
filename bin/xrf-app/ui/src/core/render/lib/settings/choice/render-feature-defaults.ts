@@ -10,7 +10,6 @@ import {
   TRenderCameraSettings,
   TRenderContactShadowSettings,
   TRenderDebandingSettings,
-  TRenderEnhancedBloomSettings,
   TRenderExposureSettings,
   TRenderFogSettings,
   TRenderFoliageSettings,
@@ -20,6 +19,7 @@ import {
   TRenderIndirectLightSettings,
   TRenderLightsSettings,
   TRenderLodSettings,
+  TRenderMipChainBloomSettings,
   TRenderParallaxSettings,
   TRenderRainSettings,
   TRenderReflectionSettings,
@@ -46,7 +46,7 @@ export const DEFAULT_RENDER_FOG_SETTINGS: TRenderFogSettings = FEATURES.fog;
 
 export const DEFAULT_RENDER_DEBANDING_SETTINGS: TRenderDebandingSettings = FEATURES.debanding;
 
-export const DEFAULT_RENDER_ENHANCED_BLOOM_SETTINGS: TRenderEnhancedBloomSettings = FEATURES.enhancedBloom;
+export const DEFAULT_RENDER_ENHANCED_BLOOM_SETTINGS: TRenderMipChainBloomSettings = FEATURES.mipChainBloom;
 
 export const DEFAULT_RENDER_GRADING_SETTINGS: TRenderGradingSettings = FEATURES.grading;
 

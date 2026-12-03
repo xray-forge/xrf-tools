@@ -43,12 +43,12 @@ impl ViewLens {
 
     let features: &mut RenderViewFeatures = &mut options.features;
 
-    features.reflections.mode = RenderReflectionMode::Engine;
+    features.reflections.mode = RenderReflectionMode::CubeMap;
     features.reflections.is_traced = false;
     features.reflections.is_water_reflected = false;
-    features.volumetric.mode = RenderVolumetricMode::Engine;
+    features.volumetric.mode = RenderVolumetricMode::Shafts;
     features.lights.is_volumetric = false;
-    features.shadows.contact.mode = RenderContactShadowMode::Engine;
+    features.shadows.contact.mode = RenderContactShadowMode::CascadesOnly;
     features.lod.is_impostors = false;
     features.is_occlusion_culled = false;
     // One cascade holds the whole box whichever way the light comes: as wide as its diagonal.

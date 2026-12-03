@@ -7,7 +7,7 @@ use crate::feature::weather::volumetric::froxels::froxel_volume::FroxelVolume;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Draws the enhanced volumetric lighting's froxels: fills each with what the sun and the local lights scatter in it
+/// Draws the froxel volumetric lighting's froxels: fills each with what the sun and the local lights scatter in it
 /// and how thick it is, over its history, then integrates them along the view into what reaches the camera up to each,
 /// which the shafts' composite reads at each pixel's depth.
 pub(crate) struct FroxelPass {

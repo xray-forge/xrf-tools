@@ -18,8 +18,8 @@ import { DEFAULT_LEVEL_VIEW_OPTIONS } from "@/core/level/lib/view/level-view-opt
 import { DEFAULT_LEVEL_MANUAL_WEATHER } from "@/core/level/lib/weather/level-manual-weather";
 import { clearLocalStorage } from "@/core/storage";
 
-/** What the sun popover says under the steps while the enhanced volumetrics draw the shafts. */
-const STEPS_UNMARCHED: string = "The enhanced volumetrics draw the shafts; their steps apply with Engine volumetrics.";
+/** What the sun popover says under the steps while the froxel volumetrics draw the shafts. */
+const STEPS_UNMARCHED: string = "The froxel volumetrics draw the shafts; their steps apply with Engine volumetrics.";
 
 /**
  * @param opening - The level and weather to open; none unless given.
@@ -116,13 +116,13 @@ describe("LevelSunAction", () => {
   it("sets the level's sun shafts' steps and the floor under their density", async () => {
     const rendered = await renderAction();
 
-    act(() => rendered.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.ENHANCED } }));
+    act(() => rendered.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.FROXELS } }));
     await openSettings(rendered);
 
     expect(rendered.getByRole("slider", { name: "Steps" })).toBeDisabled();
     expect(rendered.getByText(STEPS_UNMARCHED)).toBeInTheDocument();
 
-    act(() => rendered.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.ENGINE } }));
+    act(() => rendered.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.SHAFTS } }));
 
     expect(rendered.getByRole("slider", { name: "Steps" })).toHaveAttribute("aria-valuetext", "30");
     expect(rendered.queryByText(STEPS_UNMARCHED)).toBeNull();

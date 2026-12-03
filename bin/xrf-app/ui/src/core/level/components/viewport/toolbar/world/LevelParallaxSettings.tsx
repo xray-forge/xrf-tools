@@ -9,7 +9,7 @@ import { RENDER_PARALLAX_SETTINGS } from "@/core/render/lib/features/world/rende
 import { TRenderParallaxSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * How this view's surfaces are displaced by their height: the engine's steep parallax, or the enhanced march with its
+ * How this view's surfaces are displaced by their height: the engine's steep parallax, or the occlusion march with its
  * reach and shading. The section's heading resets them.
  */
 export function LevelParallaxSettings({

@@ -85,14 +85,14 @@ describe("LevelFogAction", () => {
     expect(view.features.fog).toEqual({ colour: ERenderFogColour.WEATHER });
   });
 
-  it("draws the fog enhanced on asking, its strengths settable only then, and back to the settings", async () => {
+  it("draws a height fog on asking, its strengths settable only then, and back to the settings", async () => {
     const { getByRole, queryByRole, view } = await renderOpenAction();
 
     expect(getByRole("slider", { name: "Height" })).toBeDisabled();
 
-    await userEvent.click(getByRole("button", { name: "Enhanced" }));
+    await userEvent.click(getByRole("button", { name: "Height fog" }));
 
-    expect(view.features.fog).toEqual({ mode: ERenderFogMode.ENHANCED });
+    expect(view.features.fog).toEqual({ mode: ERenderFogMode.HEIGHT });
     expect(getByRole("slider", { name: "Height" })).toBeEnabled();
     expect(getByRole("slider", { name: "Height" })).toHaveAttribute("aria-valuetext", "8.0 m");
     expect(getByRole("slider", { name: "Density" })).toHaveAttribute("aria-valuetext", "+40%");

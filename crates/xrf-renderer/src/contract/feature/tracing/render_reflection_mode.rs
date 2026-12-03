@@ -8,8 +8,8 @@ use xrf_renderer_derive::RenderSettingSchema;
 pub enum RenderReflectionMode {
   /// The engine's own: the irradiance cube along the reflection, weighed by the surface's gloss.
   #[default]
-  Engine,
+  CubeMap,
   /// Screen-space reflections: each glossy pixel blended towards what its reflected ray meets over the frame's depth,
   /// by its gloss and a Fresnel term, towards the cube where the ray meets nothing.
-  Enhanced,
+  ScreenSpace,
 }

@@ -47,7 +47,7 @@ fn offers_a_choice_of_each_variant_as_it_serializes() {
   assert_eq!(
     RenderFogMode::describe(),
     RenderSettingNode::Field(RenderSettingField::Choice {
-      values: vec![String::from("engine"), String::from("enhanced")],
+      values: vec![String::from("distance"), String::from("height")],
     })
   );
 }

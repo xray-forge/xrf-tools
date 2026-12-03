@@ -1,7 +1,7 @@
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::ShaderStruct;
 
-/// What one way of the enhanced water's reflection blur reads as its `WaterBlur`.
+/// What one way of the refractive water's reflection blur reads as its `WaterBlur`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "WaterBlur")]

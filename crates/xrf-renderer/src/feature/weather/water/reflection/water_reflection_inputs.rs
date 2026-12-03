@@ -1,12 +1,12 @@
 use xrf_renderer_core::{GraphTexture, UniformBinding};
 
-use crate::feature::weather::water::enhanced::enhanced_water_uniform::EnhancedWaterUniform;
 use crate::feature::weather::water::reflection::water_reflection::WaterReflection;
+use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
 
-/// What the enhanced water's reflection is traced and resolved from.
+/// What the refractive water's reflection is traced and resolved from.
 #[derive(Clone, Copy)]
 pub(crate) struct WaterReflectionInputs<'a> {
-  pub enhanced: UniformBinding<EnhancedWaterUniform>,
+  pub refractive: UniformBinding<RefractiveWaterUniform>,
   /// The frame copied before the water.
   pub scene: GraphTexture,
   /// The empty texture standing in for what is not drawn.

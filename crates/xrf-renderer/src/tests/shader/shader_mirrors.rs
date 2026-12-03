@@ -29,7 +29,7 @@ use crate::feature::tracing::view_tlas::sway::trace_sway_pass::TraceSwayPass;
 use crate::feature::weather::sky::irradiance::sky_irradiance_pass::SkyIrradiancePass;
 use crate::feature::weather::sky::prefilter::sky_prefilter_pass::SkyPrefilterPass;
 use crate::feature::weather::volumetric::froxels::froxel_pass::FroxelPass;
-use crate::feature::weather::water::enhanced::enhanced_water_scroll::EnhancedWaterScroll;
+use crate::feature::weather::water::refractive::refractive_water_scroll::RefractiveWaterScroll;
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::feature::weather::wet::puddles::puddle_sites_pass::PuddleSitesPass;
 use crate::feature::weather::wet::puddles::puddle_sites_uniform::PuddleSitesUniform;
@@ -108,33 +108,33 @@ fn the_cull_counts_classes_as_rust_does() {
 }
 
 #[test]
-fn the_enhanced_water_reads_its_maps_as_rust_scrolls_them() {
+fn the_refractive_water_reads_its_maps_as_rust_scrolls_them() {
   let library: ShaderLibrary = ShaderLibrary::default();
-  let module: &str = "static/water_enhanced";
+  let module: &str = "static/water_refractive";
 
   assert_eq!(
     get_vector_constant(&library, module, "WAVE_TURN_COS"),
-    EnhancedWaterScroll::WAVE_TURN_COS
+    RefractiveWaterScroll::WAVE_TURN_COS
   );
   assert_eq!(
     get_vector_constant(&library, module, "WAVE_TURN_SIN"),
-    EnhancedWaterScroll::WAVE_TURN_SIN
+    RefractiveWaterScroll::WAVE_TURN_SIN
   );
   assert_eq!(
     get_vector_constant(&library, module, "WAVE_TILES"),
-    EnhancedWaterScroll::WAVE_TILES
+    RefractiveWaterScroll::WAVE_TILES
   );
   assert_eq!(
     get_float_constant(&library, module, "GUST_SCALE"),
-    EnhancedWaterScroll::GUST_SCALE
+    RefractiveWaterScroll::GUST_SCALE
   );
   assert_eq!(
     get_float_constant(&library, module, "RIPPLE_MAP_SCALE"),
-    EnhancedWaterScroll::RIPPLE_MAP_SCALE
+    RefractiveWaterScroll::RIPPLE_MAP_SCALE
   );
   assert_eq!(
     get_vector_constant(&library, module, "RIPPLE_LAYER_SCALES"),
-    EnhancedWaterScroll::RIPPLE_LAYER_SCALES
+    RefractiveWaterScroll::RIPPLE_LAYER_SCALES
   );
 }
 
@@ -343,7 +343,7 @@ fn the_ai_map_view_numbers_its_fields_as_rust_does() {
   }
 }
 
-/// The present tells the engine's bloom from the enhanced one by the values Rust writes.
+/// The present tells the engine's bloom from the mip chain by the values Rust writes.
 /// The camera effects' stages reduce over the blocks and tiles Rust sizes their targets by: a motion block's shown
 /// pixels, and a depth of field tile's half-size texels and the shown pixels they span.
 #[test]
@@ -374,8 +374,8 @@ fn the_present_tells_the_blooms_apart_as_rust_does() {
     PresentUniform::BLOOM_ENGINE
   );
   assert_eq!(
-    get_constant(&library, "frame/present", "BLOOM_ENHANCED"),
-    PresentUniform::BLOOM_ENHANCED
+    get_constant(&library, "frame/present", "BLOOM_MIP_CHAIN"),
+    PresentUniform::BLOOM_MIP_CHAIN
   );
 }
 

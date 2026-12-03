@@ -27,7 +27,7 @@ pub(crate) fn render_feature_schema() -> RenderSettingNode {
   RenderSettingNode::Group(group)
 }
 
-/// Each feature as a view draws it until the settings set it: the engine's own, with the enhanced features' strengths
+/// Each feature as a view draws it until the settings set it: the engine's own, with each technique's strengths
 /// for when each is drawn.
 #[xrf_ipc::constant]
 pub(crate) fn render_default_view_features() -> RenderViewFeatures {

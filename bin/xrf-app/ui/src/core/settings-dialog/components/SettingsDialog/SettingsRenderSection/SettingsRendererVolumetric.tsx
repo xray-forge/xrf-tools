@@ -9,7 +9,7 @@ import { RenderSettingsService } from "@/core/render/services/render-settings.se
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** The light the air scatters: the game's shafts, or the enhanced volume, how strong, how forward and how far. */
+/** The light the air scatters: the game's shafts, or the froxel volume, how strong, how forward and how far. */
 export function SettingsRendererVolumetric(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 

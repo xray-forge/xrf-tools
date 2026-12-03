@@ -32,7 +32,7 @@ const ENVIRONMENT_MAPPED_CLASS: &str = "MODELEbB";
 /// `B_DEFAULT_AREF`, `B_VERT` and `B_VERT_AREF` (`r2_blenders.cpp`).
 const STEEP_CLASSES: [&str; 4] = ["LM", "LM_AREF", "V", "V_AREF"];
 
-/// The level's opaque classes, whose bumped surfaces the enhanced parallax marches where the engines leave them flat.
+/// The level's opaque classes, whose bumped surfaces the parallax occlusion marches where the engines leave them flat.
 const RELIEF_CLASSES: [&str; 2] = ["LM", "V"];
 
 /// The engines' glass shaders: the level's blended panes (`def_trans`, `def_trans_v`, `def_refl_trans`) and the models'

@@ -1,4 +1,4 @@
-// The enhanced water's reflection read only where water drew it. Its targets hold nothing, alpha nought, where no
+// The refractive water's reflection read only where water drew it. Its targets hold nothing, alpha nought, where no
 // water stands, which is under whatever stands in the water too; a filtered read beside a reed or a pipe would mix
 // that nothing in as black and draw a dark band about it. Engines' reflection filters weigh only their valid samples
 // the same way.

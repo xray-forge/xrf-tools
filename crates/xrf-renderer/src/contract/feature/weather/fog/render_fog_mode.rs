@@ -9,8 +9,8 @@ use xrf_renderer_derive::RenderSettingSchema;
 pub enum RenderFogMode {
   /// The engine's own: the weather's distance fog.
   #[default]
-  Engine,
+  Distance,
   /// The distance fog thickened below a height and tinted towards the sun there, with the bright parts of the frame
   /// blurred into where it lies.
-  Enhanced,
+  Height,
 }

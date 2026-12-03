@@ -81,7 +81,7 @@ fn the_gamma_color_space_is_the_default() {
 fn physical_light_holds_a_linear_scene_while_lit_and_solid() {
   let lit: RenderViewOptions = linear();
 
-  assert_eq!(lit.features.tonemap, RenderTonemapMode::Engine);
+  assert_eq!(lit.features.tonemap, RenderTonemapMode::Combine);
   assert!(lit.is_light_linear());
   assert!(lit.is_scene_linear());
   assert_eq!(lit.get_physical_light_level(), Some(RenderLightLevel::Authored));
@@ -304,7 +304,7 @@ fn the_lighting_arrives_at_the_pre_exposure() {
 fn each_view_is_shown_by_its_color_spaces_display_mode() {
   let mut tonemapped: RenderViewOptions = RenderViewOptions::default();
 
-  tonemapped.features.tonemap = RenderTonemapMode::Enhanced;
+  tonemapped.features.tonemap = RenderTonemapMode::Output;
   assert_eq!(DisplayMode::of(&RenderViewOptions::default()), DisplayMode::AsIs);
   assert_eq!(DisplayMode::of(&tonemapped), DisplayMode::Tonemapped);
   assert_eq!(DisplayMode::of(&linear()), DisplayMode::EngineEncoded);

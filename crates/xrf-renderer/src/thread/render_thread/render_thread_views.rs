@@ -262,9 +262,9 @@ impl RenderThread {
     )
   }
 
-  /// Asks for the heights where a view's enhanced parallax or the heights' debug view reads them.
+  /// Asks for the heights where a view's parallax occlusion or the heights' debug view reads them.
   fn ask_heights(textures: &mut TextureCache, options: &RenderViewOptions) {
-    if options.features.parallax.is_enhanced() || options.mode.debug_view == RenderDebugView::HeightMaps {
+    if options.features.parallax.is_occlusion() || options.mode.debug_view == RenderDebugView::HeightMaps {
       textures.want_heights();
     }
   }
@@ -593,7 +593,7 @@ impl RenderThread {
     let drawn: CameraView = view.jittered(jitter, Vec2::new(drawn_rect.width as f32, drawn_rect.height as f32));
     let motion: ViewMotion = view_state.next_motion(&view, drawn.get_view_projection());
     let selected: Option<StaticSelection> = view_state.resolve_selection(scene, selection).cloned();
-    // The enhanced parallax shadows its relief towards the sun, as the view sees it.
+    // The parallax occlusion shadows its relief towards the sun, as the view sees it.
     let to_sun: Vec3 = drawn.view.transform_vector3(-lighting.get_sun_direction());
 
     binding.write(

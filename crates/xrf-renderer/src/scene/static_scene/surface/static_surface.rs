@@ -82,10 +82,10 @@ impl StaticSurface {
   /// A translucent surface whose script's special pass distorts what is behind it (`models\xwindows`,
   /// `models\xdistort*`), drawn into the distortion target too.
   pub(crate) const IS_DISTORTING: u32 = 1 << 27;
-  /// Glass: a blended surface of one of the engines' glass shaders, which the enhanced glass draws.
+  /// Glass: a blended surface of one of the engines' glass shaders, which the refractive glass draws.
   pub(crate) const IS_GLASS: u32 = 1 << 28;
-  /// A level surface the engines leave flat whose bump pair carries a height in its second's alpha, which the enhanced
-  /// parallax marches: an opaque one of the level's flat classes, not steep, not terrain.
+  /// A level surface the engines leave flat whose bump pair carries a height in its second's alpha, which parallax
+  /// occlusion marches: an opaque one of the level's flat classes, not steep, not terrain.
   pub(crate) const IS_RELIEF_BUMPED: u32 = 1 << 29;
   /// A translucent surface drawn unlit as `model_distort` and a particle program draw it: its texel times the vertex's
   /// fade in colour and alpha, which is the rim's, `1 - |dot(view, normal)|`, bright where it turns from the eye.

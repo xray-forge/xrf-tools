@@ -1,7 +1,7 @@
 use xrf_renderer_core::GraphTexture;
 
 /// A view's frame once resolved: the image its viewport shows, and the frame as drawn that the passes after the resolve
-/// read as the scene. What is laid over the resolved image (the camera, the enhanced streaks) is shown in its place,
+/// read as the scene. What is laid over the resolved image (the camera, the refractive streaks) is shown in its place,
 /// and stands for the frame as drawn too where nothing rescaled it, so no history carries it.
 #[derive(Clone, Copy)]
 pub(crate) struct ImageChain {

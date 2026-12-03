@@ -1,4 +1,4 @@
-//! The enhanced fog: its height fog in the lighting, and the scattering's stages.
+//! The height fog: its height fog in the lighting, and the scattering's stages.
 
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 
@@ -16,10 +16,10 @@ use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::scene::level::level_time::LevelTime;
 
-// The enhanced fog, scattering as the pack ships it.
-fn enhanced() -> RenderFogSettings {
+// The height fog, scattering as the pack ships it.
+fn scattered_height_fog() -> RenderFogSettings {
   RenderFogSettings {
-    mode: RenderFogMode::Enhanced,
+    mode: RenderFogMode::Height,
     scattering: 0.7,
     ..RenderFogSettings::default()
   }
@@ -68,10 +68,10 @@ fn height_fog(options: &RenderViewOptions, lighting: &RenderLighting) -> Vec4 {
 }
 
 #[test]
-fn ships_the_engines_fog_with_the_enhanced_strengths() {
+fn ships_the_distance_fog_with_the_height_fog_strengths() {
   let defaults: RenderFogSettings = RenderFogSettings::default();
 
-  assert_eq!(defaults.mode, RenderFogMode::Engine);
+  assert_eq!(defaults.mode, RenderFogMode::Distance);
   assert_eq!(
     (
       defaults.height,
@@ -81,30 +81,30 @@ fn ships_the_engines_fog_with_the_enhanced_strengths() {
     ),
     (8.0, 0.4, 0.1, 0.0)
   );
-  assert!(!defaults.is_enhanced() && !defaults.is_scattered());
+  assert!(!defaults.is_height_fog() && !defaults.is_scattered());
   assert!(
     !RenderFogSettings {
-      mode: RenderFogMode::Enhanced,
+      mode: RenderFogMode::Height,
       ..defaults
     }
     .is_scattered()
   );
-  assert!(enhanced().is_scattered());
+  assert!(scattered_height_fog().is_scattered());
   assert!(
     !RenderFogSettings {
       scattering: 0.0,
-      ..enhanced()
+      ..scattered_height_fog()
     }
     .is_scattered()
   );
 }
 
-// The height fog reaches the shaders only while enhanced, lit and fogged; the engine's fog is drawn as it was
+// The height fog reaches the shaders only while drawn, lit and fogged; the engine's fog is drawn as it was
 // otherwise.
 #[test]
 fn writes_the_height_fog_only_where_it_is_drawn() {
   assert_eq!(
-    height_fog(&options_with(enhanced()), &fogged()),
+    height_fog(&options_with(scattered_height_fog()), &fogged()),
     Vec4::new(8.0, 0.4, 0.1, 1.0)
   );
   assert_eq!(
@@ -112,17 +112,17 @@ fn writes_the_height_fog_only_where_it_is_drawn() {
     Vec4::ZERO
   );
   assert_eq!(
-    height_fog(&options_with(enhanced()), &RenderLighting::default()),
+    height_fog(&options_with(scattered_height_fog()), &RenderLighting::default()),
     Vec4::ZERO
   );
 
-  let mut unfogged: RenderViewOptions = options_with(enhanced());
+  let mut unfogged: RenderViewOptions = options_with(scattered_height_fog());
 
   unfogged.show.is_fogged = false;
 
   assert_eq!(height_fog(&unfogged, &fogged()), Vec4::ZERO);
 
-  let mut unlit: RenderViewOptions = options_with(enhanced());
+  let mut unlit: RenderViewOptions = options_with(scattered_height_fog());
 
   unlit.mode.is_lit = false;
 
@@ -131,9 +131,9 @@ fn writes_the_height_fog_only_where_it_is_drawn() {
 
 // No pass runs while the engine's fog is asked for, nothing scatters, no fog is drawn, unlit or in wireframe.
 #[test]
-fn scatters_only_an_enhanced_fog_drawn_lit_and_solid() {
+fn scatters_only_a_height_fog_drawn_lit_and_solid() {
   let size: (u32, u32) = (1001, 503);
-  let scattered: RenderViewOptions = options_with(enhanced());
+  let scattered: RenderViewOptions = options_with(scattered_height_fog());
   let fog: Option<RenderFog> = fogged().fog;
 
   assert!(FogScatteringUniform::for_view(&scattered, fog.as_ref(), size, 0.0).is_some());
@@ -145,7 +145,7 @@ fn scatters_only_an_enhanced_fog_drawn_lit_and_solid() {
     FogScatteringUniform::for_view(
       &options_with(RenderFogSettings {
         scattering: 0.0,
-        ..enhanced()
+        ..scattered_height_fog()
       }),
       fog.as_ref(),
       size,
@@ -175,7 +175,7 @@ fn reports_the_height_fog_faded_indoors() {
     let mut fog: FogFeature = FogFeature::default();
 
     fog.prepare(
-      &options_with(enhanced()),
+      &options_with(scattered_height_fog()),
       &fogged(),
       None,
       LevelTime::default(),

@@ -35,7 +35,7 @@ pub struct RenderAppliedReport {
   pub indirect_light: Option<RenderAppliedIndirectLight>,
   /// The screen-space reflections, or none where they are not traced.
   pub reflections: Option<RenderAppliedReflections>,
-  /// The enhanced height fog, or none where the engine's fog alone is drawn or none at all.
+  /// The height fog, or none where the engine's fog alone is drawn or none at all.
   pub height_fog: Option<RenderAppliedHeightFog>,
   /// Whether the sky is debanded.
   pub is_sky_debanded: bool,

@@ -81,7 +81,7 @@ export const LEVEL_CONSOLE_LIGHT_SCALE_FIELDS: ReadonlyArray<ILevelConsoleField>
   },
 ];
 
-/** The engine bloom's sliders, which the enhanced bloom's replace; its threshold named apart from the enhanced one's. */
+/** The engine bloom's sliders, which the mip-chain bloom's replace; its threshold named apart from the mip chain's. */
 export const LEVEL_CONSOLE_BLOOM_FIELDS: ReadonlyArray<ILevelConsoleField> = [
   {
     label: "Engine threshold",

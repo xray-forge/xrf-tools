@@ -9,12 +9,12 @@ use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::foliage_wind::FoliageWind;
 use crate::scene::level::view::view_time::ViewTime;
 
-/// The sway amplitude the shadows are redrawn at while the enhanced foliage motion blows: its largest move a metre of
+/// The sway amplitude the shadows are redrawn at while the flow-field foliage motion blows: its largest move a metre of
 /// reach, a tall crown's trunk swing over its height.
 const FOLIAGE_SHADOW_AMPLITUDE: f32 = 0.02;
 
-/// How the wind moves the view's trees and grass: the enhanced foliage motion, the trees' sway every static draw reads,
-/// and the amplitude the shadows sway by.
+/// How the wind moves the view's trees and grass: the flow-field foliage motion, the trees' sway every static draw
+/// reads, and the amplitude the shadows sway by.
 #[derive(Default)]
 pub(crate) struct WindFeature {
   foliage: FoliageWind,
@@ -44,9 +44,9 @@ impl WindFeature {
     self.last = Some(wind);
     self.values = foliage;
     self.uniform = wind;
-    // The enhanced motion moves a tree by more than the engine's lean for a given reach, so its shadows redraw at the
-    // enhanced reach whenever it blows.
-    self.sway_amplitude = if settings.is_enhanced() && foliage.wind.z > 0.0 {
+    // The flow-field motion moves a tree by more than the engine's lean for a given reach, so its shadows redraw at the
+    // flow field's reach whenever it blows.
+    self.sway_amplitude = if settings.is_flow_field() && foliage.wind.z > 0.0 {
       FOLIAGE_SHADOW_AMPLITUDE
     } else {
       wind.get_amplitude()

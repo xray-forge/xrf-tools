@@ -54,9 +54,9 @@ fn dries_at_the_weather_clocks_pace() {
   assert!((dried_fast - dried_slowly * 10.0).abs() < 1e-5);
 }
 
-// The enhanced rain wets twice as fast as the engine's, and dries as it does.
+// The puddled rain wets twice as fast as the engine's, and dries as it does.
 #[test]
-fn wets_twice_as_fast_enhanced() {
+fn wets_twice_as_fast_with_puddles() {
   let wetted = |build_up: f32| {
     let mut wetness: RainWetness = RainWetness::default();
 

@@ -2,7 +2,7 @@
 
 // The half box `RenderSky` draws a sky cube through, which every pass reading a sky turns a direction by, and the
 // direction every other cube is looked up by; the sky lit through it as the engine draws it, in the frame's own
-// units for what reflects it; and the sky as the enhanced water reflects it.
+// units for what reflects it; and the sky as the refractive water reflects it.
 
 // Where `hbox_verts` puts the ring the box's sides fold at, just under the horizon, and how far below the bottom face
 // the box's lower half samples, so all of it reads the cube's bottom rim.
@@ -43,9 +43,9 @@ fn sky_box_lookup(box: vec3<f32>) -> vec3<f32> {
   return select(select(on_side, on_bottom, -box.y > side), box, box.y > side);
 }
 
-// The sky as the enhanced effects reflect it along a renderer-space direction: turned as its box is, raised to fill a
-// reflection's perspective, both keyframes' cubes blended and tinted by the sky's colour.
-fn enhanced_sky(
+// The sky as the traced reflections and the refractive water reflect it along a renderer-space direction: turned as its
+// box is, raised to fill a reflection's perspective, both keyframes' cubes blended and tinted by the sky's colour.
+fn reflected_sky(
   direction: vec3<f32>,
   lighting: Lighting,
   sky_cube_0: texture_cube<f32>,
@@ -136,7 +136,7 @@ fn sky_box_lit(direction: vec3<f32>, state: Lighting, cube_0: texture_cube<f32>,
   return sky_box_lit_about(box, box, state, cube_0, cube_1, cube_sampler);
 }
 
-// The same as the far ground under the enhanced fog stands against it: under the fold, the horizon just over it
+// The same as the far ground under the height fog stands against it: under the fold, the horizon just over it
 // averaged around the compass in place of the rim.
 fn sky_box_horizon_lit(direction: vec3<f32>, state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>,
   cube_sampler: sampler) -> vec3<f32> {

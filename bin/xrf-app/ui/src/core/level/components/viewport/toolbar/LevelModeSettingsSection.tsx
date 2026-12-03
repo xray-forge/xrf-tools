@@ -9,54 +9,52 @@ import {
   useLevelFeatureReset,
 } from "@/core/level/components/viewport/toolbar/use-level-feature-reset";
 import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
-import {
-  ILevelEnhancedFeature,
-  LEVEL_ENHANCED_FEATURES,
-  TLevelEnhancedFeatureKey,
-} from "@/core/level/lib/features/level-enhanced-features";
 import { ILevelFeatureOptions, toLevelModeFeature } from "@/core/level/lib/features/level-feature-options";
+import {
+  ILevelModeFeature,
+  LEVEL_MODE_FEATURES,
+  TLevelModeFeatureKey,
+} from "@/core/level/lib/features/level-mode-features";
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-export interface ILevelEnhancedFeatureSectionProps<K extends TLevelEnhancedFeatureKey> extends BaseComponentProps {
+export interface ILevelModeSettingsSectionProps<K extends TLevelModeFeatureKey> extends BaseComponentProps {
   feature: K;
 }
 
 /**
- * A feature the view draws as the engine does or enhanced (`LEVEL_ENHANCED_FEATURES`): a toggle for the enhanced one
- * with what the mode drawn does, and the values tuning it as their declarations say, disabled while the engine's is
- * drawn.
+ * A feature the view draws in one of two offered (`LEVEL_MODE_FEATURES`): a toggle for the mode its values tune, with
+ * what the mode drawn does, and those values as their declarations say, disabled while the other mode is drawn.
  */
-export function LevelEnhancedFeatureSection<K extends TLevelEnhancedFeatureKey>({
-  "data-testid": dataTestId = "level-enhanced-feature-section",
+export function LevelModeSettingsSection<K extends TLevelModeFeatureKey>({
+  "data-testid": dataTestId = "level-mode-settings-section",
   id,
   className,
   feature,
-}: ILevelEnhancedFeatureSectionProps<K>): ReactElement {
+}: ILevelModeSettingsSectionProps<K>): ReactElement {
   const { settings, features, drawn } = useLevelRenderFeatures();
   const { set } = useLevelFeatureOverride(feature);
   const onReset: Optional<() => void> = useLevelFeatureReset(feature);
 
-  const enhanced: ILevelEnhancedFeature<K> = LEVEL_ENHANCED_FEATURES[feature];
+  const offered: ILevelModeFeature<K> = LEVEL_MODE_FEATURES[feature];
   const value: IRenderFeatureSettings[K] = toLevelModeFeature(feature, settings, features);
-  // Every mode of these is the engine's or the enhanced, alike by name.
-  const isEnhanced: boolean = value.mode === "enhanced";
+  const isOn: boolean = value.mode === offered.on;
 
   return (
     <EditorPopoverGroupSection
       data-testid={dataTestId}
       id={id}
       className={className}
-      label={enhanced.label}
-      note={enhanced.explain(value.mode)}
-      isOn={isEnhanced}
+      label={offered.label}
+      note={offered.explain(value.mode)}
+      isOn={isOn}
       resetLabel={LEVEL_SETTINGS_RESET_LABEL}
-      onToggle={() => set({ mode: isEnhanced ? "engine" : "enhanced" } as ILevelFeatureOptions[K])}
+      onToggle={() => set({ mode: isOn ? offered.off : offered.on } as ILevelFeatureOptions[K])}
       onReset={onReset}
     >
       <RenderSettingEntries
-        settings={enhanced.settings}
-        names={enhanced.names}
+        settings={offered.settings}
+        names={offered.names}
         group={value}
         features={drawn}
         onSet={(part: Partial<IRenderFeatureSettings[K]>) => set(part as ILevelFeatureOptions[K])}

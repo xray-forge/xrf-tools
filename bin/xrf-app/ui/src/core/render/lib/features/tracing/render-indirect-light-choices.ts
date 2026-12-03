@@ -8,8 +8,8 @@ import { TRenderIndirectLightSettings } from "@/core/render/lib/settings/choice/
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
 const RENDER_INDIRECT_LIGHT_MODE_DESCRIPTIONS: Readonly<Record<RenderIndirectLightMode, string>> = {
-  [ERenderIndirectLightMode.ENGINE]: "Lets the hemisphere and the ambient stand for bounced light, as the game does.",
-  [ERenderIndirectLightMode.ENHANCED]:
+  [ERenderIndirectLightMode.AMBIENT]: "Lets the hemisphere and the ambient stand for bounced light, as the game does.",
+  [ERenderIndirectLightMode.SCREEN_SPACE]:
     "Bounces the sunlight and lamplight on what the frame shows once onto what faces it.",
 };
 
@@ -28,7 +28,7 @@ export function formatIndirectLightIntensity(intensity: number): string {
 
 /** Whether the bounced light is the game's hemisphere and ambient, which none of the gathering's values tune. */
 function isEngineIndirectLight(indirectLight: TRenderIndirectLightSettings): boolean {
-  return indirectLight.mode === ERenderIndirectLightMode.ENGINE;
+  return indirectLight.mode === ERenderIndirectLightMode.AMBIENT;
 }
 
 /** How each indirect light setting is set, in the settings and the Occlusion popover alike. */
@@ -41,7 +41,7 @@ export const RENDER_INDIRECT_LIGHT_SETTINGS: TRenderSettings<TRenderIndirectLigh
     label: "Intensity",
     limits: toRenderLimits(RENDER_FEATURE_SCHEMA.indirectLight.intensity, 0.05),
   },
-  // Set as a toggle for the enhanced mode, which says what the mode drawn does.
+  // Set as a toggle for the screen-space mode, which says what the mode drawn does.
   mode: {
     control: ERenderSettingControl.CUSTOM,
     label: "Indirect light",

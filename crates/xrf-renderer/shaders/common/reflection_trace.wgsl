@@ -8,7 +8,7 @@
 // Screen-space reflection rays: a reflected direction drawn from a surface's GGX lobe, walked across the screen up and
 // down a pyramid of the frame's nearest depth, skipping whole cells it passes over and stepping down where it meets a
 // surface, until it stands behind one texel's surface at the finest level, met within a thin thickness or uncertain
-// beyond it; and the specular a surface shows of what it reflects on Enhanced, the split-sum environment BRDF over
+// beyond it; and the specular a surface shows of what it reflects in screen space, the split-sum environment BRDF over
 // its reflectance head on and roughness, which combine weighs the reflection by and the trace gates by alike, with the
 // prefiltered sky it reads where a ray meets nothing. The pyramid is passed in, so each pass binds it where it likes.
 

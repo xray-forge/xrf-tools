@@ -56,7 +56,7 @@ pub(crate) struct LightingUniform {
   pub cloud_drift: Vec4,
   /// The clouds' colour and cover; nothing where they are hidden.
   pub clouds: Vec4,
-  /// One for Anomaly's shading, the rain's density, one where the enhanced glass draws glass in place of the
+  /// One for Anomaly's shading, the rain's density, one where the refractive glass draws glass in place of the
   /// translucent surfaces, and one where the lighting is linear (`RenderColorSpace`): the colours here lit as linear
   /// light, the irradiance cubes decoded where they are read.
   pub engine: Vec4,
@@ -88,10 +88,10 @@ pub(crate) struct LightingUniform {
   /// One where the reflections are traced and blended in, the frame's pixels a traced pixel stands for each way, their
   /// intensity, and how far the sky's highlights are expanded as their light (`sky_as_light`).
   pub reflections: Vec4,
-  /// The enhanced fog's height, density and sun colour, then one where it is drawn; nothing where the engine's alone
+  /// The height fog's height, density and sun colour, then one where it is drawn; nothing where the engine's alone
   /// is.
   pub height_fog: Vec4,
-  /// The fog's share past which the enhanced fog fades fogged surfaces into the sky behind them, then one where it
+  /// The fog's share past which the height fog fades fogged surfaces into the sky behind them, then one where it
   /// does; nothing where they fade by the fog's square, as the engine fades them.
   pub sky_fade: Vec4,
   /// The roughness from which a traced reflection fades into the prefiltered sky, and past which a surface is not
@@ -209,7 +209,7 @@ impl LightingUniform {
       engine: Vec4::new(
         flag(lighting.engine == XrayEngine::Extended),
         lighting.rain.map_or(0.0, |rain| rain.density),
-        flag(options.mode.is_lit && !options.mode.is_wireframe && options.features.glass.is_enhanced()),
+        flag(options.mode.is_lit && !options.mode.is_wireframe && options.features.glass.is_refractive()),
         flag(is_linear),
       ),
       pre_exposure: Vec4::new(
@@ -243,7 +243,7 @@ impl LightingUniform {
         Vec4::ZERO
       },
       flora: Vec4::new(
-        flag(options.features.grass.foliage.is_enhanced()),
+        flag(options.features.grass.foliage.is_flow_field()),
         options.features.grass.foliage.sss_intensity,
         options.features.grass.foliage.sss_color,
         0.0,
@@ -258,7 +258,7 @@ impl LightingUniform {
       reflections: ReflectionTrace::new(options).map_or(Vec4::ZERO, |trace| {
         Vec4::new(1.0, trace.get_ratio() as f32, trace.intensity, trace.sky_gain)
       }),
-      height_fog: if fog.is_some() && options.mode.is_lit && height_fog.is_enhanced() {
+      height_fog: if fog.is_some() && options.mode.is_lit && height_fog.is_height_fog() {
         Vec4::new(
           height_fog.height.max(0.01),
           height_fog.density,
@@ -268,7 +268,7 @@ impl LightingUniform {
       } else {
         Vec4::ZERO
       },
-      sky_fade: if fog.is_some() && options.mode.is_lit && height_fog.is_enhanced() && height_fog.sky_fade > 0.0 {
+      sky_fade: if fog.is_some() && options.mode.is_lit && height_fog.is_height_fog() && height_fog.sky_fade > 0.0 {
         Vec4::new(height_fog.sky_fade.min(0.99), 0.0, 0.0, 1.0)
       } else {
         Vec4::ZERO

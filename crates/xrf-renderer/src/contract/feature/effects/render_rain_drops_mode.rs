@@ -8,8 +8,8 @@ use xrf_renderer_derive::RenderSettingSchema;
 pub enum RenderRainDropsMode {
   /// The engine's streaks: its rain texture tinted by the weather's rain colour.
   #[default]
-  Engine,
+  Streaks,
   /// Thin drops falling slower where the camera looks, each bending a blurred copy of the scene behind it and lit by a
   /// glint of the light about it and the sky's brightness, and splashes bending what they land on.
-  Enhanced,
+  RefractiveDrops,
 }

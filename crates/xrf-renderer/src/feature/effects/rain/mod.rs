@@ -1,5 +1,5 @@
 pub(crate) mod draw;
-pub(crate) mod enhanced;
+pub(crate) mod drops;
 pub(crate) mod falling_rain_feature;
 pub(crate) mod rain_fall;
 pub(crate) mod rain_frame;

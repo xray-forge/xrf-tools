@@ -11,7 +11,7 @@ const FEATURES: IRenderFeatureSettings = {
   ...RENDER_PRESETS[ERenderPreset.BASE],
   antialiasing: ERenderAntialiasing.DLSS,
   colorSpace: ERenderColorSpace.GAMMA,
-  tonemap: ERenderTonemapMode.ENGINE,
+  tonemap: ERenderTonemapMode.COMBINE,
 };
 
 /**
@@ -23,10 +23,10 @@ function isRayReconstructionInert(features: IRenderFeatureSettings): boolean {
 }
 
 describe("RENDER_UPSCALING_SETTINGS", () => {
-  // As `RenderViewOptions::is_scene_linear` decides: the Enhanced tonemap or linear lighting.
+  // As `RenderViewOptions::is_scene_linear` decides: the Output tonemap or linear lighting.
   it("offers ray reconstruction wherever the renderer reconstructs: DLSS over linear light", () => {
     expect(isRayReconstructionInert(FEATURES)).toBe(true);
-    expect(isRayReconstructionInert({ ...FEATURES, tonemap: ERenderTonemapMode.ENHANCED })).toBe(false);
+    expect(isRayReconstructionInert({ ...FEATURES, tonemap: ERenderTonemapMode.OUTPUT })).toBe(false);
     expect(isRayReconstructionInert({ ...FEATURES, colorSpace: ERenderColorSpace.LINEAR })).toBe(false);
     expect(
       isRayReconstructionInert({

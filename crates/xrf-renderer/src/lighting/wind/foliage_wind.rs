@@ -9,7 +9,7 @@ use crate::lighting::wind::render_wind::{RENDER_STRONGEST_WIND, RenderWind};
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::view::view_time::ViewTime;
 
-/// How far the enhanced foliage's flow fields have drifted.
+/// How far the flow-field foliage's flow fields have drifted.
 ///
 /// Summed in `f64` at each frame's wind, so a change of wind changes their speed, never where they stand, and a frame
 /// still adds to a day's sum.
@@ -87,11 +87,11 @@ impl FoliageWind {
         settings.trees_speed,
         settings.trees_trunk,
         settings.trees_bend,
-        u32::from(settings.is_enhanced()) as f32,
+        u32::from(settings.is_flow_field()) as f32,
       ),
       anim: Self::get_anim(self.anim, settings.trees_trunk),
       previous_anim: Self::get_anim(self.previous, settings.trees_trunk),
-      flora: Vec4::new(0.0, 0.0, wetness, u32::from(settings.is_enhanced()) as f32),
+      flora: Vec4::new(0.0, 0.0, wetness, u32::from(settings.is_flow_field()) as f32),
     }
   }
 

@@ -6,15 +6,15 @@
 #import "common/local_lights"
 #import "common/froxel"
 
-// The enhanced volumetric lighting's froxels filled: at a point jittered along each froxel's slice, the light the air
+// The froxel volumetric lighting's froxels filled: at a point jittered along each froxel's slice, the light the air
 // scatters towards the camera, from the sun through its cascades and from every local light binned where the froxel
-// stands through its shadow, by the phase; and how thick the air is, its own haze and the enhanced fog's height fog.
+// stands through its shadow, by the phase; and how thick the air is, its own haze and the height fog's height fog.
 // Kept over frames: the froxel's history read where its point stood the frame before.
 
 #import "generated/frame/froxel_inject"
 
 // Scattering a metre of clear air holds for the sun at the weather's full shafts, so a sunlit ray of 40 m adds what the
-// engine's march adds over a whole ray; and how much the enhanced fog's height fog thickens it at its densest.
+// engine's march adds over a whole ray; and how much the height fog's height fog thickens it at its densest.
 const FROXEL_SUN: f32 = 1.0 / 40.0;
 const FROXEL_FOG: f32 = 4.0;
 // The share of a local light's shafts its air scatters (`LightRecord::scatter`): well under the engine's slices, as

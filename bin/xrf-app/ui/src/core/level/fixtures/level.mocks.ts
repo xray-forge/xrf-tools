@@ -268,7 +268,7 @@ export function mockLevelFeatureOptions(overrides: Partial<ILevelFeatureOptions>
     output: {},
     camera: {},
     debanding: {},
-    enhancedBloom: {},
+    mipChainBloom: {},
     fog: {},
     glass: {},
     grading: {},

@@ -4,7 +4,7 @@ use xrf_renderer_core::ShaderStruct;
 use crate::pass::view::noise_turn::NoiseTurn;
 
 /// What `shaders/common/wet.wgsl` declares as `Wet`: how hard it rains, the clock, the engine, the cover, and the
-/// enhanced wetting's state.
+/// puddled wetting's state.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Wet")]
@@ -15,8 +15,8 @@ pub(crate) struct WetUniform {
   pub time: f32,
   /// One on Anomaly's engine.
   pub is_extended: f32,
-  /// One where the surfaces are wetted as the enhanced rain wets them.
-  pub is_enhanced: f32,
+  /// One where the surfaces are wetted as the puddled rain wets them.
+  pub is_puddled: f32,
   /// The rain shadow map's centre in `x` and `z`, its half width, and the height it is seen from; then its texels
   /// across, the metres it reaches down, the metres the wetness creeps under a cover from its wet edges, and the pixels
   /// the creep's noise is moved by this frame.
@@ -42,14 +42,14 @@ pub(crate) struct WetUniform {
   /// The level's water map's centre in `x` and `z`, its half width, and the height it is seen from, laid out as the
   /// surface map's, which the ground under the water is told by.
   pub water: Vec4,
-  /// One where the puddles fill the relief the enhanced parallax marches; the rest unused.
+  /// One where the puddles fill the relief the parallax occlusion marches; the rest unused.
   pub relief: Vec4,
   /// The wet spell's peak wetness, which the surfaces the rain reaches wet to, and the share of it the level still
   /// holds as it dries; the rest unused.
   pub drying: Vec4,
-  /// Metres a side of the tile the enhanced drops' rings wrap over (`RainUniform::get_rings`), which the puddles ripple
-  /// by in place of their maps' rings, none for the engine's streaks or without rain; then the metres from the eye they
-  /// reach and their strength, of their designed one; the rest unused.
+  /// Metres a side of the tile the refractive drops' rings wrap over (`RainUniform::get_rings`), which the puddles
+  /// ripple by in place of their maps' rings, none for the engine's streaks or without rain; then the metres from the
+  /// eye they reach and their strength, of their designed one; the rest unused.
   pub rings: Vec4,
   /// Where the drops' square stands from the eye, in renderer `x` and `z`, within which a ring is a landing seen; the
   /// rest unused.

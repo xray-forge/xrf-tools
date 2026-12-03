@@ -40,7 +40,7 @@ const FADE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<"sky" | "haze">> = [
 
 /**
  * The fog closing the level in, where the view ends, and what the distance fades into; whether it is drawn, and
- * whether as the engine draws it or as the enhanced fog, thickened low down and scattering the frame's light.
+ * whether as the engine draws it or as the height fog, thickened low down and scattering the frame's light.
  */
 export function LevelFogAction({
   "data-testid": dataTestId = "level-fog-action",
@@ -58,9 +58,9 @@ export function LevelFogAction({
   const manual: ILevelManualWeather = weatherService.shown;
   // Whether the distance fades into the sky's haze rather than into the sky itself.
   const isHazed: boolean = viewService.options.isSkyHazed;
-  // How the view draws the fog beyond the weather's keys: the engine's, or the enhanced fog and its strengths.
+  // How the view draws the fog beyond the weather's keys: the engine's, or the height fog and its strengths.
   const value: TRenderFogSettings = toLevelModeFeature("fog", settings, features);
-  const isEnhanced: boolean = value.mode === ERenderFogMode.ENHANCED;
+  const isHeightFog: boolean = value.mode === ERenderFogMode.HEIGHT;
 
   return (
     <EditorPopoverToggle
@@ -70,7 +70,7 @@ export function LevelFogAction({
       label={"Fog"}
       description={
         isOn
-          ? `Fog total at ${formatNumber(manual.fogDistance, 0)} m` + (isEnhanced ? ", thickened low down" : "")
+          ? `Fog total at ${formatNumber(manual.fogDistance, 0)} m` + (isHeightFog ? ", thickened low down" : "")
           : "Fog off"
       }
       icon={<FoggyIcon />}

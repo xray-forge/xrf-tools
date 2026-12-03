@@ -38,17 +38,17 @@ use crate::scene::level::view::view_prepare::ViewPrepare;
 use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 /// The sky a view draws and reflects: its textures as the weather holds them this frame, with the sun's sprite, the
-/// prefiltered cube the reflections and the enhanced specular read, filled again as the frame's scheduler grants it (at
-/// once when new, else after `REFILL_WAIT_LEAST` frames and within `REFILL_WAIT_MOST` more, as the sky and its light
-/// move slowly), the haze map the distance fades into, and under linear lighting the sky's irradiance.
+/// prefiltered cube the reflections and the screen-space specular read, filled again as the frame's scheduler grants it
+/// (at once when new, else after `REFILL_WAIT_LEAST` frames and within `REFILL_WAIT_MOST` more, as the sky and its
+/// light move slowly), the haze map the distance fades into, and under linear lighting the sky's irradiance.
 #[derive(Default)]
 pub(crate) struct SkyFeature {
   views: Option<SkyViews>,
   /// The sun's sprite as the sky draws it, where one is drawn.
   sun_sprite: Option<SunSprite>,
-  /// The sky's textures smoothed where they band, which the combine draws the sky with while the debanding is enhanced.
+  /// The sky's textures smoothed where they band, which the combine draws the sky with while the debanding smooths.
   deband: Option<SkyDeband>,
-  /// The prefiltered cube, while the enhanced reflections and specular read it.
+  /// The prefiltered cube, while the screen-space reflections and specular read it.
   prefilter: Option<SkyPrefilter>,
   /// What the sky group binds in the prefiltered cube's place while none is kept: the weather's placeholder cube.
   unfiltered: Option<wgpu::TextureView>,
@@ -140,7 +140,7 @@ impl SkyFeature {
       self.harmonics = SkyHarmonics::default();
     }
 
-    // The prefiltered cube is the enhanced reflections' and specular's alone.
+    // The prefiltered cube is the screen-space reflections' and specular's alone.
     self.refill = None;
     self.is_refilled = false;
 
@@ -377,7 +377,7 @@ impl SkyFeature {
     Some(sky)
   }
 
-  /// The sky's parameters as the combine draws it: `sky`, with the enhanced debanding's smoothed copies in place of its
+  /// The sky's parameters as the combine draws it: `sky`, with the smoothed debanding's smoothed copies in place of its
   /// textures (`SkyDeband::add_passes`).
   pub(crate) fn add_drawn_sky<'a>(
     &'a self,

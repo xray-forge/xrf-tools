@@ -11,7 +11,7 @@ use crate::feature::effects::rain::shadow::rain_shadow_shape::RainShadowShape;
 use crate::feature::view::top_down_windows::TopDownWindows;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
-use crate::feature::weather::water::enhanced::enhanced_water_maps::EnhancedWaterMaps;
+use crate::feature::weather::water::refractive::refractive_water_maps::RefractiveWaterMaps;
 use crate::feature::weather::wet::draw::wet_apply_parameters::WetApplyParameters;
 use crate::feature::weather::wet::draw::wet_draw::WetDraw;
 use crate::feature::weather::wet::draw::wet_pass::WetPass;
@@ -30,7 +30,7 @@ use crate::scene::level::wetness::rain_wetness::RainWetness;
 use crate::scene::texture::weather_texture_kind::WeatherTextureKind;
 
 /// The wet surfaces: the G-buffer wetted by the level's wetness and its puddles' fill (`LevelWetness`, the scene's)
-/// while the rain falls and, enhanced, while the level is still wet after it stops.
+/// while the rain falls and, with puddles, while the level is still wet after it stops.
 #[derive(Default)]
 pub(crate) struct WetFeature {
   uniform: WetUniform,
@@ -70,17 +70,17 @@ impl WetFeature {
     let has_eye: bool = !view.is_orthographic();
 
     let settings: RenderRainSettings = options.features.rain;
-    let is_enhanced: bool = settings.is_enhanced();
+    let is_puddled: bool = settings.is_puddled();
     let drying: &RainWetness = level.get_wetness();
     let wetness: f32 = drying.get();
     let (fill, storm, soak): (f32, f32, f32) = level.get_puddles();
     // The traced reflections want the wet gloss as far as the rain reaches, whatever the rain's mode.
     let is_far: bool = options.features.reflections.is_drawn();
 
-    // Puddles are the enhanced rain's alone; the surfaces dry on every engine.
+    // Puddles are the puddled rain's alone; the surfaces dry on every engine.
     if !has_eye
       || !options.mode.is_lit
-      || (falling.is_none() && wetness.max(if is_enhanced { fill } else { 0.0 }) <= 0.0)
+      || (falling.is_none() && wetness.max(if is_puddled { fill } else { 0.0 }) <= 0.0)
     {
       return;
     }
@@ -95,7 +95,7 @@ impl WetFeature {
       density,
       time: LevelTime::wrap(clock.splashes, RainUniform::CLOCK_PERIOD),
       is_extended: u32::from(lighting.engine == XrayEngine::Extended) as f32,
-      is_enhanced: f32::from(u8::from(is_enhanced)),
+      is_puddled: f32::from(u8::from(is_puddled)),
       cover: windows.cover,
       cover_state: Vec4::new(
         texels,
@@ -130,7 +130,7 @@ impl WetFeature {
     ]);
   }
 
-  /// Follows the enhanced drops' rings this frame.
+  /// Follows the refractive drops' rings this frame.
   pub(crate) fn follow_rings(&mut self, rings: DropRings) {
     self.uniform.rings = Vec4::new(rings.tile, rings.reach, rings.strength, 0.0);
     self.uniform.rings_aim = rings.aim.extend(0.0).extend(0.0);
@@ -153,14 +153,14 @@ impl WetFeature {
     self.views.is_some()
   }
 
-  /// Whether the enhanced wetting draws this frame, its puddles seated on the level's surface.
-  pub(crate) fn is_enhanced(&self) -> bool {
-    self.is_wet() && self.uniform.is_enhanced > 0.5
+  /// Whether the puddled wetting draws this frame, its puddles seated on the level's surface.
+  pub(crate) fn is_puddled(&self) -> bool {
+    self.is_wet() && self.uniform.is_puddled > 0.5
   }
 
   /// Whether puddles stand this frame, which no tuft is planted in.
   pub(crate) fn has_puddles(&self) -> bool {
-    self.is_enhanced() && self.uniform.puddle_state.y > 0.0
+    self.is_puddled() && self.uniform.puddle_state.y > 0.0
   }
 
   /// Metres from the eye the puddles are drawn to, where they stand this frame (`has_puddles`).
@@ -180,7 +180,7 @@ impl WetFeature {
 
   /// Adds the wetting of the G-buffer before any light is drawn over it, through the rain shadow map and the level's
   /// surface (its lowest heights, its puddle sites and its water) as the shadows phase drew them, the puddles rippled
-  /// by the enhanced drops' `rings`; answers what it writes for the reflections and combine.
+  /// by the refractive drops' `rings`; answers what it writes for the reflections and combine.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -202,8 +202,8 @@ impl WetFeature {
         reach: bindings.import_view(&mut *graph, "wet reach none", none),
       };
     };
-    let is_enhanced: bool = self.uniform.is_enhanced > 0.5;
-    let maps: &EnhancedWaterMaps = passes.weather.water.get_maps();
+    let is_puddled: bool = self.uniform.is_puddled > 0.5;
+    let maps: &RefractiveWaterMaps = passes.weather.water.get_maps();
     let (width, height) = handles.size;
     let wet_reach: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
       "wet reach",
@@ -211,7 +211,7 @@ impl WetFeature {
       height,
       WetPass::REACH,
     ));
-    let wet_surface: GraphTexture = if is_enhanced {
+    let wet_surface: GraphTexture = if is_puddled {
       graph.create_texture(GraphTextureDescriptor::new_2d(
         "wet surface",
         width,
@@ -249,13 +249,13 @@ impl WetFeature {
       wet,
     };
 
-    // The patches go into the light, which the wet look over the normals and the albedo then reads; the enhanced
+    // The patches go into the light, which the wet look over the normals and the albedo then reads; the puddled
     // patch's wet surface beside them.
     let builder = graph
       .add_raster_pass("wet patch")
       .parameters(&patch)
       .color(GraphColorAttachment::new(handles.light, wgpu::LoadOp::Load));
-    let builder = if is_enhanced {
+    let builder = if is_puddled {
       builder.color(GraphColorAttachment::new(
         wet_surface,
         wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
@@ -272,7 +272,7 @@ impl WetFeature {
       .record(move |context| {
         let draw: WetDraw = WetDraw {
           stage: WetStage::Patch,
-          is_enhanced,
+          is_puddled,
         };
 
         passes.weather.wet.record(context, draw, view, &patch);
@@ -286,7 +286,7 @@ impl WetFeature {
       .record(move |context| {
         let draw: WetDraw = WetDraw {
           stage: WetStage::Apply,
-          is_enhanced,
+          is_puddled,
         };
 
         passes.weather.wet.record(context, draw, view, &apply);

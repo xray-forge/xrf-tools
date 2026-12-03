@@ -138,7 +138,7 @@ fn summed_specular(lit: vec3<f32>, light: vec3<f32>, glossed: f32, scale: f32, g
 }
 
 // `hmodel` and `combine_1` in two parts: what the surface shows without its reflection of the environment, the
-// environment it reflects, and what that is weighed by; their sum is `hmodel`. The enhanced reflections put their
+// environment it reflects, and what that is weighed by; their sum is `hmodel`. The screen-space reflections put their
 // own specular in place of the reflected part.
 struct HmodelTerms {
   base: vec3<f32>,

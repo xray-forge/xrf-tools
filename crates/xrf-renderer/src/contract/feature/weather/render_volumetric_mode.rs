@@ -8,8 +8,8 @@ use xrf_renderer_derive::RenderSettingSchema;
 pub enum RenderVolumetricMode {
   /// The engine's own: the sun's shafts marched along each pixel's ray and the shadowed lamps' slices.
   #[default]
-  Engine,
+  Shafts,
   /// A froxel volume: the sun and every local light scattered in one grid along the view, through their shadows, by a
   /// phase function, kept over frames.
-  Enhanced,
+  Froxels,
 }

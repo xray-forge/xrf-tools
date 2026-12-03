@@ -1,6 +1,6 @@
 #import "common/math"
 
-// The enhanced foliage motion: a tree's trunk swinging downwind by its height squared, its branches and every waving
+// The flow-field foliage motion: a tree's trunk swinging downwind by its height squared, its branches and every waving
 // tuft carried by a flow field drifting with the wind, all of it in a wind that gusts over the level. Everything works
 // in the engine's space, where the renderer's `z` is negated; the setup is passed in, so the trees' and the grass's
 // programs read it from their own uniforms.

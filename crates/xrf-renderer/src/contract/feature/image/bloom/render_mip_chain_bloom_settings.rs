@@ -3,12 +3,12 @@ use xrf_renderer_derive::RenderSettingSchema;
 
 use crate::contract::feature::image::bloom::render_bloom_mode::RenderBloomMode;
 
-/// Which bloom the frame draws, and the enhanced bloom's strengths; the engine bloom's own come with the look.
+/// Which bloom the frame draws, and the mip-chain bloom's strengths; the engine bloom's own come with the look.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct RenderEnhancedBloomSettings {
-  // The enhanced bloom's own menu bounds.
+pub struct RenderMipChainBloomSettings {
+  // The mip-chain bloom's own menu bounds.
   pub mode: RenderBloomMode,
   /// The power the finished frame is raised to before it blooms: the higher, the brighter a part must be to glow.
   #[setting(min = 1, max = 10)]
@@ -27,11 +27,11 @@ pub struct RenderEnhancedBloomSettings {
   pub sky: f32,
 }
 
-impl Default for RenderEnhancedBloomSettings {
-  /// The engine's bloom, with the enhanced bloom's shipped strengths but a threshold of five.
+impl Default for RenderMipChainBloomSettings {
+  /// The engine's bloom, with the mip-chain bloom's shipped strengths but a threshold of five.
   fn default() -> Self {
     Self {
-      mode: RenderBloomMode::Engine,
+      mode: RenderBloomMode::Separable,
       threshold: 5.0,
       exposure: 3.0,
       blur: 3.0,
@@ -41,8 +41,8 @@ impl Default for RenderEnhancedBloomSettings {
   }
 }
 
-impl RenderEnhancedBloomSettings {
-  pub fn is_enhanced(&self) -> bool {
-    self.mode == RenderBloomMode::Enhanced
+impl RenderMipChainBloomSettings {
+  pub fn is_mip_chain(&self) -> bool {
+    self.mode == RenderBloomMode::MipChain
   }
 }

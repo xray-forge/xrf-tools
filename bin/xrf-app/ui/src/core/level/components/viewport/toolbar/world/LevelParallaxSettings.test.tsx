@@ -12,19 +12,19 @@ beforeEach(() => {
 });
 
 describe("LevelParallaxSettings", () => {
-  it("sets the view's own mode over the settings, the enhanced strengths settable only then", async () => {
+  it("sets the view's own mode over the settings, the occlusion strengths settable only then", async () => {
     const { container, renderSettings, view } = mockLevelViewContainer();
 
-    // The settings draw the engine's, so the view's own choice is what turns it enhanced.
-    renderSettings.setRendererOverrides({ parallax: { mode: ERenderParallaxMode.ENGINE } });
+    // The settings draw steep parallax, so the view's own choice is what turns parallax occlusion on.
+    renderSettings.setRendererOverrides({ parallax: { mode: ERenderParallaxMode.STEEP } });
 
     const { getByRole } = renderWithProviders(<LevelParallaxSettings />, { container });
 
     expect(getByRole("slider", { name: "Steps" })).toBeDisabled();
 
-    await userEvent.click(getByRole("button", { name: "Enhanced" }));
+    await userEvent.click(getByRole("button", { name: "Parallax occlusion" }));
 
-    expect(view.features.parallax).toEqual({ mode: ERenderParallaxMode.ENHANCED });
+    expect(view.features.parallax).toEqual({ mode: ERenderParallaxMode.OCCLUSION });
     expect(getByRole("slider", { name: "Steps" })).toBeEnabled();
     expect(getByRole("slider", { name: "Steps" })).toHaveAttribute("aria-valuetext", "8");
     expect(getByRole("slider", { name: "Range" })).toHaveAttribute("aria-valuetext", "60 m");

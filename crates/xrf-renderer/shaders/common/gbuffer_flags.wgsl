@@ -9,7 +9,7 @@ const GBUFFER_FLAG_EMISSIVE: u32 = 64u;
 const GBUFFER_FLAG_FLORA: u32 = 32u;
 const GBUFFER_FLAG_TERRAIN: u32 = 16u;
 const GBUFFER_FLAG_PLANT: u32 = 8u;
-// A steep surface the enhanced parallax marched, whose sun term is its relief's shadow, which the sun pass takes.
+// A steep surface the parallax occlusion marched, whose sun term is its relief's shadow, which the sun pass takes.
 const GBUFFER_FLAG_RELIEF: u32 = 4u;
 const GBUFFER_FLAG_MOVED: u32 = 2u;
 const GBUFFER_FLAG_GRASS: u32 = 1u;

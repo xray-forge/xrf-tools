@@ -4,7 +4,7 @@ use xrf_renderer_derive::RenderSettingSchema;
 use crate::contract::feature::effects::render_glass_settings::RenderGlassSettings;
 use crate::contract::feature::effects::render_rain_settings::RenderRainSettings;
 use crate::contract::feature::image::bloom::render_bloom_settings::RenderBloomSettings;
-use crate::contract::feature::image::bloom::render_enhanced_bloom_settings::RenderEnhancedBloomSettings;
+use crate::contract::feature::image::bloom::render_mip_chain_bloom_settings::RenderMipChainBloomSettings;
 use crate::contract::feature::image::display::render_debanding_settings::RenderDebandingSettings;
 use crate::contract::feature::image::display::render_display_transform::RenderDisplayTransform;
 use crate::contract::feature::image::display::render_grading_settings::RenderGradingSettings;
@@ -53,9 +53,9 @@ pub struct RenderViewFeatures {
   // The look's, not a setting.
   #[setting(skip)]
   pub bloom: RenderBloomSettings,
-  /// Which bloom is drawn, and the enhanced bloom's strengths.
-  pub enhanced_bloom: RenderEnhancedBloomSettings,
-  /// How the fog is drawn beyond the weather's keys: the engine's distance fog, or the enhanced height fog.
+  /// Which bloom is drawn, and the mip-chain bloom's strengths.
+  pub mip_chain_bloom: RenderMipChainBloomSettings,
+  /// How the fog is drawn beyond the weather's keys: the engine's distance fog, or the height fog.
   pub fog: RenderFogSettings,
   /// Whether the sky's colour bands are smoothed.
   pub debanding: RenderDebandingSettings,
@@ -111,14 +111,14 @@ impl Default for RenderViewFeatures {
   fn default() -> Self {
     Self {
       exposure: RenderExposureSettings::default(),
-      tonemap: RenderTonemapMode::Engine,
+      tonemap: RenderTonemapMode::Combine,
       color_space: RenderColorSpace::Gamma,
       light_level: RenderLightLevel::Authored,
       sun_tint: 0.0,
       display_transform: RenderDisplayTransform::Engine,
       grading: RenderGradingSettings::default(),
       bloom: RenderBloomSettings::default(),
-      enhanced_bloom: RenderEnhancedBloomSettings::default(),
+      mip_chain_bloom: RenderMipChainBloomSettings::default(),
       fog: RenderFogSettings::default(),
       debanding: RenderDebandingSettings::default(),
       shadows: RenderShadowSettings::default(),

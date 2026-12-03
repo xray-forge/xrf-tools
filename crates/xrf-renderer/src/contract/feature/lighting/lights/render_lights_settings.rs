@@ -20,7 +20,7 @@ pub struct RenderLightsSettings {
   pub is_volumetric: bool,
   /// Which shadowed lights draw shafts.
   pub shafts: RenderLightShafts,
-  /// What every lamp's shafts are scaled by, the engine's slices and the enhanced volumetric light's scattering alike.
+  /// What every lamp's shafts are scaled by, the engine's slices and the froxel volumetric light's scattering alike.
   // The renderer's own: from none to four times the game's.
   #[setting(min = 0, max = 4)]
   pub shaft_strength: f32,

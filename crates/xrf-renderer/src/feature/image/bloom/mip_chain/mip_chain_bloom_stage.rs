@@ -1,6 +1,6 @@
-/// The enhanced bloom's stages, by the pipeline each draws with.
+/// The mip-chain bloom's stages, by the pipeline each draws with.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum EnhancedBloomStage {
+pub(crate) enum MipChainBloomStage {
   /// A blur of the frame at half its size, across or down.
   Blur,
   /// The bloom built from the blurred frame.
@@ -13,7 +13,7 @@ pub(crate) enum EnhancedBloomStage {
   Finish,
 }
 
-impl EnhancedBloomStage {
+impl MipChainBloomStage {
   pub(crate) const ALL: [Self; 5] = [
     Self::Blur,
     Self::Prefilter,

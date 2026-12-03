@@ -103,7 +103,7 @@ impl SceneView {
     );
     self.follow_rain_surfaces(windows);
 
-    // The enhanced drops' rings, where they land on the level water's map, which the water and the puddles ripple by.
+    // The refractive drops' rings, where they land on the level water's map, which the water and the puddles ripple by.
     let rings: DropRings = DropRings {
       tile: self.features.rain.get_rings(),
       reach: options.features.rain.ring_distance.max(0.0),
@@ -270,7 +270,7 @@ impl SceneView {
     self.stages.image.prepare(frame);
   }
 
-  /// The lighting the passes read, the enhanced fog's height fog faded out indoors, and the lighting's stage, which
+  /// The lighting the passes read, the height fog's height fog faded out indoors, and the lighting's stage, which
   /// reads it.
   pub(super) fn prepare_lighting(
     &mut self,
@@ -295,9 +295,9 @@ impl SceneView {
     self.follow_rain_surfaces(windows);
   }
 
-  /// Follows the rain to the level water's and surface's maps, which the enhanced drops land on while they are drawn.
+  /// Follows the rain to the level water's and surface's maps, which the refractive drops land on while they are drawn.
   fn follow_rain_surfaces(&mut self, windows: TopDownWindows) {
-    let is_drawn: bool = self.features.level_surface.is_some() && self.features.wet.is_enhanced();
+    let is_drawn: bool = self.features.level_surface.is_some() && self.features.wet.is_puddled();
 
     self.features.rain.follow_surfaces(is_drawn.then_some(windows));
   }
@@ -357,7 +357,7 @@ impl SceneView {
   }
 
   /// Whether the distortion may blur toward the engine's bloom, which then must be built: true for water, or for a
-  /// particle or surface whose map has blue or is not yet loaded. The enhanced rain's splashes write no blue.
+  /// particle or surface whose map has blue or is not yet loaded. The refractive drops' splashes write no blue.
   pub(super) fn is_distortion_blurring(
     &self,
     scene: &LevelScene,
@@ -376,13 +376,13 @@ impl SceneView {
         && scene.statics.surfaces.is_distortion_blurring(textures))
   }
 
-  /// Whether water draws distortion this frame; the enhanced water refracts by itself and writes none.
+  /// Whether water draws distortion this frame; the refractive water refracts by itself and writes none.
   fn is_water_distorting(&self, options: &RenderViewOptions) -> bool {
     let water: &RenderWaterSettings = &options.features.water;
 
     self.features.water.is_drawn()
       && water.is_distorted
-      && water.mode != RenderWaterMode::Enhanced
+      && water.mode != RenderWaterMode::Refractive
       && options.mode.is_lit
   }
 
@@ -409,7 +409,7 @@ impl SceneView {
       selection_color: features.overlays.get_selection_color(),
       marks: features.helpers.get_present_marks(),
       is_engine_bloomed: features.bloom.is_engine_drawn(),
-      is_enhanced_bloomed: features.bloom.is_enhanced_drawn(),
+      is_mip_chain_bloomed: features.bloom.is_mip_chain_drawn(),
       is_engine_built: features.bloom.is_engine_built(),
       grass_reach: features.grass.get_cascade_reach(),
       light: self.shared.lighting.get_light_encoding(),

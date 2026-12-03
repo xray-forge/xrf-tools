@@ -21,7 +21,7 @@ import { ExposureIcon } from "@xrf/ui/icons/exposure";
 import { MenuItem } from "@xrf/ui/menu";
 import { ReactElement, useCallback } from "react";
 
-import { LevelEnhancedFeatureSection } from "@/core/level/components/viewport/toolbar/LevelEnhancedFeatureSection";
+import { LevelModeSettingsSection } from "@/core/level/components/viewport/toolbar/LevelModeSettingsSection";
 import { useLevelFeatureOverride } from "@/core/level/components/viewport/toolbar/use-level-feature-override";
 import {
   LEVEL_SETTINGS_RESET_LABEL,
@@ -44,10 +44,10 @@ import { explainRenderDisplayTransform } from "@/core/render/lib/features/tone/r
 import { RENDER_EXPOSURE_SETTINGS } from "@/core/render/lib/features/tone/render-exposure-choices";
 import { RENDER_GRADING_SETTINGS } from "@/core/render/lib/features/tone/render-grading-choices";
 import {
-  TRenderEnhancedBloomSettings,
   TRenderExposureSettings,
   TRenderGradingSettings,
   TRenderLightSettings,
+  TRenderMipChainBloomSettings,
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { LevelConsoleSliders } from "@/tools/level-viewer/components/toolbar/LevelConsoleSliders";
 import {
@@ -111,15 +111,15 @@ export function LevelPostProcessAction({
   const consoleProfileService: LevelConsoleProfileService = useInjection(LevelConsoleProfileService);
   const viewService: LevelViewService = useInjection(LevelViewService);
   const { features, drawn } = useLevelRenderFeatures();
-  const { set: setBloom } = useLevelFeatureOverride("enhancedBloom");
-  const onBloomReset: Optional<() => void> = useLevelFeatureReset("enhancedBloom");
+  const { set: setBloom } = useLevelFeatureOverride("mipChainBloom");
+  const onBloomReset: Optional<() => void> = useLevelFeatureReset("mipChainBloom");
   const { set: setGrading } = useLevelFeatureOverride("grading");
 
-  // Which bloom the view draws, and the enhanced bloom's strengths.
-  const bloom: TRenderEnhancedBloomSettings = drawn.enhancedBloom;
+  // Which bloom the view draws, and the mip-chain bloom's strengths.
+  const bloom: TRenderMipChainBloomSettings = drawn.mipChainBloom;
   // How linear lighting's frame is graded before its display transform.
   const grading: TRenderGradingSettings = drawn.grading;
-  const isEnhancedBloom: boolean = bloom.mode === ERenderBloomMode.ENHANCED;
+  const isMipChainBloom: boolean = bloom.mode === ERenderBloomMode.MIP_CHAIN;
   // What the view lights in: its own choice, else the settings'.
   const colorSpace: RenderColorSpace = drawn.colorSpace;
   const isLinear: boolean = colorSpace === ERenderColorSpace.LINEAR;
@@ -185,7 +185,7 @@ export function LevelPostProcessAction({
       label={"Post-processing"}
       description={`Exposure, bloom and image as ${options.find((it) => it.value === picked)?.label ?? "set"}`}
       icon={<ExposureIcon />}
-      isActive={picked !== ELevelConsoleProfileSource.GAME || isEnhancedBloom}
+      isActive={picked !== ELevelConsoleProfileSource.GAME || isMipChainBloom}
     >
       <EditorPopoverContent label={"Post-processing"} isWide>
         <EditorPopoverSelectRow
@@ -261,7 +261,7 @@ export function LevelPostProcessAction({
             label={"Engine bloom"}
             description={"The engine's bloom: blurs the frame's bright parts over it. Game setting: phase_bloom."}
             isChecked={consoleProfile.bloom.isEnabled}
-            isDisabled={isEnhancedBloom}
+            isDisabled={isMipChainBloom}
             onChange={onEngineBloom}
           />
 
@@ -270,7 +270,7 @@ export function LevelPostProcessAction({
             consoleProfile={consoleProfile}
             isLinear={isLinear}
             isPhysicalLevels={isPhysicalLevels}
-            isDisabled={isEnhancedBloom}
+            isDisabled={isMipChainBloom}
             onEdit={onEdit}
           />
 
@@ -293,7 +293,7 @@ export function LevelPostProcessAction({
           />
         </EditorPopoverGroupSection>
 
-        <LevelEnhancedFeatureSection feature={"debanding"} />
+        <LevelModeSettingsSection feature={"debanding"} />
       </EditorPopoverContent>
     </EditorPopoverAction>
   );

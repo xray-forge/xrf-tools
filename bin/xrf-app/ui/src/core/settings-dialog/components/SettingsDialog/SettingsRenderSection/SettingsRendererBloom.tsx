@@ -9,13 +9,13 @@ import { RenderSettingsService } from "@/core/render/services/render-settings.se
 
 import { useRendererOverride } from "./use-renderer-override";
 
-/** The glow around the frame's bright parts: the game's bloom, or the enhanced bloom in its place and its strengths. */
+/** The glow around the frame's bright parts: the game's bloom, or the mip chain in its place and its strengths. */
 export function SettingsRendererBloom(): ReactElement {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
 
   const features: IRenderFeatureSettings = renderSettingsService.rendererFeatures;
 
-  const onSet = useRendererOverride("enhancedBloom");
+  const onSet = useRendererOverride("mipChainBloom");
 
   return (
     <DetailSection title={"Bloom"} description={"The glow around the frame's bright parts."}>
@@ -23,7 +23,7 @@ export function SettingsRendererBloom(): ReactElement {
         <RenderSettingRows
           settings={RENDER_ENHANCED_BLOOM_SETTINGS}
           names={["mode", "threshold", "exposure", "blur", "vibrance", "sky"]}
-          group={features.enhancedBloom}
+          group={features.mipChainBloom}
           features={features}
           onSet={onSet}
         />

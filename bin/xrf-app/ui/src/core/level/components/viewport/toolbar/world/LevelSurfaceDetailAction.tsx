@@ -76,7 +76,7 @@ export function LevelSurfaceDetailAction({
         description={
           isParallaxAvailable
             ? "Displaces each surface by its textures' height."
-            : "The settings draw neither the steep nor the enhanced parallax."
+            : "The settings draw neither the steep nor the parallax occlusion."
         }
         isOn={isParallaxed}
         isDisabled={!isParallaxAvailable}

@@ -49,18 +49,18 @@ pub struct RenderRainSettings {
   /// Metres out to which puddles are drawn, fading over the last sixth.
   #[setting(min = 30, max = 450, integer)]
   pub distance: f32,
-  /// Whether the puddles fill the relief where the enhanced parallax marches the ground: water in its hollows first,
+  /// Whether the puddles fill the relief where the parallax occlusion marches the ground: water in its hollows first,
   /// and the puddles' shores along them.
   pub is_relief_flooded: bool,
 }
 
 impl Default for RenderRainSettings {
-  /// The engine's streaks and own wetting; enhanced, half the puddle sites filled to 300 m, each taking up to 40%
+  /// The engine's streaks and own wetting; with puddles, half the puddle sites filled to 300 m, each taking up to 40%
   /// reflection; the refracting drops over 30 m about the camera, their rings out to 75 m.
   fn default() -> Self {
     Self {
-      mode: RenderRainMode::Engine,
-      drops: RenderRainDropsMode::Engine,
+      mode: RenderRainMode::WetSurfaces,
+      drops: RenderRainDropsMode::Streaks,
       drop_square: 30.0,
       ring_distance: 75.0,
       ring_strength: 1.0,
@@ -76,11 +76,11 @@ impl Default for RenderRainSettings {
 }
 
 impl RenderRainSettings {
-  pub fn is_enhanced(&self) -> bool {
-    self.mode == RenderRainMode::Enhanced
+  pub fn is_puddled(&self) -> bool {
+    self.mode == RenderRainMode::Puddles
   }
 
-  pub fn is_drops_enhanced(&self) -> bool {
-    self.drops == RenderRainDropsMode::Enhanced
+  pub fn is_drops_refractive(&self) -> bool {
+    self.drops == RenderRainDropsMode::RefractiveDrops
   }
 }

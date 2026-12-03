@@ -27,7 +27,7 @@ export const RENDER_DEFAULT_SETTINGS: RenderSettings = {
 export const RENDER_DEFAULT_TIME_SLICE_BUDGET: number = 0.5;
 
 /**
- * Each feature as a view draws it until the settings set it: the engine's own, with the enhanced features' strengths
+ * Each feature as a view draws it until the settings set it: the engine's own, with each technique's strengths
  * for when each is drawn.
  */
 export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
@@ -60,12 +60,11 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
   },
   colorSpace: "gamma",
   corrections: { exposure: 1.0, gamma: 1.0, grading: [0.0, 0.0, 0.0], saturation: 1.0 },
-  debanding: { mode: "engine" },
+  debanding: { mode: "off" },
   displayTransform: "engine",
-  enhancedBloom: { blur: 3.0, exposure: 3.0, mode: "engine", sky: 0.6, threshold: 5.0, vibrance: 1.0 },
   exposure: { adaptation: 1.0, amount: 0.7, compensation: 0.0, isEnabled: true, lowLuminance: 0.0001, middleGray: 1.0 },
-  fog: { colour: "blend", density: 0.4, height: 8.0, mode: "engine", scattering: 0.0, skyFade: 0.75, sunColor: 0.1 },
-  glass: { mode: "engine", refraction: 1.0 },
+  fog: { colour: "blend", density: 0.4, height: 8.0, mode: "distance", scattering: 0.0, skyFade: 0.75, sunColor: 0.1 },
+  glass: { mode: "blended", refraction: 1.0 },
   grading: { contrast: 1.0, saturation: 1.0 },
   grass: {
     density: 0.6,
@@ -77,7 +76,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
       gustSpacing: 24.0,
       gusts: 0.0,
       minSpeed: 0.1,
-      mode: "engine",
+      mode: "sway",
       sssColor: 0.75,
       sssIntensity: 1.0,
       treesBend: 0.5,
@@ -94,7 +93,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     slopeLimit: 90.0,
   },
   hemiStrength: 1.0,
-  indirectLight: { intensity: 1.0, mode: "engine", radius: 3.0, steps: 2 },
+  indirectLight: { intensity: 1.0, mode: "ambient", radius: 3.0, steps: 2 },
   isDepthPrepassed: false,
   isOcclusionCulled: true,
   lightLevel: "authored",
@@ -118,13 +117,14 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     ssaGlodEnd: 64.0,
     ssaGlodStart: 256.0,
   },
+  mipChainBloom: { blur: 3.0, exposure: 3.0, mode: "separable", sky: 0.6, threshold: 5.0, vibrance: 1.0 },
   parallax: {
     blending: 0.5,
     cavity: 1.0,
     height: 0.02,
     isRefined: true,
     isSteep: true,
-    mode: "engine",
+    mode: "steep",
     range: 60.0,
     shadow: 1.0,
     steps: 8,
@@ -134,9 +134,9 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
   rain: {
     distance: 300.0,
     dropSquare: 30.0,
-    drops: "engine",
+    drops: "streaks",
     isReliefFlooded: true,
-    mode: "engine",
+    mode: "wetSurfaces",
     pace: 1.0,
     puddles: 0.5,
     reflectivity: 0.4,
@@ -154,7 +154,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     isTraced: false,
     isWaterFullyTraced: false,
     isWaterReflected: true,
-    mode: "engine",
+    mode: "cubeMap",
     probe: "r512",
     reach: 300.0,
     skyGain: 1.25,
@@ -173,7 +173,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
       isFullResolution: false,
       length: 0.6,
       lights: 4,
-      mode: "engine",
+      mode: "cascadesOnly",
       steps: 16,
       thickness: 0.1,
     },
@@ -187,11 +187,16 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
   sunShafts: { minimum: 0.0, steps: 30 },
   sunTint: 0.0,
   terrain: { rotation: 0.0, scale: 2.0, sharpness: 7.0, tiling: "engine" },
-  tonemap: "engine",
-  volumetric: { anisotropy: 0.25, distance: 120.0, intensity: 1.0, mode: "engine" },
+  tonemap: "combine",
+  volumetric: { anisotropy: 0.25, distance: 120.0, intensity: 1.0, mode: "shafts" },
   water: {
     distortion: 0.05,
-    enhanced: {
+    isDistorted: true,
+    isEnabled: true,
+    isSoft: true,
+    mode: "skyReflection",
+    reflection: 1.0,
+    refractive: {
       blurNoise: 1.0,
       calmFlow: 0.2,
       caustics: 0.05,
@@ -207,11 +212,6 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
       variation: 0.75,
       vibrance: 1.0,
     },
-    isDistorted: true,
-    isEnabled: true,
-    isSoft: true,
-    mode: "engine",
-    reflection: 1.0,
     ripple: 1.0,
     waveHeight: 0.017,
     waveSpeed: 25.0,
@@ -279,16 +279,8 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
     vignetteStrength: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
   },
   colorSpace: { kind: "choice", values: ["gamma", "linear"] },
-  debanding: { mode: { kind: "choice", values: ["engine", "enhanced"] } },
+  debanding: { mode: { kind: "choice", values: ["off", "smoothed"] } },
   displayTransform: { kind: "choice", values: ["engine", "agx", "pbrNeutral"] },
-  enhancedBloom: {
-    blur: { isInteger: false, kind: "number", max: 5.0, min: 1.0, recommended: null, wastedAbove: null },
-    exposure: { isInteger: false, kind: "number", max: 100.0, min: 1.0, recommended: null, wastedAbove: null },
-    mode: { kind: "choice", values: ["engine", "enhanced"] },
-    sky: { isInteger: false, kind: "number", max: 10.0, min: 0.0, recommended: null, wastedAbove: null },
-    threshold: { isInteger: false, kind: "number", max: 10.0, min: 1.0, recommended: null, wastedAbove: null },
-    vibrance: { isInteger: false, kind: "number", max: 10.0, min: 0.0, recommended: null, wastedAbove: null },
-  },
   exposure: {
     adaptation: { isInteger: false, kind: "number", max: 10.0, min: 0.01, recommended: null, wastedAbove: null },
     amount: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
@@ -301,13 +293,13 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
     colour: { kind: "choice", values: ["weather", "blend", "sky"] },
     density: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
     height: { isInteger: false, kind: "number", max: 20.0, min: 1.0, recommended: null, wastedAbove: null },
-    mode: { kind: "choice", values: ["engine", "enhanced"] },
+    mode: { kind: "choice", values: ["distance", "height"] },
     scattering: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
     skyFade: { isInteger: false, kind: "number", max: 0.95, min: 0.0, recommended: null, wastedAbove: null },
     sunColor: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
   },
   glass: {
-    mode: { kind: "choice", values: ["engine", "enhanced"] },
+    mode: { kind: "choice", values: ["blended", "refractive"] },
     refraction: { isInteger: false, kind: "number", max: 2.0, min: 0.0, recommended: null, wastedAbove: null },
   },
   grading: {
@@ -324,7 +316,7 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
       gustSpacing: { isInteger: false, kind: "number", max: 100.0, min: 4.0, recommended: null, wastedAbove: null },
       gusts: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
       minSpeed: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
-      mode: { kind: "choice", values: ["engine", "enhanced"] },
+      mode: { kind: "choice", values: ["sway", "flowField"] },
       sssColor: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
       sssIntensity: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
       treesBend: { isInteger: false, kind: "number", max: 5.0, min: 0.0, recommended: null, wastedAbove: null },
@@ -342,7 +334,7 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
   },
   indirectLight: {
     intensity: { isInteger: false, kind: "number", max: 4.0, min: 0.0, recommended: null, wastedAbove: null },
-    mode: { kind: "choice", values: ["engine", "enhanced"] },
+    mode: { kind: "choice", values: ["ambient", "screenSpace"] },
     radius: { isInteger: false, kind: "number", max: 8.0, min: 0.5, recommended: null, wastedAbove: null },
     steps: { isInteger: true, kind: "number", max: 8.0, min: 1.0, recommended: [2.0, 4.0], wastedAbove: 4.0 },
   },
@@ -368,13 +360,21 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
     ssaGlodEnd: { isInteger: false, kind: "number", max: 96.0, min: 16.0, recommended: null, wastedAbove: null },
     ssaGlodStart: { isInteger: false, kind: "number", max: 512.0, min: 128.0, recommended: null, wastedAbove: null },
   },
+  mipChainBloom: {
+    blur: { isInteger: false, kind: "number", max: 5.0, min: 1.0, recommended: null, wastedAbove: null },
+    exposure: { isInteger: false, kind: "number", max: 100.0, min: 1.0, recommended: null, wastedAbove: null },
+    mode: { kind: "choice", values: ["separable", "mipChain"] },
+    sky: { isInteger: false, kind: "number", max: 10.0, min: 0.0, recommended: null, wastedAbove: null },
+    threshold: { isInteger: false, kind: "number", max: 10.0, min: 1.0, recommended: null, wastedAbove: null },
+    vibrance: { isInteger: false, kind: "number", max: 10.0, min: 0.0, recommended: null, wastedAbove: null },
+  },
   parallax: {
     blending: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
     cavity: { isInteger: false, kind: "number", max: 2.0, min: 0.0, recommended: null, wastedAbove: null },
     height: { isInteger: false, kind: "number", max: 0.2, min: 0.0, recommended: null, wastedAbove: null },
     isRefined: { kind: "flag" },
     isSteep: { kind: "flag" },
-    mode: { kind: "choice", values: ["engine", "enhanced"] },
+    mode: { kind: "choice", values: ["steep", "occlusion"] },
     range: { isInteger: false, kind: "number", max: 100.0, min: 0.0, recommended: null, wastedAbove: null },
     shadow: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
     steps: { isInteger: true, kind: "number", max: 64.0, min: 1.0, recommended: [8.0, 32.0], wastedAbove: null },
@@ -384,9 +384,9 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
   rain: {
     distance: { isInteger: true, kind: "number", max: 450.0, min: 30.0, recommended: null, wastedAbove: null },
     dropSquare: { isInteger: false, kind: "number", max: 150.0, min: 5.0, recommended: null, wastedAbove: null },
-    drops: { kind: "choice", values: ["engine", "enhanced"] },
+    drops: { kind: "choice", values: ["streaks", "refractiveDrops"] },
     isReliefFlooded: { kind: "flag" },
-    mode: { kind: "choice", values: ["engine", "enhanced"] },
+    mode: { kind: "choice", values: ["wetSurfaces", "puddles"] },
     pace: { isInteger: true, kind: "number", max: 100.0, min: 1.0, recommended: null, wastedAbove: null },
     puddles: { isInteger: false, kind: "number", max: 2.0, min: 0.0, recommended: null, wastedAbove: null },
     reflectivity: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
@@ -404,7 +404,7 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
     isTraced: { kind: "flag" },
     isWaterFullyTraced: { kind: "flag" },
     isWaterReflected: { kind: "flag" },
-    mode: { kind: "choice", values: ["engine", "enhanced"] },
+    mode: { kind: "choice", values: ["cubeMap", "screenSpace"] },
     probe: { kind: "choice", values: ["r256", "r512", "r1024"] },
     reach: { isInteger: true, kind: "number", max: 1000.0, min: 25.0, recommended: null, wastedAbove: null },
     skyGain: { isInteger: false, kind: "number", max: 3.0, min: 0.5, recommended: null, wastedAbove: null },
@@ -430,7 +430,7 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
       isFullResolution: { kind: "flag" },
       length: { isInteger: false, kind: "number", max: 4.0, min: 0.0, recommended: null, wastedAbove: null },
       lights: { isInteger: true, kind: "number", max: 8.0, min: 0.0, recommended: null, wastedAbove: null },
-      mode: { kind: "choice", values: ["engine", "enhanced"] },
+      mode: { kind: "choice", values: ["cascadesOnly", "screenSpace"] },
       steps: { isInteger: true, kind: "number", max: 64.0, min: 4.0, recommended: [8.0, 32.0], wastedAbove: 32.0 },
       thickness: { isInteger: false, kind: "number", max: 1.0, min: 0.01, recommended: null, wastedAbove: null },
     },
@@ -460,7 +460,7 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
     values: ["trilinear", "anisotropic2", "anisotropic4", "anisotropic8", "anisotropic16"],
   },
   textureLod: { isInteger: true, kind: "number", max: 4.0, min: 0.0, recommended: null, wastedAbove: null },
-  tonemap: { kind: "choice", values: ["engine", "enhanced"] },
+  tonemap: { kind: "choice", values: ["combine", "output"] },
   upscaling: {
     dlssPreset: { kind: "choice", values: ["default", "j", "k", "l", "m"] },
     isRayReconstructed: { kind: "flag" },
@@ -475,11 +475,16 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
     anisotropy: { isInteger: false, kind: "number", max: 0.9, min: 0.0, recommended: null, wastedAbove: null },
     distance: { isInteger: false, kind: "number", max: 300.0, min: 25.0, recommended: null, wastedAbove: null },
     intensity: { isInteger: false, kind: "number", max: 4.0, min: 0.0, recommended: null, wastedAbove: null },
-    mode: { kind: "choice", values: ["engine", "enhanced"] },
+    mode: { kind: "choice", values: ["shafts", "froxels"] },
   },
   water: {
     distortion: { isInteger: false, kind: "number", max: 0.2, min: 0.0, recommended: null, wastedAbove: null },
-    enhanced: {
+    isDistorted: { kind: "flag" },
+    isEnabled: { kind: "flag" },
+    isSoft: { kind: "flag" },
+    mode: { kind: "choice", values: ["skyReflection", "refractive"] },
+    reflection: { isInteger: false, kind: "number", max: 4.0, min: 0.0, recommended: null, wastedAbove: null },
+    refractive: {
       blurNoise: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
       calmFlow: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
       caustics: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
@@ -495,11 +500,6 @@ export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
       variation: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
       vibrance: { isInteger: false, kind: "number", max: 1.0, min: 0.0, recommended: null, wastedAbove: null },
     },
-    isDistorted: { kind: "flag" },
-    isEnabled: { kind: "flag" },
-    isSoft: { kind: "flag" },
-    mode: { kind: "choice", values: ["engine", "enhanced"] },
-    reflection: { isInteger: false, kind: "number", max: 4.0, min: 0.0, recommended: null, wastedAbove: null },
     ripple: { isInteger: false, kind: "number", max: 4.0, min: 0.0, recommended: null, wastedAbove: null },
     waveHeight: { isInteger: false, kind: "number", max: 0.2, min: 0.0, recommended: null, wastedAbove: null },
     waveSpeed: { isInteger: false, kind: "number", max: 100.0, min: 0.0, recommended: null, wastedAbove: null },
@@ -661,7 +661,7 @@ export type RenderAppliedGrass = {
   wanted: number;
 };
 
-/** The enhanced fog as drawn. */
+/** The height fog as drawn. */
 export type RenderAppliedHeightFog = {
   /** Metres either side of the world's zero height the height fog rises over. */
   height: number | null;
@@ -733,7 +733,7 @@ export type RenderAppliedReport = {
   indirectLight: RenderAppliedIndirectLight | null;
   /** The screen-space reflections, or none where they are not traced. */
   reflections: RenderAppliedReflections | null;
-  /** The enhanced height fog, or none where the engine's fog alone is drawn or none at all. */
+  /** The height fog, or none where the engine's fog alone is drawn or none at all. */
   heightFog: RenderAppliedHeightFog | null;
   /** Whether the sky is debanded. */
   isSkyDebanded: boolean;
@@ -839,15 +839,15 @@ export type RenderBackendAvailability = {
   isForced: boolean;
 };
 
-/** Which bloom glows over the frame's bright parts: the engine's, as the look sets it, or the enhanced one. */
+/** Which bloom glows over the frame's bright parts: the engine's, as the look sets it, or the mip chain. */
 export enum ERenderBloomMode {
   /** The engine's own (`phase_bloom`), drawn as the look's bloom settings say. */
-  ENGINE = "engine",
+  SEPARABLE = "separable",
   /**
-   * The enhanced bloom in its place: the finished frame's bright parts and self-lit surfaces blurred over six halving
+   * The mip-chain bloom in its place: the finished frame's bright parts and self-lit surfaces blurred over six halving
    * sizes and back, tonemapped and screened over the frame.
    */
-  ENHANCED = "enhanced",
+  MIP_CHAIN = "mipChain",
 }
 
 /** Every `ERenderBloomMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -931,9 +931,9 @@ export type RenderColorSpace = `${ERenderColorSpace}`;
 /** Whether the sun's light is shadowed by what the frame's depth shows standing between a surface and the sun. */
 export enum ERenderContactShadowMode {
   /** The engine's own: the sun's cascades alone. */
-  ENGINE = "engine",
+  CASCADES_ONLY = "cascadesOnly",
   /** Contact shadows: each pixel's ray towards the sun marched over the frame's depth, under the cascades. */
-  ENHANCED = "enhanced",
+  SCREEN_SPACE = "screenSpace",
 }
 
 /** Every `ERenderContactShadowMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -978,9 +978,9 @@ export type RenderCubeCapture = {
 /** Whether the sky's gradients are smoothed where its colours fall into visible bands. */
 export enum ERenderDebandingMode {
   /** The engine's own: the sky as drawn. */
-  ENGINE = "engine",
+  OFF = "off",
   /** Smooths banding in the sky's cubes and clouds by averaging each texel with neighbours less than a step apart. */
-  ENHANCED = "enhanced",
+  SMOOTHED = "smoothed",
 }
 
 /** Every `ERenderDebandingMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -1194,62 +1194,6 @@ export type RenderDrawableReport = {
   capacity: number;
 };
 
-/** Which bloom the frame draws, and the enhanced bloom's strengths; the engine bloom's own come with the look. */
-export type RenderEnhancedBloomSettings = {
-  mode: RenderBloomMode;
-  /** The power the finished frame is raised to before it blooms: the higher, the brighter a part must be to glow. */
-  threshold: number | null;
-  /** How bright the bloom is tonemapped. */
-  exposure: number | null;
-  /** How far apart each halving size's reads are spread, in its texels: the bloom's width. */
-  blur: number | null;
-  /** How saturated the bloom's colour is: one as it is, none grey. */
-  vibrance: number | null;
-  /** How much the sky blooms, against the rest of the frame. */
-  sky: number | null;
-};
-
-/**
- * The enhanced water's strengths: what lies under it refracted, clouded with depth, the scene reflected,
- * bordered softly.
- */
-export type RenderEnhancedWaterSettings = {
-  /** How far its waves move what lies under it. */
-  refraction: number | null;
-  /** How deep it clears before it clouds into its colour. */
-  turbidity: number | null;
-  /** Metres of depth over which its edge fades into what lies under it. */
-  softBorder: number | null;
-  /** How much of its reflection it shows by the fresnel; none draws no reflection. */
-  reflectivity: number | null;
-  /** How far its reflection is blurred. */
-  reflectionBlur: number | null;
-  /** How much noise mixes the clear reflection into the blurred one. */
-  blurNoise: number | null;
-  /** How much of its colour the reflection keeps, one all of it, none grey. */
-  vibrance: number | null;
-  /** How bright the sun's highlight on it is. */
-  specular: number | null;
-  /** How bright the light it gathers onto its bottom is. */
-  caustics: number | null;
-  /** How high its waves stand in its parallax; none draws it flat. */
-  parallaxHeight: number | null;
-  /** How strongly rain ripples it; none skips them. */
-  ripples: number | null;
-  /** What every scroll of its maps is multiplied by, one as designed; none stills it. */
-  flow: number | null;
-  /**
-   * How much of its pace it keeps in still air, one as designed; none stills it while no
-   * wind blows.
-   */
-  calmFlow: number | null;
-  /**
-   * How far it breaks its maps' repeat: its second layer tiled apart from the first, a broad layer faded in with
-   * distance, and its colour's read bent and mixed with a second; none draws a single repeat.
-   */
-  variation: number | null;
-};
-
 /**
  * The engine's exposure (`r2_tonemap`): the frame's average luminance measured every frame, and the scale the tonemap
  * multiplies by moved towards `middle_gray / luminance` at the adaptation's rate.
@@ -1298,18 +1242,18 @@ export type RenderFogColour = `${ERenderFogColour}`;
  */
 export enum ERenderFogMode {
   /** The engine's own: the weather's distance fog. */
-  ENGINE = "engine",
+  DISTANCE = "distance",
   /**
    * The distance fog thickened below a height and tinted towards the sun there, with the bright parts of the frame
    * blurred into where it lies.
    */
-  ENHANCED = "enhanced",
+  HEIGHT = "height",
 }
 
 /** Every `ERenderFogMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderFogMode = `${ERenderFogMode}`;
 
-/** How the fog is drawn beyond the weather's own keys, and the enhanced fog's strengths. */
+/** How the fog is drawn beyond the weather's own keys, and the height fog's strengths. */
 export type RenderFogSettings = {
   mode: RenderFogMode;
   /** Metres either side of the world's zero height over which the height fog rises from none, above, to whole, below. */
@@ -1335,15 +1279,15 @@ export enum ERenderFoliageMode {
    * The engine's own: each tree leant by a wind turning through the weather's `trees_*` keys, each waving tuft by
    * its wave.
    */
-  ENGINE = "engine",
+  SWAY = "sway",
   /** Trunks swinging downwind and branches and grass carried by a flow field drifting with the weather's wind. */
-  ENHANCED = "enhanced",
+  FLOW_FIELD = "flowField",
 }
 
 /** Every `ERenderFoliageMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderFoliageMode = `${ERenderFoliageMode}`;
 
-/** How trees and grass move in the wind, and the enhanced motion's strengths. */
+/** How trees and grass move in the wind, and the flow-field motion's strengths. */
 export type RenderFoliageSettings = {
   mode: RenderFoliageMode;
   /** The least share of the strongest wind the foliage moves at, from nothing to one. */
@@ -1488,21 +1432,21 @@ export type RenderFrameReport = {
 /** How glass is drawn. */
 export enum ERenderGlassMode {
   /** The engine's own: its base blended over what is behind it, mixed toward the sky's cube where it is thin. */
-  ENGINE = "engine",
+  BLENDED = "blended",
   /**
    * Physically based glass: what stands behind it refracted, blurred where it is dirty, the sky reflected by the
    * fresnel and the sun's highlight on it.
    */
-  ENHANCED = "enhanced",
+  REFRACTIVE = "refractive",
 }
 
 /** Every `ERenderGlassMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderGlassMode = `${ERenderGlassMode}`;
 
-/** How glass is drawn, and the enhanced glass's strengths. */
+/** How glass is drawn, and the refractive glass's strengths. */
 export type RenderGlassSettings = {
   mode: RenderGlassMode;
-  /** How far the enhanced glass bends what is behind it, one as designed; none draws it flat. */
+  /** How far the refractive glass bends what is behind it, one as designed; none draws it flat. */
   refraction: number | null;
 };
 
@@ -1717,9 +1661,9 @@ export type RenderImageCorrections = {
 /** Whether the light surfaces bounce onto each other is gathered from what the frame shows. */
 export enum ERenderIndirectLightMode {
   /** The engine's own: the hemisphere and the ambient alone stand for every bounce. */
-  ENGINE = "engine",
+  AMBIENT = "ambient",
   /** Screen-space indirect light: the sunlight and lamplight on what the frame shows, bounced once onto what faces it. */
-  ENHANCED = "enhanced",
+  SCREEN_SPACE = "screenSpace",
 }
 
 /** Every `ERenderIndirectLightMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -1907,7 +1851,7 @@ export type RenderLightsSettings = {
   isVolumetric: boolean;
   /** Which shadowed lights draw shafts. */
   shafts: RenderLightShafts;
-  /** What every lamp's shafts are scaled by, the engine's slices and the enhanced volumetric light's scattering alike. */
+  /** What every lamp's shafts are scaled by, the engine's slices and the froxel volumetric light's scattering alike. */
   shaftStrength: number | null;
   /** How the lamps fall off at the anchored light level (`RenderViewOptions::is_falloff_inverse_square`). */
   falloff: RenderLightFalloff;
@@ -2068,6 +2012,21 @@ export type RenderMeterReading = {
   distance: number | null;
 };
 
+/** Which bloom the frame draws, and the mip-chain bloom's strengths; the engine bloom's own come with the look. */
+export type RenderMipChainBloomSettings = {
+  mode: RenderBloomMode;
+  /** The power the finished frame is raised to before it blooms: the higher, the brighter a part must be to glow. */
+  threshold: number | null;
+  /** How bright the bloom is tonemapped. */
+  exposure: number | null;
+  /** How far apart each halving size's reads are spread, in its texels: the bloom's width. */
+  blur: number | null;
+  /** How saturated the bloom's colour is: one as it is, none grey. */
+  vibrance: number | null;
+  /** How much the sky blooms, against the rest of the frame. */
+  sky: number | null;
+};
+
 /** Every `kind` the `RenderOverlay` union is told apart by, so a switch or a comparison names one. */
 export enum ERenderOverlay {
   /** Line segments in renderer space, each with a colour at either end. */
@@ -2152,12 +2111,12 @@ export type RenderPagePlane = {
 /** Whose parallax displaces the level's surfaces. */
 export enum ERenderParallaxMode {
   /** The engines' own: steep parallax on a level surface whose texture asks for it, none on terrain. */
-  ENGINE = "engine",
+  STEEP = "steep",
   /**
    * Terrain marched over its details' heights, each layer by its own, self-shadowed towards the sun, its layers
    * blended by height.
    */
-  ENHANCED = "enhanced",
+  OCCLUSION = "occlusion",
 }
 
 /** Every `ERenderParallaxMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -2168,25 +2127,25 @@ export type RenderParallaxSettings = {
   mode: RenderParallaxMode;
   /** `r2_steep_parallax`: the engines' steep parallax on a level surface whose texture asks for it. */
   isSteep: boolean;
-  /** Steps an enhanced march takes at most, looking along a surface; three looking straight down at it. */
+  /** Steps an occlusion march takes at most, looking along a surface; three looking straight down at it. */
   steps: number;
-  /** Metres within which the enhanced parallax is marched, faded over the last fifth of them. */
+  /** Metres within which the parallax occlusion is marched, faded over the last fifth of them. */
   range: number | null;
-  /** How deep the enhanced parallax reaches, in the detail's texture coordinates. */
+  /** How deep the parallax occlusion reaches, in the detail's texture coordinates. */
   height: number | null;
-  /** Whether an enhanced march settles where it crossed the surface by halving its last step three times. */
+  /** Whether an occlusion march settles where it crossed the surface by halving its last step three times. */
   isRefined: boolean;
-  /** How much of the sun the enhanced parallax's own relief keeps from its hollows: none to all. */
+  /** How much of the sun the parallax occlusion's own relief keeps from its hollows: none to all. */
   shadow: number | null;
   /**
    * How far a terrain's layers blend by height, the one standing highest showing through: none, the mask alone, to
    * all.
    */
   blending: number | null;
-  /** How much the enhanced parallax darkens the low ground of its relief: none to its whole share. */
+  /** How much the parallax occlusion darkens the low ground of its relief: none to its whole share. */
   cavity: number | null;
   /**
-   * How deep the enhanced parallax reaches on a level surface whose texture asks for parallax, in its own texture
+   * How deep the parallax occlusion reaches on a level surface whose texture asks for parallax, in its own texture
    * coordinates, and the metres within which it is marched there.
    */
   surfaceHeight: number | null;
@@ -2224,12 +2183,12 @@ export type RenderPoolUse = {
 /** How the falling rain is drawn. */
 export enum ERenderRainDropsMode {
   /** The engine's streaks: its rain texture tinted by the weather's rain colour. */
-  ENGINE = "engine",
+  STREAKS = "streaks",
   /**
    * Thin drops falling slower where the camera looks, each bending a blurred copy of the scene behind it and lit by a
    * glint of the light about it and the sky's brightness, and splashes bending what they land on.
    */
-  ENHANCED = "enhanced",
+  REFRACTIVE_DROPS = "refractiveDrops",
 }
 
 /** Every `ERenderRainDropsMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -2238,12 +2197,12 @@ export type RenderRainDropsMode = `${ERenderRainDropsMode}`;
 /** Whether puddles gather on the ground when it rains, over the engine's own wetting of the surfaces either way. */
 export enum ERenderRainMode {
   /** The engine's own wetting alone: splashes and running water near the camera, wet only while it rains. */
-  ENGINE = "engine",
+  WET_SURFACES = "wetSurfaces",
   /**
    * Puddles gathering on flat, low terrain over the engine's own wetting, filling with the rain and draining after,
    * their water reflecting as the reflections trace.
    */
-  ENHANCED = "enhanced",
+  PUDDLES = "puddles",
 }
 
 /** Every `ERenderRainMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -2282,7 +2241,7 @@ export type RenderRainSettings = {
   /** Metres out to which puddles are drawn, fading over the last sixth. */
   distance: number | null;
   /**
-   * Whether the puddles fill the relief where the enhanced parallax marches the ground: water in its hollows first,
+   * Whether the puddles fill the relief where the parallax occlusion marches the ground: water in its hollows first,
    * and the puddles' shores along them.
    */
   isReliefFlooded: boolean;
@@ -2317,12 +2276,12 @@ export type RenderRect = {
 /** What a glossy surface reflects: the sky's cube alone, or what the frame shows where a ray finds it. */
 export enum ERenderReflectionMode {
   /** The engine's own: the irradiance cube along the reflection, weighed by the surface's gloss. */
-  ENGINE = "engine",
+  CUBE_MAP = "cubeMap",
   /**
    * Screen-space reflections: each glossy pixel blended towards what its reflected ray meets over the frame's depth,
    * by its gloss and a Fresnel term, towards the cube where the ray meets nothing.
    */
-  ENHANCED = "enhanced",
+  SCREEN_SPACE = "screenSpace",
 }
 
 /** Every `ERenderReflectionMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -2347,8 +2306,8 @@ export type RenderReflectionProbeResolution = `${ERenderReflectionProbeResolutio
 
 /**
  * What the frame reflects, in three parts: the surfaces' screen-space reflections (the ground, puddles, wet and glossy
- * surfaces), the enhanced water's own reflection of the screen (rivers and lakes), and the ray trace both take what the
- * screen misses from.
+ * surfaces), the refractive water's own reflection of the screen (rivers and lakes), and the ray trace both take what
+ * the screen misses from.
  */
 export type RenderReflectionSettings = {
   /** The surfaces' reflections: the engine's sky cube alone, or traced over the screen. */
@@ -2394,7 +2353,10 @@ export type RenderReflectionSettings = {
    * rough, the rest filled from their neighbours; off, every traced pixel walks its own ray.
    */
   isRayBudgeted: boolean;
-  /** Whether the enhanced water reflects the screen; off, it reflects the sky cube alone and keeps the rest of its look. */
+  /**
+   * Whether the refractive water reflects the screen; off, it reflects the sky cube alone and keeps the rest of its
+   * look.
+   */
   isWaterReflected: boolean;
   /** Steps the water's reflection marches over the screen. */
   waterSteps: number;
@@ -2418,6 +2380,47 @@ export type RenderReflectionSettings = {
    * its turns.
    */
   isWaterFullyTraced: boolean;
+};
+
+/**
+ * The refractive water's strengths: what lies under it refracted, clouded with depth, the scene reflected,
+ * bordered softly.
+ */
+export type RenderRefractiveWaterSettings = {
+  /** How far its waves move what lies under it. */
+  refraction: number | null;
+  /** How deep it clears before it clouds into its colour. */
+  turbidity: number | null;
+  /** Metres of depth over which its edge fades into what lies under it. */
+  softBorder: number | null;
+  /** How much of its reflection it shows by the fresnel; none draws no reflection. */
+  reflectivity: number | null;
+  /** How far its reflection is blurred. */
+  reflectionBlur: number | null;
+  /** How much noise mixes the clear reflection into the blurred one. */
+  blurNoise: number | null;
+  /** How much of its colour the reflection keeps, one all of it, none grey. */
+  vibrance: number | null;
+  /** How bright the sun's highlight on it is. */
+  specular: number | null;
+  /** How bright the light it gathers onto its bottom is. */
+  caustics: number | null;
+  /** How high its waves stand in its parallax; none draws it flat. */
+  parallaxHeight: number | null;
+  /** How strongly rain ripples it; none skips them. */
+  ripples: number | null;
+  /** What every scroll of its maps is multiplied by, one as designed; none stills it. */
+  flow: number | null;
+  /**
+   * How much of its pace it keeps in still air, one as designed; none stills it while no
+   * wind blows.
+   */
+  calmFlow: number | null;
+  /**
+   * How far it breaks its maps' repeat: its second layer tiled apart from the first, a broad layer faded in with
+   * distance, and its colour's read bent and mixed with a second; none draws a single repeat.
+   */
+  variation: number | null;
 };
 
 /** A numbered retain that keeps the renderer's GPU started while no viewport draws. */
@@ -2820,12 +2823,12 @@ export type RenderTextureState =
 /** Where a view's frame is tonemapped. */
 export enum ERenderTonemapMode {
   /** The engine's own: combine tonemaps the lit scene, and every forward pass after it draws tonemapped colour. */
-  ENGINE = "engine",
+  COMBINE = "combine",
   /**
    * The scene held as linear light at its exposure through every pass and the resolve, the engine's curve applied
    * once by the window pass at the viewport's size, as an upscaler wants its input.
    */
-  ENHANCED = "enhanced",
+  OUTPUT = "output",
 }
 
 /** Every `ERenderTonemapMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -2876,9 +2879,9 @@ export type RenderViewFeatures = {
   /** How linear lighting's frame is graded before its display transform. */
   grading: RenderGradingSettings;
   bloom: RenderBloomSettings;
-  /** Which bloom is drawn, and the enhanced bloom's strengths. */
-  enhancedBloom: RenderEnhancedBloomSettings;
-  /** How the fog is drawn beyond the weather's keys: the engine's distance fog, or the enhanced height fog. */
+  /** Which bloom is drawn, and the mip-chain bloom's strengths. */
+  mipChainBloom: RenderMipChainBloomSettings;
+  /** How the fog is drawn beyond the weather's keys: the engine's distance fog, or the height fog. */
   fog: RenderFogSettings;
   /** Whether the sky's colour bands are smoothed. */
   debanding: RenderDebandingSettings;
@@ -3022,34 +3025,34 @@ export type RenderViewportLayout = {
 /** How the light the air scatters towards the camera is drawn. */
 export enum ERenderVolumetricMode {
   /** The engine's own: the sun's shafts marched along each pixel's ray and the shadowed lamps' slices. */
-  ENGINE = "engine",
+  SHAFTS = "shafts",
   /**
    * A froxel volume: the sun and every local light scattered in one grid along the view, through their shadows, by a
    * phase function, kept over frames.
    */
-  ENHANCED = "enhanced",
+  FROXELS = "froxels",
 }
 
 /** Every `ERenderVolumetricMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderVolumetricMode = `${ERenderVolumetricMode}`;
 
-/** How the light the air scatters is drawn, and the enhanced volume's strengths. */
+/** How the light the air scatters is drawn, and the froxel volume's strengths. */
 export type RenderVolumetricSettings = {
   mode: RenderVolumetricMode;
-  /** How strongly the enhanced volume scatters, one as designed. */
+  /** How strongly the froxel volume scatters, one as designed. */
   intensity: number | null;
   /** How far the scattered light leans towards where it was going, from none (every way alike) to nearly all. */
   anisotropy: number | null;
-  /** Metres along the view the enhanced volume reaches. */
+  /** Metres along the view the froxel volume reaches. */
   distance: number | null;
 };
 
 /** Which water a viewport draws. */
 export enum ERenderWaterMode {
   /** The engine's own: `water.ps` and `waterd.ps`, reflecting the sky over the base. */
-  ENGINE = "engine",
-  /** The enhanced water: what lies under it refracted, clouded with depth, the scene reflected, bordered softly. */
-  ENHANCED = "enhanced",
+  SKY_REFLECTION = "skyReflection",
+  /** The refractive water: what lies under it refracted, clouded with depth, the scene reflected, bordered softly. */
+  REFRACTIVE = "refractive",
 }
 
 /** Every `ERenderWaterMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -3062,14 +3065,14 @@ export type RenderWaterMode = `${ERenderWaterMode}`;
 export type RenderWaterSettings = {
   /** Off, what lies under the water shows. */
   isEnabled: boolean;
-  /** The engine's water, or the enhanced water, which `enhanced` shapes. */
+  /** The engine's water, or the refractive water, which `refractive` shapes. */
   mode: RenderWaterMode;
   /** `r2_soft_water`: soft water fades by the depth behind it, darkens with it and lays foam in the shallows. */
   isSoft: boolean;
   /** Whether water writes the distortion it causes, moving what is seen through it. */
   isDistorted: boolean;
   /**
-   * Engine water wave height in metres (`W_POSITION_SHIFT_HEIGHT`, 1/60 at the setting's step); the enhanced water
+   * Engine water wave height in metres (`W_POSITION_SHIFT_HEIGHT`, 1/60 at the setting's step); the refractive water
    * stays flat, its waves in its maps.
    */
   waveHeight: number | null;
@@ -3084,5 +3087,5 @@ export type RenderWaterSettings = {
    * the distorting particles write as well.
    */
   distortion: number | null;
-  enhanced: RenderEnhancedWaterSettings;
+  refractive: RenderRefractiveWaterSettings;
 };

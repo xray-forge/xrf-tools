@@ -14,6 +14,6 @@ pub struct RenderDebandingSettings {
 impl RenderDebandingSettings {
   /// Whether the sky is debanded.
   pub fn is_drawn(&self) -> bool {
-    self.mode == RenderDebandingMode::Enhanced
+    self.mode == RenderDebandingMode::Smoothed
   }
 }

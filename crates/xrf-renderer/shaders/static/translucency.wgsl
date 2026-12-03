@@ -199,7 +199,7 @@ fn model_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> T
   if ((surface.flags & SURFACE_IS_ENVIRONMENT_MAPPED) == 0u) {
     let lit: vec3<f32> = saturate(in.light * texel * 2.0);
 
-    // The enhanced fog fogs `model_def_lq` too, its alpha fading by the fog's square as `model_env_lq`'s does.
+    // The height fog fogs `model_def_lq` too, its alpha fading by the fog's square as `model_env_lq`'s does.
     if (lighting.height_fog.w > 0.5) {
       return composite(surface.flags, texel, base.a * (1.0 - fog) * (1.0 - fog),
         picture_for_display(saturate(mix(lit, fog_shown_from_eye(in.world), fog)), lighting.display), 0.0,
@@ -264,7 +264,7 @@ fn fs_translucent(in: GBufferVarying) -> TranslucencyOutput {
   let base: vec4<f32> = vec4<f32>(sampled.rgb, select(sampled.a, 1.0, camera.modes.z > 0.5));
   let surface: Surface = surfaces[in.surface];
 
-  // The enhanced glass draws its own after every translucent surface.
+  // The refractive glass draws its own after every translucent surface.
   if ((surface.flags & SURFACE_IS_GLASS) != 0u && lighting.engine.z > 0.5) {
     discard;
   }
@@ -331,7 +331,7 @@ fn fs_translucent_distort(in: GBufferVarying) -> @location(0) vec4<f32> {
 
 // A selected translucent surface's mark in the material target's alpha, which the present outlines the selection by, as
 // the G-buffer marks what it draws: where a pick meets it (`fs_pick_translucent`), glass and not a glow. Past the
-// enhanced bloom nothing else reads the marks, so the mark stands alone.
+// mip-chain bloom nothing else reads the marks, so the mark stands alone.
 @fragment
 fn fs_translucent_selected(in: GBufferVarying) -> @location(0) vec4<f32> {
   let at: Footprint = take_footprint(in);

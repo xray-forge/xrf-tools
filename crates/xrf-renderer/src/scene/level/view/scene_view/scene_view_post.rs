@@ -19,8 +19,8 @@ impl SceneView {
   /// The post group: the translucent surfaces and the particles, the reflections' source for the next frame, the light
   /// volumes and the sun shafts, the rain and the thunder, the frame after its transparent layers for ray
   /// reconstruction, the flares, the fog, the engine's bloom, the distortion, the antialiasing, the resolve, the
-  /// enhanced bloom from the resolved image and the selection, the streaks over it and the exposure; the finished
-  /// frame, the image shown and the enhanced bloom written into `output`.
+  /// mip-chain bloom from the resolved image and the selection, the streaks over it and the exposure; the finished
+  /// frame, the image shown and the mip-chain bloom written into `output`.
   pub(super) fn record_post<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -160,14 +160,14 @@ impl SceneView {
         .image
         .add_over_resolved(GraphDeclaration::new(graph, bindings, runtime), passes, surfaced, chain);
 
-    // The enhanced bloom from the resolved image the present shows, before the streaks laid over it.
-    let enhanced_bloom: Option<GraphTexture> =
+    // The mip-chain bloom from the resolved image the present shows, before the streaks laid over it.
+    let mip_chain_bloom: Option<GraphTexture> =
       self
         .features
         .bloom
-        .add_enhanced_passes(GraphDeclaration::new(graph, bindings, runtime), record, chain.shown);
+        .add_mip_chain_passes(GraphDeclaration::new(graph, bindings, runtime), record, chain.shown);
 
-    // A selected translucent surface, glass, marked where the present outlines the selection, once the enhanced
+    // A selected translucent surface, glass, marked where the present outlines the selection, once the mip-chain
     // bloom has read the marks.
     if let (Some((draw, _)), Some(_)) = (&translucent_draw, self.features.overlays.get_selection_color()) {
       self
@@ -176,7 +176,7 @@ impl SceneView {
         .add_selection_passes(&mut *graph, passes, draw);
     }
 
-    // The enhanced streaks over what the resolve shows, so no history carries them.
+    // The refractive streaks over what the resolve shows, so no history carries them.
     chain = chain.lay(self.features.rain.add_over_resolved(
       GraphDeclaration::new(graph, bindings, runtime),
       record,
@@ -198,6 +198,6 @@ impl SceneView {
     output.reflection_ends = lit_frame
       .reflections
       .map_or(record.no_ends, |reflections| reflections.ends);
-    output.bloom = enhanced_bloom.unwrap_or(handles.bloom[0]);
+    output.bloom = mip_chain_bloom.unwrap_or(handles.bloom[0]);
   }
 }

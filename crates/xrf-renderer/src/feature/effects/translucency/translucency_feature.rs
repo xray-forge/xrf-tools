@@ -31,7 +31,7 @@ use crate::scene::static_scene::item::static_sorted_place::StaticSortedPlace;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 
 /// The static scene's translucent surfaces over the lit scene: the blended, added and multiplied ones in the cull's
-/// order, the strictly sorted ones back to front, the enhanced glass, the distorting surfaces' special pass and the
+/// order, the strictly sorted ones back to front, the refractive glass, the distorting surfaces' special pass and the
 /// selected ones' mark.
 #[derive(Default)]
 pub(crate) struct TranslucencyFeature {
@@ -39,7 +39,7 @@ pub(crate) struct TranslucencyFeature {
   sorted: Option<wgpu::Buffer>,
   sorted_count: u32,
   sorted_runs: Vec<(StaticLayout, u32, u32)>,
-  /// What the enhanced glass draws with, where it draws.
+  /// What the refractive glass draws with, where it draws.
   glass: Option<GlassUniform>,
   /// The tiles of the frame the distorting surfaces in sight of a lit view may touch, by the spheres about them.
   distortion_tiles: ScreenTiles,
@@ -47,7 +47,7 @@ pub(crate) struct TranslucencyFeature {
 
 impl TranslucencyFeature {
   /// Prepares this frame's translucent surfaces of the `scene` in `sight`: writes their sorted list through `encoder`,
-  /// and settles whether the enhanced glass draws and which tiles a distorting surface may touch.
+  /// and settles whether the refractive glass draws and which tiles a distorting surface may touch.
   pub(crate) fn prepare(
     &mut self,
     &ViewPrepare {
@@ -71,7 +71,7 @@ impl TranslucencyFeature {
       }
     }
 
-    self.glass = (options.features.glass.is_enhanced()
+    self.glass = (options.features.glass.is_refractive()
       && options.mode.is_lit
       && !options.mode.is_wireframe
       && sight.has_pass(StaticSurfacePass::Glass))
@@ -193,7 +193,7 @@ impl TranslucencyFeature {
   }
 
   /// Adds what draws after the particles: the sorted surfaces back to front, as the engine draws `mapSorted` after its
-  /// unsorted forward passes; the enhanced glass over the frame copied just before it, which it refracts; and the
+  /// unsorted forward passes; the refractive glass over the frame copied just before it, which it refracts; and the
   /// distorting surfaces' special pass, a window's glass bending what is behind it, into the distortion target the
   /// water and the particles wrote, as the engine draws `mapDistort` after every forward pass.
   pub(crate) fn add_after_particles<'a>(

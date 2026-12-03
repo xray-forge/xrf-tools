@@ -36,8 +36,8 @@ export function formatContactShadowLights(lights: number): string {
 }
 
 const RENDER_CONTACT_SHADOW_MODE_DESCRIPTIONS: Readonly<Record<RenderContactShadowMode, string>> = {
-  [ERenderContactShadowMode.ENGINE]: "Shadows by the sun's shadow maps alone, as the game does.",
-  [ERenderContactShadowMode.ENHANCED]:
+  [ERenderContactShadowMode.CASCADES_ONLY]: "Shadows by the sun's shadow maps alone, as the game does.",
+  [ERenderContactShadowMode.SCREEN_SPACE]:
     "Finds the small shadows the maps miss by marching each pixel towards the sun over the frame's depth.",
 };
 
@@ -51,13 +51,13 @@ export function explainRenderContactShadowMode(mode: RenderContactShadowMode): s
 
 /** The contact shadow modes, in the order they are offered. */
 export const RENDER_CONTACT_SHADOW_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderContactShadowMode>> = [
-  { label: "Engine", value: ERenderContactShadowMode.ENGINE },
-  { label: "Enhanced", value: ERenderContactShadowMode.ENHANCED },
+  { label: "Cascades only", value: ERenderContactShadowMode.CASCADES_ONLY },
+  { label: "Screen space", value: ERenderContactShadowMode.SCREEN_SPACE },
 ];
 
 /** Whether the maps alone shadow the sun, which none of the contact shadows' values tune. */
 function isEngineContactShadow(contact: TRenderContactShadowSettings): boolean {
-  return contact.mode !== ERenderContactShadowMode.ENHANCED;
+  return contact.mode !== ERenderContactShadowMode.SCREEN_SPACE;
 }
 
 /**

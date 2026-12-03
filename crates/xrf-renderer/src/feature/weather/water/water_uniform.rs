@@ -12,7 +12,7 @@ use crate::scene::level::level_time::LevelTime;
 pub(crate) struct WaterUniform {
   /// Seconds the water has moved, within `PERIOD`.
   pub time: f32,
-  /// `W_POSITION_SHIFT_HEIGHT` and `W_POSITION_SHIFT_SPEED`: the engine's water's wave; none for the enhanced water
+  /// `W_POSITION_SHIFT_HEIGHT` and `W_POSITION_SHIFT_SPEED`: the engine's water's wave; none for the refractive water
   /// (`get_wave_height`).
   pub wave_height: f32,
   pub wave_speed: f32,
@@ -52,15 +52,15 @@ impl WaterUniform {
     }
   }
 
-  /// How high the wave lifts the surface: the engine's water as the settings ask, the enhanced water not at all.
+  /// How high the wave lifts the surface: the engine's water as the settings ask, the refractive water not at all.
   ///
-  /// The enhanced water's waves are its maps and parallax; lifting its geometry slides a grazing view's hit by tens of
-  /// times the height, and a still view's reflection shimmered three to eighteen times as much under every
+  /// The refractive water's waves are its maps and parallax; lifting its geometry slides a grazing view's hit by tens
+  /// of times the height, and a still view's reflection shimmered three to eighteen times as much under every
   /// antialiasing.
   fn get_wave_height(settings: &RenderWaterSettings) -> f32 {
     match settings.mode {
-      RenderWaterMode::Engine => settings.wave_height,
-      RenderWaterMode::Enhanced => 0.0,
+      RenderWaterMode::SkyReflection => settings.wave_height,
+      RenderWaterMode::Refractive => 0.0,
     }
   }
 

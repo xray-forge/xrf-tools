@@ -486,7 +486,7 @@ struct Water {
   previous_time: f32,
 }
 
-struct EnhancedWater {
+struct RefractiveWater {
   refraction: f32,
   turbidity: f32,
   soft_border: f32,
@@ -552,7 +552,7 @@ struct Wet {
   density: f32,
   time: f32,
   is_extended: f32,
-  is_enhanced: f32,
+  is_puddled: f32,
   cover: vec4<f32>,
   cover_state: vec4<f32>,
   surface: vec4<f32>,
@@ -602,7 +602,7 @@ struct Rain {
   count: u32,
   time: f32,
   splash_indices: u32,
-  is_enhanced: u32,
+  is_refractive: u32,
   pace: f32,
   near: f32,
   near_count: u32,
@@ -633,7 +633,7 @@ struct Bloom {
   weights: array<vec4<f32>, 2>,
 }
 
-struct EnhancedBloom {
+struct MipChainBloom {
   size: vec4<f32>,
   spread: vec4<f32>,
   strengths: vec4<f32>,

@@ -4,9 +4,9 @@
 #import "common/lighting"
 #import "common/debanding"
 
-// The enhanced fog's scattering, over the finished scene before it blooms: the scene as shown blurred to a quarter of
+// The height fog's scattering, over the finished scene before it blooms: the scene as shown blurred to a quarter of
 // its size, that blurred again to half, then the blur, debanded, laid over the scene wherever it is brighter, by how
-// much enhanced fog lies there squared and by how alike the two are, so a lit window does not glow into the dark fog
+// much height fog lies there squared and by how alike the two are, so a lit window does not glow into the dark fog
 // around it. The fog's own colour is already in the scene; this carries its light into the fog.
 
 // The image a stage blurs or scatters into, the blur a stage before it left, their sampler, the depth the fog is

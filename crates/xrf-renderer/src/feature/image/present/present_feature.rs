@@ -29,7 +29,7 @@ impl PresentFeature {
   pub(crate) fn prepare(&mut self, options: &RenderViewOptions, output: RenderRect, inputs: PresentInputs) {
     let water = &options.features.water;
 
-    // `combine_2` blurs towards the engine's bloom, which is built under the enhanced one where a writer may blur.
+    // `combine_2` blurs towards the engine's bloom, which is built under the mip chain where a writer may blur.
     self.distortion = (!inputs.distortion.is_empty() && water.distortion > 0.0).then(|| {
       (
         DistortUniform {
@@ -53,8 +53,8 @@ impl PresentFeature {
       },
       &options.features.corrections,
     );
-    self.uniform = if inputs.is_enhanced_bloomed {
-      present.with_enhanced_bloom()
+    self.uniform = if inputs.is_mip_chain_bloomed {
+      present.with_mip_chain_bloom()
     } else {
       present
     }

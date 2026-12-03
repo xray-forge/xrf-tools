@@ -19,9 +19,9 @@ import {
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
 const RENDER_REFLECTION_MODE_DESCRIPTIONS: Readonly<Record<RenderReflectionMode, string>> = {
-  [ERenderReflectionMode.ENGINE]:
+  [ERenderReflectionMode.CUBE_MAP]:
     "The ground, puddles and glossy surfaces reflect the sky's cube alone, as the game does",
-  [ERenderReflectionMode.ENHANCED]:
+  [ERenderReflectionMode.SCREEN_SPACE]:
     "The ground, puddles and glossy surfaces reflect what their rays meet on the screen, the sky's cube elsewhere",
 };
 
@@ -74,7 +74,7 @@ export function formatReflectionTraceRoughness(roughness: number): string {
 
 /** Whether the surfaces reflect the sky's cube alone, which none of their tracing's values tune. */
 function isEngineReflection(reflections: TRenderReflectionSettings): boolean {
-  return reflections.mode !== ERenderReflectionMode.ENHANCED;
+  return reflections.mode !== ERenderReflectionMode.SCREEN_SPACE;
 }
 
 /** Whether ray reconstruction is asked for, which takes every pixel's own ray each frame. */
@@ -142,17 +142,17 @@ export const RENDER_REFLECTION_SETTINGS: TRenderSettings<TRenderReflectionSettin
       "of pipes and reeds reflect as they stand and are lit; the screen answers only plants further out. Costs " +
       "about a ray a water pixel a frame, and the grass's shadow cards where grass shadows are off.",
     isInert: (reflections: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
-      !reflections.isTraced || features.water.mode !== ERenderWaterMode.ENHANCED || !reflections.isWaterReflected,
+      !reflections.isTraced || features.water.mode !== ERenderWaterMode.REFRACTIVE || !reflections.isWaterReflected,
     label: "Trace all water",
   },
   isWaterReflected: {
     control: ERenderSettingControl.CHECKBOX,
     description: (_: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
-      features.water.mode === ERenderWaterMode.ENHANCED
+      features.water.mode === ERenderWaterMode.REFRACTIVE
         ? "Off, the water reflects the sky's cube alone and keeps the rest of its look."
-        : "The game's water reflects the sky's cube; set the water to Enhanced.",
+        : "The game's water reflects the sky's cube; set the water to Refractive.",
     isInert: (_: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
-      features.water.mode !== ERenderWaterMode.ENHANCED,
+      features.water.mode !== ERenderWaterMode.REFRACTIVE,
     label: "Water reflects the screen",
   },
   // Set as the surfaces' toggle, which says what the mode drawn does.
@@ -228,7 +228,7 @@ export const RENDER_REFLECTION_SETTINGS: TRenderSettings<TRenderReflectionSettin
     description: "How many steps the water's reflection marches over the screen.",
     format: formatCount,
     isInert: (reflections: TRenderReflectionSettings, features: IRenderFeatureSettings) =>
-      features.water.mode !== ERenderWaterMode.ENHANCED || !reflections.isWaterReflected,
+      features.water.mode !== ERenderWaterMode.REFRACTIVE || !reflections.isWaterReflected,
     label: "March steps",
     limits: toRenderLimits(RENDER_FEATURE_SCHEMA.reflections.waterSteps, 4),
   },

@@ -6,8 +6,8 @@ use crate::contract::feature::tracing::render_reflection_probe_resolution::Rende
 use crate::contract::feature::tracing::render_trace_size::RenderTraceSize;
 
 /// What the frame reflects, in three parts: the surfaces' screen-space reflections (the ground, puddles, wet and glossy
-/// surfaces), the enhanced water's own reflection of the screen (rivers and lakes), and the ray trace both take what the
-/// screen misses from.
+/// surfaces), the refractive water's own reflection of the screen (rivers and lakes), and the ray trace both take what
+/// the screen misses from.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -53,7 +53,8 @@ pub struct RenderReflectionSettings {
   /// every pixel where a bright, sharp reflection or a puddle stands, two where it is dim or blurred, one where both or
   /// rough, the rest filled from their neighbours; off, every traced pixel walks its own ray.
   pub is_ray_budgeted: bool,
-  /// Whether the enhanced water reflects the screen; off, it reflects the sky cube alone and keeps the rest of its look.
+  /// Whether the refractive water reflects the screen; off, it reflects the sky cube alone and keeps the rest of its
+  /// look.
   pub is_water_reflected: bool,
   /// Steps the water's reflection marches over the screen.
   #[setting(min = 8, max = 32, recommended = [12, 24], wasted_above = 24)]
@@ -82,7 +83,7 @@ impl Default for RenderReflectionSettings {
   /// frame.
   fn default() -> Self {
     Self {
-      mode: RenderReflectionMode::Engine,
+      mode: RenderReflectionMode::CubeMap,
       intensity: 1.0,
       distance: 150.0,
       reach: 300.0,
@@ -116,9 +117,9 @@ impl RenderReflectionSettings {
   /// The roughness past which a surface is not traced, by default.
   pub const TRACE_ROUGHNESS: f32 = 0.6;
 
-  /// Whether the surfaces' reflections are traced at all: enhanced, and their intensity and distance above none.
+  /// Whether the surfaces' reflections are traced at all: in screen space, and their intensity and distance above none.
   pub fn is_drawn(&self) -> bool {
-    self.mode == RenderReflectionMode::Enhanced && self.intensity > 0.0 && self.distance > 0.0
+    self.mode == RenderReflectionMode::ScreenSpace && self.intensity > 0.0 && self.distance > 0.0
   }
 
   /// The surfaces' walk, held to its range.

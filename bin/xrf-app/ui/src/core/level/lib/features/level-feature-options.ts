@@ -15,13 +15,13 @@ import {
   TRenderAmbientOcclusionSettings,
   TRenderCameraSettings,
   TRenderDebandingSettings,
-  TRenderEnhancedBloomSettings,
   TRenderFogSettings,
   TRenderGlassSettings,
   TRenderGradingSettings,
   TRenderGrassSettings,
   TRenderIndirectLightSettings,
   TRenderLightsSettings,
+  TRenderMipChainBloomSettings,
   TRenderParallaxSettings,
   TRenderRainSettings,
   TRenderReflectionSettings,
@@ -93,8 +93,8 @@ export function toLevelFocusDistance(depth: number): number {
   return Math.min(max, Math.max(min, Math.round(depth * 100) / 100));
 }
 
-/** The bloom's mode and the enhanced bloom's settings a level view may set for itself: all of them. */
-export type TLevelEnhancedBloomOptions = TRenderEnhancedBloomSettings;
+/** The bloom's mode and the mip-chain bloom's settings a level view may set for itself: all of them. */
+export type TLevelMipChainBloomOptions = TRenderMipChainBloomSettings;
 
 /** The grass settings a level view may set for itself. */
 export type TLevelGrassOptions = Pick<
@@ -149,8 +149,8 @@ export interface ILevelFeatureOptions {
   parallax: Partial<TLevelParallaxOptions>;
   /** How the terrain's details repeat, which no toolbar toggle turns off: its own tiling does. */
   terrain: Partial<TLevelTerrainOptions>;
-  /** Which bloom draws and the enhanced bloom's strengths, which no toolbar toggle turns off: its own mode does. */
-  enhancedBloom: Partial<TLevelEnhancedBloomOptions>;
+  /** Which bloom draws and the mip-chain bloom's strengths, which no toolbar toggle turns off: its own mode does. */
+  mipChainBloom: Partial<TLevelMipChainBloomOptions>;
   /** The camera the frame is shown through, each effect turned on and off by its own switch. */
   camera: Partial<TLevelCameraOptions>;
   /** The mode edges are smoothed with while the settings smooth them at all, or null for the settings' own. */
@@ -192,7 +192,7 @@ export type TLevelFeatureKey = "ambientOcclusion" | "grass" | "lights" | "shadow
 export type TLevelModeFeatureKey =
   | "camera"
   | "debanding"
-  | "enhancedBloom"
+  | "mipChainBloom"
   | "fog"
   | "glass"
   | "grading"
@@ -240,7 +240,7 @@ const LEVEL_GROUP_KEYS: {
   },
   water: {
     distortion: true,
-    enhanced: true,
+    refractive: true,
     isDistorted: true,
     isSoft: true,
     mode: true,
@@ -266,7 +266,7 @@ const LEVEL_GROUP_KEYS: {
     vignetteStrength: true,
   },
   debanding: { mode: true },
-  enhancedBloom: { blur: true, exposure: true, mode: true, sky: true, threshold: true, vibrance: true },
+  mipChainBloom: { blur: true, exposure: true, mode: true, sky: true, threshold: true, vibrance: true },
   fog: { colour: true, density: true, height: true, mode: true, scattering: true, skyFade: true, sunColor: true },
   glass: { mode: true, refraction: true },
   grading: { contrast: true, saturation: true },
@@ -356,7 +356,7 @@ export function toLevelFeatureOptions(stored: unknown): ILevelFeatureOptions {
     colorSpace: overrides.colorSpace ?? null,
     debanding: pick("debanding"),
     displayTransform: overrides.displayTransform ?? null,
-    enhancedBloom: pick("enhancedBloom"),
+    mipChainBloom: pick("mipChainBloom"),
     fog: pick("fog"),
     glass: pick("glass"),
     grading: pick("grading"),
@@ -503,7 +503,7 @@ export function toLevelRendererFeatures(
     colorSpace: view.colorSpace ?? settings.colorSpace,
     debanding: toLevelModeFeature("debanding", settings, view),
     displayTransform: view.displayTransform ?? settings.displayTransform,
-    enhancedBloom: toLevelModeFeature("enhancedBloom", settings, view),
+    mipChainBloom: toLevelModeFeature("mipChainBloom", settings, view),
     fog: toLevelModeFeature("fog", settings, view),
     glass: toLevelModeFeature("glass", settings, view),
     grading: toLevelModeFeature("grading", settings, view),

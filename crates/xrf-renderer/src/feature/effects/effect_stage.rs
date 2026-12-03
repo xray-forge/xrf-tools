@@ -78,7 +78,7 @@ impl EffectStage {
     sun_sprite
   }
 
-  /// Writes into `applied` what it draws this frame: the enhanced height fog, and the lens flare it shows where the sky
+  /// Writes into `applied` what it draws this frame: the height fog, and the lens flare it shows where the sky
   /// draws the sun (`is_sun_drawn`).
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport, is_sun_drawn: bool) {
     applied.height_fog = self.fog.get_applied();
@@ -105,7 +105,7 @@ impl EffectStage {
     self.meter.take_reading()
   }
 
-  /// Adds the shafts: the shadowed lights' volumes, or the enhanced froxels in place of them, then the sun's shafts
+  /// Adds the shafts: the shadowed lights' volumes, or the froxels in place of them, then the sun's shafts
   /// composited from them over the scene.
   pub(crate) fn add_shafts<'a>(
     &'a self,

@@ -1,4 +1,4 @@
-// Whether the enhanced glass draws anything this frame, read from the cull's glass lists, early and late: the glass
+// Whether the refractive glass draws anything this frame, read from the cull's glass lists, early and late: the glass
 // copy's dispatch over the whole frame where it does, none where it does not, so glass in the frustum that every nearer
 // surface hides costs no copy.
 

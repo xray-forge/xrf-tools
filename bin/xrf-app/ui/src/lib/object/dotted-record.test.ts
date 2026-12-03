@@ -5,12 +5,12 @@ import { flattenDottedRecord, unflattenDottedRecord } from "@/lib/object/dotted-
 describe("dotted record", () => {
   const nested: Record<string, unknown> = {
     shadows: { cascades: [20, 40], contact: { steps: 16 } },
-    tonemap: "enhanced",
+    tonemap: "output",
   };
   const flat: Record<string, unknown> = {
     "shadows.cascades": [20, 40],
     "shadows.contact.steps": 16,
-    tonemap: "enhanced",
+    tonemap: "output",
   };
 
   it("puts every value at its dotted key, a run of values whole, and nests them back", () => {

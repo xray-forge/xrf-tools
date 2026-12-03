@@ -8,7 +8,7 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// The enhanced fog's scattering: the finished scene blurred down to a quarter and back up to half its size, then
+/// The height fog's scattering: the finished scene blurred down to a quarter and back up to half its size, then
 /// blended into the scene where the fog lies and the blur is brighter, into a target the frame takes as its scene.
 pub(crate) struct FogScatteringPass {
   layout: wgpu::BindGroupLayout,

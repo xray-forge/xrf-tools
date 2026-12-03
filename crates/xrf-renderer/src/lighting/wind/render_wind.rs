@@ -2,7 +2,7 @@
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const RENDER_STRONGEST_WIND: f32 = 20.0;
 
-/// The weather's wind, which moves the foliage, leans the rain and drives the enhanced water's waves and the wet's
+/// The weather's wind, which moves the foliage, leans the rain and drives the refractive water's waves and the wet's
 /// gusts.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RenderWind {

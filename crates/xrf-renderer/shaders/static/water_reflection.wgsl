@@ -3,7 +3,7 @@
 #import "common/water_surface"
 #import "common/scene_light"
 #import "common/display_transform"
-#import "common/water_enhanced"
+#import "common/water_refractive"
 #import "common/trace_requests"
 #import "common/water_rays"
 #import "common/water_reflection_read"
@@ -11,7 +11,7 @@
 
 // The reflection's walk over the pyramid of the frame's nearest depth, its hits and probable answers the surfaces' rays'
 // (`HIT_THICKNESS`, `probable_behind`): how far it reaches, and the cells it crosses for each of the settings' march
-// steps (`EnhancedWater::march_steps`).
+// steps (`RefractiveWater::march_steps`).
 const MARCH_REACH: f32 = 150.0;
 const MARCH_CROSSINGS: u32 = 4u;
 
@@ -98,9 +98,9 @@ const WATER_DIM_STILL: f32 = 2.0;
 // Frames a water's pixel at `world`, its flat surface facing `normal`, waits between its rays, stretched by the list's
 // `wait` where the rays asked overrun its room.
 fn water_trace_interleave(world: vec3<f32>, normal: vec3<f32>, wait: u32) -> u32 {
-  let turns: u32 = max(enhanced.trace_interleave, 1u) * wait;
+  let turns: u32 = max(refractive.trace_interleave, 1u) * wait;
 
-  if (enhanced.dim_turns <= 1u) {
+  if (refractive.dim_turns <= 1u) {
     return turns;
   }
 
@@ -109,16 +109,16 @@ fn water_trace_interleave(world: vec3<f32>, normal: vec3<f32>, wait: u32) -> u32
   let now: vec4<f32> = camera.motion_current * vec4<f32>(world, 1.0);
   let before: vec4<f32> = camera.motion_previous * vec4<f32>(world, 1.0);
   let moved: f32 = length((now.xy / now.w - before.xy / before.w) * 0.5 * camera.viewport.xy);
-  let is_still_dim: bool = fresnel * enhanced.reflectivity < WATER_DIM_SHARE && moved < WATER_DIM_STILL;
+  let is_still_dim: bool = fresnel * refractive.reflectivity < WATER_DIM_SHARE && moved < WATER_DIM_STILL;
 
-  return select(turns, turns * enhanced.dim_turns, is_still_dim);
+  return select(turns, turns * refractive.dim_turns, is_still_dim);
 }
 
 // Whether a pixel the screen does not answer traces this frame: once in its `turns`, each pixel's turn its own
 // (`trace_turn_of`), so every frame traces pixels spread over the whole water and a held pixel has fresh ones about it.
 // The scene pass traces the listed rays packed, so scattered turns cost its waves nothing.
 fn is_water_trace_turn(pixel: vec2<f32>, turns: u32) -> bool {
-  return is_on_trace_turn(vec2<u32>(pixel), turns, enhanced.trace_frame);
+  return is_on_trace_turn(vec2<u32>(pixel), turns, refractive.trace_frame);
 }
 
 // The ray a water's pixel leaves to the scene pass where the screen answers it only in part or not at all: from its
@@ -131,7 +131,7 @@ fn request_water_trace(pixel: vec2<f32>, world: vec3<f32>, normal: vec3<f32>, to
   var request: TraceRequest;
 
   request.origin = pack_trace_request_origin(world + normal * TRACED_LIFT);
-  request.reach = pack2x16float(vec2<f32>(enhanced.trace_distance, answer.w));
+  request.reach = pack2x16float(vec2<f32>(refractive.trace_distance, answer.w));
   request.cone = pack2x16float(vec2<f32>(distance * pixel_angle, pixel_angle));
   request.toward = pack2x16snorm(octahedral_encode(toward));
   request.pixel = u32(pixel.x) | (u32(pixel.y) << 16u);
@@ -156,7 +156,7 @@ fn write_water_ray(pixel: vec2<u32>, toward: vec3<f32>, answer: vec4<f32>, share
   water_rays[at] = pack2x16snorm(octahedral_encode(toward));
   water_rays[at + 1u] = screen.x;
   water_rays[at + 2u] = screen.y;
-  water_rays[at + 3u] = water_ray_last(answer.w, enhanced.trace_frame);
+  water_rays[at + 3u] = water_ray_last(answer.w, refractive.trace_frame);
 }
 
 // Marks the pixel's record as asking for no ray this frame, while every pixel traces every frame.
@@ -167,7 +167,7 @@ fn write_no_water_ray(pixel: vec2<u32>) {
     return;
   }
 
-  water_rays[at + 3u] = water_ray_none(enhanced.trace_frame);
+  water_rays[at + 3u] = water_ray_none(refractive.trace_frame);
 }
 
 @vertex
@@ -226,7 +226,7 @@ fn march_reflection(start: vec3<f32>, direction: vec3<f32>, uv: vec2<f32>) -> ve
   toward.x *= saturate(edges.x * edges.y + looking_down);
 
   let walk: RayWalk = ray_walk(nearest_depth, material_target, true, origin, toward,
-    enhanced.march_steps * MARCH_CROSSINGS, HIT_THICKNESS);
+    refractive.march_steps * MARCH_CROSSINGS, HIT_THICKNESS);
   let at: vec2<f32> = walk.position.xy;
 
   if (walk.end == END_OFF_SCREEN || any(at < vec2<f32>(0.0)) || any(at > vec2<f32>(1.0))) {
@@ -294,7 +294,7 @@ fn fs_water_reflection(in: WaterVarying) -> @location(0) vec4<f32> {
   let away: f32 = smoothstep(-0.1, -0.4, dot(-eye, reflected));
   let is_away: bool = away > 0.0;
   // A branch rather than a select, which would march every ray to throw most away.
-  let is_traced: bool = enhanced.trace_distance > 0.0;
+  let is_traced: bool = refractive.trace_distance > 0.0;
   var hit: vec4<f32> = vec4<f32>(0.0);
 
   if (is_away) {
@@ -305,15 +305,15 @@ fn fs_water_reflection(in: WaterVarying) -> @location(0) vec4<f32> {
   // trace does not hold; every other ray is traced, so a cable's or a pipe's reflection is what the ray meets lit, not
   // the side the eye sees, a reed's its blades, not its screen copy stretched down behind it, and a far tree's crown
   // its leaves and the gaps between them, not its silhouette.
-  if (is_traced && enhanced.fully_traced != 0u && hit.w > 0.0 &&
+  if (is_traced && refractive.fully_traced != 0u && hit.w > 0.0 &&
     (!has_gbuffer_flag(textureLoad(material_target, walk_pixel(hit.xy), 0).a, GBUFFER_FLAG_GRASS) ||
-      length(view_point(hit.xy, hit.z)) < enhanced.plant_reach)) {
+      length(view_point(hit.xy, hit.z)) < refractive.plant_reach)) {
     hit = vec4<f32>(0.0);
   }
   // The sky's picture as the frame's display brings it in, so the reflection holds light throughout, as what the
   // screen and the trace answer is.
   let sky: vec3<f32> = picture_for_display(
-    enhanced_sky(flat_reflected, lighting, sky_cube_0, sky_cube_1, sky_clamp) * water.reflection,
+    reflected_sky(flat_reflected, lighting, sky_cube_0, sky_cube_1, sky_clamp) * water.reflection,
     lighting.display,
   );
   // The screen answers first, as it does untraced: the trace takes only what it misses (off the screen, the sky, past
@@ -343,13 +343,13 @@ fn fs_water_reflection(in: WaterVarying) -> @location(0) vec4<f32> {
     let pixel: vec2<f32> = floor(in.clip.xy);
     let answer: vec4<f32> = vec4<f32>(scene, met_distance);
 
-    if (enhanced.fully_traced != 0u) {
+    if (refractive.fully_traced != 0u) {
       write_water_ray(vec2<u32>(pixel), flat_reflected, answer, share);
     } else if (!(is_water_trace_turn(pixel, water_trace_interleave(in.world, normal, trace_request_wait())) &&
       request_water_trace(pixel, in.world, normal, flat_reflected, -position.z, answer, share))) {
       met_distance = WATER_HELD;
     }
-  } else if (enhanced.fully_traced != 0u) {
+  } else if (refractive.fully_traced != 0u) {
     // Every drawn pixel leaves a record each frame, so none is older than the frame it is read on.
     write_no_water_ray(vec2<u32>(floor(in.clip.xy)));
   }
@@ -397,7 +397,7 @@ fn fresh_bounds(pixel: vec2<i32>) -> FreshBounds {
 // frame as whole numbers, so it stays a pixel's own however long the view runs; a clock in seconds scaled up to hash
 // steps coarser than a pixel late in its period.
 fn resolve_jitter(pixel: vec2<u32>) -> vec2<f32> {
-  return vec2<f32>(pcg3d(vec3<u32>(pixel, enhanced.trace_frame)).xy >> vec2<u32>(8u)) / 16777216.0;
+  return vec2<f32>(pcg3d(vec3<u32>(pixel, refractive.trace_frame)).xy >> vec2<u32>(8u)) / 16777216.0;
 }
 
 // This frame's reflection, its traced hits written in, kept over the frames before, read where this one's point stood
@@ -426,10 +426,10 @@ fn fs_water_resolve(in: WaterVarying) -> @location(0) vec4<f32> {
   // the list's wait is not read here, so a stretched turn keeps a little less.
   let turns: u32 = water_trace_interleave(in.world, normalize(in.normal), 1u);
   let frames: f32 = select(1.0, f32(turns),
-    enhanced.trace_distance > 0.0 && is_water_trace_turn(floor(in.clip.xy), turns));
+    refractive.trace_distance > 0.0 && is_water_trace_turn(floor(in.clip.xy), turns));
   let kept: f32 =
     pow(saturate(REFLECTION_HISTORY - select(0.0, REFLECTION_SKY_HISTORY, met_distance <= 0.0) - f32(is_off)), frames) *
-    enhanced.history;
+    refractive.history;
   let jitter: vec2<f32> = (resolve_jitter(vec2<u32>(in.clip.xy)) * 2.0 - 1.0) / size * 0.25;
   // The history read off its water alone (`read_water_reflection`): where no water drew it holds nothing, which a
   // plain linear read beside a reed or a pipe would mix in as black for the history to keep.
@@ -446,7 +446,7 @@ fn fs_water_resolve(in: WaterVarying) -> @location(0) vec4<f32> {
   // A held pixel keeps the history whole where it holds a frame there; where it does not, it takes what its fresh
   // neighbours show, and where there are none either it shows its sky fallback but leaves no history of it, so the
   // answer its next ray brings stands at once rather than fading in over the white the history would have kept.
-  let weight: f32 = select(kept * is_history * settled, is_history * enhanced.history, is_held);
+  let weight: f32 = select(kept * is_history * settled, is_history * refractive.history, is_held);
   let is_unheld: bool = is_held && weight < 0.5;
   let shown: vec3<f32> = select(mix(reflection, history, weight), bounds.mean, is_unheld && bounds.is_found);
   var kept_distance: f32 = select(select(met_distance, SKY_DISTANCE, met_distance <= 0.0), history_distance(previous),

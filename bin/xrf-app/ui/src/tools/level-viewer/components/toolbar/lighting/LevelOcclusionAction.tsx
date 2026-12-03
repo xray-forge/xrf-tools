@@ -12,7 +12,7 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { GradientIcon } from "@xrf/ui/icons/gradient";
 import { ReactElement, useCallback } from "react";
 
-import { LevelEnhancedFeatureSection } from "@/core/level/components/viewport/toolbar/LevelEnhancedFeatureSection";
+import { LevelModeSettingsSection } from "@/core/level/components/viewport/toolbar/LevelModeSettingsSection";
 import { useLevelFeature } from "@/core/level/components/viewport/toolbar/use-level-feature";
 import {
   LEVEL_GAME_RESET_LABEL,
@@ -77,7 +77,7 @@ export function LevelOcclusionAction({
   const isUntraced: boolean = isRtao && !isTraceable;
   // Whether VBAO's bitmask searches: chosen, or in place of RTAO on a GPU that traces no rays.
   const isVbaoSearched: boolean = occlusion.method === ERenderAmbientOcclusionMethod.VBAO || isUntraced;
-  const isIndirect: boolean = indirectLight.mode === ERenderIndirectLightMode.ENHANCED;
+  const isIndirect: boolean = indirectLight.mode === ERenderIndirectLightMode.SCREEN_SPACE;
 
   const onSetVbao = useCallback(
     (part: Partial<TRenderAmbientOcclusionVbaoSettings>): void => setNested("vbao", part),
@@ -193,7 +193,7 @@ export function LevelOcclusionAction({
         />
       </EditorPopoverGroupSection>
 
-      <LevelEnhancedFeatureSection feature={"indirectLight"} />
+      <LevelModeSettingsSection feature={"indirectLight"} />
 
       <EditorPopoverGroupSection
         label={"Baked light"}

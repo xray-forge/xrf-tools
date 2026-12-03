@@ -16,7 +16,7 @@ use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::geometry::vertex::static_layout::StaticLayout;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 
-/// Draws a viewport's visible glass as the enhanced glass draws it, over the frame and its copy taken just before:
+/// Draws a viewport's visible glass as the refractive glass draws it, over the frame and its copy taken just before:
 /// what stands behind refracted, the sky reflected by the fresnel and the sun's highlight, written whole rather than
 /// blended, tested against the G-buffer's depth as the translucent surfaces are, without writing it. The copy is taken
 /// only where the cull lists glass to draw, so glass in the frustum that nearer surfaces hide costs no copy.

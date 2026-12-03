@@ -4,12 +4,12 @@ use xrf_renderer_derive::RenderSettingSchema;
 use crate::contract::feature::weather::fog::render_fog_colour::RenderFogColour;
 use crate::contract::feature::weather::fog::render_fog_mode::RenderFogMode;
 
-/// How the fog is drawn beyond the weather's own keys, and the enhanced fog's strengths.
+/// How the fog is drawn beyond the weather's own keys, and the height fog's strengths.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderFogSettings {
-  // The enhanced fog's own menu bounds.
+  // The height fog's own menu bounds.
   pub mode: RenderFogMode,
   /// Metres either side of the world's zero height over which the height fog rises from none, above, to whole, below.
   #[setting(min = 1, max = 20)]
@@ -33,11 +33,11 @@ pub struct RenderFogSettings {
 }
 
 impl Default for RenderFogSettings {
-  /// The engine's own fog, with the enhanced fog's strengths but no scattering, which haloes what stands in fog, and at
+  /// The engine's own fog, with the height fog's strengths but no scattering, which haloes what stands in fog, and at
   /// the anchored light levels half the weather's colour and half the sky's.
   fn default() -> Self {
     Self {
-      mode: RenderFogMode::Engine,
+      mode: RenderFogMode::Distance,
       height: 8.0,
       density: 0.4,
       sun_color: 0.1,
@@ -49,12 +49,12 @@ impl Default for RenderFogSettings {
 }
 
 impl RenderFogSettings {
-  pub fn is_enhanced(&self) -> bool {
-    self.mode == RenderFogMode::Enhanced
+  pub fn is_height_fog(&self) -> bool {
+    self.mode == RenderFogMode::Height
   }
 
-  /// Whether the frame's light is scattered into the fog: enhanced, and its scattering above none.
+  /// Whether the frame's light is scattered into the fog: a height fog, and its scattering above none.
   pub fn is_scattered(&self) -> bool {
-    self.is_enhanced() && self.scattering > 0.0
+    self.is_height_fog() && self.scattering > 0.0
   }
 }

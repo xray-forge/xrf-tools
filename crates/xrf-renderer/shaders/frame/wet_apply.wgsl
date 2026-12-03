@@ -7,8 +7,8 @@
 // darkened and the gloss raised by how wet it is, wherever anything was drawn.
 
 // The depth, the material marks, the patch (the light target, borrowed before any light is drawn: the normal packed
-// into `xy`, what the wetness and, enhanced, a puddle's water add to the gloss into `z` and how wet the engine reads
-// the surface into `w`), the enhanced wetting's wet surface, how much of a puddle in `g` and the water's depth over the
+// into `xy`, what the wetness and, puddled, a puddle's water add to the gloss into `z` and how wet the engine reads
+// the surface into `w`), the puddled wetting's wet surface, how much of a puddle in `g` and the water's depth over the
 // ground in `b`, and the settings.
 #import "generated/frame/wet_apply"
 
@@ -54,11 +54,11 @@ const PUDDLE_TINT: vec3<f32> = vec3<f32>(0.32, 0.31, 0.3);
 const PUDDLE_ABSORPTION: vec3<f32> = vec3<f32>(1.5, 2.2, 3.5);
 const PUDDLE_SILT: vec3<f32> = vec3<f32>(0.45, 0.42, 0.38);
 
-// The enhanced wet look: the normal written back, the albedo darkened as the engine darkens a wet surface, or under a
+// The puddled wet look: the normal written back, the albedo darkened as the engine darkens a wet surface, or under a
 // puddle tinted as its soaked floor and taken from by its water down to the ground and back, and the gloss raised by
 // the engine's wetness or to the water's, which the reflection's specular weighs.
 @fragment
-fn fs_wet_apply_enhanced(in: FullscreenVarying) -> WetLook {
+fn fs_wet_apply_puddled(in: FullscreenVarying) -> WetLook {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
 
   if (!is_drawn(texel)) {

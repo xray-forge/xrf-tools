@@ -11,7 +11,7 @@ use crate::scene::level::view::view_prepare::ViewPrepare;
 
 /// The units turning a view's frame into the image it shows, each alone in that part of it: the antialiasing before the
 /// resolve, and the layers laid over the resolved image (the camera's). The present's distortion, the resolve, the
-/// enhanced bloom, the selection, the streaks and the exposure record between them.
+/// mip-chain bloom, the selection, the streaks and the exposure record between them.
 #[derive(Default)]
 pub(crate) struct ImageStage {
   antialiasing: AntialiasingFeature,

@@ -3,7 +3,7 @@ use xrf_renderer_derive::RenderSettingSchema;
 
 use crate::contract::feature::scene::render_foliage_mode::RenderFoliageMode;
 
-/// How trees and grass move in the wind, and the enhanced motion's strengths.
+/// How trees and grass move in the wind, and the flow-field motion's strengths.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -44,10 +44,10 @@ pub struct RenderFoliageSettings {
 }
 
 impl Default for RenderFoliageSettings {
-  /// The engine's own motion, with the enhanced motion's designed strengths.
+  /// The engine's own motion, with the flow-field motion's designed strengths.
   fn default() -> Self {
     Self {
-      mode: RenderFoliageMode::Engine,
+      mode: RenderFoliageMode::Sway,
       min_speed: 0.1,
       grass_speed: 9.5,
       grass_turbulence: 1.4,
@@ -65,7 +65,7 @@ impl Default for RenderFoliageSettings {
 }
 
 impl RenderFoliageSettings {
-  pub fn is_enhanced(&self) -> bool {
-    self.mode == RenderFoliageMode::Enhanced
+  pub fn is_flow_field(&self) -> bool {
+    self.mode == RenderFoliageMode::FlowField
   }
 }

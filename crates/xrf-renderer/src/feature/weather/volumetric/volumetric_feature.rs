@@ -22,7 +22,7 @@ use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::scene::level::lights::atlas::light_shadow_atlas::LightShadowAtlas;
 use crate::scene::level::view::record::view_record::ViewRecord;
 
-/// The volumetric lighting: the enhanced froxels, a grid along the view filled over its history and integrated, in
+/// The volumetric lighting: the froxels, a grid along the view filled over its history and integrated, in
 /// place of the sun's and the lights' shafts; or the shadowed lights' shafts (`accum_volumetric`) the sun shafts'
 /// composite adds.
 #[derive(Default)]
@@ -36,12 +36,12 @@ impl VolumetricFeature {
   /// The golden ratio's fraction, 0.618..., in 32 bits: what each frame moves the froxels' points along.
   const GOLDEN_SHARE: u32 = 2_654_435_769;
 
-  /// Takes this frame's volumetric lighting: the froxels made or kept where the enhanced volume draws, which is lit and
+  /// Takes this frame's volumetric lighting: the froxels made or kept where the froxel volume draws, which is lit and
   /// solid, dropped where it does not.
   pub(crate) fn prepare(&mut self, device: &wgpu::Device, options: &RenderViewOptions) {
     let settings = options.features.volumetric;
 
-    if !(settings.is_enhanced() && options.mode.is_lit && !options.mode.is_wireframe) {
+    if !(settings.is_froxels() && options.mode.is_lit && !options.mode.is_wireframe) {
       self.uniform = None;
       self.froxels = None;
 
@@ -81,7 +81,7 @@ impl VolumetricFeature {
     self.uniform.is_some() && self.froxels.is_some()
   }
 
-  /// Adds the shadowed lights' shafts (`accum_volumetric`), or the enhanced volume's froxels in place of both shafts,
+  /// Adds the shadowed lights' shafts (`accum_volumetric`), or the froxel volume's froxels in place of both shafts,
   /// for the sun shafts' composite.
   pub(crate) fn add_passes<'a>(
     &'a self,

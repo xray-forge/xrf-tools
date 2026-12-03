@@ -153,7 +153,7 @@ fn fog_amount(state: Lighting, position: vec3<f32>) -> f32 {
   return saturate(length(position) * state.fog.y + state.fog.x) * state.fog_color.w;
 }
 
-// How much of the enhanced fog's height fog lies at a world height: none from its height up, rising smoothly to whole
+// How much of the height fog's height fog lies at a world height: none from its height up, rising smoothly to whole
 // as far below the world's zero; none while it is not drawn.
 fn height_fog_share(state: Lighting, height: f32) -> f32 {
   let range: f32 = max(state.height_fog.x, 1e-3);
@@ -187,7 +187,7 @@ fn height_fog_share_along(state: Lighting, eye: f32, height: f32) -> f32 {
 }
 
 // How much fog lies between the camera and a view space point standing at a world height: the distance fog, thickened
-// by the enhanced fog's density by the height fog the ray to it passes through (`height_fog_share_along`): a hilltop
+// by the height fog's density by the height fog the ray to it passes through (`height_fog_share_along`): a hilltop
 // seen from inside the fog keeps the fog the ray leaves through, a valley floor seen from above it only the fog the ray
 // descends into.
 fn fog_amount_at(state: Lighting, position: vec3<f32>, height: f32) -> f32 {

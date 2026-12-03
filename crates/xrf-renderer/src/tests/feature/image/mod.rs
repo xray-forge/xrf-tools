@@ -1,12 +1,12 @@
 mod bloom;
 mod camera_lens;
 mod display_transform;
-mod enhanced_bloom;
 mod exposure_readback;
 mod exposure_restart;
 mod exposure_strike;
 mod fsr;
 mod image_corrections;
+mod mip_chain_bloom;
 mod ngx_evaluation;
 mod rcas;
 mod temporal;

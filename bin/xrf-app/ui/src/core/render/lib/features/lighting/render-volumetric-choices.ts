@@ -8,9 +8,9 @@ import { TRenderVolumetricSettings } from "@/core/render/lib/settings/choice/ren
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
 const RENDER_VOLUMETRIC_MODE_DESCRIPTIONS: Readonly<Record<RenderVolumetricMode, string>> = {
-  [ERenderVolumetricMode.ENGINE]:
+  [ERenderVolumetricMode.SHAFTS]:
     "Draws the game's shafts: the sun's marched along each pixel's ray, the shadowed lights' apart.",
-  [ERenderVolumetricMode.ENHANCED]:
+  [ERenderVolumetricMode.FROXELS]:
     "Scatters the sun and every light through their shadows in one volume along the view, in place of the shafts.",
 };
 
@@ -24,23 +24,23 @@ export function explainRenderVolumetricMode(mode: RenderVolumetricMode): string 
 
 /** The volumetric lighting modes, in the order they are offered. */
 export const RENDER_VOLUMETRIC_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderVolumetricMode>> = [
-  { label: "Engine", value: ERenderVolumetricMode.ENGINE },
-  { label: "Enhanced", value: ERenderVolumetricMode.ENHANCED },
+  { label: "Light shafts", value: ERenderVolumetricMode.SHAFTS },
+  { label: "Froxel volume", value: ERenderVolumetricMode.FROXELS },
 ];
 
-/** @returns One of the enhanced volumetric lighting's strengths: its intensity or its anisotropy. */
+/** @returns One of the froxel volumetric lighting's strengths: its intensity or its anisotropy. */
 export function formatVolumetricStrength(strength: number): string {
   return formatNumber(strength, 2);
 }
 
-/** @returns How far along the view the enhanced volumetric lighting reaches. */
+/** @returns How far along the view the froxel volumetric lighting reaches. */
 export function formatVolumetricDistance(distance: number): string {
   return `${formatNumber(distance, 0)} m`;
 }
 
-/** Whether the volume is the game's shafts, which none of the enhanced values tune. */
+/** Whether the volume is the game's shafts, which none of the froxel values tune. */
 function isEngineVolumetric(volumetric: TRenderVolumetricSettings): boolean {
-  return volumetric.mode === ERenderVolumetricMode.ENGINE;
+  return volumetric.mode === ERenderVolumetricMode.SHAFTS;
 }
 
 /** How each volumetric lighting setting is set, in the settings and the Lights popover alike. */

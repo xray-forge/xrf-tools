@@ -1,56 +1,56 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, RasterContext, RenderPipelineDescription};
 
-use crate::feature::image::bloom::enhanced::enhanced_bloom_parameters::EnhancedBloomParameters;
-use crate::feature::image::bloom::enhanced::enhanced_bloom_stage::EnhancedBloomStage;
+use crate::feature::image::bloom::mip_chain::mip_chain_bloom_parameters::MipChainBloomParameters;
+use crate::feature::image::bloom::mip_chain::mip_chain_bloom_stage::MipChainBloomStage;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// The enhanced bloom, in place of the engine's: the finished scene blurred to half its size, its bright parts and
+/// The mip-chain bloom, in place of the engine's: the finished scene blurred to half its size, its bright parts and
 /// self-lit surfaces built from that, halved six times and doubled back with each halving added, then tonemapped into
 /// what the present screens over the frame. Its pipelines come from the pipeline cache, one a stage.
-pub(crate) struct EnhancedBloomPass {
+pub(crate) struct MipChainBloomPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   /// `smp_rtlinear`: filtered, clamped to the edge.
   sampler: wgpu::Sampler,
 }
 
-impl EnhancedBloomPass {
+impl MipChainBloomPass {
   /// The half-size blur's targets: eight bits a channel, as the engine's blur targets are.
   pub(crate) const BLURRED: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
   /// Every other target: half floats, as the engine's bloom targets are.
   pub(crate) const BLOOM: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
-  const MODULE: &'static str = "frame/enhanced_bloom";
+  const MODULE: &'static str = "frame/mip_chain_bloom";
 
-  pub(crate) const BLUR_PASSES: [&'static str; 2] = ["enhanced bloom blur across", "enhanced bloom blur down"];
-  pub(crate) const BUILD_PASS: &'static str = "enhanced bloom build";
+  pub(crate) const BLUR_PASSES: [&'static str; 2] = ["mip_chain bloom blur across", "mip_chain bloom blur down"];
+  pub(crate) const BUILD_PASS: &'static str = "mip_chain bloom build";
   /// Each halving, by the size it draws: the first blurs at half the frame's size, the last draws a sixty-fourth.
   pub(crate) const HALVE_PASSES: [&'static str; 6] = [
-    "enhanced bloom down 2",
-    "enhanced bloom down 4",
-    "enhanced bloom down 8",
-    "enhanced bloom down 16",
-    "enhanced bloom down 32",
-    "enhanced bloom down 64",
+    "mip_chain bloom down 2",
+    "mip_chain bloom down 4",
+    "mip_chain bloom down 8",
+    "mip_chain bloom down 16",
+    "mip_chain bloom down 32",
+    "mip_chain bloom down 64",
   ];
   /// Each doubling, by the size it draws, from the thirty-second back to half the frame's size.
   pub(crate) const DOUBLE_PASSES: [&'static str; 5] = [
-    "enhanced bloom up 32",
-    "enhanced bloom up 16",
-    "enhanced bloom up 8",
-    "enhanced bloom up 4",
-    "enhanced bloom up 2",
+    "mip_chain bloom up 32",
+    "mip_chain bloom up 16",
+    "mip_chain bloom up 8",
+    "mip_chain bloom up 4",
+    "mip_chain bloom up 2",
   ];
-  pub(crate) const FINISH_PASS: &'static str = "enhanced bloom finish";
+  pub(crate) const FINISH_PASS: &'static str = "mip_chain bloom finish";
 
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout) -> Self {
     Self {
-      layout: EnhancedBloomParameters::create_layout(device),
+      layout: MipChainBloomParameters::create_layout(device),
       view_layout: view_layout.clone(),
       sampler: device.create_sampler(&wgpu::SamplerDescriptor {
-        label: Some("enhanced bloom"),
+        label: Some("mip_chain bloom"),
         mag_filter: wgpu::FilterMode::Linear,
         min_filter: wgpu::FilterMode::Linear,
         ..Default::default()
@@ -60,7 +60,7 @@ impl EnhancedBloomPass {
 
   /// Its pipelines, one a stage at the stage's index: a triangle over the target, the view's bind group then the
   /// stage's, into the half-size blur's format or the bloom's.
-  pub(crate) fn describe_pipelines(&self) -> [RenderPipelineDescription; EnhancedBloomStage::COUNT] {
+  pub(crate) fn describe_pipelines(&self) -> [RenderPipelineDescription; MipChainBloomStage::COUNT] {
     let describe = |label: &'static str, fragment: &'static str, format: wgpu::TextureFormat| {
       RenderPipelineDescription::new(label, Self::MODULE, "vs_fullscreen")
         .with_fragment(fragment)
@@ -69,11 +69,11 @@ impl EnhancedBloomPass {
     };
 
     [
-      describe("enhanced bloom blur", "fs_bloom_blur", Self::BLURRED),
-      describe("enhanced bloom build", "fs_bloom_build", Self::BLOOM),
-      describe("enhanced bloom halve", "fs_bloom_halve", Self::BLOOM),
-      describe("enhanced bloom double", "fs_bloom_double", Self::BLOOM),
-      describe("enhanced bloom finish", "fs_bloom_finish", Self::BLOOM),
+      describe("mip_chain bloom blur", "fs_bloom_blur", Self::BLURRED),
+      describe("mip_chain bloom build", "fs_bloom_build", Self::BLOOM),
+      describe("mip_chain bloom halve", "fs_bloom_halve", Self::BLOOM),
+      describe("mip_chain bloom double", "fs_bloom_double", Self::BLOOM),
+      describe("mip_chain bloom finish", "fs_bloom_finish", Self::BLOOM),
     ]
   }
 
@@ -85,7 +85,7 @@ impl EnhancedBloomPass {
   pub(crate) fn get_pipelines(
     &self,
     source: PipelineSource<'_>,
-  ) -> XrfResult<[wgpu::RenderPipeline; EnhancedBloomStage::COUNT]> {
+  ) -> XrfResult<[wgpu::RenderPipeline; MipChainBloomStage::COUNT]> {
     let [blur, build, halve, double, finish] = self
       .describe_pipelines()
       .map(|description| source.get_render_pipeline(&description));
@@ -104,7 +104,7 @@ impl EnhancedBloomPass {
     context: &mut RasterContext<'_>,
     view: &ViewBinding,
     pipeline: &wgpu::RenderPipeline,
-    parameters: &EnhancedBloomParameters<'_>,
+    parameters: &MipChainBloomParameters<'_>,
   ) {
     context.bind(parameters);
 

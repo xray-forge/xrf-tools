@@ -6,7 +6,7 @@ import { IRenderLimits } from "@/core/render/lib/features/render-limits";
 import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/features/render-setting";
 import { TRenderParallaxSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** The bounds each enhanced parallax value is offered between: narrower than the renderer takes, where relief reads. */
+/** The bounds each parallax occlusion value is offered in: narrower than the renderer takes, where relief reads. */
 const RENDER_PARALLAX_LIMITS = {
   blending: { max: 1, min: 0, step: 0.05 },
   cavity: { max: 2, min: 0, step: 0.05 },
@@ -19,9 +19,9 @@ const RENDER_PARALLAX_LIMITS = {
 } as const satisfies Record<string, IRenderLimits>;
 
 const RENDER_PARALLAX_MODE_DESCRIPTIONS: Readonly<Record<RenderParallaxMode, string>> = {
-  [ERenderParallaxMode.ENGINE]:
+  [ERenderParallaxMode.STEEP]:
     "Draws steep parallax on surfaces whose texture asks for it and none on terrain, as the game does.",
-  [ERenderParallaxMode.ENHANCED]:
+  [ERenderParallaxMode.OCCLUSION]:
     "Marches terrain and bumped surfaces over their heights, shadows them towards the sun, blends terrain by height.",
 };
 
@@ -35,8 +35,8 @@ export function explainRenderParallaxMode(mode: RenderParallaxMode): string {
 
 /** The parallax modes, in the order they are offered. */
 export const RENDER_PARALLAX_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderParallaxMode>> = [
-  { label: "Engine", value: ERenderParallaxMode.ENGINE },
-  { label: "Enhanced", value: ERenderParallaxMode.ENHANCED },
+  { label: "Steep", value: ERenderParallaxMode.STEEP },
+  { label: "Parallax occlusion", value: ERenderParallaxMode.OCCLUSION },
 ];
 
 /** @returns How many steps a march takes at most. */
@@ -61,15 +61,15 @@ export function formatParallaxStrength(strength: number): string {
 
 /**
  * @param parallax - The parallax a view resolves to.
- * @returns Whether it displaces anything: the enhanced march, or the engine's steep parallax while that is on.
+ * @returns Whether it displaces anything: the occlusion march, or the engine's steep parallax while that is on.
  */
 export function isRenderParallaxDrawn(parallax: TRenderParallaxSettings): boolean {
-  return parallax.isSteep || parallax.mode === ERenderParallaxMode.ENHANCED;
+  return parallax.isSteep || parallax.mode === ERenderParallaxMode.OCCLUSION;
 }
 
-/** Whether the parallax is the engine's steep parallax alone, which none of the enhanced march's values tune. */
+/** Whether the parallax is the engine's steep parallax alone, which none of the occlusion march's values tune. */
 function isEngineParallax(parallax: TRenderParallaxSettings): boolean {
-  return parallax.mode === ERenderParallaxMode.ENGINE;
+  return parallax.mode === ERenderParallaxMode.STEEP;
 }
 
 /** How each parallax setting is set, in the settings and the Surface detail popover alike. */

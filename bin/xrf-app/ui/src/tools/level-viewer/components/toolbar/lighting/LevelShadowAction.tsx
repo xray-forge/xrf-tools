@@ -44,7 +44,7 @@ export function LevelShadowAction({
   const { drawn } = useLevelRenderFeatures();
   const shadows: TRenderShadowSettings = state.value;
   const widest: number = shadows.cascades.at(-1) ?? 0;
-  const isContactShadowed: boolean = shadows.contact.mode === ERenderContactShadowMode.ENHANCED;
+  const isContactShadowed: boolean = shadows.contact.mode === ERenderContactShadowMode.SCREEN_SPACE;
 
   const onSetContact = useCallback(
     (part: Partial<TRenderContactShadowSettings>): void => setNested("contact", part),

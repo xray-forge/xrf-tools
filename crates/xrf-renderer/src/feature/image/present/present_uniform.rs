@@ -32,7 +32,8 @@ pub(crate) struct PresentUniform {
   /// where what neither a mark nor the selection covers fades.
   pub marks: Vec4,
   /// `PresentUniform::BLOOM_ENGINE` where the frame blooms by the engine's bloom, which the present adds where it reads
-  /// the scene; `PresentUniform::BLOOM_ENHANCED` by the enhanced bloom, which it screens over the frame; zero for none.
+  /// the scene; `PresentUniform::BLOOM_MIP_CHAIN` by the mip-chain bloom, which it screens over the frame; zero for
+  /// none.
   pub is_bloomed: u32,
   /// One where the indirect light was gathered this frame.
   pub is_indirect: u32,
@@ -53,9 +54,9 @@ pub(crate) struct PresentUniform {
 }
 
 impl PresentUniform {
-  /// `is_bloomed` for the engine's bloom and for the enhanced one.
+  /// `is_bloomed` for the engine's bloom and for the mip chain.
   pub(crate) const BLOOM_ENGINE: u32 = 1;
-  pub(crate) const BLOOM_ENHANCED: u32 = 2;
+  pub(crate) const BLOOM_MIP_CHAIN: u32 = 2;
   /// The frames the grain is drawn anew for before it repeats, few enough that a float holds each whole.
   const GRAIN_FRAMES: u32 = 1 << 16;
 
@@ -123,10 +124,10 @@ impl PresentUniform {
     }
   }
 
-  /// The same, the enhanced bloom screened over the frame in place of the engine's.
-  pub(crate) fn with_enhanced_bloom(self) -> Self {
+  /// The same, the mip-chain bloom screened over the frame in place of the engine's.
+  pub(crate) fn with_mip_chain_bloom(self) -> Self {
     Self {
-      is_bloomed: Self::BLOOM_ENHANCED,
+      is_bloomed: Self::BLOOM_MIP_CHAIN,
       ..self
     }
   }

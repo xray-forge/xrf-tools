@@ -119,7 +119,7 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   } else {
     contacted = upsampled_occlusion(contact_shadows, floor(in.clip.xy) - vec2<f32>(contact.phase), -position.z);
   }
-  // Terrain's and a marched steep surface's own sun term is what the enhanced parallax keeps from its hollows, one
+  // Terrain's and a marched steep surface's own sun term is what the parallax occlusion keeps from its hollows, one
   // where none marches it.
   let is_marched: bool =
     has_gbuffer_flag(material.a, GBUFFER_FLAG_TERRAIN) || has_gbuffer_flag(material.a, GBUFFER_FLAG_RELIEF);

@@ -10,7 +10,7 @@ import {
 } from "@/core/render/lib/features/render-setting";
 import {
   IRenderFeatureSettings,
-  TRenderEnhancedWaterSettings,
+  TRenderRefractiveWaterSettings,
   TRenderWaterSettings,
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
@@ -30,12 +30,12 @@ export function formatWaterMultiple(multiple: number): string {
   return `${formatNumber(multiple, 2)}×`;
 }
 
-/** @returns One of the enhanced water's strengths. */
+/** @returns One of the refractive water's strengths. */
 export function formatWaterStrength(strength: number): string {
   return formatNumber(strength, 2);
 }
 
-/** @returns The depth the enhanced water's edge fades over. */
+/** @returns The depth the refractive water's edge fades over. */
 export function formatWaterBorder(depth: number): string {
   return `${formatNumber(depth, 2)} m`;
 }
@@ -46,8 +46,8 @@ export function formatWaterDistortion(distortion: number): string {
 }
 
 const RENDER_WATER_MODE_DESCRIPTIONS: Readonly<Record<RenderWaterMode, string>> = {
-  [ERenderWaterMode.ENGINE]: "Draws the game's rippled water, reflecting the sky.",
-  [ERenderWaterMode.ENHANCED]:
+  [ERenderWaterMode.SKY_REFLECTION]: "Draws the game's rippled water, reflecting the sky.",
+  [ERenderWaterMode.REFRACTIVE]:
     "Refracts and clouds what lies under the water by its depth, reflects the scene and softens the shore.",
 };
 
@@ -61,8 +61,8 @@ export function explainRenderWaterMode(mode: RenderWaterMode): string {
 
 /** The water modes, in the order they are offered. */
 export const RENDER_WATER_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderWaterMode>> = [
-  { label: "Engine", value: ERenderWaterMode.ENGINE },
-  { label: "Enhanced", value: ERenderWaterMode.ENHANCED },
+  { label: "Sky reflection", value: ERenderWaterMode.SKY_REFLECTION },
+  { label: "Refractive", value: ERenderWaterMode.REFRACTIVE },
 ];
 
 /** Whether no water is drawn, which none of its values tune. */
@@ -71,7 +71,7 @@ function isUndrawnWater(water: TRenderWaterSettings): boolean {
 }
 
 /**
- * How each water setting is set, in the settings and the Water popover alike, for the engine's and the enhanced water
+ * How each water setting is set, in the settings and the Water popover alike, for the engine's and the refractive water
  * both.
  */
 export const RENDER_WATER_SETTINGS: TRenderSettings<TRenderWaterSettings> = {
@@ -83,7 +83,7 @@ export const RENDER_WATER_SETTINGS: TRenderSettings<TRenderWaterSettings> = {
     label: "Distortion strength",
     limits: toRenderLimits(RENDER_FEATURE_SCHEMA.water.distortion, 0.005),
   },
-  enhanced: { control: ERenderSettingControl.CUSTOM, label: "Enhanced water" },
+  refractive: { control: ERenderSettingControl.CUSTOM, label: "Refractive water" },
   isDistorted: {
     control: ERenderSettingControl.CHECKBOX,
     description: "Refracts what is seen through the surface.",
@@ -142,96 +142,96 @@ export const RENDER_WATER_SETTINGS: TRenderSettings<TRenderWaterSettings> = {
  * @param label - What it is called.
  * @param limits - Between what it is offered.
  * @param format - How it reads.
- * @returns One of the enhanced water's values, which tune nothing of the game's water.
+ * @returns One of the refractive water's values, which tune nothing of the game's water.
  */
-function toEnhancedWaterSlider(
+function toRefractiveWaterSlider(
   label: string,
   limits: IRenderLimits,
   format: (value: number) => string
-): IRenderSliderSetting<TRenderEnhancedWaterSettings> {
+): IRenderSliderSetting<TRenderRefractiveWaterSettings> {
   return {
     control: ERenderSettingControl.SLIDER,
     format,
-    isInert: (_: TRenderEnhancedWaterSettings, features: IRenderFeatureSettings) =>
-      features.water.mode !== ERenderWaterMode.ENHANCED,
+    isInert: (_: TRenderRefractiveWaterSettings, features: IRenderFeatureSettings) =>
+      features.water.mode !== ERenderWaterMode.REFRACTIVE,
     label,
     limits,
   };
 }
 
-/** How each of the enhanced water's values is set, in the Water popover. */
-export const RENDER_ENHANCED_WATER_SETTINGS: TRenderSettings<TRenderEnhancedWaterSettings> = {
-  blurNoise: toEnhancedWaterSlider(
+/** How each of the refractive water's values is set, in the Water popover. */
+export const RENDER_ENHANCED_WATER_SETTINGS: TRenderSettings<TRenderRefractiveWaterSettings> = {
+  blurNoise: toRefractiveWaterSlider(
     "Blur noise",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.blurNoise, 0.05),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.blurNoise, 0.05),
     formatWaterStrength
   ),
-  calmFlow: toEnhancedWaterSlider(
+  calmFlow: toRefractiveWaterSlider(
     "Calm flow",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.calmFlow, 0.05),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.calmFlow, 0.05),
     formatPercent
   ),
-  caustics: toEnhancedWaterSlider(
+  caustics: toRefractiveWaterSlider(
     "Caustics",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.caustics, 0.01),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.caustics, 0.01),
     formatWaterStrength
   ),
-  flow: toEnhancedWaterSlider(
+  flow: toRefractiveWaterSlider(
     "Flow",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.flow, 0.05),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.flow, 0.05),
     formatWaterMultiple
   ),
-  parallaxHeight: toEnhancedWaterSlider(
+  parallaxHeight: toRefractiveWaterSlider(
     "Parallax height",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.parallaxHeight, 0.005),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.parallaxHeight, 0.005),
     formatWaveHeight
   ),
   reflectionBlur: {
-    ...toEnhancedWaterSlider(
+    ...toRefractiveWaterSlider(
       "Reflection blur",
-      toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.reflectionBlur, 0.05),
+      toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.reflectionBlur, 0.05),
       formatWaterStrength
     ),
     entryLabel: "Blur",
   },
-  reflectivity: toEnhancedWaterSlider(
+  reflectivity: toRefractiveWaterSlider(
     "Reflectivity",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.reflectivity, 0.05),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.reflectivity, 0.05),
     formatWaterStrength
   ),
-  refraction: toEnhancedWaterSlider(
+  refraction: toRefractiveWaterSlider(
     "Refraction",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.refraction, 0.05),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.refraction, 0.05),
     formatWaterStrength
   ),
-  ripples: toEnhancedWaterSlider(
+  ripples: toRefractiveWaterSlider(
     "Rain ripples",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.ripples, 0.05),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.ripples, 0.05),
     formatWaterStrength
   ),
-  softBorder: toEnhancedWaterSlider(
+  softBorder: toRefractiveWaterSlider(
     "Soft border",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.softBorder, 0.05),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.softBorder, 0.05),
     formatWaterBorder
   ),
-  specular: toEnhancedWaterSlider(
+  specular: toRefractiveWaterSlider(
     "Specular",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.specular, 0.1),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.specular, 0.1),
     formatWaterStrength
   ),
-  turbidity: toEnhancedWaterSlider(
+  turbidity: toRefractiveWaterSlider(
     "Turbidity",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.turbidity, 0.1),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.turbidity, 0.1),
     formatWaterStrength
   ),
-  variation: toEnhancedWaterSlider(
+  variation: toRefractiveWaterSlider(
     "Variation",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.variation, 0.05),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.variation, 0.05),
     formatWaterStrength
   ),
-  vibrance: toEnhancedWaterSlider(
+  vibrance: toRefractiveWaterSlider(
     "Vibrance",
-    toRenderLimits(RENDER_FEATURE_SCHEMA.water.enhanced.vibrance, 0.05),
+    toRenderLimits(RENDER_FEATURE_SCHEMA.water.refractive.vibrance, 0.05),
     formatPercent
   ),
 };

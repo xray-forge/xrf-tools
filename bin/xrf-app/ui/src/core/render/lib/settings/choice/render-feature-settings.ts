@@ -6,8 +6,6 @@ import {
   RenderCameraSettings,
   RenderContactShadowSettings,
   RenderDebandingSettings,
-  RenderEnhancedBloomSettings,
-  RenderEnhancedWaterSettings,
   RenderExposureSettings,
   RenderFogSettings,
   RenderFoliageSettings,
@@ -17,9 +15,11 @@ import {
   RenderIndirectLightSettings,
   RenderLightsSettings,
   RenderLodSettings,
+  RenderMipChainBloomSettings,
   RenderParallaxSettings,
   RenderRainSettings,
   RenderReflectionSettings,
+  RenderRefractiveWaterSettings,
   RenderSettings,
   RenderShadowSettings,
   RenderTerrainSettings,
@@ -40,7 +40,7 @@ export type TRenderViewFeatureKey =
   | "colorSpace"
   | "debanding"
   | "displayTransform"
-  | "enhancedBloom"
+  | "mipChainBloom"
   | "exposure"
   | "fog"
   | "glass"
@@ -86,11 +86,11 @@ export type TRenderContactShadowSettings = TSettled<RenderContactShadowSettings>
 
 export type TRenderDebandingSettings = TSettled<RenderDebandingSettings>;
 
-export type TRenderEnhancedBloomSettings = TSettled<RenderEnhancedBloomSettings>;
+export type TRenderMipChainBloomSettings = TSettled<RenderMipChainBloomSettings>;
 
 export type TRenderGradingSettings = TSettled<RenderGradingSettings>;
 
-export type TRenderEnhancedWaterSettings = TSettled<RenderEnhancedWaterSettings>;
+export type TRenderRefractiveWaterSettings = TSettled<RenderRefractiveWaterSettings>;
 
 export type TRenderExposureSettings = TSettled<RenderExposureSettings>;
 

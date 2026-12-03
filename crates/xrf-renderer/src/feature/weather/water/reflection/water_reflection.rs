@@ -5,7 +5,7 @@ use crate::frame::targets::frame_texture::FrameTexture;
 use crate::frame::targets::history::History;
 use crate::frame::targets::view_targets::ViewTargets;
 
-/// The enhanced water's reflection, its histories, what it leaves the scene pass, and its depth pyramid.
+/// The refractive water's reflection, its histories, what it leaves the scene pass, and its depth pyramid.
 pub(crate) struct WaterReflection {
   /// Two histories at the drawn size, one written each frame over the other it reads.
   pub histories: History<FrameTexture>,

@@ -270,7 +270,7 @@ impl TextureCache {
   }
 
   /// Loads the terrains' heights from now on, those not resident among them, once a view first reads them: each costs
-  /// an integration where the installation brings none, so they wait for an enhanced parallax or the height maps view.
+  /// an integration where the installation brings none, so they wait for an parallax occlusion or the height maps view.
   pub(crate) fn want_heights(&mut self) {
     if self.is_heights_wanted {
       return;

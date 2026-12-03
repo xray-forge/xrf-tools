@@ -19,7 +19,7 @@ describe("resetLevelFoliageKeys", () => {
   it("sets the motion back, keeping the light through leaves the view set", () => {
     const foliage: TRenderFoliageSettings = {
       ...SETTINGS,
-      mode: ERenderFoliageMode.ENHANCED,
+      mode: ERenderFoliageMode.FLOW_FIELD,
       sssIntensity: SETTINGS.sssIntensity + 0.25,
       treesBend: SETTINGS.treesBend + 0.5,
     };

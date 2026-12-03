@@ -12,7 +12,7 @@
 // by the albedo's brightness. Computed in the engine's axes, so the ripples run as the game's do.
 
 // The G-buffer and its material marks, the rain shadow map, `s_water` (a volume of rippling normals as its slices) and
-// `s_waterFall` (the normals of water running down), the enhanced wetting's rain ripples, puddle noise and puddle
+// `s_waterFall` (the normals of water running down), the puddled wetting's rain ripples, puddle noise and puddle
 // normals, and the settings.
 #import "generated/frame/wet_patch"
 
@@ -135,7 +135,7 @@ const WET_GLOSS_MOST: f32 = 0.6;
 // the surfaces dry in turn as the share of the peak left (`wet.drying.y`) falls, those holding water least first
 // (`wet_retention`), a spot's edge softened over `DRY_SOFT` of the share. What a spot holds: `RETAIN_BASE`; as much
 // again as `RETAIN_FLAT` where it lies flat (its normal rising from `RETAIN_FLAT_FROM.x` to `.y`), so walls, slopes and
-// the bumps' sides dry first; `RETAIN_SINK` at the deepest of the relief the enhanced parallax marched, so cracks and
+// the bumps' sides dry first; `RETAIN_SINK` at the deepest of the relief the parallax occlusion marched, so cracks and
 // grout dry last; `RETAIN_HOLLOW` in the level surface's hollows where it is drawn, as deep as `HOLLOW_DEPTH` metres
 // under the ground `HOLLOW_SPAN` metres about; and a slow drift across the level, `RETAIN_DRIFT` either way of smooth
 // noise over `DRIFT_TILES` metres, so one stretch dries before another. Noise alone drawing where it is wet reads as
@@ -194,7 +194,7 @@ fn wet_retention(world: vec3<f32>, world_normal: vec3<f32>, sink: f32) -> f32 {
   let drift: f32 = 0.6 * value_noise(world.xz / DRIFT_TILES.x + 0.37) + 0.4 * value_noise(world.zx / DRIFT_TILES.y);
   var retention: f32 = RETAIN_BASE + RETAIN_FLAT * flat + RETAIN_SINK * sink + (drift - 0.5) * 2.0 * RETAIN_DRIFT;
 
-  if (wet.is_enhanced > 0.5 && flat > 0.0) {
+  if (wet.is_puddled > 0.5 && flat > 0.0) {
     let around: f32 = 0.25 * (lowest_at(world.xz + vec2<f32>(HOLLOW_SPAN, 0.0)) +
       lowest_at(world.xz - vec2<f32>(HOLLOW_SPAN, 0.0)) + lowest_at(world.xz + vec2<f32>(0.0, HOLLOW_SPAN)) +
       lowest_at(world.xz - vec2<f32>(0.0, HOLLOW_SPAN)));
@@ -307,7 +307,7 @@ fn fs_wet_patch(in: FullscreenVarying) -> EngineWetTargets {
   let wetness: f32 = surface_wetness(wetting, reached, world, world_normal, position,
     textureLoad(relief_target, texel, 0).r);
 
-  // The bent normal packed as the enhanced patch packs it; how wet the engine reads the surface, by the albedo's
+  // The bent normal packed as the puddled patch packs it; how wet the engine reads the surface, by the albedo's
   // brightness, which the apply pass darkens by; and the gloss that gains, the engine's own factor folded in.
   let brightness: f32 = dot(albedo.rgb, vec3<f32>(0.33));
   let soaked: f32 = wetness * brightness;
@@ -331,7 +331,7 @@ const WATER_REFLECTIVITY: f32 = 0.4;
 const PUDDLE_TILE: f32 = 60.0;
 const PUDDLE_RIPPLE_TILE: f32 = 12.0;
 const PUDDLE_RIPPLE_SHARE: f32 = 0.5;
-// How strongly the enhanced drops' own rings ripple a puddle, its bend held to `RIPPLE_BEND_MOST` as the maps' is: a
+// How strongly the refractive drops' own rings ripple a puddle, its bend held to `RIPPLE_BEND_MOST` as the maps' is: a
 // ring stands alone where the maps' layers overlap, so each is drawn strong enough to read in the sky the puddle
 // mirrors; lighter rain draws fewer of them rather than weaker.
 const RINGS_STRENGTH: f32 = 20.0;
@@ -386,7 +386,7 @@ const TOKSVIG_LEAST: f32 = 0.05;
 // over the ground.
 const PUDDLE_DEPTH: f32 = 0.15;
 
-// Water in the relief, where the enhanced parallax marches terrain: the share of the relief's depth from its deepest
+// Water in the relief, where the parallax occlusion marches terrain: the share of the relief's depth from its deepest
 // that the puddles at their fullest flood, and how much of that the driest stretches keep, by the puddles' own noise;
 // the share of the depth a waterline is softened over; the metres of water the deepest hollow under it holds; and the
 // share of a site puddle's radius in from its rim over which its water rises from the relief's deepest to all of it, so
@@ -680,7 +680,7 @@ struct PuddleRipples {
 }
 
 // A puddle's ripples at a `place`: the calm waves, two scrolls of the normal map at the place's own `phase` of them,
-// and the rain's rings, both stronger in a gust at the `ground` place: the enhanced drops' own where they are drawn,
+// and the rain's rings, both stronger in a gust at the `ground` place: the refractive drops' own where they are drawn,
 // and the maps' where they are not, or in the drops' square over what of the water is none of a site's puddle
 // (`sited`, how much of one the point is): there the drops ring only where they land in a site's puddle or the
 // level's water, so the water filling a relief's hollows would lie still under the rain.
@@ -721,7 +721,7 @@ fn puddle_ripples(place: vec2<f32>, gradients: PlaceGradients, phase: f32, groun
   return PuddleRipples((camera.view * vec4<f32>(bend.x, 0.0, -bend.y, 0.0)).xyz, spread);
 }
 
-// What the enhanced wetting writes: into the light target, as the engine's wetting does, the normal packed into `xy`
+// What the puddled wetting writes: into the light target, as the engine's wetting does, the normal packed into `xy`
 // (bent as the engine bends it, a puddle levelling it to the ground's own up and its rings bending that), what the
 // wetness and a puddle's water add to the gloss into `z`, and how wet the engine reads the surface into `w`, which
 // darkens it as the engine's wetting does; into the wet surface, what the puddles add over it: how much of the surface
@@ -739,7 +739,7 @@ struct WetPatchTargets {
 // level, open terrain over it, each a layer of water lying along the ground's own up, rippling. The reflections
 // traced over the wet gloss are the rest of the wet look; nothing else is added to a surface.
 @fragment
-fn fs_wet_patch_enhanced(in: FullscreenVarying) -> WetPatchTargets {
+fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
   let depth: f32 = textureLoad(depth_target, texel, 0);
 
@@ -749,7 +749,7 @@ fn fs_wet_patch_enhanced(in: FullscreenVarying) -> WetPatchTargets {
 
   let marks: f32 = textureLoad(material_target, texel, 0).a;
   let is_terrain: bool = has_gbuffer_flag(marks, GBUFFER_FLAG_TERRAIN);
-  // How far the relief the enhanced parallax marched sinks here, nought where it marched none, and how shallow water
+  // How far the relief the parallax occlusion marched sinks here, nought where it marched none, and how shallow water
   // over it must stand for its reflection to clear the relief, one where it marched none.
   let relief: vec2<f32> = textureLoad(relief_target, texel, 0).rg;
   let sink: f32 = relief.r;
@@ -799,7 +799,7 @@ fn fs_wet_patch_enhanced(in: FullscreenVarying) -> WetPatchTargets {
   // water seated within a band of its height; gated by the ground's slope too, it was cut along a straight line where a
   // road's edge falls away. The relief fills only as far as the face drawn, as its depth slopes and not its bumps, lies
   // level (`RELIEF_LEVEL`): the level surface's map holds what stands over the ground, and read from it, an embankment
-  // under a bridge's deck read level and filled. A steep surface the enhanced parallax marched (asphalt, a slab, a
+  // under a bridge's deck read level and filled. A steep surface the parallax occlusion marched (asphalt, a slab, a
   // floor) takes water in its relief alone, as far as its face lies level and the rain reaches it.
   let face: vec3<f32> = facing_normal(world);
   let ground: vec3<f32> = ground_up(world);
@@ -823,7 +823,7 @@ fn fs_wet_patch_enhanced(in: FullscreenVarying) -> WetPatchTargets {
     }
 
     let variation: vec3<f32> = puddle_variation(place.xz);
-    // Where the enhanced parallax marched the relief, as far as it stands: water fills its hollows to a level the
+    // Where the parallax occlusion marched the relief, as far as it stands: water fills its hollows to a level the
     // puddles' fill raises, more in some stretches than others; and a site puddle's water rises from the relief's
     // deepest at its rim to all of it a share of its radius in, so its shore runs along the hollows.
     let marched: f32 = select(0.0, relief_fade(camera.parallax.y, distance), sink > 0.0 && wet.relief.x > 0.5);

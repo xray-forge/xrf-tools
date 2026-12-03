@@ -60,26 +60,26 @@ describe("LevelSurfaceDetailAction", () => {
   });
 
   it("turns the parallax off while the settings draw it, and offers it disabled while they draw none", async () => {
-    const enhanced: TLevelViewRenderResult = renderAction({
+    const occluded: TLevelViewRenderResult = renderAction({
       ...DEFAULT_RENDER_PARALLAX_SETTINGS,
-      mode: ERenderParallaxMode.ENHANCED,
+      mode: ERenderParallaxMode.OCCLUSION,
     });
 
-    await userEvent.click(enhanced.getByRole("button", { name: "Surface detail" }));
-    await enhanced.findByRole("dialog", { name: "Surface detail" });
-    await userEvent.click(enhanced.getByRole("checkbox", { name: "Parallax" }));
+    await userEvent.click(occluded.getByRole("button", { name: "Surface detail" }));
+    await occluded.findByRole("dialog", { name: "Surface detail" });
+    await userEvent.click(occluded.getByRole("checkbox", { name: "Parallax" }));
 
-    expect(enhanced.view.options.isParallaxed).toBe(false);
-    expect(enhanced.getByRole("button", { name: "Surface detail", hidden: true })).toHaveAccessibleDescription(
+    expect(occluded.view.options.isParallaxed).toBe(false);
+    expect(occluded.getByRole("button", { name: "Surface detail", hidden: true })).toHaveAccessibleDescription(
       "Normal maps, without parallax"
     );
 
-    enhanced.unmount();
+    occluded.unmount();
 
     const none: TLevelViewRenderResult = renderAction({
       ...DEFAULT_RENDER_PARALLAX_SETTINGS,
       isSteep: false,
-      mode: ERenderParallaxMode.ENGINE,
+      mode: ERenderParallaxMode.STEEP,
     });
 
     await userEvent.click(none.getByRole("button", { name: "Surface detail" }));
@@ -96,9 +96,9 @@ describe("LevelSurfaceDetailAction", () => {
 
     expect(queryByRole("button", { name: "Parallax: Back to the settings" })).toBeNull();
 
-    await userEvent.click(getByRole("button", { name: "Enhanced" }));
+    await userEvent.click(getByRole("button", { name: "Parallax occlusion" }));
 
-    expect(view.features.parallax).toEqual({ mode: ERenderParallaxMode.ENHANCED });
+    expect(view.features.parallax).toEqual({ mode: ERenderParallaxMode.OCCLUSION });
 
     await userEvent.click(getByRole("button", { name: "Parallax: Back to the settings" }));
 

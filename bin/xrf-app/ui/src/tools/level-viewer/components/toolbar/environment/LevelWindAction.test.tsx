@@ -16,10 +16,10 @@ beforeEach(() => {
 });
 
 describe("LevelWindAction", () => {
-  it("moves the foliage by the enhanced flow, its strengths settable only then", async () => {
+  it("moves the foliage by the flow field, its strengths settable only then", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-    descriptor.renderSettings.setRendererOverrides({ grass: { foliage: { mode: ERenderFoliageMode.ENGINE } } });
+    descriptor.renderSettings.setRendererOverrides({ grass: { foliage: { mode: ERenderFoliageMode.SWAY } } });
 
     const { getByRole, findByRole, queryByRole, view } = renderLevelView(<LevelWindAction />, descriptor);
 
@@ -28,9 +28,9 @@ describe("LevelWindAction", () => {
 
     expect(getByRole("slider", { name: "Trunk bend" })).toBeDisabled();
 
-    await userEvent.click(getByRole("button", { name: "Enhanced" }));
+    await userEvent.click(getByRole("button", { name: "Flow field" }));
 
-    expect(view.features.grass.foliage?.mode).toBe(ERenderFoliageMode.ENHANCED);
+    expect(view.features.grass.foliage?.mode).toBe(ERenderFoliageMode.FLOW_FIELD);
     expect(getByRole("slider", { name: "Trunk bend" })).toBeEnabled();
     expect(getByRole("slider", { name: "Grass speed" })).toBeEnabled();
     expect(queryByRole("group", { name: "Light through leaves" })).not.toBeInTheDocument();
@@ -47,7 +47,7 @@ describe("LevelWindAction", () => {
         density: 0.5,
         foliage: {
           ...FOLIAGE,
-          mode: ERenderFoliageMode.ENGINE,
+          mode: ERenderFoliageMode.SWAY,
           sssIntensity: FOLIAGE.sssIntensity + 0.25,
           treesBend: FOLIAGE.treesBend + 0.5,
         },

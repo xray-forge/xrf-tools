@@ -15,7 +15,7 @@ fn tuft_swayed(wind: GrassWind, standing: vec3<f32>, foot: f32, wave: f32, share
     return standing;
   }
 
-  // The enhanced motion: the flow field's toss, push and lift at the tuft's place, read in the engine's space.
+  // The flow-field motion: the flow field's toss, push and lift at the tuft's place, read in the engine's space.
   if (wind.foliage_trees.w > 0.5) {
     let anim: vec4<f32> = select(wind.foliage_anim, wind.foliage_previous_anim, is_previous);
     let blowing: vec4<f32> = select(wind.foliage_wind, wind.foliage_previous_wind, is_previous);

@@ -96,7 +96,7 @@ describe("LevelOcclusionAction", () => {
     expect(rendered.getByRole("slider", { name: "Thickness" })).toBeEnabled();
   });
 
-  it("turns the view's indirect light to enhanced, its intensity settable only then, and back to the settings", async () => {
+  it("turns the view's indirect light to screen space, its intensity set only then, and back", async () => {
     const { getByRole, view } = await renderOpenAction();
 
     expect(getByRole("checkbox", { name: "Indirect light" })).not.toBeChecked();
@@ -104,7 +104,7 @@ describe("LevelOcclusionAction", () => {
 
     await userEvent.click(getByRole("checkbox", { name: "Indirect light" }));
 
-    expect(view.features.indirectLight).toEqual({ mode: ERenderIndirectLightMode.ENHANCED });
+    expect(view.features.indirectLight).toEqual({ mode: ERenderIndirectLightMode.SCREEN_SPACE });
     expect(getByRole("checkbox", { name: "Indirect light" })).toBeChecked();
     expect(getByRole("slider", { name: "Intensity" })).toBeEnabled();
     expect(getByRole("slider", { name: "Intensity" })).toHaveAttribute("aria-valuetext", "100%");

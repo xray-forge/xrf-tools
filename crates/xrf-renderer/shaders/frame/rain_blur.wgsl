@@ -1,7 +1,7 @@
 #import "common/fullscreen"
 #import "generated/frame/rain_blur"
 
-// `ssfx_rain.ps` in two passes: the image the temporal resolve shows, at an eighth of its size for the enhanced drops
+// `ssfx_rain.ps` in two passes: the image the temporal resolve shows, at an eighth of its size for the refractive drops
 // to bend, each texel the whole eight by eight block of the image under it rather than one filtered read, so the copy
 // holds still as the camera moves; then blurred as Screen Space Shaders blurs it, its middle four times and four taps
 // two of its texels off on the diagonals, over eight. The sun shafts are in the image already, where its
@@ -45,7 +45,7 @@ fn fs_rain_blur(in: FullscreenVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(colour / 8.0, 1.0);
 }
 
-// The shown image copied whole into the enhanced rain's own layer, which its streaks draw over, so a history the
+// The shown image copied whole into the refractive drops' own layer, which its streaks draw over, so a history the
 // temporal resolve reads again never holds them.
 @fragment
 fn fs_rain_copy(in: FullscreenVarying) -> @location(0) vec4<f32> {

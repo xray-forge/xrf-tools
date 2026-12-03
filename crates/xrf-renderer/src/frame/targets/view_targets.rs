@@ -17,7 +17,7 @@ pub(crate) struct ViewTargets {
   /// How far each surface's point moved on the screen since the last frame: texture coordinates, now less then, `y`
   /// down; zero where nothing was drawn.
   pub motion: wgpu::TextureView,
-  /// How far the surface drawn sinks below its relief's top where the enhanced parallax marches it, from nought at the
+  /// How far the surface drawn sinks below its relief's top where the parallax occlusion marches it, from nought at the
   /// top to one at its deepest, nought where nothing marches, which the wet pass fills with water first; and how far
   /// below the top water must stand for its reflection to meet the relief, from one, nought where nothing marches.
   pub relief: wgpu::TextureView,

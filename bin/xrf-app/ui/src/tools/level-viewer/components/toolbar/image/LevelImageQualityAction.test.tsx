@@ -55,7 +55,7 @@ function renderAction(setup: IImageQualitySetup = {}): TLevelViewRenderResult {
 
   descriptor.renderSettings.setRendererOverrides({
     antialiasing: setup.mode ?? ERenderAntialiasing.SMAA,
-    tonemap: setup.isSceneLinear === false ? ERenderTonemapMode.ENGINE : ERenderTonemapMode.ENHANCED,
+    tonemap: setup.isSceneLinear === false ? ERenderTonemapMode.COMBINE : ERenderTonemapMode.OUTPUT,
     upscaling: {
       dlssPreset: ERenderDlssPreset.DEFAULT,
       isRayReconstructed: setup.isRayReconstructed ?? false,
@@ -148,7 +148,7 @@ describe("LevelImageQualityAction", () => {
     });
   });
 
-  it("greys DLSS ray reconstruction out with what it needs: the GPU's support, then the Enhanced tonemap", async () => {
+  it("greys DLSS ray reconstruction out with what it needs: the GPU's support, then the Output tonemap", async () => {
     const rendered = renderAction({
       isRayReconstructed: true,
       mode: ERenderAntialiasing.DLSS,
@@ -171,11 +171,11 @@ describe("LevelImageQualityAction", () => {
       renderWidth: 960,
       width: 1920,
     });
-    act(() => rendered.renderSettings.setRendererOverrides({ tonemap: ERenderTonemapMode.ENGINE }));
+    act(() => rendered.renderSettings.setRendererOverrides({ tonemap: ERenderTonemapMode.COMBINE }));
 
     expect(rendered.getByRole("checkbox", { name: "Ray reconstruction" })).toBeDisabled();
     expect(rendered.getByRole("checkbox", { name: "Ray reconstruction" })).toHaveAccessibleDescription(
-      "Needs the Enhanced tonemap or linear lighting: ray reconstruction works on linear light."
+      "Needs the Output tonemap or linear lighting: ray reconstruction works on linear light."
     );
   });
 

@@ -6,7 +6,7 @@
 #import "common/sky_box"
 #import "common/sun_shadow"
 
-// The enhanced glass, physically based: what stands behind a pane read from the frame as it stood before the glass,
+// The refractive glass, physically based: what stands behind a pane read from the frame as it stood before the glass,
 // moved by the pane's slight waviness by less the further it stands, refused where that read lands on something nearer
 // than the pane, blurred where its base is dirty; the transmitted light less what the fresnel reflects, the sky
 // reflected by it as far as the pane stands open to it, its dirt lit as the forward passes light theirs, and the sun's

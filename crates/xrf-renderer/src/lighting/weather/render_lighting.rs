@@ -47,7 +47,7 @@ pub struct RenderLighting {
   pub sun_shafts: f32,
   /// How hard it rains, or none for a dry sky.
   pub rain: Option<RenderRainfall>,
-  /// The weather's wind, which leans the rain and drives the enhanced water's waves.
+  /// The weather's wind, which leans the rain and drives the refractive water's waves.
   pub wind: RenderWind,
   /// Whose shaders the scene is drawn by: its sky, and its surfaces' reflections.
   pub engine: XrayEngine,

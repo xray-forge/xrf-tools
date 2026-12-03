@@ -1,4 +1,4 @@
-// The frame copied for the enhanced glass to refract, where the glass draws at all (`frame/glass_copy_dispatch`).
+// The frame copied for the refractive glass to refract, where the glass draws at all (`frame/glass_copy_dispatch`).
 
 // The frame before the glass, and its copy.
 #import "generated/frame/glass_copy"

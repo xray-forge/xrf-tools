@@ -1,12 +1,12 @@
 use serde::{Deserialize, Serialize};
 use xrf_renderer_derive::RenderSettingSchema;
 
-/// The enhanced water's strengths: what lies under it refracted, clouded with depth, the scene reflected,
+/// The refractive water's strengths: what lies under it refracted, clouded with depth, the scene reflected,
 /// bordered softly.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct RenderEnhancedWaterSettings {
+pub struct RenderRefractiveWaterSettings {
   /// How far its waves move what lies under it.
   #[setting(min = 0, max = 2)]
   pub refraction: f32,
@@ -53,7 +53,7 @@ pub struct RenderEnhancedWaterSettings {
   pub variation: f32,
 }
 
-impl Default for RenderEnhancedWaterSettings {
+impl Default for RenderRefractiveWaterSettings {
   /// Its designed strengths, but for caustics a sixth as bright, calm water flowing a fifth as fast, its maps' repeat
   /// broken, and its reflection at its full colour rather than the designed 0.6.
   fn default() -> Self {

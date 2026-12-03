@@ -61,7 +61,7 @@ const WATER_CLASS: u32 = 2u;
 const TREE_LAYOUT: u32 = 1u;
 
 // The surface passes a layout has a draw list of each of after every batch's, as `StaticSurfacePass` orders them: the
-// enhanced glass, then the distortion.
+// refractive glass, then the distortion.
 const SURFACE_PASS_COUNT: u32 = 2u;
 
 const SLOT_SINGLE: u32 = 1u;
@@ -101,9 +101,9 @@ const SURFACE_IS_STEEP: u32 = 33554432u;
 const SURFACE_HAS_LIGHTMAP: u32 = 67108864u;
 // A translucent surface drawn into the distortion target too, by its `distortion` texture.
 const SURFACE_IS_DISTORTING: u32 = 134217728u;
-// Glass, which the enhanced glass draws.
+// Glass, which the refractive glass draws.
 const SURFACE_IS_GLASS: u32 = 268435456u;
-// A level surface the engines leave flat, its bump pair's second's alpha a height the enhanced parallax marches.
+// A level surface the engines leave flat, its bump pair's second's alpha a height the parallax occlusion marches.
 const SURFACE_IS_RELIEF_BUMPED: u32 = 536870912u;
 // A translucent surface drawn unlit, its texel times the rim's fade (`model_distort` into a particle program).
 const SURFACE_IS_FADED: u32 = 1073741824u;

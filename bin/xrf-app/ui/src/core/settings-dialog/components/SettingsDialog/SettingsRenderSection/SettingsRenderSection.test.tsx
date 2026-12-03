@@ -121,46 +121,46 @@ describe("SettingsRenderSection", () => {
       "Image",
       "Debanding",
       (features: IRenderFeatureSettings) => features.debanding.mode,
-      ERenderDebandingMode.ENHANCED,
+      ERenderDebandingMode.SMOOTHED,
     ],
     [
       "Lighting",
       "Indirect light",
       (features: IRenderFeatureSettings) => features.indirectLight.mode,
-      ERenderIndirectLightMode.ENHANCED,
+      ERenderIndirectLightMode.SCREEN_SPACE,
     ],
     [
       "Lighting",
       "Screen-space reflections",
       (features: IRenderFeatureSettings) => features.reflections.mode,
-      ERenderReflectionMode.ENHANCED,
+      ERenderReflectionMode.SCREEN_SPACE,
     ],
-    ["Lighting", "Puddles", (features: IRenderFeatureSettings) => features.rain.mode, ERenderRainMode.ENHANCED],
+    ["Lighting", "Puddles", (features: IRenderFeatureSettings) => features.rain.mode, ERenderRainMode.PUDDLES],
     [
       "Lighting",
       "Refracting drops",
       (features: IRenderFeatureSettings) => features.rain.drops,
-      ERenderRainDropsMode.ENHANCED,
+      ERenderRainDropsMode.REFRACTIVE_DROPS,
     ],
-  ])("turns the enhanced %s %s over from its checkbox", async (tab, label, read, enhanced) => {
+  ])("turns the %s %s over from its checkbox", async (tab, label, read, on) => {
     const { settings, view } = renderSection();
 
     await userEvent.click(view.getByRole("tab", { name: tab }));
 
     const checkbox: HTMLElement = view.getByRole("checkbox", { name: label });
-    const wasEnhanced: boolean = read(settings.rendererFeatures) === enhanced;
+    const wasOn: boolean = read(settings.rendererFeatures) === on;
 
-    expect(checkbox).toHaveProperty("checked", wasEnhanced);
+    expect(checkbox).toHaveProperty("checked", wasOn);
 
     await userEvent.click(checkbox);
 
-    expect(read(settings.rendererFeatures) === enhanced).toBe(!wasEnhanced);
+    expect(read(settings.rendererFeatures) === on).toBe(!wasOn);
   });
 
-  it("offers the enhanced fog's strengths only while the fog is enhanced", async () => {
+  it("offers the height fog's strengths only while the fog is a height fog", async () => {
     const { settings, view } = renderSection();
 
-    settings.setRendererOverrides({ fog: { mode: ERenderFogMode.ENGINE } });
+    settings.setRendererOverrides({ fog: { mode: ERenderFogMode.DISTANCE } });
     await userEvent.click(view.getByRole("tab", { name: "World" }));
 
     const fog: HTMLElement = view
@@ -169,9 +169,9 @@ describe("SettingsRenderSection", () => {
 
     expect(within(fog).getByRole("slider", { name: "Height" })).toBeDisabled();
 
-    await userEvent.click(within(fog).getByRole("button", { name: "Enhanced" }));
+    await userEvent.click(within(fog).getByRole("button", { name: "Height fog" }));
 
-    expect(settings.rendererFeatures.fog.mode).toBe(ERenderFogMode.ENHANCED);
+    expect(settings.rendererFeatures.fog.mode).toBe(ERenderFogMode.HEIGHT);
     expect(within(fog).getByRole("slider", { name: "Height" })).toBeEnabled();
   });
 
@@ -184,9 +184,9 @@ describe("SettingsRenderSection", () => {
       .getByText("Volumetric light", { selector: "h6" })
       .closest("[data-testid=detail-section]")!;
 
-    await userEvent.click(within(volumetric).getByRole("button", { name: "Engine" }));
+    await userEvent.click(within(volumetric).getByRole("button", { name: "Light shafts" }));
 
-    expect(settings.rendererFeatures.volumetric.mode).toBe(ERenderVolumetricMode.ENGINE);
+    expect(settings.rendererFeatures.volumetric.mode).toBe(ERenderVolumetricMode.SHAFTS);
     expect(within(volumetric).getByRole("slider", { name: "Distance" })).toBeDisabled();
   });
 });

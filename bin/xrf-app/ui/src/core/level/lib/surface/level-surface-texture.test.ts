@@ -51,6 +51,6 @@ describe("describeLevelSurfaceTexture", () => {
         state: ETextureResidency.NOT_RESIDENT,
         upload: null,
       })
-    ).toBe("terrain\\terrain_zaton · held until an enhanced parallax or the height maps view reads it");
+    ).toBe("terrain\\terrain_zaton · held until an parallax occlusion or the height maps view reads it");
   });
 });

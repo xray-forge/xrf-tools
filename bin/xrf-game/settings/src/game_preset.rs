@@ -69,19 +69,19 @@ impl GamePreset {
     // or build without it resolves with FSR.
     view.antialiasing = RenderAntialiasing::Dlss;
     // The sky's bands smoothed in its own textures, which leaves the rest of the frame as drawn.
-    view.debanding.mode = RenderDebandingMode::Enhanced;
-    view.enhanced_bloom.mode = RenderBloomMode::Enhanced;
-    view.fog.mode = RenderFogMode::Enhanced;
-    view.glass.mode = RenderGlassMode::Enhanced;
-    // The enhanced foliage motion, each tuft stood along its ground's slope, planted to 300 m and casting its own
+    view.debanding.mode = RenderDebandingMode::Smoothed;
+    view.mip_chain_bloom.mode = RenderBloomMode::MipChain;
+    view.fog.mode = RenderFogMode::Height;
+    view.glass.mode = RenderGlassMode::Refractive;
+    // The flow-field foliage motion, each tuft stood along its ground's slope, planted to 300 m and casting its own
     // shadows in the sun's three nearest cascades out to 75 m.
-    view.grass.foliage.mode = RenderFoliageMode::Enhanced;
+    view.grass.foliage.mode = RenderFoliageMode::FlowField;
     view.grass.is_aligned = true;
     view.grass.is_shadowed = true;
     view.grass.radius = 300.0;
     view.grass.shadow_cascades = 3;
     view.grass.shadow_radius = 75.0;
-    view.indirect_light.mode = RenderIndirectLightMode::Enhanced;
+    view.indirect_light.mode = RenderIndirectLightMode::ScreenSpace;
     view.indirect_light.steps = 2;
     // The opaque surfaces' depth drawn first, so a pixel under stacked walls, decks and trunks is shaded once.
     view.is_depth_prepassed = true;
@@ -92,14 +92,14 @@ impl GamePreset {
     // and the thresholds are squared, so half the engine's `r_ssaLOD_A` and `r_ssaLOD_B`.
     view.lod.ssa_a /= 2.0;
     view.lod.ssa_b /= 2.0;
-    view.parallax.mode = RenderParallaxMode::Enhanced;
+    view.parallax.mode = RenderParallaxMode::Occlusion;
     view.parallax.steps = 32;
     // Wet surfaces that build up and dry, puddles, and drops bending the scene behind them.
-    view.rain.mode = RenderRainMode::Enhanced;
-    view.rain.drops = RenderRainDropsMode::Enhanced;
+    view.rain.mode = RenderRainMode::Puddles;
+    view.rain.drops = RenderRainDropsMode::RefractiveDrops;
     // Traced at the frame's size up to the default roughness, and where the GPU traces rays every frame, the grass
     // reflected too.
-    view.reflections.mode = RenderReflectionMode::Enhanced;
+    view.reflections.mode = RenderReflectionMode::ScreenSpace;
     view.reflections.is_grass_reflected = true;
     view.reflections.is_traced = true;
     view.reflections.probe = RenderReflectionProbeResolution::R1024;
@@ -107,7 +107,7 @@ impl GamePreset {
     view.reflections.trace_interval = 1;
     view.reflections.trace_roughness = defaults.reflections.trace_roughness;
     view.reflections.trace_size = RenderTraceSize::Full;
-    view.shadows.contact.mode = RenderContactShadowMode::Enhanced;
+    view.shadows.contact.mode = RenderContactShadowMode::ScreenSpace;
     view.shadows.contact.lights = RENDER_MAX_CONTACT_SHADOW_LIGHTS;
     view.shadows.contact.steps = 32;
     view.shadows.filter = RENDER_MAX_SHADOW_FILTER;
@@ -117,11 +117,11 @@ impl GamePreset {
     // The physical light levels' sun in the atmosphere's colour alone.
     view.sun_tint = 0.0;
     // The scene held as linear light and tonemapped once at the viewport's size, as an upscaler wants it.
-    view.tonemap = RenderTonemapMode::Enhanced;
+    view.tonemap = RenderTonemapMode::Output;
     // The sun and every lamp scattered in one froxel volume, in the engine's shafts' place, out to 200 m.
-    view.volumetric.mode = RenderVolumetricMode::Enhanced;
+    view.volumetric.mode = RenderVolumetricMode::Froxels;
     view.volumetric.distance = 200.0;
-    view.water.mode = RenderWaterMode::Enhanced;
+    view.water.mode = RenderWaterMode::Refractive;
 
     settings.render.texture_filtering = RenderTextureFiltering::Anisotropic16;
     // The engine's full quality, `texture_lod 0`, as Anomaly's extreme preset sets it.

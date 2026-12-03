@@ -117,7 +117,7 @@ export const LEVEL_APPLIED_SECTIONS: ReadonlyArray<ILevelAppliedSection> = [
           applied.bloom
             ? toLevelAppliedChange(
                 describeBloomMode(applied.bloom),
-                describeBloomMode(requested.features.enhancedBloom.mode)
+                describeBloomMode(requested.features.mipChainBloom.mode)
               )
             : "Off",
       },

@@ -17,10 +17,10 @@ fn tree_foliage_kind(is_still: bool, is_branch: bool) -> f32 {
 }
 
 // `deffer_tree_*.vs`: a tree's vertex in the world moved across the ground by the wind, as far as its height over the
-// tree's foot times the wave at its place, and as much of that as its rigidity lets it; under the enhanced motion,
+// tree's foot times the wave at its place, and as much of that as its rigidity lets it; under the flow-field motion,
 // by its trunk's swing or its branch's toss, `foliage` its kind and its texture's `v`.
 fn tree_swayed(wind: Wind, world: vec3<f32>, foot: f32, rigidity: f32, foliage: vec2<f32>) -> vec3<f32> {
-  if (is_foliage_enhanced(wind, foliage)) {
+  if (is_flow_field_foliage(wind, foliage)) {
     return foliage_swayed(world, foot, foliage, FoliageSetup(wind.foliage_wind, wind.foliage_grass, wind.foliage_trees,
       wind.foliage_anim, wind.foliage_gusts));
   }
@@ -30,7 +30,7 @@ fn tree_swayed(wind: Wind, world: vec3<f32>, foot: f32, rigidity: f32, foliage: 
 
 // The same vertex as the frame before's wind swayed it.
 fn tree_swayed_before(wind: Wind, world: vec3<f32>, foot: f32, rigidity: f32, foliage: vec2<f32>) -> vec3<f32> {
-  if (is_foliage_enhanced(wind, foliage)) {
+  if (is_flow_field_foliage(wind, foliage)) {
     return foliage_swayed(world, foot, foliage, FoliageSetup(wind.foliage_previous_wind, wind.foliage_grass,
       wind.foliage_trees, wind.foliage_previous_anim, wind.foliage_previous_gusts));
   }
@@ -38,12 +38,12 @@ fn tree_swayed_before(wind: Wind, world: vec3<f32>, foot: f32, rigidity: f32, fo
   return swayed_by(world, foot, rigidity, wind.previous_wind, wind.previous_wave);
 }
 
-// Whether the enhanced motion moves a vertex of this kind.
-fn is_foliage_enhanced(wind: Wind, foliage: vec2<f32>) -> bool {
+// Whether the flow-field motion moves a vertex of this kind.
+fn is_flow_field_foliage(wind: Wind, foliage: vec2<f32>) -> bool {
   return wind.foliage_trees.w > 0.5 && foliage.x > 0.5;
 }
 
-// A tree's vertex moved by the enhanced motion in a frame's `setup`, its wind gusted where the vertex stands, read in
+// A tree's vertex moved by the flow-field motion in a frame's `setup`, its wind gusted where the vertex stands, read in
 // the engine's space and carried back.
 fn foliage_swayed(world: vec3<f32>, foot: f32, foliage: vec2<f32>, setup: FoliageSetup) -> vec3<f32> {
   let at: vec2<f32> = vec2<f32>(world.x, -world.z);

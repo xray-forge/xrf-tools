@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import { userEvent } from "@testing-library/user-event";
 import { ERenderDebandingMode, ERenderGlassMode, ERenderVolumetricMode } from "@xrf/ipc/types/xrf-renderer";
 
-import { LevelEnhancedFeatureSection } from "@/core/level/components/viewport/toolbar/LevelEnhancedFeatureSection";
+import { LevelModeSettingsSection } from "@/core/level/components/viewport/toolbar/LevelModeSettingsSection";
 import {
   ILevelViewContainerDescriptor,
   mockLevelViewContainer,
@@ -16,54 +16,54 @@ beforeEach(() => {
   clearLocalStorage();
 });
 
-describe("LevelEnhancedFeatureSection", () => {
-  it("shows the enhanced feature's values disabled under the engine's, and sets them once it is drawn", async () => {
+describe("LevelModeSettingsSection", () => {
+  it("shows the tuned mode's values disabled under the other, and sets them once it is drawn", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-    // The settings draw the engine's, so the view's own choice is what turns it enhanced.
-    descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.ENGINE } });
+    // The settings draw light shafts, so the view's own choice is what turns the froxel volume on.
+    descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.SHAFTS } });
 
     const { getByRole, getByText, view } = renderLevelView(
-      <LevelEnhancedFeatureSection feature={"volumetric"} />,
+      <LevelModeSettingsSection feature={"volumetric"} />,
       descriptor
     );
 
     // Said as a note under the toggle, not only on hovering it.
     expect(
-      getByText(explainRenderVolumetricMode(ERenderVolumetricMode.ENGINE)).closest(
+      getByText(explainRenderVolumetricMode(ERenderVolumetricMode.SHAFTS)).closest(
         "[data-testid='editor-popover-note']"
       )
     ).not.toBeNull();
     expect(getByRole("slider", { name: "Intensity" })).toBeDisabled();
 
-    await userEvent.click(getByRole("checkbox", { name: "Enhanced volumetric light" }));
+    await userEvent.click(getByRole("checkbox", { name: "Froxel volume" }));
 
-    expect(view.features.volumetric).toEqual({ mode: ERenderVolumetricMode.ENHANCED });
+    expect(view.features.volumetric).toEqual({ mode: ERenderVolumetricMode.FROXELS });
     expect(getByRole("slider", { name: "Intensity" })).toBeEnabled();
     expect(getByRole("slider", { name: "Intensity" })).toHaveAttribute("aria-valuetext", "1.00");
     expect(getByRole("slider", { name: "Anisotropy" })).toHaveAttribute("aria-valuetext", "0.25");
     // The Base preset's own reach, which the settings keep.
     expect(getByRole("slider", { name: "Distance" })).toHaveAttribute("aria-valuetext", "80 m");
 
-    await userEvent.click(getByRole("button", { name: "Enhanced volumetric light: Back to the settings" }));
+    await userEvent.click(getByRole("button", { name: "Froxel volume: Back to the settings" }));
 
     expect(view.features.volumetric).toEqual({});
     expect(getByRole("slider", { name: "Intensity" })).toBeDisabled();
   });
 
-  it("sets one value of the enhanced feature for the view, the rest left to the settings", async () => {
+  it("sets one value of the tuned mode for the view, the rest left to the settings", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-    descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.ENGINE } });
+    descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.SHAFTS } });
 
-    const { getByRole, view } = renderLevelView(<LevelEnhancedFeatureSection feature={"volumetric"} />, descriptor);
+    const { getByRole, view } = renderLevelView(<LevelModeSettingsSection feature={"volumetric"} />, descriptor);
 
-    await userEvent.click(getByRole("checkbox", { name: "Enhanced volumetric light" }));
+    await userEvent.click(getByRole("checkbox", { name: "Froxel volume" }));
 
     getByRole("slider", { name: "Distance" }).focus();
     await userEvent.keyboard("{ArrowRight}");
 
-    expect(view.features.volumetric).toEqual({ distance: 85, mode: ERenderVolumetricMode.ENHANCED });
+    expect(view.features.volumetric).toEqual({ distance: 85, mode: ERenderVolumetricMode.FROXELS });
   });
 
   it("offers the sky's debanding as its toggle alone", async () => {
@@ -72,26 +72,26 @@ describe("LevelEnhancedFeatureSection", () => {
     descriptor.renderSettings.setRendererOverrides({ debanding: DEFAULT_RENDER_DEBANDING_SETTINGS });
 
     const { getByRole, queryAllByRole, view } = renderLevelView(
-      <LevelEnhancedFeatureSection feature={"debanding"} />,
+      <LevelModeSettingsSection feature={"debanding"} />,
       descriptor
     );
 
     await userEvent.click(getByRole("checkbox", { name: "Debanding" }));
 
-    expect(view.features.debanding).toEqual({ mode: ERenderDebandingMode.ENHANCED });
+    expect(view.features.debanding).toEqual({ mode: ERenderDebandingMode.SMOOTHED });
     expect(queryAllByRole("slider")).toHaveLength(0);
   });
 
   it("names a feature by its own toggle and values", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-    descriptor.renderSettings.setRendererOverrides({ glass: { mode: ERenderGlassMode.ENGINE } });
+    descriptor.renderSettings.setRendererOverrides({ glass: { mode: ERenderGlassMode.BLENDED } });
 
-    const { getByRole, view } = renderLevelView(<LevelEnhancedFeatureSection feature={"glass"} />, descriptor);
+    const { getByRole, view } = renderLevelView(<LevelModeSettingsSection feature={"glass"} />, descriptor);
 
-    await userEvent.click(getByRole("checkbox", { name: "Enhanced glass" }));
+    await userEvent.click(getByRole("checkbox", { name: "Refractive glass" }));
 
-    expect(view.features.glass).toEqual({ mode: ERenderGlassMode.ENHANCED });
+    expect(view.features.glass).toEqual({ mode: ERenderGlassMode.REFRACTIVE });
     expect(getByRole("slider", { name: "Refraction" })).toHaveAttribute("aria-valuetext", "1.00");
   });
 });

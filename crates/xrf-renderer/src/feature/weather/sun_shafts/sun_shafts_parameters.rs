@@ -7,7 +7,7 @@ use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// What the sun's shafts read: the depth, the sun's shadow cascades, the frame's lighting and exposure, the half-size
 /// march the composite brings up, nothing while it is marched or where the sun's shafts are not drawn, and the local
-/// lights' shafts the composite adds with them, nothing where none draws any; or the enhanced volume's froxels in place
+/// lights' shafts the composite adds with them, nothing where none draws any; or the froxel volume's froxels in place
 /// of both, integrated along the view, a volume of one where none is drawn; and the frame as it stood before them, which
 /// the authored levels' composite writes over from (`SunShaftsDraw::Over`), nothing elsewhere.
 #[derive(Clone, Copy, PassParameters)]

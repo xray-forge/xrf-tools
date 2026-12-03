@@ -4,8 +4,8 @@ import { ERenderSettingControl, TRenderSettings } from "@/core/render/lib/featur
 import { TRenderDebandingSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 const RENDER_DEBANDING_MODE_DESCRIPTIONS: Readonly<Record<RenderDebandingMode, string>> = {
-  [ERenderDebandingMode.ENGINE]: "Draws the sky as the game does.",
-  [ERenderDebandingMode.ENHANCED]:
+  [ERenderDebandingMode.OFF]: "Draws the sky as the game does.",
+  [ERenderDebandingMode.SMOOTHED]:
     "Smooths the sky's colour bands, averaging each texel of its textures with neighbours less than a band apart.",
 };
 
@@ -19,7 +19,7 @@ export function explainRenderDebandingMode(mode: RenderDebandingMode): string {
 
 /** How each sky debanding setting is set, in the settings and the Look popover alike. */
 export const RENDER_DEBANDING_SETTINGS: TRenderSettings<TRenderDebandingSettings> = {
-  // Set as a toggle for the enhanced mode, which says what the mode drawn does.
+  // Set as a toggle for the smoothed mode, which says what the mode drawn does.
   mode: {
     control: ERenderSettingControl.CUSTOM,
     label: "Debanding",

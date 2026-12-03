@@ -8,8 +8,8 @@ use xrf_renderer_derive::RenderSettingSchema;
 pub enum RenderRainMode {
   /// The engine's own wetting alone: splashes and running water near the camera, wet only while it rains.
   #[default]
-  Engine,
+  WetSurfaces,
   /// Puddles gathering on flat, low terrain over the engine's own wetting, filling with the rain and draining after,
   /// their water reflecting as the reflections trace.
-  Enhanced,
+  Puddles,
 }

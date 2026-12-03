@@ -12,7 +12,7 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { FlipIcon } from "@xrf/ui/icons/flip";
 import { ReactElement } from "react";
 
-import { LevelEnhancedFeatureSection } from "@/core/level/components/viewport/toolbar/LevelEnhancedFeatureSection";
+import { LevelModeSettingsSection } from "@/core/level/components/viewport/toolbar/LevelModeSettingsSection";
 import { ILevelFeature, useLevelFeature } from "@/core/level/components/viewport/toolbar/use-level-feature";
 import { useLevelFeatureOverride } from "@/core/level/components/viewport/toolbar/use-level-feature-override";
 import {
@@ -33,7 +33,7 @@ import { TRenderReflectionSettings } from "@/core/render/lib/settings/choice/ren
 
 /**
  * What the view reflects, in three sections: the surfaces (the ground, puddles, wet and glossy surfaces), the
- * enhanced water's own reflection of the screen, and the ray trace both take what the screen misses from; then how
+ * refractive water's own reflection of the screen, and the ray trace both take what the screen misses from; then how
  * glass is drawn.
  */
 export function LevelReflectionsAction({
@@ -52,9 +52,9 @@ export function LevelReflectionsAction({
   const isTraceable: boolean = renderService.drawing.isTraceable;
   // Under ray reconstruction the surfaces trace every pixel every frame, at the frame's size.
   const isRayReconstructed: boolean = renderService.drawing.isRayReconstructed;
-  const isSurfaces: boolean = value.mode === ERenderReflectionMode.ENHANCED;
-  const isWaterEnhanced: boolean = water.state.value.mode === ERenderWaterMode.ENHANCED;
-  const isWater: boolean = isWaterEnhanced && value.isWaterReflected;
+  const isSurfaces: boolean = value.mode === ERenderReflectionMode.SCREEN_SPACE;
+  const isWaterRefractive: boolean = water.state.value.mode === ERenderWaterMode.REFRACTIVE;
+  const isWater: boolean = isWaterRefractive && value.isWaterReflected;
   const isTraced: boolean = isTraceable && value.isTraced;
 
   return (
@@ -79,7 +79,7 @@ export function LevelReflectionsAction({
         label={"Surfaces"}
         note={explainRenderReflectionMode(value.mode)}
         isOn={isSurfaces}
-        onToggle={() => set({ mode: isSurfaces ? ERenderReflectionMode.ENGINE : ERenderReflectionMode.ENHANCED })}
+        onToggle={() => set({ mode: isSurfaces ? ERenderReflectionMode.CUBE_MAP : ERenderReflectionMode.SCREEN_SPACE })}
       >
         {isSurfaces && isRayReconstructed ? (
           <EditorPopoverNote>
@@ -118,12 +118,12 @@ export function LevelReflectionsAction({
       <EditorPopoverGroupSection
         label={"Water"}
         description={
-          isWaterEnhanced
+          isWaterRefractive
             ? "Rivers and lakes reflect the screen; off, the sky's cube alone"
-            : "The game's water reflects the sky's cube: Water, Enhanced"
+            : "The game's water reflects the sky's cube: Water, Refractive"
         }
         isOn={isWater}
-        isDisabled={!isWaterEnhanced}
+        isDisabled={!isWaterRefractive}
         onToggle={() => set({ isWaterReflected: !value.isWaterReflected })}
       >
         <RenderSettingEntry
@@ -170,7 +170,7 @@ export function LevelReflectionsAction({
         ) : null}
       </EditorPopoverGroupSection>
 
-      <LevelEnhancedFeatureSection feature={"glass"} />
+      <LevelModeSettingsSection feature={"glass"} />
     </EditorPopoverGroup>
   );
 }

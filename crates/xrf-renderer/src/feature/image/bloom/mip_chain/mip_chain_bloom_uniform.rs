@@ -1,14 +1,14 @@
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::ShaderStruct;
 
-use crate::contract::feature::image::bloom::render_enhanced_bloom_settings::RenderEnhancedBloomSettings;
+use crate::contract::feature::image::bloom::render_mip_chain_bloom_settings::RenderMipChainBloomSettings;
 use crate::contract::view::render_view_options::RenderViewOptions;
 
-/// What a stage of the enhanced bloom reads, as `shaders/frame/enhanced_bloom.wgsl` takes it.
+/// What a stage of the mip-chain bloom reads, as `shaders/frame/mip_chain_bloom.wgsl` takes it.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
-#[shader(name = "EnhancedBloom")]
-pub(crate) struct EnhancedBloomUniform {
+#[shader(name = "MipChainBloom")]
+pub(crate) struct MipChainBloomUniform {
   /// The target the stage draws into, then the frame, in texels.
   pub size: Vec4,
   /// A blur's way, one target's texel along it; then how many target texels apart a halving's or a doubling's reads
@@ -18,18 +18,18 @@ pub(crate) struct EnhancedBloomUniform {
   pub strengths: Vec4,
 }
 
-impl EnhancedBloomUniform {
+impl MipChainBloomUniform {
   /// Halvings below half the frame's size the bloom blurs down through and back up.
   pub(crate) const LEVELS: usize = 6;
 
   /// What a view blooms with in the engine's place, or none: the engine's asked for, unlit or wireframe.
-  pub(crate) fn for_view(options: &RenderViewOptions) -> Option<RenderEnhancedBloomSettings> {
-    Some(options.features.enhanced_bloom)
-      .filter(|it| it.is_enhanced() && options.mode.is_lit && !options.mode.is_wireframe)
+  pub(crate) fn for_view(options: &RenderViewOptions) -> Option<RenderMipChainBloomSettings> {
+    Some(options.features.mip_chain_bloom)
+      .filter(|it| it.is_mip_chain() && options.mode.is_lit && !options.mode.is_wireframe)
   }
 
   /// A stage drawing into a target `target` texels across, for a frame `frame` texels across.
-  pub(crate) fn new(target: (u32, u32), frame: (u32, u32), settings: &RenderEnhancedBloomSettings) -> Self {
+  pub(crate) fn new(target: (u32, u32), frame: (u32, u32), settings: &RenderMipChainBloomSettings) -> Self {
     Self {
       size: Vec4::new(target.0 as f32, target.1 as f32, frame.0 as f32, frame.1 as f32),
       spread: Vec4::new(0.0, 0.0, settings.blur.max(0.0), 0.0),

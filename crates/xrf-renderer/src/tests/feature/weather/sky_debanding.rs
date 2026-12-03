@@ -3,9 +3,9 @@ use crate::contract::feature::image::display::render_debanding_settings::RenderD
 use crate::contract::view::render_view_options::RenderViewOptions;
 use crate::feature::weather::sky::deband::sky_deband::SkyDeband;
 
-fn enhanced() -> RenderDebandingSettings {
+fn smoothed() -> RenderDebandingSettings {
   RenderDebandingSettings {
-    mode: RenderDebandingMode::Enhanced,
+    mode: RenderDebandingMode::Smoothed,
   }
 }
 
@@ -23,15 +23,15 @@ fn options_with(debanding: RenderDebandingSettings) -> RenderViewOptions {
 fn ships_the_sky_as_drawn() {
   let defaults: RenderDebandingSettings = RenderDebandingSettings::default();
 
-  assert_eq!(defaults.mode, RenderDebandingMode::Engine);
+  assert_eq!(defaults.mode, RenderDebandingMode::Off);
   assert!(!defaults.is_drawn());
-  assert!(enhanced().is_drawn());
+  assert!(smoothed().is_drawn());
 }
 
 // Nothing is debanded while the engine's sky is asked for, no sky is shown, unlit or in wireframe.
 #[test]
 fn debands_only_a_sky_shown_lit_and_solid() {
-  assert!(SkyDeband::is_asked(&options_with(enhanced())));
+  assert!(SkyDeband::is_asked(&options_with(smoothed())));
   assert!(!SkyDeband::is_asked(&options_with(RenderDebandingSettings::default())));
 
   for change in [
@@ -39,7 +39,7 @@ fn debands_only_a_sky_shown_lit_and_solid() {
     |options: &mut RenderViewOptions| options.mode.is_lit = false,
     |options: &mut RenderViewOptions| options.mode.is_wireframe = true,
   ] {
-    let mut options: RenderViewOptions = options_with(enhanced());
+    let mut options: RenderViewOptions = options_with(smoothed());
 
     change(&mut options);
 

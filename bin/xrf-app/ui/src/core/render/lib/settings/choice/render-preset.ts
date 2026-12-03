@@ -81,22 +81,22 @@ const BASE_PRESET: IRenderFeatureSettings = {
   // Gamma lighting while linear lighting is built and calibrated.
   colorSpace: ERenderColorSpace.GAMMA,
   // The sky's bands smoothed in its own textures, which leaves the rest of the frame as drawn.
-  debanding: { ...DEFAULT_RENDER_DEBANDING_SETTINGS, mode: ERenderDebandingMode.ENHANCED },
+  debanding: { ...DEFAULT_RENDER_DEBANDING_SETTINGS, mode: ERenderDebandingMode.SMOOTHED },
   // What shows linear lighting's frame, where a view lights by it.
   displayTransform: ERenderDisplayTransform.ENGINE,
-  enhancedBloom: { ...DEFAULT_RENDER_ENHANCED_BLOOM_SETTINGS, mode: ERenderBloomMode.ENHANCED },
+  mipChainBloom: { ...DEFAULT_RENDER_ENHANCED_BLOOM_SETTINGS, mode: ERenderBloomMode.MIP_CHAIN },
   exposure: DEFAULT_RENDER_EXPOSURE_SETTINGS,
   // The fog thickened low down and the frame's bright parts scattered into it, at four small passes.
-  fog: { ...DEFAULT_RENDER_FOG_SETTINGS, mode: ERenderFogMode.ENHANCED },
+  fog: { ...DEFAULT_RENDER_FOG_SETTINGS, mode: ERenderFogMode.HEIGHT },
   // Glass refracting what is behind it.
-  glass: { ...DEFAULT_RENDER_GLASS_SETTINGS, mode: ERenderGlassMode.ENHANCED },
+  glass: { ...DEFAULT_RENDER_GLASS_SETTINGS, mode: ERenderGlassMode.REFRACTIVE },
   grading: DEFAULT_RENDER_GRADING_SETTINGS,
-  // The enhanced foliage motion, each tuft stood along its ground's slope, planted out to 150 m rather than the
+  // The flow-field foliage motion, each tuft stood along its ground's slope, planted out to 150 m rather than the
   // engine's 49 (nearer, its edge shows on the slopes ahead), and shadowed by the contact shadows alone out to 75 m:
   // cards in the cascades cost more than they show.
   grass: {
     ...DEFAULT_RENDER_GRASS_SETTINGS,
-    foliage: { ...DEFAULT_RENDER_FOLIAGE_SETTINGS, mode: ERenderFoliageMode.ENHANCED },
+    foliage: { ...DEFAULT_RENDER_FOLIAGE_SETTINGS, mode: ERenderFoliageMode.FLOW_FIELD },
     isAligned: true,
     isShadowed: true,
     radius: 150,
@@ -104,7 +104,7 @@ const BASE_PRESET: IRenderFeatureSettings = {
     shadowRadius: 75,
   },
   // The light bounced in the occlusion's own search.
-  indirectLight: { ...DEFAULT_RENDER_INDIRECT_LIGHT_SETTINGS, mode: ERenderIndirectLightMode.ENHANCED },
+  indirectLight: { ...DEFAULT_RENDER_INDIRECT_LIGHT_SETTINGS, mode: ERenderIndirectLightMode.SCREEN_SPACE },
   // The opaque surfaces' depth drawn first, so a pixel under stacked walls, decks and trunks is shaded once.
   isDepthPrepassed: true,
   isOcclusionCulled: true,
@@ -120,15 +120,15 @@ const BASE_PRESET: IRenderFeatureSettings = {
     ssaB: DEFAULT_RENDER_LOD_SETTINGS.ssaB / 2,
   },
   // The terrain marched over its details' heights.
-  parallax: { ...DEFAULT_RENDER_PARALLAX_SETTINGS, mode: ERenderParallaxMode.ENHANCED },
+  parallax: { ...DEFAULT_RENDER_PARALLAX_SETTINGS, mode: ERenderParallaxMode.OCCLUSION },
   // Wet surfaces that build up and dry, and puddles, under the engine's streaks.
-  rain: { ...DEFAULT_RENDER_RAIN_SETTINGS, mode: ERenderRainMode.ENHANCED },
+  rain: { ...DEFAULT_RENDER_RAIN_SETTINGS, mode: ERenderRainMode.PUDDLES },
   // What the frame shows reflected where a ray meets it, the cube elsewhere, over half the walk; traced only below a
   // roughness of 0.4, as Lumen traces, the rougher reflecting the prefiltered sky. Once traced, a missed pixel traces
   // every eighth frame, its reflection refreshing slower for fewer rays a frame.
   reflections: {
     ...DEFAULT_RENDER_REFLECTION_SETTINGS,
-    mode: ERenderReflectionMode.ENHANCED,
+    mode: ERenderReflectionMode.SCREEN_SPACE,
     steps: 48,
     traceInterval: 8,
     traceRoughness: 0.4,
@@ -137,7 +137,7 @@ const BASE_PRESET: IRenderFeatureSettings = {
   // swaying in the near two cascades alone, redrawn thirty times a second.
   shadows: {
     ...DEFAULT_RENDER_SHADOW_SETTINGS,
-    contact: { ...DEFAULT_RENDER_CONTACT_SHADOW_SETTINGS, mode: ERenderContactShadowMode.ENHANCED },
+    contact: { ...DEFAULT_RENDER_CONTACT_SHADOW_SETTINGS, mode: ERenderContactShadowMode.SCREEN_SPACE },
     swayCascades: 2,
     swayRate: 30,
   },
@@ -149,11 +149,11 @@ const BASE_PRESET: IRenderFeatureSettings = {
   // The physical light levels' sun in the atmosphere's colour alone.
   sunTint: 0,
   // The scene held as linear light and tonemapped once at the viewport's size, as an upscaler wants it.
-  tonemap: ERenderTonemapMode.ENHANCED,
+  tonemap: ERenderTonemapMode.OUTPUT,
   upscaling: DEFAULT_RENDER_UPSCALING_SETTINGS,
   // The sun and every lamp scattered in one froxel volume, in the engine's shafts' place, out to 80 m.
-  volumetric: { ...DEFAULT_RENDER_VOLUMETRIC_SETTINGS, distance: 80, mode: ERenderVolumetricMode.ENHANCED },
-  water: { ...DEFAULT_RENDER_WATER_SETTINGS, mode: ERenderWaterMode.ENHANCED },
+  volumetric: { ...DEFAULT_RENDER_VOLUMETRIC_SETTINGS, distance: 80, mode: ERenderVolumetricMode.FROXELS },
+  water: { ...DEFAULT_RENDER_WATER_SETTINGS, mode: ERenderWaterMode.REFRACTIVE },
 };
 
 /**
@@ -173,7 +173,7 @@ const ENHANCED_PRESET: IRenderFeatureSettings = {
   grass: { ...BASE_PRESET.grass, radius: 300, shadowCascades: 3 },
   parallax: { ...BASE_PRESET.parallax, steps: 32 },
   // Drops bending the scene behind them, their landings ringing the water and the puddles.
-  rain: { ...BASE_PRESET.rain, drops: ERenderRainDropsMode.ENHANCED },
+  rain: { ...BASE_PRESET.rain, drops: ERenderRainDropsMode.REFRACTIVE_DROPS },
   // Traced at the frame's size up to the default roughness, and where the GPU traces rays every frame, the grass
   // reflected too.
   reflections: {
@@ -205,7 +205,7 @@ const EDITING_PRESET: IRenderFeatureSettings = {
   colorSpace: ERenderColorSpace.GAMMA,
   debanding: DEFAULT_RENDER_DEBANDING_SETTINGS,
   displayTransform: ERenderDisplayTransform.ENGINE,
-  enhancedBloom: DEFAULT_RENDER_ENHANCED_BLOOM_SETTINGS,
+  mipChainBloom: DEFAULT_RENDER_ENHANCED_BLOOM_SETTINGS,
   exposure: DEFAULT_RENDER_EXPOSURE_SETTINGS,
   fog: DEFAULT_RENDER_FOG_SETTINGS,
   glass: DEFAULT_RENDER_GLASS_SETTINGS,
@@ -228,7 +228,7 @@ const EDITING_PRESET: IRenderFeatureSettings = {
   // The engine's full quality, `texture_lod 0`, as Anomaly's extreme preset sets it.
   textureLod: 0,
   sunTint: 0,
-  tonemap: ERenderTonemapMode.ENGINE,
+  tonemap: ERenderTonemapMode.COMBINE,
   upscaling: DEFAULT_RENDER_UPSCALING_SETTINGS,
   volumetric: DEFAULT_RENDER_VOLUMETRIC_SETTINGS,
   water: DEFAULT_RENDER_WATER_SETTINGS,

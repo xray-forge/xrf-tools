@@ -25,7 +25,7 @@ import { LevelReflectionsAction } from "@/tools/level-viewer/components/toolbar/
  */
 function renderAction(
   reflections: TRenderReflectionSettings = DEFAULT_RENDER_REFLECTION_SETTINGS,
-  waterMode: ERenderWaterMode = ERenderWaterMode.ENHANCED
+  waterMode: ERenderWaterMode = ERenderWaterMode.REFRACTIVE
 ): TLevelViewRenderResult {
   const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
@@ -61,7 +61,7 @@ describe("LevelReflectionsAction", () => {
 
     await userEvent.click(getByRole("checkbox", { name: "Surfaces" }));
 
-    expect(view.features.reflections).toEqual({ mode: ERenderReflectionMode.ENHANCED });
+    expect(view.features.reflections).toEqual({ mode: ERenderReflectionMode.SCREEN_SPACE });
     expect(getByRole("slider", { name: "Steps" })).toBeEnabled();
     expect(getByRole("slider", { name: "Steps" })).toHaveAttribute("aria-valuetext", "96");
     expect(getByRole("slider", { name: "Distance" })).toHaveAttribute("aria-valuetext", "150 m");
@@ -71,7 +71,7 @@ describe("LevelReflectionsAction", () => {
     await userEvent.click(within(getByRole("group", { name: "Trace size" })).getByRole("button", { name: "Full" }));
 
     expect(view.features.reflections).toEqual({
-      mode: ERenderReflectionMode.ENHANCED,
+      mode: ERenderReflectionMode.SCREEN_SPACE,
       traceSize: ERenderTraceSize.FULL,
     });
 
@@ -83,7 +83,7 @@ describe("LevelReflectionsAction", () => {
   it("greys the trace size out at full under ray reconstruction", async () => {
     const rendered: TLevelViewRenderResult = renderAction({
       ...DEFAULT_RENDER_REFLECTION_SETTINGS,
-      mode: ERenderReflectionMode.ENHANCED,
+      mode: ERenderReflectionMode.SCREEN_SPACE,
     });
 
     noteLevelFrame(rendered.render, { adapter: "GPU", hasRayQueries: true, isRayReconstructed: true });
@@ -98,16 +98,19 @@ describe("LevelReflectionsAction", () => {
   });
 
   it("turns the water's screen reflection off, and greys it out over the game's water", async () => {
-    const enhanced: TLevelViewRenderResult = renderAction();
+    const refractive: TLevelViewRenderResult = renderAction();
 
-    await open(enhanced);
-    await userEvent.click(enhanced.getByRole("checkbox", { name: "Water" }));
+    await open(refractive);
+    await userEvent.click(refractive.getByRole("checkbox", { name: "Water" }));
 
-    expect(enhanced.view.features.reflections).toEqual({ isWaterReflected: false });
+    expect(refractive.view.features.reflections).toEqual({ isWaterReflected: false });
 
-    enhanced.unmount();
+    refractive.unmount();
 
-    const engine: TLevelViewRenderResult = renderAction(DEFAULT_RENDER_REFLECTION_SETTINGS, ERenderWaterMode.ENGINE);
+    const engine: TLevelViewRenderResult = renderAction(
+      DEFAULT_RENDER_REFLECTION_SETTINGS,
+      ERenderWaterMode.SKY_REFLECTION
+    );
 
     await open(engine);
 

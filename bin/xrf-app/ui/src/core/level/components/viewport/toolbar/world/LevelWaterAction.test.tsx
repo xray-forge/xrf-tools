@@ -41,7 +41,7 @@ beforeEach(() => {
 });
 
 describe("LevelWaterAction", () => {
-  it("draws the water enhanced on asking, its values settable only then, and back to the settings", async () => {
+  it("draws the water refractive on asking, its values settable only then, and back to the settings", async () => {
     const { getByRole, queryByRole, view } = await renderOpenAction();
     const under: HTMLElement = getByRole("group", { name: "Under the surface" });
 
@@ -49,9 +49,9 @@ describe("LevelWaterAction", () => {
     expect(within(getByRole("group", { name: "Waves" })).getByRole("slider", { name: "Height" })).toBeEnabled();
     expect(queryByRole("button", { name: "Water: Back to the settings" })).toBeNull();
 
-    await userEvent.click(getByRole("button", { name: "Enhanced" }));
+    await userEvent.click(getByRole("button", { name: "Refractive" }));
 
-    expect(view.features.water).toEqual({ mode: ERenderWaterMode.ENHANCED });
+    expect(view.features.water).toEqual({ mode: ERenderWaterMode.REFRACTIVE });
     expect(within(under).getByRole("slider", { name: "Refraction" })).toBeEnabled();
 
     await userEvent.click(getByRole("button", { name: "Water: Back to the settings" }));
@@ -81,11 +81,11 @@ describe("LevelWaterAction", () => {
     expect(queryByRole("button", { name: "Weather: Reset to the weather" })).toBeNull();
   });
 
-  it("says what the enhanced water reflects, by the reflections' settings", async () => {
+  it("says what the refractive water reflects, by the reflections' settings", async () => {
     const { getByText } = await renderOpenAction(({ renderSettings }) =>
       renderSettings.setRendererOverrides({
         reflections: { ...DEFAULT_RENDER_REFLECTION_SETTINGS, isWaterReflected: false },
-        water: { ...DEFAULT_RENDER_WATER_SETTINGS, mode: ERenderWaterMode.ENHANCED },
+        water: { ...DEFAULT_RENDER_WATER_SETTINGS, mode: ERenderWaterMode.REFRACTIVE },
       })
     );
 

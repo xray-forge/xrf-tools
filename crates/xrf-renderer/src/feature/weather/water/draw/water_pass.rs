@@ -23,9 +23,6 @@ use crate::feature::weather::water::draw::water_groups::WaterGroups;
 use crate::feature::weather::water::draw::water_parameter_layouts::WaterParameterLayouts;
 use crate::feature::weather::water::draw::water_pipelines::WaterPipelines;
 use crate::feature::weather::water::draw::water_surface_parameters::WaterSurfaceParameters;
-use crate::feature::weather::water::enhanced::enhanced_water_maps::EnhancedWaterMaps;
-use crate::feature::weather::water::enhanced::enhanced_water_parameters::EnhancedWaterParameters;
-use crate::feature::weather::water::enhanced::enhanced_water_uniform::EnhancedWaterUniform;
 use crate::feature::weather::water::reflection::water_blur_pass::WaterBlurPass;
 use crate::feature::weather::water::reflection::water_blur_uniform::WaterBlurUniform;
 use crate::feature::weather::water::reflection::water_blur_way::WaterBlurWay;
@@ -33,6 +30,9 @@ use crate::feature::weather::water::reflection::water_reflected::WaterReflected;
 use crate::feature::weather::water::reflection::water_reflection::WaterReflection;
 use crate::feature::weather::water::reflection::water_reflection_inputs::WaterReflectionInputs;
 use crate::feature::weather::water::reflection::water_reflection_parameters::WaterReflectionParameters;
+use crate::feature::weather::water::refractive::refractive_water_maps::RefractiveWaterMaps;
+use crate::feature::weather::water::refractive::refractive_water_parameters::RefractiveWaterParameters;
+use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
 use crate::feature::weather::water::water_feature::WaterFeature;
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::frame::targets::screen_tiles::ScreenTiles;
@@ -56,8 +56,8 @@ struct WaterFrameHandles<'a> {
 /// distortion each surface causes into the distortion target while the water distorts, and its motion over what lies
 /// under it. Only the water nearest along
 /// each pixel draws: a depth pass writes it first, as the engine's water, drawn in its index order, lets a fold of its
-/// surface draw over a nearer one. The enhanced water reads the scene as it stood before the water, which it refracts,
-/// and while it reflects draws its reflection first, accumulated over the frames before and blurred.
+/// surface draw over a nearer one. The refractive water reads the scene as it stood before the water, which it
+/// refracts, and while it reflects draws its reflection first, accumulated over the frames before and blurred.
 pub(crate) struct WaterPass {
   /// The view's, the bindless textures' and the static draws' layouts, which every water pipeline binds below its own.
   layouts: [wgpu::BindGroupLayout; 3],
@@ -67,7 +67,7 @@ pub(crate) struct WaterPass {
   /// What every batch draws with, its own static draws' group bound before it.
   pipelines: PipelineSet<WaterPipelines>,
   blur: WaterBlurPass,
-  maps: EnhancedWaterMaps,
+  maps: RefractiveWaterMaps,
   /// What a binding a pass does not read is given: a texel of nothing, and a ray record of nothing.
   nothing: wgpu::TextureView,
   no_rays: WaterRays,
@@ -114,7 +114,7 @@ impl WaterPass {
         Self::create_pipelines(source, &layouts, &request_layout, &parameter_layouts)?,
       ),
       blur: WaterBlurPass::new(source)?,
-      maps: EnhancedWaterMaps::new(device, queue, resources, &nothing),
+      maps: RefractiveWaterMaps::new(device, queue, resources, &nothing),
       nothing,
       no_rays: WaterRays::new(device, "water nothing", 0),
       layouts,
@@ -136,8 +136,8 @@ impl WaterPass {
     self.draw_batches(context, groups, &[args], |it| &it.depth);
   }
 
-  /// The bundled maps, which the enhanced rain's puddles and ripples read too.
-  pub(crate) fn get_maps(&self) -> &EnhancedWaterMaps {
+  /// The bundled maps, which the puddled rain's puddles and ripples read too.
+  pub(crate) fn get_maps(&self) -> &RefractiveWaterMaps {
     &self.maps
   }
 
@@ -155,9 +155,9 @@ impl WaterPass {
     }
   }
 
-  /// Declares the frame's water: the nearest surface's depth, then the engine's surface, or the enhanced water's scene
-  /// copy, reflection and blur and its surface. Answers the G-buffer's depth with the nearest water's over it, which
-  /// the resolve reprojects the water's pixels by.
+  /// Declares the frame's water: the nearest surface's depth, then the engine's surface, or the refractive water's
+  /// scene copy, reflection and blur and its surface. Answers the G-buffer's depth with the nearest water's over it,
+  /// which the resolve reprojects the water's pixels by.
   pub(crate) fn add_passes<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -199,8 +199,8 @@ impl WaterPass {
       |it| &it.depth,
     );
 
-    if draw.water.is_enhanced() {
-      self.add_enhanced_passes(graph, bindings, runtime, &draw, &frame);
+    if draw.water.is_refractive() {
+      self.add_refractive_passes(graph, bindings, runtime, &draw, &frame);
     } else {
       let parameters: WaterSurfaceParameters<'a> = WaterSurfaceParameters {
         lighting: draw.lit.lighting,
@@ -225,9 +225,9 @@ impl WaterPass {
     frame.nearest
   }
 
-  /// Declares the enhanced water over the frame's copy before it, which it refracts: its reflection and the
+  /// Declares the refractive water over the frame's copy before it, which it refracts: its reflection and the
   /// reflection's blur while it reflects, then its surface; nothing without the copy.
-  fn add_enhanced_passes<'a>(
+  fn add_refractive_passes<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
     bindings: &mut GraphBindings<'a>,
@@ -236,7 +236,7 @@ impl WaterPass {
     frame: &WaterFrameHandles<'a>,
   ) {
     let water: &WaterFeature = draw.water;
-    let enhanced: UniformBinding<EnhancedWaterUniform> = runtime.push_uniform(water.get_enhanced_uniform());
+    let refractive: UniformBinding<RefractiveWaterUniform> = runtime.push_uniform(water.get_refractive_uniform());
     let mut import = |label: &'static str, view: &'a wgpu::TextureView| bindings.import_view(graph, label, view);
     let nothing: GraphTexture = import("water nothing", &self.nothing);
     let maps: [GraphTexture; 6] = [
@@ -252,7 +252,7 @@ impl WaterPass {
     };
     let reflection: Option<WaterReflectionInputs<'a>> =
       water.get_reflection().map(|reflection| WaterReflectionInputs {
-        enhanced,
+        refractive,
         scene,
         nothing,
         reflection,
@@ -270,10 +270,10 @@ impl WaterPass {
       },
     };
 
-    let parameters: EnhancedWaterParameters<'a> = EnhancedWaterParameters {
+    let parameters: RefractiveWaterParameters<'a> = RefractiveWaterParameters {
       lighting: draw.lit.lighting,
       water: frame.uniform,
-      enhanced,
+      refractive,
       depth_target: draw.targets.depth,
       sky_cube_0: frame.skies[0],
       sky_cube_1: frame.skies[1],
@@ -292,7 +292,7 @@ impl WaterPass {
       rain_rings: draw.rings,
     };
 
-    match draw.guides.filter(|_| self.pipelines.enhanced_guided.is_some()) {
+    match draw.guides.filter(|_| self.pipelines.refractive_guided.is_some()) {
       Some(guides) => self.add_batch_pass(
         Self::begin_surface_pass(graph, draw)
           .color(GraphColorAttachment::new(guides.specular_albedo, wgpu::LoadOp::Load))
@@ -302,7 +302,7 @@ impl WaterPass {
         None,
         &frame.args,
         frame.groups,
-        |it| it.enhanced_guided.as_ref().unwrap_or(&it.enhanced),
+        |it| it.refractive_guided.as_ref().unwrap_or(&it.refractive),
       ),
       None => self.add_batch_pass(
         Self::begin_surface_pass(graph, draw),
@@ -310,7 +310,7 @@ impl WaterPass {
         None,
         &frame.args,
         frame.groups,
-        |it| &it.enhanced,
+        |it| &it.refractive,
       ),
     }
   }
@@ -330,7 +330,7 @@ impl WaterPass {
     inputs: WaterReflectionInputs<'a>,
   ) -> WaterReflected {
     let WaterReflectionInputs {
-      enhanced,
+      refractive,
       scene,
       nothing,
       reflection,
@@ -364,7 +364,7 @@ impl WaterPass {
     let parameters: WaterReflectionParameters<'a> = WaterReflectionParameters {
       lighting: draw.lit.lighting,
       water: frame.uniform,
-      enhanced,
+      refractive,
       depth_target: draw.targets.depth,
       sky_cube_0: frame.skies[0],
       sky_cube_1: frame.skies[1],
@@ -418,13 +418,13 @@ impl WaterPass {
       };
 
       if draw.water.is_fully_traced() {
-        let enhanced_values: &EnhancedWaterUniform = draw.water.get_enhanced_uniform();
+        let refractive_values: &RefractiveWaterUniform = draw.water.get_refractive_uniform();
         let water_rays: WaterRayParameters = WaterRayParameters {
           water_rays: StorageArray::new(rays),
           water_rays_frame: runtime.push_uniform(&WaterRaysUniform {
-            trace_distance: enhanced_values.trace_distance,
+            trace_distance: refractive_values.trace_distance,
             sky_share: draw.water.get_uniform().reflection,
-            frame: enhanced_values.trace_frame,
+            frame: refractive_values.trace_frame,
           }),
           water_depth: frame.nearest,
           water_calibration: StorageArrayMut::new(bindings.import_buffer(
@@ -484,7 +484,7 @@ impl WaterPass {
         way: WaterBlurUniform::ACROSS,
         rects: tiles.grown(0, reach).get_rects(half),
       },
-      enhanced,
+      refractive,
     );
     let down: GraphTexture = self.blur.add(
       graph,
@@ -496,7 +496,7 @@ impl WaterPass {
         way: WaterBlurUniform::DOWN,
         rects: tiles.get_rects(half),
       },
-      enhanced,
+      refractive,
     );
 
     WaterReflected {
@@ -578,8 +578,8 @@ impl WaterPass {
     }
   }
 
-  /// The pipelines every batch draws with: the depth and the engine's surface from `static/water`, the enhanced surface
-  /// from `static/water_enhanced`, each module with its own group 3; its reflection and resolve from
+  /// The pipelines every batch draws with: the depth and the engine's surface from `static/water`, the refractive
+  /// surface from `static/water_refractive`, each module with its own group 3; its reflection and resolve from
   /// `static/water_reflection`, with its own group 4 past the request list the reflection fills.
   fn create_pipelines(
     source: PipelineSource<'_>,
@@ -593,11 +593,11 @@ impl WaterPass {
       Some(scene_layout),
       Some(&parameters.engine),
     ];
-    let enhanced_layouts: [Option<&wgpu::BindGroupLayout>; 4] = [
+    let refractive_layouts: [Option<&wgpu::BindGroupLayout>; 4] = [
       Some(view_layout),
       Some(texture_layout),
       Some(scene_layout),
-      Some(&parameters.enhanced),
+      Some(&parameters.refractive),
     ];
     let depth_layouts: [Option<&wgpu::BindGroupLayout>; 4] = [
       Some(view_layout),
@@ -632,7 +632,7 @@ impl WaterPass {
       blended(ViewTargets::DISTORTION),
       Some(ViewTargets::MOTION.into()),
     ];
-    // Ray reconstruction's guides past them, replaced where the enhanced water draws.
+    // Ray reconstruction's guides past them, replaced where the refractive water draws.
     let guided_targets: Vec<Option<wgpu::ColorTargetState>> = targets
       .iter()
       .cloned()
@@ -688,20 +688,20 @@ impl WaterPass {
         &reflection_targets,
       )?,
       engine: surface(("water", "static/water", "fs_water"), &engine_layouts, &targets)?,
-      enhanced: surface(
-        ("water enhanced", "static/water_enhanced", "fs_water_enhanced"),
-        &enhanced_layouts,
+      refractive: surface(
+        ("water refractive", "static/water_refractive", "fs_water_refractive"),
+        &refractive_layouts,
         &targets,
       )?,
-      enhanced_guided: (source.device.limits().max_color_attachment_bytes_per_sample >= WaterPipelines::GUIDED_BYTES)
+      refractive_guided: (source.device.limits().max_color_attachment_bytes_per_sample >= WaterPipelines::GUIDED_BYTES)
         .then(|| {
           surface(
             (
-              "water enhanced guided",
-              "static/water_enhanced",
-              "fs_water_enhanced_guided",
+              "water refractive guided",
+              "static/water_refractive",
+              "fs_water_refractive_guided",
             ),
-            &enhanced_layouts,
+            &refractive_layouts,
             &guided_targets,
           )
         })

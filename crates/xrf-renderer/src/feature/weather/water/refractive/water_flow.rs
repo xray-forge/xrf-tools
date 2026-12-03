@@ -1,11 +1,11 @@
-use crate::contract::feature::weather::water::render_enhanced_water_settings::RenderEnhancedWaterSettings;
-use crate::feature::weather::water::enhanced::water_weather::WaterWeather;
+use crate::contract::feature::weather::water::render_refractive_water_settings::RenderRefractiveWaterSettings;
+use crate::feature::weather::water::refractive::water_weather::WaterWeather;
 use crate::scene::level::view::view_time::ViewTime;
 
-/// How far the enhanced water's maps have scrolled and its rain ripples have run.
+/// How far the refractive water's maps have scrolled and its rain ripples have run.
 ///
 /// Summed in `f64` at each frame's flow, wind and rain, so a change of them changes the maps' speed, never where they
-/// stand; read through `EnhancedWaterScroll`, which wraps each read by its map's repeat.
+/// stand; read through `RefractiveWaterScroll`, which wraps each read by its map's repeat.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct WaterFlow {
   /// Seconds at the flow, which the caustics scroll by.
@@ -28,7 +28,7 @@ impl WaterFlow {
   pub(crate) fn advance(
     &mut self,
     time: ViewTime,
-    settings: &RenderEnhancedWaterSettings,
+    settings: &RenderRefractiveWaterSettings,
     WaterWeather { wind, rain }: WaterWeather,
   ) {
     let step: f64 = time.get_advance();

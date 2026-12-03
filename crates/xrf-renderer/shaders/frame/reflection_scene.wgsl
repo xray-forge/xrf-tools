@@ -309,7 +309,7 @@ fn answer_water(request: TraceRequest, toward: vec3<f32>, cone: SceneCone, hit: 
   let scale: f32 = frame_scale(lighting, exposure);
   // The sky's picture as the frame's display brings it in, as the water's own pass writes it.
   var behind: vec3<f32> = picture_for_display(
-    enhanced_sky(toward, lighting, sky_cube_0, sky_cube_1, sky_clamp) * trace_request_sky_share(request.hit_end),
+    reflected_sky(toward, lighting, sky_cube_0, sky_cube_1, sky_clamp) * trace_request_sky_share(request.hit_end),
     lighting.display,
   );
 

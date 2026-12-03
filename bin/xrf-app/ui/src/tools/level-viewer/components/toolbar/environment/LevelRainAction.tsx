@@ -88,8 +88,8 @@ export function LevelRainAction({
   const rain: TRenderRainSettings = toLevelModeFeature("rain", settings, features);
   const isRaining: boolean = isRainy && manual.rainDensity > 0;
   const isStriking: boolean = isThundering && manual.thunderboltCollection !== "";
-  const isPuddled: boolean = rain.mode === ERenderRainMode.ENHANCED;
-  const isRefracted: boolean = rain.drops === ERenderRainDropsMode.ENHANCED;
+  const isPuddled: boolean = rain.mode === ERenderRainMode.PUDDLES;
+  const isRefracted: boolean = rain.drops === ERenderRainDropsMode.REFRACTIVE_DROPS;
 
   return (
     <EditorPopoverGroup
@@ -127,7 +127,9 @@ export function LevelRainAction({
         note={explainRenderRainDropsMode(rain.drops)}
         isOn={isRefracted}
         resetLabel={LEVEL_SETTINGS_RESET_LABEL}
-        onToggle={() => set({ drops: isRefracted ? ERenderRainDropsMode.ENGINE : ERenderRainDropsMode.ENHANCED })}
+        onToggle={() =>
+          set({ drops: isRefracted ? ERenderRainDropsMode.STREAKS : ERenderRainDropsMode.REFRACTIVE_DROPS })
+        }
         onReset={onDropsReset}
       >
         <RenderSettingEntries
@@ -172,7 +174,7 @@ export function LevelRainAction({
         note={explainRenderRainMode(rain.mode)}
         isOn={isPuddled}
         resetLabel={LEVEL_SETTINGS_RESET_LABEL}
-        onToggle={() => set({ mode: isPuddled ? ERenderRainMode.ENGINE : ERenderRainMode.ENHANCED })}
+        onToggle={() => set({ mode: isPuddled ? ERenderRainMode.WET_SURFACES : ERenderRainMode.PUDDLES })}
         onReset={onPuddlesReset}
       >
         <RenderSettingEntries

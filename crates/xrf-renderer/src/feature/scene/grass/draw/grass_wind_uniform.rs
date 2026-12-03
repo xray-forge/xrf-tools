@@ -19,8 +19,8 @@ pub(crate) struct GrassWindUniform {
   pub previous_wind_2: Vec4,
   pub previous_wave_1: Vec4,
   pub previous_wave_2: Vec4,
-  /// The enhanced foliage motion's wind, grass and trees strengths, its flow fields' drift this frame and the last, and
-  /// the last frame's wind (`FoliageWindValues`).
+  /// The flow-field foliage motion's wind, grass and trees strengths, its flow fields' drift this frame and the last,
+  /// and the last frame's wind (`FoliageWindValues`).
   pub foliage_wind: Vec4,
   pub foliage_grass: Vec4,
   pub foliage_trees: Vec4,
@@ -47,7 +47,7 @@ impl GrassWindUniform {
     self
   }
 
-  /// This sway with the enhanced foliage motion's values.
+  /// This sway with the flow-field foliage motion's values.
   pub(crate) fn with_foliage(mut self, foliage: &FoliageWindValues) -> Self {
     self.foliage_wind = foliage.wind;
     self.foliage_grass = foliage.grass;

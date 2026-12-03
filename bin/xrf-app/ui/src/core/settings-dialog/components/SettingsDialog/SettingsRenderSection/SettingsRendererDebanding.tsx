@@ -27,10 +27,8 @@ export function SettingsRendererDebanding(): ReactElement {
         <CheckboxFormRow
           label={RENDER_DEBANDING_SETTINGS.mode.label}
           description={explainRenderDebandingMode(debanding.mode)}
-          isChecked={debanding.mode === ERenderDebandingMode.ENHANCED}
-          onChange={(isOn: boolean) =>
-            onSet({ mode: isOn ? ERenderDebandingMode.ENHANCED : ERenderDebandingMode.ENGINE })
-          }
+          isChecked={debanding.mode === ERenderDebandingMode.SMOOTHED}
+          onChange={(isOn: boolean) => onSet({ mode: isOn ? ERenderDebandingMode.SMOOTHED : ERenderDebandingMode.OFF })}
         />
       </div>
     </DetailSection>

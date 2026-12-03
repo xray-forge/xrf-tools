@@ -1,15 +1,15 @@
 use xrf_math::glam::{Vec2, Vec4};
 use xrf_renderer_core::ShaderStruct;
 
-use crate::contract::feature::weather::water::render_enhanced_water_settings::RenderEnhancedWaterSettings;
-use crate::feature::weather::water::enhanced::enhanced_water_frame::EnhancedWaterFrame;
+use crate::contract::feature::weather::water::render_refractive_water_settings::RenderRefractiveWaterSettings;
+use crate::feature::weather::water::refractive::refractive_water_frame::RefractiveWaterFrame;
 
-/// What the enhanced water's programs read as their `EnhancedWater`: its strengths, the weather's wind and rain, how
-/// far its maps have scrolled, whether its reflection drew, and how far its reflection's misses are traced.
+/// What the refractive water's programs read as their `RefractiveWater`: its strengths, the weather's wind and rain,
+/// how far its maps have scrolled, whether its reflection drew, and how far its reflection's misses are traced.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
-#[shader(name = "EnhancedWater")]
-pub(crate) struct EnhancedWaterUniform {
+#[shader(name = "RefractiveWater")]
+pub(crate) struct RefractiveWaterUniform {
   pub refraction: f32,
   pub turbidity: f32,
   pub soft_border: f32,
@@ -43,7 +43,7 @@ pub(crate) struct EnhancedWaterUniform {
   pub march_steps: u32,
   /// How much of its colour the reflection keeps.
   pub vibrance: f32,
-  /// Metres a side of the tile the enhanced drops' rings wrap over (`RainUniform::get_rings`), which it ripples by in
+  /// Metres a side of the tile the refractive drops' rings wrap over (`RainUniform::get_rings`), which it ripples by in
   /// place of its map's rings, none without them; the metres from the eye they reach, and their strength, of their
   /// designed one.
   pub rings_tile: f32,
@@ -56,7 +56,7 @@ pub(crate) struct EnhancedWaterUniform {
   pub plant_reach: f32,
   /// Where the drops' square stands from the eye, in renderer `x` and `z`, within which a ring is a landing seen.
   pub rings_aim: Vec2,
-  /// Where each of its maps' reads has scrolled to, field for field `EnhancedWaterScroll`'s.
+  /// Where each of its maps' reads has scrolled to, field for field `RefractiveWaterScroll`'s.
   pub heights: Vec4,
   pub wave_layers: [Vec4; 2],
   pub map_offsets: [Vec4; 2],
@@ -64,10 +64,10 @@ pub(crate) struct EnhancedWaterUniform {
   pub ripple_clocks: Vec4,
 }
 
-impl EnhancedWaterUniform {
+impl RefractiveWaterUniform {
   /// The settings over one `frame` of the weather, the water's flow and its reflection.
-  pub(crate) fn new(settings: &RenderEnhancedWaterSettings, frame: EnhancedWaterFrame) -> Self {
-    let EnhancedWaterFrame {
+  pub(crate) fn new(settings: &RenderRefractiveWaterSettings, frame: RefractiveWaterFrame) -> Self {
+    let RefractiveWaterFrame {
       wind,
       rain,
       scroll,

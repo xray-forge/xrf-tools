@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_renderer_derive::RenderSettingSchema;
 
-use crate::contract::feature::weather::water::render_enhanced_water_settings::RenderEnhancedWaterSettings;
+use crate::contract::feature::weather::water::render_refractive_water_settings::RenderRefractiveWaterSettings;
 use crate::contract::feature::weather::water::render_water_mode::RenderWaterMode;
 
 /// The water (`water.vs`, `water.ps`, `waterd.ps`): rippled and reflecting the sky, blended over the depth behind it
@@ -12,13 +12,13 @@ use crate::contract::feature::weather::water::render_water_mode::RenderWaterMode
 pub struct RenderWaterSettings {
   /// Off, what lies under the water shows.
   pub is_enabled: bool,
-  /// The engine's water, or the enhanced water, which `enhanced` shapes.
+  /// The engine's water, or the refractive water, which `refractive` shapes.
   pub mode: RenderWaterMode,
   /// `r2_soft_water`: soft water fades by the depth behind it, darkens with it and lays foam in the shallows.
   pub is_soft: bool,
   /// Whether water writes the distortion it causes, moving what is seen through it.
   pub is_distorted: bool,
-  /// Engine water wave height in metres (`W_POSITION_SHIFT_HEIGHT`, 1/60 at the setting's step); the enhanced water
+  /// Engine water wave height in metres (`W_POSITION_SHIFT_HEIGHT`, 1/60 at the setting's step); the refractive water
   /// stays flat, its waves in its maps.
   #[setting(min = 0, max = 0.2)]
   pub wave_height: f32,
@@ -35,7 +35,7 @@ pub struct RenderWaterSettings {
   /// the distorting particles write as well.
   #[setting(min = 0, max = 0.2)]
   pub distortion: f32,
-  pub enhanced: RenderEnhancedWaterSettings,
+  pub refractive: RenderRefractiveWaterSettings,
 }
 
 impl Default for RenderWaterSettings {
@@ -43,7 +43,7 @@ impl Default for RenderWaterSettings {
   fn default() -> Self {
     Self {
       is_enabled: true,
-      mode: RenderWaterMode::Engine,
+      mode: RenderWaterMode::SkyReflection,
       is_soft: true,
       is_distorted: true,
       wave_height: 0.017,
@@ -51,7 +51,7 @@ impl Default for RenderWaterSettings {
       ripple: 1.0,
       reflection: 1.0,
       distortion: 0.05,
-      enhanced: RenderEnhancedWaterSettings::default(),
+      refractive: RenderRefractiveWaterSettings::default(),
     }
   }
 }

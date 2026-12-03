@@ -41,7 +41,7 @@ impl SkyDeband {
     "sky deband clouds 1",
   ];
 
-  /// Whether a view debands its sky: the enhanced debanding asked for, the sky shown, lit and solid.
+  /// Whether a view debands its sky: the smoothed debanding asked for, the sky shown, lit and solid.
   pub(crate) fn is_asked(options: &RenderViewOptions) -> bool {
     let is_shown: bool = options.mode.is_lit && !options.mode.is_wireframe && options.show.is_sky_visible;
 

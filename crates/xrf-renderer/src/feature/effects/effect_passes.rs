@@ -88,8 +88,8 @@ impl EffectPasses {
     use crate::feature::effects::flares::flare_uniform::FlareUniform;
     use crate::feature::effects::particles::particle_parameters::ParticleParameters;
     use crate::feature::effects::rain::draw::rain_parameters::RainParameters;
-    use crate::feature::effects::rain::enhanced::rain_blur_parameters::RainBlurParameters;
-    use crate::feature::effects::rain::enhanced::rain_look_parameters::RainLookParameters;
+    use crate::feature::effects::rain::drops::rain_blur_parameters::RainBlurParameters;
+    use crate::feature::effects::rain::drops::rain_look_parameters::RainLookParameters;
     use crate::feature::effects::rain::rain_uniform::RainUniform;
     use crate::feature::effects::rain::rings::rain_rings_reduce_parameters::RainRingsReduceParameters;
     use crate::feature::effects::thunder::thunder_parameters::ThunderParameters;

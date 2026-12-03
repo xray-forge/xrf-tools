@@ -12,7 +12,7 @@ impl RainWetness {
   /// What a real second of rain at full density adds in the game: Monolith's `density / 10000` a frame, at sixty
   /// frames.
   pub(crate) const ENGINE_BUILD_UP: f32 = 0.006;
-  /// The enhanced rain's: twice the engine's, so surfaces wet in step with a rain's first minutes, the puddles still
+  /// The puddled rain's: twice the engine's, so surfaces wet in step with a rain's first minutes, the puddles still
   /// filling at their own pace.
   pub(crate) const ENHANCED_BUILD_UP: f32 = Self::ENGINE_BUILD_UP * 2.0;
   /// What a dry real second takes away in the game: Monolith's `0.0001 × 0.3` a frame, at sixty frames.

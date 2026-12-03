@@ -12,13 +12,13 @@ use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::sky::sky_views::SkyViews;
 use crate::feature::weather::water::draw::traced_water::TracedWater;
 use crate::feature::weather::water::draw::water_draw::WaterDraw;
-use crate::feature::weather::water::enhanced::enhanced_water_frame::EnhancedWaterFrame;
-use crate::feature::weather::water::enhanced::enhanced_water_scroll::EnhancedWaterScroll;
-use crate::feature::weather::water::enhanced::enhanced_water_uniform::EnhancedWaterUniform;
-use crate::feature::weather::water::enhanced::water_flow::WaterFlow;
-use crate::feature::weather::water::enhanced::water_weather::WaterWeather;
 use crate::feature::weather::water::reflection::water_reflection::WaterReflection;
 use crate::feature::weather::water::reflection::water_reflection_trace::WaterReflectionTrace;
+use crate::feature::weather::water::refractive::refractive_water_frame::RefractiveWaterFrame;
+use crate::feature::weather::water::refractive::refractive_water_scroll::RefractiveWaterScroll;
+use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
+use crate::feature::weather::water::refractive::water_flow::WaterFlow;
+use crate::feature::weather::water::refractive::water_weather::WaterWeather;
 use crate::feature::weather::water::water_frame::WaterFrame;
 use crate::feature::weather::water::water_inputs::WaterInputs;
 use crate::feature::weather::water::water_uniform::WaterUniform;
@@ -27,7 +27,7 @@ use crate::pass::level_passes::LevelPasses;
 use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// A view's water as it lasts between frames: its settings and what they make its uniforms this frame, how far the
-/// enhanced water's maps have scrolled, and its reflection histories, kept only while it is asked to reflect.
+/// refractive water's maps have scrolled, and its reflection histories, kept only while it is asked to reflect.
 #[derive(Default)]
 pub(crate) struct WaterFeature {
   settings: RenderWaterSettings,
@@ -36,21 +36,21 @@ pub(crate) struct WaterFeature {
   /// The tiles of the frame the water in sight may touch, which its reflection's blur keeps to.
   tiles: ScreenTiles,
   uniform: WaterUniform,
-  enhanced: EnhancedWaterUniform,
+  refractive: RefractiveWaterUniform,
   reflection: Option<WaterReflection>,
-  /// How far the enhanced water's maps have scrolled.
+  /// How far the refractive water's maps have scrolled.
   flow: WaterFlow,
   /// Frames prepared, which turns which of its pixels trace.
   frame: u32,
-  /// Whether this frame's enhanced water traces every pixel's reflected ray.
+  /// Whether this frame's refractive water traces every pixel's reflected ray.
   is_fully_traced: bool,
 }
 
 impl WaterFeature {
-  /// Draws the water of a frame's `record` where it draws, from what it reads beside it (`inputs`): the enhanced water
-  /// rippled by the enhanced drops' rings and shone on by the sun where it reaches the bottom, its rays the screen left
-  /// traced where the scene's trace is built. Answers the G-buffer's depth with the nearest water's over it where the
-  /// water draws.
+  /// Draws the water of a frame's `record` where it draws, from what it reads beside it (`inputs`): the refractive
+  /// water rippled by the refractive drops' rings and shone on by the sun where it reaches the bottom, its rays the
+  /// screen left traced where the scene's trace is built. Answers the G-buffer's depth with the nearest water's over it
+  /// where the water draws.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -75,7 +75,7 @@ impl WaterFeature {
     let passes: LevelPasses<'a> = record.passes;
     let draw: WaterDraw<'a> = WaterDraw {
       targets: record.handles,
-      before_water: before_water.filter(|_| self.is_enhanced()),
+      before_water: before_water.filter(|_| self.is_refractive()),
       view: record.view,
       textures: record.textures,
       layouts: record.statics.get_camera_draws().layouts,
@@ -107,7 +107,7 @@ impl WaterFeature {
     // Advanced while the engine's water draws too, so switching back does not lurch the maps by the time between.
     self.flow.advance(
       frame.time,
-      &settings.enhanced,
+      &settings.refractive,
       WaterWeather {
         wind: frame.wind,
         rain: frame.rain,
@@ -115,9 +115,9 @@ impl WaterFeature {
     );
     self.is_fully_traced = false;
 
-    // Kept while the enhanced water is asked for, though none is in sight, so water coming back into view takes no new
-    // histories; a frame drawing none forgets the history in them (`end_frame`).
-    if !settings.is_enabled || settings.mode != RenderWaterMode::Enhanced || options.mode.is_wireframe {
+    // Kept while the refractive water is asked for, though none is in sight, so water coming back into view takes no
+    // new histories; a frame drawing none forgets the history in them (`end_frame`).
+    if !settings.is_enabled || settings.mode != RenderWaterMode::Refractive || options.mode.is_wireframe {
       self.reflection = None;
 
       return;
@@ -126,7 +126,7 @@ impl WaterFeature {
     let reflections: RenderReflectionSettings = options.features.reflections;
 
     match frame.targets {
-      Some(targets) if settings.enhanced.reflectivity > 0.0 && reflections.is_water_reflected => {
+      Some(targets) if settings.refractive.reflectivity > 0.0 && reflections.is_water_reflected => {
         if self
           .reflection
           .as_ref()
@@ -149,12 +149,12 @@ impl WaterFeature {
       reflection.fit_trace(device, is_traced, is_fully_traced);
     }
 
-    self.enhanced = EnhancedWaterUniform::new(
-      &settings.enhanced,
-      EnhancedWaterFrame {
+    self.refractive = RefractiveWaterUniform::new(
+      &settings.refractive,
+      RefractiveWaterFrame {
         wind: frame.wind,
         rain: frame.rain,
-        scroll: EnhancedWaterScroll::new(&self.flow, settings.enhanced.parallax_height > 0.0),
+        scroll: RefractiveWaterScroll::new(&self.flow, settings.refractive.parallax_height > 0.0),
         is_reflected: self.reflection.is_some(),
         has_history: self
           .reflection
@@ -184,14 +184,14 @@ impl WaterFeature {
     self.is_drawn
   }
 
-  /// Whether this frame's enhanced water draws and traces every pixel's reflected ray, which meets the grass's cards.
+  /// Whether this frame's refractive water draws and traces every pixel's reflected ray, which meets the grass's cards.
   pub(crate) fn is_fully_traced(&self) -> bool {
     self.is_fully_traced
   }
 
-  /// Whether the enhanced water draws, reading the scene before it to refract.
-  pub(crate) fn is_enhanced(&self) -> bool {
-    self.is_drawn && self.settings.mode == RenderWaterMode::Enhanced
+  /// Whether the refractive water draws, reading the scene before it to refract.
+  pub(crate) fn is_refractive(&self) -> bool {
+    self.is_drawn && self.settings.mode == RenderWaterMode::Refractive
   }
 
   /// The tiles of the frame the water in sight may touch.
@@ -203,25 +203,25 @@ impl WaterFeature {
     &self.uniform
   }
 
-  /// Follows the enhanced drops' rings this frame.
+  /// Follows the refractive drops' rings this frame.
   pub(crate) fn follow_rings(&mut self, rings: DropRings) {
-    self.enhanced.rings_tile = rings.tile;
-    self.enhanced.rings_reach = rings.reach;
-    self.enhanced.rings_strength = rings.strength;
-    self.enhanced.rings_aim = rings.aim;
+    self.refractive.rings_tile = rings.tile;
+    self.refractive.rings_reach = rings.reach;
+    self.refractive.rings_strength = rings.strength;
+    self.refractive.rings_aim = rings.aim;
   }
 
   /// Follows the grass's cards, readied after the water: while every pixel traces, the screen leaves plants within
   /// `card_reach` (`TraceGrassUniform::card_reach`) to the trace and answers them beyond it.
   pub(crate) fn follow_grass_cards(&mut self, card_reach: f32) {
-    self.enhanced.plant_reach = if self.is_fully_traced { card_reach } else { 0.0 };
+    self.refractive.plant_reach = if self.is_fully_traced { card_reach } else { 0.0 };
   }
 
-  pub(crate) fn get_enhanced_uniform(&self) -> &EnhancedWaterUniform {
-    &self.enhanced
+  pub(crate) fn get_refractive_uniform(&self) -> &RefractiveWaterUniform {
+    &self.refractive
   }
 
-  /// The enhanced water's reflection, while it reflects.
+  /// The refractive water's reflection, while it reflects.
   pub(crate) fn get_reflection(&self) -> Option<&WaterReflection> {
     self.reflection.as_ref()
   }

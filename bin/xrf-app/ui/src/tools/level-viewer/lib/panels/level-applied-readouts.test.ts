@@ -18,7 +18,7 @@ import {
 const FEATURES: IRenderFeatureSettings = {
   ...RENDER_PRESETS[ERenderPreset.BASE],
   antialiasing: ERenderAntialiasing.DLSS,
-  enhancedBloom: { ...RENDER_PRESETS[ERenderPreset.BASE].enhancedBloom, mode: ERenderBloomMode.ENHANCED },
+  mipChainBloom: { ...RENDER_PRESETS[ERenderPreset.BASE].mipChainBloom, mode: ERenderBloomMode.MIP_CHAIN },
 };
 
 /** What a view asked, as far as the readouts compare against it. */
@@ -46,8 +46,8 @@ describe("LEVEL_APPLIED_SECTIONS", () => {
     expect(readLine("Antialiasing", mockRenderAppliedReport({ antialiasing: ERenderAntialiasing.FSR }))).toBe(
       "FSR 3.1 · asked DLSS"
     );
-    expect(readLine("Bloom", mockRenderAppliedReport({ bloom: ERenderBloomMode.ENGINE }))).toBe(
-      "Engine · asked Enhanced"
+    expect(readLine("Bloom", mockRenderAppliedReport({ bloom: ERenderBloomMode.SEPARABLE }))).toBe(
+      "Separable blur · asked Mip chain"
     );
   });
 

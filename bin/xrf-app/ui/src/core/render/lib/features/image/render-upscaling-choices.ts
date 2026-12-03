@@ -75,7 +75,7 @@ const RAY_RECONSTRUCTION_UNAVAILABILITY: Readonly<Record<RenderDlssAvailability,
 
 /**
  * @param availability - Whether the GPU drawing a view reconstructs rays with DLSS.
- * @param isLinear - Whether the scene holds linear light, as the Enhanced tonemap and linear lighting keep it.
+ * @param isLinear - Whether the scene holds linear light, as the Output tonemap and linear lighting keep it.
  * @returns Why ray reconstruction cannot be turned on there, said so the reader knows what would let it; none where
  *   it can.
  */
@@ -85,17 +85,17 @@ export function describeRayReconstructionUnavailability(
 ): Nullable<string> {
   return (
     RAY_RECONSTRUCTION_UNAVAILABILITY[availability] ??
-    (isLinear ? null : "Needs the Enhanced tonemap or linear lighting: ray reconstruction works on linear light.")
+    (isLinear ? null : "Needs the Output tonemap or linear lighting: ray reconstruction works on linear light.")
   );
 }
 
 /**
  * @param features - Every feature as drawn.
- * @returns Whether the scene holds linear light, which ray reconstruction needs: the Enhanced tonemap's or the physical
+ * @returns Whether the scene holds linear light, which ray reconstruction needs: the Output tonemap's or the physical
  *   light's, as the renderer decides it (`RenderViewOptions::is_scene_linear`).
  */
 export function isRenderSceneLinear(features: IRenderFeatureSettings): boolean {
-  return features.tonemap === ERenderTonemapMode.ENHANCED || features.colorSpace === ERenderColorSpace.LINEAR;
+  return features.tonemap === ERenderTonemapMode.OUTPUT || features.colorSpace === ERenderColorSpace.LINEAR;
 }
 
 const RENDER_DLSS_PRESET_NAMES: Readonly<Record<RenderDlssPreset, string>> = {
@@ -181,7 +181,7 @@ export const RENDER_UPSCALING_SETTINGS: TRenderSettings<TRenderUpscalingSettings
   isRayReconstructed: {
     control: ERenderSettingControl.CHECKBOX,
     description:
-      "Denoises the traced light as DLSS upscales. Needs the Enhanced tonemap or linear lighting, and an RTX GPU " +
+      "Denoises the traced light as DLSS upscales. Needs the Output tonemap or linear lighting, and an RTX GPU " +
       "with ray reconstruction.",
     isInert: (_: TRenderUpscalingSettings, features: IRenderFeatureSettings) =>
       isUnresolvedByDlss(features) || !isRenderSceneLinear(features),

@@ -9,15 +9,15 @@ use crate::tests::support::test_context::create_test_context;
 
 const SIZE: (u32, u32) = (64, 48);
 
-fn enhanced_trace() -> ReflectionTrace {
+fn screen_space_trace() -> ReflectionTrace {
   let mut options: RenderViewOptions = RenderViewOptions::default();
 
   options.features.reflections = RenderReflectionSettings {
-    mode: RenderReflectionMode::Enhanced,
+    mode: RenderReflectionMode::ScreenSpace,
     ..RenderReflectionSettings::default()
   };
 
-  ReflectionTrace::new(&options).expect("the enhanced reflections trace")
+  ReflectionTrace::new(&options).expect("the screen-space reflections trace")
 }
 
 // A cut keeps the noise turning; only a motion restart resets it.
@@ -27,7 +27,7 @@ fn a_cut_and_a_restart_leave_the_reflections_nothing_of_the_place_before() {
     return;
   };
   let device: &wgpu::Device = &context.device;
-  let mut history: ReflectionHistory = ReflectionHistory::new(device, enhanced_trace(), SIZE);
+  let mut history: ReflectionHistory = ReflectionHistory::new(device, screen_space_trace(), SIZE);
   let mut depth: wgpu::TextureView = ViewTargets::create_depth(device, SIZE);
 
   for _ in 0..3 {

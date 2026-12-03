@@ -35,7 +35,7 @@ impl MapCaptureLook {
     features.grass.is_enabled = tile.is_grassed;
     // Bloom reaches past a tile's margin and camera effects are per tile, so neighbouring tiles would not meet.
     features.bloom.is_enabled = false;
-    features.enhanced_bloom.mode = RenderBloomMode::Engine;
+    features.mip_chain_bloom.mode = RenderBloomMode::Separable;
     features.camera = features.camera.without_effects();
     features.shadows.resolution = SUN_CASCADE_RESOLUTION;
 

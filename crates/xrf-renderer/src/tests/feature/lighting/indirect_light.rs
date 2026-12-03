@@ -17,9 +17,9 @@ use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-fn enhanced() -> RenderIndirectLightSettings {
+fn screen_space() -> RenderIndirectLightSettings {
   RenderIndirectLightSettings {
-    mode: RenderIndirectLightMode::Enhanced,
+    mode: RenderIndirectLightMode::ScreenSpace,
     ..RenderIndirectLightSettings::default()
   }
 }
@@ -54,18 +54,18 @@ fn lighting_with(options: &RenderViewOptions) -> LightingUniform {
 }
 
 #[test]
-fn gathers_only_enhanced_with_an_intensity() {
+fn gathers_only_in_screen_space_with_an_intensity() {
   assert_eq!(
     RenderIndirectLightSettings::default().mode,
-    RenderIndirectLightMode::Engine
+    RenderIndirectLightMode::Ambient
   );
   assert_eq!(RenderIndirectLightSettings::default().intensity, 1.0);
   assert!(!RenderIndirectLightSettings::default().is_drawn());
-  assert!(enhanced().is_drawn());
+  assert!(screen_space().is_drawn());
   assert!(
     !RenderIndirectLightSettings {
       intensity: 0.0,
-      ..enhanced()
+      ..screen_space()
     }
     .is_drawn()
   );
@@ -77,7 +77,7 @@ fn gathers_only_enhanced_with_an_intensity() {
 fn searches_once_for_whatever_the_bitmask_yields() {
   let engine: RenderIndirectLightSettings = RenderIndirectLightSettings::default();
   let search = |options: &RenderViewOptions| BitmaskSearch::new(options, GpuTracing::Available);
-  let shared: RenderViewOptions = options_with(RenderAmbientOcclusionMethod::Vbao, enhanced());
+  let shared: RenderViewOptions = options_with(RenderAmbientOcclusionMethod::Vbao, screen_space());
 
   assert_eq!(search(&options_with(RenderAmbientOcclusionMethod::Gtao, engine)), None);
   assert_eq!(
@@ -89,7 +89,7 @@ fn searches_once_for_whatever_the_bitmask_yields() {
     })
   );
   assert_eq!(
-    search(&options_with(RenderAmbientOcclusionMethod::Gtao, enhanced())),
+    search(&options_with(RenderAmbientOcclusionMethod::Gtao, screen_space())),
     Some(BitmaskSearch {
       is_occluding: false,
       is_lit: true,
@@ -145,7 +145,7 @@ fn searches_once_for_whatever_the_bitmask_yields() {
 
   // RTAO traces the occlusion where the GPU traces rays, the search gathering the light beside it; VBAO's search finds
   // it where the GPU does not.
-  let traced: RenderViewOptions = options_with(RenderAmbientOcclusionMethod::Rtao, enhanced());
+  let traced: RenderViewOptions = options_with(RenderAmbientOcclusionMethod::Rtao, screen_space());
 
   assert_eq!(
     search(&traced),
@@ -178,7 +178,7 @@ fn searches_once_for_whatever_the_bitmask_yields() {
 // Combine adds the light only where it is gathered.
 #[test]
 fn adds_the_light_only_where_it_is_gathered() {
-  let mut options: RenderViewOptions = options_with(RenderAmbientOcclusionMethod::Gtao, enhanced());
+  let mut options: RenderViewOptions = options_with(RenderAmbientOcclusionMethod::Gtao, screen_space());
 
   assert_eq!(lighting_with(&options).indirect.x, 1.0);
 

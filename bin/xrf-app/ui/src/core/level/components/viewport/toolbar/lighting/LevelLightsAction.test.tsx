@@ -92,14 +92,14 @@ describe("LevelLightsAction", () => {
   it("sets the view's volumetric light beside the lights' shafts it replaces", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-    descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.ENGINE } });
+    descriptor.renderSettings.setRendererOverrides({ volumetric: { mode: ERenderVolumetricMode.SHAFTS } });
 
     const { getByRole, findByRole, view } = renderLevelView(<LevelLightsAction />, descriptor);
 
     await userEvent.pointer({ keys: "[MouseRight]", target: getByRole("button", { name: "Lights" }) });
     await findByRole("dialog", { name: "Lights" });
-    await userEvent.click(getByRole("checkbox", { name: "Enhanced volumetric light" }));
+    await userEvent.click(getByRole("checkbox", { name: "Froxel volume" }));
 
-    expect(view.features.volumetric).toEqual({ mode: ERenderVolumetricMode.ENHANCED });
+    expect(view.features.volumetric).toEqual({ mode: ERenderVolumetricMode.FROXELS });
   });
 });

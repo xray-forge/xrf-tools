@@ -67,7 +67,7 @@ impl SceneView {
     }
 
     // The puddles seat on it.
-    if wet.is_enhanced() {
+    if wet.is_puddled() {
       level_surface
         .get_or_insert_with(|| LevelSurface::new(device, top_down_view_layout))
         .offer(&frame, scene.lights.get_fires(), scheduler);

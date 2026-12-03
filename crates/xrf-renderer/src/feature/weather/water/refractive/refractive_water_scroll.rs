@@ -1,14 +1,14 @@
 use xrf_math::glam::Vec4;
 
-use crate::feature::weather::water::enhanced::water_flow::WaterFlow;
+use crate::feature::weather::water::refractive::water_flow::WaterFlow;
 use crate::scene::level::level_time::LevelTime;
 
-/// The offsets `shaders/static/water_enhanced.wgsl` adds to each of the enhanced water's map reads this frame.
+/// The offsets `shaders/static/water_refractive.wgsl` adds to each of the refractive water's map reads this frame.
 ///
 /// Worked out in `f64` and wrapped within the map's repeat, so a read moves as finely after a day as in the first
 /// minute. The waves' scroll is turned and tiled per read, so it is worked out here for each.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(crate) struct EnhancedWaterScroll {
+pub(crate) struct RefractiveWaterScroll {
   /// The heights' two scrolls, the first in `xy`, the second (read backwards) in `zw`.
   pub heights: Vec4,
   /// The four wave layers' runs and scroll, two layers a vector.
@@ -21,7 +21,7 @@ pub(crate) struct EnhancedWaterScroll {
   pub ripple_clocks: Vec4,
 }
 
-impl EnhancedWaterScroll {
+impl RefractiveWaterScroll {
   /// The wave layers' turns, as their cosines and sines, and their tiling: the shader's `WAVE_TURN_COS`,
   /// `WAVE_TURN_SIN` and `WAVE_TILES`.
   pub(crate) const WAVE_TURN_COS: [f32; 4] = [1.0, 0.484810, -0.731354, -0.731354];

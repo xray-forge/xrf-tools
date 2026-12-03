@@ -91,12 +91,12 @@ describe("LevelPostProcessAction", () => {
     expect(consoleProfileService.consoleProfile.lightScales.sun).toBe(3);
   });
 
-  // The enhanced bloom's strengths stand in the engine bloom's place while it draws.
-  it("draws the enhanced bloom on asking, its strengths in place of the engine bloom's", async () => {
+  // The mip-chain bloom's strengths stand in the engine bloom's place while it draws.
+  it("draws the mip-chain bloom on asking, its strengths in place of the engine bloom's", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-    // The settings draw the engine bloom, so the view's own choice is what turns it enhanced.
-    descriptor.renderSettings.setRendererOverrides({ enhancedBloom: { mode: ERenderBloomMode.ENGINE } });
+    // The settings draw the engine bloom, so the view's own choice is what turns the mip chain on.
+    descriptor.renderSettings.setRendererOverrides({ mipChainBloom: { mode: ERenderBloomMode.SEPARABLE } });
 
     const rendered = renderWithProviders(<LevelPostProcessAction />, { container: descriptor.container });
     const { getByRole } = rendered;
@@ -106,9 +106,9 @@ describe("LevelPostProcessAction", () => {
     expect(getByRole("checkbox", { name: "Engine bloom" })).toBeEnabled();
     expect(getByRole("slider", { name: "Vibrance" })).toBeDisabled();
 
-    await userEvent.click(getByRole("button", { name: "Enhanced" }));
+    await userEvent.click(getByRole("button", { name: "Mip chain" }));
 
-    expect(descriptor.view.features.enhancedBloom).toEqual({ mode: ERenderBloomMode.ENHANCED });
+    expect(descriptor.view.features.mipChainBloom).toEqual({ mode: ERenderBloomMode.MIP_CHAIN });
     expect(getByRole("checkbox", { name: "Engine bloom" })).toBeDisabled();
     expect(getByRole("slider", { name: "Radius" })).toBeDisabled();
     expect(getByRole("slider", { name: "Threshold" })).toHaveAttribute("aria-valuetext", "5.0");

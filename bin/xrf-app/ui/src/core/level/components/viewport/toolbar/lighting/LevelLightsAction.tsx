@@ -4,7 +4,7 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { LightIcon } from "@xrf/ui/icons/light";
 import { ReactElement } from "react";
 
-import { LevelEnhancedFeatureSection } from "@/core/level/components/viewport/toolbar/LevelEnhancedFeatureSection";
+import { LevelModeSettingsSection } from "@/core/level/components/viewport/toolbar/LevelModeSettingsSection";
 import { useLevelFeature } from "@/core/level/components/viewport/toolbar/use-level-feature";
 import {
   LEVEL_SETTINGS_RESET_LABEL,
@@ -84,7 +84,7 @@ export function LevelLightsAction({
         onSet={set}
       />
 
-      <LevelEnhancedFeatureSection feature={"volumetric"} />
+      <LevelModeSettingsSection feature={"volumetric"} />
     </EditorPopoverToggle>
   );
 }

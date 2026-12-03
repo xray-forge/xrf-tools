@@ -34,7 +34,7 @@ pub(crate) struct SceneFeatures {
   pub shadows: LevelShadows,
   /// The rain shadow map, while it rains or the surfaces are wet.
   pub rain_shadow_map: Option<RainShadowMap>,
-  /// The level's surface around the camera without its trees, which the puddles are seated on, while the enhanced
+  /// The level's surface around the camera without its trees, which the puddles are seated on, while the puddled
   /// wetting draws them.
   pub level_surface: Option<LevelSurface>,
   /// The layout the top-down maps' views are made with when they are wanted again.

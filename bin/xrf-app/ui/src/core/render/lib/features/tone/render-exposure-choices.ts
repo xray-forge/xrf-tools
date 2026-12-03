@@ -30,8 +30,8 @@ export function formatLowLuminance(luminance: number): string {
 }
 
 const RENDER_TONEMAP_MODE_DESCRIPTIONS: Readonly<Record<RenderTonemapMode, string>> = {
-  [ERenderTonemapMode.ENGINE]: "Tonemaps what each pass draws, as the game does.",
-  [ERenderTonemapMode.ENHANCED]:
+  [ERenderTonemapMode.COMBINE]: "Tonemaps what each pass draws, as the game does.",
+  [ERenderTonemapMode.OUTPUT]:
     "Keeps the frame in linear light until it is shown, so blends mix as light does and upscalers get their input.",
 };
 
@@ -45,8 +45,8 @@ export function explainRenderTonemapMode(mode: RenderTonemapMode): string {
 
 /** The tonemap's places, in the order they are offered. */
 export const RENDER_TONEMAP_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderTonemapMode>> = [
-  { label: "Engine", value: ERenderTonemapMode.ENGINE },
-  { label: "Enhanced", value: ERenderTonemapMode.ENHANCED },
+  { label: "At combine", value: ERenderTonemapMode.COMBINE },
+  { label: "At output", value: ERenderTonemapMode.OUTPUT },
 ];
 
 /** Whether the lighting is linear, which meters by its histogram and takes no engine meter's value. */

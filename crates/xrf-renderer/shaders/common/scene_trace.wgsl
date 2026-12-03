@@ -40,8 +40,8 @@ struct SceneHit {
 
 // A hit's surface as a reflection shades it, in renderer space: where it is, its normal (a terrain's tilted by its
 // details' bumps), its albedo, its baked hemisphere and baked sun share, and its surface's slice of the material table;
-// whether it is a swaying tree's leaf, and the normal the enhanced foliage lights such a leaf by, the sphere about the
-// tree's foot its point stands on; and its gloss, a terrain's from its details' bumps, none elsewhere.
+// whether it is a swaying tree's leaf, and the normal the flow-field foliage lights such a leaf by, the sphere about
+// the tree's foot its point stands on; and its gloss, a terrain's from its details' bumps, none elsewhere.
 struct SceneSurface {
   position: vec3<f32>,
   normal: vec3<f32>,
@@ -139,8 +139,8 @@ fn is_scene_grass_card(hit: SceneHit) -> bool {
 }
 
 // How far a traced blade's normal leans from up at its tip, nought at its foot, as a tuft's leans out from below its foot
-// (`vs_grass`) and back up under the enhanced foliage; and how open a blade stands at its foot, rising to whole at its
-// tip, as the frame's occlusion darkens a tuft's lower blades, which the trace has no screen to measure.
+// (`vs_grass`) and back up under the flow-field foliage; and how open a blade stands at its foot, rising to whole at
+// its tip, as the frame's occlusion darkens a tuft's lower blades, which the trace has no screen to measure.
 const GRASS_TIP_LEAN: f32 = 0.35;
 const GRASS_FOOT_OPEN: f32 = 0.35;
 
@@ -436,9 +436,9 @@ fn shade_scene_hit(
 ) -> vec3<f32> {
   let width: f32 = cone.width + cone.spread * hit.distance;
   let met: SceneSurface = scene_surface(hit, width);
-  // Under the enhanced foliage a leaf is lit as the frame lights it: by its crown's sphere rather than its card, never
-  // darker than three tenths of the sky, and passing the sun through from behind (`frame/sun.wgsl`), so a crown the
-  // water mirrors from below is not turned from the sun.
+  // Under the flow-field foliage a leaf is lit as the frame lights it: by its crown's sphere rather than its card,
+  // never darker than three tenths of the sky, and passing the sun through from behind (`frame/sun.wgsl`), so a crown
+  // the water mirrors from below is not turned from the sun.
   let is_crown: bool = met.is_leaf && state.flora.x > 0.5;
   let facing: vec3<f32> = select(select(met.normal, -met.normal, dot(met.normal, toward) > 0.0), met.crown, is_crown);
   let lifted: vec3<f32> = met.position + facing * SCENE_SUN_BIAS;
@@ -510,7 +510,7 @@ fn scene_occlusion(position: vec3<f32>, normal: vec3<f32>, width: f32, passed: u
 // The grass a ray passed through, lit as the frame lights its tufts: by its blades' `lean`, about up as a tuft's normal
 // averages over its blades (`fs_grass`) and never turned to the ray, so a low sun across the water does not light a
 // reflection's blades evenly bright; the sun through a ray towards it from where the ray first met grass and passed
-// through from behind under the enhanced foliage, and the sun and the hemisphere its slots were baked with by how
+// through from behind under the flow-field foliage, and the sun and the hemisphere its slots were baked with by how
 // `open` the blades stand where the ray met them.
 fn shade_scene_grass(
   grass: SceneGrassPassed,

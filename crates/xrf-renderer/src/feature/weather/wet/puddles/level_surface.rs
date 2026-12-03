@@ -19,7 +19,7 @@ use crate::scene::level::shadow::top_down_map::TopDownMap;
 use crate::scene::level::shadow::top_down_shape::TopDownShape;
 use crate::scene::level::view::record::view_record::ViewRecord;
 
-/// The level's surface around the camera, which the enhanced rain places its puddles on: its top-down map without its
+/// The level's surface around the camera, which the puddled rain places its puddles on: its top-down map without its
 /// trees, its water over the same square, and what is placed from them each time they are drawn, kept until they are
 /// drawn again: the surface's lowest heights, and a puddle site a cell where a puddle may stand whole, clear of the
 /// level's fires; and each frame, the puddle each site holds, which the wetting draws.
@@ -166,7 +166,7 @@ impl LevelSurface {
     self.water.get_window()
   }
 
-  /// Adds a surface's passes where the enhanced wetting places its puddles by it (`surface`, with the wet surfaces'
+  /// Adds a surface's passes where the puddled wetting places its puddles by it (`surface`, with the wet surfaces'
   /// uniform), `water` lifting the water's waves: its draws, what is placed from them, then this frame's puddles.
   /// Answers its lowest heights, its puddles and its water as the graph knows them; the dry stand-ins otherwise.
   pub(crate) fn add_surface_passes<'a>(

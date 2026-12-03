@@ -71,7 +71,7 @@ export const RENDER_SETTINGS_TABS: ReadonlyArray<IRenderSettingsTab> = [
       "displayTransform",
       "grading",
       "tonemap",
-      "enhancedBloom",
+      "mipChainBloom",
       "debanding",
       "camera",
     ],

@@ -8,7 +8,7 @@ use xrf_renderer_derive::RenderSettingSchema;
 pub enum RenderContactShadowMode {
   /// The engine's own: the sun's cascades alone.
   #[default]
-  Engine,
+  CascadesOnly,
   /// Contact shadows: each pixel's ray towards the sun marched over the frame's depth, under the cascades.
-  Enhanced,
+  ScreenSpace,
 }

@@ -8,32 +8,32 @@ use crate::contract::feature::lighting::render_shadow_settings::RenderShadowSett
 use crate::feature::lighting::contact_shadows::contact_shadow_uniform::ContactShadowUniform;
 
 #[test]
-fn draws_only_enhanced_with_every_strength_above_none() {
-  let enhanced: RenderContactShadowSettings = RenderContactShadowSettings {
-    mode: RenderContactShadowMode::Enhanced,
+fn draws_only_in_screen_space_with_every_strength_above_none() {
+  let screen_space: RenderContactShadowSettings = RenderContactShadowSettings {
+    mode: RenderContactShadowMode::ScreenSpace,
     ..RenderContactShadowSettings::default()
   };
 
   assert!(!RenderContactShadowSettings::default().is_drawn());
-  assert!(enhanced.is_drawn());
+  assert!(screen_space.is_drawn());
   assert!(
     !RenderContactShadowSettings {
       length: 0.0,
-      ..enhanced
+      ..screen_space
     }
     .is_drawn()
   );
   assert!(
     !RenderContactShadowSettings {
       intensity: 0.0,
-      ..enhanced
+      ..screen_space
     }
     .is_drawn()
   );
   assert!(
     !RenderContactShadowSettings {
       thickness: 0.0,
-      ..enhanced
+      ..screen_space
     }
     .is_drawn()
   );
@@ -43,7 +43,7 @@ fn draws_only_enhanced_with_every_strength_above_none() {
 #[test]
 fn marches_by_the_settings_over_the_drawn_height() {
   let settings: RenderContactShadowSettings = RenderContactShadowSettings {
-    mode: RenderContactShadowMode::Enhanced,
+    mode: RenderContactShadowMode::ScreenSpace,
     intensity: 2.0,
     ..RenderContactShadowSettings::default()
   };
@@ -67,26 +67,30 @@ fn marches_by_the_settings_over_the_drawn_height() {
 // The lights' half asks only the contact shadows' own settings; the sun's asks its cascades too.
 #[test]
 fn marches_towards_the_lights_with_or_without_the_sun_shadows() {
-  let enhanced: RenderContactShadowSettings = RenderContactShadowSettings {
-    mode: RenderContactShadowMode::Enhanced,
+  let screen_space: RenderContactShadowSettings = RenderContactShadowSettings {
+    mode: RenderContactShadowMode::ScreenSpace,
     ..RenderContactShadowSettings::default()
   };
   let unshadowed: RenderShadowSettings = RenderShadowSettings {
     is_enabled: false,
-    contact: enhanced,
+    contact: screen_space,
     ..RenderShadowSettings::default()
   };
 
   assert_eq!(RenderContactShadowSettings::default().get_light_count(), 0);
-  assert_eq!(enhanced.get_light_count(), 4);
+  assert_eq!(screen_space.get_light_count(), 4);
   assert_eq!(
-    RenderContactShadowSettings { lights: 99, ..enhanced }.get_light_count(),
+    RenderContactShadowSettings {
+      lights: 99,
+      ..screen_space
+    }
+    .get_light_count(),
     RENDER_MAX_CONTACT_SHADOW_LIGHTS
   );
   assert_eq!(
     RenderContactShadowSettings {
       intensity: 0.0,
-      ..enhanced
+      ..screen_space
     }
     .get_light_count(),
     0
@@ -95,13 +99,16 @@ fn marches_towards_the_lights_with_or_without_the_sun_shadows() {
   assert_eq!(unshadowed.contact.get_light_count(), 4);
   assert!(
     RenderShadowSettings {
-      contact: RenderContactShadowSettings { lights: 0, ..enhanced },
+      contact: RenderContactShadowSettings {
+        lights: 0,
+        ..screen_space
+      },
       ..RenderShadowSettings::default()
     }
     .is_sun_contact_drawn()
   );
   assert_eq!(
-    ContactShadowUniform::new(&enhanced, Vec4::Z, 1600, 0, Vec2::ZERO).lights,
+    ContactShadowUniform::new(&screen_space, Vec4::Z, 1600, 0, Vec2::ZERO).lights,
     4
   );
   assert_eq!(ContactShadowUniform::default().lights, 0);

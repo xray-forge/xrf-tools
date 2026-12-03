@@ -359,8 +359,8 @@ impl SceneView {
 
     graph.begin_group("lighting");
 
-    // The rings the enhanced drops leave where they land, while the puddles or the enhanced water ripple by them.
-    let is_rippled: bool = self.features.wet.has_puddles() || self.features.water.is_enhanced();
+    // The rings the refractive drops leave where they land, while the puddles or the refractive water ripple by them.
+    let is_rippled: bool = self.features.wet.has_puddles() || self.features.water.is_refractive();
     let rings: GraphTexture = is_rippled
       .then(|| {
         self.features.rain.add_rings(

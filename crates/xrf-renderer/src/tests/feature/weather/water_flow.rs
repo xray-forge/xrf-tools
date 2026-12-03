@@ -1,7 +1,7 @@
-use crate::contract::feature::weather::water::render_enhanced_water_settings::RenderEnhancedWaterSettings;
-use crate::feature::weather::water::enhanced::enhanced_water_scroll::EnhancedWaterScroll;
-use crate::feature::weather::water::enhanced::water_flow::WaterFlow;
-use crate::feature::weather::water::enhanced::water_weather::WaterWeather;
+use crate::contract::feature::weather::water::render_refractive_water_settings::RenderRefractiveWaterSettings;
+use crate::feature::weather::water::refractive::refractive_water_scroll::RefractiveWaterScroll;
+use crate::feature::weather::water::refractive::water_flow::WaterFlow;
+use crate::feature::weather::water::refractive::water_weather::WaterWeather;
 use crate::lighting::wind::render_wind::{RENDER_STRONGEST_WIND, RenderWind};
 use crate::tests::support::test_time::frame_at;
 
@@ -17,7 +17,7 @@ fn wind(strength: f32) -> WaterWeather {
 
 #[test]
 fn a_change_of_wind_changes_how_fast_the_water_moves_not_where_it_stands() {
-  let settings: RenderEnhancedWaterSettings = RenderEnhancedWaterSettings::default();
+  let settings: RenderRefractiveWaterSettings = RenderRefractiveWaterSettings::default();
   let mut flow: WaterFlow = WaterFlow::default();
 
   flow.advance(frame_at(1000.0, None), &settings, wind(0.0));
@@ -37,9 +37,9 @@ fn a_change_of_wind_changes_how_fast_the_water_moves_not_where_it_stands() {
 
 #[test]
 fn the_flow_scales_every_scroll_and_none_stills_them() {
-  let still: RenderEnhancedWaterSettings = RenderEnhancedWaterSettings {
+  let still: RenderRefractiveWaterSettings = RenderRefractiveWaterSettings {
     flow: 0.0,
-    ..RenderEnhancedWaterSettings::default()
+    ..RenderRefractiveWaterSettings::default()
   };
   let mut flow: WaterFlow = WaterFlow::default();
 
@@ -55,7 +55,7 @@ fn the_flow_scales_every_scroll_and_none_stills_them() {
 
 #[test]
 fn a_change_of_rain_changes_how_fast_the_ripples_run_not_where_they_stand() {
-  let settings: RenderEnhancedWaterSettings = RenderEnhancedWaterSettings::default();
+  let settings: RenderRefractiveWaterSettings = RenderRefractiveWaterSettings::default();
   let mut flow: WaterFlow = WaterFlow::default();
   let rain = |rain: f32| WaterWeather { rain, ..wind(0.0) };
 
@@ -73,14 +73,14 @@ fn a_change_of_rain_changes_how_fast_the_ripples_run_not_where_they_stand() {
 
 #[test]
 fn a_frame_moves_the_maps_alike_after_a_day() {
-  let settings: RenderEnhancedWaterSettings = RenderEnhancedWaterSettings::default();
+  let settings: RenderRefractiveWaterSettings = RenderRefractiveWaterSettings::default();
   let step = |start: f64| {
     let mut flow: WaterFlow = WaterFlow::default();
 
     flow.advance(frame_at(start, None), &settings, wind(400.0));
     flow.advance(frame_at(start + 60.0, Some(start)), &settings, wind(400.0));
 
-    let before: EnhancedWaterScroll = EnhancedWaterScroll::new(&flow, false);
+    let before: RefractiveWaterScroll = RefractiveWaterScroll::new(&flow, false);
 
     flow.advance(
       frame_at(start + 60.0 + 1.0 / 160.0, Some(start + 60.0)),
@@ -88,7 +88,7 @@ fn a_frame_moves_the_maps_alike_after_a_day() {
       wind(400.0),
     );
 
-    let after: EnhancedWaterScroll = EnhancedWaterScroll::new(&flow, false);
+    let after: RefractiveWaterScroll = RefractiveWaterScroll::new(&flow, false);
     let moved = |from: f32, to: f32| {
       let change: f32 = (to - from).rem_euclid(1.0);
 
@@ -116,11 +116,11 @@ fn each_read_stands_where_the_sums_put_it() {
 
   (flow.seconds, flow.waves, flow.heights, flow.gusts, flow.ripples) = (12.5, 7.25, 3.5, [0.75, -1.5], 8.0);
 
-  let scroll: EnhancedWaterScroll = EnhancedWaterScroll::new(&flow, false);
-  let marched: EnhancedWaterScroll = EnhancedWaterScroll::new(&flow, true);
+  let scroll: RefractiveWaterScroll = RefractiveWaterScroll::new(&flow, false);
+  let marched: RefractiveWaterScroll = RefractiveWaterScroll::new(&flow, true);
   let wrap = |value: f64| value.rem_euclid(1.0) as f32;
   let (across, down): (f64, f64) = (7.25 * 0.065, 7.25 * 0.445);
-  let (cos, sin, tile): (f64, f64, f64) = (0.484810, 0.874620, f64::from(EnhancedWaterScroll::WAVE_TILES[1]));
+  let (cos, sin, tile): (f64, f64, f64) = (0.484810, 0.874620, f64::from(RefractiveWaterScroll::WAVE_TILES[1]));
 
   assert!((scroll.heights.x - wrap(3.5 * 0.065)).abs() < 1e-6);
   assert!((scroll.heights.w - wrap(3.5 * 0.241)).abs() < 1e-6);

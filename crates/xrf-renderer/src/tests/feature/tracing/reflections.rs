@@ -21,9 +21,9 @@ use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-fn enhanced() -> RenderReflectionSettings {
+fn screen_space() -> RenderReflectionSettings {
   RenderReflectionSettings {
-    mode: RenderReflectionMode::Enhanced,
+    mode: RenderReflectionMode::ScreenSpace,
     ..RenderReflectionSettings::default()
   }
 }
@@ -68,10 +68,10 @@ fn lighting_uniform(options: &RenderViewOptions, lighting: &RenderLighting) -> L
 }
 
 #[test]
-fn traces_only_enhanced_with_an_intensity_and_a_distance() {
+fn traces_only_in_screen_space_with_an_intensity_and_a_distance() {
   let defaults: RenderReflectionSettings = RenderReflectionSettings::default();
 
-  assert_eq!(defaults.mode, RenderReflectionMode::Engine);
+  assert_eq!(defaults.mode, RenderReflectionMode::CubeMap);
   assert_eq!(defaults.intensity, 1.0);
   assert_eq!(defaults.distance, 150.0);
   assert_eq!((defaults.trace_size, defaults.steps), (RenderTraceSize::Half, 96));
@@ -79,18 +79,18 @@ fn traces_only_enhanced_with_an_intensity_and_a_distance() {
   assert!(defaults.is_ray_budgeted && defaults.is_water_reflected && !defaults.is_dry_traced);
   assert_eq!(defaults.reach, 300.0);
   assert!(!defaults.is_drawn());
-  assert!(enhanced().is_drawn());
+  assert!(screen_space().is_drawn());
   assert!(
     !RenderReflectionSettings {
       intensity: 0.0,
-      ..enhanced()
+      ..screen_space()
     }
     .is_drawn()
   );
   assert!(
     !RenderReflectionSettings {
       distance: 0.0,
-      ..enhanced()
+      ..screen_space()
     }
     .is_drawn()
   );
@@ -100,7 +100,7 @@ fn traces_only_enhanced_with_an_intensity_and_a_distance() {
 // wet or dry.
 #[test]
 fn skips_every_pass_where_nothing_is_traced() {
-  let traced: RenderViewOptions = options_with(enhanced());
+  let traced: RenderViewOptions = options_with(screen_space());
 
   assert_eq!(
     ReflectionTrace::new(&options_with(RenderReflectionSettings::default())),
@@ -137,11 +137,11 @@ fn blends_reflections_in_only_where_traced() {
   let ultra: RenderViewOptions = options_with(RenderReflectionSettings {
     trace_size: RenderTraceSize::Full,
     probe: RenderReflectionProbeResolution::R512,
-    ..enhanced()
+    ..screen_space()
   });
 
   assert_eq!(
-    lighting_uniform(&options_with(enhanced()), &vanilla).reflections,
+    lighting_uniform(&options_with(screen_space()), &vanilla).reflections,
     Vec4::new(1.0, 2.0, 1.0, 1.25)
   );
   assert_eq!(
@@ -149,14 +149,14 @@ fn blends_reflections_in_only_where_traced() {
     Vec4::new(1.0, 1.0, 1.0, 1.25)
   );
   assert_eq!(
-    lighting_uniform(&options_with(enhanced()), &lighting_of(XrayEngine::Extended)).reflections,
+    lighting_uniform(&options_with(screen_space()), &lighting_of(XrayEngine::Extended)).reflections,
     Vec4::new(1.0, 2.0, 1.0, 1.25)
   );
   assert_eq!(
     lighting_uniform(
       &options_with(RenderReflectionSettings {
         intensity: 2.5,
-        ..enhanced()
+        ..screen_space()
       }),
       &vanilla
     )
@@ -191,7 +191,7 @@ fn holds_the_parameters_to_their_ranges() {
     steps: 1000,
     water_steps: 0,
     trace_interval: 0,
-    ..enhanced()
+    ..screen_space()
   };
 
   assert_eq!(wild.get_steps(), RenderReflectionSettings::STEPS_RANGE.1);
@@ -200,7 +200,7 @@ fn holds_the_parameters_to_their_ranges() {
   assert_eq!(
     RenderReflectionSettings {
       trace_interval: 20,
-      ..enhanced()
+      ..screen_space()
     }
     .get_trace_interval(),
     RenderReflectionSettings::TRACE_INTERVAL_MOST
@@ -215,7 +215,7 @@ fn holds_the_parameters_to_their_ranges() {
 // traces every surface showing more than 2%.
 #[test]
 fn leaves_dry_surfaces_untraced_unless_asked() {
-  let settings: RenderReflectionSettings = enhanced();
+  let settings: RenderReflectionSettings = screen_space();
   let floor = |settings: RenderReflectionSettings, is_wet: bool| {
     ReflectionUniform::new(
       &settings,
@@ -246,8 +246,8 @@ fn leaves_dry_surfaces_untraced_unless_asked() {
 #[test]
 fn writes_the_settings_the_trace_reads() {
   let high: ReflectionUniform = ReflectionUniform::new(
-    &enhanced(),
-    trace_of(enhanced()),
+    &screen_space(),
+    trace_of(screen_space()),
     ReflectionTraceFrame {
       frame: 7,
       has_history: true,
@@ -272,7 +272,7 @@ fn writes_the_settings_the_trace_reads() {
     probe: RenderReflectionProbeResolution::R512,
     is_traced: true,
     trace_interval: 1,
-    ..enhanced()
+    ..screen_space()
   };
   let ultra: ReflectionUniform = ReflectionUniform::new(
     &ultra_settings,
@@ -291,7 +291,7 @@ fn writes_the_settings_the_trace_reads() {
 
   let asked: RenderReflectionSettings = RenderReflectionSettings {
     is_traced: true,
-    ..enhanced()
+    ..screen_space()
   };
 
   assert_eq!(
@@ -306,8 +306,8 @@ fn writes_the_settings_the_trace_reads() {
 fn turns_the_noise_each_frame_however_long_the_view_runs() {
   let noise = |frame: u32| {
     let uniform: ReflectionUniform = ReflectionUniform::new(
-      &enhanced(),
-      trace_of(enhanced()),
+      &screen_space(),
+      trace_of(screen_space()),
       ReflectionTraceFrame {
         frame,
         ..ReflectionTraceFrame::default()
@@ -332,7 +332,7 @@ fn traces_every_pixel_every_frame_taken_raw() {
   let settings: RenderReflectionSettings = RenderReflectionSettings {
     is_traced: true,
     trace_interval: 8,
-    ..enhanced()
+    ..screen_space()
   };
   let raw: ReflectionTrace = trace_of(settings).with_raw(true);
   let uniform: ReflectionUniform = ReflectionUniform::new(

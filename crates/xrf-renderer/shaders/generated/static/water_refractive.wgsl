@@ -4,7 +4,7 @@
 
 @group(3) @binding(0) var<uniform> lighting: Lighting;
 @group(3) @binding(1) var<uniform> water: Water;
-@group(3) @binding(2) var<uniform> enhanced: EnhancedWater;
+@group(3) @binding(2) var<uniform> refractive: RefractiveWater;
 @group(3) @binding(3) var depth_target: texture_depth_2d;
 @group(3) @binding(4) var sky_cube_0: texture_cube<f32>;
 @group(3) @binding(5) var sky_cube_1: texture_cube<f32>;

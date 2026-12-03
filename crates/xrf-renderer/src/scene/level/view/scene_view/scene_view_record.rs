@@ -205,7 +205,7 @@ impl SceneView {
   }
 
   /// The shadows' group: the sun's cascades with what the drawable `kinds` cast, the rain shadow map while it rains or
-  /// the surfaces are wet, the level's surface the enhanced wetting places its puddles by, and the lamps' faces where
+  /// the surfaces are wet, the level's surface the puddled wetting places its puddles by, and the lamps' faces where
   /// this view draws the scene's first (as `frame` notes).
   pub(super) fn record_shadows<'a>(
     &'a self,
@@ -237,14 +237,14 @@ impl SceneView {
       .filter(|_| self.features.rain.is_raining() || self.features.wet.is_wet())
       .map(|rain_shadow_map| rain_shadow_map.add_passes(GraphDeclaration::new(graph, bindings, runtime), record));
     let wet: Option<UniformBinding<WetUniform>> = self.features.wet.push_uniform(runtime);
-    // The level's surface seen from overhead, its lowest heights, its puddle sites and its water, which the enhanced
+    // The level's surface seen from overhead, its lowest heights, its puddle sites and its water, which the puddled
     // wetting places its puddles by.
     let surface: [GraphTexture; 3] = LevelSurface::add_surface_passes(
       self
         .features
         .level_surface
         .as_ref()
-        .filter(|_| self.features.wet.is_enhanced()),
+        .filter(|_| self.features.wet.is_puddled()),
       GraphDeclaration::new(graph, bindings, runtime),
       record,
       wet,
@@ -371,7 +371,7 @@ impl SceneView {
         traced,
       );
 
-      // The sky as drawn: its textures smoothed where they band, while the debanding is enhanced.
+      // The sky as drawn: its textures smoothed where they band, while the debanding smooths.
       let drawn: SkyParameters<'_> =
         self
           .features
@@ -406,7 +406,9 @@ impl SceneView {
       handles,
       BeforeWaterReaders {
         is_guided: ray_guides.is_some(),
-        is_water_reading: water_views.is_some() && self.features.water.is_drawn() && self.features.water.is_enhanced(),
+        is_water_reading: water_views.is_some()
+          && self.features.water.is_drawn()
+          && self.features.water.is_refractive(),
       },
     );
     let opaque: Option<GraphTexture> = self.features.resolve.add_reactive_passes(

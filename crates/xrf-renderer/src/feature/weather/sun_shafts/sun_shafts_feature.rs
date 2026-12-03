@@ -14,7 +14,7 @@ use crate::lighting::weather::render_lighting::RenderLighting;
 use crate::scene::level::view::record::view_record::ViewRecord;
 
 /// The sun's shafts, marched at half size through its shadow while the weather shafts it, and the composite that adds
-/// them, the shadowed lights' shafts or the enhanced volume's froxels in their place over the scene and its high part.
+/// them, the shadowed lights' shafts or the froxel volume's froxels in their place over the scene and its high part.
 #[derive(Default)]
 pub(crate) struct SunShaftsFeature {
   /// Whether the sun's shafts are marched this frame: a lit view showing them, the weather shafting the sun, and its

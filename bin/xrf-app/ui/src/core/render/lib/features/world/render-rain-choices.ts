@@ -13,14 +13,14 @@ import { TRenderRainSettings } from "@/core/render/lib/settings/choice/render-fe
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
 const RENDER_RAIN_MODE_DESCRIPTIONS: Readonly<Record<RenderRainMode, string>> = {
-  [ERenderRainMode.ENGINE]: "Wets surfaces as the game does: splashes and running water near the camera.",
-  [ERenderRainMode.ENHANCED]:
+  [ERenderRainMode.WET_SURFACES]: "Wets surfaces as the game does: splashes and running water near the camera.",
+  [ERenderRainMode.PUDDLES]:
     "Gathers puddles on flat, low ground over the game's wetting, filling with the rain and draining after.",
 };
 
 const RENDER_RAIN_DROPS_MODE_DESCRIPTIONS: Readonly<Record<RenderRainDropsMode, string>> = {
-  [ERenderRainDropsMode.ENGINE]: "Draws the game's rain streaks, tinted by the weather's rain colour.",
-  [ERenderRainDropsMode.ENHANCED]:
+  [ERenderRainDropsMode.STREAKS]: "Draws the game's rain streaks, tinted by the weather's rain colour.",
+  [ERenderRainDropsMode.REFRACTIVE_DROPS]:
     "Draws thin drops that bend the scene behind them and catch its light, and splashes that bend the ground.",
 };
 
@@ -52,12 +52,12 @@ export function formatRainPace(pace: number): string {
 
 /** Whether the rain falls as the game's streaks, which none of the refracting drops' values tune. */
 function isEngineRain(rain: TRenderRainSettings): boolean {
-  return rain.drops !== ERenderRainDropsMode.ENHANCED;
+  return rain.drops !== ERenderRainDropsMode.REFRACTIVE_DROPS;
 }
 
 /** Whether no puddles gather, which none of the puddles' values tune. */
 function isUnpuddled(rain: TRenderRainSettings): boolean {
-  return rain.mode !== ERenderRainMode.ENHANCED;
+  return rain.mode !== ERenderRainMode.PUDDLES;
 }
 
 /** How each rain setting is set, in the settings (Rain and Puddles) and the Rain popover alike. */
@@ -86,7 +86,7 @@ export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
   },
   isReliefFlooded: {
     control: ERenderSettingControl.CHECKBOX,
-    description: "Water fills the ground's hollows first where the enhanced parallax marches it.",
+    description: "Water fills the ground's hollows first where the parallax occlusion marches it.",
     isEntryDescribed: true,
     isInert: isUnpuddled,
     label: "Fill the relief",
@@ -121,7 +121,7 @@ export const RENDER_RAIN_SETTINGS: TRenderSettings<TRenderRainSettings> = {
   },
   ringDistance: {
     control: ERenderSettingControl.SLIDER,
-    description: "Metres out to which raindrops leave rings on water and puddles, with puddles enhanced.",
+    description: "Metres out to which raindrops leave rings on water and puddles, with puddles on.",
     format: formatGrassRadius,
     isInert: isEngineRain,
     label: "Ring distance",

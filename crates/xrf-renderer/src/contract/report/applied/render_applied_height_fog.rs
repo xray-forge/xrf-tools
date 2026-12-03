@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// The enhanced fog as drawn.
+/// The height fog as drawn.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

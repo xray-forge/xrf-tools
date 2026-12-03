@@ -39,7 +39,7 @@ impl Default for RenderContactShadowSettings {
   /// The engine's own: no contact shadows, and their strengths for when they are drawn, towards four lights a pixel.
   fn default() -> Self {
     Self {
-      mode: RenderContactShadowMode::Engine,
+      mode: RenderContactShadowMode::CascadesOnly,
       length: 0.6,
       intensity: 1.0,
       thickness: 0.1,
@@ -51,9 +51,9 @@ impl Default for RenderContactShadowSettings {
 }
 
 impl RenderContactShadowSettings {
-  /// Whether they are drawn at all: enhanced, and each strength above none.
+  /// Whether they are drawn at all: in screen space, and each strength above none.
   pub fn is_drawn(&self) -> bool {
-    self.mode == RenderContactShadowMode::Enhanced
+    self.mode == RenderContactShadowMode::ScreenSpace
       && self.length > 0.0
       && self.intensity > 0.0
       && self.thickness > 0.0

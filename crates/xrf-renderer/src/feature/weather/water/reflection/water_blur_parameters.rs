@@ -1,9 +1,10 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
-use crate::feature::weather::water::enhanced::enhanced_water_uniform::EnhancedWaterUniform;
 use crate::feature::weather::water::reflection::water_blur_uniform::WaterBlurUniform;
+use crate::feature::weather::water::refractive::refractive_water_uniform::RefractiveWaterUniform;
 
-/// What one way of the enhanced water's reflection blur reads: its source, the enhanced water's uniform, and its way.
+/// What one way of the refractive water's reflection blur reads: its source, the refractive water's uniform, and its
+/// way.
 #[derive(PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct WaterBlurParameters<'a> {
@@ -12,7 +13,7 @@ pub(crate) struct WaterBlurParameters<'a> {
   #[sampler(filtering)]
   pub source_sampler: &'a wgpu::Sampler,
   #[uniform]
-  pub enhanced: UniformBinding<EnhancedWaterUniform>,
+  pub refractive: UniformBinding<RefractiveWaterUniform>,
   #[uniform]
   pub blur: UniformBinding<WaterBlurUniform>,
 }

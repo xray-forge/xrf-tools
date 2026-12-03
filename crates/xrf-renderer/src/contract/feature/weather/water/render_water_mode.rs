@@ -8,7 +8,7 @@ use xrf_renderer_derive::RenderSettingSchema;
 pub enum RenderWaterMode {
   /// The engine's own: `water.ps` and `waterd.ps`, reflecting the sky over the base.
   #[default]
-  Engine,
-  /// The enhanced water: what lies under it refracted, clouded with depth, the scene reflected, bordered softly.
-  Enhanced,
+  SkyReflection,
+  /// The refractive water: what lies under it refracted, clouded with depth, the scene reflected, bordered softly.
+  Refractive,
 }

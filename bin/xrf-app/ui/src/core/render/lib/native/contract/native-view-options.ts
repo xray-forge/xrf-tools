@@ -122,7 +122,7 @@ export function toNativeViewOptions(
       displayTransform: features.displayTransform,
       lightLevel: features.lightLevel,
       sunTint: features.sunTint,
-      enhancedBloom: features.enhancedBloom,
+      mipChainBloom: features.mipChainBloom,
       grading: features.grading,
       exposure: consoleProfile.exposure,
       fog: features.fog,
@@ -137,10 +137,10 @@ export function toNativeViewOptions(
       rain: features.rain,
       reflections: features.reflections,
       lod: features.lod,
-      // The view's switch turns every parallax off, the engine's steep and the enhanced march alike.
+      // The view's switch turns every parallax off, the engine's steep and the occlusion march alike.
       parallax: switches.isParallaxed
         ? features.parallax
-        : { ...features.parallax, isSteep: false, mode: ERenderParallaxMode.ENGINE },
+        : { ...features.parallax, isSteep: false, mode: ERenderParallaxMode.STEEP },
       shadows: { ...shadows, cascades: [...shadows.cascades] },
       sunShafts: { ...switches.sunShafts },
       terrain: features.terrain,
@@ -230,8 +230,8 @@ export function toNativeAssetViewOptions(
       isMetered: false,
       surfaceColor: ERenderSurfaceColor.TEXTURED,
     },
-    // Nothing blooms over one asset, the enhanced bloom no more than the engine's.
-    { ...features, enhancedBloom: { ...features.enhancedBloom, mode: ERenderBloomMode.ENGINE } },
+    // Nothing blooms over one asset, the mip-chain bloom no more than the engine's.
+    { ...features, mipChainBloom: { ...features.mipChainBloom, mode: ERenderBloomMode.SEPARABLE } },
     NO_NATIVE_VIEW_SWITCHES,
     { ...NEUTRAL_NATIVE_CONSOLE_PROFILE, exposure: { ...features.exposure, isEnabled: false } },
     output

@@ -1,14 +1,14 @@
 use crate::host::render_resources::RenderResources;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
-/// The enhanced rain's maps from the renderer's bundle (`rain/`), uploaded once: the drops a streak carries and the
+/// The refractive drops' maps from the renderer's bundle (`rain/`), uploaded once: the drops a streak carries and the
 /// splash, each the screen offset it bends the view by and its cover.
-pub(crate) struct EnhancedRainMaps {
+pub(crate) struct RainDropMaps {
   pub drop: wgpu::TextureView,
   pub splash: wgpu::TextureView,
 }
 
-impl EnhancedRainMaps {
+impl RainDropMaps {
   const DROP: &str = "rain/drop.dds";
   const SPLASH: &str = "rain/splash.dds";
 
@@ -23,11 +23,11 @@ impl EnhancedRainMaps {
       resources
         .read_bundled(path)
         .and_then(|bytes| DecodedTexture::from_dds(&bytes))
-        .inspect_err(|error| log::error!("The enhanced rain reads no map '{path}': {error}"))
+        .inspect_err(|error| log::error!("The refractive drops read no map '{path}': {error}"))
         .ok()
         .filter(|texture| {
           texture.is_flat() || {
-            log::error!("The enhanced rain reads no map '{path}': it is not one flat image");
+            log::error!("The refractive drops read no map '{path}': it is not one flat image");
             false
           }
         })

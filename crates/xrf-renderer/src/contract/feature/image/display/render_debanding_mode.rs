@@ -8,7 +8,7 @@ use xrf_renderer_derive::RenderSettingSchema;
 pub enum RenderDebandingMode {
   /// The engine's own: the sky as drawn.
   #[default]
-  Engine,
+  Off,
   /// Smooths banding in the sky's cubes and clouds by averaging each texel with neighbours less than a step apart.
-  Enhanced,
+  Smoothed,
 }

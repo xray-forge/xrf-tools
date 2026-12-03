@@ -32,14 +32,14 @@ import {
   RENDER_WATER_SETTINGS,
 } from "@/core/render/lib/features/world/render-water-choices";
 import {
-  TRenderEnhancedWaterSettings,
   TRenderReflectionSettings,
+  TRenderRefractiveWaterSettings,
   TRenderWaterSettings,
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * Whether this view draws the water, the engine's or the enhanced refracting one, with a section each for its waves,
- * depth, reflection and distortion, then the weather's reflection strength. Enhanced values are disabled under the
+ * Whether this view draws the water, the engine's or the refractive one, with a section each for its waves,
+ * depth, reflection and distortion, then the weather's reflection strength. Refractive values are disabled under the
  * engine's water.
  */
 export function LevelWaterAction({
@@ -57,13 +57,13 @@ export function LevelWaterAction({
   // The keyframe on screen, whose `water_intensity` scales what the water reflects.
   const manual: ILevelManualWeather = weatherService.shown;
   const water: TRenderWaterSettings = state.value;
-  const isEnhanced: boolean = water.mode === ERenderWaterMode.ENHANCED;
+  const isRefractive: boolean = water.mode === ERenderWaterMode.REFRACTIVE;
   // The water's reflection is set in the Reflections group, beside the surfaces' and the ray trace both share.
   const reflections: TRenderReflectionSettings = toLevelModeFeature("reflections", settings, features);
   const isReflectionTraced: boolean = renderService.drawing.isTraceable && reflections.isTraced;
 
-  const onSetEnhanced = useCallback(
-    (part: Partial<TRenderEnhancedWaterSettings>): void => setNested("enhanced", part),
+  const onSetRefractive = useCallback(
+    (part: Partial<TRenderRefractiveWaterSettings>): void => setNested("refractive", part),
     [setNested]
   );
 
@@ -78,8 +78,8 @@ export function LevelWaterAction({
         isOn,
         label: "Water",
         off: "Water off, what lies under it showing",
-        on: isEnhanced
-          ? `Enhanced water refracting what lies under it${water.isDistorted ? ", distorting" : ""}`
+        on: isRefractive
+          ? `Refractive water refracting what lies under it${water.isDistorted ? ", distorting" : ""}`
           : `Water reflecting the sky${water.isSoft ? ", soft" : ""}${water.isDistorted ? ", distorting" : ""}`,
       })}
       icon={<WaterIcon />}
@@ -110,9 +110,9 @@ export function LevelWaterAction({
         <RenderSettingEntries
           settings={RENDER_ENHANCED_WATER_SETTINGS}
           names={["parallaxHeight", "flow", "calmFlow", "variation", "ripples"]}
-          group={water.enhanced}
+          group={water.refractive}
           features={drawn}
-          onSet={onSetEnhanced}
+          onSet={onSetRefractive}
         />
       </EditorPopoverGroupSection>
 
@@ -120,16 +120,16 @@ export function LevelWaterAction({
         <RenderSettingEntries
           settings={RENDER_ENHANCED_WATER_SETTINGS}
           names={["refraction", "turbidity", "softBorder", "caustics"]}
-          group={water.enhanced}
+          group={water.refractive}
           features={drawn}
-          onSet={onSetEnhanced}
+          onSet={onSetRefractive}
         />
       </EditorPopoverGroupSection>
 
       <EditorPopoverGroupSection
         label={"Reflection"}
         note={
-          isEnhanced
+          isRefractive
             ? !reflections.isWaterReflected
               ? "It reflects the sky's cube alone: Reflections, Water reflects the screen."
               : isReflectionTraced
@@ -149,9 +149,9 @@ export function LevelWaterAction({
         <RenderSettingEntries
           settings={RENDER_ENHANCED_WATER_SETTINGS}
           names={["reflectivity", "reflectionBlur", "blurNoise", "specular", "vibrance"]}
-          group={water.enhanced}
+          group={water.refractive}
           features={drawn}
-          onSet={onSetEnhanced}
+          onSet={onSetRefractive}
         />
       </EditorPopoverGroupSection>
 

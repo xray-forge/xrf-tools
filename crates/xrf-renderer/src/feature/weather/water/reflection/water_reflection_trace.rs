@@ -1,4 +1,4 @@
-/// How the enhanced water's reflection is traced this frame.
+/// How the refractive water's reflection is traced this frame.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct WaterReflectionTrace {
   /// How far its misses are traced, none for not.

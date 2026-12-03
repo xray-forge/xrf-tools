@@ -4,7 +4,7 @@ use crate::scene::static_scene::surface::static_surface::StaticSurface;
 /// the batches, rather than replaying every translucent batch and discarding the rest.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum StaticSurfacePass {
-  /// The enhanced glass.
+  /// The refractive glass.
   Glass,
   /// The distorting surfaces' special pass into the distortion target.
   Distortion,

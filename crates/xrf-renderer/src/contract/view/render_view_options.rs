@@ -37,10 +37,10 @@ impl RenderViewOptions {
     self.output.hold_to_bounds();
   }
 
-  /// Whether the scene holds linear light at its exposure, which the window pass tonemaps: the enhanced tonemap or
+  /// Whether the scene holds linear light at its exposure, which the window pass tonemaps: the output tonemap or
   /// linear lighting over a lit, solid view.
   pub fn is_scene_linear(&self) -> bool {
-    (self.features.tonemap == RenderTonemapMode::Enhanced || self.features.color_space == RenderColorSpace::Linear)
+    (self.features.tonemap == RenderTonemapMode::Output || self.features.color_space == RenderColorSpace::Linear)
       && self.mode.is_lit
       && !self.mode.is_wireframe
   }

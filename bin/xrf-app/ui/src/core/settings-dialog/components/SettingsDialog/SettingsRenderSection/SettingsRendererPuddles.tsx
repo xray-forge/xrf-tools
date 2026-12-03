@@ -26,8 +26,8 @@ export function SettingsRendererPuddles(): ReactElement {
         <CheckboxFormRow
           label={RENDER_RAIN_SETTINGS.mode.label}
           description={explainRenderRainMode(rain.mode)}
-          isChecked={rain.mode === ERenderRainMode.ENHANCED}
-          onChange={(isOn: boolean) => onSet({ mode: isOn ? ERenderRainMode.ENHANCED : ERenderRainMode.ENGINE })}
+          isChecked={rain.mode === ERenderRainMode.PUDDLES}
+          onChange={(isOn: boolean) => onSet({ mode: isOn ? ERenderRainMode.PUDDLES : ERenderRainMode.WET_SURFACES })}
         />
 
         <RenderSettingRows

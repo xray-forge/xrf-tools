@@ -1,10 +1,10 @@
 use crate::host::render_resources::RenderResources;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
-/// The enhanced water's maps from the renderer's bundle (`water/`), uploaded once: the reflection's blue noise, the
+/// The refractive water's maps from the renderer's bundle (`water/`), uploaded once: the reflection's blue noise, the
 /// perlin noise over the level, the waves' normal map, the wind layer, the caustics, the heights the parallax marches
 /// and the rain's ripples.
-pub(crate) struct EnhancedWaterMaps {
+pub(crate) struct RefractiveWaterMaps {
   pub blue_noise: wgpu::TextureView,
   pub perlin: wgpu::TextureView,
   pub normal: wgpu::TextureView,
@@ -14,7 +14,7 @@ pub(crate) struct EnhancedWaterMaps {
   pub ripples: wgpu::TextureView,
 }
 
-impl EnhancedWaterMaps {
+impl RefractiveWaterMaps {
   const BLUE_NOISE: &str = "water/blue_noise.dds";
   const PERLIN: &str = "water/perlin.dds";
   const NORMAL: &str = "water/normal.dds";
@@ -35,11 +35,11 @@ impl EnhancedWaterMaps {
       resources
         .read_bundled(path)
         .and_then(|bytes| DecodedTexture::from_dds(&bytes))
-        .inspect_err(|error| log::error!("The enhanced water reads no map '{path}': {error}"))
+        .inspect_err(|error| log::error!("The refractive water reads no map '{path}': {error}"))
         .ok()
         .filter(|texture| {
           texture.is_flat() || {
-            log::error!("The enhanced water reads no map '{path}': it is not one flat image");
+            log::error!("The refractive water reads no map '{path}': it is not one flat image");
             false
           }
         })

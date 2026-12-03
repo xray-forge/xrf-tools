@@ -8,7 +8,7 @@ use xrf_renderer_derive::RenderSettingSchema;
 pub enum RenderIndirectLightMode {
   /// The engine's own: the hemisphere and the ambient alone stand for every bounce.
   #[default]
-  Engine,
+  Ambient,
   /// Screen-space indirect light: the sunlight and lamplight on what the frame shows, bounced once onto what faces it.
-  Enhanced,
+  ScreenSpace,
 }

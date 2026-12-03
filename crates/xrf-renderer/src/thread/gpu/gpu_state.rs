@@ -145,7 +145,7 @@ impl GpuState {
 
     state
       .get_pipeline_source(shaders)
-      .warm(&state.image.enhanced_bloom.describe_pipelines())?;
+      .warm(&state.image.mip_chain_bloom.describe_pipelines())?;
 
     state.driver_cache_key = cache_key;
     state.driver_cache_kept = kept;

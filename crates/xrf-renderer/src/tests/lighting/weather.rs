@@ -34,7 +34,7 @@ fn fogs_by_the_engine_ramp_and_ends_the_view_where_it_is_total() {
 }
 
 #[test]
-fn draws_the_engine_s_streaks_and_the_enhanced_drops_each_by_its_look() {
+fn draws_the_engine_s_streaks_and_the_refractive_drops_each_by_its_look() {
   let rain = |drops: RenderRainDropsMode, density: f32| {
     falling_rain(Falling {
       drops,
@@ -42,19 +42,19 @@ fn draws_the_engine_s_streaks_and_the_enhanced_drops_each_by_its_look() {
       ..Falling::default()
     })
   };
-  let streaks: RainUniform = rain(RenderRainDropsMode::Engine, 1.0);
-  let drops: RainUniform = rain(RenderRainDropsMode::Enhanced, 1.0);
+  let streaks: RainUniform = rain(RenderRainDropsMode::Streaks, 1.0);
+  let drops: RainUniform = rain(RenderRainDropsMode::RefractiveDrops, 1.0);
 
   // A hundredth of them at the lightest rain; all 2,500 streaks at the heaviest, all 6,000 drops.
-  assert_eq!(rain(RenderRainDropsMode::Engine, 0.0).count, 25);
+  assert_eq!(rain(RenderRainDropsMode::Streaks, 0.0).count, 25);
   assert_eq!(streaks.count, RainUniform::STREAKS);
-  assert_eq!(rain(RenderRainDropsMode::Enhanced, 0.0).count, 60);
+  assert_eq!(rain(RenderRainDropsMode::RefractiveDrops, 0.0).count, 60);
   assert_eq!(drops.count, 6000);
   // A streak is five metres long, falling 40 to 80 metres a second; a drop 0.55 metres long and a fifth of a metre
   // wide, falling 24 to 48.
-  assert_eq!(streaks.is_enhanced, 0);
+  assert_eq!(streaks.is_refractive, 0);
   assert_eq!(streaks.streak, Vec4::new(5.0, 0.3, 40.0, 80.0));
-  assert_eq!(drops.is_enhanced, 1);
+  assert_eq!(drops.is_refractive, 1);
   assert!(drops.streak.distance(Vec4::new(0.55, 0.1, 24.0, 48.0)) < 1e-4);
   // Both fall the one way.
   assert_eq!(streaks.axis, drops.axis);
@@ -119,7 +119,7 @@ fn aims_monolith_s_drops_ahead_and_follows_a_turn_over_about_a_second() {
 }
 
 #[test]
-fn rings_the_enhanced_drops_tile_on_the_water_and_nothing_for_the_engine_streaks() {
+fn rings_the_refractive_drops_tile_on_the_water_and_nothing_for_the_engine_streaks() {
   let water: Vec4 = Vec4::new(0.0, 0.0, 128.0, 50.0);
   let falling = |drops: RenderRainDropsMode| {
     falling_rain(Falling {
@@ -133,16 +133,16 @@ fn rings_the_enhanced_drops_tile_on_the_water_and_nothing_for_the_engine_streaks
   };
 
   // The square the drops' columns repeat over, which the rings wrap over.
-  assert_eq!(on_water(RenderRainDropsMode::Enhanced).get_rings(), 15.0);
+  assert_eq!(on_water(RenderRainDropsMode::RefractiveDrops).get_rings(), 15.0);
   // None without the level water's map to land on, nor for the engine's streaks.
-  assert_eq!(falling(RenderRainDropsMode::Enhanced).get_rings(), 0.0);
-  assert_eq!(on_water(RenderRainDropsMode::Engine).get_rings(), 0.0);
+  assert_eq!(falling(RenderRainDropsMode::RefractiveDrops).get_rings(), 0.0);
+  assert_eq!(on_water(RenderRainDropsMode::Streaks).get_rings(), 0.0);
 }
 
 #[test]
-fn falls_the_enhanced_drops_over_a_wider_square_thinning_out_past_monolith_s() {
+fn falls_the_refractive_drops_over_a_wider_square_thinning_out_past_monolith_s() {
   let rain: RainUniform = falling_rain(Falling {
-    drops: RenderRainDropsMode::Enhanced,
+    drops: RenderRainDropsMode::RefractiveDrops,
     ..Falling::default()
   });
 
@@ -184,7 +184,7 @@ struct Falling {
 impl Default for Falling {
   fn default() -> Self {
     Self {
-      drops: RenderRainDropsMode::Engine,
+      drops: RenderRainDropsMode::Streaks,
       density: 1.0,
       strength: 0.0,
       direction: 0.0,

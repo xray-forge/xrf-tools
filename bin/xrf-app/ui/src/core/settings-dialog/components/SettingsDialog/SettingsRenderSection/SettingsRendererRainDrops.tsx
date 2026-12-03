@@ -26,9 +26,9 @@ export function SettingsRendererRainDrops(): ReactElement {
         <CheckboxFormRow
           label={RENDER_RAIN_SETTINGS.drops.label}
           description={explainRenderRainDropsMode(rain.drops)}
-          isChecked={rain.drops === ERenderRainDropsMode.ENHANCED}
+          isChecked={rain.drops === ERenderRainDropsMode.REFRACTIVE_DROPS}
           onChange={(isOn: boolean) =>
-            onSet({ drops: isOn ? ERenderRainDropsMode.ENHANCED : ERenderRainDropsMode.ENGINE })
+            onSet({ drops: isOn ? ERenderRainDropsMode.REFRACTIVE_DROPS : ERenderRainDropsMode.STREAKS })
           }
         />
 
