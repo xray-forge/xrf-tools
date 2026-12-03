@@ -6,7 +6,7 @@ use xrf_spawn::ClsId;
 use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route_type::PatrolRouteType;
-use crate::tests::fixtures::{LEVEL, OTHER_LEVEL, World, create};
+use crate::tests::fixtures::{LEVEL, OTHER_LEVEL, World, create, create_squad};
 
 /// Creates an online knife, no creature, at the origin of the test level.
 fn create_knife(world: &mut World) -> ObjectId {
@@ -54,6 +54,8 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   let ghost: ObjectId = create(&mut world.objects, "ghost", ClsId::AiStlS, Vec3::ZERO, LEVEL);
   let away: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, OTHER_LEVEL);
   let player: u64 = world.player.get_raw();
+  // A squad whose commander is refused is refused for it, naming the commander.
+  let led_offline: ObjectId = create_squad(&mut world.objects, &[offline, stalker]);
 
   assert!(world.objects.form_group(squad, None));
   world.objects.take_offline(offline);
@@ -69,13 +71,20 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
       PatrolError::ObjectNotFound { object: u64::MAX },
     ),
     (follow(player, "loop"), PatrolError::Player { object: player }),
-    (follow(raw(squad), "loop"), PatrolError::Squad { object: raw(squad) }),
+    (
+      follow(raw(squad), "loop"),
+      PatrolError::EmptySquad { object: raw(squad) },
+    ),
     (
       follow(raw(knife), "loop"),
       PatrolError::NotCreature { object: raw(knife) },
     ),
     (
       follow(raw(offline), "loop"),
+      PatrolError::Offline { object: raw(offline) },
+    ),
+    (
+      follow(raw(led_offline), "loop"),
       PatrolError::Offline { object: raw(offline) },
     ),
     (follow(raw(dead), "loop"), PatrolError::Dead { object: raw(dead) }),
@@ -123,6 +132,10 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
       PatrolCommand::Stop { object: raw(stalker) },
       PatrolError::NotFollowing { object: raw(stalker) },
     ),
+    (
+      PatrolCommand::Stop { object: raw(squad) },
+      PatrolError::NotFollowing { object: raw(squad) },
+    ),
   ];
 
   for (command, error) in refusals {
@@ -133,14 +146,15 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   }
 
   assert!(world.patrol_routes.get_routes().is_empty());
+  assert!(world.formation_slots.get_slots().is_empty());
   assert!(world.navigation.get_requests().is_empty() && world.navigation.get_statuses().is_empty());
 }
 
 #[test]
 fn says_why_in_the_words_a_console_shows() {
   assert_eq!(
-    PatrolError::Squad { object: 4 }.to_string(),
-    "object 4 is a squad, which follows no patrol yet: give one of its members"
+    PatrolError::EmptySquad { object: 4 }.to_string(),
+    "object 4 is a squad with no members"
   );
   assert_eq!(
     PatrolError::NoSpeed {

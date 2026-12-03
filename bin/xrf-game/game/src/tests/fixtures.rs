@@ -18,7 +18,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopPace, Loop
 use xrf_game_movement::{
   Movement, MovementCamera, MovementInputState, MovementMode, MovementModes, WalkMode, WalkStance,
 };
-use xrf_game_navigation::{Locomotion, LocomotionConfig, Navigation, PatrolRoutes};
+use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, PatrolRoutes};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_gamemtl::GameMtlFile;
@@ -389,6 +389,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     },
     movement,
     patrol_routes: PatrolRoutes::default(),
+    formation_slots: FormationSlots::default(),
     navigation: Navigation::default(),
     locomotion: Locomotion::default(),
     hooks: AlifeHooks::of_defaults().expect("A-Life's hooks"),
@@ -459,7 +460,48 @@ pub(crate) fn patrol_state() -> GameState {
 
   objects.bring_online(walker_id(), 0);
   state.patrol_routes = PatrolRoutes::new(Arc::new(patrols), Arc::new(graph()), Arc::clone(&config));
+  state.formation_slots = FormationSlots::new(Arc::clone(&config));
   state.locomotion = Locomotion::new(config);
+
+  state
+}
+
+/// Squad of the squad state, created after the player.
+pub(crate) fn squad_id() -> ObjectId {
+  ObjectId::of_index(u32::from(STALKERS) + 1)
+}
+
+/// Members of the squad state's squad in order: the walker, its commander, then stalkers 2 and 3.
+pub(crate) fn squad_members() -> [ObjectId; 3] {
+  [walker_id(), ObjectId::of_index(2), ObjectId::of_index(3)]
+}
+
+/// Creates the patrol state with the walker leading an online squad of [`squad_members`].
+pub(crate) fn squad_state() -> GameState {
+  let mut state: GameState = patrol_state();
+  let objects: &mut ObjectRegistry = &mut state.progress.objects;
+  let squad: Option<ObjectId> = objects.create(
+    ObjectRecord {
+      section: String::from("squad"),
+      switching: ObjectSwitching::Group,
+      ..record(
+        String::from("squad"),
+        ClsId::OnOffS,
+        Vec3::new(0.0, 0.0, 20.0),
+        STALKERS + 1,
+      )
+    },
+    Some(LEVEL),
+  );
+
+  assert_eq!(squad, Some(squad_id()));
+  assert!(objects.form_group(squad_id(), None));
+
+  for member in squad_members() {
+    assert!(objects.join_group(squad_id(), member));
+  }
+
+  objects.bring_online(squad_id(), 0);
 
   state
 }

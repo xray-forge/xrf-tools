@@ -84,6 +84,7 @@ fn frame() -> LoopFrame<GameFrame> {
     direction: Vec3::ZERO,
     holder: holder.map(ObjectId::of_index),
     teleports: 0,
+    is_navigating: false,
   };
 
   LoopFrame {

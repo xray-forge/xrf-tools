@@ -13,6 +13,8 @@ use xrf_spawn::{
   U32Bytes,
 };
 
+use crate::formation::formation_context::FormationContext;
+use crate::formation::formation_slots::FormationSlots;
 use crate::locomotion::locomotion::Locomotion;
 use crate::locomotion::locomotion_config::LocomotionConfig;
 use crate::locomotion::locomotion_context::LocomotionContext;
@@ -179,6 +181,13 @@ pub(crate) fn patrol_routes() -> PatrolRoutes {
   PatrolRoutes::new(Arc::new(patrols()), Arc::new(graph()), Arc::new(config))
 }
 
+/// Creates the formation slots over the test settings.
+pub(crate) fn formation_slots() -> FormationSlots {
+  let (config, _): (LocomotionConfig, ConfigIssues) = read_config();
+
+  FormationSlots::new(Arc::new(config))
+}
+
 /// Creates the locomotion over the test settings.
 pub(crate) fn locomotion() -> Locomotion {
   let (config, _): (LocomotionConfig, ConfigIssues) = read_config();
@@ -212,13 +221,45 @@ pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, 
   id
 }
 
-/// The three layers over a registry, stepped as the game state steps them: patrol, navigation, then locomotion, each
-/// followed by the hand-off of what the registry did.
+/// Creates an online squad on [`LEVEL`] at the origin of `members` in order, the first its commander.
+pub(crate) fn create_squad(objects: &mut ObjectRegistry, members: &[ObjectId]) -> ObjectId {
+  let squad: ObjectId = objects
+    .create(
+      ObjectRecord {
+        section: String::from("squad"),
+        name: String::from("squad"),
+        class: ClsId::OnOffS,
+        position: Vec3::ZERO,
+        direction: Vec3::ZERO,
+        game_vertex: Some(0),
+        level_vertex: Some(0),
+        story_id: None,
+        spawn_id: ObjectRecord::NO_SPAWN_ID,
+        switching: ObjectSwitching::Group,
+      },
+      Some(LEVEL),
+    )
+    .expect("an id");
+
+  assert!(objects.form_group(squad, None));
+
+  for member in members {
+    assert!(objects.join_group(squad, *member));
+  }
+
+  objects.bring_online(squad, 0);
+
+  squad
+}
+
+/// The goal, navigation and locomotion layers over a registry, stepped as the game state steps them: patrol,
+/// formation, navigation, then locomotion, each followed by the hand-off of what the registry did.
 pub(crate) struct World {
   pub(crate) objects: ObjectRegistry,
   pub(crate) player: ObjectId,
   pub(crate) time: LoopTime,
   pub(crate) patrol_routes: PatrolRoutes,
+  pub(crate) formation_slots: FormationSlots,
   pub(crate) navigation: Navigation,
   pub(crate) locomotion: Locomotion,
 }
@@ -237,6 +278,7 @@ impl World {
       player,
       time: LoopTime::new(Duration::from_millis(10)),
       patrol_routes: patrol_routes(),
+      formation_slots: formation_slots(),
       navigation: Navigation::default(),
       locomotion: locomotion(),
     }
@@ -250,6 +292,7 @@ impl World {
         objects: &self.objects,
         player: self.player,
         navigation: &mut self.navigation,
+        formation: &mut self.formation_slots,
       },
     );
 
@@ -272,7 +315,7 @@ impl World {
     })
   }
 
-  /// Steps the three layers one tick.
+  /// Steps the layers one tick.
   pub(crate) fn step(&mut self) {
     self
       .patrol_routes
@@ -285,6 +328,7 @@ impl World {
       )
       .expect("the patrol steps");
     self.apply_deferred();
+    self.step_formation();
     self
       .navigation
       .step(
@@ -309,11 +353,27 @@ impl World {
     self.time.tick += 1;
   }
 
+  /// Steps the formation slots alone, then hands on what the registry did.
+  pub(crate) fn step_formation(&mut self) {
+    self
+      .formation_slots
+      .step(
+        &self.time,
+        FormationContext {
+          objects: &self.objects,
+          navigation: &mut self.navigation,
+        },
+      )
+      .expect("the formation steps");
+    self.apply_deferred();
+  }
+
   /// Hands what the registry did to every layer.
   pub(crate) fn apply_deferred(&mut self) {
     let lifecycle: ObjectLifecycle = self.objects.take_lifecycle();
 
     self.patrol_routes.apply_deferred(&lifecycle);
+    self.formation_slots.apply_deferred(&lifecycle);
     self.navigation.apply_deferred(&lifecycle);
     self.locomotion.apply_deferred(&lifecycle);
   }

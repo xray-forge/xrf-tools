@@ -1043,6 +1043,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
       "step                -        -         -",
       "movement            -        -         -",
       "patrol              -        -         -",
+      "formation           -        -         -",
       "navigation          -        -         -",
       "locomotion          -        -         -",
       "physics step        -        -         -",
@@ -1067,17 +1068,17 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   let answer: ConsoleAnswer = played.run("tick_times");
 
   assert!(!answer.is_failed);
-  assert_eq!(answer.lines.len(), 13, "{:?}", answer.lines);
+  assert_eq!(answer.lines.len(), 14, "{:?}", answer.lines);
   assert!(
-    answer.lines[1..12].iter().all(|line| !line.contains(" -")),
+    answer.lines[1..13].iter().all(|line| !line.contains(" -")),
     "{:?}",
     answer.lines
   );
   assert!(
-    answer.lines[12].starts_with("Over the last 100 ticks, ")
-      && answer.lines[12].ends_with(" began more than a tick (10.0 ms) late"),
+    answer.lines[13].starts_with("Over the last 100 ticks, ")
+      && answer.lines[13].ends_with(" began more than a tick (10.0 ms) late"),
     "{}",
-    answer.lines[12]
+    answer.lines[13]
   );
 }
 

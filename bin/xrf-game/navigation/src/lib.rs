@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod formation;
 pub(crate) mod locomotion;
 pub(crate) mod navigation;
 pub(crate) mod patrol;
@@ -7,6 +8,11 @@ pub(crate) mod patrol;
 #[cfg(test)]
 mod tests;
 
+pub use crate::formation::formation_context::FormationContext;
+pub use crate::formation::formation_offset::FormationOffset;
+pub use crate::formation::formation_slot::FormationSlot;
+pub use crate::formation::formation_slots::FormationSlots;
+pub use crate::formation::formation_type::FormationType;
 pub use crate::locomotion::locomotion::Locomotion;
 pub use crate::locomotion::locomotion_config::LocomotionConfig;
 pub use crate::locomotion::locomotion_context::LocomotionContext;

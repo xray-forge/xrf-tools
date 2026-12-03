@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
+use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
@@ -15,6 +16,7 @@ use xrf_world::{
   WorldHostObject, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
 };
 
+use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_pose::GamePose;
@@ -70,6 +72,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     direction: Vec3::ZERO,
     holder: holder.map(ObjectId::of_index),
     teleports: 0,
+    is_navigating: false,
   }
 }
 
@@ -567,4 +570,77 @@ fn draws_a_movable_squad_member_set_off_by_its_ring_place() {
   let transforms: Vec<WorldHostTransform> = read_transforms(&provider, blended_at(start, 0.5));
 
   assert!(get_position(&transforms[0].transform).abs_diff_eq(Vec3::new(2.5, 0.0, 3.0), 1e-5));
+}
+
+#[test]
+fn draws_a_squad_member_navigation_moves_at_its_place_and_an_idle_one_off_by_its_ring_place() {
+  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
+  let member = |index: u32| GameObjectVisual {
+    id: ObjectId::of_index(index),
+    visual: Arc::from("dog"),
+    pose: None,
+    group: None,
+    offset: Vec3::new(2.0, 0.0, 3.0),
+    mobility: WorldObjectMobility::Movable,
+  };
+  let provider: GameObjectProvider = GameObjectProvider::new(
+    Arc::clone(&frames),
+    Arc::new(GameObjectVisuals::new([member(0), member(1)])),
+  );
+  let walking = |x: f32| GamePose {
+    is_navigating: true,
+    ..pose(0, x, None)
+  };
+  let start: Instant = Instant::now();
+
+  publish_two(
+    &frames,
+    start,
+    vec![walking(0.0), pose(1, 5.0, None)],
+    vec![walking(1.0), pose(1, 5.0, None)],
+  );
+
+  let transforms: Vec<WorldHostTransform> = read_transforms(&provider, blended_at(start, 0.5));
+  let objects: Vec<WorldHostObject> = read(&provider, None).objects;
+
+  assert!(get_position(&transforms[0].transform).abs_diff_eq(Vec3::new(0.5, 0.0, 0.0), 1e-5));
+  assert!(get_position(&transforms[1].transform).abs_diff_eq(Vec3::new(7.0, 0.0, 3.0), 1e-5));
+  assert!(get_position(&objects[0].transform).abs_diff_eq(Vec3::new(1.0, 0.0, 0.0), 1e-5));
+  assert!(get_position(&objects[1].transform).abs_diff_eq(Vec3::new(7.0, 0.0, 3.0), 1e-5));
+}
+
+#[test]
+fn frames_a_walking_squads_members_as_navigating_until_it_stops() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), fixtures::squad_state());
+  let follow: GameCommand = GameCommand::Patrol(PatrolCommand::Follow {
+    object: fixtures::squad_id().get_raw(),
+    patrol: String::from(fixtures::PATROL),
+    route_type: PatrolRouteType::Continue,
+  });
+  let navigating = |stepper: &LoopStepper<GameState>| -> Vec<ObjectId> {
+    stepper
+      .get_state()
+      .get_frame()
+      .poses
+      .iter()
+      .filter(|pose| pose.is_navigating)
+      .map(|pose| pose.id)
+      .collect()
+  };
+
+  stepper.step([]).expect("a step");
+
+  assert_eq!(navigating(&stepper), Vec::<ObjectId>::new());
+
+  stepper.step([follow]).expect("a step");
+
+  assert_eq!(navigating(&stepper), fixtures::squad_members());
+
+  stepper
+    .step([GameCommand::Patrol(PatrolCommand::Stop {
+      object: fixtures::squad_id().get_raw(),
+    })])
+    .expect("a step");
+
+  assert_eq!(navigating(&stepper), Vec::<ObjectId>::new());
 }

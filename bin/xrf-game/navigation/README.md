@@ -1,10 +1,12 @@
 # xrf-game-navigation
 
-Creatures moving on a level in three game loop systems (`xrf-game-loop`'s `LoopSystem`), stepped in this order between
+Creatures moving on a level in four game loop systems (`xrf-game-loop`'s `LoopSystem`), stepped in this order between
 player movement and physics. Each layer owns its table and the rules for writing it; the layer above reaches it only
 through methods, lent by the game state through the systems' contexts:
 
 - **Goal: `PatrolRoutes`** keeps a `PatrolRoute` per following creature and asks navigation to move it.
+- **Goal: `FormationSlots`** keeps a `FormationSlot` per squad follower and asks navigation to move it to its slot
+  behind its commander.
 - **Navigation: `Navigation`** owns the `MoveRequest`s and their `MoveStatus` (`Moving`, `Reached`, `Failed`). Goal
   sources call `request_move`, which clears the status so a new request is never read as reached, `abort_move`,
   `get_request` and `get_status`. Each step sets every object's `MoveTarget`: today the path is a straight line, so the
@@ -18,11 +20,29 @@ drops a walk when its object goes offline.
 ## Patrols
 
 `PatrolCommand::Follow` starts an online, living, unheld creature on its patrol's level following a spawn patrol, as
-X-Ray's `set_patrol_path`; the player and squads are refused (`PatrolError`, a one-line reason each). The walk starts at
+X-Ray's `set_patrol_path`; the player is refused (`PatrolError`, a one-line reason each). The walk starts at
 the patrol's point nearest by straight distance. Within 0.1 m of a point (`MoveRequest::ACCEPTANCE_RADIUS`), the next is
 drawn by link weight from the game's seed, the follower and the tick, never straight back while another link leads on.
 At a dead end `PatrolRouteType::Continue` takes the point's first link, back if that is the only one, and `Stop` ends
 the follow; a point with no links ends it either way. `PatrolCommand::Stop` ends it where the creature stands.
+
+## Squads
+
+A follow of a squad walks its first member, the commander, as a lone creature, or is refused for it naming it. Every
+other living, online, unheld member whose section has settings takes a `FormationSlot` in member order, in the default
+`FormationType::Back` (X-Ray's `xr_patrol` `back`: six slots alternating sides of straight behind, 1.2 m further back
+each); the rest stand, and members past the last slot too. A member that walked a route of its own drops it, and a lone
+follow of a follower releases its slot. A stop of a squad ends its commander's walk and every slot behind it; a stop of
+a follower releases its slot alone.
+
+- Each second, or at once without a request, a follower asks for its slot (`FormationOffset::get_position`, turned by
+  the commander's heading with `libm`) at the commander's requested speed, or at its own running speed while farther
+  from the commander than the slot's distance plus 2 m (`FormationOffset::is_far_behind`).
+- A follower whose commander has no move request (stopped, done walking, offline or released) loses its slot and its
+  request at the next formation step; a follower released or taken offline loses its slot through `apply_deferred`.
+  No other member becomes commander when one goes: the followers stand.
+- The registry moves a squad's record with its first member (`ObjectRegistry::move_to`), so the squad stands where its
+  commander does; A-Life's switch weighs a squad by its nearest member and does not read it.
 
 ## Locomotion
 
@@ -36,7 +56,7 @@ the follow; a point with no links ends it either way. `PatrolCommand::Stop` ends
   computed by `ObjectPlace::get_facing`, in software, and everything else by basic float operations, so a recorded
   session repeats on every platform.
 
-All three systems' tables are digested; the patrols, the game graph and the settings are read once and shared.
+Every system's tables are digested; the patrols, the game graph and the settings are read once and shared.
 
 The crate depends on the loop, the object registry, the game graph and the configs, never on another system.
 

@@ -25,7 +25,8 @@ impl GamePatrolCommands {
       Self::SET_PATROL_PATH,
       "<id> [patrol] [continue|stop]",
       "walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back \
-       (continue, unless said) or stopping; with an id alone, stops its walk where it stands",
+       (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; \
+       with an id alone, stops its walk where it stands",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::run(state, argument.unwrap_or_default()),
     ));
     registry.register(ConsoleCommand::new(

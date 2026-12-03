@@ -96,9 +96,9 @@ to set it, as in X-Ray ([xrf-game-console](../console/README.md)); the bridge `g
 - A command that changes the game sends the loop a `GameCommand` and answers once a tick takes it, or with
   `Not taken: <reason>` when refused (a replay dropping live commands, a stopped loop, or a state refusal such as a
   time factor not above 0). While paused it answers at once `Taken once the game steps again`.
-- `set_patrol_path <id> <patrol> [continue|stop]` walks an online creature along a spawn patrol
-  ([xrf-game-navigation](../navigation/README.md)), and `set_patrol_path <id>` stops it; `patrol_list [count]` lists
-  the patrols of the actor's level, nearest first.
+- `set_patrol_path <id> <patrol> [continue|stop]` walks an online creature along a spawn patrol, or a squad with its
+  other members in a file behind its first ([xrf-game-navigation](../navigation/README.md)), and `set_patrol_path <id>`
+  stops it; `patrol_list [count]` lists the patrols of the actor's level, nearest first.
 - A command that shows state (`status`, `alife_status`, `hooks`) asks the loop for a `GameRead` (`read/`), run
   between two ticks and described on the main thread.
 - A line not answered in 20 s (`GameConsoleFlights::ANSWER_DEADLINE`, under the bridge 30 s) is answered
@@ -334,7 +334,8 @@ a new `GameState`:
 pipeline cache, world, full-window viewport) and the game loop.
 
 Each tick the loop publishes a `GameFrame`: player camera and teleport count, held actor input, feet, day, and online
-object poses in id order with their own teleport counts (`GamePose::teleports`). Frames are never digested. One-off
+object poses in id order with their own teleport counts (`GamePose::teleports`) and whether navigation moves them
+(`GamePose::is_navigating`, which drops a squad member's display ring offset). Frames are never digested. One-off
 happenings are events (`GameEvent`): player steps, played by `GameFootsteps`, and A-Life switches, kept in a bounded
 history (`GameAlifeHistory`, `read/events/`, the last 5,000) for the A-Life panel, the bridge `events` read and
 `alife_events [count]`. After each command and each system step the loop calls `GameState::apply_deferred` (and

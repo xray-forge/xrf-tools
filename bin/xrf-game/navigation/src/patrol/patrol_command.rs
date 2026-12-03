@@ -6,12 +6,13 @@ use crate::patrol::patrol_route_type::PatrolRouteType;
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PatrolCommand {
-  /// Starts object `object`, by its raw id, following `patrol` from its nearest point, replacing any follow it had.
+  /// Starts object `object`, by its raw id, following `patrol` from its nearest point, replacing any follow it had; a
+  /// squad's first member follows it, the others in formation behind.
   Follow {
     object: u64,
     patrol: String,
     route_type: PatrolRouteType,
   },
-  /// Ends object `object`'s follow where it stands.
+  /// Ends object `object`'s follow or formation slot where it stands; a squad's, its every member's.
   Stop { object: u64 },
 }

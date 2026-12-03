@@ -59,6 +59,11 @@ places an object without a path, such as on spawn, pose or level start, and coun
 different counts tell presentation to snap. The count is sparse, with rows only for teleported objects, and created
 objects start at zero. Both writes reindex the level only when it changes.
 
+A squad stands where its first member does (X-Ray's `register_member`): a write of the first member's place writes the
+squad's position, facing and vertices too, keeping the squad's own level, as a move or as a counted teleport like the
+member's. Joining, leaving or a release writes no place; the squad follows its new first member at that member's next
+write.
+
 `release` names every registry table, so a new table does not build until its release is handled. `create`,
 `release`, `bring_online` and `take_offline` log what they did in an `ObjectLifecycle`; the composing game state takes
 it (`take_lifecycle`) after each command and system step and hands it on, and tables kept by id outside the registry

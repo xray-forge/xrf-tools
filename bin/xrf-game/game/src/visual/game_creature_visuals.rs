@@ -16,7 +16,8 @@ use crate::visual::game_squad_place::GameSquadPlace;
 /// Visuals of creatures created during play, from their sections and specific characters rather than spawn packets.
 /// Monsters use their section's `visual`, stalkers their character's (`set_specific_character`), and spawned traders
 /// keep their packet's object visual with the character's visual; each is posed by its class's idle cycle
-/// (`GameIdlePoses`). Squad members created at one point are drawn in a ring around it, for display only.
+/// (`GameIdlePoses`). Squad members created at one point are drawn in a ring around it, for display only, while no
+/// goal source moves them (`GamePose::is_navigating`).
 pub(crate) struct GameCreatureVisuals;
 
 impl GameCreatureVisuals {

@@ -9,6 +9,7 @@ use xrf_game_objects::{
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
+use crate::formation::formation_context::FormationContext;
 use crate::locomotion::locomotion_config::LocomotionConfig;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
 use crate::navigation::move_request::MoveRequest;
@@ -23,7 +24,8 @@ use crate::patrol::patrol_route_type::PatrolRouteType;
 /// Patrol route followers, a game loop system and a goal source: each following creature walks a spawn patrol from
 /// its nearest point, asking navigation to move it to one point at a time at its walking speed. Once a point is
 /// reached it walks on by a link drawn by weight, never straight back while another leads on; at a dead end its route
-/// type says whether it turns back or stops. xray16: `CPatrolPathManager`.
+/// type says whether it turns back or stops. A squad's first member walks the route, its other members following in
+/// formation slots. xray16: `CPatrolPathManager`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PatrolRoutes {
   routes: ObjectTable<PatrolRoute>,
@@ -110,6 +112,8 @@ impl PatrolRoutes {
   }
 
   /// Starts object `object` following `patrol` under `route_type` once every check passes, writing nothing otherwise.
+  /// A squad's first member, its commander, follows as a lone creature does; the other members take formation slots
+  /// behind it in member order, dropping any route of their own.
   fn follow(
     &mut self,
     object: u64,
@@ -121,6 +125,7 @@ impl PatrolRoutes {
       objects,
       player,
       navigation,
+      formation,
     } = context;
     let id: ObjectId = ObjectId::of_raw(object)
       .filter(|id| objects.get_records().contains(*id))
@@ -130,10 +135,54 @@ impl PatrolRoutes {
       return Err(PatrolError::Player { object });
     }
 
-    if objects.get_groups().contains(id) {
-      return Err(PatrolError::Squad { object });
+    let members: &[ObjectId] = objects.get_group_members(id);
+    let commander: ObjectId = if objects.get_groups().contains(id) {
+      *members.first().ok_or(PatrolError::EmptySquad { object })?
+    } else {
+      id
+    };
+
+    self.start(
+      commander,
+      patrol,
+      route_type,
+      PatrolCommandContext {
+        objects,
+        player,
+        navigation: &mut *navigation,
+        formation: &mut *formation,
+      },
+    )?;
+
+    if let Some((_, followers)) = members.split_first() {
+      for follower in followers.iter().copied() {
+        if self.routes.remove(follower).is_some() {
+          navigation.abort_move(follower);
+        }
+      }
+
+      formation.assign(commander, followers, FormationContext { objects, navigation });
     }
 
+    Ok(())
+  }
+
+  /// Starts creature `id` following `patrol` under `route_type` once every check passes, writing nothing otherwise; a
+  /// formation slot it held is released.
+  fn start(
+    &mut self,
+    id: ObjectId,
+    patrol: &str,
+    route_type: PatrolRouteType,
+    context: PatrolCommandContext<'_>,
+  ) -> Result<(), PatrolError> {
+    let PatrolCommandContext {
+      objects,
+      navigation,
+      formation,
+      ..
+    } = context;
+    let object: u64 = id.get_raw();
     let creature: &ObjectCreature = objects
       .get_creatures()
       .get(id)
@@ -183,6 +232,7 @@ impl PatrolRoutes {
         patrol: String::from(patrol),
       })?;
 
+    formation.release(id, navigation);
     self.routes.insert(
       id,
       PatrolRoute {
@@ -197,14 +247,40 @@ impl PatrolRoutes {
     Ok(())
   }
 
-  /// Ends object `object`'s follow and its move request.
+  /// Ends object `object`'s follow or formation slot and its move request; for a squad, its commander's follow and
+  /// every slot behind it.
   fn stop(&mut self, object: u64, context: PatrolCommandContext<'_>) -> Result<(), PatrolError> {
-    let id: ObjectId = ObjectId::of_raw(object)
-      .filter(|id| self.routes.contains(*id))
-      .ok_or(PatrolError::NotFollowing { object })?;
+    let PatrolCommandContext {
+      objects,
+      navigation,
+      formation,
+      ..
+    } = context;
+    let id: ObjectId = ObjectId::of_raw(object).ok_or(PatrolError::NotFollowing { object })?;
 
-    self.routes.remove(id);
-    context.navigation.abort_move(id);
+    if objects.get_groups().contains(id) {
+      let Some(commander) = objects.get_group_members(id).first().copied() else {
+        return Err(PatrolError::NotFollowing { object });
+      };
+      let is_following: bool = self.routes.remove(commander).is_some();
+      let released: usize = formation.release_followers(commander, navigation);
+
+      if !is_following && released == 0 {
+        return Err(PatrolError::NotFollowing { object });
+      }
+
+      navigation.abort_move(commander);
+
+      return Ok(());
+    }
+
+    let is_following: bool = self.routes.remove(id).is_some();
+
+    if !formation.release(id, navigation) && !is_following {
+      return Err(PatrolError::NotFollowing { object });
+    }
+
+    navigation.abort_move(id);
 
     Ok(())
   }

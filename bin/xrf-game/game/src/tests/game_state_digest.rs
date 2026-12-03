@@ -14,7 +14,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, PATROL, patrol_state, state, walker_id};
+use crate::tests::fixtures::{LEVEL, PATROL, patrol_state, squad_id, squad_state, state, walker_id};
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
@@ -50,7 +50,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "84a1952dc45ebfbf";
+const PINNED: &str = "0e41b4532cf4ed9f";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -168,6 +168,7 @@ fn moves_with_each_part_of_the_state() {
     },
     movement: _,
     patrol_routes: _,
+    formation_slots: _,
     navigation: _,
     locomotion: _,
     hooks: _,
@@ -235,6 +236,20 @@ fn moves_with_each_part_of_the_state() {
 
     assert_eq!(followed.apply(GameCommand::Patrol(follow())), LoopOutcome::Taken);
     game.patrol_routes = followed.patrol_routes;
+  });
+  moves("formation slots", |game| {
+    let mut followed: GameState = squad_state();
+
+    assert_eq!(
+      followed.apply(GameCommand::Patrol(PatrolCommand::Follow {
+        object: squad_id().get_raw(),
+        patrol: String::from(PATROL),
+        route_type: PatrolRouteType::Continue,
+      })),
+      LoopOutcome::Taken
+    );
+    assert!(!followed.formation_slots.get_slots().is_empty());
+    game.formation_slots = followed.formation_slots;
   });
   moves("move requests", |game| {
     game.navigation.request_move(walker_id(), request());
@@ -304,6 +319,7 @@ fn leaves_the_patrols_graph_and_settings_the_movement_layers_share_out_of_the_di
       let shared: GameState = patrol_state();
 
       game.patrol_routes = shared.patrol_routes;
+      game.formation_slots = shared.formation_slots;
       game.locomotion = shared.locomotion;
     }),
     base

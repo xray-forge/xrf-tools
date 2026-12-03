@@ -4,7 +4,8 @@ use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{Movement, MovementContext, MovementEvent, WalkState};
 use xrf_game_navigation::{
-  Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolCommandContext, PatrolContext, PatrolRoutes,
+  FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolCommandContext,
+  PatrolContext, PatrolRoutes,
 };
 use xrf_game_objects::{ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
@@ -30,6 +31,8 @@ pub struct GameState {
   pub movement: Movement,
   /// Creatures' goal layer: patrol followers writing navigation's move requests.
   pub patrol_routes: PatrolRoutes,
+  /// Creatures' goal layer for squads: followers in formation slots behind a walking commander.
+  pub formation_slots: FormationSlots,
   /// Creatures' navigation layer, owning the move requests and their statuses.
   pub navigation: Navigation,
   /// Creatures' locomotion layer, owning the move targets.
@@ -44,20 +47,23 @@ impl GameState {
   /// Patrol route followers span.
   pub(crate) const PATROL: LoopSpan = LoopSpan::new(1, "patrol");
 
+  /// Formation slots span.
+  pub(crate) const FORMATION: LoopSpan = LoopSpan::new(2, "formation");
+
   /// Navigation span.
-  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(2, "navigation");
+  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(3, "navigation");
 
   /// Locomotion span.
-  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(3, "locomotion");
+  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(4, "locomotion");
 
   /// Level physics step span.
-  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(4, "physics step");
+  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(5, "physics step");
 
   /// Game time advance span.
-  pub(crate) const TIME: LoopSpan = LoopSpan::new(5, "game time");
+  pub(crate) const TIME: LoopSpan = LoopSpan::new(6, "game time");
 
   /// A-Life switch, schedule and hooks span.
-  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(6, "alife");
+  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(7, "alife");
 
   /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
   /// the registry level index and every actor position reader agree with the played level. A level start names no game
@@ -89,6 +95,7 @@ impl StateDigest for GameState {
       level,
       movement,
       patrol_routes,
+      formation_slots,
       navigation,
       locomotion,
       // Functions, not data: each point holds its default from the game's start and no step writes one; whether a point
@@ -102,6 +109,7 @@ impl StateDigest for GameState {
     level.digest(hasher);
     movement.digest(hasher);
     patrol_routes.digest(hasher);
+    formation_slots.digest(hasher);
     navigation.digest(hasher);
     locomotion.digest(hasher);
   }
@@ -120,6 +128,7 @@ impl LoopState for GameState {
   const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
     (GameSystem::Movement, Self::MOVEMENT),
     (GameSystem::Patrol, Self::PATROL),
+    (GameSystem::Formation, Self::FORMATION),
     (GameSystem::Navigation, Self::NAVIGATION),
     (GameSystem::Locomotion, Self::LOCOMOTION),
     (GameSystem::Physics, Self::PHYSICS),
@@ -140,6 +149,7 @@ impl LoopState for GameState {
             objects: &self.progress.objects,
             player: self.progress.player,
             navigation: &mut self.navigation,
+            formation: &mut self.formation_slots,
           },
         )
         .map_error(GameError::Patrol),
@@ -186,6 +196,17 @@ impl LoopState for GameState {
           time,
           PatrolContext {
             seed: self.progress.seed,
+            navigation: &mut self.navigation,
+          },
+        )?;
+      }
+      GameSystem::Formation => {
+        xrf_profiler::scope!("formation");
+
+        self.formation_slots.step(
+          time,
+          FormationContext {
+            objects: &self.progress.objects,
             navigation: &mut self.navigation,
           },
         )?;
@@ -278,6 +299,7 @@ impl LoopState for GameState {
       },
       movement,
       patrol_routes,
+      formation_slots,
       navigation,
       locomotion,
       // Functions by name, keyed by no object.
@@ -286,6 +308,7 @@ impl LoopState for GameState {
 
     movement.apply_deferred(&lifecycle);
     patrol_routes.apply_deferred(&lifecycle);
+    formation_slots.apply_deferred(&lifecycle);
     navigation.apply_deferred(&lifecycle);
     locomotion.apply_deferred(&lifecycle);
     time.apply_deferred(&lifecycle);
@@ -326,6 +349,7 @@ impl LoopState for GameState {
             direction: record.direction,
             holder: objects.get_parent(id),
             teleports: objects.get_teleports(id),
+            is_navigating: self.navigation.get_request(id).is_some(),
           })
         })
         .collect(),

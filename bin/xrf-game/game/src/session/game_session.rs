@@ -10,7 +10,7 @@ use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::{FlyMode, Movement, MovementModes};
-use xrf_game_navigation::{Locomotion, LocomotionConfig, Navigation, PatrolRoutes};
+use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_simulation::{
   CharacterHooks, SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
@@ -177,6 +177,7 @@ impl GameSession {
         },
       ),
       patrol_routes,
+      formation_slots: FormationSlots::new(Arc::clone(&locomotion)),
       navigation: Navigation::default(),
       locomotion: Locomotion::new(locomotion),
     };

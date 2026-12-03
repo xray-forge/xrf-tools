@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use xrf_game_loop::{LoopBlend, LoopFrame, LoopRead, LoopSnapshots};
 use xrf_math::Vector3d;
-use xrf_math::glam::Mat4;
+use xrf_math::glam::{Mat4, Vec3};
 use xrf_visual::VisualTransform;
 use xrf_world::{
   WorldHostObject, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
@@ -120,15 +120,17 @@ impl GameObjectProvider {
       .fold(hash, |hash, word| (hash ^ word).wrapping_mul(Self::HASH_PRIME))
   }
 
-  /// Returns the display transform from `pose` and `object_visual`'s offset: `CGameObject::net_Spawn`'s `XFORM` in
-  /// renderer space.
+  /// Returns the display transform from `pose` and `object_visual`'s offset, left out while navigation moves it:
+  /// `CGameObject::net_Spawn`'s `XFORM` in renderer space.
   fn get_transform(pose: &GamePose, object_visual: &GameObjectVisual) -> Mat4 {
+    let offset: Vec3 = if pose.is_navigating {
+      Vec3::ZERO
+    } else {
+      object_visual.offset
+    };
+
     Mat4::from_cols_array(
-      &VisualTransform::of_spawn(
-        &Vector3d::from(pose.position + object_visual.offset),
-        &Vector3d::from(pose.direction),
-      )
-      .to_matrix(),
+      &VisualTransform::of_spawn(&Vector3d::from(pose.position + offset), &Vector3d::from(pose.direction)).to_matrix(),
     )
   }
 }

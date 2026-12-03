@@ -1,4 +1,5 @@
 mod fixtures;
+mod formation_slots;
 mod locomotion;
 mod locomotion_config;
 mod navigation;

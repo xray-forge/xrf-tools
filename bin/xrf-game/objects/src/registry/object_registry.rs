@@ -359,24 +359,33 @@ impl ObjectRegistry {
     })
   }
 
-  /// Moves `id` to `place` continuously from its last position, so presentation may interpolate; not counted. `false`
-  /// when unknown.
+  /// Moves `id` to `place` continuously from its last position, so presentation may interpolate; not counted. A squad
+  /// `id` is the first member of moves with it, on its own level. `false` when unknown.
   pub fn move_to(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
-    self.write_place(id, place)
+    if !self.write_place(id, place) {
+      return false;
+    }
+
+    if let Some(group) = self.find_led_group(id) {
+      self.write_group_place(group, place);
+    }
+
+    true
   }
 
   /// Teleports `id` to `place` without a path, such as on spawn, pose or level start, and counts it, so presentation
-  /// sees differing counts and snaps. `false`, counting nothing, when unknown.
+  /// sees differing counts and snaps. A squad `id` is the first member of is teleported with it, on its own level, and
+  /// counted too. `false`, counting nothing, when unknown.
   pub fn teleport_to(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
     if !self.write_place(id, place) {
       return false;
     }
 
-    match self.teleports.get_mut(id) {
-      Some(count) => *count += 1,
-      None => {
-        self.teleports.insert(id, 1);
-      }
+    self.count_teleport(id);
+
+    if let Some(group) = self.find_led_group(id) {
+      self.write_group_place(group, place);
+      self.count_teleport(group);
     }
 
     true
@@ -584,6 +593,30 @@ impl ObjectRegistry {
 
   /// Writes `place` into `id`'s record and level, reindexing only on a level change, so same-level moves cost one
   /// write. `false` when unknown.
+  /// Returns the squad whose first member `id` is, which stands where `id` does (`register_member`); `None` otherwise.
+  fn find_led_group(&self, id: ObjectId) -> Option<ObjectId> {
+    let group: ObjectId = self.members.get(id)?.group;
+
+    (self.get_group_members(group).first() == Some(&id)).then_some(group)
+  }
+
+  /// Writes `place` to squad `group`, keeping the squad's own level.
+  fn write_group_place(&mut self, group: ObjectId, place: ObjectPlace) {
+    let level: Option<u8> = self.get_level(group);
+
+    self.write_place(group, ObjectPlace { level, ..place });
+  }
+
+  /// Adds one to `id`'s teleport count.
+  fn count_teleport(&mut self, id: ObjectId) {
+    match self.teleports.get_mut(id) {
+      Some(count) => *count += 1,
+      None => {
+        self.teleports.insert(id, 1);
+      }
+    }
+  }
+
   fn write_place(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
     let Some(record) = self.records.get_mut(id) else {
       return false;

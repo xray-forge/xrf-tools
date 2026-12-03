@@ -11,8 +11,8 @@ pub enum PatrolError {
   Player {
     object: u64,
   },
-  /// The object is a squad, whose members would need places in a formation.
-  Squad {
+  /// The object is a squad of no members, so with no commander to walk.
+  EmptySquad {
     object: u64,
   },
   /// The object is no stalker or monster.
@@ -49,7 +49,7 @@ pub enum PatrolError {
     object: u64,
     patrol: String,
   },
-  /// A stop for an object following no patrol.
+  /// A stop for an object following no patrol and holding no formation slot, or a squad none of whose members does.
   NotFollowing {
     object: u64,
   },
@@ -60,10 +60,7 @@ impl fmt::Display for PatrolError {
     match self {
       Self::ObjectNotFound { object } => write!(formatter, "no object has id {object}"),
       Self::Player { object } => write!(formatter, "object {object} is the player, whom no patrol walks"),
-      Self::Squad { object } => write!(
-        formatter,
-        "object {object} is a squad, which follows no patrol yet: give one of its members"
-      ),
+      Self::EmptySquad { object } => write!(formatter, "object {object} is a squad with no members"),
       Self::NotCreature { object } => write!(formatter, "object {object} is no stalker or monster"),
       Self::Offline { object } => write!(formatter, "object {object} is offline, where only A-Life moves it"),
       Self::Dead { object } => write!(formatter, "object {object} is dead"),

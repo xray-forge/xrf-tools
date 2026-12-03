@@ -186,6 +186,61 @@ fn starts_a_created_objects_count_at_none_and_its_first_teleport_at_one() {
 }
 
 #[test]
+fn carries_a_squad_with_its_first_members_moves_and_teleports_on_the_squads_own_level() {
+  let mut registry: ObjectRegistry = registry_of(5);
+
+  // Squad 0 of members 1 and 2 stands on another level than its members; object 3 is alone.
+  assert!(registry.teleport_to(
+    id(0),
+    ObjectPlace {
+      level: Some(118),
+      ..moved(&registry, 0, Vec3::ZERO)
+    }
+  ));
+  assert!(registry.join_group(id(0), id(1)));
+  assert!(registry.join_group(id(0), id(2)));
+
+  let squad = |registry: &ObjectRegistry| -> ObjectPlace { registry.get_place(id(0)).expect("a place") };
+  let first: ObjectPlace = ObjectPlace {
+    direction: Vec3::new(0.0, 1.0, 0.0),
+    game_vertex: Some(7),
+    level_vertex: Some(8),
+    ..moved(&registry, 1, Vec3::new(3.0, 1.0, 4.0))
+  };
+
+  assert!(registry.move_to(id(1), first));
+  assert_eq!(
+    squad(&registry),
+    ObjectPlace {
+      level: Some(118),
+      ..first
+    }
+  );
+  assert_eq!(
+    registry.get_teleports(id(0)),
+    1,
+    "a member's move counts no teleport of its squad"
+  );
+
+  // Another member's moves and teleports, and a lone object's, leave the squad standing.
+  let standing: ObjectPlace = squad(&registry);
+
+  assert!(registry.move_to(id(2), moved(&registry, 2, Vec3::X)));
+  assert!(registry.teleport_to(id(2), moved(&registry, 2, Vec3::Y)));
+  assert!(registry.teleport_to(id(3), moved(&registry, 3, Vec3::Z)));
+  assert_eq!(squad(&registry), standing);
+  assert_eq!(registry.get_teleports(id(0)), 1);
+
+  // The first member's teleport teleports its squad too, counted.
+  assert!(registry.teleport_to(id(1), moved(&registry, 1, Vec3::new(50.0, 0.0, 0.0))));
+  assert_eq!(squad(&registry).position, Vec3::new(50.0, 0.0, 0.0));
+  assert_eq!(squad(&registry).level, Some(118));
+  assert_eq!(registry.get_teleports(id(0)), 2);
+  assert_eq!(registry.get_teleports(id(1)), 1);
+  assert_eq!(registry.get_level_objects(118).collect::<Vec<_>>(), [id(0)]);
+}
+
+#[test]
 fn renames_an_object_that_exists() {
   let mut registry: ObjectRegistry = registry_of(1);
 

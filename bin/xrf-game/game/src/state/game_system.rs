@@ -5,6 +5,8 @@ pub enum GameSystem {
   Movement,
   /// Patrol route followers writing move requests.
   Patrol,
+  /// Formation slots, a squad's followers writing move requests.
+  Formation,
   /// Navigation turning move requests into move targets.
   Navigation,
   /// Locomotion moving creatures toward their move targets.
