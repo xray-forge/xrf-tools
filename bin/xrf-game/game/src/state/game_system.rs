@@ -21,4 +21,6 @@ pub enum GameSystem {
   Time,
   /// A-Life's switch, schedule and hooks.
   Alife,
+  /// The cycle each walking creature plays.
+  Animation,
 }

@@ -8881,6 +8881,7 @@ dependencies = [
  "xrf-environment",
  "xrf-error",
  "xrf-game-alife",
+ "xrf-game-animation",
  "xrf-game-config",
  "xrf-game-console",
  "xrf-game-developer",
@@ -8934,6 +8935,20 @@ dependencies = [
  "xrf-math",
  "xrf-profiler",
  "xrf-spawn",
+]
+
+[[package]]
+name = "xrf-game-animation"
+version = "0.1.0"
+dependencies = [
+ "xrf-error",
+ "xrf-game-loop",
+ "xrf-game-objects",
+ "xrf-math",
+ "xrf-ogf",
+ "xrf-skeleton",
+ "xrf-spawn",
+ "xrf-visual",
 ]
 
 [[package]]

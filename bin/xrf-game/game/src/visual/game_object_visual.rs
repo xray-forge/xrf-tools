@@ -5,9 +5,7 @@ use xrf_math::glam::Vec3;
 use xrf_renderer::RenderSpawnGroup;
 use xrf_world::WorldObjectMobility;
 
-use crate::visual::game_creature_gait::GameCreatureGait;
-
-/// Online object's visual: its model, posing cycle, display group, mobility, and gait when it walks.
+/// Online object's visual: its model, posing cycle, display group, mobility, and whether it walks.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameObjectVisual {
   pub id: ObjectId,
@@ -22,6 +20,7 @@ pub struct GameObjectVisual {
   pub offset: Vec3,
   /// `Movable` for a creature, which may walk, for its whole life; `Static` for anything else.
   pub mobility: WorldObjectMobility,
-  /// How it is animated as it moves, a creature's whose section walks; `None` for one standing in `pose`.
-  pub gait: Option<GameCreatureGait>,
+  /// Whether it plays the cycles the loop chooses for it, a creature whose section walks; false for one standing in
+  /// `pose`.
+  pub is_walked: bool,
 }

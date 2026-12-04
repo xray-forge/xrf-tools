@@ -61,7 +61,7 @@ fn object_visuals_of(
     group,
     offset: Vec3::ZERO,
     mobility,
-    gait: None,
+    is_walked: false,
   })))
 }
 
@@ -75,6 +75,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     teleports: 0,
     is_navigating: false,
     is_takeable: false,
+    motion: None,
   }
 }
 
@@ -227,7 +228,7 @@ fn draws_an_object_set_off_by_its_look_without_moving_its_pose() {
     group: None,
     offset: Vec3::new(2.0, 0.0, 3.0),
     mobility: WorldObjectMobility::Movable,
-    gait: None,
+    is_walked: false,
   }]));
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals);
 
@@ -505,7 +506,7 @@ fn reads_no_transform_of_a_held_static_or_unseen_object() {
     group: None,
     offset: Vec3::ZERO,
     mobility,
-    gait: None,
+    is_walked: false,
   };
   let object_visuals: GameObjectVisuals = GameObjectVisuals::new([
     look(0, WorldObjectMobility::Movable),
@@ -572,7 +573,7 @@ fn draws_a_movable_squad_member_set_off_by_its_ring_place() {
     group: None,
     offset: Vec3::new(2.0, 0.0, 3.0),
     mobility: WorldObjectMobility::Movable,
-    gait: None,
+    is_walked: false,
   }]));
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals);
   let start: Instant = Instant::now();
@@ -594,7 +595,7 @@ fn draws_a_squad_member_navigation_moves_at_its_place_and_an_idle_one_off_by_its
     group: None,
     offset: Vec3::new(2.0, 0.0, 3.0),
     mobility: WorldObjectMobility::Movable,
-    gait: None,
+    is_walked: false,
   };
   let provider: GameObjectProvider = GameObjectProvider::new(
     Arc::clone(&frames),
@@ -603,6 +604,7 @@ fn draws_a_squad_member_navigation_moves_at_its_place_and_an_idle_one_off_by_its
   let walking = |x: f32| GamePose {
     is_navigating: true,
     is_takeable: false,
+    motion: None,
     ..pose(0, x, None)
   };
   let start: Instant = Instant::now();

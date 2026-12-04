@@ -1,5 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
+use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
@@ -55,6 +56,8 @@ pub struct GameState {
   pub navigation: Navigation,
   /// Creatures' locomotion layer, owning the move targets.
   pub locomotion: Locomotion,
+  /// The cycle each walking creature plays.
+  pub creature_motions: CreatureMotions,
   pub hooks: HookRegistry,
 }
 
@@ -88,6 +91,9 @@ impl GameState {
 
   /// A-Life switch, schedule and hooks span.
   pub(crate) const ALIFE: LoopSpan = LoopSpan::new(9, "alife");
+
+  /// Creature motions span.
+  pub(crate) const ANIMATION: LoopSpan = LoopSpan::new(10, "animation");
 
   /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
   /// the registry level index and every actor position reader agree with the played level: on the level's game vertex
@@ -235,6 +241,7 @@ impl StateDigest for GameState {
       formation_slots,
       navigation,
       locomotion,
+      creature_motions,
       // Functions, not data: each point holds its default from the game's start and no step writes one; whether a point
       // was replaced is told to readers alone and steers no step.
       // todo: digest what a script's hook keeps between calls once scripts replace hooks, as such state steers the
@@ -253,6 +260,7 @@ impl StateDigest for GameState {
     formation_slots.digest(hasher);
     navigation.digest(hasher);
     locomotion.digest(hasher);
+    creature_motions.digest(hasher);
   }
 }
 
@@ -265,7 +273,8 @@ impl LoopState for GameState {
   type System = GameSystem;
 
   /// Movement in the level physics, the firearm in hand, and the sounds of both, then the creatures' layers from goal to
-  /// place, physics bodies, game time and A-Life, which sees the player and creatures after this tick's moves.
+  /// place, physics bodies, game time and A-Life, which sees the player and creatures after this tick's moves, and last
+  /// the creatures' motions, by every move of the tick and with those A-Life brought online.
   const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
     (GameSystem::Movement, Self::MOVEMENT),
     (GameSystem::Weapons, Self::WEAPONS),
@@ -277,6 +286,7 @@ impl LoopState for GameState {
     (GameSystem::Physics, Self::PHYSICS),
     (GameSystem::Time, Self::TIME),
     (GameSystem::Alife, Self::ALIFE),
+    (GameSystem::Animation, Self::ANIMATION),
   ];
 
   /// Routes `command` to its system.
@@ -455,6 +465,16 @@ impl LoopState for GameState {
         )?;
         events.extend(alife_events.into_iter().map(GameEvent::Alife));
       }
+      GameSystem::Animation => {
+        xrf_profiler::scope!("animation");
+
+        self.creature_motions.step(
+          time,
+          CreatureMotionsContext {
+            objects: &self.progress.objects,
+          },
+        )?;
+      }
     }
 
     Ok(())
@@ -500,6 +520,7 @@ impl LoopState for GameState {
       formation_slots,
       navigation,
       locomotion,
+      creature_motions,
       // Functions by name, keyed by no object.
       hooks: _,
     } = self;
@@ -517,6 +538,7 @@ impl LoopState for GameState {
     locomotion.apply_deferred(&lifecycle);
     time.apply_deferred(&lifecycle);
     alife.apply_deferred(&lifecycle);
+    creature_motions.apply_deferred(&lifecycle);
   }
 
   fn get_frame(&self) -> GameFrame {
@@ -564,6 +586,7 @@ impl LoopState for GameState {
               .get_items()
               .get(&record.section)
               .is_some_and(|item| item.can_take),
+            motion: self.creature_motions.get_motion(id).copied(),
           })
         })
         .collect(),

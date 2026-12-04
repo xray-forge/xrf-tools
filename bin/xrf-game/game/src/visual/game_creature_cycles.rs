@@ -1,85 +1,59 @@
 use std::sync::Arc;
 
+use xrf_game_animation::{CreatureCycle, CreatureKind, CreatureMotion};
 use xrf_world::{WorldHostCycle, WorldObjectKey};
 
-use crate::visual::game_creature_gait::GameCreatureGait;
-use crate::visual::game_creature_kind::GameCreatureKind;
-use crate::visual::game_idle_poses::GameIdlePoses;
-
-/// The cycles a creature that walks plays by how fast it moves, standing, walking or running, one `Arc` per motion.
-/// A stalker plays its legs, torso and head apart, unarmed and at ease, as `stalker_animation_names.cpp` composes their
-/// names (`norm_walk_fwd_0`, `norm_torso_0_walk_0`, `head_idle_0`), each at its own speed. A monster plays its whole
-/// body in the stand chain (`stand_walk_fwd_0`), scaled to how fast it moves against its section's speed as
-/// `CControlAnimationBase` scales it, at least half again as fast below half speed.
+/// The motions of each walking creature's cycle as `CreatureKind::get_motions` names them, one `Arc` per motion, by
+/// kind and cycle.
 pub(crate) struct GameCreatureCycles {
-  stalker_legs: [Arc<str>; 3],
-  stalker_torso: [Arc<str>; 3],
-  stalker_head: Arc<str>,
-  monster: [Arc<str>; 3],
+  stalker: [Vec<Arc<str>>; 3],
+  monster: [Vec<Arc<str>>; 3],
 }
 
 impl GameCreatureCycles {
-  /// Speed below which a creature stands, in metres a second. X-Ray's stalker stands below `EPS_L`; between two ticks a
-  /// creature settling on the ground creeps faster than that, so this is wider.
-  pub(crate) const STANDING_SPEED: f32 = 0.1;
-
-  /// Rate below which a monster's cycle plays half again as fast, `CControlAnimationBase::update_anim_speed`.
-  const SLOW_MONSTER_RATE: f32 = 0.5;
+  /// The cycles in the order the tables keep them.
+  const CYCLES: [CreatureCycle; 3] = [CreatureCycle::Idle, CreatureCycle::Walk, CreatureCycle::Run];
 
   pub(crate) fn new() -> Self {
+    let names = |kind: CreatureKind| {
+      Self::CYCLES.map(|cycle| kind.get_motions(cycle).iter().map(|name| Arc::from(*name)).collect())
+    };
+
     Self {
-      stalker_legs: ["norm_idle_0", "norm_walk_fwd_0", "norm_run_fwd_0"].map(Arc::from),
-      stalker_torso: [GameIdlePoses::STALKER, "norm_torso_0_walk_0", "norm_torso_0_run_0"].map(Arc::from),
-      stalker_head: Arc::from("head_idle_0"),
-      monster: [GameIdlePoses::MONSTER, "stand_walk_fwd_0", "stand_run_fwd_0"].map(Arc::from),
+      stalker: names(CreatureKind::Stalker),
+      monster: names(CreatureKind::Monster),
     }
   }
 
-  /// Appends the cycles `key` plays moving at `speed` metres a second with `gait`: standing below
-  /// [`Self::STANDING_SPEED`], else walking up to halfway between its walking and running speeds, else running.
+  /// Appends the motions `key` plays for the loop's `motion`, from the tick it began on and at its rate, held still
+  /// while `is_paused`. A stalker's head, its last motion, plays on through every cycle.
   pub(crate) fn append(
     &self,
     key: WorldObjectKey,
-    (gait, speed): (&GameCreatureGait, f32),
+    (motion, is_paused): (&CreatureMotion, bool),
     cycles: &mut Vec<WorldHostCycle>,
   ) {
-    let pace: usize = if speed < Self::STANDING_SPEED {
-      0
-    } else if speed < f32::midpoint(gait.walk_speed, gait.run_speed) {
-      1
-    } else {
-      2
+    let index: usize = match motion.cycle {
+      CreatureCycle::Idle => 0,
+      CreatureCycle::Walk => 1,
+      CreatureCycle::Run => 2,
     };
-    let mut play = |motion: &Arc<str>, rate: f32| {
+    let names: &[Arc<str>] = match motion.kind {
+      CreatureKind::Stalker => &self.stalker[index],
+      CreatureKind::Monster => &self.monster[index],
+    };
+    let rate: f32 = if is_paused { 0.0 } else { motion.rate };
+
+    for (part, name) in names.iter().enumerate() {
+      let is_head: bool = motion.kind == CreatureKind::Stalker && part + 1 == names.len();
+
       cycles.push(WorldHostCycle {
         key,
-        motion: Arc::clone(motion),
+        motion: Arc::clone(name),
         fallback: None,
         rate,
-        play: 0,
+        play: if is_head { 0 } else { motion.started },
       });
-    };
-
-    match gait.kind {
-      GameCreatureKind::Stalker => {
-        play(&self.stalker_legs[pace], 1.0);
-        play(&self.stalker_torso[pace], 1.0);
-        play(&self.stalker_head, 1.0);
-      }
-      GameCreatureKind::Monster => {
-        let rate: f32 = match pace {
-          0 => 1.0,
-          1 => speed / gait.walk_speed,
-          _ => speed / gait.run_speed,
-        };
-        let rate: f32 = if rate < Self::SLOW_MONSTER_RATE {
-          rate + Self::SLOW_MONSTER_RATE
-        } else {
-          rate
-        };
-
-        play(&self.monster[pace], rate);
-      }
     }
   }
 }

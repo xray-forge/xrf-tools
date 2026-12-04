@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_game_animation::{CreatureCycle, CreatureKind};
 use xrf_spawn::AlifeClass;
 
 /// Idle cycle per creature class, whose first frame poses it until it animates, one `Arc` per cycle. Stalkers idle in
@@ -12,11 +13,11 @@ pub(crate) struct GameIdlePoses {
 }
 
 impl GameIdlePoses {
-  /// Unarmed stalker at ease.
-  pub(crate) const STALKER: &'static str = "norm_torso_0_idle_0";
+  /// Unarmed stalker at ease: its idle cycle's torso motion.
+  pub(crate) const STALKER: &'static str = CreatureKind::Stalker.get_motions(CreatureCycle::Idle)[1];
 
-  /// Idle standing monster.
-  pub(crate) const MONSTER: &'static str = "stand_idle_0";
+  /// Idle standing monster: its idle cycle's whole-body motion.
+  pub(crate) const MONSTER: &'static str = CreatureKind::Monster.get_motions(CreatureCycle::Idle)[0];
 
   /// Creates the idle cycles, each shared by every object visual naming it.
   pub(crate) fn new() -> Self {

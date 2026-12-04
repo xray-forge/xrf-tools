@@ -1,8 +1,6 @@
 //! Visuals of online A-Life objects and the provider placing them in the world scene.
 
 pub(crate) mod game_creature_cycles;
-pub(crate) mod game_creature_gait;
-pub(crate) mod game_creature_kind;
 pub(crate) mod game_creature_visuals;
 pub(crate) mod game_hands;
 pub(crate) mod game_hud_offset;

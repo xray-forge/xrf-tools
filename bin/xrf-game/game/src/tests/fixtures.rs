@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -10,6 +10,7 @@ use uuid::Uuid;
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks, AlifeSettings};
+use xrf_game_animation::{CreatureGait, CreatureGaits, CreatureMotions};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::DeveloperViewClick;
@@ -439,6 +440,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     formation_slots: FormationSlots::default(),
     navigation: Navigation::default(),
     locomotion: Locomotion::default(),
+    creature_motions: CreatureMotions::default(),
     hooks,
   };
 
@@ -509,6 +511,13 @@ pub(crate) fn patrol_state() -> GameState {
   state.patrol_routes = PatrolRoutes::new(Arc::new(patrols), Arc::new(graph()), Arc::clone(&config));
   state.formation_slots = FormationSlots::new(Arc::clone(&config));
   state.locomotion = Locomotion::new(config);
+  state.creature_motions = CreatureMotions::new(Arc::new(CreatureGaits::new(BTreeMap::from([(
+    String::from("stalker"),
+    CreatureGait {
+      walk_speed: 1.1,
+      run_speed: 3.0,
+    },
+  )]))));
 
   state
 }

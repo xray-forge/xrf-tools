@@ -1,5 +1,6 @@
 use std::f32::consts::{PI, TAU};
 
+use xrf_game_animation::CreatureMotion;
 use xrf_game_loop::LoopBlend;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
@@ -22,6 +23,8 @@ pub struct GamePose {
   pub is_navigating: bool,
   /// Whether it is an inventory item one may take (`can_take`), which the use key picks among free-standing objects.
   pub is_takeable: bool,
+  /// The cycle a walking creature plays; `None` for anything else.
+  pub motion: Option<CreatureMotion>,
 }
 
 impl GamePose {

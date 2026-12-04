@@ -74,6 +74,14 @@ impl LocomotionConfig {
     self.sections.get(section)
   }
 
+  /// Returns every section with settings, in name order.
+  pub fn iter(&self) -> impl Iterator<Item = (&str, &LocomotionSettings)> {
+    self
+      .sections
+      .iter()
+      .map(|(section, settings)| (section.as_str(), settings))
+  }
+
   /// Returns the count of sections with settings.
   pub fn len(&self) -> usize {
     self.sections.len()

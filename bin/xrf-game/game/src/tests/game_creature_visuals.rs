@@ -164,7 +164,7 @@ fn gives_a_spawned_trader_its_characters_visual_in_its_packets_look() {
     group: Some(group),
     offset: Vec3::ZERO,
     mobility: WorldObjectMobility::Movable,
-    gait: None,
+    is_walked: false,
   }]);
   let creature: Vec<GameObjectVisual> =
     GameCreatureVisuals::list(&objects, &sections, &characters(), &spawned, &GameIdlePoses::new());
@@ -327,7 +327,7 @@ fn gives_no_look_to_another_object_of_the_same_slot() {
     group: None,
     offset: Vec3::ZERO,
     mobility: WorldObjectMobility::Movable,
-    gait: None,
+    is_walked: false,
   };
 
   // A released spawned object's object visual: a created object taking its slot a generation on finds nothing.

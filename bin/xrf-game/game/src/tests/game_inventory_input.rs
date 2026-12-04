@@ -20,6 +20,7 @@ fn item(index: u32, position: Vec3) -> GamePose {
     teleports: 0,
     is_navigating: false,
     is_takeable: true,
+    motion: None,
   }
 }
 
@@ -55,6 +56,7 @@ fn skips_held_untakeable_and_far_off_ray_items() {
   };
   let fixed: GamePose = GamePose {
     is_takeable: false,
+    motion: None,
     ..item(2, Vec3::new(0.0, 0.0, 1.0))
   };
   let aside: GamePose = item(3, Vec3::new(1.2, 0.0, 1.0));

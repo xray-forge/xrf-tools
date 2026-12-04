@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_alife::{AlifeContext, AlifeEvent, AlifeHooks};
+use xrf_game_animation::CreatureMotionsContext;
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
@@ -59,7 +60,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "d6bbb94f5c373b0b";
+const PINNED: &str = "b84c2f4d407605cb";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -188,6 +189,7 @@ fn moves_with_each_part_of_the_state() {
     formation_slots: _,
     navigation: _,
     locomotion: _,
+    creature_motions: _,
     hooks: _,
   } = state();
   let GameProgress {
@@ -325,6 +327,22 @@ fn moves_with_each_part_of_the_state() {
         level_vertex: 0,
       },
     );
+  });
+
+  moves("creature motions", |game| {
+    let mut walked: GameState = patrol_state();
+
+    walked
+      .creature_motions
+      .step(
+        &LoopTime::new(Duration::from_millis(10)),
+        CreatureMotionsContext {
+          objects: &walked.progress.objects,
+        },
+      )
+      .expect("creature motions step");
+    assert!(walked.creature_motions.get_motion(walker_id()).is_some());
+    game.creature_motions = walked.creature_motions;
   });
 
   // A status, judged by a navigation step whose target is then cleared, moves the digest past its request alone.

@@ -1,10 +1,11 @@
-//! Creatures that walk as the world animates them: placed animated, standing, walking or running by their speed over
-//! the tick between the two latest frames, a stalker's legs, torso and head apart, a monster's cycle scaled to its
-//! speed, and every cycle held still while the game is paused.
+//! Creatures that walk as the world animates them: placed animated, playing the cycle the loop's motion names from the
+//! tick it began on and at its rate, a stalker's legs, torso and head apart, and every cycle held still while the game
+//! is paused.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_game_animation::{CreatureCycle, CreatureKind, CreatureMotion};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
 use xrf_game_objects::ObjectId;
@@ -16,8 +17,6 @@ use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures;
-use crate::visual::game_creature_gait::GameCreatureGait;
-use crate::visual::game_creature_kind::GameCreatureKind;
 use crate::visual::game_object_provider::GameObjectProvider;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
@@ -25,8 +24,8 @@ use crate::visual::game_object_visuals::GameObjectVisuals;
 /// Loop tick length, as the game runs it.
 const TICK: Duration = Duration::from_millis(10);
 
-/// One creature in slot 0 of `kind`, walking at 2 m/s and running at 6 m/s.
-fn walker(kind: GameCreatureKind) -> Arc<GameObjectVisuals> {
+/// One creature in slot 0, walked when `is_walked`.
+fn creature(is_walked: bool) -> Arc<GameObjectVisuals> {
   Arc::new(GameObjectVisuals::new([GameObjectVisual {
     id: ObjectId::of_index(0),
     visual: Arc::from("creature"),
@@ -34,15 +33,11 @@ fn walker(kind: GameCreatureKind) -> Arc<GameObjectVisuals> {
     group: None,
     offset: Vec3::ZERO,
     mobility: WorldObjectMobility::Movable,
-    gait: Some(GameCreatureGait {
-      kind,
-      walk_speed: 2.0,
-      run_speed: 6.0,
-    }),
+    is_walked,
   }]))
 }
 
-fn frame(tick: u64, x: f32) -> LoopFrame<GameFrame> {
+fn frame(tick: u64, motion: Option<CreatureMotion>) -> LoopFrame<GameFrame> {
   LoopFrame {
     tick,
     state: GameFrame {
@@ -61,12 +56,13 @@ fn frame(tick: u64, x: f32) -> LoopFrame<GameFrame> {
       time_factor: 1.0,
       poses: vec![GamePose {
         id: ObjectId::of_index(0),
-        position: Vec3::new(x, 0.0, 0.0),
+        position: Vec3::ZERO,
         direction: Vec3::ZERO,
         holder: None,
         teleports: 0,
         is_navigating: true,
         is_takeable: false,
+        motion,
       }],
       level_entered: 0,
       graph_level: None,
@@ -77,40 +73,49 @@ fn frame(tick: u64, x: f32) -> LoopFrame<GameFrame> {
   }
 }
 
-/// The cycles `kind` plays having moved `metres` over one tick, as `frames` publishes the two ticks.
-fn read_cycles(frames: &Arc<LoopSnapshots<GameFrame>>, kind: GameCreatureKind, metres: f32) -> Vec<(String, f32)> {
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(frames), walker(kind));
+/// A motion of `kind` and `cycle` begun on tick 40 at `rate`.
+fn motion(kind: CreatureKind, cycle: CreatureCycle, rate: f32) -> Option<CreatureMotion> {
+  Some(CreatureMotion::begin(kind, cycle, (40, rate)))
+}
+
+/// The cycles creature `visuals` play for `motion`, as `frames` publishes it: each motion, rate and start.
+fn read_cycles(
+  frames: &Arc<LoopSnapshots<GameFrame>>,
+  visuals: Arc<GameObjectVisuals>,
+  motion: Option<CreatureMotion>,
+) -> Vec<(String, f32, u64)> {
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(frames), visuals);
   let start: Instant = Instant::now();
   let mut cycles: Vec<WorldHostCycle> = Vec::new();
 
-  frames.publish(start, frame(1, 0.0));
-  frames.publish(start + TICK, frame(2, metres));
+  frames.publish(start, frame(41, motion));
+  frames.publish(start + TICK, frame(42, motion));
   provider.read_cycles(start + TICK + TICK / 2, &mut cycles);
 
   cycles
     .into_iter()
-    .map(|cycle| (cycle.motion.to_string(), (cycle.rate * 1000.0).round() / 1000.0))
+    .map(|cycle| (cycle.motion.to_string(), cycle.rate, cycle.play))
     .collect()
 }
 
-fn read_moving(kind: GameCreatureKind, metres: f32) -> Vec<(String, f32)> {
-  read_cycles(&Arc::new(LoopSnapshots::default()), kind, metres)
+fn read_walked(motion: Option<CreatureMotion>) -> Vec<(String, f32, u64)> {
+  read_cycles(&Arc::new(LoopSnapshots::default()), creature(true), motion)
 }
 
-fn cycles(expected: &[(&str, f32)]) -> Vec<(String, f32)> {
+fn cycles(expected: &[(&str, f32, u64)]) -> Vec<(String, f32, u64)> {
   expected
     .iter()
-    .map(|(motion, rate)| (String::from(*motion), *rate))
+    .map(|(motion, rate, play)| (String::from(*motion), *rate, *play))
     .collect()
 }
 
 #[test]
 fn places_a_creature_that_walks_animated() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::new(LoopSnapshots::default());
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), walker(GameCreatureKind::Monster));
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), creature(true));
   let mut objects: Vec<WorldHostObject> = Vec::new();
 
-  frames.publish(Instant::now(), frame(1, 0.0));
+  frames.publish(Instant::now(), frame(1, None));
 
   assert!(matches!(
     provider.read(Instant::now(), None, &mut objects),
@@ -120,43 +125,51 @@ fn places_a_creature_that_walks_animated() {
 }
 
 #[test]
-fn plays_a_monster_standing_walking_or_running_by_its_speed_scaled_to_its_sections() {
+fn plays_a_monsters_cycle_at_the_motions_rate_from_its_start() {
   assert_eq!(
-    read_moving(GameCreatureKind::Monster, 0.0),
-    cycles(&[("stand_idle_0", 1.0)])
+    read_walked(motion(CreatureKind::Monster, CreatureCycle::Idle, 1.0)),
+    cycles(&[("stand_idle_0", 1.0, 40)])
   );
   assert_eq!(
-    read_moving(GameCreatureKind::Monster, 0.03),
-    cycles(&[("stand_walk_fwd_0", 1.5)])
+    read_walked(motion(CreatureKind::Monster, CreatureCycle::Walk, 1.5)),
+    cycles(&[("stand_walk_fwd_0", 1.5, 40)])
   );
   assert_eq!(
-    read_moving(GameCreatureKind::Monster, 0.05),
-    cycles(&[("stand_run_fwd_0", 0.833)])
-  );
-}
-
-#[test]
-fn plays_a_slow_monsters_cycle_half_again_as_fast() {
-  // 0.5 m/s against a 2 m/s walk is a quarter, played at three quarters.
-  assert_eq!(
-    read_moving(GameCreatureKind::Monster, 0.005),
-    cycles(&[("stand_walk_fwd_0", 0.75)])
+    read_walked(motion(CreatureKind::Monster, CreatureCycle::Run, 0.75)),
+    cycles(&[("stand_run_fwd_0", 0.75, 40)])
   );
 }
 
 #[test]
-fn plays_a_stalkers_legs_torso_and_head_apart_at_their_own_speed() {
+fn plays_a_stalkers_legs_torso_and_head_apart_the_head_through_every_cycle() {
   assert_eq!(
-    read_moving(GameCreatureKind::Stalker, 0.0),
-    cycles(&[("norm_idle_0", 1.0), ("norm_torso_0_idle_0", 1.0), ("head_idle_0", 1.0)])
-  );
-  assert_eq!(
-    read_moving(GameCreatureKind::Stalker, 0.05),
+    read_walked(motion(CreatureKind::Stalker, CreatureCycle::Idle, 1.0)),
     cycles(&[
-      ("norm_run_fwd_0", 1.0),
-      ("norm_torso_0_run_0", 1.0),
-      ("head_idle_0", 1.0)
+      ("norm_idle_0", 1.0, 40),
+      ("norm_torso_0_idle_0", 1.0, 40),
+      ("head_idle_0", 1.0, 0)
     ])
+  );
+  assert_eq!(
+    read_walked(motion(CreatureKind::Stalker, CreatureCycle::Run, 1.0)),
+    cycles(&[
+      ("norm_run_fwd_0", 1.0, 40),
+      ("norm_torso_0_run_0", 1.0, 40),
+      ("head_idle_0", 1.0, 0)
+    ])
+  );
+}
+
+#[test]
+fn plays_nothing_without_a_motion_or_for_a_creature_not_walked() {
+  assert!(read_walked(None).is_empty());
+  assert!(
+    read_cycles(
+      &Arc::new(LoopSnapshots::default()),
+      creature(false),
+      motion(CreatureKind::Monster, CreatureCycle::Walk, 1.0)
+    )
+    .is_empty()
   );
 }
 
@@ -174,7 +187,11 @@ fn holds_every_cycle_still_while_the_game_is_paused() {
   .expect("the loop starts");
 
   assert_eq!(
-    read_cycles(game_loop.get_snapshots(), GameCreatureKind::Monster, 0.03),
-    cycles(&[("stand_walk_fwd_0", 0.0)])
+    read_cycles(
+      game_loop.get_snapshots(),
+      creature(true),
+      motion(CreatureKind::Monster, CreatureCycle::Walk, 1.5)
+    ),
+    cycles(&[("stand_walk_fwd_0", 0.0, 40)])
   );
 }

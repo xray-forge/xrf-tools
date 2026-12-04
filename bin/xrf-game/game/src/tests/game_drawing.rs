@@ -86,6 +86,7 @@ fn frame() -> LoopFrame<GameFrame> {
     teleports: 0,
     is_navigating: false,
     is_takeable: false,
+    motion: None,
   };
 
   LoopFrame {
@@ -123,7 +124,7 @@ fn object_visuals() -> GameObjectVisuals {
     group: None,
     offset: Vec3::ZERO,
     mobility: WorldObjectMobility::Static,
-    gait: None,
+    is_walked: false,
   }))
 }
 

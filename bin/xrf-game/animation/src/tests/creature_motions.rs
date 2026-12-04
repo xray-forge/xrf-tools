@@ -1,0 +1,219 @@
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::Duration;
+
+use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_math::glam::Vec3;
+use xrf_spawn::ClsId;
+
+use crate::gait::creature_gait::CreatureGait;
+use crate::gait::creature_gaits::CreatureGaits;
+use crate::gait::creature_kind::CreatureKind;
+use crate::motion::creature_cycle::CreatureCycle;
+use crate::motion::creature_motion::CreatureMotion;
+use crate::motion::creature_motions::CreatureMotions;
+use crate::motion::creature_motions_context::CreatureMotionsContext;
+
+/// The loop's step.
+const STEP: Duration = Duration::from_millis(10);
+
+/// Level the test creatures stand on.
+const LEVEL: u8 = 1;
+
+/// A stalker's gait: walking at 1.1 m/s, running at 3.
+const STALKER: CreatureGait = CreatureGait {
+  walk_speed: 1.1,
+  run_speed: 3.0,
+};
+
+/// A dog's gait: walking at 1.45 m/s, running at 6.5.
+const DOG: CreatureGait = CreatureGait {
+  walk_speed: 1.45,
+  run_speed: 6.5,
+};
+
+fn motions() -> CreatureMotions {
+  CreatureMotions::new(Arc::new(CreatureGaits::new(BTreeMap::from([
+    (String::from("stalker"), STALKER),
+    (String::from("dog"), DOG),
+  ]))))
+}
+
+/// Creates an online living creature of `section` and `class` at the origin.
+fn create(objects: &mut ObjectRegistry, (section, class): (&str, ClsId)) -> ObjectId {
+  let id: ObjectId = objects
+    .create(
+      ObjectRecord {
+        section: String::from(section),
+        name: String::from(section),
+        class,
+        position: Vec3::ZERO,
+        direction: Vec3::ZERO,
+        game_vertex: Some(0),
+        level_vertex: Some(0),
+        story_id: None,
+        spawn_id: ObjectRecord::NO_SPAWN_ID,
+        switching: ObjectSwitching::ByDistance,
+      },
+      Some(LEVEL),
+    )
+    .expect("an id");
+
+  objects.set_creature(id, ObjectCreature { health: 1.0 });
+  objects.bring_online(id, 0);
+
+  id
+}
+
+/// Steps `motions` over `objects` on `tick`, handing it what the registry did first.
+fn step(motions: &mut CreatureMotions, objects: &mut ObjectRegistry, tick: u64) {
+  motions.apply_deferred(&objects.take_lifecycle());
+  motions
+    .step(
+      &LoopTime {
+        tick,
+        ..LoopTime::new(STEP)
+      },
+      CreatureMotionsContext { objects },
+    )
+    .expect("a step");
+}
+
+/// Moves `id` by `offset`, as locomotion does.
+fn shift(objects: &mut ObjectRegistry, id: ObjectId, offset: Vec3) {
+  let place: ObjectPlace = objects.get_place(id).expect("a place");
+
+  objects.move_to(
+    id,
+    ObjectPlace {
+      position: place.position + offset,
+      ..place
+    },
+  );
+}
+
+/// Steps `id` along `x` at `speed` metres a second from tick `from` for `ticks`, and returns its motion.
+fn walk(
+  (motions, objects): (&mut CreatureMotions, &mut ObjectRegistry),
+  (id, speed): (ObjectId, f32),
+  (from, ticks): (u64, u64),
+) -> CreatureMotion {
+  for tick in from..from + ticks {
+    shift(objects, id, Vec3::new(speed * STEP.as_secs_f32(), 0.0, 0.0));
+    step(motions, objects, tick);
+  }
+
+  *motions.get_motion(id).expect("a motion")
+}
+
+#[test]
+fn a_standing_creature_idles_from_its_first_step() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let mut motions: CreatureMotions = motions();
+  let id: ObjectId = create(&mut objects, ("stalker", ClsId::AiStlS));
+
+  step(&mut motions, &mut objects, 5);
+  step(&mut motions, &mut objects, 6);
+
+  assert_eq!(
+    motions.get_motion(id),
+    Some(&CreatureMotion::begin(
+      CreatureKind::Stalker,
+      CreatureCycle::Idle,
+      (5, 1.0)
+    ))
+  );
+}
+
+#[test]
+fn chooses_the_cycle_by_speed_and_begins_it_when_it_changes() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let mut motions: CreatureMotions = motions();
+  let id: ObjectId = create(&mut objects, ("stalker", ClsId::AiStlS));
+
+  step(&mut motions, &mut objects, 0);
+
+  let walking: CreatureMotion = walk((&mut motions, &mut objects), (id, 1.1), (1, 50));
+  let running: CreatureMotion = walk((&mut motions, &mut objects), (id, 3.0), (51, 10));
+  let stopped: CreatureMotion = walk((&mut motions, &mut objects), (id, 0.0), (61, 1));
+
+  assert_eq!(
+    (walking.cycle, walking.started, walking.rate),
+    (CreatureCycle::Walk, 1, 1.0)
+  );
+  assert_eq!((running.cycle, running.started), (CreatureCycle::Run, 51));
+  assert_eq!((stopped.cycle, stopped.started), (CreatureCycle::Idle, 61));
+}
+
+#[test]
+fn plays_a_monster_at_its_speed_over_its_sections() {
+  let walking: (CreatureCycle, f32) = CreatureMotions::choose_cycle((CreatureKind::Monster, &DOG), 1.45);
+  let slow: (CreatureCycle, f32) = CreatureMotions::choose_cycle((CreatureKind::Monster, &DOG), 0.29);
+  let running: (CreatureCycle, f32) = CreatureMotions::choose_cycle((CreatureKind::Monster, &DOG), 5.2);
+  let stalker: (CreatureCycle, f32) = CreatureMotions::choose_cycle((CreatureKind::Stalker, &STALKER), 2.5);
+
+  assert_eq!(walking, (CreatureCycle::Walk, 1.0));
+  // A fifth of its walking speed plays half again as fast.
+  assert_eq!(slow.0, CreatureCycle::Walk);
+  assert!((slow.1 - 0.7).abs() < 1e-6, "{slow:?}");
+  assert_eq!(running.0, CreatureCycle::Run);
+  assert!((running.1 - 0.8).abs() < 1e-6, "{running:?}");
+  assert_eq!(stalker, (CreatureCycle::Run, 1.0));
+}
+
+#[test]
+fn keeps_how_far_a_cycle_played_when_its_rate_changes() {
+  let mut motion: CreatureMotion = CreatureMotion::begin(CreatureKind::Monster, CreatureCycle::Walk, (100, 1.0));
+
+  motion.set_rate(2.0, (200, STEP));
+
+  assert_eq!(motion.started, 100);
+  assert!((motion.get_played((200, STEP)) - 1.0).abs() < 1e-6);
+  assert!((motion.get_played((250, STEP)) - 2.0).abs() < 1e-6);
+}
+
+#[test]
+fn a_placed_creature_stands_for_the_step() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let mut motions: CreatureMotions = motions();
+  let id: ObjectId = create(&mut objects, ("stalker", ClsId::AiStlS));
+
+  step(&mut motions, &mut objects, 0);
+
+  let place: ObjectPlace = objects.get_place(id).expect("a place");
+
+  objects.teleport_to(
+    id,
+    ObjectPlace {
+      position: Vec3::new(100.0, 0.0, 0.0),
+      ..place
+    },
+  );
+  step(&mut motions, &mut objects, 1);
+
+  assert_eq!(
+    motions.get_motion(id).map(|motion| motion.cycle),
+    Some(CreatureCycle::Idle)
+  );
+}
+
+#[test]
+fn leaves_out_what_does_not_walk_and_forgets_what_goes_offline() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let mut motions: CreatureMotions = motions();
+  let dog: ObjectId = create(&mut objects, ("dog", ClsId::SmDogS));
+  let unknown: ObjectId = create(&mut objects, ("snork", ClsId::SmDogS));
+  let item: ObjectId = create(&mut objects, ("stalker", ClsId::WpAk74));
+
+  step(&mut motions, &mut objects, 0);
+
+  assert!(motions.get_motion(dog).is_some());
+  assert!(motions.get_motion(unknown).is_none());
+  assert!(motions.get_motion(item).is_none());
+
+  objects.take_offline(dog);
+  step(&mut motions, &mut objects, 1);
+
+  assert!(motions.get_motions().is_empty());
+}

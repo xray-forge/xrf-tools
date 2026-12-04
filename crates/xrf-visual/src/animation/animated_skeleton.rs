@@ -169,6 +169,24 @@ impl AnimatedSkeleton {
     self.compose(&locals)
   }
 
+  /// Every bone where the first of `clips` playing on its partition stands it at that clip's time, wrapped as the clip
+  /// loops or holds, its bind where none drives it, as model-space transforms: one cycle a partition and no blend, as a
+  /// stalker's legs, torso and head play apart.
+  pub fn pose_clips(&self, clips: &[(AnimationClip, f32)]) -> Vec<f32> {
+    let locals: Vec<Option<BoneKey>> = (0..self.count_bones())
+      .map(|bone| {
+        let partition: Option<u16> = self.partitions[bone];
+
+        clips
+          .iter()
+          .find(|(clip, _)| clip.covers(partition))
+          .and_then(|(clip, time)| clip.sample(bone, clip.wrap(*time)))
+      })
+      .collect();
+
+    self.compose(&locals)
+  }
+
   /// Whether `bone` hangs from no other.
   pub(crate) fn is_root(&self, bone: usize) -> bool {
     self.parents[bone].is_none()

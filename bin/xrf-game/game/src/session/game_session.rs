@@ -6,6 +6,7 @@ use rayon::ThreadPool;
 use xrf_character::Characters;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks};
+use xrf_game_animation::{CreatureGait, CreatureGaits, CreatureMotions};
 use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfigs};
@@ -225,6 +226,7 @@ impl GameSession {
       patrol_routes,
       formation_slots: FormationSlots::new(Arc::clone(&locomotion)),
       navigation: Navigation::default(),
+      creature_motions: CreatureMotions::new(Arc::new(start.gaits)),
       locomotion: Locomotion::new(locomotion),
     };
 
@@ -298,6 +300,24 @@ impl GameSession {
     if count > Self::LOGGED_ISSUES {
       log::warn!("{subject}: {} more issues", count - Self::LOGGED_ISSUES);
     }
+  }
+
+  /// Returns the gait of every creature section `locomotion` walks: its walking and running speeds.
+  fn read_gaits(locomotion: &LocomotionConfig) -> CreatureGaits {
+    CreatureGaits::new(
+      locomotion
+        .iter()
+        .map(|(section, settings)| {
+          (
+            String::from(section),
+            CreatureGait {
+              walk_speed: settings.max_walk_speed,
+              run_speed: settings.max_run_speed,
+            },
+          )
+        })
+        .collect(),
+    )
   }
 
   /// Creates every hook point the game systems declare, each holding its system default until a script replaces it.
@@ -445,7 +465,8 @@ impl GameSession {
       &spawn_visuals,
       &poses,
     );
-    let object_visuals: GameObjectVisuals = spawn_visuals.extended(creature_visuals).walked(&objects, &locomotion);
+    let gaits: CreatureGaits = Self::read_gaits(&locomotion);
+    let object_visuals: GameObjectVisuals = spawn_visuals.extended(creature_visuals).walked(&objects, &gaits);
 
     log::info!(
       "{} of the game's objects can stand drawn, {} traders of {} specific characters",
@@ -465,6 +486,7 @@ impl GameSession {
       player_config,
       material_sounds,
       locomotion,
+      gaits,
       inventory,
       controls,
       object_visuals,

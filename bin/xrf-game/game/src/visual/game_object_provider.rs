@@ -4,7 +4,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
-use xrf_game_loop::{LoopBlend, LoopClock, LoopFrame, LoopRead, LoopSnapshots};
+use xrf_game_animation::CreatureMotion;
+use xrf_game_loop::{LoopBlend, LoopFrame, LoopRead, LoopSnapshots};
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_visual::VisualTransform;
@@ -16,7 +17,6 @@ use xrf_world::{
 use crate::state::game_frame::GameFrame;
 use crate::state::game_pose::GamePose;
 use crate::visual::game_creature_cycles::GameCreatureCycles;
-use crate::visual::game_creature_gait::GameCreatureGait;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
@@ -24,8 +24,8 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// World provider of online A-Life objects from the loop frames: each unheld object with an object visual, keyed by id
 /// and picked by slot. Its revision hashes what stands and how, and where static objects stand, once per tick, so the
 /// world merges only when objects switch, a static one moves, or one is picked up or dropped. Movable objects are drawn
-/// between the two latest ticks, as the actor view is, and a creature that walks plays the cycles its speed between
-/// them chooses, held still while the game is paused. Given a player hud, the hands and the firearm drawn stand in
+/// between the two latest ticks, as the actor view is, and a creature that walks plays the cycle the loop chose for it,
+/// held still while the game is paused. Given a player hud, the hands and the firearm drawn stand in
 /// first person over them, the weapon section counted in the revision, with what its shots leave at the muzzle. None
 /// of it reaches game state.
 pub(crate) struct GameObjectProvider {
@@ -125,7 +125,7 @@ impl GameObjectProvider {
         pose.id.get_raw(),
         u64::from(object_visual.group.map_or(0, |group| group.get_index())),
         u64::from(object_visual.mobility == WorldObjectMobility::Movable),
-        u64::from(object_visual.gait.is_some()),
+        u64::from(object_visual.is_walked),
       ],
     );
     let hash: u64 = Self::hash_text(hash, &object_visual.visual);
@@ -182,7 +182,7 @@ impl WorldObjectProvider for GameObjectProvider {
         pick: pose.id.get_index(),
         visual: Arc::clone(&object_visual.visual),
         pose: object_visual.pose.clone(),
-        is_animated: object_visual.gait.is_some(),
+        is_animated: object_visual.is_walked,
         transform: Self::get_transform(pose, object_visual),
         attachment: None,
         group: object_visual.group,
@@ -243,48 +243,30 @@ impl WorldObjectProvider for GameObjectProvider {
     }
   }
 
-  /// Appends the cycles of each drawn creature that walks, chosen by its speed over the tick between the two frames, in
-  /// one walk over both frames' poses as [`Self::read_transforms`] takes them; one only in the latest frame, or
-  /// teleported between the two, stands. Every rate is nothing while the game is paused.
+  /// Appends the cycles of each drawn creature that walks as the latest frame's motion names them, from the tick each
+  /// began on. Every rate is nothing while the game is paused.
   fn read_cycles(&self, now: Instant, cycles: &mut Vec<WorldHostCycle>) {
     let Some(read): Option<LoopRead<GameFrame>> = self.snapshots.read(now) else {
       return;
     };
-    let seconds: f32 = read.latest.tick.saturating_sub(read.previous.tick) as f32 / LoopClock::DEFAULT_TICK_RATE as f32;
-    let mut previous: Peekable<Iter<'_, GamePose>> = read.previous.state.poses.iter().peekable();
+    let is_paused: bool = self.snapshots.is_paused();
 
     for pose in &read.latest.state.poses {
-      let Some(gait): Option<&GameCreatureGait> = self.get_drawn_look(pose).and_then(|look| look.gait.as_ref()) else {
+      let Some(motion): Option<&CreatureMotion> = pose
+        .motion
+        .as_ref()
+        .filter(|_| self.get_drawn_look(pose).is_some_and(|look| look.is_walked))
+      else {
         continue;
       };
-      let slot: u32 = pose.id.get_index();
-
-      while previous.next_if(|before| before.id.get_index() < slot).is_some() {}
-
-      let before: Option<&GamePose> = previous
-        .next_if(|before| before.id.get_index() == slot)
-        .filter(|before| before.id == pose.id && pose.is_moved_on_from(before));
-      let speed: f32 = match before {
-        Some(before) if seconds > 0.0 => {
-          let moved: Vec3 = pose.position - before.position;
-
-          Vec3::new(moved.x, 0.0, moved.z).length() / seconds
-        }
-        _ => 0.0,
-      };
-      let start: usize = cycles.len();
 
       self
         .cycles
-        .append(WorldObjectKey::new(pose.id.get_raw()), (gait, speed), cycles);
-
-      if self.snapshots.is_paused() {
-        cycles[start..].iter_mut().for_each(|cycle| cycle.rate = 0.0);
-      }
+        .append(WorldObjectKey::new(pose.id.get_raw()), (motion, is_paused), cycles);
     }
 
     if let Some(hud) = &self.player_hud {
-      hud.append_cycles((&read.latest.state, self.snapshots.is_paused()), cycles);
+      hud.append_cycles((&read.latest.state, is_paused), cycles);
     }
   }
 

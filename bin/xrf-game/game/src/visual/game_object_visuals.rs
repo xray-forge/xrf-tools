@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use xrf_game_animation::{CreatureGaits, CreatureKind};
 use xrf_game_config::ConfigSource;
-use xrf_game_navigation::{LocomotionConfig, LocomotionSettings};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_level_source::{LevelSpawnCategory, LevelSpawnRelease};
 use xrf_ltx::Ltx;
@@ -11,8 +11,6 @@ use xrf_spawn::{AlifeClass, AlifeObject, SpawnPlacedObjects};
 use xrf_world::WorldObjectMobility;
 
 use crate::host::game_configs::GameConfigs;
-use crate::visual::game_creature_gait::GameCreatureGait;
-use crate::visual::game_creature_kind::GameCreatureKind;
 use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::spawn_id_index::SpawnIdIndex;
@@ -87,7 +85,7 @@ impl GameObjectVisuals {
           group: Some(category.get_group(object, LevelSpawnRelease::find(&released, object), Some(sections))),
           offset: Vec3::ZERO,
           mobility: Self::get_mobility(objects, id),
-          gait: None,
+          is_walked: false,
         })
       })
       .collect();
@@ -95,27 +93,15 @@ impl GameObjectVisuals {
     Self::new(object_visuals)
   }
 
-  /// Returns the table with each creature whose section walks in `locomotion` animated by its gait: stalkers and
-  /// monsters, by their server class in `objects`.
+  /// Returns the table with each creature whose section walks in `gaits` playing the cycles the loop chooses: stalkers
+  /// and monsters, by their server class in `objects`, as the loop's creature motions take them.
   #[must_use]
-  pub(crate) fn walked(mut self, objects: &ObjectRegistry, locomotion: &LocomotionConfig) -> Self {
+  pub(crate) fn walked(mut self, objects: &ObjectRegistry, gaits: &CreatureGaits) -> Self {
     for object_visual in self.object_visuals.iter_mut().flatten() {
-      let Some(record) = objects.get_records().get(object_visual.id) else {
-        continue;
-      };
-      let kind: GameCreatureKind = match AlifeClass::from_cls_id(&record.class) {
-        AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker => GameCreatureKind::Stalker,
-        AlifeClass::SeMonster | AlifeClass::ClearSkySeMonster => GameCreatureKind::Monster,
-        _ => continue,
-      };
-
-      object_visual.gait = locomotion
-        .get(&record.section)
-        .map(|settings: &LocomotionSettings| GameCreatureGait {
-          kind,
-          walk_speed: settings.max_walk_speed,
-          run_speed: settings.max_run_speed,
-        });
+      object_visual.is_walked = objects
+        .get_records()
+        .get(object_visual.id)
+        .is_some_and(|record| CreatureKind::of_class(&record.class).is_some() && gaits.get(&record.section).is_some());
     }
 
     self

@@ -91,6 +91,14 @@ impl AnimationClip {
     &self.partitions
   }
 
+  /// Whether it plays on a bone of `partition`: on that partition, or on every bone where either side has none.
+  pub(crate) fn covers(&self, partition: Option<u16>) -> bool {
+    self.partitions.iter().any(|own| match (own, partition) {
+      (Some(own), Some(other)) => *own == other,
+      _ => true,
+    })
+  }
+
   /// Whether this and `other` are the same motion on the same skeleton.
   pub(crate) fn is_same(&self, other: &Self) -> bool {
     Arc::ptr_eq(&self.runs, &other.runs) && Arc::ptr_eq(&self.bones, &other.bones)

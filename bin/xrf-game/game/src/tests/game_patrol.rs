@@ -3,8 +3,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_game_animation::{CreatureCycle, CreatureMotion};
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_loop::{GameLoop, LoopCommandLog, LoopObserver, LoopSession, LoopStepper};
+use xrf_game_loop::{GameLoop, LoopCommandLog, LoopObserver, LoopSession, LoopState, LoopStepper};
 use xrf_game_movement::MovementMode;
 use xrf_game_navigation::{NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::ObjectPlace;
@@ -262,6 +263,42 @@ fn records_a_follow_and_a_stop_and_replays_them_to_every_digest() {
     ]
   );
   assert_eq!(walker_at(&replayed.replayed), stopped_at);
+}
+
+#[test]
+fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), patrol_state());
+  let motion_at = |stepper: &LoopStepper<GameState>| -> CreatureMotion {
+    stepper
+      .get_state()
+      .get_frame()
+      .poses
+      .iter()
+      .find(|pose| pose.id == walker_id())
+      .and_then(|pose| pose.motion)
+      .expect("the walker's motion")
+  };
+
+  stepper.step([]).expect("a step");
+
+  let standing: CreatureMotion = motion_at(&stepper);
+
+  stepper.step([GameCommand::Patrol(follow())]).expect("a step");
+
+  for _ in 0..30 {
+    stepper.step([]).expect("a step");
+  }
+
+  let walking: CreatureMotion = motion_at(&stepper);
+
+  for _ in 0..30 {
+    stepper.step([]).expect("a step");
+  }
+
+  assert_eq!((standing.cycle, standing.started), (CreatureCycle::Idle, 0));
+  assert_eq!(walking.cycle, CreatureCycle::Walk);
+  assert!(walking.started > standing.started);
+  assert_eq!(motion_at(&stepper).started, walking.started, "the walk plays on");
 }
 
 #[test]
