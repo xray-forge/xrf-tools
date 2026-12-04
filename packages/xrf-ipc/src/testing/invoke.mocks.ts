@@ -72,6 +72,12 @@ export function resetMockIsTauri(): void {
 export const mockInvoke = jest.fn(async (command: string, args?: Record<string, unknown>): Promise<unknown> => {
   const handler: unknown = state.handlers[command] ?? DEFAULT_RESPONSES[command];
 
+  for (const value of Object.values(args ?? {})) {
+    if (value instanceof MockChannel) {
+      channelState.handed.set(value, command);
+    }
+  }
+
   if (typeof handler === "function") {
     return (handler as (args?: Record<string, unknown>) => unknown)(args);
   }
@@ -92,12 +98,15 @@ export function listMockInvokeCalls<K extends keyof IIpcCommandSignatures>(
 }
 
 /**
- * Channels constructed since the last reset, in creation order.
+ * Channels constructed since the last reset, in creation order, and the command each was handed to.
  *
  * A test drives progress by taking the channel a command was handed and calling its `onmessage`, which is exactly what
  * the backend does through the real transport.
  */
-const channelState: { created: Array<MockChannel<unknown>> } = { created: [] };
+const channelState: { created: Array<MockChannel<unknown>>; handed: Map<MockChannel<unknown>, string> } = {
+  created: [],
+  handed: new Map(),
+};
 
 /**
  * Stand-in for the Tauri IPC channel.
@@ -130,6 +139,15 @@ export function getMockChannels(): Array<MockChannel<unknown>> {
 }
 
 /**
+ * @param command - A command member, such as `ERenderCommand.ATTACH_VIEWPORT`.
+ * @returns The channels handed to it since the last reset, in creation order, whatever other channels were built
+ *   beside them and whatever calls a test cleared since.
+ */
+export function getMockChannelsHandedTo(command: keyof IIpcCommandSignatures): Array<MockChannel<unknown>> {
+  return channelState.created.filter((channel: MockChannel<unknown>) => channelState.handed.get(channel) === command);
+}
+
+/**
  * Delivers a message through the most recently constructed channel.
  *
  * @param message - Payload to deliver.
@@ -147,4 +165,5 @@ export function emitMockChannelMessage(message: unknown): void {
 /** Forgets every channel a test constructed. */
 export function resetMockChannels(): void {
   channelState.created = [];
+  channelState.handed.clear();
 }

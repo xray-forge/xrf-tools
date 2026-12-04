@@ -19,6 +19,7 @@ import { KEYMAP_ROOT_COMMANDS } from "@/core/keybinds/lib/keymap-root-commands";
 import { KeymapService } from "@/core/keybinds/services/keymap.service";
 import { ErrorCaptureService } from "@/core/notifications/services/error-capture";
 import { NotificationsService } from "@/core/notifications/services/notifications";
+import { RenderDeviceService } from "@/core/render/services/render-device.service";
 import { RenderSettingsService } from "@/core/render/services/render-settings.service";
 import { HOME_SCREEN } from "@/core/routing/home-screen";
 import { ShellToolService } from "@/core/routing/services/shell-tool.service";
@@ -47,6 +48,7 @@ export const ROOT_BINDINGS: ReadonlyArray<Binding> = [
   KeybindCommandsService,
   KeymapService,
   NotificationsService,
+  RenderDeviceService,
   RenderSettingsService,
   RuntimeUsageService,
   SessionChangesService,

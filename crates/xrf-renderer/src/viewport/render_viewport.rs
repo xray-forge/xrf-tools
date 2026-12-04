@@ -48,7 +48,6 @@ use crate::viewport::pick::pick_in_flight::PickInFlight;
 use crate::viewport::pick::pick_unprojection::PickUnprojection;
 use crate::viewport::reported_graph::ReportedGraph;
 use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
-use crate::viewport::viewport_device::ViewportDevice;
 use crate::viewport::viewport_overlays::ViewportOverlays;
 use crate::viewport::viewport_parts::ViewportParts;
 
@@ -602,7 +601,6 @@ impl RenderViewport {
   pub(crate) fn report(
     &mut self,
     now: Instant,
-    device: ViewportDevice<'_>,
     allocator: Option<&GpuMemory>,
     scenes: &mut HashMap<RenderSceneId, LevelScene>,
     ReportedGraph {
@@ -614,13 +612,6 @@ impl RenderViewport {
     let Some(summary) = self.statistics.take(now) else {
       return;
     };
-    let ViewportDevice {
-      backend,
-      adapter,
-      has_ray_queries,
-      dlss,
-      ray_reconstruction,
-    } = device;
     let shown: Option<(&mut LevelScene, &mut SceneView)> = self
       .shown
       .as_mut()
@@ -696,11 +687,6 @@ impl RenderViewport {
       output_height,
       antialiasing,
       is_ray_reconstructed,
-      backend,
-      adapter: adapter.to_string(),
-      has_ray_queries,
-      dlss,
-      ray_reconstruction,
       is_gpu_timed,
       passes,
       static_draws,

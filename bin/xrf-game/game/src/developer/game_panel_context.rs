@@ -5,7 +5,7 @@ use xrf_game_developer::DeveloperViewClick;
 use xrf_game_loop::{GameLoop, LoopPace};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::GameSettingsStore;
-use xrf_renderer::RenderFrameReport;
+use xrf_renderer::{RenderDeviceReport, RenderFrameReport};
 
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::memory::game_process_memory::GameProcessMemory;
@@ -21,9 +21,10 @@ use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_view::GameWeatherView;
 
 /// State lent to panel sources for one build: settings, frame times, weather, pick and sound views, the running loop
-/// with pace, weather, audio and A-Life history, the inspected object, frame report, process memory, main thread times,
-/// the view click and the clock. No source waits longer than a short lock or the audio's answer. Presentation state
-/// outside panels (view target, window input, drawings) is read from the layer context by its own users.
+/// with pace, weather, audio and A-Life history, the inspected object, frame report and device, process memory, main
+/// thread times, the view click and the clock. No source waits longer than a short lock or the audio's answer.
+/// Presentation state outside panels (view target, window input, drawings) is read from the layer context by its own
+/// users.
 pub(crate) struct GamePanelContext<'a> {
   /// Run settings.
   pub settings: &'a GameSettingsStore,
@@ -48,6 +49,8 @@ pub(crate) struct GamePanelContext<'a> {
   pub alife_history: Option<&'a GameAlifeHistory>,
   /// Latest shared frame report; `None` before the first.
   pub frame_report: Option<Arc<RenderFrameReport>>,
+  /// GPU the view is drawn on; `None` while no GPU is started.
+  pub device: Option<RenderDeviceReport>,
   /// Last left click on the view since the previous build.
   pub click: Option<DeveloperViewClick>,
   /// Object last asked to inspect; `None` before the first.
@@ -78,6 +81,7 @@ impl<'a> GamePanelContext<'a> {
       audio: running.map(|running| running.get_audio() as &dyn GameSoundServer),
       alife_history: running.map(GameRunning::get_alife_history),
       frame_report: context.view.get_frame_report(),
+      device: context.view.get_device(),
       click: None,
       inspected: context.panels.get_inspected(),
       process_memory: context.memory.get_last(),

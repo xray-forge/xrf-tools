@@ -155,12 +155,15 @@ impl GameControlRead {
       None
     };
 
-    Self::encode(&GameFrameReading::of(
-      context.frame_report.as_deref(),
-      times,
-      context.process_memory,
-      &sections,
-    ))
+    Self::encode(
+      &GameFrameReading::of(
+        context.frame_report.as_deref(),
+        times,
+        context.process_memory,
+        &sections,
+      )
+      .with_device(context.device.as_ref()),
+    )
   }
 
   /// Reads up to `rows` A-Life events after `after_tick`, newest first, as the panel shows them; fails when no game

@@ -1,7 +1,7 @@
 use xrf_renderer::{
-  RenderAntialiasing, RenderBackend, RenderDlssAvailability, RenderDrawableKind, RenderDrawableReport,
-  RenderFramePhases, RenderFrameReport, RenderGraphReport, RenderGroupCost, RenderLightsReport, RenderMemoryReport,
-  RenderMemorySection, RenderPassCost, RenderPoolUse,
+  RenderAntialiasing, RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableKind,
+  RenderDrawableReport, RenderFramePhases, RenderFrameReport, RenderGraphReport, RenderGroupCost, RenderLightsReport,
+  RenderMemoryReport, RenderMemorySection, RenderPassCost, RenderPoolUse,
 };
 
 use crate::panel::graphics::developer_graphics_tables::DeveloperGraphicsTables;
@@ -40,10 +40,6 @@ fn create_report() -> RenderFrameReport {
     output_height: 2160,
     antialiasing: RenderAntialiasing::Dlss,
     is_ray_reconstructed: true,
-    backend: RenderBackend::Vulkan,
-    adapter: String::from("Test GPU"),
-    dlss: RenderDlssAvailability::Available,
-    ray_reconstruction: RenderDlssAvailability::Unsupported,
     is_gpu_timed: true,
     passes: vec![
       create_pass("sky", 0.25),
@@ -80,6 +76,17 @@ fn create_report() -> RenderFrameReport {
       ..RenderGraphReport::default()
     })),
     ..RenderFrameReport::default()
+  }
+}
+
+/// Creates a Vulkan device with DLSS but no ray reconstruction.
+fn create_device() -> RenderDeviceReport {
+  RenderDeviceReport {
+    backend: RenderBackend::Vulkan,
+    adapter: String::from("Test GPU"),
+    has_ray_queries: true,
+    dlss: RenderDlssAvailability::Available,
+    ray_reconstruction: RenderDlssAvailability::Unsupported,
   }
 }
 
@@ -158,7 +165,8 @@ fn sorts_the_passes_by_their_gpu_time_the_dearest_first_and_shows_none_untimed()
 #[test]
 fn reads_the_groups_sizes_and_what_draws_the_frame_its_states_as_text() {
   let report: RenderFrameReport = create_report();
-  let tables: DeveloperGraphicsTables<'_> = DeveloperGraphicsTables::of(&report);
+  let device: RenderDeviceReport = create_device();
+  let tables: DeveloperGraphicsTables<'_> = DeveloperGraphicsTables::of(&report).with_device(Some(&device));
   let features: DeveloperTable = tables.get_features();
 
   assert_eq!(tables.get_groups().get_rows(), [["scene", "1.50", "0.75"]]);
@@ -176,9 +184,20 @@ fn reads_the_groups_sizes_and_what_draws_the_frame_its_states_as_text() {
     get_row(&features, "ray reconstruction"),
     ["ray reconstruction", "unsupported"]
   );
+  assert_eq!(get_row(&features, "ray queries"), ["ray queries", "yes"]);
   assert_eq!(get_row(&features, "backend"), ["backend", "Vulkan"]);
   assert_eq!(get_row(&features, "adapter"), ["adapter", "Test GPU"]);
   assert!(get_number_columns(&features).is_empty(), "a state is text");
+}
+
+#[test]
+fn says_no_gpu_is_started_for_the_devices_features_while_none_is() {
+  let report: RenderFrameReport = create_report();
+  let features: DeveloperTable = DeveloperGraphicsTables::of(&report).get_features();
+
+  assert_eq!(get_row(&features, "antialiasing"), ["antialiasing", "DLSS RR"]);
+  assert_eq!(get_row(&features, "dlss"), ["dlss", "no GPU started"]);
+  assert_eq!(get_row(&features, "adapter"), ["adapter", "no GPU started"]);
 }
 
 #[test]

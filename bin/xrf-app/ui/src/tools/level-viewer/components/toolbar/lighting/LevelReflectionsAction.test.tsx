@@ -10,6 +10,7 @@ import {
   renderLevelView,
   TLevelViewRenderResult,
 } from "@/core/level/fixtures/level-container";
+import { noteRenderDevice } from "@/core/render/fixtures/render-device";
 import {
   DEFAULT_RENDER_REFLECTION_SETTINGS,
   DEFAULT_RENDER_WATER_SETTINGS,
@@ -86,7 +87,8 @@ describe("LevelReflectionsAction", () => {
       mode: ERenderReflectionMode.SCREEN_SPACE,
     });
 
-    noteLevelFrame(rendered.render, { adapter: "GPU", hasRayQueries: true, isRayReconstructed: true });
+    noteRenderDevice(rendered.device, { hasRayQueries: true });
+    noteLevelFrame(rendered.render, { isRayReconstructed: true });
     await open(rendered);
 
     const full: HTMLElement = within(rendered.getByRole("group", { name: "Trace size" })).getByRole("button", {
@@ -120,7 +122,7 @@ describe("LevelReflectionsAction", () => {
   it("offers how often to re-trace once tracing what the screen misses is on", async () => {
     const rendered: TLevelViewRenderResult = renderAction({ ...DEFAULT_RENDER_REFLECTION_SETTINGS, isTraced: true });
 
-    noteLevelFrame(rendered.render, { adapter: "GPU", hasRayQueries: true });
+    noteRenderDevice(rendered.device, { hasRayQueries: true });
     await open(rendered);
 
     expect(rendered.getByRole("checkbox", { name: "Ray tracing" })).toBeChecked();
@@ -130,7 +132,7 @@ describe("LevelReflectionsAction", () => {
   it("greys out tracing what the screen misses where the GPU traces no rays", async () => {
     const rendered: TLevelViewRenderResult = renderAction({ ...DEFAULT_RENDER_REFLECTION_SETTINGS, isTraced: true });
 
-    noteLevelFrame(rendered.render, { adapter: "GPU", hasRayQueries: false });
+    noteRenderDevice(rendered.device, { hasRayQueries: false });
     await open(rendered);
 
     const traced: HTMLElement = rendered.getByRole("checkbox", { name: "Ray tracing" });

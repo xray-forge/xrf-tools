@@ -5,8 +5,8 @@ import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { ERenderCommand } from "@xrf/ipc/commands/render";
 import { SESSION_CHANGE_EVENT } from "@xrf/ipc/session";
 import {
-  getMockChannels,
   listMockInvokeCalls,
+  MockChannel,
   mockInvoke,
   mockIpcCommands,
   resetMockChannels,
@@ -17,7 +17,6 @@ import { EXrayEngineChoice } from "@xrf/ipc/types/xrf-engine-target";
 import { LEVEL_GEOMETRY_PART, LEVEL_MAP_PART } from "@xrf/ipc/types/xrf-level-source";
 import {
   ERenderAntialiasing,
-  ERenderDlssAvailability,
   ERenderDrawableKind,
   ERenderLevelHit,
   ERenderTextureFiltering,
@@ -58,8 +57,6 @@ import { deferred, flush, IDeferred } from "@/fixtures/utils/promise";
 const SPAN: WorldSurfaceSpan = { uMax: 2, uMin: 0, vMax: 1, vMin: -1 };
 
 const REPORT: RenderFrameReport = {
-  adapter: "Test GPU",
-  backend: "d3d12",
   job: null,
   cpuTime: 0.8,
   cpuTimes: [0.7, 0.8, 0.9],
@@ -72,9 +69,6 @@ const REPORT: RenderFrameReport = {
   groups: [{ finish: 0.4, name: "scene", record: 0.1 }],
   framesPerSecond: 160,
   height: 600,
-  hasRayQueries: true,
-  dlss: ERenderDlssAvailability.UNBUILT,
-  rayReconstruction: ERenderDlssAvailability.UNBUILT,
   outputWidth: 534,
   outputHeight: 400,
   antialiasing: ERenderAntialiasing.TAA,
@@ -137,7 +131,7 @@ describe("LevelRenderService", () => {
   it("attaches a native viewport to its window and stands the camera at the level's start", async () => {
     await mockAttachedLevelRender();
 
-    expect(listMockInvokeCalls(ERenderCommand.ATTACH_VIEWPORT)).toEqual([{ events: getMockChannels()[0] }]);
+    expect(listMockInvokeCalls(ERenderCommand.ATTACH_VIEWPORT)).toEqual([{ events: expect.any(MockChannel) }]);
     expect(listMockInvokeCalls(ERenderCommand.CONFIGURE)).toEqual([
       {
         settings: {

@@ -12,10 +12,9 @@ use crate::contract::report::scene::render_lights_report::RenderLightsReport;
 use crate::contract::report::scene::render_meter_reading::RenderMeterReading;
 use crate::contract::report::scene::render_particles_report::RenderParticlesReport;
 use crate::contract::report::scene::render_static_report::RenderStaticReport;
-use crate::contract::settings::gpu::render_backend::RenderBackend;
-use crate::contract::settings::gpu::render_dlss_availability::RenderDlssAvailability;
 
-/// What a viewport's recent frames cost, reported a few times a second while it draws.
+/// What a viewport's recent frames cost, reported a few times a second while it draws. The GPU drawing them is the
+/// renderer's `RenderDeviceReport`, the same for every viewport.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -57,17 +56,6 @@ pub struct RenderFrameReport {
   pub antialiasing: RenderAntialiasing,
   /// Whether DLSS reconstructs rays as it upscales the frame.
   pub is_ray_reconstructed: bool,
-  /// The graphics API drawn with.
-  pub backend: RenderBackend,
-  /// The GPU drawn on.
-  pub adapter: String,
-  /// Whether it traces rays, by hardware ray query: what the reflections' and the water's tracing of what the screen
-  /// misses needs.
-  pub has_ray_queries: bool,
-  /// Whether it upscales with DLSS, and what it lacks where it does not.
-  pub dlss: RenderDlssAvailability,
-  /// Whether it reconstructs rays with DLSS, and what it lacks where it does not.
-  pub ray_reconstruction: RenderDlssAvailability,
   /// Whether its passes were timed on the GPU over the span.
   pub is_gpu_timed: bool,
   /// What each pass cost on the GPU, in frame order; none while untimed.

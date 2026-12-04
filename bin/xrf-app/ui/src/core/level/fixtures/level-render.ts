@@ -3,7 +3,7 @@ import { waitFor } from "@testing-library/react";
 import { Container } from "@wirestate/core";
 import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { ERenderCommand } from "@xrf/ipc/commands/render";
-import { getMockChannels, listMockInvokeCalls, MockChannel, mockIpcCommands } from "@xrf/ipc/testing";
+import { listMockInvokeCalls, mockIpcCommands } from "@xrf/ipc/testing";
 import { ViewportEvent } from "@xrf/ipc/types/xrf-app-render";
 
 import { mockLevelPartResponses, mockSelectedLevelDescription } from "@/core/level/fixtures/level.mocks";
@@ -14,6 +14,7 @@ import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
+import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
 
@@ -67,5 +68,5 @@ export async function mockAttachedLevelRender(
 
 /** Tells the attached viewport's channel an event. */
 export function emitViewportEvent(event: ViewportEvent): void {
-  (getMockChannels()[0] as MockChannel<ViewportEvent>).onmessage(event);
+  getMockViewportEvents().onmessage(event);
 }

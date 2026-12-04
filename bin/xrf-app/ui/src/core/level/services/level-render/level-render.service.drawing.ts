@@ -39,6 +39,7 @@ import { toNativeWorldToggles } from "@/core/render/lib/native/contract/native-v
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { toRenderOutput } from "@/core/render/lib/settings/device/render-resolution";
+import { RenderDeviceService } from "@/core/render/services/render-device.service";
 import { RenderSettingsService } from "@/core/render/services/render-settings.service";
 
 /** What the level is drawn with. */
@@ -47,6 +48,8 @@ export interface ILevelRenderDrawingSources {
   loadService: LevelLoadService;
   /** How the level is exposed, lit and corrected. */
   consoleProfileService: LevelConsoleProfileService;
+  /** The GPU drawing the view and what it can do. */
+  deviceService: RenderDeviceService;
   /** What the tool sets every viewport's features to. */
   renderSettingsService: RenderSettingsService;
   /** The toolbar's toggles, features, shading and helpers. */
@@ -65,7 +68,7 @@ export interface ILevelRenderDrawingSources {
  */
 export class LevelRenderDrawing {
   /**
-   * @param context - The frames the viewport reports, which name the GPU drawing it.
+   * @param context - The frames the viewport reports.
    * @param sources - What the level is drawn with.
    */
   public constructor(
@@ -76,12 +79,10 @@ export class LevelRenderDrawing {
     makeObservable(this);
   }
 
-  /** Whether the GPU drawing the view traces rays, taken as yes until a frame names the GPU. */
+  /** Whether the GPU drawing the view traces rays, taken as yes until the renderer names its GPU. */
   @Computed()
   public get isTraceable(): boolean {
-    const frame: RenderFrameReport = this.context.getFrame();
-
-    return !frame.adapter || frame.hasRayQueries;
+    return this.sources.deviceService.device?.hasRayQueries ?? true;
   }
 
   /** Whether the view's frame is drawn smaller than the viewport. */
@@ -92,20 +93,19 @@ export class LevelRenderDrawing {
     return frame.renderWidth > 0 && frame.renderWidth < frame.width;
   }
 
-  /** Whether the GPU drawing the view upscales with DLSS, and what it lacks where not: available until a frame says. */
+  /**
+   * Whether the GPU drawing the view upscales with DLSS, and what it lacks where not: available until the renderer
+   * names its GPU.
+   */
   @Computed()
   public get dlss(): RenderDlssAvailability {
-    const frame: RenderFrameReport = this.context.getFrame();
-
-    return frame.adapter ? frame.dlss : ERenderDlssAvailability.AVAILABLE;
+    return this.sources.deviceService.device?.dlss ?? ERenderDlssAvailability.AVAILABLE;
   }
 
-  /** Whether the GPU drawing the view reconstructs rays with DLSS: available until a frame says otherwise. */
+  /** Whether the GPU drawing the view reconstructs rays with DLSS: available until the renderer names its GPU. */
   @Computed()
   public get rayReconstruction(): RenderDlssAvailability {
-    const frame: RenderFrameReport = this.context.getFrame();
-
-    return frame.adapter ? frame.rayReconstruction : ERenderDlssAvailability.AVAILABLE;
+    return this.sources.deviceService.device?.rayReconstruction ?? ERenderDlssAvailability.AVAILABLE;
   }
 
   /** Whether the view's last frame was reconstructed by DLSS ray reconstruction, its traces taken raw. */

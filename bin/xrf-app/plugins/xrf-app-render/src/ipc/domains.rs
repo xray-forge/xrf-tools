@@ -38,6 +38,7 @@ macro_rules! for_each_render_domain {
         set_weather_control => crate::commands::world::set_weather_control::render_set_weather_control,
         set_world_toggles => crate::commands::world::set_world_toggles::render_set_world_toggles,
         step_clock => crate::commands::renderer::step_clock::render_step_clock,
+        watch_device => crate::commands::renderer::watch_device::render_watch_device,
       }
     }
   };

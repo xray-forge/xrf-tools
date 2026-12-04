@@ -6,11 +6,11 @@ use std::time::Duration;
 use xrf_app_core::TauriResult;
 use xrf_error::XrfResult;
 use xrf_renderer::{
-  CaptureEvent, RecordEvent, RenderCapture, RenderCommand, RenderCubeCapture, RenderEventSink, RenderFrameReport,
-  RenderLevelHit, RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryReport, RenderOverlay, RenderPick,
-  RenderQueue, RenderRetainId, RenderSceneId, RenderScreenshot, RenderSelection, RenderSequenceCapture, RenderSettings,
-  RenderTextureReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWait, RenderWindowHost,
-  SequenceEvent,
+  CaptureEvent, RecordEvent, RenderCapture, RenderCommand, RenderCubeCapture, RenderDeviceReport, RenderEventSink,
+  RenderFrameReport, RenderLevelHit, RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryReport,
+  RenderOverlay, RenderPick, RenderQueue, RenderRetainId, RenderSceneId, RenderScreenshot, RenderSelection,
+  RenderSequenceCapture, RenderSettings, RenderTextureReport, RenderViewOptions, RenderViewportId,
+  RenderViewportLayout, RenderWait, RenderWindowHost, SequenceEvent,
 };
 
 use crate::renderer::{RenderAnswer, RenderPickRequest};
@@ -162,6 +162,11 @@ impl Renderer {
   /// The graphics libraries the renderer ships with.
   pub fn describe_libraries(&self) -> RenderLibraries {
     self.queue.describe_libraries()
+  }
+
+  /// The GPU every viewport is drawn on now and what it can do; none while no GPU is started.
+  pub fn describe_device(&self) -> Option<RenderDeviceReport> {
+    self.queue.describe_device()
   }
 
   /// A spawned object's bounding sphere in renderer space, centre then radius, answered at once; none until its model

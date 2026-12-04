@@ -24,6 +24,7 @@ import {
   TLevelViewRenderResult,
 } from "@/core/level/fixtures/level-container";
 import { ILevelFeatureOptions } from "@/core/level/lib/features/level-feature-options";
+import { noteRenderDevice } from "@/core/render/fixtures/render-device";
 import { ERenderResolution } from "@/core/render/lib/settings/device/render-resolution";
 import { clearLocalStorage } from "@/core/storage";
 import { LevelImageQualityAction } from "@/tools/level-viewer/components/toolbar/image/LevelImageQualityAction";
@@ -68,14 +69,11 @@ function renderAction(setup: IImageQualitySetup = {}): TLevelViewRenderResult {
     descriptor.view.setFeatures({ ...descriptor.view.features, ...setup.features });
   }
 
-  noteLevelFrame(descriptor.render, {
-    adapter: "Test GPU",
+  noteRenderDevice(descriptor.device, {
     dlss: setup.dlss ?? ERenderDlssAvailability.AVAILABLE,
-    hasRayQueries: true,
     rayReconstruction: setup.rayReconstruction ?? ERenderDlssAvailability.AVAILABLE,
-    renderWidth: isUpscaled ? 960 : 1920,
-    width: 1920,
   });
+  noteLevelFrame(descriptor.render, { renderWidth: isUpscaled ? 960 : 1920, width: 1920 });
 
   return renderLevelView(<LevelImageQualityAction />, descriptor);
 }
@@ -164,12 +162,9 @@ describe("LevelImageQualityAction", () => {
       "Needs an NVIDIA RTX GPU and a driver with DLSS ray reconstruction."
     );
 
-    noteLevelFrame(rendered.render, {
-      adapter: "Test GPU",
+    noteRenderDevice(rendered.device, {
       dlss: ERenderDlssAvailability.AVAILABLE,
       rayReconstruction: ERenderDlssAvailability.AVAILABLE,
-      renderWidth: 960,
-      width: 1920,
     });
     act(() => rendered.renderSettings.setRendererOverrides({ tonemap: ERenderTonemapMode.COMBINE }));
 

@@ -1,7 +1,5 @@
 import {
   ERenderAntialiasing,
-  ERenderBackend,
-  ERenderDlssAvailability,
   RenderFramePhases,
   RenderFrameReport,
   RenderLightsReport,
@@ -63,8 +61,6 @@ export const EMPTY_RENDER_FRAME_PHASES: RenderFramePhases = {
 
 /** What a viewport reads before its first frame is reported, and after it is let go. */
 export const EMPTY_RENDER_FRAME_REPORT: RenderFrameReport = {
-  adapter: "",
-  backend: ERenderBackend.D3D12,
   cpuTime: 0,
   cpuTimes: [],
   drawables: [],
@@ -76,9 +72,6 @@ export const EMPTY_RENDER_FRAME_REPORT: RenderFrameReport = {
   gpuTimes: [],
   graph: null,
   groups: [],
-  hasRayQueries: false,
-  dlss: ERenderDlssAvailability.UNBUILT,
-  rayReconstruction: ERenderDlssAvailability.UNBUILT,
   outputWidth: 0,
   outputHeight: 0,
   antialiasing: ERenderAntialiasing.NONE,

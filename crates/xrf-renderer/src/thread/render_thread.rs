@@ -27,6 +27,7 @@ use crate::thread::frame_failure_log::FrameFailureLog;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::gpu::starting_gpu::StartingGpu;
 use crate::thread::queue::render_command::RenderCommand;
+use crate::thread::queue::render_device_state::RenderDeviceState;
 use crate::thread::queue::render_hosts::RenderHosts;
 use crate::thread::queue::render_link::RenderLink;
 use crate::thread::queue::render_workers::RenderWorkers;
@@ -72,6 +73,8 @@ pub(crate) struct RenderThread {
   resources: Arc<dyn RenderResources>,
   /// Where the driver's compiled pipelines are kept between runs, none where nothing keeps them.
   store: Option<Arc<dyn RenderCacheStore>>,
+  /// Where the device it draws on is recorded, kept by its queue across threads.
+  device: Arc<RenderDeviceState>,
   /// The world it draws, asked for each viewport's frame.
   world: Arc<Mutex<dyn RenderWorld>>,
   shaders: ShaderLibrary,
@@ -137,6 +140,7 @@ impl RenderThread {
       resources,
       world,
       store,
+      device,
     }: RenderHosts,
   ) -> Self {
     let now: Instant = Instant::now();
@@ -149,6 +153,7 @@ impl RenderThread {
       resources,
       world,
       store,
+      device,
       shaders: ShaderLibrary::default(),
       starting: None,
       running: None,

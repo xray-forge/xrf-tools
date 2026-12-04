@@ -13,6 +13,7 @@ import {
   noteLevelFrame,
 } from "@/core/level/fixtures/level-container";
 import { EMIT_NOTIFICATION_EVENT, ENotificationSeverity, INotificationPayload } from "@/core/notifications/lib";
+import { noteRenderDevice } from "@/core/render/fixtures/render-device";
 import { EToolId } from "@/core/routing/tool";
 import { clearLocalStorage } from "@/core/storage";
 import { mockToolScope } from "@/fixtures/utils/container";
@@ -78,7 +79,10 @@ describe("LevelViewerScreenshotService", () => {
       },
     });
 
-    const { screenshots, render, renderSettings } = mockScreenshots();
+    const { device, screenshots, render, renderSettings } = mockScreenshots();
+
+    noteRenderDevice(device, { adapter: "Report GPU" });
+
     const taking: Promise<Nullable<ILevelViewerScreenshot>> = flowResult(screenshots.take());
 
     expect(renderSettings.renderSettings.isGpuTimed).toBe(true);
@@ -105,6 +109,7 @@ describe("LevelViewerScreenshotService", () => {
 
     expect(saved[0]?.path).toBe(PATH);
     expect(report).toMatchObject({
+      device: { adapter: "Report GPU" },
       format: LEVEL_VIEWER_SNAPSHOT_FORMAT,
       frame: { framesPerSecond: 61, isGpuTimed: true },
       screenshot: { file: "zaton-20261020-070509.png", height: 1080, isTimingSwitched: true, width: 1920 },

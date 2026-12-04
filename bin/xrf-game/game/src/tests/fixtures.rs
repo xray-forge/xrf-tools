@@ -156,6 +156,7 @@ pub(crate) fn create_lent<'a>(
     audio: None,
     alife_history: None,
     frame_report: None,
+    device: None,
     click: None,
     inspected: None,
     process_memory: None,

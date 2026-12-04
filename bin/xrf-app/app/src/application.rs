@@ -148,7 +148,7 @@ mod tests {
   use xrf_app_dialogs::DialogProjects;
   use xrf_app_exports::ExportsProjects;
   use xrf_app_levels::{SelectedLevels, SelectedScenes, ShownLevels, ShownScenes};
-  use xrf_app_render::{RenderViewports, Renderer, TextureReloads, ViewportShows, WorldState};
+  use xrf_app_render::{RenderDeviceWatchers, RenderViewports, Renderer, TextureReloads, ViewportShows, WorldState};
   use xrf_app_spawn::SpawnFiles;
   use xrf_app_sprite_equipment::EquipmentSpriteDocuments;
   use xrf_app_system::MachineProbeState;
@@ -193,6 +193,7 @@ mod tests {
     assert!(application.try_state::<ViewportShows>().is_some());
     assert!(application.try_state::<RenderViewports>().is_some());
     assert!(application.try_state::<TextureReloads>().is_some());
+    assert!(application.try_state::<RenderDeviceWatchers>().is_some());
     assert!(application.try_state::<xrf_audio::AudioServer>().is_some());
     assert!(application.try_state::<AudioFocus>().is_some());
     assert!(application.try_state::<AudioSettingsStore>().is_some());

@@ -9,6 +9,7 @@ import { ILevelTextureReport } from "@/core/level/lib/texture/level-texture-repo
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
+import { RenderDeviceService } from "@/core/render/services/render-device.service";
 import { RenderSettingsService } from "@/core/render/services/render-settings.service";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { LevelRendererAppliedSection } from "@/tools/level-viewer/components/panels/LevelRendererPanel/LevelRendererAppliedSection";
@@ -34,6 +35,7 @@ export function LevelRendererPanel({
   const renderService: LevelRenderService = useInjection(LevelRenderService);
   const viewportService: LevelViewportService = useInjection(LevelViewportService);
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
+  const deviceService: RenderDeviceService = useInjection(RenderDeviceService);
 
   const frame: RenderFrameReport = renderService.frame;
   const textures: ILevelTextureReport = (renderService.resident.value ?? EMPTY_LEVEL_RESIDENT).textures;
@@ -52,7 +54,7 @@ export function LevelRendererPanel({
       <LevelRendererMemorySection memory={frame.memory} />
       <LevelRendererAppliedSection applied={renderService.applied} requested={renderService.drawing.options} />
 
-      <LevelRendererFrameSection frame={frame} />
+      <LevelRendererFrameSection frame={frame} device={deviceService.device} />
       <LevelRendererGraphSection
         graph={frame.graph}
         settings={renderSettingsService.graph}

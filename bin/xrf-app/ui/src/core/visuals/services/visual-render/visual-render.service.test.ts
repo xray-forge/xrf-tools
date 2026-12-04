@@ -3,14 +3,7 @@ import { Container } from "@wirestate/core";
 import { makeAutoObservable, runInAction } from "@wirestate/mobx";
 import { ERenderCommand } from "@xrf/ipc/commands/render";
 import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
-import {
-  getMockChannels,
-  listMockInvokeCalls,
-  MockChannel,
-  mockIpcCommands,
-  resetMockChannels,
-  resetMockInvoke,
-} from "@xrf/ipc/testing";
+import { listMockInvokeCalls, mockIpcCommands, resetMockChannels, resetMockInvoke } from "@xrf/ipc/testing";
 import { ViewportEvent } from "@xrf/ipc/types/xrf-app-render";
 import {
   ERenderOverlay,
@@ -20,6 +13,7 @@ import {
 } from "@xrf/ipc/types/xrf-renderer";
 import { EWorldCameraCommand } from "@xrf/ipc/types/xrf-world";
 
+import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
 import {
   mockLoadedVisual,
@@ -40,7 +34,7 @@ const VIEWPORT: number = 3;
 const SCENE: number = 4;
 
 function emit(event: ViewportEvent): void {
-  (getMockChannels()[0] as MockChannel<ViewportEvent>).onmessage(event);
+  getMockViewportEvents().onmessage(event);
 }
 
 function mockSource(overrides: Partial<IVisualRenderSource> = {}): IVisualRenderSource {

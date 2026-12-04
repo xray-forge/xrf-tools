@@ -1122,6 +1122,26 @@ export enum ERenderDebugView {
 export type RenderDebugView = `${ERenderDebugView}`;
 
 /**
+ * The GPU the renderer draws every viewport on, and what it can do: the same for each viewport, changing only as DLSS
+ * finishes starting or as the renderer starts again on another GPU or graphics API.
+ */
+export type RenderDeviceReport = {
+  /** The graphics API drawn with. */
+  backend: RenderBackend;
+  /** The GPU drawn on. */
+  adapter: string;
+  /**
+   * Whether it traces rays, by hardware ray query: what the reflections' and the water's tracing of what the screen
+   * misses needs.
+   */
+  hasRayQueries: boolean;
+  /** Whether it upscales with DLSS, and what it lacks where it does not. */
+  dlss: RenderDlssAvailability;
+  /** Whether it reconstructs rays with DLSS, and what it lacks where it does not. */
+  rayReconstruction: RenderDlssAvailability;
+};
+
+/**
  * What turns linear lighting's scene-referred frame into the display's colours, before it is encoded for the
  * display. Gamma lighting always shows its frame by the engine's curve.
  */
@@ -1398,19 +1418,6 @@ export type RenderFrameReport = {
   antialiasing: RenderAntialiasing;
   /** Whether DLSS reconstructs rays as it upscales the frame. */
   isRayReconstructed: boolean;
-  /** The graphics API drawn with. */
-  backend: RenderBackend;
-  /** The GPU drawn on. */
-  adapter: string;
-  /**
-   * Whether it traces rays, by hardware ray query: what the reflections' and the water's tracing of what the screen
-   * misses needs.
-   */
-  hasRayQueries: boolean;
-  /** Whether it upscales with DLSS, and what it lacks where it does not. */
-  dlss: RenderDlssAvailability;
-  /** Whether it reconstructs rays with DLSS, and what it lacks where it does not. */
-  rayReconstruction: RenderDlssAvailability;
   /** Whether its passes were timed on the GPU over the span. */
   isGpuTimed: boolean;
   /** What each pass cost on the GPU, in frame order; none while untimed. */

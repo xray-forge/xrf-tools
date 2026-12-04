@@ -23,7 +23,6 @@ use crate::scene::texture::texture_upload_pace::TextureUploadPace;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::reported_graph::ReportedGraph;
-use crate::viewport::viewport_device::ViewportDevice;
 
 impl RenderThread {
   /// Runs one frame and returns whether windows were presented. Nothing presents without a GPU, window or graph; while
@@ -349,14 +348,12 @@ impl RenderThread {
   }
 
   /// Delivers what earlier frames' reads asked for, without waiting on this frame's work, and reports each viewport:
-  /// its readbacks answered, its frame with the device, DLSS, the allocator's totals and the graph, and its scene's
-  /// load.
+  /// its readbacks answered, its frame with the allocator's totals and the graph, and its scene's load.
   fn report_viewports(&mut self, now: Instant) {
     let Some(RunningGpu { gpu, runtime, .. }) = &mut self.running else {
       return;
     };
     let _ = gpu.context.device.poll(wgpu::PollType::Poll);
-    let device: ViewportDevice<'_> = ViewportDevice::of(&gpu.context, gpu.context.dlss.get());
 
     // The windows' own passes belong to every viewport, so they go to each viewport reporting, not only the first.
     // Only a due report reads the allocator, which lists every allocation.
@@ -384,7 +381,6 @@ impl RenderThread {
       viewport.answer_readbacks(&self.scenes);
       viewport.report(
         now,
-        device,
         allocator,
         &mut self.scenes,
         ReportedGraph {

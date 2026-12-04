@@ -4,12 +4,15 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use crate::context::library_versions::describe_libraries;
+use crate::contract::report::device::render_device_report::RenderDeviceReport;
 use crate::contract::settings::gpu::render_libraries::RenderLibraries;
 use crate::contract::settings::render_settings::RenderSettings;
 use crate::host::render_cache_store::RenderCacheStore;
+use crate::host::render_device_sink::RenderDeviceSink;
 use crate::host::render_resources::RenderResources;
 use crate::host::world::render_world::RenderWorld;
 use crate::thread::queue::render_command::RenderCommand;
+use crate::thread::queue::render_device_state::RenderDeviceState;
 use crate::thread::queue::render_hosts::RenderHosts;
 use crate::thread::queue::render_link::RenderLink;
 use crate::thread::queue::render_wait::RenderWait;
@@ -31,6 +34,8 @@ pub struct RenderQueue {
   world: Arc<Mutex<dyn RenderWorld>>,
   /// Where the driver's compiled pipelines are kept between runs, none where nothing keeps them.
   store: Option<Arc<dyn RenderCacheStore>>,
+  /// The device every thread it starts draws on, kept across them.
+  device: Arc<RenderDeviceState>,
 }
 
 impl RenderQueue {
@@ -41,6 +46,7 @@ impl RenderQueue {
       resources,
       world,
       store: None,
+      device: Arc::default(),
     }
   }
 
@@ -67,9 +73,21 @@ impl RenderQueue {
     self
   }
 
+  /// The same, telling `sink` the device drawn on each time it changes. Made before the first command is sent, since a
+  /// thread already started tells the sink it was made with.
+  pub fn with_device_sink(mut self, sink: Arc<dyn RenderDeviceSink>) -> Self {
+    self.device = Arc::new(RenderDeviceState::new(Some(sink)));
+    self
+  }
+
   /// The graphics libraries the renderer ships, the DLSS runtime looked for in its bundle.
   pub fn describe_libraries(&self) -> RenderLibraries {
     describe_libraries(self.resources.as_ref())
+  }
+
+  /// The GPU drawn on now and what it can do; none while no GPU is started.
+  pub fn describe_device(&self) -> Option<RenderDeviceReport> {
+    self.device.get()
   }
 
   /// Sends a command to the running thread, starting one for an attach or a retain; other commands are dropped while no
@@ -163,6 +181,7 @@ impl RenderQueue {
     let resources: Arc<dyn RenderResources> = Arc::clone(&self.resources);
     let world: Arc<Mutex<dyn RenderWorld>> = Arc::clone(&self.world);
     let store: Option<Arc<dyn RenderCacheStore>> = self.store.clone();
+    let device: Arc<RenderDeviceState> = Arc::clone(&self.device);
     let previous: Option<JoinHandle<()>> = link.thread.take();
     let started: std::io::Result<JoinHandle<()>> =
       std::thread::Builder::new().name("xrf-render".into()).spawn(move || {
@@ -182,6 +201,7 @@ impl RenderQueue {
             resources,
             world,
             store,
+            device,
           },
         )
         .run();

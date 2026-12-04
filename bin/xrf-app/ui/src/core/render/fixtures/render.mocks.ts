@@ -1,4 +1,12 @@
-import { ERenderAntialiasing, ERenderScale, RenderAppliedReport, RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
+import {
+  ERenderAntialiasing,
+  ERenderBackend,
+  ERenderDlssAvailability,
+  ERenderScale,
+  RenderAppliedReport,
+  RenderDeviceReport,
+  RenderLoadReport,
+} from "@xrf/ipc/types/xrf-renderer";
 
 import {
   DEFAULT_RENDER_FEATURE_CHOICE,
@@ -9,6 +17,18 @@ import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render
 /** What the tool sets every viewport's features to: the default preset's, unless told. */
 export function mockRenderFeatures(overrides: Partial<IRenderFeatureSettings> = {}): IRenderFeatureSettings {
   return { ...resolveRenderFeatures(DEFAULT_RENDER_FEATURE_CHOICE), ...overrides };
+}
+
+/** The GPU the renderer draws on: a Direct3D 12 one that traces rays and has DLSS whole, unless told. */
+export function mockRenderDeviceReport(overrides: Partial<RenderDeviceReport> = {}): RenderDeviceReport {
+  return {
+    adapter: "Test GPU",
+    backend: ERenderBackend.D3D12,
+    dlss: ERenderDlssAvailability.AVAILABLE,
+    hasRayQueries: true,
+    rayReconstruction: ERenderDlssAvailability.AVAILABLE,
+    ...overrides,
+  };
 }
 
 /** How far the renderer has loaded a level: nothing of nothing and no part finished, unless told. */

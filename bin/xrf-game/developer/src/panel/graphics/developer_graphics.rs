@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_renderer::RenderFrameReport;
+use xrf_renderer::{RenderDeviceReport, RenderFrameReport};
 
 use crate::panel::graphics::developer_frame_strip::DeveloperFrameStrip;
 use crate::panel::graphics::developer_graphics_request::DeveloperGraphicsRequest;
@@ -8,13 +8,14 @@ use crate::panel::graphics::developer_setting::DeveloperSetting;
 use crate::panel::table::developer_table::DeveloperTable;
 use crate::readout::developer_process_memory::DeveloperProcessMemory;
 
-/// Graphics panel data filled by the game: frame strip, latest renderer frame report (`DeveloperGraphicsTables`),
-/// process memory, loop tick and main thread timings, render, view and upscaling settings, and GPU pass timing. Setting
-/// requests queue for `take_asked`. It uses no egui types, so tests need none.
+/// Graphics panel data filled by the game: frame strip, latest renderer frame report (`DeveloperGraphicsTables`), the
+/// GPU drawn on, process memory, loop tick and main thread timings, render, view and upscaling settings, and GPU pass
+/// timing. Setting requests queue for `take_asked`. It uses no egui types, so tests need none.
 #[derive(Debug, Default)]
 pub struct DeveloperGraphics {
   strip: DeveloperFrameStrip,
   report: Option<Arc<RenderFrameReport>>,
+  device: Option<RenderDeviceReport>,
   process: DeveloperProcessMemory,
   ticks: DeveloperTable,
   main: DeveloperTable,
@@ -41,6 +42,16 @@ impl DeveloperGraphics {
   /// Shows `report` from the next build; the readout shares it.
   pub fn set_report(&mut self, report: Option<Arc<RenderFrameReport>>) {
     self.report = report;
+  }
+
+  /// Returns the GPU drawn on, `None` while no GPU is started.
+  pub fn get_device(&self) -> Option<&RenderDeviceReport> {
+    self.device.as_ref()
+  }
+
+  /// Shows `device` from the next build.
+  pub fn set_device(&mut self, device: Option<RenderDeviceReport>) {
+    self.device = device;
   }
 
   /// Returns process memory figures, each `None` when unreadable.

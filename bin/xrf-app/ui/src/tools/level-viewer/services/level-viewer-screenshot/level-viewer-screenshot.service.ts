@@ -13,6 +13,7 @@ import { LevelRenderService } from "@/core/level/services/level-render";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { askToSave } from "@/core/path/native-dialog";
+import { RenderDeviceService } from "@/core/render/services/render-device.service";
 import { RenderSettingsService } from "@/core/render/services/render-settings.service";
 import { noop } from "@/lib/callbacks/noop";
 import { TAKE_LEVEL_SCREENSHOT_KEYBIND_COMMAND } from "@/tools/level-viewer/commands";
@@ -85,7 +86,8 @@ export class LevelViewerScreenshotService {
     private readonly renderService: LevelRenderService = inject(LevelRenderService),
     private readonly snapshotService: LevelViewerSnapshotService = inject(LevelViewerSnapshotService),
     private readonly renderSettingsService: RenderSettingsService = inject(RenderSettingsService),
-    private readonly recordingService: LevelViewerRecordingService = inject(LevelViewerRecordingService)
+    private readonly recordingService: LevelViewerRecordingService = inject(LevelViewerRecordingService),
+    private readonly deviceService: RenderDeviceService = inject(RenderDeviceService)
   ) {}
 
   @OnDeactivation()
@@ -270,6 +272,7 @@ export class LevelViewerScreenshotService {
       ...view,
       screenshot: { file: shot.name, height: shot.height, isTimingSwitched, width: shot.width },
       frame,
+      device: this.deviceService.device,
     };
 
     return { frame, path: await levelsCommands.writeScreenshotReport(shot.path, serializeLevelViewerSnapshot(report)) };

@@ -30,6 +30,7 @@ import { IRenderViewPoint } from "@/core/render/lib/frame/render-view-point";
 import { NativeRenderSurfaceService } from "@/core/render/lib/native/viewport/native-render-surface-service";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 import { INativeViewportClick } from "@/core/render/lib/native/viewport/native-viewport-target";
+import { RenderDeviceService } from "@/core/render/services/render-device.service";
 import { RenderSettingsService } from "@/core/render/services/render-settings.service";
 
 /**
@@ -101,7 +102,8 @@ export class LevelRenderService extends NativeRenderSurfaceService {
     private readonly viewportService: LevelViewportService = inject(LevelViewportService),
     private readonly weatherService: LevelWeatherService = inject(LevelWeatherService),
     consoleProfileService: LevelConsoleProfileService = inject(LevelConsoleProfileService),
-    renderSettingsService: RenderSettingsService = inject(RenderSettingsService)
+    renderSettingsService: RenderSettingsService = inject(RenderSettingsService),
+    deviceService: RenderDeviceService = inject(RenderDeviceService)
   ) {
     super(renderSettingsService);
 
@@ -121,6 +123,7 @@ export class LevelRenderService extends NativeRenderSurfaceService {
       config,
       loadService,
       consoleProfileService,
+      deviceService,
       renderSettingsService,
       viewService,
       viewportService,

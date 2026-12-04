@@ -11,9 +11,10 @@ use xrf_game_platform::{PlatformSize, PlatformWindow};
 use xrf_game_settings::GameSettings;
 use xrf_level_source::LevelObjectKind;
 use xrf_renderer::{
-  RenderCapture, RenderCommand, RenderDebugView, RenderFrameReport, RenderHelperOptions, RenderLoadReport,
-  RenderOverlay, RenderPick, RenderQueue, RenderRect, RenderSceneId, RenderScreenshot, RenderSelection,
-  RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWait, RenderWindowHost, RenderWorkers, RenderWorld,
+  RenderCapture, RenderCommand, RenderDebugView, RenderDeviceReport, RenderFrameReport, RenderHelperOptions,
+  RenderLoadReport, RenderOverlay, RenderPick, RenderQueue, RenderRect, RenderSceneId, RenderScreenshot,
+  RenderSelection, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWait, RenderWindowHost,
+  RenderWorkers, RenderWorld,
 };
 use xrf_renderer_host::DiskCacheStore;
 use xrf_world::{
@@ -123,6 +124,11 @@ impl GameView {
   /// Returns the latest frame report, shared by every reader until the next; `None` before the first.
   pub fn get_frame_report(&self) -> Option<Arc<RenderFrameReport>> {
     self.frame.lock().unwrap_or_else(PoisonError::into_inner).clone()
+  }
+
+  /// Returns the GPU the view is drawn on and what it can do; `None` while no GPU is started.
+  pub fn get_device(&self) -> Option<RenderDeviceReport> {
+    self.queue.describe_device()
   }
 
   /// Returns the recent frame times, locked once per report by the render thread.

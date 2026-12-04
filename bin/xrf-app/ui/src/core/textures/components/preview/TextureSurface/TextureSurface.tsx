@@ -9,6 +9,7 @@ import { PointerEvent, ReactElement, useCallback, useRef } from "react";
 import { RenderFailureCover, RenderFrameReadout } from "@/core/render/components/overlay";
 import { RenderSurface } from "@/core/render/components/RenderSurface";
 import { DOLLY_STEP } from "@/core/render/lib/frame/render-dolly";
+import { RenderDeviceService } from "@/core/render/services/render-device.service";
 import { TextureRenderService } from "@/core/textures/services/texture-render";
 
 /** Where a light drag started, so each move swings by its own delta rather than the whole gesture. */
@@ -26,6 +27,7 @@ export function TextureSurface({
   className,
 }: BaseComponentProps): ReactElement {
   const renderService: TextureRenderService = useInjection(TextureRenderService);
+  const deviceService: RenderDeviceService = useInjection(RenderDeviceService);
 
   const dragRef = useRef<Nullable<IDragOrigin>>(null);
 
@@ -102,7 +104,7 @@ export function TextureSurface({
 
       {failure || renderService.failure ? null : (
         <>
-          <RenderFrameReadout report={renderService.frame} />
+          <RenderFrameReadout report={renderService.frame} device={deviceService.device} />
 
           <ViewportControls onZoomIn={onZoomIn} onZoomOut={onZoomOut} onReset={onReset} />
         </>

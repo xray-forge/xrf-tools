@@ -4,14 +4,7 @@ import { runInAction } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
 import { ERenderCommand } from "@xrf/ipc/commands/render";
 import { ETexturesCommand } from "@xrf/ipc/commands/textures";
-import {
-  getMockChannels,
-  listMockInvokeCalls,
-  MockChannel,
-  mockIpcCommands,
-  resetMockChannels,
-  resetMockInvoke,
-} from "@xrf/ipc/testing";
+import { listMockInvokeCalls, mockIpcCommands, resetMockChannels, resetMockInvoke } from "@xrf/ipc/testing";
 import { ViewportEvent } from "@xrf/ipc/types/xrf-app-render";
 import { ETextureSurfaceAlpha, ETextureSurfaceShape } from "@xrf/ipc/types/xrf-app-textures";
 import {
@@ -22,6 +15,7 @@ import {
 } from "@xrf/ipc/types/xrf-renderer";
 import { EWorldCameraCommand } from "@xrf/ipc/types/xrf-world";
 
+import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
 import { MOCK_TEXTURE, mockTextureDescription } from "@/core/textures/fixtures/texture.mocks";
 import { DEFAULT_TEXTURE_LIGHTING } from "@/core/textures/lib/texture-lighting";
@@ -32,7 +26,7 @@ import { mockContainer } from "@/fixtures/utils/container";
 import { flush } from "@/fixtures/utils/promise";
 
 function emit(event: ViewportEvent): void {
-  (getMockChannels()[0] as MockChannel<ViewportEvent>).onmessage(event);
+  getMockViewportEvents().onmessage(event);
 }
 
 /** The scene the mocked renderer draws every texture shown as. */

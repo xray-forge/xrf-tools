@@ -5,10 +5,10 @@ import { ERenderAmbientOcclusionMethod, ERenderIndirectLightMode } from "@xrf/ip
 import {
   ILevelViewContainerDescriptor,
   mockLevelViewContainer,
-  noteLevelFrame,
   renderLevelView,
   TLevelViewRenderResult,
 } from "@/core/level/fixtures/level-container";
+import { noteRenderDevice } from "@/core/render/fixtures/render-device";
 import {
   DEFAULT_RENDER_AMBIENT_OCCLUSION_SETTINGS,
   DEFAULT_RENDER_INDIRECT_LIGHT_SETTINGS,
@@ -87,7 +87,7 @@ describe("LevelOcclusionAction", () => {
     expect(rendered.getByRole("slider", { name: "Rays" })).toBeEnabled();
     expect(rendered.getByRole("slider", { name: "Thickness" })).toBeDisabled();
 
-    noteLevelFrame(rendered.render, { adapter: "Test GPU", hasRayQueries: false });
+    noteRenderDevice(rendered.device, { hasRayQueries: false });
 
     expect(rendered.getByRole("button", { name: "RTAO" })).toBeDisabled();
     expect(rendered.getByText("RTAO needs a GPU that traces rays: VBAO searches in its place.")).toBeInTheDocument();

@@ -1,4 +1,5 @@
 pub(crate) mod applied;
+pub(crate) mod device;
 pub(crate) mod frame;
 pub(crate) mod graph;
 pub(crate) mod load;

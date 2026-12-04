@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import { act, RenderResult, waitFor } from "@testing-library/react";
 import { EArchivesCommand } from "@xrf/ipc/commands/archives";
 import { EAudioCommand } from "@xrf/ipc/commands/audio";
-import { getMockChannels, mockInvoke, mockIpcCommands, resetMockChannels } from "@xrf/ipc/testing";
+import { getMockChannelsHandedTo, mockInvoke, mockIpcCommands, resetMockChannels } from "@xrf/ipc/testing";
 import { AudioDescriptor } from "@xrf/ipc/types/xrf-app-archives";
 import { AudioTransportState } from "@xrf/ipc/types/xrf-audio";
 import { Nullable } from "@xrf/types";
@@ -94,9 +94,9 @@ describe("ArchiveAudioPreview", () => {
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith(EArchivesCommand.OPEN_AUDIO_PREVIEW, { sessionId: SESSION, name: NAME })
     );
-    await waitFor(() => expect(getMockChannels()).toHaveLength(1));
+    await waitFor(() => expect(getMockChannelsHandedTo(EAudioCommand.WATCH_PREVIEW)).toHaveLength(1));
 
-    act(() => getMockChannels()[0].onmessage(PLAYING));
+    act(() => getMockChannelsHandedTo(EAudioCommand.WATCH_PREVIEW)[0].onmessage(PLAYING));
 
     expect(await findByText("00:09 / 01:05")).toBeTruthy();
 

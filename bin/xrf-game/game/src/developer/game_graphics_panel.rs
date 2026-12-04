@@ -13,9 +13,9 @@ use crate::developer::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::timing::game_tick_times::GameTickTimes;
 
-/// Game side of the graphics panel: fills it while open with frame times, the frame report and process memory, tick and
-/// main thread times, and editable settings. Its asks become console lines, so settings are bounded and refused as the
-/// console does.
+/// Game side of the graphics panel: fills it while open with frame times, the frame report, the device and process
+/// memory, tick and main thread times, and editable settings. Its asks become console lines, so settings are bounded
+/// and refused as the console does.
 #[derive(Debug, Default)]
 pub(crate) struct GameGraphicsPanel {
   view: DeveloperGraphicsPanel,
@@ -80,6 +80,7 @@ impl GamePanelSource for GameGraphicsPanel {
 
     graphics.set_strip(Self::create_strip(times));
     graphics.set_report(context.frame_report.clone());
+    graphics.set_device(context.device.clone());
     graphics.set_process_memory(
       context
         .process_memory

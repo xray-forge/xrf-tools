@@ -116,6 +116,7 @@ pub use crate::contract::report::applied::render_applied_lighting::RenderApplied
 pub use crate::contract::report::applied::render_applied_reflections::RenderAppliedReflections;
 pub use crate::contract::report::applied::render_applied_report::RenderAppliedReport;
 pub use crate::contract::report::applied::render_applied_shadows::RenderAppliedShadows;
+pub use crate::contract::report::device::render_device_report::RenderDeviceReport;
 pub use crate::contract::report::frame::render_frame_phases::RenderFramePhases;
 pub use crate::contract::report::frame::render_frame_report::RenderFrameReport;
 pub use crate::contract::report::frame::render_group_cost::RenderGroupCost;
@@ -206,6 +207,7 @@ pub use crate::host::level::spawn::render_spawn_models::RenderSpawnModels;
 pub use crate::host::level::spawn::render_spawn_object::RenderSpawnObject;
 pub use crate::host::render_asset_source::{RenderAssetSource, get_texture_name};
 pub use crate::host::render_cache_store::RenderCacheStore;
+pub use crate::host::render_device_sink::RenderDeviceSink;
 pub use crate::host::render_event_sink::RenderEventSink;
 pub use crate::host::render_resources::{RENDER_RESOURCES_SOURCE, RenderResources};
 pub use crate::host::render_window_host::RenderWindowHost;

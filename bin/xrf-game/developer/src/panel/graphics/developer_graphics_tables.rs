@@ -1,6 +1,7 @@
 use xrf_renderer::{
-  RenderBackend, RenderDlssAvailability, RenderDrawableKind, RenderFramePhases, RenderFrameReport, RenderGraphReport,
-  RenderLightsReport, RenderMemoryReport, RenderParticlesReport, RenderPassCost, RenderPoolUse, RenderStaticReport,
+  RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableKind, RenderFramePhases, RenderFrameReport,
+  RenderGraphReport, RenderLightsReport, RenderMemoryReport, RenderParticlesReport, RenderPassCost, RenderPoolUse,
+  RenderStaticReport,
 };
 
 use crate::panel::table::developer_table::DeveloperTable;
@@ -9,28 +10,38 @@ use crate::readout::developer_process_memory::DeveloperProcessMemory;
 use crate::readout::developer_readout::DeveloperReadout;
 
 /// Graphics panel tables from one frame report: frame time, drawing, counts and memory, plus process memory beside the
-/// GPU's. Each `DeveloperTable` is built on request, so only open sections build theirs.
+/// GPU's and the GPU drawn on. Each `DeveloperTable` is built on request, so only open sections build theirs.
 #[derive(Clone, Copy, Debug)]
 pub struct DeveloperGraphicsTables<'a> {
   report: &'a RenderFrameReport,
   process: DeveloperProcessMemory,
+  device: Option<&'a RenderDeviceReport>,
 }
 
 impl<'a> DeveloperGraphicsTables<'a> {
   /// Bytes per mebibyte.
   const MEBIBYTE: f64 = 1024.0 * 1024.0;
 
-  /// Creates the tables of `report` without process memory.
+  /// State of a device feature while no GPU is started.
+  const NO_DEVICE: &'static str = "no GPU started";
+
+  /// Creates the tables of `report` without process memory or device.
   pub fn of(report: &'a RenderFrameReport) -> Self {
     Self {
       report,
       process: DeveloperProcessMemory::default(),
+      device: None,
     }
   }
 
   /// Adds `process` memory, each figure `None` when unreadable.
   pub fn with_process(self, process: DeveloperProcessMemory) -> Self {
     Self { process, ..self }
+  }
+
+  /// Adds the GPU drawn on, `None` while no GPU is started.
+  pub fn with_device(self, device: Option<&'a RenderDeviceReport>) -> Self {
+    Self { device, ..self }
   }
 
   /// Returns render thread time per frame by phase, then its own and GPU work, in mean milliseconds.
@@ -118,7 +129,8 @@ impl<'a> DeveloperGraphicsTables<'a> {
     table
   }
 
-  /// Returns antialiasing and upscaling, DLSS and ray reconstruction availability, and the backend.
+  /// Returns antialiasing and upscaling, then the device's DLSS and ray reconstruction availability, ray queries,
+  /// backend and adapter, each stating that no GPU is started while none is.
   pub fn get_features(&self) -> DeveloperTable {
     let mut table: DeveloperTable = DeveloperTable::new(vec![
       DeveloperTableColumn::text("feature"),
@@ -130,20 +142,22 @@ impl<'a> DeveloperGraphicsTables<'a> {
       DeveloperReadout::get_antialiasing_name(report.antialiasing),
       if report.is_ray_reconstructed { " RR" } else { "" }
     );
+    let device =
+      |state: fn(&RenderDeviceReport) -> String| self.device.map_or_else(|| String::from(Self::NO_DEVICE), state);
 
     for (name, state) in [
       ("antialiasing", antialiasing),
-      ("dlss", Self::get_availability_name(report.dlss)),
+      ("dlss", device(|device| Self::get_availability_name(device.dlss))),
       (
         "ray reconstruction",
-        Self::get_availability_name(report.ray_reconstruction),
+        device(|device| Self::get_availability_name(device.ray_reconstruction)),
       ),
       (
         "ray queries",
-        String::from(if report.has_ray_queries { "yes" } else { "no" }),
+        device(|device| String::from(if device.has_ray_queries { "yes" } else { "no" })),
       ),
-      ("backend", Self::get_backend_name(report.backend)),
-      ("adapter", report.adapter.clone()),
+      ("backend", device(|device| Self::get_backend_name(device.backend))),
+      ("adapter", device(|device| device.adapter.clone())),
     ] {
       table.push(vec![String::from(name), state]);
     }

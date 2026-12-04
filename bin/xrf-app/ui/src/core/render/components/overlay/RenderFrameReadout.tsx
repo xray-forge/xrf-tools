@@ -1,5 +1,5 @@
 import { formatCount, formatMilliseconds } from "@xrf/format";
-import { RenderFrameReport, RenderPassCost } from "@xrf/ipc/types/xrf-renderer";
+import { RenderDeviceReport, RenderFrameReport, RenderPassCost } from "@xrf/ipc/types/xrf-renderer";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { TViewportOverlayCorner, ViewportOverlay } from "@xrf/ui/media/viewport-overlay";
@@ -43,11 +43,11 @@ function toScalingLine(report: RenderFrameReport): Nullable<string> {
   return source === target || target === viewport ? `${name} ${source}` : `${name} ${source} → ${target}`;
 }
 
-/** The triangles drawn, after the graphics API's tag once a frame names the GPU it was drawn on. */
-function toDrawnLine(report: RenderFrameReport): string {
+/** The triangles drawn, after the graphics API's tag once the renderer names the GPU it draws on. */
+function toDrawnLine(report: RenderFrameReport, device: Nullable<RenderDeviceReport>): string {
   const triangles: string = `${formatCount(report.staticDraws.keptTriangles)} tris`;
 
-  return report.adapter ? `${abbreviateRenderBackend(report.backend)} · ${triangles}` : triangles;
+  return device ? `${abbreviateRenderBackend(device.backend)} · ${triangles}` : triangles;
 }
 
 /** What every pass cost together. */
@@ -61,6 +61,8 @@ export interface IRenderFrameReadoutProps extends BaseComponentProps {
    * run of a family's passes summed into one row.
    */
   report: RenderFrameReport;
+  /** The GPU the renderer draws on, whose graphics API the readout tags; null while it holds none. */
+  device: Nullable<RenderDeviceReport>;
   /** The viewport's corner it is laid in, the top left by default. */
   corner?: TViewportOverlayCorner;
   /** Anything the scene can say that a viewport cannot, drawn under the rest. */
@@ -75,6 +77,7 @@ export function RenderFrameReadout({
   id,
   className,
   report,
+  device,
   corner = "top-left",
   children,
 }: IRenderFrameReadoutProps): ReactElement {
@@ -86,7 +89,7 @@ export function RenderFrameReadout({
         {report.job ? <RenderViewportJobMark job={report.job} /> : null}
         <span>{`${(report.framesPerSecond ?? 0).toFixed(0)} fps · ${formatMilliseconds(report.frameTime ?? 0)}`}</span>
       </div>
-      <div>{toDrawnLine(report)}</div>
+      <div>{toDrawnLine(report, device)}</div>
       <div>{`${report.width} × ${report.height}`}</div>
       {scaling ? <div>{scaling}</div> : null}
 

@@ -4,18 +4,21 @@ import {
   ERenderAntialiasing,
   ERenderBackend,
   ERenderViewportJob,
+  RenderDeviceReport,
   RenderFrameReport,
 } from "@xrf/ipc/types/xrf-renderer";
 
 import { RenderFrameReadout } from "@/core/render/components/overlay/RenderFrameReadout";
+import { mockRenderDeviceReport } from "@/core/render/fixtures/render.mocks";
 import {
   EMPTY_RENDER_FRAME_REPORT,
   EMPTY_RENDER_STATIC_REPORT,
 } from "@/core/render/lib/native/contract/native-frame-report";
 
+const DEVICE: RenderDeviceReport = mockRenderDeviceReport();
+
 const REPORT: RenderFrameReport = {
   ...EMPTY_RENDER_FRAME_REPORT,
-  adapter: "Test GPU",
   frameTime: 6.25,
   framesPerSecond: 160,
   height: 1930,
@@ -29,45 +32,47 @@ const REPORT: RenderFrameReport = {
 
 describe("RenderFrameReadout", () => {
   it("reads out what the frame cost and the size it was paid over", () => {
-    const { getByText } = render(<RenderFrameReadout report={REPORT} />);
+    const { getByText } = render(<RenderFrameReadout device={DEVICE} report={REPORT} />);
 
     expect(getByText("160 fps · 6.3 ms")).toBeInTheDocument();
     expect(getByText("dx · 6,445,460 tris")).toBeInTheDocument();
   });
 
   it("marks the frame rate with the long job the viewport runs, coloured and named by it", () => {
-    const { getByRole, queryByRole, rerender } = render(<RenderFrameReadout report={REPORT} />);
+    const { getByRole, queryByRole, rerender } = render(<RenderFrameReadout device={DEVICE} report={REPORT} />);
 
     // The readout is hidden from assistive technology, so its marks are found among the hidden.
     expect(queryByRole("img", { hidden: true })).toBeNull();
 
-    rerender(<RenderFrameReadout report={{ ...REPORT, job: ERenderViewportJob.RECORDING }} />);
+    rerender(<RenderFrameReadout device={DEVICE} report={{ ...REPORT, job: ERenderViewportJob.RECORDING }} />);
 
     expect(getByRole("img", { hidden: true, name: "Recording" })).toHaveClass("text-error");
 
-    rerender(<RenderFrameReadout report={{ ...REPORT, job: ERenderViewportJob.SEQUENCE }} />);
+    rerender(<RenderFrameReadout device={DEVICE} report={{ ...REPORT, job: ERenderViewportJob.SEQUENCE }} />);
 
     expect(getByRole("img", { hidden: true, name: "Drawing a sequence" })).toHaveClass("text-warning");
 
-    rerender(<RenderFrameReadout report={{ ...REPORT, job: ERenderViewportJob.CAPTURE }} />);
+    rerender(<RenderFrameReadout device={DEVICE} report={{ ...REPORT, job: ERenderViewportJob.CAPTURE }} />);
 
     expect(getByRole("img", { hidden: true, name: "Capturing a level map or cubemap" })).toHaveClass("text-info");
   });
 
-  it("tags the graphics API the frame was drawn with", () => {
-    const { getByText } = render(<RenderFrameReadout report={{ ...REPORT, backend: ERenderBackend.VULKAN }} />);
+  it("tags the graphics API the renderer draws with", () => {
+    const { getByText } = render(
+      <RenderFrameReadout device={mockRenderDeviceReport({ backend: ERenderBackend.VULKAN })} report={REPORT} />
+    );
 
     expect(getByText("vk · 6,445,460 tris")).toBeInTheDocument();
   });
 
-  it("names no graphics API before a frame says which GPU it was drawn on", () => {
-    const { getByText } = render(<RenderFrameReadout report={{ ...REPORT, adapter: "" }} />);
+  it("names no graphics API before the renderer names the GPU it draws on", () => {
+    const { getByText } = render(<RenderFrameReadout device={null} report={REPORT} />);
 
     expect(getByText("6,445,460 tris")).toBeInTheDocument();
   });
 
   it("says the size the frame was drawn at, and no scaling at the viewport's own size", () => {
-    const { getByText, queryByText } = render(<RenderFrameReadout report={REPORT} />);
+    const { getByText, queryByText } = render(<RenderFrameReadout device={DEVICE} report={REPORT} />);
 
     expect(getByText("3217 × 1930")).toBeInTheDocument();
     expect(queryByText(/→/)).toBeNull();
@@ -76,6 +81,7 @@ describe("RenderFrameReadout", () => {
   it("says what upscaled the scene from which size to which: the temporal resolve to the output", () => {
     const { getByText } = render(
       <RenderFrameReadout
+        device={DEVICE}
         report={{
           ...REPORT,
           antialiasing: ERenderAntialiasing.DLSS,
@@ -93,6 +99,7 @@ describe("RenderFrameReadout", () => {
   it("names DLSS ray reconstruction where it upscaled the scene", () => {
     const { getByText } = render(
       <RenderFrameReadout
+        device={DEVICE}
         report={{
           ...REPORT,
           antialiasing: ERenderAntialiasing.DLSS,
@@ -111,6 +118,7 @@ describe("RenderFrameReadout", () => {
   it("leaves the target out where the temporal resolve upscales to the viewport's own size", () => {
     const { getByText, queryByText } = render(
       <RenderFrameReadout
+        device={DEVICE}
         report={{
           ...REPORT,
           antialiasing: ERenderAntialiasing.DLSS,
@@ -129,6 +137,7 @@ describe("RenderFrameReadout", () => {
   it("says a temporal resolve drawing at the output's size, larger than the viewport, by its size alone", () => {
     const { getByText } = render(
       <RenderFrameReadout
+        device={DEVICE}
         report={{
           ...REPORT,
           antialiasing: ERenderAntialiasing.TAA,
@@ -146,6 +155,7 @@ describe("RenderFrameReadout", () => {
   it("names FSR 1 where no temporal resolve upscales the scene, to the viewport it leaves unsaid", () => {
     const { getByText } = render(
       <RenderFrameReadout
+        device={DEVICE}
         report={{ ...REPORT, antialiasing: ERenderAntialiasing.SMAA, renderHeight: 965, renderWidth: 1609 }}
       />
     );
@@ -155,7 +165,7 @@ describe("RenderFrameReadout", () => {
 
   it("carries what only the scene can say, under the rest", () => {
     const { getByText } = render(
-      <RenderFrameReadout report={REPORT}>
+      <RenderFrameReadout device={DEVICE} report={REPORT}>
         <div>118 sectors · 138 MB</div>
       </RenderFrameReadout>
     );
@@ -166,6 +176,7 @@ describe("RenderFrameReadout", () => {
   it("reads the spot meter out: its stops as exposed, the light and the exposure, then the surface under it", () => {
     const { getByText } = render(
       <RenderFrameReadout
+        device={DEVICE}
         report={{
           ...REPORT,
           meter: {
@@ -191,6 +202,7 @@ describe("RenderFrameReadout", () => {
   it("reads the spot meter over the sky by its light alone", () => {
     const { getByText, queryByText } = render(
       <RenderFrameReadout
+        device={DEVICE}
         report={{
           ...REPORT,
           meter: {
@@ -215,6 +227,7 @@ describe("RenderFrameReadout", () => {
   it("reads linear lighting's spot in cd/m² and its exposure value at ISO 100", () => {
     const { getByText } = render(
       <RenderFrameReadout
+        device={DEVICE}
         report={{
           ...REPORT,
           meter: {
@@ -236,7 +249,9 @@ describe("RenderFrameReadout", () => {
   });
 
   it("reads out nothing drawn rather than nothing at all", () => {
-    const { getByText } = render(<RenderFrameReadout report={{ ...EMPTY_RENDER_FRAME_REPORT, frameTime: null }} />);
+    const { getByText } = render(
+      <RenderFrameReadout device={DEVICE} report={{ ...EMPTY_RENDER_FRAME_REPORT, frameTime: null }} />
+    );
 
     expect(getByText("0 fps · 0.0 ms")).toBeInTheDocument();
   });
@@ -246,12 +261,14 @@ describe("RenderFrameReadout", () => {
       { gpuTime: 0.5, name: "gbuffer" },
       { gpuTime: 0.25, name: "antialias" },
     ];
-    const timed = render(<RenderFrameReadout report={{ ...EMPTY_RENDER_FRAME_REPORT, isGpuTimed: true, passes }} />);
+    const timed = render(
+      <RenderFrameReadout device={DEVICE} report={{ ...EMPTY_RENDER_FRAME_REPORT, isGpuTimed: true, passes }} />
+    );
 
     expect(timed.getByTestId("render-frame-passes")).toHaveTextContent("GPU0.75 msgbuffer0.50antialias0.25");
     timed.unmount();
 
-    const untimed = render(<RenderFrameReadout report={{ ...EMPTY_RENDER_FRAME_REPORT, passes }} />);
+    const untimed = render(<RenderFrameReadout device={DEVICE} report={{ ...EMPTY_RENDER_FRAME_REPORT, passes }} />);
 
     expect(untimed.queryByTestId("render-frame-passes")).not.toBeInTheDocument();
   });
@@ -269,7 +286,7 @@ describe("RenderFrameReadout", () => {
       { gpuTime: 0.25, name: "sun shadow 1" },
     ];
     const { getByTestId } = render(
-      <RenderFrameReadout report={{ ...EMPTY_RENDER_FRAME_REPORT, isGpuTimed: true, passes }} />
+      <RenderFrameReadout device={DEVICE} report={{ ...EMPTY_RENDER_FRAME_REPORT, isGpuTimed: true, passes }} />
     );
 
     expect(getByTestId("render-frame-passes")).toHaveTextContent(

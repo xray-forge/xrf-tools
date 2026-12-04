@@ -1,4 +1,4 @@
-use xrf_renderer::RenderFrameReport;
+use xrf_renderer::{RenderDeviceReport, RenderFrameReport};
 
 use crate::panel::developer_draft::DeveloperDraft;
 use crate::panel::developer_field::DeveloperField;
@@ -155,9 +155,11 @@ impl DeveloperPanel for DeveloperGraphicsPanel {
     });
     DeveloperSection::show(ui, "Passes", false, |ui| self.show_passes(ui));
     DeveloperSection::show(ui, "Sizes", false, |ui| {
+      let device: Option<&RenderDeviceReport> = self.graphics.get_device();
+
       Self::show_report(ui, self.graphics.get_report(), |ui, tables| {
         DeveloperTableView::show(ui, &tables.get_sizes(), Self::NO_REPORT);
-        DeveloperTableView::show(ui, &tables.get_features(), Self::NO_REPORT);
+        DeveloperTableView::show(ui, &tables.with_device(device).get_features(), Self::NO_REPORT);
       });
     });
     DeveloperSection::show(ui, "Counts", false, |ui| {

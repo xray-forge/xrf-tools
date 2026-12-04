@@ -1,4 +1,5 @@
-import { RenderFrameReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderDeviceReport, RenderFrameReport } from "@xrf/ipc/types/xrf-renderer";
+import { Nullable } from "@xrf/types";
 
 import { ILevelViewerImage } from "@/tools/level-viewer/lib/files/level-viewer-image";
 import { ILevelViewerSnapshot } from "@/tools/level-viewer/lib/snapshot/level-viewer-snapshot";
@@ -15,7 +16,10 @@ export interface ILevelViewerScreenshotReportFile {
   frame: RenderFrameReport;
 }
 
-/** A screenshot's report: the view as File › Export view writes it, the image it goes with and its frame's cost. */
+/**
+ * A screenshot's report: the view as File › Export view writes it, the image it goes with, its frame's cost and the
+ * GPU that drew it.
+ */
 export interface ILevelViewerScreenshotReport extends ILevelViewerSnapshot {
   screenshot: {
     file: string;
@@ -25,4 +29,6 @@ export interface ILevelViewerScreenshotReport extends ILevelViewerSnapshot {
     isTimingSwitched: boolean;
   };
   frame: RenderFrameReport;
+  /** The GPU the renderer drew the frame on; null where it held none as the report was written. */
+  device: Nullable<RenderDeviceReport>;
 }

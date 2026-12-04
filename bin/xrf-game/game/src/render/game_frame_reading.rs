@@ -1,24 +1,24 @@
 use serde::Serialize;
 use xrf_game_mcp::GameFrameSection;
 use xrf_renderer::{
-  RenderAntialiasing, RenderBackend, RenderDlssAvailability, RenderDrawableReport, RenderFramePhases,
-  RenderFrameReport, RenderGraphReport, RenderGroupCost, RenderLightsReport, RenderMemoryReport, RenderParticlesReport,
-  RenderPassCost, RenderStaticReport,
+  RenderAntialiasing, RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableReport,
+  RenderFramePhases, RenderFrameReport, RenderGraphReport, RenderGroupCost, RenderLightsReport, RenderMemoryReport,
+  RenderParticlesReport, RenderPassCost, RenderStaticReport,
 };
 
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 
-/// Graphics panel as agents read it from the latest frame report: the asked `sections`, frame rate, then each section's
-/// fields borrowed from the report. Every field is present: null when its section was not asked, or null with a reason
-/// when unknown. Frame times come as a summary over the asked seconds; report sections keep renderer names, with phases
-/// and passes in milliseconds per frame and memory in bytes.
+/// Graphics panel as agents read it from the latest frame report and the device: the asked `sections`, frame rate, then
+/// each section's fields borrowed from the report, the device's GPU among `sizes`. Every field is present: null when
+/// its section was not asked, or null with a reason when unknown. Frame times come as a summary over the asked seconds;
+/// report sections keep renderer names, with phases and passes in milliseconds per frame and memory in bytes.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameFrameReading<'a> {
   /// Sections answered, by read names.
   pub sections: &'a [GameFrameSection],
-  /// Reason every field is null because no frame was reported yet; null once one was.
+  /// Reason every field of the frame report is null because no frame was reported yet; null once one was.
   pub report_absent: Option<&'static str>,
   /// Frames per second over the report span.
   pub frames_per_second: Option<f32>,
@@ -148,11 +148,11 @@ impl<'a> GameFrameReading<'a> {
       output_height_px: sizes.map(|report| report.output_height),
       antialiasing: sizes.map(|report| report.antialiasing),
       is_ray_reconstructed: sizes.map(|report| report.is_ray_reconstructed),
-      dlss: sizes.map(|report| report.dlss),
-      ray_reconstruction: sizes.map(|report| report.ray_reconstruction),
-      has_ray_queries: sizes.map(|report| report.has_ray_queries),
-      backend: sizes.map(|report| report.backend),
-      adapter: sizes.map(|report| report.adapter.as_str()),
+      dlss: None,
+      ray_reconstruction: None,
+      has_ray_queries: None,
+      backend: None,
+      adapter: None,
       static_draws: counts.map(|report| &report.static_draws),
       lights: counts.map(|report| &report.lights),
       particles: counts.map(|report| &report.particles),
@@ -163,6 +163,21 @@ impl<'a> GameFrameReading<'a> {
       process_working_set_bytes: memory.and(process).and_then(|process| process.working_set),
       graph: graph.and_then(|report| report.graph.as_deref()),
       graph_absent: graph.filter(|report| report.graph.is_none()).map(|_| Self::NO_GRAPH),
+    }
+  }
+
+  /// Adds `device`'s GPU and what it can do to the `sizes` section where it was asked; left null while no GPU is
+  /// started.
+  pub(crate) fn with_device(self, device: Option<&'a RenderDeviceReport>) -> Self {
+    let device: Option<&RenderDeviceReport> = device.filter(|_| self.sections.contains(&GameFrameSection::Sizes));
+
+    Self {
+      dlss: device.map(|device| device.dlss),
+      ray_reconstruction: device.map(|device| device.ray_reconstruction),
+      has_ray_queries: device.map(|device| device.has_ray_queries),
+      backend: device.map(|device| device.backend),
+      adapter: device.map(|device| device.adapter.as_str()),
+      ..self
     }
   }
 }

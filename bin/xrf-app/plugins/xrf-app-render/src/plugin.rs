@@ -9,6 +9,7 @@ use xrf_cache::AppCache;
 use xrf_renderer::{RenderQueue, RenderWorkers};
 use xrf_renderer_host::{DiskCacheStore, PackagedRenderResources};
 
+use crate::device::RenderDeviceWatchers;
 use crate::renderer::Renderer;
 use crate::texture::TextureReloads;
 use crate::viewport::{RenderViewports, ViewportShows};
@@ -17,9 +18,10 @@ use crate::world::WorldState;
 /// The `render` plugin: the native renderer (`Renderer`, its loaders on the application's pool, its resources and the
 /// driver's pipeline cache on disk) and the units its commands and every domain's show take what they touch from: the
 /// world it draws (`WorldState`), the shows asked of each viewport (`ViewportShows`), the viewports in each window
-/// (`RenderViewports`) and the drawn textures kept current with their files (`TextureReloads`). It knows no domain:
-/// each shows its own documents through these units. Its hooks detach a window's viewports as a page starts loading
-/// over them or the window closes, and stop the renderer as the application exits.
+/// (`RenderViewports`), the pages watching the GPU it draws on (`RenderDeviceWatchers`) and the drawn textures kept
+/// current with their files (`TextureReloads`). It knows no domain: each shows its own documents through these units.
+/// Its hooks detach a window's viewports and its device watch as a page starts loading over them or the window closes,
+/// and stop the renderer as the application exits.
 pub struct RenderPlugin;
 
 impl RenderPlugin {
@@ -37,7 +39,9 @@ impl RenderPlugin {
           .map(|cache| DiskCacheStore::new(&cache));
 
         let world: WorldState = WorldState::new(workers.clone());
-        let queue: RenderQueue = RenderQueue::new(workers, Arc::new(resources), world.as_render_world());
+        let watchers: RenderDeviceWatchers = RenderDeviceWatchers::default();
+        let queue: RenderQueue = RenderQueue::new(workers, Arc::new(resources), world.as_render_world())
+          .with_device_sink(Arc::new(watchers.clone()));
         let renderer: Renderer = Renderer::new(match store {
           Some(store) => queue.with_cache_store(Arc::new(store)),
           None => queue,
@@ -46,6 +50,7 @@ impl RenderPlugin {
 
         application.manage(RenderViewports::new(renderer.clone(), world.clone(), shows.clone()));
         application.manage(TextureReloads::new(renderer.clone()));
+        application.manage(watchers);
         application.manage(renderer);
         application.manage(world);
         application.manage(shows);
@@ -57,7 +62,8 @@ impl RenderPlugin {
       .build()
   }
 
-  /// Detaches a window's viewports as a page starts loading over it, since their channels never learn it went.
+  /// Detaches a window's viewports and lets its device watch go as a page starts loading over it, since their channels
+  /// never learn it went.
   fn on_page_load<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<'_>) {
     if payload.event() != PageLoadEvent::Started {
       return;
@@ -65,6 +71,10 @@ impl RenderPlugin {
 
     if let Some(viewports) = webview.try_state::<RenderViewports>() {
       viewports.detach_window(webview.window().label());
+    }
+
+    if let Some(watchers) = webview.try_state::<RenderDeviceWatchers>() {
+      watchers.forget_window(webview.window().label());
     }
   }
 
@@ -131,6 +141,10 @@ impl RenderPlugin {
         ..
       } => {
         viewports.forget_window(label);
+
+        if let Some(watchers) = application.try_state::<RenderDeviceWatchers>() {
+          watchers.forget_window(label);
+        }
 
         if let Some(handles) = application.try_state::<WindowHandles>() {
           handles.forget(label);

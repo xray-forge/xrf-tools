@@ -1,5 +1,6 @@
 import { ABSENT_VALUE, formatCount, formatMilliseconds } from "@xrf/format";
-import { RenderFrameReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderDeviceReport, RenderFrameReport } from "@xrf/ipc/types/xrf-renderer";
+import { Nullable } from "@xrf/types";
 import { EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
@@ -8,6 +9,8 @@ import { describeRenderBackend } from "@/core/render/lib/settings/device/render-
 
 interface ILevelRendererFrameSectionProps extends BaseComponentProps {
   frame: RenderFrameReport;
+  /** The GPU the renderer draws on; null while it holds none. */
+  device: Nullable<RenderDeviceReport>;
 }
 
 /**
@@ -18,6 +21,7 @@ export function LevelRendererFrameSection({
   id,
   className,
   frame,
+  device,
 }: ILevelRendererFrameSectionProps): ReactElement {
   return (
     <EditorPanelSection data-testid={dataTestId} id={id} className={className} title={"Frame"}>
@@ -28,9 +32,9 @@ export function LevelRendererFrameSection({
       <EditorPanelProperty label={"Taking a sector in"} value={formatMilliseconds(frame.sectorTime ?? 0)} />
       <EditorPanelProperty
         label={"Graphics API"}
-        value={frame.adapter ? describeRenderBackend(frame.backend) : ABSENT_VALUE}
+        value={device ? describeRenderBackend(device.backend) : ABSENT_VALUE}
       />
-      <EditorPanelProperty label={"GPU"} value={frame.adapter || ABSENT_VALUE} />
+      <EditorPanelProperty label={"GPU"} value={device?.adapter ?? ABSENT_VALUE} />
     </EditorPanelSection>
   );
 }

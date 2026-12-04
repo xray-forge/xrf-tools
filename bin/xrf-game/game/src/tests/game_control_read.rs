@@ -17,7 +17,10 @@ use xrf_game_movement::{FlyMode, MovementCamera, MovementHeading};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_math::glam::Vec3;
-use xrf_renderer::{RenderFrameReport, RenderMemoryReport, RenderMemorySection, RenderSceneId};
+use xrf_renderer::{
+  RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderFrameReport, RenderMemoryReport,
+  RenderMemorySection, RenderSceneId,
+};
 use xrf_spawn::ClsId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundKind, WorldSoundReport, WorldSoundVoiceReport};
 
@@ -1093,7 +1096,8 @@ fn lists_the_voices_asked_the_loudest_first() {
   assert_eq!(reading["unlistedVoices"], 50);
 }
 
-/// Reads the frame of `report` and `process` memory for `sections` over `seconds`.
+/// Reads the frame of `report`, drawn on a Vulkan GPU named "a GPU", and `process` memory for `sections` over
+/// `seconds`; no GPU is started while no frame is reported.
 fn read_frame(
   report: Option<RenderFrameReport>,
   process: Option<GameProcessMemory>,
@@ -1109,6 +1113,13 @@ fn read_frame(
   answer(GameControlRead::default().read(
     GameReadSubject::Frame { sections, seconds },
     &GamePanelContext {
+      device: report.as_ref().map(|_| RenderDeviceReport {
+        backend: RenderBackend::Vulkan,
+        adapter: String::from("a GPU"),
+        has_ray_queries: false,
+        dlss: RenderDlssAvailability::Unbuilt,
+        ray_reconstruction: RenderDlssAvailability::Unbuilt,
+      }),
       frame_report: report.map(Arc::new),
       process_memory: process,
       ..lending.lend(None)
@@ -1125,7 +1136,6 @@ fn answers_a_frame_read_with_the_summary_and_the_sections_asked_the_rest_null() 
     cpu_times: vec![4.0, 4.0, 4.0],
     cpu_time: 4.0,
     width: 3840,
-    adapter: String::from("a GPU"),
     ..RenderFrameReport::default()
   };
   let shown: Value = read_frame(Some(report.clone()), None, None, None);

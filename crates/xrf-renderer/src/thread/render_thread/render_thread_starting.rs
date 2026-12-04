@@ -1,7 +1,6 @@
 use std::time::{Duration, Instant};
 
 use wgpu::util::StagingBelt;
-use xrf_dlss::Dlss;
 
 use super::RenderThread;
 use crate::contract::viewport::render_rect::RenderRect;
@@ -11,7 +10,6 @@ use crate::frame::timing::frame_phases::FramePhases;
 use crate::thread::gpu::starting_gpu::StartingGpu;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::reported_graph::ReportedGraph;
-use crate::viewport::viewport_device::ViewportDevice;
 use crate::window::display_target::DisplayTarget;
 use crate::window::window_frame::WindowFrame;
 use crate::window::window_viewport::WindowViewport;
@@ -152,21 +150,13 @@ impl RenderThread {
     }
   }
 
-  /// Reports each due viewport: its frames and the device so far. DLSS is reported as absent until its start ends,
-  /// which frames do not wait for.
+  /// Reports each due viewport's frames.
   fn report_starting(&mut self, starting: &mut StartingGpu) {
     let now: Instant = Instant::now();
-    let dlss: Option<&Dlss> = if starting.context.dlss.is_started() {
-      starting.context.dlss.get()
-    } else {
-      None
-    };
-    let device: ViewportDevice<'_> = ViewportDevice::of(&starting.context, dlss);
 
     for viewport in self.viewports.values_mut() {
       viewport.report(
         now,
-        device,
         None,
         &mut self.scenes,
         ReportedGraph {

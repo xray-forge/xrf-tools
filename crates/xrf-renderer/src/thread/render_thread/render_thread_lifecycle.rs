@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::sync::PoisonError;
 use std::time::Instant;
 
+use xrf_dlss::Dlss;
 use xrf_error::{XrfError, XrfResult};
 
 use super::RenderThread;
@@ -100,6 +101,22 @@ impl RenderThread {
     if let Some(starting) = self.starting.take() {
       starting.release();
     }
+
+    self.publish_device();
+  }
+
+  /// Records the device in use, running or starting, as the one drawn on, or none without one. DLSS is recorded as
+  /// absent until its start ends, which nothing waits for, and recorded again once it has.
+  pub(super) fn publish_device(&self) {
+    self.device.publish(self.get_context().map(|context| {
+      let dlss: Option<&Dlss> = if context.dlss.is_started() {
+        context.dlss.get()
+      } else {
+        None
+      };
+
+      (context, dlss)
+    }));
   }
 
   /// Returns the device in use, running or starting; `None` before start.
@@ -139,9 +156,15 @@ impl RenderThread {
     }
   }
 
+  /// Starts the GPU when missing or lost, then records the device in use.
+  pub(super) fn ensure_gpu(&mut self) {
+    self.start_gpu();
+    self.publish_device();
+  }
+
   /// Starts the GPU when missing or lost, on the requested backend or else the first that starts: the device
   /// immediately, passes on their own thread.
-  pub(super) fn ensure_gpu(&mut self) {
+  fn start_gpu(&mut self) {
     if self.get_context().is_some_and(GpuContext::is_lost) {
       log::warn!("Restarting the renderer after its GPU was lost");
       self.release_gpu();

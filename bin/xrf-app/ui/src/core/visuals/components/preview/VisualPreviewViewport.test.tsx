@@ -4,17 +4,10 @@ import { Binding } from "@wirestate/core";
 import { makeAutoObservable } from "@wirestate/mobx";
 import { ERenderCommand } from "@xrf/ipc/commands/render";
 import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
-import {
-  getMockChannels,
-  listMockInvokeCalls,
-  MockChannel,
-  mockIpcCommands,
-  resetMockChannels,
-  resetMockInvoke,
-} from "@xrf/ipc/testing";
-import { ViewportEvent } from "@xrf/ipc/types/xrf-app-render";
+import { listMockInvokeCalls, mockIpcCommands, resetMockChannels, resetMockInvoke } from "@xrf/ipc/testing";
 import { ERenderViewportEvent } from "@xrf/ipc/types/xrf-renderer";
 
+import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";
 import { mockVisualModelViews } from "@/core/visuals/fixtures/visual.mocks";
 import { BIND_POSE, IVisualRenderSource, VISUAL_RENDER_SOURCE } from "@/core/visuals/lib/render";
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
@@ -66,7 +59,7 @@ describe("VisualPreviewViewport", () => {
 
     await act(flush);
     act(() =>
-      (getMockChannels()[0] as MockChannel<ViewportEvent>).onmessage({
+      getMockViewportEvents().onmessage({
         kind: ERenderViewportEvent.FAILURE,
         message: "No GPU adapter",
       })

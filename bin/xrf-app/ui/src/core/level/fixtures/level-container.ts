@@ -19,6 +19,7 @@ import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { mockRenderAppliedReport, mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
 import { EMPTY_RENDER_FRAME_REPORT } from "@/core/render/lib/native/contract/native-frame-report";
+import { RenderDeviceService } from "@/core/render/services/render-device.service";
 import { RenderSettingsService } from "@/core/render/services/render-settings.service";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
@@ -33,6 +34,7 @@ export interface ILevelViewContainerDescriptor {
   weather: LevelWeatherService;
   render: LevelRenderService;
   renderSettings: RenderSettingsService;
+  device: RenderDeviceService;
 }
 
 /**
@@ -58,6 +60,7 @@ export function mockLevelViewContainer(bindings: Array<Binding> = []): ILevelVie
     consoleProfileService: container.get(LevelConsoleProfileService),
     render: container.get(LevelRenderService),
     renderSettings: container.get(RenderSettingsService),
+    device: container.get(RenderDeviceService),
     view: container.get(LevelViewService),
     viewport: container.get(LevelViewportService),
     weather: container.get(LevelWeatherService),
@@ -114,7 +117,7 @@ export async function renderOpenLevelView(
  * Stands in for a frame the viewport reported, the rest of it empty.
  *
  * @param render - The service hearing the viewport.
- * @param report - What the frame says, such as the GPU it was drawn on and what that GPU can do.
+ * @param report - What the frame says, such as its size and how it was smoothed.
  */
 export function noteLevelFrame(render: LevelRenderService, report: Partial<RenderFrameReport>): void {
   act(() => {

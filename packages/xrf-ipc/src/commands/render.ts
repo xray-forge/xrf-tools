@@ -7,6 +7,7 @@ import { IIpcCommandSignature } from "#/signature";
 import { RenderPickRequest, ViewportEvent } from "#/types/xrf-app-render";
 import {
   RenderBackendAvailability,
+  RenderDeviceReport,
   RenderFrameReport,
   RenderLevelHit,
   RenderLibraries,
@@ -67,6 +68,7 @@ export enum ERenderCommand {
   SET_WEATHER_CONTROL = "plugin:render|set_weather_control",
   SET_WORLD_TOGGLES = "plugin:render|set_world_toggles",
   STEP_CLOCK = "plugin:render|step_clock",
+  WATCH_DEVICE = "plugin:render|watch_device",
 }
 
 /** Commands */
@@ -197,6 +199,13 @@ export const renderCommands = {
    * moves alike at any frame rate; none draws them at the time each is drawn again.
    */
   stepClock: (seconds: number | null) => __TAURI_INVOKE<null>(ERenderCommand.STEP_CLOCK, { seconds }),
+  /**
+   * Be told the GPU the renderer draws every viewport on and what it can do, now and as that changes, or none while no
+   * GPU is started; replaces the calling window's page's earlier watch, and ends as the page reloads or the window
+   * closes.
+   */
+  watchDevice: (device: Channel<RenderDeviceReport | null>) =>
+    __TAURI_INVOKE<void>(ERenderCommand.WATCH_DEVICE, { device }),
 };
 
 /** What each command of the `render` plugin takes and resolves to, keyed by its wire name. */
@@ -260,4 +269,5 @@ export interface IRenderCommandSignatures {
     ["viewport", "toggles"]
   >;
   [ERenderCommand.STEP_CLOCK]: IIpcCommandSignature<typeof renderCommands.stepClock, ["seconds"]>;
+  [ERenderCommand.WATCH_DEVICE]: IIpcCommandSignature<typeof renderCommands.watchDevice, ["device"]>;
 }
