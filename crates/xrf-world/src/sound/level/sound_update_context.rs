@@ -17,6 +17,9 @@ pub(crate) struct SoundUpdateContext<'a> {
   pub at: Instant,
   /// Whether the scene is heard.
   pub is_audible: bool,
+  /// Whether its host holds its sound, as a paused game does: its schedules stand still and what plays falls silent
+  /// where it stands, both going on from there once let go.
+  pub is_held: bool,
   /// Whether its room is the one the mixer's single reverb follows ([`ListenerRoom`]).
   ///
   /// [`ListenerRoom`]: crate::sound::level::listener_room::ListenerRoom

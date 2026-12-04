@@ -22,6 +22,12 @@ const BUSH: u16 = 7;
 /// Passable material the character still collides with.
 const ACTOR_OBSTACLE: u16 = 8;
 
+/// Passable liquid, like a pond's surface.
+const WATER: u16 = 10;
+
+/// Passable material that harms, like an anomaly's field.
+const ACID: u16 = 11;
+
 /// Collision form built quad by quad, with faces wound clockwise from the front as in X-Ray.
 #[derive(Default)]
 struct Form {
@@ -131,6 +137,8 @@ impl Form {
           ACTOR_OBSTACLE,
           GameMtlMaterial::FLAG_PASSABLE | GameMtlMaterial::FLAG_ACTOR_OBSTACLE,
         ),
+        material(WATER, GameMtlMaterial::FLAG_PASSABLE | GameMtlMaterial::FLAG_LIQUID),
+        material(ACID, GameMtlMaterial::FLAG_PASSABLE | GameMtlMaterial::FLAG_INJURIOUS),
       ],
       Vec::new(),
     );
@@ -251,6 +259,38 @@ fn names_the_material_the_actor_stands_on() {
     walk(&mut world, controller, Vec3::new(2.0, 0.0, 0.0), 200).ground_material,
     Some(CONCRETE)
   );
+}
+
+#[test]
+fn names_the_passable_material_the_actor_stands_in_until_it_walks_out() {
+  for (material, is_named) in [(WATER, true), (ACID, false)] {
+    let mut world: PhysicsWorld = Form::default()
+      .made_of(SOLID)
+      .add_floor()
+      .made_of(material)
+      .add_quad(
+        [
+          Vec3::new(-5.0, 0.5, -5.0),
+          Vec3::new(5.0, 0.5, -5.0),
+          Vec3::new(5.0, 0.5, 5.0),
+          Vec3::new(-5.0, 0.5, 5.0),
+        ],
+        Vec3::Y,
+      )
+      .build();
+    let controller: CharacterControllerId = world
+      .create_character(&CharacterControllerSettings::default(), Vec3::ZERO)
+      .expect("the character");
+    let wading: CharacterControllerState = walk(&mut world, controller, Vec3::ZERO, 10);
+
+    assert_eq!(wading.ground_material, Some(SOLID), "material {material}");
+    assert_eq!(wading.passable_material, is_named.then_some(material), "material {material}");
+    assert_eq!(
+      walk(&mut world, controller, Vec3::new(3.6, 0.0, 0.0), 200).passable_material,
+      None,
+      "material {material}: out of it"
+    );
+  }
 }
 
 #[test]

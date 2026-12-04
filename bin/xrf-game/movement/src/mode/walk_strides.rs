@@ -61,7 +61,7 @@ impl WalkStrides {
 
     Some(MovementStep {
       feet: footing.feet,
-      ground_material: ground,
+      material: footing.passable_material.unwrap_or(ground),
       pace: footing.pace,
     })
   }

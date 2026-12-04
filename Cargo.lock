@@ -8894,6 +8894,7 @@ dependencies = [
  "xrf-game-platform",
  "xrf-game-settings",
  "xrf-game-simulation",
+ "xrf-game-sound",
  "xrf-game-vitals",
  "xrf-gamemtl",
  "xrf-job",
@@ -9085,6 +9086,21 @@ dependencies = [
  "xrf-math",
  "xrf-random",
  "xrf-spawn",
+]
+
+[[package]]
+name = "xrf-game-sound"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "xrf-error",
+ "xrf-game-config",
+ "xrf-game-hooks",
+ "xrf-game-loop",
+ "xrf-game-objects",
+ "xrf-gamemtl",
+ "xrf-math",
+ "xrf-random",
 ]
 
 [[package]]

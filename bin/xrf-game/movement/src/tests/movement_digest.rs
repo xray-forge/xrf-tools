@@ -48,6 +48,7 @@ fn footing(x: f32) -> MovementFooting {
   MovementFooting {
     feet: Vec3::new(x, 0.0, 0.0),
     ground_material: Some(1),
+    passable_material: None,
     pace: WalkPace::Run,
     speed: 4.0,
   }
@@ -197,6 +198,7 @@ fn moves_with_each_field_of_what_walking_keeps() {
   let MovementFooting {
     feet: _,
     ground_material: _,
+    passable_material: _,
     pace: _,
     speed: _,
   } = footing(0.0);
@@ -239,6 +241,7 @@ fn moves_with_each_field_of_what_walking_keeps() {
     &[
       DigestChange::new("feet", |footing| footing.feet = Vec3::X),
       DigestChange::new("ground material", |footing| footing.ground_material = None),
+      DigestChange::new("passable material", |footing| footing.passable_material = Some(2)),
       DigestChange::new("pace", |footing| footing.pace = WalkPace::Walk),
       DigestChange::new("speed", |footing| footing.speed = 1.0),
     ],

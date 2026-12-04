@@ -11,7 +11,8 @@ use crate::view::game_camera_manager::GameCameraManager;
 /// Game loop frames as the world draws them, read at each render frame start. The camera follows `GameCameraManager`:
 /// the actor view faces the current control rotation without delay and is interpolated a tick behind, while a free
 /// camera is where its flight is at the frame instant. The day and other drawn state also blend a tick behind; while
-/// the loop stands still the actor view and day hold at the latest tick, and a free camera flies on.
+/// the loop stands still the actor view and day hold at the latest tick, the level's sound is held, and a free camera
+/// flies on.
 pub struct GameViewProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   camera_manager: Arc<GameCameraManager>,
@@ -61,6 +62,7 @@ impl WorldViewProvider for GameViewProvider {
       return WorldHostView {
         camera: self.lens,
         clock: None,
+        is_sound_held: false,
       };
     };
     let camera: MovementCamera = self.get_camera(&read, now);
@@ -73,6 +75,8 @@ impl WorldViewProvider for GameViewProvider {
         ..self.lens
       },
       clock: Some(self.get_clock(&read)),
+      // As X-Ray's pause holds every emitter: a loop standing still holds the level's sound with it.
+      is_sound_held: self.snapshots.is_paused(),
     }
   }
 }

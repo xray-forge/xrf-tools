@@ -119,6 +119,8 @@ args = [
   "-p",
   "xrf-game-simulation",
   "-p",
+  "xrf-game-sound",
+  "-p",
   "xrf-game-vitals",
 ]
 
@@ -161,6 +163,8 @@ args = [
   "xrf-game-settings",
   "-p",
   "xrf-game-simulation",
+  "-p",
+  "xrf-game-sound",
   "-p",
   "xrf-game-vitals",
   "--",

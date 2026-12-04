@@ -101,6 +101,14 @@ impl CameraController {
     }
   }
 
+  /// Returns whether a hosted camera's host holds the level's sound; the world's own cameras never do.
+  pub(crate) fn is_sound_held(&self) -> bool {
+    match self {
+      Self::Host(controller) => controller.is_sound_held(),
+      Self::Fly(_) | Self::Orbit(_) => false,
+    }
+  }
+
   pub(crate) fn get_pose(&self) -> WorldCameraPose {
     match self {
       Self::Fly(controller) => controller.get_pose(),

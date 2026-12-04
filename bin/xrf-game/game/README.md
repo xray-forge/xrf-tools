@@ -23,7 +23,7 @@ cargo make run-game --root C:\Games\anomaly --start all
   spawn is named, never a path. The level is the one the spawn's actor stands on, and the game refuses a spawn with no
   actor. Without `--start` or `--replay` the game opens on its [menu](#the-menu) and no game runs until `start` starts
   one.
-- `--mode fly|walk` flies a free camera (the default) or plays on foot over the level collision, in every game the run
+- `--mode walk|fly` plays on foot over the level collision (the default) or flies a free camera, in every game the run
   starts.
 - `--seed <number>` keys every random draw of the `--start` game, so the same seed starts the same game. Without it a
   seed is made from the clock and logged.
@@ -129,8 +129,8 @@ Ctrl+Shift+F10 (`GameWindowTakeover`) still reach the game. The chord runs `wind
 
 `GameCameraManager` (`view/`) owns what the view follows (`GameViewTarget`): the actor eyes, or a free camera flying
 apart from the actor. The view provider (`GameViewProvider`), the readout, the bridge status and `pose`, sector
-streaming, the sound listener and the inspector pick all follow it. A-Life switching, the actor record and footsteps
-stay with the actor, so objects past the offline distance from the actor are not drawn however far the camera flies.
+streaming, the sound listener and the inspector pick all follow it. A-Life switching, the actor record and the actor's
+sounds stay with the actor, so objects past the offline distance from the actor are not drawn however far the camera flies.
 
 - `free_camera [on|off]` (no argument toggles) starts a flight at the current actor view, so nothing jumps, or ends it.
   It has no key; the tools View menu runs the line, Escape ends the flight, and the bridge uses `game_console` or `pose`
@@ -389,7 +389,8 @@ pipeline cache, world, full-window viewport) and the game loop.
 Each tick the loop publishes a `GameFrame`: player camera and teleport count, held actor input, feet, day, and online
 object poses in id order with their own teleport counts (`GamePose::teleports`) and whether navigation moves them
 (`GamePose::is_navigating`, which drops a squad member's display ring offset). Frames are never digested. One-off
-happenings are events (`GameEvent`): player steps, played by `GameFootsteps`, and A-Life switches, kept in a bounded
+happenings are events (`GameEvent`): player movement, the sounds the loop chose for it (`xrf-game-sound`), played by
+`GameSoundCues`, and A-Life switches, kept in a bounded
 history (`GameAlifeHistory`, `read/events/`, the last 5,000) for the A-Life panel, the bridge `events` read and
 `alife_events [count]`. After each command and each system step the loop calls `GameState::apply_deferred` (and
 `GameState::release` calls it too), which hands the registry's `ObjectLifecycle` (created, released, online, offline)
@@ -427,9 +428,13 @@ The context owns the settings store (`GameSettingsStore`) and lends it to the co
 applies changed settings once a frame by group: view groups to the renderer, input to the running game, which rebinds
 its keys, and audio volumes to the mixer (`GameRunning::set_volumes`). Changes are saved on quit.
 
-Footsteps reach the level sound over a one-shot sound channel (`xrf-world` `WorldOneShotSounds`): the main thread reads a sound
-file on first use and queues the sound, and the world starts it next frame without taking the world lock, which the render
-thread holds for about 65 µs a frame on Zaton (0.3 ms at most).
+The loop chooses the sounds of steps, jumps and landings (`xrf-game-sound`, through its hook points); presentation
+only places them: the viewed actor's own steps from the listener at the first-person step volume, the rest where the
+loop put them (`GameSoundCues`). They reach the level sound over a one-shot sound channel (`xrf-world`
+`WorldOneShotSounds`): the main thread reads a sound file on first use and queues the sound, and the world starts it
+next frame without taking the world lock, which the render thread holds for about 65 µs a frame on Zaton (0.3 ms at
+most). While the loop stands still the view provider holds the level's sound (`WorldHostView::is_sound_held`): music,
+ambience and what plays fall silent and go on where they stood.
 
 A faulted or stopped loop ends the run with its reason. On quit the game stops the loop, detaches and stops the view,
 then drops the window.

@@ -8,7 +8,10 @@ use xrf_game_navigation::{
   FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolCommandContext,
   PatrolContext, PatrolRoutes,
 };
-use xrf_game_objects::{ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, StateDigest, StateHasher};
+use xrf_game_objects::{
+  ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, StateDigest, StateHasher,
+};
+use xrf_game_sound::{MaterialContact, MaterialContactKind, MaterialSounds, MaterialSoundsContext, SoundCue};
 use xrf_game_vitals::Stamina;
 use xrf_math::glam::Vec3;
 
@@ -35,6 +38,8 @@ pub struct GameState {
   pub movement: Movement,
   /// The player's stamina, which movement spends and restores.
   pub stamina: Stamina,
+  /// The sounds the player's steps, jumps and landings make on the materials they meet.
+  pub material_sounds: MaterialSounds,
   /// Creatures' goal layer: patrol followers writing navigation's move requests.
   pub patrol_routes: PatrolRoutes,
   /// Creatures' goal layer for squads: followers in formation slots behind a walking commander.
@@ -50,26 +55,29 @@ impl GameState {
   /// Player movement span in a step, as loop readouts name it.
   pub(crate) const MOVEMENT: LoopSpan = LoopSpan::new(0, "movement");
 
+  /// Material sounds span.
+  pub(crate) const SOUND: LoopSpan = LoopSpan::new(1, "sound");
+
   /// Patrol route followers span.
-  pub(crate) const PATROL: LoopSpan = LoopSpan::new(1, "patrol");
+  pub(crate) const PATROL: LoopSpan = LoopSpan::new(2, "patrol");
 
   /// Formation slots span.
-  pub(crate) const FORMATION: LoopSpan = LoopSpan::new(2, "formation");
+  pub(crate) const FORMATION: LoopSpan = LoopSpan::new(3, "formation");
 
   /// Navigation span.
-  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(3, "navigation");
+  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(4, "navigation");
 
   /// Locomotion span.
-  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(4, "locomotion");
+  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(5, "locomotion");
 
   /// Level physics step span.
-  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(5, "physics step");
+  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(6, "physics step");
 
   /// Game time advance span.
-  pub(crate) const TIME: LoopSpan = LoopSpan::new(6, "game time");
+  pub(crate) const TIME: LoopSpan = LoopSpan::new(7, "game time");
 
   /// A-Life switch, schedule and hooks span.
-  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(7, "alife");
+  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(8, "alife");
 
   /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
   /// the registry level index and every actor position reader agree with the played level: on the level's game vertex
@@ -144,6 +152,32 @@ impl GameState {
 
     Ok(())
   }
+
+  /// Returns the material contact `player`'s movement `event` makes, where its sound is chosen.
+  fn get_contact(player: ObjectId, event: &MovementEvent) -> MaterialContact {
+    let (kind, feet, material): (MaterialContactKind, Vec3, Option<u16>) = match *event {
+      MovementEvent::Step(step) => (
+        MaterialContactKind::Step {
+          power: step.pace.get_step_power(),
+        },
+        step.feet,
+        Some(step.material),
+      ),
+      MovementEvent::Jump(jump) => (MaterialContactKind::Jump, jump.feet, jump.material),
+      MovementEvent::Landing(landing) => (
+        MaterialContactKind::Landing { speed: landing.speed },
+        landing.feet,
+        landing.material,
+      ),
+    };
+
+    MaterialContact {
+      object: player,
+      kind,
+      material,
+      feet,
+    }
+  }
 }
 
 impl StateDigest for GameState {
@@ -153,6 +187,7 @@ impl StateDigest for GameState {
       level,
       movement,
       stamina,
+      material_sounds,
       patrol_routes,
       formation_slots,
       navigation,
@@ -168,6 +203,7 @@ impl StateDigest for GameState {
     level.digest(hasher);
     movement.digest(hasher);
     stamina.digest(hasher);
+    material_sounds.digest(hasher);
     patrol_routes.digest(hasher);
     formation_slots.digest(hasher);
     navigation.digest(hasher);
@@ -183,10 +219,11 @@ impl LoopState for GameState {
 
   type System = GameSystem;
 
-  /// Movement in the level physics, then the creatures' layers from goal to place, physics bodies, game time and
+  /// Movement in the level physics and the sounds of its steps, then the creatures' layers from goal to place, physics bodies, game time and
   /// A-Life, which sees the player and creatures after this tick's moves.
   const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
     (GameSystem::Movement, Self::MOVEMENT),
+    (GameSystem::Sound, Self::SOUND),
     (GameSystem::Patrol, Self::PATROL),
     (GameSystem::Formation, Self::FORMATION),
     (GameSystem::Navigation, Self::NAVIGATION),
@@ -243,6 +280,29 @@ impl LoopState for GameState {
           },
         )?;
         events.extend(movement_events.into_iter().map(GameEvent::Movement));
+      }
+      GameSystem::Sound => {
+        xrf_profiler::scope!("sound");
+
+        let contacts: Vec<MaterialContact> = events
+          .iter()
+          .filter_map(|event| match event {
+            GameEvent::Movement(event) => Some(Self::get_contact(self.progress.player, event)),
+            GameEvent::Alife(_) | GameEvent::Sound(_) => None,
+          })
+          .collect();
+        let mut cues: Vec<SoundCue> = Vec::new();
+
+        self.material_sounds.step(
+          time,
+          MaterialSoundsContext {
+            seed: self.progress.seed,
+            contacts: &contacts,
+            hooks: &self.hooks,
+            cues: &mut cues,
+          },
+        )?;
+        events.extend(cues.into_iter().map(GameEvent::Sound));
       }
       GameSystem::Patrol => {
         xrf_profiler::scope!("patrol");
@@ -361,6 +421,7 @@ impl LoopState for GameState {
       movement,
       // The player's own numbers, keyed by no object.
       stamina: _,
+      material_sounds,
       patrol_routes,
       formation_slots,
       navigation,
@@ -370,6 +431,7 @@ impl LoopState for GameState {
     } = self;
 
     movement.apply_deferred(&lifecycle);
+    material_sounds.apply_deferred(&lifecycle);
     patrol_routes.apply_deferred(&lifecycle);
     formation_slots.apply_deferred(&lifecycle);
     navigation.apply_deferred(&lifecycle);

@@ -53,6 +53,7 @@ fn draws_the_hosts_camera_in_the_renderers_space() {
       ..WorldHostCamera::default()
     },
     clock: None,
+    is_sound_held: false,
   });
   camera.update(Instant::now(), Duration::from_millis(16), 600.0);
 

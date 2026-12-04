@@ -45,6 +45,11 @@ impl HostCameraController {
     self.view.clock
   }
 
+  /// Returns whether the host holds the level's sound.
+  pub(crate) fn is_sound_held(&self) -> bool {
+    self.view.is_sound_held
+  }
+
   /// Returns the position and the point one metre ahead, in renderer space.
   pub(crate) fn get_pose(&self) -> WorldCameraPose {
     let position: Vec3 = EngineSpace::mirror(self.view.camera.position);

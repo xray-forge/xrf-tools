@@ -22,6 +22,7 @@ use xrf_game_movement::{
 use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_sound::{MaterialSounds, MaterialSoundsConfig, SoundHooks};
 use xrf_game_vitals::Stamina;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
@@ -342,11 +343,7 @@ pub(crate) fn record(name: String, class: ClsId, position: Vec3, spawn_id: u16) 
 pub(crate) fn state() -> GameState {
   state_on(
     PhysicsWorld::new().expect("a world"),
-    Movement::new(
-      MovementCamera::default(),
-      MovementMode::default(),
-      MovementModes::default(),
-    ),
+    Movement::new(MovementCamera::default(), MovementMode::Fly, MovementModes::default()),
   )
 }
 
@@ -395,6 +392,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
   let mut hooks: HookRegistry = AlifeHooks::of_defaults().expect("A-Life's hooks");
 
   MovementHooks::register(&mut hooks).expect("movement's hooks");
+  SoundHooks::register(&mut hooks).expect("sound's hooks");
 
   let mut state: GameState = GameState {
     progress: GameProgress {
@@ -413,6 +411,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     },
     movement,
     stamina: Stamina::default(),
+    material_sounds: MaterialSounds::new(Arc::default(), MaterialSoundsConfig::default()),
     patrol_routes: PatrolRoutes::default(),
     formation_slots: FormationSlots::default(),
     navigation: Navigation::default(),

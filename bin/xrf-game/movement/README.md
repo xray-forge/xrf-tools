@@ -80,10 +80,11 @@ sideways departs. The level collision has no ladder shell, so the held ladder bl
 
 ## Footsteps and faults
 
-- `Movement::get_footing` reports the walking actor's `MovementFooting` after each step: feet, ground material,
-  `WalkPace` and speed.
+- `Movement::get_footing` reports the walking actor's `MovementFooting` after each step: feet, ground material, the
+  passable material the body stands in (water, bushes), `WalkPace` and speed.
 - `WalkStrides` measures ground distance every tick and emits a `MovementEvent::Step` per pace stride, standing in for
-  X-Ray's leg animation cycle. The game plays footsteps from these.
+  X-Ray's leg animation cycle. Steps, jumps and landings name the material they sound on, the passable one before
+  the ground, and `WalkPace::get_step_power` gives a step's power; `xrf-game-sound` chooses their sounds.
 - The registry's teleport count (poses counted by steps, new game starts and level entries by the game) tells
   presentation whether to snap or interpolate the camera.
 - Step faults, such as the physics world refusing the actor, are returned and stop the loop.

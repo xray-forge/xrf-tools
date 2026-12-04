@@ -5,10 +5,11 @@ use xrf_audio::{AudioServer, AudioVolumes};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{GameLoop, LoopClock, LoopError, LoopFrame, LoopPace, LoopStatus, LoopStepper};
 use xrf_game_movement::{MovementEvent, MovementHeading};
+use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_settings::{GameInputSettings, GameSettings};
 use xrf_level_source::LevelEnvironment;
-use xrf_world::{WorldHostCamera, WorldLevelSource, WorldOneShotSound, WorldOneShotSounds};
+use xrf_world::{WorldHostCamera, WorldLevelSource, WorldOneShotSounds};
 
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
@@ -23,7 +24,7 @@ use crate::render::game_view::GameView;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
-use crate::sound::game_footsteps::GameFootsteps;
+use crate::sound::game_sound_cues::GameSoundCues;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
@@ -38,12 +39,14 @@ use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 
 /// Running game on the main thread: the loop, level weather, key bindings (tree controls with player bindings over
-/// them), event playback (footsteps) and history (A-Life), and the host kept for later levels.
+/// them), event playback (the sounds the loop chose) and history (A-Life), and the host kept for later levels.
 pub(crate) struct GameRunning {
   game_loop: GameLoop<GameState>,
   /// Weather of the shown level, owned by presentation, not the loop.
   weather: GameWeather,
-  footsteps: GameFootsteps,
+  sound_cues: GameSoundCues,
+  /// The player, whose own steps are heard from the listener while the view is on the actor.
+  player: ObjectId,
   /// One-off sound target in the shown level, without the world; `None` when the view shows no level.
   one_shots: Option<WorldOneShotSounds>,
   /// Tree controls, under the player bindings.
@@ -51,7 +54,7 @@ pub(crate) struct GameRunning {
   bindings: GameBindings,
   /// Run host, shared with the flow, which keeps it for the next game; read by the developer panels for audio.
   host: Arc<GameHost>,
-  /// View target, drawn by the view provider and used to place footsteps.
+  /// View target, drawn by the view provider and deciding where the player's steps are heard from.
   camera_manager: Arc<GameCameraManager>,
   /// Object visuals shared with the world object provider, which the developer tools read to tell drawn objects from
   /// others.
@@ -89,7 +92,7 @@ impl GameRunning {
       source,
       environment,
       state,
-      footsteps,
+      sound_cues,
       camera_effects,
       controls,
       object_visuals,
@@ -99,6 +102,7 @@ impl GameRunning {
       levels,
     } = session;
     let seed: u64 = state.progress.seed;
+    let player: ObjectId = state.progress.player;
     let entered: u32 = state.level.entered;
     let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
@@ -110,7 +114,8 @@ impl GameRunning {
     let mut running: Self = Self {
       game_loop,
       weather: GameWeather::new(GameWeatherNames::default()),
-      footsteps,
+      sound_cues,
+      player,
       one_shots: None,
       bindings: GameBindings::new(&controls, &settings.input),
       controls,
@@ -347,30 +352,22 @@ impl GameRunning {
     }
   }
 
-  // todo: pause the level's emitters while the game loop is paused, as X-Ray's pause_emitters does: footsteps stop with
-  // the ticks, but ambient, weather sound and music play on through a pause.
-  /// Plays loop events since the last call, in order: queues footstep sounds from the listener at the actor eyes, or at
-  /// the feet when the view is elsewhere, and records A-Life events with their tick. Object switching changes nothing
-  /// here; the world object provider draws online objects from frame poses.
+  /// Plays loop events since the last call, in order: queues the sounds the loop chose, the player's own steps from
+  /// the listener at the actor eyes while the view is on the actor, and records A-Life events with their tick. Object
+  /// switching changes nothing here; the world object provider draws online objects from frame poses.
   pub(crate) fn play_events(&mut self) {
-    let is_actor_heard: bool = self.camera_manager.get_view_target() == GameViewTarget::Actor;
+    let listener: Option<ObjectId> =
+      (self.camera_manager.get_view_target() == GameViewTarget::Actor).then_some(self.player);
 
     for told in self.game_loop.get_events().take() {
       match told.event {
-        GameEvent::Movement(MovementEvent::Step(step)) => {
-          let sound: Option<WorldOneShotSound> = if is_actor_heard {
-            self.footsteps.hear(&step)
-          } else {
-            self.footsteps.hear_at_feet(&step)
-          };
-
-          if let Some(sound) = sound
-            && let Some(one_shots) = &mut self.one_shots
-          {
-            one_shots.play(sound);
+        GameEvent::Sound(cue) => {
+          if let Some(one_shots) = &mut self.one_shots {
+            one_shots.play(self.sound_cues.hear(&cue, listener));
           }
         }
-        // todo: play the jump's and the landing's sounds by the ground's material, as footsteps are.
+        // Heard through the sound cues the loop chose for it.
+        GameEvent::Movement(MovementEvent::Step(_)) => {}
         GameEvent::Movement(MovementEvent::Jump(jump)) => {
           log::debug!("Actor jumped at tick {} from {}", told.tick, jump.feet);
         }

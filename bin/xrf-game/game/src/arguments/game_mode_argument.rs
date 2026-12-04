@@ -4,8 +4,8 @@ use clap::ValueEnum;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
 pub enum GameModeArgument {
   /// Free camera passing through everything.
-  #[default]
   Fly,
   /// Walking actor on the level's physics collision.
+  #[default]
   Walk,
 }

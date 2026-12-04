@@ -4,9 +4,9 @@ use serde::Deserialize;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GameLaunchMode {
-  /// Free camera through everything, the game's default.
+  /// Free camera through everything.
   Fly,
-  /// On foot on the level's collision.
+  /// On foot on the level's collision, the game's default.
   Walk,
 }
 

@@ -85,7 +85,7 @@ impl McpTools {
             "mode": {
               "type": "string",
               "enum": ["fly", "walk"],
-              "description": "How the player moves: `fly` (the default) or `walk` on foot over the level's collision"
+              "description": "How the player moves: `walk` on foot over the level's collision (the default) or `fly`"
             },
             "seed": {
               "type": "integer",

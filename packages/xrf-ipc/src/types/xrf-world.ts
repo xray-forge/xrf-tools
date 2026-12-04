@@ -283,6 +283,8 @@ export enum EWorldSoundKind {
   CAMPFIRE = "campfire",
   /** Host actor footstep, from its material pair with the ground (`StepSounds`). */
   FOOTSTEP = "footstep",
+  /** A body striking a material, from its material pair's collide sounds, such as a hard landing. */
+  IMPACT = "impact",
 }
 
 /** Every `EWorldSoundKind` as the spelling it crosses IPC as, for a value no member has narrowed. */

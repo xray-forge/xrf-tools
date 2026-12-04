@@ -5,6 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_movement::WalkMode;
+use xrf_game_sound::MaterialSoundsConfig;
 use xrf_game_vitals::StaminaConfig;
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx_project::LtxProject;
@@ -116,6 +117,16 @@ impl GameConfigs {
       step_volume,
       head_bob,
     }
+  }
+
+  /// Reads the collide sound volumes from `system.ltx` `[sound]`, Anomaly's where it fails, each failure an issue.
+  pub(crate) fn read_material_sounds(&self, issues: &mut ConfigIssues) -> MaterialSoundsConfig {
+    self
+      .system
+      .require_section(MaterialSoundsConfig::SECTION, issues)
+      .map_or_else(MaterialSoundsConfig::default, |mut section| {
+        MaterialSoundsConfig::read(&mut section)
+      })
   }
 
   /// Reads NPC profiles and specific characters from the files `[profiles]` lists; unreadable files and repeated ids

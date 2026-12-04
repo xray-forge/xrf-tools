@@ -37,6 +37,10 @@ use crate::sound::weather::rain_sound::RainSound;
 ///
 /// Its schedules start at the first frame it plays. A sequence's first frame, and the first frame after a sequence,
 /// start every schedule afresh, so sequences from one time play alike.
+///
+/// While its host holds it, as a paused game does, the level's clock stands still: schedules wait, and what plays falls
+/// silent at the point it reached, going on from there once let go (`pause_emitters`). The audio hears the host's
+/// clock, every emitter's times moved on by how long the sound was held.
 pub(crate) struct LevelSound {
   pending: LoaderOnce<WorldLevelSounds>,
   /// The level's own sounds as read, which a schedule starting afresh plays from again.
@@ -53,6 +57,10 @@ pub(crate) struct LevelSound {
   outlet: Option<SoundOutlet>,
   /// The level's clock, and the listener, as of the last frame.
   now: Duration,
+  /// The host's clock as of the last frame, which the audio follows: the level's, plus how long it was `held`.
+  clock: Duration,
+  held: Duration,
+  is_held: bool,
   listener: AudioListener,
   is_audible: bool,
   game_time: u32,
@@ -96,6 +104,9 @@ impl LevelSound {
       emitters: SoundEmitters::default(),
       outlet: source.open_sound().map(SoundOutlet::new),
       now: Duration::ZERO,
+      clock: Duration::ZERO,
+      held: Duration::ZERO,
+      is_held: false,
       listener: AudioListener::default(),
       is_audible: false,
       game_time: 0,
@@ -117,16 +128,24 @@ impl LevelSound {
     self.pending = Self::read_sounds(source, workers);
   }
 
-  /// Plays on to `now` on the level's clock as `context` gives the frame, starting `effect`'s sound if any, and sends
-  /// the scene's frame when one is due.
+  /// Plays on to `clock`, the host's, as `context` gives the frame, starting `effect`'s sound if any, and sends the
+  /// scene's frame when one is due; a held frame moves the level's clock nowhere.
   pub(crate) fn advance(
     &mut self,
-    now: Duration,
+    clock: Duration,
     weather: Option<&WorldLevelWeather>,
     context: &SoundUpdateContext<'_>,
     effect: Option<EffectSound<'_>>,
     zones: &mut dyn ZoneStates,
   ) {
+    if context.is_held && self.is_held {
+      self.held += clock.saturating_sub(self.clock);
+    }
+
+    self.clock = clock;
+    self.is_held = context.is_held;
+
+    let now: Duration = clock.saturating_sub(self.held);
     let delta: Duration = now.saturating_sub(self.now);
 
     self.take_read(now);
@@ -140,7 +159,8 @@ impl LevelSound {
     self.is_capturing_sequence = context.sequence.is_some();
     self.follow_listener(context, delta);
     self.now = now;
-    self.is_audible = context.is_audible;
+    // Held, nothing is heard, as the report tells.
+    self.is_audible = context.is_audible && !context.is_held;
     self.game_time = context.game_time;
 
     let engine: XrayEngine = match (&self.level, weather) {
@@ -393,29 +413,39 @@ impl LevelSound {
     }
   }
 
-  /// Sends the audio the scene's frame when one is due, under the voice rules of `engine`.
+  /// Sends the audio the scene's frame when one is due on the host's clock, under the voice rules of `engine`: silent
+  /// while held, every emitter's times on the host's clock.
   fn send(&mut self, context: &SoundUpdateContext<'_>, engine: XrayEngine) {
     let now: Duration = self.now;
-    let Some(outlet) = self.outlet.as_mut().filter(|outlet| outlet.is_due(now)) else {
+    let clock: Duration = self.clock;
+    let held: Duration = self.held;
+    let is_audible: bool = self.is_audible;
+    let Some(outlet) = self.outlet.as_mut().filter(|outlet| outlet.is_due(clock)) else {
       return;
     };
     let emitters: &mut SoundEmitters = &mut self.emitters;
     let listener: AudioListener = self.listener;
 
-    outlet.send(now, |frame| {
+    outlet.send(clock, |frame| {
       let sound: &mut AudioSceneFrame = &mut frame.sound;
 
       sound.scene = context.scene.0;
-      sound.time = now;
+      sound.time = clock;
       sound.profile = match engine {
         XrayEngine::Vanilla => AudioEngineProfile::Vanilla,
         XrayEngine::Extended => AudioEngineProfile::Extended,
       };
-      sound.is_audible = context.is_audible;
+      sound.is_audible = is_audible;
       sound.is_room_heard = context.is_room_heard;
       sound.listener = listener;
       sound.heard = context.toggles.get_heard_buses();
       emitters.fill(&mut sound.emitters, now);
+
+      for emitter in &mut sound.emitters {
+        emitter.start += held;
+        emitter.stop = emitter.stop.map(|stop| stop + held);
+      }
+
       frame.is_sequence = context.sequence.is_some();
     });
   }

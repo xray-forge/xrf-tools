@@ -14,6 +14,18 @@ pub enum WalkPace {
   Crouch,
 }
 
+impl WalkPace {
+  /// Returns the step power at this pace, which sets its sound's volume, as X-Ray's actor animations give it.
+  pub const fn get_step_power(self) -> f32 {
+    match self {
+      Self::Walk => 0.25,
+      Self::Run => 0.9,
+      Self::Sprint => 1.3,
+      Self::Crouch => 0.1,
+    }
+  }
+}
+
 impl StateDigest for WalkPace {
   fn digest(&self, hasher: &mut StateHasher) {
     hasher.write_tag(match self {

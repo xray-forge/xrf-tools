@@ -3,6 +3,8 @@
 pub enum GameSystem {
   /// Player movement in the level physics.
   Movement,
+  /// The sounds of the materials player movement met.
+  Sound,
   /// Patrol route followers writing move requests.
   Patrol,
   /// Formation slots, a squad's followers writing move requests.

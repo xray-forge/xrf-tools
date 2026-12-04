@@ -5,8 +5,9 @@ use xrf_math::glam::Vec3;
 pub struct MovementLanding {
   /// Feet in engine space where it landed.
   pub feet: Vec3,
-  /// Ground game material id in `gamemtl.xr` landed on; `None` where the ground had none.
-  pub ground_material: Option<u16>,
+  /// Game material id in `gamemtl.xr` landed in: the passable one the body stands in, else the ground's; `None` where
+  /// neither had one.
+  pub material: Option<u16>,
   /// Speed downwards in m/s at the moment of contact.
   pub speed: f32,
 }

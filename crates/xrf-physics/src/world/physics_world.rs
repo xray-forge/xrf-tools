@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use oxijolt::{
-  BodySettings, CharacterId, CharacterSettings, ExtendedUpdateSettings, GroundState as JoltGroundState, Quat,
-  QueryFilter, RayCast, Shape, WorldSettings,
+  BodyId, BodySettings, CharacterId, CharacterSettings, CollideShape, CollideShapeHit, ExtendedUpdateSettings,
+  GroundState as JoltGroundState, Quat, QueryFilter, RayCast, Shape, WorldSettings,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec3;
@@ -19,6 +19,8 @@ use crate::level::physics_level::PhysicsLevel;
 /// Physics world with a level's collision and its characters, stepped at the game loop's fixed rate.
 pub struct PhysicsWorld {
   world: oxijolt::PhysicsWorld,
+  /// The level's passable faces, which characters pass through and only the passable query sees.
+  passable: Option<BodyId>,
   /// Character entries by raw character id.
   characters: BTreeMap<u32, CharacterControllerEntry>,
 }
@@ -43,11 +45,12 @@ impl PhysicsWorld {
 
     Ok(Self {
       world: oxijolt::PhysicsWorld::new(settings).map_err(Self::create_error)?,
+      passable: None,
       characters: BTreeMap::new(),
     })
   }
 
-  /// Creates a world holding `level`'s collision.
+  /// Creates a world holding `level`'s collision and its passable faces.
   ///
   /// # Errors
   ///
@@ -58,6 +61,12 @@ impl PhysicsWorld {
     world
       .world
       .create_body(&level.shape, &BodySettings::new_static())
+      .map_err(Self::create_error)?;
+    world.passable = level
+      .passable_shape
+      .as_ref()
+      .map(|shape| world.world.create_body(shape, &BodySettings::new_static()))
+      .transpose()
       .map_err(Self::create_error)?;
     world.world.optimize_broad_phase();
 
@@ -100,13 +109,14 @@ impl PhysicsWorld {
 
     self
       .world
-      .refresh_character_contacts(id, &QueryFilter::new())
+      .refresh_character_contacts(id, &Self::get_solid_filter(self.passable))
       .map_err(Self::create_error)?;
     self.characters.insert(
       id.to_raw(),
       CharacterControllerEntry {
         update: ExtendedUpdateSettings::default().walk_stairs_step_up(oxijolt::Vec3::new(0.0, settings.step_up, 0.0)),
         radius: settings.radius,
+        height: settings.height,
       },
     );
 
@@ -121,8 +131,8 @@ impl PhysicsWorld {
   /// Returns an error when the world holds no such character or the height is out of the engine's range.
   pub fn reshape_character(&mut self, controller: CharacterControllerId, height: f32) -> XrfResult<bool> {
     let entry: CharacterControllerEntry = self.get_entry(controller)?;
-    let radius: f32 = entry.radius.min(height / 2.0 - Self::LEAST_CYLINDER);
-    let capsule: Shape = Shape::new_capsule(height / 2.0 - radius, radius).map_err(Self::create_error)?;
+    let capsule: Shape = Self::create_capsule(entry.radius, height)?;
+    let filter: QueryFilter<'static> = Self::get_solid_filter(self.passable);
     let offset: oxijolt::Vec3 = self
       .world
       .character(controller.0)
@@ -137,10 +147,14 @@ impl PhysicsWorld {
       .map_err(Self::create_error)?;
 
     let is_fitted: bool = character
-      .set_shape(&capsule, Self::RESHAPE_PENETRATION, &QueryFilter::new())
+      .set_shape(&capsule, Self::RESHAPE_PENETRATION, &filter)
       .map_err(Self::create_error)?;
 
-    if !is_fitted {
+    if is_fitted {
+      if let Some(entry) = self.characters.get_mut(&controller.0.to_raw()) {
+        entry.height = height;
+      }
+    } else {
       character.set_shape_offset(offset).map_err(Self::create_error)?;
     }
 
@@ -174,11 +188,13 @@ impl PhysicsWorld {
       .then(|| character.ground_compound_child())
       .flatten()
       .and_then(|child| u16::try_from(child.user_data).ok());
+    let feet: Vec3 = JoltVectors::read_position(character.position());
 
     Ok(CharacterControllerState {
-      feet: JoltVectors::read_position(character.position()),
+      feet,
       ground,
       ground_material,
+      passable_material: self.find_passable_material(self.get_entry(controller)?, feet)?,
     })
   }
 
@@ -209,7 +225,7 @@ impl PhysicsWorld {
         step,
         JoltVectors::create_vector(Self::GRAVITY),
         &update,
-        &QueryFilter::new(),
+        &Self::get_solid_filter(self.passable),
       )
       .map_err(Self::create_error)?;
 
@@ -230,10 +246,61 @@ impl PhysicsWorld {
     Ok(
       self
         .world
-        .cast_ray(&ray, &QueryFilter::new())
+        .cast_ray(&ray, &Self::get_solid_filter(self.passable))
         .map_err(Self::create_error)?
         .map(|hit| point.y - hit.distance),
     )
+  }
+
+  /// Returns the passable material a character of `entry`'s shape standing on `feet` is deepest in, the lowest id of
+  /// equals, so the answer never depends on the engine's hit order; `None` outside any.
+  fn find_passable_material(&self, entry: CharacterControllerEntry, feet: Vec3) -> XrfResult<Option<u16>> {
+    let Some(passable) = self.passable else {
+      return Ok(None);
+    };
+    let capsule: Shape = Self::create_capsule(entry.radius, entry.height)?;
+    let keep = move |body: BodyId| body == passable;
+    let hits: Vec<CollideShapeHit> = self
+      .world
+      .collide_shape(
+        &CollideShape::new(
+          &capsule,
+          JoltVectors::create_position(feet + Vec3::new(0.0, entry.height / 2.0, 0.0)),
+          Quat::IDENTITY,
+        )
+        .collide_with_back_faces(true),
+        &QueryFilter::new().body_filter(&keep),
+      )
+      .map_err(Self::create_error)?;
+
+    Ok(
+      hits
+        .iter()
+        .filter_map(|hit| {
+          let material: u16 = u16::try_from(hit.compound_child?.user_data).ok()?;
+
+          Some((hit.penetration_depth, material))
+        })
+        .max_by(|(depth, material), (other_depth, other_material)| {
+          depth.total_cmp(other_depth).then(other_material.cmp(material))
+        })
+        .map(|(_, material)| material),
+    )
+  }
+
+  /// Returns a filter keeping every body but the passable faces, which characters pass through.
+  fn get_solid_filter(passable: Option<BodyId>) -> QueryFilter<'static> {
+    match passable {
+      Some(passable) => QueryFilter::new().exclude_body(passable),
+      None => QueryFilter::new(),
+    }
+  }
+
+  /// Returns a capsule `height` metres tall, its radius `radius` narrowed where the height is under twice it.
+  fn create_capsule(radius: f32, height: f32) -> XrfResult<Shape> {
+    let radius: f32 = radius.min(height / 2.0 - Self::LEAST_CYLINDER);
+
+    Shape::new_capsule(height / 2.0 - radius, radius).map_err(Self::create_error)
   }
 
   fn get_entry(&self, controller: CharacterControllerId) -> XrfResult<CharacterControllerEntry> {

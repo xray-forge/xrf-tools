@@ -7,12 +7,17 @@ use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
 
+use crate::level::face_kind::FaceKind;
+
 /// Level collision for a [`crate::PhysicsWorld`], one triangle mesh per game material. Each mesh carries its material
-/// id, so contacts report the surface material. Building takes a second or two for a large level, so it runs off the
-/// game loop.
+/// id, so contacts report the surface material. Passable faces the character walks through but stands in, such as
+/// water and bushes, are kept apart, for asking what the character is in. Building takes a second or two for a large
+/// level, so it runs off the game loop.
 pub struct PhysicsLevel {
   pub(crate) shape: Shape,
-  /// Faces left out as passable, such as bushes.
+  /// Passable faces of non-injurious materials, which the character passes through; `None` when the level has none.
+  pub(crate) passable_shape: Option<Shape>,
+  /// Faces left out of the collision as passable, such as bushes.
   passable: usize,
   /// Faces the engine dropped as too small or thin.
   dropped: usize,
@@ -21,54 +26,43 @@ pub struct PhysicsLevel {
 impl PhysicsLevel {
   /// Builds the collision of `geometry` (a `level.cform`) with the game materials of `materials` (a `gamemtl.xr`).
   /// Passable faces are left out unless the material is an actor obstacle, as in X-Ray (`flPassable`,
-  /// `flActorObstacle`); faces of unknown materials are kept.
+  /// `flActorObstacle`); faces of unknown materials are kept. Those left out of non-injurious materials make the
+  /// passable shape, as X-Ray's character takes such a material for its own (`foot_material_update`).
   ///
   /// # Errors
   ///
   /// Returns an error when no face is left or the engine refuses a mesh.
   pub fn of_cform(geometry: &LevelCformGeometry, materials: &GameMtlFile) -> XrfResult<Self> {
-    let passable: Vec<bool> = Self::find_passable(materials);
-    let mut by_material: BTreeMap<u16, Vec<&LevelCformFace>> = BTreeMap::new();
+    let kinds: Vec<FaceKind> = Self::find_kinds(materials);
+    let mut solid: BTreeMap<u16, Vec<&LevelCformFace>> = BTreeMap::new();
+    let mut passed: BTreeMap<u16, Vec<&LevelCformFace>> = BTreeMap::new();
 
     for face in geometry.get_faces() {
-      if !passable.get(usize::from(face.material)).copied().unwrap_or(false) {
-        by_material.entry(face.material).or_default().push(face);
+      match kinds.get(usize::from(face.material)).copied().unwrap_or(FaceKind::Solid) {
+        FaceKind::Solid => solid.entry(face.material).or_default().push(face),
+        FaceKind::Passed => passed.entry(face.material).or_default().push(face),
+        FaceKind::Ignored => {}
       }
     }
 
-    let kept: usize = by_material.values().map(Vec::len).sum();
+    let kept: usize = solid.values().map(Vec::len).sum();
     let mut remap: Vec<u32> = vec![u32::MAX; geometry.get_vertices().len()];
     let mut dropped: usize = 0;
-    // One mesh a material, in the materials' order.
-    let mut meshes: Vec<Shape> = Vec::with_capacity(by_material.len());
-
-    for (material, faces) in &by_material {
-      let (mesh, lost): (Shape, DroppedTriangles) = Self::build_mesh(geometry.get_vertices(), faces, &mut remap)
-        .map_err(|error| {
-          XrfError::new_unexpected_error(format!(
-            "the level's collision of material {material} does not build: {error}"
-          ))
-        })?;
-
-      dropped += lost.indices().len();
-      meshes.push(mesh);
-    }
-
-    let children: Vec<CompoundChild<'_>> = by_material
-      .keys()
-      .zip(&meshes)
-      .map(|(material, mesh)| CompoundChild {
-        shape: mesh,
-        position: Vec3::ZERO,
-        rotation: Quat::IDENTITY,
-        user_data: u32::from(*material),
-      })
-      .collect();
-    let shape: Shape = Shape::new_compound(&children)
-      .map_err(|error| XrfError::new_unexpected_error(format!("the level's collision does not build: {error}")))?;
+    let shape: Shape = Self::build_compound(geometry.get_vertices(), &solid, &mut remap, &mut dropped)?;
+    let passable_shape: Option<Shape> = if passed.is_empty() {
+      None
+    } else {
+      Some(Self::build_compound(
+        geometry.get_vertices(),
+        &passed,
+        &mut remap,
+        &mut dropped,
+      )?)
+    };
 
     Ok(Self {
       shape,
+      passable_shape,
       passable: geometry.get_faces().len() - kept,
       dropped,
     })
@@ -82,6 +76,42 @@ impl PhysicsLevel {
   /// Returns how many faces the engine dropped as too small or thin.
   pub fn get_dropped(&self) -> usize {
     self.dropped
+  }
+
+  /// Builds one compound of `by_material`'s faces, a mesh a material in the materials' order, each child naming its
+  /// material in its user data. Adds the faces the engine dropped to `dropped`.
+  fn build_compound(
+    vertices: &[Vector3d<f32>],
+    by_material: &BTreeMap<u16, Vec<&LevelCformFace>>,
+    remap: &mut [u32],
+    dropped: &mut usize,
+  ) -> XrfResult<Shape> {
+    let mut meshes: Vec<Shape> = Vec::with_capacity(by_material.len());
+
+    for (material, faces) in by_material {
+      let (mesh, lost): (Shape, DroppedTriangles) = Self::build_mesh(vertices, faces, remap).map_err(|error| {
+        XrfError::new_unexpected_error(format!(
+          "the level's collision of material {material} does not build: {error}"
+        ))
+      })?;
+
+      *dropped += lost.indices().len();
+      meshes.push(mesh);
+    }
+
+    let children: Vec<CompoundChild<'_>> = by_material
+      .keys()
+      .zip(&meshes)
+      .map(|(material, mesh)| CompoundChild {
+        shape: mesh,
+        position: Vec3::ZERO,
+        rotation: Quat::IDENTITY,
+        user_data: u32::from(*material),
+      })
+      .collect();
+
+    Shape::new_compound(&children)
+      .map_err(|error| XrfError::new_unexpected_error(format!("the level's collision does not build: {error}")))
   }
 
   /// Builds one material's mesh from `faces` with only the vertices they use. `remap` maps form vertices to mesh
@@ -124,19 +154,25 @@ impl PhysicsLevel {
     built
   }
 
-  /// Returns whether the actor passes through each material, indexed by material id.
-  fn find_passable(materials: &GameMtlFile) -> Vec<bool> {
-    let mut passable: Vec<bool> = vec![false; usize::from(u16::MAX) + 1];
+  /// Returns what becomes of each material's faces, indexed by material id; an unknown material is solid.
+  fn find_kinds(materials: &GameMtlFile) -> Vec<FaceKind> {
+    let mut kinds: Vec<FaceKind> = vec![FaceKind::Solid; usize::from(u16::MAX) + 1];
 
     for material in &materials.materials {
-      let is_passed: bool = material.is_passable() && material.flags & GameMtlMaterial::FLAG_ACTOR_OBSTACLE == 0;
+      let kind: FaceKind = if !material.is_passable() || material.flags & GameMtlMaterial::FLAG_ACTOR_OBSTACLE != 0 {
+        FaceKind::Solid
+      } else if material.flags & GameMtlMaterial::FLAG_INJURIOUS == 0 {
+        FaceKind::Passed
+      } else {
+        FaceKind::Ignored
+      };
 
-      if let Some(slot) = usize::try_from(material.id).ok().and_then(|id| passable.get_mut(id)) {
-        *slot = is_passed;
+      if let Some(slot) = usize::try_from(material.id).ok().and_then(|id| kinds.get_mut(id)) {
+        *slot = kind;
       }
     }
 
-    passable
+    kinds
   }
 }
 

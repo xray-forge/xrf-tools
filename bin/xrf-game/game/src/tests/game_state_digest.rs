@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_alife::{AlifeContext, AlifeEvent, AlifeHooks};
@@ -6,6 +8,10 @@ use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_navigation::{MoveRequest, MoveStatus, MoveTarget, NavigationContext, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
+use xrf_game_sound::{
+  MaterialContact, MaterialContactKind, MaterialSoundSet, MaterialSoundTable, MaterialSounds, MaterialSoundsConfig,
+  MaterialSoundsContext,
+};
 use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
 
@@ -50,7 +56,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "f8ebd0e99df98693";
+const PINNED: &str = "95ffb128df4dd6f3";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -172,6 +178,7 @@ fn moves_with_each_part_of_the_state() {
       },
     movement: _,
     stamina: _,
+    material_sounds: _,
     patrol_routes: _,
     formation_slots: _,
     navigation: _,
@@ -238,6 +245,33 @@ fn moves_with_each_part_of_the_state() {
     game.movement.apply(MovementCommand::ToggleMode, ());
   });
   moves("stamina", |game| game.stamina.set_value(0.5));
+  moves("material sounds", |game| {
+    let set: MaterialSoundSet = MaterialSoundSet {
+      steps: vec![String::from("step")],
+      collides: Vec::new(),
+    };
+    let table: MaterialSoundTable = MaterialSoundTable::new(BTreeMap::from([(1, set)]));
+    let mut sounds: MaterialSounds = MaterialSounds::new(Arc::new(table), MaterialSoundsConfig::default());
+    let contact: MaterialContact = MaterialContact {
+      object: game.progress.player,
+      kind: MaterialContactKind::Step { power: 1.0 },
+      material: Some(1),
+      feet: Vec3::ZERO,
+    };
+
+    sounds
+      .step(
+        &LoopTime::new(Duration::from_millis(10)),
+        MaterialSoundsContext {
+          seed: game.progress.seed,
+          contacts: &[contact],
+          hooks: &game.hooks,
+          cues: &mut Vec::new(),
+        },
+      )
+      .expect("the sound hooks are registered");
+    game.material_sounds = sounds;
+  });
   moves("patrol routes", |game| {
     let mut followed: GameState = patrol_state();
 

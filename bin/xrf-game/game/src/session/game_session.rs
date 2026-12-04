@@ -14,6 +14,7 @@ use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigati
 use xrf_game_simulation::{
   CharacterHooks, SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
 };
+use xrf_game_sound::{MaterialSoundTable, MaterialSounds, MaterialSoundsConfig, SoundHooks};
 use xrf_game_vitals::Stamina;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level_source::{LevelEnvironment, LevelRenderSource};
@@ -40,7 +41,7 @@ use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_spawn::GameSpawn;
 use crate::session::game_spawn_start::GameSpawnStart;
 use crate::session::game_start::GameStart;
-use crate::sound::game_footsteps::GameFootsteps;
+use crate::sound::game_sound_cues::GameSoundCues;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
@@ -62,8 +63,8 @@ pub struct GameSession {
   pub environment: Option<Arc<LevelEnvironment>>,
   /// Game state on the level, taken by the loop.
   pub state: GameState,
-  /// Player footsteps, played by presentation from loop frames.
-  pub footsteps: GameFootsteps,
+  /// Plays the sounds the loop chose.
+  pub sound_cues: GameSoundCues,
   /// Camera effects over the actor's drawn view.
   pub(crate) camera_effects: GameCameraEffectsConfig,
   /// Tree controls, under the player bindings.
@@ -116,7 +117,7 @@ impl GameSession {
     log::info!("New game seed {seed}; start {} {seed} starts the same game", spawn.name);
 
     let tree: &GameFileSystem = host.get_file_system();
-    // The level's physics and the player's footsteps both read the game materials.
+    // The level's physics and the player's material sounds both read the game materials.
     let materials: &GameMtlFile = host.get_materials();
     let configs: &GameConfigs = host.get_configs();
     // The level, the new game and the level's physics read different files and share nothing until the state is put
@@ -165,7 +166,9 @@ impl GameSession {
         host.get_audio().clone(),
       )
     }));
-    let footsteps: GameFootsteps = GameFootsteps::of_materials(materials, start.player_config.step_volume, seed);
+    let sound_cues: GameSoundCues = GameSoundCues::new(start.player_config.step_volume);
+    let sound_table: MaterialSoundTable =
+      MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
     let camera_effects: GameCameraEffectsConfig = GameCameraEffectsConfig::read(tree, start.player_config.head_bob)?;
     let data: &AlifeData = start.alife.get_data();
     let locomotion: Arc<LocomotionConfig> = Arc::new(start.locomotion);
@@ -202,6 +205,7 @@ impl GameSession {
         },
       ),
       stamina: Stamina::new(start.player_config.stamina),
+      material_sounds: MaterialSounds::new(Arc::new(sound_table), start.material_sounds),
       patrol_routes,
       formation_slots: FormationSlots::new(Arc::clone(&locomotion)),
       navigation: Navigation::default(),
@@ -226,7 +230,7 @@ impl GameSession {
       environment: level.get_environment().cloned(),
       source,
       state,
-      footsteps,
+      sound_cues,
       camera_effects,
       controls: start.controls,
       object_visuals: Arc::new(start.object_visuals),
@@ -289,6 +293,7 @@ impl GameSession {
     AlifeHooks::register(&mut hooks)?;
     CharacterHooks::register(&mut hooks)?;
     MovementHooks::register(&mut hooks)?;
+    SoundHooks::register(&mut hooks)?;
 
     Ok(hooks)
   }
@@ -314,6 +319,7 @@ impl GameSession {
     let mut issues: ConfigIssues = ConfigIssues::default();
     let GameAlifeConfig { settings, clock } = configs.read_alife(&mut issues);
     let player_config: GamePlayerConfig = configs.read_player_config(&mut issues);
+    let material_sounds: MaterialSoundsConfig = configs.read_material_sounds(&mut issues);
     let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
     let controls: GameControls = configs.read_controls(&mut issues)?;
 
@@ -415,6 +421,7 @@ impl GameSession {
       graph_level,
       ladders,
       player_config,
+      material_sounds,
       locomotion,
       controls,
       object_visuals,

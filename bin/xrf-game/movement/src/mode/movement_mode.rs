@@ -6,9 +6,9 @@ use xrf_game_objects::{StateDigest, StateHasher};
 #[serde(rename_all = "snake_case")]
 pub enum MovementMode {
   /// Free camera through everything.
-  #[default]
   Fly,
   /// On foot, in the physics world.
+  #[default]
   Walk,
 }
 

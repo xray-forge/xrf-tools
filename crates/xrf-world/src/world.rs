@@ -506,6 +506,7 @@ impl RenderWorld for World {
         scene: *id,
         at: now,
         is_audible,
+        is_held: hearing.camera.is_sound_held(),
         is_room_heard: room == Some(*id),
         eye: hearing.eye,
         forward: hearing.look,

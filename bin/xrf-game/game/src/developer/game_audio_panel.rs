@@ -276,6 +276,7 @@ impl GameAudioPanel {
       WorldSoundKind::Anomaly => "anomaly",
       WorldSoundKind::Campfire => "campfire",
       WorldSoundKind::Footstep => "footstep",
+      WorldSoundKind::Impact => "impact",
     }
   }
 

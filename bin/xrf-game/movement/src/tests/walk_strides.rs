@@ -11,6 +11,7 @@ fn footing(x: f32, ground: Option<u16>, pace: WalkPace) -> MovementFooting {
   MovementFooting {
     feet: Vec3::new(x, 0.0, 0.0),
     ground_material: ground,
+    passable_material: None,
     pace,
     speed: 2.77,
   }
@@ -31,7 +32,7 @@ fn takes_a_step_each_stride_of_its_pace() {
   assert!(
     ran
       .iter()
-      .all(|step| step.ground_material == DIRT && step.pace == WalkPace::Run)
+      .all(|step| step.material == DIRT && step.pace == WalkPace::Run)
   );
   assert_eq!(
     walk(&mut WalkStrides::default(), 6.8, Some(DIRT), WalkPace::Walk).len(),
@@ -41,6 +42,24 @@ fn takes_a_step_each_stride_of_its_pace() {
     walk(&mut WalkStrides::default(), 6.8, Some(DIRT), WalkPace::Sprint).len(),
     4
   );
+}
+
+#[test]
+fn sounds_a_step_on_the_passable_material_the_body_stands_in() {
+  const WATER: u16 = 9;
+
+  let mut strides: WalkStrides = WalkStrides::default();
+  let waded: Vec<MovementStep> = (0..=25)
+    .filter_map(|tenth| {
+      strides.take(Some(&MovementFooting {
+        passable_material: Some(WATER),
+        ..footing(tenth as f32 / 10.0, Some(DIRT), WalkPace::Run)
+      }))
+    })
+    .collect();
+
+  assert_eq!(waded.len(), 2);
+  assert!(waded.iter().all(|step| step.material == WATER));
 }
 
 #[test]

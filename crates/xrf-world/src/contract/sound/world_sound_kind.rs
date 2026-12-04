@@ -25,6 +25,8 @@ pub enum WorldSoundKind {
   Campfire,
   /// Host actor footstep, from its material pair with the ground (`StepSounds`).
   Footstep,
+  /// A body striking a material, from its material pair's collide sounds, such as a hard landing.
+  Impact,
 }
 
 impl WorldSoundKind {
@@ -33,7 +35,7 @@ impl WorldSoundKind {
     match self {
       Self::Music => WorldSoundCategory::Music,
       Self::Static | Self::Channel | Self::AmbientEffect | Self::Rain | Self::Thunder => WorldSoundCategory::Ambience,
-      Self::Anomaly | Self::Campfire | Self::Footstep => WorldSoundCategory::World,
+      Self::Anomaly | Self::Campfire | Self::Footstep | Self::Impact => WorldSoundCategory::World,
     }
   }
 }

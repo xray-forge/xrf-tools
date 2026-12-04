@@ -115,7 +115,7 @@ impl WalkState {
 
     Some(MovementLanding {
       feet: after.feet,
-      ground_material: after.ground_material,
+      material: after.get_contact_material(),
       speed: impact,
     })
   }

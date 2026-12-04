@@ -290,7 +290,7 @@ fn tells_a_step_each_stride_of_the_ground_walked_and_none_standing() {
   assert!(
     steps
       .iter()
-      .all(|step| step.ground_material == 0 && step.pace == WalkPace::Run)
+      .all(|step| step.material == 0 && step.pace == WalkPace::Run)
   );
   assert!(steps.windows(2).all(|pair| pair[1].feet.z > pair[0].feet.z));
 }
@@ -332,7 +332,7 @@ fn falls_to_the_floor_from_where_flight_left_it() {
   let mut physics: PhysicsWorld = floor();
   let mut movement: Movement = Movement::new(
     MovementCamera::looking_at(Vec3::new(0.0, 10.0, 0.0), Vec3::new(0.0, 10.0, 1.0)),
-    MovementMode::default(),
+    MovementMode::Fly,
     MovementModes::default(),
   );
 
@@ -503,7 +503,7 @@ fn tells_a_landing_after_a_fall_and_none_after_a_step_down_too_short_to_fall() {
     "landed at {} m/s",
     landings[0].speed
   );
-  assert_eq!(landings[0].ground_material, Some(0));
+  assert_eq!(landings[0].material, Some(0));
 
   // A drop of a few centimetres is under the fall time and lands silently.
   let mut low: Movement = Movement::new(

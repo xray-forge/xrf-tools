@@ -1,7 +1,6 @@
-pub(crate) mod game_footsteps;
-pub(crate) mod game_last_step;
 pub(crate) mod game_music_report_text;
 pub(crate) mod game_sound;
+pub(crate) mod game_sound_cues;
 pub(crate) mod game_sound_gains;
 pub(crate) mod game_sound_heard;
 pub(crate) mod game_sound_read;

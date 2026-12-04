@@ -306,7 +306,7 @@ impl WalkMode {
           stamina.jump();
           events.push(MovementEvent::Jump(MovementJump {
             feet: before.feet,
-            ground_material: before.ground_material,
+            material: before.get_contact_material(),
           }));
 
           self.jump_speed
@@ -353,6 +353,7 @@ impl WalkMode {
     state.footing = Some(MovementFooting {
       feet: after.feet,
       ground_material: after.ground_material,
+      passable_material: after.passable_material,
       pace,
       speed,
     });

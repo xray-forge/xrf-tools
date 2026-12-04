@@ -10,6 +10,8 @@ pub struct MovementFooting {
   pub feet: Vec3,
   /// Ground game material id in `gamemtl.xr`; `None` in the air.
   pub ground_material: Option<u16>,
+  /// Passable game material the body stands in, such as water or bushes; `None` outside any.
+  pub passable_material: Option<u16>,
   pub pace: WalkPace,
   /// Ground speed in metres per second.
   pub speed: f32,
@@ -20,12 +22,14 @@ impl StateDigest for MovementFooting {
     let Self {
       feet,
       ground_material,
+      passable_material,
       pace,
       speed,
     } = self;
 
     feet.digest(hasher);
     ground_material.digest(hasher);
+    passable_material.digest(hasher);
     pace.digest(hasher);
     speed.digest(hasher);
   }

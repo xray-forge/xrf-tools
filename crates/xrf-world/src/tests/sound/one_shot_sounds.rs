@@ -53,10 +53,25 @@ impl ZoneStates for NoZones {
 }
 
 fn advance(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, now: Duration) {
-  let context: SoundUpdateContext<'_> = SoundUpdateContext {
+  sound.advance(now, None, &context(opened, now), None, zones);
+}
+
+/// Advances `sound` to `now` held by its host, as a paused game holds it.
+fn advance_held(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, now: Duration) {
+  let held: SoundUpdateContext<'_> = SoundUpdateContext {
+    is_held: true,
+    ..context(opened, now)
+  };
+
+  sound.advance(now, None, &held, None, zones);
+}
+
+fn context(opened: Instant, now: Duration) -> SoundUpdateContext<'static> {
+  SoundUpdateContext {
     scene: RenderSceneId(1),
     at: opened + now,
     is_audible: true,
+    is_held: false,
     is_room_heard: true,
     eye: Vec3::ZERO,
     forward: Vec3::Z,
@@ -67,9 +82,7 @@ fn advance(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, now: Du
     rain: RainFrame::default(),
     thunder: &[],
     sequence: None,
-  };
-
-  sound.advance(now, None, &context, None, zones);
+  }
 }
 
 fn step() -> WorldOneShotSound {
@@ -152,4 +165,54 @@ fn plays_a_hosts_one_shot_sound_once_from_the_listener_on_the_world_bus() {
     .count();
 
   assert_eq!(starts, 1);
+}
+
+#[test]
+fn holds_a_sound_silent_where_it_stands_while_the_host_holds_it_and_plays_on_from_there() {
+  let sink: KeepingSink = KeepingSink::default();
+  let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
+  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+    sound_sink: Mutex::new(Some(Box::new(sink))),
+    ..TestLevelSource::default()
+  });
+  let workers: RenderWorkers = create_workers();
+  let mut sound: LevelSound = LevelSound::start(&source, &workers);
+  let mut zones: NoZones = NoZones(LevelCampfires::default());
+  let opened: Instant = Instant::now();
+  let mut one_shots: WorldOneShotSounds = sound.open_one_shot_sounds(&source);
+  let last = |sent: &Arc<Mutex<Vec<WorldSoundFrame>>>| {
+    let frames = sent.lock().unwrap();
+    let frame: &AudioSceneFrame = &frames.last().expect("a frame").sound;
+    let start: Option<Duration> = frame
+      .emitters
+      .iter()
+      .find(|emitter| &*emitter.sound == "material\\dirt\\step\\dirt1")
+      .map(|emitter| emitter.start);
+
+    (frame.time, frame.is_audible, start)
+  };
+
+  one_shots.play(step());
+  advance(&mut sound, &mut zones, opened, Duration::from_millis(100));
+
+  assert_eq!(
+    last(&sent),
+    (Duration::from_millis(100), true, Some(Duration::from_millis(100)))
+  );
+
+  // Held from 200 ms to 300 ms: silent, its start moving on with the host's clock so its point stands.
+  advance_held(&mut sound, &mut zones, opened, Duration::from_millis(200));
+  advance_held(&mut sound, &mut zones, opened, Duration::from_millis(300));
+
+  assert_eq!(
+    last(&sent),
+    (Duration::from_millis(300), false, Some(Duration::from_millis(200)))
+  );
+
+  advance(&mut sound, &mut zones, opened, Duration::from_millis(400));
+
+  assert_eq!(
+    last(&sent),
+    (Duration::from_millis(400), true, Some(Duration::from_millis(200)))
+  );
 }

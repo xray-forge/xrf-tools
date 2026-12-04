@@ -23,6 +23,11 @@ use xrf_game_vitals::Stamina;
 
 use crate::tests::fixtures::{hooks, objects, player_id, player_position};
 
+/// Movement flying a free camera from the origin, with the default speeds.
+fn flying() -> Movement {
+  Movement::new(MovementCamera::default(), MovementMode::Fly, MovementModes::default())
+}
+
 fn input(milliseconds: u64, kind: MovementInputKind) -> MovementCommand {
   MovementCommand::Input(MovementInput {
     at: Duration::from_millis(milliseconds),
@@ -36,7 +41,7 @@ fn press(milliseconds: u64, action: MovementAction, is_pressed: bool) -> Movemen
 
 #[test]
 fn holds_what_the_player_pressed_until_released() {
-  let mut movement: Movement = Movement::default();
+  let mut movement: Movement = flying();
 
   movement.apply(press(1, MovementAction::Forward, true), ());
   movement.apply(press(2, MovementAction::Accel, true), ());
@@ -87,7 +92,7 @@ fn step_once(movement: &mut Movement, physics: &mut PhysicsWorld, objects: &mut 
 
 #[test]
 fn faces_where_presentation_turned_it_and_flies_along_it() {
-  let mut movement: Movement = Movement::default();
+  let mut movement: Movement = flying();
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
   let mut objects: ObjectRegistry = objects();
   let heading: MovementHeading = MovementHeading {
@@ -123,7 +128,7 @@ fn faces_where_presentation_turned_it_and_flies_along_it() {
 
 #[test]
 fn stands_the_camera_where_a_command_puts_it_and_keeps_it_through_a_step() {
-  let mut movement: Movement = Movement::default();
+  let mut movement: Movement = flying();
   let camera: MovementCamera = MovementCamera::looking_at(Vec3::new(5.0, 1.0, 2.0), Vec3::ZERO);
   let mut objects: ObjectRegistry = objects();
 
@@ -147,7 +152,7 @@ fn stands_the_camera_where_a_command_puts_it_and_keeps_it_through_a_step() {
 
 #[test]
 fn teleports_the_player_once_a_step_however_many_times_the_camera_was_stood() {
-  let mut movement: Movement = Movement::default();
+  let mut movement: Movement = flying();
   let mut objects: ObjectRegistry = objects();
   let far: MovementCamera = MovementCamera::looking_at(Vec3::new(50.0, 1.0, 2.0), Vec3::ZERO);
   let near: MovementCamera = MovementCamera::looking_at(Vec3::new(5.0, 1.0, 2.0), Vec3::ZERO);
