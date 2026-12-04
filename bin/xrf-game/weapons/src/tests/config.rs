@@ -1,8 +1,11 @@
 use xrf_math::glam::Vec3;
 
+use crate::config::ammo_config::AmmoConfig;
 use crate::config::weapon_addon_status::WeaponAddonStatus;
+use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
+use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::config::weapon_kind::WeaponKind;
 use crate::config::weapon_light::WeaponLight;
 use crate::config::weapon_misfire::WeaponMisfire;
@@ -10,7 +13,7 @@ use crate::config::weapon_sound::WeaponSound;
 use crate::config::weapon_sound_variant::WeaponSoundVariant;
 use crate::hud::weapon_fire_point::WeaponFirePoint;
 use crate::hud::weapon_hud_placement::WeaponHudPlacement;
-use crate::tests::fixtures::{AP, PUMP, RIFLE, RIFLE_HUD, SHOTGUN, configs};
+use crate::tests::fixtures::{AP, BUCK, PUMP, RIFLE, RIFLE_HUD, SHOTGUN, configs};
 
 #[test]
 fn firearms_read_by_their_class_and_others_do_not() {
@@ -19,8 +22,8 @@ fn firearms_read_by_their_class_and_others_do_not() {
   assert_eq!(configs.len(), 3, "binoculars are no firearm here");
   assert_eq!(configs.get(SHOTGUN).map(|it| it.kind), Some(WeaponKind::DoubleBarrel));
   assert_eq!(configs.get(PUMP).map(|it| it.is_tri_state_reload), Some(true));
-  assert_eq!(configs.get_impair(AP), 2.0);
-  assert_eq!(configs.get_impair("ammo_unknown"), WeaponConfigs::DEFAULT_IMPAIR);
+  assert_eq!(configs.get_ammo(AP).impair, 2.0);
+  assert_eq!(*configs.get_ammo("ammo_unknown"), AmmoConfig::default());
   assert!(configs.get("wpn_binoc").is_none());
   assert!(configs.get_hud(RIFLE_HUD).is_some());
   assert!(
@@ -167,6 +170,40 @@ fn a_cycled_down_weapon_opens_at_the_burst_rate() {
   assert_eq!(rifle.get_shot_time(-1, 0), rifle.mode_shot_time);
   assert_eq!(rifle.get_shot_time(-1, 1), rifle.mode_shot_time);
   assert_eq!(rifle.get_shot_time(-1, 2), rifle.shot_time);
+}
+
+// Hit power lists the master's first, a missing difficulty taking the master's; the round's keys scale the weapon's.
+#[test]
+fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
+  let configs: WeaponConfigs = configs();
+  let ballistics: &WeaponBallistics = &configs.get(RIFLE).expect("read").ballistics;
+
+  assert!((ballistics.dispersion_base - 0.5_f32.to_radians()).abs() < 1e-6);
+  assert_eq!(ballistics.hit_powers, [0.6, 0.4, 0.5, 0.6]);
+  assert_eq!(ballistics.get_hit_power(WeaponDifficulty::Stalker), 0.4);
+  assert_eq!(ballistics.get_hit_power(WeaponDifficulty::Master), 0.6);
+  assert_eq!(ballistics.bullet_speed, 900.0);
+  assert_eq!(ballistics.armor_piercing_factor, 1.5);
+  assert_eq!(ballistics.pdm.base, 2.0);
+  assert_eq!(ballistics.pdm.buckshot, 1.0, "no buckshot factor given");
+  assert_eq!(
+    *configs.get_ammo(AP),
+    AmmoConfig {
+      distance_factor: 1.2,
+      dispersion_factor: 0.8,
+      hit_factor: 1.1,
+      impulse_factor: 1.0,
+      speed_factor: 1.05,
+      armor_piercing: 0.3,
+      pellets: 1,
+      impair: 2.0,
+      is_ricochet_allowed: true,
+    }
+  );
+  assert_eq!(configs.get_ammo(BUCK).pellets, 8);
+  assert!(!configs.get_ammo(BUCK).is_ricochet_allowed);
+  assert!((configs.get_accuracy().aim - 0.1_f32.to_radians()).abs() < 1e-6);
+  assert_eq!(configs.get_accuracy().crouch_still_factor, -0.5);
 }
 
 #[test]

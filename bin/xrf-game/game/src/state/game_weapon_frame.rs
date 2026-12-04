@@ -16,4 +16,6 @@ pub struct GameWeaponFrame {
   pub carried: u32,
   /// Shots a pull fires in the fire mode chosen, -1 for automatic; `None` for a weapon of one mode.
   pub fire_mode: Option<i8>,
+  /// Radians the player's shots disperse by, which open the crosshair.
+  pub dispersion: f32,
 }

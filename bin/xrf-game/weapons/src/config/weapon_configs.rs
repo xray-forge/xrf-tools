@@ -1,48 +1,63 @@
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use xrf_spawn::ClsId;
 
+use crate::config::ammo_config::AmmoConfig;
+use crate::config::shooter_accuracy::ShooterAccuracy;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_kind::WeaponKind;
 use crate::hud::hands_motions::HandsMotions;
 use crate::hud::weapon_hud_config::WeaponHudConfig;
 
-/// Every firearm section of a tree's configs by name, the hud sections they name and the wear each ammo section they
-/// load adds, read once at a new game.
+/// Every firearm section of a tree's configs by name, the hud sections they name, each ammo section they load, and the
+/// player's own accuracy, read once at a new game.
 #[derive(Clone, Debug, Default)]
 pub struct WeaponConfigs {
   weapons: HashMap<String, WeaponConfig>,
   huds: HashMap<String, WeaponHudConfig>,
-  /// Each loaded ammo section's wear factor (`impair`).
-  impairs: HashMap<String, f32>,
+  ammo: HashMap<String, AmmoConfig>,
+  accuracy: ShooterAccuracy,
 }
 
 impl WeaponConfigs {
-  /// The wear factor a round adds where its section gives none.
-  pub const DEFAULT_IMPAIR: f32 = 1.0;
+  /// The player's section, whose dispersion keys `CActor::Load` reads.
+  const ACTOR_SECTION: &'static str = "actor";
 
+  /// Configs of no player accuracy, which [`Self::with_accuracy`] sets.
   pub fn new(
     weapons: impl IntoIterator<Item = (String, WeaponConfig)>,
     huds: impl IntoIterator<Item = (String, WeaponHudConfig)>,
-    impairs: impl IntoIterator<Item = (String, f32)>,
+    ammo: impl IntoIterator<Item = (String, AmmoConfig)>,
   ) -> Self {
     Self {
       weapons: weapons.into_iter().collect(),
       huds: huds.into_iter().collect(),
-      impairs: impairs.into_iter().collect(),
+      ammo: ammo.into_iter().collect(),
+      accuracy: ShooterAccuracy::default(),
     }
   }
 
+  /// Returns the configs with the player's own `accuracy`.
+  #[must_use]
+  pub fn with_accuracy(self, accuracy: ShooterAccuracy) -> Self {
+    Self { accuracy, ..self }
+  }
+
   /// Reads every section of `system` whose `class` makes a firearm modelled here, each hud section they name with its
-  /// motions timed by `hands`, and each ammo section they load. Missing keys keep their defaults and are logged at debug
-  /// level under one count, as template sections never made may lack them; a hud section that does not exist is one of
-  /// them.
+  /// motions timed by `hands`, each ammo section they load, and `[actor]`'s accuracy. Missing keys keep their defaults
+  /// and are logged at debug level under one count, as template sections never made may lack them; a hud section that
+  /// does not exist is one of them.
   pub fn read(system: &ConfigFile, hands: &HandsMotions) -> Self {
     let mut weapons: HashMap<String, WeaponConfig> = HashMap::new();
     let mut huds: HashMap<String, WeaponHudConfig> = HashMap::new();
-    let mut impairs: HashMap<String, f32> = HashMap::new();
+    let mut ammo: HashMap<String, AmmoConfig> = HashMap::new();
     let mut issues: ConfigIssues = ConfigIssues::default();
+    let accuracy: ShooterAccuracy = system
+      .require_section(Self::ACTOR_SECTION, &mut issues)
+      .map(|mut section| ShooterAccuracy::read(&mut section))
+      .unwrap_or_default();
 
     for name in system.get_section_names() {
       let Some(mut section): Option<ConfigReader<'_, '_>> = system.read_section(name, &mut issues) else {
@@ -64,11 +79,11 @@ impl WeaponConfigs {
         huds.insert(config.hud.clone(), WeaponHudConfig::read(&mut hud, hands));
       }
 
-      for ammo in &config.ammo_classes {
-        if !impairs.contains_key(ammo)
-          && let Some(mut section) = system.require_section(ammo, &mut issues)
+      for class in &config.ammo_classes {
+        if !ammo.contains_key(class)
+          && let Some(mut section) = system.require_section(class, &mut issues)
         {
-          impairs.insert(ammo.clone(), section.require_or("impair", Self::DEFAULT_IMPAIR));
+          ammo.insert(class.clone(), AmmoConfig::read(&mut section));
         }
       }
 
@@ -88,12 +103,25 @@ impl WeaponConfigs {
       log::debug!("Weapon config: {issue}");
     }
 
-    Self { weapons, huds, impairs }
+    Self {
+      weapons,
+      huds,
+      ammo,
+      accuracy,
+    }
   }
 
-  /// The wear factor a round of ammo `section` adds to a shot, `CCartridge`'s `impair`.
-  pub fn get_impair(&self, section: &str) -> f32 {
-    self.impairs.get(section).copied().unwrap_or(Self::DEFAULT_IMPAIR)
+  /// The round of ammo `section`; one changing nothing for a section not loaded.
+  pub fn get_ammo(&self, section: &str) -> Cow<'_, AmmoConfig> {
+    self
+      .ammo
+      .get(section)
+      .map_or_else(|| Cow::Owned(AmmoConfig::default()), Cow::Borrowed)
+  }
+
+  /// The player's own accuracy, `[actor]`'s.
+  pub fn get_accuracy(&self) -> &ShooterAccuracy {
+    &self.accuracy
   }
 
   /// The firearm of `section`; `None` for a section that makes none modelled here.

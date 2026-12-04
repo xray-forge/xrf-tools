@@ -1,0 +1,171 @@
+use std::sync::Arc;
+
+use xrf_game_objects::ObjectId;
+use xrf_math::glam::Vec3;
+
+use crate::config::weapon_difficulty::WeaponDifficulty;
+use crate::event::weapon_shot::WeaponShot;
+use crate::state::weapon_command::WeaponCommand;
+use crate::system::weapon_shooter::WeaponShooter;
+use crate::system::weapons::Weapons;
+use crate::tests::fixtures::{BUCK, PUMP, RIFLE, configs};
+use crate::tests::scene::Scene;
+
+/// A scene whose actor holds the rifle drawn with `rounds` of ammo type `ammo_type`.
+fn drawn_rifle((rounds, ammo_type): (u16, u8)) -> (Scene, ObjectId) {
+  let mut scene: Scene = Scene::new();
+  let rifle: ObjectId = scene.give(RIFLE);
+
+  scene.load(rifle, (rounds, ammo_type));
+  scene.run(0.6);
+
+  (scene, rifle)
+}
+
+/// Fires one pull of `scene`'s weapon and answers its shots.
+fn fire_once(scene: &mut Scene) -> Vec<WeaponShot> {
+  scene.command(WeaponCommand::FireMode { is_next: true });
+  scene.run(0.01);
+  scene.command(WeaponCommand::Fire { is_down: true });
+  scene.command(WeaponCommand::Fire { is_down: false });
+  scene.run(0.2);
+
+  scene.take_shots()
+}
+
+// The rifle's stalker hit power is 0.4 and its armour piercing factor 1.5; the armour-piercing round scales hit by
+// 1.1, speed by 1.05, range by 1.2 and pierces at 0.3.
+#[test]
+fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
+  let (mut scene, rifle) = drawn_rifle((5, 1));
+  let shots: Vec<WeaponShot> = fire_once(&mut scene);
+
+  assert_eq!(shots.len(), 1, "one round a single-shot pull");
+
+  let shot: &WeaponShot = &shots[0];
+
+  assert_eq!((shot.weapon, shot.owner), (rifle, scene.player));
+  assert_eq!(shot.ammo, "ammo_5.45x39_ap");
+  assert!((shot.power - 0.44).abs() < 1e-6);
+  assert!((shot.speed - 945.0).abs() < 1e-3);
+  assert!((shot.range - 720.0).abs() < 1e-3);
+  assert!((shot.armor_piercing - 0.45).abs() < 1e-6);
+  assert_eq!(shot.impulse, 120.0);
+  assert_eq!(shot.pellets, 1);
+  assert!(shot.is_ricochet_allowed);
+  assert!(
+    (shot.dispersion - 1.9_f32.to_radians()).abs() < 1e-6,
+    "the new rifle's 0.5 degrees by the round's 0.8 on the player's 1.5"
+  );
+}
+
+// The master's hit power is the rifle's first, 0.6, which the armour-piercing round scales by 1.1.
+#[test]
+fn a_harder_difficulty_fires_its_own_hit_power() {
+  let mut scene: Scene = Scene::new();
+
+  scene.weapons = Weapons::new(Arc::new(configs()), 7).with_difficulty(WeaponDifficulty::Master);
+
+  let rifle: ObjectId = scene.give(RIFLE);
+
+  scene.load(rifle, (5, 1));
+  scene.run(0.6);
+
+  let shots: Vec<WeaponShot> = fire_once(&mut scene);
+
+  assert!((shots[0].power - 0.66).abs() < 1e-6);
+}
+
+#[test]
+fn buckshot_fires_its_pellets_and_a_jam_fires_nothing() {
+  let mut scene: Scene = Scene::new();
+  let pump: ObjectId = scene.give(PUMP);
+
+  scene.load(pump, (2, 0));
+  scene.run(0.6);
+  scene.command(WeaponCommand::Fire { is_down: true });
+  scene.command(WeaponCommand::Fire { is_down: false });
+  scene.run(0.1);
+
+  let shots: Vec<WeaponShot> = scene.take_shots();
+
+  assert_eq!(shots.len(), 1);
+  assert_eq!(shots[0].ammo, BUCK);
+  assert_eq!(shots[0].pellets, 8);
+  assert!(!shots[0].is_ricochet_allowed);
+
+  let (mut jammed, _) = drawn_rifle((5, 0));
+
+  jammed.jam_every_shot();
+  assert!(fire_once(&mut jammed).is_empty(), "a misfired round leaves no bullet");
+}
+
+// Standing still, the player's 0.5 degrees doubled by the rifle and widened half again for not crouching makes 1.5
+// degrees, and the new rifle's 0.5 adds to it; running at full speed doubles the player's share, which eases in over
+// 2 s a radian of the change.
+#[test]
+fn dispersion_starts_at_its_target_and_eases_toward_a_new_one() {
+  let (mut scene, _) = drawn_rifle((5, 0));
+  let still: f32 = 2.0_f32.to_radians();
+
+  assert!((scene.weapons.get_dispersion().current - still).abs() < 1e-6);
+
+  scene.shooter = WeaponShooter {
+    speed: 10.0,
+    ..WeaponShooter::default()
+  };
+  scene.run(0.02);
+
+  let running: f32 = 3.5_f32.to_radians();
+  let easing: f32 = scene.weapons.get_dispersion().current;
+
+  assert!(easing > still && easing < running, "{easing} eases between");
+
+  scene.run(0.1);
+  assert!((scene.weapons.get_dispersion().current - running).abs() < 1e-6);
+}
+
+// The eye turning a quarter around in one 10 ms step turns at about 141 radians a second, which widens the player's
+// share fifteenfold for that step.
+#[test]
+fn turning_the_view_widens_the_target_for_the_step_it_turns() {
+  let (mut scene, _) = drawn_rifle((5, 0));
+
+  scene.shooter = WeaponShooter {
+    view: Vec3::X,
+    ..WeaponShooter::default()
+  };
+  scene.run(0.01);
+
+  let turning: f32 = 0.5_f32.to_radians() + 1.5_f32.to_radians() * (1.0 + 2.0_f32.sqrt() / 0.01 / 10.0);
+
+  assert!((scene.weapons.get_dispersion().end - turning).abs() < 1e-4);
+
+  scene.run(0.01);
+  assert!(
+    (scene.weapons.get_dispersion().end - 2.0_f32.to_radians()).abs() < 1e-6,
+    "a still view"
+  );
+}
+
+// Aiming holds the player's share to the aim's 0.1 degrees; crouching still narrows it by both crouch factors and
+// drops the widening for moving fast.
+#[test]
+fn aiming_and_crouching_narrow_the_players_share() {
+  let (mut scene, _) = drawn_rifle((5, 0));
+  let weapon: f32 = 0.5_f32.to_radians();
+
+  scene.shooter = WeaponShooter {
+    is_crouched: true,
+    ..WeaponShooter::default()
+  };
+  scene.run(1.0);
+
+  let crouched: f32 = 1.0_f32.to_radians() * 0.75 * 0.5;
+
+  assert!((scene.weapons.get_dispersion().current - (weapon + crouched)).abs() < 1e-6);
+
+  scene.command(WeaponCommand::Aim { is_down: true });
+  scene.run(1.0);
+  assert!((scene.weapons.get_dispersion().current - (weapon + 0.1_f32.to_radians())).abs() < 1e-6);
+}

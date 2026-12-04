@@ -10,9 +10,11 @@ use xrf_spawn::ClsId;
 
 use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
+use crate::event::weapon_shot::WeaponShot;
 use crate::hooks::weapon_hooks::{WeaponHooks, WeaponMisfireModifier};
 use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_hand::WeaponHand;
+use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
 use crate::system::weapons_context::WeaponsContext;
 use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, configs};
@@ -25,6 +27,9 @@ pub(crate) struct Scene {
   hooks: HookRegistry,
   events: Vec<WeaponEvent>,
   cues: Vec<SoundCue>,
+  shots: Vec<WeaponShot>,
+  /// How the player moves, as each step reads it.
+  pub(crate) shooter: WeaponShooter,
   pub(crate) player: ObjectId,
   time: LoopTime,
 }
@@ -59,6 +64,8 @@ impl Scene {
       hooks: WeaponHooks::of_defaults().expect("registered"),
       events: Vec::new(),
       cues: Vec::new(),
+      shots: Vec::new(),
+      shooter: WeaponShooter::default(),
       player,
       time: LoopTime::new(Self::STEP),
     }
@@ -112,9 +119,11 @@ impl Scene {
             objects: &mut self.objects,
             inventory: &mut self.inventory,
             player: self.player,
+            shooter: self.shooter,
             hooks: &self.hooks,
             events: &mut self.events,
             cues: &mut self.cues,
+            shots: &mut self.shots,
           },
         )
         .expect("stepped");
@@ -154,6 +163,11 @@ impl Scene {
   /// How many events of the kind `is_kind` picks were told.
   pub(crate) fn count_events(&self, is_kind: impl Fn(&WeaponEventKind) -> bool) -> usize {
     self.events.iter().filter(|event| is_kind(&event.kind)).count()
+  }
+
+  /// The shots fired since the last call.
+  pub(crate) fn take_shots(&mut self) -> Vec<WeaponShot> {
+    std::mem::take(&mut self.shots)
   }
 
   /// The sounds chosen since the last call, by reference.

@@ -43,16 +43,20 @@ impl GameCrosshairConfig {
     }
   }
 
-  /// Returns the gap the crosshair shows: X-Ray's narrowest gap plus the dispersion's own, clamped low first and high
-  /// second as its `clamp` does. The game fires without dispersion, so the dispersion's gap is zero clamped.
-  pub(crate) fn get_radius(&self) -> f32 {
-    let dispersion: f32 = if 0.0 < self.min_radius {
+  /// Returns the gap the crosshair shows for `dispersion` radians seen through a lens whose half width has
+  /// `half_width_tangent`, as `CHUDCrosshair::SetDispersion` projects it: X-Ray's narrowest gap plus the dispersion's
+  /// own, `sin(dispersion)` across the half width, clamped low first and high second as its `clamp` does.
+  pub(crate) fn get_radius(&self, (dispersion, half_width_tangent): (f32, f32)) -> f32 {
+    let target: f32 = dispersion.sin().abs() / (2.0 * half_width_tangent);
+    let clamped: f32 = if target < self.min_radius {
       self.min_radius
+    } else if target > self.max_radius {
+      self.max_radius
     } else {
-      self.max_radius.min(0.0)
+      target
     };
 
-    self.min_radius + dispersion
+    self.min_radius + clamped
   }
 
   /// Returns the colour as unmultiplied 8-bit RGBA.

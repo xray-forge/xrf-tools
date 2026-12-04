@@ -48,29 +48,37 @@ fn reads_the_crosshair_and_keeps_anomalys_for_what_does_not_read() {
   );
 }
 
+// A lens a half width of tangent 1 shows sin(dispersion) as half a share of the width; X-Ray adds the narrowest gap to
+// the clamped one, so a gap below it opens twice the narrowest.
 #[test]
-fn opens_the_gap_by_its_narrowest_twice_as_x_ray_adds_it_to_the_clamped_dispersion() {
-  let gap = |min_radius: f32, max_radius: f32| -> f32 {
+fn opens_the_gap_by_the_dispersion_through_the_lens_plus_its_narrowest() {
+  let gap = |(min_radius, max_radius): (f32, f32), dispersion: f32| -> f32 {
     GameCrosshairConfig {
       min_radius,
       max_radius,
       ..GameCrosshairConfig::default()
     }
-    .get_radius()
+    .get_radius((dispersion, 1.0))
   };
+  let wide: f32 = 0.1_f32.asin();
 
-  assert_eq!(gap(0.0, 0.0), 0.0);
-  assert_eq!(gap(0.01, 0.1), 0.02);
-  // Clamped low first, as X-Ray's clamp: bounds the wrong way round keep the narrowest.
-  assert_eq!(gap(0.01, 0.0), 0.02);
+  assert_eq!(gap((0.0, 0.0), wide), 0.0, "no room to open");
+  assert_eq!(gap((0.01, 0.1), 0.0), 0.02);
+  assert!((gap((0.0, 1.0), wide) - 0.05).abs() < 1e-6);
+  assert!((gap((0.01, 1.0), wide) - 0.06).abs() < 1e-6);
+  assert_eq!(gap((0.0, 0.02), wide), 0.02, "clamped at the widest");
+  // Clamped low first, as X-Ray's clamp: bounds the wrong way round keep the narrowest below it, the widest above.
+  assert_eq!(gap((0.01, 0.0), 0.0), 0.02);
+  assert_eq!(gap((0.01, 0.0), wide), 0.01);
 }
 
 #[test]
 fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() {
   let config: GameCrosshairConfig = GameCrosshairConfig::default();
+  let lens: (&GameCrosshairConfig, f32) = (&config, 1.0);
 
   assert_eq!(
-    GameHud::create(Some(&fixtures::drawn_rifle(Some(-1))), &config),
+    GameHud::create(Some(&fixtures::drawn_rifle(Some(-1))), lens),
     Some(DeveloperHud {
       crosshair: Some(DeveloperCrosshair {
         radius: 0.0,
@@ -81,11 +89,11 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
     })
   );
   assert_eq!(
-    GameHud::create(Some(&fixtures::drawn_rifle(Some(3))), &config).map(|hud| hud.readout),
+    GameHud::create(Some(&fixtures::drawn_rifle(Some(3))), lens).map(|hud| hud.readout),
     Some(vec![String::from("27/90 3"), String::from("ammo_5.45x39_fmj")])
   );
   assert_eq!(
-    GameHud::create(Some(&fixtures::drawn_rifle(None)), &config).map(|hud| hud.readout),
+    GameHud::create(Some(&fixtures::drawn_rifle(None)), lens).map(|hud| hud.readout),
     Some(vec![String::from("27/90"), String::from("ammo_5.45x39_fmj")])
   );
 }
@@ -98,8 +106,8 @@ fn hides_the_crosshair_down_the_sights_and_shows_nothing_with_no_firearm_drawn()
   aimed.hand.is_zoomed = true;
 
   assert_eq!(
-    GameHud::create(Some(&aimed), &config).map(|hud| hud.crosshair),
+    GameHud::create(Some(&aimed), (&config, 1.0)).map(|hud| hud.crosshair),
     Some(None)
   );
-  assert_eq!(GameHud::create(None, &config), None);
+  assert_eq!(GameHud::create(None, (&config, 1.0)), None);
 }

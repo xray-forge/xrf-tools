@@ -74,9 +74,10 @@ tree keys (`GameBindings`), and the settings file keeps only those. Every key th
 
 With a firearm drawn the developer layer, the one UI overlay the view takes, paints the player's HUD (`GameHud`) under
 all else: X-Ray's wire crosshair at the centre from `[hud_cursor]` (`GameCrosshairConfig`; hidden down the sights, its
-gap at the narrowest while shots have no dispersion), and bottom right the rounds loaded and carried, the fire mode (`A`
-or the shots a pull fires) and the ammo section. It shows on the actor's own view only, never over the menu or a load.
-Console `weapon` prints the same weapon with its state and motion, and `weapon <action>` works it as its keys do.
+gap opened by the player's dispersion as the world lens shows it), and bottom right the rounds loaded and carried, the
+fire mode (`A` or the shots a pull fires) and the ammo section. It shows on the actor's own view only, never over the
+menu or a load. Console `weapon` prints the same weapon with its state, motion and dispersion, and `weapon <action>`
+works it as its keys do.
 
 ## Profiling
 

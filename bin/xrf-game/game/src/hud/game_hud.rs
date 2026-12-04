@@ -8,11 +8,15 @@ use crate::state::game_weapon_frame::GameWeaponFrame;
 pub(crate) struct GameHud;
 
 impl GameHud {
-  /// Builds the HUD of `weapon`, the frame's drawn firearm, with the crosshair from `config`; `None` with none drawn.
-  pub(crate) fn create(weapon: Option<&GameWeaponFrame>, config: &GameCrosshairConfig) -> Option<DeveloperHud> {
+  /// Builds the HUD of `weapon`, the frame's drawn firearm, with the crosshair from `config` opened by its dispersion
+  /// through a lens whose half width has `half_width_tangent`; `None` with none drawn.
+  pub(crate) fn create(
+    weapon: Option<&GameWeaponFrame>,
+    (config, half_width_tangent): (&GameCrosshairConfig, f32),
+  ) -> Option<DeveloperHud> {
     let weapon: &GameWeaponFrame = weapon?;
     let crosshair: Option<DeveloperCrosshair> = (!weapon.hand.is_zoomed).then(|| DeveloperCrosshair {
-      radius: config.get_radius(),
+      radius: config.get_radius((weapon.dispersion, half_width_tangent)),
       length: config.length,
       color: config.get_rgba(),
     });

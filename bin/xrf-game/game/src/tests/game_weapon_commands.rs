@@ -11,6 +11,7 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_and_ammo() {
   let mut rifle: GameWeaponFrame = fixtures::drawn_rifle(Some(-1));
 
   rifle.now = 1_300_000;
+  rifle.dispersion = 1.5_f32.to_radians();
   rifle.hand.state = WeaponState::Reload;
   rifle.hand.is_zoomed = true;
   rifle.hand.motion = Some(WeaponMotionPlay {
@@ -28,7 +29,8 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_and_ammo() {
       "wpn_ak74 (item 7) reload, aimed",
       "motion anm_reload 300 of 2500 ms",
       "rounds 27/30, carried 90, fire mode A",
-      "ammo ammo_5.45x39_fmj"
+      "ammo ammo_5.45x39_fmj",
+      "dispersion 1.50 degrees"
     ]
   );
 }
@@ -46,7 +48,8 @@ fn says_no_motion_or_ammo_and_leaves_the_fire_mode_out_of_a_weapon_without_modes
       "wpn_ak74 (item 7) showing",
       "no motion",
       "rounds 27/30, carried 90",
-      "ammo none"
+      "ammo none",
+      "dispersion 0.00 degrees"
     ]
   );
 }

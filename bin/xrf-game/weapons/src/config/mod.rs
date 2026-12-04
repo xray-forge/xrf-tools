@@ -1,9 +1,14 @@
+pub(crate) mod ammo_config;
+pub(crate) mod shooter_accuracy;
 pub(crate) mod weapon_addon_status;
+pub(crate) mod weapon_ballistics;
 pub(crate) mod weapon_config;
 pub(crate) mod weapon_config_read;
 pub(crate) mod weapon_configs;
+pub(crate) mod weapon_difficulty;
 pub(crate) mod weapon_kind;
 pub(crate) mod weapon_light;
 pub(crate) mod weapon_misfire;
+pub(crate) mod weapon_pdm;
 pub(crate) mod weapon_sound;
 pub(crate) mod weapon_sound_variant;

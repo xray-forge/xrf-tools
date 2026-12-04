@@ -48,6 +48,19 @@ light_range = 3
 light_var_color = 0.05
 light_var_range = 0.5
 light_time = 0.2
+fire_dispersion_base = 0.5
+fire_dispersion_condition_factor = 2
+hit_power = 0.6, 0.5, 0.4
+hit_impulse = 120
+fire_distance = 600
+bullet_speed = 900
+crosshair_inertion = 2
+ap_modifier = 1.5
+PDM_disp_base = 2
+PDM_disp_vel_factor = 1
+PDM_disp_accel_factor = 1
+PDM_disp_crouch = 1
+PDM_disp_crouch_no_acc = 1
 
 [wpn_ak74_snd_shoot]
 snd_1_layer = weapons\\ak74_shot, 1.0, 0
@@ -77,10 +90,27 @@ anm_hide = hand_hide
 impair = 1
 
 [ammo_5.45x39_ap]
+k_dist = 1.2
+k_disp = 0.8
+k_hit = 1.1
+k_impulse = 1
+k_bullet_speed = 1.05
+k_ap = 0.3
+buck_shot = 1
 impair = 2
 
 [ammo_12x70_buck]
+buck_shot = 8
+allow_ricochet = false
 impair = 1.5
+
+[actor]
+disp_base = 0.5
+disp_aim = 0.1
+disp_vel_factor = 1
+disp_accel_factor = 0.5
+disp_crouch_factor = -0.25
+disp_crouch_no_acc_factor = -0.5
 
 [wpn_toz34]
 class = WP_BM16

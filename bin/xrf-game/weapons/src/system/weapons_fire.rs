@@ -1,10 +1,14 @@
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use xrf_game_objects::{ObjectItem, ObjectWeapon};
 
+use crate::config::ammo_config::AmmoConfig;
+use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event_kind::WeaponEventKind;
+use crate::event::weapon_shot::WeaponShot;
 use crate::hooks::weapon_hooks::WeaponHooks;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_state::WeaponState;
@@ -90,20 +94,52 @@ impl Weapons {
     let Some(mut row): Option<ObjectWeapon> = context.objects.get_weapons().get(hand.item).copied() else {
       return is_misfired;
     };
-    let impair: f32 = config
+    let configs: Arc<WeaponConfigs> = self.share_configs();
+    let section: &str = config
       .ammo_classes
       .get(usize::from(row.ammo_type))
-      .map_or(1.0, |section| self.get_configs().get_impair(section));
+      .map_or("", String::as_str);
+    let ammo: Cow<'_, AmmoConfig> = configs.get_ammo(section);
+
+    if !is_misfired {
+      self.fire_trace(hand, (config, (section, &ammo)), context);
+    }
 
     row.rounds = row.rounds.saturating_sub(1);
     context.objects.set_weapon(hand.item, row);
     context.objects.set_item(
       hand.item,
       ObjectItem {
-        condition: (condition - config.get_wear(hand.shots) * impair).clamp(0.0, 1.0),
+        condition: (condition - config.get_wear(hand.shots) * ammo.impair).clamp(0.0, 1.0),
       },
     );
 
     is_misfired
+  }
+
+  /// `FireTrace` and `FireBullet`'s share of a shot: the round's bullets leave with the player's dispersion as it eased,
+  /// the weapon's speed, hit power at the game's difficulty, impulse and range by the round's factors, and the round's
+  /// piercing by the weapon's.
+  fn fire_trace(
+    &self,
+    hand: &WeaponHand,
+    (config, (section, ammo)): (&WeaponConfig, (&str, &AmmoConfig)),
+    context: &mut WeaponsContext<'_>,
+  ) {
+    let ballistics: &WeaponBallistics = &config.ballistics;
+
+    context.shots.push(WeaponShot {
+      weapon: hand.item,
+      owner: context.player,
+      ammo: String::from(section),
+      dispersion: self.dispersion.current,
+      speed: ballistics.bullet_speed * ammo.speed_factor,
+      power: ballistics.get_hit_power(self.difficulty) * ammo.hit_factor,
+      impulse: ballistics.hit_impulse * ammo.impulse_factor,
+      range: ballistics.fire_distance * ammo.distance_factor,
+      armor_piercing: ammo.armor_piercing * ballistics.armor_piercing_factor,
+      pellets: ammo.pellets,
+      is_ricochet_allowed: ammo.is_ricochet_allowed,
+    });
   }
 }

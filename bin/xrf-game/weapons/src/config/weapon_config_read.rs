@@ -5,6 +5,7 @@ use xrf_ltx::Ltx;
 use xrf_math::glam::Vec3;
 
 use crate::config::weapon_addon_status::WeaponAddonStatus;
+use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_kind::WeaponKind;
 use crate::config::weapon_light::WeaponLight;
@@ -104,6 +105,7 @@ impl WeaponConfig {
         range_spread: section.require_or("light_var_range", 0.0),
         time: section.require_or("light_time", 0.0),
       }),
+      ballistics: WeaponBallistics::read(section),
     }
   }
 

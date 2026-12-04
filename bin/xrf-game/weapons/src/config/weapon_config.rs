@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use crate::config::weapon_addon_status::WeaponAddonStatus;
+use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_kind::WeaponKind;
 use crate::config::weapon_light::WeaponLight;
 use crate::config::weapon_misfire::WeaponMisfire;
@@ -60,6 +61,7 @@ pub struct WeaponConfig {
   pub smoke_particles: Option<String>,
   /// The shot's flash; `None` where `light_disabled` turns it off.
   pub light: Option<WeaponLight>,
+  pub ballistics: WeaponBallistics,
 }
 
 impl WeaponConfig {

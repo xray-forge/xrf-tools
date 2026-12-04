@@ -4,14 +4,18 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, StateDigest, StateHasher};
+use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
+use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::hooks::weapon_hooks::WeaponHooks;
 use crate::state::weapon_command::WeaponCommand;
+use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_item::WeaponItem;
+use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons_context::WeaponsContext;
 
 /// The player's firearms as `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16` run them: the weapon in hand shows,
@@ -32,6 +36,12 @@ pub struct Weapons {
   pub(crate) items: BTreeMap<ObjectId, WeaponItem>,
   /// Commands taken since the last step.
   requests: Vec<WeaponCommand>,
+  /// The player's dispersion, which the crosshair shows and each shot draws from.
+  pub(crate) dispersion: WeaponDispersion,
+  /// The player's eye forward at the last step, from which the view's turning is measured.
+  pub(crate) view: Vec3,
+  /// Which of a weapon's hit powers the player's shots carry.
+  pub(crate) difficulty: WeaponDifficulty,
 }
 
 impl Weapons {
@@ -47,7 +57,21 @@ impl Weapons {
       hand: None,
       items: BTreeMap::new(),
       requests: Vec::new(),
+      dispersion: WeaponDispersion::default(),
+      view: WeaponShooter::default().view,
+      difficulty: WeaponDifficulty::default(),
     }
+  }
+
+  /// Returns the system firing the player's shots at `difficulty`'s hit power.
+  #[must_use]
+  pub fn with_difficulty(self, difficulty: WeaponDifficulty) -> Self {
+    Self { difficulty, ..self }
+  }
+
+  /// The player's dispersion as it eases, in radians.
+  pub fn get_dispersion(&self) -> &WeaponDispersion {
+    &self.dispersion
   }
 
   pub fn get_configs(&self) -> &WeaponConfigs {
@@ -124,6 +148,9 @@ impl StateDigest for Weapons {
       hand,
       items,
       requests,
+      dispersion,
+      view,
+      difficulty,
     } = self;
 
     seed.digest(hasher);
@@ -133,6 +160,9 @@ impl StateDigest for Weapons {
     hand.digest(hasher);
     items.digest(hasher);
     requests.digest(hasher);
+    dispersion.digest(hasher);
+    view.digest(hasher);
+    difficulty.digest(hasher);
   }
 }
 
@@ -164,6 +194,7 @@ impl LoopSystem for Weapons {
       self.act(command, &mut context);
     }
 
+    self.update_dispersion(&context, time.step.as_secs_f32());
     self.update(time.step.as_secs_f32(), &mut context);
     self.choose_sounds(first, &mut context);
 

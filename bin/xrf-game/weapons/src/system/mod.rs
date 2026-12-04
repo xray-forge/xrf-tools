@@ -1,7 +1,9 @@
+pub(crate) mod weapon_shooter;
 pub(crate) mod weapons;
 pub(crate) mod weapons_action;
 pub(crate) mod weapons_ammo;
 pub(crate) mod weapons_context;
+pub(crate) mod weapons_dispersion;
 pub(crate) mod weapons_fire;
 pub(crate) mod weapons_hand;
 pub(crate) mod weapons_motion;

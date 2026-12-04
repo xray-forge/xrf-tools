@@ -5,7 +5,9 @@ use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
-use xrf_game_movement::{Movement, MovementContext, MovementEvent, MovementHeading, MovementMode, WalkState};
+use xrf_game_movement::{
+  Movement, MovementAction, MovementContext, MovementEvent, MovementHeading, MovementMode, WalkStance, WalkState,
+};
 use xrf_game_navigation::{
   FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolCommandContext,
   PatrolContext, PatrolRoutes,
@@ -15,7 +17,7 @@ use xrf_game_objects::{
 };
 use xrf_game_sound::{MaterialContact, MaterialContactKind, MaterialSounds, MaterialSoundsContext, SoundCue};
 use xrf_game_vitals::Stamina;
-use xrf_game_weapons::{WeaponConfig, WeaponEvent, WeaponHand, Weapons, WeaponsContext};
+use xrf_game_weapons::{WeaponConfig, WeaponEvent, WeaponHand, WeaponShooter, WeaponShot, Weapons, WeaponsContext};
 use xrf_math::glam::Vec3;
 
 use crate::state::game_command::GameCommand;
@@ -195,6 +197,20 @@ impl GameState {
     }
   }
 
+  /// How the player moves as the weapons read it: walking at its speed along the ground, flying at none, crouched in
+  /// either crouch, and moving fast unless the slow-walk key is held or it leans.
+  fn get_shooter(&self) -> WeaponShooter {
+    let walk: &WalkState = self.movement.get_walk();
+    let is_walking: bool = self.movement.get_mode() == MovementMode::Walk;
+
+    WeaponShooter {
+      speed: if is_walking { walk.ground_velocity.length() } else { 0.0 },
+      view: self.movement.get_camera().get_forward().normalize_or(Vec3::Z),
+      is_crouched: is_walking && walk.stance != WalkStance::Standing,
+      is_accelerated: !self.movement.get_input().is_held(MovementAction::Accel) && walk.lean.is_none(),
+    }
+  }
+
   /// The drawn firearm as a frame shows it; `None` with no firearm drawn.
   fn get_weapon_frame(&self) -> Option<GameWeaponFrame> {
     let objects: &ObjectRegistry = &self.progress.objects;
@@ -223,6 +239,7 @@ impl GameState {
       }),
       ammo,
       fire_mode,
+      dispersion: self.weapons.get_dispersion().current,
     })
   }
 }
@@ -348,6 +365,9 @@ impl LoopState for GameState {
 
         let mut weapon_events: Vec<WeaponEvent> = Vec::new();
         let mut cues: Vec<SoundCue> = Vec::new();
+        // todo: hand shots to bullets once bullets fly.
+        let mut shots: Vec<WeaponShot> = Vec::new();
+        let shooter: WeaponShooter = self.get_shooter();
 
         self.weapons.step(
           time,
@@ -355,9 +375,11 @@ impl LoopState for GameState {
             objects: &mut self.progress.objects,
             inventory: &mut self.inventory,
             player: self.progress.player,
+            shooter,
             hooks: &self.hooks,
             events: &mut weapon_events,
             cues: &mut cues,
+            shots: &mut shots,
           },
         )?;
         events.extend(weapon_events.into_iter().map(GameEvent::Weapon));

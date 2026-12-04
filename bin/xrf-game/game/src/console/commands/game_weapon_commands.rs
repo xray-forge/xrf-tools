@@ -113,6 +113,7 @@ impl GameWeaponCommands {
         ))
       ),
       format!("ammo {}", weapon.ammo.as_deref().unwrap_or("none")),
+      format!("dispersion {:.2} degrees", weapon.dispersion.to_degrees()),
     ]
     .into()
   }

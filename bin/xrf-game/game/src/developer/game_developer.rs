@@ -11,6 +11,7 @@ use xrf_game_developer::{
 };
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
+use xrf_world::WorldHostCamera;
 
 use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
@@ -182,6 +183,14 @@ impl GameDeveloper {
   }
 
   /// Reads the layer view of `window`.
+  /// The tangent of half the world lens's horizontal view in `window`: its vertical view widened by the window's aspect.
+  fn get_half_width_tangent(window: &PlatformWindow) -> f32 {
+    let PlatformSize { width, height } = window.get_size();
+    let aspect: f32 = if height == 0 { 1.0 } else { width as f32 / height as f32 };
+
+    (WorldHostCamera::default().field_of_view.to_radians() / 2.0).tan() * aspect
+  }
+
   fn read_view(window: &PlatformWindow) -> DeveloperView {
     let PlatformSize { width, height } = window.get_size();
 
@@ -415,7 +424,9 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       self.main_menu.fill(status.game.is_some());
     }
 
-    // The player's HUD over the actor's own view, never over the menu or a view taken elsewhere.
+    // The player's HUD over the actor's own view, never over the menu or a view taken elsewhere, its crosshair opened
+    // through the lens the world is drawn with.
+    let half_width_tangent: f32 = Self::get_half_width_tangent(context.window);
     let hud: Option<DeveloperHud> = context
       .flow
       .get_running()
@@ -423,7 +434,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       .and_then(|running| {
         GameHud::create(
           status.get_latest().and_then(|latest| latest.state.weapon.as_ref()),
-          running.get_crosshair(),
+          (running.get_crosshair(), half_width_tangent),
         )
       });
 

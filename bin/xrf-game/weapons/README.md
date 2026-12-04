@@ -6,8 +6,11 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
   shotguns that may load a cartridge at a time (`tri_state_reload`), and the double-barrelled shotgun. Knives,
   binoculars and launchers are not modelled.
 - **Configs:** `WeaponConfigs` reads every firearm section (`WeaponConfig`: rate of fire and the burst rate, fire modes,
-  magazine, ammo classes, the misfire curve, wear a shot, addon statuses, sounds, flame and flash) and each hud section
-  they name (`WeaponHudConfig`: the first-person model and its `anm_*` motions).
+  magazine, ammo classes, the misfire curve, wear a shot, addon statuses, sounds, flame and flash, and
+  `WeaponBallistics`: dispersion, hit power by difficulty, impulse, range, bullet speed, crosshair inertion, the
+  piercing factor and the holder's dispersion factors `WeaponPdm`), each hud section they name (`WeaponHudConfig`: the
+  first-person model and its `anm_*` motions), each ammo section they load (`AmmoConfig`: `CCartridge`'s factors,
+  piercing, pellets, wear and ricochet) and `[actor]`'s own dispersion (`ShooterAccuracy`).
 - **Hud motions** are timed by the first-person hands as `CHudItem::PlayHUDMotion` times them: a motion holding at its
   end lasts its length over its own and the line's rate, less the line's early end; a looping one never ends a state.
   An alias plays its base or `hand_idle_doun`, plus numbered variants 1 to 8 a play draws one of. The hands are those
@@ -23,8 +26,16 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
 - **Commands** (`WeaponCommand`: the trigger and the sights pressed or let go, reload, the next ammo type, the fire mode
   forward or back) are always taken and wait for the next step, which acts on them in order; one the weapon cannot act
   on then is ignored, as X-Ray ignores a key.
-- **Firing** runs the queue at the config's rate (the burst rate within a queue), wears the condition a shot and draws a
-  misfire from the condition curve; a jammed weapon clicks until a reload clears it.
+- **Firing** runs the queue at the config's rate (the burst rate within a queue), wears the condition a shot by the
+  round's `impair` and draws a misfire from the condition curve; a jammed weapon clicks until a reload clears it. Each
+  round not misfired leaves as a `WeaponShot` in the context: its pellets, the dispersion they draw from, and the
+  speed, hit power at the system's `WeaponDifficulty`, impulse, range and piercing of each, the round's factors
+  applied; where it leaves from is the caller's.
+- **Dispersion** (`WeaponDispersion`) eases as `CFireDispertionController` does, linearly at the weapon's
+  `crosshair_inertion` seconds a radian, toward the weapon's base widened by wear plus the holder's from
+  `CActor::GetWeaponAccuracy`: aiming holds it to `disp_aim`; else turning, speed, moving fast or standing, crouching
+  and buckshot scale `disp_base`. The holder's movement is the context's `WeaponShooter`; the view's turning is the
+  change of its eye's forward between steps.
 - **Ammo** is the registry's weapon row (rounds and one ammo type); a reload draws from the player's ammo boxes of that
   type by `ReloadMagazine`'s rules, an emptied box thrown away, and unloads rounds of another type into boxes first.
   Shotguns load a cartridge at a time when `tri_state_reload` says so, the tube holding one type where X-Ray would
@@ -36,8 +47,8 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
   of kind `Weapon` at the holder's head. Delays, exclusive stops and silenced shots are not modelled.
 - **Hooks:** `weapon.misfire` modifies a shot's misfire chance; `weapon.on_event` hears each `WeaponEvent` after the
   step.
-- **Not modelled:** dispersion and recoil, hits, NPCs' firearms, addons beyond the statuses read, the grenade
-  launcher, knives, grenades and binoculars.
+- **Not modelled:** recoil, bullets and hits, NPCs' firearms, addons beyond the statuses read (and so their
+  dispersion factors), the grenade launcher, knives, grenades and binoculars.
 
 ## Checks
 
