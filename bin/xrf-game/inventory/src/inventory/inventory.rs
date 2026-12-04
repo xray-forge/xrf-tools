@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use xrf_game_objects::{
-  ObjectAmmo, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTable,
-  StateDigest, StateHasher,
+  ObjectAmmo, ObjectId, ObjectItem, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
+  ObjectTable, ObjectWeapon, StateDigest, StateHasher,
 };
 use xrf_spawn::{AlifeClass, ClsId};
 
@@ -244,8 +244,27 @@ impl Inventory {
     registry.set_name(item, ObjectRecord::name_created(section, item));
     registry.set_parent(item, Some(owner));
 
+    registry.set_item(
+      item,
+      ObjectItem {
+        condition: ObjectItem::NEW_CONDITION,
+      },
+    );
+
     if let Some(rounds) = box_size {
       registry.set_ammo(item, ObjectAmmo { rounds });
+    }
+
+    // `CSE_ALifeItemWeapon`'s constructor loads nothing and attaches nothing.
+    if AlifeClass::from_cls_id(&class).is_weapon() {
+      registry.set_weapon(
+        item,
+        ObjectWeapon {
+          rounds: 0,
+          ammo_type: 0,
+          addon_flags: 0,
+        },
+      );
     }
 
     if registry.is_online(owner) {

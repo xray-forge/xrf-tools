@@ -4,6 +4,7 @@ use xrf_math::glam::Vec3;
 use xrf_physics::GroundState;
 
 use crate::state::game_pose::GamePose;
+use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::time::game_clock::GameClock;
 
 /// Shared sample of the game state for presentation after a tick: player camera and teleport count, held actor input,
@@ -52,6 +53,8 @@ pub struct GameFrame {
   pub player: ObjectId,
   /// Item in the player's active slot, which the drop key drops; `None` with empty hands.
   pub active_item: Option<ObjectId>,
+  /// The firearm drawn; `None` with empty hands or another item in them.
+  pub weapon: Option<GameWeaponFrame>,
 }
 
 impl GameFrame {

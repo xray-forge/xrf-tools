@@ -2,9 +2,10 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_ogf::{OgfBone, OgfBoneIkData};
-use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonPart};
+use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonPart};
 
 use crate::animation::animation_clip::AnimationClip;
+use crate::animation::animation_clip_info::AnimationClipInfo;
 use crate::animation::animation_library::AnimationLibrary;
 use crate::animation::bone_key::BoneKey;
 use crate::data::visual::skeleton::bind_transform::BindTransform;
@@ -130,6 +131,26 @@ impl AnimatedSkeleton {
         (runs, Arc::clone(bones)),
         (partitions, library.get_frames(index)),
       ))
+    })
+  }
+
+  /// How the motion of `name` plays and what it marks, from the first library holding it, without decoding its keys;
+  /// `None` where none holds it.
+  pub fn find_clip_info(&self, name: &str) -> Option<AnimationClipInfo> {
+    self.libraries.iter().find_map(|(library, _)| {
+      let index: usize = library.find(name)?;
+      let (_, definition): (&Arc<str>, &SkeletonMotionDefinition) = library.get_definition(index);
+
+      Some(AnimationClipInfo {
+        length: AnimationClip::get_frame_time(library.get_frames(index)),
+        speed: definition.get_playback_speed(),
+        is_stopped_at_end: SkeletonMotionFlag::StopAtEnd.is_set_in(definition.flags),
+        marks: definition
+          .marks
+          .iter()
+          .map(|mark| (mark.name.clone(), mark.intervals.clone()))
+          .collect(),
+      })
     })
   }
 

@@ -55,6 +55,10 @@ or Call of Pripyat defaults when absent:
 - Q and E lean left and right while held (`llookout`, `rlookout`), or toggle with `input.lookout_toggle`.
 - F takes the item looked at (`use`): the free-standing takeable item within 2 m of the eye nearest the view ray, at
   most 1 m off it. G drops the item in hand half a metre ahead (`drop`).
+- 1 to 6 take a slot in hand or put it away (`wpn_1` to `wpn_6`). With a firearm drawn, the left mouse button holds
+  the trigger (`wpn_fire`), the right one the sights (`wpn_zoom`), R reloads (`wpn_reload`), Y reloads with the next
+  ammo type (`wpn_next`), and 0 and 9 turn the fire mode forward and back (`wpn_firemode_next`, `wpn_firemode_prev`).
+  A binding names a mouse button as `mouse1` to `mouse5` (left, right, middle, back, forward).
 - N switches between walking and flight, like noclip.
 - F12 takes a screenshot (`bind screenshot kF12`).
 - Grave opens the console drawer; F10 toggles tools mode.
@@ -65,6 +69,14 @@ or Call of Pripyat defaults when absent:
 Player bindings (`input.bindings`, `input.bindings_secondary`, set by console `bind` and `bind_sec`) are laid over the
 tree keys (`GameBindings`), and the settings file keeps only those. Every key the game reads directly is named on
 `PlatformScancode`.
+
+### HUD
+
+With a firearm drawn the developer layer, the one UI overlay the view takes, paints the player's HUD (`GameHud`) under
+all else: X-Ray's wire crosshair at the centre from `[hud_cursor]` (`GameCrosshairConfig`; hidden down the sights, its
+gap at the narrowest while shots have no dispersion), and bottom right the rounds loaded and carried, the fire mode (`A`
+or the shots a pull fires) and the ammo section. It shows on the actor's own view only, never over the menu or a load.
+Console `weapon` prints the same weapon with its state and motion, and `weapon <action>` works it as its keys do.
 
 ## Profiling
 

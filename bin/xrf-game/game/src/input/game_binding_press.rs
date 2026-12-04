@@ -1,7 +1,8 @@
 use xrf_game_movement::MovementCommand;
+use xrf_game_weapons::WeaponCommand;
 
-/// Ask of a bound key: a movement command, an inventory ask resolved against the latest frame, or a screenshot the
-/// developer layer takes first so it works in tools mode.
+/// Ask of a bound key: a movement command, an inventory ask resolved against the latest frame, a weapon command, or a
+/// screenshot the developer layer takes first so it works in tools mode.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum GameBindingPress {
   /// Actor movement held, released or switched.
@@ -10,6 +11,10 @@ pub(crate) enum GameBindingPress {
   Use,
   /// Drop the item in hand, on key down.
   Drop,
+  /// Take the slot's item in hand or put it away, on key down.
+  Slot(u8),
+  /// Ask of the firearm in hand: the trigger and the sights on key down and up, the rest on key down.
+  Weapon(WeaponCommand),
   /// Screenshot on key down.
   Screenshot,
 }
@@ -19,7 +24,15 @@ impl GameBindingPress {
   pub(crate) fn into_movement(self) -> Option<MovementCommand> {
     match self {
       Self::Movement(command) => Some(command),
-      Self::Use | Self::Drop | Self::Screenshot => None,
+      Self::Use | Self::Drop | Self::Slot(_) | Self::Weapon(_) | Self::Screenshot => None,
+    }
+  }
+
+  /// Returns the weapon command, if any.
+  pub(crate) fn into_weapon(self) -> Option<WeaponCommand> {
+    match self {
+      Self::Weapon(command) => Some(command),
+      Self::Movement(_) | Self::Use | Self::Drop | Self::Slot(_) | Self::Screenshot => None,
     }
   }
 }

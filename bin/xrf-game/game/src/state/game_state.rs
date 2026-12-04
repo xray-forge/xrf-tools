@@ -10,10 +10,11 @@ use xrf_game_navigation::{
   PatrolContext, PatrolRoutes,
 };
 use xrf_game_objects::{
-  ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, StateDigest, StateHasher,
+  ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectWeapon, StateDigest, StateHasher,
 };
 use xrf_game_sound::{MaterialContact, MaterialContactKind, MaterialSounds, MaterialSoundsContext, SoundCue};
 use xrf_game_vitals::Stamina;
+use xrf_game_weapons::{WeaponConfig, WeaponEvent, WeaponHand, Weapons, WeaponsContext};
 use xrf_math::glam::Vec3;
 
 use crate::state::game_command::GameCommand;
@@ -26,6 +27,7 @@ use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_system::GameSystem;
+use crate::state::game_weapon_frame::GameWeaponFrame;
 
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in a fixed
 /// order, and each gets its context from here rather than looking it up. Data lives for the game (`progress`,
@@ -41,6 +43,8 @@ pub struct GameState {
   pub stamina: Stamina,
   /// Where every owner's held items stand and what each holds in hand.
   pub inventory: Inventory,
+  /// The player's firearm in hand: its state, motion and queue, and each drawn firearm's mode and jam.
+  pub weapons: Weapons,
   /// The sounds the player's steps, jumps and landings make on the materials they meet.
   pub material_sounds: MaterialSounds,
   /// Creatures' goal layer: patrol followers writing navigation's move requests.
@@ -58,29 +62,32 @@ impl GameState {
   /// Player movement span in a step, as loop readouts name it.
   pub(crate) const MOVEMENT: LoopSpan = LoopSpan::new(0, "movement");
 
+  /// Player firearm span.
+  pub(crate) const WEAPONS: LoopSpan = LoopSpan::new(1, "weapons");
+
   /// Material sounds span.
-  pub(crate) const SOUND: LoopSpan = LoopSpan::new(1, "sound");
+  pub(crate) const SOUND: LoopSpan = LoopSpan::new(2, "sound");
 
   /// Patrol route followers span.
-  pub(crate) const PATROL: LoopSpan = LoopSpan::new(2, "patrol");
+  pub(crate) const PATROL: LoopSpan = LoopSpan::new(3, "patrol");
 
   /// Formation slots span.
-  pub(crate) const FORMATION: LoopSpan = LoopSpan::new(3, "formation");
+  pub(crate) const FORMATION: LoopSpan = LoopSpan::new(4, "formation");
 
   /// Navigation span.
-  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(4, "navigation");
+  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(5, "navigation");
 
   /// Locomotion span.
-  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(5, "locomotion");
+  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(6, "locomotion");
 
   /// Level physics step span.
-  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(6, "physics step");
+  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(7, "physics step");
 
   /// Game time advance span.
-  pub(crate) const TIME: LoopSpan = LoopSpan::new(7, "game time");
+  pub(crate) const TIME: LoopSpan = LoopSpan::new(8, "game time");
 
   /// A-Life switch, schedule and hooks span.
-  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(8, "alife");
+  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(9, "alife");
 
   /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
   /// the registry level index and every actor position reader agree with the played level: on the level's game vertex
@@ -181,6 +188,37 @@ impl GameState {
       feet,
     }
   }
+
+  /// The drawn firearm as a frame shows it; `None` with no firearm drawn.
+  fn get_weapon_frame(&self) -> Option<GameWeaponFrame> {
+    let objects: &ObjectRegistry = &self.progress.objects;
+    let hand: &WeaponHand = self.weapons.get_hand()?;
+    let config: Option<&WeaponConfig> = self.weapons.get_configs().get(&hand.section);
+    let row: Option<&ObjectWeapon> = objects.get_weapons().get(hand.item);
+    let ammo: Option<String> = config
+      .zip(row)
+      .and_then(|(config, row)| config.ammo_classes.get(usize::from(row.ammo_type)).cloned());
+    let fire_mode: Option<i8> = config.filter(|config| !config.fire_modes.is_empty()).map(|config| {
+      let mode: u8 = self
+        .weapons
+        .get_item(hand.item)
+        .map_or_else(|| config.get_start_fire_mode(), |item| item.fire_mode);
+
+      config.get_queue_size(mode)
+    });
+
+    Some(GameWeaponFrame {
+      hand: hand.clone(),
+      now: self.weapons.get_now(),
+      rounds: row.map_or(0, |row| row.rounds),
+      magazine_size: config.map_or(0, |config| config.magazine_size),
+      carried: ammo.as_deref().map_or(0, |section| {
+        Weapons::count_carried(objects, &self.inventory, (self.progress.player, section))
+      }),
+      ammo,
+      fire_mode,
+    })
+  }
 }
 
 impl StateDigest for GameState {
@@ -191,6 +229,7 @@ impl StateDigest for GameState {
       movement,
       stamina,
       inventory,
+      weapons,
       material_sounds,
       patrol_routes,
       formation_slots,
@@ -208,6 +247,7 @@ impl StateDigest for GameState {
     movement.digest(hasher);
     stamina.digest(hasher);
     inventory.digest(hasher);
+    weapons.digest(hasher);
     material_sounds.digest(hasher);
     patrol_routes.digest(hasher);
     formation_slots.digest(hasher);
@@ -224,10 +264,11 @@ impl LoopState for GameState {
 
   type System = GameSystem;
 
-  /// Movement in the level physics and the sounds of its steps, then the creatures' layers from goal to place, physics bodies, game time and
-  /// A-Life, which sees the player and creatures after this tick's moves.
+  /// Movement in the level physics, the firearm in hand, and the sounds of both, then the creatures' layers from goal to
+  /// place, physics bodies, game time and A-Life, which sees the player and creatures after this tick's moves.
   const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
     (GameSystem::Movement, Self::MOVEMENT),
+    (GameSystem::Weapons, Self::WEAPONS),
     (GameSystem::Sound, Self::SOUND),
     (GameSystem::Patrol, Self::PATROL),
     (GameSystem::Formation, Self::FORMATION),
@@ -259,6 +300,7 @@ impl LoopState for GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
       },
+      GameCommand::Weapon(command) => self.weapons.apply(command, ()).map_error(|never| match never {}),
       GameCommand::ReplaceLevel(entry) => match self.enter_level(*entry) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Level(error)),
@@ -291,6 +333,26 @@ impl LoopState for GameState {
         )?;
         events.extend(movement_events.into_iter().map(GameEvent::Movement));
       }
+      GameSystem::Weapons => {
+        xrf_profiler::scope!("weapons");
+
+        let mut weapon_events: Vec<WeaponEvent> = Vec::new();
+        let mut cues: Vec<SoundCue> = Vec::new();
+
+        self.weapons.step(
+          time,
+          WeaponsContext {
+            objects: &mut self.progress.objects,
+            inventory: &mut self.inventory,
+            player: self.progress.player,
+            hooks: &self.hooks,
+            events: &mut weapon_events,
+            cues: &mut cues,
+          },
+        )?;
+        events.extend(weapon_events.into_iter().map(GameEvent::Weapon));
+        events.extend(cues.into_iter().map(GameEvent::Sound));
+      }
       GameSystem::Sound => {
         xrf_profiler::scope!("sound");
 
@@ -298,7 +360,7 @@ impl LoopState for GameState {
           .iter()
           .filter_map(|event| match event {
             GameEvent::Movement(event) => Some(Self::get_contact(self.progress.player, event)),
-            GameEvent::Alife(_) | GameEvent::Sound(_) => None,
+            GameEvent::Weapon(_) | GameEvent::Alife(_) | GameEvent::Sound(_) => None,
           })
           .collect();
         let mut cues: Vec<SoundCue> = Vec::new();
@@ -432,6 +494,7 @@ impl LoopState for GameState {
       // The player's own numbers, keyed by no object.
       stamina: _,
       inventory,
+      weapons,
       material_sounds,
       patrol_routes,
       formation_slots,
@@ -446,6 +509,7 @@ impl LoopState for GameState {
     // children on spawning.
     inventory.forget(&lifecycle);
     inventory.place_online(objects, &lifecycle);
+    weapons.apply_deferred(&lifecycle);
     material_sounds.apply_deferred(&lifecycle);
     patrol_routes.apply_deferred(&lifecycle);
     formation_slots.apply_deferred(&lifecycle);
@@ -507,6 +571,7 @@ impl LoopState for GameState {
       graph_level: self.level.graph_level,
       player: self.progress.player,
       active_item: self.inventory.get_active_item(objects, self.progress.player),
+      weapon: self.get_weapon_frame(),
     }
   }
 }

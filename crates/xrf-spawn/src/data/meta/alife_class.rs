@@ -111,6 +111,17 @@ impl AlifeClass {
         | Self::CseAlifeItemWeaponShotgun
     )
   }
+
+  /// Whether an object of this class is a weapon, one `CSE_ALifeItemWeapon` makes, which keeps a magazine.
+  pub fn is_weapon(&self) -> bool {
+    matches!(
+      self,
+      Self::CseAlifeItemWeapon
+        | Self::CseAlifeItemWeaponMagazined
+        | Self::CseAlifeItemWeaponMagazinedWGl
+        | Self::CseAlifeItemWeaponShotgun
+    )
+  }
 }
 
 #[cfg(test)]

@@ -51,6 +51,8 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
       ["sound.footstep", "modifier", "default"],
       ["sound.jump", "modifier", "default"],
       ["sound.landing", "modifier", "default"],
+      ["weapon.misfire", "modifier", "default"],
+      ["weapon.on_event", "event", "default"],
     ]
   );
   assert_eq!(answer.lines.len(), registered.len(), "a line a point");

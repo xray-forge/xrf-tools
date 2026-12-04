@@ -355,6 +355,35 @@ impl AlifeObjectInherited {
     }
   }
 
+  /// Returns the inventory item part every item class inherits (`CSE_ALifeInventoryItem`), which holds condition.
+  pub fn get_item(&self) -> Option<&AlifeObjectItem> {
+    match self {
+      Self::CseAlifeItem(object) | Self::CseAlifeItemBolt(object) => Some(object),
+      Self::CseAlifeItemExplosive(object) => Some(&object.base),
+      Self::CseAlifeItemPda(object) => Some(&object.base),
+      Self::CseAlifeItemAmmo(object) => Some(&object.base),
+      Self::CseAlifeItemGrenade(object) => Some(&object.base),
+      Self::CseAlifeItemArtefact(object) => Some(&object.base),
+      Self::CseAlifeItemDetector(object) => Some(&object.base),
+      Self::CseAlifeItemHelmet(object) => Some(&object.base),
+      Self::CseAlifeItemCustomOutfit(object) => Some(&object.base),
+      Self::CseAlifeItemTorch(object) => Some(&object.base),
+      Self::CseAlifeItemDocument(object) => Some(&object.base),
+      _ => self.get_weapon().map(|weapon| &weapon.base),
+    }
+  }
+
+  /// Returns the weapon part every weapon class inherits (`CSE_ALifeItemWeapon`), which holds the magazine.
+  pub fn get_weapon(&self) -> Option<&AlifeObjectItemWeapon> {
+    match self {
+      Self::CseAlifeItemWeapon(object) => Some(object),
+      Self::CseAlifeItemWeaponMagazined(object) => Some(&object.base),
+      Self::CseAlifeItemWeaponShotgun(object) => Some(&object.base.base),
+      Self::CseAlifeItemWeaponMagazinedWGl(object) => Some(&object.base.base),
+      _ => None,
+    }
+  }
+
   /// The abstract object [`Self::get_abstract`] reads, to change.
   pub fn get_abstract_mut(&mut self) -> Option<&mut AlifeObjectAbstract> {
     match self {

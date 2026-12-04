@@ -24,6 +24,7 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
+use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
 use crate::timing::game_main_times::GameMainTimes;
 use crate::timing::game_tick_times::GameTickTimes;
@@ -163,6 +164,15 @@ impl GameConsoleState<'_> {
   pub(crate) fn with_tick_times(&self, act: impl FnOnce(&GameTickTimes) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.get_loop() {
       Some(game_loop) => act(&GameTickTimes::read(game_loop)),
+      None => ConsoleAnswer::fail(Self::NO_GAME),
+    }
+  }
+
+  /// Runs `act` on the latest frame the loop published, or answers that no game runs or none is published yet.
+  pub(crate) fn with_latest(&self, act: impl FnOnce(&GameFrame) -> ConsoleAnswer) -> ConsoleAnswer {
+    match self.get_loop().map(|game| game.get_snapshots().get_latest()) {
+      Some(Some(frame)) => act(&frame.state),
+      Some(None) => ConsoleAnswer::fail("The game has published no frame yet"),
       None => ConsoleAnswer::fail(Self::NO_GAME),
     }
   }

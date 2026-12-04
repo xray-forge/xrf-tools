@@ -6,7 +6,7 @@ use log::Level;
 use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleChoice, ConsoleCompletion};
 use xrf_game_developer::{
-  DeveloperBuild, DeveloperEntry, DeveloperEntryKind, DeveloperFrame, DeveloperLayer, DeveloperPanelKind,
+  DeveloperBuild, DeveloperEntry, DeveloperEntryKind, DeveloperFrame, DeveloperHud, DeveloperLayer, DeveloperPanelKind,
   DeveloperProcessMemory, DeveloperReadout, DeveloperSuggestion, DeveloperToast, DeveloperView,
 };
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
@@ -27,6 +27,7 @@ use crate::developer::game_panel_sources::GamePanelSources;
 use crate::developer::game_readout_lines::GameReadoutLines;
 use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_drawing::GameDrawing;
+use crate::hud::game_hud::GameHud;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
@@ -40,7 +41,7 @@ use crate::timing::game_tick_times::GameTickTimes;
 use crate::view::game_view_target::GameViewTarget;
 
 /// Developer layer as the game runs it, above every other layer: menu bar, console drawer, toasts, readouts, open
-/// panels, tool drawings, the window input notice, the loading view and the main menu. It takes keyboard and mouse
+/// panels, tool drawings, the window input notice, the loading view, the main menu and the player's HUD (`GameHud`). It takes keyboard and mouse
 /// while the drawer is open, tools mode is on (`GamePanels`) or the main menu shows (`GameFlow::is_menu_open`). It
 /// builds about 30 times a second, sooner after input, timing each build into `GameMainTimes`.
 pub(crate) struct GameDeveloper {
@@ -414,6 +415,18 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
       self.main_menu.fill(status.game.is_some());
     }
 
+    // The player's HUD over the actor's own view, never over the menu or a view taken elsewhere.
+    let hud: Option<DeveloperHud> = context
+      .flow
+      .get_running()
+      .filter(|_| !is_menu && status.view.view_target == GameViewTarget::Actor)
+      .and_then(|running| {
+        GameHud::create(
+          status.get_latest().and_then(|latest| latest.state.weapon.as_ref()),
+          running.get_crosshair(),
+        )
+      });
+
     let game_side: Duration = now.elapsed();
     let frame: DeveloperFrame = {
       xrf_profiler::scope!("developer layer build");
@@ -427,6 +440,7 @@ impl GameLayer<GameLayerContext<'_>> for GameDeveloper {
         menu_bar: Some(self.menu_bar.lend_menu_bar()),
         main_menu: is_menu.then(|| self.main_menu.lend_main_menu()),
         notice: context.window_input.get_notice(),
+        hud: hud.as_ref(),
       })
     };
 

@@ -1,0 +1,9 @@
+pub(crate) mod weapon_addon_status;
+pub(crate) mod weapon_config;
+pub(crate) mod weapon_config_read;
+pub(crate) mod weapon_configs;
+pub(crate) mod weapon_kind;
+pub(crate) mod weapon_light;
+pub(crate) mod weapon_misfire;
+pub(crate) mod weapon_sound;
+pub(crate) mod weapon_sound_variant;

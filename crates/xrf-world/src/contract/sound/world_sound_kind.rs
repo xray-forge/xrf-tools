@@ -27,6 +27,8 @@ pub enum WorldSoundKind {
   Footstep,
   /// A body striking a material, from its material pair's collide sounds, such as a hard landing.
   Impact,
+  /// A firearm drawn, fired, reloaded or switched, from its section's `snd_*` sounds.
+  Weapon,
 }
 
 impl WorldSoundKind {
@@ -35,7 +37,7 @@ impl WorldSoundKind {
     match self {
       Self::Music => WorldSoundCategory::Music,
       Self::Static | Self::Channel | Self::AmbientEffect | Self::Rain | Self::Thunder => WorldSoundCategory::Ambience,
-      Self::Anomaly | Self::Campfire | Self::Footstep | Self::Impact => WorldSoundCategory::World,
+      Self::Anomaly | Self::Campfire | Self::Footstep | Self::Impact | Self::Weapon => WorldSoundCategory::World,
     }
   }
 }

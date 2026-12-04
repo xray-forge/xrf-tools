@@ -1,5 +1,6 @@
 use xrf_game_movement::{MovementAction, MovementCommand, MovementLean};
 use xrf_game_settings::GameBindingSettings;
+use xrf_game_weapons::WeaponCommand;
 
 use crate::input::game_binding_press::GameBindingPress;
 
@@ -26,11 +27,29 @@ pub enum GameAction {
   Noclip,
   /// Screenshot, X-Ray's `kSCREENSHOT`, bound to F12 in its trees.
   Screenshot,
+  /// The firearm's trigger while held, X-Ray's `kWPN_FIRE`.
+  Fire,
+  /// The sights raised while held, X-Ray's `kWPN_ZOOM`.
+  Aim,
+  /// Reload, X-Ray's `kWPN_RELOAD`.
+  Reload,
+  /// Reload with the next ammo type, X-Ray's `kWPN_NEXT`.
+  NextAmmoType,
+  /// Turn the fire mode forward or back, X-Ray's `kWPN_FIREMODE_NEXT` and `kWPN_FIREMODE_PREV`.
+  NextFireMode,
+  PreviousFireMode,
+  /// Take a slot's item in hand or put it away, X-Ray's `kWPN_1` to `kWPN_6` for slots 1 to 6.
+  Slot1,
+  Slot2,
+  Slot3,
+  Slot4,
+  Slot5,
+  Slot6,
 }
 
 impl GameAction {
   /// Every bound action.
-  pub const ALL: [Self; 14] = [
+  pub const ALL: [Self; 26] = [
     Self::Forward,
     Self::Back,
     Self::StrafeLeft,
@@ -45,6 +64,18 @@ impl GameAction {
     Self::Drop,
     Self::Noclip,
     Self::Screenshot,
+    Self::Fire,
+    Self::Aim,
+    Self::Reload,
+    Self::NextAmmoType,
+    Self::NextFireMode,
+    Self::PreviousFireMode,
+    Self::Slot1,
+    Self::Slot2,
+    Self::Slot3,
+    Self::Slot4,
+    Self::Slot5,
+    Self::Slot6,
   ];
 
   /// Returns the X-Ray name.
@@ -64,6 +95,18 @@ impl GameAction {
       Self::Drop => "drop",
       Self::Noclip => "noclip",
       Self::Screenshot => "screenshot",
+      Self::Fire => "wpn_fire",
+      Self::Aim => "wpn_zoom",
+      Self::Reload => "wpn_reload",
+      Self::NextAmmoType => "wpn_next",
+      Self::NextFireMode => "wpn_firemode_next",
+      Self::PreviousFireMode => "wpn_firemode_prev",
+      Self::Slot1 => "wpn_1",
+      Self::Slot2 => "wpn_2",
+      Self::Slot3 => "wpn_3",
+      Self::Slot4 => "wpn_4",
+      Self::Slot5 => "wpn_5",
+      Self::Slot6 => "wpn_6",
     }
   }
 
@@ -84,6 +127,18 @@ impl GameAction {
       Self::Drop => "drops the item in hand",
       Self::Noclip => "switches between walking and flight",
       Self::Screenshot => "takes a screenshot",
+      Self::Fire => "pulls the trigger while held",
+      Self::Aim => "raises the sights while held",
+      Self::Reload => "reloads the weapon in hand",
+      Self::NextAmmoType => "reloads with the next ammo type carried",
+      Self::NextFireMode => "turns the fire mode forward",
+      Self::PreviousFireMode => "turns the fire mode back",
+      Self::Slot1 => "takes slot 1's item in hand or puts it away",
+      Self::Slot2 => "takes slot 2's item in hand or puts it away",
+      Self::Slot3 => "takes slot 3's item in hand or puts it away",
+      Self::Slot4 => "takes slot 4's item in hand or puts it away",
+      Self::Slot5 => "takes slot 5's item in hand or puts it away",
+      Self::Slot6 => "takes slot 6's item in hand or puts it away",
     }
   }
 
@@ -92,7 +147,7 @@ impl GameAction {
     Self::ALL.into_iter().find(|action| action.get_name() == name.trim())
   }
 
-  /// Returns the movement driven while held, `None` for one-shot actions.
+  /// Returns the movement driven while held, `None` for other actions.
   pub fn get_movement(self) -> Option<MovementAction> {
     match self {
       Self::Forward => Some(MovementAction::Forward),
@@ -105,7 +160,7 @@ impl GameAction {
       Self::SprintToggle => Some(MovementAction::Sprint),
       Self::LeanLeft => Some(MovementAction::LeanLeft),
       Self::LeanRight => Some(MovementAction::LeanRight),
-      Self::Use | Self::Drop | Self::Noclip | Self::Screenshot => None,
+      _ => None,
     }
   }
 
@@ -118,34 +173,64 @@ impl GameAction {
     }
   }
 
-  /// Returns the one-shot ask on key down, `None` for held movements.
-  pub(crate) fn get_press(self) -> Option<GameBindingPress> {
+  /// Returns the ask of a key going down or, with `is_down` false, up: the trigger and the sights both ways, every other
+  /// one-shot action on key down; `None` for held movements.
+  pub(crate) fn get_press(self, is_down: bool) -> Option<GameBindingPress> {
+    let weapon = |command: WeaponCommand| Some(GameBindingPress::Weapon(command));
+
     match self {
+      Self::Fire => weapon(WeaponCommand::Fire { is_down }),
+      Self::Aim => weapon(WeaponCommand::Aim { is_down }),
+      _ if !is_down => None,
       Self::Use => Some(GameBindingPress::Use),
       Self::Drop => Some(GameBindingPress::Drop),
       Self::Noclip => Some(GameBindingPress::Movement(MovementCommand::ToggleMode)),
       Self::Screenshot => Some(GameBindingPress::Screenshot),
+      Self::Reload => weapon(WeaponCommand::Reload),
+      Self::NextAmmoType => weapon(WeaponCommand::NextAmmoType),
+      Self::NextFireMode => weapon(WeaponCommand::FireMode { is_next: true }),
+      Self::PreviousFireMode => weapon(WeaponCommand::FireMode { is_next: false }),
+      Self::Slot1 => Some(GameBindingPress::Slot(1)),
+      Self::Slot2 => Some(GameBindingPress::Slot(2)),
+      Self::Slot3 => Some(GameBindingPress::Slot(3)),
+      Self::Slot4 => Some(GameBindingPress::Slot(4)),
+      Self::Slot5 => Some(GameBindingPress::Slot(5)),
+      Self::Slot6 => Some(GameBindingPress::Slot(6)),
       _ => None,
     }
   }
 
-  /// Returns the player's SDL key name in `bindings`, `None` when the tree's binding stands.
+  /// Returns the player's key name in `bindings`, `None` when the tree's binding stands.
   pub fn get_setting(self, bindings: &GameBindingSettings) -> Option<&str> {
-    match self {
-      Self::Forward => bindings.forward.as_deref(),
-      Self::Back => bindings.back.as_deref(),
-      Self::StrafeLeft => bindings.lstrafe.as_deref(),
-      Self::StrafeRight => bindings.rstrafe.as_deref(),
-      Self::Jump => bindings.jump.as_deref(),
-      Self::Crouch => bindings.crouch.as_deref(),
-      Self::Accel => bindings.accel.as_deref(),
-      Self::SprintToggle => bindings.sprint_toggle.as_deref(),
-      Self::LeanLeft => bindings.llookout.as_deref(),
-      Self::LeanRight => bindings.rlookout.as_deref(),
-      Self::Use => bindings.r#use.as_deref(),
-      Self::Drop => bindings.drop.as_deref(),
-      Self::Noclip => bindings.noclip.as_deref(),
-      Self::Screenshot => bindings.screenshot.as_deref(),
-    }
+    let setting: &Option<String> = match self {
+      Self::Forward => &bindings.forward,
+      Self::Back => &bindings.back,
+      Self::StrafeLeft => &bindings.lstrafe,
+      Self::StrafeRight => &bindings.rstrafe,
+      Self::Jump => &bindings.jump,
+      Self::Crouch => &bindings.crouch,
+      Self::Accel => &bindings.accel,
+      Self::SprintToggle => &bindings.sprint_toggle,
+      Self::LeanLeft => &bindings.llookout,
+      Self::LeanRight => &bindings.rlookout,
+      Self::Use => &bindings.r#use,
+      Self::Drop => &bindings.drop,
+      Self::Noclip => &bindings.noclip,
+      Self::Screenshot => &bindings.screenshot,
+      Self::Fire => &bindings.wpn_fire,
+      Self::Aim => &bindings.wpn_zoom,
+      Self::Reload => &bindings.wpn_reload,
+      Self::NextAmmoType => &bindings.wpn_next,
+      Self::NextFireMode => &bindings.wpn_firemode_next,
+      Self::PreviousFireMode => &bindings.wpn_firemode_prev,
+      Self::Slot1 => &bindings.wpn_1,
+      Self::Slot2 => &bindings.wpn_2,
+      Self::Slot3 => &bindings.wpn_3,
+      Self::Slot4 => &bindings.wpn_4,
+      Self::Slot5 => &bindings.wpn_5,
+      Self::Slot6 => &bindings.wpn_6,
+    };
+
+    setting.as_deref()
   }
 }

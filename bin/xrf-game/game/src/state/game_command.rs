@@ -1,6 +1,7 @@
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::MovementCommand;
 use xrf_game_navigation::PatrolCommand;
+use xrf_game_weapons::WeaponCommand;
 
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::time::game_time_command::GameTimeCommand;
@@ -15,6 +16,8 @@ pub enum GameCommand {
   Patrol(PatrolCommand),
   /// Takes, moves, drops, gives or takes in hand an owner's item.
   Inventory(InventoryCommand),
+  /// Fires, aims, reloads or switches the mode of the player's firearm in hand.
+  Weapon(WeaponCommand),
   /// Replaces the played level from the next tick, placing the player at its start and keeping game progress.
   ReplaceLevel(Box<GameLevelEntry>),
 }

@@ -8,3 +8,4 @@ pub(crate) mod game_spawn;
 pub(crate) mod game_spawn_start;
 pub(crate) mod game_start;
 pub(crate) mod game_supplies;
+pub(crate) mod game_weapon_configs;

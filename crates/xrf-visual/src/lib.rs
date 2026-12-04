@@ -7,6 +7,7 @@ pub(crate) mod resolve;
 
 pub use crate::animation::animated_skeleton::AnimatedSkeleton;
 pub use crate::animation::animation_clip::AnimationClip;
+pub use crate::animation::animation_clip_info::AnimationClipInfo;
 pub use crate::animation::animation_library::AnimationLibrary;
 pub use crate::animation::animation_mixer::AnimationMixer;
 pub use crate::data::details::details_description::DetailsDescription;

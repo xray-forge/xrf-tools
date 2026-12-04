@@ -12,6 +12,7 @@ use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_group::ObjectGroup;
+use crate::record::object_item::ObjectItem;
 use crate::record::object_member::ObjectMember;
 use crate::record::object_online::ObjectOnline;
 use crate::record::object_place::ObjectPlace;
@@ -20,6 +21,7 @@ use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
 use crate::record::object_switching::ObjectSwitching;
 use crate::record::object_trader::ObjectTrader;
+use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_registry::ObjectRegistry;
 use crate::tests::fixtures::{DigestChange, assert_each_change_digests_apart, record};
 
@@ -109,6 +111,22 @@ fn moves_with_each_field_of_a_concern_row() {
   assert_each_change_digests_apart(
     &ObjectAmmo { rounds: 30 },
     &[DigestChange::new("rounds", |ammo| ammo.rounds = 29)],
+  );
+  assert_each_change_digests_apart(
+    &ObjectItem { condition: 1.0 },
+    &[DigestChange::new("condition", |item| item.condition = 0.5)],
+  );
+  assert_each_change_digests_apart(
+    &ObjectWeapon {
+      rounds: 30,
+      ammo_type: 0,
+      addon_flags: 0,
+    },
+    &[
+      DigestChange::new("rounds", |weapon| weapon.rounds = 29),
+      DigestChange::new("ammo type", |weapon| weapon.ammo_type = 1),
+      DigestChange::new("addon flags", |weapon| weapon.addon_flags = ObjectWeapon::ADDON_SCOPE),
+    ],
   );
   assert_each_change_digests_apart(
     &ObjectSchedule {
@@ -259,6 +277,19 @@ fn moves_with_each_table_of_the_registry() {
       }),
       DigestChange::new("ammo", |registry| {
         registry.set_ammo(ObjectId::of_index(1), ObjectAmmo { rounds: 3 });
+      }),
+      DigestChange::new("items", |registry| {
+        registry.set_item(ObjectId::of_index(1), ObjectItem { condition: 0.9 });
+      }),
+      DigestChange::new("weapons", |registry| {
+        registry.set_weapon(
+          ObjectId::of_index(1),
+          ObjectWeapon {
+            rounds: 0,
+            ammo_type: 0,
+            addon_flags: 0,
+          },
+        );
       }),
       DigestChange::new("schedules", |registry| {
         registry.set_schedule(

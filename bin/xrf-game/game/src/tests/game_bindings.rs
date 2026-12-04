@@ -2,8 +2,9 @@ use std::time::Duration;
 
 use xrf_game_config::ConfigIssues;
 use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind, MovementLean};
-use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformPointer, PlatformScancode};
+use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
 use xrf_game_settings::{GameInputSettings, GameSettings};
+use xrf_game_weapons::WeaponCommand;
 
 use crate::input::game_action::GameAction;
 use crate::input::game_binding_press::GameBindingPress;
@@ -22,6 +23,15 @@ fn key(scancode: u16, is_down: bool, is_repeat: bool) -> PlatformEvent {
     scancode: PlatformScancode(scancode),
     is_down,
     is_repeat,
+  })
+}
+
+fn button(button: PlatformMouseButton, is_down: bool) -> PlatformEvent {
+  event(PlatformEventKind::MouseButton {
+    button,
+    is_down,
+    x: 0.0,
+    y: 0.0,
   })
 }
 
@@ -159,11 +169,46 @@ fn reads_the_trees_controls_and_lays_the_players_bindings_over_them() {
   // Actions the tree leaves unbound stay so, an unknown name keeps the tree's; noclip keeps the game's N.
   assert_eq!(bindings.read(&key(224, true, false)), None);
   assert_eq!(bindings.read(&key(17, true, false)), TOGGLE);
-  // A mouse button is no key the game binds yet: an issue, the action unbound.
+  // Mouse buttons bind as keys do.
   assert_eq!(
-    issues.iter().map(ToString::to_string).collect::<Vec<_>>(),
-    vec!["default_controls.ltx bind: binds jump to 'mouse2', which is no key the game reads"]
+    bindings.read(&button(PlatformMouseButton::Right, true)),
+    pressed(MovementAction::Up)
   );
+  assert_eq!(
+    bindings.read(&button(PlatformMouseButton::Left, true)),
+    Some(GameBindingPress::Weapon(WeaponCommand::Fire { is_down: true }))
+  );
+  assert!(issues.iter().next().is_none(), "{issues:?}");
+}
+
+#[test]
+fn reads_the_trigger_and_sights_both_ways_and_other_weapon_keys_on_their_press() {
+  let bindings: GameBindings = GameBindings::default();
+  let weapon = |command: WeaponCommand| Some(GameBindingPress::Weapon(command));
+
+  assert_eq!(
+    bindings.read(&button(PlatformMouseButton::Left, false)),
+    weapon(WeaponCommand::Fire { is_down: false })
+  );
+  assert_eq!(
+    bindings.read(&button(PlatformMouseButton::Right, true)),
+    weapon(WeaponCommand::Aim { is_down: true })
+  );
+  assert_eq!(bindings.read(&key(21, true, false)), weapon(WeaponCommand::Reload));
+  assert_eq!(bindings.read(&key(21, false, false)), None, "let go, nothing");
+  assert_eq!(
+    bindings.read(&key(28, true, false)),
+    weapon(WeaponCommand::NextAmmoType)
+  );
+  assert_eq!(
+    bindings.read(&key(39, true, false)),
+    weapon(WeaponCommand::FireMode { is_next: true })
+  );
+  assert_eq!(
+    bindings.read(&key(38, true, false)),
+    weapon(WeaponCommand::FireMode { is_next: false })
+  );
+  assert_eq!(bindings.read(&key(32, true, false)), Some(GameBindingPress::Slot(3)));
 }
 
 #[test]

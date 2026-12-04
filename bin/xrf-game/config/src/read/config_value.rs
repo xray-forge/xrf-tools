@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use xrf_ltx::Condlist;
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Vec3, Vec4};
 
 /// Config value type, parsed from text as X-Ray parses it.
 pub trait ConfigValue: Sized {
@@ -80,6 +80,18 @@ impl ConfigValue for Vec3 {
     match numbers.as_slice() {
       [x, y, z] => Ok(Self::new(*x, *y, *z)),
       _ => Err(format!("'{text}' is not three numbers")),
+    }
+  }
+}
+
+impl ConfigValue for Vec4 {
+  /// Parses four comma-separated numbers, as `r_fvector4` and `r_fcolor` do.
+  fn parse(text: &str) -> Result<Self, String> {
+    let numbers: Vec<f32> = text.split(',').map(f32::parse).collect::<Result<_, _>>()?;
+
+    match numbers.as_slice() {
+      [x, y, z, w] => Ok(Self::new(*x, *y, *z, *w)),
+      _ => Err(format!("'{text}' is not four numbers")),
     }
   }
 }

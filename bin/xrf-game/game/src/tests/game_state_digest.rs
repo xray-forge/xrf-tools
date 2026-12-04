@@ -13,6 +13,7 @@ use xrf_game_sound::{
   MaterialContact, MaterialContactKind, MaterialSoundSet, MaterialSoundTable, MaterialSounds, MaterialSoundsConfig,
   MaterialSoundsContext,
 };
+use xrf_game_weapons::WeaponCommand;
 use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
 use xrf_spawn::ClsId;
@@ -58,7 +59,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "4e157fad77d70a56";
+const PINNED: &str = "d6bbb94f5c373b0b";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -181,6 +182,7 @@ fn moves_with_each_part_of_the_state() {
     movement: _,
     stamina: _,
     inventory: _,
+    weapons: _,
     material_sounds: _,
     patrol_routes: _,
     formation_slots: _,
@@ -260,6 +262,9 @@ fn moves_with_each_part_of_the_state() {
         game.progress.time.get_tick(),
       )
       .expect("the player takes a given item");
+  });
+  moves("weapons", |game| {
+    game.weapons.apply(WeaponCommand::Reload, ());
   });
   moves("material sounds", |game| {
     let set: MaterialSoundSet = MaterialSoundSet {

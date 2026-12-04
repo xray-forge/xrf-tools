@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod console;
+pub(crate) mod hud;
 pub(crate) mod input;
 pub(crate) mod layer;
 pub(crate) mod main_menu;
@@ -18,6 +19,8 @@ pub use crate::console::developer_entry_kind::DeveloperEntryKind;
 pub use crate::console::developer_filter::DeveloperFilter;
 pub use crate::console::developer_log::DeveloperLog;
 pub use crate::console::developer_suggestion::DeveloperSuggestion;
+pub use crate::hud::developer_crosshair::DeveloperCrosshair;
+pub use crate::hud::developer_hud::DeveloperHud;
 pub use crate::layer::developer_build::DeveloperBuild;
 pub use crate::layer::developer_build_times::DeveloperBuildTimes;
 pub use crate::layer::developer_frame::DeveloperFrame;

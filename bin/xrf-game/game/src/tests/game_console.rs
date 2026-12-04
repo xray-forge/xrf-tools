@@ -516,6 +516,35 @@ fn asks_play_to_move_the_game_to_a_level_of_its_graph_named_in_any_case() {
 }
 
 #[test]
+fn shows_the_drawn_firearm_and_sends_its_actions_naming_them_when_one_is_none() {
+  let mut idle: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(
+    idle.run("weapon"),
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
+  );
+
+  let mut played: Played = Played::running(LoopSession::default());
+
+  wait_frame(&played);
+
+  assert_eq!(
+    played.run("weapon"),
+    ConsoleAnswer::fail("The player has no firearm drawn: take one with 'activate <slot>'")
+  );
+  assert_eq!(
+    played.run("weapon cock"),
+    ConsoleAnswer::fail("'cock' is no weapon action: fire, release, aim, lower, reload, ammo, mode_next, mode_prev")
+  );
+
+  // Taken by the loop with no firearm drawn, as a reload key pressed then is.
+  let reloaded: ConsoleAnswer = wait_answer(&mut played.ask("weapon reload"));
+
+  assert!(!reloaded.is_failed, "{reloaded:?}");
+  assert_eq!(reloaded.lines, ["The weapon reloads"]);
+}
+
+#[test]
 fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
   let names: Vec<String> = played
@@ -574,6 +603,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "take",
       "tick_times",
       "tools",
+      "weapon",
       "weather",
       "weather_list",
       "window_input",
@@ -1173,6 +1203,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
       "tick                -        -         -",
       "step                -        -         -",
       "movement            -        -         -",
+      "weapons             -        -         -",
       "sound               -        -         -",
       "patrol              -        -         -",
       "formation           -        -         -",
@@ -1200,17 +1231,17 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   let answer: ConsoleAnswer = played.run("tick_times");
 
   assert!(!answer.is_failed);
-  assert_eq!(answer.lines.len(), 15, "{:?}", answer.lines);
+  assert_eq!(answer.lines.len(), 16, "{:?}", answer.lines);
   assert!(
-    answer.lines[1..14].iter().all(|line| !line.contains(" -")),
+    answer.lines[1..15].iter().all(|line| !line.contains(" -")),
     "{:?}",
     answer.lines
   );
   assert!(
-    answer.lines[14].starts_with("Over the last 100 ticks, ")
-      && answer.lines[14].ends_with(" began more than a tick (10.0 ms) late"),
+    answer.lines[15].starts_with("Over the last 100 ticks, ")
+      && answer.lines[15].ends_with(" began more than a tick (10.0 ms) late"),
     "{}",
-    answer.lines[14]
+    answer.lines[15]
   );
 }
 
@@ -1795,9 +1826,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 6 kinds by 2, debug_view's 31, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 14
+  // draw's 6 kinds by 2, debug_view's 31, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 26
   // actions each, which show the action's key, and jump_to_level's 2 levels of the game played.
-  assert_eq!(lines.len(), 12 + 31 + 10 + 2 + 5 * 2 + 2 * 14 + 2, "{lines:?}");
+  assert_eq!(lines.len(), 12 + 31 + 10 + 2 + 5 * 2 + 2 * 26 + 2, "{lines:?}");
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);

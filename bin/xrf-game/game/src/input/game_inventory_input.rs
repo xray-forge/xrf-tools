@@ -8,15 +8,16 @@ use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
 
 /// Inventory keys read against the latest frame: use takes the item looked at by the call-of-duty pickup's rule
-/// (`CActor::PickupModeUpdate_COD`), drop drops the item in hand. The loop checks the reach again when it takes.
+/// (`CActor::PickupModeUpdate_COD`), drop drops the item in hand, a slot key takes its item in hand or puts it away
+/// (`CInventory::Action`'s `kWPN_1` to `kWPN_6`). The loop checks the reach again when it takes.
 pub(crate) struct GameInventoryInput;
 
 impl GameInventoryInput {
   /// How far an item may lie off the view ray and still be picked, in metres.
   pub(crate) const RAY_RADIUS: f32 = 1.0;
 
-  /// Returns the inventory command `press` asks in `frame`; `None` for other keys, with nothing looked at, or with
-  /// empty hands.
+  /// Returns the inventory command `press` asks in `frame`; `None` for other keys, with nothing looked at, or dropping
+  /// with empty hands.
   pub(crate) fn read(press: GameBindingPress, frame: &GameFrame) -> Option<InventoryCommand> {
     let owner: u64 = frame.player.get_raw();
 
@@ -29,7 +30,8 @@ impl GameInventoryInput {
         owner,
         item: item.get_raw(),
       }),
-      GameBindingPress::Movement(_) | GameBindingPress::Screenshot => None,
+      GameBindingPress::Slot(slot) => Some(InventoryCommand::Activate { owner, slot }),
+      GameBindingPress::Movement(_) | GameBindingPress::Weapon(_) | GameBindingPress::Screenshot => None,
     }
   }
 

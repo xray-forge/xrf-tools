@@ -101,6 +101,7 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
       graph_level: None,
       player: ObjectId::of_index(0),
       active_item: None,
+      weapon: None,
     },
   }
 }

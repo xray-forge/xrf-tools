@@ -5,4 +5,6 @@ pub enum SoundCueKind {
   Footstep,
   /// A material's collide sound, as hard contacts play.
   Impact,
+  /// A firearm's sound, scaled by the first-person hud volume when played from the listener (`hud_sound_vol_k`).
+  Weapon,
 }

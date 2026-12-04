@@ -285,6 +285,8 @@ export enum EWorldSoundKind {
   FOOTSTEP = "footstep",
   /** A body striking a material, from its material pair's collide sounds, such as a hard landing. */
   IMPACT = "impact",
+  /** A firearm drawn, fired, reloaded or switched, from its section's `snd_*` sounds. */
+  WEAPON = "weapon",
 }
 
 /** Every `EWorldSoundKind` as the spelling it crosses IPC as, for a value no member has narrowed. */

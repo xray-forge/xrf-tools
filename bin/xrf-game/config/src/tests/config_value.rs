@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Vec3, Vec4};
 
 use crate::read::config_value::ConfigValue;
 
@@ -17,6 +17,7 @@ fn reads_numbers_flags_text_and_vectors_as_x_ray_writes_them() {
   assert_eq!(bool::parse("no"), Ok(false));
   assert_eq!(String::parse("  stalker "), Ok(String::from("stalker")));
   assert_eq!(Vec3::parse("0.30, 0.90, 0.30"), Ok(Vec3::new(0.3, 0.9, 0.3)));
+  assert_eq!(Vec4::parse("0.7,0.7,0.7,0.5"), Ok(Vec4::new(0.7, 0.7, 0.7, 0.5)));
   assert_eq!(
     Duration::parse("09:30:15"),
     Ok(Duration::from_secs(9 * 3_600 + 30 * 60 + 15))
@@ -30,6 +31,7 @@ fn says_why_a_value_is_not_of_its_kind() {
   assert!(bool::parse("maybe").is_err());
   assert!(String::parse("   ").is_err());
   assert!(Vec3::parse("1, 2").is_err());
+  assert!(Vec4::parse("1, 2, 3").is_err());
   assert!(Duration::parse("25:00:00").is_err());
   assert!(Duration::parse("9:00").is_err());
 }

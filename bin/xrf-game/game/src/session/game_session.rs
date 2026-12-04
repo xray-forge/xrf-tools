@@ -17,6 +17,7 @@ use xrf_game_simulation::{
 };
 use xrf_game_sound::{MaterialSoundTable, MaterialSounds, MaterialSoundsConfig, SoundHooks};
 use xrf_game_vitals::Stamina;
+use xrf_game_weapons::{WeaponHooks, Weapons};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level_source::{LevelEnvironment, LevelRenderSource};
 use xrf_physics::PhysicsWorld;
@@ -27,6 +28,7 @@ use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::host::game_player_config::GamePlayerConfig;
+use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
 use crate::level::game_level::GameLevel;
 use crate::load::game_load_progress::GameLoadProgress;
@@ -43,6 +45,7 @@ use crate::session::game_spawn::GameSpawn;
 use crate::session::game_spawn_start::GameSpawnStart;
 use crate::session::game_start::GameStart;
 use crate::session::game_supplies::GameSupplies;
+use crate::session::game_weapon_configs::GameWeaponConfigs;
 use crate::sound::game_sound_cues::GameSoundCues;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
@@ -70,6 +73,8 @@ pub struct GameSession {
   pub sound_cues: GameSoundCues,
   /// Camera effects over the actor's drawn view.
   pub(crate) camera_effects: GameCameraEffectsConfig,
+  /// The HUD's crosshair.
+  pub(crate) crosshair: GameCrosshairConfig,
   /// Tree controls, under the player bindings.
   pub controls: GameControls,
   /// Looks of online objects, used by presentation to place them in the level.
@@ -169,7 +174,7 @@ impl GameSession {
         host.get_audio().clone(),
       )
     }));
-    let sound_cues: GameSoundCues = GameSoundCues::new(start.player_config.step_volume);
+    let sound_cues: GameSoundCues = GameSoundCues::new(start.player_config.step_volume, start.player_config.hud_volume);
     let sound_table: MaterialSoundTable =
       MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
     let camera_effects: GameCameraEffectsConfig = GameCameraEffectsConfig::read(tree, start.player_config.head_bob)?;
@@ -209,6 +214,7 @@ impl GameSession {
       ),
       stamina: Stamina::new(start.player_config.stamina),
       inventory: start.inventory,
+      weapons: Weapons::new(Arc::new(GameWeaponConfigs::read(configs, &*source)), seed),
       material_sounds: MaterialSounds::new(Arc::new(sound_table), start.material_sounds),
       patrol_routes,
       formation_slots: FormationSlots::new(Arc::clone(&locomotion)),
@@ -236,6 +242,7 @@ impl GameSession {
       state,
       sound_cues,
       camera_effects,
+      crosshair: start.player_config.crosshair,
       controls: start.controls,
       object_visuals: Arc::new(start.object_visuals),
       loop_session,
@@ -298,6 +305,7 @@ impl GameSession {
     CharacterHooks::register(&mut hooks)?;
     MovementHooks::register(&mut hooks)?;
     SoundHooks::register(&mut hooks)?;
+    WeaponHooks::register(&mut hooks)?;
 
     Ok(hooks)
   }

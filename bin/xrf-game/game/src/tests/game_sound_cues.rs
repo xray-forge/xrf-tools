@@ -9,6 +9,10 @@ fn actor() -> ObjectId {
   ObjectId::of_index(1)
 }
 
+fn cues() -> GameSoundCues {
+  GameSoundCues::new(0.21, 0.6)
+}
+
 fn cue(kind: SoundCueKind) -> SoundCue {
   SoundCue {
     kind,
@@ -21,7 +25,7 @@ fn cue(kind: SoundCueKind) -> SoundCue {
 
 #[test]
 fn plays_the_heard_actors_steps_from_the_listener_at_the_first_person_volume() {
-  let heard: WorldOneShotSound = GameSoundCues::new(0.21).hear(&cue(SoundCueKind::Footstep), Some(actor()));
+  let heard: WorldOneShotSound = cues().hear(&cue(SoundCueKind::Footstep), Some(actor()));
 
   assert!(heard.is_2d);
   assert_eq!(heard.kind, WorldSoundKind::Footstep);
@@ -34,7 +38,7 @@ fn plays_the_heard_actors_steps_from_the_listener_at_the_first_person_volume() {
 
 #[test]
 fn places_steps_where_the_loop_did_while_the_listener_is_elsewhere() {
-  let heard: WorldOneShotSound = GameSoundCues::new(0.21).hear(&cue(SoundCueKind::Footstep), None);
+  let heard: WorldOneShotSound = cues().hear(&cue(SoundCueKind::Footstep), None);
 
   assert!(!heard.is_2d);
   assert_eq!(heard.position, [42.0, 0.5, 0.0]);
@@ -43,10 +47,24 @@ fn places_steps_where_the_loop_did_while_the_listener_is_elsewhere() {
 
 #[test]
 fn places_the_heard_actors_impacts_in_the_level() {
-  let heard: WorldOneShotSound = GameSoundCues::new(0.21).hear(&cue(SoundCueKind::Impact), Some(actor()));
+  let heard: WorldOneShotSound = cues().hear(&cue(SoundCueKind::Impact), Some(actor()));
 
   assert!(!heard.is_2d);
   assert_eq!(heard.kind, WorldSoundKind::Impact);
   assert_eq!(heard.position, [42.0, 0.5, 0.0]);
   assert_eq!(heard.volume, 0.9);
+}
+
+#[test]
+fn plays_the_heard_actors_weapon_from_the_listener_at_the_hud_volume_and_others_in_the_level() {
+  let own: WorldOneShotSound = cues().hear(&cue(SoundCueKind::Weapon), Some(actor()));
+  let other: WorldOneShotSound = cues().hear(&cue(SoundCueKind::Weapon), Some(ObjectId::of_index(2)));
+
+  assert!(own.is_2d);
+  assert_eq!(own.kind, WorldSoundKind::Weapon);
+  assert_eq!(own.position, [0.0; 3]);
+  assert!((own.volume - 0.9 * 0.6).abs() < 1e-6);
+  assert!(!other.is_2d);
+  assert_eq!(other.position, [42.0, 0.5, 0.0]);
+  assert_eq!(other.volume, 0.9);
 }

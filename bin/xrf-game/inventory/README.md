@@ -18,7 +18,12 @@ the `Inventory` and lends it where items change hands.
   Anomaly builds them, and `max_weight`); `ItemConfigs` reads every section whose `class` is an inventory item's, by
   `CInventoryItem::Load` and the outfit's, backpack's, artefact's and ammo box's own keys.
 - **Weight:** an ammo box weighs by the rounds left; the actor's outfit, backpack and belt artefacts add to what it may
-  carry, a stalker's outfit by its own key. Item condition is not modelled, so an artefact adds in full.
+  carry, a stalker's outfit by its own key. Item condition lives in the registry's items table but weight ignores it,
+  so an artefact adds in full.
+- **Ammo for firearms** stays ammo-box items in the ruck: `xrf-game-weapons` counts and draws rounds from the owner's
+  boxes of a section, and a weapon's magazine is the registry's weapon row, never an item.
+- **The hand** (`activate`, `get_active_item`) is the inventory's; `xrf-game-weapons` follows it, hiding the old
+  firearm before the new one shows.
 - **Supplies** (`SupplyList`, `Inventory::supply`): what `CSE_ALifeObject::spawn_supplies` gives an owner from LTX
   text, a character's `<supplies>` or custom data. One random line of each `[spawn_loadout]`, `[spawn_loadout2]` and on
   while they exist, among lines whose `level=` names the level, a weapon bringing `count` boxes of its

@@ -8897,6 +8897,7 @@ dependencies = [
  "xrf-game-simulation",
  "xrf-game-sound",
  "xrf-game-vitals",
+ "xrf-game-weapons",
  "xrf-gamemtl",
  "xrf-job",
  "xrf-level",
@@ -9124,6 +9125,25 @@ dependencies = [
  "log",
  "xrf-game-config",
  "xrf-game-objects",
+]
+
+[[package]]
+name = "xrf-game-weapons"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "xrf-error",
+ "xrf-game-config",
+ "xrf-game-hooks",
+ "xrf-game-inventory",
+ "xrf-game-loop",
+ "xrf-game-objects",
+ "xrf-game-sound",
+ "xrf-ltx",
+ "xrf-math",
+ "xrf-random",
+ "xrf-spawn",
 ]
 
 [[package]]

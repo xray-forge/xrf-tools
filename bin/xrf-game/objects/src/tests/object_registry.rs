@@ -6,10 +6,12 @@ use crate::id::object_table::ObjectTable;
 use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
+use crate::record::object_item::ObjectItem;
 use crate::record::object_place::ObjectPlace;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
 use crate::record::object_trader::ObjectTrader;
+use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_lifecycle::ObjectLifecycle;
 use crate::registry::object_registry::ObjectRegistry;
 use crate::registry::object_release::ObjectRelease;
@@ -338,6 +340,15 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
 
   registry.set_parent(id(1), Some(id(0)));
   registry.set_creature(id(1), ObjectCreature { health: 1.0 });
+  registry.set_item(id(1), ObjectItem { condition: 0.5 });
+  registry.set_weapon(
+    id(1),
+    ObjectWeapon {
+      rounds: 30,
+      ammo_type: 1,
+      addon_flags: ObjectWeapon::ADDON_SILENCER,
+    },
+  );
   registry.join_group(id(3), id(0));
   registry.bring_online(id(3), 0);
   registry.teleport_to(id(1), moved(&registry, 1, Vec3::X));
@@ -351,6 +362,8 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   // Gone from every table and index, and from its squad.
   assert_eq!(registry.get_records().len(), 2);
   assert!(registry.get_creatures().is_empty());
+  assert!(registry.get_items().is_empty());
+  assert!(registry.get_weapons().is_empty());
   assert!(registry.get_group_members(id(3)).is_empty());
   assert!(registry.get_members().is_empty());
   assert_eq!(registry.get_online().len(), 1);

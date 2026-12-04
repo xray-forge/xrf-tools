@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 /// Player key bindings overriding the tree's (`default_controls.ltx`), one per action, by X-Ray action name (`forward`,
-/// `lstrafe`, `sprint_toggle`) and SDL key name (`W`, `Left Shift`). Unset actions keep the tree's binding, so mod
-/// controls still apply; the settings file holds only player bindings.
+/// `lstrafe`, `sprint_toggle`) and SDL key name (`W`, `Left Shift`) or X-Ray mouse button (`mouse1`). Unset actions keep
+/// the tree's binding, so mod controls still apply; the settings file holds only player bindings.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameBindingSettings {
@@ -24,4 +24,27 @@ pub struct GameBindingSettings {
   pub noclip: Option<String>,
   /// Screenshot, bound to F12 in X-Ray's trees.
   pub screenshot: Option<String>,
+  /// The trigger and the sights, bound to the left and right mouse buttons in X-Ray's trees.
+  pub wpn_fire: Option<String>,
+  pub wpn_zoom: Option<String>,
+  /// Reload, and reload with the next ammo type, bound to R and Y in X-Ray's trees.
+  pub wpn_reload: Option<String>,
+  pub wpn_next: Option<String>,
+  /// The fire mode turned forward and back, bound to 0 and 9 in X-Ray's trees.
+  pub wpn_firemode_next: Option<String>,
+  pub wpn_firemode_prev: Option<String>,
+  /// Slots 1 to 6 taken in hand or put away, bound to 1 to 6 in X-Ray's trees; stored by their X-Ray names, which camel
+  /// case would run into the digit.
+  #[serde(rename = "wpn_1")]
+  pub wpn_1: Option<String>,
+  #[serde(rename = "wpn_2")]
+  pub wpn_2: Option<String>,
+  #[serde(rename = "wpn_3")]
+  pub wpn_3: Option<String>,
+  #[serde(rename = "wpn_4")]
+  pub wpn_4: Option<String>,
+  #[serde(rename = "wpn_5")]
+  pub wpn_5: Option<String>,
+  #[serde(rename = "wpn_6")]
+  pub wpn_6: Option<String>,
 }

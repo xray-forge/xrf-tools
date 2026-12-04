@@ -1,0 +1,44 @@
+# xrf-game-weapons
+
+Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16` model them.
+
+- **Kinds** (`WeaponKind`, by the section's `class`): magazined rifles and pistols (the grenade launcher left out),
+  shotguns that may load a cartridge at a time (`tri_state_reload`), and the double-barrelled shotgun. Knives,
+  binoculars and launchers are not modelled.
+- **Configs:** `WeaponConfigs` reads every firearm section (`WeaponConfig`: rate of fire and the burst rate, fire modes,
+  magazine, ammo classes, the misfire curve, wear a shot, addon statuses, sounds, flame and flash) and each hud section
+  they name (`WeaponHudConfig`: the first-person model and its `anm_*` motions).
+- **Hud motions** are timed by the first-person hands as `CHudItem::PlayHUDMotion` times them: a motion holding at its
+  end lasts its length over its own and the line's rate, less the line's early end; a looping one never ends a state.
+  An alias plays its base or `hand_idle_doun`, plus numbered variants 1 to 8 a play draws one of. The hands are those
+  `[actor_hud_05]` draws, read once at a new game (`HandsMotions`), so an outfit's own hands draw but never time.
+
+## The system
+
+`Weapons` is a loop system for the player's firearm, digested whole.
+
+- **The hand** follows the inventory's slot in hand: a firearm no longer in it hides first, then the new one shows
+  (`WeaponHand`, the state machine's `WeaponState`: showing, idle, fire, reload, hiding, switch mode, aim start and
+  end). Each state ends on its hud motion's end on the system's own microsecond clock, never on presentation.
+- **Commands** (`WeaponCommand`: the trigger and the sights pressed or let go, reload, the next ammo type, the fire mode
+  forward or back) are always taken and wait for the next step, which acts on them in order; one the weapon cannot act
+  on then is ignored, as X-Ray ignores a key.
+- **Firing** runs the queue at the config's rate (the burst rate within a queue), wears the condition a shot and draws a
+  misfire from the condition curve; a jammed weapon clicks until a reload clears it.
+- **Ammo** is the registry's weapon row (rounds and one ammo type); a reload draws from the player's ammo boxes of that
+  type by `ReloadMagazine`'s rules, an emptied box thrown away, and unloads rounds of another type into boxes first.
+  Shotguns load a cartridge at a time when `tri_state_reload` says so, the tube holding one type where X-Ray would
+  stack both; the BM16 plays its own sound reloading a single barrel.
+- **Draws** (motion variants, misfires) come from `RandomStream` domain `weapons`, one address each.
+- **Sounds** are chosen in the step as monolith's `PlaySound` does, the actor's variant first (`snd_shoot_actor_first`,
+  `snd_shoot_actor`, then `snd_shoot`; misfire, empty, reload, draw, holster, mode switch and the shotgun's open, add and
+  close alike), every layer of a layered line at once, one numbered variant drawn per layer; they leave as `SoundCue`s
+  of kind `Weapon` at the holder's head. Delays, exclusive stops and silenced shots are not modelled.
+- **Hooks:** `weapon.misfire` modifies a shot's misfire chance; `weapon.on_event` hears each `WeaponEvent` after the
+  step.
+- **Not modelled:** dispersion and recoil, hits, NPCs' firearms, addons beyond the statuses read, the grenade
+  launcher, knives, grenades and binoculars.
+
+## Checks
+
+Run `cargo test --locked -p xrf-game-weapons` from the repository root.

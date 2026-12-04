@@ -25,6 +25,7 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, O
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_sound::{MaterialSounds, MaterialSoundsConfig, SoundHooks};
 use xrf_game_vitals::Stamina;
+use xrf_game_weapons::{WeaponHand, WeaponHooks, Weapons};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
 use xrf_logging::{LogFilter, LogLevels};
@@ -72,6 +73,7 @@ use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
+use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::timing::game_main_times::GameMainTimes;
@@ -189,6 +191,7 @@ pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       graph_level: Some(LEVEL),
       player: ObjectId::of_index(0),
       active_item: None,
+      weapon: None,
     },
   }
 }
@@ -327,6 +330,19 @@ pub(crate) fn player_id() -> ObjectId {
   ObjectId::of_index(u32::from(STALKERS))
 }
 
+/// Returns an AK-74 drawn and idle as a frame shows it: 27 of 30 rounds loaded, 90 carried, in `fire_mode`.
+pub(crate) fn drawn_rifle(fire_mode: Option<i8>) -> GameWeaponFrame {
+  GameWeaponFrame {
+    hand: WeaponHand::new(ObjectId::of_index(7), String::from("wpn_ak74")),
+    now: 0,
+    rounds: 27,
+    magazine_size: 30,
+    ammo: Some(String::from("ammo_5.45x39_fmj")),
+    carried: 90,
+    fire_mode,
+  }
+}
+
 pub(crate) fn record(name: String, class: ClsId, position: Vec3, spawn_id: u16) -> ObjectRecord {
   ObjectRecord {
     section: String::from("stalker"),
@@ -397,6 +413,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
 
   MovementHooks::register(&mut hooks).expect("movement's hooks");
   SoundHooks::register(&mut hooks).expect("sound's hooks");
+  WeaponHooks::register(&mut hooks).expect("weapons' hooks");
 
   let mut state: GameState = GameState {
     progress: GameProgress {
@@ -416,6 +433,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     movement,
     stamina: Stamina::default(),
     inventory: Inventory::new(InventoryConfig::default(), Arc::default()),
+    weapons: Weapons::new(Arc::default(), 7),
     material_sounds: MaterialSounds::new(Arc::default(), MaterialSoundsConfig::default()),
     patrol_routes: PatrolRoutes::default(),
     formation_slots: FormationSlots::default(),

@@ -142,7 +142,8 @@ impl GameSettings {
     }
   }
 
-  /// Converts a name to stored camel case, such as `shadow_radius` to `shadowRadius`.
+  /// Converts a name to stored camel case, such as `shadow_radius` to `shadowRadius`; an underscore before a digit,
+  /// which has no case, stays, so `wpn_1` is stored as written.
   pub(crate) fn format_camel_case(name: &str) -> String {
     let mut formatted: String = String::with_capacity(name.len());
     let mut is_upper: bool = false;
@@ -150,6 +151,10 @@ impl GameSettings {
     for character in name.trim().chars() {
       if character == '_' {
         is_upper = true;
+      } else if is_upper && character.is_ascii_digit() {
+        formatted.push('_');
+        formatted.push(character);
+        is_upper = false;
       } else if is_upper {
         formatted.extend(character.to_uppercase());
         is_upper = false;

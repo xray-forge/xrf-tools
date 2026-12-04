@@ -15,6 +15,7 @@ use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::host::game_host::GameHost;
+use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
@@ -59,6 +60,8 @@ pub(crate) struct GameRunning {
   /// Object visuals shared with the world object provider, which the developer tools read to tell drawn objects from
   /// others.
   object_visuals: Arc<GameObjectVisuals>,
+  /// The HUD's crosshair, drawn by the developer layer.
+  crosshair: GameCrosshairConfig,
   /// Shown level as the load or the level change named it, used to name and mark screenshots.
   level: String,
   /// Levels the shown one came after (`GameFrame::level_entered`), so a frame entering another is told apart.
@@ -94,6 +97,7 @@ impl GameRunning {
       state,
       sound_cues,
       camera_effects,
+      crosshair,
       controls,
       object_visuals,
       loop_session,
@@ -122,6 +126,7 @@ impl GameRunning {
       host,
       camera_manager: Arc::clone(camera_manager),
       object_visuals,
+      crosshair,
       level,
       entered,
       levels,
@@ -311,6 +316,10 @@ impl GameRunning {
     &self.object_visuals
   }
 
+  pub(crate) fn get_crosshair(&self) -> &GameCrosshairConfig {
+    &self.crosshair
+  }
+
   /// Returns the shown level weather as presentation last asked it.
   pub(crate) fn get_weather(&self) -> &GameWeather {
     &self.weather
@@ -377,6 +386,15 @@ impl GameRunning {
             told.tick,
             landing.speed,
             landing.feet
+          );
+        }
+        GameEvent::Weapon(event) => {
+          log::debug!(
+            "Weapon {} '{}' at tick {}: {:?}",
+            event.weapon,
+            event.section,
+            told.tick,
+            event.kind
           );
         }
         GameEvent::Alife(event) => self.alife_history.keep(told.tick, event),

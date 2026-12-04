@@ -1,3 +1,4 @@
+use crate::hud::developer_hud::DeveloperHud;
 use crate::layer::developer_loading::DeveloperLoading;
 use crate::layer::developer_view::DeveloperView;
 use crate::main_menu::developer_main_menu::DeveloperMainMenu;
@@ -5,8 +6,8 @@ use crate::menu_bar::developer_menu_bar::DeveloperMenuBar;
 use crate::panel::developer_panel::DeveloperPanel;
 
 /// Inputs of one developer layer build over `view`: `frame` lines top left, `camera` lines bottom right, open `panels`
-/// as windows or a `loading` view over everything, the `menu_bar` in tools mode, the `main_menu` while it shows, and an
-/// optional `notice` beside the frame readout.
+/// as windows or a `loading` view over everything, the `menu_bar` in tools mode, the `main_menu` while it shows, an
+/// optional `notice` beside the frame readout and the player's `hud` under everything.
 pub struct DeveloperBuild<'a> {
   pub view: DeveloperView,
   pub frame: &'a [String],
@@ -20,10 +21,12 @@ pub struct DeveloperBuild<'a> {
   pub main_menu: Option<&'a mut DeveloperMainMenu>,
   /// Persistent game notice, such as window input being off; never a toast's answer.
   pub notice: Option<&'a str>,
+  /// Player's heads-up display; never shown over a load.
+  pub hud: Option<&'a DeveloperHud>,
 }
 
 impl DeveloperBuild<'_> {
-  /// Creates a bare build over `view`: no readouts, panels, menus, loading or notice.
+  /// Creates a bare build over `view`: no readouts, panels, menus, loading, notice or HUD.
   pub fn over(view: DeveloperView) -> Self {
     Self {
       view,
@@ -34,6 +37,7 @@ impl DeveloperBuild<'_> {
       menu_bar: None,
       main_menu: None,
       notice: None,
+      hud: None,
     }
   }
 }

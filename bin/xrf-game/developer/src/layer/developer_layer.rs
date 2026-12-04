@@ -4,6 +4,7 @@ use std::time::Instant;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
 
 use crate::console::developer_console::DeveloperConsole;
+use crate::hud::developer_hud_view::DeveloperHudView;
 use crate::input::developer_keys::DeveloperKeys;
 use crate::layer::developer_build::DeveloperBuild;
 use crate::layer::developer_build_times::DeveloperBuildTimes;
@@ -21,8 +22,8 @@ use crate::paint::developer_paint::DeveloperPaint;
 use crate::panel::developer_panels::DeveloperPanels;
 
 /// Developer layer: an egui interface over the game, built on the main thread from platform events and sent to the
-/// renderer's UI overlay pass as meshes. It always shows the frame readout top left and camera readout bottom right,
-/// plus lent panels (`DeveloperPanels`), a game notice top right, the tools mode menu bar, the console drawer below it
+/// renderer's UI overlay pass as meshes, the one overlay the view takes. It always shows the frame readout top left and
+/// camera readout bottom right, plus the player's HUD under all else, lent panels (`DeveloperPanels`), a game notice top right, the tools mode menu bar, the console drawer below it
 /// and the game's main menu. While the menu bar, drawer or main menu is on it takes keyboard and mouse, keeping left
 /// clicks on the view for game picking in the first two.
 pub struct DeveloperLayer {
@@ -331,7 +332,8 @@ impl DeveloperLayer {
   }
 
   /// Builds one frame of `build`, laid out from the top (`DeveloperWorkArea`): menu bar in tools mode, drawer when
-  /// open, then frame readout top left and camera readout bottom right, the notice beside the frame readout, panels
+  /// open, then frame readout top left and camera readout bottom right, the HUD's crosshair centred and its readout
+  /// above the camera readout, the notice beside the frame readout, panels
   /// between, the main menu centred over a game dimmed or over none outside tools mode, and a toast at the bottom
   /// while the drawer is closed. While loading, the loading view covers everything except the notice. With the drawer
   /// or tools mode on and no loading, left clicks on the view are kept for `take_view_click`.
@@ -346,6 +348,7 @@ impl DeveloperLayer {
       mut menu_bar,
       main_menu,
       notice,
+      hud,
     } = build;
     // Tools mode hides the main menu, so the level it covers can be looked at; a load covers it as it covers all.
     let mut main_menu: Option<&mut DeveloperMainMenu> = main_menu.filter(|_| !self.is_tools && loading.is_none());
@@ -459,6 +462,11 @@ impl DeveloperLayer {
         egui::vec2(-8.0, -8.0),
         camera,
       );
+
+      if let Some(hud) = hud {
+        DeveloperHudView::show(ui, hud, work_area.camera);
+      }
+
       work_area.notice = notice.map(|notice| Self::show_notice(ui, work_area.free, work_area.frame, notice));
       // The panels start under the lower of the frame readout and the notice, so they cover neither.
       let top: f32 = [work_area.frame, work_area.notice]

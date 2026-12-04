@@ -5,6 +5,7 @@ mod developer_console;
 mod developer_graphics;
 mod developer_graphics_panel;
 mod developer_graphics_tables;
+mod developer_hud;
 mod developer_inspector_panel;
 mod developer_layer;
 mod developer_log;

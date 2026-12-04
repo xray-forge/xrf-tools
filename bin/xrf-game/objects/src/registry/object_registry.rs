@@ -760,6 +760,26 @@ impl ObjectRegistry {
       );
     }
 
+    if let Some(item) = inherited.get_item() {
+      // A weapon's update packet carries the condition the engine reads over the spawn packet's.
+      let condition: f32 = inherited
+        .get_weapon()
+        .map_or(item.condition, |weapon| weapon.get_update_condition());
+
+      self.items.insert(id, ObjectItem { condition });
+    }
+
+    if let Some(weapon) = inherited.get_weapon() {
+      self.weapons.insert(
+        id,
+        ObjectWeapon {
+          rounds: weapon.update_ammo_elapsed,
+          ammo_type: weapon.update_ammo_type,
+          addon_flags: weapon.update_addon_flags,
+        },
+      );
+    }
+
     if let Some(trader) = inherited.get_trader() {
       self.traders.insert(
         id,

@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectPlace, ObjectRegistry};
+use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
 use crate::inventory::inventory::Inventory;
@@ -201,6 +201,13 @@ fn give_makes_a_held_online_item_and_a_full_ammo_box() {
   assert!(registry.is_online(rifle));
   assert_eq!(inventory.get_place(rifle), Some(RIFLE_PLACE));
   assert_eq!(registry.get_ammo().get(ammo).map(|it| it.rounds), Some(30));
+  // New and empty, as `CSE_ALifeItemWeapon`'s constructor makes a weapon: a magazine only for the weapon.
+  assert_eq!(
+    registry.get_items().get(rifle).map(|it| it.condition),
+    Some(ObjectItem::NEW_CONDITION)
+  );
+  assert_eq!(registry.get_weapons().get(rifle).map(|it| it.rounds), Some(0));
+  assert!(registry.get_weapons().get(ammo).is_none());
   assert_eq!(
     inventory.give(&mut registry, (owner, "esc_lamp"), 7),
     Err(InventoryRefusal::NoItem)

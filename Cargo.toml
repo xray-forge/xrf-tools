@@ -23,6 +23,7 @@ members = [
   "bin/xrf-game/simulation",
   "bin/xrf-game/sound",
   "bin/xrf-game/vitals",
+  "bin/xrf-game/weapons",
   "crates/xrf-animation-envelope",
   "crates/xrf-anm",
   "crates/xrf-archive",
@@ -202,6 +203,7 @@ xrf-game-settings = { path = "bin/xrf-game/settings" }
 xrf-game-simulation = { path = "bin/xrf-game/simulation" }
 xrf-game-sound = { path = "bin/xrf-game/sound" }
 xrf-game-vitals = { path = "bin/xrf-game/vitals" }
+xrf-game-weapons = { path = "bin/xrf-game/weapons" }
 xrf-gamedata = { path = "crates/xrf-gamedata" }
 xrf-gamemtl = { path = "crates/xrf-gamemtl" }
 xrf-geometry = { path = "crates/xrf-geometry" }

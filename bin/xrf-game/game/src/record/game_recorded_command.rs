@@ -3,6 +3,7 @@ use xrf_error::XrfResult;
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::MovementCommand;
 use xrf_game_navigation::PatrolCommand;
+use xrf_game_weapons::WeaponCommand;
 
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
@@ -20,6 +21,8 @@ pub enum GameRecordedCommand {
   Patrol(PatrolCommand),
   /// Item taken, moved, dropped, given or taken in hand.
   Inventory(InventoryCommand),
+  /// Firearm fired, aimed, reloaded or switched.
+  Weapon(WeaponCommand),
   /// Level entered, by its game graph name.
   ReplaceLevel {
     level: String,
@@ -34,6 +37,7 @@ impl GameRecordedCommand {
       GameCommand::Time(command) => Self::Time(*command),
       GameCommand::Patrol(command) => Self::Patrol(command.clone()),
       GameCommand::Inventory(command) => Self::Inventory(command.clone()),
+      GameCommand::Weapon(command) => Self::Weapon(*command),
       GameCommand::ReplaceLevel(entry) => Self::ReplaceLevel {
         level: entry.name.clone(),
       },
@@ -51,6 +55,7 @@ impl GameRecordedCommand {
       Self::Time(command) => GameCommand::Time(command),
       Self::Patrol(command) => GameCommand::Patrol(command),
       Self::Inventory(command) => GameCommand::Inventory(command),
+      Self::Weapon(command) => GameCommand::Weapon(command),
       Self::ReplaceLevel { level } => GameCommand::ReplaceLevel(Box::new(load(&level)?)),
     })
   }

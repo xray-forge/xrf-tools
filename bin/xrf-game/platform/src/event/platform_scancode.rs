@@ -70,9 +70,25 @@ impl PlatformScancode {
   /// Space bar, jump by default.
   pub const SPACE: Self = Self(44);
 
-  /// Code of the first letter, A; `DIGIT_1` is the first digit's.
+  /// R, reload by default.
+  pub const R: Self = Self(21);
+
+  /// Y, the next ammo type by default.
+  pub const Y: Self = Self(28);
+
+  /// The main block's digits: 1 to 6 take a slot in hand, 0 and 9 turn the fire mode, by default.
+  pub const DIGIT_1: Self = Self(30);
+  pub const DIGIT_2: Self = Self(31);
+  pub const DIGIT_3: Self = Self(32);
+  pub const DIGIT_4: Self = Self(33);
+  pub const DIGIT_5: Self = Self(34);
+  pub const DIGIT_6: Self = Self(35);
+  pub const DIGIT_9: Self = Self(38);
+  pub const DIGIT_0: Self = Self(39);
+
+  /// Code of the first letter, A; `FIRST_DIGIT` is the first digit's, 1.
   const LETTER_A: u16 = 4;
-  const DIGIT_1: u16 = 30;
+  const FIRST_DIGIT: u16 = 30;
   const F1: u16 = 58;
   const KEYPAD_1: u16 = 89;
 
@@ -96,8 +112,8 @@ impl PlatformScancode {
 
     match character {
       b'a'..=b'z' => Some(Self::LETTER_A + u16::from(character - b'a')),
-      b'1'..=b'9' => Some(Self::DIGIT_1 + u16::from(character - b'1')),
-      b'0' => Some(Self::DIGIT_1 + 9),
+      b'1'..=b'9' => Some(Self::FIRST_DIGIT + u16::from(character - b'1')),
+      b'0' => Some(Self::FIRST_DIGIT + 9),
       _ => None,
     }
   }
