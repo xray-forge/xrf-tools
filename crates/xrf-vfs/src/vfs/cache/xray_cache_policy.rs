@@ -12,6 +12,9 @@ pub struct XrayCachePolicy {
   kinds: HashSet<XrayAssetType>,
   /// Last-resort ceiling on retained bytes, not a working budget.
   budget: Option<u64>,
+  /// Whether the store warns the first time the budget makes it drop or refuse a value.
+  #[serde(default)]
+  warns_when_full: bool,
 }
 
 impl XrayCachePolicy {
@@ -69,12 +72,24 @@ impl XrayCachePolicy {
     self
   }
 
+  /// Warns once, at warning level, the first time the budget makes the store drop or refuse a value: for a session
+  /// sized to hold what it reads, where reaching the ceiling means reads start parsing again unnoticed.
+  pub fn with_full_warning(mut self) -> Self {
+    self.warns_when_full = true;
+
+    self
+  }
+
   pub fn is_allowed(&self, kind: XrayAssetType) -> bool {
     self.kinds.contains(&kind)
   }
 
   pub fn get_budget(&self) -> Option<u64> {
     self.budget
+  }
+
+  pub fn warns_when_full(&self) -> bool {
+    self.warns_when_full
   }
 
   /// Whether this policy retains nothing at all, so a caller can skip bookkeeping entirely.

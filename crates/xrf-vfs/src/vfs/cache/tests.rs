@@ -228,6 +228,37 @@ fn stops_retaining_at_the_budget_rather_than_exceeding_it() {
   assert!(cache.get::<Parsed>(&key::<Parsed>("next.omf")).is_none());
 }
 
+// The warning a policy asks for fires where the budget first bites, not where a value merely fills it.
+#[test]
+fn counts_as_full_once_the_budget_makes_room() {
+  let cache: XrayAssetCache = XrayAssetCache::new(XrayCachePolicy::verification().with_budget(100).with_full_warning());
+
+  cache.insert(
+    key::<Parsed>("first.omf"),
+    XrayAssetType::Omf,
+    60,
+    Arc::new(Parsed("first")),
+  );
+  cache.insert(
+    key::<Parsed>("second.omf"),
+    XrayAssetType::Omf,
+    40,
+    Arc::new(Parsed("second")),
+  );
+
+  assert!(!cache.has_been_full(), "a value filling the budget exactly fits");
+
+  cache.insert(
+    key::<Parsed>("third.omf"),
+    XrayAssetType::Omf,
+    10,
+    Arc::new(Parsed("third")),
+  );
+
+  assert!(cache.has_been_full());
+  assert!(cache.get::<Parsed>(&key::<Parsed>("first.omf")).is_none());
+}
+
 #[test]
 fn makes_room_by_dropping_unreferenced_entries_first() {
   let cache: XrayAssetCache = XrayAssetCache::new(XrayCachePolicy::verification().with_budget(100));

@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use xrf_error::XrfResult;
@@ -26,6 +26,8 @@ pub(crate) struct XrayAssetCache {
   hits: AtomicU64,
   misses: AtomicU64,
   refused: AtomicU64,
+  /// Whether the budget has made the store drop or refuse a value, warned of once where the policy asks.
+  has_been_full: AtomicBool,
   /// The last project revision a change of this lineage took, so two changes branched from one snapshot never share a
   /// revision, and so never a retained value's key.
   issued: AtomicU64,
@@ -240,6 +242,7 @@ impl XrayAssetCache {
 
     if let Some(budget) = self.policy.get_budget() {
       if entries.bytes + bytes > budget {
+        self.report_full((entries.bytes, bytes), budget);
         entries.evict_for(bytes, budget);
       }
 
@@ -253,6 +256,28 @@ impl XrayAssetCache {
     }
 
     entries.insert(key, value, bytes, stamp);
+  }
+
+  /// Notes that a value of `bytes` does not fit beside the `held` bytes under `budget`, warning the first time where
+  /// the policy asks.
+  fn report_full(&self, (held, bytes): (u64, u64), budget: u64) {
+    const MEBIBYTE: u64 = 1024 * 1024;
+
+    if !self.has_been_full.swap(true, Ordering::Relaxed) && self.policy.warns_when_full() {
+      log::warn!(
+        "The file cache reached its budget of {} MiB, holding {} MiB and asked to keep {} bytes more: from now it drops \
+         or refuses values, each parsed again when read",
+        budget / MEBIBYTE,
+        held / MEBIBYTE,
+        bytes
+      );
+    }
+  }
+
+  /// Whether the budget has made the store drop or refuse a value.
+  #[cfg(test)]
+  pub(crate) fn has_been_full(&self) -> bool {
+    self.has_been_full.load(Ordering::Relaxed)
   }
 
   fn read_entries(&self) -> RwLockReadGuard<'_, XrayCacheEntries> {
