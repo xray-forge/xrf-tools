@@ -38,7 +38,11 @@ impl PhysicsLevel {
     let mut passed: BTreeMap<u16, Vec<&LevelCformFace>> = BTreeMap::new();
 
     for face in geometry.get_faces() {
-      match kinds.get(usize::from(face.material)).copied().unwrap_or(FaceKind::Solid) {
+      match kinds
+        .get(usize::from(face.material))
+        .copied()
+        .unwrap_or(FaceKind::Solid)
+      {
         FaceKind::Solid => solid.entry(face.material).or_default().push(face),
         FaceKind::Passed => passed.entry(face.material).or_default().push(face),
         FaceKind::Ignored => {}

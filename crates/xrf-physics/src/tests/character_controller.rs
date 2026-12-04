@@ -284,7 +284,11 @@ fn names_the_passable_material_the_actor_stands_in_until_it_walks_out() {
     let wading: CharacterControllerState = walk(&mut world, controller, Vec3::ZERO, 10);
 
     assert_eq!(wading.ground_material, Some(SOLID), "material {material}");
-    assert_eq!(wading.passable_material, is_named.then_some(material), "material {material}");
+    assert_eq!(
+      wading.passable_material,
+      is_named.then_some(material),
+      "material {material}"
+    );
     assert_eq!(
       walk(&mut world, controller, Vec3::new(3.6, 0.0, 0.0), 200).passable_material,
       None,
