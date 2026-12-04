@@ -80,6 +80,7 @@ impl HostCameraController {
       field_of_view: camera.field_of_view,
       near: camera.near,
       far: camera.far,
+      first_person_field_of_view: camera.first_person_field_of_view,
     }
   }
 }

@@ -54,7 +54,9 @@ impl GameCreatureCycles {
       cycles.push(WorldHostCycle {
         key,
         motion: Arc::clone(motion),
+        fallback: None,
         rate,
+        play: 0,
       });
     };
 

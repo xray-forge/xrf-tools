@@ -19,6 +19,8 @@ type BoneRuns = Arc<[Option<usize>]>;
 /// libraries it names, each with the run that drives each bone. Poses come out as model-space bone transforms in
 /// renderer space, [`VisualTransform::FLOATS`] floats a bone, as a motion bake writes them.
 pub struct AnimatedSkeleton {
+  /// Each bone's name, which an attachment finds its bone by.
+  names: Vec<String>,
   parents: Vec<Option<usize>>,
   binds: Vec<BindTransform>,
   /// Each bone's partition in the first library that has any, `None` for a bone none holds.
@@ -72,6 +74,7 @@ impl AnimatedSkeleton {
       (0..parts.len()).map(|part| Arc::from([Some(part as u16)])).collect();
 
     Ok(Self {
+      names: bones.iter().map(|bone| bone.name.clone()).collect(),
       parents: VisualSkeleton::resolve_parents(bones),
       binds: binds
         .iter()
@@ -94,6 +97,11 @@ impl AnimatedSkeleton {
   /// How many bones it has.
   pub fn count_bones(&self) -> usize {
     self.parents.len()
+  }
+
+  /// The bone of `name`, blind to case as `LL_BoneID` finds it; `None` for a name no bone has.
+  pub fn find_bone(&self, name: &str) -> Option<usize> {
+    self.names.iter().position(|bone| bone.eq_ignore_ascii_case(name))
   }
 
   /// Every motion it can play, the first library's first, each name once.
@@ -159,6 +167,11 @@ impl AnimatedSkeleton {
     let locals: Vec<Option<BoneKey>> = (0..self.count_bones()).map(|bone| clip.sample(bone, time)).collect();
 
     self.compose(&locals)
+  }
+
+  /// Whether `bone` hangs from no other.
+  pub(crate) fn is_root(&self, bone: usize) -> bool {
+    self.parents[bone].is_none()
   }
 
   /// The partition `bone` is in.

@@ -59,8 +59,8 @@ pub(crate) struct ResolveFeature {
   /// asked.
   is_sharpened: bool,
   upscale: UpscaleUniform,
-  /// The last frame's unjittered view projection, which every surface's motion is measured from.
-  motion_previous: Option<Mat4>,
+  /// The last frame's view and unjittered view projection, which every surface's motion is measured from.
+  motion_previous: Option<(Mat4, Mat4)>,
   /// The last frame's jittered view projection, which a read of its targets reprojects through.
   view_projection_previous: Option<Mat4>,
   /// Frames a temporal resolve gathered, which the screen-space effects turn their noise by.
@@ -227,17 +227,20 @@ impl ResolveFeature {
 
     self.is_camera_cut = self.is_cut(view);
 
-    let still: ViewMotion = ViewMotion::still(current, jittered);
-    let previous: Option<Mat4> = self.motion_previous.replace(current);
+    let still: ViewMotion = ViewMotion::still(view.view, current, jittered);
+    let previous: Option<(Mat4, Mat4)> = self.motion_previous.replace((view.view, current));
     let jittered_previous: Option<Mat4> = self.view_projection_previous.replace(jittered);
 
     if self.is_camera_cut {
       return still;
     }
 
+    let (view_previous, previous): (Mat4, Mat4) = previous.unwrap_or((view.view, current));
+
     ViewMotion {
-      previous: previous.unwrap_or(current),
+      previous,
       jittered_previous: jittered_previous.unwrap_or(jittered),
+      view_previous,
       ..still
     }
   }

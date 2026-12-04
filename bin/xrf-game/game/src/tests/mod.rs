@@ -41,6 +41,7 @@ mod game_panel_read;
 mod game_panel_sources;
 mod game_patrol;
 mod game_play;
+mod game_player_hud;
 mod game_player_input;
 mod game_readout_lines;
 mod game_recording;

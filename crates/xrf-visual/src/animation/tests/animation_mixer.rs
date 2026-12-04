@@ -1,5 +1,5 @@
 //! Holds how a mixer plays cycles on partitions: a new one blends in as the one it replaces falls off, the same one
-//! only changes its rate, and other partitions play on.
+//! only changes its rate unless restarted, and other partitions play on.
 
 use crate::animation::animation_blend::AnimationBlend;
 use crate::animation::animation_blend_state::AnimationBlendState;
@@ -54,6 +54,25 @@ fn changes_only_the_rate_of_a_cycle_played_again_while_it_plays() {
   assert_eq!(mixer.list_blends().len(), 1);
   assert_near(mixer.list_blends()[0].speed, 0.5 * walk.get_speed());
   assert_near(mixer.list_blends()[0].time, 0.05);
+}
+
+#[test]
+fn restarts_a_cycle_from_its_start_over_itself_while_it_plays() {
+  let fire: AnimationClip = clip("fire", 4, Some(0));
+  let mut mixer: AnimationMixer = AnimationMixer::default();
+
+  mixer.play(&fire, 1.0);
+  mixer.advance(0.05);
+  mixer.restart(&fire, 1.0);
+
+  assert_eq!(
+    list_blends(&mixer),
+    [
+      (String::from("fire"), Some(0), AnimationBlendState::Falloff),
+      (String::from("fire"), Some(0), AnimationBlendState::Accrue),
+    ]
+  );
+  assert_near(mixer.list_blends()[1].time, 0.0);
 }
 
 #[test]

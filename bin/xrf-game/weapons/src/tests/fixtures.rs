@@ -32,6 +32,8 @@ scope_status = 2
 silencer_status = 2
 grenade_launcher_status = 0
 zoom_enabled = true
+zoom_rotate_time = 0.2
+hud_fov_addition_modifier = 0.05
 snd_draw = weapons\\generic_draw
 snd_shoot = wpn_ak74_snd_shoot
 snd_shoot_actor_first = weapons\\ak74_first, 0.9
@@ -53,6 +55,14 @@ snd_2_layer = weapons\\ak74_tail, 0.5
 
 [wpn_ak74_hud]
 item_visual = dynamics\\weapons\\wpn_ak74\\wpn_ak74_hud
+hands_position = 0.01, -0.01, 0.1
+hands_position_16x9 = 0.02, -0.01, 0.15
+hands_orientation = 2, 1, 0
+item_position = -0.003, 0.011, 0.008
+item_orientation = -0.5, 0.7, 0
+attach_place_idx = 0
+aim_hud_offset_pos = -0.07, 0.05, -0.19
+aim_hud_offset_rot = 0.03, 0.02, 0
 anm_idle = hand_idle
 anm_idle_aim = hand_aim
 anm_reload = hand_reload, wpn_reload, 2, 0.1

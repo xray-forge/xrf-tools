@@ -11,6 +11,8 @@ pub struct WorldHostCamera {
   pub field_of_view: f32,
   pub near: f32,
   pub far: f32,
+  /// Vertical field of view in degrees of the lens first-person objects are drawn through; `None` leaves them out.
+  pub first_person_field_of_view: Option<f32>,
 }
 
 impl Default for WorldHostCamera {
@@ -23,6 +25,7 @@ impl Default for WorldHostCamera {
       field_of_view: 67.5,
       near: 0.2,
       far: 10_000.0,
+      first_person_field_of_view: None,
     }
   }
 }

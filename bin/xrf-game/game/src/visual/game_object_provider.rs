@@ -19,16 +19,20 @@ use crate::visual::game_creature_cycles::GameCreatureCycles;
 use crate::visual::game_creature_gait::GameCreatureGait;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
+use crate::visual::game_player_hud::GamePlayerHud;
 
 /// World provider of online A-Life objects from the loop frames: each unheld object with an object visual, keyed by id
 /// and picked by slot. Its revision hashes what stands and how, and where static objects stand, once per tick, so the
 /// world merges only when objects switch, a static one moves, or one is picked up or dropped. Movable objects are drawn
 /// between the two latest ticks, as the actor view is, and a creature that walks plays the cycles its speed between
-/// them chooses, held still while the game is paused. None of it reaches game state.
+/// them chooses, held still while the game is paused. Given a player hud, the hands and the firearm drawn stand in
+/// first person over them, the weapon section counted in the revision. None of it reaches game state.
 pub(crate) struct GameObjectProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   object_visuals: Arc<GameObjectVisuals>,
   cycles: GameCreatureCycles,
+  /// The player's first-person hands and weapon, drawn over the objects; `None` draws none.
+  player_hud: Option<Arc<GamePlayerHud>>,
   /// Tick of the last computed revision (`u64::MAX` before any) and that revision. Only the render thread reads the
   /// snapshots, so both are written together.
   seen_tick: AtomicU64,
@@ -46,8 +50,17 @@ impl GameObjectProvider {
       snapshots,
       object_visuals,
       cycles: GameCreatureCycles::new(),
+      player_hud: None,
       seen_tick: AtomicU64::new(u64::MAX),
       seen_revision: AtomicU64::new(0),
+    }
+  }
+
+  /// The same provider drawing the player's first-person hands and weapon as `player_hud` places them.
+  pub(crate) fn with_player_hud(self, player_hud: Arc<GamePlayerHud>) -> Self {
+    Self {
+      player_hud: Some(player_hud),
+      ..self
     }
   }
 
@@ -90,6 +103,12 @@ impl GameObjectProvider {
         .map(|value| u64::from(value.to_bits())),
       )
     });
+    let drawn: Option<&str> = self
+      .player_hud
+      .as_ref()
+      .and_then(|hud| hud.find_drawn(&latest.state))
+      .map(|(hand, _, _)| hand.section.as_str());
+    let revision: u64 = drawn.map_or(revision, |section| Self::hash_text(revision, section));
 
     self.seen_revision.store(revision, Ordering::Relaxed);
     self.seen_tick.store(latest.tick, Ordering::Relaxed);
@@ -164,10 +183,16 @@ impl WorldObjectProvider for GameObjectProvider {
         pose: object_visual.pose.clone(),
         is_animated: object_visual.gait.is_some(),
         transform: Self::get_transform(pose, object_visual),
+        attachment: None,
         group: object_visual.group,
         mobility: object_visual.mobility,
       })
     }));
+
+    if let Some(hud) = &self.player_hud {
+      hud.append_objects(&latest.state, objects);
+    }
+
     // The poses are in id order, slot first; the world takes keys ascending by their raw value, generation first.
     objects.sort_unstable_by_key(|object| object.key);
 
@@ -211,6 +236,10 @@ impl WorldObjectProvider for GameObjectProvider {
         is_teleport,
       });
     }
+
+    if let Some(hud) = &self.player_hud {
+      hud.append_transforms((&read.latest.state, now, is_paused), transforms);
+    }
   }
 
   /// Appends the cycles of each drawn creature that walks, chosen by its speed over the tick between the two frames, in
@@ -251,6 +280,10 @@ impl WorldObjectProvider for GameObjectProvider {
       if self.snapshots.is_paused() {
         cycles[start..].iter_mut().for_each(|cycle| cycle.rate = 0.0);
       }
+    }
+
+    if let Some(hud) = &self.player_hud {
+      hud.append_cycles((&read.latest.state, self.snapshots.is_paused()), cycles);
     }
   }
 }

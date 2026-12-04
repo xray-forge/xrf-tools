@@ -423,7 +423,7 @@ impl RenderThread {
         &CameraUniform::new(&view, drawn_rect, switches)
           .with_wireframe(options.mode.is_wireframe)
           .with_surface_color(options.mode.surface_color)
-          .with_motion(ViewMotion::still(unjittered, unjittered))
+          .with_motion(ViewMotion::still(view.view, unjittered, unjittered))
           .with_asset_view(&options, drawn_rect.height as f32 / rect.height.max(1) as f32),
       );
 
@@ -440,6 +440,7 @@ impl RenderThread {
 
     let framing: SceneViewFraming<'_> = SceneViewFraming {
       view,
+      first_person: world.camera.first_person_field_of_view,
       rect: *rect,
       resolved,
       drawn: drawn_rect,
@@ -524,6 +525,8 @@ impl RenderThread {
       binding,
       &SceneViewFraming {
         view,
+        // A capture stands its own camera, which nothing the eye holds follows.
+        first_person: None,
         rect,
         resolved,
         drawn: drawn_rect,
@@ -571,6 +574,7 @@ impl RenderThread {
     let phases: &mut FramePhases = &mut *work.phases;
     let SceneViewFraming {
       view,
+      first_person,
       rect,
       resolved,
       drawn: drawn_rect,
@@ -609,6 +613,7 @@ impl RenderThread {
         .with_light_view(options.mode.debug_view)
         .with_texture_bias(view_state.get_texture_bias())
         .with_motion(motion)
+        .with_first_person(first_person)
         .with_asset_view(options, drawn_rect.height as f32 / rect.height.max(1) as f32),
     );
 

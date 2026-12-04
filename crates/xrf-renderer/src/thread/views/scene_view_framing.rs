@@ -10,8 +10,10 @@ use crate::viewport::viewport_overlays::ViewportOverlays;
 
 /// What one view of a scene is drawn through this frame: a viewport's own, or a level map's tile in its place.
 pub(crate) struct SceneViewFraming<'a> {
-  /// Its camera, unjittered.
+  /// Its camera, unjittered, and the first-person lens's vertical field of view in degrees, none for a view drawing no
+  /// first-person place.
   pub view: CameraView,
+  pub first_person: Option<f32>,
   /// The whole rectangle it is resolved over, and the sizes it is resolved and drawn at.
   pub rect: RenderRect,
   pub resolved: (u32, u32),

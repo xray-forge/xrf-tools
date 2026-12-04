@@ -564,7 +564,7 @@ fn the_static_draws_count_clusters_rows_and_facets_as_rust_does() {
   );
 }
 
-/// Static draw shaders detect movable rows and places, and count bones, with Rust's bits.
+/// Static draw shaders detect movable and first-person rows and places, and count bones, with Rust's bits.
 #[test]
 fn the_static_draws_tell_what_is_movable_by_rust_s_bits() {
   let library: ShaderLibrary = ShaderLibrary::default();
@@ -574,8 +574,16 @@ fn the_static_draws_tell_what_is_movable_by_rust_s_bits() {
     StaticRow::MOVABLE
   );
   assert_eq!(
+    get_constant(&library, "static/records", "ROW_FIRST_PERSON"),
+    StaticRow::FIRST_PERSON
+  );
+  assert_eq!(
     get_constant(&library, "static/records", "PLACE_MOVABLE"),
     StaticPlace::MOVABLE
+  );
+  assert_eq!(
+    get_constant(&library, "static/records", "PLACE_FIRST_PERSON"),
+    StaticPlace::FIRST_PERSON
   );
   assert_eq!(
     get_constant(&library, "static/records", "PLACE_BONES"),

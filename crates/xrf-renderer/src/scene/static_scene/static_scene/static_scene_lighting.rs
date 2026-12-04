@@ -1,19 +1,18 @@
 use xrf_math::glam::UVec4;
 
-use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 use crate::host::level::spawn::model::static_object_lighting::StaticObjectLighting;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 impl StaticScene {
-  /// Rewrites each movable object's place with its updated hemisphere cube, which later transform updates keep.
-  /// Lighting moves no shadow, so this is neither a content change nor a movable one; updates of removed or static
-  /// objects are ignored.
+  /// Rewrites each movable or first-person object's place with its updated hemisphere cube, which later transform
+  /// updates keep. Lighting moves no shadow, so this is neither a content change nor a movable one; updates of removed
+  /// or static objects are ignored.
   pub(crate) fn update_lighting(&mut self, updates: &[StaticObjectLighting]) {
     for StaticObjectLighting { handle, lighting } in updates {
       let Some(object) = self
         .objects
         .get_mut(*handle)
-        .filter(|object| object.mobility == StaticModelMobility::Movable)
+        .filter(|object| object.mobility.is_moving())
       else {
         log::debug!("Native viewport updated the lighting of {handle:?}, which is static or gone");
 

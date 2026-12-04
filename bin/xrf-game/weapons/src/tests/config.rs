@@ -8,6 +8,7 @@ use crate::config::weapon_light::WeaponLight;
 use crate::config::weapon_misfire::WeaponMisfire;
 use crate::config::weapon_sound::WeaponSound;
 use crate::config::weapon_sound_variant::WeaponSoundVariant;
+use crate::hud::weapon_hud_placement::WeaponHudPlacement;
 use crate::tests::fixtures::{AP, PUMP, RIFLE, RIFLE_HUD, SHOTGUN, configs};
 
 #[test]
@@ -94,6 +95,30 @@ fn a_rifle_reads_its_rates_modes_magazine_and_flash() {
       range_spread: 0.5,
       time: 0.2,
     })
+  );
+}
+
+// The hud section stands the hands by its widescreen line where it gives one, the rest at nothing; the weapon section
+// widens the default first-person lens by its modifier.
+#[test]
+fn a_rifle_reads_where_its_hud_stands_the_hands_and_the_weapon() {
+  let configs: WeaponConfigs = configs();
+  let rifle: &WeaponConfig = configs.get(RIFLE).expect("read");
+  let placement: &WeaponHudPlacement = &configs.get_hud(RIFLE_HUD).expect("read").placement;
+
+  assert!((rifle.zoom_rotate_time - 0.2).abs() < 1e-6);
+  assert!((rifle.hud_fov - (WeaponConfig::DEFAULT_HUD_FOV + 0.05)).abs() < 1e-6);
+  assert_eq!(
+    *placement,
+    WeaponHudPlacement {
+      hands_position: Vec3::new(0.02, -0.01, 0.15),
+      hands_orientation: Vec3::new(2.0, 1.0, 0.0),
+      item_position: Vec3::new(-0.003, 0.011, 0.008),
+      item_orientation: Vec3::new(-0.5, 0.7, 0.0),
+      anchor: 0,
+      rest_offset: (Vec3::ZERO, Vec3::ZERO),
+      aim_offset: (Vec3::new(-0.07, 0.05, -0.19), Vec3::new(0.03, 0.02, 0.0)),
+    }
   );
 }
 

@@ -8,6 +8,17 @@ pub(crate) struct BoneKey {
 }
 
 impl BoneKey {
+  /// The key that leaves a bone where its parent stands.
+  pub(crate) const IDENTITY: Self = Self {
+    rotation: Quaternion {
+      x: 0.0,
+      y: 0.0,
+      z: 0.0,
+      w: 1.0,
+    },
+    translation: Vector3d { x: 0.0, y: 0.0, z: 0.0 },
+  };
+
   /// How near two rotations' cosine may come to one before slerp falls back to a straight blend, `EPS`.
   const SLERP_EPSILON: f32 = 0.00001;
 

@@ -1,5 +1,6 @@
 //! Objects a host provides to a scene in place of the level's spawn.
 
+pub(crate) mod world_host_attachment;
 pub(crate) mod world_host_cycle;
 pub(crate) mod world_host_object;
 pub(crate) mod world_host_transform;

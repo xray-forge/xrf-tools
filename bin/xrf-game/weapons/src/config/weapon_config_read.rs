@@ -15,6 +15,12 @@ impl WeaponConfig {
   /// Rounds a minute standing in for a rate that is missing or not above nothing, which X-Ray only verifies.
   const FALLBACK_RPM: f32 = 600.0;
 
+  /// Seconds standing in for a missing `zoom_rotate_time`, which X-Ray requires: the value firearms give.
+  const FALLBACK_ZOOM_ROTATE_TIME: f32 = 0.25;
+
+  /// The first-person lens's share without a `hud_fov` of its own, `psHUD_FOV_def`.
+  pub const DEFAULT_HUD_FOV: f32 = 0.45;
+
   /// The sound lines `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16` load, the actor's and the misfire's only
   /// where given.
   pub const SOUND_KEYS: [&'static str; 25] = [
@@ -80,6 +86,8 @@ impl WeaponConfig {
       silencer_status: Self::read_addon_status(section, "silencer_status"),
       grenade_launcher_status: Self::read_addon_status(section, "grenade_launcher_status"),
       is_zoom_enabled: section.require_or("zoom_enabled", false),
+      zoom_rotate_time: section.require_or("zoom_rotate_time", Self::FALLBACK_ZOOM_ROTATE_TIME),
+      hud_fov: Self::read_hud_fov(section),
       reload_mark: section
         .get_text("motion_mark_reload")
         .filter(|mark| !mark.is_empty())
@@ -96,6 +104,15 @@ impl WeaponConfig {
         time: section.require_or("light_time", 0.0),
       }),
     }
+  }
+
+  /// The first-person lens's share as `CHudItem::GetBaseHudFov` takes it: `hud_fov` where above nothing, else the
+  /// default, then `hud_fov_addition_modifier` added.
+  fn read_hud_fov(section: &mut ConfigReader<'_, '_>) -> f32 {
+    let base: f32 = section.read_or("hud_fov", 0.0);
+    let base: f32 = if base != 0.0 { base } else { Self::DEFAULT_HUD_FOV };
+
+    base + section.read_or("hud_fov_addition_modifier", 0.0)
   }
 
   /// Reads a rate in rounds a minute; `fallback` where X-Ray reads it only if present, else required.

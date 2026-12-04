@@ -7,6 +7,7 @@ use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostView, WorldViewProvide
 
 use crate::state::game_frame::GameFrame;
 use crate::view::game_camera_manager::GameCameraManager;
+use crate::visual::game_player_hud::GamePlayerHud;
 
 /// Game loop frames as the world draws them, read at each render frame start. The camera follows `GameCameraManager`:
 /// the actor view faces the current control rotation without delay and is interpolated a tick behind, while a free
@@ -18,6 +19,9 @@ pub struct GameViewProvider {
   camera_manager: Arc<GameCameraManager>,
   /// Camera lens, whose pose is replaced each frame.
   lens: WorldHostCamera,
+  /// The player's first-person hands and weapon, whose lens the view draws them through while it is on the actor;
+  /// `None` draws none.
+  player_hud: Option<Arc<GamePlayerHud>>,
 }
 
 impl GameViewProvider {
@@ -30,6 +34,15 @@ impl GameViewProvider {
       snapshots,
       camera_manager,
       lens,
+      player_hud: None,
+    }
+  }
+
+  /// The same provider drawing the player's first-person hands and weapon through `player_hud`'s lens.
+  pub(crate) fn with_player_hud(self, player_hud: Arc<GamePlayerHud>) -> Self {
+    Self {
+      player_hud: Some(player_hud),
+      ..self
     }
   }
 
@@ -66,12 +79,19 @@ impl WorldViewProvider for GameViewProvider {
       };
     };
     let camera: MovementCamera = self.get_camera(&read, now);
+    // The hands are the actor's own: a free camera looks on without them.
+    let first_person_field_of_view: Option<f32> = self
+      .player_hud
+      .as_ref()
+      .filter(|_| !self.camera_manager.is_free())
+      .and_then(|hud| hud.get_field_of_view(&read.latest.state));
 
     WorldHostView {
       camera: WorldHostCamera {
         position: camera.position,
         forward: camera.get_forward(),
         up: camera.get_up(),
+        first_person_field_of_view,
         ..self.lens
       },
       clock: Some(self.get_clock(&read)),

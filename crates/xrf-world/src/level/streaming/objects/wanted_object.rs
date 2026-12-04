@@ -2,6 +2,7 @@ use xrf_math::glam::Vec3;
 use xrf_renderer::{StaticModelPlace, StaticObjectProxy};
 use xrf_renderer_core::ProxyHandle;
 
+use crate::host::object::world_host_attachment::WorldHostAttachment;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
 use crate::level::streaming::objects::models::model_name::ModelName;
@@ -20,4 +21,6 @@ pub(crate) struct WantedObject {
   pub estimated_at: Vec3,
   /// Scene handle while placed.
   pub standing: Option<ProxyHandle<StaticObjectProxy>>,
+  /// The parent bone it hangs from, its transform then from that bone; it stands only once its parent does.
+  pub attachment: Option<WorldHostAttachment>,
 }

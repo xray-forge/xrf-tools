@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_math::glam::Mat4;
 use xrf_renderer::RenderSpawnGroup;
 
+use crate::host::object::world_host_attachment::WorldHostAttachment;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_mobility::WorldObjectMobility;
 
@@ -23,11 +24,15 @@ pub struct WorldHostObject {
   /// Whether it plays the cycles its provider names ([`crate::WorldObjectProvider::read_cycles`]), its skin kept for the
   /// renderer to pose, rather than standing in `pose`'s first frame.
   pub is_animated: bool,
-  /// `XFORM` in renderer space.
+  /// `XFORM` in renderer space: from the world, from the eye for a first-person object, or from its parent's bone when
+  /// attached.
   pub transform: Mat4,
+  /// The parent bone it hangs from, which places it in the parent's space; the parent's mobility applies.
+  pub attachment: Option<WorldHostAttachment>,
   /// Spawn group deciding its visibility: category, new game release and detector reveal. `None` for objects no group
   /// holds, such as creatures, which are always shown.
   pub group: Option<RenderSpawnGroup>,
-  /// Static or movable; movable objects take transform updates instead of being re-placed.
+  /// Static, movable or first person; the latter two take transform updates instead of being re-placed. An attached
+  /// object takes its parent's.
   pub mobility: WorldObjectMobility,
 }

@@ -296,6 +296,24 @@ fn cs_cull_rows(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workg
 
   let row: Row = rows[index];
 
+  // A first-person place stands in the eye's space, in front of everything the camera sees: it casts no shadow, and
+  // draws whole, neither culled by the frustum nor occluded, as X-Ray draws its hud models.
+  if (is_row_first_person(row.band)) {
+    if (!IS_SHADOW) {
+      let slot: Slot = slots[row.slot];
+
+      for (var offset: u32 = 0u; offset < slot.cluster_count; offset++) {
+        let cluster: u32 = slot.first_cluster + offset;
+
+        if (clusters[cluster].triangles != 0u) {
+          append_drawn(slot, cluster, row.place, false);
+        }
+      }
+    }
+
+    return;
+  }
+
   // A shadow kept across frames holds what is static alone; what is movable is culled apart and drawn over it each frame.
   if (IS_SHADOW && is_row_movable(row.band) != IS_MOVABLE) {
     return;

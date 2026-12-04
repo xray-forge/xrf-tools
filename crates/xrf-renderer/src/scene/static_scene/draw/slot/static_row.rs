@@ -13,7 +13,7 @@ pub struct StaticRow {
   /// The impostor whose level of detail decides it, [`StaticRow::NO_LOD`] for none.
   pub lod: u32,
   /// Packed `band | bands << 4 | windows << 8`: progressive band, the mesh's band count and shared windows.
-  /// [`StaticRow::MOVABLE`] is set for movable places.
+  /// [`StaticRow::MOVABLE`] is set for movable places, [`StaticRow::FIRST_PERSON`] for first-person ones.
   pub band: u32,
 }
 
@@ -23,6 +23,10 @@ impl StaticRow {
   /// Band word bit of a movable row, above the sixteen window bits. Kept shadow culls skip it, and the movable cull
   /// keeps only it.
   pub const MOVABLE: u32 = 1 << 24;
+
+  /// Band word bit of a first-person row: drawn whole wherever the camera looks, never occluded, and cast into no
+  /// shadow, since its sphere stands in the eye's space.
+  pub const FIRST_PERSON: u32 = 1 << 25;
 
   /// The most slide windows a band word counts, its sixteen bits' worth; a mesh with more is graded as if it had
   /// these.

@@ -1,0 +1,173 @@
+//! The player's first-person hands and firearm: the hands before the eye where the hud section stands them, eased
+//! toward the sights while aiming, the weapon hanging from their anchor bone by its root, both playing the weapon state's motion
+//! from its start, and the first-person lens the weapon's `hud_fov` gives.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use xrf_game_config::ConfigFile;
+use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponMotionPlay, WeaponState};
+use xrf_math::glam::{Mat4, Vec3};
+use xrf_world::{
+  WorldHostAttachment, WorldHostCycle, WorldHostObject, WorldHostTransform, WorldObjectKey, WorldObjectMobility,
+};
+
+use crate::state::game_frame::GameFrame;
+use crate::state::game_weapon_frame::GameWeaponFrame;
+use crate::tests::fixtures;
+use crate::visual::game_hands::GameHands;
+use crate::visual::game_player_hud::GamePlayerHud;
+
+const SYSTEM: &str = "\
+[wpn_ak74]
+class = WP_AK74
+hud = wpn_ak74_hud
+rpm = 600
+zoom_rotate_time = 0.4
+hud_fov = 0.5
+
+[wpn_ak74_hud]
+item_visual = weapons\\wpn_ak74_hud.ogf
+hands_position = 0.1, -0.2, 0.3
+hands_orientation = 90, 0, 0
+item_position = 0, 0, 0.5
+item_orientation = 0, 0, 0
+attach_place_idx = 1
+aim_hud_offset_pos = 0, 0.1, 0
+aim_hud_offset_rot = 0, 0, 0
+anm_idle = hand_idle, wpn_idle, 2
+";
+
+fn player_hud() -> GamePlayerHud {
+  let motion: HandsMotion = HandsMotion {
+    length: 2.0,
+    speed: 1.0,
+    is_stopped_at_end: false,
+    marks: Vec::new(),
+  };
+  let weapons: WeaponConfigs = WeaponConfigs::read(
+    &ConfigFile::parse("system.ltx", SYSTEM).expect("parsed"),
+    &HandsMotions::new([(String::from("hand_idle"), motion)]),
+  );
+
+  GamePlayerHud::new(
+    Arc::new(weapons),
+    GameHands {
+      visual: Some(Arc::from("hands\\wpn_hand")),
+      anchors: vec![Arc::from("lead_gun"), Arc::from("l_hand")],
+    },
+  )
+}
+
+/// A frame drawing the rifle idling since microsecond `started`, aimed when `is_zoomed`.
+fn drawn(started: u64, is_zoomed: bool) -> GameFrame {
+  let mut weapon: GameWeaponFrame = fixtures::drawn_rifle(None);
+
+  weapon.hand.is_zoomed = is_zoomed;
+  weapon.hand.motion = Some(WeaponMotionPlay {
+    alias: String::from("anm_idle"),
+    variant: 0,
+    started,
+    end: None,
+    state: WeaponState::Idle,
+    mark: None,
+  });
+
+  GameFrame {
+    weapon: Some(weapon),
+    ..fixtures::latest_frame(1).state
+  }
+}
+
+fn assert_near(actual: Mat4, expected: Mat4) {
+  assert!(actual.abs_diff_eq(expected, 1e-5), "{actual:?} is not {expected:?}");
+}
+
+// The hands stand in first person where the section places them, mirrored into the view's space: a heading of a right
+// angle turns the eye's `x` ahead, the view's `-z`, and its `z` to its right. The weapon hangs by its root from the
+// anchor its index names, its `.ogf` left off.
+#[test]
+fn stands_the_hands_before_the_eye_and_hangs_the_weapon_from_their_anchor() {
+  let mut objects: Vec<WorldHostObject> = Vec::new();
+
+  player_hud().append_objects(&drawn(0, false), &mut objects);
+
+  assert_eq!(objects.len(), 2, "{objects:?}");
+  assert_eq!(&*objects[0].visual, "hands\\wpn_hand");
+  assert_eq!(objects[0].mobility, WorldObjectMobility::FirstPerson);
+  assert_near(
+    objects[0].transform,
+    Mat4::from_cols(
+      Vec3::NEG_Z.extend(0.0),
+      Vec3::Y.extend(0.0),
+      Vec3::X.extend(0.0),
+      Vec3::new(0.1, -0.2, -0.3).extend(1.0),
+    ),
+  );
+  assert_eq!(&*objects[1].visual, "weapons\\wpn_ak74_hud");
+  assert_eq!(
+    objects[1].attachment,
+    Some(WorldHostAttachment {
+      parent: objects[0].key,
+      bone: Arc::from("l_hand"),
+      is_root_locked: true,
+    })
+  );
+  assert_near(objects[1].transform, Mat4::from_translation(Vec3::new(0.0, 0.0, -0.5)));
+
+  objects.clear();
+  player_hud().append_objects(&fixtures::latest_frame(1).state, &mut objects);
+
+  assert!(objects.is_empty(), "empty hands draw nothing");
+}
+
+// Aiming eases the hands toward the sights: nothing the first frame, then two fifths of `zoom_rotate_time` lands them.
+#[test]
+fn eases_the_hands_toward_the_sights_while_aiming() {
+  let hud: GamePlayerHud = player_hud();
+  let frame: GameFrame = drawn(0, true);
+  let start: Instant = Instant::now();
+  let lift = |transforms: &[WorldHostTransform]| -> f32 { transforms[0].transform.w_axis.y + 0.2 };
+  let mut transforms: Vec<WorldHostTransform> = Vec::new();
+
+  hud.append_transforms((&frame, start, false), &mut transforms);
+  hud.append_transforms((&frame, start + Duration::from_millis(80), false), &mut transforms);
+  hud.append_transforms((&frame, start + Duration::from_millis(500), true), &mut transforms);
+  hud.append_transforms((&frame, start + Duration::from_millis(1000), false), &mut transforms);
+
+  let lifts: Vec<f32> = transforms.chunks(1).map(lift).collect();
+
+  assert!(lifts[0].abs() < 1e-6, "{lifts:?}");
+  assert!((lifts[1] - 0.05).abs() < 1e-5, "half way: {lifts:?}");
+  assert!((lifts[2] - 0.05).abs() < 1e-5, "held while paused: {lifts:?}");
+  assert!((lifts[3] - 0.1).abs() < 1e-5, "at the sights: {lifts:?}");
+}
+
+// Both play the state's motion at its alias's speed from the start it began at, the weapon its `idle` where it lacks
+// its own, still while paused; the lens sees
+// `hud_fov` of 83 degrees.
+#[test]
+fn plays_the_weapon_state_s_motion_on_the_hands_and_the_weapon() {
+  let hud: GamePlayerHud = player_hud();
+  let mut cycles: Vec<WorldHostCycle> = Vec::new();
+
+  hud.append_cycles((&drawn(5_000, false), false), &mut cycles);
+  hud.append_cycles((&drawn(5_000, false), true), &mut cycles);
+
+  assert_eq!(
+    cycles
+      .iter()
+      .map(|cycle| (&*cycle.motion, cycle.fallback.as_deref(), cycle.rate, cycle.play))
+      .collect::<Vec<(&str, Option<&str>, f32, u64)>>(),
+    [
+      ("hand_idle", None, 2.0, 5_000),
+      ("wpn_idle", Some("idle"), 2.0, 5_000),
+      ("hand_idle", None, 0.0, 5_000),
+      ("wpn_idle", Some("idle"), 0.0, 5_000)
+    ]
+  );
+  assert_ne!(cycles[0].key, cycles[1].key);
+  assert_eq!(cycles[0].key, WorldObjectKey::new(u64::MAX - 1));
+  assert!((hud.get_field_of_view(&drawn(0, false)).expect("drawn") - 41.5).abs() < 1e-4);
+  assert_eq!(hud.get_field_of_view(&fixtures::latest_frame(1).state), None);
+}

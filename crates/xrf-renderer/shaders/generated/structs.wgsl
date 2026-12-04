@@ -14,6 +14,8 @@ struct Camera {
   motion_current: mat4x4<f32>,
   motion_previous: mat4x4<f32>,
   view_projection_previous: mat4x4<f32>,
+  view_previous: mat4x4<f32>,
+  first_person: vec4<f32>,
   backdrop: vec4<f32>,
   plain: vec4<f32>,
   backdrop_checkerboard: vec4<f32>,

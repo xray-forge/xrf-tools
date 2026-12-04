@@ -1,5 +1,5 @@
 //! Holds how a skeleton finds what it plays: motions by name across its libraries, each bone by name in their
-//! partitions, and a motion naming no partition played on every one.
+//! partitions, and a motion naming no partition played on every one; and how a locked root poses.
 
 use std::sync::Arc;
 
@@ -9,6 +9,7 @@ use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonPart};
 use crate::animation::animated_skeleton::AnimatedSkeleton;
 use crate::animation::animation_clip::AnimationClip;
 use crate::animation::animation_library::AnimationLibrary;
+use crate::animation::animation_mixer::AnimationMixer;
 use crate::animation::tests::fixtures::definition;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::pack::tests::fixtures::{bind, bones, vector};
@@ -82,6 +83,29 @@ fn drives_each_bone_by_name_blind_to_case_and_leaves_one_no_partition_holds_unpo
   assert!(idle.sample(1, 0.0).is_some());
   assert_eq!(idle.sample(2, 0.0), None);
   assert_eq!(skeleton.pose_clip(&idle, 0.0).len(), 3 * VisualTransform::FLOATS);
+}
+
+// A locked root stands at the origin rather than at its bind, and the bones below it stand from there: the head's model
+// transform is then its local bind alone, which is where the unlocked root, at its own bind, stands.
+#[test]
+fn stands_a_locked_root_at_the_origin_and_the_bones_below_it_from_there() {
+  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("idle", u16::MAX)]))]);
+  let mut mixer: AnimationMixer = AnimationMixer::default();
+  let free: Vec<f32> = mixer.pose(&skeleton);
+
+  mixer.set_root_locked(true);
+
+  let locked: Vec<f32> = mixer.pose(&skeleton);
+  let bone = |pose: &[f32], index: usize| -> Vec<f32> {
+    pose[index * VisualTransform::FLOATS..(index + 1) * VisualTransform::FLOATS].to_vec()
+  };
+
+  assert_eq!(
+    bone(&locked, 0),
+    [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]
+  );
+  assert_ne!(bone(&free, 0), bone(&locked, 0), "the root's bind turns it");
+  assert_eq!(bone(&locked, 2), bone(&free, 0));
 }
 
 #[test]

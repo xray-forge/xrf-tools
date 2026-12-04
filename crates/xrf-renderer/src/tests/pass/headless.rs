@@ -41,6 +41,7 @@ fn draws_sky_over_ground_offscreen() {
     field_of_view: 60.0,
     near: 0.1,
     far: 1000.0,
+    first_person_field_of_view: None,
   };
 
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));

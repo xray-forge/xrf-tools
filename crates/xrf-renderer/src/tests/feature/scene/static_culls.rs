@@ -414,6 +414,71 @@ fn a_kept_shadow_leaves_the_movable_rows_to_the_movable_cull() {
   assert!(pollster::block_on(scope.pop()).is_none());
 }
 
+// A first-person object stands in the eye's space, so no frustum or occluder of the world's culls it: it is drawn whole
+// whichever way the view looks, and no shadow keeps it.
+#[test]
+fn draws_a_first_person_object_whole_and_casts_no_shadow() {
+  let Some(context) = create_test_context("to draw with") else {
+    return;
+  };
+  let shaders: ShaderLibrary = ShaderLibrary::default();
+  let mut gpu: GpuState = build_test_gpu(context, &shaders, &TestRenderResources::checkout()).unwrap();
+  let scope: wgpu::ErrorScopeGuard = gpu.context.device.push_error_scope(wgpu::ErrorFilter::Validation);
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut scene: StaticScene = StaticScene::new(&gpu.context.device, &gpu.context.queue);
+  let mut models = ProxyAllocator::new();
+  let mut objects = ProxyAllocator::new();
+  let model = models.allocate();
+
+  {
+    let GpuState { context, textures, .. } = &mut gpu;
+    let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+    let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+    scene
+      .add_model(
+        &mut StaticItemContext {
+          device,
+          queue,
+          encoder: &mut encoder,
+          textures,
+          source: &source,
+        },
+        model,
+        &create_model(),
+      )
+      .unwrap();
+
+    let place: StaticModelPlace = StaticModelPlace {
+      object: 1,
+      transform: Mat4::from_translation(Vec3::new(3.0, 0.0, 0.0)),
+      lighting: None,
+      group: 0,
+      mobility: StaticModelMobility::FirstPerson,
+    };
+
+    scene
+      .add_object(device, queue, objects.allocate(), model, &place)
+      .unwrap();
+    scene.prepare_draws(device, queue, &mut encoder);
+    queue.submit([encoder.finish().0]);
+  }
+
+  let mut behind: TestView = TestView::new(&gpu, Vec3::NEG_X);
+  let seen: [u32; 4] = draw_views(&gpu, &shaders, &mut scene, &mut [&mut behind]);
+
+  assert!(seen[0] > 0, "drawn whole: {seen:?}");
+
+  let mut kept = |kind: ShadowCull| cull_shadow(&gpu, &shaders, &mut scene, &mut behind, kind);
+
+  assert_eq!(kept(ShadowCull::Cascade), 0);
+  assert_eq!(kept(ShadowCull::Movable), 0);
+
+  gpu.context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+
+  assert!(pollster::block_on(scope.pop()).is_none());
+}
+
 #[test]
 fn a_second_view_of_a_shared_scene_counts_its_own_cull_alone() {
   let Some(context) = create_test_context("to draw with") else {

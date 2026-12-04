@@ -7,6 +7,8 @@ use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::AnimationMixer;
 
 use crate::contract::level::world_model_pose::WorldModelPose;
+use crate::host::object::world_host_cycle::WorldHostCycle;
+use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::animation::skinned_object::SkinnedObject;
@@ -32,6 +34,17 @@ fn skinned(mixer: Option<AnimationMixer>) -> SkinnedObject {
   };
 
   SkinnedObject::new(&skeleton, (&Arc::from("stalker"), Mat4::IDENTITY), mixer)
+}
+
+/// A walk at its own speed from start `play`, falling back to an idle.
+fn walk(play: u64) -> WorldHostCycle {
+  WorldHostCycle {
+    key: WorldObjectKey::new(1),
+    motion: Arc::from("stand_walk_fwd_0"),
+    fallback: Some(Arc::from("idle")),
+    rate: 1.0,
+    play,
+  }
 }
 
 // A pose is posted until it settles, the frame after a change carrying the last frame's matrices beside it, then not
@@ -72,11 +85,11 @@ fn stands_an_animated_object_without_a_skeleton_in_its_bind_pose_once() {
   let object: ProxyHandle<StaticObjectProxy> = handles.allocate();
 
   animation.add(object, skinned(Some(AnimationMixer::default())));
-  animation.cue(object, &Arc::from("stand_walk_fwd_0"), 1.0);
+  animation.cue(object, walk(0));
 
   assert_eq!(count_posed(&mut animation, &source), 1, "a new object is posed");
 
-  animation.cue(object, &Arc::from("stand_walk_fwd_0"), 1.0);
+  animation.cue(object, walk(1));
   animation.set_pose(&WorldModelPose {
     hidden_bones: vec![0],
     ..WorldModelPose::default()

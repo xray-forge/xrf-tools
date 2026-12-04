@@ -13,7 +13,6 @@ use xrf_renderer::{
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::AnimationMixer;
 
-use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
@@ -288,6 +287,8 @@ impl LevelObjects {
     if std::mem::take(&mut self.is_unsettled) {
       self.settle(updates, animation);
     }
+
+    self.attach_objects(animation);
   }
 
   /// Takes the spawn once read, or reads the provider and merges changes, then applies this frame's movable transforms.
@@ -339,16 +340,32 @@ impl LevelObjects {
     cycles.clear();
     provider.read_cycles(now, cycles);
 
-    for WorldHostCycle { key, motion, rate } in cycles.drain(..) {
-      let standing: Option<ProxyHandle<StaticObjectProxy>> = wanted
-        .binary_search_by_key(&key, |object| object.key)
-        .ok()
-        .and_then(|index| wanted[index].standing);
-
-      if let Some(handle) = standing {
-        animation.cue(handle, &motion, rate);
+    for cycle in cycles.drain(..) {
+      if let Some(handle) = Self::find_standing(wanted, cycle.key) {
+        animation.cue(handle, cycle);
       }
     }
+  }
+
+  /// Hangs each standing attached object from its parent's bone, at its offset this frame.
+  fn attach_objects(&self, animation: &mut LevelAnimation) {
+    for object in &self.wanted {
+      let (Some(handle), Some(attachment)) = (object.standing, object.attachment.as_ref()) else {
+        continue;
+      };
+
+      if let Some(parent) = Self::find_standing(&self.wanted, attachment.parent) {
+        animation.attach(handle, parent, (attachment, object.place.transform));
+      }
+    }
+  }
+
+  /// The scene handle of the wanted object at `key` while it stands.
+  fn find_standing(wanted: &[WantedObject], key: WorldObjectKey) -> Option<ProxyHandle<StaticObjectProxy>> {
+    wanted
+      .binary_search_by_key(&key, |object| object.key)
+      .ok()
+      .and_then(|index| wanted[index].standing)
   }
 
   /// Applies this frame's provider transforms to movable objects, placed or not, and requests the lighting of those far
@@ -386,21 +403,21 @@ impl LevelObjects {
     }
   }
 
-  /// Sets a movable object's transform, posting the update when placed, and returns whether it moved; static objects
-  /// are ignored.
+  /// Sets a moving object's transform, posting the update when placed, and returns whether it moved; static objects
+  /// are ignored. An attached object's transform is from its parent's bone, which the animation places it by.
   fn update_transform(
     object: &mut WantedObject,
     transform: Mat4,
     is_teleport: bool,
     updated: &mut Vec<StaticObjectTransform>,
   ) -> bool {
-    if object.place.mobility != StaticModelMobility::Movable || object.place.transform == transform {
+    if !object.place.mobility.is_moving() || object.place.transform == transform {
       return false;
     }
 
     object.place.transform = transform;
 
-    if let Some(handle) = object.standing {
+    if let Some(handle) = object.standing.filter(|_| object.attachment.is_none()) {
       updated.push(StaticObjectTransform {
         handle,
         transform,
@@ -412,11 +429,12 @@ impl LevelObjects {
   }
 
   /// Requests a settled object's lighting again once it stands `RELIGHT_DISTANCE` or more from where it was last
-  /// estimated, one request at a time; its drawn lighting stays until the answer.
+  /// estimated, one request at a time; its drawn lighting stays until the answer. A first-person object takes none.
   fn relight(object: &mut WantedObject, models: &HashMap<ModelName, ObjectModel>, estimates: &mut ObjectEstimates) {
     let distance: f32 = object.place.transform.w_axis.truncate().distance(object.estimated_at);
+    let is_estimated: bool = object.place.mobility != StaticModelMobility::FirstPerson;
 
-    if object.lighting != ObjectLighting::Settled || distance < Self::RELIGHT_DISTANCE {
+    if !is_estimated || object.lighting != ObjectLighting::Settled || distance < Self::RELIGHT_DISTANCE {
       return;
     }
 
@@ -478,6 +496,7 @@ impl LevelObjects {
           estimate: None,
           estimated_at: transform.w_axis.truncate(),
           standing: None,
+          attachment: None,
         })
       })
       .collect();
@@ -563,6 +582,7 @@ impl LevelObjects {
             estimate: None,
             estimated_at: hosted.transform.w_axis.truncate(),
             standing: None,
+            attachment: hosted.attachment,
           });
         }
       }
@@ -580,13 +600,13 @@ impl LevelObjects {
     Self::is_same_but_place(object, hosted) && object.place.transform == hosted.transform
   }
 
-  /// Returns whether a movable wanted object differs from the provider only in transform, which takes a transform
+  /// Returns whether a moving wanted object differs from the provider only in transform, which takes a transform
   /// update.
   fn is_transform_changed(object: &WantedObject, hosted: &WorldHostObject) -> bool {
-    object.place.mobility == StaticModelMobility::Movable && Self::is_same_but_place(object, hosted)
+    object.place.mobility.is_moving() && Self::is_same_but_place(object, hosted)
   }
 
-  /// Returns whether a wanted object matches the provider's visual, pose, pick, group and mobility.
+  /// Returns whether a wanted object matches the provider's visual, pose, pick, group, mobility and attachment.
   fn is_same_but_place(object: &WantedObject, hosted: &WorldHostObject) -> bool {
     (Arc::ptr_eq(&object.model.visual, &hosted.visual) || object.model.visual == hosted.visual)
       && object.model.pose == hosted.pose
@@ -594,6 +614,7 @@ impl LevelObjects {
       && object.place.object == hosted.pick
       && object.place.group == Self::get_group_index(hosted)
       && object.place.mobility == StaticModelMobility::from(hosted.mobility)
+      && object.attachment == hosted.attachment
   }
 
   /// Returns a hosted object's visibility group index, from one; zero, always shown, without a spawn group.
@@ -677,9 +698,7 @@ impl LevelObjects {
 
       match object.lighting {
         // A movable object takes the estimate wherever it stands by now: it would never settle while it moves.
-        ObjectLighting::Estimating
-          if object.place.transform == transform || object.place.mobility == StaticModelMobility::Movable =>
-        {
+        ObjectLighting::Estimating if object.place.transform == transform || object.place.mobility.is_moving() => {
           object.place.lighting = lighting;
           object.estimate = lighting;
           object.lighting = ObjectLighting::Settled;
@@ -763,8 +782,9 @@ impl LevelObjects {
     }
   }
 
-  /// Places each wanted object whose model, lighting and group are ready, removes newly hidden ones, and requests
-  /// lighting for hosted objects waiting only on it.
+  /// Places each wanted object whose model, lighting, group and parent are ready, removes newly hidden ones, and
+  /// requests lighting for hosted objects waiting only on it; a first-person object is lit by no estimate. Settles
+  /// again next frame when an attached object waited on a parent placed after it.
   fn settle(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) {
     let Self {
       origin,
@@ -774,6 +794,7 @@ impl LevelObjects {
       object_handles,
       hidden_groups,
       hidden_objects,
+      is_unsettled,
       ..
     } = self;
     let filter: SpawnFilter<'_> = SpawnFilter {
@@ -781,7 +802,12 @@ impl LevelObjects {
       objects: hidden_objects,
     };
 
-    for object in wanted.iter_mut() {
+    for index in 0..wanted.len() {
+      let is_orphan: bool = wanted[index]
+        .attachment
+        .as_ref()
+        .is_some_and(|attachment| Self::find_standing(wanted, attachment.parent).is_none());
+      let object: &mut WantedObject = &mut wanted[index];
       let is_shown: bool = filter.is_shown(object.place.group, object.place.object);
 
       if let Some(handle) = object.standing {
@@ -802,8 +828,19 @@ impl LevelObjects {
         continue;
       };
 
+      if is_orphan {
+        *is_unsettled = true;
+
+        continue;
+      }
+
       if object.lighting == ObjectLighting::Unsettled {
         match origin {
+          _ if object.place.mobility == StaticModelMobility::FirstPerson => {
+            object.place.lighting = None;
+            object.estimate = None;
+            object.lighting = ObjectLighting::Settled;
+          }
           ObjectOrigin::Spawn(_) => {
             object.place.lighting = spawn_lighting.get(&object.place.object).map(|lit| (lit.cube, lit.sky));
             object.estimate = object.place.lighting;

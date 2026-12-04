@@ -8,9 +8,10 @@ use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 impl StaticScene {
-  /// Moves each movable object to its updated transform: place, last frame's transform on its first update this frame
-  /// (the new one when teleported), and row and object spheres. No scene cache holds movable objects, so this is not a
-  /// content change, only a movable one at both spheres; updates of removed or static objects are ignored.
+  /// Moves each movable or first-person object to its updated transform: place, last frame's transform on its first
+  /// update this frame (the new one when teleported), and row and object spheres. No scene cache holds them, so this is
+  /// not a content change, only a movable one at both spheres for a movable object; updates of removed or static
+  /// objects are ignored.
   pub(crate) fn update_transforms(&mut self, updates: &[StaticObjectTransform]) {
     let frame: u64 = self.frame;
     let mut is_updated: bool = false;
@@ -24,7 +25,7 @@ impl StaticScene {
       let Some(object) = self
         .objects
         .get_mut(*handle)
-        .filter(|object| object.mobility == StaticModelMobility::Movable)
+        .filter(|object| object.mobility.is_moving())
       else {
         log::debug!("Native viewport updated the transform of {handle:?}, which is static or gone");
 
@@ -69,9 +70,13 @@ impl StaticScene {
       object.sphere = placed;
       object.updated_at = frame;
       self.updated.push(*handle);
-      // A draw of it stands both where it left and where it went.
-      self.note_movable_change(before);
-      self.note_movable_change(placed);
+
+      // A draw of it stands both where it left and where it went; a first-person one stands in no draw of the world.
+      if object.mobility == StaticModelMobility::Movable {
+        self.note_movable_change(before);
+        self.note_movable_change(placed);
+      }
+
       is_updated = true;
     }
 

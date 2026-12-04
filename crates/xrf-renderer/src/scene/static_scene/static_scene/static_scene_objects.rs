@@ -72,7 +72,8 @@ impl StaticScene {
 
     self.cull.check_capacities(device, &capacities)?;
 
-    let is_movable: bool = place.mobility == StaticModelMobility::Movable;
+    let is_movable: bool = place.mobility.is_moving();
+    let is_first_person: bool = place.mobility == StaticModelMobility::FirstPerson;
     let span: Span = self.geometry.places.allocate(device, queue, 1)?;
     // A skinned model's bones, this frame's and the last's; a movable object's last frame's transform after them.
     let bone_count: u32 = skin.map_or(0, |(_, bones)| bones.max(1));
@@ -102,7 +103,11 @@ impl StaticScene {
     };
     let index: u32 = span.get_offset();
     let cube: UVec4 = place.lighting.map_or(UVec4::ZERO, Self::pack_cube);
-    let movable: u32 = if is_movable { StaticPlace::MOVABLE } else { 0 };
+    let movable: u32 = match place.mobility {
+      StaticModelMobility::Static => 0,
+      StaticModelMobility::Movable => StaticPlace::MOVABLE,
+      StaticModelMobility::FirstPerson => StaticPlace::MOVABLE | StaticPlace::FIRST_PERSON,
+    };
     let skin: UVec4 = match (&bones, skin) {
       (Some((rows, bones)), Some((links, _))) => UVec4::new(
         rows.get_offset(),
@@ -120,7 +125,12 @@ impl StaticScene {
       bytemuck::bytes_of(&Self::create_object_place(matrix, cube, skin)),
     );
 
-    let band: u32 = StaticRow::pack_band(0, 1, 1) | if is_movable { StaticRow::MOVABLE } else { 0 };
+    let band: u32 = StaticRow::pack_band(0, 1, 1)
+      | match place.mobility {
+        StaticModelMobility::Static => 0,
+        StaticModelMobility::Movable => StaticRow::MOVABLE,
+        StaticModelMobility::FirstPerson => StaticRow::FIRST_PERSON,
+      };
     let rows: Vec<ProxyHandle<StaticRow>> = slots
       .iter()
       .map(|(slot, ..)| {
@@ -135,9 +145,12 @@ impl StaticScene {
       .collect();
 
     self.cull.add_capacities(&capacities);
-    self.note_change(placed);
+    // A first-person object stands nowhere in the world, so no cache or shadow drawn of it hears of it.
+    if !is_first_person {
+      self.note_change(placed);
+    }
 
-    if is_movable {
+    if place.mobility == StaticModelMobility::Movable {
       self.note_movable_change(placed);
     }
 
@@ -184,7 +197,9 @@ impl StaticScene {
       self.geometry.bones.free(bones);
     }
 
-    self.note_change(object.sphere);
+    if object.mobility != StaticModelMobility::FirstPerson {
+      self.note_change(object.sphere);
+    }
 
     if object.mobility == StaticModelMobility::Movable {
       self.note_movable_change(object.sphere);

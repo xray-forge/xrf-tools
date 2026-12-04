@@ -6,7 +6,7 @@ use xrf_visual::VisualTransform;
 const FLOATS_PER_BONE: usize = VisualTransform::FLOATS;
 
 /// One skinned object's skeleton as the renderer poses it: its binds inverted once, the matrices it stood by the
-/// frame before, and where its joints stand now, for the overlay.
+/// frame before, and where its bones stand now, for the overlay and what hangs from them.
 pub(crate) struct PosedSkeleton {
   bones: usize,
   binds: Vec<f32>,
@@ -14,8 +14,8 @@ pub(crate) struct PosedSkeleton {
   pairs: Vec<(u16, u16)>,
   /// The rows the last frame drew with, which this frame's motion is measured from.
   previous: Option<Vec<[Vec4; 3]>>,
-  /// Each joint's position this frame, in model space.
-  joints: Vec<Vec3>,
+  /// Each bone's transform this frame, in model space; the binds before the first pose.
+  models: Vec<Mat4>,
   /// Whether the last pose drew as the one before it, so posting it again changes nothing.
   is_settled: bool,
 }
@@ -23,16 +23,17 @@ pub(crate) struct PosedSkeleton {
 impl PosedSkeleton {
   pub(crate) fn new(skeleton: &RenderModelSkeleton) -> Self {
     let bones: usize = skeleton.binds.len() / FLOATS_PER_BONE;
+    let models: Vec<Mat4> = (0..bones)
+      .map(|bone| Self::read_matrix(&skeleton.binds, bone * FLOATS_PER_BONE))
+      .collect();
 
     Self {
       bones,
-      inverse_binds: (0..bones)
-        .map(|bone| Self::read_matrix(&skeleton.binds, bone * FLOATS_PER_BONE).inverse())
-        .collect(),
+      inverse_binds: models.iter().map(Mat4::inverse).collect(),
       binds: skeleton.binds.clone(),
       pairs: skeleton.pairs.clone(),
       previous: None,
-      joints: Vec::new(),
+      models,
       is_settled: false,
     }
   }
@@ -67,10 +68,15 @@ impl PosedSkeleton {
       .unwrap_or_else(|| current.clone());
 
     // The overlay keeps drawing hidden bones: it is the only thing left saying where a hidden part sits.
-    self.joints = posed.iter().map(|matrix| matrix.w_axis.truncate()).collect();
+    self.models = posed;
     self.is_settled = previous == current;
 
     (current, previous)
+  }
+
+  /// Where this frame stands `bone`, in model space; none past the skeleton.
+  pub(crate) fn get_bone(&self, bone: usize) -> Option<Mat4> {
+    self.models.get(bone).copied()
   }
 
   /// Whether the last pose drew as the one before it: until it is asked another, posing it again changes nothing.
@@ -83,7 +89,11 @@ impl PosedSkeleton {
     self
       .pairs
       .iter()
-      .filter_map(|(child, parent)| Some((*self.joints.get(*child as usize)?, *self.joints.get(*parent as usize)?)))
+      .filter_map(|(child, parent)| {
+        let joint = |bone: u16| -> Option<Vec3> { Some(self.models.get(bone as usize)?.w_axis.truncate()) };
+
+        Some((joint(*child)?, joint(*parent)?))
+      })
       .collect()
   }
 

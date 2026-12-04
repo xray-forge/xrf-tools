@@ -19,10 +19,14 @@ pub(crate) struct StaticPlace {
 }
 
 impl StaticPlace {
-  /// Skin `w` bit of a movable place, whose motion is read from last frame's transform.
+  /// Skin `w` bit of a movable place, whose motion is read from last frame's transform; a first-person place sets it
+  /// too.
   pub(crate) const MOVABLE: u32 = 1 << 31;
+  /// Skin `w` bit of a first-person place, whose transform is from the eye's space and which draws through the
+  /// camera's first-person lens.
+  pub(crate) const FIRST_PERSON: u32 = 1 << 30;
   /// Skin `w` bits holding the bone count.
-  pub(crate) const BONES: u32 = !Self::MOVABLE;
+  pub(crate) const BONES: u32 = !(Self::MOVABLE | Self::FIRST_PERSON);
 }
 
 impl Default for StaticPlace {

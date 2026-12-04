@@ -158,6 +158,7 @@ impl OrbitCameraController {
       field_of_view,
       near,
       far,
+      first_person_field_of_view: None,
     }
   }
 

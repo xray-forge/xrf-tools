@@ -3,20 +3,25 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{RenderSceneUpdate, RenderWorkers, StaticObjectProxy};
+use xrf_renderer::{RenderSceneUpdate, RenderWorkers, StaticObjectProxy, StaticObjectTransform};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::{AnimatedSkeleton, AnimationClip};
 
 use crate::contract::level::world_model_pose::WorldModelPose;
+use crate::host::object::world_host_attachment::WorldHostAttachment;
+use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::world_level_source::WorldLevelSource;
+use crate::level::animation::attached_object::AttachedObject;
 use crate::level::animation::model_animations::ModelAnimations;
 use crate::level::animation::skinned_object::SkinnedObject;
 
 /// The skinned objects standing in a level's scene and how they are posed: each one's skeleton and place, and either
 /// the cycles its host plays on it, mixed every frame, or the pose asked of the scene, which an object posts only until
-/// it stands as asked.
+/// it stands as asked. Objects hanging from a bone of one follow it.
 pub(crate) struct LevelAnimation {
   objects: HashMap<ProxyHandle<StaticObjectProxy>, SkinnedObject>,
+  /// Objects hanging from a skinned object's bone, by their own handle.
+  attached: HashMap<ProxyHandle<StaticObjectProxy>, AttachedObject>,
   animations: ModelAnimations,
   pose: WorldModelPose,
   /// Every object's bones as segments in renderer space, made again only when one moves, comes or goes.
@@ -28,6 +33,7 @@ impl LevelAnimation {
   pub(crate) fn new(workers: &RenderWorkers) -> Self {
     Self {
       objects: HashMap::new(),
+      attached: HashMap::new(),
       animations: ModelAnimations::new(workers),
       pose: WorldModelPose::default(),
       segments: Arc::from([]),
@@ -50,6 +56,30 @@ impl LevelAnimation {
 
   pub(crate) fn remove(&mut self, object: ProxyHandle<StaticObjectProxy>) {
     self.is_segments_stale |= self.objects.remove(&object).is_some();
+    self.attached.remove(&object);
+  }
+
+  /// Hangs an object standing in the scene from the bone of `parent` its attachment names, `offset` from it, placing it
+  /// there from this frame on, its own root held at its place where the attachment locks it; asked again, only the
+  /// offset changes unless the bone or parent does.
+  pub(crate) fn attach(
+    &mut self,
+    object: ProxyHandle<StaticObjectProxy>,
+    parent: ProxyHandle<StaticObjectProxy>,
+    (attachment, offset): (&WorldHostAttachment, Mat4),
+  ) {
+    match self.attached.get_mut(&object) {
+      Some(attached) if attached.is_same_bone(parent, &attachment.bone) => attached.offset = offset,
+      _ => {
+        self
+          .attached
+          .insert(object, AttachedObject::new(parent, (&attachment.bone, offset)));
+      }
+    }
+
+    if let Some(mixer) = self.objects.get_mut(&object).and_then(|skinned| skinned.mixer.as_mut()) {
+      mixer.set_root_locked(attachment.is_root_locked);
+    }
   }
 
   /// Moves an object's bones along with it to where `transform` stands it.
@@ -60,11 +90,11 @@ impl LevelAnimation {
     }
   }
 
-  /// Plays `motion` at `rate` on an animated object from this frame, as its host names it; ignored for one its host
-  /// does not animate.
-  pub(crate) fn cue(&mut self, object: ProxyHandle<StaticObjectProxy>, motion: &Arc<str>, rate: f32) {
+  /// Plays a cycle on an animated object from this frame as its host names it, from its start when its `play` differs
+  /// from the start it last played under; ignored for one its host does not animate.
+  pub(crate) fn cue(&mut self, object: ProxyHandle<StaticObjectProxy>, cycle: WorldHostCycle) {
     if let Some(skinned) = self.objects.get_mut(&object).filter(|skinned| skinned.mixer.is_some()) {
-      skinned.cycles.push((Arc::clone(motion), rate));
+      skinned.cycles.push(cycle);
     }
   }
 
@@ -91,8 +121,26 @@ impl LevelAnimation {
         Some(mixer) => {
           let skeleton: Option<&Arc<AnimatedSkeleton>> = animations.get(source, &object.visual);
 
-          for (motion, rate) in object.cycles.drain(..) {
-            if let Some(clip) = skeleton.and_then(|skeleton| skeleton.find_clip(&motion)) {
+          for WorldHostCycle {
+            motion,
+            fallback,
+            rate,
+            play,
+            ..
+          } in object.cycles.drain(..)
+          {
+            let Some(clip) = skeleton.and_then(|skeleton| {
+              skeleton
+                .find_clip(&motion)
+                .or_else(|| fallback.and_then(|fallback| skeleton.find_clip(&fallback)))
+            }) else {
+              continue;
+            };
+            let last: Option<u64> = object.plays.insert(motion, play);
+
+            if last.is_some_and(|last| last != play) {
+              mixer.restart(&clip, rate);
+            } else {
               mixer.play(&clip, rate);
             }
           }
@@ -139,10 +187,64 @@ impl LevelAnimation {
       is_moved = true;
     }
 
+    is_moved |= self.place_attached(updates, source);
+
     if is_moved || self.is_segments_stale {
       self.segments = self.collect_segments();
       self.is_segments_stale = false;
     }
+  }
+
+  /// Places each attached object where its parent's bone stands this frame, posting those that moved in one batch,
+  /// and returns whether any did. One whose parent or bone is not there yet stays where it stands.
+  fn place_attached(&mut self, updates: &mut Vec<RenderSceneUpdate>, source: &Arc<dyn WorldLevelSource>) -> bool {
+    let Self {
+      objects,
+      attached,
+      animations,
+      ..
+    } = self;
+    let mut moved: Vec<StaticObjectTransform> = Vec::new();
+
+    for (handle, attachment) in attached.iter_mut() {
+      let Some(parent) = objects.get(&attachment.parent) else {
+        continue;
+      };
+
+      if attachment.index.is_none() {
+        attachment.index = animations
+          .get(source, &parent.visual)
+          .and_then(|skeleton| skeleton.find_bone(&attachment.bone));
+      }
+
+      let Some(bone) = attachment.index.and_then(|index| parent.skeleton.get_bone(index)) else {
+        continue;
+      };
+      let transform: Mat4 = parent.transform * bone * attachment.offset;
+
+      if attachment.placed == Some(transform) {
+        continue;
+      }
+
+      moved.push(StaticObjectTransform {
+        handle: *handle,
+        transform,
+        is_teleport: attachment.placed.is_none(),
+      });
+      attachment.placed = Some(transform);
+
+      if let Some(object) = objects.get_mut(handle) {
+        object.transform = transform;
+      }
+    }
+
+    let is_moved: bool = !moved.is_empty();
+
+    if is_moved {
+      updates.push(RenderSceneUpdate::UpdateTransforms(moved));
+    }
+
+    is_moved
   }
 
   /// Every skinned object's bones as segments in renderer space, child then parent, where this frame poses them.

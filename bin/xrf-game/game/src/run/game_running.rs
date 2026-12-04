@@ -36,6 +36,7 @@ use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_view_target::GameViewTarget;
 use crate::visual::game_object_provider::GameObjectProvider;
 use crate::visual::game_object_visuals::GameObjectVisuals;
+use crate::visual::game_player_hud::GamePlayerHud;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 
@@ -60,6 +61,8 @@ pub(crate) struct GameRunning {
   /// Object visuals shared with the world object provider, which the developer tools read to tell drawn objects from
   /// others.
   object_visuals: Arc<GameObjectVisuals>,
+  /// The player's first-person hands and weapon, shared with both world providers.
+  player_hud: Arc<GamePlayerHud>,
   /// The HUD's crosshair, drawn by the developer layer.
   crosshair: GameCrosshairConfig,
   /// Shown level as the load or the level change named it, used to name and mark screenshots.
@@ -100,6 +103,7 @@ impl GameRunning {
       crosshair,
       controls,
       object_visuals,
+      player_hud,
       loop_session,
       recording,
       level,
@@ -126,6 +130,7 @@ impl GameRunning {
       host,
       camera_manager: Arc::clone(camera_manager),
       object_visuals,
+      player_hud,
       crosshair,
       level,
       entered,
@@ -189,15 +194,21 @@ impl GameRunning {
   fn show(&mut self, view: &GameView, source: Arc<dyn WorldLevelSource>, environment: Option<&LevelEnvironment>) {
     self.one_shots = view.show(
       source,
-      Arc::new(GameViewProvider::new(
-        Arc::clone(self.game_loop.get_snapshots()),
-        Arc::clone(&self.camera_manager),
-        WorldHostCamera::default(),
-      )),
-      Arc::new(GameObjectProvider::new(
-        Arc::clone(self.game_loop.get_snapshots()),
-        Arc::clone(&self.object_visuals),
-      )),
+      Arc::new(
+        GameViewProvider::new(
+          Arc::clone(self.game_loop.get_snapshots()),
+          Arc::clone(&self.camera_manager),
+          WorldHostCamera::default(),
+        )
+        .with_player_hud(Arc::clone(&self.player_hud)),
+      ),
+      Arc::new(
+        GameObjectProvider::new(
+          Arc::clone(self.game_loop.get_snapshots()),
+          Arc::clone(&self.object_visuals),
+        )
+        .with_player_hud(Arc::clone(&self.player_hud)),
+      ),
     );
     self.weather = GameWeather::new(environment.map(GameWeatherNames::read).unwrap_or_default());
     // The level's weather from its first frame on, so the game's day is seen; a request made now plays once the world

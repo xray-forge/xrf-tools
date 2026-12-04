@@ -6,12 +6,15 @@ use crate::hud::hands_motions::HandsMotions;
 use crate::hud::hud_motion::HudMotion;
 use crate::hud::hud_motion_alias::HudMotionAlias;
 use crate::hud::hud_motions::HudMotions;
+use crate::hud::weapon_hud_placement::WeaponHudPlacement;
 
-/// A weapon's hud section: its first-person model and the motions it names by alias, resolved against the hands.
+/// A weapon's hud section: its first-person model, where it and the hands stand, and the motions it names by alias,
+/// resolved against the hands.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WeaponHudConfig {
   /// The weapon's first-person model (`item_visual`).
   pub item_visual: Option<String>,
+  pub placement: WeaponHudPlacement,
   pub motions: HudMotions,
   /// Whether a shot's motion plays out before the weapon idles once the queue stops (`rpm_anim_fix`).
   pub is_full_shot_motion: bool,
@@ -39,6 +42,7 @@ impl WeaponHudConfig {
 
     Self {
       item_visual: section.read("item_visual"),
+      placement: WeaponHudPlacement::read(section),
       motions: HudMotions::new(motions),
       is_full_shot_motion: section.read_or("rpm_anim_fix", true),
     }

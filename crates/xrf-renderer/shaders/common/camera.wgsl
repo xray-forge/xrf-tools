@@ -87,6 +87,37 @@ fn camera_motion(world: vec3<f32>, previous_world: vec3<f32>) -> vec2<f32> {
   return (current.xy / current.w - previous.xy / previous.w) * vec2<f32>(0.5, -0.5);
 }
 
+// Whether the view draws first-person places (`first_person.w`): a viewport's own camera does, every other camera
+// (a shadow's, a capture's, a pick's narrowing aside) leaves them out.
+fn camera_draws_first_person() -> bool {
+  return camera.first_person.w > 0.5;
+}
+
+// Where a first-person place's point in the eye's space stands in the world for this frame's camera, or for the last
+// frame's (`view` its view matrix): moved out across the view as far as the first-person lens magnifies it over the
+// camera's (`first_person.x`), so the camera's lens sees it where the first-person lens would, along the same ray at
+// the same distance. A view is rigid, so its inverse is its rotation transposed.
+fn camera_first_person_world(eye: vec3<f32>, view: mat4x4<f32>) -> vec3<f32> {
+  let magnified: vec3<f32> = vec3<f32>(eye.xy * camera.first_person.x, eye.z);
+  let rotation: mat3x3<f32> = mat3x3<f32>(view[0].xyz, view[1].xyz, view[2].xyz);
+
+  return transpose(rotation) * (magnified - view[3].xyz);
+}
+
+// A first-person place's clip position, its depth moved into the nearest share of the range (`first_person.y`) in
+// front of everything the camera sees, as X-Ray's `rmNear` draws hud models, at the depth the first-person lens's near
+// plane (`first_person.z`) gives: a reversed depth of `near / distance`, `w` being the distance. Nothing nearer than
+// that plane is drawn. A view drawing no first-person place collapses it.
+fn camera_first_person_clip(clip: vec4<f32>) -> vec4<f32> {
+  if (!camera_draws_first_person()) {
+    return vec4<f32>(0.0);
+  }
+
+  let share: f32 = camera.first_person.y;
+
+  return vec4<f32>(clip.xy, clip.w * (1.0 - share) + share * camera.first_person.z, clip.w);
+}
+
 // The point of the view frustum under a viewport position at a depth, reversed: one is the near plane.
 fn camera_unproject(ndc: vec2<f32>, depth: f32) -> vec3<f32> {
   let point: vec4<f32> = camera.inverse_view_projection * vec4<f32>(ndc, depth, 1.0);

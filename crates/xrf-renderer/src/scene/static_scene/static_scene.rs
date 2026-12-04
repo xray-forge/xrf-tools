@@ -291,28 +291,40 @@ impl StaticScene {
       .iter()
       .flat_map(|sector| sector.sights.iter())
       .map(|(sphere, sight)| (sphere, *sight));
-    let objects = self.objects.as_slice().iter().filter_map(|object| {
-      let model: &StaticModelProxy = self.models.get(object.model)?;
+    // A first-person object's sphere stands in the eye's space, which no view's frustum is in.
+    let objects = self
+      .objects
+      .as_slice()
+      .iter()
+      .filter(|object| object.mobility != StaticModelMobility::FirstPerson)
+      .filter_map(|object| {
+        let model: &StaticModelProxy = self.models.get(object.model)?;
 
-      (!model.sight.is_empty()).then_some((&object.sphere, model.sight))
-    });
+        (!model.sight.is_empty()).then_some((&object.sphere, model.sight))
+      });
 
     sectors.chain(objects)
   }
 
   /// The spawned objects with translucent surfaces and the level's strictly sorted translucent runs, which a view draws
-  /// back to front itself.
+  /// back to front itself. A first-person object's translucent parts are not drawn: sorted by their sphere, which stands
+  /// in the eye's space, they would be culled and ordered as if they stood near the world's origin.
   pub(crate) fn list_sorted_places(&self) -> impl Iterator<Item = StaticSortedPlace<'_>> {
-    let objects = self.objects.as_slice().iter().filter_map(|object| {
-      let model: &StaticModelProxy = self.models.get(object.model)?;
+    let objects = self
+      .objects
+      .as_slice()
+      .iter()
+      .filter(|object| object.mobility != StaticModelMobility::FirstPerson)
+      .filter_map(|object| {
+        let model: &StaticModelProxy = self.models.get(object.model)?;
 
-      (!model.sorted.is_empty()).then(|| StaticSortedPlace {
-        sphere: object.sphere,
-        place: object.place.get_offset(),
-        layout: StaticLayout::Model,
-        clusters: &model.sorted,
-      })
-    });
+        (!model.sorted.is_empty()).then(|| StaticSortedPlace {
+          sphere: object.sphere,
+          place: object.place.get_offset(),
+          layout: StaticLayout::Model,
+          clusters: &model.sorted,
+        })
+      });
     let runs = self
       .sectors
       .as_slice()

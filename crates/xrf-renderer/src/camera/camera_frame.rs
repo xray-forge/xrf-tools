@@ -13,6 +13,9 @@ pub struct CameraFrame {
   pub field_of_view: f32,
   pub near: f32,
   pub far: f32,
+  /// The first-person lens's vertical field of view in degrees, which first-person places are drawn through; none
+  /// leaves them out.
+  pub first_person_field_of_view: Option<f32>,
 }
 
 impl Default for CameraFrame {
@@ -23,6 +26,7 @@ impl Default for CameraFrame {
       field_of_view: 60.0,
       near: 0.1,
       far: 1000.0,
+      first_person_field_of_view: None,
     }
   }
 }

@@ -9,6 +9,8 @@ use crate::animation::bone_key::BoneKey;
 #[derive(Clone, Debug, Default)]
 pub struct AnimationMixer {
   blends: Vec<AnimationBlend>,
+  /// Whether the skeleton's roots stand at the model's origin whatever the blends key there.
+  is_root_locked: bool,
 }
 
 impl AnimationMixer {
@@ -32,13 +34,35 @@ impl AnimationMixer {
         continue;
       }
 
-      for blend in self.blends.iter_mut().filter(|blend| blend.partition == *partition) {
-        blend.fade(clip.get_falloff());
-      }
-
-      self.blends.push(AnimationBlend::new(clip, *partition, speed));
+      self.mix_in(clip, *partition, speed);
     }
 
+    self.drop_oldest(clip);
+  }
+
+  /// Plays `clip` from its start at `rate` times its own speed on each of its partitions, mixing in over whatever plays
+  /// there, itself included: `PlayCycle` as a hud item plays each motion it starts, a shot after a shot.
+  pub fn restart(&mut self, clip: &AnimationClip, rate: f32) {
+    let speed: f32 = clip.get_speed() * rate;
+
+    for partition in clip.get_partitions() {
+      self.mix_in(clip, *partition, speed);
+    }
+
+    self.drop_oldest(clip);
+  }
+
+  /// Starts `clip` on `partition` at `speed`, whatever else plays there falling off by the clip's falloff.
+  fn mix_in(&mut self, clip: &AnimationClip, partition: Option<u16>, speed: f32) {
+    for blend in self.blends.iter_mut().filter(|blend| blend.partition == partition) {
+      blend.fade(clip.get_falloff());
+    }
+
+    self.blends.push(AnimationBlend::new(clip, partition, speed));
+  }
+
+  /// Drops the oldest blends past what `clip`'s partitions may mix.
+  fn drop_oldest(&mut self, clip: &AnimationClip) {
     while self.blends.len() > Self::MAX_BLENDS * clip.get_partitions().len().max(1) {
       self.blends.remove(0);
     }
@@ -60,12 +84,22 @@ impl AnimationMixer {
     self.blends.is_empty()
   }
 
+  /// Holds the skeleton's roots at the model's origin from the next pose on, or lets the blends move them again: a hud
+  /// item's root callback overwriting its root with the identity, so the item stands where it is hung.
+  pub fn set_root_locked(&mut self, is_locked: bool) {
+    self.is_root_locked = is_locked;
+  }
+
   /// Every bone of `skeleton` where the blends on its partition stand it, mixed by their weights; a bone none drives
-  /// stands at its bind.
+  /// stands at its bind, and a root at the origin while roots are locked.
   pub fn pose(&self, skeleton: &AnimatedSkeleton) -> Vec<f32> {
     let mut keys: Vec<(BoneKey, f32)> = Vec::with_capacity(self.blends.len());
     let locals: Vec<Option<BoneKey>> = (0..skeleton.count_bones())
       .map(|bone| {
+        if self.is_root_locked && skeleton.is_root(bone) {
+          return Some(BoneKey::IDENTITY);
+        }
+
         let partition: Option<u16> = skeleton.get_partition(bone);
 
         keys.clear();

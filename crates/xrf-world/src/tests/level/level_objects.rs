@@ -10,12 +10,13 @@ use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{
   LevelPart, RenderLevelSpawn, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnCategory,
-  RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorkers, RenderWorld, StaticObjectLighting,
-  StaticObjectTransform,
+  RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorkers, RenderWorld, StaticModelMobility,
+  StaticModelPlace, StaticObjectLighting, StaticObjectTransform,
 };
 use xrf_visual::HemiEstimator;
 
 use crate::contract::world_toggles::WorldToggles;
+use crate::host::object::world_host_attachment::WorldHostAttachment;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
@@ -190,6 +191,7 @@ fn hosted(key: u64, visual: &Arc<str>, x: f32) -> WorldHostObject {
     transform: Mat4::from_translation(Vec3::new(x, 0.0, 0.0)),
     group: Some(PROP),
     mobility: WorldObjectMobility::Static,
+    attachment: None,
   }
 }
 
@@ -475,6 +477,74 @@ fn stands_a_hosted_object_again_once_when_its_mobility_changes() {
     }
   );
   assert!(list_transform_updates(&frames).is_empty());
+}
+
+/// Creates a first-person hosted object no group holds, as `hosted` does, hanging from a bone of `parent` when given.
+fn first_person(key: u64, visual: &Arc<str>, parent: Option<u64>) -> WorldHostObject {
+  WorldHostObject {
+    group: None,
+    mobility: WorldObjectMobility::FirstPerson,
+    attachment: parent.map(|parent| WorldHostAttachment {
+      parent: WorldObjectKey::new(parent),
+      bone: Arc::from("lead_gun"),
+      is_root_locked: true,
+    }),
+    ..hosted(key, visual, 0.0)
+  }
+}
+
+// First-person objects stand lit by no estimate; one hanging from another's bone waits for its parent, keyed after it
+// here, and the transform its provider reads for it is the offset from that bone, which no update posts.
+#[test]
+fn stands_first_person_objects_unestimated_and_leaves_an_attached_one_to_its_parent() {
+  let Shown { mut world, viewport } = show(TestLevelSource {
+    visuals: vec![String::from("hands")],
+    ..TestLevelSource::default()
+  });
+  let provider: Arc<TestObjectProvider> = Arc::new(TestObjectProvider::default());
+  let hands: Arc<str> = Arc::from("hands");
+
+  world.set_object_provider(viewport, Arc::clone(&provider) as Arc<dyn WorldObjectProvider>);
+  provider.set(1, vec![first_person(1, &hands, Some(2)), first_person(2, &hands, None)]);
+
+  let mut frames: Vec<RenderSceneFrame> = advance_until_done(&mut world);
+
+  frames.extend(advance(&mut world, 2));
+
+  let places: Vec<StaticModelPlace> = frames
+    .iter()
+    .flat_map(|frame| &frame.updates)
+    .filter_map(|update| match update {
+      RenderSceneUpdate::AddObject { place, .. } => Some(*place),
+      _ => None,
+    })
+    .collect();
+
+  assert_eq!(places.iter().map(|place| place.object).collect::<Vec<u32>>(), [2, 1]);
+  assert!(
+    places
+      .iter()
+      .all(|place| place.mobility == StaticModelMobility::FirstPerson && place.lighting.is_none()),
+    "{places:?}"
+  );
+
+  provider.update_transforms_once(vec![
+    WorldHostTransform {
+      key: WorldObjectKey::new(1),
+      transform: Mat4::from_translation(Vec3::new(2.0, 0.0, 0.0)),
+      is_teleport: false,
+    },
+    WorldHostTransform {
+      key: WorldObjectKey::new(2),
+      transform: Mat4::from_translation(Vec3::new(1.0, 0.0, 0.0)),
+      is_teleport: false,
+    },
+  ]);
+
+  let updates: Vec<StaticObjectTransform> = list_transform_updates(&advance(&mut world, 3));
+
+  assert_eq!(updates.len(), 1, "{updates:?}");
+  assert_eq!(updates[0].transform, Mat4::from_translation(Vec3::new(1.0, 0.0, 0.0)));
 }
 
 /// One object's lighting, as a place holds it.

@@ -17,7 +17,7 @@ use xrf_game_simulation::{
 };
 use xrf_game_sound::{MaterialSoundTable, MaterialSounds, MaterialSoundsConfig, SoundHooks};
 use xrf_game_vitals::Stamina;
-use xrf_game_weapons::{WeaponHooks, Weapons};
+use xrf_game_weapons::{WeaponConfigs, WeaponHooks, Weapons};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level_source::{LevelEnvironment, LevelRenderSource};
 use xrf_physics::PhysicsWorld;
@@ -57,6 +57,7 @@ use crate::visual::game_creature_visuals::GameCreatureVisuals;
 use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
+use crate::visual::game_player_hud::GamePlayerHud;
 use crate::visual::spawn_id_index::SpawnIdIndex;
 
 /// Everything a load opens before the loop steps, with the run's host (tree, configs, materials, audio server): the
@@ -79,6 +80,8 @@ pub struct GameSession {
   pub controls: GameControls,
   /// Looks of online objects, used by presentation to place them in the level.
   pub object_visuals: Arc<GameObjectVisuals>,
+  /// The player's first-person hands and weapon, drawn by presentation.
+  pub(crate) player_hud: Arc<GamePlayerHud>,
   /// Loop command source and watcher: live and unwatched unless the request records or replays. The loop starter sets
   /// whom it wakes.
   pub loop_session: LoopSession<GameState>,
@@ -188,6 +191,9 @@ impl GameSession {
       Arc::clone(&data.graph),
       Arc::clone(&locomotion),
     );
+    let (weapons, hands) = GameWeaponConfigs::read(configs, &*source);
+    let weapons: Arc<WeaponConfigs> = Arc::new(weapons);
+    let player_hud: Arc<GamePlayerHud> = Arc::new(GamePlayerHud::new(Arc::clone(&weapons), hands));
     let mut state: GameState = GameState {
       progress: GameProgress {
         seed,
@@ -214,7 +220,7 @@ impl GameSession {
       ),
       stamina: Stamina::new(start.player_config.stamina),
       inventory: start.inventory,
-      weapons: Weapons::new(Arc::new(GameWeaponConfigs::read(configs, &*source)), seed),
+      weapons: Weapons::new(Arc::clone(&weapons), seed),
       material_sounds: MaterialSounds::new(Arc::new(sound_table), start.material_sounds),
       patrol_routes,
       formation_slots: FormationSlots::new(Arc::clone(&locomotion)),
@@ -245,6 +251,7 @@ impl GameSession {
       crosshair: start.player_config.crosshair,
       controls: start.controls,
       object_visuals: Arc::new(start.object_visuals),
+      player_hud,
       loop_session,
       recording: request.recording.clone(),
       level: level_name.to_owned(),

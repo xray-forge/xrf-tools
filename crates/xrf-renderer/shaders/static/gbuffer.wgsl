@@ -68,22 +68,40 @@ struct GBufferOutput {
   @location(4) relief: vec2<f32>,
 };
 
+// Whether a place is first person: its transform from the eye's space, drawn through the first-person lens.
+fn is_first_person(place: Place) -> bool {
+  return (place.skin.w & PLACE_FIRST_PERSON) != 0u;
+}
+
 // A vertex placed in the world, swayed by as much of the wind as its rigidity takes, or by the flow-field motion as its
-// `foliage` kind and texture `v` say: none for a sector's geometry.
+// `foliage` kind and texture `v` say: none for a sector's geometry. A first-person place stands it in the eye's space,
+// then where the camera's lens sees it as the first-person lens would, in front of everything.
 fn place_vertex(pulled: PulledVertex, position: vec3<f32>, normal: vec4<f32>, tangent: vec4<f32>, binormal: vec4<f32>,
   rigidity: f32, foliage: vec2<f32>) -> GBufferVarying {
   let place: Place = pulled.place;
   let matrix: mat4x4<f32> = place.transform;
   let placed: vec3<f32> = (matrix * vec4<f32>(position, 1.0)).xyz;
-  let world: vec4<f32> = vec4<f32>(swayed(placed, place.transform[3].y, rigidity, foliage), 1.0);
+  let is_eye_space: bool = is_first_person(place);
+  var world: vec4<f32> = vec4<f32>(swayed(placed, place.transform[3].y, rigidity, foliage), 1.0);
   let linear: mat3x3<f32> = mat3x3<f32>(place.transform[0].xyz, place.transform[1].xyz, place.transform[2].xyz);
   // The inverse transpose of a matrix without shear: each axis divided by its squared length.
   let scale: vec3<f32> = vec3<f32>(dot(place.transform[0].xyz, place.transform[0].xyz), dot(place.transform[1].xyz, place.transform[1].xyz),
     dot(place.transform[2].xyz, place.transform[2].xyz));
-  let view: mat3x3<f32> = mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz);
+  // A first-person place's directions are in the eye's space already, which the G-buffer's normals are in.
+  var view: mat3x3<f32> = mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz);
   var out: GBufferVarying;
 
+  if (is_eye_space) {
+    world = vec4<f32>(camera_first_person_world(placed, camera.view), 1.0);
+    view = mat3x3<f32>(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(0.0, 0.0, 1.0));
+  }
+
   out.clip = camera.view_projection * world;
+
+  if (is_eye_space) {
+    out.clip = camera_first_person_clip(out.clip);
+  }
+
   out.normal = normalize(view * (linear * (unpack_direction(normal) / scale)));
   out.tangent = view * (linear * unpack_direction(tangent));
   out.binormal = view * (linear * unpack_direction(binormal));
@@ -312,6 +330,11 @@ fn model_vertex(pulled: PulledVertex) -> GBufferVarying {
       previous = apply_bone(place.skin.x + bone_count * 6u, vec4<f32>(before, 1.0));
     }
 
+    // A first-person place stood in the eye's space then too, which the last frame's camera stood in the world.
+    if (is_first_person(place)) {
+      previous = camera_first_person_world(previous, camera.view_previous);
+    }
+
     out.moved = previous - out.world;
   }
 
@@ -319,7 +342,12 @@ fn model_vertex(pulled: PulledVertex) -> GBufferVarying {
   out.lightmap_uv = vec2<f32>(0.0);
 
   if (place.cube.w != 0u) {
-    let linear: mat3x3<f32> = mat3x3<f32>(place.transform[0].xyz, place.transform[1].xyz, place.transform[2].xyz);
+    var linear: mat3x3<f32> = mat3x3<f32>(place.transform[0].xyz, place.transform[1].xyz, place.transform[2].xyz);
+
+    // The cube's faces are the world's, which a first-person place's directions are turned back into from the eye's.
+    if (is_first_person(place)) {
+      linear = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz)) * linear;
+    }
 
     out.hemi = cube_hemi(place.cube, normalize(linear * unpack_direction(normal)));
     out.sky = bitcast<f32>(place.cube.z);

@@ -39,6 +39,12 @@ pub struct WeaponConfig {
   pub grenade_launcher_status: WeaponAddonStatus,
   /// Whether it aims down the sights (`zoom_enabled`).
   pub is_zoom_enabled: bool,
+  /// Seconds the hands take toward the sights and back, about two fifths of the way in that time
+  /// (`zoom_rotate_time`).
+  pub zoom_rotate_time: f32,
+  /// The share of 83 degrees the first-person lens sees vertically while it is drawn (`hud_fov`, else X-Ray's
+  /// default, with `hud_fov_addition_modifier`), `CHudItem::GetBaseHudFov`.
+  pub hud_fov: f32,
   /// The motion mark a reload fills the magazine at (`motion_mark_reload`); `None` for the first mark the reload motion
   /// reaches, else its end.
   pub reload_mark: Option<String>,

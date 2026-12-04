@@ -45,6 +45,7 @@ pub use crate::contract::weather::world_weather_report::WorldWeatherReport;
 pub use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
 pub use crate::contract::world_toggles::WorldToggles;
 pub use crate::contract::world_viewport_event::WorldViewportEvent;
+pub use crate::host::object::world_host_attachment::WorldHostAttachment;
 pub use crate::host::object::world_host_cycle::WorldHostCycle;
 pub use crate::host::object::world_host_object::WorldHostObject;
 pub use crate::host::object::world_host_transform::WorldHostTransform;

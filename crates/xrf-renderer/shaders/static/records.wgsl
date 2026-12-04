@@ -48,10 +48,19 @@ fn is_row_movable(word: u32) -> bool {
   return (word & ROW_MOVABLE) != 0u;
 }
 
+// The band word's bit of a row whose place is first person (`StaticRow::FIRST_PERSON`).
+const ROW_FIRST_PERSON: u32 = 0x2000000u;
+
+fn is_row_first_person(word: u32) -> bool {
+  return (word & ROW_FIRST_PERSON) != 0u;
+}
+
 // A place's skin `w`: the bit of a movable place, whose last frame's transform follows its bone matrices as three
-// rows, and the bits counting its bones (`StaticPlace::MOVABLE`, `StaticPlace::BONES`).
+// rows; the bit of a first-person one, whose transform is from the eye's space, movable too; and the bits counting its
+// bones (`StaticPlace::MOVABLE`, `StaticPlace::FIRST_PERSON`, `StaticPlace::BONES`).
 const PLACE_MOVABLE: u32 = 0x80000000u;
-const PLACE_BONES: u32 = 0x7fffffffu;
+const PLACE_FIRST_PERSON: u32 = 0x40000000u;
+const PLACE_BONES: u32 = 0x3fffffffu;
 
 // The shading classes a layout's batches run through, as `StaticClass` orders them: the two the G-buffer draws and
 // shadows cast first, then water, translucent surfaces, wall marks and strictly sorted translucent surfaces.
