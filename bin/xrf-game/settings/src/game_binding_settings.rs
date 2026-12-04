@@ -16,6 +16,10 @@ pub struct GameBindingSettings {
   pub sprint_toggle: Option<String>,
   pub llookout: Option<String>,
   pub rlookout: Option<String>,
+  /// Take the item looked at, bound to F in X-Ray's trees.
+  pub r#use: Option<String>,
+  /// Drop the item in hand, bound to G in X-Ray's trees.
+  pub drop: Option<String>,
   /// Walk and flight toggle, a game-specific action Call of Pripyat leaves unbound.
   pub noclip: Option<String>,
   /// Screenshot, bound to F12 in X-Ray's trees.

@@ -20,6 +20,8 @@ pub struct GamePose {
   /// Whether a goal source moves it through navigation, as a patrol follower or a formation slot's does: it then
   /// stands where its place says, never set off for display.
   pub is_navigating: bool,
+  /// Whether it is an inventory item one may take (`can_take`), which the use key picks among free-standing objects.
+  pub is_takeable: bool,
 }
 
 impl GamePose {

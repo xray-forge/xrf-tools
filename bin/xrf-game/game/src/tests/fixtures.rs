@@ -15,6 +15,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::DeveloperViewClick;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_hooks::HookRegistry;
+use xrf_game_inventory::{Inventory, InventoryConfig};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopPace, LoopSession, LoopStepper};
 use xrf_game_movement::{
   Movement, MovementCamera, MovementHooks, MovementInputState, MovementMode, MovementModes, WalkMode, WalkStance,
@@ -186,6 +187,8 @@ pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       poses: Vec::new(),
       level_entered: 0,
       graph_level: Some(LEVEL),
+      player: ObjectId::of_index(0),
+      active_item: None,
     },
   }
 }
@@ -412,6 +415,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     },
     movement,
     stamina: Stamina::default(),
+    inventory: Inventory::new(InventoryConfig::default(), Arc::default()),
     material_sounds: MaterialSounds::new(Arc::default(), MaterialSoundsConfig::default()),
     patrol_routes: PatrolRoutes::default(),
     formation_slots: FormationSlots::default(),

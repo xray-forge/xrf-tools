@@ -30,6 +30,10 @@ const CHARACTERS: &str = r#"<?xml version="1.0" encoding="windows-1251"?>
     <community>stalker</community>
     <rank>2300</rank>
     <reputation max="-600" min="600"/>
+    <supplies>
+      [spawn] \n
+      wpn_pm = 1 \n
+    </supplies>
   </specific_character>
 </xml>
 "#;
@@ -132,6 +136,26 @@ fn reads_one_value_as_a_single_range_and_orders_a_reversed_one() -> XrfResult {
   assert_eq!(story.get_reputation(), Some(CharacterRange { min: -600, max: 600 }));
   assert_eq!(story.get_visual(), None);
   assert!(!story.is_random());
+
+  Ok(())
+}
+
+#[test]
+fn reads_supplies_with_their_written_line_breaks_turned_into_real_ones() -> XrfResult {
+  let characters: Characters = read_shipped("supplies")?;
+  let supplies = |id: &str| -> Option<String> {
+    characters
+      .find_character(id)
+      .expect("Expected the character to be read")
+      .get_supplies()
+      .map(String::from)
+  };
+  let story: String = supplies("zat_story").expect("Expected supplies");
+
+  assert!(story.starts_with("[spawn] \n"), "{story:?}");
+  assert!(story.contains("wpn_pm = 1 \n"), "{story:?}");
+  assert!(!story.contains("\\n"));
+  assert_eq!(supplies("sim_default_stalker_0_default_0"), None);
 
   Ok(())
 }

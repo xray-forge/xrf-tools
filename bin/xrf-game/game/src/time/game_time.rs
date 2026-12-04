@@ -15,21 +15,33 @@ pub struct GameTime {
   clock: GameClock,
   /// Game milliseconds since the game began.
   elapsed: u64,
+  /// The loop's tick a command applied now lands at, the one after the last stepped, for writes that stamp a tick.
+  tick: u64,
 }
 
 impl StateDigest for GameTime {
   fn digest(&self, hasher: &mut StateHasher) {
-    let Self { clock, elapsed } = self;
+    let Self { clock, elapsed, tick } = self;
 
     clock.digest(hasher);
     elapsed.digest(hasher);
+    tick.digest(hasher);
   }
 }
 
 impl GameTime {
   /// Creates the time of a starting game with its day run by `clock`.
   pub fn new(clock: GameClock) -> Self {
-    Self { clock, elapsed: 0 }
+    Self {
+      clock,
+      elapsed: 0,
+      tick: 0,
+    }
+  }
+
+  /// The loop's tick now, between two steps: the one the last step advanced to.
+  pub fn get_tick(&self) -> u64 {
+    self.tick
   }
 
   pub fn get_clock(&self) -> &GameClock {
@@ -82,9 +94,10 @@ impl LoopSystem for GameTime {
     LoopOutcome::Taken
   }
 
-  /// Advances by the tick's step.
+  /// Advances by the tick's step, to the tick after it.
   fn step(&mut self, time: &LoopTime, (): ()) -> XrfResult<()> {
     self.advance(time.step);
+    self.tick = time.tick + 1;
 
     Ok(())
   }

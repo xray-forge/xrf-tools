@@ -18,6 +18,10 @@ pub enum GameAction {
   LeanLeft,
   /// Lean right, X-Ray's `kR_LOOKOUT`.
   LeanRight,
+  /// Take the item looked at, X-Ray's `kUSE`.
+  Use,
+  /// Drop the item in hand, X-Ray's `kDROP`.
+  Drop,
   /// Switch between walking and flight, the game's own, unbound in Call of Pripyat.
   Noclip,
   /// Screenshot, X-Ray's `kSCREENSHOT`, bound to F12 in its trees.
@@ -26,7 +30,7 @@ pub enum GameAction {
 
 impl GameAction {
   /// Every bound action.
-  pub const ALL: [Self; 12] = [
+  pub const ALL: [Self; 14] = [
     Self::Forward,
     Self::Back,
     Self::StrafeLeft,
@@ -37,6 +41,8 @@ impl GameAction {
     Self::SprintToggle,
     Self::LeanLeft,
     Self::LeanRight,
+    Self::Use,
+    Self::Drop,
     Self::Noclip,
     Self::Screenshot,
   ];
@@ -54,6 +60,8 @@ impl GameAction {
       Self::SprintToggle => "sprint_toggle",
       Self::LeanLeft => "llookout",
       Self::LeanRight => "rlookout",
+      Self::Use => "use",
+      Self::Drop => "drop",
       Self::Noclip => "noclip",
       Self::Screenshot => "screenshot",
     }
@@ -72,6 +80,8 @@ impl GameAction {
       Self::SprintToggle => "turns sprinting on or off",
       Self::LeanLeft => "leans left from cover",
       Self::LeanRight => "leans right from cover",
+      Self::Use => "takes the item looked at",
+      Self::Drop => "drops the item in hand",
       Self::Noclip => "switches between walking and flight",
       Self::Screenshot => "takes a screenshot",
     }
@@ -95,7 +105,7 @@ impl GameAction {
       Self::SprintToggle => Some(MovementAction::Sprint),
       Self::LeanLeft => Some(MovementAction::LeanLeft),
       Self::LeanRight => Some(MovementAction::LeanRight),
-      Self::Noclip | Self::Screenshot => None,
+      Self::Use | Self::Drop | Self::Noclip | Self::Screenshot => None,
     }
   }
 
@@ -111,6 +121,8 @@ impl GameAction {
   /// Returns the one-shot ask on key down, `None` for held movements.
   pub(crate) fn get_press(self) -> Option<GameBindingPress> {
     match self {
+      Self::Use => Some(GameBindingPress::Use),
+      Self::Drop => Some(GameBindingPress::Drop),
       Self::Noclip => Some(GameBindingPress::Movement(MovementCommand::ToggleMode)),
       Self::Screenshot => Some(GameBindingPress::Screenshot),
       _ => None,
@@ -130,6 +142,8 @@ impl GameAction {
       Self::SprintToggle => bindings.sprint_toggle.as_deref(),
       Self::LeanLeft => bindings.llookout.as_deref(),
       Self::LeanRight => bindings.rlookout.as_deref(),
+      Self::Use => bindings.r#use.as_deref(),
+      Self::Drop => bindings.drop.as_deref(),
       Self::Noclip => bindings.noclip.as_deref(),
       Self::Screenshot => bindings.screenshot.as_deref(),
     }

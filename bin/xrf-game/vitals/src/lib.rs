@@ -8,3 +8,4 @@ mod tests;
 pub use crate::stamina::stamina::Stamina;
 pub use crate::stamina::stamina_activity::StaminaActivity;
 pub use crate::stamina::stamina_config::StaminaConfig;
+pub use crate::stamina::stamina_load::StaminaLoad;

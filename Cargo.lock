@@ -8886,6 +8886,7 @@ dependencies = [
  "xrf-game-developer",
  "xrf-game-graph",
  "xrf-game-hooks",
+ "xrf-game-inventory",
  "xrf-game-loop",
  "xrf-game-mcp",
  "xrf-game-movement",
@@ -8976,6 +8977,19 @@ version = "0.1.0"
 dependencies = [
  "xrf-error",
  "xrf-game-objects",
+]
+
+[[package]]
+name = "xrf-game-inventory"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "xrf-game-config",
+ "xrf-game-objects",
+ "xrf-math",
+ "xrf-random",
+ "xrf-spawn",
 ]
 
 [[package]]

@@ -1,0 +1,141 @@
+use std::sync::Arc;
+
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_spawn::ClsId;
+
+use crate::inventory::inventory::Inventory;
+use crate::inventory::inventory_config::InventoryConfig;
+use crate::item::item_config::ItemConfig;
+use crate::item::item_configs::ItemConfigs;
+
+/// A rifle: slot 3, taken in hand.
+pub(crate) const RIFLE: &str = "wpn_ak74";
+/// A second rifle for the same slot.
+pub(crate) const SECOND_RIFLE: &str = "wpn_abakan";
+/// An outfit letting the belt hold two artefacts, adding 10 kg for the actor and 5 kg for a stalker.
+pub(crate) const OUTFIT: &str = "stalker_outfit";
+/// An artefact for the belt, adding 2 kg.
+pub(crate) const ARTEFACT: &str = "af_medusa";
+/// A box of 30 rounds weighing 0.3 kg full, the rifle's first ammo.
+pub(crate) const AMMO: &str = "ammo_5.45x39_fmj";
+/// The rifle's second ammo, of the same box.
+pub(crate) const SECOND_AMMO: &str = "ammo_5.45x39_ap";
+/// A PDA, which never goes in a stalker's slot.
+pub(crate) const PDA: &str = "device_pda";
+/// A 9 kg quest item no one can take.
+pub(crate) const STATUE: &str = "quest_statue";
+
+pub(crate) fn items() -> Arc<ItemConfigs> {
+  let slotted = |slot: u8, weight: f32| ItemConfig {
+    weight,
+    slot: Some(slot),
+    is_ruck_default: false,
+    ..ItemConfig::default()
+  };
+
+  Arc::new(ItemConfigs::new([
+    (
+      String::from(RIFLE),
+      ClsId::WpAk74,
+      ItemConfig {
+        ammo_classes: vec![String::from(AMMO), String::from(SECOND_AMMO)],
+        ..slotted(InventoryConfig::RIFLE_SLOT, 3.0)
+      },
+    ),
+    (
+      String::from(SECOND_RIFLE),
+      ClsId::WpAk74,
+      slotted(InventoryConfig::RIFLE_SLOT, 3.5),
+    ),
+    (
+      String::from(OUTFIT),
+      ClsId::EStlk,
+      ItemConfig {
+        belt_width: 2,
+        extra_weight: 10.0,
+        extra_weight_npc: 5.0,
+        ..slotted(InventoryConfig::OUTFIT_SLOT, 8.0)
+      },
+    ),
+    (
+      String::from(ARTEFACT),
+      ClsId::Artefact,
+      ItemConfig {
+        weight: 1.0,
+        is_belt: true,
+        is_ruck_default: false,
+        extra_weight: 2.0,
+        ..ItemConfig::default()
+      },
+    ),
+    (
+      String::from(AMMO),
+      ClsId::AmmoS,
+      ItemConfig {
+        weight: 0.3,
+        box_size: Some(30),
+        ..ItemConfig::default()
+      },
+    ),
+    (
+      String::from(SECOND_AMMO),
+      ClsId::AmmoS,
+      ItemConfig {
+        weight: 0.3,
+        box_size: Some(30),
+        ..ItemConfig::default()
+      },
+    ),
+    (String::from(PDA), ClsId::DPda, slotted(InventoryConfig::PDA_SLOT, 0.1)),
+    (
+      String::from(STATUE),
+      ClsId::WpAk74,
+      ItemConfig {
+        weight: 9.0,
+        can_take: false,
+        ..ItemConfig::default()
+      },
+    ),
+  ]))
+}
+
+pub(crate) fn inventory() -> Inventory {
+  Inventory::new(InventoryConfig::default(), items())
+}
+
+pub(crate) fn record(section: &str, class: ClsId) -> ObjectRecord {
+  ObjectRecord {
+    section: String::from(section),
+    name: String::from(section),
+    class,
+    position: Default::default(),
+    direction: Default::default(),
+    game_vertex: Some(0),
+    level_vertex: Some(0),
+    story_id: None,
+    spawn_id: ObjectRecord::NO_SPAWN_ID,
+    switching: ObjectSwitching::ByDistance,
+  }
+}
+
+/// Creates an object of `section` and `class` on level 0.
+pub(crate) fn create(registry: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
+  registry.create(record(section, class), Some(0)).expect("created")
+}
+
+/// Creates the actor.
+pub(crate) fn actor(registry: &mut ObjectRegistry) -> ObjectId {
+  create(registry, "actor", ClsId::SActor)
+}
+
+/// Creates a stalker.
+pub(crate) fn stalker(registry: &mut ObjectRegistry) -> ObjectId {
+  create(registry, "stalker", ClsId::AiStlS)
+}
+
+/// Creates an item of `section` as its class in [`items`].
+pub(crate) fn item(registry: &mut ObjectRegistry, section: &str) -> ObjectId {
+  let class: ClsId = items().get_class(section).expect("an item section").clone();
+
+  create(registry, section, class)
+}

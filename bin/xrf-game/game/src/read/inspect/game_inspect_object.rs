@@ -1,10 +1,12 @@
 use std::fmt::Display;
 
+use xrf_game_inventory::ItemPlace;
 use xrf_game_objects::{
   ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectSchedule, ObjectScheduleKind, ObjectSwitching, ObjectTrader,
 };
 use xrf_math::glam::Vec3;
 
+use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 
@@ -29,6 +31,10 @@ pub(crate) struct GameInspectObject {
   pub creature: Option<ObjectCreature>,
   pub trader: Option<ObjectTrader>,
   pub ammo: Option<ObjectAmmo>,
+  /// Where the object lies in its holder's inventory; `None` for one no owner holds.
+  pub place: Option<ItemPlace>,
+  /// The object's own inventory; `None` for one that keeps none.
+  pub inventory: Option<GameInspectInventory>,
 }
 
 impl GameInspectObject {
@@ -96,10 +102,11 @@ impl GameInspectObject {
 
   /// Returns the relation lines: parent, children, squad or members, and assigned smart terrain.
   pub(crate) fn describe_relations(&self) -> Vec<String> {
-    let mut lines: Vec<String> = vec![self.parent.as_ref().map_or_else(
-      || String::from("held by nothing"),
-      |parent| format!("held by {}", parent.describe()),
-    )];
+    let mut lines: Vec<String> = vec![match (&self.parent, self.place) {
+      (None, _) => String::from("held by nothing"),
+      (Some(parent), None) => format!("held by {}", parent.describe()),
+      (Some(parent), Some(place)) => format!("held by {}, in its {place}", parent.describe()),
+    }];
 
     if self.children.count == 0 {
       lines.push(String::from("holds nothing"));
@@ -173,6 +180,10 @@ impl GameInspectObject {
 
     if let Some(ammo) = &self.ammo {
       lines.push(format!("{} rounds left", ammo.rounds));
+    }
+
+    if let Some(inventory) = &self.inventory {
+      lines.push(inventory.describe());
     }
 
     if lines.is_empty() {

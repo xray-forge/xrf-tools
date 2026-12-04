@@ -66,9 +66,12 @@ fn frame(tick: u64, x: f32) -> LoopFrame<GameFrame> {
         holder: None,
         teleports: 0,
         is_navigating: true,
+        is_takeable: false,
       }],
       level_entered: 0,
       graph_level: None,
+      player: ObjectId::of_index(0),
+      active_item: None,
     },
   }
 }

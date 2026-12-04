@@ -58,6 +58,12 @@ impl PlatformScancode {
   /// E, lean right by default.
   pub const E: Self = Self(8);
 
+  /// F, use by default: takes the item looked at.
+  pub const F: Self = Self(9);
+
+  /// G, drop by default: drops the item in hand.
+  pub const G: Self = Self(10);
+
   /// N, fly toggle by default.
   pub const N: Self = Self(17);
 

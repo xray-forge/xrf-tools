@@ -74,6 +74,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     holder: holder.map(ObjectId::of_index),
     teleports: 0,
     is_navigating: false,
+    is_takeable: false,
   }
 }
 
@@ -98,6 +99,8 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
       poses,
       level_entered: 0,
       graph_level: None,
+      player: ObjectId::of_index(0),
+      active_item: None,
     },
   }
 }
@@ -598,6 +601,7 @@ fn draws_a_squad_member_navigation_moves_at_its_place_and_an_idle_one_off_by_its
   );
   let walking = |x: f32| GamePose {
     is_navigating: true,
+    is_takeable: false,
     ..pose(0, x, None)
   };
   let start: Instant = Instant::now();

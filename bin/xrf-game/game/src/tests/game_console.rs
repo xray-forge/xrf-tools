@@ -530,6 +530,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
     [
       "help",
       "list",
+      "activate",
       "al_time_factor",
       "alife_events",
       "alife_status",
@@ -537,13 +538,16 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "bind_sec",
       "debug_view",
       "draw",
+      "drop",
       "find",
       "frame_times",
       "free_camera",
       "game_time",
+      "give",
       "goto",
       "hooks",
       "inspect",
+      "inventory",
       "jump_to_level",
       "log_level",
       "main_times",
@@ -567,6 +571,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "status",
       "step",
       "stop",
+      "take",
       "tick_times",
       "tools",
       "weather",
@@ -1790,9 +1795,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 6 kinds by 2, debug_view's 31, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 12
+  // draw's 6 kinds by 2, debug_view's 31, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 14
   // actions each, which show the action's key, and jump_to_level's 2 levels of the game played.
-  assert_eq!(lines.len(), 12 + 31 + 10 + 2 + 5 * 2 + 2 * 12 + 2, "{lines:?}");
+  assert_eq!(lines.len(), 12 + 31 + 10 + 2 + 5 * 2 + 2 * 14 + 2, "{lines:?}");
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);

@@ -2,6 +2,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
 use xrf_game_hooks::HookRegistry;
+use xrf_game_inventory::Inventory;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{Movement, MovementContext, MovementEvent, MovementHeading, MovementMode, WalkState};
 use xrf_game_navigation::{
@@ -38,6 +39,8 @@ pub struct GameState {
   pub movement: Movement,
   /// The player's stamina, which movement spends and restores.
   pub stamina: Stamina,
+  /// Where every owner's held items stand and what each holds in hand.
+  pub inventory: Inventory,
   /// The sounds the player's steps, jumps and landings make on the materials they meet.
   pub material_sounds: MaterialSounds,
   /// Creatures' goal layer: patrol followers writing navigation's move requests.
@@ -187,6 +190,7 @@ impl StateDigest for GameState {
       level,
       movement,
       stamina,
+      inventory,
       material_sounds,
       patrol_routes,
       formation_slots,
@@ -203,6 +207,7 @@ impl StateDigest for GameState {
     level.digest(hasher);
     movement.digest(hasher);
     stamina.digest(hasher);
+    inventory.digest(hasher);
     material_sounds.digest(hasher);
     patrol_routes.digest(hasher);
     formation_slots.digest(hasher);
@@ -250,6 +255,10 @@ impl LoopState for GameState {
           },
         )
         .map_error(GameError::Patrol),
+      GameCommand::Inventory(command) => match self.apply_inventory(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
+      },
       GameCommand::ReplaceLevel(entry) => match self.enter_level(*entry) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Level(error)),
@@ -266,6 +275,7 @@ impl LoopState for GameState {
 
         let mut movement_events: Vec<MovementEvent> = Vec::new();
 
+        self.stamina.set_load(self.get_player_load());
         self.movement.step(
           time,
           MovementContext {
@@ -404,8 +414,8 @@ impl LoopState for GameState {
           seed: _,
           player: _,
           time,
-          // Wrote the lifecycle and keeps its own tables with it.
-          objects: _,
+          // Wrote the lifecycle and keeps its own tables with it; the inventory reads it below.
+          objects,
           alife,
         },
       // The physics world holds the walking player alone, the graph level is a number and the navigation grid is the
@@ -421,6 +431,7 @@ impl LoopState for GameState {
       movement,
       // The player's own numbers, keyed by no object.
       stamina: _,
+      inventory,
       material_sounds,
       patrol_routes,
       formation_slots,
@@ -431,6 +442,10 @@ impl LoopState for GameState {
     } = self;
 
     movement.apply_deferred(&lifecycle);
+    // Places of items gone or offline go first, then owners brought online place what they hold, as they take their
+    // children on spawning.
+    inventory.forget(&lifecycle);
+    inventory.place_online(objects, &lifecycle);
     material_sounds.apply_deferred(&lifecycle);
     patrol_routes.apply_deferred(&lifecycle);
     formation_slots.apply_deferred(&lifecycle);
@@ -480,11 +495,18 @@ impl LoopState for GameState {
             holder: objects.get_parent(id),
             teleports: objects.get_teleports(id),
             is_navigating: self.navigation.get_request(id).is_some(),
+            is_takeable: self
+              .inventory
+              .get_items()
+              .get(&record.section)
+              .is_some_and(|item| item.can_take),
           })
         })
         .collect(),
       level_entered: self.level.entered,
       graph_level: self.level.graph_level,
+      player: self.progress.player,
+      active_item: self.inventory.get_active_item(objects, self.progress.player),
     }
   }
 }

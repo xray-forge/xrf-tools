@@ -2,6 +2,7 @@ use xrf_game_objects::{StateDigest, StateHasher};
 
 use crate::stamina::stamina_activity::StaminaActivity;
 use crate::stamina::stamina_config::StaminaConfig;
+use crate::stamina::stamina_load::StaminaLoad;
 
 /// The player's stamina (xray16: power) from 0 to 1 with its settings and latches, as `CActorCondition` keeps it. Each
 /// latch switches on below its threshold and off only above a higher one, so the actor cannot flicker at a boundary.
@@ -15,6 +16,8 @@ pub struct Stamina {
   is_exhausted: bool,
   /// Unable to run (`m_bLimping`, its stamina half).
   is_limping: bool,
+  /// What the actor carries, which weighs on its costs and may stop it.
+  load: StaminaLoad,
 }
 
 impl Default for Stamina {
@@ -31,6 +34,7 @@ impl StateDigest for Stamina {
       is_winded,
       is_exhausted,
       is_limping,
+      load,
     } = self;
 
     config.digest(hasher);
@@ -38,6 +42,7 @@ impl StateDigest for Stamina {
     is_winded.digest(hasher);
     is_exhausted.digest(hasher);
     is_limping.digest(hasher);
+    load.digest(hasher);
   }
 }
 
@@ -57,6 +62,7 @@ impl Stamina {
       is_winded: false,
       is_exhausted: false,
       is_limping: false,
+      load: StaminaLoad::default(),
     }
   }
 
@@ -90,9 +96,24 @@ impl Stamina {
     !self.is_limping
   }
 
-  /// Returns whether the actor may move at all (`IsCantWalk`).
+  /// Returns whether the actor may move at all: neither exhausted (`IsCantWalk`) nor overloaded (`IsCantWalkWeight`).
   pub fn can_walk(&self) -> bool {
-    !self.is_exhausted
+    !self.is_exhausted && !self.is_overloaded()
+  }
+
+  /// Returns whether the actor carries more than it can walk with: past `max_walk_weight` and what its outfit, backpack
+  /// and belt add (`CActor::MaxWalkWeight`).
+  pub fn is_overloaded(&self) -> bool {
+    self.load.carried > self.config.max_walk_weight + self.load.extra
+  }
+
+  pub fn get_load(&self) -> &StaminaLoad {
+    &self.load
+  }
+
+  /// Sets what the actor carries, as its inventory tells it before the actor moves.
+  pub fn set_load(&mut self, load: StaminaLoad) {
+    self.load = load;
   }
 
   /// Spends and restores stamina over `game_seconds` of `activity` (`ConditionWalk`, `ConditionStand`,
@@ -105,20 +126,32 @@ impl Stamina {
       StaminaActivity::Running => config.run_factor,
       StaminaActivity::Sprinting => config.sprint_factor,
     };
-    // Standing's power is not passed through the loss factor, walking's is.
+    // Standing's power is not passed through the loss factor, walking's is, its load's cost with it.
     let spent: f32 = if activity == StaminaActivity::Standing {
       config.stand_power * game_seconds
     } else {
-      config.walk_power * factor * game_seconds * Self::UNEQUIPPED_LOSS
+      let carrying: f32 = self.get_load_cost(config.walk_weight_power, config.overweight_walk_factor);
+
+      (config.walk_power + carrying) * factor * game_seconds * Self::UNEQUIPPED_LOSS
     };
     let restored: f32 = config.satiety_restore * Self::SATIETY * game_seconds;
 
     self.set_value(self.value - spent + restored);
   }
 
-  /// Spends a jump's stamina (`ConditionJump`).
+  /// Spends a jump's stamina, more with a heavier load (`ConditionJump`).
   pub fn jump(&mut self) {
-    self.set_value(self.value - self.config.jump_power * Self::UNEQUIPPED_LOSS);
+    let carrying: f32 = self.get_load_cost(self.config.jump_weight_power, self.config.overweight_jump_factor);
+
+    self.set_value(self.value - (self.config.jump_power + carrying) * Self::UNEQUIPPED_LOSS);
+  }
+
+  /// Returns the load's added cost: `power` in proportion to the carried share of the carry limit, times `overweight`
+  /// past it.
+  fn get_load_cost(&self, power: f32, overweight: f32) -> f32 {
+    let share: f32 = self.load.get_share();
+
+    power * share * if share > 1.0 { overweight } else { 1.0 }
   }
 
   /// Moves each latch by its thresholds.

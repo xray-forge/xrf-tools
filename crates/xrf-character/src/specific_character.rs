@@ -16,6 +16,7 @@ pub struct SpecificCharacter {
   reputation: Option<CharacterRange>,
   start_dialog: Option<String>,
   actor_dialogs: Vec<String>,
+  supplies: Option<String>,
   is_random: bool,
   is_team_default: bool,
 }
@@ -31,6 +32,7 @@ impl SpecificCharacter {
   const REPUTATION_ELEMENT: &'static str = "reputation";
   const START_DIALOG_ELEMENT: &'static str = "start_dialog";
   const ACTOR_DIALOG_ELEMENT: &'static str = "actor_dialog";
+  const SUPPLIES_ELEMENT: &'static str = "supplies";
   const NO_RANDOM_ATTRIBUTE: &'static str = "no_random";
   const TEAM_DEFAULT_ATTRIBUTE: &'static str = "team_default";
 
@@ -50,6 +52,8 @@ impl SpecificCharacter {
       // A shared include declares `hello_dialog` too, and the first declaration is the one the engine reads.
       start_dialog: CharacterText::first(element, Self::START_DIALOG_ELEMENT),
       actor_dialogs: CharacterText::all(element, Self::ACTOR_DIALOG_ELEMENT),
+      // Written with a literal `\n` ending each line, which the engine turns into a line break.
+      supplies: CharacterText::first(element, Self::SUPPLIES_ELEMENT).map(|supplies| supplies.replace("\\n", "\n")),
       is_random: !Self::is_flag_set(element, Self::NO_RANDOM_ATTRIBUTE),
       is_team_default: Self::is_flag_set(element, Self::TEAM_DEFAULT_ATTRIBUTE),
     })
@@ -105,6 +109,12 @@ impl SpecificCharacter {
   /// Returns dialogs the actor may open, in declaration order.
   pub fn get_actor_dialogs(&self) -> &[String] {
     &self.actor_dialogs
+  }
+
+  /// Returns the items an NPC of this character is made with, an LTX text of `[spawn]` and `[spawn_loadout]` sections
+  /// (`SupplySpawn`); `None` when it declares none.
+  pub fn get_supplies(&self) -> Option<&str> {
+    self.supplies.as_deref()
   }
 
   /// Returns whether class profiles may pick the character; `no_random` turns this off.

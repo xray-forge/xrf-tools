@@ -31,6 +31,8 @@ impl Default for GameControls {
         (GameAction::SprintToggle, PlatformScancode::X),
         (GameAction::LeanLeft, PlatformScancode::Q),
         (GameAction::LeanRight, PlatformScancode::E),
+        (GameAction::Use, PlatformScancode::F),
+        (GameAction::Drop, PlatformScancode::G),
         (GameAction::Screenshot, PlatformScancode::F12),
         (GameAction::Noclip, Self::NOCLIP),
       ]),

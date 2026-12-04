@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use xrf_game_alife::{AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_hooks::HookRegistry;
+use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_navigation::{MoveRequest, MoveStatus, MoveTarget, NavigationContext, PatrolCommand, PatrolRouteType};
@@ -14,6 +15,7 @@ use xrf_game_sound::{
 };
 use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
+use xrf_spawn::ClsId;
 
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
@@ -56,7 +58,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "95ffb128df4dd6f3";
+const PINNED: &str = "4e157fad77d70a56";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -178,6 +180,7 @@ fn moves_with_each_part_of_the_state() {
       },
     movement: _,
     stamina: _,
+    inventory: _,
     material_sounds: _,
     patrol_routes: _,
     formation_slots: _,
@@ -245,6 +248,19 @@ fn moves_with_each_part_of_the_state() {
     game.movement.apply(MovementCommand::ToggleMode, ());
   });
   moves("stamina", |game| game.stamina.set_value(0.5));
+  moves("inventory", |game| {
+    let items: ItemConfigs = ItemConfigs::new([(String::from("wpn_test"), ClsId::WpAk74, ItemConfig::default())]);
+
+    game.inventory = Inventory::new(InventoryConfig::default(), Arc::new(items));
+    game
+      .inventory
+      .give(
+        &mut game.progress.objects,
+        (game.progress.player, "wpn_test"),
+        game.progress.time.get_tick(),
+      )
+      .expect("the player takes a given item");
+  });
   moves("material sounds", |game| {
     let set: MaterialSoundSet = MaterialSoundSet {
       steps: vec![String::from("step")],

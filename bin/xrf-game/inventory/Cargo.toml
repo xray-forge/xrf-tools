@@ -1,0 +1,25 @@
+[package]
+name = "xrf-game-inventory"
+version = "0.1.0"
+publish = false
+description = "XRF game: inventories, what each owner holds and where, by monolith's rules"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+log = { workspace = true }
+serde = { workspace = true }
+xrf-game-config = { workspace = true }
+xrf-game-objects = { workspace = true }
+xrf-random = { workspace = true }
+xrf-spawn = { workspace = true }
+
+[dev-dependencies]
+xrf-math = { workspace = true }
+
+[lints]
+workspace = true

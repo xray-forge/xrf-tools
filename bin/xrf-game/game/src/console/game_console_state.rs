@@ -167,6 +167,16 @@ impl GameConsoleState<'_> {
     }
   }
 
+  /// Returns the player's raw id as the latest frame names it; `None` with no game or before its first frame.
+  pub(crate) fn find_player(&self) -> Option<u64> {
+    let game: &GameLoop<GameState> = self.get_loop()?;
+
+    game
+      .get_snapshots()
+      .get_latest()
+      .map(|frame| frame.state.player.get_raw())
+  }
+
   /// Returns the running game's loop, `None` while it opens.
   fn get_loop(&self) -> Option<&GameLoop<GameState>> {
     self.game.as_ref().map(|game| game.game_loop)

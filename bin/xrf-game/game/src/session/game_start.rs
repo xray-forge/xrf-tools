@@ -1,5 +1,6 @@
 use xrf_game_alife::Alife;
 use xrf_game_hooks::HookRegistry;
+use xrf_game_inventory::Inventory;
 use xrf_game_navigation::LocomotionConfig;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_sound::MaterialSoundsConfig;
@@ -26,6 +27,8 @@ pub(crate) struct GameStart {
   pub(crate) material_sounds: MaterialSoundsConfig,
   /// Creatures' speeds and turning rates by section.
   pub(crate) locomotion: LocomotionConfig,
+  /// Every owner's inventory, empty of places until owners come online, over `[inventory]` and the item sections.
+  pub(crate) inventory: Inventory,
   /// Tree controls, under the player bindings.
   pub(crate) controls: GameControls,
   /// Looks of spawn objects when online, owned by presentation outside the state.

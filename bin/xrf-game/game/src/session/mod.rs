@@ -7,3 +7,4 @@ pub(crate) mod game_session;
 pub(crate) mod game_spawn;
 pub(crate) mod game_spawn_start;
 pub(crate) mod game_start;
+pub(crate) mod game_supplies;

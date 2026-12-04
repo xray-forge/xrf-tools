@@ -148,7 +148,8 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
     [
       "health 0.75",
       "profile zat_stalker_profile, character zat_stalker_character",
-      "rank 250, reputation none"
+      "rank 250, reputation none",
+      "carries 0.0 of 35.0 kg, empty hands"
     ]
   );
 

@@ -2,11 +2,13 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
+use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::MovementCommand;
 use xrf_game_platform::PlatformEvent;
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_binding_press::GameBindingPress;
+use crate::input::game_inventory_input::GameInventoryInput;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
@@ -75,11 +77,18 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
     }
 
     // The screenshot key is the developer layer's, which takes it before this layer whatever holds the input.
-    let command: Option<MovementCommand> = context
-      .flow
-      .get_running()
-      .and_then(|running| running.read_input(event))
-      .and_then(GameBindingPress::into_movement);
+    let running: Option<&GameRunning> = context.flow.get_running();
+    let press: Option<GameBindingPress> = running.and_then(|running| running.read_input(event));
+    let inventory: Option<InventoryCommand> = press
+      .zip(running.and_then(GameRunning::get_latest))
+      .and_then(|(press, frame)| GameInventoryInput::read(press, &frame.state));
+
+    if let Some(command) = inventory {
+      // Refused only as every player command is, or by the inventory, which the loop logs.
+      context.send_player(GameCommand::Inventory(command));
+    }
+
+    let command: Option<MovementCommand> = press.and_then(GameBindingPress::into_movement);
 
     self.with_situation(context, |input, situation, acts| {
       input.take(event, command, situation, acts)

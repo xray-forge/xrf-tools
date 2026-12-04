@@ -88,6 +88,29 @@ impl AlifeClass {
       },
     }
   }
+
+  /// Whether an object of this class is an inventory item, one `CSE_ALifeInventoryItem` makes, which an owner can hold.
+  pub fn is_inventory_item(&self) -> bool {
+    matches!(
+      self,
+      Self::CseAlifeItem
+        | Self::CseAlifeItemAmmo
+        | Self::CseAlifeItemArtefact
+        | Self::CseAlifeItemBolt
+        | Self::CseAlifeItemCustomOutfit
+        | Self::CseAlifeItemDetector
+        | Self::CseAlifeItemDocument
+        | Self::CseAlifeItemExplosive
+        | Self::CseAlifeItemGrenade
+        | Self::CseAlifeItemHelmet
+        | Self::CseAlifeItemPda
+        | Self::CseAlifeItemTorch
+        | Self::CseAlifeItemWeapon
+        | Self::CseAlifeItemWeaponMagazined
+        | Self::CseAlifeItemWeaponMagazinedWGl
+        | Self::CseAlifeItemWeaponShotgun
+    )
+  }
 }
 
 #[cfg(test)]

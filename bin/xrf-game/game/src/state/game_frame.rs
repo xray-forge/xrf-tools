@@ -1,4 +1,5 @@
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkPace, WalkStance};
+use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 use xrf_physics::GroundState;
 
@@ -47,6 +48,10 @@ pub struct GameFrame {
   pub level_entered: u32,
   /// Game graph level played; `None` when the graph has no vertices on it.
   pub graph_level: Option<u8>,
+  /// Player object, the owner the use and drop keys act for.
+  pub player: ObjectId,
+  /// Item in the player's active slot, which the drop key drops; `None` with empty hands.
+  pub active_item: Option<ObjectId>,
 }
 
 impl GameFrame {

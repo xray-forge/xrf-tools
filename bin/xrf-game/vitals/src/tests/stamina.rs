@@ -4,6 +4,7 @@ use xrf_game_objects::StateHasher;
 use crate::stamina::stamina::Stamina;
 use crate::stamina::stamina_activity::StaminaActivity;
 use crate::stamina::stamina_config::StaminaConfig;
+use crate::stamina::stamina_load::StaminaLoad;
 
 /// Creates stamina that only walking spends: no restore while moving, none standing.
 fn without_restore() -> Stamina {
@@ -97,6 +98,10 @@ fn digests_its_value_its_latches_and_its_settings() {
 
   assert_ne!(StateHasher::hash_of(&spent), base);
   assert_ne!(
+    StateHasher::hash_of(&carrying(10.0, 0.0)),
+    StateHasher::hash_of(&without_restore())
+  );
+  assert_ne!(
     StateHasher::hash_of(&winded),
     StateHasher::hash_of(&{
       let mut fresh: Stamina = Stamina::default();
@@ -119,7 +124,9 @@ fn reads_the_trees_condition_section() {
     "actor.ltx",
     "[actor_condition]\nwalk_power = 0.00002\nstand_power = -0.001\njump_power = 0.01\naccel_k = 3\nsprint_k = 100\n\
      satiety_power_v = 0.005\ncant_sprint_power_begin = 0.10\ncant_sprint_power_end = 0.30\n\
-     cant_walk_power_begin = 0.01\ncant_walk_power_end = 0.10\nlimping_power_begin = 0.1\nlimping_power_end = 0.2\n",
+     cant_walk_power_begin = 0.01\ncant_walk_power_end = 0.10\nlimping_power_begin = 0.1\nlimping_power_end = 0.2\n\
+     walk_weight_power = 0.00004\njump_weight_power = 0.01\noverweight_walk_k = 10\noverweight_jump_k = 10\n\
+     max_walk_weight = 60\n",
   )
   .expect("Call of Pripyat's [actor_condition]");
   let mut issues: ConfigIssues = ConfigIssues::default();
@@ -133,4 +140,57 @@ fn reads_the_trees_condition_section() {
   assert!((config.sprint_factor - 100.0).abs() < f32::EPSILON);
   assert!((config.sprint_end - 0.30).abs() < f32::EPSILON);
   assert!((config.stand_power + 0.001).abs() < f32::EPSILON);
+  assert!((config.max_walk_weight - 60.0).abs() < f32::EPSILON);
+  assert!((config.overweight_jump_factor - 10.0).abs() < f32::EPSILON);
+}
+
+/// Creates stamina carrying `carried` of a 50 kg limit, its outfit adding `extra`.
+fn carrying(carried: f32, extra: f32) -> Stamina {
+  let mut stamina: Stamina = without_restore();
+
+  stamina.set_load(StaminaLoad {
+    carried,
+    max_carry: 50.0,
+    extra,
+  });
+
+  stamina
+}
+
+#[test]
+fn a_load_adds_to_walking_and_more_past_the_carry_limit() {
+  let config: StaminaConfig = StaminaConfig::default();
+  let spent_walking = |carried: f32| -> f32 {
+    let mut stamina: Stamina = carrying(carried, 0.0);
+
+    stamina.spend(StaminaActivity::Walking, 100.0);
+
+    1.0 - stamina.get_value()
+  };
+
+  // Half the limit adds half walk_weight_power; 1.5 times it adds 1.5 times it by overweight_walk_k.
+  let half: f32 = (config.walk_power + config.walk_weight_power * 0.5) * 100.0 * 0.25;
+  let over: f32 = (config.walk_power + config.walk_weight_power * 1.5 * config.overweight_walk_factor) * 100.0 * 0.25;
+
+  assert!((spent_walking(25.0) - half).abs() < 1e-5);
+  assert!((spent_walking(75.0) - over).abs() < 1e-5);
+}
+
+#[test]
+fn a_load_adds_to_a_jump() {
+  let config: StaminaConfig = StaminaConfig::default();
+  let mut stamina: Stamina = carrying(50.0, 0.0);
+
+  stamina.jump();
+
+  assert!((1.0 - stamina.get_value() - (config.jump_power + config.jump_weight_power) * 0.25).abs() < 1e-6);
+}
+
+#[test]
+fn stops_the_actor_past_its_walk_weight_and_its_equipments_addition() {
+  // max_walk_weight 100: 100 kg still walks, 101 kg does not, unless the outfit adds to the limit.
+  assert!(carrying(100.0, 0.0).can_walk());
+  assert!(carrying(101.0, 0.0).is_overloaded());
+  assert!(!carrying(101.0, 0.0).can_walk());
+  assert!(carrying(101.0, 10.0).can_walk());
 }

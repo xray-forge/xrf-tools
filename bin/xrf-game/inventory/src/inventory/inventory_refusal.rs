@@ -1,0 +1,46 @@
+use std::fmt::{Display, Formatter, Result};
+
+/// Why an inventory refused a change, as the engine's checks refuse it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InventoryRefusal {
+  /// The object is gone, or its section makes no inventory item.
+  NoItem,
+  /// The holder keeps no inventory.
+  NoOwner,
+  /// The item is held by another than the one acting on it.
+  HeldElsewhere,
+  /// The item is not held by the one acting on it.
+  NotHeld,
+  /// Its section forbids taking it (`can_take`).
+  CannotTake,
+  /// The player would take it from beyond pickup reach.
+  OutOfReach,
+  /// A stalker would carry more than it may.
+  TooHeavy,
+  /// The slot does not exist, is taken, is not the item's, or the owner or its outfit forbids it.
+  SlotRefused,
+  /// The belt is not the owner's, the item does not hang there, or the belt is full.
+  BeltRefused,
+  /// The item already stands there.
+  AlreadyThere,
+  /// The slot is empty, or its item cannot be taken in hand.
+  CannotActivate,
+}
+
+impl Display for InventoryRefusal {
+  fn fmt(&self, formatter: &mut Formatter<'_>) -> Result {
+    formatter.write_str(match self {
+      Self::NoItem => "it is no inventory item",
+      Self::NoOwner => "its holder keeps no inventory",
+      Self::HeldElsewhere => "another holds it",
+      Self::NotHeld => "it is not held there",
+      Self::CannotTake => "it cannot be taken",
+      Self::OutOfReach => "it lies beyond reach",
+      Self::TooHeavy => "it weighs more than its holder may carry",
+      Self::SlotRefused => "the slot does not take it",
+      Self::BeltRefused => "the belt does not take it",
+      Self::AlreadyThere => "it is there already",
+      Self::CannotActivate => "the slot holds nothing to take in hand",
+    })
+  }
+}

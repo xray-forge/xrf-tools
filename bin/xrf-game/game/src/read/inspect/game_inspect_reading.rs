@@ -1,6 +1,7 @@
 use serde::Serialize;
 use xrf_game_objects::{ObjectRecord, ObjectScheduleKind, ObjectSwitching};
 
+use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
@@ -69,6 +70,10 @@ pub(crate) struct GameInspectReading<'a> {
   pub reputation: Option<i32>,
   /// Ammunition rounds; null for non-ammunition.
   pub rounds: Option<u16>,
+  /// Place in the holder's inventory: `slot <n>`, `belt` or `ruck`; null when no owner holds it.
+  pub item_place: Option<String>,
+  /// Own inventory; null for an object that keeps none.
+  pub inventory: Option<&'a GameInspectInventory>,
 }
 
 impl<'a> GameInspectReading<'a> {
@@ -106,6 +111,8 @@ impl<'a> GameInspectReading<'a> {
       rank: object.trader.as_ref().and_then(|trader| trader.rank),
       reputation: object.trader.as_ref().and_then(|trader| trader.reputation),
       rounds: object.ammo.map(|ammo| ammo.rounds),
+      item_place: object.place.map(|place| place.to_string()),
+      inventory: object.inventory.as_ref(),
     }
   }
 

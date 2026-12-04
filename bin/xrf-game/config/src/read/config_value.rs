@@ -30,6 +30,24 @@ impl ConfigValue for u32 {
   }
 }
 
+impl ConfigValue for i32 {
+  /// Parses a signed integer, such as an item's `slot` of -1 for none, as `atoi` reads it: the leading digits after a
+  /// sign, so `-1d` is -1 and `2.5` is 2; text with no leading digit is refused.
+  fn parse(text: &str) -> Result<Self, String> {
+    let trimmed: &str = text.trim();
+    let unsigned: &str = trimmed.strip_prefix(['-', '+']).unwrap_or(trimmed);
+    let digits: usize = unsigned.chars().take_while(char::is_ascii_digit).count();
+
+    if digits == 0 {
+      return Err(format!("'{text}' is no whole number"));
+    }
+
+    trimmed[..trimmed.len() - unsigned.len() + digits]
+      .parse::<Self>()
+      .map_err(|_| format!("'{text}' is past a whole number's bounds"))
+  }
+}
+
 impl ConfigValue for bool {
   /// Parses a flag as `CInifile::r_bool` does: `on`, `yes`, `true` or `1` and their opposites, in any case.
   fn parse(text: &str) -> Result<Self, String> {

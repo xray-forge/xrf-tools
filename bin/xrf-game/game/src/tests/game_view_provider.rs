@@ -6,6 +6,7 @@ use xrf_game_movement::{
   MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
   MovementInputState, MovementMode, WalkStance,
 };
+use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 use xrf_world::{WorldHostCamera, WorldHostClock, WorldViewProvider};
 
@@ -184,6 +185,8 @@ fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
       poses: Vec::new(),
       level_entered: 0,
       graph_level: None,
+      player: ObjectId::of_index(0),
+      active_item: None,
     },
   }
 }

@@ -4,6 +4,7 @@ pub(crate) mod game_alife_commands;
 pub(crate) mod game_camera_commands;
 pub(crate) mod game_draw_commands;
 pub(crate) mod game_input_commands;
+pub(crate) mod game_inventory_commands;
 pub(crate) mod game_log_commands;
 pub(crate) mod game_loop_commands;
 pub(crate) mod game_main_commands;

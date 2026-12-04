@@ -309,8 +309,8 @@ fn collect_number_names(object: &Map<String, Value>, names: &mut Vec<String>) {
 
 /// Returns number fields of `reading` whose names name no unit and are no count or id.
 fn find_unitless(reading: &Value) -> Vec<String> {
-  const UNITS: [&str; 8] = ["Us", "Ms", "M", "S", "Deg", "Bytes", "Px", "PerS"];
-  const COUNTS_AND_IDS: [&str; 26] = [
+  const UNITS: [&str; 9] = ["Us", "Ms", "M", "S", "Deg", "Bytes", "Px", "PerS", "Kg"];
+  const COUNTS_AND_IDS: [&str; 27] = [
     "moreMatched",
     "dropped",
     "actorLevel",
@@ -336,6 +336,7 @@ fn find_unitless(reading: &Value) -> Vec<String> {
     "rank",
     "reputation",
     "rounds",
+    "activeSlot",
     "forward",
   ];
   let mut names: Vec<String> = Vec::new();

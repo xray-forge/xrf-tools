@@ -8,6 +8,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks};
 use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_hooks::HookRegistry;
+use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfigs};
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::{FlyMode, Movement, MovementHooks, MovementLadder, MovementModes};
 use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
@@ -41,6 +42,7 @@ use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_spawn::GameSpawn;
 use crate::session::game_spawn_start::GameSpawnStart;
 use crate::session::game_start::GameStart;
+use crate::session::game_supplies::GameSupplies;
 use crate::sound::game_sound_cues::GameSoundCues;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
@@ -52,6 +54,7 @@ use crate::visual::game_creature_visuals::GameCreatureVisuals;
 use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
+use crate::visual::spawn_id_index::SpawnIdIndex;
 
 /// Everything a load opens before the loop steps, with the run's host (tree, configs, materials, audio server): the
 /// world level source and the game state. It knows nothing of the window, render thread or loop.
@@ -205,6 +208,7 @@ impl GameSession {
         },
       ),
       stamina: Stamina::new(start.player_config.stamina),
+      inventory: start.inventory,
       material_sounds: MaterialSounds::new(Arc::new(sound_table), start.material_sounds),
       patrol_routes,
       formation_slots: FormationSlots::new(Arc::clone(&locomotion)),
@@ -321,6 +325,10 @@ impl GameSession {
     let player_config: GamePlayerConfig = configs.read_player_config(&mut issues);
     let material_sounds: MaterialSoundsConfig = configs.read_material_sounds(&mut issues);
     let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
+    let mut inventory: Inventory = Inventory::new(
+      InventoryConfig::read(configs.get_system(), &mut issues),
+      Arc::new(ItemConfigs::read(configs.get_system())),
+    );
     let controls: GameControls = configs.read_controls(&mut issues)?;
 
     log::info!("Locomotion: {} creature sections walk", locomotion.len());
@@ -348,6 +356,7 @@ impl GameSession {
     let poses: GameIdlePoses = GameIdlePoses::new();
     let spawn_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&spawn.placed, &objects, configs, &poses);
     let ladders: GameLadders = GameLadders::of_spawn(&spawn.placed);
+    let custom_data: SpawnIdIndex<(u16, String)> = GameSupplies::index_custom_data(&spawn.placed);
     let data: AlifeData = Self::read_alife_data(configs, spawn);
     let hooks: HookRegistry = Self::create_hooks()?;
     let picker: SimulationCharacters<'_> = SimulationCharacters {
@@ -395,6 +404,24 @@ impl GameSession {
     );
     Self::log_issues("Start", report.issues.iter());
 
+    let supplied: Instant = Instant::now();
+    // Every stalker and trader registered, spawned or started, is made with its supplies.
+    let (made, supply_issues): (usize, Vec<String>) = GameSupplies {
+      configs,
+      characters: &characters,
+      custom_data: &custom_data,
+      graph: &data.graph,
+      seed,
+    }
+    .give((&mut objects, &mut inventory), player);
+
+    log::info!(
+      "Stalkers and traders are made with {made} items, {} issues, in {:.1?}",
+      supply_issues.len(),
+      supplied.elapsed()
+    );
+    Self::log_issues("Supplies", supply_issues.iter());
+
     // Built once the start squads exist, as their members' looks come from their sections and characters.
     let creature_visuals: Vec<GameObjectVisual> = GameCreatureVisuals::list(
       &objects,
@@ -423,6 +450,7 @@ impl GameSession {
       player_config,
       material_sounds,
       locomotion,
+      inventory,
       controls,
       object_visuals,
     })

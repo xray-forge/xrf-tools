@@ -85,6 +85,7 @@ fn frame() -> LoopFrame<GameFrame> {
     holder: holder.map(ObjectId::of_index),
     teleports: 0,
     is_navigating: false,
+    is_takeable: false,
   };
 
   LoopFrame {
@@ -106,6 +107,8 @@ fn frame() -> LoopFrame<GameFrame> {
       poses: vec![pose(3, None), pose(4, Some(3))],
       level_entered: 0,
       graph_level: None,
+      player: ObjectId::of_index(0),
+      active_item: None,
     },
   }
 }

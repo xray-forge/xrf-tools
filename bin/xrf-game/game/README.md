@@ -53,6 +53,8 @@ or Call of Pripyat defaults when absent:
 - W, S, A, D move; Space jumps (rises in flight); Left Ctrl sinks in flight; Left Shift walks (flies faster); X toggles
   sprint.
 - Q and E lean left and right while held (`llookout`, `rlookout`), or toggle with `input.lookout_toggle`.
+- F takes the item looked at (`use`): the free-standing takeable item within 2 m of the eye nearest the view ray, at
+  most 1 m off it. G drops the item in hand half a metre ahead (`drop`).
 - N switches between walking and flight, like noclip.
 - F12 takes a screenshot (`bind screenshot kF12`).
 - Grave opens the console drawer; F10 toggles tools mode.
