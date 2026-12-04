@@ -85,13 +85,13 @@ describe("LevelSunAction", () => {
 
   // The sky draws the weather's sun or moon as the game does; the button says whether one shows now.
   it("says whether the sky draws a sun or a moon, naming it", async () => {
-    const { getByRole, render } = await renderAction();
+    const { getByRole, host } = await renderAction();
 
-    noteLevelApplied(render, { sun: "moon_halo_full" });
+    noteLevelApplied(host, { sun: "moon_halo_full" });
 
     expect(getByRole("button", { name: "Sun" })).toHaveAccessibleDescription(/moon_halo_full in the sky$/);
 
-    noteLevelApplied(render, { sun: null });
+    noteLevelApplied(host, { sun: null });
 
     expect(getByRole("button", { name: "Sun" })).toHaveAccessibleDescription(/none in the sky$/);
   });

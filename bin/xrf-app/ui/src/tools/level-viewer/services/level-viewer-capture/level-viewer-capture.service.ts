@@ -19,11 +19,12 @@ import { ILevelRenderJob } from "@/core/level/lib/render/level-render-job";
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 import { ILevelSavedWeather } from "@/core/level/lib/weather/level-saved-weather";
 import { LEVEL_WEATHER_NOON } from "@/core/level/lib/weather/level-weather-control";
+import { LevelCapturesService } from "@/core/level/services/level-captures";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
+import { LevelWeatherPlaybackService } from "@/core/level/services/level-weather-playback";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import {
@@ -133,7 +134,8 @@ export class LevelViewerCaptureService {
 
   public constructor(
     private readonly loadService: LevelLoadService = inject(LevelLoadService),
-    private readonly renderService: LevelRenderService = inject(LevelRenderService),
+    private readonly capturesService: LevelCapturesService = inject(LevelCapturesService),
+    private readonly weatherPlaybackService: LevelWeatherPlaybackService = inject(LevelWeatherPlaybackService),
     private readonly viewService: LevelViewService = inject(LevelViewService),
     private readonly viewportService: LevelViewportService = inject(LevelViewportService),
     private readonly weatherService: LevelWeatherService = inject(LevelWeatherService),
@@ -432,9 +434,9 @@ export class LevelViewerCaptureService {
   ): Promise<Nullable<CaptureOutcome>> {
     switch (request.mode) {
       case ELevelCaptureMode.MAP:
-        return this.renderService.captures.captureMap(toRenderMapCapture(request.parameters), path, job);
+        return this.capturesService.captureMap(toRenderMapCapture(request.parameters), path, job);
       case ELevelCaptureMode.CUBEMAP:
-        return this.renderService.captures.captureCube(toRenderCubeCapture(request.parameters), path, job);
+        return this.capturesService.captureCube(toRenderCubeCapture(request.parameters), path, job);
       default:
         return assertExhaustive(request);
     }
@@ -469,7 +471,7 @@ export class LevelViewerCaptureService {
     } catch (error: unknown) {
       // A game with no map weather is captured under its own at noon, its clock held there.
       this.log.warn("No map weather to capture under, the current one at noon instead:", error);
-      this.renderService.weather.seek(LEVEL_WEATHER_NOON);
+      this.weatherPlaybackService.seek(LEVEL_WEATHER_NOON);
     }
   }
 
@@ -487,7 +489,7 @@ export class LevelViewerCaptureService {
     } catch (error: unknown) {
       this.fail("put the weather back", error);
     } finally {
-      this.renderService.weather.seek(weather.time);
+      this.weatherPlaybackService.seek(weather.time);
     }
   }
 

@@ -9,10 +9,11 @@ import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
 import { KeybindCommand } from "@/core/commands";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelCapturesService } from "@/core/level/services/level-captures";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { askToSave } from "@/core/path/native-dialog";
+import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { RenderDeviceService } from "@/core/render/services/render-device";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { noop } from "@/lib/callbacks/noop";
@@ -83,7 +84,8 @@ export class LevelViewerScreenshotService {
   );
 
   public constructor(
-    private readonly renderService: LevelRenderService = inject(LevelRenderService),
+    private readonly capturesService: LevelCapturesService = inject(LevelCapturesService),
+    private readonly nativeViewportService: NativeViewportService = inject(NativeViewportService),
     private readonly snapshotService: LevelViewerSnapshotService = inject(LevelViewerSnapshotService),
     private readonly renderSettingsService: RenderSettingsService = inject(RenderSettingsService),
     private readonly recordingService: LevelViewerRecordingService = inject(LevelViewerRecordingService),
@@ -138,7 +140,7 @@ export class LevelViewerScreenshotService {
     // Timed from now, so its reports come in while the screenshot is read back.
     const releaseTiming: () => void = this.renderSettingsService.holdGpuTiming();
     const timedFrame: ITimedFrameWait = isTimed
-      ? { frame: Promise.resolve(this.renderService.frame), stop: noop }
+      ? { frame: Promise.resolve(this.nativeViewportService.frame), stop: noop }
       : this.waitForTimedFrame();
     const build: Promise<Nullable<BuildInfo>> = this.snapshotService.readBuild();
     const previous: Nullable<ILevelViewerScreenshot> = this.shot.value;
@@ -228,7 +230,7 @@ export class LevelViewerScreenshotService {
     // The view as it stands for the frame asked for next, before the camera moves on.
     const view: ILevelViewerSnapshot = this.snapshotService.describe(null);
 
-    if (!(await this.renderService.captures.saveScreenshot(path))) {
+    if (!(await this.capturesService.saveScreenshot(path))) {
       throw new Error("The level viewer has no viewport attached");
     }
 
@@ -305,11 +307,11 @@ export class LevelViewerScreenshotService {
       const finish = (): void => {
         clearTimeout(timeout);
         dispose();
-        resolve(this.renderService.frame);
+        resolve(this.nativeViewportService.frame);
       };
       const timeout: ReturnType<typeof setTimeout> = setTimeout(finish, TIMED_REPORTS_TIMEOUT);
       const dispose: () => void = reaction(
-        () => this.renderService.frame,
+        () => this.nativeViewportService.frame,
         (report: RenderFrameReport) => {
           timed = report.isGpuTimed ? timed + 1 : 0;
 

@@ -16,20 +16,16 @@ import { SessionChange } from "@xrf/ipc/types/xrf-app-core";
 import { EXrayEngineChoice } from "@xrf/ipc/types/xrf-engine-target";
 import { LEVEL_GEOMETRY_PART, LEVEL_MAP_PART } from "@xrf/ipc/types/xrf-level-source";
 import {
-  ERenderAntialiasing,
-  ERenderDrawableKind,
   ERenderLevelHit,
   ERenderTextureFiltering,
   ERenderTextureGroup,
   ERenderViewportEvent,
   RENDER_DEFAULT_TIME_SLICE_BUDGET,
-  RenderFrameReport,
   RenderLevelHit,
 } from "@xrf/ipc/types/xrf-renderer";
 import {
   EWorldCamera,
   EWorldCameraCommand,
-  EWorldViewportEvent,
   WorldCamera,
   WorldSurfaceGeometry,
   WorldSurfaceSpan,
@@ -48,77 +44,12 @@ import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { EMIT_NOTIFICATION_EVENT, ENotificationSeverity, INotificationPayload } from "@/core/notifications/lib";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
-import { EMPTY_RENDER_FRAME_PHASES } from "@/core/render/lib/native/contract/native-frame-report";
 import { DEFAULT_RENDER_GRAPH_SETTINGS } from "@/core/render/lib/settings/device/render-graph-settings";
 import { clearLocalStorage } from "@/core/storage";
 import { mockSessionResponse, mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
 import { deferred, flush, IDeferred } from "@/fixtures/utils/promise";
 
 const SPAN: WorldSurfaceSpan = { uMax: 2, uMin: 0, vMax: 1, vMin: -1 };
-
-const REPORT: RenderFrameReport = {
-  job: null,
-  cpuTime: 0.8,
-  cpuTimes: [0.7, 0.8, 0.9],
-  frameTime: 6.25,
-  frameTimeMax: 9,
-  frameTimes: [6, 6.5, 9],
-  gpuTime: 5.5,
-  gpuTimes: [5, 5.5, 6],
-  graph: null,
-  groups: [{ finish: 0.4, name: "scene", record: 0.1 }],
-  framesPerSecond: 160,
-  height: 600,
-  outputWidth: 534,
-  outputHeight: 400,
-  antialiasing: ERenderAntialiasing.TAA,
-  isRayReconstructed: false,
-  isGpuTimed: true,
-  phases: EMPTY_RENDER_FRAME_PHASES,
-  passes: [
-    { gpuTime: 1.25, name: "g-buffer" },
-    { gpuTime: 0.5, name: "sun" },
-  ],
-  memory: {
-    allocated: null,
-    budget: null,
-    peakAllocated: null,
-    reserved: null,
-    sections: [],
-    total: null,
-    used: null,
-  },
-  meter: null,
-  lights: {
-    atlas: { capacity: 16_777_216, used: 4_194_304 },
-    dropped: 3,
-    excess: 0,
-    fullClusters: 2,
-    inView: 12,
-    shadowed: 4,
-    volumetric: 2,
-  },
-  particles: { drawn: 9, effects: 14, particles: 210, simulated: 11, simulationTime: 0.3 },
-  drawables: [{ capacity: 4096, drawn: 1200, kind: ERenderDrawableKind.GRASS }],
-  renderHeight: 400,
-  renderWidth: 534,
-  sectorTime: 1.5,
-  staticDraws: {
-    clusters: { capacity: 4096, used: 3000 },
-    commands: 13,
-    keptClusters: 1200,
-    keptTriangles: 90_000,
-    lods: { capacity: 64, used: 40 },
-    movableObjects: 0,
-    occludedClusters: 300,
-    occludedTriangles: 20_000,
-    places: { capacity: 2048, used: 1500 },
-    rows: { capacity: 512, used: 200 },
-    slots: { capacity: 1024, used: 900 },
-    surfaceList: { capacity: 8192, used: 1200 },
-  },
-  width: 800,
-};
 
 describe("LevelRenderService", () => {
   beforeEach(() => {
@@ -158,12 +89,12 @@ describe("LevelRenderService", () => {
   });
 
   it("shows the open level in its viewport and reveals it once the renderer has it resident", async () => {
-    const { service } = await mockAttachedLevelRender();
+    const { residencyService } = await mockAttachedLevelRender();
 
     expect(listMockInvokeCalls(ELevelsCommand.SHOW_LEVEL)).toEqual([
       { sessionId: expect.any(String), viewport: LEVEL_VIEWPORT },
     ]);
-    expect(service.isRevealed).toBe(false);
+    expect(residencyService.isRevealed).toBe(false);
 
     emitViewportEvent({
       kind: ERenderViewportEvent.LOAD,
@@ -177,14 +108,14 @@ describe("LevelRenderService", () => {
         texturesTotal: 3,
       }),
     });
-    expect(service.isRevealed).toBe(false);
+    expect(residencyService.isRevealed).toBe(false);
 
     // A ready report of the level drawn before it reveals nothing.
     emitViewportEvent({
       kind: ERenderViewportEvent.LOAD,
       report: mockRenderLoadReport({ isReady: true, scene: LEVEL_SCENE - 1 }),
     });
-    expect(service.isRevealed).toBe(false);
+    expect(residencyService.isRevealed).toBe(false);
 
     mockIpcCommands({
       [ERenderCommand.DESCRIBE_TEXTURE_LOADS]: [
@@ -209,12 +140,12 @@ describe("LevelRenderService", () => {
         texturesTotal: 3,
       }),
     });
-    expect(service.isRevealed).toBe(true);
+    expect(residencyService.isRevealed).toBe(true);
 
     // Counted once everything is resident, so it counts the level whole.
-    await waitFor(() => expect(service.resident.isLoading).toBe(false));
+    await waitFor(() => expect(residencyService.resident.isLoading).toBe(false));
 
-    const resident: ILevelResident = service.resident.value as ILevelResident;
+    const resident: ILevelResident = residencyService.resident.value as ILevelResident;
 
     expect(resident.surfaces.get(7)).toEqual({ drawables: 3, narrowest: SPAN, span: SPAN, triangles: 40 });
     expect(resident.textures.uploaded).toBe(2);
@@ -229,7 +160,7 @@ describe("LevelRenderService", () => {
   });
 
   it("describes a resident level once, however its later reports change its counts", async () => {
-    const { service } = await mockAttachedLevelRender();
+    const { residencyService } = await mockAttachedLevelRender();
 
     mockIpcCommands({
       [ERenderCommand.DESCRIBE_FINDINGS]: { models: [], sectors: [], skipped: [] },
@@ -238,32 +169,32 @@ describe("LevelRenderService", () => {
     });
     emitViewportEvent({
       kind: ERenderViewportEvent.LOAD,
-      report: mockRenderLoadReport({ bytes: 20, isReady: true, scene: LEVEL_SCENE }),
+      report: mockRenderLoadReport({ bytes: 20, isReady: true, scene: LEVEL_SCENE, sectors: 2, sectorsTotal: 2 }),
     });
-    await waitFor(() => expect(service.resident.state.isReady).toBe(true));
+    await waitFor(() => expect(residencyService.resident.state.isReady).toBe(true));
 
     emitViewportEvent({
       kind: ERenderViewportEvent.LOAD,
-      report: mockRenderLoadReport({ bytes: 30, isReady: true, scene: LEVEL_SCENE }),
+      report: mockRenderLoadReport({ bytes: 30, isReady: true, scene: LEVEL_SCENE, sectors: 2, sectorsTotal: 2 }),
     });
     await flush();
 
-    expect(service.resident.state.isReady).toBe(true);
+    expect(residencyService.resident.state.isReady).toBe(true);
     expect(listMockInvokeCalls(ERenderCommand.MEASURE_SURFACES)).toHaveLength(1);
   });
 
   // The backend moves the scene onto a level its session read again, so the page neither shows it again nor stands the
   // camera anew.
   it("reveals a level read again in its session once the scene it streams as is resident", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, residencyService } = await mockAttachedLevelRender();
     const load: LevelLoadService = container.get(LevelLoadService);
 
-    jest.spyOn(service.log, "error").mockImplementation(() => undefined);
+    jest.spyOn(residencyService.log, "error").mockImplementation(() => undefined);
     emitViewportEvent({
       kind: ERenderViewportEvent.LOAD,
       report: mockRenderLoadReport({ isReady: true, scene: LEVEL_SCENE }),
     });
-    expect(service.isRevealed).toBe(true);
+    expect(residencyService.isRevealed).toBe(true);
 
     const sessionId: string = load.level.value?.selected.sessionId as string;
     const resets: number = listMockInvokeCalls(ERenderCommand.COMMAND_CAMERA).length;
@@ -282,23 +213,23 @@ describe("LevelRenderService", () => {
 
     expect(listMockInvokeCalls(ELevelsCommand.SHOW_LEVEL)).toHaveLength(1);
     expect(listMockInvokeCalls(ERenderCommand.COMMAND_CAMERA)).toHaveLength(resets);
-    expect(service.isRevealed).toBe(false);
+    expect(residencyService.isRevealed).toBe(false);
 
     emitViewportEvent({
       kind: ERenderViewportEvent.LOAD,
       report: mockRenderLoadReport({ isReady: true, scene: LEVEL_SCENE }),
     });
-    expect(service.isRevealed).toBe(false);
+    expect(residencyService.isRevealed).toBe(false);
 
     emitViewportEvent({
       kind: ERenderViewportEvent.LOAD,
       report: mockRenderLoadReport({ isReady: true, scene: LEVEL_SCENE + 1 }),
     });
-    expect(service.isRevealed).toBe(true);
+    expect(residencyService.isRevealed).toBe(true);
   });
 
   it("keeps a level whose map alone moved revealed in the scene it is shown in", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, residencyService } = await mockAttachedLevelRender();
     const load: LevelLoadService = container.get(LevelLoadService);
 
     emitViewportEvent({
@@ -322,13 +253,13 @@ describe("LevelRenderService", () => {
     await waitFor(() => expect(load.levelMap.snapshot?.revision).toBe(1));
 
     expect(listMockInvokeCalls(ELevelsCommand.SHOW_LEVEL)).toHaveLength(1);
-    expect(service.isRevealed).toBe(true);
+    expect(residencyService.isRevealed).toBe(true);
   });
 
   // The backend streams a level afresh on its geometry without reading the level itself again: the viewport waits for
   // the scene it streams as, the camera kept.
   it("waits for the scene a level streams as afresh on its geometry, reading the level itself nowhere again", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, residencyService } = await mockAttachedLevelRender();
     const load: LevelLoadService = container.get(LevelLoadService);
 
     emitViewportEvent({
@@ -347,7 +278,7 @@ describe("LevelRenderService", () => {
       isViewRenewed: true,
     });
 
-    expect(service.isRevealed).toBe(false);
+    expect(residencyService.isRevealed).toBe(false);
     expect(listMockInvokeCalls(ELevelsCommand.SHOW_LEVEL)).toHaveLength(1);
     expect(listMockInvokeCalls(ERenderCommand.COMMAND_CAMERA)).toHaveLength(resets);
 
@@ -356,77 +287,35 @@ describe("LevelRenderService", () => {
       report: mockRenderLoadReport({ isReady: true, scene: LEVEL_SCENE + 1 }),
     });
 
-    expect(service.isRevealed).toBe(true);
-  });
-
-  it("reads frames and the camera into the readouts, and forgets the frame once detached", async () => {
-    const { container, service } = await mockAttachedLevelRender();
-    const viewport: LevelViewportService = container.get(LevelViewportService);
-
-    emitViewportEvent({ kind: ERenderViewportEvent.FRAME, report: REPORT });
-    expect(service.frame).toBe(REPORT);
-
-    emitViewportEvent({ kind: EWorldViewportEvent.CAMERA, pose: { position: [1, 2, 3], target: [1, 2, 2] } });
-    // The readout states the engine's space, which mirrors renderer space along z.
-    expect(viewport.camera?.position).toEqual({ x: 1, y: 2, z: -3 });
-
-    service.detach();
-    expect(service.frame.framesPerSecond).toBe(0);
+    expect(residencyService.isRevealed).toBe(true);
   });
 
   // The scene's keys act on it only while it has the keyboard, which leaving it or detaching takes away.
   it("notes whether the scene has the keyboard", async () => {
     const element: HTMLElement = document.createElement("div");
-    const { container, service } = await mockAttachedLevelRender(element);
-    const viewportService: LevelViewportService = container.get(LevelViewportService);
+    const { container, nativeViewportService } = await mockAttachedLevelRender(element);
+    const levelViewport: LevelViewportService = container.get(LevelViewportService);
 
     element.dispatchEvent(new FocusEvent("focus"));
-    expect(viewportService.isSceneFocused).toBe(true);
+    expect(levelViewport.isSceneFocused).toBe(true);
 
     element.dispatchEvent(new FocusEvent("blur"));
-    expect(viewportService.isSceneFocused).toBe(false);
+    expect(levelViewport.isSceneFocused).toBe(false);
 
     element.dispatchEvent(new FocusEvent("focus"));
-    service.detach();
-    expect(viewportService.isSceneFocused).toBe(false);
-  });
-
-  // A refused command leaves the last frame on screen, so it is logged; once, since some are sent every frame.
-  it("logs a command the viewport refused, once however often it is sent", async () => {
-    const { service } = await mockAttachedLevelRender();
-    const warn = jest.spyOn(service.log, "warn").mockImplementation(() => undefined);
-
-    mockIpcCommands({ [ERenderCommand.SEEK_WEATHER]: () => Promise.reject(new Error("invalid time")) });
-    service.weather.seek(60);
-    service.weather.seek(120);
-
-    await waitFor(() => expect(warn).toHaveBeenCalled());
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith("A native viewport command failed:", "seekWeather", new Error("invalid time"));
-  });
-
-  it("states why the viewport cannot draw, and lets it go on detach", async () => {
-    const { service } = await mockAttachedLevelRender();
-
-    emitViewportEvent({ kind: ERenderViewportEvent.FAILURE, message: "No GPU" });
-    expect(service.failure).toBe("No GPU");
-
-    service.detach();
-
-    await waitFor(() =>
-      expect(listMockInvokeCalls(ERenderCommand.DETACH_VIEWPORT)).toEqual([{ viewport: LEVEL_VIEWPORT }])
-    );
+    nativeViewportService.detach();
+    expect(levelViewport.isSceneFocused).toBe(false);
   });
 
   // A show the renderer refused would otherwise leave the cover spinning over nothing.
   it("states why the viewport could not show the level, until the next show", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, nativeViewportService } = await mockAttachedLevelRender();
 
-    jest.spyOn(service.log, "error").mockImplementation(() => undefined);
+    jest.spyOn(nativeViewportService.log, "error").mockImplementation(() => undefined);
     mockIpcCommands({ [ELevelsCommand.SHOW_LEVEL]: () => Promise.reject(new Error("The level is closed")) });
     await container.get(LevelLoadService).close();
 
-    await waitFor(() => expect(service.failure).toBe("The level is closed"));
+    await waitFor(() => expect(nativeViewportService.failure).toBe("The level is closed"));
 
     mockIpcCommands({
       [ELevelsCommand.OPEN_LEVEL]: mockSessionResponse(mockSelectedLevelDescription()),
@@ -439,12 +328,12 @@ describe("LevelRenderService", () => {
       source: { kind: "asset", logicalPath: "levels\\zaton" },
     });
 
-    expect(service.failure).toBeNull();
+    expect(nativeViewportService.failure).toBeNull();
     await waitFor(() => expect(listMockInvokeCalls(ELevelsCommand.SHOW_LEVEL)).toHaveLength(3));
   });
 
   it("says why the resident level could not be described, and holds it for the panels to say", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, residencyService } = await mockAttachedLevelRender();
     const raised: Array<INotificationPayload> = [];
 
     container
@@ -452,7 +341,7 @@ describe("LevelRenderService", () => {
       .subscribe(EMIT_NOTIFICATION_EVENT, (event: WireEvent<INotificationPayload>) =>
         raised.push(event.payload as INotificationPayload)
       );
-    jest.spyOn(service.log, "error").mockImplementation(() => undefined);
+    jest.spyOn(residencyService.log, "error").mockImplementation(() => undefined);
     mockIpcCommands({
       [ERenderCommand.DESCRIBE_FINDINGS]: () => Promise.reject(new Error("The viewport is gone")),
     });
@@ -461,8 +350,8 @@ describe("LevelRenderService", () => {
       report: mockRenderLoadReport({ isReady: true, scene: LEVEL_SCENE }),
     });
 
-    expect(service.resident.isLoading).toBe(true);
-    await waitFor(() => expect(service.resident.error?.message).toBe("The viewport is gone"));
+    expect(residencyService.resident.isLoading).toBe(true);
+    await waitFor(() => expect(residencyService.resident.error?.message).toBe("The viewport is gone"));
     expect(raised).toEqual([
       expect.objectContaining({
         details: "The viewport is gone",
@@ -474,7 +363,7 @@ describe("LevelRenderService", () => {
 
   // What was asked of a scene names that scene alone: its answer lands on no level opened or streamed since.
   it("drops a description and a pick asked of a scene let go before they answered", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, residencyService, picksService } = await mockAttachedLevelRender();
     const load: LevelLoadService = container.get(LevelLoadService);
     const measured: IDeferred<Array<WorldSurfaceGeometry>> = deferred();
     const picked: IDeferred<RenderLevelHit> = deferred();
@@ -487,10 +376,10 @@ describe("LevelRenderService", () => {
     });
     emitViewportEvent({
       kind: ERenderViewportEvent.LOAD,
-      report: mockRenderLoadReport({ isReady: true, scene: LEVEL_SCENE }),
+      report: mockRenderLoadReport({ isReady: true, scene: LEVEL_SCENE, sectors: 2, sectorsTotal: 2 }),
     });
-    void service.picks.pick({ isThrough: false, point: { x: 10, y: 20 } });
-    expect(service.resident.isLoading).toBe(true);
+    void picksService.pick({ isThrough: false, point: { x: 10, y: 20 } });
+    expect(residencyService.resident.isLoading).toBe(true);
 
     container.get(EventBus).emit<SessionChange>(SESSION_CHANGE_EVENT, {
       revision: 1,
@@ -499,8 +388,8 @@ describe("LevelRenderService", () => {
       staleParts: [LEVEL_GEOMETRY_PART],
       isViewRenewed: true,
     });
-    expect(service.isRevealed).toBe(false);
-    expect(service.resident.state.isIdle).toBe(true);
+    expect(residencyService.isRevealed).toBe(false);
+    expect(residencyService.resident.state.isIdle).toBe(true);
 
     measured.resolve([{ drawables: 3, narrowest: SPAN, shaderId: 7, span: SPAN, triangles: 40 }]);
     picked.resolve({
@@ -515,7 +404,7 @@ describe("LevelRenderService", () => {
     });
     await flush();
 
-    expect(service.resident.value).toBeNull();
+    expect(residencyService.resident.value).toBeNull();
     expect(container.get(LevelViewportService).picked).toBeNull();
   });
 });

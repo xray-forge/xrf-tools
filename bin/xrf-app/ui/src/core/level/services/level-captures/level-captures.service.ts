@@ -1,4 +1,5 @@
 import { Channel } from "@tauri-apps/api/core";
+import { inject, Injectable } from "@wirestate/core";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { RecordingProgress } from "@xrf/ipc/types/xrf-app-levels";
 import { CaptureOutcome } from "@xrf/ipc/types/xrf-app-render";
@@ -6,23 +7,22 @@ import { RenderCubeCapture, RenderMapCapture, RenderViewportId } from "@xrf/ipc/
 import { Nullable } from "@xrf/types";
 
 import { ILevelRenderJob } from "@/core/level/lib/render/level-render-job";
-import { ILevelRenderContext } from "@/core/level/services/level-render/level-render.service.context";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
+import { INativeViewportBehavior } from "@/core/render/services/native-viewport";
 
 /**
  * What the level's viewport writes to files: its next frame, a map of the level, a cubemap about the camera, a
  * recording of it with its sound.
  */
-export class LevelRenderCaptures {
+@Injectable()
+export class LevelCapturesService implements INativeViewportBehavior {
+  private viewport: Nullable<NativeViewport> = null;
+
   /**
-   * @param context - The viewport the captures are taken of.
    * @param viewService - Whether helpers are drawn and asked into screenshots.
    */
-  public constructor(
-    private readonly context: ILevelRenderContext,
-    private readonly viewService: LevelViewService
-  ) {}
+  public constructor(private readonly viewService: LevelViewService = inject(LevelViewService)) {}
 
   /**
    * @param path - The PNG file to write the viewport's next finished frame to, without its overlays, its helpers over
@@ -30,7 +30,7 @@ export class LevelRenderCaptures {
    * @returns Whether it was written, which it is not with no viewport attached; rejects for a screenshot that failed.
    */
   public async saveScreenshot(path: string): Promise<boolean> {
-    const viewport: Nullable<NativeViewport> = this.context.getViewport();
+    const viewport: Nullable<NativeViewport> = this.viewport;
     const { isShown, isScreenshotHelped } = this.viewService.helpers;
 
     return viewport
@@ -61,7 +61,7 @@ export class LevelRenderCaptures {
     path: string,
     job: ILevelRenderJob
   ): Promise<Nullable<CaptureOutcome>> {
-    const viewport: Nullable<NativeViewport> = this.context.getViewport();
+    const viewport: Nullable<NativeViewport> = this.viewport;
 
     return viewport
       ? viewport.ask<Nullable<CaptureOutcome>>(
@@ -78,7 +78,7 @@ export class LevelRenderCaptures {
    * @returns The file it records into, or null with no viewport attached; rejects for a recording that cannot start.
    */
   public async startRecording(name: string, progress: Channel<RecordingProgress>): Promise<Nullable<string>> {
-    const viewport: Nullable<NativeViewport> = this.context.getViewport();
+    const viewport: Nullable<NativeViewport> = this.viewport;
 
     return viewport
       ? viewport.ask<Nullable<string>>(
@@ -100,7 +100,7 @@ export class LevelRenderCaptures {
     path: string,
     job: ILevelRenderJob
   ): Promise<Nullable<CaptureOutcome>> {
-    const viewport: Nullable<NativeViewport> = this.context.getViewport();
+    const viewport: Nullable<NativeViewport> = this.viewport;
 
     return viewport
       ? viewport.ask<Nullable<CaptureOutcome>>(
@@ -109,5 +109,15 @@ export class LevelRenderCaptures {
           null
         )
       : null;
+  }
+
+  public attach(viewport: NativeViewport): Array<() => void> {
+    this.viewport = viewport;
+
+    return [() => this.release()];
+  }
+
+  private release(): void {
+    this.viewport = null;
   }
 }

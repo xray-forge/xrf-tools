@@ -22,7 +22,7 @@ import {
 import { ILevelSurfaceTexture } from "@/core/level/lib/surface/level-surface-texture";
 import { listLevelSurfaceTextures } from "@/core/level/lib/texture/level-texture-report";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { describeSurfaceOutcome } from "@/core/materials/lib";
 import { EditorSearchHeader } from "@/core/shell/chrome/EditorSearchHeader";
@@ -47,7 +47,7 @@ export function LevelSurfacesPanel({
   className,
 }: BaseComponentProps): ReactElement {
   const loadService: LevelLoadService = useInjection(LevelLoadService);
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const residencyService: LevelResidencyService = useInjection(LevelResidencyService);
   const viewportService: LevelViewportService = useInjection(LevelViewportService);
 
   const tree: IUseTreeState = useTreeState();
@@ -80,7 +80,7 @@ export function LevelSurfacesPanel({
     [items]
   );
 
-  const resident: ILevelResident = renderService.resident.value ?? EMPTY_LEVEL_RESIDENT;
+  const resident: ILevelResident = residencyService.resident.value ?? EMPTY_LEVEL_RESIDENT;
   const selected: Nullable<ILevelSurfaceSummary> = tree.selectedId ? (byId.get(tree.selectedId) ?? null) : null;
   const textures: Array<ILevelSurfaceTexture> = selected
     ? listLevelSurfaceTextures(selected.textures, resident.textures)
@@ -238,7 +238,7 @@ export function LevelSurfacesPanel({
             summary={selected}
             textures={textures}
             geometry={geometry}
-            unmeasured={describeLevelResidentWait(renderService.resident.state, "how much it draws")}
+            unmeasured={describeLevelResidentWait(residencyService.resident.state, "how much it draws")}
           />
         </div>
       ) : null}

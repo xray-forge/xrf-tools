@@ -8,9 +8,9 @@ import { ReactElement, useCallback, useMemo } from "react";
 
 import { ILevelWeatherCycleChoice, listLevelWeatherCycles } from "@/core/level/lib/weather/level-weather-cycle-choice";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
+import { LevelWeatherPlaybackService } from "@/core/level/services/level-weather-playback";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { LevelWeatherAmbientSection } from "@/tools/level-viewer/components/panels/LevelWeatherPanel/LevelWeatherAmbientSection";
 import { LevelWeatherClockSection } from "@/tools/level-viewer/components/panels/LevelWeatherPanel/LevelWeatherClockSection";
@@ -30,7 +30,7 @@ export function LevelWeatherPanel({
   const loadService: LevelLoadService = useInjection(LevelLoadService);
   const weatherService: LevelWeatherService = useInjection(LevelWeatherService);
   const viewService: LevelViewService = useInjection(LevelViewService);
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const weatherPlaybackService: LevelWeatherPlaybackService = useInjection(LevelWeatherPlaybackService);
 
   const description: Nullable<LevelWeatherDescription> = weatherService.description.value;
   const cycle: Nullable<LevelWeatherCycle> = weatherService.cycle.value;
@@ -69,7 +69,7 @@ export function LevelWeatherPanel({
         effect={isWeather ? (weatherService.clock.report?.effect ?? null) : null}
         onSource={weatherService.setSource}
         onCycle={onSelectCycle}
-        onEffect={renderService.weather.playEffect}
+        onEffect={weatherPlaybackService.playEffect}
       />
 
       {description ? (
@@ -81,7 +81,7 @@ export function LevelWeatherPanel({
             control={weatherService.clock.control}
             isSunTabled={description.engine === EXrayEngine.EXTENDED && description.sunTable !== null}
             isManual={isManual}
-            onSeek={renderService.weather.seek}
+            onSeek={weatherPlaybackService.seek}
             onPlaying={weatherService.clock.setPlaying}
             onFactor={weatherService.clock.setFactor}
             onDynamicSun={weatherService.clock.setDynamicSun}
@@ -95,7 +95,7 @@ export function LevelWeatherPanel({
           <LevelWeatherAmbientSection
             ambient={isWeather ? (weatherService.clock.report?.ambient ?? null) : null}
             isPlayed={viewService.options.isAmbientEffectPlayed}
-            onPlay={renderService.weather.playAmbientEffect}
+            onPlay={weatherPlaybackService.playAmbientEffect}
           />
 
           {cycle ? <LevelWeatherFindingsSection file={cycle.file} findings={cycle.findings} /> : null}

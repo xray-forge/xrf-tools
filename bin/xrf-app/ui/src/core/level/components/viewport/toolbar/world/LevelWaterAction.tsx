@@ -23,7 +23,7 @@ import {
 import { describeLevelFeatureToggle, toLevelModeFeature } from "@/core/level/lib/features/level-feature-options";
 import { ILevelManualWeather } from "@/core/level/lib/weather/level-manual-weather";
 import { LEVEL_MANUAL_WEATHER_WATER_KEYS } from "@/core/level/lib/weather/level-manual-weather-groups";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
 import { RenderSettingSection } from "@/core/render/components/settings/RenderSettingSection";
@@ -48,7 +48,7 @@ export function LevelWaterAction({
   className,
 }: BaseComponentProps): ReactElement {
   const weatherService: LevelWeatherService = useInjection(LevelWeatherService);
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const drawingService: LevelDrawingService = useInjection(LevelDrawingService);
   const { settings, features, drawn } = useLevelRenderFeatures();
   const { isOn, toggle } = useLevelViewToggle("isWaterVisible");
   const { state, set, setNested } = useLevelFeature("water");
@@ -60,7 +60,7 @@ export function LevelWaterAction({
   const isRefractive: boolean = water.mode === ERenderWaterMode.REFRACTIVE;
   // The water's reflection is set in the Reflections group, beside the surfaces' and the ray trace both share.
   const reflections: TRenderReflectionSettings = toLevelModeFeature("reflections", settings, features);
-  const isReflectionTraced: boolean = renderService.drawing.isTraceable && reflections.isTraced;
+  const isReflectionTraced: boolean = drawingService.isTraceable && reflections.isTraced;
 
   const onSetRefractive = useCallback(
     (part: Partial<TRenderRefractiveWaterSettings>): void => setNested("refractive", part),

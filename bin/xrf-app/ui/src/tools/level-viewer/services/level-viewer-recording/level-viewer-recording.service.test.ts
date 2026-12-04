@@ -8,7 +8,7 @@ import { emitMockChannelMessage, mockIpcCommands, resetMockChannels, resetMockIn
 import { RecordingOutcome, RecordingProgress } from "@xrf/ipc/types/xrf-app-levels";
 
 import { ILevelViewContainerDescriptor, mockLevelViewContainer } from "@/core/level/fixtures/level-container";
-import { LevelRenderCaptures } from "@/core/level/services/level-render/level-render.service.captures";
+import { LevelCapturesService } from "@/core/level/services/level-captures";
 import { EMIT_NOTIFICATION_EVENT, ENotificationSeverity, INotificationPayload } from "@/core/notifications/lib";
 import { EToolId } from "@/core/routing/tool";
 import { mockToolScope } from "@/fixtures/utils/container";
@@ -36,7 +36,7 @@ interface IMockedRecording {
   service: LevelViewerRecordingService;
   raised: Array<INotificationPayload>;
   asked: Array<string>;
-  startRecording: jest.SpiedFunction<LevelRenderCaptures["startRecording"]>;
+  startRecording: jest.SpiedFunction<LevelCapturesService["startRecording"]>;
 }
 
 async function mockRecording(
@@ -69,8 +69,8 @@ async function mockRecording(
   ]);
   const raised: Array<INotificationPayload> = [];
 
-  const startRecording: jest.SpiedFunction<LevelRenderCaptures["startRecording"]> = jest
-    .spyOn(descriptor.render.captures, "startRecording")
+  const startRecording: jest.SpiedFunction<LevelCapturesService["startRecording"]> = jest
+    .spyOn(descriptor.captures, "startRecording")
     .mockResolvedValue(FILE);
 
   descriptor.container

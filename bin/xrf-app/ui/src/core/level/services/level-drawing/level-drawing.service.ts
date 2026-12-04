@@ -1,4 +1,5 @@
-import { comparer, Computed, makeObservable, reaction } from "@wirestate/mobx";
+import { inject, Injectable } from "@wirestate/core";
+import { comparer, Computed, reaction } from "@wirestate/mobx";
 import { SelectedLevelDescription } from "@xrf/ipc/types/xrf-level-source";
 import {
   ERenderDlssAvailability,
@@ -23,14 +24,13 @@ import {
   toLevelListingPlaceMap,
   toLevelSpawnIndices,
 } from "@/core/level/lib/objects/level-helper-render";
-import { ILevelRenderConfig } from "@/core/level/lib/render/level-render-config";
+import { DEFAULT_LEVEL_RENDER_CONFIG, ILevelRenderConfig } from "@/core/level/lib/render/level-render-config";
 import { toLevelFrameOverlays } from "@/core/level/lib/render/level-render-frame";
 import { toLevelViewOptions } from "@/core/level/lib/render/level-render-view";
 import { ELevelShading, toShownLevelShading } from "@/core/level/lib/view/level-shading";
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { ILevelRenderContext } from "@/core/level/services/level-render/level-render.service.context";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
@@ -39,56 +39,40 @@ import { toNativeWorldToggles } from "@/core/render/lib/native/contract/native-v
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { toRenderOutput } from "@/core/render/lib/settings/device/render-resolution";
+import { INativeViewportBehavior, NativeViewportService } from "@/core/render/services/native-viewport";
 import { RenderDeviceService } from "@/core/render/services/render-device";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 
-/** What the level is drawn with. */
-export interface ILevelRenderDrawingSources {
-  /** The open level's extent and its listed objects, whose helpers are drawn. */
-  loadService: LevelLoadService;
-  /** How the level is exposed, lit and corrected. */
-  consoleProfileService: LevelConsoleProfileService;
-  /** The GPU drawing the view and what it can do. */
-  deviceService: RenderDeviceService;
-  /** What the tool sets every viewport's features to. */
-  renderSettingsService: RenderSettingsService;
-  /** The toolbar's toggles, features, shading and helpers. */
-  viewService: LevelViewService;
-  /** What is hidden, hovered and selected, which the helpers show. */
-  viewportService: LevelViewportService;
-  /** How finely the sunshafts step. */
-  weatherService: LevelWeatherService;
-  /** The overlays' sizes. */
-  config: ILevelRenderConfig;
-}
-
 /**
- * What the level is drawn with on the GPU drawing it: the toolbar, the console profile and the settings together, what
- * the world lets play, and the overlays over it.
+ * What the open level is drawn with on the GPU drawing it: the toolbar, the console profile and the settings together,
+ * what the world lets play, and the overlays over it.
  */
-export class LevelRenderDrawing {
-  /**
-   * @param context - The frames the viewport reports.
-   * @param sources - What the level is drawn with.
-   */
+@Injectable()
+export class LevelDrawingService implements INativeViewportBehavior {
+  /** The overlays' sizes. */
+  private readonly config: ILevelRenderConfig = DEFAULT_LEVEL_RENDER_CONFIG;
+
   public constructor(
-    private readonly context: ILevelRenderContext,
-    private readonly sources: ILevelRenderDrawingSources
-  ) {
-    // Composed state is not activated by the container's observable plugin.
-    makeObservable(this);
-  }
+    private readonly loadService: LevelLoadService = inject(LevelLoadService),
+    private readonly consoleProfileService: LevelConsoleProfileService = inject(LevelConsoleProfileService),
+    private readonly viewService: LevelViewService = inject(LevelViewService),
+    private readonly viewportService: LevelViewportService = inject(LevelViewportService),
+    private readonly weatherService: LevelWeatherService = inject(LevelWeatherService),
+    private readonly nativeViewportService: NativeViewportService = inject(NativeViewportService),
+    private readonly deviceService: RenderDeviceService = inject(RenderDeviceService),
+    private readonly renderSettingsService: RenderSettingsService = inject(RenderSettingsService)
+  ) {}
 
   /** Whether the GPU drawing the view traces rays, taken as yes until the renderer names its GPU. */
   @Computed()
   public get isTraceable(): boolean {
-    return this.sources.deviceService.device?.hasRayQueries ?? true;
+    return this.deviceService.device?.hasRayQueries ?? true;
   }
 
   /** Whether the view's frame is drawn smaller than the viewport. */
   @Computed()
   public get isUpscaled(): boolean {
-    const frame: RenderFrameReport = this.context.getFrame();
+    const frame: RenderFrameReport = this.nativeViewportService.frame;
 
     return frame.renderWidth > 0 && frame.renderWidth < frame.width;
   }
@@ -99,25 +83,25 @@ export class LevelRenderDrawing {
    */
   @Computed()
   public get dlss(): RenderDlssAvailability {
-    return this.sources.deviceService.device?.dlss ?? ERenderDlssAvailability.AVAILABLE;
+    return this.deviceService.device?.dlss ?? ERenderDlssAvailability.AVAILABLE;
   }
 
   /** Whether the GPU drawing the view reconstructs rays with DLSS: available until the renderer names its GPU. */
   @Computed()
   public get rayReconstruction(): RenderDlssAvailability {
-    return this.sources.deviceService.device?.rayReconstruction ?? ERenderDlssAvailability.AVAILABLE;
+    return this.deviceService.device?.rayReconstruction ?? ERenderDlssAvailability.AVAILABLE;
   }
 
   /** Whether the view's last frame was reconstructed by DLSS ray reconstruction, its traces taken raw. */
   @Computed()
   public get isRayReconstructed(): boolean {
-    return this.context.getFrame().isRayReconstructed;
+    return this.nativeViewportService.frame.isRayReconstructed;
   }
 
   /** What smooths the view's frame: the toolbar's antialiasing over the settings', FSR for DLSS on a GPU without it. */
   @Computed()
   public get antialiasing(): RenderAntialiasing {
-    const { renderSettingsService, viewService } = this.sources;
+    const { renderSettingsService, viewService } = this;
 
     return toDrawnAntialiasing(
       toLevelRendererAntialiasing(
@@ -132,15 +116,15 @@ export class LevelRenderDrawing {
   /** What the viewport shows of its surfaces: the view's shading, the final frame for FSR's while FSR is not drawing. */
   @Computed()
   public get shading(): ELevelShading {
-    return toShownLevelShading(this.sources.viewService.shading, this.antialiasing);
+    return toShownLevelShading(this.viewService.shading, this.antialiasing);
   }
 
   /** Every feature as the view draws it with every toolbar toggle on, which its popovers show and its snapshots keep. */
   @Computed()
   public get features(): IRenderFeatureSettings {
     return toLevelRendererFeatures(
-      this.sources.renderSettingsService.rendererFeatures,
-      this.sources.viewService.features,
+      this.renderSettingsService.rendererFeatures,
+      this.viewService.features,
       LEVEL_FEATURE_TOGGLES_ON
     );
   }
@@ -148,7 +132,7 @@ export class LevelRenderDrawing {
   /** What the level is asked to be drawn with: the toolbar, the console profile and the settings together. */
   @Computed()
   public get options(): RenderViewOptions {
-    const { consoleProfileService, renderSettingsService, viewService, viewportService, weatherService } = this.sources;
+    const { consoleProfileService, renderSettingsService, viewService, viewportService, weatherService } = this;
     const output: Required<TLevelOutputOptions> = toLevelOutput(
       viewService.features.output,
       renderSettingsService.renderResolution,
@@ -177,15 +161,15 @@ export class LevelRenderDrawing {
   /** Each listed level object's place in the listing by its key, which names its helper: built once a listing. */
   @Computed()
   public get listingPlaces(): ReadonlyMap<string, number> {
-    return toLevelListingPlaceMap(this.sources.loadService.objects?.objects ?? []);
+    return toLevelListingPlaceMap(this.loadService.objects?.objects ?? []);
   }
 
   /** What of the level's world the toolbar lets play, less the spawned objects hidden one by one, and what is heard. */
   @Computed()
   public get worldToggles(): WorldToggles {
-    const options: ILevelViewOptions = this.sources.viewService.options;
+    const options: ILevelViewOptions = this.viewService.options;
 
-    return toNativeWorldToggles(options, toLevelSpawnIndices(this.sources.viewportService.hidden), {
+    return toNativeWorldToggles(options, toLevelSpawnIndices(this.viewportService.hidden), {
       isAmbience: options.isAmbienceHeard,
       isHeard: options.isSoundHeard,
       isMusic: options.isMusicHeard,
@@ -193,15 +177,9 @@ export class LevelRenderDrawing {
     });
   }
 
-  /**
-   * Tells a viewport just attached what the level is drawn with, what its world plays and the overlays over it, and
-   * again as any of them changes.
-   *
-   * @param viewport - The viewport just attached.
-   * @returns What stops telling it.
-   */
-  public start(viewport: NativeViewport): Array<() => void> {
-    const { loadService, viewService, config } = this.sources;
+  /** Tells the viewport what the level is drawn with, what its world plays and the overlays over it, as each changes. */
+  public attach(viewport: NativeViewport): Array<() => void> {
+    const { loadService, viewService, config } = this;
 
     return [
       reaction(

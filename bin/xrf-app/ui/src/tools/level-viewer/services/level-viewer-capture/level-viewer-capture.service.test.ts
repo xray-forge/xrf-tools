@@ -116,7 +116,7 @@ describe("LevelViewerCaptureService", () => {
   });
 
   it("captures under the map weather with the spawned objects hidden, and puts the view back after", async () => {
-    const { result, service, render, view, weather } = mockCapture();
+    const { result, service, captures, view, weather } = mockCapture();
     const capturingDuring: Array<boolean> = [];
     const cutTo = mockFlow(weather, "cutTo", async () => {
       capturingDuring.push(service.isCapturing);
@@ -126,7 +126,7 @@ describe("LevelViewerCaptureService", () => {
     const captured: Array<RenderMapCapture> = [];
 
     view.setOptions({ ...DEFAULT_LEVEL_VIEW_OPTIONS, isSpawnedProps: true });
-    jest.spyOn(render.captures, "captureMap").mockImplementation(async (capture: RenderMapCapture) => {
+    jest.spyOn(captures, "captureMap").mockImplementation(async (capture: RenderMapCapture) => {
       shownDuring.push(view.options.isSpawnedProps);
       captured.push(capture);
 
@@ -164,12 +164,12 @@ describe("LevelViewerCaptureService", () => {
   });
 
   it("captures at noon where the game has no map weather, then puts the clock back", async () => {
-    const { raised, result, service, render, weather } = mockCapture();
+    const { raised, result, service, captures, weather } = mockCapture();
     const timeDuring: Array<number> = [];
 
     mockFlow(weather, "cutTo", () => Promise.reject(new Error("no cycle 'map'")));
     mockFlow(weather, "release");
-    jest.spyOn(render.captures, "captureMap").mockImplementation(async () => {
+    jest.spyOn(captures, "captureMap").mockImplementation(async () => {
       timeDuring.push(weather.clock.time);
 
       return { outcome: "completed", width: 2048, height: 2048 };
@@ -186,12 +186,12 @@ describe("LevelViewerCaptureService", () => {
   });
 
   it("says why a capture failed, shows nothing, and puts the view back", async () => {
-    const { raised, result, service, render, view, weather } = mockCapture();
+    const { raised, result, service, captures, view, weather } = mockCapture();
     const release = mockFlow(weather, "release");
 
     view.setOptions({ ...DEFAULT_LEVEL_VIEW_OPTIONS, isSpawnedProps: true });
     mockFlow(weather, "cutTo");
-    jest.spyOn(render.captures, "captureMap").mockRejectedValue(new Error("the device was lost"));
+    jest.spyOn(captures, "captureMap").mockRejectedValue(new Error("the device was lost"));
 
     service.open();
     await service.capture();
@@ -210,11 +210,11 @@ describe("LevelViewerCaptureService", () => {
   });
 
   it("keeps the parameters and shows no map where the capture was stopped", async () => {
-    const { result, service, render, weather } = mockCapture();
+    const { result, service, captures, weather } = mockCapture();
 
     mockFlow(weather, "cutTo");
     mockFlow(weather, "release");
-    jest.spyOn(render.captures, "captureMap").mockResolvedValue({ outcome: "cancelled", width: 2048, height: 2048 });
+    jest.spyOn(captures, "captureMap").mockResolvedValue({ outcome: "cancelled", width: 2048, height: 2048 });
 
     service.open();
     await service.capture();
@@ -224,13 +224,13 @@ describe("LevelViewerCaptureService", () => {
   });
 
   it("captures a cubemap around the camera under the view's own weather, its clock held", async () => {
-    const { result, service, render, weather } = mockCapture();
+    const { result, service, captures, weather } = mockCapture();
     const cutTo = mockFlow(weather, "cutTo");
     const release = mockFlow(weather, "release");
     const pausedDuring: Array<boolean> = [];
     const captured: Array<RenderCubeCapture> = [];
 
-    jest.spyOn(render.captures, "captureCube").mockImplementation(async (capture: RenderCubeCapture) => {
+    jest.spyOn(captures, "captureCube").mockImplementation(async (capture: RenderCubeCapture) => {
       pausedDuring.push(weather.clock.control.isPaused);
       captured.push(capture);
 

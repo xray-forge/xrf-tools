@@ -1,9 +1,18 @@
+import { Container } from "@wirestate/core";
+
+import { LevelCameraService } from "@/core/level/services/level-camera";
+import { LevelCapturesService } from "@/core/level/services/level-captures";
 import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
+import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { LevelLoadService } from "@/core/level/services/level-load";
+import { LevelPicksService } from "@/core/level/services/level-picks";
 import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
+import { LevelWeatherPlaybackService } from "@/core/level/services/level-weather-playback";
+import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/services/native-viewport";
 import { IContainerDefinition } from "@/lib/container/container-definition";
 import { LevelViewerCaptureService } from "@/tools/level-viewer/services/level-viewer-capture";
 import { LevelViewerCaptureResultService } from "@/tools/level-viewer/services/level-viewer-capture-result";
@@ -20,15 +29,36 @@ export const container: IContainerDefinition = {
     LevelViewerListService,
     LevelLoadService,
     LevelConsoleProfileService,
-    LevelRenderService,
     LevelViewService,
+    LevelViewportService,
+    LevelWeatherService,
+    NativeViewportService,
+    LevelResidencyService,
+    LevelCameraService,
+    LevelRenderService,
+    LevelDrawingService,
+    LevelPicksService,
+    LevelWeatherPlaybackService,
+    LevelCapturesService,
+    // The residency follows the scene shown before the show opens one through it; the camera stands at a level's start
+    // before the level is shown.
+    {
+      token: NATIVE_VIEWPORT_BEHAVIORS,
+      factory: (container: Container) => [
+        container.get(LevelResidencyService),
+        container.get(LevelCameraService),
+        container.get(LevelRenderService),
+        container.get(LevelDrawingService),
+        container.get(LevelPicksService),
+        container.get(LevelWeatherPlaybackService),
+        container.get(LevelCapturesService),
+      ],
+    },
     LevelViewerCaptureService,
     LevelViewerCaptureResultService,
     LevelViewerObjectsService,
     LevelViewerRecordingService,
     LevelViewerScreenshotService,
     LevelViewerSnapshotService,
-    LevelViewportService,
-    LevelWeatherService,
   ],
 };

@@ -8,17 +8,25 @@ import { LevelWeatherDescription, SelectedLevelDescription } from "@xrf/ipc/type
 import { RenderAppliedReport, RenderFrameReport } from "@xrf/ipc/types/xrf-renderer";
 import { ReactNode } from "react";
 
+import { mockLevelRenderBindings } from "@/core/level/fixtures/level-render";
 import { mockSelectedLevelDescription } from "@/core/level/fixtures/level.mocks";
 import { mockLevelWeatherDescription } from "@/core/level/fixtures/weather.mocks";
 import { LevelSceneReadiness } from "@/core/level/lib/render/level-scene-readiness";
+import { LevelCameraService } from "@/core/level/services/level-camera";
+import { LevelCapturesService } from "@/core/level/services/level-captures";
 import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
+import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { LevelLoadService } from "@/core/level/services/level-load";
+import { LevelPicksService } from "@/core/level/services/level-picks";
 import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
+import { LevelWeatherPlaybackService } from "@/core/level/services/level-weather-playback";
 import { mockRenderAppliedReport, mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
 import { EMPTY_RENDER_FRAME_REPORT } from "@/core/render/lib/native/contract/native-frame-report";
+import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { RenderDeviceService } from "@/core/render/services/render-device";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
@@ -32,7 +40,15 @@ export interface ILevelViewContainerDescriptor {
   view: LevelViewService;
   viewport: LevelViewportService;
   weather: LevelWeatherService;
+  /** What hosts the level's native viewport: its frames, what it applied, and why it cannot draw. */
+  host: NativeViewportService;
+  residency: LevelResidencyService;
   render: LevelRenderService;
+  camera: LevelCameraService;
+  drawing: LevelDrawingService;
+  picks: LevelPicksService;
+  weatherPlayback: LevelWeatherPlaybackService;
+  captures: LevelCapturesService;
   renderSettings: RenderSettingsService;
   device: RenderDeviceService;
 }
@@ -44,26 +60,25 @@ export interface ILevelViewContainerDescriptor {
  * @returns The container, and the services a test sets state on and reads back.
  */
 export function mockLevelViewContainer(bindings: Array<Binding> = []): ILevelViewContainerDescriptor {
-  const container: Container = mockContainer([
-    LevelLoadService,
-    LevelConsoleProfileService,
-    LevelViewService,
-    LevelViewportService,
-    LevelWeatherService,
-    LevelRenderService,
-    ...bindings,
-  ]);
+  const container: Container = mockContainer([...mockLevelRenderBindings(), ...bindings]);
 
   return {
-    container,
-    load: container.get(LevelLoadService),
+    camera: container.get(LevelCameraService),
+    captures: container.get(LevelCapturesService),
     consoleProfileService: container.get(LevelConsoleProfileService),
+    container,
+    device: container.get(RenderDeviceService),
+    drawing: container.get(LevelDrawingService),
+    host: container.get(NativeViewportService),
+    load: container.get(LevelLoadService),
+    picks: container.get(LevelPicksService),
     render: container.get(LevelRenderService),
     renderSettings: container.get(RenderSettingsService),
-    device: container.get(RenderDeviceService),
+    residency: container.get(LevelResidencyService),
     view: container.get(LevelViewService),
     viewport: container.get(LevelViewportService),
     weather: container.get(LevelWeatherService),
+    weatherPlayback: container.get(LevelWeatherPlaybackService),
   };
 }
 
@@ -116,13 +131,13 @@ export async function renderOpenLevelView(
 /**
  * Stands in for a frame the viewport reported, the rest of it empty.
  *
- * @param render - The service hearing the viewport.
+ * @param host - What hosts the viewport.
  * @param report - What the frame says, such as its size and how it was smoothed.
  */
-export function noteLevelFrame(render: LevelRenderService, report: Partial<RenderFrameReport>): void {
+export function noteLevelFrame(host: NativeViewportService, report: Partial<RenderFrameReport>): void {
   act(() => {
     runInAction(() => {
-      render.frame = { ...EMPTY_RENDER_FRAME_REPORT, ...report };
+      host.frame = { ...EMPTY_RENDER_FRAME_REPORT, ...report };
     });
   });
 }
@@ -130,10 +145,10 @@ export function noteLevelFrame(render: LevelRenderService, report: Partial<Rende
 /**
  * Stands in for a level the viewport drew whole, with none attached to ask what it holds.
  *
- * @param render - The service hearing the viewport.
+ * @param residency - What follows the scene the level is shown in.
  */
-export function noteLevelRevealed(render: LevelRenderService): void {
-  const shown: LevelSceneReadiness = render["shown"];
+export function noteLevelRevealed(residency: LevelResidencyService): void {
+  const shown: LevelSceneReadiness = residency["readiness"];
   const scene: number = 1;
 
   act(() => {
@@ -146,13 +161,13 @@ export function noteLevelRevealed(render: LevelRenderService): void {
 /**
  * Stands in for what the viewport last applied, the rest of it as nothing drawn.
  *
- * @param render - The service hearing the viewport.
+ * @param host - What hosts the viewport.
  * @param report - What it applied, such as the sun or moon the sky draws.
  */
-export function noteLevelApplied(render: LevelRenderService, report: Partial<RenderAppliedReport>): void {
+export function noteLevelApplied(host: NativeViewportService, report: Partial<RenderAppliedReport>): void {
   act(() => {
     runInAction(() => {
-      render.applied = mockRenderAppliedReport(report);
+      host.applied = mockRenderAppliedReport(report);
     });
   });
 }

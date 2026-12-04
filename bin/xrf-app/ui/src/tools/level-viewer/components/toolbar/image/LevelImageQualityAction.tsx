@@ -29,7 +29,7 @@ import {
 import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
 import { useLevelViewToggle } from "@/core/level/components/viewport/toolbar/use-level-view-toggle";
 import { describeLevelFeatureToggle, LEVEL_ANTIALIASING_MODES } from "@/core/level/lib/features/level-feature-options";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { RenderSettingEntry } from "@/core/render/components/settings/RenderSettingEntry";
 import {
@@ -75,7 +75,7 @@ export function LevelImageQualityAction({
   className,
 }: BaseComponentProps): ReactElement {
   const viewService: LevelViewService = useInjection(LevelViewService);
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const drawingService: LevelDrawingService = useInjection(LevelDrawingService);
   const { settings, features, drawn, output } = useLevelRenderFeatures();
   const { isOn, toggle } = useLevelViewToggle("isAntialiased");
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
@@ -86,10 +86,10 @@ export function LevelImageQualityAction({
   // Whether the scene holds linear light, which ray reconstruction needs.
   const isSceneLinear: boolean = isRenderSceneLinear(drawn);
   // Whether the frame is drawn smaller than the viewport, which sharpening applies to besides a temporal resolve.
-  const isUpscaled: boolean = renderService.drawing.isUpscaled;
+  const isUpscaled: boolean = drawingService.isUpscaled;
   // What the GPU can do: FSR smooths in place of DLSS, and DLSS upscales alone, where it lacks them.
-  const dlss: RenderDlssAvailability = renderService.drawing.dlss;
-  const rayReconstruction: RenderDlssAvailability = renderService.drawing.rayReconstruction;
+  const dlss: RenderDlssAvailability = drawingService.dlss;
+  const rayReconstruction: RenderDlssAvailability = drawingService.rayReconstruction;
 
   // The settings' mode is the view's to narrow to none alone: it cannot smooth what the settings do not.
   const isAvailable: boolean = settings.antialiasing !== ERenderAntialiasing.NONE;

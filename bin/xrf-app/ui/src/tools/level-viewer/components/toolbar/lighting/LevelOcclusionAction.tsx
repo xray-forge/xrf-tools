@@ -22,7 +22,7 @@ import {
 import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
 import { toLevelModeFeature } from "@/core/level/lib/features/level-feature-options";
 import { DEFAULT_LEVEL_HEMI_STRENGTH, ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
 import { RenderSettingEntry } from "@/core/render/components/settings/RenderSettingEntry";
@@ -57,7 +57,7 @@ export function LevelOcclusionAction({
   className,
 }: BaseComponentProps): ReactElement {
   const viewService: LevelViewService = useInjection(LevelViewService);
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const drawingService: LevelDrawingService = useInjection(LevelDrawingService);
   const { settings, features, drawn } = useLevelRenderFeatures();
   const { state, set, setNested } = useLevelFeature("ambientOcclusion");
   const onOcclusionReset: Optional<() => void> = useLevelFeatureReset("ambientOcclusion");
@@ -66,7 +66,7 @@ export function LevelOcclusionAction({
   const hemiStrength: number = viewService.hemiStrength;
   // The indirect light as the view draws it, which the occlusion's search gathers.
   const indirectLight: TRenderIndirectLightSettings = toLevelModeFeature("indirectLight", settings, features);
-  const isTraceable: boolean = renderService.drawing.isTraceable;
+  const isTraceable: boolean = drawingService.isTraceable;
   const occlusion: TRenderAmbientOcclusionSettings = state.value;
   const vbao: TRenderAmbientOcclusionVbaoSettings = occlusion.vbao;
   const isScreen: boolean = options.isOccluded && state.isAvailable;

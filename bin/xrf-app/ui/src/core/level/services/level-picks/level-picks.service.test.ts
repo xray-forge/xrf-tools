@@ -24,7 +24,8 @@ import { LevelViewService } from "@/core/level/services/level-view";
 import { ELevelSelectionMode, LevelViewportService } from "@/core/level/services/level-viewport";
 import { clearLocalStorage } from "@/core/storage";
 import { mockSurfaceDescriptor, mockVisualTransform } from "@/core/visuals/fixtures/visual.mocks";
-describe("LevelRenderPicks", () => {
+
+describe("LevelPicksService", () => {
   beforeEach(() => {
     resetMockInvoke();
     resetMockChannels();
@@ -33,7 +34,7 @@ describe("LevelRenderPicks", () => {
   });
 
   it("names what a pick hit in the level's own coordinates", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, picksService } = await mockAttachedLevelRender();
     const hit: RenderLevelHit = {
       depth: 3,
       isImpostor: false,
@@ -46,7 +47,7 @@ describe("LevelRenderPicks", () => {
     };
 
     mockIpcCommands({ [ERenderCommand.PICK]: hit });
-    await service.picks.pick({ isThrough: true, point: { x: 10, y: 20 } });
+    await picksService.pick({ isThrough: true, point: { x: 10, y: 20 } });
 
     expect(listMockInvokeCalls(ERenderCommand.PICK).at(-1)).toEqual({
       viewport: LEVEL_VIEWPORT,
@@ -65,7 +66,7 @@ describe("LevelRenderPicks", () => {
 
   // A pick a frame away answers the pointer; points arriving meanwhile wait for it, the latest of them alone picked next.
   it("hovers what the pointer rests on with one pick in flight, picking the latest point next", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, picksService } = await mockAttachedLevelRender();
     const answers: Array<(hit: RenderLevelHit) => void> = [];
 
     mockIpcCommands({
@@ -73,9 +74,9 @@ describe("LevelRenderPicks", () => {
         new Promise<RenderLevelHit>((resolve: (hit: RenderLevelHit) => void) => answers.push(resolve)),
     });
 
-    const first = service.picks.hover({ x: 1, y: 1 });
-    const second = service.picks.hover({ x: 2, y: 2 });
-    const third = service.picks.hover({ x: 3, y: 3 });
+    const first = picksService.hover({ x: 1, y: 1 });
+    const second = picksService.hover({ x: 2, y: 2 });
+    const third = picksService.hover({ x: 3, y: 3 });
 
     await waitFor(() => expect(answers).toHaveLength(1));
     answers[0]?.({ depth: 1, kind: ERenderLevelHit.SPAWN, object: 0, point: [0, 0, 0] });
@@ -88,20 +89,20 @@ describe("LevelRenderPicks", () => {
       { isThrough: false, x: 3, y: 3 },
     ]);
 
-    await service.picks.hover(null);
+    await picksService.hover(null);
 
     expect(container.get(LevelViewportService).hovered).toBeNull();
   });
 
   it("focuses the view's lens where a click lands while the focus is picked, selecting nothing", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, picksService } = await mockAttachedLevelRender();
     const viewport: LevelViewportService = container.get(LevelViewportService);
 
     mockIpcCommands({
       [ERenderCommand.PICK]: { depth: 12.345, kind: ERenderLevelHit.SPAWN, object: 1, point: [0, 0, 0] },
     });
     viewport.setFocusPicking(true);
-    await service.picks.focusAt({ isThrough: false, point: { x: 10, y: 20 } });
+    await picksService.focusAt({ isThrough: false, point: { x: 10, y: 20 } });
 
     expect(viewport.isFocusPicking).toBe(false);
     expect(viewport.picked).toBeNull();
@@ -109,7 +110,7 @@ describe("LevelRenderPicks", () => {
   });
 
   it("keeps what is picked, selected and hidden across the spawn read anew, found by name, and lets each go once gone", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, picksService } = await mockAttachedLevelRender();
     const viewport: LevelViewportService = container.get(LevelViewportService);
     const load: LevelLoadService = container.get(LevelLoadService);
     const sessionId: string = load.level.value?.selected.sessionId as string;
@@ -137,7 +138,7 @@ describe("LevelRenderPicks", () => {
     }
 
     await relist(1, [lamp, crate, fence]);
-    await service.picks.pick({ isThrough: false, point: { x: 10, y: 20 } });
+    await picksService.pick({ isThrough: false, point: { x: 10, y: 20 } });
     expect(viewport.picked).toMatchObject({ kind: ELevelPick.OBJECT, object: crate });
     viewport.toggleHidden(fence);
 
@@ -162,7 +163,7 @@ describe("LevelRenderPicks", () => {
   });
 
   it("adds a Ctrl-clicked object to the selection, and takes it out on a second", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, picksService } = await mockAttachedLevelRender();
     const viewport: LevelViewportService = container.get(LevelViewportService);
     const lamp: LevelObject = mockLevelObject({ id: { index: 0, source: ELevelObjectId.SPAWN }, name: "lamp" });
     const crate: LevelObject = mockLevelObject({ id: { index: 1, source: ELevelObjectId.SPAWN }, name: "crate" });
@@ -180,14 +181,14 @@ describe("LevelRenderPicks", () => {
     await waitFor(() => expect(container.get(LevelLoadService).objectsRevision).toBe(1));
 
     mockIpcCommands({ [ERenderCommand.PICK]: { depth: 0, kind: ERenderLevelHit.SPAWN, object: 0, point: [0, 0, 0] } });
-    await service.picks.pick({ isThrough: false, point: { x: 1, y: 1 } });
+    await picksService.pick({ isThrough: false, point: { x: 1, y: 1 } });
     mockIpcCommands({ [ERenderCommand.PICK]: { depth: 0, kind: ERenderLevelHit.SPAWN, object: 1, point: [0, 0, 0] } });
-    await service.picks.pick({ isThrough: false, mode: ELevelSelectionMode.TOGGLE, point: { x: 2, y: 2 } });
+    await picksService.pick({ isThrough: false, mode: ELevelSelectionMode.TOGGLE, point: { x: 2, y: 2 } });
 
     expect(viewport.selected.map((object: LevelObject) => object.name)).toEqual(["lamp", "crate"]);
     expect(viewport.picked).toMatchObject({ object: { name: "crate" } });
 
-    await service.picks.pick({ isThrough: false, mode: ELevelSelectionMode.TOGGLE, point: { x: 2, y: 2 } });
+    await picksService.pick({ isThrough: false, mode: ELevelSelectionMode.TOGGLE, point: { x: 2, y: 2 } });
 
     expect(viewport.selected.map((object: LevelObject) => object.name)).toEqual(["lamp"]);
     expect(viewport.picked).toBeNull();
@@ -195,7 +196,7 @@ describe("LevelRenderPicks", () => {
 
   // A table read anew may number its entries afresh; the surface keeps the place it was picked at.
   it("keeps a surface picked across its level streamed afresh, its entry found again by shader and textures", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, picksService } = await mockAttachedLevelRender();
     const viewport: LevelViewportService = container.get(LevelViewportService);
     const load: LevelLoadService = container.get(LevelLoadService);
     const sessionId: string = load.level.value?.selected.sessionId as string;
@@ -227,7 +228,7 @@ describe("LevelRenderPicks", () => {
     }
 
     await reread(1, [wall, floor]);
-    await service.picks.pick({ isThrough: false, point: { x: 10, y: 20 } });
+    await picksService.pick({ isThrough: false, point: { x: 10, y: 20 } });
     await reread(2, [floor, wall]);
 
     expect(viewport.picked).toMatchObject({ kind: ELevelPick.SURFACE, sector: 4, shaderId: 1 });

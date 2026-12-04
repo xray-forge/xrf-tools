@@ -9,9 +9,9 @@ import { Nullable } from "@xrf/types";
 
 import { toLevelFramedGoTo } from "@/core/level/lib/camera/level-camera-frame";
 import { toLevelCameraReading } from "@/core/level/lib/camera/level-camera-reading";
+import { LevelRenderCamera } from "@/core/level/lib/camera/level-render-camera";
 import { toLevelStartViewpoint } from "@/core/level/lib/camera/level-viewpoint";
 import { DEFAULT_LEVEL_RENDER_CONFIG } from "@/core/level/lib/render/level-render-config";
-import { LevelRenderCamera } from "@/core/level/services/level-render/level-render.service.camera";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 import { INativeViewportBehavior, INativeViewportHost } from "@/core/render/services/native-viewport";
@@ -45,15 +45,13 @@ export class LevelEditorCameraService implements INativeViewportBehavior {
     private readonly sceneService: LevelEditorSceneService = inject(LevelEditorSceneService),
     private readonly viewService: LevelViewService = inject(LevelViewService)
   ) {
-    this.camera = new LevelRenderCamera(
-      { getViewport: () => this.viewport },
-      {
-        config: DEFAULT_LEVEL_RENDER_CONFIG,
-        // A decompiled scene's camera stands at the origin, so the scene is framed once its extent is read.
-        toStart: () => toLevelStartViewpoint(null),
-        viewService,
-      }
-    );
+    this.camera = new LevelRenderCamera({
+      config: DEFAULT_LEVEL_RENDER_CONFIG,
+      getViewport: () => this.viewport,
+      // A decompiled scene's camera stands at the origin, so the scene is framed once its extent is read.
+      toStart: () => toLevelStartViewpoint(null),
+      viewService,
+    });
   }
 
   /**

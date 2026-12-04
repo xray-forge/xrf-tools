@@ -17,6 +17,7 @@ import {
   LevelObjectsDescription,
 } from "@xrf/ipc/types/xrf-level-source";
 
+import { mockLevelRenderBindings } from "@/core/level/fixtures/level-render";
 import {
   mockLevelObject,
   mockLevelPartAnswer,
@@ -25,14 +26,11 @@ import {
 } from "@/core/level/fixtures/level.mocks";
 import { ILevelGoTo } from "@/core/level/lib/camera/level-camera-goto";
 import { ELevelPick, TLevelObjectPick } from "@/core/level/lib/pick/level-pick";
-import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
+import { LevelCameraService } from "@/core/level/services/level-camera";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelRenderService } from "@/core/level/services/level-render";
-import { LevelRenderCamera } from "@/core/level/services/level-render/level-render.service.camera";
-import { LevelRenderPicks } from "@/core/level/services/level-render/level-render.service.picks";
+import { LevelPicksService } from "@/core/level/services/level-picks";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
-import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { mockVisualTransform } from "@/core/visuals/fixtures/visual.mocks";
 import { mockSessionResponse, mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
@@ -92,15 +90,7 @@ async function renderPanel(
     [ELevelsCommand.DESCRIBE_OBJECTS]: mockSessionResponse(objects),
   });
 
-  const container: Container = mockContainer([
-    LevelLoadService,
-    LevelRenderService,
-    LevelViewService,
-    LevelViewportService,
-    LevelWeatherService,
-    LevelConsoleProfileService,
-    LevelViewerObjectsService,
-  ]);
+  const container: Container = mockContainer([...mockLevelRenderBindings(), LevelViewerObjectsService]);
   const service: LevelLoadService = container.get(LevelLoadService);
 
   await service.open({
@@ -133,9 +123,9 @@ async function chooseFirstCrate(view: RenderResult): Promise<void> {
 describe("LevelOutlinerPanel", () => {
   beforeEach(() => {
     sent.length = 0;
-    jest.spyOn(LevelRenderCamera.prototype, "goTo").mockImplementation((goTo: ILevelGoTo) => void sent.push(goTo));
+    jest.spyOn(LevelCameraService.prototype, "goTo").mockImplementation((goTo: ILevelGoTo) => void sent.push(goTo));
     // The sphere the renderer holds for the crate's model, a metre and a half up from where it stands.
-    jest.spyOn(LevelRenderPicks.prototype, "locateSpawnObject").mockResolvedValue([5, 1.5, 8, 0.75]);
+    jest.spyOn(LevelPicksService.prototype, "locateSpawnObject").mockResolvedValue([5, 1.5, 8, 0.75]);
   });
 
   afterEach(() => {

@@ -1,4 +1,5 @@
-import { BoundAction, comparer, makeObservable, reaction } from "@wirestate/mobx";
+import { inject, Injectable } from "@wirestate/core";
+import { BoundAction, comparer, reaction } from "@wirestate/mobx";
 import { call, cancelFlow, LatestFlow, TFlow } from "@xrf/flow";
 import { RenderLevelHit } from "@xrf/ipc/types/xrf-renderer";
 import { Nullable } from "@xrf/types";
@@ -15,12 +16,13 @@ import {
 } from "@/core/level/lib/pick/level-pick";
 import { toLevelPickSelection } from "@/core/level/lib/pick/level-pick-selection";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { ILevelRenderContext } from "@/core/level/services/level-render/level-render.service.context";
+import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { ELevelSelectionMode, LevelViewportService } from "@/core/level/services/level-viewport";
 import { IRenderViewPoint } from "@/core/render/lib/frame/render-view-point";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 import { INativeViewportClick } from "@/core/render/lib/native/viewport/native-viewport-target";
+import { INativeViewportBehavior, INativeViewportHost } from "@/core/render/services/native-viewport";
 
 /** A pick asked of the viewport: where, whether glass is passed by, and how what it picks changes the selection. */
 export interface ILevelPickRequest {
@@ -32,35 +34,24 @@ export interface ILevelPickRequest {
   mode?: ELevelSelectionMode;
 }
 
-/** What the level's picks name and change. */
-export interface ILevelRenderPicksSources {
-  /** The open level's parts, which name what a pick hits. */
-  loadService: LevelLoadService;
-  /** Whether helpers are drawn, which hovering needs, and the lens a focus pick moves. */
-  viewService: LevelViewService;
-  /** What is picked, selected, hidden and hovered. */
-  viewportService: LevelViewportService;
-}
-
 /**
- * What of the level is drawn where the viewport is clicked or hovered, and what it changes: the selection, the hovered
- * object, or the lens's focus; kept across the level's parts read anew, and let go with the scene they were asked of.
+ * What of the open level is drawn where the viewport is clicked or hovered, and what it changes: the selection, the
+ * hovered object, or the lens's focus; kept across the level's parts read anew, and let go with the scene they were
+ * asked of (`LevelResidencyService.onLeave`).
  */
-export class LevelRenderPicks {
+@Injectable()
+export class LevelPicksService implements INativeViewportBehavior {
   /** The pointer's picks, one in flight at a time. */
   private readonly hovering: LevelHoverPick = new LevelHoverPick();
 
-  /**
-   * @param context - The viewport and the level open.
-   * @param sources - What the picks name and change.
-   */
+  private viewport: Nullable<NativeViewport> = null;
+
   public constructor(
-    private readonly context: ILevelRenderContext,
-    private readonly sources: ILevelRenderPicksSources
-  ) {
-    // Composed state is not activated by the container's observable plugin.
-    makeObservable(this);
-  }
+    private readonly loadService: LevelLoadService = inject(LevelLoadService),
+    private readonly viewService: LevelViewService = inject(LevelViewService),
+    private readonly viewportService: LevelViewportService = inject(LevelViewportService),
+    private readonly residencyService: LevelResidencyService = inject(LevelResidencyService)
+  ) {}
 
   /**
    * Says what of the open level is drawn under a point of the viewport, which is then what is selected. The scene shown
@@ -70,16 +61,16 @@ export class LevelRenderPicks {
    */
   @LatestFlow()
   public *pick(request: ILevelPickRequest): TFlow {
-    const viewport: Nullable<NativeViewport> = this.context.getViewport();
+    const viewport: Nullable<NativeViewport> = this.viewport;
     const { point, isThrough, mode = ELevelSelectionMode.REPLACE } = request;
 
-    if (!viewport || !this.context.getLevel()) {
+    if (!viewport || !this.residencyService.sessionId) {
       return;
     }
 
     const hit: Nullable<RenderLevelHit> = yield* call(viewport.pick({ x: point.x, y: point.y, isThrough }));
 
-    this.sources.viewportService.notePicked(hit ? toLevelPick(hit, this.sources.loadService.objects) : null, mode);
+    this.viewportService.notePicked(hit ? toLevelPick(hit, this.loadService.objects) : null, mode);
   }
 
   /**
@@ -90,19 +81,19 @@ export class LevelRenderPicks {
    */
   @LatestFlow()
   public *hover(point: Nullable<IRenderViewPoint>): TFlow {
-    if (!point || !this.context.getViewport() || !this.context.getLevel()) {
-      this.sources.viewportService.noteHovered(null);
+    if (!point || !this.viewport || !this.residencyService.sessionId) {
+      this.viewportService.noteHovered(null);
 
       return;
     }
 
     // The pick in flight may have outlived the viewport or the level it was asked of.
     const hit: Nullable<RenderLevelHit> = yield* this.hovering.pick(point, () =>
-      this.context.getLevel() ? this.context.getViewport() : null
+      this.residencyService.sessionId ? this.viewport : null
     );
-    const pick: Nullable<TLevelPick> = hit ? toLevelPick(hit, this.sources.loadService.objects) : null;
+    const pick: Nullable<TLevelPick> = hit ? toLevelPick(hit, this.loadService.objects) : null;
 
-    this.sources.viewportService.noteHovered(pick?.kind === ELevelPick.OBJECT ? pick.object : null);
+    this.viewportService.noteHovered(pick?.kind === ELevelPick.OBJECT ? pick.object : null);
   }
 
   /**
@@ -113,13 +104,13 @@ export class LevelRenderPicks {
    */
   @LatestFlow()
   public *focusAt(request: Omit<ILevelPickRequest, "mode">): TFlow {
-    const viewport: Nullable<NativeViewport> = this.context.getViewport();
+    const viewport: Nullable<NativeViewport> = this.viewport;
     const { point, isThrough } = request;
-    const { viewService, viewportService } = this.sources;
+    const { viewService, viewportService } = this;
 
     viewportService.setFocusPicking(false);
 
-    if (!viewport || !this.context.getLevel()) {
+    if (!viewport || !this.residencyService.sessionId) {
       return;
     }
 
@@ -140,20 +131,41 @@ export class LevelRenderPicks {
    *   viewport attached.
    */
   public async locateSpawnObject(object: number): Promise<Nullable<[number, number, number, number]>> {
-    const viewport: Nullable<NativeViewport> = this.context.getViewport();
-
-    return viewport ? viewport.locateSpawnObject(object) : null;
+    return this.viewport ? this.viewport.locateSpawnObject(object) : null;
   }
 
   /**
-   * Tells a viewport just attached what is selected, keeps the selection across the level's parts read anew, and lets
-   * go of what is hovered while helpers are off.
+   * Focuses the lens where a click lands while the focus is picked, and otherwise picks what it meets.
    *
-   * @param viewport - The viewport just attached.
-   * @returns What stops following them.
+   * @param click - Where it landed, and the keys held with it.
    */
-  public start(viewport: NativeViewport): Array<() => void> {
-    const { loadService, viewService, viewportService } = this.sources;
+  public click(click: INativeViewportClick): void {
+    const { point, isThrough, isToggling } = click;
+
+    if (this.viewportService.isFocusPicking) {
+      void this.focusAt({ isThrough, point });
+    } else {
+      void this.pick({
+        isThrough,
+        mode: isToggling ? ELevelSelectionMode.TOGGLE : ELevelSelectionMode.REPLACE,
+        point,
+      });
+    }
+  }
+
+  /**
+   * Hovers where the pointer rests while helpers are drawn, and nothing otherwise.
+   *
+   * @param point - Where, in css pixels from the viewport's top left corner; null once it leaves.
+   */
+  public rest(point: Nullable<IRenderViewPoint>): void {
+    void this.hover(this.viewService.helpers.isShown ? point : null);
+  }
+
+  public attach(viewport: NativeViewport, host: INativeViewportHost): Array<() => void> {
+    const { loadService, viewService, viewportService } = this;
+
+    this.viewport = viewport;
 
     return [
       reaction(
@@ -175,45 +187,26 @@ export class LevelRenderPicks {
           }
         }
       ),
+      host.onClick((click: INativeViewportClick) => this.click(click)),
+      host.onHover((point: Nullable<IRenderViewPoint>) => this.rest(point)),
+      this.residencyService.onLeave(this.leave),
+      () => this.release(),
     ];
   }
 
-  /**
-   * Focuses the lens where a click lands while the focus is picked, and otherwise picks what it meets.
-   *
-   * @param click - Where it landed, and the keys held with it.
-   */
-  public click(click: INativeViewportClick): void {
-    const { point, isThrough, isToggling } = click;
-
-    if (this.sources.viewportService.isFocusPicking) {
-      void this.focusAt({ isThrough, point });
-    } else {
-      void this.pick({
-        isThrough,
-        mode: isToggling ? ELevelSelectionMode.TOGGLE : ELevelSelectionMode.REPLACE,
-        point,
-      });
-    }
-  }
-
-  /**
-   * Hovers where the pointer rests while helpers are drawn, and nothing otherwise.
-   *
-   * @param point - Where, in css pixels from the viewport's top left corner; null once it leaves.
-   */
-  public rest(point: Nullable<IRenderViewPoint>): void {
-    void this.hover(this.sources.viewService.helpers.isShown ? point : null);
+  private release(): void {
+    this.leave();
+    this.viewport = null;
   }
 
   /** Lets go of the picks asked of the scene shown, which name it alone, and of what is hovered in it. */
   @BoundAction()
-  public leave(): void {
+  private leave(): void {
     cancelFlow(this, "pick");
     cancelFlow(this, "focusAt");
     cancelFlow(this, "hover");
     this.hovering.reset();
-    this.sources.viewportService.noteHovered(null);
+    this.viewportService.noteHovered(null);
   }
 
   /**
@@ -225,7 +218,7 @@ export class LevelRenderPicks {
    */
   @BoundAction()
   private relocate(after: ILevelPickParts, before: ILevelPickParts): void {
-    const { viewportService } = this.sources;
+    const { viewportService } = this;
     const { hidden, picked, selected } = viewportService;
     const relocated: Nullable<TLevelPick> = picked ? relocateLevelPick(picked, before, after) : null;
 

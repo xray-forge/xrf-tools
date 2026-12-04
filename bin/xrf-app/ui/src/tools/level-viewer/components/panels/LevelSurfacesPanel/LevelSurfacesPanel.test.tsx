@@ -11,6 +11,7 @@ import { LEVEL_SURFACES_PART } from "@xrf/ipc/types/xrf-level-source";
 import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
 import { Nullable } from "@xrf/types";
 
+import { mockLevelRenderBindings } from "@/core/level/fixtures/level-render";
 import {
   mockLevelPartAnswer,
   mockLevelPartResponses,
@@ -20,12 +21,9 @@ import {
 import { ELevelPick } from "@/core/level/lib/pick/level-pick";
 import { EMPTY_LEVEL_RESIDENT } from "@/core/level/lib/render/level-resident";
 import { ILevelTextureReport } from "@/core/level/lib/texture/level-texture-report";
-import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelRenderService } from "@/core/level/services/level-render";
-import { LevelViewService } from "@/core/level/services/level-view";
+import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
-import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { mockCommandAnswer } from "@/core/operations/fixtures/command-operation.mocks";
 import { mockSurfaceDescriptor } from "@/core/visuals/fixtures/visual.mocks";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
@@ -80,20 +78,13 @@ async function renderPanel(
     ...mockLevelPartResponses({ surfaces: TABLE }),
   });
 
-  const container: Container = mockContainer([
-    LevelLoadService,
-    LevelRenderService,
-    LevelViewService,
-    LevelViewportService,
-    LevelWeatherService,
-    LevelConsoleProfileService,
-  ]);
+  const container: Container = mockContainer([...mockLevelRenderBindings()]);
   const service: LevelLoadService = container.get(LevelLoadService);
 
   // What a level's textures came to, which no test here streams for itself: given one, the panel reads it.
   if (textures) {
     mockCommandAnswer(
-      container.get(LevelRenderService).resident,
+      container.get(LevelResidencyService).resident,
       AsyncState.ready({ ...EMPTY_LEVEL_RESIDENT, textures })
     );
   }
@@ -136,14 +127,7 @@ describe("LevelSurfacesPanel", () => {
   });
 
   it("says nothing is open before a level is", () => {
-    const container: Container = mockContainer([
-      LevelLoadService,
-      LevelRenderService,
-      LevelViewService,
-      LevelViewportService,
-      LevelWeatherService,
-      LevelConsoleProfileService,
-    ]);
+    const container: Container = mockContainer([...mockLevelRenderBindings()]);
     const { getByText } = renderWithProviders(<LevelSurfacesPanel />, { container, route: "/level-viewer" });
 
     expect(getByText("No level open. Open one to see how its surfaces are drawn.")).toBeInTheDocument();
@@ -226,7 +210,7 @@ describe("LevelSurfacesPanel", () => {
   it("shows what the viewport counted the chosen entry drawing", async () => {
     const view: RenderResult = await renderPanel(undefined, (container: Container) =>
       mockCommandAnswer(
-        container.get(LevelRenderService).resident,
+        container.get(LevelResidencyService).resident,
         AsyncState.ready({
           ...EMPTY_LEVEL_RESIDENT,
           surfaces: new Map(

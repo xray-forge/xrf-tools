@@ -6,9 +6,10 @@ import { EWorldCameraCommand, EWorldViewportEvent } from "@xrf/ipc/types/xrf-wor
 
 import { emitViewportEvent, LEVEL_VIEWPORT, mockAttachedLevelRender } from "@/core/level/fixtures/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
+import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { clearLocalStorage } from "@/core/storage";
 
-describe("LevelRenderCamera", () => {
+describe("LevelCameraService", () => {
   beforeEach(() => {
     resetMockInvoke();
     resetMockChannels();
@@ -17,10 +18,10 @@ describe("LevelRenderCamera", () => {
   });
 
   it("goes to a place by standing the camera there anew", async () => {
-    const { service } = await mockAttachedLevelRender();
+    const { cameraService } = await mockAttachedLevelRender();
 
     mockInvoke.mockClear();
-    service.camera.goTo({ heading: 90, pitch: 0, x: 4, y: 5, z: 6 });
+    cameraService.goTo({ heading: 90, pitch: 0, x: 4, y: 5, z: 6 });
 
     await waitFor(() => expect(listMockInvokeCalls(ERenderCommand.SET_CAMERA)).toHaveLength(1));
     expect(listMockInvokeCalls(ERenderCommand.COMMAND_CAMERA)).toEqual([
@@ -54,5 +55,14 @@ describe("LevelRenderCamera", () => {
       ])
     );
     expect(listMockInvokeCalls(ERenderCommand.COMMAND_CAMERA)).toHaveLength(0);
+  });
+
+  it("reads where the camera stands into the readout", async () => {
+    const { container } = await mockAttachedLevelRender();
+
+    emitViewportEvent({ kind: EWorldViewportEvent.CAMERA, pose: { position: [1, 2, 3], target: [1, 2, 2] } });
+
+    // The readout states the engine's space, which mirrors renderer space along z.
+    expect(container.get(LevelViewportService).camera?.position).toEqual({ x: 1, y: 2, z: -3 });
   });
 });

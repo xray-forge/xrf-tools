@@ -6,9 +6,11 @@ import { ReactElement } from "react";
 
 import { EMPTY_LEVEL_RESIDENT } from "@/core/level/lib/render/level-resident";
 import { ILevelTextureReport } from "@/core/level/lib/texture/level-texture-report";
+import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
+import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { RenderDeviceService } from "@/core/render/services/render-device";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
@@ -32,13 +34,15 @@ export function LevelRendererPanel({
   className,
 }: BaseComponentProps): ReactElement {
   const loadService: LevelLoadService = useInjection(LevelLoadService);
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const drawingService: LevelDrawingService = useInjection(LevelDrawingService);
+  const residencyService: LevelResidencyService = useInjection(LevelResidencyService);
+  const nativeViewportService: NativeViewportService = useInjection(NativeViewportService);
   const viewportService: LevelViewportService = useInjection(LevelViewportService);
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
   const deviceService: RenderDeviceService = useInjection(RenderDeviceService);
 
-  const frame: RenderFrameReport = renderService.frame;
-  const textures: ILevelTextureReport = (renderService.resident.value ?? EMPTY_LEVEL_RESIDENT).textures;
+  const frame: RenderFrameReport = nativeViewportService.frame;
+  const textures: ILevelTextureReport = (residencyService.resident.value ?? EMPTY_LEVEL_RESIDENT).textures;
 
   if (!loadService.level.value) {
     return (
@@ -52,7 +56,7 @@ export function LevelRendererPanel({
     <EditorPanel data-testid={dataTestId} id={id} className={className} title={"Renderer"}>
       <LevelRendererResidentSection load={viewportService.load} memory={frame.memory} />
       <LevelRendererMemorySection memory={frame.memory} />
-      <LevelRendererAppliedSection applied={renderService.applied} requested={renderService.drawing.options} />
+      <LevelRendererAppliedSection applied={nativeViewportService.applied} requested={drawingService.options} />
 
       <LevelRendererFrameSection frame={frame} device={deviceService.device} />
       <LevelRendererGraphSection

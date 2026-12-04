@@ -88,7 +88,7 @@ describe("LevelReflectionsAction", () => {
     });
 
     noteRenderDevice(rendered.device, { hasRayQueries: true });
-    noteLevelFrame(rendered.render, { isRayReconstructed: true });
+    noteLevelFrame(rendered.host, { isRayReconstructed: true });
     await open(rendered);
 
     const full: HTMLElement = within(rendered.getByRole("group", { name: "Trace size" })).getByRole("button", {

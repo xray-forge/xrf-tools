@@ -45,7 +45,7 @@ function mockScreenshots(): ILevelViewContainerDescriptor & {
       raised.push(event.payload as INotificationPayload)
     );
   jest.spyOn(LevelViewerSnapshotService.prototype, "level", "get").mockReturnValue("levels/zaton");
-  jest.spyOn(descriptor.render.captures, "saveScreenshot").mockResolvedValue(true);
+  jest.spyOn(descriptor.captures, "saveScreenshot").mockResolvedValue(true);
 
   return { ...descriptor, raised, screenshots: descriptor.container.get(LevelViewerScreenshotService) };
 }
@@ -79,7 +79,7 @@ describe("LevelViewerScreenshotService", () => {
       },
     });
 
-    const { device, screenshots, render, renderSettings } = mockScreenshots();
+    const { device, screenshots, host, renderSettings } = mockScreenshots();
 
     noteRenderDevice(device, { adapter: "Report GPU" });
 
@@ -101,8 +101,8 @@ describe("LevelViewerScreenshotService", () => {
       width: 1920,
     });
 
-    noteLevelFrame(render, { framesPerSecond: 60, isGpuTimed: true, passes: [{ gpuTime: 1, name: "a" }] });
-    noteLevelFrame(render, { framesPerSecond: 61, isGpuTimed: true, passes: [{ gpuTime: 1, name: "a" }] });
+    noteLevelFrame(host, { framesPerSecond: 60, isGpuTimed: true, passes: [{ gpuTime: 1, name: "a" }] });
+    noteLevelFrame(host, { framesPerSecond: 61, isGpuTimed: true, passes: [{ gpuTime: 1, name: "a" }] });
 
     const shot: Nullable<ILevelViewerScreenshot> = await taking;
     const report: Record<string, unknown> = JSON.parse(String(saved[0]?.text));
@@ -133,10 +133,10 @@ describe("LevelViewerScreenshotService", () => {
       },
     });
 
-    const { screenshots, render, renderSettings } = mockScreenshots();
+    const { screenshots, host, renderSettings } = mockScreenshots();
 
     renderSettings.setGpuTimed(true);
-    noteLevelFrame(render, { framesPerSecond: 90, isGpuTimed: true });
+    noteLevelFrame(host, { framesPerSecond: 90, isGpuTimed: true });
 
     await flowResult(screenshots.take());
 
@@ -155,11 +155,11 @@ describe("LevelViewerScreenshotService", () => {
       },
     });
 
-    const { raised, screenshots, render, renderSettings } = mockScreenshots();
+    const { raised, screenshots, host, renderSettings } = mockScreenshots();
 
     jest.spyOn(screenshots.log, "error").mockImplementation(() => undefined);
     renderSettings.setGpuTimed(true);
-    noteLevelFrame(render, { isGpuTimed: true });
+    noteLevelFrame(host, { isGpuTimed: true });
 
     const shot: Nullable<ILevelViewerScreenshot> = await flowResult(screenshots.take());
 
@@ -184,15 +184,15 @@ describe("LevelViewerScreenshotService", () => {
       [ELevelsCommand.WRITE_SCREENSHOT_REPORT]: REPORT_PATH,
     });
 
-    const { raised, screenshots, render, renderSettings } = mockScreenshots();
+    const { raised, screenshots, host, captures, renderSettings } = mockScreenshots();
 
     jest.spyOn(screenshots.log, "error").mockImplementation(() => undefined);
     renderSettings.setGpuTimed(true);
-    noteLevelFrame(render, { isGpuTimed: true });
+    noteLevelFrame(host, { isGpuTimed: true });
 
     const first: Nullable<ILevelViewerScreenshot> = await flowResult(screenshots.take());
 
-    jest.mocked(render.captures.saveScreenshot).mockResolvedValue(false);
+    jest.mocked(captures.saveScreenshot).mockResolvedValue(false);
 
     await expect(flowResult(screenshots.take())).resolves.toBeNull();
     expect(screenshots.shot.value).toBe(first);
@@ -212,10 +212,10 @@ describe("LevelViewerScreenshotService", () => {
 
     mockIpcCommands({ [ELevelsCommand.FIND_SCREENSHOT_PATH]: () => path.promise });
 
-    const { container, screenshots, render, renderSettings } = mockScreenshots();
+    const { container, screenshots, host, renderSettings } = mockScreenshots();
 
     renderSettings.setGpuTimed(true);
-    noteLevelFrame(render, { isGpuTimed: true });
+    noteLevelFrame(host, { isGpuTimed: true });
 
     const taking: Promise<Nullable<ILevelViewerScreenshot>> = flowResult(screenshots.take());
 
@@ -239,10 +239,10 @@ describe("LevelViewerScreenshotService", () => {
       [ELevelsCommand.FIND_SCREENSHOT_PATH]: PATH,
     });
 
-    const { screenshots, render, renderSettings } = mockScreenshots();
+    const { screenshots, host, renderSettings } = mockScreenshots();
 
     renderSettings.setGpuTimed(true);
-    noteLevelFrame(render, { isGpuTimed: true });
+    noteLevelFrame(host, { isGpuTimed: true });
     await flowResult(screenshots.take());
     await screenshots.remove();
 

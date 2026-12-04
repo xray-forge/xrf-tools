@@ -43,7 +43,7 @@ async function renderFindings({ isPresent, unreadable, resident }: IRenderFindin
     ),
   });
 
-  const { container, load: service, render } = mockLevelViewContainer();
+  const { container, load: service, residency } = mockLevelViewContainer();
 
   await service.open({
     source: { kind: "asset", logicalPath: "levels\\zaton" },
@@ -75,7 +75,7 @@ async function renderFindings({ isPresent, unreadable, resident }: IRenderFindin
         },
   };
 
-  mockCommandAnswer(render.resident, resident ?? AsyncState.ready(answered));
+  mockCommandAnswer(residency.resident, resident ?? AsyncState.ready(answered));
 
   return renderWithProviders(<LevelFindingsPanel />, { container });
 }

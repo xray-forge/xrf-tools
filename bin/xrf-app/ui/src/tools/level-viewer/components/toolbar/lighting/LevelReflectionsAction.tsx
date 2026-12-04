@@ -21,7 +21,7 @@ import {
 } from "@/core/level/components/viewport/toolbar/use-level-feature-reset";
 import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
 import { toLevelModeFeature } from "@/core/level/lib/features/level-feature-options";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
 import { RenderSettingEntry } from "@/core/render/components/settings/RenderSettingEntry";
 import {
@@ -41,7 +41,7 @@ export function LevelReflectionsAction({
   id,
   className,
 }: BaseComponentProps): ReactElement {
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const drawingService: LevelDrawingService = useInjection(LevelDrawingService);
   const { settings, features, drawn } = useLevelRenderFeatures();
   const { set } = useLevelFeatureOverride("reflections");
   // The surfaces', the water's and the trace's values are one group, set back together from the popover's heading.
@@ -49,9 +49,9 @@ export function LevelReflectionsAction({
   const water: ILevelFeature<"water"> = useLevelFeature("water");
 
   const value: TRenderReflectionSettings = toLevelModeFeature("reflections", settings, features);
-  const isTraceable: boolean = renderService.drawing.isTraceable;
+  const isTraceable: boolean = drawingService.isTraceable;
   // Under ray reconstruction the surfaces trace every pixel every frame, at the frame's size.
-  const isRayReconstructed: boolean = renderService.drawing.isRayReconstructed;
+  const isRayReconstructed: boolean = drawingService.isRayReconstructed;
   const isSurfaces: boolean = value.mode === ERenderReflectionMode.SCREEN_SPACE;
   const isWaterRefractive: boolean = water.state.value.mode === ERenderWaterMode.REFRACTIVE;
   const isWater: boolean = isWaterRefractive && value.isWaterReflected;

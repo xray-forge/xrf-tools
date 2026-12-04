@@ -21,8 +21,9 @@ import {
   toLevelObjectSphere,
   toLevelObjectsSphere,
 } from "@/core/level/lib/objects/level-object-sphere";
+import { LevelCameraService } from "@/core/level/services/level-camera";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelPicksService } from "@/core/level/services/level-picks";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
@@ -41,7 +42,8 @@ export class LevelViewerObjectsService {
 
   public constructor(
     private readonly loadService: LevelLoadService = inject(LevelLoadService),
-    private readonly renderService: LevelRenderService = inject(LevelRenderService),
+    private readonly cameraService: LevelCameraService = inject(LevelCameraService),
+    private readonly picksService: LevelPicksService = inject(LevelPicksService),
     private readonly viewService: LevelViewService = inject(LevelViewService),
     private readonly viewportService: LevelViewportService = inject(LevelViewportService)
   ) {}
@@ -89,7 +91,7 @@ export class LevelViewerObjectsService {
       const index: Nullable<number> = getLevelSpawnIndex(object.id);
       const drawn: Nullable<[number, number, number, number]> =
         index !== null && getLevelObjectKind(object.kind).isDrawn
-          ? yield* call(this.renderService.picks.locateSpawnObject(index))
+          ? yield* call(this.picksService.locateSpawnObject(index))
           : null;
 
       spheres.push(toLevelObjectSphere(object, drawn));
@@ -102,7 +104,7 @@ export class LevelViewerObjectsService {
       return;
     }
 
-    this.renderService.camera.goTo(
+    this.cameraService.goTo(
       toLevelFramedGoTo(this.viewportService.camera, sphere, this.viewService.cameraOptions.fieldOfView)
     );
   }

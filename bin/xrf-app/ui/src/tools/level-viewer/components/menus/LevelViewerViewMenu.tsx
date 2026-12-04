@@ -6,7 +6,7 @@ import { toLevelModeFeature } from "@/core/level/lib/features/level-feature-opti
 import { ILevelHelperOptions } from "@/core/level/lib/objects/level-helper-options";
 import { ELevelShading, getLevelShadings, ILevelShadingChoice } from "@/core/level/lib/view/level-shading";
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { isRenderParallaxDrawn } from "@/core/render/lib/features/world/render-parallax-choices";
 import { useShellMenus } from "@/core/shell/contributions";
@@ -23,13 +23,13 @@ import { LEVEL_VIEWER_VIEW_MENU } from "@/tools/level-viewer/menus";
  */
 export function LevelViewerViewMenu(): ReactElement {
   const viewService: LevelViewService = useInjection(LevelViewService);
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const drawingService: LevelDrawingService = useInjection(LevelDrawingService);
   const { settings, features } = useLevelRenderFeatures();
 
   const options: ILevelViewOptions = viewService.options;
   const helpers: ILevelHelperOptions = viewService.helpers;
-  const shading: ELevelShading = renderService.drawing.shading;
-  const shadings: ReadonlyArray<ILevelShadingChoice> = getLevelShadings(renderService.drawing.antialiasing);
+  const shading: ELevelShading = drawingService.shading;
+  const shadings: ReadonlyArray<ILevelShadingChoice> = getLevelShadings(drawingService.antialiasing);
   const isParallaxDrawn: boolean = isRenderParallaxDrawn(toLevelModeFeature("parallax", settings, features));
 
   useShellMenus((): Array<IMenuContribution> => {

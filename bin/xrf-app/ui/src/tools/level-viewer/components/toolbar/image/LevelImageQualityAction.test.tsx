@@ -73,7 +73,7 @@ function renderAction(setup: IImageQualitySetup = {}): TLevelViewRenderResult {
     dlss: setup.dlss ?? ERenderDlssAvailability.AVAILABLE,
     rayReconstruction: setup.rayReconstruction ?? ERenderDlssAvailability.AVAILABLE,
   });
-  noteLevelFrame(descriptor.render, { renderWidth: isUpscaled ? 960 : 1920, width: 1920 });
+  noteLevelFrame(descriptor.host, { renderWidth: isUpscaled ? 960 : 1920, width: 1920 });
 
   return renderLevelView(<LevelImageQualityAction />, descriptor);
 }

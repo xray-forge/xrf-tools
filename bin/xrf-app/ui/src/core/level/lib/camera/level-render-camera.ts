@@ -7,12 +7,13 @@ import { ILevelCameraOptions, stepLevelCameraSpeed } from "@/core/level/lib/came
 import { ILevelViewpoint } from "@/core/level/lib/camera/level-viewpoint";
 import { ILevelRenderConfig } from "@/core/level/lib/render/level-render-config";
 import { toLevelCameraAt } from "@/core/level/lib/render/level-render-view";
-import { ILevelRenderContext } from "@/core/level/services/level-render/level-render.service.context";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 
 /** What the camera is stood by. */
 export interface ILevelRenderCameraSources {
+  /** The viewport the camera stands in, or null while none is attached. */
+  getViewport: () => Nullable<NativeViewport>;
   /** The toolbar's speeds and lens. */
   viewService: LevelViewService;
   /** The near and far planes. */
@@ -29,10 +30,7 @@ export class LevelRenderCamera {
   /** Where the camera was last stood: the start, or a place gone to. */
   private viewpoint: Nullable<ILevelViewpoint> = null;
 
-  public constructor(
-    private readonly context: Pick<ILevelRenderContext, "getViewport">,
-    private readonly sources: ILevelRenderCameraSources
-  ) {
+  public constructor(private readonly sources: ILevelRenderCameraSources) {
     // Composed state is not activated by the container's observable plugin.
     makeObservable(this);
   }
@@ -80,7 +78,7 @@ export class LevelRenderCamera {
   /** The toolbar's speeds and lens, from the same place: the camera keeps where it has flown. */
   @BoundAction()
   private applyOptions(options: ILevelCameraOptions): void {
-    this.context.getViewport()?.setCamera(this.toCamera(this.viewpoint ?? this.sources.toStart(), options));
+    this.sources.getViewport()?.setCamera(this.toCamera(this.viewpoint ?? this.sources.toStart(), options));
   }
 
   /**
@@ -90,7 +88,7 @@ export class LevelRenderCamera {
    * @param viewpoint - Where it stands and what it looks at.
    */
   private stand(viewpoint: ILevelViewpoint): void {
-    const viewport: Nullable<NativeViewport> = this.context.getViewport();
+    const viewport: Nullable<NativeViewport> = this.sources.getViewport();
 
     this.viewpoint = viewpoint;
     viewport?.setCamera(this.toCamera(viewpoint, this.sources.viewService.cameraOptions));

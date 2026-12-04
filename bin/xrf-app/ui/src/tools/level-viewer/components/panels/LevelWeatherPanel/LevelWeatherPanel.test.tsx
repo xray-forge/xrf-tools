@@ -9,6 +9,7 @@ import { EEnvironmentRule, WeatherCycleId } from "@xrf/ipc/types/xrf-environment
 import { EWorldWeatherPlay } from "@xrf/ipc/types/xrf-world";
 import { Nullable } from "@xrf/types";
 
+import { mockLevelRenderBindings } from "@/core/level/fixtures/level-render";
 import { mockSelectedLevelDescription } from "@/core/level/fixtures/level.mocks";
 import {
   mockLevelWeatherCycle,
@@ -16,13 +17,9 @@ import {
   mockWorldWeatherReport,
 } from "@/core/level/fixtures/weather.mocks";
 import { ELevelWeatherSource } from "@/core/level/lib/weather/level-weather-source";
-import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelRenderService } from "@/core/level/services/level-render";
-import { LevelRenderWeather } from "@/core/level/services/level-render/level-render.service.weather";
-import { LevelViewService } from "@/core/level/services/level-view";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
+import { LevelWeatherPlaybackService } from "@/core/level/services/level-weather-playback";
 import { clearLocalStorage } from "@/core/storage";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
@@ -36,18 +33,13 @@ const asked: Array<string> = [];
 /** The services the panel reads, the viewport playing the weather stood in for. */
 function mockPanelContainer(): Container {
   jest
-    .spyOn(LevelRenderWeather.prototype, "playEffect")
+    .spyOn(LevelWeatherPlaybackService.prototype, "playEffect")
     .mockImplementation((name: Nullable<string>) => void asked.push(`effect ${name}`));
-  jest.spyOn(LevelRenderWeather.prototype, "playAmbientEffect").mockImplementation(() => void asked.push("ambient"));
+  jest
+    .spyOn(LevelWeatherPlaybackService.prototype, "playAmbientEffect")
+    .mockImplementation(() => void asked.push("ambient"));
 
-  return mockContainer([
-    LevelLoadService,
-    LevelConsoleProfileService,
-    LevelViewService,
-    LevelViewportService,
-    LevelWeatherService,
-    LevelRenderService,
-  ]);
+  return mockContainer([...mockLevelRenderBindings()]);
 }
 
 async function renderPanel(responses: IpcCommandMocks = {}): Promise<RenderResult & { weather: LevelWeatherService }> {

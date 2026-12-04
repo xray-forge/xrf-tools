@@ -6,7 +6,7 @@ import {
   TLevelOutputOptions,
   toLevelOutput,
 } from "@/core/level/lib/features/level-feature-options";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { ERenderResolution } from "@/core/render/lib/settings/device/render-resolution";
@@ -33,13 +33,13 @@ export interface ILevelRenderFeatures {
 export function useLevelRenderFeatures(): ILevelRenderFeatures {
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
   const viewService: LevelViewService = useInjection(LevelViewService);
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const drawingService: LevelDrawingService = useInjection(LevelDrawingService);
 
   const settings: IRenderFeatureSettings = renderSettingsService.rendererFeatures;
   const features: ILevelFeatureOptions = viewService.features;
   const resolution: ERenderResolution = renderSettingsService.renderResolution;
   const scale: number = renderSettingsService.renderOutputScale;
-  const drawn: IRenderFeatureSettings = renderService.drawing.features;
+  const drawn: IRenderFeatureSettings = drawingService.features;
   const output: Required<TLevelOutputOptions> = useMemo(
     () => toLevelOutput(features.output, resolution, scale),
     [features.output, resolution, scale]

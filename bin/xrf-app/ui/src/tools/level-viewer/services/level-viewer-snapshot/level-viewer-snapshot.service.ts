@@ -27,12 +27,14 @@ import {
 import { ILevelFeatureOptions, toLevelOutput } from "@/core/level/lib/features/level-feature-options";
 import { ILevelHelperOptions, toLevelHelperOptions } from "@/core/level/lib/objects/level-helper-options";
 import { ELevelWeatherSource } from "@/core/level/lib/weather/level-weather-source";
+import { LevelCameraService } from "@/core/level/services/level-camera";
 import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile";
+import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
+import { LevelWeatherPlaybackService } from "@/core/level/services/level-weather-playback";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { CommandReporter } from "@/core/operations/lib/command-reporter";
 import { askToOpen, askToSave } from "@/core/path/native-dialog";
@@ -82,7 +84,9 @@ export class LevelViewerSnapshotService {
   public constructor(
     private readonly viewService: LevelViewService = inject(LevelViewService),
     private readonly viewportService: LevelViewportService = inject(LevelViewportService),
-    private readonly renderService: LevelRenderService = inject(LevelRenderService),
+    private readonly cameraService: LevelCameraService = inject(LevelCameraService),
+    private readonly drawingService: LevelDrawingService = inject(LevelDrawingService),
+    private readonly weatherPlaybackService: LevelWeatherPlaybackService = inject(LevelWeatherPlaybackService),
     private readonly weatherService: LevelWeatherService = inject(LevelWeatherService),
     private readonly consoleProfileService: LevelConsoleProfileService = inject(LevelConsoleProfileService),
     private readonly loadService: LevelLoadService = inject(LevelLoadService),
@@ -247,7 +251,7 @@ export class LevelViewerSnapshotService {
       options: { ...this.viewService.options },
       helpers: { ...this.viewService.helpers },
       settings: {
-        ...this.renderService.drawing.features,
+        ...this.drawingService.features,
       },
     };
   }
@@ -422,7 +426,7 @@ export class LevelViewerSnapshotService {
     }
 
     if (typeof weather.time === "number") {
-      this.renderService.weather.seek(weather.time);
+      this.weatherPlaybackService.seek(weather.time);
     }
 
     if (typeof weather.isPlaying === "boolean") {
@@ -446,7 +450,7 @@ export class LevelViewerSnapshotService {
     const goTo: TLevelViewerSnapshotPart = { ...(current ? toLevelGoTo(current) : {}), ...place };
 
     if (isLevelGoTo(goTo)) {
-      this.renderService.camera.goTo(goTo);
+      this.cameraService.goTo(goTo);
 
       return [];
     }

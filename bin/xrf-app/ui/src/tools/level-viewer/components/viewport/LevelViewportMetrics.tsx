@@ -2,8 +2,8 @@ import { useInjection } from "@wirestate/react";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
 
-import { LevelRenderService } from "@/core/level/services/level-render";
 import { RenderFrameReadout } from "@/core/render/components/overlay";
+import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { RenderDeviceService } from "@/core/render/services/render-device";
 
 /**
@@ -14,7 +14,7 @@ export function LevelViewportMetrics({
   id,
   className,
 }: BaseComponentProps): ReactElement {
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const nativeViewportService: NativeViewportService = useInjection(NativeViewportService);
   const deviceService: RenderDeviceService = useInjection(RenderDeviceService);
 
   return (
@@ -22,7 +22,7 @@ export function LevelViewportMetrics({
       data-testid={dataTestId}
       id={id}
       className={className}
-      report={renderService.frame}
+      report={nativeViewportService.frame}
       device={deviceService.device}
     />
   );

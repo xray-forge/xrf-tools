@@ -32,9 +32,9 @@ import {
   LEVEL_SUN_SHAFTS_STEPS_LIMITS,
 } from "@/core/level/lib/weather/level-sun-shafts-options";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
+import { LevelWeatherPlaybackService } from "@/core/level/services/level-weather-playback";
 
 /**
  * The sun, the ambient and the hemisphere, by the keys a weather writes them with; the lens flare the sun is drawn
@@ -48,7 +48,7 @@ export function LevelSunAction({
   const viewService: LevelViewService = useInjection(LevelViewService);
   const weatherService: LevelWeatherService = useInjection(LevelWeatherService);
   const loadService: LevelLoadService = useInjection(LevelLoadService);
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const weatherPlaybackService: LevelWeatherPlaybackService = useInjection(LevelWeatherPlaybackService);
   const manual: ILevelManualWeather = weatherService.shown;
   const { settings, features } = useLevelRenderFeatures();
   // The froxel volumetrics draw the sun's shafts in the engine's march's place, which its steps then leave alone.
@@ -57,7 +57,7 @@ export function LevelSunAction({
   // The sun the open level was compiled against, or null where it names none.
   const sun: Nullable<LevelSunDescription> = loadService.level.value?.selected.value.sun ?? null;
   // The sun or moon the sky draws now, by its `suns.ltx` section, or null where it shows neither.
-  const drawnSun: Nullable<string> = renderService.drawnSun;
+  const drawnSun: Nullable<string> = weatherPlaybackService.drawnSun;
   // Every lens flare of the game a keyframe can name by `sun`.
   const suns: ReadonlyArray<string> = weatherService.description.value?.suns ?? EMPTY_ARRAY;
   const options: ILevelViewOptions = viewService.options;

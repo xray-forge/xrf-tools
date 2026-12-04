@@ -6,7 +6,7 @@ import { cn } from "@xrf/ui/theme";
 import { ChangeEvent, FocusEvent, FormEvent, KeyboardEvent, ReactElement, useCallback, useState } from "react";
 
 import { formatLevelGoTo, ILevelGoTo, parseLevelGoTo, toLevelGoTo } from "@/core/level/lib/camera/level-camera-goto";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelCameraService } from "@/core/level/services/level-camera";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 
 /** What the field says of text stating no place, and what it takes instead. */
@@ -22,7 +22,7 @@ export function LevelViewportGoTo({
   className,
 }: BaseComponentProps): ReactElement {
   const viewportService: LevelViewportService = useInjection(LevelViewportService);
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const cameraService: LevelCameraService = useInjection(LevelCameraService);
   // Where the camera stood as the field opened: what it starts at, and what a value the text leaves out keeps.
   const [start] = useState<Nullable<ILevelGoTo>>(() =>
     viewportService.camera ? toLevelGoTo(viewportService.camera) : null
@@ -37,11 +37,11 @@ export function LevelViewportGoTo({
       event.preventDefault();
 
       if (parsed) {
-        renderService.camera.goTo(parsed);
+        cameraService.goTo(parsed);
         viewportService.closeGoTo();
       }
     },
-    [parsed, renderService, viewportService]
+    [parsed, cameraService, viewportService]
   );
 
   // `Escape` leaves the field alone, rather than reaching the scene as the key that drops the selection.

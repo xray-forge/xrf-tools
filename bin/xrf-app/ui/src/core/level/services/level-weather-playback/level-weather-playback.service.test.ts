@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { waitFor } from "@testing-library/react";
 import { ERenderCommand } from "@xrf/ipc/commands/render";
-import { listMockInvokeCalls, mockInvoke, resetMockChannels, resetMockInvoke } from "@xrf/ipc/testing";
+import { listMockInvokeCalls, mockInvoke, mockIpcCommands, resetMockChannels, resetMockInvoke } from "@xrf/ipc/testing";
 import { EWorldViewportEvent, EWorldWeatherPlay, EWorldWeatherTransition } from "@xrf/ipc/types/xrf-world";
 
+import { noteLevelApplied } from "@/core/level/fixtures/level-container";
 import { emitViewportEvent, LEVEL_VIEWPORT, mockAttachedLevelRender } from "@/core/level/fixtures/level-render";
 import { mockSelectedLevelDescription } from "@/core/level/fixtures/level.mocks";
 import { mockWorldWeatherReport } from "@/core/level/fixtures/weather.mocks";
@@ -16,7 +17,7 @@ import { DEFAULT_LEVEL_WEATHER_CONTROL } from "@/core/level/lib/weather/level-we
 import { ELevelWeatherSource } from "@/core/level/lib/weather/level-weather-source";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { clearLocalStorage } from "@/core/storage";
-describe("LevelRenderWeather", () => {
+describe("LevelWeatherPlaybackService", () => {
   beforeEach(() => {
     resetMockInvoke();
     resetMockChannels();
@@ -49,7 +50,7 @@ describe("LevelRenderWeather", () => {
   });
 
   it("plays the level's weather in its viewport, runs its clock as asked, and hears where it stands", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, weatherPlaybackService } = await mockAttachedLevelRender();
     const weather: LevelWeatherService = container.get(LevelWeatherService);
 
     await waitFor(() =>
@@ -66,12 +67,12 @@ describe("LevelRenderWeather", () => {
 
     mockInvoke.mockClear();
     weather.clock.setPlaying(true);
-    service.weather.seek(3_600);
+    weatherPlaybackService.seek(3_600);
     // The same time again seeks again: the clock has run on since.
-    service.weather.seek(3_600);
-    service.weather.playEffect("fx_storm");
-    service.weather.playAmbientEffect();
-    service.weather.playAmbientEffect();
+    weatherPlaybackService.seek(3_600);
+    weatherPlaybackService.playEffect("fx_storm");
+    weatherPlaybackService.playAmbientEffect();
+    weatherPlaybackService.playAmbientEffect();
 
     await waitFor(() => expect(listMockInvokeCalls(ERenderCommand.PLAY_AMBIENT_EFFECT)).toHaveLength(2));
     expect(listMockInvokeCalls(ERenderCommand.SET_WEATHER_CONTROL)).toEqual([
@@ -93,5 +94,29 @@ describe("LevelRenderWeather", () => {
     emitViewportEvent({ kind: EWorldViewportEvent.WEATHER, report: mockWorldWeatherReport({ time: 4_000 }) });
     expect(weather.clock.time).toBe(4_000);
     expect(weather.clock.report?.between).toEqual([0, 43_200]);
+  });
+
+  // A refused command leaves the last frame on screen, so it is logged; once, since some are sent every frame.
+  it("logs a command the viewport refused, once however often it is sent", async () => {
+    const { nativeViewportService, weatherPlaybackService } = await mockAttachedLevelRender();
+    const warn = jest.spyOn(nativeViewportService.log, "warn").mockImplementation(() => undefined);
+
+    mockIpcCommands({ [ERenderCommand.SEEK_WEATHER]: () => Promise.reject(new Error("invalid time")) });
+    weatherPlaybackService.seek(60);
+    weatherPlaybackService.seek(120);
+
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith("A native viewport command failed:", "seekWeather", new Error("invalid time"));
+  });
+
+  it("names the sun or moon the sky draws, from what the viewport applied", async () => {
+    const { nativeViewportService, weatherPlaybackService } = await mockAttachedLevelRender();
+
+    expect(weatherPlaybackService.drawnSun).toBeNull();
+
+    noteLevelApplied(nativeViewportService, { sun: "sun_default" });
+
+    expect(weatherPlaybackService.drawnSun).toBe("sun_default");
   });
 });

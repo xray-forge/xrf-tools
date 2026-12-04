@@ -22,8 +22,8 @@ import { LevelWeatherTime } from "@/core/level/components/weather/LevelWeatherTi
 import { toLevelManualWeatherLtx } from "@/core/level/lib/weather/level-manual-weather-ltx";
 import { listLevelWeatherCycles } from "@/core/level/lib/weather/level-weather-cycle-choice";
 import { formatLevelWeatherTime } from "@/core/level/lib/weather/level-weather-time";
-import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
+import { LevelWeatherPlaybackService } from "@/core/level/services/level-weather-playback";
 
 /**
  * The weather in short: what lights the level, the cycle, the effect and the time of day; the panel keeps the detail.
@@ -35,7 +35,7 @@ export function LevelWeatherAction({
 }: BaseComponentProps): ReactElement {
   const log: Logger = useLogger(__MODULE_NAME__);
   const weatherService: LevelWeatherService = useInjection(LevelWeatherService);
-  const renderService: LevelRenderService = useInjection(LevelRenderService);
+  const weatherPlaybackService: LevelWeatherPlaybackService = useInjection(LevelWeatherPlaybackService);
 
   const { source, isManual, seed } = weatherService;
   const { time, control, report } = weatherService.clock;
@@ -94,7 +94,7 @@ export function LevelWeatherAction({
           <LevelWeatherEffectSelect
             effects={description?.effects ?? []}
             playing={report?.effect ?? null}
-            onPlay={renderService.weather.playEffect}
+            onPlay={weatherPlaybackService.playEffect}
           />
         </EditorPopoverGroupSection>
 
@@ -114,7 +114,7 @@ export function LevelWeatherAction({
             keyframes={keyframes}
             report={weatherService.weather !== null ? report : null}
             control={control}
-            onSeek={renderService.weather.seek}
+            onSeek={weatherPlaybackService.seek}
             onPlaying={weatherService.clock.setPlaying}
             onFactor={weatherService.clock.setFactor}
           />

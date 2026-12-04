@@ -16,7 +16,8 @@ import { LevelViewService } from "@/core/level/services/level-view";
 import { ERenderResolution } from "@/core/render/lib/settings/device/render-resolution";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { clearLocalStorage } from "@/core/storage";
-describe("LevelRenderDrawing", () => {
+
+describe("LevelDrawingService", () => {
   beforeEach(() => {
     resetMockInvoke();
     resetMockChannels();
@@ -55,23 +56,23 @@ describe("LevelRenderDrawing", () => {
 
   // The choice is kept, so it comes back with FSR, but the viewport is never left showing a target nothing lists.
   it("draws the final frame for an FSR view while FSR does not draw, and the view again once it does", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, drawingService } = await mockAttachedLevelRender();
     const view: LevelViewService = container.get(LevelViewService);
     const settings: RenderSettingsService = container.get(RenderSettingsService);
 
     settings.setRendererOverrides({ antialiasing: ERenderAntialiasing.FSR });
     view.setShading(ELevelShading.FSR_LOCKS);
 
-    expect(service.drawing.shading).toBe(ELevelShading.FSR_LOCKS);
+    expect(drawingService.shading).toBe(ELevelShading.FSR_LOCKS);
 
     settings.setRendererOverrides({ antialiasing: ERenderAntialiasing.TAA });
 
     expect(view.shading).toBe(ELevelShading.FSR_LOCKS);
-    expect(service.drawing.shading).toBe(ELevelShading.FINAL);
+    expect(drawingService.shading).toBe(ELevelShading.FINAL);
 
     settings.setRendererOverrides({ antialiasing: ERenderAntialiasing.FSR });
 
-    expect(service.drawing.shading).toBe(ELevelShading.FSR_LOCKS);
+    expect(drawingService.shading).toBe(ELevelShading.FSR_LOCKS);
   });
 
   it("lets the world play what the toolbar switches, apart from what is drawn", async () => {
@@ -136,12 +137,12 @@ describe("LevelRenderDrawing", () => {
   });
 
   it("draws a view's own physical light level as it chose", async () => {
-    const { container, service } = await mockAttachedLevelRender();
+    const { container, drawingService } = await mockAttachedLevelRender();
     const view: LevelViewService = container.get(LevelViewService);
 
     view.setFeatures({ ...view.features, lightLevel: ERenderLightLevel.PHYSICAL });
 
-    expect(service.drawing.options.features.lightLevel).toBe(ERenderLightLevel.PHYSICAL);
+    expect(drawingService.options.features.lightLevel).toBe(ERenderLightLevel.PHYSICAL);
   });
 
   it("draws the grid, the extent, the axes and the sun over the level as the toolbar shows them", async () => {

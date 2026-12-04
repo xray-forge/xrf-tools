@@ -8,7 +8,7 @@ import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
 import { KeybindCommand } from "@/core/commands";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelCapturesService } from "@/core/level/services/level-captures";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { RECORD_LEVEL_KEYBIND_COMMAND } from "@/tools/level-viewer/commands";
@@ -51,7 +51,7 @@ export class LevelViewerRecordingService {
   });
 
   public constructor(
-    private readonly renderService: LevelRenderService = inject(LevelRenderService),
+    private readonly capturesService: LevelCapturesService = inject(LevelCapturesService),
     private readonly snapshotService: LevelViewerSnapshotService = inject(LevelViewerSnapshotService)
   ) {}
 
@@ -144,7 +144,7 @@ export class LevelViewerRecordingService {
     const started: TCommandCompletion<Nullable<string>> = yield* this.reporter.run({
       name: "Start recording",
       subject: name,
-      command: () => this.renderService.captures.startRecording(name, progress),
+      command: () => this.capturesService.startRecording(name, progress),
       failure: "Could not start recording",
     });
 

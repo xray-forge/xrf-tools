@@ -10,10 +10,11 @@ import { Nullable } from "@xrf/types";
 import { noteLevelRevealed } from "@/core/level/fixtures/level-container";
 import { ILevelCamera } from "@/core/level/lib/camera/level-camera";
 import { LevelLoadService } from "@/core/level/services/level-load";
-import { LevelRenderService } from "@/core/level/services/level-render";
+import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
 import { EMPTY_RENDER_FRAME_REPORT } from "@/core/render/lib/native/contract/native-frame-report";
+import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { ApplicationStatusBar } from "@/core/shell/status-bar/ApplicationStatusBar";
 import { mockContainer } from "@/fixtures/utils/container";
 import { renderWithProviders } from "@/fixtures/utils/render";
@@ -35,7 +36,7 @@ function mockLevelViewerContainer(): Container {
 
 function renderReporting(onRender: () => void = () => undefined): {
   loader: LevelLoadService;
-  renderer: LevelRenderService;
+  host: NativeViewportService;
   view: RenderResult;
   viewport: LevelViewportService;
 } {
@@ -57,8 +58,8 @@ function renderReporting(onRender: () => void = () => undefined): {
   );
 
   return {
+    host: container.get(NativeViewportService),
     loader: container.get(LevelLoadService),
-    renderer: container.get(LevelRenderService),
     view,
     viewport: container.get(LevelViewportService),
   };
@@ -137,9 +138,9 @@ describe("LevelViewerWorkspace", () => {
   it("keeps the level covered and says why when the renderer fails", () => {
     const container: Container = mockLevelViewerContainer();
 
-    noteLevelRevealed(container.get(LevelRenderService));
+    noteLevelRevealed(container.get(LevelResidencyService));
     runInAction(() => {
-      container.get(LevelRenderService)["drawFailure"] = "No GPU adapter";
+      container.get(NativeViewportService)["drawFailure"] = "No GPU adapter";
     });
 
     const view: RenderResult = renderWithProviders(
@@ -236,12 +237,12 @@ describe("LevelViewerWorkspace", () => {
 
   // With the settings timing the passes, the readout lists them as the renderer reports them.
   it("lists each pass's GPU time in the readout while the renderer reports them timed", () => {
-    const { renderer, view, viewport } = renderReporting();
+    const { host, view, viewport } = renderReporting();
 
     act(() => {
       viewport.noteCamera(camera());
       runInAction(() => {
-        renderer.frame = {
+        host.frame = {
           ...EMPTY_RENDER_FRAME_REPORT,
           isGpuTimed: true,
           passes: [{ gpuTime: 0.5, name: "gbuffer" }],
@@ -253,7 +254,7 @@ describe("LevelViewerWorkspace", () => {
 
     act(() => {
       runInAction(() => {
-        renderer.frame = EMPTY_RENDER_FRAME_REPORT;
+        host.frame = EMPTY_RENDER_FRAME_REPORT;
       });
     });
 
