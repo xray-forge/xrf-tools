@@ -1,5 +1,5 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
-use xrf_renderer::{RenderModelSkeleton, RenderMotion};
+use xrf_renderer::RenderModelSkeleton;
 use xrf_visual::VisualTransform;
 
 /// Floats one bone's transform takes: its basis' three columns, then its translation, as a bake writes them.
@@ -37,29 +37,16 @@ impl PosedSkeleton {
     }
   }
 
-  /// This frame's skin matrices as three rows a bone, from each bind to where `motion`'s `frame` stands it, or the bind
-  /// pose where the frame lies outside it; a hidden bone collapses everything hanging from it to the origin. Gives the
-  /// last frame's rows beside them, this frame's again on the first.
-  pub(crate) fn pose(
-    &mut self,
-    motion: Option<&RenderMotion>,
-    frame: u32,
-    hidden: &[u32],
-  ) -> (Vec<[Vec4; 3]>, Vec<[Vec4; 3]>) {
-    let stride: usize = self.bones * FLOATS_PER_BONE;
-    let frame_start: usize = frame as usize * stride;
-    let source: (&[f32], usize) = match motion {
-      Some(motion)
-        if motion.bones as usize == self.bones
-          && frame < motion.frames
-          && motion.transforms.len() >= frame_start + stride =>
-      {
-        (&motion.transforms, frame_start)
-      }
-      _ => (&self.binds, 0),
+  /// This frame's skin matrices as three rows a bone, from each bind to where `transforms` stand the bones in model
+  /// space, or the bind pose without them or where they do not cover every bone; a hidden bone collapses everything
+  /// hanging from it to the origin. Gives the last frame's rows beside them, this frame's again on the first.
+  pub(crate) fn pose(&mut self, transforms: Option<&[f32]>, hidden: &[u32]) -> (Vec<[Vec4; 3]>, Vec<[Vec4; 3]>) {
+    let source: &[f32] = match transforms {
+      Some(transforms) if transforms.len() == self.bones * FLOATS_PER_BONE => transforms,
+      _ => &self.binds,
     };
     let posed: Vec<Mat4> = (0..self.bones)
-      .map(|bone| Self::read_matrix(source.0, source.1 + bone * FLOATS_PER_BONE))
+      .map(|bone| Self::read_matrix(source, bone * FLOATS_PER_BONE))
       .collect();
     let current: Vec<[Vec4; 3]> = posed
       .iter()

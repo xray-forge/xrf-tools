@@ -1,0 +1,111 @@
+//! Holds how a skeleton finds what it plays: motions by name across its libraries, each bone by name in their
+//! partitions, and a motion naming no partition played on every one.
+
+use std::sync::Arc;
+
+use xrf_ogf::{OgfBone, OgfBoneIkData};
+use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonPart};
+
+use crate::animation::animated_skeleton::AnimatedSkeleton;
+use crate::animation::animation_clip::AnimationClip;
+use crate::animation::animation_library::AnimationLibrary;
+use crate::animation::tests::fixtures::definition;
+use crate::data::visual::skeleton::visual_transform::VisualTransform;
+use crate::pack::tests::fixtures::{bind, bones, vector};
+
+/// A held key run for one bone: a rotation key and an offset, and no checksum.
+fn held_run() -> Vec<u8> {
+  std::iter::once(1 << 1).chain([0; 8 + 12]).collect()
+}
+
+/// A library of two partitions, `legs` holding `L_Leg` and `torso` holding `spine`, and a motion per name, each holding
+/// its keys where `bone_or_part` says.
+fn library(motions: &[(&str, u16)]) -> AnimationLibrary {
+  let parts: Vec<SkeletonPart> = vec![
+    SkeletonPart {
+      name: String::from("legs"),
+      bones: vec![(String::from("l_leg"), 0)],
+    },
+    SkeletonPart {
+      name: String::from("torso"),
+      bones: vec![(String::from("spine"), 1)],
+    },
+  ];
+  let definitions: Vec<SkeletonMotionDefinition> = motions
+    .iter()
+    .map(|(name, part)| SkeletonMotionDefinition {
+      bone_or_part: *part,
+      ..definition(name, 0)
+    })
+    .collect();
+  let keys: Vec<SkeletonMotion> = motions
+    .iter()
+    .map(|(name, _)| SkeletonMotion {
+      label: String::from(*name),
+      count: 1,
+      keys: [held_run(), held_run()].concat(),
+    })
+    .collect();
+
+  AnimationLibrary::new(parts, definitions, keys)
+}
+
+fn skeleton(libraries: Vec<Arc<AnimationLibrary>>) -> AnimatedSkeleton {
+  let bones: Vec<OgfBone> = bones(&[("spine", ""), ("L_Leg", "spine"), ("head", "spine")]).bones;
+  let binds: Vec<OgfBoneIkData> = (0..3)
+    .map(|_| bind(vector(0.0, 0.0, 0.0), vector(0.0, 1.0, 0.0)))
+    .collect();
+
+  AnimatedSkeleton::new(&bones, &binds, libraries).expect("expect the binds to pair with the bones")
+}
+
+#[test]
+fn plays_a_motion_on_its_own_partition_and_one_naming_none_on_every_partition() {
+  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("legs_walk", 0), ("idle", u16::MAX)]))]);
+  let walk: AnimationClip = skeleton.find_clip("legs_walk").expect("expect the motion found");
+  let idle: AnimationClip = skeleton.find_clip("idle").expect("expect the motion found");
+
+  assert_eq!(walk.get_partitions(), [Some(0)]);
+  assert_eq!(idle.get_partitions(), [Some(0), Some(1)]);
+  assert_eq!(
+    (0..3).map(|bone| skeleton.get_partition(bone)).collect::<Vec<_>>(),
+    [Some(1), Some(0), None]
+  );
+}
+
+#[test]
+fn drives_each_bone_by_name_blind_to_case_and_leaves_one_no_partition_holds_unposed() {
+  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("idle", u16::MAX)]))]);
+  let idle: AnimationClip = skeleton.find_clip("idle").expect("expect the motion found");
+
+  assert!(idle.sample(0, 0.0).is_some());
+  assert!(idle.sample(1, 0.0).is_some());
+  assert_eq!(idle.sample(2, 0.0), None);
+  assert_eq!(skeleton.pose_clip(&idle, 0.0).len(), 3 * VisualTransform::FLOATS);
+}
+
+#[test]
+fn finds_a_motion_in_the_first_library_holding_it_and_lists_each_name_once() {
+  let skeleton: AnimatedSkeleton = skeleton(vec![
+    Arc::new(library(&[("idle", 0)])),
+    Arc::new(library(&[("idle", 1), ("walk", 0)])),
+  ]);
+
+  assert_eq!(
+    skeleton
+      .find_clip("idle")
+      .expect("expect the motion found")
+      .get_partitions(),
+    [Some(0)]
+  );
+  assert_eq!(skeleton.list_motions(), ["idle", "walk"]);
+  assert!(skeleton.find_clip("run").is_none());
+}
+
+#[test]
+fn finds_a_motion_by_its_name_lowercased_as_the_engine_keys_it_and_the_query_unchanged() {
+  let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("Stand_Idle_0", 0)]))]);
+
+  assert!(skeleton.find_clip("stand_idle_0").is_some());
+  assert!(skeleton.find_clip("Stand_Idle_0").is_none());
+}

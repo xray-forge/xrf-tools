@@ -1,23 +1,24 @@
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Duration;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer::{RenderModelSkeleton, RenderMotion, RenderSceneUpdate, RenderWorkers, StaticObjectProxy};
+use xrf_renderer::{RenderSceneUpdate, RenderWorkers, StaticObjectProxy};
 use xrf_renderer_core::ProxyHandle;
+use xrf_visual::{AnimatedSkeleton, AnimationClip};
 
 use crate::contract::level::world_model_pose::WorldModelPose;
 use crate::host::world_level_source::WorldLevelSource;
-use crate::level::animation::model_motions::ModelMotions;
-use crate::level::animation::posed_skeleton::PosedSkeleton;
+use crate::level::animation::model_animations::ModelAnimations;
+use crate::level::animation::skinned_object::SkinnedObject;
 
-/// The skinned objects standing in a level's scene and how they are posed: each one's skeleton and place, the motions
-/// they are posed by, and the pose asked for, an object posting its bone matrices only until it stands as asked.
+/// The skinned objects standing in a level's scene and how they are posed: each one's skeleton and place, and either
+/// the cycles its host plays on it, mixed every frame, or the pose asked of the scene, which an object posts only until
+/// it stands as asked.
 pub(crate) struct LevelAnimation {
-  skeletons: HashMap<ProxyHandle<StaticObjectProxy>, (PosedSkeleton, Mat4)>,
-  motions: ModelMotions,
+  objects: HashMap<ProxyHandle<StaticObjectProxy>, SkinnedObject>,
+  animations: ModelAnimations,
   pose: WorldModelPose,
-  /// The pose every object was last posed by, and whether its motion had arrived then; none before the first.
-  posed: Option<(WorldModelPose, bool)>,
   /// Every object's bones as segments in renderer space, made again only when one moves, comes or goes.
   segments: Arc<[(Vec3, Vec3)]>,
   is_segments_stale: bool,
@@ -26,69 +27,116 @@ pub(crate) struct LevelAnimation {
 impl LevelAnimation {
   pub(crate) fn new(workers: &RenderWorkers) -> Self {
     Self {
-      skeletons: HashMap::new(),
-      motions: ModelMotions::new(workers),
+      objects: HashMap::new(),
+      animations: ModelAnimations::new(workers),
       pose: WorldModelPose::default(),
-      posed: None,
       segments: Arc::from([]),
       is_segments_stale: false,
     }
   }
 
-  /// Stands every skinned object as asked from the next frame on.
+  /// Stands every skinned object its host does not animate as asked from the next frame on.
   pub(crate) fn set_pose(&mut self, pose: &WorldModelPose) {
     if self.pose != *pose {
       self.pose = pose.clone();
     }
   }
 
-  /// Poses an object newly standing in the scene, where `transform` stands it.
-  pub(crate) fn add(
-    &mut self,
-    object: ProxyHandle<StaticObjectProxy>,
-    skeleton: &RenderModelSkeleton,
-    transform: Mat4,
-  ) {
-    self.skeletons.insert(object, (PosedSkeleton::new(skeleton), transform));
+  /// Poses an object newly standing in the scene.
+  pub(crate) fn add(&mut self, object: ProxyHandle<StaticObjectProxy>, skinned: SkinnedObject) {
+    self.objects.insert(object, skinned);
+    self.is_segments_stale = true;
   }
 
   pub(crate) fn remove(&mut self, object: ProxyHandle<StaticObjectProxy>) {
-    self.is_segments_stale |= self.skeletons.remove(&object).is_some();
+    self.is_segments_stale |= self.objects.remove(&object).is_some();
   }
 
-  /// Posts the bone matrices of each skinned object whose pose changes this frame, and the last frame's beside them:
-  /// every object where the pose asked for or its motion's arrival changed, else one new or still settling, until it
-  /// stands as asked. A motion still on its way poses the bind pose meanwhile.
-  pub(crate) fn pose(&mut self, updates: &mut Vec<RenderSceneUpdate>, source: &Arc<dyn WorldLevelSource>) {
-    let pose: &WorldModelPose = &self.pose;
-    let motion: Option<&RenderMotion> = match &pose.motion {
-      Some(name) if !self.skeletons.is_empty() => self.motions.get(source, name),
-      _ => None,
-    };
-    let is_arrived: bool = motion.is_some();
-    let is_changed: bool = self
-      .posed
-      .as_ref()
-      .is_none_or(|(posed, was_arrived)| posed != pose || *was_arrived != is_arrived);
+  /// Moves an object's bones along with it to where `transform` stands it.
+  pub(crate) fn place(&mut self, object: ProxyHandle<StaticObjectProxy>, transform: Mat4) {
+    if let Some(skinned) = self.objects.get_mut(&object) {
+      skinned.transform = transform;
+      self.is_segments_stale = true;
+    }
+  }
+
+  /// Plays `motion` at `rate` on an animated object from this frame, as its host names it; ignored for one its host
+  /// does not animate.
+  pub(crate) fn cue(&mut self, object: ProxyHandle<StaticObjectProxy>, motion: &Arc<str>, rate: f32) {
+    if let Some(skinned) = self.objects.get_mut(&object).filter(|skinned| skinned.mixer.is_some()) {
+      skinned.cycles.push((Arc::clone(motion), rate));
+    }
+  }
+
+  /// Posts the bone matrices of each skinned object whose pose changes this frame, `step` after the last, and the last
+  /// frame's beside them: an animated one's cycles played on and mixed, else one where the scene's pose or its motion's
+  /// arrival changed, or one new or still settling, until it stands as asked. A skeleton or motion still on its way
+  /// poses the bind pose meanwhile.
+  pub(crate) fn pose(
+    &mut self,
+    updates: &mut Vec<RenderSceneUpdate>,
+    source: &Arc<dyn WorldLevelSource>,
+    step: Duration,
+  ) {
+    let Self {
+      objects,
+      animations,
+      pose,
+      ..
+    } = self;
     let mut is_moved: bool = false;
 
-    for (object, (skeleton, _)) in &mut self.skeletons {
-      if !is_changed && skeleton.is_settled() {
-        continue;
-      }
+    for (handle, object) in objects.iter_mut() {
+      let transforms: Option<Vec<f32>> = match object.mixer.as_mut() {
+        Some(mixer) => {
+          let skeleton: Option<&Arc<AnimatedSkeleton>> = animations.get(source, &object.visual);
 
-      let (current, previous) = skeleton.pose(motion, pose.frame, &pose.hidden_bones);
+          for (motion, rate) in object.cycles.drain(..) {
+            if let Some(clip) = skeleton.and_then(|skeleton| skeleton.find_clip(&motion)) {
+              mixer.play(&clip, rate);
+            }
+          }
+
+          if mixer.is_empty() && object.skeleton.is_settled() {
+            continue;
+          }
+
+          mixer.advance(step.as_secs_f32());
+          skeleton
+            .filter(|_| !mixer.is_empty())
+            .map(|skeleton| mixer.pose(skeleton))
+        }
+        None => {
+          let posed: Option<(Arc<AnimatedSkeleton>, AnimationClip)> = pose.motion.as_deref().and_then(|motion| {
+            let skeleton: &Arc<AnimatedSkeleton> = animations.get(source, &object.visual)?;
+
+            Some((Arc::clone(skeleton), skeleton.find_clip(motion)?))
+          });
+          let asked: (WorldModelPose, bool) = (pose.clone(), posed.is_some());
+
+          if object.posed.as_ref() == Some(&asked) && object.skeleton.is_settled() {
+            continue;
+          }
+
+          object.posed = Some(asked);
+          posed
+            .filter(|(_, clip)| pose.frame < clip.count_frames())
+            .map(|(skeleton, clip)| skeleton.pose_clip(&clip, AnimationClip::get_frame_time(pose.frame)))
+        }
+      };
+      let hidden: &[u32] = if object.mixer.is_some() {
+        &[]
+      } else {
+        &pose.hidden_bones
+      };
+      let (current, previous) = object.skeleton.pose(transforms.as_deref(), hidden);
 
       updates.push(RenderSceneUpdate::PoseObject {
-        handle: *object,
+        handle: *handle,
         current,
         previous,
       });
       is_moved = true;
-    }
-
-    if is_changed {
-      self.posed = Some((pose.clone(), is_arrived));
     }
 
     if is_moved || self.is_segments_stale {
@@ -104,10 +152,13 @@ impl LevelAnimation {
 
   fn collect_segments(&self) -> Arc<[(Vec3, Vec3)]> {
     self
-      .skeletons
+      .objects
       .values()
-      .flat_map(|(skeleton, place)| {
-        skeleton
+      .flat_map(|object| {
+        let place: Mat4 = object.transform;
+
+        object
+          .skeleton
           .list_segments()
           .into_iter()
           .map(move |(child, parent)| (place.transform_point3(child), place.transform_point3(parent)))

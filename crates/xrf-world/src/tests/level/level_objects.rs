@@ -186,6 +186,7 @@ fn hosted(key: u64, visual: &Arc<str>, x: f32) -> WorldHostObject {
     pick: key as u32,
     visual: Arc::clone(visual),
     pose: None,
+    is_animated: false,
     transform: Mat4::from_translation(Vec3::new(x, 0.0, 0.0)),
     group: Some(PROP),
     mobility: WorldObjectMobility::Static,

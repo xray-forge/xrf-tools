@@ -5,9 +5,9 @@ use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_renderer::{
   RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderMotion, RenderSpawnModels,
+  RenderSpawnModels,
 };
-use xrf_visual::{HemiEstimator, LightsDescription, SectorPackage};
+use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage};
 
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
@@ -84,6 +84,17 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// Returns an error when no visual can be read for a shared reason.
   fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels>;
 
+  /// Reads a batch of visuals a provider animates ([`crate::WorldHostObject::is_animated`]) as
+  /// [`WorldLevelSource::read_spawn_models`] does, a skinned one's skin kept with its skeleton for the renderer to pose
+  /// by [`WorldLevelSource::read_animations`]. The default reads them in their `idle` instead, standing still.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when no visual can be read for a shared reason.
+  fn read_skinned_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels> {
+    self.read_spawn_models(names, None)
+  }
+
   /// The level's grass, its slots planted onto its collision form and its models dressed, called from a loader thread
   /// as the level opens and again for a next source that reloads it; none for a level without a detail library.
   ///
@@ -130,14 +141,16 @@ pub trait WorldLevelSource: RenderLevelSource {
     None
   }
 
-  /// One motion of the skinned model [`WorldLevelSource::read_spawn_models`] gave a skeleton, baked, called from a
-  /// loader thread; a level's spawned models are posed already and have none.
+  /// What a skinned visual plays motions on, its skeleton and the libraries it names, each library parsed once for every
+  /// visual naming it, called from a loader thread for a visual whose model came with a skeleton.
   ///
   /// # Errors
   ///
-  /// Returns an error for a motion the model does not have, or files that cannot be read.
-  fn read_motion(&self, name: &str) -> XrfResult<RenderMotion> {
-    Err(XrfError::new_not_found_error(format!("No motion '{name}' to play")))
+  /// Returns an error for a visual without a skeleton to animate, or files that cannot be read.
+  fn read_animations(&self, visual: &str) -> XrfResult<Arc<AnimatedSkeleton>> {
+    Err(XrfError::new_not_found_error(format!(
+      "No motions for '{visual}' to play"
+    )))
   }
 
   /// An object motion a spawned object moves along (`CObjectAnimator::Load`), by the name its spawn gives, called from

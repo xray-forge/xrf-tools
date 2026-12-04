@@ -1,5 +1,6 @@
 use std::time::Instant;
 
+use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_read::WorldObjectRead;
@@ -19,5 +20,13 @@ pub trait WorldObjectProvider: Send + Sync + 'static {
   /// nothing.
   fn read_transforms(&self, now: Instant, transforms: &mut Vec<WorldHostTransform>) {
     let _ = (now, transforms);
+  }
+
+  /// Appends the cycles its animated objects ([`WorldHostObject::is_animated`]) play at `now` to the empty `cycles`,
+  /// once per scene frame after `read_transforms`, with the same bounds: each one's cycle on every partition it plays,
+  /// every frame. A cycle named again while it plays only changes its rate; a new one blends in over the one playing on
+  /// its partitions. Unknown keys and motions are ignored. The default appends nothing.
+  fn read_cycles(&self, now: Instant, cycles: &mut Vec<WorldHostCycle>) {
+    let _ = (now, cycles);
   }
 }

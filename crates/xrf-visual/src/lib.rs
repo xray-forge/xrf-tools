@@ -1,9 +1,14 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod animation;
 pub(crate) mod data;
 pub(crate) mod pack;
 pub(crate) mod resolve;
 
+pub use crate::animation::animated_skeleton::AnimatedSkeleton;
+pub use crate::animation::animation_clip::AnimationClip;
+pub use crate::animation::animation_library::AnimationLibrary;
+pub use crate::animation::animation_mixer::AnimationMixer;
 pub use crate::data::details::details_description::DetailsDescription;
 pub use crate::data::details::details_model::DetailsModel;
 pub use crate::data::lights::hemi_cube::HemiCube;

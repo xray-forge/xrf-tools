@@ -11,7 +11,9 @@ use xrf_renderer::{
   StaticObjectProxy, StaticObjectTransform, take_answer,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_visual::AnimationMixer;
 
+use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
@@ -19,6 +21,7 @@ use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::object::world_object_read::WorldObjectRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
+use crate::level::animation::skinned_object::SkinnedObject;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
 use crate::level::streaming::objects::lighting::estimate_request::EstimateRequest;
 use crate::level::streaming::objects::lighting::object_estimate::ObjectEstimate;
@@ -132,7 +135,8 @@ impl LevelObjects {
       revision: None,
       read: Vec::new(),
       transforms: Vec::new(),
-      estimates: ObjectEstimates::start(&self.source, &self.workers),
+      cycles: Vec::new(),
+      estimates: Box::new(ObjectEstimates::start(&self.source, &self.workers)),
     };
   }
 
@@ -152,13 +156,15 @@ impl LevelObjects {
         provider,
         read,
         transforms,
+        cycles,
         ..
       } => ObjectOrigin::Host {
         provider,
         revision: None,
         read,
         transforms,
-        estimates: ObjectEstimates::start(&self.source, &self.workers),
+        cycles,
+        estimates: Box::new(ObjectEstimates::start(&self.source, &self.workers)),
       },
     };
   }
@@ -309,11 +315,39 @@ impl LevelObjects {
         }
 
         self.read_transforms(now, &mut updated);
+        self.read_cycles(now, animation);
       }
     }
 
     if !updated.is_empty() {
+      for moved in &updated {
+        animation.place(moved.handle, moved.transform);
+      }
+
       updates.push(RenderSceneUpdate::UpdateTransforms(updated));
+    }
+  }
+
+  /// Cues this frame's provider cycles on the animated objects standing; unknown keys and objects not standing are
+  /// ignored.
+  fn read_cycles(&mut self, now: Instant, animation: &mut LevelAnimation) {
+    let Self { origin, wanted, .. } = self;
+    let ObjectOrigin::Host { provider, cycles, .. } = origin else {
+      return;
+    };
+
+    cycles.clear();
+    provider.read_cycles(now, cycles);
+
+    for WorldHostCycle { key, motion, rate } in cycles.drain(..) {
+      let standing: Option<ProxyHandle<StaticObjectProxy>> = wanted
+        .binary_search_by_key(&key, |object| object.key)
+        .ok()
+        .and_then(|index| wanted[index].standing);
+
+      if let Some(handle) = standing {
+        animation.cue(handle, &motion, rate);
+      }
     }
   }
 
@@ -354,8 +388,6 @@ impl LevelObjects {
 
   /// Sets a movable object's transform, posting the update when placed, and returns whether it moved; static objects
   /// are ignored.
-  // todo: carry a skinned movable object's skeleton with its transform updates, whose bones' segments stay where it
-  // first stood, and pose each movable object by its own motion rather than the scene's one pose.
   fn update_transform(
     object: &mut WantedObject,
     transform: Mat4,
@@ -413,6 +445,7 @@ impl LevelObjects {
       .map(|name| ModelName {
         visual: Arc::from(name.as_str()),
         pose: None,
+        is_animated: false,
       })
       .collect();
 
@@ -507,6 +540,7 @@ impl LevelObjects {
           let model: ModelName = ModelName {
             visual: hosted.visual,
             pose: hosted.pose,
+            is_animated: hosted.is_animated,
           };
 
           if !models.contains_key(&model) {
@@ -556,6 +590,7 @@ impl LevelObjects {
   fn is_same_but_place(object: &WantedObject, hosted: &WorldHostObject) -> bool {
     (Arc::ptr_eq(&object.model.visual, &hosted.visual) || object.model.visual == hosted.visual)
       && object.model.pose == hosted.pose
+      && object.model.is_animated == hosted.is_animated
       && object.place.object == hosted.pick
       && object.place.group == Self::get_group_index(hosted)
       && object.place.mobility == StaticModelMobility::from(hosted.mobility)
@@ -795,7 +830,12 @@ impl LevelObjects {
       });
 
       if let Some(skeleton) = skeleton {
-        animation.add(handle, skeleton, object.place.transform);
+        let mixer: Option<AnimationMixer> = object.model.is_animated.then(AnimationMixer::default);
+
+        animation.add(
+          handle,
+          SkinnedObject::new(skeleton, (&object.model.visual, object.place.transform), mixer),
+        );
       }
     }
   }

@@ -74,6 +74,7 @@ impl GameCreatureVisuals {
           group: None,
           offset: places.get(&id).map_or(Vec3::ZERO, Self::get_ring_offset),
           mobility: GameObjectVisuals::get_mobility(objects, id),
+          gait: None,
         });
       }
     }

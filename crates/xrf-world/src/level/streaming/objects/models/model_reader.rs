@@ -113,12 +113,16 @@ impl ModelReader {
       && let Some(finished) = self.in_flight.start()
     {
       // A batch is read in one pose, so it takes the asks of the first one's pose that follow it.
-      let pose: Option<Arc<str>> = self.asked.front().and_then(|visual| visual.name.pose.clone());
+      let (pose, is_animated) = self
+        .asked
+        .front()
+        .map(|visual| (visual.name.pose.clone(), visual.name.is_animated))
+        .unwrap_or_default();
       let count: usize = self
         .asked
         .iter()
         .take(Self::VISUALS_PER_BATCH)
-        .take_while(|visual| visual.name.pose == pose)
+        .take_while(|visual| visual.name.pose == pose && visual.name.is_animated == is_animated)
         .count();
       let batch: Vec<AskedVisual> = self.asked.drain(..count).collect();
       let (source, sender, detail) = (Arc::clone(&self.source), self.sender.clone(), self.detail);
@@ -132,7 +136,13 @@ impl ModelReader {
         if !is_cancelled.load(Ordering::Acquire) {
           let names: Vec<String> = batch.iter().map(|visual| visual.name.visual.to_string()).collect();
 
-          match source.read_spawn_models(&names, pose.as_deref()) {
+          let read = if is_animated {
+            source.read_skinned_models(&names)
+          } else {
+            source.read_spawn_models(&names, pose.as_deref())
+          };
+
+          match read {
             Ok(mut models) => {
               failures
                 .lock()

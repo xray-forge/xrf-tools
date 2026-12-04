@@ -182,7 +182,9 @@ impl WorldLevel {
       self.engine_clock.get_step(),
       context.toggles.get_spawn_filter(),
     );
-    self.animation.pose(&mut updates, self.streaming.get_source());
+    self
+      .animation
+      .pose(&mut updates, self.streaming.get_source(), self.engine_clock.get_step());
 
     // A sequence's first frame starts the ambient effects afresh, as it starts the sound's schedules.
     if sound.sequence == Some(RenderViewSequenceCapture::Starting) {

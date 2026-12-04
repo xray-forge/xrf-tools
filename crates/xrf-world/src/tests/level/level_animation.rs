@@ -1,12 +1,15 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use xrf_math::glam::Mat4;
 use xrf_renderer::{RenderModelSkeleton, RenderSceneUpdate, StaticObjectProxy};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_visual::AnimationMixer;
 
 use crate::contract::level::world_model_pose::WorldModelPose;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
+use crate::level::animation::skinned_object::SkinnedObject;
 use crate::tests::fixtures::TestLevelSource;
 use crate::tests::test_workers::create_workers;
 
@@ -14,11 +17,21 @@ use crate::tests::test_workers::create_workers;
 fn count_posed(animation: &mut LevelAnimation, source: &Arc<dyn WorldLevelSource>) -> usize {
   let mut updates: Vec<RenderSceneUpdate> = Vec::new();
 
-  animation.pose(&mut updates, source);
+  animation.pose(&mut updates, source, Duration::from_millis(16));
   updates
     .iter()
     .filter(|update| matches!(update, RenderSceneUpdate::PoseObject { .. }))
     .count()
+}
+
+/// A one-bone object of visual `stalker` standing at the origin, animated by `mixer` when given.
+fn skinned(mixer: Option<AnimationMixer>) -> SkinnedObject {
+  let skeleton: RenderModelSkeleton = RenderModelSkeleton {
+    binds: vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
+    pairs: vec![(0, 0)],
+  };
+
+  SkinnedObject::new(&skeleton, (&Arc::from("stalker"), Mat4::IDENTITY), mixer)
 }
 
 // A pose is posted until it settles, the frame after a change carrying the last frame's matrices beside it, then not
@@ -28,13 +41,9 @@ fn posts_a_pose_only_until_it_settles() {
   let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
   let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
   let mut handles: ProxyAllocator<StaticObjectProxy> = ProxyAllocator::new();
-  let skeleton: RenderModelSkeleton = RenderModelSkeleton {
-    binds: vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
-    pairs: vec![(0, 0)],
-  };
   let object: ProxyHandle<StaticObjectProxy> = handles.allocate();
 
-  animation.add(object, &skeleton, Mat4::IDENTITY);
+  animation.add(object, skinned(None));
 
   assert_eq!(count_posed(&mut animation, &source), 1, "a new object is posed");
   assert_eq!(count_posed(&mut animation, &source), 0, "its first pose drew as itself");
@@ -51,4 +60,27 @@ fn posts_a_pose_only_until_it_settles() {
     "and once more, as the last frame's"
   );
   assert_eq!(count_posed(&mut animation, &source), 0, "then it stands as asked");
+}
+
+// An animated object stands in its bind pose while its skeleton cannot be had, posted once, whatever cycles its host
+// names, and the scene's pose leaves it be.
+#[test]
+fn stands_an_animated_object_without_a_skeleton_in_its_bind_pose_once() {
+  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
+  let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
+  let mut handles: ProxyAllocator<StaticObjectProxy> = ProxyAllocator::new();
+  let object: ProxyHandle<StaticObjectProxy> = handles.allocate();
+
+  animation.add(object, skinned(Some(AnimationMixer::default())));
+  animation.cue(object, &Arc::from("stand_walk_fwd_0"), 1.0);
+
+  assert_eq!(count_posed(&mut animation, &source), 1, "a new object is posed");
+
+  animation.cue(object, &Arc::from("stand_walk_fwd_0"), 1.0);
+  animation.set_pose(&WorldModelPose {
+    hidden_bones: vec![0],
+    ..WorldModelPose::default()
+  });
+
+  assert_eq!(count_posed(&mut animation, &source), 0, "nothing plays on it");
 }

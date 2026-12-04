@@ -6,8 +6,8 @@ use xrf_renderer::RenderSpawnGroup;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_mobility::WorldObjectMobility;
 
-/// Object a host's provider places in a scene: key, pick name, visual, posing cycle, transform, visibility group and
-/// mobility.
+/// Object a host's provider places in a scene: key, pick name, visual, posing cycle or animation, transform, visibility
+/// group and mobility.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldHostObject {
   pub key: WorldObjectKey,
@@ -20,6 +20,9 @@ pub struct WorldHostObject {
   /// Cycle whose first frame poses the visual ([`crate::WorldLevelSource::read_spawn_models`]); `None` for `idle`. One
   /// visual in two poses is two models.
   pub pose: Option<Arc<str>>,
+  /// Whether it plays the cycles its provider names ([`crate::WorldObjectProvider::read_cycles`]), its skin kept for the
+  /// renderer to pose, rather than standing in `pose`'s first frame.
+  pub is_animated: bool,
   /// `XFORM` in renderer space.
   pub transform: Mat4,
   /// Spawn group deciding its visibility: category, new game release and detector reveal. `None` for objects no group

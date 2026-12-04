@@ -12,12 +12,15 @@ use xrf_material::{XrayReducedTextures, XraySurfaceDescriptor};
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderLoadFailure, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels,
+  RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels,
 };
 use xrf_renderer_host::{ResolvedTexture, TextureResolver};
 use xrf_session::SessionSnapshot;
 use xrf_vfs::{XraySearch, XrayVfsHost};
-use xrf_visual::{HemiEstimator, LightsDescription, SectorAttributes, SectorPackage, SectorPacker, VisualPoser};
+use xrf_visual::{
+  AnimatedSkeleton, HemiEstimator, LightsDescription, SectorAttributes, SectorPackage, SectorPacker, VisualPackage,
+  VisualPoser,
+};
 use xrf_world::{WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldSound, WorldSoundSink};
 
 use crate::level::SelectedLevel;
@@ -372,6 +375,24 @@ impl WorldLevelSource for LevelRenderSource {
   }
 
   fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels> {
+    self.read_models(names, (pose, false))
+  }
+
+  fn read_skinned_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels> {
+    self.read_models(names, (None, true))
+  }
+
+  fn read_animations(&self, visual: &str) -> XrfResult<Arc<AnimatedSkeleton>> {
+    let search: XraySearch = self.search()?;
+
+    LevelSpawnVisualsPart::with_reader(&self.level, &search, |visuals| visuals.read_skeleton(visual)).map(Arc::new)
+  }
+}
+
+impl LevelRenderSource {
+  /// Reads and poses a batch of spawned visuals in `pose`, or with a skinned one's skin kept and its skeleton beside it
+  /// when `is_skinned`, with the level lighting of objects using them.
+  fn read_models(&self, names: &[String], (pose, is_skinned): (Option<&str>, bool)) -> XrfResult<RenderSpawnModels> {
     let level: &SessionSnapshot<SelectedLevel> = &self.level;
     let search: XraySearch = self.search()?;
     let mut failures: Vec<RenderLoadFailure> = Vec::new();
@@ -410,11 +431,25 @@ impl WorldLevelSource for LevelRenderSource {
     Ok(RenderSpawnModels {
       models: read
         .iter()
-        .map(|NamedSpawnVisual { name, visual }| RenderSpawnModel {
-          name: (*name).to_owned(),
-          package: VisualPoser::pose(&visual.package, visual.rest.as_deref()),
-          surfaces: visual.surfaces.clone(),
-          skeleton: None,
+        .map(|NamedSpawnVisual { name, visual }| {
+          let skeleton: Option<RenderModelSkeleton> = is_skinned
+            .then(|| RenderModelSkeleton::of_visual(&visual.package.description))
+            .flatten();
+
+          RenderSpawnModel {
+            name: (*name).to_owned(),
+            // Its skin kept where the renderer poses it, and baked into its rest pose where it does not.
+            package: if skeleton.is_some() {
+              VisualPackage {
+                description: visual.package.description.clone(),
+                buffer: visual.package.buffer.clone(),
+              }
+            } else {
+              VisualPoser::pose(&visual.package, visual.rest.as_deref())
+            },
+            surfaces: visual.surfaces.clone(),
+            skeleton,
+          }
         })
         .collect(),
       lighting: hemi

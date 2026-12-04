@@ -1,8 +1,12 @@
+use std::sync::Arc;
 use xrf_error::{XrfError, XrfResult};
 use xrf_ogf::{OgfBone, OgfBoneIkData, OgfFile};
 use xrf_omf::OmfFile;
 use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonPart};
 use xrf_vfs::{XrayAsset, XraySearch};
+
+use crate::animation::animated_skeleton::AnimatedSkeleton;
+use crate::animation::animation_library::AnimationLibrary;
 
 use crate::pack::visual::motion::visual_motion_bake::VisualMotionBake;
 use crate::pack::visual::motion::visual_motion_baker::VisualMotionBaker;
@@ -77,6 +81,34 @@ impl VisualMotions {
     name: &str,
   ) -> XrfResult<VisualMotionBake> {
     self.read_named(search, dependencies, (name, "describe"), VisualMotionBaker::describe)
+  }
+
+  /// What the visual plays motions on while a game runs: its skeleton with the motions it embeds, then each referenced
+  /// animation file's, every file parsed once through the search's cache for every visual naming it. A file that cannot
+  /// be read is left out and logged.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the bind records do not pair with the bones.
+  pub fn read_skeleton(&self, search: &XraySearch, dependencies: &VisualDependencies) -> XrfResult<AnimatedSkeleton> {
+    let embedded: Option<AnimationLibrary> = (!self.embedded_motions.is_empty()).then(|| {
+      let (definitions, motions) = self.embedded_motions.iter().cloned().unzip();
+
+      AnimationLibrary::new(self.embedded_parts.clone(), definitions, motions)
+    });
+    let referenced = dependencies
+      .motions
+      .iter()
+      .flat_map(|dependency| dependency.resolution.get_assets())
+      .filter_map(|asset| {
+        search
+          .read_parsed(asset, AnimationLibrary::read_from_bytes)
+          .inspect_err(|error| log::warn!("Animations '{}' cannot be read: {error}", asset.get_logical_path()))
+          .ok()
+      });
+    let libraries: Vec<Arc<AnimationLibrary>> = embedded.map(Arc::new).into_iter().chain(referenced).collect();
+
+    AnimatedSkeleton::new(&self.bones, &self.binds, libraries)
   }
 
   /// Every motion name the visual can play, embedded ones first then each referenced file's.

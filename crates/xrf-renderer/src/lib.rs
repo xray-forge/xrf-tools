@@ -193,7 +193,6 @@ pub use crate::host::level::particles::render_particle_source::RenderParticleSou
 pub use crate::host::level::render_level_details::RenderLevelDetails;
 pub use crate::host::level::render_level_source::RenderLevelSource;
 pub use crate::host::level::spawn::model::render_model_skeleton::RenderModelSkeleton;
-pub use crate::host::level::spawn::model::render_motion::RenderMotion;
 pub use crate::host::level::spawn::model::render_spawn_model::RenderSpawnModel;
 pub use crate::host::level::spawn::model::static_model_mobility::StaticModelMobility;
 pub use crate::host::level::spawn::model::static_model_place::StaticModelPlace;

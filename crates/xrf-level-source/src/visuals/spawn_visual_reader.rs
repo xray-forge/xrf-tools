@@ -6,8 +6,8 @@ use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope}
 use xrf_ogf::OgfFile;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath, XraySearch};
 use xrf_visual::{
-  VisualDependencies, VisualDescription, VisualMotions, VisualPackage, VisualPacker, VisualRestPose, VisualSkeleton,
-  VisualSurfaces,
+  AnimatedSkeleton, VisualDependencies, VisualDescription, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,
+  VisualSkeleton, VisualSurfaces,
 };
 
 use crate::parts::LevelTextureReference;
@@ -74,6 +74,24 @@ impl SpawnVisualReader {
         .map(Arc::new)
         .inspect_err(|error| LevelReport::undrawn_visual(name, error))
     })
+  }
+
+  /// Returns what `name` plays motions on while a game runs: its skeleton, with the animation files it names parsed once
+  /// through the search's cache for every visual naming them.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a visual that cannot be read or carries no bind pose to animate.
+  pub fn read_skeleton(&self, name: &str) -> XrfResult<AnimatedSkeleton> {
+    let file: Arc<OgfFile> = self
+      .read_file(name)
+      .map_err(|error| XrfError::new_read_error(format!("Failed to read visual '{name}': {error}")))?;
+    let motions: VisualMotions = VisualMotions::of(&file)
+      .ok_or_else(|| XrfError::new_not_found_error(format!("Visual '{name}' carries no bind pose to animate")))?;
+    let dependencies: VisualDependencies =
+      VisualDependencies::resolve(&self.get(name)?.package.description, &self.search);
+
+    motions.read_skeleton(&self.search, &dependencies)
   }
 
   /// Returns whether [`Self::get`] would find a file for `name`, without reading it.

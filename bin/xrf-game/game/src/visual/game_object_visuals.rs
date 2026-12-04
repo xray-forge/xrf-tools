@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use xrf_game_config::ConfigSource;
+use xrf_game_navigation::{LocomotionConfig, LocomotionSettings};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_level_source::{LevelSpawnCategory, LevelSpawnRelease};
 use xrf_ltx::Ltx;
@@ -10,6 +11,8 @@ use xrf_spawn::{AlifeClass, AlifeObject, SpawnPlacedObjects};
 use xrf_world::WorldObjectMobility;
 
 use crate::host::game_configs::GameConfigs;
+use crate::visual::game_creature_gait::GameCreatureGait;
+use crate::visual::game_creature_kind::GameCreatureKind;
 use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::spawn_id_index::SpawnIdIndex;
@@ -84,11 +87,38 @@ impl GameObjectVisuals {
           group: Some(category.get_group(object, LevelSpawnRelease::find(&released, object), Some(sections))),
           offset: Vec3::ZERO,
           mobility: Self::get_mobility(objects, id),
+          gait: None,
         })
       })
       .collect();
 
     Self::new(object_visuals)
+  }
+
+  /// Returns the table with each creature whose section walks in `locomotion` animated by its gait: stalkers and
+  /// monsters, by their server class in `objects`.
+  #[must_use]
+  pub(crate) fn walked(mut self, objects: &ObjectRegistry, locomotion: &LocomotionConfig) -> Self {
+    for object_visual in self.object_visuals.iter_mut().flatten() {
+      let Some(record) = objects.get_records().get(object_visual.id) else {
+        continue;
+      };
+      let kind: GameCreatureKind = match AlifeClass::from_cls_id(&record.class) {
+        AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker => GameCreatureKind::Stalker,
+        AlifeClass::SeMonster | AlifeClass::ClearSkySeMonster => GameCreatureKind::Monster,
+        _ => continue,
+      };
+
+      object_visual.gait = locomotion
+        .get(&record.section)
+        .map(|settings: &LocomotionSettings| GameCreatureGait {
+          kind,
+          walk_speed: settings.max_walk_speed,
+          run_speed: settings.max_run_speed,
+        });
+    }
+
+    self
   }
 
   /// Returns the mobility `id` stands with: `Movable` for a creature, which may walk, `Static` for anything else.

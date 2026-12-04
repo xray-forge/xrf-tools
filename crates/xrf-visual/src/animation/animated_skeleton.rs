@@ -1,0 +1,186 @@
+use std::sync::Arc;
+
+use xrf_error::{XrfError, XrfResult};
+use xrf_ogf::{OgfBone, OgfBoneIkData};
+use xrf_skeleton::{SkeletonBoneMotion, SkeletonMotionDefinition, SkeletonPart};
+
+use crate::animation::animation_clip::AnimationClip;
+use crate::animation::animation_library::AnimationLibrary;
+use crate::animation::bone_key::BoneKey;
+use crate::data::visual::skeleton::bind_transform::BindTransform;
+use crate::data::visual::skeleton::visual_transform::VisualTransform;
+use crate::pack::visual::visual_skeleton::VisualSkeleton;
+
+/// The run that drives each bone of a skeleton in one library, or none.
+type BoneRuns = Arc<[Option<usize>]>;
+
+/// What a skinned visual plays motions on: its bones' parents and local binds, the partition each bone is in, and the
+/// libraries it names, each with the run that drives each bone. Poses come out as model-space bone transforms in
+/// renderer space, [`VisualTransform::FLOATS`] floats a bone, as a motion bake writes them.
+pub struct AnimatedSkeleton {
+  parents: Vec<Option<usize>>,
+  binds: Vec<BindTransform>,
+  /// Each bone's partition in the first library that has any, `None` for a bone none holds.
+  partitions: Vec<Option<u16>>,
+  /// Every partition a motion naming none plays on, or a lone `None` without partitions.
+  every_partition: Arc<[Option<u16>]>,
+  /// Each partition alone, what a motion naming it plays on, shared by every clip.
+  lone_partitions: Vec<Arc<[Option<u16>]>>,
+  /// Each library with the run that drives each bone, searched in order.
+  libraries: Vec<(Arc<AnimationLibrary>, BoneRuns)>,
+}
+
+impl AnimatedSkeleton {
+  /// A motion's partition naming none, which plays on every partition, `BI_NONE`.
+  const EVERY_PART: u16 = u16::MAX;
+
+  /// A skeleton of `bones` with their `binds`, playing the motions of `libraries` in order.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the bind records do not pair with the bones.
+  pub fn new(bones: &[OgfBone], binds: &[OgfBoneIkData], libraries: Vec<Arc<AnimationLibrary>>) -> XrfResult<Self> {
+    if binds.len() != bones.len() {
+      return Err(XrfError::new_parsing_error(format!(
+        "A skeleton of {} bones carries {} bind records",
+        bones.len(),
+        binds.len()
+      )));
+    }
+
+    let parts: &[SkeletonPart] = libraries
+      .iter()
+      .map(|library| library.get_parts())
+      .find(|parts| !parts.is_empty())
+      .unwrap_or_default();
+    let partitions: Vec<Option<u16>> = bones
+      .iter()
+      .map(|bone| {
+        parts
+          .iter()
+          .position(|part| part.bones.iter().any(|(name, _)| name.eq_ignore_ascii_case(&bone.name)))
+          .map(|part| part as u16)
+      })
+      .collect();
+    let every_partition: Arc<[Option<u16>]> = if parts.is_empty() {
+      Arc::from([None])
+    } else {
+      (0..parts.len()).map(|part| Some(part as u16)).collect()
+    };
+    let lone_partitions: Vec<Arc<[Option<u16>]>> =
+      (0..parts.len()).map(|part| Arc::from([Some(part as u16)])).collect();
+
+    Ok(Self {
+      parents: VisualSkeleton::resolve_parents(bones),
+      binds: binds
+        .iter()
+        .map(|it| BindTransform::from_bind(&it.bind_rotation, &it.bind_position))
+        .collect(),
+      partitions,
+      every_partition,
+      lone_partitions,
+      libraries: libraries
+        .into_iter()
+        .map(|library| {
+          let runs: BoneRuns = Self::resolve_runs(bones, library.get_parts()).into();
+
+          (library, runs)
+        })
+        .collect(),
+    })
+  }
+
+  /// How many bones it has.
+  pub fn count_bones(&self) -> usize {
+    self.parents.len()
+  }
+
+  /// Every motion it can play, the first library's first, each name once.
+  pub fn list_motions(&self) -> Vec<&str> {
+    let mut names: Vec<&str> = Vec::new();
+
+    for (library, _) in &self.libraries {
+      for name in library.list_names() {
+        if !names.contains(&name) {
+          names.push(name);
+        }
+      }
+    }
+
+    names
+  }
+
+  /// The motion of `name` ready to play, from the first library holding it; `None` where none does or its keys cannot
+  /// be decoded. Cheap enough to ask every frame: it shares the library's keys and name and the skeleton's partitions.
+  pub fn find_clip(&self, name: &str) -> Option<AnimationClip> {
+    self.libraries.iter().find_map(|(library, bones)| {
+      let index: usize = library.find(name)?;
+      let runs: Arc<[SkeletonBoneMotion]> = library.decode(index)?;
+      let (label, definition): (&Arc<str>, &SkeletonMotionDefinition) = library.get_definition(index);
+      let partitions: Arc<[Option<u16>]> = match definition.bone_or_part {
+        Self::EVERY_PART => Arc::clone(&self.every_partition),
+        part => self
+          .lone_partitions
+          .get(usize::from(part))
+          .map_or_else(|| Arc::from([Some(part)]), Arc::clone),
+      };
+
+      Some(AnimationClip::new(
+        (label, definition),
+        (runs, Arc::clone(bones)),
+        (partitions, library.get_frames(index)),
+      ))
+    })
+  }
+
+  /// Every bone where `clip` stands it at `time`, its bind where the clip does not drive it, as model-space transforms.
+  pub fn pose_clip(&self, clip: &AnimationClip, time: f32) -> Vec<f32> {
+    let locals: Vec<Option<BoneKey>> = (0..self.count_bones()).map(|bone| clip.sample(bone, time)).collect();
+
+    self.compose(&locals)
+  }
+
+  /// The partition `bone` is in.
+  pub(crate) fn get_partition(&self, bone: usize) -> Option<u16> {
+    self.partitions[bone]
+  }
+
+  /// Model-space transforms of local keys composed from the roots down, each bone without a key at its bind, and the
+  /// identity for one whose chain reaches no root.
+  pub(crate) fn compose(&self, locals: &[Option<BoneKey>]) -> Vec<f32> {
+    let locals: Vec<BindTransform> = locals
+      .iter()
+      .zip(&self.binds)
+      .map(|(key, bind)| match key {
+        Some(key) => BindTransform::from_key(&key.rotation, &key.translation),
+        None => bind.clone(),
+      })
+      .collect();
+    let mut transforms: Vec<f32> = Vec::with_capacity(locals.len() * VisualTransform::FLOATS);
+
+    for transform in BindTransform::compose_chain(&locals, &self.parents) {
+      transforms.extend(
+        transform
+          .as_ref()
+          .unwrap_or(&BindTransform::identity())
+          .to_renderer_space()
+          .to_floats(),
+      );
+    }
+
+    transforms
+  }
+
+  /// The run that drives each bone in a library of `parts`, by name and blind to case, as `find_bone_id` resolves it.
+  fn resolve_runs(bones: &[OgfBone], parts: &[SkeletonPart]) -> Vec<Option<usize>> {
+    let mut runs: Vec<Option<usize>> = vec![None; bones.len()];
+
+    for (name, run) in parts.iter().flat_map(|part| &part.bones) {
+      if let Some(bone) = bones.iter().position(|it| it.name.eq_ignore_ascii_case(name)) {
+        runs[bone] = Some(*run as usize);
+      }
+    }
+
+    runs
+  }
+}

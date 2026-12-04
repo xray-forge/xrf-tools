@@ -7,4 +7,4 @@ pub(crate) mod visual;
 pub(crate) mod visual_conversion;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

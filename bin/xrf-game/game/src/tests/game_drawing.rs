@@ -119,6 +119,7 @@ fn object_visuals() -> GameObjectVisuals {
     group: None,
     offset: Vec3::ZERO,
     mobility: WorldObjectMobility::Static,
+    gait: None,
   }))
 }
 

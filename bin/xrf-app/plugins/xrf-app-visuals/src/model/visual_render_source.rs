@@ -7,24 +7,19 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_renderer::{
   RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderModelSkeleton, RenderMotion, RenderSpawnCategory, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels,
+  RenderModelSkeleton, RenderSpawnCategory, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels,
   RenderSpawnObject,
 };
 use xrf_renderer_host::TextureResolver;
-use xrf_visual::{
-  LightsDescription, SectorPackage, VisualDescription, VisualMotionPose, VisualPackage, VisualPoser, VisualTransform,
-};
+use xrf_visual::{AnimatedSkeleton, LightsDescription, SectorPackage, VisualPackage, VisualPoser};
 use xrf_world::{WorldLevelSource, WorldLevelWeather};
 
 use crate::model::SelectedVisual;
-use crate::pose::VisualPoses;
 
 /// The open model as the native renderer draws it: a scene of one object and no level, its textures read from the
-/// roots it was opened in, its skin kept for the renderer to pose, and its motions baked when a pose names one.
+/// roots it was opened in, and its skin kept for the renderer to pose by the motions it plays.
 pub struct VisualRenderSource {
   visual: Arc<SessionSnapshot<SelectedVisual>>,
-  /// The motions viewers posed their models by, the bake of one of this model's reused when a pose names it.
-  poses: VisualPoses,
   assets: AssetMountState,
   /// How far down each submesh's collapse chain to draw: zero its finest level, one its coarsest.
   detail: f32,
@@ -41,65 +36,17 @@ impl VisualRenderSource {
     1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
   ];
 
-  /// The model `visual` holds, drawn `detail` down its collapse chain, posed by what `poses` hold for it.
-  pub fn new(
-    visual: Arc<SessionSnapshot<SelectedVisual>>,
-    poses: VisualPoses,
-    assets: AssetMountState,
-    detail: f32,
-  ) -> Self {
+  /// The model `visual` holds, drawn `detail` down its collapse chain.
+  pub fn new(visual: Arc<SessionSnapshot<SelectedVisual>>, assets: AssetMountState, detail: f32) -> Self {
     let textures: TextureResolver =
       TextureResolver::new(visual.description.roots.clone(), XrayTextureScope::shared(), []);
 
     Self {
       visual,
-      poses,
       assets,
       detail,
       textures,
     }
-  }
-
-  /// The bake a viewer posed this model by under `name`, which a pose naming it draws rather than composing it again.
-  fn find_baked(&self, name: &str) -> Option<Arc<VisualMotionPose>> {
-    self
-      .poses
-      .list_opened()
-      .into_iter()
-      .find(|posed| posed.model == self.visual.session_id && posed.pose.description.name == name)
-      .map(|posed| Arc::clone(&posed.pose))
-  }
-
-  /// A model's skeleton as the renderer poses it, where every bone carries its bind and a submesh hangs from them; none
-  /// for one drawn as stored.
-  fn find_skeleton(description: &VisualDescription) -> Option<RenderModelSkeleton> {
-    let is_skinned: bool = description
-      .submeshes
-      .iter()
-      .any(|submesh| submesh.geometry().is_some_and(|geometry| geometry.skin.is_some()));
-    let binds: Vec<&VisualTransform> = description
-      .bones
-      .iter()
-      .map(|bone| bone.bind_transform.as_ref())
-      .collect::<Option<_>>()?;
-
-    (is_skinned && !binds.is_empty()).then(|| RenderModelSkeleton {
-      binds: binds
-        .iter()
-        .flat_map(|bind| {
-          [
-            bind.i.x, bind.i.y, bind.i.z, bind.j.x, bind.j.y, bind.j.z, bind.k.x, bind.k.y, bind.k.z, bind.c.x,
-            bind.c.y, bind.c.z,
-          ]
-        })
-        .collect(),
-      pairs: description
-        .bones
-        .iter()
-        .enumerate()
-        .filter_map(|(child, bone)| bone.parent_index.map(|parent| (child as u16, parent as u16)))
-        .collect(),
-    })
   }
 }
 
@@ -170,7 +117,7 @@ impl WorldLevelSource for VisualRenderSource {
   /// Returns the viewed visual under each name, posed as the viewer poses it.
   fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
     let package: &VisualPackage = &self.visual.package;
-    let skeleton: Option<RenderModelSkeleton> = Self::find_skeleton(&package.description);
+    let skeleton: Option<RenderModelSkeleton> = RenderModelSkeleton::of_visual(&package.description);
 
     Ok(RenderSpawnModels {
       models: names
@@ -208,39 +155,20 @@ impl WorldLevelSource for VisualRenderSource {
     Ok(None)
   }
 
-  fn read_motion(&self, name: &str) -> XrfResult<RenderMotion> {
+  fn read_animations(&self, _: &str) -> XrfResult<Arc<AnimatedSkeleton>> {
     let Some(motions) = self.visual.motions.as_ref() else {
       return Err(XrfError::new_not_found_error(
         "The open visual carries no bind pose to animate",
       ));
     };
-    // The bake `open_motion` just made of it, when that is the one asked for, rather than composing it again.
-    let posed: Arc<VisualMotionPose> = match self.find_baked(name) {
-      Some(posed) => posed,
-      None => Arc::new(
-        motions.bake_named(
-          &self
-            .assets
-            .search(&self.visual.description.roots)
-            .map_err(XrfError::new_asset_error)?,
-          &self.visual.description.dependencies,
-          name,
-        )?,
-      ),
-    };
-    // Twelve floats a bone, as the renderer reads them: the basis' three columns, then the translation.
-    if posed.description.floats_per_bone as usize != VisualTransform::FLOATS {
-      return Err(XrfError::new_invalid_error(format!(
-        "Motion '{name}' is baked at {} floats a bone, not {}",
-        posed.description.floats_per_bone,
-        VisualTransform::FLOATS
-      )));
-    }
+    // Read inside the roots the open used, so the animation files are looked for where the model's own references were.
+    let search = self
+      .assets
+      .search(&self.visual.description.roots)
+      .map_err(XrfError::new_asset_error)?;
 
-    Ok(RenderMotion {
-      frames: posed.description.frame_count,
-      bones: posed.description.bone_count,
-      transforms: Arc::clone(&posed.transforms),
-    })
+    Ok(Arc::new(
+      motions.read_skeleton(&search, &self.visual.description.dependencies)?,
+    ))
   }
 }

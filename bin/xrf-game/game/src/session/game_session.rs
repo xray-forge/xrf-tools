@@ -403,7 +403,7 @@ impl GameSession {
       &spawn_visuals,
       &poses,
     );
-    let object_visuals: GameObjectVisuals = spawn_visuals.extended(creature_visuals);
+    let object_visuals: GameObjectVisuals = spawn_visuals.extended(creature_visuals).walked(&objects, &locomotion);
 
     log::info!(
       "{} of the game's objects can stand drawn, {} traders of {} specific characters",
