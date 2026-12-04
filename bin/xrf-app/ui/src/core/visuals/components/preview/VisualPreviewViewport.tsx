@@ -5,7 +5,8 @@ import { ReactElement, useCallback } from "react";
 import { RenderFailureCover, RenderFrameReadout } from "@/core/render/components/overlay";
 import { RenderSurface } from "@/core/render/components/RenderSurface";
 import { DOLLY_STEP } from "@/core/render/lib/frame/render-dolly";
-import { RenderDeviceService } from "@/core/render/services/render-device.service";
+import { NativeViewportService } from "@/core/render/services/native-viewport";
+import { RenderDeviceService } from "@/core/render/services/render-device";
 import { IVisualRenderSource, VISUAL_RENDER_SOURCE } from "@/core/visuals/lib/render";
 import { VisualRenderService } from "@/core/visuals/services/visual-render";
 
@@ -13,6 +14,7 @@ import { VisualRenderService } from "@/core/visuals/services/visual-render";
  * Where the open visual is drawn.
  */
 export function VisualPreviewViewport(): ReactElement {
+  const viewportService: NativeViewportService = useInjection(NativeViewportService);
   const renderService: VisualRenderService = useInjection(VisualRenderService);
   const source: IVisualRenderSource = useInjection(VISUAL_RENDER_SOURCE);
   const deviceService: RenderDeviceService = useInjection(RenderDeviceService);
@@ -26,18 +28,18 @@ export function VisualPreviewViewport(): ReactElement {
   return (
     <div className={"relative size-full"}>
       <div className={"size-full overflow-hidden"}>
-        <RenderSurface host={renderService} />
+        <RenderSurface host={viewportService} />
       </div>
 
-      {source.model && !renderService.failure ? (
+      {source.model && !viewportService.failure ? (
         <>
-          <RenderFrameReadout report={renderService.frame} device={deviceService.device} />
+          <RenderFrameReadout report={viewportService.frame} device={deviceService.device} />
 
           <ViewportControls onZoomIn={onZoomIn} onZoomOut={onZoomOut} onReset={onReset} />
         </>
       ) : null}
 
-      <RenderFailureCover failure={renderService.failure} />
+      <RenderFailureCover failure={viewportService.failure} />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { ReactElement } from "react";
 import { RenderSettingRows } from "@/core/render/components/settings/RenderSettingRows";
 import { RENDER_PARALLAX_SETTINGS } from "@/core/render/lib/features/world/render-parallax-choices";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 

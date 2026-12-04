@@ -14,7 +14,7 @@ import { LEVEL_VIEWPORT, mockAttachedLevelRender, sentOverlayKinds } from "@/cor
 import { ELevelShading } from "@/core/level/lib/view/level-shading";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { ERenderResolution } from "@/core/render/lib/settings/device/render-resolution";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { clearLocalStorage } from "@/core/storage";
 describe("LevelRenderDrawing", () => {
   beforeEach(() => {

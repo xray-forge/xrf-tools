@@ -30,8 +30,8 @@ import { IRenderViewPoint } from "@/core/render/lib/frame/render-view-point";
 import { NativeRenderSurfaceService } from "@/core/render/lib/native/viewport/native-render-surface-service";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 import { INativeViewportClick } from "@/core/render/lib/native/viewport/native-viewport-target";
-import { RenderDeviceService } from "@/core/render/services/render-device.service";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderDeviceService } from "@/core/render/services/render-device";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 /**
  * Owns the native viewport the open level is drawn in: its lifetime, the scene it shows the level as, and what it is

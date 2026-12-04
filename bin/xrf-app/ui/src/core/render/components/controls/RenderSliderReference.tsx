@@ -6,7 +6,7 @@ import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render
 import { describeRenderPreset, RENDER_PRESETS } from "@/core/render/lib/settings/choice/render-preset";
 import { ERenderSliderReferenceSource } from "@/core/render/lib/settings/choice/render-slider-reference-source";
 import { readRenderFeatureNumber, TRenderFeaturePath } from "@/core/render/lib/settings/schema/render-feature-path";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 export interface IRenderSliderReferenceProps {
   source: ERenderSliderReferenceSource;

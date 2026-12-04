@@ -10,7 +10,7 @@ import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { ERenderResolution } from "@/core/render/lib/settings/device/render-resolution";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 /** What a view's features resolve from, and what they resolve to. */
 export interface ILevelRenderFeatures {

@@ -7,7 +7,7 @@ import { RenderBackendFormRow } from "@/core/render/components/controls/RenderBa
 import { RenderGpuFormRow } from "@/core/render/components/controls/RenderGpuFormRow";
 import { RenderPassTimingFormRow } from "@/core/render/components/controls/RenderPassTimingFormRow";
 import { RENDER_FRAME_RATE_OPTIONS } from "@/core/render/lib/features/image/render-display-choices";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 /**
  * On which graphics API and how often every viewport draws, and whether its passes are timed: nothing a preset sets.

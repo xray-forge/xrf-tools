@@ -17,6 +17,7 @@ import { EWorldCameraCommand } from "@xrf/ipc/types/xrf-world";
 
 import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
+import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/services/native-viewport";
 import { MOCK_TEXTURE, mockTextureDescription } from "@/core/textures/fixtures/texture.mocks";
 import { DEFAULT_TEXTURE_LIGHTING } from "@/core/textures/lib/texture-lighting";
 import { TextureRenderService } from "@/core/textures/services/texture-render";
@@ -32,21 +33,36 @@ function emit(event: ViewportEvent): void {
 /** The scene the mocked renderer draws every texture shown as. */
 const SCENE: number = 6;
 
-async function mockAttached(): Promise<{ container: Container; service: TextureRenderService }> {
+/** The bindings a texture tool's viewport needs. */
+function mockTextureContainer(): Container {
+  return mockContainer([
+    TextureSelectionService,
+    TextureViewService,
+    NativeViewportService,
+    TextureRenderService,
+    { token: NATIVE_VIEWPORT_BEHAVIORS, factory: (container: Container) => [container.get(TextureRenderService)] },
+  ]);
+}
+
+async function mockAttached(): Promise<{
+  container: Container;
+  service: TextureRenderService;
+  viewport: NativeViewportService;
+}> {
   mockIpcCommands({ [ERenderCommand.ATTACH_VIEWPORT]: 5, [ETexturesCommand.SHOW_TEXTURE]: SCENE });
 
-  const container: Container = mockContainer([TextureSelectionService, TextureViewService, TextureRenderService]);
+  const container: Container = mockTextureContainer();
 
   runInAction(() => {
     container.get(TextureSelectionService).selected = AsyncState.ready(mockTextureDescription());
   });
 
-  const service: TextureRenderService = container.get(TextureRenderService);
+  const viewport: NativeViewportService = container.get(NativeViewportService);
 
-  service.attach(document.createElement("div"));
+  viewport.attach(document.createElement("div"));
   await flush();
 
-  return { container, service };
+  return { container, service: container.get(TextureRenderService), viewport };
 }
 
 describe("TextureRenderService", () => {
@@ -56,13 +72,13 @@ describe("TextureRenderService", () => {
   });
 
   it("starts nothing until a view attaches", () => {
-    mockContainer([TextureSelectionService, TextureViewService, TextureRenderService]).get(TextureRenderService);
+    mockTextureContainer().get(NativeViewportService);
 
     expect(listMockInvokeCalls(ERenderCommand.ATTACH_VIEWPORT)).toHaveLength(0);
   });
 
   it("shows the selected texture on the body its view asks for, and again as either changes", async () => {
-    const { container, service } = await mockAttached();
+    const { container, viewport } = await mockAttached();
     const viewService: TextureViewService = container.get(TextureViewService);
 
     viewService.setOptions({
@@ -87,33 +103,33 @@ describe("TextureRenderService", () => {
 
     expect(listMockInvokeCalls(ETexturesCommand.SHOW_TEXTURE).at(-1)?.request).toBeNull();
 
-    service.dispose();
+    viewport.dispose();
   });
 
   it("draws the body against the alpha checkerboard, under the view's light", async () => {
-    const { service } = await mockAttached();
+    const { viewport } = await mockAttached();
     const options = listMockInvokeCalls(ERenderCommand.SET_VIEW_OPTIONS).at(-1)?.options as RenderViewOptions;
 
     expect(options.asset.backdropCheckerboard).not.toBeNull();
     expect(options.asset.lighting).toMatchObject({ sunAzimuth: DEFAULT_TEXTURE_LIGHTING.sunAzimuth });
     expect(listMockInvokeCalls(ERenderCommand.SET_CAMERA)).toHaveLength(1);
 
-    service.dispose();
+    viewport.dispose();
   });
 
   // What the drag swung to is the view's to keep: the toolbar shows the number the body is lit by.
   it("keeps what a drag over the body swung the light to", async () => {
-    const { container, service } = await mockAttached();
+    const { container, service, viewport } = await mockAttached();
 
     service.dragLight(1, 0);
 
     expect(container.get(TextureViewService).lighting.sunAzimuth).not.toBe(DEFAULT_TEXTURE_LIGHTING.sunAzimuth);
 
-    service.dispose();
+    viewport.dispose();
   });
 
   it("says why the texture cannot be laid on the body, once the renderer has read it", async () => {
-    const { service } = await mockAttached();
+    const { service, viewport } = await mockAttached();
 
     mockIpcCommands({
       [ERenderCommand.DESCRIBE_TEXTURE_LOADS]: [
@@ -146,34 +162,17 @@ describe("TextureRenderService", () => {
 
     expect(service.baseFailure).toBe("Unknown pixel format");
 
-    service.dispose();
-  });
-
-  it("says what its frames cost, and nothing once no view is drawing", async () => {
-    const { service } = await mockAttached();
-
-    emit({
-      kind: ERenderViewportEvent.FRAME,
-      report: { framesPerSecond: 144, passes: [], staticDraws: { commands: 2 } },
-    } as unknown as ViewportEvent);
-
-    expect(service.frame.framesPerSecond).toBe(144);
-
-    service.detach();
-
-    expect(service.frame.framesPerSecond).toBe(0);
-
-    service.dispose();
+    viewport.dispose();
   });
 
   it("answers the viewport controls before anything is attached, and sends them once it is", async () => {
-    const container: Container = mockContainer([TextureSelectionService, TextureViewService, TextureRenderService]);
+    const container: Container = mockTextureContainer();
     const unattached: TextureRenderService = container.get(TextureRenderService);
 
     expect(() => unattached.dolly(2)).not.toThrow();
     expect(() => unattached.reset()).not.toThrow();
 
-    const { service } = await mockAttached();
+    const { service, viewport } = await mockAttached();
 
     service.reset();
     await flush();
@@ -182,6 +181,6 @@ describe("TextureRenderService", () => {
       listMockInvokeCalls(ERenderCommand.COMMAND_CAMERA).map(({ command }) => (command as { kind: string }).kind)
     ).toEqual([EWorldCameraCommand.RESET]);
 
-    service.dispose();
+    viewport.dispose();
   });
 });

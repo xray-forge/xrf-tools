@@ -8,7 +8,7 @@ import { Stack } from "@xrf/ui/layout/stack";
 import { Typography } from "@xrf/ui/typography";
 import { ReactElement } from "react";
 
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { SettingsAboutService } from "@/core/settings-dialog/services/settings-about";
 
 import { IAboutRow } from "./about-row";

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { act, RenderResult } from "@testing-library/react";
-import { Binding } from "@wirestate/core";
+import { Binding, Container } from "@wirestate/core";
 import { makeAutoObservable } from "@wirestate/mobx";
 import { ERenderCommand } from "@xrf/ipc/commands/render";
 import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
@@ -8,6 +8,7 @@ import { listMockInvokeCalls, mockIpcCommands, resetMockChannels, resetMockInvok
 import { ERenderViewportEvent } from "@xrf/ipc/types/xrf-renderer";
 
 import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";
+import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/services/native-viewport";
 import { mockVisualModelViews } from "@/core/visuals/fixtures/visual.mocks";
 import { BIND_POSE, IVisualRenderSource, VISUAL_RENDER_SOURCE } from "@/core/visuals/lib/render";
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
@@ -34,7 +35,9 @@ beforeEach(() => {
   bindings = [
     VisualLoadService,
     VisualViewService,
+    NativeViewportService,
     VisualRenderService,
+    { token: NATIVE_VIEWPORT_BEHAVIORS, factory: (container: Container) => [container.get(VisualRenderService)] },
     { factory: () => source, token: VISUAL_RENDER_SOURCE },
   ];
 });

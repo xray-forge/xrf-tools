@@ -39,8 +39,8 @@ import { toNativeWorldToggles } from "@/core/render/lib/native/contract/native-v
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { toRenderOutput } from "@/core/render/lib/settings/device/render-resolution";
-import { RenderDeviceService } from "@/core/render/services/render-device.service";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderDeviceService } from "@/core/render/services/render-device";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 /** What the level is drawn with. */
 export interface ILevelRenderDrawingSources {

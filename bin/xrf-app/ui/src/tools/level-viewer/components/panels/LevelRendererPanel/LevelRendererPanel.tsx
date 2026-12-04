@@ -9,8 +9,8 @@ import { ILevelTextureReport } from "@/core/level/lib/texture/level-texture-repo
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
-import { RenderDeviceService } from "@/core/render/services/render-device.service";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderDeviceService } from "@/core/render/services/render-device";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { LevelRendererAppliedSection } from "@/tools/level-viewer/components/panels/LevelRendererPanel/LevelRendererAppliedSection";
 import { LevelRendererDrawablesSection } from "@/tools/level-viewer/components/panels/LevelRendererPanel/LevelRendererDrawablesSection";

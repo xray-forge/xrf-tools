@@ -22,7 +22,7 @@ import { ReactElement, useCallback, useMemo, useState } from "react";
 
 import { ELevelCompilerField } from "@/core/level/lib/compiler/level-compiler-field";
 import { LEVEL_SCENE_FILE_FILTERS, XR_LIBRARY_FILE_FILTERS } from "@/core/path/file-filters";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { EToolId } from "@/core/routing/tool";
 import { JobPickerForm } from "@/core/shell/chrome/JobPickerForm";
 import { IPathField, PathFormRow, usePathField, useRememberedPaths } from "@/core/ui/form";

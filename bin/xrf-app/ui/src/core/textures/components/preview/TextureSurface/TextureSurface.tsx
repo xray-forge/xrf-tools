@@ -9,7 +9,8 @@ import { PointerEvent, ReactElement, useCallback, useRef } from "react";
 import { RenderFailureCover, RenderFrameReadout } from "@/core/render/components/overlay";
 import { RenderSurface } from "@/core/render/components/RenderSurface";
 import { DOLLY_STEP } from "@/core/render/lib/frame/render-dolly";
-import { RenderDeviceService } from "@/core/render/services/render-device.service";
+import { NativeViewportService } from "@/core/render/services/native-viewport";
+import { RenderDeviceService } from "@/core/render/services/render-device";
 import { TextureRenderService } from "@/core/textures/services/texture-render";
 
 /** Where a light drag started, so each move swings by its own delta rather than the whole gesture. */
@@ -26,6 +27,7 @@ export function TextureSurface({
   id,
   className,
 }: BaseComponentProps): ReactElement {
+  const viewportService: NativeViewportService = useInjection(NativeViewportService);
   const renderService: TextureRenderService = useInjection(TextureRenderService);
   const deviceService: RenderDeviceService = useInjection(RenderDeviceService);
 
@@ -93,7 +95,7 @@ export function TextureSurface({
         onPointerCancel={onPointerEnd}
         onLostPointerCapture={onPointerEnd}
       >
-        <RenderSurface host={renderService} />
+        <RenderSurface host={viewportService} />
       </div>
 
       {failure ? (
@@ -102,15 +104,15 @@ export function TextureSurface({
         </div>
       ) : null}
 
-      {failure || renderService.failure ? null : (
+      {failure || viewportService.failure ? null : (
         <>
-          <RenderFrameReadout report={renderService.frame} device={deviceService.device} />
+          <RenderFrameReadout report={viewportService.frame} device={deviceService.device} />
 
           <ViewportControls onZoomIn={onZoomIn} onZoomOut={onZoomOut} onReset={onReset} />
         </>
       )}
 
-      <RenderFailureCover failure={renderService.failure} />
+      <RenderFailureCover failure={viewportService.failure} />
     </div>
   );
 }

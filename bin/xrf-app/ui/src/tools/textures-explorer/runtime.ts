@@ -1,4 +1,7 @@
+import { Container } from "@wirestate/core";
+
 import { AssetService } from "@/core/assets/services";
+import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/services/native-viewport";
 import { TextureRenderService } from "@/core/textures/services/texture-render";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 import { TextureSurfaceService } from "@/core/textures/services/texture-surface";
@@ -15,7 +18,9 @@ export const container: IContainerDefinition = {
     TextureCatalogService,
     TextureSurfaceService,
     TextureViewService,
+    NativeViewportService,
     TextureRenderService,
+    { token: NATIVE_VIEWPORT_BEHAVIORS, factory: (container: Container) => [container.get(TextureRenderService)] },
   ],
 };
 

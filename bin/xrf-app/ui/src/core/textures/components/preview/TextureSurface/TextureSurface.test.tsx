@@ -1,9 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent } from "@testing-library/react";
+import { Container } from "@wirestate/core";
 import { ERenderCommand } from "@xrf/ipc/commands/render";
 import { mockInvoke, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { EWorldInputEvent, WorldInputEvent } from "@xrf/ipc/types/xrf-world";
 
+import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/services/native-viewport";
 import { TextureRenderService } from "@/core/textures/services/texture-render";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 import { TextureSurfaceService } from "@/core/textures/services/texture-surface";
@@ -34,7 +36,14 @@ function sendPointer(target: HTMLElement, type: string, options: MouseEventInit 
 
 function startDrag(): HTMLElement {
   const { getByTestId } = renderWithProviders(<TextureSurface />, {
-    bindings: [TextureSelectionService, TextureSurfaceService, TextureViewService, TextureRenderService],
+    bindings: [
+      TextureSelectionService,
+      TextureSurfaceService,
+      TextureViewService,
+      NativeViewportService,
+      TextureRenderService,
+      { token: NATIVE_VIEWPORT_BEHAVIORS, factory: (container: Container) => [container.get(TextureRenderService)] },
+    ],
   });
   const surface: HTMLElement = getByTestId("texture-surface").firstElementChild as HTMLElement;
   const captured: Set<number> = new Set();

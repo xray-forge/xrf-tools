@@ -1,3 +1,4 @@
+use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::MovementCommand;
 use xrf_game_navigation::PatrolCommand;
 
@@ -12,6 +13,8 @@ pub enum GameCommand {
   Time(GameTimeCommand),
   /// Starts or ends a creature's patrol walk.
   Patrol(PatrolCommand),
+  /// Takes, moves, drops, gives or takes in hand an owner's item.
+  Inventory(InventoryCommand),
   /// Replaces the played level from the next tick, placing the player at its start and keeping game progress.
   ReplaceLevel(Box<GameLevelEntry>),
 }

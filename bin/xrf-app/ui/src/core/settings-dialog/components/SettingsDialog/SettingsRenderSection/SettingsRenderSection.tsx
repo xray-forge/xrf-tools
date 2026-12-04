@@ -5,7 +5,7 @@ import { ComponentType, ReactElement, RefObject, useRef, useState } from "react"
 
 import { RenderSliderReference } from "@/core/render/components/controls/RenderSliderReference";
 import { ERenderSliderReferenceSource } from "@/core/render/lib/settings/choice/render-slider-reference-source";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import {
   ERenderSettingsTab,

@@ -13,7 +13,7 @@ import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewpor
 import { followListening } from "@/core/render/lib/native/viewport/native-viewport-listening";
 import { INativeViewportClick, NativeViewportTarget } from "@/core/render/lib/native/viewport/native-viewport-target";
 import { IRenderSurfaceHost } from "@/core/render/lib/surface/render-surface-host";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 /**
  * A service owning one native viewport: attached where a view hands it an element, kept current through reactions, and
@@ -40,12 +40,6 @@ export abstract class NativeRenderSurfaceService implements IRenderSurfaceHost {
   public applied: Nullable<RenderAppliedReport> = null;
 
   protected viewport: Nullable<NativeViewport> = null;
-
-  /**
-   * Whether the viewport is revealed by its first frame, whatever it drew. A service attaching before what it shows is
-   * drawn answers false and calls `reveal` once it is, so the page never shows the empty viewport's grid.
-   */
-  protected readonly isRevealedByAnyFrame: boolean = true;
 
   private readonly retain: NativeRendererRetain = new NativeRendererRetain(new Logger(__MODULE_NAME__));
   private target: Nullable<NativeViewportTarget> = null;
@@ -88,9 +82,7 @@ export abstract class NativeRenderSurfaceService implements IRenderSurfaceHost {
       onFlySpeed: (steps: number): void => this.onFlySpeed(steps),
       onFrame: (report: RenderFrameReport): void => {
         // A viewport reports only frames it drew, so by its first the window holds the page's backdrop.
-        if (this.isRevealedByAnyFrame) {
-          this.reveal();
-        }
+        this.reveal();
 
         runInAction(() => {
           this.frame = report;
@@ -249,7 +241,7 @@ export abstract class NativeRenderSurfaceService implements IRenderSurfaceHost {
    * Shows the viewport through the page once it has drawn, taking off the page's backgrounds over it. Calling it again
    * does nothing.
    */
-  protected reveal(): void {
+  private reveal(): void {
     this.target?.openHole();
   }
 

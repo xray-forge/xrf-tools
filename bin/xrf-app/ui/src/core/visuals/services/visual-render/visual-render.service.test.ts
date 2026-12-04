@@ -15,6 +15,7 @@ import { EWorldCameraCommand } from "@xrf/ipc/types/xrf-world";
 
 import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
+import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/services/native-viewport";
 import {
   mockLoadedVisual,
   mockSelectedVisual,
@@ -51,6 +52,7 @@ async function mockAttached(
 ): Promise<{
   container: Container;
   service: VisualRenderService;
+  viewport: NativeViewportService;
   viewService: VisualViewService;
 }> {
   mockIpcCommands({ [ERenderCommand.ATTACH_VIEWPORT]: VIEWPORT, [EVisualsCommand.SHOW_MODEL]: SCENE });
@@ -58,15 +60,22 @@ async function mockAttached(
   const container: Container = mockContainer([
     VisualLoadService,
     VisualViewService,
+    NativeViewportService,
     VisualRenderService,
+    { token: NATIVE_VIEWPORT_BEHAVIORS, factory: (bound: Container) => [bound.get(VisualRenderService)] },
     { factory: () => source, token: VISUAL_RENDER_SOURCE },
   ]);
-  const service: VisualRenderService = container.get(VisualRenderService);
+  const viewport: NativeViewportService = container.get(NativeViewportService);
 
-  service.attach(element);
+  viewport.attach(element);
   await flush();
 
-  return { container, service, viewService: container.get(VisualViewService) };
+  return {
+    container,
+    service: container.get(VisualRenderService),
+    viewport,
+    viewService: container.get(VisualViewService),
+  };
 }
 
 describe("VisualRenderService", () => {
@@ -75,32 +84,9 @@ describe("VisualRenderService", () => {
     resetMockChannels();
   });
 
-  it("retains the renderer while its tool is open, before any view attaches", async () => {
-    // A tool opens by provisioning its container, so the GPU starts before any view.
-    mockIpcCommands({ [ERenderCommand.RETAIN]: 7 });
-
-    const container: Container = mockContainer([
-      VisualLoadService,
-      VisualViewService,
-      VisualRenderService,
-      { factory: () => mockSource(), token: VISUAL_RENDER_SOURCE },
-    ]);
-
-    container.provision();
-    await flush();
-
-    expect(listMockInvokeCalls(ERenderCommand.RETAIN)).toHaveLength(1);
-    expect(listMockInvokeCalls(ERenderCommand.ATTACH_VIEWPORT)).toHaveLength(0);
-
-    container.deprovision();
-    await flush();
-
-    expect(listMockInvokeCalls(ERenderCommand.RELEASE_RETAIN)).toEqual([{ retain: 7 }]);
-  });
-
   it("shows the open model's session at the toolbar's detail, and again as either changes", async () => {
     const source: IVisualRenderSource = mockSource({ model: mockVisualModelViews(), sessionId: "first" });
-    const { service, viewService } = await mockAttached(source);
+    const { viewport, viewService } = await mockAttached(source);
 
     viewService.setDetail(0.5);
     runInAction(() => (source.sessionId = "second"));
@@ -114,12 +100,12 @@ describe("VisualRenderService", () => {
       ]
     );
 
-    service.dispose();
+    viewport.dispose();
   });
 
   it("stands the model in the source's motion frame, its hidden bones collapsed", async () => {
     const source: IVisualRenderSource = mockSource({ model: mockVisualModelViews(), sessionId: "first" });
-    const { service } = await mockAttached(source);
+    const { viewport } = await mockAttached(source);
 
     runInAction(() => {
       source.pose = { frame: 4, motion: "walk" };
@@ -132,7 +118,7 @@ describe("VisualRenderService", () => {
       { frame: 4, hiddenBones: [2, 3], motion: "walk" },
     ]);
 
-    service.dispose();
+    viewport.dispose();
   });
 
   it("draws the skeleton and the joint marker only while the skeleton is shown", async () => {
@@ -141,7 +127,7 @@ describe("VisualRenderService", () => {
       model: mockVisualModelViews({ hasSkeleton: true }),
       sessionId: "first",
     });
-    const { service, viewService } = await mockAttached(source);
+    const { viewport, viewService } = await mockAttached(source);
 
     function kinds(): Array<string> {
       return ((listMockInvokeCalls(ERenderCommand.SET_OVERLAYS).at(-1)?.overlays ?? []) as Array<{ kind: string }>).map(
@@ -157,12 +143,12 @@ describe("VisualRenderService", () => {
     expect(kinds()).toContain(ERenderOverlay.SKELETON);
     expect(kinds()).toContain(ERenderOverlay.POINTS);
 
-    service.dispose();
+    viewport.dispose();
   });
 
   it("sends the helpers for the scene of the model they are sized to, so a grid swaps with its model", async () => {
     const source: IVisualRenderSource = mockSource({ model: mockVisualModelViews(), sessionId: "first" });
-    const { service } = await mockAttached(source);
+    const { viewport } = await mockAttached(source);
 
     function sent(): Array<unknown> {
       return listMockInvokeCalls(ERenderCommand.SET_OVERLAYS).map(({ scene }) => scene);
@@ -180,13 +166,13 @@ describe("VisualRenderService", () => {
 
     expect(sent()).toEqual([SCENE, SCENE + 1]);
 
-    service.dispose();
+    viewport.dispose();
   });
 
   // Clicking through a tree keeps the view the person turned to: only the first model a view shows is framed.
   it("frames the first model a view shows, and keeps the camera for the ones after", async () => {
     const source: IVisualRenderSource = mockSource({ model: mockVisualModelViews(), sessionId: "first" });
-    const { service } = await mockAttached(source);
+    const { service, viewport } = await mockAttached(source);
 
     function framings(): Array<number> {
       return [
@@ -209,7 +195,7 @@ describe("VisualRenderService", () => {
 
     expect(framings()).toEqual([2, 2]);
 
-    service.dispose();
+    viewport.dispose();
   });
 
   it("reveals the viewport once the model shown stands drawn whole, never on a frame of its grid", async () => {
@@ -221,7 +207,7 @@ describe("VisualRenderService", () => {
     page.append(element);
     document.body.append(page);
 
-    const { service } = await mockAttached(mockSource({ model: mockVisualModelViews(), sessionId: "first" }), element);
+    const { viewport } = await mockAttached(mockSource({ model: mockVisualModelViews(), sessionId: "first" }), element);
 
     emit({ kind: ERenderViewportEvent.FRAME, report: { framesPerSecond: 60 } } as unknown as ViewportEvent);
     emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: false, scene: SCENE }) });
@@ -234,13 +220,13 @@ describe("VisualRenderService", () => {
 
     expect(page.style.background).toBe("transparent");
 
-    service.dispose();
+    viewport.dispose();
     page.remove();
   });
 
   it("notes what became of the model's textures once the viewport holds it whole", async () => {
     const source: IVisualRenderSource = mockSource({ model: mockVisualModelViews(), sessionId: "first" });
-    const { container, service } = await mockAttached(source);
+    const { container, viewport } = await mockAttached(source);
     const loadService: VisualLoadService = container.get(VisualLoadService);
 
     mockLoadedVisual(
@@ -288,24 +274,6 @@ describe("VisualRenderService", () => {
     expect(listMockInvokeCalls(ERenderCommand.DESCRIBE_TEXTURE_LOADS)).toHaveLength(1);
     expect(loadService.textureStatuses.get(0)?.state).toBe(EVisualTextureState.DECODED);
 
-    service.dispose();
-  });
-
-  it("reads its readout off the viewport's frames", async () => {
-    const { service } = await mockAttached(mockSource());
-
-    emit({
-      kind: ERenderViewportEvent.FRAME,
-      report: { framesPerSecond: 60, passes: [{ gpuTime: 1, name: "g-buffer" }], staticDraws: { commands: 4 } },
-    } as unknown as ViewportEvent);
-
-    expect(service.frame.staticDraws.commands).toBe(4);
-    expect(service.frame.framesPerSecond).toBe(60);
-    expect(service.frame.passes).toEqual([{ gpuTime: 1, name: "g-buffer" }]);
-
-    service.dispose();
-    await flush();
-
-    expect(listMockInvokeCalls(ERenderCommand.DETACH_VIEWPORT)).toHaveLength(1);
+    viewport.dispose();
   });
 });

@@ -10,7 +10,7 @@ import {
   RENDER_PASS_TIMING_DESCRIPTION,
   RENDER_PASS_TIMING_LABEL,
 } from "@/core/render/components/controls/RenderPassTimingFormRow";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 /**
  * What is laid over the level, a switch each: the grid with its extent, the axes, the sun's direction, the readouts

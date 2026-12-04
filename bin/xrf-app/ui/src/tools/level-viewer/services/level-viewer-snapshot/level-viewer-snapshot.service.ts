@@ -38,7 +38,7 @@ import { CommandReporter } from "@/core/operations/lib/command-reporter";
 import { askToOpen, askToSave } from "@/core/path/native-dialog";
 import { mergeRenderFeatureOverrides } from "@/core/render/lib/settings/choice/render-feature-choice";
 import { IRenderFeatureOverrides } from "@/core/render/lib/settings/choice/render-feature-overrides";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { flattenDottedRecord, unflattenDottedRecord } from "@/lib/object/dotted-record";
 import { COPY_LEVEL_COORDINATES_KEYBIND_COMMAND } from "@/tools/level-viewer/commands";
 import { toLevelViewerFileStem, toLevelViewerLevelName } from "@/tools/level-viewer/lib/files/level-viewer-file-stem";

@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_error::XrfResult;
+use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::MovementCommand;
 use xrf_game_navigation::PatrolCommand;
 
@@ -17,6 +18,8 @@ pub enum GameRecordedCommand {
   Time(GameTimeCommand),
   /// Patrol walk started or ended.
   Patrol(PatrolCommand),
+  /// Item taken, moved, dropped, given or taken in hand.
+  Inventory(InventoryCommand),
   /// Level entered, by its game graph name.
   ReplaceLevel {
     level: String,
@@ -30,6 +33,7 @@ impl GameRecordedCommand {
       GameCommand::Movement(command) => Self::Movement(*command),
       GameCommand::Time(command) => Self::Time(*command),
       GameCommand::Patrol(command) => Self::Patrol(command.clone()),
+      GameCommand::Inventory(command) => Self::Inventory(command.clone()),
       GameCommand::ReplaceLevel(entry) => Self::ReplaceLevel {
         level: entry.name.clone(),
       },
@@ -46,6 +50,7 @@ impl GameRecordedCommand {
       Self::Movement(command) => GameCommand::Movement(command),
       Self::Time(command) => GameCommand::Time(command),
       Self::Patrol(command) => GameCommand::Patrol(command),
+      Self::Inventory(command) => GameCommand::Inventory(command),
       Self::ReplaceLevel { level } => GameCommand::ReplaceLevel(Box::new(load(&level)?)),
     })
   }

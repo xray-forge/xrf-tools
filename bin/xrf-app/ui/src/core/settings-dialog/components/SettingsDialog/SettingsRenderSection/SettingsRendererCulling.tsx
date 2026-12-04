@@ -8,7 +8,7 @@ import {
   IRenderFeatureSettings,
   TRenderCullingSettings,
 } from "@/core/render/lib/settings/choice/render-feature-settings";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 /** What the renderer leaves out of a frame because none of it would show. */
 export function SettingsRendererCulling(): ReactElement {

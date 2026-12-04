@@ -12,7 +12,7 @@ import { ERenderBackend, RenderDeviceReport } from "@xrf/ipc/types/xrf-renderer"
 import { Nullable } from "@xrf/types";
 
 import { mockRenderDeviceReport } from "@/core/render/fixtures/render.mocks";
-import { RenderDeviceService } from "@/core/render/services/render-device.service";
+import { RenderDeviceService } from "@/core/render/services/render-device";
 import { mockContainer } from "@/fixtures/utils/container";
 import { flush } from "@/fixtures/utils/promise";
 

@@ -21,7 +21,7 @@ import {
 } from "@/core/level/lib/console-profile/level-console-profile-choice";
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { TRenderExposureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { jsonCodec, LEVEL_CONSOLE_PROFILE_STORAGE_KEY, StoredValue } from "@/core/storage";
 
 /**

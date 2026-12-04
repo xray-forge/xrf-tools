@@ -9,13 +9,12 @@ import {
   RenderViewportId,
 } from "@xrf/ipc/types/xrf-renderer";
 import { EWorldCameraCommand, WorldModelPose } from "@xrf/ipc/types/xrf-world";
-import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
-import { NativeRenderSurfaceService } from "@/core/render/lib/native/viewport/native-render-surface-service";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 import { toRenderOutput } from "@/core/render/lib/settings/device/render-resolution";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { INativeViewportBehavior, INativeViewportHost } from "@/core/render/services/native-viewport";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { BIND_POSE, IVisualRenderSource, VISUAL_RENDER_SOURCE } from "@/core/visuals/lib/render";
 import { toVisualCamera, toVisualOverlays, toVisualViewOptions } from "@/core/visuals/lib/render/visual-render";
 import { DEFAULT_VISUAL_PREVIEW_SCENE_CONFIG, IVisualPreviewSceneConfig } from "@/core/visuals/lib/scene/scene-config";
@@ -30,17 +29,19 @@ interface IShownScene {
 }
 
 /**
- * Owns the native viewport the open model is drawn in, and everything said to it.
+ * Shows the open model in the tool's native viewport, posed and lit as its view asks, and frames the camera on it.
  */
 @Injectable()
-export class VisualRenderService extends NativeRenderSurfaceService {
-  public readonly log: Logger = new Logger(__MODULE_NAME__);
-
+export class VisualRenderService implements INativeViewportBehavior {
   /** The viewport attaches before its model opens: revealed then, it would show the grid it draws meanwhile. */
-  protected override readonly isRevealedByAnyFrame: boolean = false;
+  public readonly isRevealDeferred: boolean = true;
 
   private readonly config: IVisualPreviewSceneConfig = DEFAULT_VISUAL_PREVIEW_SCENE_CONFIG;
 
+  /** The viewport the model is shown in, while one is attached. */
+  private viewport: Nullable<NativeViewport> = null;
+  /** What hosts it, whose load reports say when the model is drawn whole. */
+  private host: Nullable<INativeViewportHost> = null;
   /** Whether the attached viewport has fitted its camera to a model yet. */
   private hasFramed: boolean = false;
   /** Whether the shown model's textures were described since it was shown. */
@@ -48,17 +49,13 @@ export class VisualRenderService extends NativeRenderSurfaceService {
   /** The scene the shown model is drawn as and the session it was shown from; null until the renderer answers. */
   @RefObservable()
   private shown: Nullable<IShownScene> = null;
-  /** The viewport's last load report, of whichever scene it named. */
-  private loaded: Nullable<RenderLoadReport> = null;
 
   public constructor(
     private readonly source: IVisualRenderSource = inject(VISUAL_RENDER_SOURCE),
     private readonly loadService: VisualLoadService = inject(VisualLoadService),
     private readonly viewService: VisualViewService = inject(VisualViewService),
-    renderSettingsService: RenderSettingsService = inject(RenderSettingsService)
-  ) {
-    super(renderSettingsService);
-  }
+    private readonly renderSettingsService: RenderSettingsService = inject(RenderSettingsService)
+  ) {}
 
   /** The scene the shown model is drawn as, which its load reports name; null until the renderer answers. */
   private get scene(): Nullable<number> {
@@ -89,7 +86,10 @@ export class VisualRenderService extends NativeRenderSurfaceService {
     this.fitCamera();
   }
 
-  protected start(viewport: NativeViewport): Array<() => void> {
+  public attach(viewport: NativeViewport, host: INativeViewportHost): Array<() => void> {
+    this.viewport = viewport;
+    this.host = host;
+
     return [
       reaction(
         () => ({ detail: this.viewService.detail, sessionId: this.source.sessionId }),
@@ -138,20 +138,23 @@ export class VisualRenderService extends NativeRenderSurfaceService {
         },
         { equals: comparer.structural, fireImmediately: true }
       ),
+      reaction(
+        () => host.load,
+        () => {
+          this.revealWhenDrawn();
+          this.describeWhenReady();
+        }
+      ),
+      () => this.release(),
     ];
   }
 
-  protected onLoad(report: RenderLoadReport): void {
-    this.loaded = report;
-    this.revealWhenDrawn();
-    this.describeWhenReady();
-  }
-
   /** A view mounted again frames what it opens with, as a view first shown does. */
-  protected release(): void {
+  private release(): void {
+    this.viewport = null;
+    this.host = null;
     this.hasFramed = false;
     this.hasDescribed = false;
-    this.loaded = null;
 
     runInAction(() => {
       this.shown = null;
@@ -165,7 +168,7 @@ export class VisualRenderService extends NativeRenderSurfaceService {
       this.shown = null;
     });
 
-    this.show(
+    this.host?.show(
       (viewport: NativeViewport) =>
         viewport.ask("showModel", (id: RenderViewportId) => visualsCommands.showModel(id, sessionId, detail), null),
       (scene: Nullable<number>) => {
@@ -184,10 +187,10 @@ export class VisualRenderService extends NativeRenderSurfaceService {
    * last. With no model shown it stays under the page's empty state.
    */
   private revealWhenDrawn(): void {
-    const report: Nullable<RenderLoadReport> = this.loaded;
+    const report: Nullable<RenderLoadReport> = this.host?.load ?? null;
 
     if (this.scene !== null && report?.isReady && report.scene === this.scene) {
-      this.reveal();
+      this.host?.reveal();
     }
   }
 
@@ -197,7 +200,7 @@ export class VisualRenderService extends NativeRenderSurfaceService {
    */
   private describeWhenReady(): void {
     const sessionId: Nullable<string> = this.source.sessionId;
-    const report: Nullable<RenderLoadReport> = this.loaded;
+    const report: Nullable<RenderLoadReport> = this.host?.load ?? null;
 
     if (!report?.isReady || report.scene !== this.scene || !sessionId || this.hasDescribed || !this.viewport) {
       return;

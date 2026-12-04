@@ -4,7 +4,7 @@ import { ReactElement } from "react";
 
 import { LevelRenderService } from "@/core/level/services/level-render";
 import { RenderFrameReadout } from "@/core/render/components/overlay";
-import { RenderDeviceService } from "@/core/render/services/render-device.service";
+import { RenderDeviceService } from "@/core/render/services/render-device";
 
 /**
  * What the frame just drawn cost, laid over the viewport that drew it.

@@ -14,7 +14,7 @@ import {
   IRenderFeatureSettings,
   TRenderShadowSettings,
 } from "@/core/render/lib/settings/choice/render-feature-settings";
-import { RenderSettingsService } from "@/core/render/services/render-settings.service";
+import { RenderSettingsService } from "@/core/render/services/render-settings";
 
 import { useRendererOverride } from "./use-renderer-override";
 
