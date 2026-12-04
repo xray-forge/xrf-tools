@@ -80,7 +80,7 @@ impl Default for RenderReflectionSettings {
   /// The engine's own: the surfaces reflect the cube alone and the water the screen. For when the surfaces are traced,
   /// rays of 150 metres at half size over 96 cells at full strength over ground wet to 300 metres, budgeted, the sky's
   /// highlights a quarter brighter as their light; the water marches 16 steps; a missed pixel is traced every other
-  /// frame.
+  /// frame, and the water, once traced, traces fully.
   fn default() -> Self {
     Self {
       mode: RenderReflectionMode::CubeMap,
@@ -99,7 +99,7 @@ impl Default for RenderReflectionSettings {
       water_steps: Self::WATER_STEPS,
       is_traced: false,
       trace_interval: Self::TRACE_INTERVAL,
-      is_water_fully_traced: false,
+      is_water_fully_traced: true,
     }
   }
 }

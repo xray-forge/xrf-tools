@@ -152,7 +152,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     isGrassReflected: false,
     isRayBudgeted: true,
     isTraced: false,
-    isWaterFullyTraced: false,
+    isWaterFullyTraced: true,
     isWaterReflected: true,
     mode: "cubeMap",
     probe: "r512",
