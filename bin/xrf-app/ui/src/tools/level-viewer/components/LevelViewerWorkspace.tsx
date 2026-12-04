@@ -19,10 +19,8 @@ import { LevelViewportCover } from "@/core/level/components/viewport/LevelViewpo
 import { LevelViewportGoTo } from "@/core/level/components/viewport/LevelViewportGoTo";
 import { LevelViewportPick } from "@/core/level/components/viewport/LevelViewportPick";
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
-import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
-import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { useShellPanels } from "@/core/shell/contributions";
 import { IShellPanel } from "@/core/shell/panels/shell-panel";
 import { LevelViewerCaptureCover } from "@/tools/level-viewer/components/capture/LevelViewerCaptureCover";
@@ -84,8 +82,6 @@ export function LevelViewerWorkspace({
   onBack,
   onDeselect = null,
 }: ILevelViewerWorkspaceProps): ReactElement {
-  const residencyService: LevelResidencyService = useInjection(LevelResidencyService);
-  const nativeViewportService: NativeViewportService = useInjection(NativeViewportService);
   const viewService: LevelViewService = useInjection(LevelViewService);
   const viewportService: LevelViewportService = useInjection(LevelViewportService);
 
@@ -204,13 +200,7 @@ export function LevelViewerWorkspace({
 
           {!isOpen && !isLoading ? <LevelViewportEmpty error={error} onRetry={onRetry} /> : null}
 
-          {isOpen || isLoading ? (
-            <LevelViewportCover
-              failure={nativeViewportService.failure}
-              isRevealed={residencyService.isRevealed}
-              isLoading={isLoading}
-            />
-          ) : null}
+          {isOpen || isLoading ? <LevelViewportCover isLoading={isLoading} /> : null}
         </div>
       </div>
     </EditorLayout>

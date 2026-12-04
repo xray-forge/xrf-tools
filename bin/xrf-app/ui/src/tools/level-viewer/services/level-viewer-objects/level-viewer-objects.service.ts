@@ -27,6 +27,7 @@ import { LevelPicksService } from "@/core/level/services/level-picks";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
+import { NativeViewportService } from "@/core/render/services/native-viewport";
 
 /**
  * What the viewer does with the level objects chosen: what the backend says of a spawned one beyond what the listing
@@ -45,7 +46,8 @@ export class LevelViewerObjectsService {
     private readonly cameraService: LevelCameraService = inject(LevelCameraService),
     private readonly picksService: LevelPicksService = inject(LevelPicksService),
     private readonly viewService: LevelViewService = inject(LevelViewService),
-    private readonly viewportService: LevelViewportService = inject(LevelViewportService)
+    private readonly viewportService: LevelViewportService = inject(LevelViewportService),
+    private readonly nativeViewportService: NativeViewportService = inject(NativeViewportService)
   ) {}
 
   /** The level opening the objects belong to, or null for none open. */
@@ -105,7 +107,7 @@ export class LevelViewerObjectsService {
     }
 
     this.cameraService.goTo(
-      toLevelFramedGoTo(this.viewportService.camera, sphere, this.viewService.cameraOptions.fieldOfView)
+      toLevelFramedGoTo(this.cameraService.reading, sphere, this.viewService.cameraOptions.fieldOfView)
     );
   }
 
@@ -129,7 +131,7 @@ export class LevelViewerObjectsService {
   /** Drops what is selected, as `Escape` over the scene does; a panel's field or a popover keeps its own `Escape`. */
   @KeybindCommand(CLEAR_LEVEL_SELECTION_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerObjectsService) =>
-      service.viewportService.isSceneFocused && service.viewportService.picked !== null,
+      service.nativeViewportService.isFocused && service.viewportService.picked !== null,
   })
   public clearSelection(): void {
     this.viewportService.clearPicked();

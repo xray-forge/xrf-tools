@@ -9,7 +9,6 @@ import { ILevelTextureReport } from "@/core/level/lib/texture/level-texture-repo
 import { LevelDrawingService } from "@/core/level/services/level-drawing";
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelResidencyService } from "@/core/level/services/level-residency";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { RenderDeviceService } from "@/core/render/services/render-device";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
@@ -37,7 +36,6 @@ export function LevelRendererPanel({
   const drawingService: LevelDrawingService = useInjection(LevelDrawingService);
   const residencyService: LevelResidencyService = useInjection(LevelResidencyService);
   const nativeViewportService: NativeViewportService = useInjection(NativeViewportService);
-  const viewportService: LevelViewportService = useInjection(LevelViewportService);
   const renderSettingsService: RenderSettingsService = useInjection(RenderSettingsService);
   const deviceService: RenderDeviceService = useInjection(RenderDeviceService);
 
@@ -54,7 +52,7 @@ export function LevelRendererPanel({
 
   return (
     <EditorPanel data-testid={dataTestId} id={id} className={className} title={"Renderer"}>
-      <LevelRendererResidentSection load={viewportService.load} memory={frame.memory} />
+      <LevelRendererResidentSection load={nativeViewportService.load} memory={frame.memory} />
       <LevelRendererMemorySection memory={frame.memory} />
       <LevelRendererAppliedSection applied={nativeViewportService.applied} requested={drawingService.options} />
 

@@ -120,7 +120,7 @@ export class LevelViewerSnapshotService {
   /** Whether the viewport has said where its camera stands, so there is a place to copy. */
   @Computed()
   public get isCameraPlaced(): boolean {
-    return this.viewportService.camera !== null;
+    return this.cameraService.reading !== null;
   }
 
   /** Opens the field to go to coordinates in, which the copied coordinates paste into. */
@@ -137,7 +137,7 @@ export class LevelViewerSnapshotService {
   })
   @LeadingFlow()
   public *copyCoordinates(): TFlow {
-    const camera: Nullable<ILevelCamera> = this.viewportService.camera;
+    const camera: Nullable<ILevelCamera> = this.cameraService.reading;
 
     if (!camera) {
       return;
@@ -219,7 +219,7 @@ export class LevelViewerSnapshotService {
    *   as the view draws it with every toolbar toggle on, the toggles beside them.
    */
   public describe(build: Nullable<BuildInfo>): ILevelViewerSnapshot {
-    const camera: Nullable<ILevelCamera> = this.viewportService.camera;
+    const camera: Nullable<ILevelCamera> = this.cameraService.reading;
     const weather: LevelWeatherService = this.weatherService;
     const look: ILevelConsoleProfileChoice = this.consoleProfileService.choice;
     const features: ILevelFeatureOptions = this.viewService.features;
@@ -446,7 +446,7 @@ export class LevelViewerSnapshotService {
       return [];
     }
 
-    const current: Nullable<ILevelCamera> = this.viewportService.camera;
+    const current: Nullable<ILevelCamera> = this.cameraService.reading;
     const goTo: TLevelViewerSnapshotPart = { ...(current ? toLevelGoTo(current) : {}), ...place };
 
     if (isLevelGoTo(goTo)) {

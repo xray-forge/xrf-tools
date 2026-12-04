@@ -12,6 +12,7 @@ use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_group::ObjectGroup;
+use crate::record::object_item::ObjectItem;
 use crate::record::object_member::ObjectMember;
 use crate::record::object_online::ObjectOnline;
 use crate::record::object_place::ObjectPlace;
@@ -19,6 +20,7 @@ use crate::record::object_record::ObjectRecord;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
 use crate::record::object_trader::ObjectTrader;
+use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_lifecycle::ObjectLifecycle;
 use crate::registry::object_release::ObjectRelease;
 
@@ -33,6 +35,8 @@ pub struct ObjectRegistry {
   records: IdMap<ObjectRecord>,
   creatures: IdMap<ObjectCreature>,
   ammo: IdMap<ObjectAmmo>,
+  items: IdMap<ObjectItem>,
+  weapons: IdMap<ObjectWeapon>,
   schedules: IdMap<ObjectSchedule>,
   groups: IdMap<ObjectGroup>,
   members: IdMap<ObjectMember>,
@@ -65,6 +69,8 @@ impl StateDigest for ObjectRegistry {
       records,
       creatures,
       ammo,
+      items,
+      weapons,
       schedules,
       groups,
       members,
@@ -84,6 +90,8 @@ impl StateDigest for ObjectRegistry {
     records.digest(hasher);
     creatures.digest(hasher);
     ammo.digest(hasher);
+    items.digest(hasher);
+    weapons.digest(hasher);
     schedules.digest(hasher);
     groups.digest(hasher);
     members.digest(hasher);
@@ -209,6 +217,38 @@ impl ObjectRegistry {
     }
 
     self.ammo.insert(id, ammo);
+
+    true
+  }
+
+  /// Returns the inventory items table: every item's condition.
+  pub fn get_items(&self) -> &IdMap<ObjectItem> {
+    &self.items
+  }
+
+  /// Sets `id`'s item row; `false` when it does not exist.
+  pub fn set_item(&mut self, id: ObjectId, item: ObjectItem) -> bool {
+    if !self.records.contains(id) {
+      return false;
+    }
+
+    self.items.insert(id, item);
+
+    true
+  }
+
+  /// Returns the weapons table: each weapon's magazine and addons.
+  pub fn get_weapons(&self) -> &IdMap<ObjectWeapon> {
+    &self.weapons
+  }
+
+  /// Sets `id`'s weapon row; `false` when it does not exist.
+  pub fn set_weapon(&mut self, id: ObjectId, weapon: ObjectWeapon) -> bool {
+    if !self.records.contains(id) {
+      return false;
+    }
+
+    self.weapons.insert(id, weapon);
 
     true
   }
@@ -641,6 +681,8 @@ impl ObjectRegistry {
       records,
       creatures,
       ammo,
+      items,
+      weapons,
       schedules,
       groups,
       members,
@@ -669,6 +711,8 @@ impl ObjectRegistry {
     records.remove(id);
     creatures.remove(id);
     ammo.remove(id);
+    items.remove(id);
+    weapons.remove(id);
     traders.remove(id);
     schedules.remove(id);
     online.remove(id);

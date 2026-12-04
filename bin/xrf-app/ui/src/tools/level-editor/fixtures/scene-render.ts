@@ -8,7 +8,6 @@ import { ViewportEvent } from "@xrf/ipc/types/xrf-app-render";
 
 import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { LevelViewService } from "@/core/level/services/level-view";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";
 import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/services/native-viewport";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
@@ -57,7 +56,6 @@ export function mockSceneRenderBindings(): Array<Binding> {
     LevelEditorSelectionService,
     LevelEditorHelpersService,
     LevelViewService,
-    LevelViewportService,
     NativeViewportService,
     LevelResidencyService,
     LevelEditorRenderService,

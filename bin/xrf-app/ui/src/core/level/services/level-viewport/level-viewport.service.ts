@@ -1,10 +1,8 @@
 import { Injectable, OnDeactivation } from "@wirestate/core";
 import { BoundAction, Computed, RefObservable } from "@wirestate/mobx";
 import { LevelObject } from "@xrf/ipc/types/xrf-level-source";
-import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
 import { Nullable } from "@xrf/types";
 
-import { ILevelCamera } from "@/core/level/lib/camera/level-camera";
 import { toLevelObjectKey } from "@/core/level/lib/objects/level-object-kinds";
 import { ELevelPick, TLevelPick } from "@/core/level/lib/pick/level-pick";
 
@@ -17,16 +15,11 @@ export enum ELevelSelectionMode {
 }
 
 /**
- * What the viewport reports about itself while it draws, what is selected in it, and what is hidden of it. It answers
- * no key: a tool binds the keys over it in its own services, as the level viewer's objects service does, so another
- * tool providing it, as the level editor does, takes none of them.
+ * What is selected in the level's viewport, what is hovered and hidden of it, and the readout's go-to field. It answers
+ * no key: a tool binds the keys over it in its own services, as the level viewer's objects service does.
  */
 @Injectable()
 export class LevelViewportService {
-  /** Where the camera is and where it faces, or null until the viewport has drawn a frame. */
-  @RefObservable()
-  public camera: Nullable<ILevelCamera> = null;
-
   /**
    * What was picked last, the selection's active element: what the readout and the Inspector show. Null where nothing
    * of the level is picked.
@@ -57,17 +50,9 @@ export class LevelViewportService {
   @RefObservable()
   public isFocusPicking: boolean = false;
 
-  /** Whether the scene has the keyboard, so keys meant for it act on what it shows rather than on a panel's. */
-  @RefObservable()
-  public isSceneFocused: boolean = false;
-
   /** Whether the camera readout stands open as the field coordinates are typed or pasted into, to go to them. */
   @RefObservable()
   public isGoingTo: boolean = false;
-
-  /** How far the renderer has read the open level and put it on the GPU, or null until it says. */
-  @RefObservable()
-  public load: Nullable<RenderLoadReport> = null;
 
   /** The selected objects' keys. */
   @Computed()
@@ -79,14 +64,6 @@ export class LevelViewportService {
   @Computed()
   public get hiddenKeys(): ReadonlySet<string> {
     return new Set(this.hidden.map((object: LevelObject) => toLevelObjectKey(object.id)));
-  }
-
-  /**
-   * @param report - How far the renderer has read the open level, or null for a level about to open.
-   */
-  @BoundAction()
-  public noteLoad(report: Nullable<RenderLoadReport>): void {
-    this.load = report;
   }
 
   /**
@@ -166,14 +143,6 @@ export class LevelViewportService {
     this.isFocusPicking = isPicking;
   }
 
-  /**
-   * @param isFocused - Whether the scene has the keyboard now.
-   */
-  @BoundAction()
-  public noteSceneFocused(isFocused: boolean): void {
-    this.isSceneFocused = isFocused;
-  }
-
   /** Drops what is selected, as `Escape` over the scene does. */
   @BoundAction()
   public clearPicked(): void {
@@ -236,26 +205,15 @@ export class LevelViewportService {
   }
 
   /**
-   * @param camera - Where the camera is now, in the level's own coordinates.
-   */
-  @BoundAction()
-  public noteCamera(camera: ILevelCamera): void {
-    this.camera = camera;
-  }
-
-  /**
-   * Forgets the open level's telemetry, selection, hidden and hovered objects and an open go-to field, so a closed viewer
-   * reports nothing.
+   * Forgets the open level's selection, hidden and hovered objects and an open go-to field, so a closed viewer shows
+   * none.
    */
   @BoundAction()
   public clear(): void {
-    this.load = null;
-    this.camera = null;
     this.notePicked(null);
     this.hidden = [];
     this.hovered = null;
     this.isFocusPicking = false;
-    this.isSceneFocused = false;
     this.isGoingTo = false;
   }
 

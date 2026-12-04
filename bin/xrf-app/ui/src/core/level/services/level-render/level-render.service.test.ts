@@ -290,23 +290,6 @@ describe("LevelRenderService", () => {
     expect(residencyService.isRevealed).toBe(true);
   });
 
-  // The scene's keys act on it only while it has the keyboard, which leaving it or detaching takes away.
-  it("notes whether the scene has the keyboard", async () => {
-    const element: HTMLElement = document.createElement("div");
-    const { container, nativeViewportService } = await mockAttachedLevelRender(element);
-    const levelViewport: LevelViewportService = container.get(LevelViewportService);
-
-    element.dispatchEvent(new FocusEvent("focus"));
-    expect(levelViewport.isSceneFocused).toBe(true);
-
-    element.dispatchEvent(new FocusEvent("blur"));
-    expect(levelViewport.isSceneFocused).toBe(false);
-
-    element.dispatchEvent(new FocusEvent("focus"));
-    nativeViewportService.detach();
-    expect(levelViewport.isSceneFocused).toBe(false);
-  });
-
   // A show the renderer refused would otherwise leave the cover spinning over nothing.
   it("states why the viewport could not show the level, until the next show", async () => {
     const { container, nativeViewportService } = await mockAttachedLevelRender();

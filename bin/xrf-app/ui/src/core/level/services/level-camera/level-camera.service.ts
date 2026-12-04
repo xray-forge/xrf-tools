@@ -1,10 +1,11 @@
 import { inject, Injectable } from "@wirestate/core";
-import { reaction } from "@wirestate/mobx";
+import { Computed, reaction } from "@wirestate/mobx";
 import { SelectedLevelDescription } from "@xrf/ipc/types/xrf-level-source";
 import { SessionId } from "@xrf/ipc/types/xrf-session";
 import { WorldCameraPose } from "@xrf/ipc/types/xrf-world";
 import { Maybe, Nullable } from "@xrf/types";
 
+import { ILevelCamera } from "@/core/level/lib/camera/level-camera";
 import { ILevelGoTo } from "@/core/level/lib/camera/level-camera-goto";
 import { toLevelCameraReading } from "@/core/level/lib/camera/level-camera-reading";
 import { LevelRenderCamera } from "@/core/level/lib/camera/level-render-camera";
@@ -12,13 +13,16 @@ import { toLevelStartViewpoint } from "@/core/level/lib/camera/level-viewpoint";
 import { DEFAULT_LEVEL_RENDER_CONFIG } from "@/core/level/lib/render/level-render-config";
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelViewService } from "@/core/level/services/level-view";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
-import { INativeViewportBehavior, INativeViewportHost } from "@/core/render/services/native-viewport";
+import {
+  INativeViewportBehavior,
+  INativeViewportHost,
+  NativeViewportService,
+} from "@/core/render/services/native-viewport";
 
 /**
  * The open level's fly camera, flown with the toolbar's speeds and lens: at the level's start as it opens, at a place
- * gone to, and read back into the readouts as it moves.
+ * gone to, and read back for the readouts as it moves.
  */
 @Injectable()
 export class LevelCameraService implements INativeViewportBehavior {
@@ -27,9 +31,14 @@ export class LevelCameraService implements INativeViewportBehavior {
 
   private viewport: Nullable<NativeViewport> = null;
 
+  /**
+   * @param loadService - The open level, whose start the camera stands at.
+   * @param nativeViewportService - Where the viewport's camera stands, read back as it moves.
+   * @param viewService - The toolbar's speeds and lens.
+   */
   public constructor(
     private readonly loadService: LevelLoadService = inject(LevelLoadService),
-    private readonly viewportService: LevelViewportService = inject(LevelViewportService),
+    private readonly nativeViewportService: NativeViewportService = inject(NativeViewportService),
     viewService: LevelViewService = inject(LevelViewService)
   ) {
     this.camera = new LevelRenderCamera({
@@ -42,6 +51,14 @@ export class LevelCameraService implements INativeViewportBehavior {
       },
       viewService,
     });
+  }
+
+  /** Where the camera is and where it faces, in the level's own coordinates; null until the viewport says. */
+  @Computed()
+  public get reading(): Nullable<ILevelCamera> {
+    const pose: Nullable<WorldCameraPose> = this.nativeViewportService.camera;
+
+    return pose ? toLevelCameraReading(pose) : null;
   }
 
   /**
@@ -65,14 +82,6 @@ export class LevelCameraService implements INativeViewportBehavior {
         { fireImmediately: true }
       ),
       ...this.camera.start(),
-      reaction(
-        () => host.camera,
-        (pose: Nullable<WorldCameraPose>) => {
-          if (pose) {
-            this.viewportService.noteCamera(toLevelCameraReading(pose));
-          }
-        }
-      ),
       host.onFlySpeed((steps: number) => this.camera.stepSpeed(steps)),
       () => this.release(),
     ];

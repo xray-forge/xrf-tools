@@ -5,7 +5,7 @@ import { ViewportOverlay } from "@xrf/ui/media/viewport-overlay";
 import { ReactElement } from "react";
 
 import { formatLevelFacing, formatLevelPosition, ILevelCamera } from "@/core/level/lib/camera/level-camera";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
+import { LevelCameraService } from "@/core/level/services/level-camera";
 
 /**
  * Where the camera stands, over the scene it is standing in.
@@ -15,8 +15,7 @@ export function LevelViewportCoordinates({
   id,
   className,
 }: BaseComponentProps): ReactElement {
-  const viewport: LevelViewportService = useInjection(LevelViewportService);
-  const camera: Nullable<ILevelCamera> = viewport.camera;
+  const camera: Nullable<ILevelCamera> = useInjection(LevelCameraService).reading;
 
   if (!camera) {
     return <></>;

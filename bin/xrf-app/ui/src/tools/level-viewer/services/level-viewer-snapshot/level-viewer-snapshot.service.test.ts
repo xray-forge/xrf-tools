@@ -4,7 +4,11 @@ import { runInAction } from "@wirestate/mobx";
 import { ELevelObjectKind } from "@xrf/ipc/types/xrf-level-source";
 import { ERenderAntialiasing } from "@xrf/ipc/types/xrf-renderer";
 
-import { ILevelViewContainerDescriptor, mockLevelViewContainer } from "@/core/level/fixtures/level-container";
+import {
+  ILevelViewContainerDescriptor,
+  mockLevelViewContainer,
+  noteLevelCamera,
+} from "@/core/level/fixtures/level-container";
 import { EMIT_NOTIFICATION_EVENT, ENotificationSeverity, INotificationPayload } from "@/core/notifications/lib";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { EToolId } from "@/core/routing/tool";
@@ -42,7 +46,7 @@ describe("LevelViewerSnapshotService", () => {
   });
 
   it("copies where the camera stands as its readout states it, which Go to reads back", async () => {
-    const { container, viewport }: ILevelViewContainerDescriptor = mockLevelViewContainer([
+    const { container, host }: ILevelViewContainerDescriptor = mockLevelViewContainer([
       ...mockToolScope(EToolId.LEVEL_VIEWER),
       LevelViewerSnapshotService,
     ]);
@@ -59,7 +63,7 @@ describe("LevelViewerSnapshotService", () => {
 
     expect(snapshot.isCameraPlaced).toBe(false);
 
-    viewport.noteCamera({ heading: Math.PI / 2, pitch: 0, position: { x: -243.75, y: 12.5, z: 87.25 } });
+    noteLevelCamera(host, { heading: Math.PI / 2, pitch: 0, position: { x: -243.75, y: 12.5, z: 87.25 } });
     await snapshot.copyCoordinates();
 
     expect(writeText).toHaveBeenCalledWith("x -243.8 y 12.5 z 87.3 h 90.0° p 0.0°");

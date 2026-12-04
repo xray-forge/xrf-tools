@@ -38,7 +38,10 @@ export class NativeViewportService implements IRenderSurfaceHost, INativeViewpor
   @RefObservable()
   public applied: Nullable<RenderAppliedReport> = null;
 
-  /** How far the viewport's scene has loaded, of whichever scene it names; null until it says. */
+  /**
+   * How far the viewport's scene has loaded, of whichever scene it names; null until it says, and again from each show
+   * asked, so what was shown before reports nothing of what is shown next.
+   */
   @RefObservable()
   public load: Nullable<RenderLoadReport> = null;
 
@@ -212,6 +215,7 @@ export class NativeViewportService implements IRenderSurfaceHost, INativeViewpor
 
     runInAction(() => {
       this.showFailure = null;
+      this.load = null;
     });
 
     if (!this.viewport) {

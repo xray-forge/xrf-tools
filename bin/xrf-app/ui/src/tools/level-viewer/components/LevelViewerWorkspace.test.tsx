@@ -7,11 +7,10 @@ import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
 import { IPoint3 } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 
-import { noteLevelRevealed } from "@/core/level/fixtures/level-container";
+import { noteLevelCamera, noteLevelLoad, noteLevelRevealed } from "@/core/level/fixtures/level-container";
 import { ILevelCamera } from "@/core/level/lib/camera/level-camera";
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelResidencyService } from "@/core/level/services/level-residency";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
 import { EMPTY_RENDER_FRAME_REPORT } from "@/core/render/lib/native/contract/native-frame-report";
 import { NativeViewportService } from "@/core/render/services/native-viewport";
@@ -38,7 +37,6 @@ function renderReporting(onRender: () => void = () => undefined): {
   loader: LevelLoadService;
   host: NativeViewportService;
   view: RenderResult;
-  viewport: LevelViewportService;
 } {
   const container: Container = mockLevelViewerContainer();
 
@@ -61,7 +59,6 @@ function renderReporting(onRender: () => void = () => undefined): {
     host: container.get(NativeViewportService),
     loader: container.get(LevelLoadService),
     view,
-    viewport: container.get(LevelViewportService),
   };
 }
 
@@ -71,7 +68,7 @@ function renderLayout(
 ): RenderResult {
   const container: Container = mockLevelViewerContainer();
 
-  container.get(LevelViewportService).noteLoad(load);
+  noteLevelLoad(container.get(NativeViewportService), load);
 
   return renderWithProviders(
     <LevelViewerWorkspace
@@ -191,9 +188,9 @@ describe("LevelViewerWorkspace", () => {
   // Flying a level is the whole interaction, and a level is a kilometre of ground that looks the same from most of
   // it: without a readout there is no way to say where you are, or to go back to where you were.
   it("says where the camera is and which way it faces", async () => {
-    const { view, viewport } = renderReporting();
+    const { host, view } = renderReporting();
 
-    act(() => viewport.noteCamera(camera()));
+    noteLevelCamera(host, camera());
 
     expect(await view.findByText("x -243.8 y 12.5 z 87.3")).toBeInTheDocument();
     expect(view.getByText("h 90.0° p 0.0°")).toBeInTheDocument();
@@ -202,9 +199,9 @@ describe("LevelViewerWorkspace", () => {
   // A clean view of the level is the reason to turn them off, and half a clean view is no use, so one switch takes
   // both away.
   it("takes both readouts off the viewport together", async () => {
-    const { view, viewport } = renderReporting();
+    const { host, view } = renderReporting();
 
-    act(() => viewport.noteCamera(camera()));
+    noteLevelCamera(host, camera());
 
     expect(view.getByTestId("level-viewport-metrics")).toBeInTheDocument();
     expect(view.getByTestId("level-viewport-coordinates")).toBeInTheDocument();
@@ -219,7 +216,7 @@ describe("LevelViewerWorkspace", () => {
   // toolbar, the viewport element and the panel registration with it, which is a lot of React for two lines of text.
   it("redraws nothing that draws the level when the viewport reports", async () => {
     let renders: number = 0;
-    const { view, viewport } = renderReporting(() => {
+    const { host, view } = renderReporting(() => {
       renders += 1;
     });
 
@@ -228,7 +225,7 @@ describe("LevelViewerWorkspace", () => {
     const before: number = renders;
 
     for (let tick = 0; tick < 20; tick += 1) {
-      act(() => viewport.noteCamera(camera({ x: tick })));
+      noteLevelCamera(host, camera({ x: tick }));
     }
 
     expect(await view.findByText("x 19.0 y 12.5 z 87.3")).toBeInTheDocument();
@@ -237,10 +234,10 @@ describe("LevelViewerWorkspace", () => {
 
   // With the settings timing the passes, the readout lists them as the renderer reports them.
   it("lists each pass's GPU time in the readout while the renderer reports them timed", () => {
-    const { host, view, viewport } = renderReporting();
+    const { host, view } = renderReporting();
 
+    noteLevelCamera(host, camera());
     act(() => {
-      viewport.noteCamera(camera());
       runInAction(() => {
         host.frame = {
           ...EMPTY_RENDER_FRAME_REPORT,
@@ -264,7 +261,7 @@ describe("LevelViewerWorkspace", () => {
   // A sector lands many times a second while a level is read, and only the cover and the status bar say so.
   it("redraws nothing that draws the level as sectors arrive", async () => {
     let renders: number = 0;
-    const { view, viewport } = renderReporting(() => {
+    const { host, view } = renderReporting(() => {
       renders += 1;
     });
 
@@ -273,7 +270,7 @@ describe("LevelViewerWorkspace", () => {
     const before: number = renders;
 
     for (let loaded = 0; loaded <= 20; loaded += 1) {
-      act(() => viewport.noteLoad(toLoad(loaded)));
+      noteLevelLoad(host, toLoad(loaded));
     }
 
     expect(await view.findByText("Reading sectors, 20 of 24…")).toBeInTheDocument();

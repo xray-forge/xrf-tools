@@ -7,7 +7,6 @@ import { ViewportEvent } from "@xrf/ipc/types/xrf-app-render";
 import { ERenderViewportEvent, RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
 
 import { LevelResidencyService } from "@/core/level/services/level-residency";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
 import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/services/native-viewport";
@@ -34,7 +33,6 @@ async function mockShowing(): Promise<{ container: Container; residency: LevelRe
   });
 
   const container: Container = mockContainer([
-    LevelViewportService,
     NativeViewportService,
     LevelResidencyService,
     { token: NATIVE_VIEWPORT_BEHAVIORS, factory: (bound: Container) => [bound.get(LevelResidencyService)] },
@@ -64,7 +62,7 @@ describe("LevelResidencyService", () => {
     await flush();
 
     expect(residency.isRevealed).toBe(false);
-    expect(container.get(LevelViewportService).load?.scene).toBe(SCENE);
+    expect(container.get(NativeViewportService).load?.scene).toBe(SCENE);
 
     emitLoad({ isReady: true, scene: SCENE, sectors: 2, sectorsTotal: 2 });
     await waitFor(() => expect(residency.resident.state.isReady).toBe(true));
@@ -103,7 +101,6 @@ describe("LevelResidencyService", () => {
     expect(residency.sessionId).toBe("second");
     expect(residency.isRevealed).toBe(false);
     expect(residency.resident.state.isIdle).toBe(true);
-    expect(container.get(LevelViewportService).load).toBeNull();
 
     container.get(NativeViewportService).dispose();
   });

@@ -3,8 +3,9 @@ import { fireEvent, RenderResult } from "@testing-library/react";
 import { Container } from "@wirestate/core";
 import { resetMockInvoke } from "@xrf/ipc/testing";
 
-import { LevelViewportService } from "@/core/level/services/level-viewport";
+import { noteLevelLoad } from "@/core/level/fixtures/level-container";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
+import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { mockContainer } from "@/fixtures/utils/container";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { LevelEditorWorkspace } from "@/tools/level-editor/components/LevelEditorWorkspace";
@@ -42,9 +43,10 @@ describe("LevelEditorWorkspace", () => {
 
   it("says what the scene's load waits for", () => {
     const { getByTestId } = renderLayout({}, (container: Container) =>
-      container
-        .get(LevelViewportService)
-        .noteLoad(mockRenderLoadReport({ isReady: false, textures: 3, texturesTotal: 40 }))
+      noteLevelLoad(
+        container.get(NativeViewportService),
+        mockRenderLoadReport({ isReady: false, textures: 3, texturesTotal: 40 })
+      )
     );
 
     expect(getByTestId("level-viewport-cover")).toHaveTextContent("Uploading textures, 3 of 40…");
@@ -52,7 +54,7 @@ describe("LevelEditorWorkspace", () => {
 
   it("says it compiles the scene's objects once its textures are in", () => {
     const { getByTestId } = renderLayout({}, (container: Container) =>
-      container.get(LevelViewportService).noteLoad(mockRenderLoadReport({ isReady: false }))
+      noteLevelLoad(container.get(NativeViewportService), mockRenderLoadReport({ isReady: false }))
     );
 
     expect(getByTestId("level-viewport-cover")).toHaveTextContent("Compiling the scene's objects…");

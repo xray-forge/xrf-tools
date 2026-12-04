@@ -6,7 +6,6 @@ import { EWorldCameraCommand, EWorldViewportEvent } from "@xrf/ipc/types/xrf-wor
 
 import { emitViewportEvent, LEVEL_VIEWPORT, mockAttachedLevelRender } from "@/core/level/fixtures/level-render";
 import { LevelViewService } from "@/core/level/services/level-view";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { clearLocalStorage } from "@/core/storage";
 
 describe("LevelCameraService", () => {
@@ -58,11 +57,13 @@ describe("LevelCameraService", () => {
   });
 
   it("reads where the camera stands into the readout", async () => {
-    const { container } = await mockAttachedLevelRender();
+    const { cameraService } = await mockAttachedLevelRender();
+
+    expect(cameraService.reading).toBeNull();
 
     emitViewportEvent({ kind: EWorldViewportEvent.CAMERA, pose: { position: [1, 2, 3], target: [1, 2, 2] } });
 
     // The readout states the engine's space, which mirrors renderer space along z.
-    expect(container.get(LevelViewportService).camera?.position).toEqual({ x: 1, y: 2, z: -3 });
+    expect(cameraService.reading?.position).toEqual({ x: 1, y: 2, z: -3 });
   });
 });

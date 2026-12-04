@@ -19,10 +19,10 @@ import { ILevelRenderJob } from "@/core/level/lib/render/level-render-job";
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 import { ILevelSavedWeather } from "@/core/level/lib/weather/level-saved-weather";
 import { LEVEL_WEATHER_NOON } from "@/core/level/lib/weather/level-weather-control";
+import { LevelCameraService } from "@/core/level/services/level-camera";
 import { LevelCapturesService } from "@/core/level/services/level-captures";
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelViewService } from "@/core/level/services/level-view";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { LevelWeatherPlaybackService } from "@/core/level/services/level-weather-playback";
 import { ENotificationSeverity } from "@/core/notifications/lib";
@@ -137,7 +137,7 @@ export class LevelViewerCaptureService {
     private readonly capturesService: LevelCapturesService = inject(LevelCapturesService),
     private readonly weatherPlaybackService: LevelWeatherPlaybackService = inject(LevelWeatherPlaybackService),
     private readonly viewService: LevelViewService = inject(LevelViewService),
-    private readonly viewportService: LevelViewportService = inject(LevelViewportService),
+    private readonly cameraService: LevelCameraService = inject(LevelCameraService),
     private readonly weatherService: LevelWeatherService = inject(LevelWeatherService),
     private readonly resultService: LevelViewerCaptureResultService = inject(LevelViewerCaptureResultService),
     private readonly recordingService: LevelViewerRecordingService = inject(LevelViewerRecordingService)
@@ -303,7 +303,7 @@ export class LevelViewerCaptureService {
   /** Takes a custom area from the ground about the camera. */
   @BoundAction()
   public takeAreaFromView(): void {
-    const camera: Nullable<ILevelCamera> = this.viewportService.camera;
+    const camera: Nullable<ILevelCamera> = this.cameraService.reading;
 
     if (this.mapParameters && camera) {
       this.mapParameters = {
@@ -317,7 +317,7 @@ export class LevelViewerCaptureService {
   /** Cuts the level away above the camera's height. */
   @BoundAction()
   public takeTopFromCamera(): void {
-    const camera: Nullable<ILevelCamera> = this.viewportService.camera;
+    const camera: Nullable<ILevelCamera> = this.cameraService.reading;
 
     if (this.mapParameters && camera) {
       this.mapParameters = {

@@ -1,4 +1,4 @@
-import { inject, Injectable } from "@wirestate/core";
+import { Injectable } from "@wirestate/core";
 import { BoundAction, Computed, reaction } from "@wirestate/mobx";
 import { cancelFlow, LatestFlow, TFlow } from "@xrf/flow";
 import { RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
@@ -10,7 +10,6 @@ import { Nullable } from "@xrf/types";
 import { ILevelScene } from "@/core/level/lib/load/level-scene";
 import { ILevelResident, toLevelResident } from "@/core/level/lib/render/level-resident";
 import { LevelSceneReadiness } from "@/core/level/lib/render/level-scene-readiness";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
 import { INativeViewportBehavior, INativeViewportHost } from "@/core/render/services/native-viewport";
@@ -42,8 +41,6 @@ export class LevelResidencyService implements INativeViewportBehavior {
   private openSessionId: Nullable<SessionId> = null;
   private readonly leaveListeners: Set<() => void> = new Set();
 
-  public constructor(private readonly viewportService: LevelViewportService = inject(LevelViewportService)) {}
-
   /**
    * Whether the viewport shows what is open: not until a frame has been drawn with everything it opens with, so it never
    * assembles in front of whoever opened it.
@@ -68,14 +65,7 @@ export class LevelResidencyService implements INativeViewportBehavior {
   public open(sessionId: Nullable<SessionId>, scene: Nullable<ILevelScene>): boolean {
     this.openSessionId = sessionId;
 
-    if (!this.readiness.open(sessionId, scene)) {
-      return false;
-    }
-
-    // What opens anew is loaded from nothing read.
-    this.viewportService.noteLoad(null);
-
-    return true;
+    return this.readiness.open(sessionId, scene);
   }
 
   /**
@@ -117,7 +107,6 @@ export class LevelResidencyService implements INativeViewportBehavior {
         () => host.load,
         (report: Nullable<RenderLoadReport>) => {
           if (report) {
-            this.viewportService.noteLoad(report);
             this.readiness.noteLoad(report);
           }
         }

@@ -5,12 +5,15 @@ import { runInAction } from "@wirestate/mobx";
 import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { mockIpcCommands } from "@xrf/ipc/testing";
 import { LevelWeatherDescription, SelectedLevelDescription } from "@xrf/ipc/types/xrf-level-source";
-import { RenderAppliedReport, RenderFrameReport } from "@xrf/ipc/types/xrf-renderer";
+import { RenderAppliedReport, RenderFrameReport, RenderLoadReport } from "@xrf/ipc/types/xrf-renderer";
+import { IPoint3, toRendererFacing, toRendererSpace } from "@xrf/math";
+import { Nullable } from "@xrf/types";
 import { ReactNode } from "react";
 
 import { mockLevelRenderBindings } from "@/core/level/fixtures/level-render";
 import { mockSelectedLevelDescription } from "@/core/level/fixtures/level.mocks";
 import { mockLevelWeatherDescription } from "@/core/level/fixtures/weather.mocks";
+import { ILevelCamera } from "@/core/level/lib/camera/level-camera";
 import { LevelSceneReadiness } from "@/core/level/lib/render/level-scene-readiness";
 import { LevelCameraService } from "@/core/level/services/level-camera";
 import { LevelCapturesService } from "@/core/level/services/level-captures";
@@ -155,6 +158,40 @@ export function noteLevelRevealed(residency: LevelResidencyService): void {
     shown.open("revealed", null);
     shown.noteShown(scene);
     shown.noteLoad(mockRenderLoadReport({ isReady: true, scene }));
+  });
+}
+
+/**
+ * Stands in for how far the viewport's scene has loaded.
+ *
+ * @param host - What hosts the viewport.
+ * @param report - The load report, or null for none yet.
+ */
+export function noteLevelLoad(host: NativeViewportService, report: Nullable<RenderLoadReport>): void {
+  act(() => {
+    runInAction(() => {
+      host.load = report;
+    });
+  });
+}
+
+/**
+ * Stands in for where the viewport's camera stands, as the readouts state it.
+ *
+ * @param host - What hosts the viewport.
+ * @param camera - Where the camera is and where it faces, in the level's own coordinates.
+ */
+export function noteLevelCamera(host: NativeViewportService, camera: ILevelCamera): void {
+  const position: IPoint3 = toRendererSpace(camera.position);
+  const facing: IPoint3 = toRendererFacing(camera);
+
+  act(() => {
+    runInAction(() => {
+      host.camera = {
+        position: [position.x, position.y, position.z],
+        target: [position.x + facing.x, position.y + facing.y, position.z + facing.z],
+      };
+    });
   });
 }
 

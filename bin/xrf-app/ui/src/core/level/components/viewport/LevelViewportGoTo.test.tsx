@@ -5,6 +5,7 @@ import { LevelViewportGoTo } from "@/core/level/components/viewport/LevelViewpor
 import {
   ILevelViewContainerDescriptor,
   mockLevelViewContainer,
+  noteLevelCamera,
   renderLevelView,
   TLevelViewRenderResult,
 } from "@/core/level/fixtures/level-container";
@@ -19,7 +20,7 @@ function renderField(): { rendered: TLevelViewRenderResult; goTo: jest.SpiedFunc
   const goTo = jest.spyOn(LevelCameraService.prototype, "goTo").mockImplementation(() => {});
   const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-  descriptor.viewport.noteCamera(CAMERA);
+  noteLevelCamera(descriptor.host, CAMERA);
   descriptor.viewport.openGoTo();
 
   return { goTo, rendered: renderLevelView(<LevelViewportGoTo />, descriptor) };

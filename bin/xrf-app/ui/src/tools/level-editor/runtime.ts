@@ -2,7 +2,6 @@ import { Container } from "@wirestate/core";
 
 import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { LevelViewService } from "@/core/level/services/level-view";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/services/native-viewport";
 import { IContainerDefinition } from "@/lib/container/container-definition";
 import { LevelEditorCameraService } from "@/tools/level-editor/services/level-editor-camera";
@@ -21,7 +20,6 @@ export const container: IContainerDefinition = {
     LevelEditorSelectionService,
     LevelEditorHelpersService,
     LevelViewService,
-    LevelViewportService,
     NativeViewportService,
     LevelResidencyService,
     LevelEditorRenderService,

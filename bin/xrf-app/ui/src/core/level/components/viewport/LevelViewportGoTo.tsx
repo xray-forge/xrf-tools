@@ -25,7 +25,7 @@ export function LevelViewportGoTo({
   const cameraService: LevelCameraService = useInjection(LevelCameraService);
   // Where the camera stood as the field opened: what it starts at, and what a value the text leaves out keeps.
   const [start] = useState<Nullable<ILevelGoTo>>(() =>
-    viewportService.camera ? toLevelGoTo(viewportService.camera) : null
+    cameraService.reading ? toLevelGoTo(cameraService.reading) : null
   );
   const [text, setText] = useState<string>(() => (start ? formatLevelGoTo(start) : ""));
   const parsed: Nullable<ILevelGoTo> = start ? parseLevelGoTo(text, start) : null;

@@ -5,7 +5,6 @@ import { cn } from "@xrf/ui/theme";
 import { ReactElement, ReactNode } from "react";
 
 import { LevelViewportCover } from "@/core/level/components/viewport/LevelViewportCover";
-import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { RenderSurface } from "@/core/render/components/RenderSurface";
 import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { LevelEditorViewportState } from "@/tools/level-editor/components/viewport/LevelEditorViewportState";
@@ -45,7 +44,6 @@ export function LevelEditorViewport({
 }: ILevelEditorViewportProps): ReactElement {
   const helpersService: LevelEditorHelpersService = useInjection(LevelEditorHelpersService);
   const viewportService: NativeViewportService = useInjection(NativeViewportService);
-  const residencyService: LevelResidencyService = useInjection(LevelResidencyService);
   const sceneService: LevelEditorSceneService = useInjection(LevelEditorSceneService);
 
   const blank: Nullable<ELevelEditorSceneBlank> = toLevelEditorSceneBlank(
@@ -62,13 +60,7 @@ export function LevelEditorViewport({
       {isOpen && !isLoading && blank ? <LevelEditorViewportState blank={blank} /> : null}
 
       {isOpen || isLoading ? (
-        <LevelViewportCover
-          failure={viewportService.failure}
-          isRevealed={residencyService.isRevealed}
-          subject={"scene"}
-          rest={"Compiling the scene's objects"}
-          isLoading={isLoading}
-        />
+        <LevelViewportCover subject={"scene"} rest={"Compiling the scene's objects"} isLoading={isLoading} />
       ) : (
         <LevelEditorViewportState error={error} onRetry={onRetry} />
       )}

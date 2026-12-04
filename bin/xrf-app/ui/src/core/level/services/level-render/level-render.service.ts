@@ -1,5 +1,5 @@
 import { inject, Injectable } from "@wirestate/core";
-import { BoundAction, reaction } from "@wirestate/mobx";
+import { BoundAction } from "@wirestate/mobx";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { SelectedLevelDescription } from "@xrf/ipc/types/xrf-level-source";
 import { RenderViewportId } from "@xrf/ipc/types/xrf-renderer";
@@ -11,7 +11,7 @@ import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
-import { INativeViewportBehavior, INativeViewportHost } from "@/core/render/services/native-viewport";
+import { INativeViewportBehavior } from "@/core/render/services/native-viewport";
 
 /**
  * Shows the open level in the level viewer's native viewport, and asks the scene showing it what it plays. What is
@@ -53,18 +53,13 @@ export class LevelRenderService implements INativeViewportBehavior {
     );
   }
 
-  public attach(viewport: NativeViewport, host: INativeViewportHost): Array<() => void> {
+  public attach(viewport: NativeViewport): Array<() => void> {
     this.viewport = viewport;
 
     return [
       this.loadService.followLevel(this.openLevel),
       // What is picked stays as the level streams afresh: the parts read again find it anew.
       this.loadService.followScene(this.residencyService.move),
-      // The scene's keys act on it only while it has the keyboard.
-      reaction(
-        () => host.isFocused,
-        (isFocused: boolean) => this.viewportService.noteSceneFocused(isFocused)
-      ),
       () => this.release(),
     ];
   }

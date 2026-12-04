@@ -175,6 +175,25 @@ describe("NativeViewportService", () => {
     service.dispose();
   });
 
+  // What was shown before would otherwise state its progress over what is shown next.
+  it("forgets how far the last scene loaded as another show is asked", async () => {
+    const { service } = mockService();
+
+    service.attach(document.createElement("div"));
+    emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: false, scene: 2 }) });
+
+    expect(service.load?.scene).toBe(2);
+
+    service.show(
+      () => Promise.resolve(3),
+      () => undefined
+    );
+
+    expect(service.load).toBeNull();
+
+    service.dispose();
+  });
+
   it("says why the viewport cannot be drawn until a view attaches it again", async () => {
     const { service } = mockService();
 
