@@ -13,6 +13,7 @@ fn holds_the_gpu_stack_to_warnings_by_default_and_the_rest_at_the_default_level(
 
   for target in [
     "naga::proc::overloads::list",
+    "offset_allocator",
     "wgpu_core::device",
     "wgpu_hal::dx12",
     "wgpu",

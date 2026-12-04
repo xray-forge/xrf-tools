@@ -12,15 +12,15 @@ pub struct LogFilter {
 }
 
 impl LogFilter {
-  /// Level without directives: trace in debug builds, info in release so user logs help bug reports.
+  /// Level without directives: debug in debug builds, info in release so user logs help bug reports.
   const DEFAULT_LEVEL: LevelFilter = match cfg!(debug_assertions) {
     true => LevelFilter::Debug,
     false => LevelFilter::Info,
   };
 
-  /// Dependencies held at warn without directives, since the GPU stack and naga flood debug output. A `RUST_LOG`
-  /// directive naming one overrides it.
-  const QUIET_TARGETS: [&'static str; 4] = ["naga", "wgpu", "wgpu_core", "wgpu_hal"];
+  /// Dependencies held at warn without directives, since the GPU stack, naga and the GPU buffer range allocator flood
+  /// debug output. A `RUST_LOG` directive naming one overrides it.
+  const QUIET_TARGETS: [&'static str; 5] = ["naga", "wgpu", "wgpu_core", "wgpu_hal", "offset_allocator"];
 
   /// Reads the rules from `RUST_LOG`.
   pub fn from_environment() -> Self {
