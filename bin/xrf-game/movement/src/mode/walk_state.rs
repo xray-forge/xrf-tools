@@ -42,6 +42,9 @@ pub struct WalkState {
   /// Current eye height over the feet in metres, easing to the stance height.
   pub eye: f32,
   pub footing: Option<MovementFooting>,
+  /// Feet where the actor last stood with ground straight under them, or where it was created before it first stands
+  /// so; a fall out of the level stands it back there.
+  pub ground_feet: Vec3,
 }
 
 impl WalkState {
@@ -140,6 +143,7 @@ impl StateDigest for WalkState {
       control,
       eye,
       footing,
+      ground_feet,
     } = self;
 
     character.map(CharacterControllerId::get_raw).digest(hasher);
@@ -157,5 +161,6 @@ impl StateDigest for WalkState {
     control.digest(hasher);
     eye.digest(hasher);
     footing.digest(hasher);
+    ground_feet.digest(hasher);
   }
 }

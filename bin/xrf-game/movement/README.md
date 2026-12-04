@@ -60,6 +60,11 @@ latches the jump key and, faster than 4 m/s, holds a landing for `s_fLandingTime
 `MovementEvent` (`MovementJump`, `MovementLanding` with the impact speed), and `MovementHooks` registers the
 `actor.on_jump` and `actor.on_land` event hooks they call.
 
+A fall gains speed up to 150 m/s, X-Ray's character velocity limit (`default_l_limit`), which also keeps it within the
+physics engine's. X-Ray leaves an actor fallen below the level falling; here, once its feet are 10 m below the level's
+lowest face, a warning names where it fell and the step poses it standing at `WalkState::ground_feet`: the feet where it
+last stood with ground straight under them, or where it entered the physics world.
+
 ## Leaning
 
 The lean keys roll the torso to `±π/4` (`ACTOR_LOOKOUT_ANGLE`), easing at four times the eye height's share a second

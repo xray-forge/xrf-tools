@@ -347,6 +347,54 @@ fn falls_to_the_floor_from_where_flight_left_it() {
 }
 
 #[test]
+fn falls_with_nothing_below_no_faster_than_xrays_character_limit() {
+  // Without a level there is no lowest face to fall out under.
+  let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
+  let mut movement: Movement = walking();
+
+  // Unbounded, X-Ray's gravity would pass the physics engine's 500 m/s limit after about 25.5 s.
+  step(&mut movement, &mut physics, 2700);
+
+  let before: f32 = movement.get_camera().position.y;
+
+  step(&mut movement, &mut physics, 100);
+
+  let speed: f32 = before - movement.get_camera().position.y;
+
+  assert!((speed - 150.0).abs() < 0.5, "fell at {speed} m/s");
+}
+
+#[test]
+fn stands_back_where_it_last_stood_after_falling_out_of_the_level() {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: Movement = Movement::new(
+    MovementCamera::looking_at(Vec3::new(0.0, eye(), 15.0), Vec3::new(0.0, eye(), 16.0)),
+    MovementMode::Walk,
+    MovementModes::default(),
+  );
+  let mut lowest: f32 = 0.0;
+
+  movement.apply(press(MovementAction::Forward, true), ());
+  step(&mut movement, &mut physics, 200);
+  movement.apply(press(MovementAction::Forward, false), ());
+
+  for _ in 0..300 {
+    step(&mut movement, &mut physics, 1);
+    lowest = lowest.min(movement.get_feet().y);
+  }
+
+  let feet: Vec3 = movement.get_feet();
+
+  // It ran off the floor's far edge at `z = 20` and fell below the level before standing back on the edge.
+  assert!(lowest < -10.0, "fell only to {lowest}");
+  assert!(
+    feet.y.abs() < 0.05 && (19.0..=20.0).contains(&feet.z),
+    "stands at {feet}"
+  );
+  assert_eq!(movement.get_walk().ground_feet, feet);
+}
+
+#[test]
 fn jumps_as_high_as_xrays_actor_and_lands_again() {
   let mut physics: PhysicsWorld = floor();
   let mut movement: Movement = walking();

@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::ObjectRegistry;
+use xrf_game_vitals::Stamina;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
@@ -19,8 +20,6 @@ use crate::mode::walk_stance::WalkStance;
 use crate::movement::Movement;
 use crate::movement_command::MovementCommand;
 use crate::movement_context::MovementContext;
-use xrf_game_vitals::Stamina;
-
 use crate::tests::fixtures::{hooks, objects, player_id, player_position};
 
 /// Movement flying a free camera from the origin, with the default speeds.

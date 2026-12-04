@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectRegistry, StateHasher};
+use xrf_game_vitals::Stamina;
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{CharacterControllerSettings, PhysicsWorld};
 
@@ -27,8 +28,6 @@ use crate::mode::walk_strides::WalkStrides;
 use crate::movement::Movement;
 use crate::movement_command::MovementCommand;
 use crate::movement_context::MovementContext;
-use xrf_game_vitals::Stamina;
-
 use crate::tests::fixtures::{DigestChange, assert_each_change_digests_apart, hooks, objects, player_id};
 
 fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
@@ -194,6 +193,7 @@ fn moves_with_each_field_of_what_walking_keeps() {
     ladder: _,
     eye: _,
     footing: _,
+    ground_feet: _,
   } = WalkState::default();
   let MovementFooting {
     feet: _,
@@ -234,6 +234,7 @@ fn moves_with_each_field_of_what_walking_keeps() {
       }),
       DigestChange::new("eye", |walk| walk.eye = 1.6),
       DigestChange::new("footing", |walk| walk.footing = Some(footing(0.0))),
+      DigestChange::new("ground feet", |walk| walk.ground_feet = Vec3::X),
     ],
   );
   assert_each_change_digests_apart(

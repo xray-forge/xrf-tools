@@ -152,6 +152,13 @@ impl WalkMode {
   /// X-Ray's speed cap as a share of control acceleration.
   const SPEED_PER_ACCELERATION: f32 = 0.1;
 
+  /// Fastest the actor moves in m/s, falling included: X-Ray's character velocity limit (`default_l_limit`, to which
+  /// `CPHSimpleCharacter::SetVelocity` shortens a longer velocity).
+  const SPEED_LIMIT: f32 = 150.0;
+
+  /// Distance in metres above and below the feet within which ground straight under them counts as stood on.
+  const GROUND_PROBE: f32 = 0.1;
+
   /// Returns the ground speed in m/s at `factor` times `walk_accel`: walking at 1, running at `run`.
   pub fn get_speed(&self, factor: f32) -> f32 {
     self.walk_accel * factor * Self::SPEED_PER_ACCELERATION
@@ -204,12 +211,13 @@ impl WalkMode {
       Some(character) => character,
       None => {
         let eye: f32 = self.get_eye_height(WalkStance::Standing);
-        let character: CharacterControllerId =
-          physics.create_character(&self.character, camera.position - Vec3::Y * eye)?;
+        let feet: Vec3 = camera.position - Vec3::Y * eye;
+        let character: CharacterControllerId = physics.create_character(&self.character, feet)?;
 
         *state = WalkState {
           character: Some(character),
           eye,
+          ground_feet: feet,
           ..WalkState::default()
         };
 
@@ -319,7 +327,8 @@ impl WalkMode {
 
     // The speed it meets the ground at, before the ground stops it.
     let impact: f32 = (-state.fall).max(0.0);
-    let pushed: Vec3 = state.ground_velocity + Vec3::Y * state.fall;
+    // A long fall stops gaining speed at the cap, and the fall then keeps the speed the feet went down at.
+    let pushed: Vec3 = (state.ground_velocity + Vec3::Y * state.fall).clamp_length_max(Self::SPEED_LIMIT);
     // The held ladder stands in the way as its shell does, which the level's collision lacks.
     let velocity: Vec3 = match state.ladder.and_then(|held| ladders.get(held.index)) {
       Some(ladder) => ladder.block(&climber, pushed, seconds),
@@ -333,6 +342,16 @@ impl WalkMode {
     // gravity from building speed the actor cannot use, while a slide keeps the speed it slid at.
     if state.fall < 0.0 {
       state.fall = state.fall.max(((after.feet.y - before.feet.y) / seconds).min(0.0));
+    }
+
+    // Ground the capsule only touches at its edge would drop an actor stood back there, so only ground under the feet
+    // counts.
+    if after.ground == GroundState::OnGround
+      && physics
+        .find_ground(after.feet + Vec3::Y * Self::GROUND_PROBE, 2.0 * Self::GROUND_PROBE)?
+        .is_some()
+    {
+      state.ground_feet = after.feet;
     }
 
     // A ladder holds the actor up as ground does (`peAtWall`), and leaves it no speed to fall at.

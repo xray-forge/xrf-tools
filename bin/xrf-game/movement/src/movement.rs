@@ -38,6 +38,9 @@ pub struct Movement {
 }
 
 impl Movement {
+  /// Depth in metres below the level's lowest face at which a falling actor has left the level.
+  const FALL_OUT_DEPTH: f32 = 10.0;
+
   /// Creates movement in `mode` with `modes` settings, its camera at `camera`.
   pub fn new(camera: MovementCamera, mode: MovementMode, modes: MovementModes) -> Self {
     Self {
@@ -156,8 +159,9 @@ impl LoopSystem for Movement {
   }
 
   /// Applies the presented heading and moves. Flying releases any walking actor; walking creates one when missing or
-  /// after a pose. The player record then moves to the feet, as a teleport after any pose, else as a move. A jump or a
-  /// landing is then told to its hook and emitted, followed by a completed stride.
+  /// after a pose, and an actor fallen out of the level is posed standing where it last stood on ground. The player
+  /// record then moves to the feet, as a teleport after any pose, else as a move. A jump or a landing is then told to
+  /// its hook and emitted, followed by a completed stride.
   fn step(
     &mut self,
     time: &LoopTime,
@@ -186,6 +190,27 @@ impl LoopSystem for Movement {
         self.modes.fly.step(&mut self.camera, &self.input, time.step);
       }
       MovementMode::Walk => {
+        // Nothing lies below the level's lowest face to stop a fall, and the physics world has a bounded frame.
+        let is_out_of_level: bool = self.walk.character.is_some()
+          && physics
+            .get_level_bounds()
+            .is_some_and(|(lowest, _)| self.get_feet().y < lowest.y - Self::FALL_OUT_DEPTH);
+
+        if is_out_of_level {
+          let eye: f32 = self.modes.walk.get_eye_height(WalkStance::Standing);
+
+          // The hole it fell through is a gap in the level's collision, worth finding.
+          log::warn!(
+            "The actor fell out of the level at {}, standing it back at {}",
+            self.get_feet(),
+            self.walk.ground_feet
+          );
+          self.stand(MovementCamera::facing(
+            self.walk.ground_feet + Vec3::Y * eye,
+            self.heading,
+          ));
+        }
+
         // The walking step reads the camera back from the actor's feet, so a camera stood elsewhere takes the actor
         // with it: taken out here and put back under the camera below, with no stride across the gap.
         if self.is_teleported
