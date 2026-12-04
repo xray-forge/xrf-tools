@@ -1377,7 +1377,10 @@ export type RenderFrameRate = {
   isVsync: boolean;
 };
 
-/** What a viewport's recent frames cost, reported a few times a second while it draws. */
+/**
+ * What a viewport's recent frames cost, reported a few times a second while it draws. The GPU drawing them is the
+ * renderer's `RenderDeviceReport`, the same for every viewport.
+ */
 export type RenderFrameReport = {
   /** Frames presented a second over the reported span. */
   framesPerSecond: number | null;
