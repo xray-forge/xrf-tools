@@ -17,6 +17,9 @@ use crate::hit::bullet_hit::BulletHit;
 use crate::shot::bullet_shot::BulletShot;
 use crate::system::ballistics::Ballistics;
 use crate::system::ballistics_context::BallisticsContext;
+use crate::target::body_ray_hit::BodyRayHit;
+use crate::target::bullet_target::BulletTarget;
+use crate::target::bullet_targets::BulletTargets;
 
 /// Stone no round pierces and none ricochets off.
 pub(crate) const STONE: u16 = 1;
@@ -142,10 +145,52 @@ pub(crate) fn shot(direction: Vec3) -> BulletShot {
   }
 }
 
-/// Ballistics flying through a level at 60 steps a second.
+/// A body of one sphere, its bone 0, of a material.
+pub(crate) struct SphereBody {
+  pub(crate) object: ObjectId,
+  pub(crate) center: Vec3,
+  pub(crate) radius: f32,
+  pub(crate) material: u16,
+}
+
+/// Bodies of one sphere each, met where a ray enters them.
+#[derive(Default)]
+pub(crate) struct SphereBodies(pub(crate) Vec<SphereBody>);
+
+impl BulletTargets for SphereBodies {
+  fn cast_ray(&self, (start, line): (Vec3, Vec3), skipped: Option<ObjectId>) -> Vec<BodyRayHit> {
+    let length: f32 = line.length();
+    let direction: Vec3 = line / length;
+
+    self
+      .0
+      .iter()
+      .filter(|body| Some(body.object) != skipped)
+      .filter_map(|body| {
+        let offset: Vec3 = start - body.center;
+        let along: f32 = offset.dot(direction);
+        let discriminant: f32 = along * along - (offset.length_squared() - body.radius * body.radius);
+        let distance: f32 = -along - discriminant.sqrt();
+
+        (discriminant >= 0.0 && (0.0..length).contains(&distance)).then_some(BodyRayHit {
+          target: BulletTarget {
+            object: body.object,
+            bone: 0,
+          },
+          distance,
+          material: body.material,
+          center: body.center,
+        })
+      })
+      .collect()
+  }
+}
+
+/// Ballistics flying through a level and its bodies at 60 steps a second.
 pub(crate) struct Scene {
   pub(crate) ballistics: Ballistics,
   pub(crate) physics: PhysicsWorld,
+  pub(crate) bodies: SphereBodies,
   pub(crate) time: LoopTime,
   pub(crate) hits: Vec<BulletHit>,
   shots: Vec<BulletShot>,
@@ -156,10 +201,17 @@ impl Scene {
     Self {
       ballistics: Ballistics::new(BallisticsConfig::default(), Arc::new(materials())),
       physics,
+      bodies: SphereBodies::default(),
       time: LoopTime::new(Duration::from_micros(16_667)),
       hits: Vec::new(),
       shots: Vec::new(),
     }
+  }
+
+  /// Stands `body` in the level.
+  pub(crate) fn stand(&mut self, body: SphereBody) -> &mut Self {
+    self.bodies.0.push(body);
+    self
   }
 
   /// Fires `shot` at the next step.
@@ -181,6 +233,7 @@ impl Scene {
             seed: 7,
             shots: &shots,
             physics: &self.physics,
+            targets: &self.bodies,
             hits: &mut self.hits,
           },
         )

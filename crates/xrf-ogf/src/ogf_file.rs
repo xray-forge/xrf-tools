@@ -26,6 +26,7 @@ use crate::chunks::visual::ogf_header_chunk::OgfHeaderChunk;
 use crate::chunks::visual::ogf_texture_chunk::OgfTextureChunk;
 use crate::data::geometry::ogf_geometry::OgfGeometry;
 use crate::data::ogf_model_type::OgfModelType;
+use crate::ogf_skeleton::OgfSkeleton;
 use crate::residue::OgfResidue;
 
 /// One visual, `FMesh` in the engine: every chunk the engine's visual kinds read, each an `Option`, and which of them a
@@ -106,36 +107,13 @@ impl OgfFile {
   }
 
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
-    // Bones are read up front because the ik data chunk stores no count of its own and has one record
-    // per bone, so it can only be read once the bone list is known.
-    let bones: Option<OgfBonesChunk> = match ChunkReader::find_optional_by_id(chunks, OgfBonesChunk::CHUNK_ID) {
-      Some(mut it) => Some(it.read_xr()?),
-      None => None,
-    };
-
-    let ik_data: Option<OgfIkDataChunk> = match (
-      &bones,
-      ChunkReader::find_optional_by_id(chunks, OgfIkDataChunk::CHUNK_ID),
-    ) {
-      (Some(bones), Some(mut it)) => Some(OgfIkDataChunk::read(&mut it, bones.bones.len())?),
-      _ => None,
-    };
-
-    // Read ahead of the record so the two embedded motion chunks can be checked against each other.
-    let motions: Option<SkeletonMotionsChunk> =
-      match ChunkReader::find_optional_by_id(chunks, SkeletonMotionsChunk::CHUNK_ID) {
-        Some(mut it) => Some(it.read_xr()?),
-        None => None,
-      };
-
-    let motion_parameters: Option<SkeletonMotionParametersChunk> =
-      match ChunkReader::find_optional_by_id(chunks, SkeletonMotionParametersChunk::CHUNK_ID) {
-        Some(mut it) => Some(it.read_xr()?),
-        None => None,
-      };
-
-    Self::assert_motions_are_paired(motions.as_ref(), motion_parameters.as_ref())?;
-
+    let OgfSkeleton {
+      bones,
+      ik_data,
+      kinematics,
+      motions,
+      motion_parameters,
+    } = OgfSkeleton::read_from_chunks(chunks)?;
     let header: OgfHeaderChunk = ChunkReader::find_required_by_id(chunks, OgfHeaderChunk::CHUNK_ID)?.read_xr()?;
 
     Ok(Self {
@@ -161,13 +139,7 @@ impl OgfFile {
       collision_vertices: Self::read_optional(chunks, OgfCollisionVerticesChunk::CHUNK_ID)?,
       collision_indices: Self::read_optional(chunks, OgfCollisionIndicesChunk::CHUNK_ID)?,
       header,
-      kinematics: match ChunkReader::find_one_of_optional_by_id(
-        chunks,
-        &[OgfKinematicsChunk::CHUNK_ID, OgfKinematicsChunk::CHUNK_ID_OLD],
-      ) {
-        Some((id, mut it)) => Some(OgfKinematicsChunk::read(&mut it, id)?),
-        None => None,
-      },
+      kinematics,
       user_data: Self::read_optional(chunks, OgfUserDataChunk::CHUNK_ID)?,
       lods: Self::read_optional(chunks, OgfLodsChunk::CHUNK_ID)?,
       motions,
@@ -230,29 +202,6 @@ impl OgfFile {
           .collect()
       })
       .unwrap_or_default()
-  }
-
-  /// Rejects embedded motion chunks that cannot be paired by ordinal.
-  fn assert_motions_are_paired(
-    motions: Option<&SkeletonMotionsChunk>,
-    motion_parameters: Option<&SkeletonMotionParametersChunk>,
-  ) -> XrfResult {
-    match (motions, motion_parameters) {
-      (Some(motions), Some(parameters)) if motions.motions.len() != parameters.motions.len() => {
-        Err(XrfError::new_parsing_error(format!(
-          "Unexpected data stored in OGF file, count of embedded motions and motions definitions mismatch: {} got, {} expected",
-          parameters.motions.len(),
-          motions.motions.len()
-        )))
-      }
-      (Some(_), None) => Err(XrfError::new_parsing_error(
-        "Unexpected data stored in OGF file, embedded motions are stored without motion definitions",
-      )),
-      (None, Some(_)) => Err(XrfError::new_parsing_error(
-        "Unexpected data stored in OGF file, motion definitions are stored without embedded motions",
-      )),
-      _ => Ok(()),
-    }
   }
 }
 

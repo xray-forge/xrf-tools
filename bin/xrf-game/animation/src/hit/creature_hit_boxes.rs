@@ -3,7 +3,6 @@ use std::time::Duration;
 
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_ogf::OgfBoneIkData;
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 use xrf_visual::{AnimatedSkeleton, AnimationClip, VisualTransform};
 
@@ -15,15 +14,17 @@ use crate::motion::creature_motion::CreatureMotion;
 pub struct CreatureHitBoxes {
   skeleton: Arc<AnimatedSkeleton>,
   boxes: Vec<HitBox>,
+  /// How far from the creature's place its shapes reach in the bind pose, in metres.
+  reach: f32,
 }
 
 impl CreatureHitBoxes {
   /// The shapes of `skeleton` its bone records give, by bone; a bone without a shape or marked not pickable carries
   /// none, as `CCF_Skeleton::BuildState` leaves it out.
-  pub fn new(skeleton: Arc<AnimatedSkeleton>, records: &[OgfBoneIkData]) -> Self {
-    let boxes: Vec<HitBox> = records
+  pub fn new(skeleton: Arc<AnimatedSkeleton>) -> Self {
+    let boxes: Vec<HitBox> = skeleton
+      .get_records()
       .iter()
-      .take(skeleton.count_bones())
       .enumerate()
       .filter(|(_, record)| Self::is_pickable(&record.shape))
       .map(|(bone, record)| HitBox {
@@ -32,12 +33,24 @@ impl CreatureHitBoxes {
         material: record.game_material.clone(),
       })
       .collect();
+    let binds: Vec<Mat4> = Self::get_bones(&boxes, &skeleton.pose_clips(&[]));
+    let reach: f32 = boxes
+      .iter()
+      .zip(&binds)
+      .map(|(hit_box, bone)| bone.w_axis.truncate().length() + hit_box.get_reach())
+      .fold(0.0, f32::max);
 
-    Self { skeleton, boxes }
+    Self { skeleton, boxes, reach }
   }
 
   pub fn get_boxes(&self) -> &[HitBox] {
     &self.boxes
+  }
+
+  /// How far from the creature's place its shapes reach in the bind pose, in metres: the broad test a ray passes before
+  /// the skeleton is posed, as `CCF_Skeleton` tests its bounding sphere first.
+  pub fn get_reach(&self) -> f32 {
+    self.reach
   }
 
   /// Each box's bone in engine-space world terms, in the order of [`Self::get_boxes`]: the skeleton posed by `motion`
@@ -61,29 +74,48 @@ impl CreatureHitBoxes {
         (clip, time)
       })
       .collect();
-    let bones: Vec<f32> = self.skeleton.pose_clips(&clips);
     let place: Mat4 = Self::convert_to_engine(&VisualTransform::of_spawn(
       &Vector3d::from(position),
       &Vector3d::from(direction),
     ));
 
+    Self::get_bones(&self.boxes, &self.skeleton.pose_clips(&clips))
+      .into_iter()
+      .map(|bone| place * bone)
+      .collect()
+  }
+
+  /// `CCF_Skeleton::_RayQuery` over the boxes stood on `bones` (as [`Self::pose`] gives them): each box the ray from
+  /// `start` heading unit `direction` meets nearer than `range`, by its index in [`Self::get_boxes`], with the
+  /// distance along the ray, in box order.
+  pub fn cast_ray(&self, bones: &[Mat4], ray: (Vec3, Vec3, f32)) -> Vec<(usize, f32)> {
     self
       .boxes
       .iter()
-      .map(|hit_box| {
-        let floats: &[f32] =
-          &bones[hit_box.bone * VisualTransform::FLOATS..(hit_box.bone + 1) * VisualTransform::FLOATS];
-        let bone: VisualTransform =
-          VisualTransform::from_floats(floats.try_into().expect("expect a bone to take its transform's floats"));
-
-        place * Self::convert_to_engine(&bone)
-      })
+      .zip(bones)
+      .enumerate()
+      .filter_map(|(index, (hit_box, bone))| Some((index, hit_box.cast_ray(bone, ray)?)))
       .collect()
   }
 
   /// Whether a shot can strike `shape`: it has one, and is not marked `sfNoPickable`.
   fn is_pickable(shape: &SkeletonBoneShape) -> bool {
     shape.kind != SkeletonBoneShapeKind::None && shape.flags & SkeletonBoneShape::NO_PICKABLE_FLAG == 0
+  }
+
+  /// Each of `boxes`' bones in engine-space model terms, from a pose's renderer-space `floats`.
+  fn get_bones(boxes: &[HitBox], floats: &[f32]) -> Vec<Mat4> {
+    boxes
+      .iter()
+      .map(|hit_box| {
+        let floats: &[f32] =
+          &floats[hit_box.bone * VisualTransform::FLOATS..(hit_box.bone + 1) * VisualTransform::FLOATS];
+        let bone: VisualTransform =
+          VisualTransform::from_floats(floats.try_into().expect("expect a bone to take its transform's floats"));
+
+        Self::convert_to_engine(&bone)
+      })
+      .collect()
   }
 
   /// A renderer-space transform as an engine-space matrix.

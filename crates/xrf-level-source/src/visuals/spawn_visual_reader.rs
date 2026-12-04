@@ -3,7 +3,7 @@ use std::sync::{Arc, OnceLock};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
-use xrf_ogf::OgfFile;
+use xrf_ogf::{OgfFile, OgfSkeleton};
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath, XraySearch};
 use xrf_visual::{
   AnimatedSkeleton, VisualDependencies, VisualDescription, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,
@@ -83,13 +83,14 @@ impl SpawnVisualReader {
   ///
   /// Returns an error for a visual that cannot be read or carries no bind pose to animate.
   pub fn read_skeleton(&self, name: &str) -> XrfResult<AnimatedSkeleton> {
-    let file: Arc<OgfFile> = self
-      .read_file(name)
+    // The skeleton's chunks alone: its meshes are a model's to read, and parsing them cost seconds a game's creatures.
+    let skeleton: Arc<OgfSkeleton> = self
+      .find_asset(name)
+      .and_then(|asset| self.search.read_parsed(&asset, OgfSkeleton::read_from_bytes))
       .map_err(|error| XrfError::new_read_error(format!("Failed to read visual '{name}': {error}")))?;
-    let motions: VisualMotions = VisualMotions::of(&file)
+    let motions: VisualMotions = VisualMotions::of_skeleton(&skeleton)
       .ok_or_else(|| XrfError::new_not_found_error(format!("Visual '{name}' carries no bind pose to animate")))?;
-    let dependencies: VisualDependencies =
-      VisualDependencies::resolve(&self.get(name)?.package.description, &self.search);
+    let dependencies: VisualDependencies = VisualDependencies::resolve_motions(&skeleton, &self.search);
 
     motions.read_skeleton(&self.search, &dependencies)
   }

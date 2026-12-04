@@ -103,7 +103,8 @@ each. `VisualMotionBaker::describe` reports the frame count, duration and animat
 - Baking fails when the bind records do not match the bones, or the key payload does not match the partitions.
 
 `VisualMotions::of` keeps what posing needs from an OGF (nothing for one without a bind pose), so a motion costs no
-re-read.
+re-read; `VisualMotions::of_skeleton` keeps the same from an `OgfSkeleton`, with `VisualDependencies::resolve_motions`
+locating only its animation files.
 
 - `bake_named` and `describe_named` look a motion up by name in the file's own motions first, then in the OMF files the
   visual's dependencies located.

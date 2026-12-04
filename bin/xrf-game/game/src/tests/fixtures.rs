@@ -438,6 +438,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     inventory: Inventory::new(InventoryConfig::default(), Arc::default()),
     weapons: Weapons::new(Arc::default(), 7),
     ballistics: Ballistics::new(BallisticsConfig::default(), Arc::default()),
+    hit_boxes: Arc::default(),
     material_sounds: MaterialSounds::new(Arc::default(), MaterialSoundsConfig::default()),
     patrol_routes: PatrolRoutes::default(),
     formation_slots: FormationSlots::default(),

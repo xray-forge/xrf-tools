@@ -62,6 +62,9 @@ Only header version 4 is read; any other is `NotImplemented`.
 - a skeleton's bones, physics, user data, LOD and motions;
 - the collision mesh the SDK's exporter adds, which no loader reads.
 
+`OgfSkeleton` reads only the skeleton's chunks (bones, bind records, kinematics, motions and their parameters), leaving
+the meshes unparsed: what animating a visual needs, at a fraction of a whole read's cost.
+
 ### Kinds and geometry
 
 - `OgfModelType::from_raw` names the header's kind byte. `OgfModelType::label` spells it as the engine does, showing an

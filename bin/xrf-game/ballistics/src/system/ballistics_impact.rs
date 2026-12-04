@@ -1,15 +1,17 @@
 use xrf_math::glam::Vec3;
-use xrf_physics::LevelRayHit;
 
 use crate::config::ballistics_config::BallisticsConfig;
 use crate::config::bullet_material::BulletMaterial;
 use crate::flight::bullet::Bullet;
 use crate::flight::bullet_density::BulletDensity;
 use crate::flight::bullet_trajectory::BulletTrajectory;
+use crate::hit::bullet_contact::BulletContact;
 use crate::hit::bullet_hit::BulletHit;
 use crate::hit::bullet_hit_outcome::BulletHitOutcome;
+use crate::hit::bullet_surface::BulletSurface;
 use crate::system::ballistics::Ballistics;
 use crate::system::flight_context::FlightContext;
+use crate::target::bullet_target::BulletTarget;
 
 impl Ballistics {
   /// Radians a ricochet's reflected way may turn (`ObjectHit`'s ten degrees).
@@ -24,30 +26,38 @@ impl Ballistics {
   /// X-Ray's `EPS`, under which piercing counts as none.
   const PIERCE_EPSILON: f32 = 1e-5;
 
-  /// `RegisterEvent` with `ObjectHit` for a level face: `bullet`, heading as it meets `hit`'s face at `position`, first
-  /// loses speed to the material it was inside and goes inside this one if it meets the face's front; then it passes a
-  /// material its piercing needs none against, ricochets by a draw against how near the reflected way stays to its own
-  /// unless the material or the round forbids it, sticks when its piercing falls short of the material's, or pierces,
-  /// slowed by the share of its piercing it keeps. The hit, told as it met the face, strikes with its power by the speed
-  /// it kept and the impulse of the speed it lost.
+  /// `RegisterEvent` with `ObjectHit`: `bullet`, heading as it meets `hit` at `position`, first, at a level face, loses
+  /// speed to the material it was inside and goes inside this one if it meets the face's front; a body's bone shape
+  /// leaves that alone, its normal running from the shape's centre to the point. Then it passes a material its
+  /// piercing needs none against, ricochets by a draw against how near the reflected way stays to its own unless the
+  /// material or the round forbids it, sticks when its piercing falls short of the material's, or pierces, slowed by the
+  /// share of its piercing it keeps. The hit, told as it met the surface, strikes with its power by the speed it kept
+  /// and the impulse of the speed it lost.
   pub(crate) fn strike(
     &self,
     bullet: &mut Bullet,
-    (hit, position): (&LevelRayHit, Vec3),
+    (hit, position): (&BulletContact, Vec3),
     context: &mut FlightContext<'_>,
   ) {
     let material: BulletMaterial = self.get_materials().get(hit.material);
     let direction: Vec3 = bullet.direction;
-    let entered: Vec3 = bullet.position + direction * hit.distance;
+    let (normal, target): (Vec3, Option<BulletTarget>) = match hit.surface {
+      BulletSurface::Face { normal } => {
+        Self::enter_face(bullet, (hit.distance, normal), material);
 
-    if let Some(density) = bullet.density {
-      bullet.speed = (bullet.speed - density.begin.distance(entered) * density.factor).max(0.0);
-    }
+        (normal, None)
+      }
+      BulletSurface::Body { target, center } => {
+        let outward: Vec3 = position - center;
+        let normal: Vec3 = if BulletTrajectory::is_zero(outward.length_squared()) {
+          -direction
+        } else {
+          outward.normalize()
+        };
 
-    bullet.density = (hit.normal.dot(direction) < 0.0).then_some(BulletDensity {
-      begin: entered,
-      factor: material.density_factor,
-    });
+        (normal, Some(target))
+      }
+    };
 
     let speed: f32 = bullet.speed;
     let speed_factor: f32 = speed / bullet.max_speed;
@@ -60,7 +70,7 @@ impl Ballistics {
     let outcome: BulletHitOutcome = if BulletTrajectory::is_similar(material.shoot_factor, 0.0) {
       BulletHitOutcome::Passed
     } else {
-      self.deflect(bullet, (hit.normal, material, pierced), context)
+      self.deflect(bullet, (normal, material, pierced), context)
     };
     let lost: f32 = if outcome == BulletHitOutcome::Passed || speed <= 0.0 {
       0.0
@@ -72,9 +82,10 @@ impl Ballistics {
       weapon: bullet.weapon,
       owner: bullet.owner,
       ammo: bullet.ammo.clone(),
+      target,
       point: position,
       direction,
-      normal: hit.normal,
+      normal,
       material: hit.material,
       power: bullet.power * speed_factor,
       impulse: bullet.impulse * speed_factor * lost,
@@ -83,7 +94,23 @@ impl Ballistics {
     });
   }
 
-  /// The ricochet, stick or pierce of `ObjectHit` for a bullet meeting a face of `normal` and `material`, which its
+  /// `ObjectHit`'s density for a level face `distance` along the bullet's heading with front `normal`: the bullet loses
+  /// speed to the material it was inside since it entered it, then is inside `material` if it meets the face's front,
+  /// else outside any.
+  fn enter_face(bullet: &mut Bullet, (distance, normal): (f32, Vec3), material: BulletMaterial) {
+    let entered: Vec3 = bullet.position + bullet.direction * distance;
+
+    if let Some(density) = bullet.density {
+      bullet.speed = (bullet.speed - density.begin.distance(entered) * density.factor).max(0.0);
+    }
+
+    bullet.density = (normal.dot(bullet.direction) < 0.0).then_some(BulletDensity {
+      begin: entered,
+      factor: material.density_factor,
+    });
+  }
+
+  /// The ricochet, stick or pierce of `ObjectHit` for a bullet meeting a surface of `normal` and `material`, which its
   /// piercing goes through by the share `pierced`: scales its speed and turns it as the outcome does.
   fn deflect(
     &self,

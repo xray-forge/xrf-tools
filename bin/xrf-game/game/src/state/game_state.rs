@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
@@ -22,6 +24,8 @@ use xrf_game_vitals::Stamina;
 use xrf_game_weapons::{WeaponConfig, WeaponEvent, WeaponHand, WeaponShooter, WeaponShot, Weapons, WeaponsContext};
 use xrf_math::glam::Vec3;
 
+use crate::hit::game_bullet_targets::GameBulletTargets;
+use crate::hit::game_hit_boxes::GameHitBoxes;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
@@ -52,6 +56,8 @@ pub struct GameState {
   pub weapons: Weapons,
   /// Bullets in flight through the played level.
   pub ballistics: Ballistics,
+  /// The bone shapes bullets meet on walking creatures, read at the game's start.
+  pub hit_boxes: Arc<GameHitBoxes>,
   /// The sounds the player's steps, jumps and landings make on the materials they meet.
   pub material_sounds: MaterialSounds,
   /// Creatures' goal layer: patrol followers writing navigation's move requests.
@@ -282,6 +288,8 @@ impl StateDigest for GameState {
       inventory,
       weapons,
       ballistics,
+      // Read once from the visuals at the game's start and shared, never written during a game.
+      hit_boxes: _,
       material_sounds,
       patrol_routes,
       formation_slots,
@@ -436,6 +444,13 @@ impl LoopState for GameState {
             seed: self.progress.seed,
             shots: &shots,
             physics: &self.level.physics,
+            targets: &GameBulletTargets {
+              hit_boxes: &self.hit_boxes,
+              motions: &self.creature_motions,
+              objects: &self.progress.objects,
+              navigation: &self.navigation,
+              clock: (time.tick, time.step),
+            },
             hits: &mut hits,
           },
         )?;
@@ -598,6 +613,8 @@ impl LoopState for GameState {
       inventory,
       weapons,
       ballistics,
+      // Kept for every walking creature the game started with, online or not.
+      hit_boxes: _,
       material_sounds,
       patrol_routes,
       formation_slots,

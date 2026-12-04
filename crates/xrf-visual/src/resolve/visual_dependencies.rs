@@ -1,4 +1,5 @@
 use serde::Serialize;
+use xrf_ogf::OgfSkeleton;
 use xrf_vfs::{XrayAssetType, XrayResolution, XraySearch};
 
 use crate::data::visual::visual_description::VisualDescription;
@@ -35,6 +36,22 @@ impl VisualDependencies {
       motions: description
         .motion_refs
         .iter()
+        .map(|reference| VisualMotionDependency {
+          reference: reference.clone(),
+          resolution: Self::resolve_motion(search, reference),
+        })
+        .collect(),
+    }
+  }
+
+  /// Resolves only the animation files `skeleton`'s kinematics name, all posing it needs.
+  pub fn resolve_motions(skeleton: &OgfSkeleton, search: &XraySearch) -> Self {
+    Self {
+      textures: Vec::new(),
+      motions: skeleton
+        .kinematics
+        .iter()
+        .flat_map(|kinematics| &kinematics.motion_refs)
         .map(|reference| VisualMotionDependency {
           reference: reference.clone(),
           resolution: Self::resolve_motion(search, reference),

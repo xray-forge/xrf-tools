@@ -125,6 +125,11 @@ impl GameObjectVisuals {
       .filter(|object_visual| object_visual.id == id)
   }
 
+  /// Returns every object visual, by id slot.
+  pub fn iter(&self) -> impl Iterator<Item = &GameObjectVisual> {
+    self.object_visuals.iter().flatten()
+  }
+
   /// Returns the number of object visuals.
   pub fn count(&self) -> usize {
     self.object_visuals.iter().flatten().count()

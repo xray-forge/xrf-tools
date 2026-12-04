@@ -25,6 +25,7 @@ use xrf_level_source::{LevelEnvironment, LevelRenderSource};
 use xrf_physics::PhysicsWorld;
 use xrf_world::WorldLevelSource;
 
+use crate::hit::game_hit_boxes::GameHitBoxes;
 use crate::host::game_alife_config::GameAlifeConfig;
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
@@ -194,6 +195,17 @@ impl GameSession {
       Arc::clone(&locomotion),
     );
     let (weapons, hands) = GameWeaponConfigs::read(configs, &*source);
+    let read: Instant = Instant::now();
+    let hit_boxes: GameHitBoxes = pool.install(|| {
+      xrf_profiler::scope!("load hit boxes");
+      GameHitBoxes::read(&start.object_visuals, (&*source, materials))
+    });
+
+    log::info!(
+      "{} walking creatures have hit boxes, read in {:.1?}",
+      hit_boxes.count(),
+      read.elapsed()
+    );
     let weapons: Arc<WeaponConfigs> = Arc::new(weapons);
     let player_hud: Arc<GamePlayerHud> = Arc::new(GamePlayerHud::new(Arc::clone(&weapons), hands));
     let mut state: GameState = GameState {
@@ -224,6 +236,7 @@ impl GameSession {
       inventory: start.inventory,
       weapons: Weapons::new(Arc::clone(&weapons), seed),
       ballistics: Ballistics::new(start.ballistics, Arc::new(BulletMaterials::of_materials(materials))),
+      hit_boxes: Arc::new(hit_boxes),
       material_sounds: MaterialSounds::new(Arc::new(sound_table), start.material_sounds),
       patrol_routes,
       formation_slots: FormationSlots::new(Arc::clone(&locomotion)),

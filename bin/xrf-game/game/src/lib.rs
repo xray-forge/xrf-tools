@@ -7,6 +7,7 @@ pub(crate) mod control;
 pub(crate) mod developer;
 pub(crate) mod directories;
 pub(crate) mod draw;
+pub(crate) mod hit;
 pub(crate) mod host;
 pub(crate) mod hud;
 pub(crate) mod input;

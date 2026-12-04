@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use xrf_error::{XrfError, XrfResult};
-use xrf_ogf::{OgfBone, OgfBoneIkData, OgfFile};
+use xrf_ogf::{OgfBone, OgfBoneIkData, OgfBonesChunk, OgfFile, OgfIkDataChunk, OgfSkeleton};
 use xrf_omf::OmfFile;
-use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonPart};
+use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonPart};
 use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::animation::animated_skeleton::AnimatedSkeleton;
@@ -32,25 +32,39 @@ pub struct VisualMotions {
 impl VisualMotions {
   /// What a visual offers for posing, or nothing when it carries no bind pose to pose from.
   pub fn of(file: &OgfFile) -> Option<Self> {
-    let bones: &Vec<OgfBone> = &file.bones.as_ref()?.bones;
-    let binds: &Vec<OgfBoneIkData> = &file.ik_data.as_ref()?.bones;
+    Self::assemble(
+      (file.bones.as_ref()?, file.ik_data.as_ref()?),
+      (file.get_motions(), file.motion_parameters.as_ref()),
+    )
+  }
 
-    if bones.len() != binds.len() {
+  /// What a visual's skeleton chunks offer for posing, read without its meshes; nothing without a bind pose.
+  pub fn of_skeleton(skeleton: &OgfSkeleton) -> Option<Self> {
+    Self::assemble(
+      (skeleton.bones.as_ref()?, skeleton.ik_data.as_ref()?),
+      (skeleton.get_motions(), skeleton.motion_parameters.as_ref()),
+    )
+  }
+
+  /// Bones paired with their binds, and the embedded motions with their partitions; nothing when they do not pair.
+  fn assemble<'a>(
+    (bones, binds): (&OgfBonesChunk, &OgfIkDataChunk),
+    (motions, parameters): (
+      impl Iterator<Item = (&'a SkeletonMotionDefinition, &'a SkeletonMotion)>,
+      Option<&SkeletonMotionParametersChunk>,
+    ),
+  ) -> Option<Self> {
+    if bones.bones.len() != binds.bones.len() {
       return None;
     }
 
     Some(Self {
-      bones: bones.clone(),
-      binds: binds.clone(),
-      embedded_motions: file
-        .get_motions()
+      bones: bones.bones.clone(),
+      binds: binds.bones.clone(),
+      embedded_motions: motions
         .map(|(definition, motion)| (definition.clone(), motion.clone()))
         .collect(),
-      embedded_parts: file
-        .motion_parameters
-        .as_ref()
-        .map(|it| it.parts.clone())
-        .unwrap_or_default(),
+      embedded_parts: parameters.map(|it| it.parts.clone()).unwrap_or_default(),
     })
   }
 

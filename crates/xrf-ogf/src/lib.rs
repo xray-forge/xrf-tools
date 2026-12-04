@@ -3,6 +3,7 @@
 pub(crate) mod chunks;
 pub(crate) mod data;
 pub(crate) mod ogf_file;
+pub(crate) mod ogf_skeleton;
 pub(crate) mod patch;
 pub(crate) mod residue;
 pub(crate) mod survey;
@@ -47,6 +48,7 @@ pub use crate::data::skeleton::ogf_bone::OgfBone;
 pub use crate::data::skeleton::ogf_bone_ik_data::OgfBoneIkData;
 pub use crate::data::skeleton::ogf_joint_ik_data::OgfJointIkData;
 pub use crate::ogf_file::*;
+pub use crate::ogf_skeleton::OgfSkeleton;
 pub use crate::patch::ogf_motion_refs_processor::*;
 pub use crate::patch::ogf_refs_patch_report::*;
 pub use crate::patch::ogf_texture_refs_processor::*;

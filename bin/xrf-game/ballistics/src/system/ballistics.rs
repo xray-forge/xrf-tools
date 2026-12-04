@@ -15,9 +15,9 @@ use crate::system::flight_context::FlightContext;
 
 /// Bullets in flight, flown in the loop as `CBulletManager` flies them in single player: each round's pellets leave
 /// dispersed about its aim (`random_dir`) and fly a step at a time along their trajectory, traced through the level in
-/// straight lines no further from the arc than a tenth of a metre. Each face a line crosses is a hit the bullet passes,
-/// ricochets off, sticks in or pierces by the face's material, and its trajectory starts again from there; it falls
-/// out of the flight once slow, past its range, out of the level's box or stuck.
+/// straight lines no further from the arc than a tenth of a metre. Each face or body's bone shape a line crosses is a
+/// hit the bullet passes, ricochets off, sticks in or pierces by its material, and its trajectory starts again from
+/// there; it falls out of the flight once slow, past its range, out of the level's box or stuck.
 #[derive(Debug)]
 pub struct Ballistics {
   config: BallisticsConfig,
@@ -88,6 +88,7 @@ impl LoopSystem for Ballistics {
       seed,
       shots,
       physics,
+      targets,
       hits,
     } = context;
     let mut random: RandomStream = RandomStream::new(
@@ -110,6 +111,7 @@ impl LoopSystem for Ballistics {
     let delta: f32 = time.step.as_secs_f32();
     let mut flight: FlightContext<'_> = FlightContext {
       physics,
+      targets,
       random: &mut random,
       hits,
     };

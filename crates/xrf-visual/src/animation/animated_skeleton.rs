@@ -23,6 +23,8 @@ pub struct AnimatedSkeleton {
   names: Vec<String>,
   parents: Vec<Option<usize>>,
   binds: Vec<BindTransform>,
+  /// Each bone's record as the visual gives it (`CBoneData`): its shape, game material, joint and mass.
+  records: Vec<OgfBoneIkData>,
   /// Each bone's partition in the first library that has any, `None` for a bone none holds.
   partitions: Vec<Option<u16>>,
   /// Every partition a motion naming none plays on, or a lone `None` without partitions.
@@ -80,6 +82,7 @@ impl AnimatedSkeleton {
         .iter()
         .map(|it| BindTransform::from_bind(&it.bind_rotation, &it.bind_position))
         .collect(),
+      records: binds.to_vec(),
       partitions,
       every_partition,
       lone_partitions,
@@ -97,6 +100,11 @@ impl AnimatedSkeleton {
   /// How many bones it has.
   pub fn count_bones(&self) -> usize {
     self.parents.len()
+  }
+
+  /// Each bone's record, by bone, as `LL_GetData` reads it: the shape a shot strikes, its game material, its joint.
+  pub fn get_records(&self) -> &[OgfBoneIkData] {
+    &self.records
   }
 
   /// The bone of `name`, blind to case as `LL_BoneID` finds it; `None` for a name no bone has.

@@ -17,9 +17,15 @@ presentation draws it and a hit tests the creature's bones where they stand on t
 - **The motions** a cycle names come from `CreatureKind::get_motions`, one a partition: a stalker's legs, torso and
   head, unarmed and at ease (`stalker_animation_names.cpp`), a monster's whole body in its stand chain.
 - **`CreatureHitBoxes`** keeps the bone shapes of a creature's skeleton a shot can strike (`HitBox`: a bone, its
-  `SkeletonBoneShape`, its game material), leaving out a bone without a shape or marked `sfNoPickable`. `pose` samples
-  the skeleton on demand at a motion's played time, one clip a partition and no blend, and returns each box's bone in
-  engine-space world terms where the creature stands and faces. A motion the skeleton lacks leaves its bones bound.
+  `SkeletonBoneShape`, its game material), from the skeleton's bone records, leaving out a bone without a shape or
+  marked `sfNoPickable`. `pose` samples the skeleton on demand at a motion's played time, one clip a partition and no
+  blend, and returns each box's bone in engine-space world terms where the creature stands and faces. A motion the
+  skeleton lacks leaves its bones bound. `get_reach` is how far its bind pose stands a shape from the creature's
+  place, a broad test before posing.
+- **Ray casts** are `CCF_Skeleton::_RayQuery`'s, unculled: `cast_ray` gives each box a ray meets nearer than its range.
+  A box is picked in its own space (`Fbox::Pick2`) and met at once from inside; a sphere or cylinder from inside is met
+  where the ray leaves it. A box whose transform cannot be inverted is met by nothing; a shape of an unknown type
+  never.
 
 Every table is digested; the gaits are read once and shared. Rows of objects released or taken offline go in
 `apply_deferred`.

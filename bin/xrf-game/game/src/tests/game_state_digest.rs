@@ -186,6 +186,7 @@ fn moves_with_each_part_of_the_state() {
     inventory: _,
     weapons: _,
     ballistics: _,
+    hit_boxes: _,
     material_sounds: _,
     patrol_routes: _,
     formation_slots: _,
@@ -322,6 +323,7 @@ fn moves_with_each_part_of_the_state() {
           seed: game.progress.seed,
           shots: &[shot],
           physics: &game.level.physics,
+          targets: &(),
           hits: &mut Vec::new(),
         },
       )

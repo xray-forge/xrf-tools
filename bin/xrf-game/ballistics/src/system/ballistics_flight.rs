@@ -1,12 +1,16 @@
 use xrf_error::XrfResult;
+use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 use xrf_physics::LevelRayHit;
 
 use crate::config::ballistics_config::BallisticsConfig;
 use crate::flight::bullet::Bullet;
 use crate::flight::bullet_trajectory::BulletTrajectory;
+use crate::hit::bullet_contact::BulletContact;
+use crate::hit::bullet_surface::BulletSurface;
 use crate::system::ballistics::Ballistics;
 use crate::system::flight_context::FlightContext;
+use crate::target::body_ray_hit::BodyRayHit;
 
 impl Ballistics {
   /// Speed in metres a second under which a bullet falls out of the flight.
@@ -14,6 +18,9 @@ impl Ballistics {
 
   /// Times a bullet's trajectory may start again in one step before it falls out of the flight.
   const MAX_RESTARTS: u32 = 32;
+
+  /// Metres a bullet flies before it can strike its shooter (`parent_ignore_distance`).
+  const OWNER_IGNORE_DISTANCE: f32 = 3.0;
 
   /// `process_bullet`: flies `bullet` `delta` seconds on from its life time, a picked straight line at a time; a line
   /// meeting a face starts the trajectory again where it met it, with what remains of the step. Answers whether the
@@ -59,10 +66,11 @@ impl Ballistics {
     }
   }
 
-  /// `trajectory_check_error`: traces the straight line from `low` to `high` on `bullet`'s trajectory through the level,
-  /// nearest face first, each by `firetrace_callback`: one the bullet meets no time on is skipped, as is the face it
-  /// starts on; the first it meets later is its hit, after which its trajectory starts again where it met it, heading
-  /// as the hit left it. Answers the seconds from `low`'s start to the meeting, `None` when the line meets nothing.
+  /// `trajectory_check_error`: traces the straight line from `low` to `high` on `bullet`'s trajectory through the level
+  /// and its bodies, nearest contact first, each by `firetrace_callback`: one the bullet meets no time on is skipped,
+  /// as is the face it starts on; the first it meets later is its hit, after which its trajectory starts again where it
+  /// met it, heading as the hit left it. Answers the seconds from `low`'s start to the meeting, `None` when the line
+  /// meets nothing.
   fn trace(
     &self,
     bullet: &mut Bullet,
@@ -81,12 +89,12 @@ impl Ballistics {
     bullet.has_ricocheted = false;
     bullet.direction = line / length;
 
-    let crossed: Vec<LevelRayHit> = context.physics.cast_level_ray(start, line)?;
+    let crossed: Vec<BulletContact> = Self::find_contacts(bullet, (start, line), context)?;
     let mut met: Option<(f32, Vec3)> = None;
 
     for hit in &crossed {
-      // The bullet's heading changes with each face's meeting, so later faces are placed along the heading the last
-      // left, as X-Ray places them.
+      // The bullet's heading changes with each meeting, so later contacts are placed along the heading the last left,
+      // as X-Ray places them.
       let point: Vec3 = bullet.position + bullet.direction * hit.distance;
       let (time, position): (f32, Vec3) = self.collide(bullet, (point, high));
 
@@ -118,6 +126,44 @@ impl Ballistics {
     bullet.distance += crossed.first().map_or(0.0, |hit| hit.distance);
 
     Ok(Some(time))
+  }
+
+  /// `CObjectSpace::RayQuery` for a bullet's line from `start` along `line`: the level's faces and the bodies' bone
+  /// shapes it crosses, nearest first, a face before a shape as far. The shooter's body is left out while the bullet
+  /// has flown less than [`Self::OWNER_IGNORE_DISTANCE`], as `test_callback` skips it; X-Ray also asks there whether
+  /// the bullet ricocheted, but clears that before every query, so the distance alone decides.
+  fn find_contacts(
+    bullet: &Bullet,
+    (start, line): (Vec3, Vec3),
+    context: &FlightContext<'_>,
+  ) -> XrfResult<Vec<BulletContact>> {
+    let skipped: Option<ObjectId> = (bullet.distance < Self::OWNER_IGNORE_DISTANCE).then_some(bullet.owner);
+    let faces = context
+      .physics
+      .cast_level_ray(start, line)?
+      .into_iter()
+      .map(|hit: LevelRayHit| BulletContact {
+        distance: hit.distance,
+        material: hit.material,
+        surface: BulletSurface::Face { normal: hit.normal },
+      });
+    let bodies = context
+      .targets
+      .cast_ray((start, line), skipped)
+      .into_iter()
+      .map(|hit: BodyRayHit| BulletContact {
+        distance: hit.distance,
+        material: hit.material,
+        surface: BulletSurface::Body {
+          target: hit.target,
+          center: hit.center,
+        },
+      });
+    let mut contacts: Vec<BulletContact> = faces.chain(bodies).collect();
+
+    contacts.sort_by(|left, right| left.distance.total_cmp(&right.distance));
+
+    Ok(contacts)
   }
 
   /// `update_bullet`: when `bullet` meets the point `position` on the traced line, no later than `high`, setting its

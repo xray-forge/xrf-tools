@@ -417,8 +417,12 @@ impl GameRunning {
         // Flashed at the muzzle by the weapon's own shot event.
         GameEvent::Shot(_) => {}
         GameEvent::Bullet(hit) => {
+          let target: String = hit.target.map_or_else(String::new, |target| {
+            format!(" of object {} bone {}", target.object, target.bone)
+          });
+
           log::debug!(
-            "Bullet of weapon {} at tick {}: {:?} on material {} at {:.2} with power {:.3}",
+            "Bullet of weapon {} at tick {}: {:?} on material {}{target} at {:.2} with power {:.3}",
             hit.weapon,
             told.tick,
             hit.outcome,

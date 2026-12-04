@@ -26,8 +26,10 @@ pub struct GameFileSystem {
 }
 
 impl GameFileSystem {
-  /// File cache budget, as in the desktop app.
-  const CACHE_BUDGET: u64 = 64 * 1024 * 1024;
+  /// File cache budget, counting values still held. A game's held models alone pass 64 MiB, and the animation files
+  /// every creature shares must fit beside them, else each visual naming one parses it again. A full tree's start
+  /// retains about 430 MB of source.
+  const CACHE_BUDGET: u64 = 512 * 1024 * 1024;
 
   /// Folder of the spawns a new game starts from, each placing its objects on every level.
   const SPAWNS_DIRECTORY: &'static str = "spawns";
@@ -50,6 +52,8 @@ impl GameFileSystem {
     let roots: XrayRoots = XrayRoots::one(root.to_path_buf(), XrayMountMode::Auto);
     let policy: XrayCachePolicy = XrayCachePolicy::configs()
       .with(XrayAssetType::Ogf)
+      // Creatures share a few animation files, parsed once for every visual naming them.
+      .with(XrayAssetType::Omf)
       .with(XrayAssetType::Thm)
       .with_budget(Self::CACHE_BUDGET);
     let host: Arc<XrayVfsHost> = Arc::new(XrayVfsHost::new(XrayVfs::new().with_cache_policy(policy)));
