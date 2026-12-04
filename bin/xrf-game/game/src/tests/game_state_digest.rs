@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use xrf_game_alife::{AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::CreatureMotionsContext;
+use xrf_game_ballistics::{BallisticsContext, BulletShot};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
@@ -60,7 +61,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "ca7223fc7fbebdd9";
+const PINNED: &str = "e738add69d591769";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -184,6 +185,7 @@ fn moves_with_each_part_of_the_state() {
     stamina: _,
     inventory: _,
     weapons: _,
+    ballistics: _,
     material_sounds: _,
     patrol_routes: _,
     formation_slots: _,
@@ -294,6 +296,41 @@ fn moves_with_each_part_of_the_state() {
       )
       .expect("the sound hooks are registered");
     game.material_sounds = sounds;
+  });
+  moves("ballistics", |game| {
+    let shot: BulletShot = BulletShot {
+      weapon: game.progress.player,
+      owner: game.progress.player,
+      ammo: String::from("ammo"),
+      origin: Vec3::new(0.0, 1.0, 0.0),
+      direction: Vec3::Y,
+      dispersion: 0.0,
+      speed: 900.0,
+      power: 0.5,
+      impulse: 100.0,
+      range: 500.0,
+      armor_piercing: 0.5,
+      pellets: 1,
+      is_ricochet_allowed: true,
+    };
+
+    game
+      .ballistics
+      .step(
+        &LoopTime::new(Duration::from_millis(10)),
+        BallisticsContext {
+          seed: game.progress.seed,
+          shots: &[shot],
+          physics: &game.level.physics,
+          hits: &mut Vec::new(),
+        },
+      )
+      .expect("a flight");
+    assert_eq!(
+      game.ballistics.get_bullets().len(),
+      1,
+      "the bullet flies up into the open"
+    );
   });
   moves("patrol routes", |game| {
     let mut followed: GameState = patrol_state();

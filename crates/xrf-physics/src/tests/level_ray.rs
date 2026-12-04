@@ -101,6 +101,16 @@ fn never_hits_a_character() {
   assert_eq!(read_materials(&hits), vec![(Form::BUSH, 2.0)]);
 }
 
+// The floor spans 40 m square at the ground and the walls rise 3 m; a world without a level has no box.
+#[test]
+fn keeps_the_box_around_the_level() {
+  assert_eq!(
+    build_walls().get_level_bounds(),
+    Some((Vec3::new(-20.0, 0.0, -20.0), Vec3::new(20.0, 3.0, 20.0)))
+  );
+  assert_eq!(PhysicsWorld::new().expect("a world").get_level_bounds(), None);
+}
+
 #[test]
 fn refuses_a_zero_direction() {
   assert!(build_walls().cast_level_ray(Vec3::ONE, Vec3::ZERO).is_err());

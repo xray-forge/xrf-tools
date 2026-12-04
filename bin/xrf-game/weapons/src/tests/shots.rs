@@ -53,9 +53,11 @@ fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
   assert_eq!(shot.impulse, 120.0);
   assert_eq!(shot.pellets, 1);
   assert!(shot.is_ricochet_allowed);
+  let worn: f32 = 0.4 * (1.0 + 2.0 * 0.002);
+
   assert!(
-    (shot.dispersion - 1.9_f32.to_radians()).abs() < 1e-6,
-    "the new rifle's 0.5 degrees by the round's 0.8 on the player's 1.5"
+    (shot.dispersion - (worn + 1.5).to_radians()).abs() < 1e-6,
+    "the rifle's 0.5 degrees by the round's 0.8, widened by the shot's own wear, on the player's 1.5"
   );
 }
 

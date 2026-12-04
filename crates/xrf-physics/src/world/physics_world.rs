@@ -28,6 +28,8 @@ pub struct PhysicsWorld {
   injurious: Option<BodyId>,
   /// Character entries by raw character id.
   characters: BTreeMap<u32, CharacterControllerEntry>,
+  /// The box around the level's collision; `None` without a level.
+  level_bounds: Option<(Vec3, Vec3)>,
 }
 
 impl PhysicsWorld {
@@ -54,7 +56,14 @@ impl PhysicsWorld {
       passable: None,
       injurious: None,
       characters: BTreeMap::new(),
+      level_bounds: None,
     })
+  }
+
+  /// Returns the box around the level's collision, lowest corner first, which a bullet leaving it below or to a side
+  /// stops at; `None` without a level.
+  pub fn get_level_bounds(&self) -> Option<(Vec3, Vec3)> {
+    self.level_bounds
   }
 
   /// Creates a world holding `level`'s collision, its passable faces and its injurious ones.
@@ -77,6 +86,7 @@ impl PhysicsWorld {
     world.solid = solid;
     world.passable = passable;
     world.injurious = injurious;
+    world.level_bounds = Some(level.bounds);
     world.world.optimize_broad_phase();
 
     Ok(world)

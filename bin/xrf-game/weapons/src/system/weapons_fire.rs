@@ -63,8 +63,8 @@ impl Weapons {
   }
 
   /// One shot, `CheckForMisfire`, `OnShot` and `FireTrace`: the misfire drawn against the condition's chance as the
-  /// hook leaves it, the shot's sound and motion, then the round spent and the weapon worn by the shot's wear times the
-  /// round's `impair`. Answers whether the shot jammed the weapon.
+  /// hook leaves it, the shot's sound and motion, then the round spent, the weapon worn by the shot's wear times the
+  /// round's `impair`, and the round's bullets handed on unless it jammed. Answers whether the shot jammed the weapon.
   fn fire_round(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut WeaponsContext<'_>)) -> bool {
     let condition: f32 = context
       .objects
@@ -100,31 +100,28 @@ impl Weapons {
       .get(usize::from(row.ammo_type))
       .map_or("", String::as_str);
     let ammo: Cow<'_, AmmoConfig> = configs.get_ammo(section);
-
-    if !is_misfired {
-      self.fire_trace(hand, (config, (section, &ammo)), context);
-    }
+    let worn: f32 = (condition - config.get_wear(hand.shots) * ammo.impair).clamp(0.0, 1.0);
 
     row.rounds = row.rounds.saturating_sub(1);
     context.objects.set_weapon(hand.item, row);
-    context.objects.set_item(
-      hand.item,
-      ObjectItem {
-        condition: (condition - config.get_wear(hand.shots) * ammo.impair).clamp(0.0, 1.0),
-      },
-    );
+    context.objects.set_item(hand.item, ObjectItem { condition: worn });
+
+    if !is_misfired {
+      self.fire_trace(hand, (config, (section, &ammo)), (worn, context));
+    }
 
     is_misfired
   }
 
-  /// `FireTrace` and `FireBullet`'s share of a shot: the round's bullets leave with the player's dispersion as it eased,
+  /// `FireTrace` and `FireBullet`'s share of a shot: the round's bullets leave with the dispersion of the weapon worn to
+  /// `condition` by this shot plus the holder's share, not the crosshair's eased one, as `GetFireDispersion` gives it;
   /// the weapon's speed, hit power at the game's difficulty, impulse and range by the round's factors, and the round's
   /// piercing by the weapon's.
   fn fire_trace(
     &self,
     hand: &WeaponHand,
     (config, (section, ammo)): (&WeaponConfig, (&str, &AmmoConfig)),
-    context: &mut WeaponsContext<'_>,
+    (condition, context): (f32, &mut WeaponsContext<'_>),
   ) {
     let ballistics: &WeaponBallistics = &config.ballistics;
 
@@ -132,7 +129,7 @@ impl Weapons {
       weapon: hand.item,
       owner: context.player,
       ammo: String::from(section),
-      dispersion: self.dispersion.current,
+      dispersion: Self::get_weapon_dispersion(ballistics, (ammo, condition)) + self.dispersion.holder,
       speed: ballistics.bullet_speed * ammo.speed_factor,
       power: ballistics.get_hit_power(self.difficulty) * ammo.hit_factor,
       impulse: ballistics.hit_impulse * ammo.impulse_factor,

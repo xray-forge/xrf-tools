@@ -7,6 +7,7 @@ members = [
   "bin/xrf-cli",
   "bin/xrf-game/alife",
   "bin/xrf-game/animation",
+  "bin/xrf-game/ballistics",
   "bin/xrf-game/config",
   "bin/xrf-game/console",
   "bin/xrf-game/developer",
@@ -189,6 +190,7 @@ xrf-environment = { path = "crates/xrf-environment" }
 xrf-extension = { path = "crates/xrf-extension" }
 xrf-game-alife = { path = "bin/xrf-game/alife" }
 xrf-game-animation = { path = "bin/xrf-game/animation" }
+xrf-game-ballistics = { path = "bin/xrf-game/ballistics" }
 xrf-game-config = { path = "bin/xrf-game/config" }
 xrf-game-console = { path = "bin/xrf-game/console" }
 xrf-game-developer = { path = "bin/xrf-game/developer" }

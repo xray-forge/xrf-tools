@@ -7,6 +7,7 @@ use xrf_character::Characters;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks};
 use xrf_game_animation::{CreatureGait, CreatureGaits, CreatureMotions};
+use xrf_game_ballistics::{Ballistics, BallisticsConfig, BulletMaterials};
 use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfigs};
@@ -222,6 +223,7 @@ impl GameSession {
       stamina: Stamina::new(start.player_config.stamina),
       inventory: start.inventory,
       weapons: Weapons::new(Arc::clone(&weapons), seed),
+      ballistics: Ballistics::new(start.ballistics, Arc::new(BulletMaterials::of_materials(materials))),
       material_sounds: MaterialSounds::new(Arc::new(sound_table), start.material_sounds),
       patrol_routes,
       formation_slots: FormationSlots::new(Arc::clone(&locomotion)),
@@ -359,6 +361,7 @@ impl GameSession {
     let GameAlifeConfig { settings, clock } = configs.read_alife(&mut issues);
     let player_config: GamePlayerConfig = configs.read_player_config(&mut issues);
     let material_sounds: MaterialSoundsConfig = configs.read_material_sounds(&mut issues);
+    let ballistics: BallisticsConfig = configs.read_ballistics(&mut issues);
     let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
     let mut inventory: Inventory = Inventory::new(
       InventoryConfig::read(configs.get_system(), &mut issues),
@@ -485,6 +488,7 @@ impl GameSession {
       ladders,
       player_config,
       material_sounds,
+      ballistics,
       locomotion,
       gaits,
       inventory,

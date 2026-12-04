@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use xrf_character::{CharacterListedFiles, Characters};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
+use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_movement::WalkMode;
 use xrf_game_sound::MaterialSoundsConfig;
@@ -142,6 +143,16 @@ impl GameConfigs {
       .require_section(MaterialSoundsConfig::SECTION, issues)
       .map_or_else(MaterialSoundsConfig::default, |mut section| {
         MaterialSoundsConfig::read(&mut section)
+      })
+  }
+
+  /// Reads what bullets fly by from `[bullet_manager]`, Anomaly's where it fails, each failure an issue.
+  pub(crate) fn read_ballistics(&self, issues: &mut ConfigIssues) -> BallisticsConfig {
+    self
+      .system
+      .require_section(BallisticsConfig::SECTION, issues)
+      .map_or_else(BallisticsConfig::default, |mut section| {
+        BallisticsConfig::read(&mut section)
       })
   }
 

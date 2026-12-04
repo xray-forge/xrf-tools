@@ -49,14 +49,15 @@ impl Weapons {
       .and_then(|row| config.ammo_classes.get(usize::from(row.ammo_type)))
       .map(|section| configs.get_ammo(section).into_owned())
       .unwrap_or_default();
-    let target: f32 = Self::get_weapon_dispersion(&config.ballistics, (&ammo, condition))
-      + Self::get_shooter_dispersion(
-        (configs.get_accuracy(), &config.ballistics),
-        (&context.shooter, &ammo),
-        (angular_speed, hand.is_zoomed),
-      );
+    let holder: f32 = Self::get_shooter_dispersion(
+      (configs.get_accuracy(), &config.ballistics),
+      (&context.shooter, &ammo),
+      (angular_speed, hand.is_zoomed),
+    );
+    let target: f32 = Self::get_weapon_dispersion(&config.ballistics, (&ammo, condition)) + holder;
     let now: u64 = self.now;
 
+    self.dispersion.holder = holder;
     self
       .dispersion
       .ease(target, (now, config.ballistics.crosshair_inertion));

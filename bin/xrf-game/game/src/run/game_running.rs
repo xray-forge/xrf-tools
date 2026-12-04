@@ -375,7 +375,7 @@ impl GameRunning {
 
   /// Plays loop events since the last call, in order: queues the sounds the loop chose, the player's own steps from
   /// the listener at the actor eyes while the view is on the actor, flashes each of the player's shots at the muzzle,
-  /// and records A-Life events with their tick. Object switching changes nothing here; the world object provider draws
+  /// logs where bullets hit, and records A-Life events with their tick. Object switching changes nothing here; the world object provider draws
   /// online objects from frame poses.
   pub(crate) fn play_events(&mut self) {
     let listener: Option<ObjectId> =
@@ -412,6 +412,19 @@ impl GameRunning {
             event.section,
             told.tick,
             event.kind
+          );
+        }
+        // Flashed at the muzzle by the weapon's own shot event.
+        GameEvent::Shot(_) => {}
+        GameEvent::Bullet(hit) => {
+          log::debug!(
+            "Bullet of weapon {} at tick {}: {:?} on material {} at {:.2} with power {:.3}",
+            hit.weapon,
+            told.tick,
+            hit.outcome,
+            hit.material,
+            hit.point,
+            hit.power
           );
         }
         GameEvent::Alife(event) => self.alife_history.keep(told.tick, event),

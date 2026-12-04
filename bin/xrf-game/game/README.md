@@ -405,7 +405,8 @@ Each tick the loop publishes a `GameFrame`: player camera and teleport count, he
 object poses in id order with their own teleport counts (`GamePose::teleports`) and whether navigation moves them
 (`GamePose::is_navigating`, which drops a squad member's display ring offset). Frames are never digested. One-off
 happenings are events (`GameEvent`): player movement, the sounds the loop chose for it (`xrf-game-sound`), played by
-`GameSoundCues`, and A-Life switches, kept in a bounded
+`GameSoundCues`, the firearm's doings and rounds, the level faces bullets meet (`xrf-game-ballistics`, logged), and
+A-Life switches, kept in a bounded
 history (`GameAlifeHistory`, `read/events/`, the last 5,000) for the A-Life panel, the bridge `events` read and
 `alife_events [count]`. After each command and each system step the loop calls `GameState::apply_deferred` (and
 `GameState::release` calls it too), which hands the registry's `ObjectLifecycle` (created, released, online, offline)

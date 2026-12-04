@@ -1,0 +1,193 @@
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::Duration;
+
+use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_objects::ObjectId;
+use xrf_gamemtl::GameMtlFile;
+use xrf_level::{LevelCformFace, LevelCformGeometry};
+use xrf_math::Vector3d;
+use xrf_math::glam::Vec3;
+use xrf_physics::{PhysicsLevel, PhysicsWorld};
+
+use crate::config::ballistics_config::BallisticsConfig;
+use crate::config::bullet_material::BulletMaterial;
+use crate::config::bullet_materials::BulletMaterials;
+use crate::hit::bullet_hit::BulletHit;
+use crate::shot::bullet_shot::BulletShot;
+use crate::system::ballistics::Ballistics;
+use crate::system::ballistics_context::BallisticsContext;
+
+/// Stone no round pierces and none ricochets off.
+pub(crate) const STONE: u16 = 1;
+
+/// A bush every round passes.
+pub(crate) const BUSH: u16 = 2;
+
+/// Planks a piercing of 0.2 goes through.
+pub(crate) const PLANK: u16 = 3;
+
+/// Ground no round pierces, which rounds may ricochet off.
+pub(crate) const GROUND: u16 = 4;
+
+/// A level of quads, each wound clockwise from its front as X-Ray winds faces.
+#[derive(Default)]
+pub(crate) struct Level {
+  vertices: Vec<Vector3d<f32>>,
+  faces: Vec<LevelCformFace>,
+}
+
+impl Level {
+  /// Ground at `y = 0` 40 m across, centred on the origin, with its underside a metre down, as a level's box reaches
+  /// below its ground.
+  pub(crate) fn with_ground(mut self) -> Self {
+    for (y, normal) in [(0.0, Vec3::Y), (-1.0, Vec3::NEG_Y)] {
+      self.add_quad(
+        [
+          Vec3::new(-20.0, y, -20.0),
+          Vec3::new(20.0, y, -20.0),
+          Vec3::new(20.0, y, 20.0),
+          Vec3::new(-20.0, y, 20.0),
+        ],
+        (normal, GROUND),
+      );
+    }
+
+    self
+  }
+
+  /// A wall of `material` across the way at `x`, 3 m high, facing the origin.
+  pub(crate) fn with_wall(mut self, (x, material): (f32, u16)) -> Self {
+    self.add_quad(
+      [
+        Vec3::new(x, 0.0, -5.0),
+        Vec3::new(x, 0.0, 5.0),
+        Vec3::new(x, 3.0, 5.0),
+        Vec3::new(x, 3.0, -5.0),
+      ],
+      (Vec3::NEG_X, material),
+    );
+    self
+  }
+
+  pub(crate) fn build(&self) -> PhysicsWorld {
+    let geometry: LevelCformGeometry =
+      LevelCformGeometry::new(self.vertices.clone(), self.faces.clone()).expect("a valid level");
+    let level: PhysicsLevel =
+      PhysicsLevel::of_cform(&geometry, &GameMtlFile::new(Vec::new(), Vec::new())).expect("the level");
+
+    PhysicsWorld::with_level(&level).expect("a world")
+  }
+
+  /// Adds the quad of `corners`, in order around it, facing `normal`, of `material`.
+  fn add_quad(&mut self, corners: [Vec3; 4], (normal, material): (Vec3, u16)) {
+    let base: u32 = u32::try_from(self.vertices.len()).expect("a small level");
+    let is_counter_clockwise: bool = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) > 0.0;
+
+    self.vertices.extend(corners.map(|corner| Vector3d {
+      x: corner.x,
+      y: corner.y,
+      z: corner.z,
+    }));
+
+    for [a, b, c] in [[0, 1, 2], [0, 2, 3]] {
+      self.faces.push(LevelCformFace {
+        vertices: if is_counter_clockwise {
+          [base + a, base + c, base + b]
+        } else {
+          [base + a, base + b, base + c]
+        },
+        material,
+        is_shadow_suppressed: false,
+        is_wallmark_suppressed: false,
+        sector: 0,
+      });
+    }
+  }
+}
+
+/// The test materials.
+pub(crate) fn materials() -> BulletMaterials {
+  let material = |shoot_factor: f32, is_ricochet_blocked: bool| BulletMaterial {
+    shoot_factor,
+    density_factor: 0.0,
+    is_ricochet_blocked,
+  };
+
+  BulletMaterials::new(BTreeMap::from([
+    (STONE, material(1.0, true)),
+    (BUSH, material(0.0, true)),
+    (PLANK, material(0.2, true)),
+    (GROUND, material(1.0, false)),
+  ]))
+}
+
+/// A rifle round from a metre above the origin along `direction`, undispersed: 900 m/s, power 0.5, impulse 100, range
+/// 500 m, piercing 0.5.
+pub(crate) fn shot(direction: Vec3) -> BulletShot {
+  BulletShot {
+    weapon: ObjectId::new(2, 0).expect("an id"),
+    owner: ObjectId::new(1, 0).expect("an id"),
+    ammo: String::from("ammo_test"),
+    origin: Vec3::new(0.0, 1.0, 0.0),
+    direction: direction.normalize(),
+    dispersion: 0.0,
+    speed: 900.0,
+    power: 0.5,
+    impulse: 100.0,
+    range: 500.0,
+    armor_piercing: 0.5,
+    pellets: 1,
+    is_ricochet_allowed: true,
+  }
+}
+
+/// Ballistics flying through a level at 60 steps a second.
+pub(crate) struct Scene {
+  pub(crate) ballistics: Ballistics,
+  pub(crate) physics: PhysicsWorld,
+  pub(crate) time: LoopTime,
+  pub(crate) hits: Vec<BulletHit>,
+  shots: Vec<BulletShot>,
+}
+
+impl Scene {
+  pub(crate) fn new(physics: PhysicsWorld) -> Self {
+    Self {
+      ballistics: Ballistics::new(BallisticsConfig::default(), Arc::new(materials())),
+      physics,
+      time: LoopTime::new(Duration::from_micros(16_667)),
+      hits: Vec::new(),
+      shots: Vec::new(),
+    }
+  }
+
+  /// Fires `shot` at the next step.
+  pub(crate) fn fire(&mut self, shot: BulletShot) -> &mut Self {
+    self.shots.push(shot);
+    self
+  }
+
+  /// Steps `steps` times.
+  pub(crate) fn run(&mut self, steps: u32) -> &mut Self {
+    for _ in 0..steps {
+      let shots: Vec<BulletShot> = std::mem::take(&mut self.shots);
+
+      self
+        .ballistics
+        .step(
+          &self.time,
+          BallisticsContext {
+            seed: 7,
+            shots: &shots,
+            physics: &self.physics,
+            hits: &mut self.hits,
+          },
+        )
+        .expect("a step");
+      self.time.tick += 1;
+    }
+
+    self
+  }
+}

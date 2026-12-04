@@ -1,0 +1,215 @@
+use xrf_error::XrfResult;
+use xrf_math::glam::Vec3;
+use xrf_physics::LevelRayHit;
+
+use crate::config::ballistics_config::BallisticsConfig;
+use crate::flight::bullet::Bullet;
+use crate::flight::bullet_trajectory::BulletTrajectory;
+use crate::system::ballistics::Ballistics;
+use crate::system::flight_context::FlightContext;
+
+impl Ballistics {
+  /// Speed in metres a second under which a bullet falls out of the flight.
+  const MIN_SPEED: f32 = 1.0;
+
+  /// Times a bullet's trajectory may start again in one step before it falls out of the flight.
+  const MAX_RESTARTS: u32 = 32;
+
+  /// `process_bullet`: flies `bullet` `delta` seconds on from its life time, a picked straight line at a time; a line
+  /// meeting a face starts the trajectory again where it met it, with what remains of the step. Answers whether the
+  /// bullet flies on.
+  pub(crate) fn fly(&self, bullet: &mut Bullet, (delta, context): (f32, &mut FlightContext<'_>)) -> XrfResult<bool> {
+    let config: &BallisticsConfig = self.get_config();
+    let mut low: f32 = bullet.life_time;
+    let mut high: f32 = low + delta;
+    let mut restarts: u32 = 0;
+
+    loop {
+      if bullet.speed < Self::MIN_SPEED || restarts >= Self::MAX_RESTARTS {
+        return Ok(false);
+      }
+
+      let time: f32 = bullet.pick_time(config, (low, high));
+
+      if time == low {
+        return Ok(false);
+      }
+
+      if let Some(collide_time) = self.trace(bullet, (low, time), context)? {
+        restarts += 1;
+        low = 0.0;
+        high -= collide_time;
+
+        if BulletTrajectory::is_similar(low, high) || BulletTrajectory::is_zero(bullet.speed) {
+          return Ok(!BulletTrajectory::is_zero(bullet.speed));
+        }
+
+        continue;
+      }
+
+      if !self.advance(bullet, (time, context.physics.get_level_bounds())) {
+        return Ok(false);
+      }
+
+      if BulletTrajectory::is_similar(time, high) {
+        return Ok(true);
+      }
+
+      low = time;
+    }
+  }
+
+  /// `trajectory_check_error`: traces the straight line from `low` to `high` on `bullet`'s trajectory through the level,
+  /// nearest face first, each by `firetrace_callback`: one the bullet meets no time on is skipped, as is the face it
+  /// starts on; the first it meets later is its hit, after which its trajectory starts again where it met it, heading
+  /// as the hit left it. Answers the seconds from `low`'s start to the meeting, `None` when the line meets nothing.
+  fn trace(
+    &self,
+    bullet: &mut Bullet,
+    (low, high): (f32, f32),
+    context: &mut FlightContext<'_>,
+  ) -> XrfResult<Option<f32>> {
+    let config: &BallisticsConfig = self.get_config();
+    let start: Vec3 = bullet.trajectory.get_position(config, low);
+    let line: Vec3 = bullet.trajectory.get_position(config, high) - start;
+    let length: f32 = line.length();
+
+    if BulletTrajectory::is_zero(length) {
+      return Ok(None);
+    }
+
+    bullet.has_ricocheted = false;
+    bullet.direction = line / length;
+
+    let crossed: Vec<LevelRayHit> = context.physics.cast_level_ray(start, line)?;
+    let mut met: Option<(f32, Vec3)> = None;
+
+    for hit in &crossed {
+      // The bullet's heading changes with each face's meeting, so later faces are placed along the heading the last
+      // left, as X-Ray places them.
+      let point: Vec3 = bullet.position + bullet.direction * hit.distance;
+      let (time, position): (f32, Vec3) = self.collide(bullet, (point, high));
+
+      met = Some((time, position));
+
+      if BulletTrajectory::is_zero(bullet.speed) {
+        break;
+      }
+
+      if BulletTrajectory::is_zero(time) {
+        continue;
+      }
+
+      self.strike(bullet, (hit, position), context);
+
+      break;
+    }
+
+    let Some((time, position)) = met.filter(|(time, _)| *time != 0.0) else {
+      return Ok(None);
+    };
+
+    bullet.trajectory = BulletTrajectory {
+      start_position: position,
+      start_velocity: bullet.direction * bullet.speed,
+    };
+    bullet.position = position;
+    bullet.life_time = 0.0;
+    bullet.distance += crossed.first().map_or(0.0, |hit| hit.distance);
+
+    Ok(Some(time))
+  }
+
+  /// `update_bullet`: when `bullet` meets the point `position` on the traced line, no later than `high`, setting its
+  /// speed and heading to its trajectory's then; answers that time and where the meeting stands, which on the arc's
+  /// first part is the arc's own point at that time.
+  fn collide(&self, bullet: &mut Bullet, (position, high): (Vec3, f32)) -> (f32, Vec3) {
+    let config: &BallisticsConfig = self.get_config();
+    let resistance: f32 = config.air_resistance;
+    let trajectory: BulletTrajectory = bullet.trajectory;
+    let (time, position): (f32, Vec3) = if resistance * (bullet.life_time + BulletTrajectory::FALL_EPSILON) >= 1.0 {
+      let fall_time: f32 = (1.0 / resistance - BulletTrajectory::FALL_EPSILON).max(0.0);
+
+      (self.find_falling_time(bullet, (position, high), fall_time), position)
+    } else if trajectory.is_vertical() {
+      (self.find_falling_time(bullet, (position, high), 0.0), position)
+    } else {
+      let across: f32 = BulletTrajectory::get_across(position - trajectory.start_position).length();
+      let speed: f32 = BulletTrajectory::get_across(trajectory.start_velocity).length();
+      let time: f32 = if resistance > 0.0 {
+        (1.0 - (1.0 - (2.0 * resistance * across / speed).clamp(0.0, 1.0)).sqrt()) / resistance
+      } else {
+        across / speed
+      };
+      let time: f32 = BulletTrajectory::clamp(time, (bullet.life_time, high));
+
+      (time, trajectory.get_position(config, time))
+    };
+    let velocity: Vec3 = trajectory.get_velocity(config, time);
+
+    bullet.speed = velocity.length();
+    bullet.direction = velocity.normalize_or_zero();
+
+    (time, position)
+  }
+
+  /// `update_bullet_gravitation`: when `bullet`, only falling from `fall_time` on, meets `position`, no later than
+  /// `high`: by the way it goes across the ground, or straight down by gravity when it goes none.
+  fn find_falling_time(&self, bullet: &Bullet, (position, high): (Vec3, f32), fall_time: f32) -> f32 {
+    let config: &BallisticsConfig = self.get_config();
+    let fall_position: Vec3 = bullet.trajectory.get_position(config, fall_time);
+    let fall_velocity: Vec3 = bullet.trajectory.get_velocity(config, fall_time);
+    let across: f32 = BulletTrajectory::get_across(fall_velocity).length();
+    let time: f32 = if BulletTrajectory::is_zero(across) {
+      let speed: f32 = fall_velocity.length();
+      let distance: f32 = fall_position.distance(position);
+
+      // Without gravity the fall is a straight line at the bullet's speed, the formula's limit.
+      if config.gravity > 0.0 {
+        fall_time + ((speed * speed + 2.0 * distance * config.gravity).sqrt() - speed) / config.gravity
+      } else {
+        fall_time + distance / speed
+      }
+    } else {
+      fall_time + BulletTrajectory::get_across(position - fall_position).length() / across
+    };
+
+    BulletTrajectory::clamp(time, (bullet.life_time, high))
+  }
+
+  /// `try_update_bullet`: moves `bullet` to its trajectory's point at `time`, counting the way it flew, unless that
+  /// takes it past its range or it stood out of the level's box, open above. Its speed and heading become its
+  /// trajectory's at the life time it left, as X-Ray takes them. Answers whether it flies on.
+  fn advance(&self, bullet: &mut Bullet, (time, bounds): (f32, Option<(Vec3, Vec3)>)) -> bool {
+    let config: &BallisticsConfig = self.get_config();
+    let position: Vec3 = bullet.trajectory.get_position(config, time);
+
+    bullet.distance += bullet.position.distance(position);
+
+    if bullet.distance >= bullet.max_distance {
+      return false;
+    }
+
+    if let Some((low, high)) = bounds {
+      let at: Vec3 = bullet.position;
+
+      if at.x < low.x || at.x > high.x || at.y < low.y || at.z < low.z || at.z > high.z {
+        return false;
+      }
+    }
+
+    let velocity: Vec3 = bullet.trajectory.get_velocity(config, bullet.life_time);
+
+    bullet.speed = velocity.length();
+
+    if BulletTrajectory::is_zero(bullet.speed) {
+      return false;
+    }
+
+    bullet.position = position;
+    bullet.direction = velocity.normalize_or_zero();
+    bullet.life_time = time;
+
+    true
+  }
+}

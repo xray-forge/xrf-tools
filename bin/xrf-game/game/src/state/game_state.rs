@@ -1,12 +1,14 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
+use xrf_game_ballistics::{Ballistics, BallisticsContext, BulletHit, BulletShot};
 use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
-  Movement, MovementAction, MovementContext, MovementEvent, MovementHeading, MovementMode, WalkStance, WalkState,
+  Movement, MovementAction, MovementCamera, MovementContext, MovementEvent, MovementHeading, MovementMode, WalkStance,
+  WalkState,
 };
 use xrf_game_navigation::{
   FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolCommandContext,
@@ -48,6 +50,8 @@ pub struct GameState {
   pub inventory: Inventory,
   /// The player's firearm in hand: its state, motion and queue, and each drawn firearm's mode and jam.
   pub weapons: Weapons,
+  /// Bullets in flight through the played level.
+  pub ballistics: Ballistics,
   /// The sounds the player's steps, jumps and landings make on the materials they meet.
   pub material_sounds: MaterialSounds,
   /// Creatures' goal layer: patrol followers writing navigation's move requests.
@@ -70,32 +74,35 @@ impl GameState {
   /// Player firearm span.
   pub(crate) const WEAPONS: LoopSpan = LoopSpan::new(1, "weapons");
 
+  /// Bullet flight span.
+  pub(crate) const BALLISTICS: LoopSpan = LoopSpan::new(2, "ballistics");
+
   /// Material sounds span.
-  pub(crate) const SOUND: LoopSpan = LoopSpan::new(2, "sound");
+  pub(crate) const SOUND: LoopSpan = LoopSpan::new(3, "sound");
 
   /// Patrol route followers span.
-  pub(crate) const PATROL: LoopSpan = LoopSpan::new(3, "patrol");
+  pub(crate) const PATROL: LoopSpan = LoopSpan::new(4, "patrol");
 
   /// Formation slots span.
-  pub(crate) const FORMATION: LoopSpan = LoopSpan::new(4, "formation");
+  pub(crate) const FORMATION: LoopSpan = LoopSpan::new(5, "formation");
 
   /// Navigation span.
-  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(5, "navigation");
+  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(6, "navigation");
 
   /// Locomotion span.
-  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(6, "locomotion");
+  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(7, "locomotion");
 
   /// Level physics step span.
-  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(7, "physics step");
+  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(8, "physics step");
 
   /// Game time advance span.
-  pub(crate) const TIME: LoopSpan = LoopSpan::new(8, "game time");
+  pub(crate) const TIME: LoopSpan = LoopSpan::new(9, "game time");
 
   /// A-Life switch, schedule and hooks span.
-  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(9, "alife");
+  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(10, "alife");
 
   /// Creature motions span.
-  pub(crate) const ANIMATION: LoopSpan = LoopSpan::new(10, "animation");
+  pub(crate) const ANIMATION: LoopSpan = LoopSpan::new(11, "animation");
 
   /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
   /// the registry level index and every actor position reader agree with the played level: on the level's game vertex
@@ -164,6 +171,7 @@ impl GameState {
 
     level.entered = self.level.entered + 1;
     self.level = level;
+    self.ballistics.clear();
     self.movement.enter_level(place.position, MovementHeading::default());
     // A game holding no record of its player faults at its next step, whose write needs it.
     self.progress.objects.teleport_to(self.progress.player, place);
@@ -211,6 +219,26 @@ impl GameState {
     }
   }
 
+  /// The bullets of the player's `shot`, leaving from `camera`'s eye along its view, as `CActor::g_fireParams` aims a
+  /// first-person shot.
+  fn get_bullet_shot(shot: &WeaponShot, camera: &MovementCamera) -> BulletShot {
+    BulletShot {
+      weapon: shot.weapon,
+      owner: shot.owner,
+      ammo: shot.ammo.clone(),
+      origin: camera.position,
+      direction: camera.get_forward().normalize_or(Vec3::Z),
+      dispersion: shot.dispersion,
+      speed: shot.speed,
+      power: shot.power,
+      impulse: shot.impulse,
+      range: shot.range,
+      armor_piercing: shot.armor_piercing,
+      pellets: shot.pellets,
+      is_ricochet_allowed: shot.is_ricochet_allowed,
+    }
+  }
+
   /// The drawn firearm as a frame shows it; `None` with no firearm drawn.
   fn get_weapon_frame(&self) -> Option<GameWeaponFrame> {
     let objects: &ObjectRegistry = &self.progress.objects;
@@ -253,6 +281,7 @@ impl StateDigest for GameState {
       stamina,
       inventory,
       weapons,
+      ballistics,
       material_sounds,
       patrol_routes,
       formation_slots,
@@ -272,6 +301,7 @@ impl StateDigest for GameState {
     stamina.digest(hasher);
     inventory.digest(hasher);
     weapons.digest(hasher);
+    ballistics.digest(hasher);
     material_sounds.digest(hasher);
     patrol_routes.digest(hasher);
     formation_slots.digest(hasher);
@@ -289,12 +319,14 @@ impl LoopState for GameState {
 
   type System = GameSystem;
 
-  /// Movement in the level physics, the firearm in hand, and the sounds of both, then the creatures' layers from goal to
-  /// place, physics bodies, game time and A-Life, which sees the player and creatures after this tick's moves, and last
-  /// the creatures' motions, by every move of the tick and with those A-Life brought online.
+  /// Movement in the level physics, the firearm in hand, the bullets it and those before fired, and the sounds of
+  /// movement, then the creatures' layers from goal to place, physics bodies, game time and A-Life, which sees the
+  /// player and creatures after this tick's moves, and last the creatures' motions, by every move of the tick and with
+  /// those A-Life brought online.
   const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
     (GameSystem::Movement, Self::MOVEMENT),
     (GameSystem::Weapons, Self::WEAPONS),
+    (GameSystem::Ballistics, Self::BALLISTICS),
     (GameSystem::Sound, Self::SOUND),
     (GameSystem::Patrol, Self::PATROL),
     (GameSystem::Formation, Self::FORMATION),
@@ -365,7 +397,6 @@ impl LoopState for GameState {
 
         let mut weapon_events: Vec<WeaponEvent> = Vec::new();
         let mut cues: Vec<SoundCue> = Vec::new();
-        // todo: hand shots to bullets once bullets fly.
         let mut shots: Vec<WeaponShot> = Vec::new();
         let shooter: WeaponShooter = self.get_shooter();
 
@@ -383,7 +414,32 @@ impl LoopState for GameState {
           },
         )?;
         events.extend(weapon_events.into_iter().map(GameEvent::Weapon));
+        events.extend(shots.into_iter().map(GameEvent::Shot));
         events.extend(cues.into_iter().map(GameEvent::Sound));
+      }
+      GameSystem::Ballistics => {
+        xrf_profiler::scope!("ballistics");
+
+        let camera: &MovementCamera = self.movement.get_camera();
+        let shots: Vec<BulletShot> = events
+          .iter()
+          .filter_map(|event| match event {
+            GameEvent::Shot(shot) => Some(Self::get_bullet_shot(shot, camera)),
+            _ => None,
+          })
+          .collect();
+        let mut hits: Vec<BulletHit> = Vec::new();
+
+        self.ballistics.step(
+          time,
+          BallisticsContext {
+            seed: self.progress.seed,
+            shots: &shots,
+            physics: &self.level.physics,
+            hits: &mut hits,
+          },
+        )?;
+        events.extend(hits.into_iter().map(GameEvent::Bullet));
       }
       GameSystem::Sound => {
         xrf_profiler::scope!("sound");
@@ -392,7 +448,11 @@ impl LoopState for GameState {
           .iter()
           .filter_map(|event| match event {
             GameEvent::Movement(event) => Some(Self::get_contact(self.progress.player, event)),
-            GameEvent::Weapon(_) | GameEvent::Alife(_) | GameEvent::Sound(_) => None,
+            GameEvent::Weapon(_)
+            | GameEvent::Shot(_)
+            | GameEvent::Bullet(_)
+            | GameEvent::Alife(_)
+            | GameEvent::Sound(_) => None,
           })
           .collect();
         let mut cues: Vec<SoundCue> = Vec::new();
@@ -537,6 +597,7 @@ impl LoopState for GameState {
       stamina: _,
       inventory,
       weapons,
+      ballistics,
       material_sounds,
       patrol_routes,
       formation_slots,
@@ -553,6 +614,7 @@ impl LoopState for GameState {
     inventory.forget(&lifecycle);
     inventory.place_online(objects, &lifecycle);
     weapons.apply_deferred(&lifecycle);
+    ballistics.apply_deferred(&lifecycle);
     material_sounds.apply_deferred(&lifecycle);
     patrol_routes.apply_deferred(&lifecycle);
     formation_slots.apply_deferred(&lifecycle);

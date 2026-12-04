@@ -5,7 +5,7 @@ use oxijolt::{CompoundChild, DroppedTriangles, MeshSettings, Quat, Shape, Vec3};
 use xrf_error::{XrfError, XrfResult};
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_level::{LevelCformFace, LevelCformGeometry};
-use xrf_math::Vector3d;
+use xrf_math::{Vector3d, glam};
 
 use crate::level::face_kind::FaceKind;
 
@@ -23,6 +23,8 @@ pub struct PhysicsLevel {
   passable: usize,
   /// Faces the engine dropped as too small or thin.
   dropped: usize,
+  /// The box around every vertex of the collision, `ObjectSpace.GetBoundingVolume`.
+  pub(crate) bounds: (glam::Vec3, glam::Vec3),
 }
 
 impl PhysicsLevel {
@@ -75,7 +77,19 @@ impl PhysicsLevel {
       injurious_shape,
       passable: geometry.get_faces().len() - kept,
       dropped,
+      bounds: Self::find_bounds(geometry.get_vertices()),
     })
+  }
+
+  /// The box around `vertices`, empty at the origin for none.
+  fn find_bounds(vertices: &[Vector3d<f32>]) -> (glam::Vec3, glam::Vec3) {
+    vertices
+      .iter()
+      .map(glam::Vec3::from)
+      .fold(None, |bounds: Option<(glam::Vec3, glam::Vec3)>, vertex| {
+        Some(bounds.map_or((vertex, vertex), |(low, high)| (low.min(vertex), high.max(vertex))))
+      })
+      .unwrap_or_default()
   }
 
   /// Returns how many faces were left out as passable.

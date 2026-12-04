@@ -1,5 +1,6 @@
 use xrf_game_alife::Alife;
 use xrf_game_animation::CreatureGaits;
+use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
 use xrf_game_navigation::LocomotionConfig;
@@ -26,6 +27,8 @@ pub(crate) struct GameStart {
   pub(crate) player_config: GamePlayerConfig,
   /// Collide sound volumes from `[sound]`.
   pub(crate) material_sounds: MaterialSoundsConfig,
+  /// What bullets fly by, from `[bullet_manager]`.
+  pub(crate) ballistics: BallisticsConfig,
   /// Creatures' speeds and turning rates by section.
   pub(crate) locomotion: LocomotionConfig,
   /// The speeds each walking creature section's cycles are chosen by, from `locomotion`.

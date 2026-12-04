@@ -1,0 +1,27 @@
+[package]
+name = "xrf-game-ballistics"
+version = "0.1.0"
+publish = false
+description = "XRF game: bullets flown in the loop along X-Ray's trajectory through the level's materials"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+xrf-error = { workspace = true }
+xrf-game-config = { workspace = true }
+xrf-game-loop = { workspace = true }
+xrf-game-objects = { workspace = true }
+xrf-gamemtl = { workspace = true }
+xrf-math = { workspace = true }
+xrf-physics = { workspace = true }
+xrf-random = { workspace = true }
+
+[dev-dependencies]
+xrf-level = { workspace = true }
+
+[lints]
+workspace = true

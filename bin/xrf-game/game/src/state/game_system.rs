@@ -5,6 +5,8 @@ pub enum GameSystem {
   Movement,
   /// The player's firearm in hand.
   Weapons,
+  /// Bullets in flight through the level.
+  Ballistics,
   /// The sounds of the materials player movement met.
   Sound,
   /// Patrol route followers writing move requests.

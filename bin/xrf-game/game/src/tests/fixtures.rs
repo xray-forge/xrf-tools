@@ -11,6 +11,7 @@ use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks, AlifeSettings};
 use xrf_game_animation::{CreatureGait, CreatureGaits, CreatureMotions};
+use xrf_game_ballistics::{Ballistics, BallisticsConfig};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::DeveloperViewClick;
@@ -436,6 +437,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     stamina: Stamina::default(),
     inventory: Inventory::new(InventoryConfig::default(), Arc::default()),
     weapons: Weapons::new(Arc::default(), 7),
+    ballistics: Ballistics::new(BallisticsConfig::default(), Arc::default()),
     material_sounds: MaterialSounds::new(Arc::default(), MaterialSoundsConfig::default()),
     patrol_routes: PatrolRoutes::default(),
     formation_slots: FormationSlots::default(),

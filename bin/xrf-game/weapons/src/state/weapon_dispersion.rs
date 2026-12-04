@@ -1,8 +1,9 @@
 use xrf_game_objects::{StateDigest, StateHasher};
 
-/// The player's dispersion easing toward what the weapon and its holder give, as `CFireDispertionController` eases it
-/// for the crosshair and the shot alike: from where it stood when the target last changed, linearly, over the weapon's
-/// inertion seconds a radian of the change.
+/// The player's dispersion: the crosshair's, easing toward what the weapon and its holder give as
+/// `CFireDispertionController` eases it, from where it stood when the target last changed, linearly, over the weapon's
+/// inertion seconds a radian of the change; and the holder's own share, which a shot adds to the weapon's at once
+/// (`CWeapon::GetFireDispersion`), never eased.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct WeaponDispersion {
   /// Radians it eased from, and toward.
@@ -12,6 +13,8 @@ pub struct WeaponDispersion {
   pub started: u64,
   /// Radians it stands at.
   pub current: f32,
+  /// Radians the holder adds, as the last step measured it (`GetWeaponAccuracy`).
+  pub holder: f32,
 }
 
 impl WeaponDispersion {
@@ -49,11 +52,13 @@ impl StateDigest for WeaponDispersion {
       end,
       started,
       current,
+      holder,
     } = self;
 
     start.digest(hasher);
     end.digest(hasher);
     started.digest(hasher);
     current.digest(hasher);
+    holder.digest(hasher);
   }
 }

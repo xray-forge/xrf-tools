@@ -46,6 +46,7 @@ xrf-error = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
+xrf-game-ballistics = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-developer = { workspace = true }

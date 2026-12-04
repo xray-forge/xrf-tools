@@ -28,9 +28,10 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
   on then is ignored, as X-Ray ignores a key.
 - **Firing** runs the queue at the config's rate (the burst rate within a queue), wears the condition a shot by the
   round's `impair` and draws a misfire from the condition curve; a jammed weapon clicks until a reload clears it. Each
-  round not misfired leaves as a `WeaponShot` in the context: its pellets, the dispersion they draw from, and the
-  speed, hit power at the system's `WeaponDifficulty`, impulse, range and piercing of each, the round's factors
-  applied; where it leaves from is the caller's.
+  round not misfired leaves as a `WeaponShot` in the context: its pellets, the dispersion they draw from (the weapon's,
+  worn by this shot, plus the holder's at once, never the crosshair's eased value), and the speed, hit power at the
+  system's `WeaponDifficulty`, impulse, range and piercing of each, the round's factors applied; where it leaves from
+  is the caller's.
 - **Dispersion** (`WeaponDispersion`) eases as `CFireDispertionController` does, linearly at the weapon's
   `crosshair_inertion` seconds a radian, toward the weapon's base widened by wear plus the holder's from
   `CActor::GetWeaponAccuracy`: aiming holds it to `disp_aim`; else turning, speed, moving fast or standing, crouching
