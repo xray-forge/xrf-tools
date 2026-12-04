@@ -6,13 +6,12 @@ import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { ESceneToolKind } from "@xrf/ipc/types/xrf-app-levels";
 import { EXrayEngineChoice } from "@xrf/ipc/types/xrf-engine-target";
 
-import { LevelViewService } from "@/core/level/services/level-view";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { LEVEL_EDITOR_HELPERS_STORAGE_KEY } from "@/core/storage";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
 import { flush } from "@/fixtures/utils/promise";
 import { renderWithProviders } from "@/fixtures/utils/render";
+import { mockSceneRenderBindings } from "@/tools/level-editor/fixtures/scene-render";
 import {
   IMockSceneParts,
   MOCK_NO_SCENE_HELPERS,
@@ -22,10 +21,7 @@ import {
   mockSceneSpawn,
   mockSelectedSceneDescription,
 } from "@/tools/level-editor/fixtures/scene.mocks";
-import { LevelEditorHelpersService } from "@/tools/level-editor/services/level-editor-helpers";
-import { LevelEditorRenderService } from "@/tools/level-editor/services/level-editor-render";
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
-import { LevelEditorSelectionService } from "@/tools/level-editor/services/level-editor-selection";
 
 import { LevelEditorViewport } from "./LevelEditorViewport";
 
@@ -35,14 +31,7 @@ async function renderViewport(parts: IMockSceneParts = {}): Promise<RenderResult
     ...mockScenePartResponses(parts),
   });
 
-  const container: Container = mockContainer([
-    LevelEditorSceneService,
-    LevelEditorSelectionService,
-    LevelEditorHelpersService,
-    LevelViewService,
-    LevelViewportService,
-    LevelEditorRenderService,
-  ]);
+  const container: Container = mockContainer(mockSceneRenderBindings());
 
   await container.get(LevelEditorSceneService).open({
     engine: EXrayEngineChoice.AUTO,

@@ -12,13 +12,12 @@ import {
 } from "@xrf/ipc/types/xrf-app-levels";
 import { EXrayEngineChoice } from "@xrf/ipc/types/xrf-engine-target";
 
-import { LevelViewService } from "@/core/level/services/level-view";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
 import { mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
 import { flush } from "@/fixtures/utils/promise";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { LevelEditorInspectorPanel } from "@/tools/level-editor/components/panels/LevelEditorInspectorPanel";
+import { mockSceneRenderBindings } from "@/tools/level-editor/fixtures/scene-render";
 import {
   mockSceneObject,
   mockSceneObjectsDescription,
@@ -27,23 +26,12 @@ import {
   mockSceneSpawn,
   mockSelectedSceneDescription,
 } from "@/tools/level-editor/fixtures/scene.mocks";
-import { LevelEditorHelpersService } from "@/tools/level-editor/services/level-editor-helpers";
-import { LevelEditorObjectsService } from "@/tools/level-editor/services/level-editor-objects";
-import { LevelEditorRenderService } from "@/tools/level-editor/services/level-editor-render";
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 import { LevelEditorSelectionService } from "@/tools/level-editor/services/level-editor-selection";
 
 import { LevelEditorOutlinerPanel } from "./LevelEditorOutlinerPanel";
 
-const OUTLINER_BINDINGS: Array<Binding> = [
-  LevelEditorSceneService,
-  LevelEditorSelectionService,
-  LevelEditorHelpersService,
-  LevelViewService,
-  LevelViewportService,
-  LevelEditorRenderService,
-  LevelEditorObjectsService,
-];
+const OUTLINER_BINDINGS: Array<Binding> = mockSceneRenderBindings();
 
 function mockGroupedObjects(): SceneObjectsDescription {
   const [sceneObjects, spawns] = mockSceneObjectsDescription().tools;

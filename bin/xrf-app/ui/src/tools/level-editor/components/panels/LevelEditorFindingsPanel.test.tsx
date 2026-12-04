@@ -8,18 +8,15 @@ import { EXrayEngineChoice } from "@xrf/ipc/types/xrf-engine-target";
 import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer";
 
 import { EMPTY_LEVEL_RESIDENT, ILevelResident } from "@/core/level/lib/render/level-resident";
-import { LevelViewService } from "@/core/level/services/level-view";
-import { LevelViewportService } from "@/core/level/services/level-viewport";
+import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { mockCommandAnswer } from "@/core/operations/fixtures/command-operation.mocks";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
 import { flush } from "@/fixtures/utils/promise";
 import { renderWithProviders } from "@/fixtures/utils/render";
+import { mockSceneRenderBindings } from "@/tools/level-editor/fixtures/scene-render";
 import { mockScenePartResponses, mockSelectedSceneDescription } from "@/tools/level-editor/fixtures/scene.mocks";
-import { LevelEditorHelpersService } from "@/tools/level-editor/services/level-editor-helpers";
-import { LevelEditorRenderService } from "@/tools/level-editor/services/level-editor-render";
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
-import { LevelEditorSelectionService } from "@/tools/level-editor/services/level-editor-selection";
 
 import { LevelEditorFindingsPanel } from "./LevelEditorFindingsPanel";
 
@@ -48,14 +45,7 @@ async function renderFindings(resident: AsyncState<ILevelResident>): Promise<Ren
     ...mockScenePartResponses(),
   });
 
-  const container: Container = mockContainer([
-    LevelEditorSceneService,
-    LevelEditorSelectionService,
-    LevelEditorHelpersService,
-    LevelViewService,
-    LevelViewportService,
-    LevelEditorRenderService,
-  ]);
+  const container: Container = mockContainer(mockSceneRenderBindings());
 
   await container.get(LevelEditorSceneService).open({
     engine: EXrayEngineChoice.AUTO,
@@ -66,7 +56,7 @@ async function renderFindings(resident: AsyncState<ILevelResident>): Promise<Ren
   });
   await flush();
 
-  mockCommandAnswer(container.get(LevelEditorRenderService).resident, resident);
+  mockCommandAnswer(container.get(LevelResidencyService).resident, resident);
 
   return renderWithProviders(<LevelEditorFindingsPanel />, { container, route: "/level-editor" });
 }

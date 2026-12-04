@@ -34,7 +34,7 @@ function lastHelpers(): RenderHelperOptions {
   return listMockInvokeCalls(ERenderCommand.SET_VIEW_OPTIONS).at(-1)?.options.helpers as RenderHelperOptions;
 }
 
-describe("LevelEditorRenderPicks", () => {
+describe("LevelEditorPicksService", () => {
   beforeEach(() => {
     resetMockInvoke();
     resetMockChannels();
@@ -43,12 +43,12 @@ describe("LevelEditorRenderPicks", () => {
   });
 
   it("selects the scene object a model stands for by its render id, outlining its model", async () => {
-    const { container, service } = await mockAttachedSceneRender();
+    const { container, picksService } = await mockAttachedSceneRender();
 
     mockIpcCommands({
       [ERenderCommand.PICK]: { depth: 3, kind: ERenderLevelHit.SPAWN, object: toId(BOX), point: [0, 0, 0] },
     });
-    await service.picks.pick({ isThrough: true, point: { x: 10, y: 20 } });
+    await picksService.pick({ isThrough: true, point: { x: 10, y: 20 } });
 
     expect(listMockInvokeCalls(ERenderCommand.PICK).at(-1)).toEqual({
       request: { isThrough: true, x: 10, y: 20 },
@@ -65,13 +65,13 @@ describe("LevelEditorRenderPicks", () => {
   });
 
   it("selects the spawn point a model or a helper stands for, outlining its model and lifting its helper", async () => {
-    const { container, service } = await mockAttachedSceneRender();
+    const { container, picksService } = await mockAttachedSceneRender();
     const id: number = toId(STALKER);
 
     mockIpcCommands({
       [ERenderCommand.PICK]: { depth: 3, kind: ERenderLevelHit.SPAWN, object: id, point: [0, 0, 0] },
     });
-    service.picks.click({ isThrough: false, isToggling: false, point: { x: 1, y: 2 } });
+    picksService.click({ isThrough: false, isToggling: false, point: { x: 1, y: 2 } });
 
     await waitFor(() => expect(container.get(LevelEditorSelectionService).selected?.name).toBe("stalker_2"));
     await flush();
@@ -86,18 +86,18 @@ describe("LevelEditorRenderPicks", () => {
     mockIpcCommands({
       [ERenderCommand.PICK]: { depth: 3, kind: ERenderLevelHit.HELPER, object: id, point: [0, 0, 0] },
     });
-    await service.picks.pick({ isThrough: false, point: { x: 1, y: 2 } });
+    await picksService.pick({ isThrough: false, point: { x: 1, y: 2 } });
 
     expect(container.get(LevelEditorSelectionService).selectedId).toEqual(STALKER);
   });
 
   it("selects nothing for a click on nothing, or on an object the scene does not list", async () => {
-    const { container, service } = await mockAttachedSceneRender();
+    const { container, picksService } = await mockAttachedSceneRender();
     const selection: LevelEditorSelectionService = container.get(LevelEditorSelectionService);
 
     selection.select(BOX);
     mockIpcCommands({ [ERenderCommand.PICK]: null });
-    await service.picks.pick({ isThrough: false, point: { x: 1, y: 1 } });
+    await picksService.pick({ isThrough: false, point: { x: 1, y: 1 } });
 
     expect(selection.selectedId).toBeNull();
 
@@ -110,19 +110,19 @@ describe("LevelEditorRenderPicks", () => {
         point: [0, 0, 0],
       },
     });
-    await service.picks.pick({ isThrough: false, point: { x: 1, y: 1 } });
+    await picksService.pick({ isThrough: false, point: { x: 1, y: 1 } });
 
     expect(selection.selectedId).toBeNull();
   });
 
   it("lifts the helper under the pointer while helpers are drawn, and nothing once they are off", async () => {
-    const { container, service } = await mockAttachedSceneRender();
+    const { container, picksService } = await mockAttachedSceneRender();
     const id: number = toId(STALKER);
 
     mockIpcCommands({
       [ERenderCommand.PICK]: { depth: 3, kind: ERenderLevelHit.HELPER, object: id, point: [0, 0, 0] },
     });
-    await service.picks.hover({ x: 4, y: 4 });
+    await picksService.hover({ x: 4, y: 4 });
     await flush();
 
     expect(container.get(LevelEditorSelectionService).hovered).toEqual(STALKER);
@@ -133,7 +133,7 @@ describe("LevelEditorRenderPicks", () => {
 
     const picks: number = listMockInvokeCalls(ERenderCommand.PICK).length;
 
-    service.picks.rest({ x: 5, y: 5 });
+    picksService.rest({ x: 5, y: 5 });
     await flush();
 
     expect(listMockInvokeCalls(ERenderCommand.PICK)).toHaveLength(picks);
@@ -165,7 +165,7 @@ describe("LevelEditorRenderPicks", () => {
   });
 
   it("lets go of what is hovered once the scene shown is let go", async () => {
-    const { container, sceneService, service } = await mockAttachedSceneRender();
+    const { container, picksService, sceneService } = await mockAttachedSceneRender();
 
     mockIpcCommands({
       [ERenderCommand.PICK]: {
@@ -175,7 +175,7 @@ describe("LevelEditorRenderPicks", () => {
         point: [0, 0, 0],
       },
     });
-    await service.picks.hover({ x: 4, y: 4 });
+    await picksService.hover({ x: 4, y: 4 });
 
     expect(container.get(LevelEditorSelectionService).hovered).toEqual(STALKER);
 

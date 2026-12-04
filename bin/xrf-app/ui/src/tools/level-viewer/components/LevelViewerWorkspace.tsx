@@ -202,7 +202,13 @@ export function LevelViewerWorkspace({
 
           {!isOpen && !isLoading ? <LevelViewportEmpty error={error} onRetry={onRetry} /> : null}
 
-          {isOpen || isLoading ? <LevelViewportCover host={renderService} isLoading={isLoading} /> : null}
+          {isOpen || isLoading ? (
+            <LevelViewportCover
+              failure={renderService.failure}
+              isRevealed={renderService.isRevealed}
+              isLoading={isLoading}
+            />
+          ) : null}
         </div>
       </div>
     </EditorLayout>

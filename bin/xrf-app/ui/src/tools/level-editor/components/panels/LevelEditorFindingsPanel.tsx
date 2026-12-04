@@ -15,10 +15,10 @@ import { ReactElement, useMemo } from "react";
 
 import { describeLevelResidentWait } from "@/core/level/lib/load/level-resident-wait";
 import { EMPTY_LEVEL_RESIDENT, ILevelResident } from "@/core/level/lib/render/level-resident";
+import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { EditorFindingsPanel } from "@/core/shell/chrome/EditorFindingsPanel";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { listLevelEditorFindings } from "@/tools/level-editor/lib/findings/level-editor-findings";
-import { LevelEditorRenderService } from "@/tools/level-editor/services/level-editor-render";
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 
 /** What the panel says while a part is unread: that it is being read, or why it could not be; null once read. */
@@ -43,14 +43,14 @@ export function LevelEditorFindingsPanel({
   className,
 }: BaseComponentProps): ReactElement {
   const sceneService: LevelEditorSceneService = useInjection(LevelEditorSceneService);
-  const renderService: LevelEditorRenderService = useInjection(LevelEditorRenderService);
+  const residencyService: LevelResidencyService = useInjection(LevelResidencyService);
 
   const scene: Nullable<SelectedSceneDescription> = sceneService.scene.value;
   const objects: AsyncState<SceneObjectsDescription> = sceneService.objects.state;
   const binaryTools: AsyncState<SceneBinaryToolsDescription> = sceneService.binaryTools.state;
   const drawing: AsyncState<SceneDrawDescription> = sceneService.drawing.state;
   const helpers: Nullable<SceneHelpersDescription> = sceneService.helpers.value;
-  const resident: ILevelResident = renderService.resident.value ?? EMPTY_LEVEL_RESIDENT;
+  const resident: ILevelResident = residencyService.resident.value ?? EMPTY_LEVEL_RESIDENT;
 
   const findings: Array<IEditorFinding> = useMemo(
     () =>
@@ -72,7 +72,7 @@ export function LevelEditorFindingsPanel({
     toPartStatus("binary tools", binaryTools) ??
     toPartStatus("library objects", drawing) ??
     toPartStatus("helpers", sceneService.helpers.state) ??
-    describeLevelResidentWait(renderService.resident.state, "what it could not draw", "the scene");
+    describeLevelResidentWait(residencyService.resident.state, "what it could not draw", "the scene");
 
   if (!scene) {
     return (

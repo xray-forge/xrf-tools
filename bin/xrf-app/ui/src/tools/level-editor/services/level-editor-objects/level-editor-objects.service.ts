@@ -10,7 +10,7 @@ import { Nullable } from "@xrf/types";
 
 import { KeybindCommand } from "@/core/commands";
 import { FRAME_LEVEL_SELECTION_KEYBIND_COMMAND } from "@/core/level/commands";
-import { LevelEditorRenderService } from "@/tools/level-editor/services/level-editor-render";
+import { LevelEditorCameraService } from "@/tools/level-editor/services/level-editor-camera";
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 import { LevelEditorSelectionService } from "@/tools/level-editor/services/level-editor-selection";
 
@@ -22,7 +22,7 @@ export class LevelEditorObjectsService {
   public constructor(
     private readonly sceneService: LevelEditorSceneService = inject(LevelEditorSceneService),
     private readonly selectionService: LevelEditorSelectionService = inject(LevelEditorSelectionService),
-    private readonly renderService: LevelEditorRenderService = inject(LevelEditorRenderService)
+    private readonly cameraService: LevelEditorCameraService = inject(LevelEditorCameraService)
   ) {}
 
   /**
@@ -50,7 +50,7 @@ export class LevelEditorObjectsService {
 
     // Another scene may have opened while the backend answered.
     if (sphere && this.sceneService.scene.sessionId === sessionId) {
-      this.renderService.frameSphere(sphere);
+      this.cameraService.frameSphere(sphere);
     }
   }
 

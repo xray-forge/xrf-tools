@@ -38,7 +38,7 @@ export class LevelEditorSceneService {
 
   /**
    * The drawn objects' extent, which the camera frames, and the scene objects not drawn for a missing or unreadable
-   * library object. Compile and texture failures come from `LevelEditorRenderService.resident` instead.
+   * library object. Compile and texture failures come from `LevelResidencyService.resident` instead.
    */
   public readonly drawing: SessionPartResource<SceneDrawDescription>;
 

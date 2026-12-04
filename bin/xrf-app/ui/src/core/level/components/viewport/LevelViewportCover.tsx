@@ -10,17 +10,11 @@ import { ReactElement } from "react";
 import { describeLevelLoad } from "@/core/level/lib/load/level-load-progress";
 import { LevelViewportService } from "@/core/level/services/level-viewport";
 
-/** What the cover asks of the render service drawing under it. */
-export interface ILevelViewportCoverHost {
-  /** Why the viewport draws nothing it was asked to, or null while it does. */
-  readonly failure: Nullable<string>;
-  /** Whether what is open is drawn with everything it opens with. */
-  readonly isRevealed: boolean;
-}
-
 interface ILevelViewportCoverProps extends BaseComponentProps {
-  /** The render service drawing under the cover. */
-  host: ILevelViewportCoverHost;
+  /** Why the viewport draws nothing it was asked to, or null while it does. */
+  failure: Nullable<string>;
+  /** Whether what is open is drawn with everything it opens with. */
+  isRevealed: boolean;
   /** What is drawn, as the cover names it while it waits: a level, a scene. */
   subject?: string;
   /** What the load does once the sectors and textures are in, where it is not a level's spawned objects and the rest. */
@@ -37,7 +31,8 @@ export function LevelViewportCover({
   "data-testid": dataTestId = "level-viewport-cover",
   id,
   className,
-  host,
+  failure,
+  isRevealed,
   subject = "level",
   rest,
   isLoading,
@@ -45,8 +40,7 @@ export function LevelViewportCover({
   const viewportService: LevelViewportService = useInjection(LevelViewportService);
 
   const load: Nullable<RenderLoadReport> = viewportService.load;
-  const failure: Nullable<string> = host.failure;
-  const isCovering: boolean = failure !== null || isLoading || !host.isRevealed;
+  const isCovering: boolean = failure !== null || isLoading || !isRevealed;
 
   let label: string = `Preparing the ${subject}…`;
 

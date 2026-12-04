@@ -76,6 +76,7 @@ function lastCamera(): WorldCamera {
   return listMockInvokeCalls(ERenderCommand.SET_CAMERA).at(-1)?.camera as WorldCamera;
 }
 
+// The editor's viewport whole: its scene show, residency and camera, attached in the editor's order.
 describe("LevelEditorRenderService", () => {
   beforeEach(() => {
     resetMockInvoke();
@@ -84,7 +85,7 @@ describe("LevelEditorRenderService", () => {
   });
 
   it("shows the open scene once adopted, under the editor's light, its objects drawn", async () => {
-    const { service } = await mockAttachedSceneRender();
+    const { residencyService } = await mockAttachedSceneRender();
 
     expect(listMockInvokeCalls(ELevelsCommand.SHOW_SCENE)).toEqual([{ sessionId: SESSION, viewport: VIEWPORT }]);
     expect(listMockInvokeCalls(ERenderCommand.SET_VIEW_OPTIONS).at(-1)?.options.asset.lighting).toEqual(
@@ -95,11 +96,11 @@ describe("LevelEditorRenderService", () => {
       isSpawnedProps: true,
     });
     expect(lastCamera().kind).toBe(EWorldCamera.FLY);
-    expect(service.isRevealed).toBe(false);
+    expect(residencyService.isRevealed).toBe(false);
   });
 
   it("reveals the scene once it is resident whole, and asks the renderer then what it could not draw", async () => {
-    const { service } = await mockAttachedSceneRender();
+    const { residencyService } = await mockAttachedSceneRender();
     const reads: number = countCalls(ELevelsCommand.DESCRIBE_SCENE_DRAW);
 
     mockIpcCommands({
@@ -115,15 +116,15 @@ describe("LevelEditorRenderService", () => {
     emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: false, scene: 1 }) });
     await flush();
 
-    expect(service.isRevealed).toBe(false);
-    expect(service.resident.state.isIdle).toBe(true);
+    expect(residencyService.isRevealed).toBe(false);
+    expect(residencyService.resident.state.isIdle).toBe(true);
 
     emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: true, scene: 1 }) });
-    await waitFor(() => expect(service.resident.state.isReady).toBe(true));
+    await waitFor(() => expect(residencyService.resident.state.isReady).toBe(true));
 
-    const resident: ILevelResident = service.resident.value as ILevelResident;
+    const resident: ILevelResident = residencyService.resident.value as ILevelResident;
 
-    expect(service.isRevealed).toBe(true);
+    expect(residencyService.isRevealed).toBe(true);
     expect(resident.findings.models).toEqual([
       { name: "props\\box", reason: "Library object 'props\\box' does not compile: no surfaces" },
     ]);
@@ -141,26 +142,26 @@ describe("LevelEditorRenderService", () => {
   });
 
   it("forgets what the renderer said of the scene shown once it is let go", async () => {
-    const { sceneService, service } = await mockAttachedSceneRender();
+    const { residencyService, sceneService } = await mockAttachedSceneRender();
 
     emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: true, scene: 1 }) });
-    await waitFor(() => expect(service.resident.state.isReady).toBe(true));
+    await waitFor(() => expect(residencyService.resident.state.isReady).toBe(true));
 
     await sceneService.close();
     await flush();
 
-    expect(service.resident.state.isIdle).toBe(true);
-    expect(service.resident.value).toBeNull();
+    expect(residencyService.resident.state.isIdle).toBe(true);
+    expect(residencyService.resident.value).toBeNull();
   });
 
   // The backend draws a snapshot as it was shown and follows no commit itself.
   it("shows the scene again, concealed until ready, when its snapshot is read again", async () => {
-    const { container, service } = await mockAttachedSceneRender();
+    const { container, residencyService } = await mockAttachedSceneRender();
 
     emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: true, scene: 1 }) });
     await flush();
 
-    expect(service.isRevealed).toBe(true);
+    expect(residencyService.isRevealed).toBe(true);
 
     mockInvoke.mockClear();
     mockIpcCommands({
@@ -178,19 +179,19 @@ describe("LevelEditorRenderService", () => {
     await waitFor(() => expect(listMockInvokeCalls(ELevelsCommand.SHOW_SCENE)).toHaveLength(1));
 
     expect(listMockInvokeCalls(ELevelsCommand.SHOW_SCENE)).toEqual([{ sessionId: SESSION, viewport: VIEWPORT }]);
-    expect(service.isRevealed).toBe(false);
+    expect(residencyService.isRevealed).toBe(false);
     expect(countCalls(ERenderCommand.COMMAND_CAMERA)).toBe(0);
 
     // A load report of the previously shown renderer scene.
     emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: true, scene: 1 }) });
     await flush();
 
-    expect(service.isRevealed).toBe(false);
+    expect(residencyService.isRevealed).toBe(false);
 
     emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: true, scene: 2 }) });
     await flush();
 
-    expect(service.isRevealed).toBe(true);
+    expect(residencyService.isRevealed).toBe(true);
   });
 
   it("clears the viewport once the scene closes", async () => {
@@ -237,12 +238,12 @@ describe("LevelEditorRenderService", () => {
   });
 
   it("frames a sphere asked for keeping the heading the viewport last reported", async () => {
-    const { service } = await mockAttachedSceneRender();
+    const { cameraService } = await mockAttachedSceneRender();
     const pose: WorldCameraPose = { position: [0, 10, 0], target: [10, 0, 0] };
     const sphere: Sphere = { center: { x: 3, y: 1, z: -4 }, radius: 2 };
 
     emit({ kind: EWorldViewportEvent.CAMERA, pose } as ViewportEvent);
-    service.frameSphere(sphere);
+    cameraService.frameSphere(sphere);
     await flush();
 
     expectCameraAt(
@@ -257,7 +258,7 @@ describe("LevelEditorRenderService", () => {
   });
 
   it("frames the camera on the scene's drawn objects once a scene, and stays as it is revealed", async () => {
-    const { service } = await mockAttachedSceneRender();
+    const { residencyService } = await mockAttachedSceneRender();
 
     expectCameraAt(toFramedPosition(mockSceneDrawDescription().bounds as VisualBounds));
     expect(listMockInvokeCalls(ERenderCommand.COMMAND_CAMERA).at(-1)).toEqual({
@@ -267,7 +268,7 @@ describe("LevelEditorRenderService", () => {
 
     mockInvoke.mockClear();
     emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: true, scene: 1 }) });
-    await waitFor(() => expect(service.resident.state.isReady).toBe(true));
+    await waitFor(() => expect(residencyService.resident.state.isReady).toBe(true));
     await flush();
 
     expect(countCalls(ERenderCommand.SET_CAMERA)).toBe(0);

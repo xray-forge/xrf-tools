@@ -5,14 +5,15 @@ import { cn } from "@xrf/ui/theme";
 import { ReactElement, ReactNode } from "react";
 
 import { LevelViewportCover } from "@/core/level/components/viewport/LevelViewportCover";
+import { LevelResidencyService } from "@/core/level/services/level-residency";
 import { RenderSurface } from "@/core/render/components/RenderSurface";
+import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { LevelEditorViewportState } from "@/tools/level-editor/components/viewport/LevelEditorViewportState";
 import {
   ELevelEditorSceneBlank,
   toLevelEditorSceneBlank,
 } from "@/tools/level-editor/lib/render/level-editor-scene-blank";
 import { LevelEditorHelpersService } from "@/tools/level-editor/services/level-editor-helpers";
-import { LevelEditorRenderService } from "@/tools/level-editor/services/level-editor-render";
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 
 interface ILevelEditorViewportProps extends BaseComponentProps {
@@ -43,7 +44,8 @@ export function LevelEditorViewport({
   onRetry,
 }: ILevelEditorViewportProps): ReactElement {
   const helpersService: LevelEditorHelpersService = useInjection(LevelEditorHelpersService);
-  const renderService: LevelEditorRenderService = useInjection(LevelEditorRenderService);
+  const viewportService: NativeViewportService = useInjection(NativeViewportService);
+  const residencyService: LevelResidencyService = useInjection(LevelResidencyService);
   const sceneService: LevelEditorSceneService = useInjection(LevelEditorSceneService);
 
   const blank: Nullable<ELevelEditorSceneBlank> = toLevelEditorSceneBlank(
@@ -55,13 +57,14 @@ export function LevelEditorViewport({
 
   return (
     <div data-testid={dataTestId} id={id} className={cn("relative flex min-h-0 min-w-0 flex-1", className)}>
-      {renderViewport ? renderViewport({}) : <RenderSurface host={renderService} />}
+      {renderViewport ? renderViewport({}) : <RenderSurface host={viewportService} />}
 
       {isOpen && !isLoading && blank ? <LevelEditorViewportState blank={blank} /> : null}
 
       {isOpen || isLoading ? (
         <LevelViewportCover
-          host={renderService}
+          failure={viewportService.failure}
+          isRevealed={residencyService.isRevealed}
           subject={"scene"}
           rest={"Compiling the scene's objects"}
           isLoading={isLoading}
