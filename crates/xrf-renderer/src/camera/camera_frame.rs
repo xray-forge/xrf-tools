@@ -43,4 +43,20 @@ impl CameraFrame {
       self.far.min(far_limit).max(self.near * 2.0),
     )
   }
+
+  /// Where in the world a first-person place at `eye` in eye space shows: its `x` and `y` magnified by the ratio of the
+  /// first-person lens's focal length to the camera's, as `camera_first_person_clip` draws it, at its own depth. None
+  /// without a first-person lens.
+  pub fn place_first_person(&self, eye: Vec3) -> Option<Vec3> {
+    let focal = |field_of_view: f32| -> f32 { 1.0 / (field_of_view.to_radians() * 0.5).tan() };
+    let lens: f32 = self.first_person_field_of_view.filter(|it| *it > 0.0)?;
+    let ratio: f32 = focal(lens) / focal(self.field_of_view);
+
+    Some(
+      self
+        .view
+        .inverse()
+        .transform_point3(Vec3::new(eye.x * ratio, eye.y * ratio, eye.z)),
+    )
+  }
 }

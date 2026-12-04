@@ -554,6 +554,8 @@ impl LevelScene {
           effect,
           velocity,
         } => self.particles.carry(handle, effect, velocity),
+        RenderSceneUpdate::SetLight { handle, light } => self.lights.set_placed(handle, light),
+        RenderSceneUpdate::RemoveLight(handle) => self.lights.remove_placed(handle),
         RenderSceneUpdate::PoseObject {
           handle,
           current,

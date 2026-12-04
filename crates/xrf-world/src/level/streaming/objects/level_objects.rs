@@ -13,6 +13,8 @@ use xrf_renderer::{
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::AnimationMixer;
 
+use crate::host::object::world_host_effect::WorldHostEffect;
+use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
@@ -135,6 +137,8 @@ impl LevelObjects {
       read: Vec::new(),
       transforms: Vec::new(),
       cycles: Vec::new(),
+      effects: Vec::new(),
+      lights: Vec::new(),
       estimates: Box::new(ObjectEstimates::start(&self.source, &self.workers)),
     };
   }
@@ -156,6 +160,8 @@ impl LevelObjects {
         read,
         transforms,
         cycles,
+        effects,
+        lights,
         ..
       } => ObjectOrigin::Host {
         provider,
@@ -163,6 +169,8 @@ impl LevelObjects {
         read,
         transforms,
         cycles,
+        effects,
+        lights,
         estimates: Box::new(ObjectEstimates::start(&self.source, &self.workers)),
       },
     };
@@ -317,6 +325,7 @@ impl LevelObjects {
 
         self.read_transforms(now, &mut updated);
         self.read_cycles(now, animation);
+        self.read_sockets(now);
       }
     }
 
@@ -345,6 +354,42 @@ impl LevelObjects {
         animation.cue(handle, cycle);
       }
     }
+  }
+
+  /// Takes the effects the provider started since the last frame and reads the lights it stands this frame.
+  fn read_sockets(&mut self, now: Instant) {
+    let ObjectOrigin::Host {
+      provider,
+      effects,
+      lights,
+      ..
+    } = &mut self.origin
+    else {
+      return;
+    };
+
+    effects.clear();
+    provider.take_effects(effects);
+    lights.clear();
+    provider.read_lights(now, lights);
+  }
+
+  /// The effects the provider started this frame and the lights it stands; none from the level's spawn.
+  pub(crate) fn list_sockets(&self) -> (&[WorldHostEffect], &[WorldHostLight]) {
+    match &self.origin {
+      ObjectOrigin::Host { effects, lights, .. } => (effects, lights),
+      ObjectOrigin::Spawn(_) => (&[], &[]),
+    }
+  }
+
+  /// The scene handle of the object at `key` while it stands, and whether it stands in first person.
+  pub(crate) fn find_socket_object(&self, key: WorldObjectKey) -> Option<(ProxyHandle<StaticObjectProxy>, bool)> {
+    let object: &WantedObject = &self.wanted[self.wanted.binary_search_by_key(&key, |object| object.key).ok()?];
+
+    Some((
+      object.standing?,
+      object.place.mobility == StaticModelMobility::FirstPerson,
+    ))
   }
 
   /// Hangs each standing attached object from its parent's bone, at its offset this frame.

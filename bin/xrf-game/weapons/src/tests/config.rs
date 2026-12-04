@@ -8,6 +8,7 @@ use crate::config::weapon_light::WeaponLight;
 use crate::config::weapon_misfire::WeaponMisfire;
 use crate::config::weapon_sound::WeaponSound;
 use crate::config::weapon_sound_variant::WeaponSoundVariant;
+use crate::hud::weapon_fire_point::WeaponFirePoint;
 use crate::hud::weapon_hud_placement::WeaponHudPlacement;
 use crate::tests::fixtures::{AP, PUMP, RIFLE, RIFLE_HUD, SHOTGUN, configs};
 
@@ -96,6 +97,23 @@ fn a_rifle_reads_its_rates_modes_magazine_and_flash() {
       time: 0.2,
     })
   );
+  assert_eq!(rifle.flame_particles.as_deref(), Some("weapons\\generic_weapon05"));
+  assert_eq!(rifle.smoke_particles.as_deref(), Some("weapons\\generic_shoot_00"));
+}
+
+// The hud section's fire point stands in its `fire_bone`'s space; a section naming no bone has none.
+#[test]
+fn a_rifle_reads_its_fire_point_and_a_shotgun_naming_no_bone_has_none() {
+  let configs: WeaponConfigs = configs();
+
+  assert_eq!(
+    configs.get_hud(RIFLE_HUD).expect("read").fire_point,
+    Some(WeaponFirePoint {
+      bone: String::from("wpn_body"),
+      offset: Vec3::new(0.0, 0.042, 0.684),
+    })
+  );
+  assert_eq!(configs.get_hud("wpn_spas12_hud").expect("read").fire_point, None);
 }
 
 // The hud section stands the hands by its widescreen line where it gives one, the rest at nothing; the weapon section

@@ -24,6 +24,11 @@ impl ParticleLibrary {
     self.groups.get(name)
   }
 
+  /// Every effect with its name, in no order.
+  pub fn list_effects(&self) -> impl Iterator<Item = (&str, &Arc<ParticleEffect>)> {
+    self.effects.iter().map(|(name, effect)| (name.as_str(), effect))
+  }
+
   pub fn get_effect_count(&self) -> usize {
     self.effects.len()
   }

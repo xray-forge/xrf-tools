@@ -1,6 +1,7 @@
 //! The player's first-person hands and firearm: the hands before the eye where the hud section stands them, eased
-//! toward the sights while aiming, the weapon hanging from their anchor bone by its root, both playing the weapon state's motion
-//! from its start, and the first-person lens the weapon's `hud_fov` gives.
+//! toward the sights while aiming, the weapon hanging from their anchor bone by its root, both playing the weapon
+//! state's motion from its start, the first-person lens the weapon's `hud_fov` gives, and what each shot leaves at the
+//! muzzle.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -9,7 +10,8 @@ use xrf_game_config::ConfigFile;
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponMotionPlay, WeaponState};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_world::{
-  WorldHostAttachment, WorldHostCycle, WorldHostObject, WorldHostTransform, WorldObjectKey, WorldObjectMobility,
+  WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostLight, WorldHostObject, WorldHostSocket,
+  WorldHostTransform, WorldObjectKey, WorldObjectMobility,
 };
 
 use crate::state::game_frame::GameFrame;
@@ -25,8 +27,17 @@ hud = wpn_ak74_hud
 rpm = 600
 zoom_rotate_time = 0.4
 hud_fov = 0.5
+flame_particles = weapons\\generic_weapon05
+smoke_particles = weapons\\generic_shoot_00
+light_color = 0.6, 0.5, 0.3
+light_range = 5
+light_time = 0.2
+light_var_color = 0.05
+light_var_range = 0.5
 
 [wpn_ak74_hud]
+fire_bone = wpn_body
+fire_point = 0, 0.042, 0.684
 item_visual = weapons\\wpn_ak74_hud.ogf
 hands_position = 0.1, -0.2, 0.3
 hands_orientation = 90, 0, 0
@@ -144,8 +155,7 @@ fn eases_the_hands_toward_the_sights_while_aiming() {
 }
 
 // Both play the state's motion at its alias's speed from the start it began at, the weapon its `idle` where it lacks
-// its own, still while paused; the lens sees
-// `hud_fov` of 83 degrees.
+// its own, still while paused; the lens sees `hud_fov` of 83 degrees.
 #[test]
 fn plays_the_weapon_state_s_motion_on_the_hands_and_the_weapon() {
   let hud: GamePlayerHud = player_hud();
@@ -170,4 +180,65 @@ fn plays_the_weapon_state_s_motion_on_the_hands_and_the_weapon() {
   assert_eq!(cycles[0].key, WorldObjectKey::new(u64::MAX - 1));
   assert!((hud.get_field_of_view(&drawn(0, false)).expect("drawn") - 41.5).abs() < 1e-4);
   assert_eq!(hud.get_field_of_view(&fixtures::latest_frame(1).state), None);
+}
+
+// A shot starts the flame, following the muzzle, and the smoke, left behind, at the hud section's fire point mirrored
+// into renderer space, each taken once; its flash stands there while the weapon is drawn, its colour and range strayed
+// no further than their spreads, and fades out over `light_time`.
+#[test]
+fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
+  let hud: GamePlayerHud = player_hud();
+  let start: Instant = Instant::now();
+  let frame: GameFrame = drawn(0, false);
+  let mut effects: Vec<WorldHostEffect> = Vec::new();
+  let mut lights: Vec<WorldHostLight> = Vec::new();
+  let socket: WorldHostSocket = WorldHostSocket {
+    object: WorldObjectKey::new(u64::MAX),
+    bone: Arc::from("wpn_body"),
+    offset: Vec3::new(0.0, 0.042, -0.684),
+  };
+
+  hud.append_lights((&frame, start), &mut lights);
+  assert!(lights.is_empty(), "no flash before a shot");
+
+  hud.shoot(("wpn_ak74", start));
+  hud.take_effects(&mut effects);
+  hud.take_effects(&mut effects);
+
+  assert_eq!(
+    effects,
+    [
+      WorldHostEffect {
+        socket: socket.clone(),
+        particles: Arc::from("weapons\\generic_weapon05"),
+        is_following: true,
+      },
+      WorldHostEffect {
+        socket: socket.clone(),
+        particles: Arc::from("weapons\\generic_shoot_00"),
+        is_following: false,
+      },
+    ]
+  );
+
+  hud.append_lights((&frame, start), &mut lights);
+  hud.append_lights((&frame, start + Duration::from_millis(100)), &mut lights);
+  hud.append_lights((&frame, start + Duration::from_millis(200)), &mut lights);
+  hud.append_lights((&fixtures::latest_frame(1).state, start), &mut lights);
+
+  assert_eq!(lights.len(), 2, "faded at its time, none undrawn: {lights:?}");
+  assert_eq!(lights[0].socket, socket);
+
+  let base: Vec3 = Vec3::new(0.6, 0.5, 0.3);
+
+  assert!(
+    (lights[0].color - base).abs().max_element() <= 0.05 + 1e-6,
+    "{lights:?}"
+  );
+  assert!((lights[0].range - 5.0).abs() <= 0.5 + 1e-6, "{lights:?}");
+  assert!(
+    (lights[1].color - lights[0].color * 0.5).abs().max_element() < 1e-4,
+    "{lights:?}"
+  );
+  assert!((lights[1].range - lights[0].range * 0.5).abs() < 1e-4, "{lights:?}");
 }

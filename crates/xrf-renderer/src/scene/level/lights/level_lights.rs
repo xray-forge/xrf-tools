@@ -17,10 +17,12 @@ use crate::lighting::lamp::light_basis::LightBasis;
 use crate::scene::level::lights::asks::light_asks::LightAsks;
 use crate::scene::level::lights::asks::light_gates::LightGates;
 use crate::scene::level::lights::asks::light_in_view::{LightFades, LightInView};
+use crate::scene::level::lights::asks::light_key::LightKey;
 use crate::scene::level::lights::asks::lights_frame::LightsFrame;
 use crate::scene::level::lights::atlas::level_light_shadows::LevelLightShadows;
 use crate::scene::level::lights::atlas::light_shadow_ask::LightShadowAsk;
 use crate::scene::level::lights::atlas::light_shadow_atlas::LightShadowAtlas;
+use crate::scene::level::lights::placed_light_proxy::PlacedLightProxy;
 use crate::scene::level::shadow::shadow_frame::ShadowFrame;
 use crate::scene::level::shadow::shadow_sway::ShadowSway;
 use crate::scene::level::view::record::view_record::ViewRecord;
@@ -76,10 +78,13 @@ const MONOLITH_PART_INTENSITY: f32 = 0.2;
 
 /// A level's local lights: read once on a loader thread, moved by their motions, and each frame the nearest in a view
 /// written out into its `LightsFeature` in its view space, animated as the engine animates them, for the lights pass to
-/// bin and accumulate; and the shadow faces they cast, cached in an atlas.
+/// bin and accumulate; and the shadow faces they cast, cached in an atlas. The lights the world places beside them are
+/// picked and written alike, unshadowed.
 pub(crate) struct LevelLights {
   /// The level's lights, each reached by the handle it was added under.
   lights: ProxyStore<LightDescription>,
+  /// The lights the world placed, by the handles it allocated; a level's lights taken anew leave them standing.
+  placed: ProxyStore<PlacedLightProxy>,
   /// Those a motion carries, which move each frame.
   moving: Vec<ProxyHandle<LightDescription>>,
   /// The animations replacing lights' colours, by the index a light names.
@@ -97,6 +102,7 @@ impl LevelLights {
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout) -> Self {
     Self {
       lights: ProxyStore::new(),
+      placed: ProxyStore::new(),
       moving: Vec::new(),
       animators: Vec::new(),
       projectors: Vec::new(),
@@ -155,6 +161,35 @@ impl LevelLights {
     }
   }
 
+  /// Places or replaces a light the world placed under `handle`, unshadowed whatever it asks.
+  pub(crate) fn set_placed(&mut self, handle: ProxyHandle<PlacedLightProxy>, light: LightDescription) {
+    let light: LightDescription = LightDescription {
+      is_shadowed: false,
+      ..light
+    };
+
+    if let Some(placed) = self.placed.get_mut(handle) {
+      placed.light = light;
+    } else if self.placed.is_held(handle) {
+      log::warn!("The placed light {handle:?} is held by another");
+    } else {
+      self.placed.insert(handle, PlacedLightProxy { light });
+    }
+  }
+
+  /// Takes out a light the world placed; nothing for one gone.
+  pub(crate) fn remove_placed(&mut self, handle: ProxyHandle<PlacedLightProxy>) {
+    self.placed.remove(handle);
+  }
+
+  /// The light `key` names, while it stands.
+  fn get(&self, key: LightKey) -> Option<&LightDescription> {
+    match key {
+      LightKey::Level(handle) => self.lights.get(handle),
+      LightKey::Placed(handle) => self.placed.get(handle).map(|placed| &placed.light),
+    }
+  }
+
   /// Picks the lights a view sees this frame by its camera and settings, nearest first, as many as its records hold, and
   /// the shadowed ones out of view the eye stands near, kept ready, each as far as `gates` lets it show: what the view
   /// asks of them, which the scene settles with every other view's (`settle`) before the view writes its lights
@@ -189,8 +224,10 @@ impl LevelLights {
   pub(crate) fn settle(&mut self, views: &[&LightAsks], statics: &StaticScene) {
     for asks in views.iter().filter(|asks| asks.frame.is_shadowing()) {
       for it in &asks.in_view {
-        if self.lights.get(it.handle).is_some_and(|light| light.is_shadowed) {
-          self.shadows.see(it.handle);
+        if let Some(handle) = it.key.get_level()
+          && self.lights.get(handle).is_some_and(|light| light.is_shadowed)
+        {
+          self.shadows.see(handle);
         }
       }
     }
@@ -217,12 +254,16 @@ impl LevelLights {
         .map(|it| (it, true))
         .chain(asks.ready.iter().map(|it| (it, false)))
       {
-        let Some(light) = self.lights.get(it.handle).filter(|light| light.is_shadowed) else {
+        let Some((handle, light)) = it
+          .key
+          .get_level()
+          .and_then(|handle| Some((handle, self.lights.get(handle).filter(|light| light.is_shadowed)?)))
+        else {
           continue;
         };
 
         self.shadows.ask(&LightShadowAsk {
-          handle: it.handle,
+          handle,
           light,
           basis: &it.basis,
           eye: frame.camera.position,
@@ -252,6 +293,13 @@ impl LevelLights {
     self
       .lights
       .iter()
+      .map(|(handle, light)| (LightKey::Level(handle), light))
+      .chain(
+        self
+          .placed
+          .iter()
+          .map(|(handle, placed)| (LightKey::Placed(handle), &placed.light)),
+      )
       .filter(|(_, light)| settings.is_level_lights || light.source != LightSource::Level)
       .filter(|(_, light)| gates.is_detector_hidden_lit || !light.source.is_detector_hidden())
       // A torrid zone's idle light: out while its zone runs slow (`o_switch_2_slow`), as the world switched it.
@@ -261,7 +309,7 @@ impl LevelLights {
           .get_slow_mode_zone()
           .is_none_or(|id| !gates.slow_zones.contains(&id))
       })
-      .filter_map(|(handle, light)| {
+      .filter_map(|(key, light)| {
         // A campfire's idle light: out while it is, faded over a turn (`UpdateWorkload`).
         let share: f32 = light
           .source
@@ -293,7 +341,7 @@ impl LevelLights {
         (fades.shown > EPS_L).then_some(LightInView {
           distance,
           is_seen: is_visible,
-          handle,
+          key,
           basis,
           bound,
           fades,

@@ -96,6 +96,7 @@ impl WeaponConfig {
       sounds: Self::read_sounds(section.get_name(), ltx),
       flame_particles: section.read("flame_particles"),
       silencer_flame_particles: section.read("silencer_flame_particles"),
+      smoke_particles: section.read("smoke_particles"),
       light: is_light_enabled.then(|| WeaponLight {
         color: section.require_or("light_color", Vec3::ZERO),
         range: section.require_or("light_range", 0.0),

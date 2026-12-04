@@ -1,6 +1,8 @@
 use std::time::Instant;
 
 use crate::host::object::world_host_cycle::WorldHostCycle;
+use crate::host::object::world_host_effect::WorldHostEffect;
+use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_read::WorldObjectRead;
@@ -28,5 +30,19 @@ pub trait WorldObjectProvider: Send + Sync + 'static {
   /// its partitions. Unknown keys and motions are ignored. The default appends nothing.
   fn read_cycles(&self, now: Instant, cycles: &mut Vec<WorldHostCycle>) {
     let _ = (now, cycles);
+  }
+
+  /// Moves the effects started since the last take into the empty `effects`, once per scene frame after `read_cycles`,
+  /// with the same bounds; each is played once. One at an unknown key or a bone its object lacks plays nothing. The
+  /// default takes nothing.
+  fn take_effects(&self, effects: &mut Vec<WorldHostEffect>) {
+    let _ = effects;
+  }
+
+  /// Appends the lights standing at `now` to the empty `lights`, once per scene frame after `take_effects`, with the same
+  /// bounds: each one every frame it stands, gone the first frame it is not named. One at an unknown key or a bone its
+  /// object lacks stands nowhere. The default appends nothing.
+  fn read_lights(&self, now: Instant, lights: &mut Vec<WorldHostLight>) {
+    let _ = (now, lights);
   }
 }

@@ -44,7 +44,7 @@ impl LevelParticlesPart {
   /// Height `CLevel::Load_GameSpecific_After` lifts planted systems by.
   const PLANTED_LIFT: f32 = 0.01;
 
-  /// Reads the particle library and places the level's planted, zone and artefact systems with every reached effect,
+  /// Reads the particle library and places the level's planted, zone and artefact systems with every effect's surface,
   /// recording inputs.
   ///
   /// # Errors
@@ -102,8 +102,7 @@ impl LevelParticlesPart {
       (Ok(_), None) => {}
     }
 
-    // An ambient effect plays near the camera whatever stands in the level, so its particles are described with the
-    // rest; a level whose configs cannot be read has said why with its weather.
+    // A level whose configs cannot be read has said why with its weather.
     let ambient_particles: Vec<String> = LevelEnvironmentPart::get(current, search)
       .map(|environment| LevelWorldAmbients::list_particles(&environment.catalog))
       .unwrap_or_default();
@@ -112,15 +111,18 @@ impl LevelParticlesPart {
     let mut surfaces: HashMap<String, XraySurfaceDescriptor> = HashMap::new();
     let mut references: BTreeSet<String> = BTreeSet::new();
 
-    for name in Self::list_reached_effects(&library, &placements, &ambient_particles) {
-      // An effect without a sprite draws nothing, so it has no surface to describe.
-      let Some(sprite) = library.get_effect(&name).and_then(|effect| effect.sprite.as_ref()) else {
+    Self::report_unknown_effects(&library, &placements, &ambient_particles);
+
+    // Every effect is described, as `CPSLibrary::OnCreate` makes each one's shader: what plays at a host's sockets, a
+    // shot's flame or a hit's spark, is named by the game, not the level. An effect without a sprite draws nothing.
+    for (name, effect) in library.list_effects() {
+      let Some(sprite) = effect.sprite.as_ref() else {
         continue;
       };
       let textures: Vec<String> = sprite.list_textures();
 
       references.extend(textures.iter().cloned());
-      surfaces.insert(name, resolver.describe(&sprite.shader_name, &textures));
+      surfaces.insert(name.to_owned(), resolver.describe(&sprite.shader_name, &textures));
     }
 
     LevelReport::particles(&current.source, &library, placements.len(), surfaces.len(), started);
@@ -259,13 +261,12 @@ impl LevelParticlesPart {
     ]
   }
 
-  /// Lists every effect placements and ambients can play: named effects, group members, and the children they start.
-  fn list_reached_effects(
+  /// Tells the names placements and ambients play that are neither an effect nor a group of the library.
+  fn report_unknown_effects(
     library: &ParticleLibrary,
     placements: &[RenderParticlePlacement],
     ambient_particles: &[String],
-  ) -> BTreeSet<String> {
-    let mut reached: BTreeSet<String> = BTreeSet::new();
+  ) {
     let names = placements
       .iter()
       .flat_map(|placement| match &placement.source {
@@ -280,33 +281,12 @@ impl LevelParticlesPart {
       })
       .chain(ambient_particles.iter().map(String::as_str));
 
-    let mut unknown: BTreeSet<&str> = BTreeSet::new();
-
-    for name in names {
-      if library.get_effect(name).is_some() {
-        reached.insert(name.to_owned());
-      } else if let Some(group) = library.get_group(name) {
-        for effect in &group.effects {
-          for child in [
-            &effect.name,
-            &effect.on_play_child_name,
-            &effect.on_birth_child_name,
-            &effect.on_dead_child_name,
-          ] {
-            if !child.is_empty() {
-              reached.insert(child.clone());
-            }
-          }
-        }
-      } else {
-        unknown.insert(name);
-      }
-    }
+    let unknown: BTreeSet<&str> = names
+      .filter(|name| library.get_effect(name).is_none() && library.get_group(name).is_none())
+      .collect();
 
     if !unknown.is_empty() {
       LevelReport::unknown_particles(&unknown.into_iter().collect::<Vec<&str>>());
     }
-
-    reached
   }
 }

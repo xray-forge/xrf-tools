@@ -56,6 +56,8 @@ pub struct WeaponConfig {
   /// The muzzle flame particles (`flame_particles`), and with a silencer (`silencer_flame_particles`).
   pub flame_particles: Option<String>,
   pub silencer_flame_particles: Option<String>,
+  /// The smoke a shot leaves at the muzzle (`smoke_particles`).
+  pub smoke_particles: Option<String>,
   /// The shot's flash; `None` where `light_disabled` turns it off.
   pub light: Option<WeaponLight>,
 }

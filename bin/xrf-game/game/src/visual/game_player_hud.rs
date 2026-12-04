@@ -1,26 +1,34 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
-use xrf_game_weapons::{HudMotion, WeaponConfig, WeaponConfigs, WeaponHand, WeaponHudConfig, WeaponHudPlacement};
+use xrf_game_weapons::{
+  HudMotion, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig, WeaponHudPlacement,
+};
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_math::{Affine3d, Vector3d};
 use xrf_world::{
-  WorldHostAttachment, WorldHostCycle, WorldHostObject, WorldHostTransform, WorldObjectKey, WorldObjectMobility,
+  WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostLight, WorldHostObject, WorldHostSocket,
+  WorldHostTransform, WorldObjectKey, WorldObjectMobility,
 };
 
 use crate::state::game_frame::GameFrame;
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_hud_offset::GameHudOffset;
+use crate::visual::game_muzzle::GameMuzzle;
+use crate::visual::game_shot_light::GameShotLight;
 
 /// The player's first-person hands and the firearm drawn in them, as X-Ray's `player_hud` draws them: the hands stand
 /// before the eye where the weapon's hud section places them, moved by aiming as `CWeapon::UpdateHudAdditional` eases
-/// them, the weapon hangs from the hands' anchor bone by its root, and both play the hud motion the weapon state plays. Presentation
-/// only: the easing is kept here, and nothing reaches game state.
+/// them, the weapon hangs from the hands' anchor bone by its root, and both play the hud motion the weapon state plays;
+/// each shot flashes, flames and smokes at the weapon's fire point. Presentation only: the easing and the muzzle are
+/// kept here, and nothing reaches game state.
 pub(crate) struct GamePlayerHud {
   weapons: Arc<WeaponConfigs>,
   hands: GameHands,
   /// Where aiming has moved the hands, and when it was last eased; `None` before the first.
   offset: Mutex<(GameHudOffset, Option<Instant>)>,
+  /// What the shots leave at the muzzle.
+  muzzle: Mutex<GameMuzzle>,
 }
 
 impl GamePlayerHud {
@@ -29,6 +37,9 @@ impl GamePlayerHud {
   const ITEM_KEY: u64 = u64::MAX;
   const HANDS_PICK: u32 = u32::MAX - 1;
   const ITEM_PICK: u32 = u32::MAX;
+
+  /// The key of the shot's flash, the hud's only light.
+  const SHOT_LIGHT_KEY: u64 = 0;
 
   /// Degrees of vertical view a first-person lens of share one sees, `CCameraManager`'s `psHUD_FOV * 83`.
   const FIELD_OF_VIEW_SCALE: f32 = 83.0;
@@ -44,6 +55,88 @@ impl GamePlayerHud {
       weapons,
       hands,
       offset: Mutex::new((GameHudOffset::default(), None)),
+      muzzle: Mutex::new(GameMuzzle::new()),
+    }
+  }
+
+  /// Plays a shot of the weapon `section` names at `now`, as `OnShot` and `FireTrace` do at its first-person fire
+  /// point: its flame, following the muzzle, its smoke, left where it starts, and its flash, its colour and range varied
+  /// by their spreads. A weapon whose hud section names no fire point leaves nothing.
+  pub(crate) fn shoot(&self, (section, now): (&str, Instant)) {
+    let Some(config) = self.weapons.get(section) else {
+      return;
+    };
+    let Some(fire_point) = self
+      .weapons
+      .get_hud(&config.hud)
+      .and_then(|hud| hud.fire_point.as_ref())
+    else {
+      return;
+    };
+    let socket: WorldHostSocket = Self::get_socket(fire_point);
+    let mut muzzle: MutexGuard<'_, GameMuzzle> = self.muzzle.lock().unwrap_or_else(PoisonError::into_inner);
+
+    for (particles, is_following) in [(&config.flame_particles, true), (&config.smoke_particles, false)] {
+      if let Some(particles) = particles {
+        muzzle.started.push(WorldHostEffect {
+          socket: socket.clone(),
+          particles: Arc::from(particles.as_str()),
+          is_following,
+        });
+      }
+    }
+
+    if let Some(light) = &config.light {
+      let color: Vec3 = Vec3::new(
+        muzzle.vary((light.color_spread, light.color.x)),
+        muzzle.vary((light.color_spread, light.color.y)),
+        muzzle.vary((light.color_spread, light.color.z)),
+      );
+      let range: f32 = muzzle.vary((light.range_spread, light.range));
+
+      muzzle.light = Some(GameShotLight {
+        lit: now,
+        color,
+        range,
+        time: light.time,
+      });
+    }
+  }
+
+  /// Moves the muzzle effects shots started since the last take into `effects`.
+  pub(crate) fn take_effects(&self, effects: &mut Vec<WorldHostEffect>) {
+    effects.append(&mut self.muzzle.lock().unwrap_or_else(PoisonError::into_inner).started);
+  }
+
+  /// Appends the last shot's flash at the fire point of the weapon `frame` draws while it has not faded at `now`.
+  pub(crate) fn append_lights(&self, (frame, now): (&GameFrame, Instant), lights: &mut Vec<WorldHostLight>) {
+    let Some(fire_point) = self.find_drawn(frame).and_then(|(_, _, hud)| hud.fire_point.as_ref()) else {
+      return;
+    };
+    let Some((color, range)) = self
+      .muzzle
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .light
+      .and_then(|light| light.get_at(now))
+    else {
+      return;
+    };
+
+    lights.push(WorldHostLight {
+      key: Self::SHOT_LIGHT_KEY,
+      socket: Self::get_socket(fire_point),
+      color,
+      range,
+    });
+  }
+
+  /// The weapon's fire point as a socket of its first-person model, mirrored into renderer space.
+  fn get_socket(fire_point: &WeaponFirePoint) -> WorldHostSocket {
+    WorldHostSocket {
+      object: WorldObjectKey::new(Self::ITEM_KEY),
+      bone: Arc::from(fire_point.bone.as_str()),
+      offset: fire_point.offset * Vec3::new(1.0, 1.0, -1.0),
     }
   }
 

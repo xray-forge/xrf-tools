@@ -24,6 +24,8 @@ pub enum LightSource {
     /// artefacts.
     is_detector_hidden: bool,
   },
+  /// A weapon's shot flash (`CShootingObject::Light_Start`), placed by the world where the shot leaves the barrel.
+  Shot,
 }
 
 impl LightSource {

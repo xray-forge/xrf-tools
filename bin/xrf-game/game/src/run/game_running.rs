@@ -8,6 +8,7 @@ use xrf_game_movement::{MovementEvent, MovementHeading};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_settings::{GameInputSettings, GameSettings};
+use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
 use xrf_world::{WorldHostCamera, WorldLevelSource, WorldOneShotSounds};
 
@@ -373,8 +374,9 @@ impl GameRunning {
   }
 
   /// Plays loop events since the last call, in order: queues the sounds the loop chose, the player's own steps from
-  /// the listener at the actor eyes while the view is on the actor, and records A-Life events with their tick. Object
-  /// switching changes nothing here; the world object provider draws online objects from frame poses.
+  /// the listener at the actor eyes while the view is on the actor, flashes each of the player's shots at the muzzle,
+  /// and records A-Life events with their tick. Object switching changes nothing here; the world object provider draws
+  /// online objects from frame poses.
   pub(crate) fn play_events(&mut self) {
     let listener: Option<ObjectId> =
       (self.camera_manager.get_view_target() == GameViewTarget::Actor).then_some(self.player);
@@ -400,6 +402,10 @@ impl GameRunning {
           );
         }
         GameEvent::Weapon(event) => {
+          if event.owner == self.player && matches!(event.kind, WeaponEventKind::Shot { .. }) {
+            self.player_hud.shoot((&event.section, Instant::now()));
+          }
+
           log::debug!(
             "Weapon {} '{}' at tick {}: {:?}",
             event.weapon,

@@ -7,11 +7,13 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::ParticleLibrary;
 use xrf_renderer::{
   AmbientGust, LevelParts, ParticleEmitterProxy, PlacedEffect, RenderLevelPart, RenderLevelParticles, RenderMotionPose,
-  RenderParticleDefinitions, RenderParticleSource, RenderSceneUpdate, RenderWorkers,
+  RenderParticleDefinitions, RenderParticleSource, RenderSceneUpdate, RenderViewOptions, RenderWorkers,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
+use crate::host::object::world_host_effect::WorldHostEffect;
+use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::ambient::ambient_systems::AmbientSystems;
 use crate::level::ambient::level_ambient_effects::LevelAmbientEffects;
@@ -24,15 +26,17 @@ use crate::level::effects::level_campfires::LevelCampfires;
 use crate::level::effects::level_object_motions::LevelObjectMotions;
 use crate::level::effects::placed_emitter::PlacedEmitter;
 use crate::level::effects::placed_world::PlacedWorld;
+use crate::level::effects::socket_effects::SocketEffects;
+use crate::level::effects::socket_places::SocketPlaces;
 use crate::level::effects::zone_fast_modes::ZoneFastModes;
 use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::sound::schedule::zone_states::ZoneStates;
 
 /// A level's effects as the world plays them: its particle systems, read on a loader thread and each placed at an
-/// emitter of the scene's; the weather's ambient effects and the wind they bring; its campfires' switching; its zones'
-/// fast and slow modes; and the object motions its moving zones follow. Its posts tell the scene what plays where; the
-/// scene simulates and draws it, and tells which effects finished.
+/// emitter of the scene's; the weather's ambient effects and the wind they bring; what a host plays at its objects'
+/// sockets; its campfires' switching; its zones' fast and slow modes; and the object motions its moving zones follow.
+/// Its posts tell the scene what plays where; the scene simulates and draws it, and tells which effects finished.
 pub(crate) struct LevelEffects {
   pending: LoaderOnce<Option<RenderLevelParticles>>,
   systems: Option<EffectSystems>,
@@ -42,6 +46,8 @@ pub(crate) struct LevelEffects {
   /// The emitters whose effects finished and that the ambient effects have not yet been told of.
   finished: Vec<ProxyHandle<ParticleEmitterProxy>>,
   ambient: LevelAmbientEffects,
+  /// What a host plays at its objects' sockets.
+  sockets: SocketEffects,
   campfires: LevelCampfires,
   zones: ZoneFastModes,
   motions: LevelObjectMotions,
@@ -65,6 +71,7 @@ impl LevelEffects {
       emitters: ProxyAllocator::new(),
       finished: Vec::new(),
       ambient: LevelAmbientEffects::default(),
+      sockets: SocketEffects::new(),
       campfires: LevelCampfires::new(),
       zones: ZoneFastModes::start(source, workers),
       motions: LevelObjectMotions::new(source, workers),
@@ -92,9 +99,9 @@ impl LevelEffects {
     self.hemi = CameraHemi::read(source, workers);
   }
 
-  /// Reads the particles again from `source`: every placement's emitter and the ambient effect playing leave the scene
-  /// with what plays at them, and the particles read are placed afresh. The wind, the campfires and the object motions
-  /// go on as they were.
+  /// Reads the particles again from `source`: every placement's emitter, the ambient effect and the sockets' effects
+  /// playing leave the scene with what plays at them, and the particles read are placed afresh. The wind, the
+  /// campfires, the object motions and the sockets' lights go on as they were.
   pub(crate) fn reload(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -102,6 +109,7 @@ impl LevelEffects {
     workers: &RenderWorkers,
   ) {
     self.ambient.release(updates, &mut self.emitters);
+    self.sockets.release(updates, &mut self.emitters);
 
     for emitter in self.systems.take().into_iter().flat_map(|systems| systems.placed) {
       self.emitters.free(emitter.handle);
@@ -152,6 +160,33 @@ impl LevelEffects {
     self.finished.extend(finished.into_iter().map(|(handle, _)| handle));
   }
 
+  /// Whether the scene plays particles as a view is drawn with `options`: shown, and lit.
+  pub(crate) fn is_playing(options: &RenderViewOptions) -> bool {
+    options.show.is_particled && options.mode.is_lit
+  }
+
+  /// Plays what a host plays at its objects' sockets this frame, before `advance` tells the ambient effects of the
+  /// effects finished: the effects `started` names, started while `is_playing` and the particles are read, and the
+  /// `lights` it stands, each where `places` finds its socket.
+  pub(crate) fn play_sockets(
+    &mut self,
+    updates: &mut Vec<RenderSceneUpdate>,
+    is_playing: bool,
+    (started, lights, places): (&[WorldHostEffect], &[WorldHostLight], &mut SocketPlaces<'_>),
+  ) {
+    let library: Option<&ParticleLibrary> = self
+      .systems
+      .as_ref()
+      .filter(|_| is_playing)
+      .map(|systems| &*systems.library);
+
+    self.sockets.advance(
+      updates,
+      (&mut self.emitters, &self.finished, library),
+      (started, lights, places),
+    );
+  }
+
   /// Moves the ambient effects, campfires and object motions on a frame and posts what the scene plays.
   ///
   /// `light_campfires` and `light_motions` are those the level's lights follow. While particles are not drawn or the
@@ -161,11 +196,11 @@ impl LevelEffects {
     updates: &mut Vec<RenderSceneUpdate>,
     clocks: EffectClocks,
     LevelUpdateContext {
-      viewport: _,
       options,
       toggles,
       ambient,
       eye,
+      ..
     }: LevelUpdateContext<'_>,
     light_campfires: &[u16],
     light_motions: &[String],
@@ -174,7 +209,7 @@ impl LevelEffects {
 
     self.now = now;
 
-    let is_playing: bool = options.show.is_particled && options.mode.is_lit;
+    let is_playing: bool = Self::is_playing(options);
 
     self.take_read(updates);
     self.hemi.advance(eye, now);

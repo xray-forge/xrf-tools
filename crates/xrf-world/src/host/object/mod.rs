@@ -2,7 +2,10 @@
 
 pub(crate) mod world_host_attachment;
 pub(crate) mod world_host_cycle;
+pub(crate) mod world_host_effect;
+pub(crate) mod world_host_light;
 pub(crate) mod world_host_object;
+pub(crate) mod world_host_socket;
 pub(crate) mod world_host_transform;
 pub(crate) mod world_object_key;
 pub(crate) mod world_object_mobility;

@@ -280,6 +280,11 @@ impl LevelStreaming {
     &self.light_motions
   }
 
+  /// The scene's objects, from the level's spawn or a host's provider.
+  pub(crate) fn get_objects(&self) -> &LevelObjects {
+    &self.objects
+  }
+
   /// How much each shader table entry draws across the sectors streamed in.
   pub(crate) fn measure_surfaces(&self) -> Vec<WorldSurfaceGeometry> {
     self.surfaces.list()

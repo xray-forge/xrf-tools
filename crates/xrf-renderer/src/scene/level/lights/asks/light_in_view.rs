@@ -1,9 +1,9 @@
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_core::ProxyHandle;
 use xrf_visual::{LightDescription, LightKind};
 
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::lighting::lamp::light_shadow_size::LIGHT_SHADOW_POINT_FACES;
+use crate::scene::level::lights::asks::light_key::LightKey;
 
 /// A light standing in a view this frame.
 pub(crate) struct LightInView {
@@ -11,7 +11,7 @@ pub(crate) struct LightInView {
   pub distance: f32,
   /// Whether the view sees its bound; a shadowed light out of view near the eye is only kept ready.
   pub is_seen: bool,
-  pub handle: ProxyHandle<LightDescription>,
+  pub key: LightKey,
   pub basis: LightBasis,
   pub bound: Vec4,
   pub fades: LightFades,

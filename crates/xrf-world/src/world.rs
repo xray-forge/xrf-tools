@@ -529,6 +529,7 @@ impl RenderWorld for World {
           toggles: &driving.toggles,
           ambient: driving.get_ambient_frame(),
           eye: driving.eye,
+          camera: driving.camera.get_frame(),
         },
         &sound,
       );

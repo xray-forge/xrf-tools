@@ -1,6 +1,5 @@
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
-use xrf_renderer_core::ProxyStore;
 use xrf_visual::{LightAnimatorDescription, LightDescription, LightKind, LightVolumetric};
 
 use crate::contract::feature::lighting::lights::render_lights_settings::RenderLightsSettings;
@@ -48,23 +47,22 @@ impl LevelLights {
     let is_shadowing: bool = asks.frame.is_shadowing();
 
     if settings.is_enabled {
-      let lights: &ProxyStore<LightDescription> = &self.lights;
       let eye: Vec3 = camera.position;
 
       into.set_excess(asks.excess);
 
       for it in &asks.in_view {
-        let Some(light) = lights.get(it.handle) else {
+        let Some(light) = self.get(it.key) else {
           continue;
         };
-        let set: Option<&LightShadowSet> = if is_shadowing && light.is_shadowed {
+        // Only a level light is shadowed: a placed one stands unshadowed.
+        let set: Option<&LightShadowSet> = match it.key.get_level() {
           // The engine never lights a shadowed light without its map: it waits for its faces.
-          match self.shadows.get_set(it.handle) {
+          Some(handle) if is_shadowing && light.is_shadowed => match self.shadows.get_set(handle) {
             Some(set) => Some(set),
             None => continue,
-          }
-        } else {
-          None
+          },
+          _ => None,
         };
         // The authored colour faded, a fade a share of the light, linear in either model; as light, its strength kept
         // as the weather's lights keep theirs, or at the anchored levels anchored over the ambient. Its specular weight

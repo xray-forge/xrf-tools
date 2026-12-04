@@ -3,6 +3,8 @@ use std::sync::Arc;
 use xrf_renderer::{LoaderReceiver, RenderLevelSpawn};
 
 use crate::host::object::world_host_cycle::WorldHostCycle;
+use crate::host::object::world_host_effect::WorldHostEffect;
+use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_provider::WorldObjectProvider;
@@ -23,6 +25,9 @@ pub(crate) enum ObjectOrigin {
     transforms: Vec<WorldHostTransform>,
     /// Animated objects' cycle buffer kept between frames, like `read`.
     cycles: Vec<WorldHostCycle>,
+    /// The effects started and the lights standing this frame, kept between frames like `read`.
+    effects: Vec<WorldHostEffect>,
+    lights: Vec<WorldHostLight>,
     /// Lighting estimates of its objects, boxed so the host's state does not dwarf the spawn's.
     estimates: Box<ObjectEstimates>,
   },

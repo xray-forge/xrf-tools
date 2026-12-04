@@ -247,6 +247,21 @@ impl LevelAnimation {
     is_moved
   }
 
+  /// Where the bone named `bone` of an object stands this frame in its object's space: renderer space for a world
+  /// object, eye space for a first-person one. None for an object that is not skinned, while its skeleton is read, or
+  /// without such a bone.
+  pub(crate) fn find_bone(
+    &mut self,
+    object: ProxyHandle<StaticObjectProxy>,
+    bone: &str,
+    source: &Arc<dyn WorldLevelSource>,
+  ) -> Option<Mat4> {
+    let skinned: &SkinnedObject = self.objects.get(&object)?;
+    let index: usize = self.animations.get(source, &skinned.visual)?.find_bone(bone)?;
+
+    Some(skinned.transform * skinned.skeleton.get_bone(index)?)
+  }
+
   /// Every skinned object's bones as segments in renderer space, child then parent, where this frame poses them.
   pub(crate) fn list_segments(&self) -> Arc<[(Vec3, Vec3)]> {
     Arc::clone(&self.segments)

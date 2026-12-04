@@ -248,6 +248,7 @@ pub use crate::lighting::wind::ambient_gust::AmbientGust;
 pub use crate::lighting::wind::render_tree_wind::RenderTreeWind;
 pub use crate::lighting::wind::render_wind::RenderWind;
 pub use crate::lighting::wind::wind_noise::WindNoise;
+pub use crate::scene::level::lights::placed_light_proxy::PlacedLightProxy;
 pub use crate::scene::level::particles::placed::particle_emitter_proxy::ParticleEmitterProxy;
 pub use crate::scene::section_bytes::get_section_bytes;
 pub use crate::scene::static_scene::item::model::static_model::StaticModel;

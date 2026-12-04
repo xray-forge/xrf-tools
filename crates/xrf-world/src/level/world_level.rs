@@ -12,6 +12,8 @@ use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::contract::sound::report::world_sound_report::WorldSoundReport;
 use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
+use crate::host::object::world_host_effect::WorldHostEffect;
+use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::world_level_source::WorldLevelSource;
@@ -21,6 +23,7 @@ use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::effects::effect_clocks::EffectClocks;
 use crate::level::effects::effects_frame::EffectsFrame;
 use crate::level::effects::level_effects::LevelEffects;
+use crate::level::effects::socket_places::SocketPlaces;
 use crate::level::engine_clock::EngineClock;
 use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::loading::loader_slot::LoaderSlot;
@@ -185,6 +188,20 @@ impl WorldLevel {
     self
       .animation
       .pose(&mut updates, self.streaming.get_source(), self.engine_clock.get_step());
+
+    let (started, lights): (&[WorldHostEffect], &[WorldHostLight]) = self.streaming.get_objects().list_sockets();
+    let mut places: SocketPlaces<'_> = SocketPlaces {
+      objects: self.streaming.get_objects(),
+      animation: &mut self.animation,
+      source: self.streaming.get_source(),
+      camera: context.camera,
+    };
+
+    self.effects.play_sockets(
+      &mut updates,
+      LevelEffects::is_playing(context.options),
+      (started, lights, &mut places),
+    );
 
     // A sequence's first frame starts the ambient effects afresh, as it starts the sound's schedules.
     if sound.sequence == Some(RenderViewSequenceCapture::Starting) {

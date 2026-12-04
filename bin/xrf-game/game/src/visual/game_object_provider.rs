@@ -9,8 +9,8 @@ use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_visual::VisualTransform;
 use xrf_world::{
-  WorldHostCycle, WorldHostObject, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectProvider,
-  WorldObjectRead,
+  WorldHostCycle, WorldHostEffect, WorldHostLight, WorldHostObject, WorldHostTransform, WorldObjectKey,
+  WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
 };
 
 use crate::state::game_frame::GameFrame;
@@ -26,7 +26,8 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// world merges only when objects switch, a static one moves, or one is picked up or dropped. Movable objects are drawn
 /// between the two latest ticks, as the actor view is, and a creature that walks plays the cycles its speed between
 /// them chooses, held still while the game is paused. Given a player hud, the hands and the firearm drawn stand in
-/// first person over them, the weapon section counted in the revision. None of it reaches game state.
+/// first person over them, the weapon section counted in the revision, with what its shots leave at the muzzle. None
+/// of it reaches game state.
 pub(crate) struct GameObjectProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   object_visuals: Arc<GameObjectVisuals>,
@@ -284,6 +285,20 @@ impl WorldObjectProvider for GameObjectProvider {
 
     if let Some(hud) = &self.player_hud {
       hud.append_cycles((&read.latest.state, self.snapshots.is_paused()), cycles);
+    }
+  }
+
+  /// Takes the effects the player's shots started at the muzzle.
+  fn take_effects(&self, effects: &mut Vec<WorldHostEffect>) {
+    if let Some(hud) = &self.player_hud {
+      hud.take_effects(effects);
+    }
+  }
+
+  /// Appends the flash of the player's last shot while it has not faded at `now`.
+  fn read_lights(&self, now: Instant, lights: &mut Vec<WorldHostLight>) {
+    if let (Some(hud), Some(latest)) = (&self.player_hud, self.snapshots.get_latest()) {
+      hud.append_lights((&latest.state, now), lights);
     }
   }
 }
