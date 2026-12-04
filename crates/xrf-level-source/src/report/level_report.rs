@@ -196,7 +196,7 @@ impl LevelReport {
       .map(|group: &SectorInstanceGroup| group.instance_count)
       .sum();
 
-    log::info!(
+    log::debug!(
       "Packed sector {} in {}: {} vertices, {} indices, {} draws, {} instanced meshes standing {} times, {}",
       description.sector,
       xrf_utils::format_duration(started.elapsed()),

@@ -21,12 +21,6 @@ impl OgfKinematicsChunk {
 // cannot be told.
 impl OgfKinematicsChunk {
   pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>, chunk_id: u32) -> XrfResult<Self> {
-    log::info!(
-      "Reading motion refs chunk: {} bytes, chunk id {} ",
-      reader.read_bytes_remain(),
-      chunk_id
-    );
-
     let mut motion_refs: Vec<String> = Vec::new();
 
     if chunk_id == Self::CHUNK_ID {

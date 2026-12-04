@@ -21,8 +21,6 @@ impl OgfChildrenChunk {
   ///
   /// Returns an error when a child is not numbered by its position, or does not read as a visual.
   pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
-    log::debug!("Reading children chunk: {} bytes", reader.read_bytes_remain());
-
     let mut children: Vec<OgfFile> = Vec::new();
 
     for (index, object_reader) in (0..).zip(ChunkIterator::from_start(reader)?) {

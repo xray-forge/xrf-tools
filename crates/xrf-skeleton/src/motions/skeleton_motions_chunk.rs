@@ -39,8 +39,6 @@ impl ChunkReadWrite for SkeletonMotionsChunk {
   /// Returns an error when the count chunk is not one `u32`, the count is more than a motion id addresses or is not the
   /// number of motion chunks, or a motion's chunk is absent or does not read.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
-    log::info!("Reading motions chunk: {} bytes", reader.read_bytes_remain());
-
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let count: usize = ChunkReader::find_required_by_id(&chunks, Self::COUNT_CHUNK_ID)?.read_u32_payload()? as usize;
 

@@ -60,14 +60,14 @@ impl ArchiveProject {
     let is_single_volume: bool = path.is_file();
 
     if !is_single_volume {
-      log::info!("Reading archive directory: {}", format_path(path));
+      log::debug!("Reading archive directory: {}", format_path(path));
     }
 
     let volumes: Vec<PathBuf> = ArchiveVolumeDiscovery::discover(path, depth)?;
     let mut archives: Vec<ArchiveDescriptor> = Vec::with_capacity(volumes.len());
 
     for (index, volume) in volumes.iter().enumerate() {
-      log::info!("Reading archive file: {}", format_path(volume));
+      log::debug!("Reading archive file: {}", format_path(volume));
 
       // A set of more than `u32::MAX` volumes cannot be described by the format, and a silent narrowing here would
       // attribute entries to the wrong file rather than refusing the set.
