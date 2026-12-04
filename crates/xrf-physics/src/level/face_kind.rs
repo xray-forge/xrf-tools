@@ -5,6 +5,7 @@ pub(crate) enum FaceKind {
   Solid,
   /// Passed through, and taken for the character's material while it is in it.
   Passed,
-  /// Passed through and never asked: injurious passable faces, whose harm is not a material the character takes.
-  Ignored,
+  /// Passed through and never taken for the character's material, as its harm is not one: injurious passable faces.
+  /// Only rays see them.
+  Injurious,
 }

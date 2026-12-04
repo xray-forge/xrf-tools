@@ -3,7 +3,7 @@ use std::fmt;
 
 use oxijolt::{
   BodyId, BodySettings, CharacterId, CharacterSettings, CollideShape, CollideShapeHit, ExtendedUpdateSettings,
-  GroundState as JoltGroundState, Quat, QueryFilter, RayCast, Shape, WorldSettings,
+  GroundState as JoltGroundState, Quat, QueryFilter, RayCast, RayCastHit, Shape, WorldSettings,
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec3;
@@ -14,13 +14,18 @@ use crate::character::character_controller_settings::CharacterControllerSettings
 use crate::character::character_controller_state::CharacterControllerState;
 use crate::character::ground_state::GroundState;
 use crate::jolt::jolt_vectors::JoltVectors;
+use crate::level::level_ray_hit::LevelRayHit;
 use crate::level::physics_level::PhysicsLevel;
 
 /// Physics world with a level's collision and its characters, stepped at the game loop's fixed rate.
 pub struct PhysicsWorld {
   world: oxijolt::PhysicsWorld,
-  /// The level's passable faces, which characters pass through and only the passable query sees.
+  /// The level's solid faces.
+  solid: Option<BodyId>,
+  /// The level's passable faces, which characters pass through and only the passable query and rays see.
   passable: Option<BodyId>,
+  /// The level's injurious passable faces, which only rays see.
+  injurious: Option<BodyId>,
   /// Character entries by raw character id.
   characters: BTreeMap<u32, CharacterControllerEntry>,
 }
@@ -45,29 +50,33 @@ impl PhysicsWorld {
 
     Ok(Self {
       world: oxijolt::PhysicsWorld::new(settings).map_err(Self::create_error)?,
+      solid: None,
       passable: None,
+      injurious: None,
       characters: BTreeMap::new(),
     })
   }
 
-  /// Creates a world holding `level`'s collision and its passable faces.
+  /// Creates a world holding `level`'s collision, its passable faces and its injurious ones.
   ///
   /// # Errors
   ///
   /// Returns an error when the engine cannot start or refuses the level.
   pub fn with_level(level: &PhysicsLevel) -> XrfResult<Self> {
     let mut world: Self = Self::new()?;
+    let mut create = |shape: Option<&Shape>| {
+      shape
+        .map(|shape| world.world.create_body(shape, &BodySettings::new_static()))
+        .transpose()
+        .map_err(Self::create_error)
+    };
+    let solid: Option<BodyId> = create(Some(&level.shape))?;
+    let passable: Option<BodyId> = create(level.passable_shape.as_ref())?;
+    let injurious: Option<BodyId> = create(level.injurious_shape.as_ref())?;
 
-    world
-      .world
-      .create_body(&level.shape, &BodySettings::new_static())
-      .map_err(Self::create_error)?;
-    world.passable = level
-      .passable_shape
-      .as_ref()
-      .map(|shape| world.world.create_body(shape, &BodySettings::new_static()))
-      .transpose()
-      .map_err(Self::create_error)?;
+    world.solid = solid;
+    world.passable = passable;
+    world.injurious = injurious;
     world.world.optimize_broad_phase();
 
     Ok(world)
@@ -106,10 +115,11 @@ impl PhysicsWorld {
       .world
       .create_character(&character, JoltVectors::create_position(feet), Quat::IDENTITY)
       .map_err(Self::create_error)?;
+    let is_solid = self.create_solid_predicate();
 
     self
       .world
-      .refresh_character_contacts(id, &Self::get_solid_filter(self.passable))
+      .refresh_character_contacts(id, &QueryFilter::new().body_filter(&is_solid))
       .map_err(Self::create_error)?;
     self.characters.insert(
       id.to_raw(),
@@ -132,7 +142,8 @@ impl PhysicsWorld {
   pub fn reshape_character(&mut self, controller: CharacterControllerId, height: f32) -> XrfResult<bool> {
     let entry: CharacterControllerEntry = self.get_entry(controller)?;
     let capsule: Shape = Self::create_capsule(entry.radius, height)?;
-    let filter: QueryFilter<'static> = Self::get_solid_filter(self.passable);
+    let is_solid = self.create_solid_predicate();
+    let filter: QueryFilter<'_> = QueryFilter::new().body_filter(&is_solid);
     let offset: oxijolt::Vec3 = self
       .world
       .character(controller.0)
@@ -211,6 +222,7 @@ impl PhysicsWorld {
     step: f32,
   ) -> XrfResult<CharacterControllerState> {
     let update: ExtendedUpdateSettings = self.get_entry(controller)?.update;
+    let is_solid = self.create_solid_predicate();
 
     self
       .world
@@ -225,7 +237,7 @@ impl PhysicsWorld {
         step,
         JoltVectors::create_vector(Self::GRAVITY),
         &update,
-        &Self::get_solid_filter(self.passable),
+        &QueryFilter::new().body_filter(&is_solid),
       )
       .map_err(Self::create_error)?;
 
@@ -242,13 +254,50 @@ impl PhysicsWorld {
       JoltVectors::create_position(point),
       oxijolt::Vec3::new(0.0, -depth, 0.0),
     );
+    let is_solid = self.create_solid_predicate();
 
     Ok(
       self
         .world
-        .cast_ray(&ray, &Self::get_solid_filter(self.passable))
+        .cast_ray(&ray, &QueryFilter::new().body_filter(&is_solid))
         .map_err(Self::create_error)?
         .map(|hit| point.y - hit.distance),
+    )
+  }
+
+  /// Returns every level face the ray from `origin` along `direction` crosses within the direction's length, nearest
+  /// first, ties by the engine's body and face ids, so the order never depends on the engine's history. Passable faces
+  /// are crossed too, bushes and injurious fields alike, each with its material, as X-Ray's bullets meet every face of
+  /// the level's collision (`CBulletManager::firetrace_callback`). Characters are never hit.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the ray is out of the engine's range or `direction` is zero.
+  pub fn cast_level_ray(&self, origin: Vec3, direction: Vec3) -> XrfResult<Vec<LevelRayHit>> {
+    let ray: RayCast = RayCast::new(
+      JoltVectors::create_position(origin),
+      JoltVectors::create_vector(direction),
+    );
+    let level: [Option<BodyId>; 3] = [self.solid, self.passable, self.injurious];
+    let is_level = move |body: BodyId| level.contains(&Some(body));
+    let hits: Vec<RayCastHit> = self
+      .world
+      .cast_ray_all(&ray, &QueryFilter::new().body_filter(&is_level))
+      .map_err(Self::create_error)?;
+
+    // The level's compounds name each child's material in its user data.
+    Ok(
+      hits
+        .iter()
+        .filter_map(|hit| {
+          Some(LevelRayHit {
+            distance: hit.distance,
+            point: JoltVectors::read_position(ray.point_at(hit.fraction)),
+            normal: JoltVectors::read_vector(hit.normal),
+            material: u16::try_from(hit.compound_child?.user_data).ok()?,
+          })
+        })
+        .collect(),
     )
   }
 
@@ -288,12 +337,11 @@ impl PhysicsWorld {
     )
   }
 
-  /// Returns a filter keeping every body but the passable faces, which characters pass through.
-  fn get_solid_filter(passable: Option<BodyId>) -> QueryFilter<'static> {
-    match passable {
-      Some(passable) => QueryFilter::new().exclude_body(passable),
-      None => QueryFilter::new(),
-    }
+  /// Returns a predicate keeping every body but the level's passable and injurious faces, which characters pass through.
+  fn create_solid_predicate(&self) -> impl Fn(BodyId) -> bool + Sync + use<> {
+    let passed: [Option<BodyId>; 2] = [self.passable, self.injurious];
+
+    move |body: BodyId| !passed.contains(&Some(body))
   }
 
   /// Returns a capsule `height` metres tall, its radius `radius` narrowed where the height is under twice it.

@@ -4,11 +4,14 @@ Game physics on [Jolt](https://github.com/jrouwe/JoltPhysics) through `oxijolt`,
 other crate depends on the engine.
 
 - `PhysicsLevel` is a level's collision built from its `level.cform`: one mesh per game material, each tagged with the
-  material id. Faces are flipped from X-Ray's clockwise winding, and passable materials such as bushes are left out
-  (`flPassable` unless also `flActorObstacle`). A large level takes a second or two to build, so build it off the game
-  loop.
+  material id. Faces are flipped from X-Ray's clockwise winding, and passable materials such as bushes are kept out of
+  what characters collide with (`flPassable` unless also `flActorObstacle`): in a passable body when harmless, in an
+  injurious one only rays see when `flInjurious`. A large level takes a second or two to build, so build it off the
+  game loop.
 - `PhysicsWorld` holds the level and its character controllers, steps at the game loop's fixed rate, and uses X-Ray's
-  gravity, twice Earth's.
+  gravity, twice Earth's. `cast_level_ray` returns every level face a ray crosses, passable ones included, as
+  `LevelRayHit`s (distance, point, face normal, material) nearest first in an order that never depends on the
+  engine's history, as a bullet's flight needs; characters are never hit.
 - A character controller is a Jolt `CharacterVirtual` capsule shaped by `CharacterControllerSettings`, which default to
   X-Ray's standing actor. `move_character` moves it at a velocity, sliding along walls, climbing steps and sticking to
   the floor going down, and returns its `CharacterControllerState`: feet, `GroundState` (on ground, on steep ground, in

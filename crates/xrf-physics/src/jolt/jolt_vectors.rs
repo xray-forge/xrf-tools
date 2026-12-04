@@ -12,6 +12,10 @@ impl JoltVectors {
     oxijolt::RVec3::new(value.x, value.y, value.z)
   }
 
+  pub(crate) fn read_vector(value: oxijolt::Vec3) -> glam::Vec3 {
+    glam::Vec3::new(value.x, value.y, value.z)
+  }
+
   pub(crate) fn read_position(value: oxijolt::RVec3) -> glam::Vec3 {
     glam::Vec3::new(value.x, value.y, value.z)
   }

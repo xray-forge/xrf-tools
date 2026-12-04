@@ -10,13 +10,15 @@ use xrf_math::Vector3d;
 use crate::level::face_kind::FaceKind;
 
 /// Level collision for a [`crate::PhysicsWorld`], one triangle mesh per game material. Each mesh carries its material
-/// id, so contacts report the surface material. Passable faces the character walks through but stands in, such as
-/// water and bushes, are kept apart, for asking what the character is in. Building takes a second or two for a large
-/// level, so it runs off the game loop.
+/// id, so contacts and rays report the surface material. Passable faces the character walks through but stands in,
+/// such as water and bushes, are kept apart, for asking what the character is in; injurious passable faces apart again,
+/// for rays alone. Building takes a second or two for a large level, so it runs off the game loop.
 pub struct PhysicsLevel {
   pub(crate) shape: Shape,
   /// Passable faces of non-injurious materials, which the character passes through; `None` when the level has none.
   pub(crate) passable_shape: Option<Shape>,
+  /// Passable faces of injurious materials, which only rays see; `None` when the level has none.
+  pub(crate) injurious_shape: Option<Shape>,
   /// Faces left out of the collision as passable, such as bushes.
   passable: usize,
   /// Faces the engine dropped as too small or thin.
@@ -27,7 +29,8 @@ impl PhysicsLevel {
   /// Builds the collision of `geometry` (a `level.cform`) with the game materials of `materials` (a `gamemtl.xr`).
   /// Passable faces are left out unless the material is an actor obstacle, as in X-Ray (`flPassable`,
   /// `flActorObstacle`); faces of unknown materials are kept. Those left out of non-injurious materials make the
-  /// passable shape, as X-Ray's character takes such a material for its own (`foot_material_update`).
+  /// passable shape, as X-Ray's character takes such a material for its own (`foot_material_update`); those of
+  /// injurious materials make the injurious shape, as X-Ray's bullets still cross every face (`firetrace_callback`).
   ///
   /// # Errors
   ///
@@ -36,37 +39,40 @@ impl PhysicsLevel {
     let kinds: Vec<FaceKind> = Self::find_kinds(materials);
     let mut solid: BTreeMap<u16, Vec<&LevelCformFace>> = BTreeMap::new();
     let mut passed: BTreeMap<u16, Vec<&LevelCformFace>> = BTreeMap::new();
+    let mut injurious: BTreeMap<u16, Vec<&LevelCformFace>> = BTreeMap::new();
 
     for face in geometry.get_faces() {
-      match kinds
+      let by_material: &mut BTreeMap<u16, Vec<&LevelCformFace>> = match kinds
         .get(usize::from(face.material))
         .copied()
         .unwrap_or(FaceKind::Solid)
       {
-        FaceKind::Solid => solid.entry(face.material).or_default().push(face),
-        FaceKind::Passed => passed.entry(face.material).or_default().push(face),
-        FaceKind::Ignored => {}
-      }
+        FaceKind::Solid => &mut solid,
+        FaceKind::Passed => &mut passed,
+        FaceKind::Injurious => &mut injurious,
+      };
+
+      by_material.entry(face.material).or_default().push(face);
     }
 
     let kept: usize = solid.values().map(Vec::len).sum();
     let mut remap: Vec<u32> = vec![u32::MAX; geometry.get_vertices().len()];
     let mut dropped: usize = 0;
-    let shape: Shape = Self::build_compound(geometry.get_vertices(), &solid, &mut remap, &mut dropped)?;
-    let passable_shape: Option<Shape> = if passed.is_empty() {
-      None
-    } else {
-      Some(Self::build_compound(
+    let mut build = |by_material: &BTreeMap<u16, Vec<&LevelCformFace>>| {
+      Self::build_compound(
         geometry.get_vertices(),
-        &passed,
-        &mut remap,
-        &mut dropped,
-      )?)
+        by_material,
+        (remap.as_mut_slice(), &mut dropped),
+      )
     };
+    let shape: Shape = build(&solid)?;
+    let passable_shape: Option<Shape> = (!passed.is_empty()).then(|| build(&passed)).transpose()?;
+    let injurious_shape: Option<Shape> = (!injurious.is_empty()).then(|| build(&injurious)).transpose()?;
 
     Ok(Self {
       shape,
       passable_shape,
+      injurious_shape,
       passable: geometry.get_faces().len() - kept,
       dropped,
     })
@@ -83,12 +89,11 @@ impl PhysicsLevel {
   }
 
   /// Builds one compound of `by_material`'s faces, a mesh a material in the materials' order, each child naming its
-  /// material in its user data. Adds the faces the engine dropped to `dropped`.
+  /// material in its user data. `remap` is [`Self::build_mesh`]'s; the faces the engine dropped are added to `dropped`.
   fn build_compound(
     vertices: &[Vector3d<f32>],
     by_material: &BTreeMap<u16, Vec<&LevelCformFace>>,
-    remap: &mut [u32],
-    dropped: &mut usize,
+    (remap, dropped): (&mut [u32], &mut usize),
   ) -> XrfResult<Shape> {
     let mut meshes: Vec<Shape> = Vec::with_capacity(by_material.len());
 
@@ -168,7 +173,7 @@ impl PhysicsLevel {
       } else if material.flags & GameMtlMaterial::FLAG_INJURIOUS == 0 {
         FaceKind::Passed
       } else {
-        FaceKind::Ignored
+        FaceKind::Injurious
       };
 
       if let Some(slot) = usize::try_from(material.id).ok().and_then(|id| kinds.get_mut(id)) {
