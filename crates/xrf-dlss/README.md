@@ -120,7 +120,8 @@ Neither feature takes a current-colour bias mask (`pInBiasCurrentColorMask`). It
 alone; the transformer presets ignore it (DLSS Programming Guide, "Biasing the Current Frame"); and ray
 reconstruction's models E and F drew rain-rippled water the same with a 0.8 mask and without.
 
-NGX's own messages are logged under the `xrf_dlss::ngx` target while its debug level is on.
+NGX's own messages are logged under the `xrf_dlss::ngx` target while its debug level is on when NGX starts. The
+default filter holds it at warn, so NGX starts silent unless `RUST_LOG` lets it through, such as `xrf_dlss::ngx=debug`.
 
 ## Checks
 

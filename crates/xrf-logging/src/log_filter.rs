@@ -18,9 +18,17 @@ impl LogFilter {
     false => LevelFilter::Info,
   };
 
-  /// Dependencies held at warn without directives, since the GPU stack, naga and the GPU buffer range allocator flood
-  /// debug output. A `RUST_LOG` directive naming one overrides it.
-  const QUIET_TARGETS: [&'static str; 5] = ["naga", "wgpu", "wgpu_core", "wgpu_hal", "offset_allocator"];
+  /// Dependencies held at warn without directives, since the GPU stack, naga, the GPU buffer range allocator and
+  /// NVIDIA's NGX runtime, whose verbose stream `xrf_dlss::ngx` forwards, flood debug output. A `RUST_LOG` directive
+  /// naming one overrides it.
+  const QUIET_TARGETS: [&'static str; 6] = [
+    "naga",
+    "wgpu",
+    "wgpu_core",
+    "wgpu_hal",
+    "offset_allocator",
+    "xrf_dlss::ngx",
+  ];
 
   /// Reads the rules from `RUST_LOG`.
   pub fn from_environment() -> Self {

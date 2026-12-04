@@ -17,6 +17,7 @@ fn holds_the_gpu_stack_to_warnings_by_default_and_the_rest_at_the_default_level(
     "wgpu_core::device",
     "wgpu_hal::dx12",
     "wgpu",
+    "xrf_dlss::ngx",
   ] {
     assert!(!passes(&filter, target, Level::Info), "{target} passes at info");
     assert!(passes(&filter, target, Level::Warn), "{target} is held at warn");

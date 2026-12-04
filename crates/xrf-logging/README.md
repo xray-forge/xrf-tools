@@ -12,8 +12,9 @@ before anything logs. It returns the run (`LogRun`), or `None` when no directory
   or a target prefix at runtime, and `None` removes the change. Threads cache the filter, so a record costs one atomic
   read. The game's console changes levels (`log_level`); the app does not.
 - `LogFilter::from_environment()` reads `RUST_LOG`. Without it the level is debug in debug builds and info in release,
-  with naga, wgpu and offset_allocator held at warn because their debug output stalls the render thread. Hosts that
-  read their own records outside the logger, such as the app's UI log, filter with the same `LogFilter`.
+  with naga, wgpu, offset_allocator and NGX's `xrf_dlss::ngx` held at warn because their debug output stalls the
+  render thread. Hosts that read their own records outside the logger, such as the app's UI log, filter with the same
+  `LogFilter`.
 - `tail`, a `LogTail`, keeps passing records at or above its level as `LogEntry` values (level, target, message) for an
   in-app viewer such as the game's console. `take` returns a `LogTaken` with the entries and how many were dropped once
   the bounded buffer filled. `set_level` changes its level at runtime. The desktop app installs no tail.
