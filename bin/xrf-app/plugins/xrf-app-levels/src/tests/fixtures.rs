@@ -74,12 +74,7 @@ pub(super) fn write_scene_part(source: &SceneSource, file: &str, bytes: impl AsR
 
 /// Write a placeholder library object at `reference` into the tree's `objects` directory.
 pub(super) fn write_scene_library_object(source: &SceneSource, reference: &str) {
-  let path: PathBuf = Path::new(&source.path)
-    .parent()
-    .and_then(Path::parent)
-    .expect("the scene lies in a rawdata tree")
-    .join(SceneSource::OBJECTS_DIRECTORY)
-    .join(format!("{reference}.object"));
+  let path: PathBuf = scene_object_path(source, reference);
 
   fs::create_dir_all(path.parent().expect("an object lies in a directory")).expect("the object's directory is made");
   fs::write(path, "object").expect("the object is written");
@@ -87,15 +82,25 @@ pub(super) fn write_scene_library_object(source: &SceneSource, reference: &str) 
 
 /// Write `object` as the library object at `reference` into the tree's `objects` directory.
 pub(super) fn write_scene_object_file(source: &SceneSource, reference: &str, object: &EditableObjectFile) {
-  let path: PathBuf = Path::new(&source.path)
-    .parent()
-    .and_then(Path::parent)
-    .expect("the scene lies in a rawdata tree")
-    .join(SceneSource::OBJECTS_DIRECTORY)
-    .join(format!("{reference}.object"));
+  let path: PathBuf = scene_object_path(source, reference);
 
   fs::create_dir_all(path.parent().expect("an object lies in a directory")).expect("the object's directory is made");
   object.write_to_path(&path).expect("the object is written");
+}
+
+/// Where library object `reference`, a `\`-separated X-Ray path, lies in the tree's `objects` directory, a directory
+/// per component on every system.
+fn scene_object_path(source: &SceneSource, reference: &str) -> PathBuf {
+  let mut path: PathBuf = Path::new(&source.path)
+    .parent()
+    .and_then(Path::parent)
+    .expect("the scene lies in a rawdata tree")
+    .join(SceneSource::OBJECTS_DIRECTORY);
+
+  path.extend(reference.split('\\'));
+  path.as_mut_os_string().push(".object");
+
+  path
 }
 
 /// A static library object of one `models\model` wood surface of `triangles` and game material

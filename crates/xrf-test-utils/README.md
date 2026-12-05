@@ -57,6 +57,7 @@ directory; operations ending in `path` or `root` answer absolute paths.
 | `GeneratedResources::sample_name`               | A resource name grouped under the test source's file stem        |
 | `GeneratedResources::sample_path`               | That grouped name made absolute                                  |
 | `GeneratedResources::sample_root`               | The absolute directory a test source's names are grouped in      |
+| `HostFilesystem::host_path`                     | A Windows path literal written as the host writes paths          |
 | `HostFilesystem::link_directory`, `link_file`   | Create a link for a containment test                             |
 | `HostFilesystem::non_unicode_file_name`         | A file name the host accepts and `Path::to_str` refuses          |
 | `HostFilesystem::deny_listing`, `allow_listing` | Make a directory unlistable, so a walk fails, and undo it        |
@@ -75,6 +76,8 @@ directory; operations ending in `path` or `root` answer absolute paths.
 
 ### Paths and links
 
+- `HostFilesystem::host_path("C:\\rawdata\\levels")` is that literal on Windows and `/rawdata/levels` elsewhere, for a
+  test of code that splits the host's paths with `Path`. X-Ray logical paths stay `\`-separated and never go through it.
 - `HostFilesystem::non_unicode_file_name` is invalid UTF-8 on Unix and an unpaired surrogate on Windows. NTFS refuses to
   create the Windows form, so a test that writes the file gates itself on `cfg(unix)`; a test about paths alone runs
   everywhere.

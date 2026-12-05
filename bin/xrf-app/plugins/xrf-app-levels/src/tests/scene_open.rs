@@ -8,6 +8,7 @@ use xrf_editable_level::{
   EditableSectorObject, EditableWallmarkSlot, EditableWallmarkTool,
 };
 use xrf_math::{Aabb, AiNodePosition, Vector3d};
+use xrf_test_utils::HostFilesystem;
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots};
 
 use crate::scene::{
@@ -198,24 +199,30 @@ fn a_scene_with_no_part_directory_opens_holding_no_tool() {
 #[test]
 fn a_scene_is_searched_from_its_levels_directory_and_its_library_objects_beside_it() {
   let source: SceneSource = SceneSource {
-    path: String::from("C:\\rawdata\\levels\\labx8.level"),
+    path: HostFilesystem::host_path("C:\\rawdata\\levels\\labx8.level"),
   };
 
   assert_eq!(source.require_name().unwrap(), SCENE_NAME);
   assert_eq!(
     source.get_roots().unwrap(),
-    XrayRoots::new([XrayRoot::new("C:\\rawdata\\levels".into(), XrayMountMode::Directory)])
-  );
-  assert_eq!(
-    source.get_objects_roots(None),
     XrayRoots::new([XrayRoot::new(
-      Path::new("C:\\rawdata").join(SceneSource::OBJECTS_DIRECTORY),
+      HostFilesystem::host_path("C:\\rawdata\\levels").into(),
       XrayMountMode::Directory
     )])
   );
   assert_eq!(
-    source.get_objects_roots(Some(vec![String::from("D:\\library")])),
-    XrayRoots::new([XrayRoot::new("D:\\library".into(), XrayMountMode::Directory)]),
+    source.get_objects_roots(None),
+    XrayRoots::new([XrayRoot::new(
+      Path::new(&HostFilesystem::host_path("C:\\rawdata")).join(SceneSource::OBJECTS_DIRECTORY),
+      XrayMountMode::Directory
+    )])
+  );
+  assert_eq!(
+    source.get_objects_roots(Some(vec![HostFilesystem::host_path("D:\\library")])),
+    XrayRoots::new([XrayRoot::new(
+      HostFilesystem::host_path("D:\\library").into(),
+      XrayMountMode::Directory
+    )]),
     "the roots the page names win"
   );
 }
@@ -229,7 +236,7 @@ fn refuses_a_path_naming_no_scene() {
   ] {
     assert!(
       SceneSource {
-        path: String::from(path)
+        path: HostFilesystem::host_path(path)
       }
       .require_name()
       .is_err(),

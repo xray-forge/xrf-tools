@@ -37,6 +37,22 @@ impl HostFilesystem {
     Self::report_link(result, link)
   }
 
+  /// The Windows path `windows`, such as `C:\rawdata\levels`, written as the host writes a path: unchanged on Windows,
+  /// and elsewhere without its drive and `/`-separated (`/rawdata/levels`).
+  ///
+  /// For a test of code that reads the host's paths with `Path`, which splits on `\` only on Windows: the test keeps
+  /// one familiar literal and still runs the same split on every host. An X-Ray logical path, `\`-separated everywhere,
+  /// is not one of these.
+  pub fn host_path(windows: &str) -> String {
+    if cfg!(windows) {
+      return String::from(windows);
+    }
+
+    let rooted: &str = windows.split_once(':').map_or(windows, |(_, rest)| rest);
+
+    rooted.replace('\\', "/")
+  }
+
   /// A path component the host accepts and `to_str` refuses.
   ///
   /// A Linux filename is bytes, not text, and a mod tree named in CP1251 is exactly that - so `Path::to_str` answers

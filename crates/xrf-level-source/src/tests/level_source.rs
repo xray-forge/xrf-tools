@@ -1,3 +1,4 @@
+use xrf_test_utils::HostFilesystem;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::level::LevelSource;
@@ -20,7 +21,7 @@ fn names_a_directory_level_by_its_own_name_below_levels() {
   // A loose directory still has an engine identity, which is what its lightmaps are addressed under.
   assert_eq!(
     LevelSource::Directory {
-      path: String::from("C:\\game\\gamedata\\levels\\l01_escape"),
+      path: HostFilesystem::host_path("C:\\game\\gamedata\\levels\\l01_escape"),
     }
     .get_logical_directory()
     .as_ref()

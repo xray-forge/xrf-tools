@@ -67,7 +67,14 @@ fn invoke_fixture(command: &str, body: InvokeBody) -> Result<InvokeResponseBody,
       cmd: command.to_string(),
       callback: CallbackFn(0),
       error: CallbackFn(1),
-      url: "http://tauri.localhost".parse().expect("local url to parse"),
+      // The app's own origin, which Tauri's access control requires: wry serves it over http on Windows alone.
+      url: if cfg!(windows) {
+        "http://tauri.localhost"
+      } else {
+        "tauri://localhost"
+      }
+      .parse()
+      .expect("local url to parse"),
       body,
       headers: Default::default(),
       invoke_key: INVOKE_KEY.to_string(),
