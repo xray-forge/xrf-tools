@@ -161,10 +161,11 @@ impl EnvFlags {
     name: "PACKAGE_NAME",
     kind: EnvFlagKind::Build,
     value: EnvFlagValue::Text,
-    default: "`xrf-app-windows-x64`",
-    readers: &["cargo make package-app"],
+    default: "`xrf-cli-<os>-x64` for `package-cli`, `xrf-app-windows-x64` for `package-app`",
+    readers: &["cargo make package-cli", "cargo make package-app"],
     condition: None,
-    description: "Name of the archive `package-app` packs the release application into, under `target/package/`.",
+    description: "Name of the archive `package-cli` or `package-app` packs the release CLI or application into, under \
+                  `target/package/`.",
   });
 
   pub const DLSS_SDK: PathFlag = Self::sdk(

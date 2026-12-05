@@ -183,8 +183,7 @@ Workflow run the build reports. GitHub Actions sets it.
 
 ### `PACKAGE_NAME`
 
-Name of the archive `package-cli` or `package-app` packs the release CLI or application into, under
-`target/package/`.
+Name of the archive `package-cli` or `package-app` packs the release CLI or application into, under `target/package/`.
 
 - Takes: text.
 - Default: `xrf-cli-<os>-x64` for `package-cli`, `xrf-app-windows-x64` for `package-app`.
