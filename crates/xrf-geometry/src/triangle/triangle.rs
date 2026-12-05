@@ -1,5 +1,5 @@
 use xrf_math::EPS;
-use xrf_math::glam::{Vec3, Vec3A};
+use xrf_math::glam::{Vec3, Vec3A, Vec3Swizzles};
 
 use crate::ray::facing::Facing;
 use crate::ray::ray::Ray;
@@ -27,7 +27,7 @@ impl Triangle {
     let [first, second, third] = self.corners;
     let edge1: Vec3A = second - first;
     let edge2: Vec3A = third - first;
-    let pvec: Vec3A = ray.direction.cross(edge2);
+    let pvec: Vec3A = Self::cross_lanes(ray.direction, edge2);
     let det: f32 = edge1.dot(pvec);
     let tvec: Vec3A = ray.origin - first;
 
@@ -43,7 +43,7 @@ impl Triangle {
           return None;
         }
 
-        let qvec: Vec3A = tvec.cross(edge1);
+        let qvec: Vec3A = Self::cross_lanes(tvec, edge1);
         let v: f32 = ray.direction.dot(qvec);
 
         if v < 0.0 || u + v > det {
@@ -70,7 +70,7 @@ impl Triangle {
           return None;
         }
 
-        let qvec: Vec3A = tvec.cross(edge1);
+        let qvec: Vec3A = Self::cross_lanes(tvec, edge1);
         let v: f32 = ray.direction.dot(qvec) * inverse;
 
         if v < 0.0 || u + v > 1.0 {
@@ -136,6 +136,12 @@ impl Triangle {
     } else {
       normal
     }
+  }
+
+  /// `a x b` rounded as the scalar `Fvector::crossproduct` rounds it, each product then the difference. glam's own
+  /// `Vec3A::cross` fuses the subtraction into one rounding on NEON, which moves a crossing by a bit on ARM.
+  fn cross_lanes(a: Vec3A, b: Vec3A) -> Vec3A {
+    a.yzx() * b.zxy() - b.yzx() * a.zxy()
   }
 
   /// The least and the greatest of three values.
