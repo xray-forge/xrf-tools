@@ -145,6 +145,33 @@ fn cuts_the_frames_handling_the_panic_and_starting_the_thread_and_keeps_the_code
 }
 
 #[test]
+fn cuts_the_loggers_frames_where_their_type_qualifies_their_methods() {
+  // Unix toolchains name a method of a type as `<path::Type>::method`.
+  let written: &str = "   0: std::backtrace::Backtrace::force_capture
+   1: <xrf_logging::panic::log_backtrace::LogBacktrace>::capture
+   2: <xrf_logging::panic::log_panic::LogPanic>::capture
+   3: <xrf_logging::log_setup::LogSetup>::log_panics::{closure#0}
+   4: std::panicking::panic_with_hook
+   5: std::panicking::panic_handler::{closure#0}
+   6: std::sys::backtrace::__rust_end_short_backtrace::<std::panicking::panic_handler::{closure#0}, !>
+   7: __rustc::rust_begin_unwind
+   8: core::panicking::panic_fmt
+   9: <xrf_game::loop::GameLoop>::step
+  10: std::sys::backtrace::__rust_begin_short_backtrace::<xrf_game::loop::GameLoop, ()>
+  11: __pthread_start";
+  let shown: String = LogBacktrace::of_text(written).to_string();
+  let lines: Vec<&str> = shown.lines().collect();
+
+  assert_eq!(
+    lines,
+    [
+      "Backtrace (9 frames of the panic's handling and 2 of the thread's start left out):",
+      "   9: <xrf_game::loop::GameLoop>::step"
+    ]
+  );
+}
+
+#[test]
 fn says_why_where_std_captured_no_frame() {
   assert_eq!(
     LogBacktrace::of_text("unsupported backtrace").to_string(),

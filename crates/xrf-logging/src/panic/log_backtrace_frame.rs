@@ -8,14 +8,11 @@ pub(crate) struct LogBacktraceFrame {
 }
 
 impl LogBacktraceFrame {
-  /// Name prefixes of std frames, including std trait impls.
-  const STD_PREFIXES: [&'static str; 9] = [
+  /// Path prefixes of std frames.
+  const STD_PREFIXES: [&'static str; 6] = [
     "std::",
     "core::",
     "alloc::",
-    "<std::",
-    "<core::",
-    "<alloc::",
     "__rustc::",
     "rust_begin_unwind",
     "panic_unwind::",
@@ -35,7 +32,7 @@ impl LogBacktraceFrame {
   /// Frame std puts above a thread's code or `main`.
   const START_MARK: &'static str = "__rust_begin_short_backtrace";
 
-  /// Name prefixes of the logger's own hook frames.
+  /// Path prefixes of the logger's own hook frames.
   const LOGGER_PREFIXES: [&'static str; 2] = ["xrf_logging::panic::", "xrf_logging::log_setup::"];
 
   /// Name std writes for an unnamed function.
@@ -80,12 +77,9 @@ impl LogBacktraceFrame {
     self.symbols.iter().any(|symbol| symbol.contains("::")) && !self.is_std() && !self.is_logger()
   }
 
-  /// Returns whether every function in the frame is std's.
+  /// Returns whether every function in the frame is std's, its trait impls included.
   pub(crate) fn is_std(&self) -> bool {
-    self
-      .symbols
-      .iter()
-      .all(|symbol| Self::STD_PREFIXES.iter().any(|prefix| symbol.starts_with(prefix)))
+    self.is_all_under(&Self::STD_PREFIXES)
   }
 
   /// Returns whether the frame handles the panic rather than causing it.
@@ -95,10 +89,7 @@ impl LogBacktraceFrame {
 
   /// Returns whether the frame is the logger's own.
   pub(crate) fn is_logger(&self) -> bool {
-    self
-      .symbols
-      .iter()
-      .all(|symbol| Self::LOGGER_PREFIXES.iter().any(|prefix| symbol.starts_with(prefix)))
+    self.is_all_under(&Self::LOGGER_PREFIXES)
   }
 
   /// Returns whether std starts a thread's code or `main` below this frame.
@@ -114,6 +105,17 @@ impl LogBacktraceFrame {
         .symbols
         .iter()
         .all(|symbol| !symbol.contains("::") && symbol != Self::UNKNOWN)
+  }
+
+  /// Returns whether every function in the frame lies under one of `prefixes`, read off its path: a method's
+  /// qualifying type (`<xrf_logging::log_setup::LogSetup>::log_panics`) or trait impl (`<alloc::boxed::Box<..> as
+  /// ..>::call`) is under the path the `<` opens, as Unix toolchains name them.
+  fn is_all_under(&self, prefixes: &[&str]) -> bool {
+    self.symbols.iter().all(|symbol| {
+      let path: &str = symbol.strip_prefix('<').unwrap_or(symbol);
+
+      prefixes.iter().any(|prefix| path.starts_with(prefix))
+    })
   }
 
   /// Returns whether a function in the frame contains any of `marks`.
