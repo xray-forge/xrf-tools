@@ -3,6 +3,8 @@
 pub(crate) struct LogBacktraceFrame {
   /// Function names in the frame, its own last.
   symbols: Vec<String>,
+  /// Source locations in the frame, as `at` lines name them.
+  locations: Vec<String>,
   /// Lines as std wrote them.
   text: String,
 }
@@ -32,8 +34,11 @@ impl LogBacktraceFrame {
   /// Frame std puts above a thread's code or `main`.
   const START_MARK: &'static str = "__rust_begin_short_backtrace";
 
-  /// Path prefixes of the logger's own hook frames.
-  const LOGGER_PREFIXES: [&'static str; 2] = ["xrf_logging::panic::", "xrf_logging::log_setup::"];
+  /// Prefix of a location line.
+  const LOCATION_START: &'static str = "at ";
+
+  /// Where the toolchain's own sources lie in a location: std's frames, and only theirs.
+  const TOOLCHAIN_SOURCES: &'static str = "/rustc/";
 
   /// Name std writes for an unnamed function.
   const UNKNOWN: &'static str = "<unknown>";
@@ -50,6 +55,7 @@ impl LogBacktraceFrame {
 
     Self {
       symbols: vec![name.to_owned()],
+      locations: Vec::new(),
       text: line.to_owned(),
     }
   }
@@ -58,8 +64,9 @@ impl LogBacktraceFrame {
   pub(crate) fn push_line(&mut self, line: &str) {
     let trimmed: &str = line.trim_start();
 
-    if !trimmed.starts_with("at ") {
-      self.symbols.push(trimmed.to_owned());
+    match trimmed.strip_prefix(Self::LOCATION_START) {
+      Some(location) => self.locations.push(location.to_owned()),
+      None => self.symbols.push(trimmed.to_owned()),
     }
 
     self.text.push('\n');
@@ -71,15 +78,21 @@ impl LogBacktraceFrame {
     &self.text
   }
 
-  /// Returns whether the frame is the program's own: a path that is neither std's nor the logger's. Without symbols own
-  /// frames read `<unknown>` or a system export name, so none counts.
+  /// Returns whether the frame is the program's own rather than std's: named by a path, or placed in a source outside
+  /// the toolchain's. Without symbols own frames read `<unknown>` or a system export name and have no place, so none
+  /// counts.
   pub(crate) fn is_own(&self) -> bool {
-    self.symbols.iter().any(|symbol| symbol.contains("::")) && !self.is_std() && !self.is_logger()
+    !self.is_std() && (self.symbols.iter().any(|symbol| symbol.contains("::")) || self.has_own_location())
   }
 
-  /// Returns whether every function in the frame is std's, its trait impls included.
+  /// Returns whether every function in the frame is std's: under a std path, a method's qualifying type or a trait
+  /// impl read off the path its `<` opens (`<alloc::boxed::Box<..> as ..>::call`).
   pub(crate) fn is_std(&self) -> bool {
-    self.is_all_under(&Self::STD_PREFIXES)
+    self.symbols.iter().all(|symbol| {
+      let path: &str = symbol.strip_prefix('<').unwrap_or(symbol);
+
+      Self::STD_PREFIXES.iter().any(|prefix| path.starts_with(prefix))
+    })
   }
 
   /// Returns whether the frame handles the panic rather than causing it.
@@ -87,35 +100,28 @@ impl LogBacktraceFrame {
     self.has_mark(&Self::HANDLING_MARKS)
   }
 
-  /// Returns whether the frame is the logger's own.
-  pub(crate) fn is_logger(&self) -> bool {
-    self.is_all_under(&Self::LOGGER_PREFIXES)
-  }
-
   /// Returns whether std starts a thread's code or `main` below this frame.
   pub(crate) fn is_start(&self) -> bool {
     self.has_mark(&[Self::START_MARK])
   }
 
-  /// Returns whether the frame is a system frame: a pathless name such as `main` or `RtlUserThreadStart`, or std's.
-  /// Unnamed frames never count.
+  /// Returns whether the frame is a system frame: std's, or a pathless name with no source of the program's, such as
+  /// `main` or `RtlUserThreadStart`. Unnamed frames never count.
   pub(crate) fn is_system(&self) -> bool {
     self.is_std()
-      || self
-        .symbols
-        .iter()
-        .all(|symbol| !symbol.contains("::") && symbol != Self::UNKNOWN)
+      || (!self.has_own_location()
+        && self
+          .symbols
+          .iter()
+          .all(|symbol| !symbol.contains("::") && symbol != Self::UNKNOWN))
   }
 
-  /// Returns whether every function in the frame lies under one of `prefixes`, read off its path: a method's
-  /// qualifying type (`<xrf_logging::log_setup::LogSetup>::log_panics`) or trait impl (`<alloc::boxed::Box<..> as
-  /// ..>::call`) is under the path the `<` opens, as Unix toolchains name them.
-  fn is_all_under(&self, prefixes: &[&str]) -> bool {
-    self.symbols.iter().all(|symbol| {
-      let path: &str = symbol.strip_prefix('<').unwrap_or(symbol);
-
-      prefixes.iter().any(|prefix| path.starts_with(prefix))
-    })
+  /// Returns whether a location of the frame lies outside the toolchain's sources.
+  fn has_own_location(&self) -> bool {
+    self
+      .locations
+      .iter()
+      .any(|location| !location.starts_with(Self::TOOLCHAIN_SOURCES))
   }
 
   /// Returns whether a function in the frame contains any of `marks`.

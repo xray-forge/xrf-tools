@@ -79,19 +79,12 @@ impl LogBacktrace {
     }
   }
 
-  /// Counts the top frames to cut: std and logger frames down to the first frame of the panicking code.
+  /// Counts the top frames to cut: everything above std's panic handling, which is the capture and the hook that asked
+  /// for it whatever their names, then the handling and the std frames it ran from, down to the panicking code.
   fn count_handling(frames: &[LogBacktraceFrame]) -> usize {
-    let mut is_handled: bool = false;
+    let above: usize = frames.iter().position(LogBacktraceFrame::is_handling).unwrap_or(0);
 
-    frames
-      .iter()
-      .take_while(|frame| {
-        let is_cut: bool = frame.is_std() || (!is_handled && frame.is_logger());
-
-        is_handled |= frame.is_handling();
-        is_cut
-      })
-      .count()
+    above + frames[above..].iter().take_while(|frame| frame.is_std()).count()
   }
 
   /// Counts the bottom frames to cut: the thread-start frame and everything below it, or the trailing system frames

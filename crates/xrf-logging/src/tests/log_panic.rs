@@ -145,7 +145,7 @@ fn cuts_the_frames_handling_the_panic_and_starting_the_thread_and_keeps_the_code
 }
 
 #[test]
-fn cuts_the_loggers_frames_where_their_type_qualifies_their_methods() {
+fn cuts_the_hooks_frames_above_the_panics_handling_whatever_their_names() {
   // Unix toolchains name a method of a type as `<path::Type>::method`.
   let written: &str = "   0: std::backtrace::Backtrace::force_capture
    1: <xrf_logging::panic::log_backtrace::LogBacktrace>::capture
@@ -172,6 +172,39 @@ fn cuts_the_loggers_frames_where_their_type_qualifies_their_methods() {
 }
 
 #[test]
+fn keeps_the_codes_own_frames_where_line_tables_name_them_bare() {
+  // macOS with line tables alone names the program's functions without their paths; std's keep theirs, and the
+  // program's still have their sources.
+  let written: &str = "   0: std::backtrace::Backtrace::force_capture
+             at /rustc/abc/library/std/src/backtrace.rs:296:9
+   1: capture
+             at ./src/panic/log_backtrace.rs:26:32
+   2: {closure#0}
+             at ./src/log_setup.rs:109:25
+   3: std::panicking::panic_with_hook
+             at /rustc/abc/library/std/src/panicking.rs:819:13
+   4: core::panicking::panic_fmt
+             at /rustc/abc/library/core/src/panicking.rs:80:14
+   5: step
+             at ./bin/xrf-game/game/src/loop.rs:7:5
+   6: {closure#0}
+             at ./bin/xrf-game/game/src/loop.rs:30:9
+   7: std::sys::backtrace::__rust_begin_short_backtrace::<_, ()>
+             at /rustc/abc/library/std/src/sys/backtrace.rs:160:18
+   8: __pthread_start";
+  let shown: String = LogBacktrace::of_text(written).to_string();
+  let lines: Vec<&str> = shown.lines().collect();
+
+  assert_eq!(
+    lines[0],
+    "Backtrace (5 frames of the panic's handling and 2 of the thread's start left out):"
+  );
+  assert_eq!(lines[1], "   5: step");
+  assert_eq!(lines[3], "   6: {closure#0}");
+  assert_eq!(lines.len(), 5);
+}
+
+#[test]
 fn says_why_where_std_captured_no_frame() {
   assert_eq!(
     LogBacktrace::of_text("unsupported backtrace").to_string(),
@@ -190,13 +223,24 @@ fn logs_a_panic_with_its_threads_name_and_backtrace_flushed_before_the_process_e
 
   assert!(text.starts_with("Panicked on thread 'doomed' at "), "{text}");
   assert!(text.contains(": the reason\nBacktrace ("), "{text}");
+  // The first frame shown is the panicking closure's, named by its path or, from line tables alone on macOS, placed in
+  // this file.
+  let first: String = text
+    .split_once("left out):\n")
+    .map(|(_, frames)| frames.lines().take(2).collect::<Vec<&str>>().join("\n"))
+    .expect("the backtrace is cut");
+
   assert!(
-    text.contains("panics_with_the_logger_installed"),
-    "the test's own frame is shown: {text}"
+    first.contains("panics_with_the_logger_installed") || first.contains("log_panic.rs:"),
+    "the test's own frame is shown first: {text}"
   );
   assert!(
     !text.contains("std::panicking::"),
     "the panic's handling is cut: {text}"
+  );
+  assert!(
+    !text.contains("log_backtrace.rs") && !text.contains("LogBacktrace"),
+    "the logger's capture is cut: {text}"
   );
   assert!(
     !text.contains("__rust_begin_short_backtrace"),
