@@ -8,18 +8,20 @@ use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectLifecycle, StateDigest, StateHasher};
 
 use crate::config::creature_condition::CreatureCondition;
+use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_hit::CreatureHit;
 use crate::system::health_context::HealthContext;
 
 /// Every creature's health as hits take it, monolith's `CEntityAlive::Hit` and `CEntityCondition` for creatures with a
-/// creature row and a creature section: each hit weakened by the creature's rank or hide, its immunity and its bone's
+/// creature row and a creature section: each hit weakened by the creature's rank and bone armour or hide, its immunity and its bone's
 /// scale, the tick's losses then applied together as `UpdateConditions` applies its delta, sparing a creature its last
 /// chance where its condition grants one.
 #[derive(Debug)]
 pub struct Health {
   configs: Arc<HealthConfigs>,
+  visuals: Arc<CreatureVisualConfigs>,
   /// The last tick each spared creature takes no harm until, past which harm reaches it again.
   spared: BTreeMap<ObjectId, u64>,
 }
@@ -31,16 +33,21 @@ impl Health {
   /// Health no creature rises above (`MAX_HEALTH`).
   pub const MAX_HEALTH: f32 = 1.0;
 
-  /// Creates health over `configs`, sparing no creature.
-  pub fn new(configs: Arc<HealthConfigs>) -> Self {
+  /// Creates health over the sections' `configs` and what creatures' `visuals` give, sparing no creature.
+  pub fn new(configs: Arc<HealthConfigs>, visuals: Arc<CreatureVisualConfigs>) -> Self {
     Self {
       configs,
+      visuals,
       spared: BTreeMap::new(),
     }
   }
 
   pub(crate) fn get_configs(&self) -> &HealthConfigs {
     &self.configs
+  }
+
+  pub(crate) fn get_visuals(&self) -> &CreatureVisualConfigs {
+    &self.visuals
   }
 
   /// Applies creature `id`'s summed `loss` to its health at `tick` as `UpdateConditions` does: nothing while spared;
@@ -85,6 +92,7 @@ impl StateDigest for Health {
     let Self {
       // Read from the tree at the game's start; no step writes them.
       configs: _,
+      visuals: _,
       spared,
     } = self;
 

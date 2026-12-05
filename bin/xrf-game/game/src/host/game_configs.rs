@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use xrf_character::{CharacterListedFiles, Characters};
 use xrf_error::{XrfError, XrfResult};
@@ -9,11 +10,13 @@ use xrf_game_movement::WalkMode;
 use xrf_game_sound::MaterialSoundsConfig;
 use xrf_game_vitals::StaminaConfig;
 use xrf_level_source::LevelSpawnRelease;
+use xrf_ltx::{Ltx, LtxResolution, LtxResolveRequest};
 use xrf_ltx_project::LtxProject;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
 use crate::host::game_alife_config::GameAlifeConfig;
 use crate::host::game_player_config::GamePlayerConfig;
+use crate::host::game_user_data_source::GameUserDataSource;
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
 use crate::time::game_clock::GameClock;
@@ -37,6 +40,9 @@ impl GameConfigs {
 
   /// `system.ltx` path used in issues.
   const SYSTEM_FILE: &'static str = "system.ltx";
+
+  /// Where under `configs` a visual's user data stands while it resolves, a name no tree gives a config.
+  const USER_DATA_FILE: &'static str = "xrf_visual_user_data.ltx";
 
   /// Folder under `configs` naming listed character files.
   const CHARACTERS_PREFIX: &'static str = "gameplay";
@@ -210,6 +216,28 @@ impl GameConfigs {
     let bytes: Vec<u8> = search.read(logical.as_str())?;
 
     Ok(GameControls::read(&String::from_utf8_lossy(&bytes), issues))
+  }
+
+  /// Reads the user data `text` of visual `visual` as `CInifile` reads `LL_UserData`, against the config folder: its
+  /// includes resolve as a config's of `configs` do, in the tree's dialect.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the text does not parse or an include does not resolve.
+  pub(crate) fn read_user_data(&self, (visual, text): (&str, &str)) -> XrfResult<ConfigFile> {
+    let logical: XrayLogicalPath = self.project.config_path(Self::USER_DATA_FILE)?;
+    let source: GameUserDataSource<'_, _> = GameUserDataSource {
+      configs: self.project.document_source(),
+      path: logical.as_str(),
+      document: Arc::new(Ltx::read_document_from_str(text)?),
+    };
+    let resolution: LtxResolution =
+      self
+        .project
+        .get_dialect()
+        .resolve(logical.as_str(), &source, LtxResolveRequest::plain())?;
+
+    Ok(ConfigFile::of_resolution(visual, Arc::new(resolution)))
   }
 }
 

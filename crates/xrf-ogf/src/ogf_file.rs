@@ -111,6 +111,7 @@ impl OgfFile {
       bones,
       ik_data,
       kinematics,
+      user_data,
       motions,
       motion_parameters,
     } = OgfSkeleton::read_from_chunks(chunks)?;
@@ -140,7 +141,7 @@ impl OgfFile {
       collision_indices: Self::read_optional(chunks, OgfCollisionIndicesChunk::CHUNK_ID)?,
       header,
       kinematics,
-      user_data: Self::read_optional(chunks, OgfUserDataChunk::CHUNK_ID)?,
+      user_data,
       lods: Self::read_optional(chunks, OgfLodsChunk::CHUNK_ID)?,
       motions,
       motion_parameters,

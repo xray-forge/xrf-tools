@@ -1,6 +1,6 @@
 use std::sync::Arc;
 use xrf_error::{XrfError, XrfResult};
-use xrf_ogf::{OgfBone, OgfBoneIkData, OgfBonesChunk, OgfFile, OgfIkDataChunk, OgfSkeleton};
+use xrf_ogf::{OgfBone, OgfBoneIkData, OgfBonesChunk, OgfFile, OgfIkDataChunk, OgfSkeleton, OgfUserDataChunk};
 use xrf_omf::OmfFile;
 use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParametersChunk, SkeletonPart};
 use xrf_vfs::{XrayAsset, XraySearch};
@@ -27,6 +27,8 @@ pub struct VisualMotions {
   pub embedded_parts: Vec<SkeletonPart>,
   /// Motions the file carries itself, each definition with the key payload at its own ordinal.
   pub embedded_motions: Vec<(SkeletonMotionDefinition, SkeletonMotion)>,
+  /// Ini text the visual carries for its owner (`LL_UserData`).
+  pub user_data: Option<String>,
 }
 
 impl VisualMotions {
@@ -36,6 +38,7 @@ impl VisualMotions {
       (file.bones.as_ref()?, file.ik_data.as_ref()?),
       (file.get_motions(), file.motion_parameters.as_ref()),
     )
+    .map(|motions| motions.with_user_data(file.user_data.as_ref()))
   }
 
   /// What a visual's skeleton chunks offer for posing, read without its meshes; nothing without a bind pose.
@@ -44,6 +47,7 @@ impl VisualMotions {
       (skeleton.bones.as_ref()?, skeleton.ik_data.as_ref()?),
       (skeleton.get_motions(), skeleton.motion_parameters.as_ref()),
     )
+    .map(|motions| motions.with_user_data(skeleton.user_data.as_ref()))
   }
 
   /// Bones paired with their binds, and the embedded motions with their partitions; nothing when they do not pair.
@@ -65,7 +69,14 @@ impl VisualMotions {
         .map(|(definition, motion)| (definition.clone(), motion.clone()))
         .collect(),
       embedded_parts: parameters.map(|it| it.parts.clone()).unwrap_or_default(),
+      user_data: None,
     })
+  }
+
+  /// Keeps the visual's `user_data` chunk text.
+  fn with_user_data(mut self, user_data: Option<&OgfUserDataChunk>) -> Self {
+    self.user_data = user_data.map(|chunk| chunk.user_data.clone());
+    self
   }
 
   /// Bakes one named motion onto the skeleton.
@@ -123,6 +134,7 @@ impl VisualMotions {
     let libraries: Vec<Arc<AnimationLibrary>> = embedded.map(Arc::new).into_iter().chain(referenced).collect();
 
     AnimatedSkeleton::new(&self.bones, &self.binds, libraries)
+      .map(|skeleton| skeleton.with_user_data(self.user_data.clone()))
   }
 
   /// Every motion name the visual can play, embedded ones first then each referenced file's.

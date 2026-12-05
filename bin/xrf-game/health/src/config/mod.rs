@@ -1,8 +1,11 @@
 pub(crate) mod bone_hit_scale;
 pub(crate) mod bone_hit_scales;
+pub(crate) mod bone_protections;
 pub(crate) mod creature_condition;
 pub(crate) mod creature_health_config;
 pub(crate) mod creature_section;
+pub(crate) mod creature_visual_config;
+pub(crate) mod creature_visual_configs;
 pub(crate) mod health_configs;
 pub(crate) mod hit_immunities;
 pub(crate) mod rank_immunity;

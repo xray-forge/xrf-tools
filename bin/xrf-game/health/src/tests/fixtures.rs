@@ -1,5 +1,6 @@
-use xrf_game_config::ConfigFile;
+use xrf_game_config::{ConfigFile, ConfigIssues};
 
+use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::config::health_configs::HealthConfigs;
 
 /// A stalker whose rank weighs its hits, whose head counts four times, and a monster whose hide stops weak rounds and
@@ -19,6 +20,23 @@ wound_immunity = 1
 fire_wound_immunity = 0.5
 strike_immunity = 1
 explosion_immunity = 1
+
+[light_immunities]
+burn_immunity = 1
+shock_immunity = 1
+chemical_burn_immunity = 1
+radiation_immunity = 1
+telepatic_immunity = 1
+wound_immunity = 1
+fire_wound_immunity = 0.25
+strike_immunity = 1
+explosion_immunity = 1
+
+[vest_protection]
+hit_fraction_npc = 0.2
+ap_scale = 0.5
+default = 1, 0
+bip01_spine = 1, 0.3, 1
 
 [stalker_damage]
 default = 0.75, -1, 0.5
@@ -56,6 +74,28 @@ class = O_INVBOX
 immunities_sect = creature_immunities
 ";
 
+/// A stalker visual's user data naming its immunities and a vest on its spine.
+pub(crate) const VEST_VISUAL: &str = "
+[immunities]
+immunities_sect = light_immunities
+
+[bone_protection]
+bones_protection_sect = vest_protection
+";
+
+pub(crate) fn system() -> ConfigFile {
+  ConfigFile::parse("system.ltx", SYSTEM).expect("parsed")
+}
+
 pub(crate) fn configs() -> HealthConfigs {
-  HealthConfigs::read(&ConfigFile::parse("system.ltx", SYSTEM).expect("parsed"))
+  HealthConfigs::read(&system())
+}
+
+/// What a visual of `user_data` gives its hits, with the issues its reading raised.
+pub(crate) fn visual(user_data: &str) -> (CreatureVisualConfig, ConfigIssues) {
+  let mut issues: ConfigIssues = ConfigIssues::default();
+  let user_data: ConfigFile = ConfigFile::parse("visual", user_data).expect("parsed");
+  let config: CreatureVisualConfig = CreatureVisualConfig::read((&system(), &user_data), &mut issues);
+
+  (config, issues)
 }

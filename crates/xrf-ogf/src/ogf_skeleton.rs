@@ -5,16 +5,19 @@ use xrf_skeleton::{SkeletonMotion, SkeletonMotionDefinition, SkeletonMotionParam
 use crate::chunks::skeleton::ogf_bones_chunk::OgfBonesChunk;
 use crate::chunks::skeleton::ogf_ik_data_chunk::OgfIkDataChunk;
 use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
+use crate::chunks::skeleton::ogf_user_data_chunk::OgfUserDataChunk;
 use crate::residue::OgfResidue;
 
 /// A visual's skeleton chunks alone, what `CKinematics` and `CKinematicsAnimated` load: its bones, their physics
-/// records, the animation files it names and the motions it embeds. Reading it skips the meshes, so it is what a
+/// records, its user data, the animation files it names and the motions it embeds. Reading it skips the meshes, so it is what a
 /// caller wanting only to pose or hit a visual reads.
 #[derive(Debug, Default)]
 pub struct OgfSkeleton {
   pub bones: Option<OgfBonesChunk>,
   pub ik_data: Option<OgfIkDataChunk>,
   pub kinematics: Option<OgfKinematicsChunk>,
+  /// Ini text the visual carries for its owner (`LL_UserData`).
+  pub user_data: Option<OgfUserDataChunk>,
   /// Motions stored inside the visual itself rather than referenced from an omf file.
   pub motions: Option<SkeletonMotionsChunk>,
   pub motion_parameters: Option<SkeletonMotionParametersChunk>,
@@ -64,6 +67,12 @@ impl OgfSkeleton {
 
     Self::assert_motions_are_paired(motions.as_ref(), motion_parameters.as_ref())?;
 
+    let user_data: Option<OgfUserDataChunk> = match ChunkReader::find_optional_by_id(chunks, OgfUserDataChunk::CHUNK_ID)
+    {
+      Some(mut it) => Some(it.read_xr()?),
+      None => None,
+    };
+
     Ok(Self {
       bones,
       ik_data,
@@ -74,6 +83,7 @@ impl OgfSkeleton {
         Some((id, mut it)) => Some(OgfKinematicsChunk::read(&mut it, id)?),
         None => None,
       },
+      user_data,
       motions,
       motion_parameters,
     })

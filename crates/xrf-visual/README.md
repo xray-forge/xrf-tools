@@ -104,7 +104,8 @@ each. `VisualMotionBaker::describe` reports the frame count, duration and animat
 
 `VisualMotions::of` keeps what posing needs from an OGF (nothing for one without a bind pose), so a motion costs no
 re-read; `VisualMotions::of_skeleton` keeps the same from an `OgfSkeleton`, with `VisualDependencies::resolve_motions`
-locating only its animation files.
+locating only its animation files. Both keep the visual's user data, which the `AnimatedSkeleton` they read carries
+(`get_user_data`, `LL_UserData`).
 
 - `bake_named` and `describe_named` look a motion up by name in the file's own motions first, then in the OMF files the
   visual's dependencies located.

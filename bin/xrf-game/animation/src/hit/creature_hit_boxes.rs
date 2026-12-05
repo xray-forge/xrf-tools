@@ -47,6 +47,12 @@ impl CreatureHitBoxes {
     &self.boxes
   }
 
+  /// The ini text the skeleton's visual carries (`LL_UserData`), which names a creature's immunities and bone
+  /// protection; `None` for a visual carrying none.
+  pub fn get_user_data(&self) -> Option<&str> {
+    self.skeleton.get_user_data()
+  }
+
   /// The name of skeleton bone `bone`, which a hit names the bone it struck by; `None` past its bones.
   pub fn get_bone_name(&self, bone: usize) -> Option<&str> {
     self.skeleton.get_bone_name(bone)

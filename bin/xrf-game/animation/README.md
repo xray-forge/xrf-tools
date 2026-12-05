@@ -21,7 +21,8 @@ presentation draws it and a hit tests the creature's bones where they stand on t
   marked `sfNoPickable`. `pose` samples the skeleton on demand at a motion's played time, one clip a partition and no
   blend, and returns each box's bone in engine-space world terms where the creature stands and faces. A motion the
   skeleton lacks leaves its bones bound. `get_reach` is how far its bind pose stands a shape from the creature's
-  place, a broad test before posing.
+  place, a broad test before posing. `get_bone_name` names a struck bone and `get_user_data` gives the visual's user
+  data.
 - **Ray casts** are `CCF_Skeleton::_RayQuery`'s, unculled: `cast_ray` gives each box a ray meets nearer than its range.
   A box is picked in its own space (`Fbox::Pick2`) and met at once from inside; a sphere or cylinder from inside is met
   where the ray leaves it. A box whose transform cannot be inverted is met by nothing; a shape of an unknown type

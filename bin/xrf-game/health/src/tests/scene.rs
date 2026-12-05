@@ -6,18 +6,20 @@ use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader};
 use xrf_spawn::ClsId;
 
+use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_hit::CreatureHit;
 use crate::hit::hit_kind::HitKind;
 use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 use crate::system::health::Health;
 use crate::system::health_context::HealthContext;
-use crate::tests::fixtures::configs;
+use crate::tests::fixtures::{configs, visual};
 
 /// Creatures of the fixture's sections at full health, stepped tick by tick.
 pub(crate) struct Scene {
   pub(crate) health: Health,
   pub(crate) objects: ObjectRegistry,
+  visuals: CreatureVisualConfigs,
   hooks: HookRegistry,
   time: LoopTime,
 }
@@ -28,8 +30,9 @@ impl Scene {
 
   pub(crate) fn new() -> Self {
     Self {
-      health: Health::new(Arc::new(configs())),
+      health: Health::new(Arc::new(configs()), Arc::default()),
       objects: ObjectRegistry::default(),
+      visuals: CreatureVisualConfigs::default(),
       hooks: HealthHooks::of_defaults().expect("registered"),
       time: LoopTime::new(Self::STEP),
     }
@@ -76,6 +79,13 @@ impl Scene {
     );
 
     id
+  }
+
+  /// Gives creature `id` a visual of `user_data`, starting health anew over every visual given so far, before any
+  /// step.
+  pub(crate) fn set_visual(&mut self, id: ObjectId, user_data: &str) {
+    self.visuals.insert(id, &Arc::new(visual(user_data).0));
+    self.health = Health::new(Arc::new(configs()), Arc::new(self.visuals.clone()));
   }
 
   pub(crate) fn get_health(&self, id: ObjectId) -> f32 {

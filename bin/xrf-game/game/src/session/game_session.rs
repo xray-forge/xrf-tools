@@ -9,7 +9,7 @@ use xrf_game_alife::{Alife, AlifeData, AlifeHooks};
 use xrf_game_animation::{CreatureGait, CreatureGaits, CreatureMotions};
 use xrf_game_ballistics::{Ballistics, BallisticsConfig, BulletMaterials};
 use xrf_game_config::{ConfigIssues, ConfigSource};
-use xrf_game_health::{Health, HealthConfigs, HealthHooks};
+use xrf_game_health::{CreatureVisualConfigs, Health, HealthConfigs, HealthHooks};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfigs};
 use xrf_game_loop::LoopSession;
@@ -26,6 +26,7 @@ use xrf_level_source::{LevelEnvironment, LevelRenderSource};
 use xrf_physics::PhysicsWorld;
 use xrf_world::WorldLevelSource;
 
+use crate::hit::game_health_visuals::GameHealthVisuals;
 use crate::hit::game_hit_boxes::GameHitBoxes;
 use crate::host::game_alife_config::GameAlifeConfig;
 use crate::host::game_configs::GameConfigs;
@@ -207,6 +208,7 @@ impl GameSession {
       hit_boxes.count(),
       read.elapsed()
     );
+    let visuals: CreatureVisualConfigs = GameHealthVisuals::read(&start.object_visuals, (&hit_boxes, configs));
     let weapons: Arc<WeaponConfigs> = Arc::new(weapons);
     let player_hud: Arc<GamePlayerHud> = Arc::new(GamePlayerHud::new(Arc::clone(&weapons), hands));
     let mut state: GameState = GameState {
@@ -237,7 +239,7 @@ impl GameSession {
       inventory: start.inventory,
       weapons: Weapons::new(Arc::clone(&weapons), seed),
       ballistics: Ballistics::new(start.ballistics, Arc::new(BulletMaterials::of_materials(materials))),
-      health: Health::new(Arc::new(start.health)),
+      health: Health::new(Arc::new(start.health), Arc::new(visuals)),
       hit_boxes: Arc::new(hit_boxes),
       material_sounds: MaterialSounds::new(Arc::new(sound_table), start.material_sounds),
       patrol_routes,

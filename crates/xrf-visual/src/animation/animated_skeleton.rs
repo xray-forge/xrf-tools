@@ -33,6 +33,9 @@ pub struct AnimatedSkeleton {
   lone_partitions: Vec<Arc<[Option<u16>]>>,
   /// Each library with the run that drives each bone, searched in order.
   libraries: Vec<(Arc<AnimationLibrary>, BoneRuns)>,
+  /// Ini text the visual carries for its owner (`LL_UserData`): a creature's immunities and bone protection, its
+  /// capture and particle bones.
+  user_data: Option<String>,
 }
 
 impl AnimatedSkeleton {
@@ -94,7 +97,19 @@ impl AnimatedSkeleton {
           (library, runs)
         })
         .collect(),
+      user_data: None,
     })
+  }
+
+  /// Keeps `user_data` as the ini text its visual carries.
+  pub fn with_user_data(mut self, user_data: Option<String>) -> Self {
+    self.user_data = user_data;
+    self
+  }
+
+  /// The ini text its visual carries (`LL_UserData`); `None` for a visual carrying none.
+  pub fn get_user_data(&self) -> Option<&str> {
+    self.user_data.as_deref()
   }
 
   /// How many bones it has.
