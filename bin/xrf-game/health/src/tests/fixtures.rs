@@ -77,6 +77,74 @@ health_hit_part = 1
 [box]
 class = O_INVBOX
 immunities_sect = creature_immunities
+
+[armor_immunities]
+burn_immunity = 0
+shock_immunity = 0
+chemical_burn_immunity = 0
+radiation_immunity = 0
+telepatic_immunity = 0
+wound_immunity = 0
+fire_wound_immunity = 0.5
+strike_immunity = 0.1
+explosion_immunity = 0
+
+[outfit_bones]
+ap_scale = 0.8
+default = 1, 0
+bip01_spine = 1, 0.5
+
+[helmet_bones]
+default = 1, 0
+bip01_head = 1, 0.6
+
+[vest_outfit]
+class = EQU_STLK
+immunities_sect = armor_immunities
+bones_koeff_protection = outfit_bones
+hit_fraction_actor = 0.4
+burn_protection = 0.1
+shock_protection = 0
+chemical_burn_protection = 0
+radiation_protection = 0
+telepatic_protection = 0
+wound_protection = 0.3
+strike_protection = 0.2
+explosion_protection = 0
+
+[jurko_outfit]
+class = EQU_STLK
+immunities_sect = armor_immunities
+bones_koeff_protection = outfit_bones
+hit_fraction_actor = 0.4
+fire_wound_param_1 = 0.5
+fire_wound_param_2 = 0.5
+burn_protection = 0
+shock_protection = 0
+chemical_burn_protection = 0
+radiation_protection = 0
+telepatic_protection = 0
+wound_protection = 0
+strike_protection = 0
+explosion_protection = 0
+
+[bare_helmet]
+class = E_HLMET
+immunities_sect = armor_immunities
+bones_koeff_protection = helmet_bones
+hit_fraction_actor = 0.5
+use_condition = false
+burn_protection = 0
+shock_protection = 0
+chemical_burn_protection = 0
+radiation_protection = 0
+telepatic_protection = 0
+wound_protection = 0
+strike_protection = 0
+explosion_protection = 0
+
+[bread]
+class = II_FOOD
 ";
 
 /// A stalker visual's user data naming its immunities and a vest on its spine.

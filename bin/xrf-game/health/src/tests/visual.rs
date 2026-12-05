@@ -111,7 +111,7 @@ fn tells_what_weighs_a_creatures_hits() {
   scene.set_visual(stalker, VEST_VISUAL);
   scene.set_visual(boar, VEST_VISUAL);
 
-  let model: CreatureDamageModel<'_> = scene.health.get_damage_model(stalker, &scene.objects).expect("a model");
+  let model: CreatureDamageModel<'_> = scene.get_damage_model(stalker);
 
   assert!(model.rank_factor.is_some());
   assert!(model.is_visual_immunities);
@@ -124,7 +124,7 @@ fn tells_what_weighs_a_creatures_hits() {
   assert_near(model.protections.expect("the vest").get_armor(Some("bip01_spine")), 0.3);
   assert_eq!(model.spared_until, None);
 
-  let model: CreatureDamageModel<'_> = scene.health.get_damage_model(boar, &scene.objects).expect("a model");
+  let model: CreatureDamageModel<'_> = scene.get_damage_model(boar);
 
   assert_eq!((model.rank_factor, model.protections), (None, None));
   assert!(!model.is_visual_immunities);

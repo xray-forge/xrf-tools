@@ -1,3 +1,5 @@
+pub(crate) mod game_inspect_armor;
+pub(crate) mod game_inspect_armor_reading;
 pub(crate) mod game_inspect_damage_model;
 pub(crate) mod game_inspect_damage_model_reading;
 pub(crate) mod game_inspect_inventory;

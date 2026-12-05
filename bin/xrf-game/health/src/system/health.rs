@@ -5,7 +5,9 @@ use std::time::Duration;
 
 use xrf_error::XrfResult;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectLifecycle, StateDigest, StateHasher};
+use xrf_game_objects::{
+  ObjectCreature, ObjectId, ObjectItem, ObjectLifecycle, ObjectRegistry, StateDigest, StateHasher,
+};
 
 use crate::config::creature_condition::CreatureCondition;
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
@@ -18,9 +20,10 @@ use crate::wound::creature_wounds::CreatureWounds;
 
 /// Every creature's health as hits and wounds take it, monolith's `CEntityAlive::Hit` and `CEntityCondition` for
 /// creatures with a creature row and a creature section: each hit weakened by the creature's rank and bone armour or
-/// hide, its immunity and its bone's scale, opening a wound where it cuts; an online creature bleeding by its wounds,
-/// which close, and regaining health; the tick's losses then applied together as `UpdateConditions` applies its delta,
-/// sparing a creature its last chance where its condition grants one.
+/// hide, the outfit and helmet it wears, which it wears in turn, its immunity and its bone's scale, opening a wound
+/// where it cuts; an online creature bleeding by its wounds, which close, and regaining health; the tick's losses then
+/// applied together as `UpdateConditions` applies its delta, sparing a creature its last chance where its condition
+/// grants one.
 #[derive(Debug)]
 pub struct Health {
   pub(super) configs: Arc<HealthConfigs>,
@@ -64,6 +67,19 @@ impl Health {
   /// Returns creature `id`'s open wounds; `None` for one with none.
   pub fn get_wounds(&self, id: ObjectId) -> Option<&CreatureWounds> {
     self.wounds.get(&id)
+  }
+
+  /// Wears `item`'s condition by `wear`, held between broken and new (`ChangeCondition`); nothing for an item with no
+  /// row.
+  fn wear(objects: &mut ObjectRegistry, (item, wear): (ObjectId, f32)) {
+    if let Some(row) = objects.get_items().get(item).copied() {
+      objects.set_item(
+        item,
+        ObjectItem {
+          condition: (row.condition - wear).clamp(0.0, 1.0),
+        },
+      );
+    }
   }
 
   /// Applies creature `id`'s summed `loss` to its health at `tick` as `UpdateConditions` does: nothing while spared;
@@ -130,26 +146,35 @@ impl LoopSystem for Health {
     match command {}
   }
 
-  /// Takes each hit's loss and opens its wound, in order, adds what each online creature bleeds and regains over the
-  /// tick's game time, applies the sums in id order and closes wounds by that time, then tells what each hit took and
-  /// opened and the health its creature stands at. Spans that ended are forgotten.
+  /// Takes each hit's loss, in order, wearing the outfit and helmet it met before the next hit, opens its wound, adds
+  /// what each online creature bleeds and regains over the tick's game time, applies the sums in id order and closes
+  /// wounds by that time, then tells what each hit took and opened and the health its creature stands at. Spans that
+  /// ended are forgotten.
   fn step(&mut self, time: &LoopTime, context: HealthContext<'_>) -> XrfResult<()> {
     let HealthContext {
       hits,
       objects,
+      equipment,
       hooks,
       damages,
       seed,
       game_step,
     } = context;
-    let harms: Vec<(&CreatureHit, CreatureHarm)> = hits
-      .iter()
-      .filter_map(|hit| Some((hit, self.take(hit, (objects, hooks))?)))
-      .collect();
+    let mut harms: Vec<(&CreatureHit, CreatureHarm)> = Vec::with_capacity(hits.len());
     let mut losses: BTreeMap<ObjectId, f32> = BTreeMap::new();
 
-    for (hit, harm) in &harms {
+    for hit in hits {
+      let Some(harm) = self.take(hit, (objects, hooks, equipment)) else {
+        continue;
+      };
+
+      // Worn before the next hit meets it, as each hit wears it in turn.
+      for (item, wear) in &harm.wear {
+        Self::wear(objects, (*item, *wear));
+      }
+
       *losses.entry(hit.target).or_default() += harm.lost;
+      harms.push((hit, harm));
     }
 
     let opened: Vec<f32> = self.open_wounds(&harms, (objects, seed, time.tick));

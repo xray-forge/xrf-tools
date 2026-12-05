@@ -31,6 +31,22 @@ fn reads_each_command_for_the_player_unless_an_owner_is_named() {
     read(GameInventoryCommands::ACTIVATE, "0"),
     Ok(InventoryCommand::Activate { owner: 7, slot: 0 })
   );
+  assert_eq!(
+    read(GameInventoryCommands::MOVE, "12 7"),
+    Ok(InventoryCommand::Move {
+      owner: 7,
+      item: 12,
+      place: ItemPlace::Slot(7),
+    })
+  );
+  assert_eq!(
+    read(GameInventoryCommands::MOVE, "12 belt 40"),
+    Ok(InventoryCommand::Move {
+      owner: 40,
+      item: 12,
+      place: ItemPlace::Belt,
+    })
+  );
 }
 
 #[test]
@@ -39,6 +55,9 @@ fn refuses_missing_extra_and_mistyped_words_and_a_missing_player() {
   assert!(read(GameInventoryCommands::DROP, "pistol").is_err());
   assert!(read(GameInventoryCommands::ACTIVATE, "300").is_err());
   assert!(read(GameInventoryCommands::TAKE, "1 2 3").is_err());
+  assert!(read(GameInventoryCommands::MOVE, "12").is_err());
+  assert!(read(GameInventoryCommands::MOVE, "12 0").is_err());
+  assert!(read(GameInventoryCommands::MOVE, "12 pocket").is_err());
   assert!(GameInventoryCommands::read_command(GameInventoryCommands::GIVE, "wpn_ak74", None).is_err());
 }
 

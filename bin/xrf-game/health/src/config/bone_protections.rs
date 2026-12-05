@@ -2,6 +2,8 @@ use std::collections::HashMap;
 
 use xrf_game_config::ConfigReader;
 
+use crate::config::least_first_clamp::clamp_least_first;
+
 /// A stalker's armour on each bone against bullets, `SBoneProtections` as its visual's `bones_protection_sect` gives
 /// it: every bone at the `default` line's armour, the bones the section names at their own, and how much of a bullet
 /// the armour lets through.
@@ -102,13 +104,8 @@ impl BoneProtections {
     } else if armor_piercing > armor {
       let share: f32 = (armor_piercing - armor) / (armor_piercing * self.ap_scale);
 
-      // `clamp` as X-Ray writes it, the least tested first, so a fraction above 1 wins.
-      power
-        * if share < self.hit_fraction {
-          self.hit_fraction
-        } else {
-          share.min(1.0)
-        }
+      // A fraction above 1 wins.
+      power * clamp_least_first(share, (self.hit_fraction, 1.0))
     } else {
       power * self.hit_fraction
     }

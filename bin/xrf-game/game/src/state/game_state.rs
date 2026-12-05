@@ -26,6 +26,7 @@ use xrf_game_weapons::{WeaponConfig, WeaponEvent, WeaponHand, WeaponShooter, Wea
 use xrf_math::glam::Vec3;
 
 use crate::hit::game_bullet_targets::GameBulletTargets;
+use crate::hit::game_creature_equipment::GameCreatureEquipment;
 use crate::hit::game_hit_boxes::GameHitBoxes;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
@@ -501,6 +502,9 @@ impl LoopState for GameState {
           HealthContext {
             hits: &hits,
             objects: &mut self.progress.objects,
+            equipment: &GameCreatureEquipment {
+              inventory: &self.inventory,
+            },
             hooks: &self.hooks,
             damages: &mut damages,
             seed: self.progress.seed,

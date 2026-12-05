@@ -1,10 +1,12 @@
 use crate::config::bone_protections::BoneProtections;
 use crate::config::creature_health_config::CreatureHealthConfig;
 use crate::config::hit_immunities::HitImmunities;
+use crate::equipment::worn_armor::WornArmor;
 
 /// What weighs one creature's hits now, as `Health` takes them: its section's config, a stalker's rank factor, its
-/// visual's bone armour, the immunities in force, and the tick its last chance spares it until.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// visual's bone armour, the outfit and helmet it wears, the immunities in force, and the tick its last chance spares
+/// it until.
+#[derive(Clone, Debug, PartialEq)]
 pub struct CreatureDamageModel<'a> {
   /// The creature section's condition, immunities, bone hit scales and hide.
   pub config: &'a CreatureHealthConfig,
@@ -12,6 +14,8 @@ pub struct CreatureDamageModel<'a> {
   pub rank_factor: Option<f32>,
   /// A stalker's bone armour against bullets from its visual; `None` without one.
   pub protections: Option<&'a BoneProtections>,
+  /// The outfit, then the helmet, it wears, each a section of `HealthConfigs`'s armours.
+  pub armors: Vec<WornArmor<'a>>,
   /// The immunities in force: a stalker's visual's, else the section's.
   pub immunities: &'a HitImmunities,
   /// Whether `immunities` are the visual's.

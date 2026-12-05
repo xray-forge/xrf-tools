@@ -62,6 +62,22 @@ impl HitKind {
     }
   }
 
+  /// Returns the key of an outfit's or helmet's protection against it (`CCustomOutfit::Load`), a light burn the burn's;
+  /// `None` for a bullet, which meets bone armour, and a second wound, which `Load` reads none for.
+  pub fn get_protection_key(self) -> Option<&'static str> {
+    match self {
+      Self::Burn | Self::LightBurn => Some("burn_protection"),
+      Self::Shock => Some("shock_protection"),
+      Self::ChemicalBurn => Some("chemical_burn_protection"),
+      Self::Radiation => Some("radiation_protection"),
+      Self::Telepatic => Some("telepatic_protection"),
+      Self::Wound => Some("wound_protection"),
+      Self::Strike => Some("strike_protection"),
+      Self::Explosion => Some("explosion_protection"),
+      Self::FireWound | Self::Wound2 => None,
+    }
+  }
+
   /// Whether its lost health scales by the struck bone's hit scale, as `ConditionHit` multiplies burns and wounds.
   pub fn is_bone_scaled(self) -> bool {
     matches!(

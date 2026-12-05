@@ -2,11 +2,12 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
+use crate::read::inspect::game_inspect_armor_reading::GameInspectArmorReading;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_wound_reading::GameInspectWoundReading;
 
-/// What weighs an inspected creature's hits, and the wounds it bleeds by, as agents read it. A view because the health crate has no serde and keeps
-/// durations and bone armour in its own types.
+/// What weighs an inspected creature's hits, the armour it wears and the wounds it bleeds by, as agents read it. A view
+/// because the health crate has no serde and keeps durations and bone armour in its own types.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameInspectDamageModelReading<'a> {
@@ -48,6 +49,8 @@ pub(crate) struct GameInspectDamageModelReading<'a> {
   pub bone_hit_fraction: Option<f32>,
   /// Piercing past the armour a bullet needs to keep its power (`ap_scale`); null without one.
   pub bone_ap_scale: Option<f32>,
+  /// The outfit, then the helmet, it wears.
+  pub armors: Vec<GameInspectArmorReading<'a>>,
   /// Hide armour (`skin_armor`); null for a creature without a hide.
   pub skin_armor: Option<f32>,
   /// Share of its power a bullet the hide stops keeps (`hit_fraction_monster`); null without a hide.
@@ -92,6 +95,7 @@ impl<'a> GameInspectDamageModelReading<'a> {
         .map(|protections| protections.get_armors().into_iter().collect()),
       bone_hit_fraction: model.protections.as_ref().map(|protections| protections.hit_fraction),
       bone_ap_scale: model.protections.as_ref().map(|protections| protections.ap_scale),
+      armors: model.armors.iter().map(GameInspectArmorReading::of).collect(),
       skin_armor: model.skin.map(|skin| skin.armor),
       skin_hit_fraction: model.skin.map(|skin| skin.hit_fraction),
     }

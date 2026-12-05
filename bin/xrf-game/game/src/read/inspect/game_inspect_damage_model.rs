@@ -1,10 +1,13 @@
 use xrf_game_health::{
   BoneProtections, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds, HitImmunities, SkinArmor,
 };
+use xrf_game_objects::ObjectRegistry;
+
+use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 
 /// What weighs an inspected creature's hits, copied from health by the inspect read between two ticks: its condition,
-/// a stalker's rank factor, the immunities in force, a stalker's bone armour or a monster's hide, its last chance, and
-/// the wounds it bleeds by.
+/// a stalker's rank factor, the immunities in force, a stalker's bone armour or a monster's hide, the outfit and helmet
+/// it wears, its last chance, and the wounds it bleeds by.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameInspectDamageModel {
   pub condition: CreatureCondition,
@@ -17,6 +20,8 @@ pub(crate) struct GameInspectDamageModel {
   pub protections: Option<BoneProtections>,
   /// A monster's hide; `None` for a creature without one.
   pub skin: Option<SkinArmor>,
+  /// The outfit, then the helmet, it wears.
+  pub armors: Vec<GameInspectArmor>,
   /// The last tick a spared creature takes no harm until; `None` when not spared.
   pub spared_until: Option<u64>,
   /// Open wounds, in the order they opened.
@@ -30,8 +35,11 @@ impl GameInspectDamageModel {
   /// Items a wrapped list puts on one line.
   const ITEMS_PER_LINE: usize = 4;
 
-  /// Copies `model` and the creature's open `wounds`.
-  pub(crate) fn of(model: &CreatureDamageModel<'_>, wounds: Option<&CreatureWounds>) -> Self {
+  /// Copies `model`, its armour's sections read from `objects`, and the creature's open `wounds`.
+  pub(crate) fn of(
+    model: &CreatureDamageModel<'_>,
+    (objects, wounds): (&ObjectRegistry, Option<&CreatureWounds>),
+  ) -> Self {
     Self {
       condition: model.config.condition.clone(),
       rank_factor: model.rank_factor,
@@ -39,6 +47,11 @@ impl GameInspectDamageModel {
       is_visual_immunities: model.is_visual_immunities,
       protections: model.protections.cloned(),
       skin: model.config.skin,
+      armors: model
+        .armors
+        .iter()
+        .map(|armor| GameInspectArmor::of(armor, objects))
+        .collect(),
       spared_until: model.spared_until,
       wounds: wounds.cloned().unwrap_or_default(),
     }
@@ -50,8 +63,8 @@ impl GameInspectDamageModel {
   }
 
   /// Returns the lines, one fact each and short: the hit share and last chance, the wounds bleeding now, how wounds
-  /// bleed and heal, the rank factor, the immunities short of whole, and the armour or hide. Every bone's armour is left
-  /// to the reading.
+  /// bleed and heal, the rank factor, the immunities short of whole, the armour or hide, and the outfit and helmet
+  /// worn. Every bone's armour is left to the reading.
   pub(crate) fn describe(&self) -> Vec<String> {
     let condition: &CreatureCondition = &self.condition;
     let mut first: String = format!("hit share {:.2}, ", condition.health_hit_part);
@@ -82,7 +95,22 @@ impl GameInspectDamageModel {
     lines.extend(self.describe_immunities());
 
     if let Some(protections) = &self.protections {
-      lines.extend(Self::describe_protections(protections));
+      lines.extend(Self::describe_protections(
+        "armour (visual)",
+        (protections, protections.hit_fraction),
+      ));
+    }
+
+    for armor in &self.armors {
+      lines.extend(Self::describe_protections(
+        &format!(
+          "{} {} at {:.2}, armour",
+          armor.get_kind(),
+          armor.section,
+          armor.condition
+        ),
+        (&armor.config.bones, armor.config.hit_fraction),
+      ));
     }
 
     if let Some(skin) = self.skin {
@@ -157,12 +185,17 @@ impl GameInspectDamageModel {
     lines
   }
 
-  /// Returns the bone armour lines: how many bones stand at each armour, strongest first, and what a stopped bullet
-  /// keeps.
-  fn describe_protections(protections: &BoneProtections) -> [String; 2] {
+  /// Returns the bone armour lines of what `label` names: how many bones stand at each armour but the default,
+  /// strongest first, and the `hit_fraction` a stopped bullet keeps; one line for armour stopping nothing.
+  fn describe_protections(label: &str, (protections, hit_fraction): (&BoneProtections, f32)) -> Vec<String> {
+    let default: f32 = protections.get_default_armor();
     let mut groups: Vec<(f32, usize)> = Vec::new();
 
     for (_, armor) in protections.get_armors() {
+      if armor.to_bits() == default.to_bits() {
+        continue;
+      }
+
       match groups
         .iter_mut()
         .find(|(grouped, _)| grouped.to_bits() == armor.to_bits())
@@ -172,6 +205,10 @@ impl GameInspectDamageModel {
       }
     }
 
+    if groups.iter().all(|(armor, _)| *armor <= 0.0) && default <= 0.0 {
+      return vec![format!("{label}: none")];
+    }
+
     groups.sort_unstable_by(|left, right| right.0.total_cmp(&left.0));
 
     let mut counted: Vec<String> = groups
@@ -179,13 +216,13 @@ impl GameInspectDamageModel {
       .map(|(armor, count)| format!("{armor:.2} on {count}"))
       .collect();
 
-    counted.push(format!("{:.2} elsewhere", protections.get_default_armor()));
+    counted.push(format!("{default:.2} elsewhere"));
 
-    [
-      format!("armour (visual): {}", counted.join(", ")),
+    vec![
+      format!("{label}: {}", counted.join(", ")),
       format!(
-        "  stopped bullet keeps {:.2}, AP scale {:.2}",
-        protections.hit_fraction, protections.ap_scale
+        "  stopped bullet keeps {hit_fraction:.2}, AP scale {:.2}",
+        protections.ap_scale
       ),
     ]
   }

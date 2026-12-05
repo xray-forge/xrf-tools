@@ -1,9 +1,14 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{Value, json};
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_health::{BoneProtections, CreatureCondition, CreatureWounds, HitImmunities, HitKind, SkinArmor};
+use xrf_game_health::{
+  ArmorConfig, BoneProtections, CreatureCondition, CreatureWounds, HitImmunities, HitKind, SkinArmor,
+};
+use xrf_game_objects::ObjectId;
 
+use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
 
@@ -31,9 +36,79 @@ fn stalker() -> GameInspectDamageModel {
     is_visual_immunities: true,
     protections: Some(BoneProtections::default()),
     skin: None,
+    armors: Vec::new(),
     spared_until: Some(420),
     wounds,
   }
+}
+
+/// An outfit at `condition` armouring two bones, and a helmet.
+fn armors(condition: f32) -> Vec<GameInspectArmor> {
+  let file: ConfigFile = ConfigFile::parse(
+    "system.ltx",
+    "[wear]\nfire_wound_immunity = 0.5\n[bones]\nap_scale = 0.8\nbip01_spine = 1, 0.5\nbip01_pelvis = 1, 0.5\n\
+     bip01_head = 1, 0\n[outfit]\nhit_fraction_actor = 0.4\nstrike_protection = 0.2\n[helmet]\nclass = E_HLMET\nhit_fraction_actor = 1\n",
+  )
+  .expect("parsed");
+  let mut issues: ConfigIssues = ConfigIssues::default();
+  let wear: Arc<HitImmunities> = Arc::new(HitImmunities::read(
+    &mut file.read_section("wear", &mut issues).expect("the section"),
+  ));
+  let bones: Arc<BoneProtections> = Arc::new(BoneProtections::read(
+    &mut file.read_section("bones", &mut issues).expect("the section"),
+  ));
+  let mut read = |name: &str, bones: Arc<BoneProtections>| {
+    ArmorConfig::read(
+      &mut file.read_section(name, &mut issues).expect("the section"),
+      (bones, Arc::clone(&wear)),
+    )
+  };
+
+  vec![
+    GameInspectArmor {
+      item: ObjectId::of_index(5),
+      section: String::from("vest_outfit"),
+      condition,
+      config: read("outfit", bones),
+    },
+    GameInspectArmor {
+      item: ObjectId::of_index(6),
+      section: String::from("bandana"),
+      condition: 1.0,
+      config: read("helmet", Arc::default()),
+    },
+  ]
+}
+
+#[test]
+fn tells_the_outfit_and_helmet_worn_and_reads_them_for_agents() {
+  let model: GameInspectDamageModel = GameInspectDamageModel {
+    protections: None,
+    armors: armors(0.7),
+    ..stalker()
+  };
+
+  assert_eq!(
+    model.describe()[6..],
+    [
+      "outfit vest_outfit at 0.70, armour: 0.50 on 2, 0.00 elsewhere",
+      "  stopped bullet keeps 0.40, AP scale 0.80",
+      "helmet bandana at 1.00, armour: none",
+    ]
+  );
+
+  let reading: Value = serde_json::to_value(GameInspectDamageModelReading::of(&model)).expect("serialized");
+  let outfit: &Value = &reading["armors"][0];
+
+  assert_eq!(
+    (&outfit["kind"], &outfit["section"], &reading["armors"][1]["kind"]),
+    (&json!("outfit"), &json!("vest_outfit"), &json!("helmet"))
+  );
+  assert_eq!(outfit["condition"], json!(0.7_f32));
+  assert_eq!(outfit["protections"]["strike_protection"], json!(0.2_f32));
+  assert_eq!(outfit["boneArmor"]["bip01_spine"], json!(0.5));
+  assert_eq!(outfit["wearImmunities"]["fire_wound_immunity"], json!(0.5));
+  assert_eq!(outfit["fireWoundParams"], Value::Null);
 }
 
 #[test]
@@ -47,8 +122,7 @@ fn tells_a_stalkers_condition_last_chance_wounds_rank_immunities_and_armour() {
       "wounds heal 0.0020/game s, close below 0.0100",
       "rank ×0.90",
       "immunities (visual): all whole",
-      "armour (visual): 0.00 elsewhere",
-      "  stopped bullet keeps 0.10, AP scale 1.00",
+      "armour (visual): none",
     ]
   );
 }

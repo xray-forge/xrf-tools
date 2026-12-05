@@ -3,17 +3,21 @@ use std::time::Duration;
 
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopSystem, LoopTime};
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader};
+use xrf_game_objects::{
+  ObjectCreature, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader,
+};
 use xrf_spawn::ClsId;
 
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::hit::creature_damage::CreatureDamage;
+use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::creature_hit::CreatureHit;
 use crate::hit::hit_kind::HitKind;
 use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 use crate::system::health::Health;
 use crate::system::health_context::HealthContext;
 use crate::tests::fixtures::{configs, visual};
+use crate::tests::scene_equipment::SceneEquipment;
 
 /// Online creatures of the fixture's sections at full health, stepped tick by tick, game time standing still unless a
 /// test runs it, so only a test of bleeding bleeds.
@@ -21,6 +25,7 @@ pub(crate) struct Scene {
   pub(crate) health: Health,
   pub(crate) objects: ObjectRegistry,
   visuals: CreatureVisualConfigs,
+  equipment: SceneEquipment,
   hooks: HookRegistry,
   time: LoopTime,
   /// Game seconds a simulated second.
@@ -39,6 +44,7 @@ impl Scene {
       health: Health::new(Arc::new(configs()), Arc::default()),
       objects: ObjectRegistry::default(),
       visuals: CreatureVisualConfigs::default(),
+      equipment: SceneEquipment::default(),
       hooks: HealthHooks::of_defaults().expect("registered"),
       time: LoopTime::new(Self::STEP),
       time_factor: 0.0,
@@ -47,7 +53,56 @@ impl Scene {
 
   /// Adds a creature of `section` and `class` at full health, online.
   pub(crate) fn add(&mut self, (section, class): (&str, ClsId)) -> ObjectId {
-    let id: ObjectId = self
+    let id: ObjectId = self.create((section, class));
+
+    self.objects.set_creature(id, ObjectCreature { health: 1.0 });
+    self.objects.bring_online(id, 0);
+
+    id
+  }
+
+  /// Puts on `wearer` a new outfit of `outfit` and a new helmet of `helmet`, each item of its section at whole
+  /// condition, returning their ids.
+  pub(crate) fn wear(
+    &mut self,
+    wearer: ObjectId,
+    (outfit, helmet): (Option<&str>, Option<&str>),
+  ) -> (Option<ObjectId>, Option<ObjectId>) {
+    let mut create = |section: &str| {
+      let item: ObjectId = self.create((section, ClsId::EStlk));
+
+      self.objects.set_item(item, ObjectItem { condition: 1.0 });
+
+      item
+    };
+    let worn: (Option<ObjectId>, Option<ObjectId>) = (outfit.map(&mut create), helmet.map(&mut create));
+
+    self.equipment.worn.insert(wearer, worn);
+
+    worn
+  }
+
+  /// Returns item `id`'s condition.
+  pub(crate) fn get_condition(&self, id: ObjectId) -> f32 {
+    self.objects.get_items().get(id).expect("an item").condition
+  }
+
+  /// Sets item `id`'s condition.
+  pub(crate) fn set_condition(&mut self, id: ObjectId, condition: f32) {
+    self.objects.set_item(id, ObjectItem { condition });
+  }
+
+  /// Returns what weighs creature `id`'s hits now.
+  pub(crate) fn get_damage_model(&self, id: ObjectId) -> CreatureDamageModel<'_> {
+    self
+      .health
+      .get_damage_model(id, (&self.objects, &self.equipment))
+      .expect("a model")
+  }
+
+  /// Creates an object of `section` and `class` with no row but its record.
+  fn create(&mut self, (section, class): (&str, ClsId)) -> ObjectId {
+    self
       .objects
       .create(
         ObjectRecord {
@@ -64,12 +119,7 @@ impl Scene {
         },
         Some(0),
       )
-      .expect("created");
-
-    self.objects.set_creature(id, ObjectCreature { health: 1.0 });
-    self.objects.bring_online(id, 0);
-
-    id
+      .expect("created")
   }
 
   /// Adds a stalker of `rank`.
@@ -132,6 +182,7 @@ impl Scene {
         HealthContext {
           hits,
           objects: &mut self.objects,
+          equipment: &self.equipment,
           hooks: &self.hooks,
           damages: &mut damages,
           seed: Self::SEED,

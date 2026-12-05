@@ -581,6 +581,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "log_level",
       "main_times",
       "menu",
+      "move",
       "music",
       "music_list",
       "noclip",

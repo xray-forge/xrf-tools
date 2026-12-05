@@ -5,6 +5,7 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectGroup, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_spawn::AlifeClass;
 
+use crate::hit::game_creature_equipment::GameCreatureEquipment;
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
@@ -64,8 +65,8 @@ impl GameInspectRead {
       schedule: objects.get_schedules().get(id).copied(),
       creature: objects.get_creatures().get(id).copied(),
       damage_model: health
-        .get_damage_model(id, objects)
-        .map(|model| GameInspectDamageModel::of(&model, health.get_wounds(id))),
+        .get_damage_model(id, (objects, &GameCreatureEquipment { inventory }))
+        .map(|model| GameInspectDamageModel::of(&model, (objects, health.get_wounds(id)))),
       trader: objects.get_traders().get(id).cloned(),
       ammo: objects.get_ammo().get(id).copied(),
       place: inventory.get_place(id),

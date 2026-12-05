@@ -1,7 +1,7 @@
 use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
-use xrf_game_inventory::InventoryCommand;
+use xrf_game_inventory::{InventoryCommand, ItemPlace};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -18,6 +18,7 @@ impl GameInventoryCommands {
   pub(crate) const TAKE: &'static str = "take";
   pub(crate) const DROP: &'static str = "drop";
   pub(crate) const ACTIVATE: &'static str = "activate";
+  pub(crate) const MOVE: &'static str = "move";
 
   /// Registers inventory commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
@@ -50,6 +51,15 @@ impl GameInventoryCommands {
       "drops a held item, the player's half a metre ahead on the ground, a creature's at its feet",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
         Self::run(state, (Self::DROP, argument.unwrap_or_default()))
+      },
+    ));
+    registry.register(ConsoleCommand::new(
+      Self::MOVE,
+      "<item> <slot|belt|ruck> [owner]",
+      "moves a held item to a slot by its number, the belt or the ruck, as dragging it in the inventory does, by the \
+       item's rules",
+      |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
+        Self::run(state, (Self::MOVE, argument.unwrap_or_default()))
       },
     ));
     registry.register(ConsoleCommand::new(
@@ -92,7 +102,8 @@ impl GameInventoryCommands {
     }
   }
 
-  /// Parses `line` as command `name`'s `<value> [owner]`, the owner `player` when unnamed, or says why it does not read.
+  /// Parses `line` as command `name`'s `<value> [owner]`, `move`'s `<item> <place> [owner]`, the owner `player` when
+  /// unnamed, or says why it does not read.
   pub(crate) fn read_command(name: &str, line: &str, player: Option<u64>) -> Result<InventoryCommand, String> {
     let mut words: SplitWhitespace<'_> = line.split_whitespace();
     let Some(value) = words.next() else {
@@ -100,6 +111,12 @@ impl GameInventoryCommands {
         "{name} takes {}, then an owner id or none for the player",
         Self::get_value_name(name)
       ));
+    };
+    // `move` names its place before the owner.
+    let place: &str = if name == Self::MOVE {
+      words.next().unwrap_or_default()
+    } else {
+      ""
     };
     let owner: u64 = match words.next() {
       Some(word) => Self::read_id(word, "owner")?,
@@ -126,6 +143,11 @@ impl GameInventoryCommands {
         owner,
         item: Self::read_id(value, "item")?,
       },
+      Self::MOVE => InventoryCommand::Move {
+        owner,
+        item: Self::read_id(value, "item")?,
+        place: Self::read_place(place)?,
+      },
       _ => InventoryCommand::Activate {
         owner,
         slot: value
@@ -140,7 +162,22 @@ impl GameInventoryCommands {
     match name {
       Self::GIVE => "an item section",
       Self::ACTIVATE => "a slot number",
+      Self::MOVE => "an item id and a slot number, belt or ruck",
       _ => "an item id",
+    }
+  }
+
+  /// Parses `word` as a place: a slot number from 1, `belt` or `ruck`.
+  fn read_place(word: &str) -> Result<ItemPlace, String> {
+    match word {
+      "belt" => Ok(ItemPlace::Belt),
+      "ruck" => Ok(ItemPlace::Ruck),
+      _ => word
+        .parse::<u8>()
+        .ok()
+        .filter(|slot| *slot > 0)
+        .map(ItemPlace::Slot)
+        .ok_or_else(|| format!("'{word}' is no place: give a slot number from 1, belt or ruck")),
     }
   }
 
