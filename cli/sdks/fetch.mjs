@@ -409,39 +409,37 @@ async function download(url, what) {
 }
 
 /**
- * Takes `members` out of the zip `archive` into `into`: with Windows' own tar, the system's bsdtar on macOS, and unzip
- * on Linux, whose GNU tar reads no zip.
+ * Takes `members` out of `archive`, a gzipped tarball or a zip (a wheel is one), into `into`. Windows' own tar and
+ * macOS's bsdtar read both; on Linux GNU tar reads the tarball and unzip the zip, which GNU tar cannot.
  *
- * @param {string} archive - the zip
+ * @param {string} archive - the archive, named with its extension
  * @param {string} into - the directory the members land in, by their paths
  * @param {ReadonlyArray<string>} members - what to take out
  */
 function extract(archive, into, members) {
-  switch (process.platform) {
-    case "win32":
-      cp.execFileSync(path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"), [
-        "-xf",
-        archive,
-        "-C",
-        into,
-        ...members,
-      ]);
-      break;
-    case "darwin":
-      cp.execFileSync("/usr/bin/tar", ["-xf", archive, "-C", into, ...members]);
-      break;
-    default:
-      try {
-        cp.execFileSync("unzip", ["-q", "-o", archive, ...members, "-d", into]);
-      } catch (error) {
-        if (error.code === "ENOENT") {
-          throw new Error("unzip is not installed: install it (the `unzip` package) to fetch the SDKs' archives", {
-            cause: error,
-          });
-        }
+  if (process.platform !== "linux" || archive.endsWith(".tar.gz")) {
+    const tar =
+      process.platform === "win32"
+        ? path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
+        : process.platform === "darwin"
+          ? "/usr/bin/tar"
+          : "tar";
 
-        throw error;
-      }
+    cp.execFileSync(tar, ["-xf", archive, "-C", into, ...members]);
+
+    return;
+  }
+
+  try {
+    cp.execFileSync("unzip", ["-q", "-o", archive, ...members, "-d", into]);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      throw new Error("unzip is not installed: install it (the `unzip` package) to fetch the SDKs' archives", {
+        cause: error,
+      });
+    }
+
+    throw error;
   }
 }
 
@@ -466,9 +464,11 @@ async function fetchArchived(tool) {
     return fs.existsSync(path.join(dir, file.file)) && hash(path.join(dir, file.file)) === file.hash;
   }
 
-  const isUpToDate = files.every(isPlaced) && downloads.every(isPlaced);
+  const isArchiveCurrent = files.every(isPlaced);
+  const staleDownloads = downloads.filter((it) => !isPlaced(it));
+  const isUpToDate = isArchiveCurrent && staleDownloads.length === 0;
 
-  if (!files.every(isPlaced)) {
+  if (!isArchiveCurrent) {
     console.info(`Fetching ${tool.name} from ${archive.url}`);
 
     const bytes = await download(archive.url, `${tool.name}'s archive`);
@@ -480,7 +480,7 @@ async function fetchArchived(tool) {
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), `xrf-${tool.name}-`));
 
     try {
-      const packed = path.join(scratch, "archive.zip");
+      const packed = path.join(scratch, path.basename(new URL(archive.url).pathname));
 
       fs.writeFileSync(packed, bytes);
       extract(
@@ -497,13 +497,14 @@ async function fetchArchived(tool) {
     }
   }
 
-  for (const file of downloads.filter((it) => !isPlaced(it))) {
+  for (const file of staleDownloads) {
     console.info(`Fetching ${tool.name}'s ${file.file} from ${file.url}`);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, file.file), await download(file.url, `${tool.name}'s ${file.file}`));
   }
 
-  for (const file of [...files, ...downloads]) {
+  // What was just written is checked against its pin; what was already in place passed that check above.
+  for (const file of [...(isArchiveCurrent ? [] : files), ...staleDownloads]) {
     if (!isPlaced(file)) {
       throw new Error(`${tool.name}'s ${file.file} is not the pinned one`);
     }
