@@ -15,18 +15,24 @@ use crate::system::health::Health;
 use crate::system::health_context::HealthContext;
 use crate::tests::fixtures::{configs, visual};
 
-/// Creatures of the fixture's sections at full health, stepped tick by tick.
+/// Online creatures of the fixture's sections at full health, stepped tick by tick, game time standing still unless a
+/// test runs it, so only a test of bleeding bleeds.
 pub(crate) struct Scene {
   pub(crate) health: Health,
   pub(crate) objects: ObjectRegistry,
   visuals: CreatureVisualConfigs,
   hooks: HookRegistry,
   time: LoopTime,
+  /// Game seconds a simulated second.
+  time_factor: f32,
 }
 
 impl Scene {
   /// One tick: invulnerable time of a second lasts a hundred.
   pub(crate) const STEP: Duration = Duration::from_millis(10);
+
+  /// The game seed keying wounds' draws.
+  const SEED: u64 = 7;
 
   pub(crate) fn new() -> Self {
     Self {
@@ -35,10 +41,11 @@ impl Scene {
       visuals: CreatureVisualConfigs::default(),
       hooks: HealthHooks::of_defaults().expect("registered"),
       time: LoopTime::new(Self::STEP),
+      time_factor: 0.0,
     }
   }
 
-  /// Adds a creature of `section` and `class` at full health.
+  /// Adds a creature of `section` and `class` at full health, online.
   pub(crate) fn add(&mut self, (section, class): (&str, ClsId)) -> ObjectId {
     let id: ObjectId = self
       .objects
@@ -60,6 +67,7 @@ impl Scene {
       .expect("created");
 
     self.objects.set_creature(id, ObjectCreature { health: 1.0 });
+    self.objects.bring_online(id, 0);
 
     id
   }
@@ -92,6 +100,16 @@ impl Scene {
     self.objects.get_creatures().get(id).expect("a creature").health
   }
 
+  /// Sets creature `id`'s health.
+  pub(crate) fn set_health(&mut self, id: ObjectId, health: f32) {
+    self.objects.set_creature(id, ObjectCreature { health });
+  }
+
+  /// Makes game time run `factor` game seconds a simulated second.
+  pub(crate) fn set_time_factor(&mut self, factor: f32) {
+    self.time_factor = factor;
+  }
+
   /// Makes every hit strike with `power`.
   pub(crate) fn set_hit_power(&mut self, power: f32) {
     self
@@ -116,6 +134,8 @@ impl Scene {
           objects: &mut self.objects,
           hooks: &self.hooks,
           damages: &mut damages,
+          seed: Self::SEED,
+          game_step: Self::STEP.mul_f32(self.time_factor),
         },
       )
       .expect("stepped");

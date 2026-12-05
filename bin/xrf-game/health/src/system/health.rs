@@ -11,19 +11,24 @@ use crate::config::creature_condition::CreatureCondition;
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
 use crate::hit::creature_damage::CreatureDamage;
+use crate::hit::creature_harm::CreatureHarm;
 use crate::hit::creature_hit::CreatureHit;
 use crate::system::health_context::HealthContext;
+use crate::wound::creature_wounds::CreatureWounds;
 
-/// Every creature's health as hits take it, monolith's `CEntityAlive::Hit` and `CEntityCondition` for creatures with a
-/// creature row and a creature section: each hit weakened by the creature's rank and bone armour or hide, its immunity and its bone's
-/// scale, the tick's losses then applied together as `UpdateConditions` applies its delta, sparing a creature its last
-/// chance where its condition grants one.
+/// Every creature's health as hits and wounds take it, monolith's `CEntityAlive::Hit` and `CEntityCondition` for
+/// creatures with a creature row and a creature section: each hit weakened by the creature's rank and bone armour or
+/// hide, its immunity and its bone's scale, opening a wound where it cuts; an online creature bleeding by its wounds,
+/// which close, and regaining health; the tick's losses then applied together as `UpdateConditions` applies its delta,
+/// sparing a creature its last chance where its condition grants one.
 #[derive(Debug)]
 pub struct Health {
-  configs: Arc<HealthConfigs>,
+  pub(super) configs: Arc<HealthConfigs>,
   visuals: Arc<CreatureVisualConfigs>,
   /// The last tick each spared creature takes no harm until, past which harm reaches it again.
   spared: BTreeMap<ObjectId, u64>,
+  /// Each wounded online creature's open wounds.
+  pub(super) wounds: BTreeMap<ObjectId, CreatureWounds>,
 }
 
 impl Health {
@@ -39,6 +44,7 @@ impl Health {
       configs,
       visuals,
       spared: BTreeMap::new(),
+      wounds: BTreeMap::new(),
     }
   }
 
@@ -53,6 +59,11 @@ impl Health {
   /// Returns the last tick creature `id` is spared harm until; `None` when not spared.
   pub(crate) fn get_spared_until(&self, id: ObjectId) -> Option<u64> {
     self.spared.get(&id).copied()
+  }
+
+  /// Returns creature `id`'s open wounds; `None` for one with none.
+  pub fn get_wounds(&self, id: ObjectId) -> Option<&CreatureWounds> {
+    self.wounds.get(&id)
   }
 
   /// Applies creature `id`'s summed `loss` to its health at `tick` as `UpdateConditions` does: nothing while spared;
@@ -99,9 +110,11 @@ impl StateDigest for Health {
       configs: _,
       visuals: _,
       spared,
+      wounds,
     } = self;
 
     spared.digest(hasher);
+    wounds.digest(hasher);
   }
 }
 
@@ -117,24 +130,31 @@ impl LoopSystem for Health {
     match command {}
   }
 
-  /// Takes each hit's loss, in order, sums them by creature and applies the sums in id order, then tells what each hit
-  /// took and the health its creature stands at. Spans that ended are forgotten.
+  /// Takes each hit's loss and opens its wound, in order, adds what each online creature bleeds and regains over the
+  /// tick's game time, applies the sums in id order and closes wounds by that time, then tells what each hit took and
+  /// opened and the health its creature stands at. Spans that ended are forgotten.
   fn step(&mut self, time: &LoopTime, context: HealthContext<'_>) -> XrfResult<()> {
     let HealthContext {
       hits,
       objects,
       hooks,
       damages,
+      seed,
+      game_step,
     } = context;
-    let taken: Vec<(&CreatureHit, f32)> = hits
+    let harms: Vec<(&CreatureHit, CreatureHarm)> = hits
       .iter()
       .filter_map(|hit| Some((hit, self.take(hit, (objects, hooks))?)))
       .collect();
     let mut losses: BTreeMap<ObjectId, f32> = BTreeMap::new();
 
-    for (hit, loss) in &taken {
-      *losses.entry(hit.target).or_default() += loss;
+    for (hit, harm) in &harms {
+      *losses.entry(hit.target).or_default() += harm.lost;
     }
+
+    let opened: Vec<f32> = self.open_wounds(&harms, (objects, seed, time.tick));
+
+    self.bleed(&mut losses, (objects, game_step));
 
     // Held apart from `self`, which applying a loss writes.
     let configs: Arc<HealthConfigs> = Arc::clone(&self.configs);
@@ -154,10 +174,12 @@ impl LoopSystem for Health {
       objects.set_creature(id, ObjectCreature { health });
     }
 
-    damages.extend(taken.into_iter().map(|(hit, lost)| {
+    self.close_wounds(objects, game_step);
+    damages.extend(harms.into_iter().zip(opened).map(|((hit, harm), wound)| {
       CreatureDamage {
         hit: hit.clone(),
-        lost,
+        lost: harm.lost,
+        wound,
         health: objects
           .get_creatures()
           .get(hit.target)
@@ -169,8 +191,12 @@ impl LoopSystem for Health {
     Ok(())
   }
 
-  /// Forgets the spans of released creatures.
+  /// Forgets the spans of released creatures, and the wounds of those released or gone offline, as an offline creature
+  /// keeps no condition.
   fn apply_deferred(&mut self, lifecycle: &ObjectLifecycle) {
     self.spared.retain(|id, _| !lifecycle.is_released(*id));
+    self
+      .wounds
+      .retain(|id, _| !lifecycle.is_released(*id) && !lifecycle.is_offline(*id));
   }
 }

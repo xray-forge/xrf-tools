@@ -503,6 +503,8 @@ impl LoopState for GameState {
             objects: &mut self.progress.objects,
             hooks: &self.hooks,
             damages: &mut damages,
+            seed: self.progress.seed,
+            game_step: time.step.mul_f32(self.progress.time.get_clock().factor),
           },
         )?;
         events.extend(damages.into_iter().map(GameEvent::Damage));

@@ -200,7 +200,7 @@ impl GameInspectObject {
   pub(crate) fn describe_health(&self) -> Vec<String> {
     match (&self.creature, &self.damage_model) {
       (None, _) => Vec::new(),
-      (Some(_), None) => vec![String::from("no creature section weighs its hits: they are dropped")],
+      (Some(_), None) => vec![String::from("no creature section: hits dropped")],
       (Some(_), Some(model)) => model.describe(),
     }
   }

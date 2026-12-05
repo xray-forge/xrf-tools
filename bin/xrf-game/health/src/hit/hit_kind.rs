@@ -70,6 +70,11 @@ impl HitKind {
     )
   }
 
+  /// Whether it opens a wound, as `ConditionHit` leaves `add_wound` set only for wounds and explosions.
+  pub fn is_wounding(self) -> bool {
+    matches!(self, Self::Wound | Self::Wound2 | Self::FireWound | Self::Explosion)
+  }
+
   /// Whether it takes health at all: radiation only adds to the radiation dose.
   pub fn is_harming(self) -> bool {
     self != Self::Radiation

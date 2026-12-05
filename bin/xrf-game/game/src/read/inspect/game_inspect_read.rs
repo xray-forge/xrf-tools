@@ -65,7 +65,7 @@ impl GameInspectRead {
       creature: objects.get_creatures().get(id).copied(),
       damage_model: health
         .get_damage_model(id, objects)
-        .map(|model| GameInspectDamageModel::of(&model)),
+        .map(|model| GameInspectDamageModel::of(&model, health.get_wounds(id))),
       trader: objects.get_traders().get(id).cloned(),
       ammo: objects.get_ammo().get(id).copied(),
       place: inventory.get_place(id),

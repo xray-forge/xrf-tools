@@ -152,10 +152,7 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
       "carries 0.0 of 35.0 kg, empty hands"
     ]
   );
-  assert_eq!(
-    member.describe_health(),
-    ["no creature section weighs its hits: they are dropped"]
-  );
+  assert_eq!(member.describe_health(), ["no creature section: hits dropped"]);
 
   let item: GameInspectObject = read(&stepper, GameInspectTarget::Id(added.item))
     .object

@@ -9014,6 +9014,7 @@ dependencies = [
  "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
+ "xrf-random",
  "xrf-spawn",
 ]
 

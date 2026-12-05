@@ -4,6 +4,7 @@ pub(crate) mod config;
 pub(crate) mod hit;
 pub(crate) mod hooks;
 pub(crate) mod system;
+pub(crate) mod wound;
 
 #[cfg(test)]
 mod tests;
@@ -26,3 +27,5 @@ pub use crate::hit::hit_kind::HitKind;
 pub use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 pub use crate::system::health::Health;
 pub use crate::system::health_context::HealthContext;
+pub use crate::wound::creature_wound::CreatureWound;
+pub use crate::wound::creature_wounds::CreatureWounds;

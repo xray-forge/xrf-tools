@@ -44,6 +44,11 @@ bip01_head = 4, -1, 1
 
 [stalker_condition]
 health_hit_part = 1
+bleeding_v = 0.1
+bleed_speed_k = 2
+wound_incarnation_v = 0.1
+min_wound_size = 0.05
+health_restore_v = 0.001
 
 [stalker]
 class = AI_STL_S

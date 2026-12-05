@@ -1,0 +1,144 @@
+use xrf_game_objects::ObjectId;
+use xrf_spawn::ClsId;
+
+use crate::hit::creature_damage::CreatureDamage;
+use crate::hit::creature_hit::CreatureHit;
+use crate::hit::hit_kind::HitKind;
+use crate::tests::scene::{Scene, bullet};
+use crate::wound::creature_wound::CreatureWound;
+use crate::wound::creature_wounds::CreatureWounds;
+
+fn assert_near(actual: f32, expected: f32) {
+  assert!((actual - expected).abs() < 1e-5, "{actual} is not {expected}");
+}
+
+/// A stalker shot in the spine with power 0.4 after its immunity: 0.3 health lost by the body's 0.75 scale, and a
+/// wound of 0.2 by its 0.5 wound scale before the draw.
+fn wounded() -> (Scene, ObjectId, CreatureDamage) {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+
+  scene.set_hit_power(0.4);
+
+  let damage: CreatureDamage = scene
+    .step(&[bullet(stalker, Some("bip01_spine"), (1.0, 0.0))])
+    .remove(0);
+
+  (scene, stalker, damage)
+}
+
+#[test]
+fn opens_a_wound_on_the_struck_bone_by_its_wound_scale_and_a_draw() {
+  let (scene, stalker, damage) = wounded();
+  let wounds: &CreatureWounds = scene.health.get_wounds(stalker).expect("a wound");
+  let wound: &CreatureWound = &wounds.get_wounds()[0];
+
+  assert_near(damage.lost, 0.3);
+  assert!(
+    (0.1..=0.3).contains(&damage.wound),
+    "{} is not drawn from 0.2",
+    damage.wound
+  );
+  assert_eq!(wound.bone.as_deref(), Some("bip01_spine"));
+  assert_near(wound.get_size_of(HitKind::FireWound), damage.wound);
+  assert_near(wound.get_size(), damage.wound);
+}
+
+#[test]
+fn draws_the_same_wounds_from_the_same_seed() {
+  assert_eq!(wounded().2, wounded().2);
+}
+
+#[test]
+fn widens_the_wound_on_a_bone_struck_again() {
+  let (mut scene, stalker, _) = wounded();
+
+  scene.step(&[bullet(stalker, Some("bip01_spine"), (1.0, 0.0))]);
+  scene.step(&[bullet(stalker, Some("bip01_head"), (1.0, 0.0))]);
+
+  let wounds: &CreatureWounds = scene.health.get_wounds(stalker).expect("wounds");
+  let bones: Vec<Option<&str>> = wounds.get_wounds().iter().map(|wound| wound.bone.as_deref()).collect();
+
+  assert_eq!(bones, [Some("bip01_spine"), Some("bip01_head")]);
+}
+
+#[test]
+fn bleeds_by_its_wounds_over_game_time_and_closes_them() {
+  let (mut scene, stalker, _) = wounded();
+
+  scene.set_time_factor(10.0);
+
+  let size: f32 = scene.health.get_wounds(stalker).expect("a wound").get_wounds()[0].get_size();
+  let health: f32 = scene.get_health(stalker);
+
+  scene.wait(1);
+
+  // A tenth of a game second: twice its size by 0.1, less 0.001 regained, each a second.
+  assert_near(health - scene.get_health(stalker), (size * 2.0 * 0.1 - 0.001) * 0.1);
+  assert_near(
+    scene.health.get_wounds(stalker).expect("a wound").get_wounds()[0].get_size(),
+    size - 0.1 * 0.1,
+  );
+
+  // Closing by 0.01 a tick, it closes whole below 0.05.
+  scene.wait(((size - 0.05) / 0.01).ceil() as u64 + 1);
+
+  assert!(scene.health.get_wounds(stalker).is_none(), "every wound closed");
+}
+
+#[test]
+fn opens_no_wound_by_a_strike_or_on_the_dead() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+  let dead: ObjectId = scene.add_stalker(50);
+
+  scene.set_health(dead, 0.0);
+
+  let damages: Vec<CreatureDamage> = scene.step(&[
+    CreatureHit {
+      kind: HitKind::Strike,
+      ..bullet(stalker, Some("bip01_spine"), (1.0, 0.0))
+    },
+    bullet(dead, Some("bip01_spine"), (1.0, 0.0)),
+  ]);
+
+  assert_eq!((damages[0].wound, damages[1].wound), (0.0, 0.0));
+  assert!(scene.health.get_wounds(stalker).is_none() && scene.health.get_wounds(dead).is_none());
+}
+
+#[test]
+fn regains_health_unwounded_and_leaves_the_whole_and_the_dead_alone() {
+  let mut scene: Scene = Scene::new();
+  let hurt: ObjectId = scene.add_stalker(50);
+  let whole: ObjectId = scene.add_stalker(50);
+  let dead: ObjectId = scene.add_stalker(50);
+  let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
+
+  scene.set_health(hurt, 0.5);
+  scene.set_health(dead, 0.0);
+  scene.set_health(boar, 0.5);
+  scene.set_time_factor(10.0);
+  scene.wait(10);
+
+  assert_near(scene.get_health(hurt), 0.5 + 0.001);
+  assert_near(scene.get_health(whole), 1.0);
+  assert_near(scene.get_health(dead), 0.0);
+  assert_near(scene.get_health(boar), 0.5);
+}
+
+#[test]
+fn closes_a_wound_kind_by_kind() {
+  let mut wound: CreatureWound = CreatureWound::new(None);
+
+  wound.open((HitKind::FireWound, 0.5));
+  wound.open((HitKind::Explosion, 0.2));
+  wound.open((HitKind::Wound, 20.0));
+
+  assert_near(wound.get_size_of(HitKind::Wound), CreatureWound::MAX_SIZE);
+
+  wound.close((0.15, 0.1));
+
+  assert_near(wound.get_size_of(HitKind::FireWound), 0.35);
+  assert_near(wound.get_size_of(HitKind::Explosion), 0.0);
+  assert!(!wound.is_closed());
+}

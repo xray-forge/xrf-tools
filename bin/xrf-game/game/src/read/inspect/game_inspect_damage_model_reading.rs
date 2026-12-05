@@ -3,8 +3,9 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
+use crate::read::inspect::game_inspect_wound_reading::GameInspectWoundReading;
 
-/// What weighs an inspected creature's hits as agents read it. A view because the health crate has no serde and keeps
+/// What weighs an inspected creature's hits, and the wounds it bleeds by, as agents read it. A view because the health crate has no serde and keeps
 /// durations and bone armour in its own types.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,6 +20,20 @@ pub(crate) struct GameInspectDamageModelReading<'a> {
   pub invulnerable_time_s: f32,
   /// Last tick a spared creature takes no harm until; null when not spared.
   pub spared_until_tick: Option<u64>,
+  /// Health lost a game second for each unit its wounds bleed by (`bleeding_v`).
+  pub bleeding_rate: f32,
+  /// What its wounds' sizes together are taken by to bleed (`bleed_speed_k`).
+  pub bleeding_factor: f32,
+  /// Size each kind of a wound closes by a game second (`wound_incarnation_v`).
+  pub wound_healing_rate: f32,
+  /// Size below which a kind of a wound closes whole (`min_wound_size`).
+  pub min_wound_size: f32,
+  /// Health regained a game second (`health_restore_v`).
+  pub health_restore_rate: f32,
+  /// Health its open wounds take a game second now.
+  pub bleeding_per_game_s: f32,
+  /// Open wounds, in the order they opened.
+  pub wounds: Vec<GameInspectWoundReading<'a>>,
   /// Factor a stalker's rank takes every hit by; null for a creature rank does not weigh.
   pub rank_factor: Option<f32>,
   /// Where the immunities come from: `visual` or `section`.
@@ -48,6 +63,18 @@ impl<'a> GameInspectDamageModelReading<'a> {
       last_chance_health: model.condition.last_chance_health,
       invulnerable_time_s: model.condition.invulnerable_time.as_secs_f32(),
       spared_until_tick: model.spared_until,
+      bleeding_rate: model.condition.bleeding_rate,
+      bleeding_factor: model.condition.bleeding_factor,
+      wound_healing_rate: model.condition.wound_healing_rate,
+      min_wound_size: model.condition.min_wound_size,
+      health_restore_rate: model.condition.health_restore_rate,
+      bleeding_per_game_s: model.get_bleeding(),
+      wounds: model
+        .wounds
+        .get_wounds()
+        .iter()
+        .map(GameInspectWoundReading::of)
+        .collect(),
       rank_factor: model.rank_factor,
       immunities_source: if model.is_visual_immunities {
         "visual"
