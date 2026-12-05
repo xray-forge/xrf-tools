@@ -61,7 +61,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "e738add69d591769";
+const PINNED: &str = "b4aab8aa643ce369";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -186,6 +186,7 @@ fn moves_with_each_part_of_the_state() {
     inventory: _,
     weapons: _,
     ballistics: _,
+    health: _,
     hit_boxes: _,
     material_sounds: _,
     patrol_routes: _,

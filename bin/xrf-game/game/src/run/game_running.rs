@@ -431,6 +431,18 @@ impl GameRunning {
             hit.power
           );
         }
+        GameEvent::Damage(damage) => {
+          log::debug!(
+            "Damage to object {} at tick {}: {:?} of power {:.3} on bone {} took {:.3}, leaving health {:.3}",
+            damage.hit.target,
+            told.tick,
+            damage.hit.kind,
+            damage.hit.power,
+            damage.hit.bone.as_deref().unwrap_or("none"),
+            damage.lost,
+            damage.health
+          );
+        }
         GameEvent::Alife(event) => self.alife_history.keep(told.tick, event),
       }
     }

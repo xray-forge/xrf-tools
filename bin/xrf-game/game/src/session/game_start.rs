@@ -1,6 +1,7 @@
 use xrf_game_alife::Alife;
 use xrf_game_animation::CreatureGaits;
 use xrf_game_ballistics::BallisticsConfig;
+use xrf_game_health::HealthConfigs;
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
 use xrf_game_navigation::LocomotionConfig;
@@ -14,7 +15,8 @@ use crate::time::game_clock::GameClock;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// New game start read from the tree spawn and the run's configs while the level opens: spawn objects and the player,
-/// A-Life, default hook registry, start graph level, every level's ladders, and player, sound and creature configs.
+/// A-Life, default hook registry, start graph level, every level's ladders, and player, sound, bullet and creature
+/// configs.
 pub(crate) struct GameStart {
   pub(crate) objects: ObjectRegistry,
   pub(crate) player: ObjectId,
@@ -29,6 +31,8 @@ pub(crate) struct GameStart {
   pub(crate) material_sounds: MaterialSoundsConfig,
   /// What bullets fly by, from `[bullet_manager]`.
   pub(crate) ballistics: BallisticsConfig,
+  /// What every creature section gives its hits.
+  pub(crate) health: HealthConfigs,
   /// Creatures' speeds and turning rates by section.
   pub(crate) locomotion: LocomotionConfig,
   /// The speeds each walking creature section's cycles are chosen by, from `locomotion`.

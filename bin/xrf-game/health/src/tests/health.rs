@@ -1,0 +1,132 @@
+use xrf_game_objects::{ObjectId, StateHasher};
+use xrf_spawn::ClsId;
+
+use crate::hit::creature_damage::CreatureDamage;
+use crate::hit::creature_hit::CreatureHit;
+use crate::hit::hit_kind::HitKind;
+use crate::system::health::Health;
+use crate::tests::scene::{Scene, bullet};
+
+fn assert_near(actual: f32, expected: f32) {
+  assert!((actual - expected).abs() < 1e-5, "{actual} is not {expected}");
+}
+
+#[test]
+fn weighs_a_stalker_hit_by_rank_immunity_and_bone() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+  let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), (1.0, 0.5))]);
+
+  // Rank 50 takes hits whole, the immunity halves, the body counts three quarters.
+  assert_eq!(damages.len(), 1);
+  assert_near(damages[0].lost, 0.375);
+  assert_near(damages[0].health, 0.625);
+  assert_near(scene.get_health(stalker), 0.625);
+}
+
+#[test]
+fn weighs_a_novice_more_and_a_head_four_times() {
+  let mut scene: Scene = Scene::new();
+  let novice: ObjectId = scene.add_stalker(0);
+  let damages: Vec<CreatureDamage> = scene.step(&[bullet(novice, Some("bip01_head"), (0.2, 0.5))]);
+
+  assert_near(damages[0].lost, 0.2 * 1.2 * 0.5 * 4.0);
+}
+
+#[test]
+fn stops_weak_rounds_at_a_monster_hide() {
+  let mut scene: Scene = Scene::new();
+  let weak: ObjectId = scene.add(("boar", ClsId::SmBoarW));
+  let strong: ObjectId = scene.add(("boar", ClsId::SmBoarW));
+  let damages: Vec<CreatureDamage> = scene.step(&[bullet(weak, None, (1.0, 0.2)), bullet(strong, None, (1.0, 0.6))]);
+
+  // Through the hide's fraction or the share past its armour, then the immunity and the condition's half.
+  assert_near(damages[0].lost, 0.2 * 0.5 * 0.5);
+  assert_near(damages[1].lost, 0.5 * 0.5 * 0.5);
+}
+
+#[test]
+fn sums_a_tick_of_hits_before_applying_them() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+  let hit: CreatureHit = bullet(stalker, None, (1.0, 0.5));
+  let damages: Vec<CreatureDamage> = scene.step(&[hit.clone(), hit]);
+
+  assert_near(damages[0].health, 0.25);
+  assert_near(damages[1].health, 0.25);
+}
+
+#[test]
+fn leaves_a_killed_creature_at_its_last_chance_then_holds_health_at_its_least() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+  let killing: CreatureHit = bullet(stalker, Some("bip01_head"), (10.0, 0.5));
+
+  // Above a threshold of none, a killing hit leaves a last-chance health of none, spared no time.
+  scene.step(std::slice::from_ref(&killing));
+  assert_near(scene.get_health(stalker), 0.0);
+
+  scene.step(std::slice::from_ref(&killing));
+  assert_near(scene.get_health(stalker), Health::MIN_HEALTH);
+}
+
+#[test]
+fn spares_a_creature_its_last_chance() {
+  let mut scene: Scene = Scene::new();
+  let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
+  let killing: CreatureHit = bullet(boar, None, (100.0, 1.0));
+
+  scene.step(std::slice::from_ref(&killing));
+  assert_near(scene.get_health(boar), 0.1);
+
+  // A second of ten-millisecond ticks unharmed, the tick it was spared on counted.
+  scene.wait(99);
+  scene.step(std::slice::from_ref(&killing));
+  assert_near(scene.get_health(boar), 0.1);
+
+  scene.step(std::slice::from_ref(&killing));
+  assert_near(scene.get_health(boar), Health::MIN_HEALTH);
+}
+
+#[test]
+fn digests_a_spared_creature() {
+  let mut scene: Scene = Scene::new();
+  let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
+  let unspared: u64 = StateHasher::hash_of(&scene.health);
+
+  scene.step(&[bullet(boar, None, (100.0, 1.0))]);
+
+  assert_ne!(
+    StateHasher::hash_of(&scene.health),
+    unspared,
+    "the span it is spared moves the digest"
+  );
+}
+
+#[test]
+fn hands_the_hook_the_weakened_power() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+
+  scene.set_hit_power(0.1);
+
+  let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_head"), (1.0, 0.5))]);
+
+  assert_near(damages[0].lost, 0.4);
+}
+
+#[test]
+fn takes_no_health_for_radiation_or_from_objects_without_a_creature_section() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+  let unknown: ObjectId = scene.add(("box", ClsId::SInvBox));
+  let radiation: CreatureHit = CreatureHit {
+    kind: HitKind::Radiation,
+    ..bullet(stalker, None, (1.0, 0.0))
+  };
+  let damages: Vec<CreatureDamage> = scene.step(&[radiation, bullet(unknown, None, (1.0, 0.0))]);
+
+  assert_eq!(damages.len(), 1, "only the creature tells its hit");
+  assert_near(damages[0].lost, 0.0);
+  assert_near(scene.get_health(stalker), 1.0);
+}

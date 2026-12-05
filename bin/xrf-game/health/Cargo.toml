@@ -1,0 +1,23 @@
+[package]
+name = "xrf-game-health"
+version = "0.1.0"
+publish = false
+description = "XRF game: every creature's health, lost to hits by monolith's armour, bone scales and immunities"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+log = { workspace = true }
+xrf-error = { workspace = true }
+xrf-game-config = { workspace = true }
+xrf-game-hooks = { workspace = true }
+xrf-game-loop = { workspace = true }
+xrf-game-objects = { workspace = true }
+xrf-spawn = { workspace = true }
+
+[lints]
+workspace = true

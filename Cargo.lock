@@ -8887,6 +8887,7 @@ dependencies = [
  "xrf-game-console",
  "xrf-game-developer",
  "xrf-game-graph",
+ "xrf-game-health",
  "xrf-game-hooks",
  "xrf-game-inventory",
  "xrf-game-loop",
@@ -9000,6 +9001,19 @@ dependencies = [
  "uuid",
  "xrf-error",
  "xrf-math",
+ "xrf-spawn",
+]
+
+[[package]]
+name = "xrf-game-health"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "xrf-error",
+ "xrf-game-config",
+ "xrf-game-hooks",
+ "xrf-game-loop",
+ "xrf-game-objects",
  "xrf-spawn",
 ]
 

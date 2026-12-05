@@ -96,6 +96,7 @@ fn names_each_of_the_games_spans_at_its_own_index() {
       "movement",
       "weapons",
       "ballistics",
+      "health",
       "sound",
       "patrol",
       "formation",

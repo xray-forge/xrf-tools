@@ -47,6 +47,11 @@ impl CreatureHitBoxes {
     &self.boxes
   }
 
+  /// The name of skeleton bone `bone`, which a hit names the bone it struck by; `None` past its bones.
+  pub fn get_bone_name(&self, bone: usize) -> Option<&str> {
+    self.skeleton.get_bone_name(bone)
+  }
+
   /// How far from the creature's place its shapes reach in the bind pose, in metres: the broad test a ray passes before
   /// the skeleton is posed, as `CCF_Skeleton` tests its bounding sphere first.
   pub fn get_reach(&self) -> f32 {

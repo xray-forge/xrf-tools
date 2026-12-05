@@ -1,0 +1,24 @@
+#![doc = include_str!("../README.md")]
+
+pub(crate) mod config;
+pub(crate) mod hit;
+pub(crate) mod hooks;
+pub(crate) mod system;
+
+#[cfg(test)]
+mod tests;
+
+pub use crate::config::bone_hit_scale::BoneHitScale;
+pub use crate::config::bone_hit_scales::BoneHitScales;
+pub use crate::config::creature_condition::CreatureCondition;
+pub use crate::config::creature_health_config::CreatureHealthConfig;
+pub use crate::config::health_configs::HealthConfigs;
+pub use crate::config::hit_immunities::HitImmunities;
+pub use crate::config::rank_immunity::RankImmunity;
+pub use crate::config::skin_armor::SkinArmor;
+pub use crate::hit::creature_damage::CreatureDamage;
+pub use crate::hit::creature_hit::CreatureHit;
+pub use crate::hit::hit_kind::HitKind;
+pub use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
+pub use crate::system::health::Health;
+pub use crate::system::health_context::HealthContext;

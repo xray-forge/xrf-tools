@@ -16,6 +16,7 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_developer::DeveloperViewClick;
 use xrf_game_graph::{GameGraph, GamePatrols};
+use xrf_game_health::{Health, HealthHooks};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopPace, LoopSession, LoopStepper};
@@ -417,6 +418,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
   MovementHooks::register(&mut hooks).expect("movement's hooks");
   SoundHooks::register(&mut hooks).expect("sound's hooks");
   WeaponHooks::register(&mut hooks).expect("weapons' hooks");
+  HealthHooks::register(&mut hooks).expect("health's hooks");
 
   let mut state: GameState = GameState {
     progress: GameProgress {
@@ -438,6 +440,7 @@ fn state_on(physics: PhysicsWorld, movement: Movement) -> GameState {
     inventory: Inventory::new(InventoryConfig::default(), Arc::default()),
     weapons: Weapons::new(Arc::default(), 7),
     ballistics: Ballistics::new(BallisticsConfig::default(), Arc::default()),
+    health: Health::new(Arc::default()),
     hit_boxes: Arc::default(),
     material_sounds: MaterialSounds::new(Arc::default(), MaterialSoundsConfig::default()),
     patrol_routes: PatrolRoutes::default(),

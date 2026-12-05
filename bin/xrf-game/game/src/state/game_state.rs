@@ -3,8 +3,9 @@ use std::sync::Arc;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
-use xrf_game_ballistics::{Ballistics, BallisticsContext, BulletHit, BulletShot};
+use xrf_game_ballistics::{Ballistics, BallisticsContext, BulletHit, BulletShot, BulletTarget};
 use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
+use xrf_game_health::{CreatureDamage, CreatureHit, Health, HealthContext, HitKind};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
@@ -56,6 +57,8 @@ pub struct GameState {
   pub weapons: Weapons,
   /// Bullets in flight through the played level.
   pub ballistics: Ballistics,
+  /// Creatures' health as hits take it.
+  pub health: Health,
   /// The bone shapes bullets meet on walking creatures, read at the game's start.
   pub hit_boxes: Arc<GameHitBoxes>,
   /// The sounds the player's steps, jumps and landings make on the materials they meet.
@@ -83,32 +86,35 @@ impl GameState {
   /// Bullet flight span.
   pub(crate) const BALLISTICS: LoopSpan = LoopSpan::new(2, "ballistics");
 
+  /// Creature health span.
+  pub(crate) const HEALTH: LoopSpan = LoopSpan::new(3, "health");
+
   /// Material sounds span.
-  pub(crate) const SOUND: LoopSpan = LoopSpan::new(3, "sound");
+  pub(crate) const SOUND: LoopSpan = LoopSpan::new(4, "sound");
 
   /// Patrol route followers span.
-  pub(crate) const PATROL: LoopSpan = LoopSpan::new(4, "patrol");
+  pub(crate) const PATROL: LoopSpan = LoopSpan::new(5, "patrol");
 
   /// Formation slots span.
-  pub(crate) const FORMATION: LoopSpan = LoopSpan::new(5, "formation");
+  pub(crate) const FORMATION: LoopSpan = LoopSpan::new(6, "formation");
 
   /// Navigation span.
-  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(6, "navigation");
+  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new(7, "navigation");
 
   /// Locomotion span.
-  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(7, "locomotion");
+  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new(8, "locomotion");
 
   /// Level physics step span.
-  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(8, "physics step");
+  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new(9, "physics step");
 
   /// Game time advance span.
-  pub(crate) const TIME: LoopSpan = LoopSpan::new(9, "game time");
+  pub(crate) const TIME: LoopSpan = LoopSpan::new(10, "game time");
 
   /// A-Life switch, schedule and hooks span.
-  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(10, "alife");
+  pub(crate) const ALIFE: LoopSpan = LoopSpan::new(11, "alife");
 
   /// Creature motions span.
-  pub(crate) const ANIMATION: LoopSpan = LoopSpan::new(11, "animation");
+  pub(crate) const ANIMATION: LoopSpan = LoopSpan::new(12, "animation");
 
   /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
   /// the registry level index and every actor position reader agree with the played level: on the level's game vertex
@@ -245,6 +251,25 @@ impl GameState {
     }
   }
 
+  /// The hit `hit` strikes the body it met with, a bullet's always a fire wound (`CBulletManager::DynamicObjectHit`),
+  /// naming the bone by the creature's skeleton; `None` for a level face.
+  fn get_creature_hit(&self, hit: &BulletHit) -> Option<CreatureHit> {
+    let target: BulletTarget = hit.target?;
+
+    Some(CreatureHit {
+      target: target.object,
+      owner: hit.owner,
+      bone: self
+        .hit_boxes
+        .get(target.object)
+        .and_then(|(boxes, _)| boxes.get_bone_name(usize::from(target.bone)))
+        .map(String::from),
+      kind: HitKind::FireWound,
+      power: hit.power,
+      armor_piercing: hit.armor_piercing,
+    })
+  }
+
   /// The drawn firearm as a frame shows it; `None` with no firearm drawn.
   fn get_weapon_frame(&self) -> Option<GameWeaponFrame> {
     let objects: &ObjectRegistry = &self.progress.objects;
@@ -288,6 +313,7 @@ impl StateDigest for GameState {
       inventory,
       weapons,
       ballistics,
+      health,
       // Read once from the visuals at the game's start and shared, never written during a game.
       hit_boxes: _,
       material_sounds,
@@ -310,6 +336,7 @@ impl StateDigest for GameState {
     inventory.digest(hasher);
     weapons.digest(hasher);
     ballistics.digest(hasher);
+    health.digest(hasher);
     material_sounds.digest(hasher);
     patrol_routes.digest(hasher);
     formation_slots.digest(hasher);
@@ -327,14 +354,15 @@ impl LoopState for GameState {
 
   type System = GameSystem;
 
-  /// Movement in the level physics, the firearm in hand, the bullets it and those before fired, and the sounds of
-  /// movement, then the creatures' layers from goal to place, physics bodies, game time and A-Life, which sees the
-  /// player and creatures after this tick's moves, and last the creatures' motions, by every move of the tick and with
-  /// those A-Life brought online.
+  /// Movement in the level physics, the firearm in hand, the bullets it and those before fired, the health their hits
+  /// took, and the sounds of movement, then the creatures' layers from goal to place, physics bodies, game time and
+  /// A-Life, which sees the player and creatures after this tick's moves, and last the creatures' motions, by every
+  /// move of the tick and with those A-Life brought online.
   const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
     (GameSystem::Movement, Self::MOVEMENT),
     (GameSystem::Weapons, Self::WEAPONS),
     (GameSystem::Ballistics, Self::BALLISTICS),
+    (GameSystem::Health, Self::HEALTH),
     (GameSystem::Sound, Self::SOUND),
     (GameSystem::Patrol, Self::PATROL),
     (GameSystem::Formation, Self::FORMATION),
@@ -456,6 +484,29 @@ impl LoopState for GameState {
         )?;
         events.extend(hits.into_iter().map(GameEvent::Bullet));
       }
+      GameSystem::Health => {
+        xrf_profiler::scope!("health");
+
+        let hits: Vec<CreatureHit> = events
+          .iter()
+          .filter_map(|event| match event {
+            GameEvent::Bullet(hit) => self.get_creature_hit(hit),
+            _ => None,
+          })
+          .collect();
+        let mut damages: Vec<CreatureDamage> = Vec::new();
+
+        self.health.step(
+          time,
+          HealthContext {
+            hits: &hits,
+            objects: &mut self.progress.objects,
+            hooks: &self.hooks,
+            damages: &mut damages,
+          },
+        )?;
+        events.extend(damages.into_iter().map(GameEvent::Damage));
+      }
       GameSystem::Sound => {
         xrf_profiler::scope!("sound");
 
@@ -466,6 +517,7 @@ impl LoopState for GameState {
             GameEvent::Weapon(_)
             | GameEvent::Shot(_)
             | GameEvent::Bullet(_)
+            | GameEvent::Damage(_)
             | GameEvent::Alife(_)
             | GameEvent::Sound(_) => None,
           })
@@ -613,6 +665,7 @@ impl LoopState for GameState {
       inventory,
       weapons,
       ballistics,
+      health,
       // Kept for every walking creature the game started with, online or not.
       hit_boxes: _,
       material_sounds,
@@ -632,6 +685,7 @@ impl LoopState for GameState {
     inventory.place_online(objects, &lifecycle);
     weapons.apply_deferred(&lifecycle);
     ballistics.apply_deferred(&lifecycle);
+    health.apply_deferred(&lifecycle);
     material_sounds.apply_deferred(&lifecycle);
     patrol_routes.apply_deferred(&lifecycle);
     formation_slots.apply_deferred(&lifecycle);

@@ -112,6 +112,11 @@ impl AnimatedSkeleton {
     self.names.iter().position(|bone| bone.eq_ignore_ascii_case(name))
   }
 
+  /// The name of bone `bone` (`LL_BoneName_dbg`); `None` past its bones.
+  pub fn get_bone_name(&self, bone: usize) -> Option<&str> {
+    self.names.get(bone).map(String::as_str)
+  }
+
   /// Every motion it can play, the first library's first, each name once.
   pub fn list_motions(&self) -> Vec<&str> {
     let mut names: Vec<&str> = Vec::new();

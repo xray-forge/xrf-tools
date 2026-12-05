@@ -7,6 +7,8 @@ pub enum GameSystem {
   Weapons,
   /// Bullets in flight through the level.
   Ballistics,
+  /// Creatures' health, taken by the hits of the tick.
+  Health,
   /// The sounds of the materials player movement met.
   Sound,
   /// Patrol route followers writing move requests.

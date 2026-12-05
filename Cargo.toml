@@ -13,6 +13,7 @@ members = [
   "bin/xrf-game/developer",
   "bin/xrf-game/game",
   "bin/xrf-game/graph",
+  "bin/xrf-game/health",
   "bin/xrf-game/hooks",
   "bin/xrf-game/inventory",
   "bin/xrf-game/loop",
@@ -195,6 +196,7 @@ xrf-game-config = { path = "bin/xrf-game/config" }
 xrf-game-console = { path = "bin/xrf-game/console" }
 xrf-game-developer = { path = "bin/xrf-game/developer" }
 xrf-game-graph = { path = "bin/xrf-game/graph" }
+xrf-game-health = { path = "bin/xrf-game/health" }
 xrf-game-hooks = { path = "bin/xrf-game/hooks" }
 xrf-game-inventory = { path = "bin/xrf-game/inventory" }
 xrf-game-loop = { path = "bin/xrf-game/loop" }
