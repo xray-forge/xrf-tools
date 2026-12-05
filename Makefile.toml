@@ -56,6 +56,29 @@ dependencies = ["fetch-sdks"]
 command = "cargo"
 args = ["test", "--workspace", "--doc", "--locked", "--features", "${CHECK_FEATURES}"]
 
+[tasks.test-doc-native]
+description = """\
+  Run the documentation examples of the crates that link Tauri or the native SDKs (desktop application, game, \
+  physics, frontend bindings) with CHECK_FEATURES: the part of test-doc a host without those SDKs cannot run."""
+category = "Verification"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = [
+  "test",
+  "--doc",
+  "--locked",
+  "-p",
+  "xrf-app*",
+  "-p",
+  "xrf-game*",
+  "-p",
+  "xrf-physics",
+  "-p",
+  "xrf-ipc-typescript",
+  "--features",
+  "${CHECK_FEATURES}",
+]
+
 [tasks.install-ui]
 description = "Install the locked TypeScript dependencies."
 category = "Verification"

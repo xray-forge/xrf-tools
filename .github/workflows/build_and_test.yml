@@ -36,32 +36,22 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          cache-workspace-crates: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-make@0.37.24
 
-      - name: Check formatting
-        run: cargo make check-format
-
+      # Formatting and the derive macro diagnostics hold on every host, so `check-and-build-linux` runs them for the whole
+      # workspace, with the documentation examples of every crate this job alone can build.
       - name: Run linter
         run: cargo make lint
 
       - name: Run workspace tests and verify frontend bindings
         run: cargo make test
 
-      - name: Run derive macro diagnostics
-        run: cargo make test-derive
-
-      - name: Run documentation examples
-        run: cargo make test-doc
-
-      - name: Discard trybuild scratch crates
-        if: always()
-        shell: bash
-        run: rm -rf target/tests
+      - name: Run documentation examples of the desktop application, game and physics crates
+        run: cargo make test-doc-native
 
   build-cli-windows:
     runs-on: windows-latest
@@ -77,7 +67,6 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          cache-workspace-crates: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Record the build timestamp
@@ -213,7 +202,6 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          cache-workspace-crates: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - uses: taiki-e/install-action@v2
@@ -262,12 +250,14 @@ jobs:
 
       - uses: ./.github/actions/pinned-toolchain
 
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
       - name: Install the ALSA headers xrf-audio's device layer builds against
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libasound2-dev
 
       - uses: Swatinem/rust-cache@v2
         with:
-          cache-workspace-crates: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # The game's crates link SDL, and `xrf-physics` links Jolt, which `cli/sdks/fetch.mjs` fetches for Windows only.
