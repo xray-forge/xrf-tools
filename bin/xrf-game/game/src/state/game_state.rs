@@ -10,8 +10,8 @@ use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
-  Movement, MovementAction, MovementCamera, MovementContext, MovementEvent, MovementHeading, MovementMode, WalkStance,
-  WalkState,
+  Movement, MovementAction, MovementCamera, MovementContext, MovementCrash, MovementEvent, MovementHeading,
+  MovementMode, WalkStance, WalkState,
 };
 use xrf_game_navigation::{
   FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolCommandContext,
@@ -22,7 +22,9 @@ use xrf_game_objects::{
 };
 use xrf_game_sound::{MaterialContact, MaterialContactKind, MaterialSounds, MaterialSoundsContext, SoundCue};
 use xrf_game_vitals::Stamina;
-use xrf_game_weapons::{WeaponConfig, WeaponEvent, WeaponHand, WeaponShooter, WeaponShot, Weapons, WeaponsContext};
+use xrf_game_weapons::{
+  ViewKick, WeaponConfig, WeaponEvent, WeaponHand, WeaponShooter, WeaponShot, Weapons, WeaponsContext,
+};
 use xrf_math::glam::Vec3;
 
 use crate::hit::game_bullet_targets::GameBulletTargets;
@@ -271,6 +273,23 @@ impl GameState {
     })
   }
 
+  /// The hit the player's crash strikes the player with, `CActor::UpdateCL`'s collision `SHit`: on no bone, piercing
+  /// nothing, a strike or on a burning material radiation.
+  fn get_crash_hit(&self, crash: MovementCrash) -> CreatureHit {
+    CreatureHit {
+      target: self.progress.player,
+      owner: self.progress.player,
+      bone: None,
+      kind: if crash.is_injurious {
+        HitKind::Radiation
+      } else {
+        HitKind::Strike
+      },
+      power: crash.power,
+      armor_piercing: 0.0,
+    }
+  }
+
   /// The drawn firearm as a frame shows it; `None` with no firearm drawn.
   fn get_weapon_frame(&self) -> Option<GameWeaponFrame> {
     let objects: &ObjectRegistry = &self.progress.objects;
@@ -300,6 +319,11 @@ impl GameState {
       ammo,
       fire_mode,
       dispersion: self.weapons.get_dispersion().current,
+      recoil: self
+        .weapons
+        .get_recoil()
+        .filter(|recoil| recoil.weapon == hand.item)
+        .map_or((0.0, 0.0), |recoil| (recoil.vertical, recoil.horizontal)),
     })
   }
 }
@@ -435,6 +459,7 @@ impl LoopState for GameState {
         let mut weapon_events: Vec<WeaponEvent> = Vec::new();
         let mut cues: Vec<SoundCue> = Vec::new();
         let mut shots: Vec<WeaponShot> = Vec::new();
+        let mut kicks: Vec<ViewKick> = Vec::new();
         let shooter: WeaponShooter = self.get_shooter();
 
         self.weapons.step(
@@ -448,10 +473,12 @@ impl LoopState for GameState {
             events: &mut weapon_events,
             cues: &mut cues,
             shots: &mut shots,
+            kicks: &mut kicks,
           },
         )?;
         events.extend(weapon_events.into_iter().map(GameEvent::Weapon));
         events.extend(shots.into_iter().map(GameEvent::Shot));
+        events.extend(kicks.into_iter().map(GameEvent::Kick));
         events.extend(cues.into_iter().map(GameEvent::Sound));
       }
       GameSystem::Ballistics => {
@@ -492,6 +519,9 @@ impl LoopState for GameState {
           .iter()
           .filter_map(|event| match event {
             GameEvent::Bullet(hit) => self.get_creature_hit(hit),
+            GameEvent::Movement(MovementEvent::Landing(landing)) => {
+              landing.crash.map(|crash| self.get_crash_hit(crash))
+            }
             _ => None,
           })
           .collect();
@@ -523,6 +553,7 @@ impl LoopState for GameState {
             GameEvent::Weapon(_)
             | GameEvent::Shot(_)
             | GameEvent::Bullet(_)
+            | GameEvent::Kick(_)
             | GameEvent::Damage(_)
             | GameEvent::Alife(_)
             | GameEvent::Sound(_) => None,

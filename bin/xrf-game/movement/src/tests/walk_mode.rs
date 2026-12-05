@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_4, FRAC_PI_8, PI};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -15,6 +16,9 @@ use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
 use crate::camera::movement_camera::MovementCamera;
 use crate::camera::movement_heading::MovementHeading;
+use crate::collision::collision_material::CollisionMaterial;
+use crate::collision::collision_materials::CollisionMaterials;
+use crate::event::movement_crash::MovementCrash;
 use crate::event::movement_event::MovementEvent;
 use crate::event::movement_jump::MovementJump;
 use crate::event::movement_landing::MovementLanding;
@@ -568,6 +572,68 @@ fn tells_a_landing_after_a_fall_and_none_after_a_step_down_too_short_to_fall() {
   );
 }
 
+/// The landings of a walking actor dropped from feet `height` metres over the floor, crashing on materials as
+/// `materials` says.
+fn land_from(height: f32, materials: CollisionMaterials) -> Vec<MovementLanding> {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: Movement = Movement::new(
+    MovementCamera::looking_at(Vec3::new(0.0, height + eye(), 0.0), Vec3::new(0.0, height + eye(), 1.0)),
+    MovementMode::Walk,
+    MovementModes::default(),
+  )
+  .with_materials(Arc::new(materials));
+
+  stepped(&mut movement, &mut physics, 400)
+    .events
+    .iter()
+    .filter_map(|event| match event {
+      MovementEvent::Landing(landing) => Some(*landing),
+      _ => None,
+    })
+    .collect()
+}
+
+// Anomaly's actor crashes from 15 m/s and loses everything at 41; a material's bounce damage factor scales the speed
+// the contact counts at, and a burning one makes the crash radiation.
+#[test]
+fn a_landing_past_the_least_crash_speed_hurts_by_its_share_of_the_way_to_the_most() {
+  let burning = |bounce_damage_factor: f32| {
+    CollisionMaterials::new(BTreeMap::from([(
+      0,
+      CollisionMaterial {
+        bounce_damage_factor,
+        is_injurious: true,
+        ..CollisionMaterial::UNKNOWN
+      },
+    )]))
+  };
+  let high: MovementLanding = land_from(20.0, CollisionMaterials::default())[0];
+  let crash: MovementCrash = high.crash.expect("a crash from 20 m");
+
+  assert!(
+    (crash.speed - high.speed).abs() < 1e-4,
+    "straight down, the fall counts"
+  );
+  assert!((crash.power - (high.speed - 15.0) / 26.0).abs() < 1e-4, "{crash:?}");
+  assert!(!crash.is_injurious);
+
+  assert_eq!(
+    land_from(4.0, CollisionMaterials::default())[0].crash,
+    None,
+    "about 12.5 m/s"
+  );
+  assert_eq!(
+    land_from(20.0, burning(0.5))[0].crash,
+    None,
+    "about 28 m/s counted at half"
+  );
+
+  let burnt: MovementCrash = land_from(20.0, burning(2.0))[0].crash.expect("a doubled speed crashes");
+
+  assert!(burnt.is_injurious);
+  assert!((burnt.speed - high.speed * 2.0).abs() < 1e-3);
+}
+
 #[test]
 fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() {
   let hooks: HookRegistry = hooks();
@@ -986,7 +1052,7 @@ fn reads_the_trees_actor_and_keeps_it_through_noclip() {
     "system.ltx",
     "[actor]\nwalk_accel = 19\nrun_coef = 2.0\nrun_back_coef = 1.8\nwalk_back_coef = 0.5\nsprint_koef = 2.5\n\
      crouch_coef = 0.30\nclimb_coef = 0.7\nair_control_param = 0.1\njump_speed = 6.\ncamera_height_factor = 0.92\n\
-     ph_mass = 94\n\
+     ph_mass = 94\nph_crash_speed_min = 10\nph_crash_speed_max = 30\n\
      ph_box0_size = 0.30, 0.90, 0.30\nph_box1_size = 0.35, 0.67, 0.30\nph_box2_size = 0.35, 0.22, 0.35\n",
   )
   .expect("Call of Pripyat's [actor]");
@@ -999,6 +1065,7 @@ fn reads_the_trees_actor_and_keeps_it_through_noclip() {
   assert!((walk.climb - 0.7).abs() < 1e-5);
   assert!((walk.character.height - 1.8).abs() < 1e-5);
   assert!((walk.walk_strafe - 1.0).abs() < 1e-5, "1 where the configs set none");
+  assert_eq!((walk.crash_speed_min, walk.crash_speed_max), (10.0, 30.0));
 
   // Flying and walking again keeps the tree's walk, not the default.
   let mut movement: Movement = walking_as(walk);

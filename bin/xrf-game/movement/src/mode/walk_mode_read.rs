@@ -8,9 +8,9 @@ impl WalkMode {
   /// Config section of actor movement.
   pub const ACTOR_SECTION: &'static str = "actor";
 
-  /// Reads walking from the tree's `[actor]` (`CActor::Load`): acceleration, pace factors, air control, jump, eye, box
-  /// heights and mass. Missing or invalid keys are issues and keep Anomaly's values, except strafe factors, which
-  /// default to 1.
+  /// Reads walking from the tree's `[actor]` (`CActor::Load`): acceleration, pace factors, air control, jump, eye,
+  /// crash speeds, box heights and mass. Missing or invalid keys are issues and keep Anomaly's values, except strafe
+  /// factors, which default to 1.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
     let mode: Self = Self {
@@ -29,6 +29,8 @@ impl WalkMode {
       crouch_height: Self::read_box_height(section, "ph_box1_size").unwrap_or(defaults.crouch_height),
       low_height: Self::read_box_height(section, "ph_box2_size").unwrap_or(defaults.low_height),
       eye_factor: section.require_or("camera_height_factor", defaults.eye_factor),
+      crash_speed_min: section.require_or("ph_crash_speed_min", defaults.crash_speed_min),
+      crash_speed_max: section.require_or("ph_crash_speed_max", defaults.crash_speed_max),
       character: CharacterControllerSettings {
         height: Self::read_box_height(section, "ph_box0_size").unwrap_or(defaults.character.height),
         mass: section.require_or("ph_mass", defaults.character.mass),

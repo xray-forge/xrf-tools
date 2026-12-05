@@ -8,6 +8,7 @@ use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, 
 use xrf_game_sound::SoundCue;
 use xrf_spawn::ClsId;
 
+use crate::event::view_kick::ViewKick;
 use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::event::weapon_shot::WeaponShot;
@@ -28,6 +29,7 @@ pub(crate) struct Scene {
   events: Vec<WeaponEvent>,
   cues: Vec<SoundCue>,
   shots: Vec<WeaponShot>,
+  kicks: Vec<ViewKick>,
   /// How the player moves, as each step reads it.
   pub(crate) shooter: WeaponShooter,
   pub(crate) player: ObjectId,
@@ -65,6 +67,7 @@ impl Scene {
       events: Vec::new(),
       cues: Vec::new(),
       shots: Vec::new(),
+      kicks: Vec::new(),
       shooter: WeaponShooter::default(),
       player,
       time: LoopTime::new(Self::STEP),
@@ -124,6 +127,7 @@ impl Scene {
             events: &mut self.events,
             cues: &mut self.cues,
             shots: &mut self.shots,
+            kicks: &mut self.kicks,
           },
         )
         .expect("stepped");
@@ -168,6 +172,11 @@ impl Scene {
   /// The shots fired since the last call.
   pub(crate) fn take_shots(&mut self) -> Vec<WeaponShot> {
     std::mem::take(&mut self.shots)
+  }
+
+  /// The view kicks since the last call.
+  pub(crate) fn take_kicks(&mut self) -> Vec<ViewKick> {
+    std::mem::take(&mut self.kicks)
   }
 
   /// The sounds chosen since the last call, by reference.

@@ -120,6 +120,7 @@ impl WalkState {
       feet: after.feet,
       material: after.get_contact_material(),
       speed: impact,
+      crash: None,
     })
   }
 }

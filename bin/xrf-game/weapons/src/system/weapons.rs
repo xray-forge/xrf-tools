@@ -15,6 +15,7 @@ use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_item::WeaponItem;
+use crate::state::weapon_recoil::WeaponRecoil;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons_context::WeaponsContext;
 
@@ -26,7 +27,7 @@ use crate::system::weapons_context::WeaponsContext;
 pub struct Weapons {
   configs: Arc<WeaponConfigs>,
   /// The game's seed and the draws made from it: each motion variant and misfire draws once at its own address.
-  seed: u64,
+  pub(crate) seed: u64,
   draws: u64,
   /// Microseconds of loop time stepped, the clock motions run on, and the tick being stepped.
   pub(crate) now: u64,
@@ -42,6 +43,8 @@ pub struct Weapons {
   pub(crate) view: Vec3,
   /// Which of a weapon's hit powers the player's shots carry.
   pub(crate) difficulty: WeaponDifficulty,
+  /// The player's camera recoil while its shots climb or relax.
+  pub(crate) recoil: Option<WeaponRecoil>,
 }
 
 impl Weapons {
@@ -60,6 +63,7 @@ impl Weapons {
       dispersion: WeaponDispersion::default(),
       view: WeaponShooter::default().view,
       difficulty: WeaponDifficulty::default(),
+      recoil: None,
     }
   }
 
@@ -72,6 +76,11 @@ impl Weapons {
   /// The player's dispersion as it eases, in radians.
   pub fn get_dispersion(&self) -> &WeaponDispersion {
     &self.dispersion
+  }
+
+  /// The player's camera recoil while its shots climb or relax.
+  pub fn get_recoil(&self) -> Option<&WeaponRecoil> {
+    self.recoil.as_ref()
   }
 
   pub fn get_configs(&self) -> &WeaponConfigs {
@@ -151,6 +160,7 @@ impl StateDigest for Weapons {
       dispersion,
       view,
       difficulty,
+      recoil,
     } = self;
 
     seed.digest(hasher);
@@ -163,6 +173,7 @@ impl StateDigest for Weapons {
     dispersion.digest(hasher);
     view.digest(hasher);
     difficulty.digest(hasher);
+    recoil.digest(hasher);
   }
 }
 
@@ -181,7 +192,8 @@ impl LoopSystem for Weapons {
   }
 
   /// Moves the clock on, draws or puts away the weapon the player's hand asks for, takes the commands in order, then
-  /// moves the motion and the queue on; each thing done goes to the events, its sounds and the event hook.
+  /// moves the motion, the queue and the recoil on; each thing done goes to the events, its sounds and the event hook,
+  /// and the recoil's turn of the view to the kicks.
   fn step(&mut self, time: &LoopTime, mut context: WeaponsContext<'_>) -> XrfResult<()> {
     let first: usize = context.events.len();
     let requests: Vec<WeaponCommand> = std::mem::take(&mut self.requests);
@@ -196,6 +208,7 @@ impl LoopSystem for Weapons {
 
     self.update_dispersion(&context, time.step.as_secs_f32());
     self.update(time.step.as_secs_f32(), &mut context);
+    self.update_recoil(time.step.as_secs_f32(), &mut context);
     self.choose_sounds(first, &mut context);
 
     let listener = context.hooks.get(&WeaponHooks::ON_EVENT)?;
@@ -207,13 +220,17 @@ impl LoopSystem for Weapons {
     Ok(())
   }
 
-  /// Forgets what a firearm released or gone offline kept, and a hand holding it, as its client object goes.
+  /// Forgets what a firearm released or gone offline kept, and a hand or recoil of it, as its client object goes.
   fn apply_deferred(&mut self, lifecycle: &ObjectLifecycle) {
     for gone in lifecycle.get_released().iter().chain(lifecycle.get_offline()) {
       self.items.remove(gone);
 
       if self.hand.as_ref().is_some_and(|hand| hand.item == *gone) {
         self.hand = None;
+      }
+
+      if self.recoil.is_some_and(|recoil| recoil.weapon == *gone) {
+        self.recoil = None;
       }
     }
   }

@@ -375,8 +375,8 @@ impl GameRunning {
 
   /// Plays loop events since the last call, in order: queues the sounds the loop chose, the player's own steps from
   /// the listener at the actor eyes while the view is on the actor, flashes each of the player's shots at the muzzle,
-  /// logs where bullets hit, and records A-Life events with their tick. Object switching changes nothing here; the world object provider draws
-  /// online objects from frame poses.
+  /// turns the control rotation by the player's recoil, logs where bullets hit, and records A-Life events with their
+  /// tick. Object switching changes nothing here; the world object provider draws online objects from frame poses.
   pub(crate) fn play_events(&mut self) {
     let listener: Option<ObjectId> =
       (self.camera_manager.get_view_target() == GameViewTarget::Actor).then_some(self.player);
@@ -394,8 +394,12 @@ impl GameRunning {
           log::debug!("Actor jumped at tick {} from {}", told.tick, jump.feet);
         }
         GameEvent::Movement(MovementEvent::Landing(landing)) => {
+          let crash: String = landing
+            .crash
+            .map_or_else(String::new, |crash| format!(", crashed with power {:.3}", crash.power));
+
           log::debug!(
-            "Actor landed at tick {} at {:.2} m/s on {}",
+            "Actor landed at tick {} at {:.2} m/s on {}{crash}",
             told.tick,
             landing.speed,
             landing.feet
@@ -416,6 +420,12 @@ impl GameRunning {
         }
         // Flashed at the muzzle by the weapon's own shot event.
         GameEvent::Shot(_) => {}
+        // A replay's recorded headings already carry the kicks.
+        GameEvent::Kick(kick) => {
+          if kick.owner == self.player && !self.game_loop.is_replaying() {
+            self.camera_manager.get_control_rotation().kick(kick.yaw, kick.pitch);
+          }
+        }
         GameEvent::Bullet(hit) => {
           let target: String = hit.target.map_or_else(String::new, |target| {
             format!(" of object {} bone {}", target.object, target.bone)

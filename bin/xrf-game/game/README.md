@@ -415,9 +415,11 @@ to every system's `apply_deferred`; each field is named, so a new table does not
 
 The control rotation is presentation state (`GameControlRotation`): the mouse turns it at once on the main thread, the
 view provider reads it each frame (`GameViewProvider`), and the loop gets the heading once per changed frame
-(`MovementCommand::Face`). A turn reaches the view in 5.7 ms at the median and 11 ms at p90 on Zaton. The view position,
-like the day, is interpolated a tick behind (`GameCameraManager::get_actor_camera`), holds at the latest tick when the
-next is late, and jumps at once after a teleport, so a pose never sweeps across the level.
+(`MovementCommand::Face`). The player's recoil comes back as `GameEvent::Kick`, which turns the control rotation
+(never in a replay, whose headings carry it), so the next heading sent carries it. A turn reaches the view in 5.7 ms
+at the median and 11 ms at p90 on Zaton. The view position, like the day, is interpolated a tick behind
+(`GameCameraManager::get_actor_camera`), holds at the latest tick when the next is late, and jumps at once after a
+teleport, so a pose never sweeps across the level.
 
 The main thread plays through a chain of layers (`GameLayers` of `GameLayer`), topmost first, over the shared
 `GameLayerContext` (window, view, settings, console, flow):

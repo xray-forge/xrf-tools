@@ -6,7 +6,7 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
   shotguns that may load a cartridge at a time (`tri_state_reload`), and the double-barrelled shotgun. Knives,
   binoculars and launchers are not modelled.
 - **Configs:** `WeaponConfigs` reads every firearm section (`WeaponConfig`: rate of fire and the burst rate, fire modes,
-  magazine, ammo classes, the misfire curve, wear a shot, addon statuses, sounds, flame and flash, and
+  magazine, ammo classes, the misfire curve, wear a shot, addon statuses, sounds, flame and flash, recoil, and
   `WeaponBallistics`: dispersion, hit power by difficulty, impulse, range, bullet speed, crosshair inertion, the
   piercing factor and the holder's dispersion factors `WeaponPdm`), each hud section they name (`WeaponHudConfig`: the
   first-person model and its `anm_*` motions), each ammo section they load (`AmmoConfig`: `CCartridge`'s factors,
@@ -37,6 +37,11 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
   `CActor::GetWeaponAccuracy`: aiming holds it to `disp_aim`; else turning, speed, moving fast or standing, crouching
   and buckshot scale `disp_base`. The holder's movement is the context's `WeaponShooter`; the view's turning is the
   change of its eye's forward between steps.
+- **Recoil** (`WeaponRecoil`) is `CWeaponShotEffector`'s: each shot climbs the view by the weapon's `CameraRecoil`
+  (`cam_*`, or `zoom_cam_*` while aimed) times the round's `k_cam_dispersion`, more each shot of a pull, and swings it
+  aside; a returning recoil relaxes back, one that never returns (`cam_return = 0`, most of Anomaly's) ends with each
+  shot unless fired single-shot. Each step's turn leaves as a `ViewKick` in the context; draws come from domain
+  `weapons.recoil` by shot and tick.
 - **Ammo** is the registry's weapon row (rounds and one ammo type); a reload draws from the player's ammo boxes of that
   type by `ReloadMagazine`'s rules, an emptied box thrown away, and unloads rounds of another type into boxes first.
   Shotguns load a cartridge at a time when `tri_state_reload` says so, the tube holding one type where X-Ray would
@@ -48,7 +53,7 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
   of kind `Weapon` at the holder's head. Delays, exclusive stops and silenced shots are not modelled.
 - **Hooks:** `weapon.misfire` modifies a shot's misfire chance; `weapon.on_event` hears each `WeaponEvent` after the
   step.
-- **Not modelled:** recoil, bullets and hits, NPCs' firearms, addons beyond the statuses read (and so their
+- **Not modelled:** bullets and hits, NPCs' firearms, addons beyond the statuses read (and so their
   dispersion factors), the grenade launcher, knives, grenades and binoculars.
 
 ## Checks

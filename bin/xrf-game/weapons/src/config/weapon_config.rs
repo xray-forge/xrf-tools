@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_addon_status::WeaponAddonStatus;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_kind::WeaponKind;
@@ -62,6 +63,9 @@ pub struct WeaponConfig {
   /// The shot's flash; `None` where `light_disabled` turns it off.
   pub light: Option<WeaponLight>,
   pub ballistics: WeaponBallistics,
+  /// How its shots climb the view from the hip, and while aiming.
+  pub recoil: CameraRecoil,
+  pub zoom_recoil: CameraRecoil,
 }
 
 impl WeaponConfig {

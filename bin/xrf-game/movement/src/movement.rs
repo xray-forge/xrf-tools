@@ -1,4 +1,5 @@
 use std::convert::Infallible;
+use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
@@ -7,6 +8,7 @@ use xrf_math::glam::Vec3;
 
 use crate::camera::movement_camera::MovementCamera;
 use crate::camera::movement_heading::MovementHeading;
+use crate::collision::collision_materials::CollisionMaterials;
 use crate::event::movement_event::MovementEvent;
 use crate::event::movement_step::MovementStep;
 use crate::hooks::movement_hooks::MovementHooks;
@@ -35,6 +37,8 @@ pub struct Movement {
   strides: WalkStrides,
   /// Whether the camera was posed since the last step; walking moves its actor there and the step records a teleport.
   is_teleported: bool,
+  /// What the game materials do to the walking actor crashing on them.
+  materials: Arc<CollisionMaterials>,
 }
 
 impl Movement {
@@ -52,7 +56,15 @@ impl Movement {
       walk: WalkState::default(),
       strides: WalkStrides::default(),
       is_teleported: false,
+      materials: Arc::default(),
     }
+  }
+
+  /// Returns movement whose walking actor crashes on game materials as `materials` says; without, every material
+  /// counts as `CollisionMaterial::UNKNOWN`.
+  #[must_use]
+  pub fn with_materials(self, materials: Arc<CollisionMaterials>) -> Self {
+    Self { materials, ..self }
   }
 
   /// Returns the camera: the walking actor's upright eye, or the flying camera.
@@ -126,6 +138,8 @@ impl StateDigest for Movement {
       walk,
       strides,
       is_teleported,
+      // Read from the tree at the game's start; no step writes it.
+      materials: _,
     } = self;
 
     camera.digest(hasher);
@@ -231,6 +245,7 @@ impl LoopSystem for Movement {
             stamina,
             step: time.step,
             time_factor,
+            materials: &self.materials,
             events: &mut walk_events,
           },
         )?;

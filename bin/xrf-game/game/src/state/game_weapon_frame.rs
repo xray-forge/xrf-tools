@@ -18,4 +18,6 @@ pub struct GameWeaponFrame {
   pub fire_mode: Option<i8>,
   /// Radians the player's shots disperse by, which open the crosshair.
   pub dispersion: f32,
+  /// Radians the weapon's recoil climbed and swung the view, zero with none playing.
+  pub recoil: (f32, f32),
 }

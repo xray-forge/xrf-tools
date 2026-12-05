@@ -344,6 +344,7 @@ pub(crate) fn drawn_rifle(fire_mode: Option<i8>) -> GameWeaponFrame {
     carried: 90,
     fire_mode,
     dispersion: 0.0,
+    recoil: (0.0, 0.0),
   }
 }
 

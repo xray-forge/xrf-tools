@@ -13,7 +13,7 @@ use xrf_game_health::{CreatureVisualConfigs, Health, HealthConfigs, HealthHooks}
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfigs};
 use xrf_game_loop::LoopSession;
-use xrf_game_movement::{FlyMode, Movement, MovementHooks, MovementLadder, MovementModes};
+use xrf_game_movement::{CollisionMaterials, FlyMode, Movement, MovementHooks, MovementLadder, MovementModes};
 use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
 use xrf_game_simulation::{
   CharacterHooks, SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
@@ -234,7 +234,8 @@ impl GameSession {
           fly: FlyMode::default(),
           walk: start.player_config.walk,
         },
-      ),
+      )
+      .with_materials(Arc::new(CollisionMaterials::of_materials(materials))),
       stamina: Stamina::new(start.player_config.stamina),
       inventory: start.inventory,
       weapons: Weapons::new(Arc::clone(&weapons), seed),

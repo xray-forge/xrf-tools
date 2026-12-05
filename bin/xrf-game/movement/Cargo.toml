@@ -19,12 +19,12 @@ xrf-game-hooks = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-vitals = { workspace = true }
+xrf-gamemtl = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-utils = { workspace = true }
 
 [dev-dependencies]
-xrf-gamemtl = { workspace = true }
 xrf-level = { workspace = true }
 xrf-spawn = { workspace = true }
 

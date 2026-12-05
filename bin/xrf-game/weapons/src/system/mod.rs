@@ -7,5 +7,6 @@ pub(crate) mod weapons_dispersion;
 pub(crate) mod weapons_fire;
 pub(crate) mod weapons_hand;
 pub(crate) mod weapons_motion;
+pub(crate) mod weapons_recoil;
 pub(crate) mod weapons_reload;
 pub(crate) mod weapons_sound;

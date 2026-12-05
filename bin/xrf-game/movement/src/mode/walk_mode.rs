@@ -10,8 +10,12 @@ use xrf_physics::{
 
 use crate::camera::movement_camera::MovementCamera;
 use crate::camera::movement_heading::MovementHeading;
+use crate::collision::collision_material::CollisionMaterial;
+use crate::collision::collision_materials::CollisionMaterials;
+use crate::event::movement_crash::MovementCrash;
 use crate::event::movement_event::MovementEvent;
 use crate::event::movement_jump::MovementJump;
+use crate::event::movement_landing::MovementLanding;
 use crate::input::movement_action::MovementAction;
 use crate::input::movement_input_state::MovementInputState;
 use crate::ladder::ladder_climber::LadderClimber;
@@ -63,6 +67,10 @@ pub struct WalkMode {
   /// Torso roll of a full lean in radians: X-Ray's quarter turn (`ACTOR_LLOOKOUT_ANGLE`) times its scripts' lookout
   /// factor, 1 unless a script sets it.
   pub lean_angle: f32,
+  /// Contact speeds in m/s from which a landing hurts, and at which it takes all health (`ph_crash_speed_min`,
+  /// `ph_crash_speed_max`).
+  pub crash_speed_min: f32,
+  pub crash_speed_max: f32,
   pub character: CharacterControllerSettings,
 }
 
@@ -87,6 +95,8 @@ impl Default for WalkMode {
       // Ours: X-Ray's camera follows the box's height through its own effectors.
       eye_speed: 3.0,
       lean_angle: FRAC_PI_4,
+      crash_speed_min: 15.0,
+      crash_speed_max: 41.0,
       character: CharacterControllerSettings::default(),
     }
   }
@@ -113,6 +123,8 @@ impl StateDigest for WalkMode {
       eye_factor,
       eye_speed,
       lean_angle,
+      crash_speed_min,
+      crash_speed_max,
       character:
         CharacterControllerSettings {
           height,
@@ -140,6 +152,8 @@ impl StateDigest for WalkMode {
     eye_factor.digest(hasher);
     eye_speed.digest(hasher);
     lean_angle.digest(hasher);
+    crash_speed_min.digest(hasher);
+    crash_speed_max.digest(hasher);
     height.digest(hasher);
     radius.digest(hasher);
     mass.digest(hasher);
@@ -203,6 +217,7 @@ impl WalkMode {
       stamina,
       step,
       time_factor,
+      materials,
       events,
     }: WalkContext<'_>,
   ) -> XrfResult {
@@ -360,7 +375,12 @@ impl WalkMode {
       state.air_time = 0.0;
       state.is_falling = false;
     } else if let Some(landing) = state.track_air(&after, impact, seconds) {
-      events.push(MovementEvent::Landing(landing));
+      let slide: f32 = state.ground_velocity.length();
+
+      events.push(MovementEvent::Landing(MovementLanding {
+        crash: self.get_crash((impact, slide), (&after, materials)),
+        ..landing
+      }));
     }
 
     let eye: f32 = self.get_eye_height(state.stance);
@@ -379,6 +399,28 @@ impl WalkMode {
     *camera = MovementCamera::facing(after.feet + Vec3::Y * state.eye, heading);
 
     Ok(())
+  }
+
+  /// `UpdateStaticDamage` and `UpdateCollisionDamage` for a landing at `fall` m/s down and `slide` along the ground on
+  /// what `after` stands on and in: the fastest any material counts its contact at, past the least crash speed, as a
+  /// share of the way to the most. Monolith counts every contact a step; only a landing nears the least speed.
+  fn get_crash(
+    &self,
+    (fall, slide): (f32, f32),
+    (after, materials): (&CharacterControllerState, &CollisionMaterials),
+  ) -> Option<MovementCrash> {
+    let (speed, material): (f32, CollisionMaterial) = [after.ground_material, after.passable_material]
+      .into_iter()
+      .flatten()
+      .map(|id| materials.get(id))
+      .map(|material| (material.get_contact_speed((fall, slide)), material))
+      .max_by(|a, b| a.0.total_cmp(&b.0))?;
+
+    (speed > self.crash_speed_min).then(|| MovementCrash {
+      power: (speed - self.crash_speed_min) / (self.crash_speed_max - self.crash_speed_min),
+      speed,
+      is_injurious: material.is_injurious,
+    })
   }
 
   /// Returns whether a standing actor may jump (`CActor::CanJump`): standing up, the jump key released since the last

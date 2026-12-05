@@ -191,6 +191,7 @@ fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
     AmmoConfig {
       distance_factor: 1.2,
       dispersion_factor: 0.8,
+      camera_dispersion_factor: 2.0,
       hit_factor: 1.1,
       impulse_factor: 1.0,
       speed_factor: 1.05,

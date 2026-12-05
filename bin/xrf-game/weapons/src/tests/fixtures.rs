@@ -61,6 +61,15 @@ PDM_disp_vel_factor = 1
 PDM_disp_accel_factor = 1
 PDM_disp_crouch = 1
 PDM_disp_crouch_no_acc = 1
+cam_return = 0
+cam_relax_speed = 10
+cam_dispersion = 0.5
+cam_dispersion_frac = 1
+cam_dispersion_inc = 0.1
+cam_max_angle = 2
+cam_max_angle_horz = 50
+cam_step_angle_horz = 1
+zoom_cam_dispersion = 0.25
 
 [wpn_ak74_snd_shoot]
 snd_1_layer = weapons\\ak74_shot, 1.0, 0
@@ -96,6 +105,7 @@ k_hit = 1.1
 k_impulse = 1
 k_bullet_speed = 1.05
 k_ap = 0.3
+k_cam_dispersion = 2
 buck_shot = 1
 impair = 2
 

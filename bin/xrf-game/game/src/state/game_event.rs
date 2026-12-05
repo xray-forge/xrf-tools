@@ -3,7 +3,7 @@ use xrf_game_ballistics::BulletHit;
 use xrf_game_health::CreatureDamage;
 use xrf_game_movement::MovementEvent;
 use xrf_game_sound::SoundCue;
-use xrf_game_weapons::{WeaponEvent, WeaponShot};
+use xrf_game_weapons::{ViewKick, WeaponEvent, WeaponShot};
 
 /// One-off event the game state tells presentation, in the order its systems told it, routed by system.
 #[derive(Clone, Debug, PartialEq)]
@@ -13,6 +13,8 @@ pub enum GameEvent {
   Weapon(WeaponEvent),
   /// A round the player's firearm fired, whose bullets ballistics flies from the eye.
   Shot(WeaponShot),
+  /// How far the player's recoil turned the view, which presentation turns the control rotation by.
+  Kick(ViewKick),
   /// A bullet meeting a level face or a body's bone.
   Bullet(BulletHit),
   /// The health a hit took from a creature.

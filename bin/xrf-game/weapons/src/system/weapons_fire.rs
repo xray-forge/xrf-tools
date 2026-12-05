@@ -63,8 +63,9 @@ impl Weapons {
   }
 
   /// One shot, `CheckForMisfire`, `OnShot` and `FireTrace`: the misfire drawn against the condition's chance as the
-  /// hook leaves it, the shot's sound and motion, then the round spent, the weapon worn by the shot's wear times the
-  /// round's `impair`, and the round's bullets handed on unless it jammed. Answers whether the shot jammed the weapon.
+  /// hook leaves it, the shot's sound, motion and recoil, then the round spent, the weapon worn by the shot's wear times
+  /// the round's `impair`, and the round's bullets handed on unless it jammed. Answers whether the shot jammed the
+  /// weapon.
   fn fire_round(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut WeaponsContext<'_>)) -> bool {
     let condition: f32 = context
       .objects
@@ -100,6 +101,9 @@ impl Weapons {
       .get(usize::from(row.ammo_type))
       .map_or("", String::as_str);
     let ammo: Cow<'_, AmmoConfig> = configs.get_ammo(section);
+
+    self.kick(hand, (config, &ammo));
+
     let worn: f32 = (condition - config.get_wear(hand.shots) * ammo.impair).clamp(0.0, 1.0);
 
     row.rounds = row.rounds.saturating_sub(1);

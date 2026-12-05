@@ -1,14 +1,16 @@
 use xrf_game_config::ConfigReader;
 
 /// What a round of an ammo section does to a shot, `CCartridge::Load`'s `param_s`: the factors on the weapon's
-/// distance, dispersion, hit, impulse and bullet speed, its armour piercing, the pellets it fires, the wear it adds, and
-/// whether it may ricochet.
+/// distance, dispersion, view climb, hit, impulse and bullet speed, its armour piercing, the pellets it fires, the wear
+/// it adds, and whether it may ricochet.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AmmoConfig {
   /// On the weapon's `fire_distance` (`k_dist`).
   pub distance_factor: f32,
   /// On the weapon's dispersion (`k_disp`).
   pub dispersion_factor: f32,
+  /// On the climb of the view a shot gives (`k_cam_dispersion`, else 1).
+  pub camera_dispersion_factor: f32,
   /// On the weapon's hit power (`k_hit`).
   pub hit_factor: f32,
   /// On the weapon's hit impulse (`k_impulse`).
@@ -31,6 +33,7 @@ impl Default for AmmoConfig {
     Self {
       distance_factor: 1.0,
       dispersion_factor: 1.0,
+      camera_dispersion_factor: 1.0,
       hit_factor: 1.0,
       impulse_factor: 1.0,
       speed_factor: 1.0,
@@ -50,6 +53,7 @@ impl AmmoConfig {
     Self {
       distance_factor: section.require_or("k_dist", fallback.distance_factor),
       dispersion_factor: section.require_or("k_disp", fallback.dispersion_factor),
+      camera_dispersion_factor: section.read_or("k_cam_dispersion", fallback.camera_dispersion_factor),
       hit_factor: section.require_or("k_hit", fallback.hit_factor),
       impulse_factor: section.require_or("k_impulse", fallback.impulse_factor),
       speed_factor: section.read_or("k_bullet_speed", fallback.speed_factor),

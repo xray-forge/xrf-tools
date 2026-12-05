@@ -1,5 +1,7 @@
 use xrf_math::glam::Vec3;
 
+use crate::event::movement_crash::MovementCrash;
+
 /// The walking player touching ground after a fall, a jump's descent included (`CActor_on_land`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MovementLanding {
@@ -10,4 +12,6 @@ pub struct MovementLanding {
   pub material: Option<u16>,
   /// Speed downwards in m/s at the moment of contact.
   pub speed: f32,
+  /// The hurt it does, landing past the actor's least crash speed.
+  pub crash: Option<MovementCrash>,
 }

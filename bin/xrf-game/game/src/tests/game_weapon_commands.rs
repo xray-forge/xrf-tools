@@ -7,11 +7,12 @@ use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::tests::fixtures;
 
 #[test]
-fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_and_ammo() {
+fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil() {
   let mut rifle: GameWeaponFrame = fixtures::drawn_rifle(Some(-1));
 
   rifle.now = 1_300_000;
   rifle.dispersion = 1.5_f32.to_radians();
+  rifle.recoil = (0.5_f32.to_radians(), (-0.25_f32).to_radians());
   rifle.hand.state = WeaponState::Reload;
   rifle.hand.is_zoomed = true;
   rifle.hand.motion = Some(WeaponMotionPlay {
@@ -30,7 +31,8 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_and_ammo() {
       "motion anm_reload 300 of 2500 ms",
       "rounds 27/30, carried 90, fire mode A",
       "ammo ammo_5.45x39_fmj",
-      "dispersion 1.50 degrees"
+      "dispersion 1.50 degrees",
+      "recoil 0.50 degrees up, -0.25 aside"
     ]
   );
 }

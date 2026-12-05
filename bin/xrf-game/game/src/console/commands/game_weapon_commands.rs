@@ -77,7 +77,7 @@ impl GameWeaponCommands {
     ConsoleAnswer::succeed(Self::create_lines(weapon))
   }
 
-  /// Lines of `weapon`: what it is and does, its motion, then its rounds as the HUD reads them.
+  /// Lines of `weapon`: what it is and does, its motion, its rounds as the HUD reads them, then any recoil playing.
   pub(crate) fn create_lines(weapon: &GameWeaponFrame) -> Vec<String> {
     let hand: &WeaponHand = &weapon.hand;
     let motion: String = hand.motion.as_ref().map_or_else(
@@ -93,7 +93,7 @@ impl GameWeaponCommands {
       },
     );
 
-    [
+    let mut lines: Vec<String> = [
       format!(
         "{} (item {}) {}{}",
         hand.section,
@@ -115,6 +115,16 @@ impl GameWeaponCommands {
       format!("ammo {}", weapon.ammo.as_deref().unwrap_or("none")),
       format!("dispersion {:.2} degrees", weapon.dispersion.to_degrees()),
     ]
-    .into()
+    .into();
+
+    if weapon.recoil != (0.0, 0.0) {
+      lines.push(format!(
+        "recoil {:.2} degrees up, {:.2} aside",
+        weapon.recoil.0.to_degrees(),
+        weapon.recoil.1.to_degrees()
+      ));
+    }
+
+    lines
   }
 }

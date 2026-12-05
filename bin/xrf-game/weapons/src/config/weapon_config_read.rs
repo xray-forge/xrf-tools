@@ -4,6 +4,7 @@ use xrf_game_config::ConfigReader;
 use xrf_ltx::Ltx;
 use xrf_math::glam::Vec3;
 
+use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_addon_status::WeaponAddonStatus;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
@@ -63,6 +64,7 @@ impl WeaponConfig {
       .unwrap_or_default();
     let condition_shot_dec: f32 = section.require_or("condition_shot_dec", 0.0);
     let is_light_enabled: bool = !section.read_or("light_disabled", false);
+    let recoil: CameraRecoil = CameraRecoil::read(section);
 
     Self {
       kind,
@@ -106,6 +108,8 @@ impl WeaponConfig {
         time: section.require_or("light_time", 0.0),
       }),
       ballistics: WeaponBallistics::read(section),
+      zoom_recoil: recoil.read_zoom(section),
+      recoil,
     }
   }
 

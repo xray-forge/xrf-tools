@@ -122,6 +122,8 @@ fn moves_with_each_field_of_the_modes() {
     eye_factor: _,
     eye_speed: _,
     lean_angle: _,
+    crash_speed_min: _,
+    crash_speed_max: _,
     character:
       CharacterControllerSettings {
         height: _,
@@ -166,6 +168,8 @@ fn moves_with_each_field_of_the_modes() {
       DigestChange::new("eye factor", |walk| walk.eye_factor = 1.0),
       DigestChange::new("eye speed", |walk| walk.eye_speed = 1.0),
       DigestChange::new("lean angle", |walk| walk.lean_angle = 0.5),
+      DigestChange::new("least crash speed", |walk| walk.crash_speed_min = 1.0),
+      DigestChange::new("most crash speed", |walk| walk.crash_speed_max = 1.0),
       DigestChange::new("character height", |walk| walk.character.height = 1.0),
       DigestChange::new("character radius", |walk| walk.character.radius = 1.0),
       DigestChange::new("character mass", |walk| walk.character.mass = 1.0),

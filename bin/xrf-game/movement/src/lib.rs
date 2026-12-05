@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod camera;
+pub(crate) mod collision;
 pub(crate) mod event;
 pub(crate) mod hooks;
 pub(crate) mod input;
@@ -15,6 +16,9 @@ mod tests;
 
 pub use crate::camera::movement_camera::MovementCamera;
 pub use crate::camera::movement_heading::MovementHeading;
+pub use crate::collision::collision_material::CollisionMaterial;
+pub use crate::collision::collision_materials::CollisionMaterials;
+pub use crate::event::movement_crash::MovementCrash;
 pub use crate::event::movement_event::MovementEvent;
 pub use crate::event::movement_jump::MovementJump;
 pub use crate::event::movement_landing::MovementLanding;
