@@ -1,40 +1,59 @@
 use xrf_game_hooks::HookRegistry;
-use xrf_game_objects::{ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_spawn::AlifeClass;
 
 use crate::config::creature_health_config::CreatureHealthConfig;
 use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::config::hit_immunities::HitImmunities;
+use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::creature_hit::CreatureHit;
 use crate::hit::hit_kind::HitKind;
 use crate::hooks::health_hooks::HealthHooks;
 use crate::system::health::Health;
 
 impl Health {
-  /// Returns the health `hit` takes from its target, as `CAI_Stalker::Hit`, `CBaseMonster::Hit` and
-  /// `CEntityCondition::ConditionHit` weaken it: a stalker's rank and its visual's bone armour against a bullet, a
-  /// monster's hide against one, the immunity to its kind (a stalker's visual's in place of its section's), the hit
-  /// hook, then the condition's share and the struck bone's scale. `None` for a target with no creature row or no
-  /// creature section.
-  pub(crate) fn take(&self, hit: &CreatureHit, (objects, hooks): (&ObjectRegistry, &HookRegistry)) -> Option<f32> {
-    objects.get_creatures().get(hit.target)?;
+  /// Returns what weighs creature `id`'s hits now: rank and the visual weigh stalker classes only, as only
+  /// `CAI_Stalker` reads them. `None` for an object with no creature row or no creature section, whose hits are
+  /// dropped.
+  pub fn get_damage_model(&self, id: ObjectId, objects: &ObjectRegistry) -> Option<CreatureDamageModel<'_>> {
+    objects.get_creatures().get(id)?;
 
-    let record: &ObjectRecord = objects.get_records().get(hit.target)?;
+    let record: &ObjectRecord = objects.get_records().get(id)?;
     let config: &CreatureHealthConfig = self.get_configs().get(&record.section)?;
     let is_stalker: bool = AlifeClass::from_cls_id(&record.class) == AlifeClass::SeStalker;
-    // Only a stalker reads its visual's user data.
-    let visual: Option<&CreatureVisualConfig> = is_stalker.then(|| self.get_visuals().get(hit.target)).flatten();
+    let visual: Option<&CreatureVisualConfig> = is_stalker.then(|| self.get_visuals().get(id)).flatten();
+    let visual_immunities: Option<&HitImmunities> = visual.and_then(|visual| visual.immunities.as_deref());
+
+    Some(CreatureDamageModel {
+      config,
+      rank_factor: is_stalker.then(|| {
+        let rank: Option<i32> = objects.get_traders().get(id).and_then(|trader| trader.rank);
+
+        self.get_configs().get_ranks().get(rank)
+      }),
+      protections: visual.and_then(|visual| visual.protections.as_deref()),
+      immunities: visual_immunities.unwrap_or(&config.immunities),
+      is_visual_immunities: visual_immunities.is_some(),
+      spared_until: self.get_spared_until(id),
+    })
+  }
+
+  /// Returns the health `hit` takes from its target, as `CAI_Stalker::Hit`, `CBaseMonster::Hit` and
+  /// `CEntityCondition::ConditionHit` weaken it by its damage model: a stalker's rank and its visual's bone armour
+  /// against a bullet, a monster's hide against one, the immunity in force, the hit hook, then the condition's share
+  /// and the struck bone's scale. `None` for a target without a damage model.
+  pub(crate) fn take(&self, hit: &CreatureHit, (objects, hooks): (&ObjectRegistry, &HookRegistry)) -> Option<f32> {
+    let model: CreatureDamageModel<'_> = self.get_damage_model(hit.target, objects)?;
+    let config: &CreatureHealthConfig = model.config;
     let kind: HitKind = hit.kind.get_taken();
     let mut power: f32 = hit.power;
 
-    if is_stalker {
-      let rank: Option<i32> = objects.get_traders().get(hit.target).and_then(|trader| trader.rank);
-
-      power *= self.get_configs().get_ranks().get(rank);
+    if let Some(factor) = model.rank_factor {
+      power *= factor;
     }
 
     if kind == HitKind::FireWound {
-      if let Some(protections) = visual.and_then(|visual| visual.protections.as_deref()) {
+      if let Some(protections) = model.protections {
         power = protections.take((power, hit.armor_piercing), hit.bone.as_deref());
       }
 
@@ -43,11 +62,7 @@ impl Health {
       }
     }
 
-    let immunities: &HitImmunities = visual
-      .and_then(|visual| visual.immunities.as_deref())
-      .unwrap_or(&config.immunities);
-
-    power *= immunities.get(kind);
+    power *= model.immunities.get(kind);
     power = hooks
       .get(&HealthHooks::HIT)
       .map_or(power, |modify| modify(objects, hit, power));

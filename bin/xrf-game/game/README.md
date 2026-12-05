@@ -324,8 +324,9 @@ reads while closed.
   pause, steps of 1, 10 and 100 ticks, time of day and time factor, each run as a console line. Time controls are
   disabled with no game or during a replay.
 - `inspector` (`GameInspectorPanel`): one object as the registry holds it (`GameInspectRead`), read four times a second
-  while open. Console `inspect <id>`, an A-Life row click, or a left click on the view in tools mode
-  (`GamePickView`, `RenderCommand::Pick`) selects it.
+  while open, a creature's with what weighs its hits (`GameInspectDamageModel`, from `Health::get_damage_model`), which
+  `game_read` `object` gives as `damageModel`. Console `inspect <id>`, an A-Life row click, or a left click on the view
+  in tools mode (`GamePickView`, `RenderCommand::Pick`) selects it.
 - `audio` (`GameAudioPanel`): the world sound report joined with the audio scene description (`GameSoundRead`, at most
   four times a second, each half under 0.2 ms on Zaton): volumes, listener, voices loudest first, music with track
   picks (`set_music <track>|auto`), ambient channels, mixer refusals and gains, and acoustics.

@@ -20,6 +20,7 @@ pub use crate::config::hit_immunities::HitImmunities;
 pub use crate::config::rank_immunity::RankImmunity;
 pub use crate::config::skin_armor::SkinArmor;
 pub use crate::hit::creature_damage::CreatureDamage;
+pub use crate::hit::creature_damage_model::CreatureDamageModel;
 pub use crate::hit::creature_hit::CreatureHit;
 pub use crate::hit::hit_kind::HitKind;
 pub use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};

@@ -1,6 +1,7 @@
 use serde::Serialize;
 use xrf_game_objects::{ObjectRecord, ObjectScheduleKind, ObjectSwitching};
 
+use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
@@ -60,6 +61,8 @@ pub(crate) struct GameInspectReading<'a> {
   pub schedule_updated_tick: Option<u64>,
   /// Creature health from its record; null for a non-creature.
   pub health: Option<f32>,
+  /// What weighs the creature's hits; null for an object hits do not harm.
+  pub damage_model: Option<GameInspectDamageModelReading<'a>>,
   /// Trader profile; null for a non-trader.
   pub profile: Option<&'a str>,
   /// Trader character; null when none.
@@ -106,6 +109,7 @@ impl<'a> GameInspectReading<'a> {
       is_directly_controlled: object.schedule.map(|schedule| schedule.direct_control),
       schedule_updated_tick: object.schedule.and_then(|schedule| schedule.updated),
       health: object.creature.map(|creature| creature.health),
+      damage_model: object.damage_model.as_ref().map(GameInspectDamageModelReading::of),
       profile: object.trader.as_ref().map(|trader| trader.profile.as_str()),
       character: object.trader.as_ref().and_then(|trader| trader.character.as_deref()),
       rank: object.trader.as_ref().and_then(|trader| trader.rank),

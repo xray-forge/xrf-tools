@@ -72,6 +72,24 @@ impl BoneProtections {
       .unwrap_or(self.default_armor)
   }
 
+  /// Returns the armour of every bone the section does not name.
+  pub fn get_default_armor(&self) -> f32 {
+    self.default_armor
+  }
+
+  /// Returns the bones the section names, in lower case, with their armour, ordered by name.
+  pub fn get_armors(&self) -> Vec<(&str, f32)> {
+    let mut armors: Vec<(&str, f32)> = self
+      .armors
+      .iter()
+      .map(|(bone, armor)| (bone.as_str(), *armor))
+      .collect();
+
+    armors.sort_unstable_by(|left, right| left.0.cmp(right.0));
+
+    armors
+  }
+
   /// Returns the power a bullet of `power` and `armor_piercing` strikes `bone` with (`CAI_Stalker::Hit`): whole on a
   /// bone without armour; a piercing past the armour keeps the share it passes by over the AP scale, held between the
   /// hit fraction and whole; one that does not keeps the hit fraction alone.

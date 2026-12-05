@@ -31,4 +31,19 @@ impl HitImmunities {
   pub fn get(&self, kind: HitKind) -> f32 {
     self.factors[kind.get_index()]
   }
+
+  /// Returns each immunity key with its factor in `HitKind::ALL`'s order, a key two kinds share listed once.
+  pub fn get_factors(&self) -> Vec<(&'static str, f32)> {
+    let mut factors: Vec<(&'static str, f32)> = Vec::with_capacity(HitKind::ALL.len());
+
+    for kind in HitKind::ALL {
+      let key: &'static str = kind.get_immunity_key();
+
+      if factors.iter().all(|(listed, _)| *listed != key) {
+        factors.push((key, self.get(kind)));
+      }
+    }
+
+    factors
+  }
 }

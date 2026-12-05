@@ -50,6 +50,11 @@ impl Health {
     &self.visuals
   }
 
+  /// Returns the last tick creature `id` is spared harm until; `None` when not spared.
+  pub(crate) fn get_spared_until(&self, id: ObjectId) -> Option<u64> {
+    self.spared.get(&id).copied()
+  }
+
   /// Applies creature `id`'s summed `loss` to its health at `tick` as `UpdateConditions` does: nothing while spared;
   /// else a loss that would take a creature above its killing threshold below zero leaves it at its last-chance health
   /// and spares it its invulnerable time, and any other is taken whole; health is held within its bounds. Returns the

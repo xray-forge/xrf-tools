@@ -59,5 +59,9 @@ impl DeveloperPanel for DeveloperInspectorPanel {
     DeveloperSection::show(ui, "Relations", true, |ui| Self::show_lines(ui, &inspector.relations));
     DeveloperSection::show(ui, "Schedule", true, |ui| Self::show_lines(ui, &inspector.schedule));
     DeveloperSection::show(ui, "Concerns", true, |ui| Self::show_lines(ui, &inspector.concerns));
+
+    if !inspector.health.is_empty() {
+      DeveloperSection::show(ui, "Health", true, |ui| Self::show_lines(ui, &inspector.health));
+    }
   }
 }

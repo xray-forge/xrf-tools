@@ -17,9 +17,12 @@ Every creature's health as hits take it in the game loop, by X-Ray's single-play
   taken as a wound), the power and the armour piercing. A hit's power is weighed by the stalker's rank; for a bullet
   on a stalker by the struck bone's armour (a piercing past it keeps the share it passes by over the AP scale, held
   between the hit fraction and whole; else the hit fraction), on a monster by its hide (a piercing past the armour
-  keeps the share it passes by, never less than the hit fraction; else the hit fraction); by the immunity to its kind; then by the `health.hit` hook (`HealthHooks`). The health it
-  takes is that power by the condition's share and, for burns and wounds, the struck bone's hit scale; radiation takes
+  keeps the share it passes by, never less than the hit fraction; else the hit fraction); by the immunity to its kind;
+  then by the `health.hit` hook (`HealthHooks`). The health it takes is that power by the condition's share and, for burns and wounds, the struck bone's hit scale; radiation takes
   none.
+- **Damage model** (`CreatureDamageModel`, `Health::get_damage_model`): what weighs one creature's hits now, as the
+  take uses it: its section's config, a stalker's rank factor and visual armour, the immunities in force and the tick
+  its last chance spares it until. Tools show it; the take reads nothing else.
 - **Health** (`Health`) sums each creature's losses over a tick and applies them in id order: a loss that would take a
   creature above its killing threshold below zero leaves it at its last-chance health, unharmed for its invulnerable
   time, and any other is taken whole; health is held between -0.01 and 1 in the creature's registry row. Each hit

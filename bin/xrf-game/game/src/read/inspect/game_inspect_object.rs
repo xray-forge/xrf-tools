@@ -6,12 +6,13 @@ use xrf_game_objects::{
 };
 use xrf_math::glam::Vec3;
 
+use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 
 /// Object copied from the registry by the inspect read between two ticks: record, level, online tick, relations, and
-/// schedule and concern rows. It formats the lines both the inspector and the console show, so the two cannot drift.
+/// schedule and concern rows, and what weighs a creature's hits. It formats the lines both the inspector and the console show, so the two cannot drift.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameInspectObject {
   pub id: ObjectId,
@@ -29,6 +30,8 @@ pub(crate) struct GameInspectObject {
   pub smart: Option<GameInspectRelative>,
   pub schedule: Option<ObjectSchedule>,
   pub creature: Option<ObjectCreature>,
+  /// What weighs the creature's hits; `None` for an object hits do not harm.
+  pub damage_model: Option<GameInspectDamageModel>,
   pub trader: Option<ObjectTrader>,
   pub ammo: Option<ObjectAmmo>,
   /// Where the object lies in its holder's inventory; `None` for one no owner holds.
@@ -191,6 +194,15 @@ impl GameInspectObject {
     }
 
     lines
+  }
+
+  /// Returns the health lines of a creature: what weighs its hits, or that they are dropped; none for a non-creature.
+  pub(crate) fn describe_health(&self) -> Vec<String> {
+    match (&self.creature, &self.damage_model) {
+      (None, _) => Vec::new(),
+      (Some(_), None) => vec![String::from("no creature section weighs its hits: they are dropped")],
+      (Some(_), Some(model)) => model.describe(),
+    }
   }
 
   /// Formats `value` for a line, or `none`.

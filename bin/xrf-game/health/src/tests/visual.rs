@@ -5,6 +5,7 @@ use xrf_spawn::ClsId;
 use crate::config::bone_protections::BoneProtections;
 use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::hit::creature_damage::CreatureDamage;
+use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::hit_kind::HitKind;
 use crate::tests::fixtures::{VEST_VISUAL, visual};
 use crate::tests::scene::{Scene, bullet};
@@ -33,6 +34,8 @@ fn reads_bone_armour_and_skips_the_fractions() {
   assert_near(protections.get_armor(Some("bip01_head")), 0.0);
   assert_near(protections.get_armor(Some("bip01_pelvis")), 0.05);
   assert_near(protections.get_armor(None), 0.05);
+  assert_near(protections.get_default_armor(), 0.05);
+  assert_eq!(protections.get_armors(), [("bip01_head", 0.0), ("bip01_spine", 0.2)]);
 }
 
 #[test]
@@ -97,6 +100,36 @@ fn weighs_a_stalker_hit_by_its_visuals_armour_and_immunities() {
   assert_near(damages[0].lost, 0.8 * 0.25 * 0.75);
   assert_near(damages[1].lost, 0.2 * 0.25 * 0.75);
   assert_near(damages[2].lost, 0.25 * 0.75);
+}
+
+#[test]
+fn tells_what_weighs_a_creatures_hits() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+  let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
+
+  scene.set_visual(stalker, VEST_VISUAL);
+  scene.set_visual(boar, VEST_VISUAL);
+
+  let model: CreatureDamageModel<'_> = scene.health.get_damage_model(stalker, &scene.objects).expect("a model");
+
+  assert!(model.rank_factor.is_some());
+  assert!(model.is_visual_immunities);
+  assert_near(model.immunities.get(HitKind::FireWound), 0.25);
+  assert_eq!(
+    model.immunities.get_factors().len(),
+    9,
+    "burns and wounds share a key each"
+  );
+  assert_near(model.protections.expect("the vest").get_armor(Some("bip01_spine")), 0.3);
+  assert_eq!(model.spared_until, None);
+
+  let model: CreatureDamageModel<'_> = scene.health.get_damage_model(boar, &scene.objects).expect("a model");
+
+  assert_eq!((model.rank_factor, model.protections), (None, None));
+  assert!(!model.is_visual_immunities);
+  assert_near(model.immunities.get(HitKind::FireWound), 0.5);
+  assert!(model.config.skin.is_some());
 }
 
 #[test]

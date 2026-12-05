@@ -20,4 +20,6 @@ pub struct DeveloperInspector {
   pub schedule: Vec<String>,
   /// Concern table data: creature health, trader character, ammo rounds.
   pub concerns: Vec<String>,
+  /// What weighs a creature's hits: condition, last chance, rank, immunities and armour; empty for a non-creature.
+  pub health: Vec<String>,
 }

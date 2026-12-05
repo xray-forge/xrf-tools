@@ -25,6 +25,7 @@ mod game_free_flight;
 mod game_graphics_panel;
 mod game_hud;
 mod game_input_steps;
+mod game_inspect_damage_model;
 mod game_inspect_read;
 mod game_inspector_panel;
 mod game_inventory_commands;

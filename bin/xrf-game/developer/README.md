@@ -93,7 +93,7 @@ Each panel draws a model the game fills:
 - `DeveloperAlifePanel` (`DeveloperAlife`): A-Life state, nearest online objects, last update, nearby squads and
   events; rows are clickable.
 - `DeveloperInspectorPanel` (`DeveloperInspector`): the picked object's Object, Place, Relations, Schedule and Concerns
-  sections.
+  sections, and a creature's Health.
 - `DeveloperAudioPanel` (`DeveloperAudio`): volumes, level sound state, voices, music track choice, ambient channels,
   mixer and acoustics.
 

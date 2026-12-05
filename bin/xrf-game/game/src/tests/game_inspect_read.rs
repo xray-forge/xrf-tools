@@ -152,6 +152,10 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
       "carries 0.0 of 35.0 kg, empty hands"
     ]
   );
+  assert_eq!(
+    member.describe_health(),
+    ["no creature section weighs its hits: they are dropped"]
+  );
 
   let item: GameInspectObject = read(&stepper, GameInspectTarget::Id(added.item))
     .object
@@ -159,6 +163,7 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
 
   assert_eq!(item.parent.as_ref().map(|parent| parent.id), Some(added.member));
   assert_eq!(item.describe_concerns(), ["30 rounds left"]);
+  assert!(item.describe_health().is_empty());
   assert_eq!(
     item.describe_schedule(),
     ["A-Life never updates it offline: it has no schedule row"]

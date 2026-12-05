@@ -1,10 +1,12 @@
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_health::Health;
 use xrf_game_inventory::{Inventory, InventoryOwner};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectGroup, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_spawn::AlifeClass;
 
 use crate::read::game_read::GameRead;
+use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
@@ -36,7 +38,10 @@ impl GameInspectRead {
 
   /// Copies object `id` from `objects`, with its place in a holder's `inventory` and its own; `None` when there is no
   /// such object.
-  fn copy((objects, inventory): (&ObjectRegistry, &Inventory), id: ObjectId) -> Option<GameInspectObject> {
+  fn copy(
+    (objects, inventory, health): (&ObjectRegistry, &Inventory, &Health),
+    id: ObjectId,
+  ) -> Option<GameInspectObject> {
     let record: &ObjectRecord = objects.get_records().get(id)?;
     let squad: Option<ObjectId> = objects.get_members().get(id).map(|member| member.group);
     let group: Option<&ObjectGroup> = objects.get_groups().get(id);
@@ -58,6 +63,9 @@ impl GameInspectRead {
       smart: smart.and_then(|smart| GameInspectRelative::find(objects, smart)),
       schedule: objects.get_schedules().get(id).copied(),
       creature: objects.get_creatures().get(id).copied(),
+      damage_model: health
+        .get_damage_model(id, objects)
+        .map(|model| GameInspectDamageModel::of(&model)),
       trader: objects.get_traders().get(id).cloned(),
       ammo: objects.get_ammo().get(id).copied(),
       place: inventory.get_place(id),
@@ -83,7 +91,7 @@ impl GameRead for GameInspectRead {
 
     GameInspectReport {
       target: self.target,
-      object: id.and_then(|id| Self::copy((objects, &state.inventory), id)),
+      object: id.and_then(|id| Self::copy((objects, &state.inventory, &state.health), id)),
     }
   }
 

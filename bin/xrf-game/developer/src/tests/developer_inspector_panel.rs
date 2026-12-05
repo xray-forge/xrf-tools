@@ -42,6 +42,7 @@ fn create_object() -> DeveloperInspector {
     relations: vec![String::from("held by nothing")],
     schedule: vec![String::from("a creature, under direct control")],
     concerns: vec![String::from("health 1.00")],
+    health: vec![String::from("loses 0.50 of a hit's power as health")],
   }
 }
 
@@ -57,6 +58,7 @@ fn shows_how_fresh_it_is_what_the_pick_met_and_every_section_of_the_object_open(
     "held by nothing",
     "a creature, under direct control",
     "health 1.00",
+    "loses 0.50 of a hit's power as health",
   ] {
     assert!(painted.iter().any(|painted| painted == text), "'{text}' in {painted:?}");
   }
