@@ -77,17 +77,16 @@ jobs:
         with:
           tool: cargo-make@0.37.24,cargo-about@0.9.3
 
-      - name: Build CLI
-        run: cargo make build-cli-release
-
       - name: Use Node.js 26.x
         uses: actions/setup-node@v7
         with:
           node-version: 26.x
           package-manager-cache: false
 
-      - name: Package the CLI as a development build
-        run: node cli/package/cli.mjs --name xrf-cli-dev-windows-x64
+      - name: Build and package the CLI as a development build
+        env:
+          PACKAGE_NAME: xrf-cli-dev-windows-x64
+        run: cargo make package-cli
 
       - name: Upload the CLI archive
         uses: actions/upload-artifact@v7
@@ -279,12 +278,9 @@ jobs:
       - name: Record the build timestamp
         run: echo "XRF_BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
-      - name: Build CLI
-        run: cargo build -p xrf-cli --release --locked
-
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-about@0.9.3
+          tool: cargo-make@0.37.24,cargo-about@0.9.3
 
       - name: Use Node.js 26.x
         uses: actions/setup-node@v7
@@ -292,8 +288,10 @@ jobs:
           node-version: 26.x
           package-manager-cache: false
 
-      - name: Package the CLI as a development build
-        run: node cli/package/cli.mjs --name xrf-cli-dev-linux-x64
+      - name: Build and package the CLI as a development build
+        env:
+          PACKAGE_NAME: xrf-cli-dev-linux-x64
+        run: cargo make package-cli
 
       - name: Upload the CLI archive
         uses: actions/upload-artifact@v7

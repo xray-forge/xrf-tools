@@ -165,11 +165,14 @@ command = "cargo"
 args = ["build", "--profile", "tracy", "--locked", "-p", "xrf-game", "--features", "tracy"]
 
 [tasks.package-cli]
-description = "Build the release CLI and pack it with its licence notices into target/package/xrf-cli-<os>-x64 (.zip on Windows, .tar.gz on Linux)."
+description = "Build the release CLI and pack it with its licence notices into target/package/<PACKAGE_NAME> (default xrf-cli-<os>-x64; .zip on Windows, .tar.gz on Linux)."
 category = "Build"
 dependencies = ["build-cli-release"]
 command = "node"
-args = ["cli/package/cli.mjs"]
+args = ["cli/package/cli.mjs", "--name", "${PACKAGE_NAME}"]
+
+[tasks.package-cli.env]
+PACKAGE_NAME = { value = "xrf-cli-${CARGO_MAKE_RUST_TARGET_OS}-x64", condition = { env_not_set = ["PACKAGE_NAME"] } }
 
 [tasks.build-app]
 description = "Build the desktop application in debug mode, without DLSS."

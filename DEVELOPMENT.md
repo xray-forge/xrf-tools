@@ -53,29 +53,32 @@ so it never rebuilds what `dev-app` built. The IDE run configuration `tauri: dev
 | `build-cli-release` | Builds the CLI in release mode.                                                                                                |
 | `build-app`         | Builds the desktop application in debug mode, without DLSS.                                                                    |
 | `build-app-release` | Builds the desktop application in release mode, with DLSS, from cleared resources. Sets `XRF_BUILD_KIND=optimized` unless set. |
+| `package-cli`       | Builds the release CLI and packs it into `target/package/<PACKAGE_NAME>`, a `.zip` on Windows and a `.tar.gz` on Linux.        |
 | `package-app`       | Builds the release application and packs it into `target/package/<PACKAGE_NAME>.zip`.                                          |
 | `fetch-sdks`        | Fetches the pinned DLSS SDK, Vulkan headers, libclang, DXC, Steam Audio, SDL and Jolt into `.sdks/`.                           |
 
-`package-app` names the archive `xrf-app-windows-x64` unless `PACKAGE_NAME` is set. `fetch-sdks` skips anything
-already at its pinned version, so repeated runs fetch nothing.
+`package-cli` names the archive `xrf-cli-<os>-x64` and `package-app` names it `xrf-app-windows-x64` unless
+`PACKAGE_NAME` is set. `fetch-sdks` skips anything already at its pinned version, so repeated runs fetch nothing.
 
 ### Verification
 
-| Task           | What it does                                                                                        |
-| -------------- | --------------------------------------------------------------------------------------------------- |
-| `format`       | Formats the Rust codebase.                                                                          |
-| `check-format` | Checks Rust formatting without writing files.                                                       |
-| `lint`         | Runs Clippy on all workspace targets with DLSS. Fetches the SDKs first.                             |
-| `test`         | Runs workspace library and binary tests with DLSS and checks the generated frontend bindings.       |
-| `test-derive`  | Runs every derive crate's UI diagnostic snapshots (each crate's `tests/ui.rs`).                     |
-| `test-doc`     | Runs the documentation examples of every workspace crate, READMEs included.                         |
-| `install-ui`   | Installs the locked TypeScript dependencies.                                                        |
-| `test-ui`      | Runs the tests of every TypeScript workspace member.                                                |
-| `verify-ui`    | Installs locked TypeScript dependencies, then typechecks, tests, and lints every workspace member.  |
-| `verify`       | Runs the CI-gated suite: format check, lint, workspace tests, derive diagnostics, doc examples, UI. |
+| Task              | What it does                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `format`          | Formats the Rust codebase.                                                                          |
+| `check-format`    | Checks Rust formatting without writing files.                                                       |
+| `lint`            | Runs Clippy on all workspace targets with DLSS. Fetches the SDKs first.                             |
+| `test`            | Runs workspace library and binary tests with DLSS and checks the generated frontend bindings.       |
+| `test-derive`     | Runs every derive crate's UI diagnostic snapshots (each crate's `tests/ui.rs`).                     |
+| `test-doc`        | Runs the documentation examples of every workspace crate, READMEs included.                         |
+| `test-doc-native` | Runs the documentation examples of the crates that link Tauri or the native SDKs alone.             |
+| `install-ui`      | Installs the locked TypeScript dependencies.                                                        |
+| `test-ui`         | Runs the tests of every TypeScript workspace member.                                                |
+| `verify-ui`       | Installs locked TypeScript dependencies, then typechecks, tests, and lints every workspace member.  |
+| `verify`          | Runs the CI-gated suite: format check, lint, workspace tests, derive diagnostics, doc examples, UI. |
 
 `lint` and `test` enable the Cargo features listed in `CHECK_FEATURES` in `Makefile.toml`. Change the list there;
-CI follows because it runs the same tasks.
+CI follows because its Windows job runs the same tasks. Its Linux job runs formatting, the derive diagnostics and the
+documentation examples of every crate but those `test-doc-native` covers.
 
 ### Documentation and generated code
 

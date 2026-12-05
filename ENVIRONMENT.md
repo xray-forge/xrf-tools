@@ -183,11 +183,12 @@ Workflow run the build reports. GitHub Actions sets it.
 
 ### `PACKAGE_NAME`
 
-Name of the archive `package-app` packs the release application into, under `target/package/`.
+Name of the archive `package-cli` or `package-app` packs the release CLI or application into, under
+`target/package/`.
 
 - Takes: text.
-- Default: `xrf-app-windows-x64`.
-- Read by: `cargo make package-app`.
+- Default: `xrf-cli-<os>-x64` for `package-cli`, `xrf-app-windows-x64` for `package-app`.
+- Read by: `cargo make package-cli`, `cargo make package-app`.
 
 ### `DLSS_SDK`
 
