@@ -32,5 +32,8 @@ xrf-logging = { workspace = true }
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_Threading"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2.191"
+
 [lints]
 workspace = true

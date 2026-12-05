@@ -1,4 +1,3 @@
-#[cfg(any(windows, target_os = "linux"))]
 use std::path::Path;
 
 /// Game process from its attach file: id and expected executable name, so a reused id is not mistaken for the game.
@@ -13,6 +12,10 @@ impl GameProcess {
   /// Longest executable path Windows returns, in UTF-16 units.
   #[cfg(windows)]
   const LONGEST_PATH: usize = 32_768;
+
+  /// Longest executable path macOS returns, in bytes.
+  #[cfg(target_os = "macos")]
+  const LONGEST_PATH: usize = libc::PROC_PIDPATHINFO_MAXSIZE as usize;
 
   /// Creates process `id` expected to run `image`, such as `xrf-game.exe`.
   pub(crate) fn new(id: u32, image: &str) -> Self {
@@ -86,18 +89,42 @@ impl GameProcess {
     }
   }
 
-  /// Always unknown on these systems.
-  #[cfg(not(any(windows, target_os = "linux")))]
+  /// Returns whether the process still runs that executable, from the path the kernel keeps for it; `None` when it
+  /// will not say, as for another user's process.
+  #[cfg(target_os = "macos")]
+  #[expect(unsafe_code, reason = "asks macOS for another process's executable path")]
   pub(crate) fn is_running(&self) -> Option<bool> {
-    // todo: ask macOS and the BSDs whether process `self.id` runs `self.image` (`proc_pidpath` on macOS), so a stale
-    //  attach file is said as such there too.
-    let _ = (self.id, &self.image);
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
 
-    None
+    // No process has an id past the kernel's signed one.
+    let Ok(id) = libc::c_int::try_from(self.id) else {
+      return Some(false);
+    };
+    let mut path: Vec<u8> = vec![0; Self::LONGEST_PATH];
+    // SAFETY: `path` holds the byte count passed, which the call writes no further than, answering how many it wrote.
+    let length: libc::c_int = unsafe {
+      libc::proc_pidpath(
+        id,
+        path.as_mut_ptr().cast(),
+        u32::try_from(path.len()).unwrap_or(u32::MAX),
+      )
+    };
+
+    if length > 0 {
+      path.truncate(usize::try_from(length).unwrap_or(0));
+
+      return Some(self.is_image(Path::new(OsStr::from_bytes(&path))));
+    }
+
+    match std::io::Error::last_os_error().raw_os_error() {
+      // macOS names no process by that id any more.
+      Some(libc::ESRCH) => Some(false),
+      _ => None,
+    }
   }
 
   /// Returns whether `executable`'s file name is the game's, ignoring case on Windows.
-  #[cfg(any(windows, target_os = "linux"))]
   fn is_image(&self, executable: &Path) -> bool {
     executable.file_name().is_some_and(|name| {
       let name: std::borrow::Cow<'_, str> = name.to_string_lossy();
