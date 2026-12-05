@@ -518,13 +518,16 @@ pub(crate) fn patrol_state() -> GameState {
   state.patrol_routes = PatrolRoutes::new(Arc::new(patrols), Arc::new(graph()), Arc::clone(&config));
   state.formation_slots = FormationSlots::new(Arc::clone(&config));
   state.locomotion = Locomotion::new(config);
-  state.creature_motions = CreatureMotions::new(Arc::new(CreatureGaits::new(BTreeMap::from([(
-    String::from("stalker"),
-    CreatureGait {
-      walk_speed: 1.1,
-      run_speed: 3.0,
-    },
-  )]))));
+  state.creature_motions = CreatureMotions::new((
+    Arc::new(CreatureGaits::new(BTreeMap::from([(
+      String::from("stalker"),
+      CreatureGait {
+        walk_speed: 1.1,
+        run_speed: 3.0,
+      },
+    )]))),
+    Arc::default(),
+  ));
 
   state
 }

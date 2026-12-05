@@ -16,6 +16,7 @@ xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true }
+xrf-random = { workspace = true }
 xrf-skeleton = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-visual = { workspace = true }

@@ -1,5 +1,6 @@
 use std::fmt::Display;
 
+use xrf_game_animation::{CreatureCycle, CreatureMotion};
 use xrf_game_inventory::ItemPlace;
 use xrf_game_objects::{
   ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectSchedule, ObjectScheduleKind, ObjectSwitching, ObjectTrader,
@@ -32,6 +33,8 @@ pub(crate) struct GameInspectObject {
   pub creature: Option<ObjectCreature>,
   /// What weighs the creature's hits; `None` for an object hits do not harm.
   pub damage_model: Option<GameInspectDamageModel>,
+  /// The cycle the creature plays; `None` for an object that does not walk.
+  pub motion: Option<CreatureMotion>,
   pub trader: Option<ObjectTrader>,
   pub ammo: Option<ObjectAmmo>,
   /// Where the object lies in its holder's inventory; `None` for one no owner holds.
@@ -168,6 +171,10 @@ impl GameInspectObject {
       lines.push(format!("health {:.2}", creature.health));
     }
 
+    if let Some(motion) = &self.motion {
+      lines.push(Self::describe_motion(motion));
+    }
+
     if let Some(trader) = &self.trader {
       lines.push(format!(
         "profile {}, character {}",
@@ -202,6 +209,19 @@ impl GameInspectObject {
       (None, _) => Vec::new(),
       (Some(_), None) => vec![String::from("no creature section: hits dropped")],
       (Some(_), Some(model)) => model.describe(),
+    }
+  }
+
+  /// Returns the motion line: the cycle and its rate, or the death motion, and the tick it began on.
+  fn describe_motion(motion: &CreatureMotion) -> String {
+    match &motion.cycle {
+      CreatureCycle::Death(name) => format!("death {name} since tick {}", motion.started),
+      cycle => format!(
+        "{} ×{:.2} since tick {}",
+        cycle.get_label(),
+        motion.rate,
+        motion.started
+      ),
     }
   }
 

@@ -1,5 +1,7 @@
+use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_game_animation::{CreatureCycle, CreatureKind, CreatureMotion};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{
@@ -153,6 +155,26 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
     ]
   );
   assert_eq!(member.describe_health(), ["no creature section: hits dropped"]);
+
+  let walking: GameInspectObject = GameInspectObject {
+    motion: Some(CreatureMotion::begin(
+      CreatureKind::Stalker,
+      CreatureCycle::Walk,
+      (12, 1.0),
+    )),
+    ..member.clone()
+  };
+  let dead: GameInspectObject = GameInspectObject {
+    motion: Some(CreatureMotion::begin(
+      CreatureKind::Stalker,
+      CreatureCycle::Death(Arc::from("norm_death_0")),
+      (40, 1.0),
+    )),
+    ..member
+  };
+
+  assert_eq!(walking.describe_concerns()[1], "walk ×1.00 since tick 12");
+  assert_eq!(dead.describe_concerns()[1], "death norm_death_0 since tick 40");
 
   let item: GameInspectObject = read(&stepper, GameInspectTarget::Id(added.item))
     .object

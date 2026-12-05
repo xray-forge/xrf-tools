@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use xrf_game_loop::{LoopSystem, LoopTime};
-use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry, ObjectTable};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry, ObjectTable};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -122,6 +122,22 @@ fn drops_the_target_and_status_of_an_aborted_move_and_fails_one_for_an_unknown_o
 
   step(&mut navigation, &objects, &mut locomotion);
 
+  assert_eq!(locomotion.get_target(dog), None);
+}
+
+#[test]
+fn fails_the_walk_of_a_creature_that_dies_and_leaves_it_where_it_fell() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let dog: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);
+  let mut navigation: Navigation = Navigation::default();
+  let mut locomotion: Locomotion = locomotion();
+
+  navigation.request_move(dog, request());
+  step(&mut navigation, &objects, &mut locomotion);
+  objects.set_creature(dog, ObjectCreature { health: 0.0 });
+  step(&mut navigation, &objects, &mut locomotion);
+
+  assert_eq!(navigation.get_status(dog), Some(MoveStatus::Failed));
   assert_eq!(locomotion.get_target(dog), None);
 }
 

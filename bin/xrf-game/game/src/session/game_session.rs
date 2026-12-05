@@ -6,9 +6,9 @@ use rayon::ThreadPool;
 use xrf_character::Characters;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks};
-use xrf_game_animation::{CreatureGait, CreatureGaits, CreatureMotions};
+use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits, CreatureMotions};
 use xrf_game_ballistics::{Ballistics, BallisticsConfig, BulletMaterials};
-use xrf_game_config::{ConfigIssues, ConfigSource};
+use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_health::{CreatureVisualConfigs, Health, HealthConfigs, HealthHooks};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfigs};
@@ -245,7 +245,7 @@ impl GameSession {
       patrol_routes,
       formation_slots: FormationSlots::new(Arc::clone(&locomotion)),
       navigation: Navigation::default(),
-      creature_motions: CreatureMotions::new(Arc::new(start.gaits)),
+      creature_motions: CreatureMotions::new((Arc::new(start.gaits), Arc::new(start.death_motions))),
       locomotion: Locomotion::new(locomotion),
     };
 
@@ -337,6 +337,34 @@ impl GameSession {
         })
         .collect(),
     )
+  }
+
+  /// Returns the death motions each creature section `locomotion` walks names, from its `random_death_animations`.
+  fn read_death_motions(system: &ConfigFile, locomotion: &LocomotionConfig) -> CreatureDeathMotions {
+    let mut issues: ConfigIssues = ConfigIssues::default();
+    let death_motions: CreatureDeathMotions = CreatureDeathMotions::new(
+      locomotion
+        .iter()
+        .filter_map(|(section, _)| {
+          let motions: Vec<Arc<str>> = system
+            .read_section(section, &mut issues)?
+            .read_names(CreatureDeathMotions::RANDOM_KEY)
+            .into_iter()
+            .map(Arc::from)
+            .collect();
+
+          (!motions.is_empty()).then(|| (String::from(section), motions))
+        })
+        .collect(),
+    );
+
+    log::info!(
+      "{} of {} walking creature sections name death motions",
+      death_motions.len(),
+      locomotion.len()
+    );
+
+    death_motions
   }
 
   /// Creates every hook point the game systems declare, each holding its system default until a script replaces it.
@@ -488,6 +516,7 @@ impl GameSession {
       &poses,
     );
     let gaits: CreatureGaits = Self::read_gaits(&locomotion);
+    let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &locomotion);
     let object_visuals: GameObjectVisuals = spawn_visuals.extended(creature_visuals).walked(&objects, &gaits);
 
     log::info!(
@@ -511,6 +540,7 @@ impl GameSession {
       health,
       locomotion,
       gaits,
+      death_motions,
       inventory,
       controls,
       object_visuals,

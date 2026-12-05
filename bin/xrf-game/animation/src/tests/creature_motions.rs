@@ -11,6 +11,7 @@ use crate::gait::creature_gait::CreatureGait;
 use crate::gait::creature_gaits::CreatureGaits;
 use crate::gait::creature_kind::CreatureKind;
 use crate::motion::creature_cycle::CreatureCycle;
+use crate::motion::creature_death_motions::CreatureDeathMotions;
 use crate::motion::creature_motion::CreatureMotion;
 use crate::motion::creature_motions::CreatureMotions;
 use crate::motion::creature_motions_context::CreatureMotionsContext;
@@ -33,11 +34,22 @@ const DOG: CreatureGait = CreatureGait {
   run_speed: 6.5,
 };
 
+/// The game's seed.
+const SEED: u64 = 7;
+
+/// Motions of stalker, bandit and dog sections, only the stalker's naming death motions, two.
 fn motions() -> CreatureMotions {
-  CreatureMotions::new(Arc::new(CreatureGaits::new(BTreeMap::from([
-    (String::from("stalker"), STALKER),
-    (String::from("dog"), DOG),
-  ]))))
+  CreatureMotions::new((
+    Arc::new(CreatureGaits::new(BTreeMap::from([
+      (String::from("stalker"), STALKER),
+      (String::from("dog"), DOG),
+      (String::from("bandit"), STALKER),
+    ]))),
+    Arc::new(CreatureDeathMotions::new(BTreeMap::from([(
+      String::from("stalker"),
+      vec![Arc::from("fall_front"), Arc::from("fall_back")],
+    )]))),
+  ))
 }
 
 /// Creates an online living creature of `section` and `class` at the origin.
@@ -75,7 +87,7 @@ fn step(motions: &mut CreatureMotions, objects: &mut ObjectRegistry, tick: u64) 
         tick,
         ..LoopTime::new(STEP)
       },
-      CreatureMotionsContext { objects },
+      CreatureMotionsContext { objects, seed: SEED },
     )
     .expect("a step");
 }
@@ -104,7 +116,79 @@ fn walk(
     step(motions, objects, tick);
   }
 
-  *motions.get_motion(id).expect("a motion")
+  motions.get_motion(id).expect("a motion").clone()
+}
+
+/// Kills `id`, as a hit taking its health to the last chance does.
+fn kill(objects: &mut ObjectRegistry, id: ObjectId) {
+  objects.set_creature(id, ObjectCreature { health: 0.0 });
+}
+
+#[test]
+fn a_dead_creature_falls_by_a_drawn_death_motion_and_holds_it() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let mut motions: CreatureMotions = motions();
+  let id: ObjectId = create(&mut objects, ("stalker", ClsId::AiStlS));
+
+  walk((&mut motions, &mut objects), (id, 3.0), (0, 10));
+  kill(&mut objects, id);
+
+  let fallen: CreatureMotion = walk((&mut motions, &mut objects), (id, 3.0), (10, 1));
+  let held: CreatureMotion = walk((&mut motions, &mut objects), (id, 0.0), (11, 100));
+
+  assert!(
+    matches!(&fallen.cycle, CreatureCycle::Death(motion) if ["fall_front", "fall_back"].contains(&&**motion)),
+    "{fallen:?}"
+  );
+  assert_eq!((fallen.started, fallen.rate), (10, 1.0));
+  assert_eq!(held, fallen, "kept whatever the corpse does");
+
+  let mut twin: ObjectRegistry = ObjectRegistry::default();
+  let mut twin_motions: CreatureMotions = self::motions();
+  let twin_id: ObjectId = create(&mut twin, ("stalker", ClsId::AiStlS));
+
+  kill(&mut twin, twin_id);
+  step(&mut twin_motions, &mut twin, 10);
+
+  assert_eq!(
+    twin_motions.get_motion(twin_id).map(|motion| &motion.cycle),
+    Some(&fallen.cycle),
+    "drawn alike from the seed, creature and tick"
+  );
+}
+
+#[test]
+fn a_section_naming_no_death_motion_falls_by_its_kinds_own() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let mut motions: CreatureMotions = motions();
+  let bandit: ObjectId = create(&mut objects, ("bandit", ClsId::AiStlS));
+  let dog: ObjectId = create(&mut objects, ("dog", ClsId::SmDogS));
+
+  kill(&mut objects, bandit);
+  kill(&mut objects, dog);
+  step(&mut motions, &mut objects, 3);
+
+  let bandit: &CreatureMotion = motions.get_motion(bandit).expect("a motion");
+  let dog: &CreatureMotion = motions.get_motion(dog).expect("a motion");
+
+  assert_eq!(bandit.get_motions(), [("norm_death_0", Some("norm_death_0"))]);
+  assert_eq!(dog.get_motions(), [("stand_die_0", Some("death_init"))]);
+  assert_eq!(dog.started, 3);
+}
+
+#[test]
+fn a_creature_brought_back_to_life_walks_again() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let mut motions: CreatureMotions = motions();
+  let id: ObjectId = create(&mut objects, ("dog", ClsId::SmDogS));
+
+  kill(&mut objects, id);
+  step(&mut motions, &mut objects, 0);
+  objects.set_creature(id, ObjectCreature { health: 1.0 });
+
+  let walking: CreatureMotion = walk((&mut motions, &mut objects), (id, 1.45), (1, 2));
+
+  assert_eq!((walking.cycle, walking.started), (CreatureCycle::Walk, 1));
 }
 
 #[test]
@@ -193,8 +277,8 @@ fn a_placed_creature_stands_for_the_step() {
   step(&mut motions, &mut objects, 1);
 
   assert_eq!(
-    motions.get_motion(id).map(|motion| motion.cycle),
-    Some(CreatureCycle::Idle)
+    motions.get_motion(id).map(|motion| &motion.cycle),
+    Some(&CreatureCycle::Idle)
   );
 }
 

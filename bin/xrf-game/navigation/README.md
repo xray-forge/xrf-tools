@@ -61,6 +61,8 @@ a follower releases its slot alone.
   tries the hint's four neighbours, then binary-searches the cells, which the map keeps sorted. Of floors stacked in
   one cell it takes the highest at or under the point, else the lowest over it, as X-Ray's `CLevelGraph::vertex_id`.
 - Navigation judges a goal reached in the level's plane, as the ground a walker stands on need not touch its goal.
+- A request of an object with no place, or of a dead creature, fails, so a corpse stays where it fell and its patrol
+  ends.
 
 Every system's tables are digested; the patrols, the game graph and the settings are read once and shared.
 

@@ -6,7 +6,7 @@ use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
 /// Online object pose after a tick, which presentation draws blended between two ticks.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct GamePose {
   pub id: ObjectId,
   /// Position in engine space.
@@ -51,7 +51,7 @@ impl LoopBlend for GamePose {
         Self::blend_angle(self.direction.y, next.direction.y, alpha),
         Self::blend_angle(self.direction.z, next.direction.z, alpha),
       ),
-      ..*next
+      ..next.clone()
     }
   }
 }

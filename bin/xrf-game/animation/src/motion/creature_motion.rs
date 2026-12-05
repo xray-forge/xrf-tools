@@ -7,7 +7,7 @@ use crate::motion::creature_cycle::CreatureCycle;
 
 /// The cycle a creature plays after a tick: which, since when and how fast. Presentation plays it, and a hit samples
 /// the creature's skeleton where it stands at a tick.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct CreatureMotion {
   pub kind: CreatureKind,
   pub cycle: CreatureCycle,
@@ -31,6 +31,15 @@ impl CreatureMotion {
       rate,
       phase: 0.0,
       rated: tick,
+    }
+  }
+
+  /// Returns the motions it plays, each on its own partition, beside the motion played in place of one the visual
+  /// lacks: a cycle by speed has none, a death motion its kind's fallback.
+  pub fn get_motions(&self) -> Vec<(&str, Option<&'static str>)> {
+    match &self.cycle {
+      CreatureCycle::Death(motion) => vec![(motion, Some(self.kind.get_death_fallback()))],
+      cycle => self.kind.get_motions(cycle).iter().map(|name| (*name, None)).collect(),
     }
   }
 

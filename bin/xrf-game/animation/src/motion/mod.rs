@@ -1,4 +1,5 @@
 pub(crate) mod creature_cycle;
+pub(crate) mod creature_death_motions;
 pub(crate) mod creature_motion;
 pub(crate) mod creature_motions;
 pub(crate) mod creature_motions_context;

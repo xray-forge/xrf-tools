@@ -3,6 +3,7 @@ use xrf_game_objects::{ObjectRecord, ObjectScheduleKind, ObjectSwitching};
 
 use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
+use crate::read::inspect::game_inspect_motion_reading::GameInspectMotionReading;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
@@ -63,6 +64,8 @@ pub(crate) struct GameInspectReading<'a> {
   pub health: Option<f32>,
   /// What weighs the creature's hits; null for an object hits do not harm.
   pub damage_model: Option<GameInspectDamageModelReading<'a>>,
+  /// The cycle a walking creature plays; null for an object that does not walk.
+  pub motion: Option<GameInspectMotionReading<'a>>,
   /// Trader profile; null for a non-trader.
   pub profile: Option<&'a str>,
   /// Trader character; null when none.
@@ -110,6 +113,7 @@ impl<'a> GameInspectReading<'a> {
       schedule_updated_tick: object.schedule.and_then(|schedule| schedule.updated),
       health: object.creature.map(|creature| creature.health),
       damage_model: object.damage_model.as_ref().map(GameInspectDamageModelReading::of),
+      motion: object.motion.as_ref().map(GameInspectMotionReading::of),
       profile: object.trader.as_ref().map(|trader| trader.profile.as_str()),
       character: object.trader.as_ref().and_then(|trader| trader.character.as_deref()),
       rank: object.trader.as_ref().and_then(|trader| trader.rank),

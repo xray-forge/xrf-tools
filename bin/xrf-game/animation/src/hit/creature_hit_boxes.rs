@@ -66,7 +66,8 @@ impl CreatureHitBoxes {
 
   /// Each box's bone in engine-space world terms, in the order of [`Self::get_boxes`]: the skeleton posed by `motion`
   /// at the tick of `clock`, one clip a partition, and stood where the creature's `place` (engine-space position and
-  /// spawn angles) puts it. A motion the skeleton lacks leaves its bones at their binds.
+  /// spawn angles) puts it. A death motion the skeleton lacks gives way to its fallback; any other motion it lacks
+  /// leaves its bones at their binds.
   pub fn pose(
     &self,
     motion: &CreatureMotion,
@@ -75,10 +76,14 @@ impl CreatureHitBoxes {
   ) -> Vec<Mat4> {
     let played: f32 = motion.get_played(clock);
     let clips: Vec<(AnimationClip, f32)> = motion
-      .kind
-      .get_motions(motion.cycle)
-      .iter()
-      .filter_map(|name| self.skeleton.find_clip(name))
+      .get_motions()
+      .into_iter()
+      .filter_map(|(name, fallback)| {
+        self
+          .skeleton
+          .find_clip(name)
+          .or_else(|| fallback.and_then(|fallback| self.skeleton.find_clip(fallback)))
+      })
       .map(|clip| {
         let time: f32 = played * clip.get_speed();
 

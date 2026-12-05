@@ -275,7 +275,7 @@ fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
       .poses
       .iter()
       .find(|pose| pose.id == walker_id())
-      .and_then(|pose| pose.motion)
+      .and_then(|pose| pose.motion.clone())
       .expect("the walker's motion")
   };
 

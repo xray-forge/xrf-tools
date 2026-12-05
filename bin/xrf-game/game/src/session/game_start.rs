@@ -1,5 +1,5 @@
 use xrf_game_alife::Alife;
-use xrf_game_animation::CreatureGaits;
+use xrf_game_animation::{CreatureDeathMotions, CreatureGaits};
 use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_health::HealthConfigs;
 use xrf_game_hooks::HookRegistry;
@@ -37,6 +37,8 @@ pub(crate) struct GameStart {
   pub(crate) locomotion: LocomotionConfig,
   /// The speeds each walking creature section's cycles are chosen by, from `locomotion`.
   pub(crate) gaits: CreatureGaits,
+  /// The death motions each walking creature section draws from.
+  pub(crate) death_motions: CreatureDeathMotions,
   /// Every owner's inventory, empty of places until owners come online, over `[inventory]` and the item sections.
   pub(crate) inventory: Inventory,
   /// Tree controls, under the player bindings.

@@ -88,7 +88,7 @@ impl LoopSystem for Navigation {
   }
 
   /// Writes each request's target and status in id order, and drops the targets and statuses of objects with no
-  /// request.
+  /// request. A request of an object with no place, or of a dead creature, which stays where it fell, fails.
   fn step(&mut self, _: &LoopTime, NavigationContext { objects, locomotion }: NavigationContext<'_>) -> XrfResult<()> {
     let Self { requests, statuses } = self;
 
@@ -96,7 +96,11 @@ impl LoopSystem for Navigation {
     locomotion.retain_targets(|id| requests.contains(id));
 
     for (id, request) in requests.iter() {
-      let Some(place) = objects.get_place(id) else {
+      let is_dead: bool = objects
+        .get_creatures()
+        .get(id)
+        .is_some_and(|creature| creature.health <= 0.0);
+      let Some(place) = objects.get_place(id).filter(|_| !is_dead) else {
         statuses.insert(id, MoveStatus::Failed);
         locomotion.clear_target(id);
 

@@ -14,10 +14,10 @@ pub(crate) struct GameIdlePoses {
 
 impl GameIdlePoses {
   /// Unarmed stalker at ease: its idle cycle's torso motion.
-  pub(crate) const STALKER: &'static str = CreatureKind::Stalker.get_motions(CreatureCycle::Idle)[1];
+  pub(crate) const STALKER: &'static str = CreatureKind::Stalker.get_motions(&CreatureCycle::Idle)[1];
 
   /// Idle standing monster: its idle cycle's whole-body motion.
-  pub(crate) const MONSTER: &'static str = CreatureKind::Monster.get_motions(CreatureCycle::Idle)[0];
+  pub(crate) const MONSTER: &'static str = CreatureKind::Monster.get_motions(&CreatureCycle::Idle)[0];
 
   /// Creates the idle cycles, each shared by every object visual naming it.
   pub(crate) fn new() -> Self {

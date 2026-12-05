@@ -10,13 +10,16 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, 
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
-use xrf_world::{WorldHostCycle, WorldHostObject, WorldObjectMobility, WorldObjectProvider, WorldObjectRead};
+use xrf_world::{
+  WorldHostCycle, WorldHostObject, WorldObjectKey, WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
+};
 
 use crate::state::game_frame::GameFrame;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures;
+use crate::visual::game_creature_cycles::GameCreatureCycles;
 use crate::visual::game_object_provider::GameObjectProvider;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
@@ -88,7 +91,7 @@ fn read_cycles(
   let start: Instant = Instant::now();
   let mut cycles: Vec<WorldHostCycle> = Vec::new();
 
-  frames.publish(start, frame(41, motion));
+  frames.publish(start, frame(41, motion.clone()));
   frames.publish(start + TICK, frame(42, motion));
   provider.read_cycles(start + TICK + TICK / 2, &mut cycles);
 
@@ -157,6 +160,25 @@ fn plays_a_stalkers_legs_torso_and_head_apart_the_head_through_every_cycle() {
       ("norm_torso_0_run_0", 1.0, 40),
       ("head_idle_0", 1.0, 0)
     ])
+  );
+}
+
+#[test]
+fn plays_a_death_motion_alone_from_its_start_with_its_kinds_fallback() {
+  let dead: Option<CreatureMotion> = motion(CreatureKind::Stalker, CreatureCycle::Death(Arc::from("fall")), 1.0);
+  let mut cued: Vec<WorldHostCycle> = Vec::new();
+
+  assert_eq!(read_walked(dead.clone()), cycles(&[("fall", 1.0, 40)]));
+
+  GameCreatureCycles::new().append(
+    WorldObjectKey::new(0),
+    (dead.as_ref().expect("a motion"), false),
+    &mut cued,
+  );
+
+  assert_eq!(
+    cued.iter().map(|cycle| cycle.fallback.as_deref()).collect::<Vec<_>>(),
+    [Some("norm_death_0")]
   );
 }
 

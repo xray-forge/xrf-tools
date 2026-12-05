@@ -228,7 +228,7 @@ impl WorldObjectProvider for GameObjectProvider {
       let is_teleport: bool = before.is_none_or(|before| !pose.is_moved_on_from(before));
       let drawn: GamePose = match before {
         Some(before) if !is_teleport && !is_paused => before.blend(pose, read.alpha),
-        _ => *pose,
+        _ => pose.clone(),
       };
 
       transforms.push(WorldHostTransform {

@@ -3,6 +3,7 @@ pub(crate) mod game_inspect_armor_reading;
 pub(crate) mod game_inspect_damage_model;
 pub(crate) mod game_inspect_damage_model_reading;
 pub(crate) mod game_inspect_inventory;
+pub(crate) mod game_inspect_motion_reading;
 pub(crate) mod game_inspect_object;
 pub(crate) mod game_inspect_read;
 pub(crate) mod game_inspect_reading;

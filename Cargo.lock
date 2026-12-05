@@ -8948,6 +8948,7 @@ dependencies = [
  "xrf-game-objects",
  "xrf-math",
  "xrf-ogf",
+ "xrf-random",
  "xrf-skeleton",
  "xrf-spawn",
  "xrf-visual",

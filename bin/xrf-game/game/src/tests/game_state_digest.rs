@@ -378,6 +378,7 @@ fn moves_with_each_part_of_the_state() {
         &LoopTime::new(Duration::from_millis(10)),
         CreatureMotionsContext {
           objects: &walked.progress.objects,
+          seed: walked.progress.seed,
         },
       )
       .expect("creature motions step");

@@ -627,6 +627,7 @@ impl LoopState for GameState {
           time,
           CreatureMotionsContext {
             objects: &self.progress.objects,
+            seed: self.progress.seed,
           },
         )?;
       }
@@ -747,7 +748,7 @@ impl LoopState for GameState {
               .get_items()
               .get(&record.section)
               .is_some_and(|item| item.can_take),
-            motion: self.creature_motions.get_motion(id).copied(),
+            motion: self.creature_motions.get_motion(id).cloned(),
           })
         })
         .collect(),
