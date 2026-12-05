@@ -99,6 +99,17 @@ jobs:
 
   check-typescript:
     runs-on: ubuntu-latest
+    env:
+      # What typecheck, Jest and ESLint keep between runs, restored before them and saved after.
+      FRONTEND_TOOL_STATE: |
+        bin/xrf-app/ui/target/jest-cache
+        bin/xrf-app/ui/target/eslint
+        bin/xrf-app/ui/target/tsconfig.tsbuildinfo
+        bin/xrf-app/ui/target/tsconfig.node.tsbuildinfo
+        cli/target/eslint
+        packages/*/target/jest-cache
+        packages/*/target/eslint
+        packages/*/target/tsconfig.tsbuildinfo
 
     steps:
       - uses: actions/checkout@v7
@@ -121,15 +132,7 @@ jobs:
         id: frontend-tools
         uses: actions/cache/restore@v6
         with:
-          path: |
-            bin/xrf-app/ui/target/jest-cache
-            bin/xrf-app/ui/target/eslint
-            bin/xrf-app/ui/target/tsconfig.tsbuildinfo
-            bin/xrf-app/ui/target/tsconfig.node.tsbuildinfo
-            cli/target/eslint
-            packages/*/target/jest-cache
-            packages/*/target/eslint
-            packages/*/target/tsconfig.tsbuildinfo
+          path: ${{ env.FRONTEND_TOOL_STATE }}
           key: frontend-tools-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
             frontend-tools-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
@@ -158,16 +161,8 @@ jobs:
         if: ${{ github.ref == 'refs/heads/main' && steps.frontend-tools.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
         with:
-          path: |
-            bin/xrf-app/ui/target/jest-cache
-            bin/xrf-app/ui/target/eslint
-            bin/xrf-app/ui/target/tsconfig.tsbuildinfo
-            bin/xrf-app/ui/target/tsconfig.node.tsbuildinfo
-            cli/target/eslint
-            packages/*/target/jest-cache
-            packages/*/target/eslint
-            packages/*/target/tsconfig.tsbuildinfo
-          key: frontend-tools-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          path: ${{ env.FRONTEND_TOOL_STATE }}
+          key: ${{ steps.frontend-tools.outputs.cache-primary-key }}
 
   build-app-windows:
     runs-on: windows-latest

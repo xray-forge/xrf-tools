@@ -27,4 +27,4 @@ runs:
       uses: actions/cache/save@v6
       with:
         path: .sdks
-        key: native-sdks-${{ runner.os }}-${{ hashFiles('cli/sdks/fetch.mjs') }}
+        key: ${{ steps.restore.outputs.cache-primary-key }}

@@ -31,4 +31,4 @@ runs:
       uses: actions/cache/save@v6
       with:
         path: .git/lfs
-        key: lfs-assets-${{ runner.os }}-${{ hashFiles('target/lfs-objects.txt') }}
+        key: ${{ steps.restore.outputs.cache-primary-key }}
