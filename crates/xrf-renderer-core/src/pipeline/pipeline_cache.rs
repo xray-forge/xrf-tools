@@ -389,15 +389,40 @@ impl PipelineCache {
     Ok(compiled)
   }
 
-  /// Compiles a module that composes overrides. They are not the renderer's own, so every runtime check stays.
+  /// Compiles a module that composes overrides. They are not the renderer's own, so every runtime check stays. A
+  /// failure names what the compiler found and where, told back as the overriding file's own line, since the
+  /// validation error alone only points at the compilation info.
   fn create_overridden(device: &wgpu::Device, code: &str, module: &str) -> XrfResult<wgpu::ShaderModule> {
-    Self::create_checked(device, module, || {
-      device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some(module),
-        source: wgpu::ShaderSource::Wgsl(code.into()),
+    let scope: wgpu::ErrorScopeGuard = device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let compiled: wgpu::ShaderModule = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+      label: Some(module),
+      source: wgpu::ShaderSource::Wgsl(code.into()),
+    });
+    let Some(error) = pollster::block_on(scope.pop()) else {
+      return Ok(compiled);
+    };
+    let found: Vec<String> = pollster::block_on(compiled.get_compilation_info())
+      .messages
+      .iter()
+      .map(|message| match message.location {
+        Some(place) => format!(
+          "{}: {}",
+          ShaderLines::name_place(place.line_number, place.line_position),
+          message.message
+        ),
+        None => message.message.clone(),
       })
-    })
-    .map_err(|error| XrfError::new_invalid_error(ShaderLines::annotate(code, &error.to_string())))
+      .collect();
+    let detail: String = if found.is_empty() {
+      error.to_string()
+    } else {
+      found.join("; ")
+    };
+
+    Err(XrfError::new_invalid_error(format!(
+      "'{module}': {}",
+      ShaderLines::annotate(code, &detail)
+    )))
   }
 
   /// Whether `module` was compiled from overrides.

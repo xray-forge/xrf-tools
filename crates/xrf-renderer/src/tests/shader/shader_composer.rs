@@ -72,4 +72,11 @@ fn tells_a_composed_line_back_as_its_module_and_line() {
     ShaderLines::annotate(&source, &format!("expected '}}'\n  ┌─ wgsl:{broken}:14")),
     format!("expected '}}'\n  ┌─ wgsl:{broken}:14 (a:3)")
   );
+
+  let place: String = ShaderLines::name_place(u32::try_from(broken).unwrap(), 14);
+
+  assert_eq!(
+    ShaderLines::annotate(&source, &format!("{place}: expected '}}'")),
+    format!("{place} (a:3): expected '}}'")
+  );
 }

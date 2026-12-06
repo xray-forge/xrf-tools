@@ -13,6 +13,11 @@ impl ShaderLines {
     format!("{}{module}:{line}", Self::MARKER)
   }
 
+  /// A composed `line` and `column` written as a compiler's error names them, for `annotate` to tell back.
+  pub fn name_place(line: u32, column: u32) -> String {
+    format!("{}{line}:{column}", Self::ERROR_PLACE)
+  }
+
   /// The module and its line, counted from one, that the composed `line` came from; none where no marker precedes it.
   pub fn locate(code: &str, line: usize) -> Option<(&str, usize)> {
     let lines: Vec<&str> = code.lines().take(line.saturating_sub(1)).collect();
