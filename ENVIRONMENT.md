@@ -183,11 +183,11 @@ Workflow run the build reports. GitHub Actions sets it.
 
 ### `PACKAGE_NAME`
 
-Name of the archive `package-cli` or `package-editor` packs the release CLI or editor into, under `target/package/`.
+Name of the archive `package-cli`, `package-editor` or `package-game` packs the release CLI, editor or game into, under `target/package/`.
 
 - Takes: text.
-- Default: `xrf-cli-<os>-x64` for `package-cli`, `xrf-editor-windows-x64` for `package-editor`.
-- Read by: `cargo make package-cli`, `cargo make package-editor`.
+- Default: `xrf-cli-<os>-x64` for `package-cli`, `xrf-editor-windows-x64` for `package-editor`, `xrf-game-windows-x64` for `package-game`.
+- Read by: `cargo make package-cli`, `cargo make package-editor`, `cargo make package-game`.
 
 ### `DLSS_SDK`
 

@@ -161,11 +161,16 @@ impl EnvFlags {
     name: "PACKAGE_NAME",
     kind: EnvFlagKind::Build,
     value: EnvFlagValue::Text,
-    default: "`xrf-cli-<os>-x64` for `package-cli`, `xrf-editor-windows-x64` for `package-editor`",
-    readers: &["cargo make package-cli", "cargo make package-editor"],
+    default: "`xrf-cli-<os>-x64` for `package-cli`, `xrf-editor-windows-x64` for `package-editor`, \
+              `xrf-game-windows-x64` for `package-game`",
+    readers: &[
+      "cargo make package-cli",
+      "cargo make package-editor",
+      "cargo make package-game",
+    ],
     condition: None,
-    description: "Name of the archive `package-cli` or `package-editor` packs the release CLI or editor into, under \
-                  `target/package/`.",
+    description: "Name of the archive `package-cli`, `package-editor` or `package-game` packs the release CLI, editor \
+                  or game into, under `target/package/`.",
   });
 
   pub const DLSS_SDK: PathFlag = Self::sdk(

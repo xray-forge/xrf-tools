@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as process from "node:process";
 
-import { packArchive, parsePackageArguments } from "./archive.mjs";
+import { packArchive, parsePackageArguments, requireNoLfsPointers } from "./archive.mjs";
 import { findCrateNotices, renderCrateLicenses, renderNpmLicenses, REPOSITORY_ROOT, writeText } from "./licenses.mjs";
 
 /**
@@ -15,8 +15,6 @@ import { findCrateNotices, renderCrateLicenses, renderNpmLicenses, REPOSITORY_RO
  * Usage: node cli/package/editor.mjs [--profile release] --name xrf-editor-windows-x64
  * Writes `target/package/<name>.zip`.
  */
-// What a Git LFS pointer starts with: a checkout without `git lfs pull` leaves one in place of each binary.
-const LFS_POINTER = Buffer.from("version https://git-lfs.github.com/spec/v1");
 const EXECUTABLE = "xrf-editor.exe";
 
 if (process.platform !== "win32") {
@@ -34,19 +32,7 @@ for (const required of [executable, path.join(resources, "renderer")]) {
   }
 }
 
-const pointers = fs
-  .readdirSync(resources, { recursive: true, withFileTypes: true })
-  .filter((entry) => entry.isFile())
-  .map((entry) => path.join(entry.parentPath, entry.name))
-  .filter((file) => isLfsPointer(file));
-
-if (pointers.length > 0) {
-  throw new Error(
-    `Git LFS pointers stand in for resources, so run 'git lfs pull' and build again: ${pointers
-      .map((file) => path.relative(REPOSITORY_ROOT, file))
-      .join(", ")}`
-  );
-}
+requireNoLfsPointers(resources);
 
 const isDlss = fs.existsSync(path.join(resources, "renderer", "dlss"));
 // The page's packages, as the release UI build recorded them beside its bundle.
@@ -68,18 +54,3 @@ packArchive(name, "xrf-editor", (folder) => {
     fs.copyFileSync(notice.file, path.join(licenses, notice.name));
   }
 });
-
-/**
- * @param {string} file - A packed resource.
- * @returns {boolean} Whether it is a Git LFS pointer rather than the file it names.
- */
-function isLfsPointer(file) {
-  const head = Buffer.alloc(LFS_POINTER.length);
-  const descriptor = fs.openSync(file, "r");
-
-  try {
-    return fs.readSync(descriptor, head, 0, head.length, 0) === head.length && head.equals(LFS_POINTER);
-  } finally {
-    fs.closeSync(descriptor);
-  }
-}

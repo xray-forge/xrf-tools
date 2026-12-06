@@ -13,7 +13,11 @@ const RULE = "=".repeat(80);
 const THIN_RULE = "-".repeat(80);
 const LINE_WIDTH = 120;
 /** @type {Record<string, string>} */
-const MANIFESTS = { "xrf-editor": "bin/xrf-editor/Cargo.toml", "xrf-cli": "bin/xrf-cli/Cargo.toml" };
+const MANIFESTS = {
+  "xrf-editor": "bin/xrf-editor/Cargo.toml",
+  "xrf-cli": "bin/xrf-cli/Cargo.toml",
+  "xrf-game": "bin/xrf-game/Cargo.toml",
+};
 const NOTICE_FILE = /^(THIRD_PARTY_NOTICES\.md|LICENSE-.+)$/;
 // `cargo tree --format {p}` prints a workspace member with its directory, `name v0.1.0 (proc-macro) (C:\...)`, and
 // marks a repeated crate `(*)`.

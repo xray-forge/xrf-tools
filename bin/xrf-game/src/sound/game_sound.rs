@@ -13,7 +13,7 @@ pub struct GameSound;
 impl GameSound {
   /// Steam Audio library location.
   const ACOUSTICS: GameResource = GameResource {
-    packaged: "audio/steam-audio",
+    packaged: "resources/audio/steam-audio",
     checkout: concat!(env!("CARGO_MANIFEST_DIR"), "/../../.sdks/steam-audio"),
   };
 

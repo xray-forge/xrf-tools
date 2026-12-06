@@ -53,12 +53,16 @@ with `cargo make dev-editor-profiling`: the `profiling` profile builds release c
 | `build-cli-release`    | Builds the CLI in release mode.                                                                                         |
 | `build-editor`         | Builds the editor in debug mode, without DLSS.                                                                          |
 | `build-editor-release` | Builds the editor in release mode, with DLSS, from cleared resources. Sets `XRF_BUILD_KIND=optimized` unless set.       |
+| `build-game-release`   | Builds the native game and its MCP bridge in release mode, with DLSS.                                                   |
 | `package-cli`          | Builds the release CLI and packs it into `target/package/<PACKAGE_NAME>`, a `.zip` on Windows and a `.tar.gz` on Linux. |
 | `package-editor`       | Builds the release editor and packs it into `target/package/<PACKAGE_NAME>.zip`.                                        |
+| `package-game`         | Builds the release game and its MCP bridge and packs them into `target/package/<PACKAGE_NAME>.zip`.                     |
 | `fetch-sdks`           | Fetches the pinned DLSS SDK, Vulkan headers, libclang, DXC, Steam Audio, SDL and Jolt into `.sdks/`.                    |
 
-`package-cli` names the archive `xrf-cli-<os>-x64` and `package-editor` names it `xrf-editor-windows-x64` unless
-`PACKAGE_NAME` is set. `fetch-sdks` skips anything already at its pinned version, so repeated runs fetch nothing.
+`package-cli` names the archive `xrf-cli-<os>-x64`, `package-editor` `xrf-editor-windows-x64` and `package-game`
+`xrf-game-windows-x64` unless `PACKAGE_NAME` is set. `package-game` lays out `resources/` as the application does,
+reading the application's Tauri resource maps, with `SDL3.dll` beside the executables; it ships no game data.
+`fetch-sdks` skips anything already at its pinned version, so repeated runs fetch nothing.
 
 ### Verification
 
@@ -107,7 +111,7 @@ pnpm; the Tauri CLI comes locked with `packages/xrf-editor-ui`. The CLI-only tas
 
 The renderer's water and rain maps (`crates/xrf-renderer/assets/water`, `assets/rain`) are stored in Git LFS. Install
 it before cloning (`git lfs install`), or run `git lfs pull` after: without it the tree holds pointer files in their
-place and `package-editor` refuses to pack.
+place and `package-editor` and `package-game` refuse to pack.
 
 On Windows the application ships DXC, which D3D12 compiles shader model 6 with: `cargo make fetch-sdks` places the
 pinned release in `.sdks/dxc`, and `tauri.windows.conf.json` copies it into the renderer's bundle. Every task that

@@ -229,6 +229,23 @@ dependencies = ["fetch-sdks"]
 command = "cargo"
 args = ["build", "--profile", "tracy", "--locked", "-p", "xrf-game", "--features", "tracy"]
 
+[tasks.build-game-release]
+description = "Build the native game and its MCP bridge in release mode, with DLSS."
+category = "Build"
+dependencies = ["fetch-sdks"]
+command = "cargo"
+args = ["build", "--release", "--locked", "-p", "xrf-game", "-p", "xrf-game-mcp"]
+
+[tasks.package-game]
+description = "Build the release game and its MCP bridge and pack them with their resources into target/package/<PACKAGE_NAME>.zip (default xrf-game-windows-x64)."
+category = "Build"
+dependencies = ["build-game-release"]
+command = "node"
+args = ["cli/package/game.mjs", "--name", "${PACKAGE_NAME}"]
+
+[tasks.package-game.env]
+PACKAGE_NAME = { value = "xrf-game-windows-x64", condition = { env_not_set = ["PACKAGE_NAME"] } }
+
 [tasks.package-cli]
 description = "Build the release CLI and pack it with its licence notices into target/package/<PACKAGE_NAME> (default xrf-cli-<os>-x64; .zip on Windows, .tar.gz on Linux)."
 category = "Build"

@@ -394,7 +394,7 @@ renderer and its pipelines stay. A game that does not open is logged and leaves 
 with `--start`, which ends the run. The load runs on its own thread (`GameOpening`), mounting the tree first in the
 run's first load, while the main thread starts the app and draws the loading view; `GameFlow` moves from Loading to
 Playing once the level has streamed. `GameSession` opens the level, sound (`GameSound`: Steam Audio from `.sdks` or
-beside the executable, dry without it), world view and a new `GameState`:
+`resources/audio/steam-audio` beside the executable, dry without it), world view and a new `GameState`:
 
 - objects from `spawns\<spawn>.spawn` in the registry (`xrf-game-objects`), with the spawn actor as player, read once
   with the game graph and patrols (`GameFileSystem::read_spawn`, `GameSpawn`); the level is the actor's game vertex's

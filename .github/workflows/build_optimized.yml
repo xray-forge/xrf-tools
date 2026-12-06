@@ -81,6 +81,42 @@ jobs:
           compression-level: 0
           retention-days: 1
 
+  build-game-windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: ./.github/actions/lfs-assets
+
+      - name: Use Node.js 26.x
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26.x
+          package-manager-cache: false
+
+      - uses: ./.github/actions/pinned-toolchain
+
+      - uses: ./.github/actions/native-sdks
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-make@0.37.24,cargo-about@0.9.3
+
+      - name: Build and package the game
+        run: cargo make package-game
+
+      - name: Upload the optimized game archive
+        uses: actions/upload-artifact@v7
+        with:
+          if-no-files-found: error
+          name: optimized-windows-game
+          path: target/package/xrf-game-windows-x64.zip
+          compression-level: 0
+          retention-days: 1
+
   build-cli-linux:
     runs-on: ubuntu-latest
 
@@ -117,7 +153,7 @@ jobs:
           retention-days: 1
 
   publish-nightly:
-    needs: [ build-windows, build-cli-linux ]
+    needs: [ build-windows, build-game-windows, build-cli-linux ]
     runs-on: ubuntu-latest
 
     steps:
@@ -135,11 +171,15 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
+          name: optimized-windows-game
+
+      - uses: actions/download-artifact@v8
+        with:
           name: optimized-linux
 
-      # The nightly tag is left where the routine workflow put it. These binaries carry their own commit,
+      # The nightly tag is left where the routine workflow put it. The CLI and application carry their own commit,
       # which `xrf-cli --version` and the application's settings dialog both report.
       - name: Publish the optimized binaries to the nightly release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload --clobber nightly xrf-cli-windows-x64.zip xrf-editor-windows-x64.zip xrf-cli-linux-x64.tar.gz
+        run: gh release upload --clobber nightly xrf-cli-windows-x64.zip xrf-editor-windows-x64.zip xrf-game-windows-x64.zip xrf-cli-linux-x64.tar.gz

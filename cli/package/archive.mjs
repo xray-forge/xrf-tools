@@ -11,6 +11,8 @@ import { REPOSITORY_ROOT } from "./licenses.mjs";
  * a gzipped tarball elsewhere, which keeps the executable bit.
  */
 const WINDOWS = process.platform === "win32";
+// What a Git LFS pointer starts with: a checkout without `git lfs pull` leaves one in place of each binary.
+const LFS_POINTER = Buffer.from("version https://git-lfs.github.com/spec/v1");
 
 /**
  * @typedef {object} PackageArguments
@@ -30,10 +32,31 @@ export function parsePackageArguments() {
   });
 
   if (!values.name) {
-    throw new Error("Name the archive with --name, as `cargo make package-cli` and `package-editor` do");
+    throw new Error("Name the archive with --name, as the `cargo make package-*` tasks do");
   }
 
   return { profile: values.profile, name: values.name };
+}
+
+/**
+ * Refuses to pack a resource tree where Git LFS pointers stand in for the files they name.
+ *
+ * @param {string} directory - A resource tree about to be packed.
+ */
+export function requireNoLfsPointers(directory) {
+  const pointers = fs
+    .readdirSync(directory, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name))
+    .filter((file) => isLfsPointer(file));
+
+  if (pointers.length > 0) {
+    throw new Error(
+      `Git LFS pointers stand in for resources, so run 'git lfs pull' and build again: ${pointers
+        .map((file) => path.relative(REPOSITORY_ROOT, file))
+        .join(", ")}`
+    );
+  }
 }
 
 /**
@@ -76,4 +99,19 @@ export function packArchive(name, folder, fill) {
   console.info(`${path.relative(REPOSITORY_ROOT, archive)}: ${megabytes} MB`);
 
   return archive;
+}
+
+/**
+ * @param {string} file - A packed resource.
+ * @returns {boolean} Whether it is a Git LFS pointer rather than the file it names.
+ */
+function isLfsPointer(file) {
+  const head = Buffer.alloc(LFS_POINTER.length);
+  const descriptor = fs.openSync(file, "r");
+
+  try {
+    return fs.readSync(descriptor, head, 0, head.length, 0) === head.length && head.equals(LFS_POINTER);
+  } finally {
+    fs.closeSync(descriptor);
+  }
 }
