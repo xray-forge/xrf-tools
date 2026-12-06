@@ -111,7 +111,7 @@ members = [
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.100.0"
+rust-version = "1.100.1"
 
 [workspace.dependencies]
 ash = "0.38.0"
