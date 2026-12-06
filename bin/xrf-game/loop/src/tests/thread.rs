@@ -413,6 +413,9 @@ fn replays_a_witnessed_session_to_the_same_values_then_takes_live_commands() {
   );
   wait_past(&watched.thread, end);
   assert!(!watched.thread.is_replaying());
+  // What a tick did stays replayed by its tick, however late presentation plays it.
+  assert!(watched.thread.is_replayed(end - 1));
+  assert!(!watched.thread.is_replayed(end));
 
   let replayed: Witnessed = watched.read();
 

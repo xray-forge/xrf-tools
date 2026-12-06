@@ -488,7 +488,9 @@ mismatch. Input resumes after the end. With `--paused` the replay starts held an
 sent while paused is recorded at the tick that took it.
 
 A recording is a debugging aid, not a save. The format stays at 1 with no compatibility promise until the first release;
-other versions are refused by name, and a build whose steps changed diverges at the first digest. A level change is
+other versions are refused by name, and a build whose steps changed diverges at the first digest. A recording replays
+on the machine and build that made it: the platform's `ln`, `exp`, `sin`, `cos` and `tan` differ between systems, so
+another machine or build may part from it. A level change is
 recorded by the level's name (`{"replace_level":{"level":"k00_marsh"}}`), and a replay builds each level it enters as
 it opens (`GameReplay::into_session`), since the loop thread builds none. A recording covers the `--start` game alone
 and ends when it stops.

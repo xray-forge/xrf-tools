@@ -189,7 +189,7 @@ fn plays_the_weapon_state_s_motion_on_the_hands_and_the_weapon() {
 #[test]
 fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
   let hud: GamePlayerHud = player_hud();
-  let start: Instant = Instant::now();
+  let start: Duration = Duration::from_secs(3);
   let frame: GameFrame = drawn(0, false);
   let mut effects: Vec<WorldHostEffect> = Vec::new();
   let mut lights: Vec<WorldHostLight> = Vec::new();
@@ -252,8 +252,8 @@ fn pushes_the_grass_ahead_of_the_eye_once_a_shot() {
   let frame: GameFrame = drawn(0, false);
   let mut shots: Vec<WorldHostGrassShot> = Vec::new();
 
-  hud.shoot(("wpn_ak74", 7, Instant::now()));
-  hud.shoot(("wpn_unknown", 9, Instant::now()));
+  hud.shoot(("wpn_ak74", 7, Duration::ZERO));
+  hud.shoot(("wpn_unknown", 9, Duration::ZERO));
   hud.take_grass_shots(&frame, &mut shots);
   hud.take_grass_shots(&frame, &mut shots);
 
@@ -266,4 +266,22 @@ fn pushes_the_grass_ahead_of_the_eye_once_a_shot() {
     (shots[0].direction - EngineSpace::mirror(direction)).length() < 1e-5,
     "{shots:?}"
   );
+}
+
+// Shots no level took, fired before a level is shown anew, leave nothing for the new level's world to take.
+#[test]
+fn forgets_the_shots_no_level_took() {
+  let hud: GamePlayerHud = player_hud();
+  let frame: GameFrame = drawn(0, false);
+  let mut effects: Vec<WorldHostEffect> = Vec::new();
+  let mut shots: Vec<WorldHostGrassShot> = Vec::new();
+  let mut lights: Vec<WorldHostLight> = Vec::new();
+
+  hud.shoot(("wpn_ak74", 7, Duration::ZERO));
+  hud.forget_shots();
+  hud.take_effects(&mut effects);
+  hud.take_grass_shots(&frame, &mut shots);
+  hud.append_lights((&frame, Duration::ZERO), &mut lights);
+
+  assert!(effects.is_empty() && shots.is_empty() && lights.is_empty());
 }

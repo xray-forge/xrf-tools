@@ -279,10 +279,15 @@ impl WorldObjectProvider for GameObjectProvider {
     }
   }
 
-  /// Appends the flash of the player's last shot while it has not faded at `now`.
+  /// Appends the flash of the player's last shot while it has not faded at the loop's time drawn at `now`, which a
+  /// held loop holds.
   fn read_lights(&self, now: Instant, lights: &mut Vec<WorldHostLight>) {
-    if let (Some(hud), Some(latest)) = (&self.player_hud, self.snapshots.get_latest()) {
-      hud.append_lights((&latest.state, now), lights);
+    if let (Some(hud), Some(latest), Some(drawn)) = (
+      &self.player_hud,
+      self.snapshots.get_latest(),
+      self.snapshots.get_drawn_time(now),
+    ) {
+      hud.append_lights((&latest.state, drawn), lights);
     }
   }
 

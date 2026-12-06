@@ -1,5 +1,5 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use xrf_game_weapons::{
   HudMotion, WeaponBoneVisibility, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig,
@@ -66,11 +66,11 @@ impl GamePlayerHud {
     }
   }
 
-  /// Plays a shot of the weapon `section` names, at `key`, at `now`, as `OnShot` and `FireTrace` do at its first-person
-  /// fire point: its flame, following the muzzle, its smoke, left where it starts, and its flash, its colour and range
-  /// varied by their spreads; and the push it gives the grass ahead. A weapon whose hud section names no fire point
-  /// leaves only the push.
-  pub(crate) fn shoot(&self, (section, key, now): (&str, u64, Instant)) {
+  /// Plays a shot of the weapon `section` names, at `key`, fired at the loop's time `at`, as `OnShot` and `FireTrace`
+  /// do at its first-person fire point: its flame, following the muzzle, its smoke, left where it starts, and its
+  /// flash, its colour and range varied by their spreads; and the push it gives the grass ahead. A weapon whose hud
+  /// section names no fire point leaves only the push.
+  pub(crate) fn shoot(&self, (section, key, at): (&str, u64, Duration)) {
     self
       .muzzle
       .lock()
@@ -110,12 +110,22 @@ impl GamePlayerHud {
       let range: f32 = muzzle.vary((light.range_spread, light.range));
 
       muzzle.light = Some(GameShotLight {
-        lit: now,
+        lit: at,
         color,
         range,
         time: light.time,
       });
     }
+  }
+
+  /// Forgets what the shots left at the muzzle and no level took, as a level shown anew starts with none: a world
+  /// taking them later would play them at the wrong place.
+  pub(crate) fn forget_shots(&self) {
+    let mut muzzle: MutexGuard<'_, GameMuzzle> = self.muzzle.lock().unwrap_or_else(PoisonError::into_inner);
+
+    muzzle.started.clear();
+    muzzle.grass_shots.clear();
+    muzzle.light = None;
   }
 
   /// Moves the muzzle effects shots started since the last take into `effects`.
@@ -137,8 +147,9 @@ impl GamePlayerHud {
     }));
   }
 
-  /// Appends the last shot's flash at the fire point of the weapon `frame` draws while it has not faded at `now`.
-  pub(crate) fn append_lights(&self, (frame, now): (&GameFrame, Instant), lights: &mut Vec<WorldHostLight>) {
+  /// Appends the last shot's flash at the fire point of the weapon `frame` draws while it has not faded at the loop's
+  /// time `now`.
+  pub(crate) fn append_lights(&self, (frame, now): (&GameFrame, Duration), lights: &mut Vec<WorldHostLight>) {
     let Some(fire_point) = self.find_drawn(frame).and_then(|(_, _, hud)| hud.fire_point.as_ref()) else {
       return;
     };

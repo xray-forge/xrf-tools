@@ -141,6 +141,12 @@ impl<S: LoopState> GameLoop<S> {
       .is_some_and(|end| self.snapshots.get_latest().is_none_or(|frame| frame.tick < end))
   }
 
+  /// Returns whether step `tick`, stepping from that tick, replays the recorded session: what it did was done when
+  /// the session was recorded, whenever presentation plays it. `false` when not replaying.
+  pub fn is_replayed(&self, tick: u64) -> bool {
+    self.replay_end.is_some_and(|end| tick < end)
+  }
+
   /// Sends `command` for the next tick. It is refused while replaying (`is_replaying`) or after the thread stopped.
   /// Outcomes are not returned. All live senders go through this or `send_answered`.
   ///

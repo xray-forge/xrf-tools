@@ -193,6 +193,8 @@ impl GameRunning {
 
   /// Shows `source` in `view` with providers over the loop's frames, and starts the weather of `environment`.
   fn show(&mut self, view: &GameView, source: Arc<dyn WorldLevelSource>, environment: Option<&LevelEnvironment>) {
+    // Shots fired while no level took them belong to no place of the new one.
+    self.player_hud.forget_shots();
     self.one_shots = view.show(
       source,
       Arc::new(
@@ -407,9 +409,11 @@ impl GameRunning {
         }
         GameEvent::Weapon(event) => {
           if event.owner == self.player && matches!(event.kind, WeaponEventKind::Shot { .. }) {
-            self
-              .player_hud
-              .shoot((&event.section, event.weapon.get_raw(), Instant::now()));
+            self.player_hud.shoot((
+              &event.section,
+              event.weapon.get_raw(),
+              self.game_loop.get_snapshots().get_time_of(told.tick),
+            ));
           }
 
           log::debug!(
@@ -422,9 +426,9 @@ impl GameRunning {
         }
         // Flashed at the muzzle by the weapon's own shot event.
         GameEvent::Shot(_) => {}
-        // A replay's recorded headings already carry the kicks.
+        // A replay's recorded headings already carry the kicks of its ticks, however late they are played.
         GameEvent::Kick(kick) => {
-          if kick.owner == self.player && !self.game_loop.is_replaying() {
+          if kick.owner == self.player && !self.game_loop.is_replayed(told.tick) {
             self.camera_manager.get_control_rotation().kick(kick.yaw, kick.pitch);
           }
         }

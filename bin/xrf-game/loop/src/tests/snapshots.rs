@@ -87,6 +87,37 @@ fn reads_the_loops_time_at_its_latest_tick_while_held_stepping_or_not() {
 }
 
 #[test]
+fn draws_the_loops_time_between_its_frames_running_and_holds_it_paused() {
+  let snapshots: LoopSnapshots<TestFrame> = LoopSnapshots::new(Duration::from_millis(10));
+  let at: Instant = Instant::now();
+  let step: Duration = Duration::from_millis(10);
+
+  assert_eq!(snapshots.get_drawn_time(at), None, "nothing before the first frame");
+
+  snapshots.publish(at, frame(100, 0.0));
+  snapshots.publish(at + step, frame(101, 0.0));
+
+  let halfway: Instant = at + step + Duration::from_millis(5);
+  let drawn: Duration = snapshots.get_drawn_time(halfway).expect("frames");
+
+  assert!(
+    drawn.abs_diff(Duration::from_micros(1_005_000)) < Duration::from_micros(1),
+    "{drawn:?}"
+  );
+
+  snapshots.set_pace(LoopPace::Paused {
+    tick: 101,
+    holds: vec![LoopPauseReason::new("developer")],
+  });
+
+  // However long the hold stands, what fades by the loop's time holds with it.
+  assert_eq!(
+    snapshots.get_drawn_time(halfway + Duration::from_secs(5)),
+    Some(Duration::from_millis(1_010))
+  );
+}
+
+#[test]
 fn keeps_every_event_in_order_until_taken() {
   let events: LoopEvents<&str> = LoopEvents::default();
 

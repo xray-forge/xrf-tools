@@ -110,9 +110,29 @@ impl<F> LoopSnapshots<F> {
     }
 
     let tick: u64 = self.lock_frames()[1].as_ref()?.frame.tick;
+
+    Some(self.get_time_of(tick))
+  }
+
+  /// Returns the loop's own time at `tick`: that many steps from its start.
+  pub fn get_time_of(&self, tick: u64) -> Duration {
     let nanoseconds: u128 = self.step.as_nanos() * u128::from(tick);
 
-    Some(Duration::from_nanos(u64::try_from(nanoseconds).unwrap_or(u64::MAX)))
+    Duration::from_nanos(u64::try_from(nanoseconds).unwrap_or(u64::MAX))
+  }
+
+  /// Returns the loop's own time drawn at `now`: between the two frames `read` blends while it runs, the latest tick's
+  /// while a hold stands, so what fades by it holds with the loop. `None` before the first frame.
+  pub fn get_drawn_time(&self, now: Instant) -> Option<Duration> {
+    if let Some(paused_at) = self.get_paused_at() {
+      return Some(paused_at);
+    }
+
+    let read: LoopRead<F> = self.read(now)?;
+    let previous: Duration = self.get_time_of(read.previous.tick);
+    let latest: Duration = self.get_time_of(read.latest.tick);
+
+    Some(previous + latest.saturating_sub(previous).mul_f32(read.alpha))
   }
 
   /// Returns the last published tick costs: every span named from the start, latest times from the first tick, and
