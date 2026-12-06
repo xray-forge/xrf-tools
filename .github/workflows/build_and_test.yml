@@ -24,6 +24,12 @@ jobs:
     env:
       # WARP under D3D12 is always there, so a GPU test that finds no device fails rather than skips.
       XRF_TEST_REQUIRE_GPU: 1
+      # Cargo checks workspace crates by source checksums, not file times, so what the Rust cache restores stays fresh
+      # after a checkout. The setting is unstable: `RUSTC_BOOTSTRAP` unlocks it on stable and also switches on unstable
+      # code in `anyhow`, `thiserror`, `proc-macro2` and `specta`. The other jobs build on plain stable.
+      RUSTC_BOOTSTRAP: 1
+      CARGO_UNSTABLE_CHECKSUM_FRESHNESS: true
+      CARGO_BUILD_FINGERPRINT: content
 
     steps:
       - uses: actions/checkout@v7
@@ -34,8 +40,11 @@ jobs:
 
       - uses: ./.github/actions/native-sdks
 
+      # Also caches the workspace crates, which content fingerprints keep fresh. A lockfile or manifest change makes a
+      # new key, which restores the newest older entry and saves from `main`.
       - uses: Swatinem/rust-cache@v2
         with:
+          cache-workspace-crates: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - uses: ./.github/actions/sccache

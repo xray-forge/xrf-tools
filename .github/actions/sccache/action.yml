@@ -1,9 +1,8 @@
 name: Compiler cache
 description: >
-  Compiles every later Rust crate through sccache, which keeps each compiler call's output in the GitHub Actions cache
-  under a hash of its inputs, so a crate whose sources and dependencies are unchanged is fetched rather than compiled,
-  whatever its files' times. Runs after the Rust cache restores, so it does not change that cache's key. Only `main`
-  writes; other refs read what `main` wrote, as their entries would be visible to no other run.
+  Routes later Rust compiles through sccache, which stores each compiler call's output in the GitHub Actions cache by a
+  hash of its inputs, so an unchanged crate is fetched whatever its file times. Runs after the Rust cache restores,
+  keeping that cache's key. Only `main` writes; no other run could see entries another ref wrote.
 
 runs:
   using: composite
