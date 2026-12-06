@@ -1,8 +1,14 @@
 [config]
 default_to_workspace = false
 skip_core_tasks = true
+# sccache keys every Rust compile on each `CARGO_*` variable in rustc's environment, and cargo-make exports its own. The
+# commit's hash and branch would give every commit a key no earlier build wrote, so the git ones are not exported.
+skip_git_env_info = true
 
 [env]
+# The invoked task and whether the run is a pull request's: unset too, so `main` and its pull requests share entries.
+CARGO_MAKE_TASK = { unset = true }
+CARGO_MAKE_PR = { unset = true }
 # The packages and Cargo features that every Cargo check task builds on the host, so the tasks share one build. CI runs
 # the same tasks, so each job checks what a developer on its host checks. Linux leaves out the crates whose native
 # libraries it lacks: the editor and its frontend bindings (Tauri's GTK and WebKit), the game (SDL) and the
