@@ -1,24 +1,20 @@
-use std::sync::Arc;
-use std::time::Duration;
-
-use xrf_game_animation::{CreatureHitBoxes, CreatureMotion, CreatureMotions};
+use xrf_game_animation::{CreatureMotion, CreatureMotions};
 use xrf_game_ballistics::{BodyRayHit, BulletTarget, BulletTargets};
-use xrf_game_navigation::Navigation;
+use xrf_game_body::{CreatureBodies, CreatureBody, HitBoxCache, PoseClip, PoseSampler};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::{Mat4, Vec3};
 
-use crate::hit::game_hit_boxes::GameHitBoxes;
-
-/// The bodies bullets meet at a tick: every online creature with shapes and a motion, its skeleton posed at the motion
-/// the loop recorded and stood where it is drawn, its record's place plus its squad's display offset until it
-/// navigates. A creature is posed only once a line passes within its bind pose's reach.
+/// The bodies bullets meet at a tick: every online creature with a body, stood at its record's place and posed at the
+/// motion the loop recorded, or at its binds without one. A creature is posed only once a line passes within its bind
+/// pose's reach.
 pub(crate) struct GameBulletTargets<'a> {
-  pub(crate) hit_boxes: &'a GameHitBoxes,
+  pub(crate) bodies: &'a CreatureBodies,
+  pub(crate) hit_boxes: &'a HitBoxCache,
   pub(crate) motions: &'a CreatureMotions,
   pub(crate) objects: &'a ObjectRegistry,
-  pub(crate) navigation: &'a Navigation,
-  /// The tick and its length the skeletons pose at.
-  pub(crate) clock: (u64, Duration),
+  /// The tick the skeletons pose at.
+  pub(crate) time: LoopTime,
 }
 
 impl BulletTargets for GameBulletTargets<'_> {
@@ -32,21 +28,20 @@ impl BulletTargets for GameBulletTargets<'_> {
     let ray: (Vec3, Vec3, f32) = (start, line / range, range);
     let mut hits: Vec<BodyRayHit> = Vec::new();
 
-    for (id, (hit_boxes, offset)) in self.hit_boxes.iter() {
+    for (id, body) in self.bodies.get_bodies().iter() {
       if Some(id) == skipped {
         continue;
       }
 
-      let Some((motion, record)) = self.motions.get_motion(id).zip(self.objects.get_records().get(id)) else {
+      let Some(record) = self.objects.get_records().get(id) else {
         continue;
       };
-      let position: Vec3 = self.get_position((id, record), *offset);
 
-      if !Self::is_within(ray, (position, hit_boxes.get_reach())) {
+      if !Self::is_within(ray, (record.position, body.hit_boxes.get_reach())) {
         continue;
       }
 
-      hits.extend(self.cast_creature((id, hit_boxes), (motion, (position, record.direction)), ray));
+      hits.extend(self.cast_creature((id, body), record, ray));
     }
 
     hits
@@ -54,15 +49,6 @@ impl BulletTargets for GameBulletTargets<'_> {
 }
 
 impl GameBulletTargets<'_> {
-  /// Where creature `id` stands for a hit: its record's place, and its display offset while nothing navigates it.
-  fn get_position(&self, (id, record): (ObjectId, &ObjectRecord), offset: Vec3) -> Vec3 {
-    if self.navigation.get_request(id).is_some() {
-      record.position
-    } else {
-      record.position + offset
-    }
-  }
-
   /// Whether the line from `start` heading unit `direction`, `range` long, passes within `reach` of `center`.
   fn is_within((start, direction, range): (Vec3, Vec3, f32), (center, reach): (Vec3, f32)) -> bool {
     let along: f32 = (center - start).dot(direction).clamp(0.0, range);
@@ -70,20 +56,39 @@ impl GameBulletTargets<'_> {
     (start + direction * along).distance_squared(center) <= reach * reach
   }
 
-  /// The bone shapes of creature `id` playing `motion` at `place` the ray meets.
+  /// How creature `id` is posed at this tick: its recorded motion's clips and how far it played, its binds without one.
+  fn get_sampler(&self, id: ObjectId) -> PoseSampler<'_> {
+    let Some(motion): Option<&CreatureMotion> = self.motions.get_motion(id) else {
+      return PoseSampler::default();
+    };
+
+    PoseSampler {
+      clips: motion
+        .get_motions()
+        .into_iter()
+        .map(|(name, fallback)| PoseClip { name, fallback })
+        .collect(),
+      played: motion.get_played((self.time.tick, self.time.step)),
+    }
+  }
+
+  /// The bone shapes of creature `id` standing as `record` places it the ray meets.
   fn cast_creature(
     &self,
-    (id, hit_boxes): (ObjectId, &Arc<CreatureHitBoxes>),
-    (motion, place): (&CreatureMotion, (Vec3, Vec3)),
+    (id, body): (ObjectId, &CreatureBody),
+    record: &ObjectRecord,
     ray: (Vec3, Vec3, f32),
   ) -> Vec<BodyRayHit> {
-    let bones: Vec<Mat4> = hit_boxes.pose(motion, self.clock, place);
+    let bones: Vec<Mat4> = body
+      .hit_boxes
+      .pose(&self.get_sampler(id), (record.position, record.direction));
 
-    hit_boxes
+    body
+      .hit_boxes
       .cast_ray(&bones, ray)
       .into_iter()
       .map(|(index, distance)| {
-        let hit_box = &hit_boxes.get_boxes()[index];
+        let hit_box = &body.hit_boxes.get_boxes()[index];
 
         BodyRayHit {
           target: BulletTarget {

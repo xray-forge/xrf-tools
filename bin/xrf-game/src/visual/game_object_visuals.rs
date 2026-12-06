@@ -6,7 +6,6 @@ use xrf_game_config::ConfigSource;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_level_source::{LevelSpawnCategory, LevelSpawnRelease};
 use xrf_ltx::Ltx;
-use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeClass, AlifeObject, SpawnPlacedObjects};
 use xrf_world::WorldObjectMobility;
 
@@ -83,7 +82,6 @@ impl GameObjectVisuals {
           visual: Arc::clone(visuals.entry(visual).or_insert_with(|| Arc::from(visual))),
           pose: poses.get(&AlifeClass::from_cls_id(&record.class)),
           group: Some(category.get_group(object, LevelSpawnRelease::find(&released, object), Some(sections))),
-          offset: Vec3::ZERO,
           mobility: Self::get_mobility(objects, id),
           is_walked: false,
         })

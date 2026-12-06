@@ -7,7 +7,7 @@ use std::time::Instant;
 use xrf_game_animation::CreatureMotion;
 use xrf_game_loop::{LoopBlend, LoopFrame, LoopRead, LoopSnapshots};
 use xrf_math::Vector3d;
-use xrf_math::glam::{Mat4, Vec3};
+use xrf_math::glam::Mat4;
 use xrf_renderer::EngineSpace;
 use xrf_visual::VisualTransform;
 use xrf_world::{
@@ -148,17 +148,10 @@ impl GameObjectProvider {
       .fold(hash, |hash, word| (hash ^ word).wrapping_mul(Self::HASH_PRIME))
   }
 
-  /// Returns the display transform from `pose` and `object_visual`'s offset, left out while navigation moves it:
-  /// `CGameObject::net_Spawn`'s `XFORM` in renderer space.
-  fn get_transform(pose: &GamePose, object_visual: &GameObjectVisual) -> Mat4 {
-    let offset: Vec3 = if pose.is_navigating {
-      Vec3::ZERO
-    } else {
-      object_visual.offset
-    };
-
+  /// Returns the display transform where `pose` stands: `CGameObject::net_Spawn`'s `XFORM` in renderer space.
+  fn get_transform(pose: &GamePose) -> Mat4 {
     Mat4::from_cols_array(
-      &VisualTransform::of_spawn(&Vector3d::from(pose.position + offset), &Vector3d::from(pose.direction)).to_matrix(),
+      &VisualTransform::of_spawn(&Vector3d::from(pose.position), &Vector3d::from(pose.direction)).to_matrix(),
     )
   }
 }
@@ -184,7 +177,7 @@ impl WorldObjectProvider for GameObjectProvider {
         visual: Arc::clone(&object_visual.visual),
         pose: object_visual.pose.clone(),
         is_animated: object_visual.is_walked,
-        transform: Self::get_transform(pose, object_visual),
+        transform: Self::get_transform(pose),
         attachment: None,
         bone_visibility: Vec::new(),
         group: object_visual.group,
@@ -213,12 +206,13 @@ impl WorldObjectProvider for GameObjectProvider {
     let mut previous: Peekable<Iter<'_, GamePose>> = read.previous.state.poses.iter().peekable();
 
     for pose in &read.latest.state.poses {
-      let Some(object_visual) = self
+      if self
         .get_drawn_look(pose)
-        .filter(|object_visual| object_visual.mobility == WorldObjectMobility::Movable)
-      else {
+        .is_none_or(|object_visual| object_visual.mobility != WorldObjectMobility::Movable)
+      {
         continue;
-      };
+      }
+
       let slot: u32 = pose.id.get_index();
 
       while previous.next_if(|before| before.id.get_index() < slot).is_some() {}
@@ -235,7 +229,7 @@ impl WorldObjectProvider for GameObjectProvider {
 
       transforms.push(WorldHostTransform {
         key: WorldObjectKey::new(pose.id.get_raw()),
-        transform: Self::get_transform(&drawn, object_visual),
+        transform: Self::get_transform(&drawn),
         is_teleport,
       });
     }

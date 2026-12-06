@@ -1,3 +1,4 @@
+use xrf_game_combat::HitKind;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::ObjectId;
 use xrf_spawn::ClsId;
@@ -6,7 +7,6 @@ use crate::config::bone_protections::BoneProtections;
 use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
-use crate::hit::hit_kind::HitKind;
 use crate::tests::fixtures::{VEST_VISUAL, visual};
 use crate::tests::scene::{Scene, bullet};
 

@@ -2,8 +2,8 @@
 
 Bullets flown in the game loop as X-Ray's single-player bullet manager flies them, so a replay flies them alike.
 
-- **Shots** (`BulletShot`) are rounds leaving a barrel: where from and toward, the dispersion each pellet draws
-  from, and the speed, power, impulse, range and piercing each carries. Each pellet leaves turned off its aim by an
+- **Shots** (`xrf-game-combat`'s `Shot`) are rounds leaving a barrel: where from and toward (`ShotAim`), the
+  dispersion each pellet draws from, and the speed, power, impulse, range and piercing each carries. Each pellet leaves turned off its aim by an
   angle drawn about normally with a third of the dispersion as its deviation, cut at the dispersion (`random_dir`).
 - **Flight** (`Bullet`, `BulletTrajectory`) follows X-Ray's trajectory: air resistance (`[bullet_manager]`
   `air_resistance_k`, not the round's own) takes the start velocity down linearly until the bullet only falls on with

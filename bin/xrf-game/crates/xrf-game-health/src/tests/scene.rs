@@ -2,19 +2,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_error::XrfResult;
+use xrf_game_combat::{Hit, HitKind};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{
-  ObjectCreature, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader,
+  ObjectCreature, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader, ObjectVisual,
 };
 use xrf_game_world::RandomStreams;
 use xrf_spawn::ClsId;
 
-use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
-use crate::hit::creature_hit::CreatureHit;
-use crate::hit::hit_kind::HitKind;
 use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 use crate::system::health::Health;
 use crate::system::health_context::HealthContext;
@@ -26,7 +24,6 @@ use crate::tests::scene_equipment::SceneEquipment;
 pub(crate) struct Scene {
   pub(crate) health: Health,
   pub(crate) objects: ObjectRegistry,
-  visuals: CreatureVisualConfigs,
   equipment: SceneEquipment,
   hooks: HookRegistry,
   /// The game's random streams sizing wounds.
@@ -45,9 +42,8 @@ impl Scene {
 
   pub(crate) fn new() -> Self {
     Self {
-      health: Health::new(Arc::new(configs()), Arc::default()),
+      health: Health::new(Arc::new(configs())),
       objects: ObjectRegistry::default(),
-      visuals: CreatureVisualConfigs::default(),
       equipment: SceneEquipment::default(),
       hooks: HealthHooks::of_defaults().expect("registered"),
       random: RandomStreams::new(Self::SEED),
@@ -144,11 +140,12 @@ impl Scene {
     id
   }
 
-  /// Gives creature `id` a visual of `user_data`, starting health anew over every visual given so far, before any
-  /// step.
+  /// Dresses creature `id` in a visual of its own carrying `user_data`.
   pub(crate) fn set_visual(&mut self, id: ObjectId, user_data: &str) {
-    self.visuals.insert(id, &Arc::new(visual(user_data).0));
-    self.health = Health::new(Arc::new(configs()), Arc::new(self.visuals.clone()));
+    let name: String = format!("visual_{}", id.get_index());
+
+    self.health.insert_visual(&name, &Arc::new(visual(user_data).0));
+    self.objects.set_visual(id, ObjectVisual { name });
   }
 
   pub(crate) fn get_health(&self, id: ObjectId) -> f32 {
@@ -171,7 +168,7 @@ impl Scene {
       .hooks
       .replace(
         HealthHooks::HIT.name,
-        Arc::new(move |_: &ObjectRegistry, _: &CreatureHit, _: f32| -> f32 { power }) as Arc<HealthHitModifier>,
+        Arc::new(move |_: &ObjectRegistry, _: &Hit, _: f32| -> f32 { power }) as Arc<HealthHitModifier>,
       )
       .expect("replaced");
   }
@@ -182,12 +179,12 @@ impl Scene {
   }
 
   /// Steps a tick taking `hits`, returning what each took.
-  pub(crate) fn step(&mut self, hits: &[CreatureHit]) -> Vec<CreatureDamage> {
+  pub(crate) fn step(&mut self, hits: &[Hit]) -> Vec<CreatureDamage> {
     self.try_step(hits).expect("stepped")
   }
 
   /// Steps a tick taking `hits`, returning what each took or the step's error.
-  pub(crate) fn try_step(&mut self, hits: &[CreatureHit]) -> XrfResult<Vec<CreatureDamage>> {
+  pub(crate) fn try_step(&mut self, hits: &[Hit]) -> XrfResult<Vec<CreatureDamage>> {
     let mut damages: Vec<CreatureDamage> = Vec::new();
 
     self.health.step(
@@ -216,10 +213,11 @@ impl Scene {
 }
 
 /// A bullet of `power` and `armor_piercing` on `target`'s `bone`, which the target shot itself, as no test asks who.
-pub(crate) fn bullet(target: ObjectId, bone: Option<&str>, (power, armor_piercing): (f32, f32)) -> CreatureHit {
-  CreatureHit {
+pub(crate) fn bullet(target: ObjectId, bone: Option<&str>, (power, armor_piercing): (f32, f32)) -> Hit {
+  Hit {
     target,
     owner: target,
+    weapon: None,
     bone: bone.map(String::from),
     kind: HitKind::FireWound,
     power,

@@ -24,6 +24,7 @@ pub use crate::smart::smart_spawn::SmartSpawn;
 pub use crate::squad::squad_behaviour::SquadBehaviour;
 pub use crate::squad::squad_description::SquadDescription;
 pub use crate::squad::squad_size::SquadSize;
+pub use crate::start::ring_formation::RingFormation;
 pub use crate::start::simulation_place::SimulationPlace;
 pub use crate::start::simulation_start::SimulationStart;
 pub use crate::start::simulation_start_report::SimulationStartReport;

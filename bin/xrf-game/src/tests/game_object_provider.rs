@@ -8,7 +8,6 @@ use std::time::{Duration, Instant};
 
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
-use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
@@ -16,7 +15,6 @@ use xrf_world::{
   WorldHostObject, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
 };
 
-use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_pose::GamePose;
@@ -59,7 +57,6 @@ fn object_visuals_of(
     visual: Arc::clone(&visual),
     pose: None,
     group,
-    offset: Vec3::ZERO,
     mobility,
     is_walked: false,
   })))
@@ -73,7 +70,6 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     direction: Vec3::ZERO,
     holder: holder.map(ObjectId::of_index),
     teleports: 0,
-    is_navigating: false,
     is_takeable: false,
     motion: None,
   }
@@ -218,7 +214,7 @@ fn leaves_out_an_object_switched_offline() {
 }
 
 #[test]
-fn draws_an_object_set_off_by_its_look_without_moving_its_pose() {
+fn draws_an_object_where_its_pose_stands_with_its_looks_cycle() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let visual: Arc<str> = Arc::from("dog");
   let object_visuals: Arc<GameObjectVisuals> = Arc::new(GameObjectVisuals::new([GameObjectVisual {
@@ -226,24 +222,25 @@ fn draws_an_object_set_off_by_its_look_without_moving_its_pose() {
     visual,
     pose: Some(Arc::from("stand_idle_0")),
     group: None,
-    offset: Vec3::new(2.0, 0.0, 3.0),
     mobility: WorldObjectMobility::Movable,
     is_walked: false,
   }]));
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals);
+  let mut placed: GamePose = pose(0, 1.0, None);
 
-  frames.publish(Instant::now(), frame(1, vec![pose(0, 1.0, None)]));
+  placed.position.z = 3.0;
+  frames.publish(Instant::now(), frame(1, vec![placed]));
 
   let read: ProviderRead = read(&provider, None);
   let at: Vec3 = read.objects[0].transform.w_axis.truncate();
 
-  // Engine `x` stays `x`, engine `z` turns to renderer `-z`.
-  assert_eq!(at, Vec3::new(3.0, 0.0, -3.0));
+  // Engine `x` stays `x`, engine `z` turns to renderer `-z`; nothing sets a creature off its record's place.
+  assert_eq!(at, Vec3::new(1.0, 0.0, -3.0));
   // The cycle its object visual idles it in goes to the world with its visual.
   assert_eq!(read.objects[0].pose.as_deref(), Some("stand_idle_0"));
   assert_eq!(
     frames.get_latest().expect("a frame").state.poses[0].position,
-    Vec3::new(1.0, 0.0, 0.0)
+    Vec3::new(1.0, 0.0, 3.0)
   );
 }
 
@@ -504,7 +501,6 @@ fn reads_no_transform_of_a_held_static_or_unseen_object() {
     visual: Arc::from("dog"),
     pose: None,
     group: None,
-    offset: Vec3::ZERO,
     mobility,
     is_walked: false,
   };
@@ -561,102 +557,4 @@ fn draws_movable_objects_at_the_latest_tick_while_the_loop_stands_still() {
   assert_eq!(transforms.len(), 1);
   assert!(get_position(&transforms[0].transform).abs_diff_eq(Vec3::new(1.0, 0.0, 0.0), 1e-6));
   assert!(!transforms[0].is_teleport);
-}
-
-#[test]
-fn draws_a_movable_squad_member_set_off_by_its_ring_place() {
-  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let object_visuals: Arc<GameObjectVisuals> = Arc::new(GameObjectVisuals::new([GameObjectVisual {
-    id: ObjectId::of_index(0),
-    visual: Arc::from("dog"),
-    pose: None,
-    group: None,
-    offset: Vec3::new(2.0, 0.0, 3.0),
-    mobility: WorldObjectMobility::Movable,
-    is_walked: false,
-  }]));
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals);
-  let start: Instant = Instant::now();
-
-  publish_two(&frames, start, vec![pose(0, 0.0, None)], vec![pose(0, 1.0, None)]);
-
-  let transforms: Vec<WorldHostTransform> = read_transforms(&provider, blended_at(start, 0.5));
-
-  assert!(get_position(&transforms[0].transform).abs_diff_eq(Vec3::new(2.5, 0.0, 3.0), 1e-5));
-}
-
-#[test]
-fn draws_a_squad_member_navigation_moves_at_its_place_and_an_idle_one_off_by_its_ring_place() {
-  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let member = |index: u32| GameObjectVisual {
-    id: ObjectId::of_index(index),
-    visual: Arc::from("dog"),
-    pose: None,
-    group: None,
-    offset: Vec3::new(2.0, 0.0, 3.0),
-    mobility: WorldObjectMobility::Movable,
-    is_walked: false,
-  };
-  let provider: GameObjectProvider = GameObjectProvider::new(
-    Arc::clone(&frames),
-    Arc::new(GameObjectVisuals::new([member(0), member(1)])),
-  );
-  let walking = |x: f32| GamePose {
-    is_navigating: true,
-    is_takeable: false,
-    motion: None,
-    ..pose(0, x, None)
-  };
-  let start: Instant = Instant::now();
-
-  publish_two(
-    &frames,
-    start,
-    vec![walking(0.0), pose(1, 5.0, None)],
-    vec![walking(1.0), pose(1, 5.0, None)],
-  );
-
-  let transforms: Vec<WorldHostTransform> = read_transforms(&provider, blended_at(start, 0.5));
-  let objects: Vec<WorldHostObject> = read(&provider, None).objects;
-
-  assert!(get_position(&transforms[0].transform).abs_diff_eq(Vec3::new(0.5, 0.0, 0.0), 1e-5));
-  assert!(get_position(&transforms[1].transform).abs_diff_eq(Vec3::new(7.0, 0.0, 3.0), 1e-5));
-  assert!(get_position(&objects[0].transform).abs_diff_eq(Vec3::new(1.0, 0.0, 0.0), 1e-5));
-  assert!(get_position(&objects[1].transform).abs_diff_eq(Vec3::new(7.0, 0.0, 3.0), 1e-5));
-}
-
-#[test]
-fn frames_a_walking_squads_members_as_navigating_until_it_stops() {
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), fixtures::squad_state());
-  let follow: GameCommand = GameCommand::Patrol(PatrolCommand::Follow {
-    object: fixtures::squad_id().get_raw(),
-    patrol: String::from(fixtures::PATROL),
-    route_type: PatrolRouteType::Continue,
-  });
-  let navigating = |stepper: &LoopStepper<GameState>| -> Vec<ObjectId> {
-    stepper
-      .get_state()
-      .get_frame()
-      .poses
-      .iter()
-      .filter(|pose| pose.is_navigating)
-      .map(|pose| pose.id)
-      .collect()
-  };
-
-  stepper.step([]).expect("a step");
-
-  assert_eq!(navigating(&stepper), Vec::<ObjectId>::new());
-
-  stepper.step([follow]).expect("a step");
-
-  assert_eq!(navigating(&stepper), fixtures::squad_members());
-
-  stepper
-    .step([GameCommand::Patrol(PatrolCommand::Stop {
-      object: fixtures::squad_id().get_raw(),
-    })])
-    .expect("a step");
-
-  assert_eq!(navigating(&stepper), Vec::<ObjectId>::new());
 }

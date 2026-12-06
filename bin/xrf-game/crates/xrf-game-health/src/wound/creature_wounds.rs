@@ -1,6 +1,6 @@
+use xrf_game_combat::HitKind;
 use xrf_game_objects::{StateDigest, StateHasher};
 
-use crate::hit::hit_kind::HitKind;
 use crate::wound::creature_wound::CreatureWound;
 
 /// A creature's open wounds, `CEntityCondition`'s wound list: one a bone, in the order they opened.

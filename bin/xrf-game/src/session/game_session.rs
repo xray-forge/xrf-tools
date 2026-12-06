@@ -8,13 +8,15 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{Alife, AlifeData, AlifeHooks};
 use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits, CreatureMotions};
 use xrf_game_ballistics::{Ballistics, BallisticsConfig, BulletMaterials};
+use xrf_game_body::{CreatureBodies, HitBoxCache};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
-use xrf_game_health::{CreatureVisualConfigs, Health, HealthConfigs, HealthHooks};
+use xrf_game_health::{Health, HealthConfigs, HealthHooks};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfigs};
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::{CollisionMaterials, FlyMode, Movement, MovementHooks, MovementLadder, MovementModes};
 use xrf_game_navigation::{FormationSlots, Locomotion, LocomotionConfig, Navigation, NavigationGrid, PatrolRoutes};
+use xrf_game_objects::ObjectRegistry;
 use xrf_game_simulation::{
   CharacterHooks, SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn,
 };
@@ -27,8 +29,7 @@ use xrf_level_source::{LevelEnvironment, LevelRenderSource};
 use xrf_physics::PhysicsWorld;
 use xrf_world::WorldLevelSource;
 
-use crate::hit::game_health_visuals::GameHealthVisuals;
-use crate::hit::game_hit_boxes::GameHitBoxes;
+use crate::hit::game_skeleton_source::GameSkeletonSource;
 use crate::host::game_alife_config::GameAlifeConfig;
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
@@ -199,18 +200,7 @@ impl GameSession {
       Arc::clone(&locomotion),
     );
     let (weapons, hands) = GameWeaponConfigs::read(configs, &*source);
-    let read: Instant = Instant::now();
-    let hit_boxes: GameHitBoxes = pool.install(|| {
-      xrf_profiler::scope!("load hit boxes");
-      GameHitBoxes::read(&start.object_visuals, (&*source, materials))
-    });
-
-    log::info!(
-      "{} walking creatures have hit boxes, read in {:.1?}",
-      hit_boxes.count(),
-      read.elapsed()
-    );
-    let visuals: CreatureVisualConfigs = GameHealthVisuals::read(&start.object_visuals, (&hit_boxes, configs));
+    let hit_boxes: HitBoxCache = Self::read_hit_boxes(&start.objects, (&source, materials), pool);
     let weapons: Arc<WeaponConfigs> = Arc::new(weapons);
     let player_hud: Arc<GamePlayerHud> = Arc::new(GamePlayerHud::new(Arc::clone(&weapons), hands));
     let mut state: GameState = GameState {
@@ -224,7 +214,8 @@ impl GameSession {
         alife: start.alife,
       },
       static_data: GameStaticData {
-        hit_boxes: Arc::new(hit_boxes),
+        hit_boxes,
+        configs: Some(Arc::clone(host.get_configs())),
       },
       level: GameLevelState {
         physics,
@@ -247,12 +238,13 @@ impl GameSession {
       inventory: start.inventory,
       weapons: Weapons::new(Arc::clone(&weapons)),
       ballistics: Ballistics::new(start.ballistics, Arc::new(BulletMaterials::of_materials(materials))),
-      health: Health::new(Arc::new(start.health), Arc::new(visuals)),
+      health: Health::new(Arc::new(start.health)),
       material_sounds: MaterialSounds::new(Arc::new(sound_table), start.material_sounds),
       patrol_routes,
       formation_slots: FormationSlots::new(Arc::clone(&locomotion)),
       navigation: Navigation::default(),
       creature_motions: CreatureMotions::new((Arc::new(start.gaits), Arc::new(start.death_motions))),
+      bodies: CreatureBodies::default(),
       locomotion: Locomotion::new(locomotion),
     };
 
@@ -326,6 +318,46 @@ impl GameSession {
     if count > Self::LOGGED_ISSUES {
       log::warn!("{subject}: {} more issues", count - Self::LOGGED_ISSUES);
     }
+  }
+
+  /// The hitbox cache over the level `source`'s skeletons, its bone materials named by `materials`' ids, with the
+  /// visual of every creature `objects` holds online read at once on `pool`, so the first steps read none.
+  fn read_hit_boxes(
+    objects: &ObjectRegistry,
+    (source, materials): (&Arc<dyn WorldLevelSource>, &GameMtlFile),
+    pool: &ThreadPool,
+  ) -> HitBoxCache {
+    let started: Instant = Instant::now();
+    let mut hit_boxes: HitBoxCache = HitBoxCache::new(
+      Arc::new(GameSkeletonSource {
+        source: Arc::clone(source),
+      }),
+      materials
+        .materials
+        .iter()
+        .filter_map(|material| Some((material.name.clone(), u16::try_from(material.id).ok()?)))
+        .collect(),
+    );
+    let visuals: Vec<&str> = objects
+      .get_online()
+      .iter()
+      .filter(|(id, _)| objects.get_creatures().get(*id).is_some())
+      .filter_map(|(id, _)| Some(&*objects.get_visuals().get(id)?.name))
+      .collect();
+
+    pool.install(|| {
+      xrf_profiler::scope!("load hit boxes");
+      hit_boxes.prefetch(visuals);
+    });
+
+    let (read, unread): (usize, usize) = hit_boxes.count();
+
+    log::info!(
+      "{read} visuals of online creatures read for their bodies, {unread} unread, in {:.1?}",
+      started.elapsed()
+    );
+
+    hit_boxes
   }
 
   /// Returns the gait of every creature section `locomotion` walks: its walking and running speeds.
@@ -514,14 +546,8 @@ impl GameSession {
     );
     Self::log_issues("Supplies", supply_issues.iter());
 
-    // Built once the start squads exist, as their members' looks come from their sections and characters.
-    let creature_visuals: Vec<GameObjectVisual> = GameCreatureVisuals::list(
-      &objects,
-      configs.get_system().get_ltx(),
-      &characters,
-      &spawn_visuals,
-      &poses,
-    );
+    // Built once the start squads exist and are dressed, as their members' looks are the visuals their records wear.
+    let creature_visuals: Vec<GameObjectVisual> = GameCreatureVisuals::list(&objects, &spawn_visuals, &poses);
     let gaits: CreatureGaits = Self::read_gaits(&locomotion);
     let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &locomotion);
     let object_visuals: GameObjectVisuals = spawn_visuals.extended(creature_visuals).walked(&objects, &gaits);

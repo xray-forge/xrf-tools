@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use serde::Serialize;
-use xrf_game_health::HitKind;
+use xrf_game_combat::HitKind;
 
 use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 

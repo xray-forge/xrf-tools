@@ -1,10 +1,26 @@
+use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
-use crate::hit::game_hit_boxes::GameHitBoxes;
+use xrf_game_body::HitBoxCache;
 
-/// What the game reads once at its start and no step writes, left out of saves and digests: a load reads it again.
-#[derive(Clone, Debug)]
+use crate::host::game_configs::GameConfigs;
+
+/// What the game reads from the tree and no step decides, left out of saves and digests: a load reads it again, and
+/// any run reads the same.
 pub struct GameStaticData {
-  /// The bone shapes bullets meet on walking creatures, read from their visuals.
-  pub hit_boxes: Arc<GameHitBoxes>,
+  /// The hitbox set of every visual a creature has worn, read the first time one is.
+  pub hit_boxes: HitBoxCache,
+  /// The tree's configs, which a visual's user data resolves against; `None` for a game opened over no tree, whose
+  /// visuals then change no hit.
+  pub configs: Option<Arc<GameConfigs>>,
+}
+
+impl Debug for GameStaticData {
+  fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+    formatter
+      .debug_struct("GameStaticData")
+      .field("hit_boxes", &self.hit_boxes)
+      .field("configs", &self.configs.is_some())
+      .finish()
+  }
 }

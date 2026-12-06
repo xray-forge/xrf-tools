@@ -1,7 +1,7 @@
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_skeleton::SkeletonBoneShapeKind;
 
-use crate::hit::hit_box::HitBox;
+use crate::hit_box::hit_box::HitBox;
 
 impl HitBox {
   /// `fEpsilon` of `Fcylinder::intersect`, within which a ray runs along the axis or across it.

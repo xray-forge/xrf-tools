@@ -34,7 +34,6 @@ fn creature(is_walked: bool) -> Arc<GameObjectVisuals> {
     visual: Arc::from("creature"),
     pose: None,
     group: None,
-    offset: Vec3::ZERO,
     mobility: WorldObjectMobility::Movable,
     is_walked,
   }]))
@@ -63,7 +62,6 @@ fn frame(tick: u64, motion: Option<CreatureMotion>) -> LoopFrame<GameFrame> {
         direction: Vec3::ZERO,
         holder: None,
         teleports: 0,
-        is_navigating: true,
         is_takeable: false,
         motion,
       }],

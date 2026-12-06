@@ -11,5 +11,4 @@ pub(crate) mod game_object_visual;
 pub(crate) mod game_object_visuals;
 pub(crate) mod game_player_hud;
 pub(crate) mod game_shot_light;
-pub(crate) mod game_squad_place;
 pub(crate) mod spawn_id_index;

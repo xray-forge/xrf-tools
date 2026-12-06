@@ -511,6 +511,7 @@ fn character(id: &str, rank: i32) -> ObjectCharacter {
     id: String::from(id),
     rank: Some(rank),
     reputation: Some(0),
+    visual: None,
   }
 }
 

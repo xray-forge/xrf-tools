@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
+use xrf_game_combat::{Shot, ShotAim};
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
 use crate::config::weapon_difficulty::WeaponDifficulty;
-use crate::event::weapon_shot::WeaponShot;
 use crate::state::weapon_command::WeaponCommand;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
@@ -23,7 +23,7 @@ fn drawn_rifle((rounds, ammo_type): (u16, u8)) -> (Scene, ObjectId) {
 }
 
 /// Fires one pull of `scene`'s weapon and answers its shots.
-fn fire_once(scene: &mut Scene) -> Vec<WeaponShot> {
+fn fire_once(scene: &mut Scene) -> Vec<Shot> {
   scene.command(WeaponCommand::FireMode { is_next: true });
   scene.run(0.01);
   scene.command(WeaponCommand::Fire { is_down: true });
@@ -38,13 +38,25 @@ fn fire_once(scene: &mut Scene) -> Vec<WeaponShot> {
 #[test]
 fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
   let (mut scene, rifle) = drawn_rifle((5, 1));
-  let shots: Vec<WeaponShot> = fire_once(&mut scene);
+  let aim: ShotAim = ShotAim {
+    origin: Vec3::new(1.0, 1.7, 2.0),
+    direction: Vec3::X,
+  };
+
+  scene.shooter = WeaponShooter {
+    aim,
+    ..WeaponShooter::default()
+  };
+  scene.run(0.01);
+
+  let shots: Vec<Shot> = fire_once(&mut scene);
 
   assert_eq!(shots.len(), 1, "one round a single-shot pull");
 
-  let shot: &WeaponShot = &shots[0];
+  let shot: &Shot = &shots[0];
 
-  assert_eq!((shot.weapon, shot.owner), (rifle, scene.player));
+  assert_eq!((shot.weapon, shot.shooter), (rifle, scene.player));
+  assert_eq!(shot.aim, aim, "it leaves the holder's eye along its view");
   assert_eq!(shot.ammo, "ammo_5.45x39_ap");
   assert!((shot.power - 0.44).abs() < 1e-6);
   assert!((shot.speed - 945.0).abs() < 1e-3);
@@ -73,7 +85,7 @@ fn a_harder_difficulty_fires_its_own_hit_power() {
   scene.load(rifle, (5, 1));
   scene.run(0.6);
 
-  let shots: Vec<WeaponShot> = fire_once(&mut scene);
+  let shots: Vec<Shot> = fire_once(&mut scene);
 
   assert!((shots[0].power - 0.66).abs() < 1e-6);
 }
@@ -89,7 +101,7 @@ fn buckshot_fires_its_pellets_and_a_jam_fires_its_round_then_stops() {
   scene.command(WeaponCommand::Fire { is_down: false });
   scene.run(0.1);
 
-  let shots: Vec<WeaponShot> = scene.take_shots();
+  let shots: Vec<Shot> = scene.take_shots();
 
   assert_eq!(shots.len(), 1);
   assert_eq!(shots[0].ammo, BUCK);
@@ -135,7 +147,10 @@ fn turning_the_view_widens_the_target_for_the_step_it_turns() {
   let (mut scene, _) = drawn_rifle((5, 0));
 
   scene.shooter = WeaponShooter {
-    view: Vec3::X,
+    aim: ShotAim {
+      origin: Vec3::ZERO,
+      direction: Vec3::X,
+    },
     ..WeaponShooter::default()
   };
   scene.run(0.01);

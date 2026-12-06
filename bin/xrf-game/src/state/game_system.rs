@@ -27,4 +27,6 @@ pub enum GameSystem {
   Alife,
   /// The cycle each walking creature plays.
   Animation,
+  /// The bodies of creatures come online.
+  Body,
 }

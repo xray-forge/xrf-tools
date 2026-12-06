@@ -1,9 +1,9 @@
+use xrf_game_combat::Shot;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
 use crate::config::ballistics_config::BallisticsConfig;
 use crate::flight::bullet::Bullet;
-use crate::shot::bullet_shot::BulletShot;
 use crate::tests::fixtures::{Level, Scene, shot};
 
 /// A world with no level, so bullets meet nothing and leave no box.
@@ -41,7 +41,7 @@ fn a_bullet_flies_its_trajectory_a_step_at_a_time() {
 #[test]
 fn a_bullet_falls_out_past_its_range() {
   let mut scene: Scene = Scene::new(open_air());
-  let short: BulletShot = BulletShot {
+  let short: Shot = Shot {
     range: 20.0,
     ..shot(Vec3::X)
   };
@@ -76,7 +76,7 @@ fn a_bullet_falls_out_of_the_levels_box() {
 // Buckshot leaves as its pellets, each dispersed on its own, and the same seed draws them alike.
 #[test]
 fn every_pellet_flies_dispersed_and_alike_on_the_same_seed() {
-  let buckshot: BulletShot = BulletShot {
+  let buckshot: Shot = Shot {
     pellets: 8,
     dispersion: 0.05,
     ..shot(Vec3::X)

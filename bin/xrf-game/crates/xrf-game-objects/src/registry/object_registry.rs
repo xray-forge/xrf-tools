@@ -20,6 +20,7 @@ use crate::record::object_record::ObjectRecord;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
 use crate::record::object_trader::ObjectTrader;
+use crate::record::object_visual::ObjectVisual;
 use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_lifecycle::ObjectLifecycle;
 use crate::registry::object_release::ObjectRelease;
@@ -41,6 +42,7 @@ pub struct ObjectRegistry {
   groups: IdMap<ObjectGroup>,
   members: IdMap<ObjectMember>,
   traders: IdMap<ObjectTrader>,
+  visuals: IdMap<ObjectVisual>,
   /// Specific characters handed out by picks, in id order (A-Life's `CSpecificCharacterRegistry`); class picks skip
   /// them. A character stays when its trader is released and leaves only when the trader gets another.
   used_characters: BTreeSet<String>,
@@ -75,6 +77,7 @@ impl StateDigest for ObjectRegistry {
       groups,
       members,
       traders,
+      visuals,
       used_characters,
       online,
       teleports,
@@ -96,6 +99,7 @@ impl StateDigest for ObjectRegistry {
     groups.digest(hasher);
     members.digest(hasher);
     traders.digest(hasher);
+    visuals.digest(hasher);
     used_characters.digest(hasher);
     online.digest(hasher);
     teleports.digest(hasher);
@@ -285,6 +289,26 @@ impl ObjectRegistry {
     trader.character = Some(character.id);
     trader.rank = character.rank;
     trader.reputation = character.reputation;
+
+    if let Some(visual) = character.visual {
+      self.visuals.insert(id, visual);
+    }
+
+    true
+  }
+
+  /// Returns the visuals table: every creature's model, which its body is read from.
+  pub fn get_visuals(&self) -> &IdMap<ObjectVisual> {
+    &self.visuals
+  }
+
+  /// Sets `id`'s visual (`CSE_Visual::set_visual`); `false` when it does not exist.
+  pub fn set_visual(&mut self, id: ObjectId, visual: ObjectVisual) -> bool {
+    if !self.records.contains(id) {
+      return false;
+    }
+
+    self.visuals.insert(id, visual);
 
     true
   }
@@ -687,6 +711,7 @@ impl ObjectRegistry {
       groups,
       members,
       traders,
+      visuals,
       // A character stays given out past its trader's release, as X-Ray's registry keeps it.
       used_characters: _,
       online,
@@ -714,6 +739,7 @@ impl ObjectRegistry {
     items.remove(id);
     weapons.remove(id);
     traders.remove(id);
+    visuals.remove(id);
     schedules.remove(id);
     online.remove(id);
     teleports.remove(id);
@@ -749,6 +775,10 @@ impl ObjectRegistry {
           health: creature.health,
         },
       );
+
+      if let Some(visual) = inherited.get_visual().and_then(ObjectVisual::of_name) {
+        self.visuals.insert(id, visual);
+      }
     }
 
     if let AlifeObjectInherited::CseAlifeItemAmmo(ammo) = inherited {

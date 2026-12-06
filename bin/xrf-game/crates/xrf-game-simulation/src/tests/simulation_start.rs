@@ -9,6 +9,7 @@ use xrf_spawn::ClsId;
 use crate::character::simulation_characters::SimulationCharacters;
 use crate::config::simulation_config::SimulationConfig;
 use crate::smart::smart_spawn::SmartSpawn;
+use crate::start::ring_formation::RingFormation;
 use crate::start::simulation_start::SimulationStart;
 use crate::start::simulation_start_report::SimulationStartReport;
 use crate::tests::config_source::TextSource;
@@ -17,6 +18,8 @@ const SYSTEM: &str = concat!(
   "[stalker_novice]\nclass = ON_OFF_S\nfaction = stalker\nnpc_random = sim_a, sim_b, sim_b\nnpc_in_squad = 2, 3\n",
   "[story_squad]\nclass = ON_OFF_S\nfaction = bandit\nnpc = boss, sim_a\nspawn_point = absent_patrol\n",
   "[sim_a]\nclass = AI_STL_S\n[sim_b]\nclass = AI_STL_S\n[boss]\nclass = AI_STL_S\n",
+  "[dog_squad]\nclass = ON_OFF_S\nfaction = monster\nnpc = dog_weak\n",
+  "[dog_weak]\nclass = SM_P_DOG\nvisual = monsters\\dog\\dog_weak.ogf\n",
 );
 
 /// Creates smart terrain record `name` `x` metres along `+x` on game vertex 3.
@@ -127,12 +130,16 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
     Some(ObjectScheduleKind::Group)
   );
 
-  for member in members {
+  let ring: RingFormation = RingFormation { count: members.len() };
+
+  for (index, member) in members.into_iter().enumerate() {
     let record: &ObjectRecord = objects.get_records().get(member).expect("the member");
 
     assert!(record.section == "sim_a" || record.section == "sim_b");
     assert_eq!(record.switching, ObjectSwitching::ByDistance);
-    assert_eq!(record.position, squad.position);
+    // Members stand round the squad's point, on its game vertex and level node.
+    assert_eq!(record.position, squad.position + ring.get_offset(index));
+    assert_eq!(record.game_vertex, squad.game_vertex);
     assert_eq!(objects.get_creatures().get(member).map(|row| row.health), Some(1.0));
     assert_eq!(
       objects.get_members().get(member).map(|row| row.group),
@@ -174,12 +181,28 @@ fn creates_fixed_members_once_and_puts_a_squad_spawning_at_a_missing_patrol_at_i
       .get_records()
       .get(ObjectId::of_index(3))
       .map(|record| record.position),
-    Some(Vec3::new(10.0, 0.0, 0.0))
+    Some(Vec3::new(10.0, 0.0, 0.0) + RingFormation { count: 2 }.get_offset(0))
   );
   assert!(
     report.issues.iter().any(|issue| issue.contains("absent_patrol")),
     "{:?}",
     report.issues
+  );
+}
+
+#[test]
+fn dresses_a_created_member_in_its_sections_visual() {
+  let config: SimulationConfig = config("[start_position_zaton]\ndog_squad = zat_base\n");
+  let Started { objects, .. } = start(&config, 1);
+  let worn: Vec<(String, String)> = objects
+    .get_visuals()
+    .iter()
+    .filter_map(|(id, visual)| Some((objects.get_records().get(id)?.section.clone(), visual.name.clone())))
+    .collect();
+
+  assert_eq!(
+    worn,
+    vec![(String::from("dog_weak"), String::from("monsters\\dog\\dog_weak"))]
   );
 }
 

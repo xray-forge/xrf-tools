@@ -11,4 +11,5 @@ pub(crate) mod object_schedule;
 pub(crate) mod object_schedule_kind;
 pub(crate) mod object_switching;
 pub(crate) mod object_trader;
+pub(crate) mod object_visual;
 pub(crate) mod object_weapon;

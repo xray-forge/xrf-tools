@@ -1,6 +1,5 @@
+use xrf_game_combat::HitKind;
 use xrf_game_objects::{StateDigest, StateHasher};
-
-use crate::hit::hit_kind::HitKind;
 
 /// A creature's wound on one bone, `CWound`: a size for each hit kind that opened it, which the creature bleeds by and
 /// which closes with time.

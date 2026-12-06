@@ -23,23 +23,11 @@ presentation draws it and a hit tests the creature's bones where they stand on t
   `death_init` where its visual lacks it. Anomaly's death motions stop at their end (`esmStopAtEnd`), so the last
   frame is the corpse's pose for presentation and hits alike; one without the flag would loop. Monolith's hit-type motions (`kill_burst`, `kill_headshot`, ...) and
   its ragdoll are not modelled; a creature online already dead plays its fall once.
-- **`CreatureHitBoxes`** keeps the bone shapes of a creature's skeleton a shot can strike (`HitBox`: a bone, its
-  `SkeletonBoneShape`, its game material), from the skeleton's bone records, leaving out a bone without a shape or
-  marked `sfNoPickable`. `pose` samples the skeleton on demand at a motion's played time, one clip a partition and no
-  blend, and returns each box's bone in engine-space world terms where the creature stands and faces. A motion the
-  skeleton lacks leaves its bones bound, a death motion first trying its fallback. `get_reach` is how far its bind
-  pose stands a shape from the creature's place, a broad test before posing. `get_bone_name` names a struck bone and
-  `get_user_data` gives the visual's user data.
-- **Ray casts** are `CCF_Skeleton::_RayQuery`'s, unculled: `cast_ray` gives each box a ray meets nearer than its range.
-  A box is picked in its own space (`Fbox::Pick2`) and met at once from inside; a sphere or cylinder from inside is met
-  where the ray leaves it. A box whose transform cannot be inverted is met by nothing; a shape of an unknown type
-  never.
 
 Every table is digested; the gaits and death motions are read once and shared. Rows of objects released or taken
-offline go in `apply_deferred`.
+offline go in `apply_deferred`. `xrf-game-body` poses a creature's bones at the motion recorded here.
 
-The crate depends on the loop, the object registry, `xrf-spawn`'s classes and the skeleton readers (`xrf-ogf`,
-`xrf-skeleton`, `xrf-visual`'s `AnimatedSkeleton`), never on another system.
+The crate depends on the loop, the object registry and `xrf-spawn`'s classes, never on another system.
 
 ## Checks
 

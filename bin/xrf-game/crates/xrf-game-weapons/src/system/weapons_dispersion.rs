@@ -21,7 +21,7 @@ impl Weapons {
   /// `CActor::UpdateCL` sets it every frame; with nothing in hand it holds. The view turns by how far the eye's forward
   /// moved since the last step over `delta` seconds, as the eye's update measures it every frame.
   pub(crate) fn update_dispersion(&mut self, context: &WeaponsContext<'_>, delta: f32) {
-    let view: Vec3 = context.shooter.view;
+    let view: Vec3 = context.shooter.aim.direction;
     let angular_speed: f32 = if delta > 0.0 {
       (self.view - view).length() / delta
     } else {

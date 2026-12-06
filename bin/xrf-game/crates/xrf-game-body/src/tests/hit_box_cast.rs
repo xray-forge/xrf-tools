@@ -4,7 +4,7 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Cylinder, Obb, Sphere, Vector3d};
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 
-use crate::hit::hit_box::HitBox;
+use crate::hit_box::hit_box::HitBox;
 
 /// A shape of `kind` about the bone's origin: a box 1 m across, a sphere 0.5 m wide or a cylinder up `y` 2 m long and
 /// 0.5 m wide.

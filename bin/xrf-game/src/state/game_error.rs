@@ -4,6 +4,7 @@ use xrf_game_inventory::InventoryRefusal;
 use xrf_game_navigation::PatrolError;
 
 use crate::state::game_level_error::GameLevelError;
+use crate::state::game_spawn_error::GameSpawnError;
 use crate::time::game_time_error::GameTimeError;
 
 /// Reason the game state refuses a command, by refusing system, in that system's words.
@@ -13,6 +14,7 @@ pub enum GameError {
   Patrol(PatrolError),
   Inventory(InventoryRefusal),
   Level(GameLevelError),
+  Spawn(GameSpawnError),
 }
 
 impl fmt::Display for GameError {
@@ -22,6 +24,7 @@ impl fmt::Display for GameError {
       Self::Patrol(error) => error.fmt(formatter),
       Self::Inventory(refusal) => refusal.fmt(formatter),
       Self::Level(error) => error.fmt(formatter),
+      Self::Spawn(error) => error.fmt(formatter),
     }
   }
 }

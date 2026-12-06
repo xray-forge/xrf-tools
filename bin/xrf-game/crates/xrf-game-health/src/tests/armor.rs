@@ -1,11 +1,10 @@
+use xrf_game_combat::{Hit, HitKind};
 use xrf_game_objects::ObjectId;
 
 use crate::config::armor_config::ArmorConfig;
 use crate::config::health_configs::HealthConfigs;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
-use crate::hit::creature_hit::CreatureHit;
-use crate::hit::hit_kind::HitKind;
 use crate::tests::fixtures::configs;
 use crate::tests::scene::{Scene, bullet};
 
@@ -23,8 +22,8 @@ fn wearer(is_helmeted: bool) -> (Scene, ObjectId, (ObjectId, Option<ObjectId>)) 
 }
 
 /// A hit of `kind` and `power` on `target`'s spine.
-fn hit(target: ObjectId, (kind, power): (HitKind, f32)) -> CreatureHit {
-  CreatureHit {
+fn hit(target: ObjectId, (kind, power): (HitKind, f32)) -> Hit {
+  Hit {
     kind,
     ..bullet(target, Some("bip01_spine"), (power, 0.0))
   }
@@ -90,7 +89,7 @@ fn passes_a_bullet_on_a_bone_without_armour_whole_and_unworn() {
 #[test]
 fn wears_the_outfit_before_the_next_hit_of_the_tick() {
   let (mut scene, stalker, (outfit, _)) = wearer(false);
-  let shot: CreatureHit = bullet(stalker, Some("bip01_spine"), (1.0, 0.45));
+  let shot: Hit = bullet(stalker, Some("bip01_spine"), (1.0, 0.45));
   let damages: Vec<CreatureDamage> = scene.step(&[shot.clone(), shot]);
 
   assert_near(damages[0].lost, 0.4 * 0.375);

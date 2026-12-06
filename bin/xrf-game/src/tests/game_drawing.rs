@@ -84,7 +84,6 @@ fn frame() -> LoopFrame<GameFrame> {
     direction: Vec3::ZERO,
     holder: holder.map(ObjectId::of_index),
     teleports: 0,
-    is_navigating: false,
     is_takeable: false,
     motion: None,
   };
@@ -122,7 +121,6 @@ fn object_visuals() -> GameObjectVisuals {
     visual: Arc::from("crate"),
     pose: None,
     group: None,
-    offset: Vec3::ZERO,
     mobility: WorldObjectMobility::Static,
     is_walked: false,
   }))

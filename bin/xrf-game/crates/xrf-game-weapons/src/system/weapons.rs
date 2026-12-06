@@ -64,7 +64,7 @@ impl Weapons {
       items: BTreeMap::new(),
       requests: Vec::new(),
       dispersion: WeaponDispersion::default(),
-      view: WeaponShooter::default().view,
+      view: WeaponShooter::default().aim.direction,
       difficulty: WeaponDifficulty::default(),
       recoil: None,
     }

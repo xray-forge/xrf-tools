@@ -1,3 +1,4 @@
+use xrf_game_combat::{Hit, HitKind};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_spawn::AlifeClass;
 
@@ -10,15 +11,13 @@ use crate::equipment::creature_equipment::CreatureEquipment;
 use crate::equipment::worn_armor::WornArmor;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::creature_harm::CreatureHarm;
-use crate::hit::creature_hit::CreatureHit;
-use crate::hit::hit_kind::HitKind;
 use crate::hooks::health_hooks::HealthHitModifier;
 use crate::system::health::Health;
 
 impl Health {
-  /// Returns what weighs creature `id`'s hits now: rank and the visual weigh stalker classes only, as only
-  /// `CAI_Stalker` reads them; the outfit and helmet its `equipment` names weigh any creature wearing one. `None` for
-  /// an object with no creature row or no creature section, whose hits are dropped.
+  /// Returns what weighs creature `id`'s hits now: rank and the visual its visual row names weigh stalker classes only,
+  /// as only `CAI_Stalker` reads them; the outfit and helmet its `equipment` names weigh any creature wearing one.
+  /// `None` for an object with no creature row or no creature section, whose hits are dropped.
   pub fn get_damage_model(
     &self,
     id: ObjectId,
@@ -29,7 +28,10 @@ impl Health {
     let record: &ObjectRecord = objects.get_records().get(id)?;
     let config: &CreatureHealthConfig = self.get_configs().get(&record.section)?;
     let is_stalker: bool = AlifeClass::from_cls_id(&record.class) == AlifeClass::SeStalker;
-    let visual: Option<&CreatureVisualConfig> = is_stalker.then(|| self.get_visuals().get(id)).flatten();
+    let visual: Option<&CreatureVisualConfig> = is_stalker
+      .then(|| objects.get_visuals().get(id))
+      .flatten()
+      .and_then(|visual| self.get_visuals().get(&visual.name));
     let visual_immunities: Option<&HitImmunities> = visual.and_then(|visual| visual.immunities.as_deref());
 
     Some(CreatureDamageModel {
@@ -59,7 +61,7 @@ impl Health {
   /// `None` for a target without a damage model.
   pub(crate) fn take(
     &self,
-    hit: &CreatureHit,
+    hit: &Hit,
     (objects, modify, equipment): (&ObjectRegistry, &HealthHitModifier, &dyn CreatureEquipment),
   ) -> Option<CreatureHarm> {
     let model: CreatureDamageModel<'_> = self.get_damage_model(hit.target, (objects, equipment))?;

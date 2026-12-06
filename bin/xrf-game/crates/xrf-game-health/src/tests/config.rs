@@ -1,8 +1,9 @@
+use xrf_game_combat::HitKind;
+
 use crate::config::bone_hit_scale::BoneHitScale;
 use crate::config::creature_health_config::CreatureHealthConfig;
 use crate::config::health_configs::HealthConfigs;
 use crate::config::skin_armor::SkinArmor;
-use crate::hit::hit_kind::HitKind;
 use crate::tests::fixtures::configs;
 
 #[test]

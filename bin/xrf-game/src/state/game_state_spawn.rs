@@ -1,0 +1,116 @@
+use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigSource};
+use xrf_game_navigation::NavigationLocation;
+use xrf_game_objects::{
+  ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual,
+};
+use xrf_math::glam::Vec3;
+use xrf_spawn::{AlifeClass, ClsId};
+
+use crate::host::game_configs::GameConfigs;
+use crate::state::game_spawn_command::GameSpawnCommand;
+use crate::state::game_spawn_error::GameSpawnError;
+use crate::state::game_state::GameState;
+
+impl GameState {
+  /// How far ahead of the player's view a spawned monster stands, in metres.
+  const SPAWN_AHEAD: f32 = 4.0;
+
+  /// Creates the monster `command` names online ahead of the player, on the AI map's ground where it reaches, as
+  /// `alife():create` creates one: named and switched as X-Ray names and switches a created object, at full health,
+  /// wearing its section's visual. Its body comes at the next body step.
+  ///
+  /// # Errors
+  ///
+  /// Returns why nothing was created: no configs, a section without a known monster class or a visual, no player or
+  /// no free id.
+  pub(crate) fn spawn(&mut self, command: &GameSpawnCommand) -> Result<ObjectId, GameSpawnError> {
+    let section: &str = &command.section;
+    let (class, visual): (ClsId, ObjectVisual) = self.read_spawned(section)?;
+    let alife_class: AlifeClass = AlifeClass::from_cls_id(&class);
+
+    if !matches!(alife_class, AlifeClass::SeMonster | AlifeClass::ClearSkySeMonster) {
+      return Err(GameSpawnError::NotMonster {
+        section: String::from(section),
+      });
+    }
+
+    let place: ObjectPlace = self.find_spawn_place()?;
+    let objects: &mut ObjectRegistry = &mut self.world.objects;
+    let id: ObjectId = objects
+      .create(
+        ObjectRecord {
+          section: String::from(section),
+          name: String::new(),
+          class,
+          position: place.position,
+          direction: Vec3::ZERO,
+          game_vertex: place.game_vertex,
+          level_vertex: place.level_vertex,
+          story_id: None,
+          spawn_id: ObjectRecord::NO_SPAWN_ID,
+          switching: ObjectSwitching::of_class(alife_class, ObjectSwitching::CREATED_FLAGS),
+        },
+        place.level,
+      )
+      .ok_or(GameSpawnError::NoFreeId)?;
+
+    objects.set_name(id, ObjectRecord::name_created(section, id));
+    objects.set_creature(id, ObjectCreature { health: 1.0 });
+    objects.set_visual(id, visual);
+    objects.bring_online(id, self.progress.time.get_tick());
+
+    Ok(id)
+  }
+
+  /// The class `system.ltx` gives `section` and the visual it names.
+  fn read_spawned(&self, section: &str) -> Result<(ClsId, ObjectVisual), GameSpawnError> {
+    let configs: &GameConfigs = self.static_data.configs.as_deref().ok_or(GameSpawnError::NoConfigs)?;
+    let system: &ConfigFile = configs.get_system();
+    let mut issues: ConfigIssues = ConfigIssues::default();
+    let no_class = || GameSpawnError::NoClass {
+      section: String::from(section),
+    };
+    let mut reader: ConfigReader<'_, '_> = system.require_section(section, &mut issues).ok_or_else(no_class)?;
+    let class: ClsId = reader
+      .read::<String>("class")
+      .and_then(|class| ClsId::from_class_name(&class))
+      .ok_or_else(no_class)?;
+    let visual: ObjectVisual = reader
+      .read::<String>("visual")
+      .and_then(|visual| ObjectVisual::of_name(&visual))
+      .ok_or_else(|| GameSpawnError::NoVisual {
+        section: String::from(section),
+      })?;
+
+    Ok((class, visual))
+  }
+
+  /// Where a spawned monster stands: [`Self::SPAWN_AHEAD`] along the player's view in the level's plane, on the AI
+  /// map's ground where it reaches, else at the player's height on its vertices.
+  fn find_spawn_place(&self) -> Result<ObjectPlace, GameSpawnError> {
+    let standing: ObjectPlace = self
+      .world
+      .objects
+      .get_place(self.world.player)
+      .ok_or(GameSpawnError::NoPlayer)?;
+    let forward: Vec3 = self.movement.get_camera().get_forward() * Vec3::new(1.0, 0.0, 1.0);
+    let ahead: Vec3 = standing.position + forward.normalize_or(Vec3::Z) * Self::SPAWN_AHEAD;
+    let ground: Option<NavigationLocation> = self
+      .level
+      .navigation_grid
+      .as_ref()
+      .and_then(|grid| grid.project_point(ahead, standing.level_vertex));
+
+    Ok(match ground {
+      Some(ground) => ObjectPlace {
+        position: ground.position,
+        level_vertex: Some(ground.level_vertex),
+        ..standing
+      },
+      None => ObjectPlace {
+        position: ahead,
+        ..standing
+      },
+    })
+  }
+}

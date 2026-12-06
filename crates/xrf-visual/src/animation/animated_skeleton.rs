@@ -232,19 +232,13 @@ impl AnimatedSkeleton {
     self.compose(&locals)
   }
 
-  /// Every bone where the first of `clips` playing on its partition stands it at that clip's time, wrapped as the clip
-  /// loops or holds, its bind where none drives it, as model-space transforms: one cycle a partition and no blend, as a
-  /// stalker's legs, torso and head play apart.
-  pub fn pose_clips(&self, clips: &[(AnimationClip, f32)]) -> Vec<f32> {
+  /// Every bone where the clip `select` names for its partition stands it at the time given with it, its bind where
+  /// `select` names none or the clip does not drive it, as model-space transforms: one clip a partition and no blend, as
+  /// a stalker's legs, torso and head play apart. `select` is asked once a bone, so the caller owns which clip plays
+  /// where and how its time moves.
+  pub fn pose_partitions<'a>(&self, select: impl Fn(Option<u16>) -> Option<(&'a AnimationClip, f32)>) -> Vec<f32> {
     let locals: Vec<Option<BoneKey>> = (0..self.count_bones())
-      .map(|bone| {
-        let partition: Option<u16> = self.partitions[bone];
-
-        clips
-          .iter()
-          .find(|(clip, _)| clip.covers(partition))
-          .and_then(|(clip, time)| clip.sample(bone, clip.wrap(*time)))
-      })
+      .map(|bone| select(self.partitions[bone]).and_then(|(clip, time)| clip.sample(bone, time)))
       .collect();
 
     self.compose(&locals)

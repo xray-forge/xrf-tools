@@ -26,8 +26,6 @@ pub use crate::equipment::creature_equipment::CreatureEquipment;
 pub use crate::equipment::worn_armor::WornArmor;
 pub use crate::hit::creature_damage::CreatureDamage;
 pub use crate::hit::creature_damage_model::CreatureDamageModel;
-pub use crate::hit::creature_hit::CreatureHit;
-pub use crate::hit::hit_kind::HitKind;
 pub use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 pub use crate::system::health::Health;
 pub use crate::system::health_context::HealthContext;

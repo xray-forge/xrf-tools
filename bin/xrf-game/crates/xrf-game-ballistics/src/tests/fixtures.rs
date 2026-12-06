@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_game_combat::{Shot, ShotAim};
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::ObjectId;
 use xrf_game_world::RandomStreams;
@@ -15,7 +16,6 @@ use crate::config::ballistics_config::BallisticsConfig;
 use crate::config::bullet_material::BulletMaterial;
 use crate::config::bullet_materials::BulletMaterials;
 use crate::hit::bullet_hit::BulletHit;
-use crate::shot::bullet_shot::BulletShot;
 use crate::system::ballistics::Ballistics;
 use crate::system::ballistics_context::BallisticsContext;
 use crate::target::body_ray_hit::BodyRayHit;
@@ -128,13 +128,15 @@ pub(crate) fn materials() -> BulletMaterials {
 
 /// A rifle round from a metre above the origin along `direction`, undispersed: 900 m/s, power 0.5, impulse 100, range
 /// 500 m, piercing 0.5.
-pub(crate) fn shot(direction: Vec3) -> BulletShot {
-  BulletShot {
+pub(crate) fn shot(direction: Vec3) -> Shot {
+  Shot {
     weapon: ObjectId::new(2, 0).expect("an id"),
-    owner: ObjectId::new(1, 0).expect("an id"),
+    shooter: ObjectId::new(1, 0).expect("an id"),
     ammo: String::from("ammo_test"),
-    origin: Vec3::new(0.0, 1.0, 0.0),
-    direction: direction.normalize(),
+    aim: ShotAim {
+      origin: Vec3::new(0.0, 1.0, 0.0),
+      direction: direction.normalize(),
+    },
     dispersion: 0.0,
     speed: 900.0,
     power: 0.5,
@@ -194,7 +196,7 @@ pub(crate) struct Scene {
   pub(crate) bodies: SphereBodies,
   pub(crate) time: LoopTime,
   pub(crate) hits: Vec<BulletHit>,
-  shots: Vec<BulletShot>,
+  shots: Vec<Shot>,
   random: RandomStreams,
 }
 
@@ -218,7 +220,7 @@ impl Scene {
   }
 
   /// Fires `shot` at the next step.
-  pub(crate) fn fire(&mut self, shot: BulletShot) -> &mut Self {
+  pub(crate) fn fire(&mut self, shot: Shot) -> &mut Self {
     self.shots.push(shot);
     self
   }
@@ -226,7 +228,7 @@ impl Scene {
   /// Steps `steps` times.
   pub(crate) fn run(&mut self, steps: u32) -> &mut Self {
     for _ in 0..steps {
-      let shots: Vec<BulletShot> = std::mem::take(&mut self.shots);
+      let shots: Vec<Shot> = std::mem::take(&mut self.shots);
 
       self
         .ballistics

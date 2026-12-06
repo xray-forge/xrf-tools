@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use xrf_game_combat::Hit;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry};
 use xrf_game_world::RandomStreams;
 use xrf_random::{RandomAddress, RandomStream};
@@ -8,7 +9,6 @@ use xrf_random::{RandomAddress, RandomStream};
 use crate::config::creature_condition::CreatureCondition;
 use crate::config::health_configs::HealthConfigs;
 use crate::hit::creature_harm::CreatureHarm;
-use crate::hit::creature_hit::CreatureHit;
 use crate::system::health::Health;
 use crate::wound::creature_wounds::CreatureWounds;
 
@@ -21,7 +21,7 @@ impl Health {
   /// size opened, none for a harm opening none or a creature already dead.
   pub(crate) fn open_wounds(
     &mut self,
-    harms: &[(&CreatureHit, CreatureHarm)],
+    harms: &[(&Hit, CreatureHarm)],
     (objects, random, tick): (&ObjectRegistry, &mut RandomStreams, u64),
   ) -> Vec<f32> {
     harms

@@ -92,7 +92,7 @@ impl AnimationClip {
   }
 
   /// Whether it plays on a bone of `partition`: on that partition, or on every bone where either side has none.
-  pub(crate) fn covers(&self, partition: Option<u16>) -> bool {
+  pub fn covers(&self, partition: Option<u16>) -> bool {
     self.partitions.iter().any(|own| match (own, partition) {
       (Some(own), Some(other)) => *own == other,
       _ => true,
@@ -106,7 +106,7 @@ impl AnimationClip {
 
   /// `time` as playing moves it on, from where it stood: wrapped back by the loop's length, or held at the end of a
   /// motion stopping there, as `CBlend::update_time` does.
-  pub(crate) fn wrap(&self, time: f32) -> f32 {
+  pub fn wrap(&self, time: f32) -> f32 {
     let end: f32 = self.get_length() - Self::END_EPSILON;
 
     if self.is_stopped_at_end {

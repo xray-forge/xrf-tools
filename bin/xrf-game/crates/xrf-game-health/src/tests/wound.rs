@@ -1,10 +1,9 @@
+use xrf_game_combat::{Hit, HitKind};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_objects::ObjectId;
 use xrf_spawn::ClsId;
 
 use crate::hit::creature_damage::CreatureDamage;
-use crate::hit::creature_hit::CreatureHit;
-use crate::hit::hit_kind::HitKind;
 use crate::tests::scene::{Scene, bullet};
 use crate::wound::creature_wound::CreatureWound;
 use crate::wound::creature_wounds::CreatureWounds;
@@ -96,7 +95,7 @@ fn opens_no_wound_by_a_strike_or_on_the_dead() {
   scene.set_health(dead, 0.0);
 
   let damages: Vec<CreatureDamage> = scene.step(&[
-    CreatureHit {
+    Hit {
       kind: HitKind::Strike,
       ..bullet(stalker, Some("bip01_spine"), (1.0, 0.0))
     },

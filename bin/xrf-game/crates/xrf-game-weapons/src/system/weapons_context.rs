@@ -1,3 +1,4 @@
+use xrf_game_combat::Shot;
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
@@ -6,7 +7,6 @@ use xrf_game_world::RandomStreams;
 
 use crate::event::view_kick::ViewKick;
 use crate::event::weapon_event::WeaponEvent;
-use crate::event::weapon_shot::WeaponShot;
 use crate::system::weapon_shooter::WeaponShooter;
 
 /// What a weapons step reads and writes besides its own state: the registry's weapon, item and ammo rows, the game's
@@ -21,6 +21,6 @@ pub struct WeaponsContext<'a> {
   pub hooks: &'a HookRegistry,
   pub events: &'a mut Vec<WeaponEvent>,
   pub cues: &'a mut Vec<SoundCue>,
-  pub shots: &'a mut Vec<WeaponShot>,
+  pub shots: &'a mut Vec<Shot>,
   pub kicks: &'a mut Vec<ViewKick>,
 }

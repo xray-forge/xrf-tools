@@ -1,9 +1,11 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{AlifeContext, AlifeEvent};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
-use xrf_game_ballistics::{Ballistics, BallisticsContext, BulletHit, BulletShot, BulletTarget};
+use xrf_game_ballistics::{Ballistics, BallisticsContext, BulletHit, BulletTarget};
+use xrf_game_body::{CreatureBodies, CreatureBodiesContext};
+use xrf_game_combat::{Hit, HitKind, Shot, ShotAim};
 use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
-use xrf_game_health::{CreatureDamage, CreatureHit, Health, HealthContext, HitKind};
+use xrf_game_health::{CreatureDamage, Health, HealthContext};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
@@ -18,14 +20,13 @@ use xrf_game_navigation::{
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectWeapon};
 use xrf_game_sound::{MaterialContact, MaterialContactKind, MaterialSounds, MaterialSoundsContext, SoundCue};
 use xrf_game_vitals::Stamina;
-use xrf_game_weapons::{
-  ViewKick, WeaponConfig, WeaponEvent, WeaponHand, WeaponShooter, WeaponShot, Weapons, WeaponsContext,
-};
+use xrf_game_weapons::{ViewKick, WeaponConfig, WeaponEvent, WeaponHand, WeaponShooter, Weapons, WeaponsContext};
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
 use crate::hit::game_bullet_targets::GameBulletTargets;
 use crate::hit::game_creature_equipment::GameCreatureEquipment;
+use crate::hit::game_health_visuals::GameHealthVisuals;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
@@ -74,6 +75,8 @@ pub struct GameState {
   pub locomotion: Locomotion,
   /// The cycle each walking creature plays.
   pub creature_motions: CreatureMotions,
+  /// Each online creature's body, the bone shapes bullets meet.
+  pub bodies: CreatureBodies,
   pub hooks: HookRegistry,
 }
 
@@ -116,6 +119,9 @@ impl GameState {
 
   /// Creature motions span.
   pub(crate) const ANIMATION: LoopSpan = LoopSpan::new(12, "animation");
+
+  /// Creature bodies span.
+  pub(crate) const BODY: LoopSpan = LoopSpan::new(13, "body");
 
   /// Teleports the player record to the movement feet on the played graph level (`None` when the graph lacks it), so
   /// the registry level index and every actor position reader agree with the played level: on the level's game vertex
@@ -218,53 +224,38 @@ impl GameState {
     }
   }
 
-  /// How the player moves as the weapons read it: walking at its speed along the ground, flying at none, crouched in
-  /// either crouch, and moving fast unless the slow-walk key is held or it leans.
+  /// How the player moves and aims as the weapons read it: walking at its speed along the ground, flying at none,
+  /// crouched in either crouch, moving fast unless the slow-walk key is held or it leans, and aiming from the camera's
+  /// eye along its view, as `CActor::g_fireParams` aims a first-person shot.
   fn get_shooter(&self) -> WeaponShooter {
     let walk: &WalkState = self.movement.get_walk();
     let is_walking: bool = self.movement.get_mode() == MovementMode::Walk;
+    let camera: &MovementCamera = self.movement.get_camera();
 
     WeaponShooter {
       speed: if is_walking { walk.ground_velocity.length() } else { 0.0 },
-      view: self.movement.get_camera().get_forward().normalize_or(Vec3::Z),
+      aim: ShotAim {
+        origin: camera.position,
+        direction: camera.get_forward().normalize_or(Vec3::Z),
+      },
       is_crouched: is_walking && walk.stance != WalkStance::Standing,
       is_accelerated: !self.movement.get_input().is_held(MovementAction::Accel) && walk.lean.is_none(),
     }
   }
 
-  /// The bullets of the player's `shot`, leaving from `camera`'s eye along its view, as `CActor::g_fireParams` aims a
-  /// first-person shot.
-  fn get_bullet_shot(shot: &WeaponShot, camera: &MovementCamera) -> BulletShot {
-    BulletShot {
-      weapon: shot.weapon,
-      owner: shot.owner,
-      ammo: shot.ammo.clone(),
-      origin: camera.position,
-      direction: camera.get_forward().normalize_or(Vec3::Z),
-      dispersion: shot.dispersion,
-      speed: shot.speed,
-      power: shot.power,
-      impulse: shot.impulse,
-      range: shot.range,
-      armor_piercing: shot.armor_piercing,
-      pellets: shot.pellets,
-      is_ricochet_allowed: shot.is_ricochet_allowed,
-    }
-  }
-
   /// The hit `hit` strikes the body it met with, a bullet's always a fire wound (`CBulletManager::DynamicObjectHit`),
   /// naming the bone by the creature's skeleton; `None` for a level face.
-  fn get_creature_hit(&self, hit: &BulletHit) -> Option<CreatureHit> {
+  fn get_creature_hit(&self, hit: &BulletHit) -> Option<Hit> {
     let target: BulletTarget = hit.target?;
 
-    Some(CreatureHit {
+    Some(Hit {
       target: target.object,
       owner: hit.owner,
+      weapon: Some(hit.weapon),
       bone: self
-        .static_data
-        .hit_boxes
+        .bodies
         .get(target.object)
-        .and_then(|(boxes, _)| boxes.get_bone_name(usize::from(target.bone)))
+        .and_then(|body| body.hit_boxes.get_bone_name(usize::from(target.bone)))
         .map(String::from),
       kind: HitKind::FireWound,
       power: hit.power,
@@ -272,12 +263,13 @@ impl GameState {
     })
   }
 
-  /// The hit the player's crash strikes the player with, `CActor::UpdateCL`'s collision `SHit`: on no bone, piercing
-  /// nothing, a strike or on a burning material radiation.
-  fn get_crash_hit(&self, crash: MovementCrash) -> CreatureHit {
-    CreatureHit {
+  /// The hit the player's crash strikes the player with, `CActor::UpdateCL`'s collision `SHit`: on no bone and no
+  /// weapon, piercing nothing, a strike or on a burning material radiation.
+  fn get_crash_hit(&self, crash: MovementCrash) -> Hit {
+    Hit {
       target: self.world.player,
       owner: self.world.player,
+      weapon: None,
       bone: None,
       kind: if crash.is_injurious {
         HitKind::Radiation
@@ -337,8 +329,8 @@ impl LoopState for GameState {
 
   /// Movement in the level physics, the firearm in hand, the bullets it and those before fired, the health their hits
   /// took, and the sounds of movement, then the creatures' layers from goal to place, physics bodies, game time and
-  /// A-Life, which sees the player and creatures after this tick's moves, and last the creatures' motions, by every
-  /// move of the tick and with those A-Life brought online.
+  /// A-Life, which sees the player and creatures after this tick's moves, then the creatures' motions, by every move
+  /// of the tick and with those A-Life brought online, and last the bodies of creatures come online.
   const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
     (GameSystem::Movement, Self::MOVEMENT),
     (GameSystem::Weapons, Self::WEAPONS),
@@ -353,6 +345,7 @@ impl LoopState for GameState {
     (GameSystem::Time, Self::TIME),
     (GameSystem::Alife, Self::ALIFE),
     (GameSystem::Animation, Self::ANIMATION),
+    (GameSystem::Body, Self::BODY),
   ];
 
   /// Routes `command` to its system.
@@ -380,6 +373,10 @@ impl LoopState for GameState {
       GameCommand::ReplaceLevel(entry) => match self.enter_level(*entry) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Level(error)),
+      },
+      GameCommand::Spawn(command) => match self.spawn(&command) {
+        Ok(_) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Spawn(error)),
       },
     }
   }
@@ -414,7 +411,7 @@ impl LoopState for GameState {
 
         let mut weapon_events: Vec<WeaponEvent> = Vec::new();
         let mut cues: Vec<SoundCue> = Vec::new();
-        let mut shots: Vec<WeaponShot> = Vec::new();
+        let mut shots: Vec<Shot> = Vec::new();
         let mut kicks: Vec<ViewKick> = Vec::new();
         let shooter: WeaponShooter = self.get_shooter();
 
@@ -441,11 +438,10 @@ impl LoopState for GameState {
       GameSystem::Ballistics => {
         xrf_profiler::scope!("ballistics");
 
-        let camera: &MovementCamera = self.movement.get_camera();
-        let shots: Vec<BulletShot> = events
+        let shots: Vec<Shot> = events
           .iter()
           .filter_map(|event| match event {
-            GameEvent::Shot(shot) => Some(Self::get_bullet_shot(shot, camera)),
+            GameEvent::Shot(shot) => Some(shot.clone()),
             _ => None,
           })
           .collect();
@@ -458,11 +454,11 @@ impl LoopState for GameState {
             shots: &shots,
             physics: &self.level.physics,
             targets: &GameBulletTargets {
+              bodies: &self.bodies,
               hit_boxes: &self.static_data.hit_boxes,
               motions: &self.creature_motions,
               objects: &self.world.objects,
-              navigation: &self.navigation,
-              clock: (time.tick, time.step),
+              time: *time,
             },
             hits: &mut hits,
           },
@@ -472,7 +468,7 @@ impl LoopState for GameState {
       GameSystem::Health => {
         xrf_profiler::scope!("health");
 
-        let hits: Vec<CreatureHit> = events
+        let hits: Vec<Hit> = events
           .iter()
           .filter_map(|event| match event {
             GameEvent::Bullet(hit) => self.get_creature_hit(hit),
@@ -617,6 +613,21 @@ impl LoopState for GameState {
           },
         )?;
       }
+      GameSystem::Body => {
+        xrf_profiler::scope!("body");
+
+        self.bodies.step(
+          time,
+          CreatureBodiesContext {
+            objects: &self.world.objects,
+            hit_boxes: &mut self.static_data.hit_boxes,
+          },
+        )?;
+
+        if let Some(configs) = &self.static_data.configs {
+          GameHealthVisuals { configs }.read_new((&self.bodies, time.tick), &mut self.health);
+        }
+      }
     }
 
     Ok(())
@@ -642,7 +653,7 @@ impl LoopState for GameState {
           random: _,
         },
       progress: GameProgress { time, alife },
-      // Read once at the game's start, kept for every object it names, online or not.
+      // Read from the tree by visual, keyed by no object.
       static_data: _,
       // The physics world holds the walking player alone, the graph level is a number and the navigation grid is the
       // level's ground, keyed by no object.
@@ -667,6 +678,7 @@ impl LoopState for GameState {
       navigation,
       locomotion,
       creature_motions,
+      bodies,
       // Functions by name, keyed by no object.
       hooks: _,
     } = self;
@@ -687,6 +699,7 @@ impl LoopState for GameState {
     time.apply_deferred(&lifecycle);
     alife.apply_deferred(&lifecycle);
     creature_motions.apply_deferred(&lifecycle);
+    bodies.apply_deferred(&lifecycle);
   }
 
   fn get_frame(&self) -> GameFrame {
@@ -728,7 +741,6 @@ impl LoopState for GameState {
             direction: record.direction,
             holder: objects.get_parent(id),
             teleports: objects.get_teleports(id),
-            is_navigating: self.navigation.get_request(id).is_some(),
             is_takeable: self
               .inventory
               .get_items()

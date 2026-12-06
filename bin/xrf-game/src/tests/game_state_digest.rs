@@ -4,13 +4,15 @@ use std::time::Duration;
 
 use xrf_game_alife::{AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::CreatureMotionsContext;
-use xrf_game_ballistics::{BallisticsContext, BulletShot};
+use xrf_game_ballistics::BallisticsContext;
+use xrf_game_body::CreatureBodiesContext;
+use xrf_game_combat::{Shot, ShotAim};
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_navigation::{MoveRequest, MoveStatus, MoveTarget, NavigationContext, PatrolCommand, PatrolRouteType};
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_game_sound::{
   MaterialContact, MaterialContactKind, MaterialSoundSet, MaterialSoundTable, MaterialSounds, MaterialSoundsConfig,
   MaterialSoundsContext,
@@ -62,7 +64,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "d173553da91f80a9";
+const PINNED: &str = "e324a40efc8c55c9";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -200,6 +202,7 @@ fn moves_with_each_part_of_the_state() {
     navigation: _,
     locomotion: _,
     creature_motions: _,
+    bodies: _,
     hooks: _,
   } = state();
   let GameClock {
@@ -301,12 +304,14 @@ fn moves_with_each_part_of_the_state() {
     game.material_sounds = sounds;
   });
   moves("ballistics", |game| {
-    let shot: BulletShot = BulletShot {
+    let shot: Shot = Shot {
       weapon: game.world.player,
-      owner: game.world.player,
+      shooter: game.world.player,
       ammo: String::from("ammo"),
-      origin: Vec3::new(0.0, 1.0, 0.0),
-      direction: Vec3::Y,
+      aim: ShotAim {
+        origin: Vec3::new(0.0, 1.0, 0.0),
+        direction: Vec3::Y,
+      },
       dispersion: 0.0,
       speed: 900.0,
       power: 0.5,
@@ -385,6 +390,27 @@ fn moves_with_each_part_of_the_state() {
       .expect("creature motions step");
     assert!(walked.creature_motions.get_motion(walker_id()).is_some());
     game.creature_motions = walked.creature_motions;
+  });
+  moves("bodies", |game| {
+    let GameState {
+      world,
+      static_data,
+      bodies,
+      ..
+    } = game;
+
+    world.objects.set_creature(walker_id(), ObjectCreature { health: 1.0 });
+    world.objects.bring_online(walker_id(), 0);
+    bodies
+      .step(
+        &LoopTime::new(Duration::from_millis(10)),
+        CreatureBodiesContext {
+          objects: &world.objects,
+          hit_boxes: &mut static_data.hit_boxes,
+        },
+      )
+      .expect("bodies step");
+    assert!(!bodies.get_missing().is_empty());
   });
 
   // A status, judged by a navigation step whose target is then cleared, moves the digest past its request alone.
@@ -505,6 +531,7 @@ fn lists_every_part_of_the_state_saved_or_transient_for_its_reason() {
       saved("navigation"),
       saved("locomotion"),
       saved("creature_motions"),
+      saved("bodies"),
       skipped("hooks", TransientKind::Hooks),
     ]
   );

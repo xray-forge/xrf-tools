@@ -1,26 +1,16 @@
-use xrf_math::glam::Vec3;
+use xrf_game_combat::ShotAim;
 
 /// How the player moves as a step reads it, what `CActor::GetWeaponAccuracy` reads of its state: its speed, where it
-/// looks, whose change from the last step turns its view (`fCurAVelocity`), whether it crouches, and whether it moves
-/// fast (`isActorAccelerated`: not walking slowly, and not leaning).
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// looks from and toward, which its shots fire along and whose change from the last step turns its view
+/// (`fCurAVelocity`), whether it crouches, and whether it moves fast (`isActorAccelerated`: not walking slowly, and not
+/// leaning).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct WeaponShooter {
   /// Metres a second.
   pub speed: f32,
-  /// The eye's forward, of unit length.
-  pub view: Vec3,
+  /// The eye's place and forward, which its shots fire along; standing still at the origin looking along +Z, the eye's
+  /// first direction (`vPrevCamDir`), by default.
+  pub aim: ShotAim,
   pub is_crouched: bool,
   pub is_accelerated: bool,
-}
-
-impl Default for WeaponShooter {
-  /// Standing still and looking along +Z, the eye's first direction (`vPrevCamDir`).
-  fn default() -> Self {
-    Self {
-      speed: 0.0,
-      view: Vec3::Z,
-      is_crouched: false,
-      is_accelerated: false,
-    }
-  }
 }

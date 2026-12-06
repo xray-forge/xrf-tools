@@ -18,8 +18,8 @@ takes it alike.
   visual's user data (`CreatureVisualConfig::read`): an `[immunities]` `immunities_sect` in place of the section's, and
   a `[bone_protection]` `bones_protection_sect` (`BoneProtections`: each bone's armour by its `factor, armor` line,
   `hit_fraction_npc` and `ap_scale`). Only stalkers read them.
-- **Hits** (`CreatureHit`) name the target, the striking object, the struck bone, the kind (`HitKind`, a second wound
-  taken as a wound), the power and the armour piercing. A hit's power is weighed by the stalker's rank; for a bullet
+- **Hits** (`xrf-game-combat`'s `Hit`) name the target, the striking object and weapon, the struck bone, the kind
+  (`HitKind`, a second wound taken as a wound), the power and the armour piercing. A hit's power is weighed by the stalker's rank; for a bullet
   on a stalker by the struck bone's armour (a piercing past it keeps the share it passes by over the AP scale, held
   between the hit fraction and whole; else the hit fraction), on a monster by its hide (a piercing past the armour
   keeps the share it passes by, never less than the hit fraction; else the hit fraction); by the outfit, then the

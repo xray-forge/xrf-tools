@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_error::XrfResult;
+use xrf_game_combat::Shot;
 use xrf_game_hooks::HookRegistry;
 use xrf_game_inventory::{Inventory, InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopSystem, LoopTime};
@@ -13,7 +14,6 @@ use xrf_spawn::ClsId;
 use crate::event::view_kick::ViewKick;
 use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
-use crate::event::weapon_shot::WeaponShot;
 use crate::hooks::weapon_hooks::{WeaponHooks, WeaponMisfireModifier};
 use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_hand::WeaponHand;
@@ -31,7 +31,7 @@ pub(crate) struct Scene {
   hooks: HookRegistry,
   events: Vec<WeaponEvent>,
   cues: Vec<SoundCue>,
-  shots: Vec<WeaponShot>,
+  shots: Vec<Shot>,
   kicks: Vec<ViewKick>,
   /// How the player moves, as each step reads it.
   pub(crate) shooter: WeaponShooter,
@@ -187,7 +187,7 @@ impl Scene {
   }
 
   /// The shots fired since the last call.
-  pub(crate) fn take_shots(&mut self) -> Vec<WeaponShot> {
+  pub(crate) fn take_shots(&mut self) -> Vec<Shot> {
     std::mem::take(&mut self.shots)
   }
 

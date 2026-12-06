@@ -7,6 +7,7 @@ use xrf_game_weapons::WeaponCommand;
 
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
+use crate::state::game_spawn_command::GameSpawnCommand;
 use crate::time::game_time_command::GameTimeCommand;
 
 /// Command as a recording keeps it: the game commands as plain values. A level change carries a level built beside the
@@ -27,6 +28,8 @@ pub enum GameRecordedCommand {
   ReplaceLevel {
     level: String,
   },
+  /// Monster created ahead of the player.
+  Spawn(GameSpawnCommand),
 }
 
 impl GameRecordedCommand {
@@ -41,6 +44,7 @@ impl GameRecordedCommand {
       GameCommand::ReplaceLevel(entry) => Self::ReplaceLevel {
         level: entry.name.clone(),
       },
+      GameCommand::Spawn(command) => Self::Spawn(command.clone()),
     }
   }
 
@@ -57,6 +61,7 @@ impl GameRecordedCommand {
       Self::Inventory(command) => GameCommand::Inventory(command),
       Self::Weapon(command) => GameCommand::Weapon(command),
       Self::ReplaceLevel { level } => GameCommand::ReplaceLevel(Box::new(load(&level)?)),
+      Self::Spawn(command) => GameCommand::Spawn(command),
     })
   }
 }

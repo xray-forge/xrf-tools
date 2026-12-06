@@ -1,0 +1,34 @@
+[package]
+name = "xrf-game-body"
+version = "0.1.0"
+publish = false
+description = "XRF game: creatures' bodies, the bone shapes a shot strikes, read per visual and posed on demand"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+log = { workspace = true }
+rayon = "1.12.0"
+xrf-error = { workspace = true }
+xrf-game-loop = { workspace = true }
+xrf-game-objects = { workspace = true }
+xrf-game-world = { workspace = true }
+xrf-math = { workspace = true }
+xrf-ogf = { workspace = true, optional = true }
+xrf-skeleton = { workspace = true }
+xrf-visual = { workspace = true }
+
+[dev-dependencies]
+xrf-ogf = { workspace = true }
+xrf-spawn = { workspace = true }
+
+[features]
+# Skeletons by visual for a dependent crate's tests. Nothing in a normal build turns this on.
+fixtures = ["xrf-ogf"]
+
+[lints]
+workspace = true

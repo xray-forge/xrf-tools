@@ -2,10 +2,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{Value, json};
+use xrf_game_combat::HitKind;
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_health::{
-  ArmorConfig, BoneProtections, CreatureCondition, CreatureWounds, HitImmunities, HitKind, SkinArmor,
-};
+use xrf_game_health::{ArmorConfig, BoneProtections, CreatureCondition, CreatureWounds, HitImmunities, SkinArmor};
 use xrf_game_objects::ObjectId;
 
 use crate::read::inspect::game_inspect_armor::GameInspectArmor;

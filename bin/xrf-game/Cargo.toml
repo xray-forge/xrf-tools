@@ -51,6 +51,8 @@ xrf-gamemtl = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
 xrf-game-ballistics = { workspace = true }
+xrf-game-body = { workspace = true }
+xrf-game-combat = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-developer = { workspace = true }
@@ -101,6 +103,7 @@ windows = { workspace = true, features = [
 [dev-dependencies]
 uuid = { workspace = true }
 xrf-environment = { workspace = true }
+xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 
 [lints]

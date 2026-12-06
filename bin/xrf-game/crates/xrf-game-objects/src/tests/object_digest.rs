@@ -21,6 +21,7 @@ use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
 use crate::record::object_switching::ObjectSwitching;
 use crate::record::object_trader::ObjectTrader;
+use crate::record::object_visual::ObjectVisual;
 use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_registry::ObjectRegistry;
 use crate::tests::fixtures::{DigestChange, assert_each_change_digests_apart, record};
@@ -310,6 +311,14 @@ fn moves_with_each_table_of_the_registry() {
       DigestChange::new("traders", |registry| {
         registry.set_trader(ObjectId::of_index(1), trader());
       }),
+      DigestChange::new("visuals", |registry| {
+        registry.set_visual(
+          ObjectId::of_index(1),
+          ObjectVisual {
+            name: String::from("actors\\stalker_neutral\\stalker_neutral_1"),
+          },
+        );
+      }),
       // The trader's own row already names the character with its rank and reputation, so only the used set changes.
       DigestChange::new("used characters", |registry| {
         registry.assign_character(
@@ -318,6 +327,7 @@ fn moves_with_each_table_of_the_registry() {
             id: String::from("sim_default_stalker_1"),
             rank: Some(1),
             reputation: Some(2),
+            visual: None,
           },
         );
       }),

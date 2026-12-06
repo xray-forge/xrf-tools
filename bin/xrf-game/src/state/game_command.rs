@@ -4,6 +4,7 @@ use xrf_game_navigation::PatrolCommand;
 use xrf_game_weapons::WeaponCommand;
 
 use crate::state::game_level_entry::GameLevelEntry;
+use crate::state::game_spawn_command::GameSpawnCommand;
 use crate::time::game_time_command::GameTimeCommand;
 
 /// External change to the game state, routed to its system.
@@ -20,4 +21,6 @@ pub enum GameCommand {
   Weapon(WeaponCommand),
   /// Replaces the played level from the next tick, placing the player at its start and keeping game progress.
   ReplaceLevel(Box<GameLevelEntry>),
+  /// Creates a monster online ahead of the player.
+  Spawn(GameSpawnCommand),
 }

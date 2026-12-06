@@ -4,17 +4,18 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_error::XrfResult;
+use xrf_game_combat::Hit;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectLifecycle, ObjectRegistry, StateDigest, StateHasher,
 };
 
 use crate::config::creature_condition::CreatureCondition;
+use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_harm::CreatureHarm;
-use crate::hit::creature_hit::CreatureHit;
 use crate::hooks::health_hooks::{HealthHitModifier, HealthHooks};
 use crate::system::health_context::HealthContext;
 use crate::wound::creature_wounds::CreatureWounds;
@@ -28,7 +29,8 @@ use crate::wound::creature_wounds::CreatureWounds;
 #[derive(Debug)]
 pub struct Health {
   pub(super) configs: Arc<HealthConfigs>,
-  visuals: Arc<CreatureVisualConfigs>,
+  /// What each visual read so far gives its creatures' hits, given as creatures wearing a new one come online.
+  visuals: CreatureVisualConfigs,
   /// The last tick each spared creature takes no harm until, past which harm reaches it again.
   spared: BTreeMap<ObjectId, u64>,
   /// Each wounded online creature's open wounds.
@@ -42,11 +44,11 @@ impl Health {
   /// Health no creature rises above (`MAX_HEALTH`).
   pub const MAX_HEALTH: f32 = 1.0;
 
-  /// Creates health over the sections' `configs` and what creatures' `visuals` give, sparing no creature.
-  pub fn new(configs: Arc<HealthConfigs>, visuals: Arc<CreatureVisualConfigs>) -> Self {
+  /// Creates health over the sections' `configs`, knowing no visual and sparing no creature.
+  pub fn new(configs: Arc<HealthConfigs>) -> Self {
     Self {
       configs,
-      visuals,
+      visuals: CreatureVisualConfigs::default(),
       spared: BTreeMap::new(),
       wounds: BTreeMap::new(),
     }
@@ -56,8 +58,15 @@ impl Health {
     &self.configs
   }
 
-  pub(crate) fn get_visuals(&self) -> &CreatureVisualConfigs {
+  /// Returns what each visual read so far gives its creatures' hits.
+  pub fn get_visuals(&self) -> &CreatureVisualConfigs {
     &self.visuals
+  }
+
+  /// Gives visual `visual` what its `config` gives, read from the visual's user data as a creature wearing it came
+  /// online.
+  pub fn insert_visual(&mut self, visual: &str, config: &Arc<CreatureVisualConfig>) {
+    self.visuals.insert(visual, config);
   }
 
   /// Returns the last tick creature `id` is spared harm until; `None` when not spared.
@@ -123,7 +132,8 @@ impl Health {
 impl StateDigest for Health {
   fn digest(&self, hasher: &mut StateHasher) {
     let Self {
-      // Read from the tree at the game's start; no step writes them.
+      // Read from the tree, at the game's start or as a creature wearing a new visual comes online; no step writes
+      // them.
       configs: _,
       visuals: _,
       spared,
@@ -163,7 +173,7 @@ impl LoopSystem for Health {
     } = context;
     // Read before anything is written, so a missing hook faults the step whole.
     let modify: Arc<HealthHitModifier> = hooks.get(&HealthHooks::HIT)?;
-    let mut harms: Vec<(&CreatureHit, CreatureHarm)> = Vec::with_capacity(hits.len());
+    let mut harms: Vec<(&Hit, CreatureHarm)> = Vec::with_capacity(hits.len());
     let mut losses: BTreeMap<ObjectId, f32> = BTreeMap::new();
 
     for hit in hits {

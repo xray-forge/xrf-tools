@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
+use xrf_game_combat::HitKind;
 use xrf_game_config::ConfigReader;
 
 use crate::config::bone_protections::BoneProtections;
 use crate::config::hit_immunities::HitImmunities;
 use crate::config::least_first_clamp::clamp_least_first;
-use crate::hit::hit_kind::HitKind;
 
 /// What an outfit or helmet section gives the hits on its wearer, `CCustomOutfit` and `CHelmet` as `Load` reads them:
 /// a protection against each hit kind but bullets, the bone armour bullets meet, the share of its power a stopped

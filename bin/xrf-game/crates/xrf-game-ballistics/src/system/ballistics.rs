@@ -100,7 +100,7 @@ impl LoopSystem for Ballistics {
       let mut spread: RandomStream = random.next(Self::SPREAD_DOMAIN, shot.weapon, time.tick);
 
       for _ in 0..shot.pellets {
-        let direction: Vec3 = Self::disperse(shot.direction, (shot.dispersion, &mut spread));
+        let direction: Vec3 = Self::disperse(shot.aim.direction, (shot.dispersion, &mut spread));
 
         self.bullets.push(Bullet::fire(shot, direction));
       }

@@ -1,63 +1,53 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
+use xrf_game_body::{CreatureBodies, CreatureBody};
 use xrf_game_config::{ConfigIssues, ConfigSource};
-use xrf_game_health::{CreatureVisualConfig, CreatureVisualConfigs};
+use xrf_game_health::{CreatureVisualConfig, Health};
 
-use crate::hit::game_hit_boxes::GameHitBoxes;
 use crate::host::game_configs::GameConfigs;
-use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// What each walking creature's visual gives its hits, read once at a new game from the user data of the skeletons its
-/// hit boxes came from, as `CAI_Stalker::reload` reads `LL_UserData`.
-pub(crate) struct GameHealthVisuals;
+/// What each visual a creature wears gives its hits, read from the user data of the skeleton its body came from as
+/// `CAI_Stalker::reload` reads `LL_UserData`, the first time a creature wearing it gains a body.
+pub(crate) struct GameHealthVisuals<'a> {
+  pub(crate) configs: &'a GameConfigs,
+}
 
-impl GameHealthVisuals {
-  /// Reads every walking creature of `object_visuals` with hit boxes, each visual once, its user data against
-  /// `configs`. Missing keys and unreadable user data are counted at info level and listed at debug.
-  pub(crate) fn read(
-    object_visuals: &GameObjectVisuals,
-    (hit_boxes, configs): (&GameHitBoxes, &GameConfigs),
-  ) -> CreatureVisualConfigs {
-    let mut issues: ConfigIssues = ConfigIssues::default();
-    let mut read: HashMap<&str, Arc<CreatureVisualConfig>> = HashMap::new();
-    let mut visuals: CreatureVisualConfigs = CreatureVisualConfigs::default();
+impl GameHealthVisuals<'_> {
+  /// Gives `health` what each visual of the bodies given on `tick` gives, every visual once. Missing keys and unreadable
+  /// user data are listed at debug level.
+  pub(crate) fn read_new(&self, (bodies, tick): (&CreatureBodies, u64), health: &mut Health) {
+    for (_, body) in bodies.get_bodies().iter_changed_since(tick) {
+      if !health.get_visuals().contains(&body.visual) {
+        let config: Arc<CreatureVisualConfig> = self.read(body);
 
-    for visual in object_visuals.iter().filter(|visual| visual.is_walked) {
-      let Some((boxes, _)) = hit_boxes.get(visual.id) else {
-        continue;
-      };
-      let config: &Arc<CreatureVisualConfig> = read.entry(&visual.visual).or_insert_with(|| {
-        let Some(text) = boxes.get_user_data() else {
-          return Arc::default();
-        };
-
-        match configs.read_user_data((&visual.visual, text)) {
-          Ok(user_data) => Arc::new(CreatureVisualConfig::read(
-            (configs.get_system(), &user_data),
-            &mut issues,
-          )),
-          Err(error) => {
-            issues.push_file(&visual.visual, format!("user data does not read: {error}"));
-
-            Arc::default()
-          }
-        }
-      });
-
-      visuals.insert(visual.id, config);
+        health.insert_visual(&body.visual, &config);
+      }
     }
+  }
 
-    log::info!(
-      "Health: {} creatures' visuals weigh their hits, {} keys missing, listed at debug level",
-      visuals.count(),
-      issues.len()
-    );
+  /// What `body`'s visual gives its creatures' hits; nothing for a visual carrying no user data or user data that does
+  /// not read.
+  fn read(&self, body: &CreatureBody) -> Arc<CreatureVisualConfig> {
+    let Some(text) = body.hit_boxes.get_user_data() else {
+      return Arc::default();
+    };
+    let mut issues: ConfigIssues = ConfigIssues::default();
+    let config: Arc<CreatureVisualConfig> = match self.configs.read_user_data((&body.visual, text)) {
+      Ok(user_data) => Arc::new(CreatureVisualConfig::read(
+        (self.configs.get_system(), &user_data),
+        &mut issues,
+      )),
+      Err(error) => {
+        issues.push_file(&body.visual, format!("user data does not read: {error}"));
+
+        Arc::default()
+      }
+    };
 
     for issue in &issues {
       log::debug!("Health visual config: {issue}");
     }
 
-    visuals
+    config
   }
 }

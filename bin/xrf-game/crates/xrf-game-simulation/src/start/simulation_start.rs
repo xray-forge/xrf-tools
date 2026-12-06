@@ -14,6 +14,7 @@ use crate::character::simulation_characters::SimulationCharacters;
 use crate::condlist::simulation_info_portions::SimulationInfoPortions;
 use crate::config::simulation_config::SimulationConfig;
 use crate::squad::squad_description::SquadDescription;
+use crate::start::ring_formation::RingFormation;
 use crate::start::simulation_place::SimulationPlace;
 use crate::start::simulation_start_report::SimulationStartReport;
 
@@ -108,11 +109,18 @@ impl SimulationStart<'_> {
       _ => smart_place,
     };
 
-    for member in self.draw_members(squad, id) {
+    let members: Vec<&str> = self.draw_members(squad, id);
+    let ring: RingFormation = RingFormation { count: members.len() };
+
+    for (index, member) in members.into_iter().enumerate() {
       let Some(member_class) = self.config.get_class(member) else {
         continue;
       };
-      let Some(member_id) = self.create_object(objects, member, member_class, place) else {
+      let member_place: SimulationPlace = SimulationPlace {
+        position: place.position + ring.get_offset(index),
+        ..place
+      };
+      let Some(member_id) = self.create_object(objects, member, member_class, member_place) else {
         report
           .issues
           .push(format!("Squad [{section}]'s member [{member}] found no free id"));
@@ -125,6 +133,10 @@ impl SimulationStart<'_> {
           health: Self::CREATED_HEALTH,
         },
       );
+
+      if let Some(visual) = self.config.get_visual(member) {
+        objects.set_visual(member_id, visual.clone());
+      }
 
       // Who a stalker is, picked as it is created, as X-Ray's `STATE_Read` picks it on the new object.
       if ObjectTrader::is_of_class(&AlifeClass::from_cls_id(member_class)) {
@@ -151,8 +163,8 @@ impl SimulationStart<'_> {
     if objects.get_group_members(id).is_empty() {
       report.issues.push(format!("Squad [{section}] created no member"));
     } else {
-      // The squad stands where its first member does (`register_member`), put there with no way between, facing as it
-      // was created.
+      // The squad stands at the point its members ring (`register_member` puts it on its first member, every member
+      // created on that one point), put there with no way between, facing as it was created.
       let direction: Vec3 = objects
         .get_records()
         .get(id)

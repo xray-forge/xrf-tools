@@ -141,24 +141,32 @@ fn stands_a_locked_root_at_the_origin_and_the_bones_below_it_from_there() {
   assert_eq!(bone(&locked, 2), bone(&free, 0));
 }
 
-// The legs' motion keys both bones, but posed with its partition's clips alone it drives the leg only: the spine keeps
-// its bind, as the mixer would with the torso's cycle absent.
+// The legs' motion keys both bones, but posed on its partition alone it drives the leg only: the spine keeps its bind,
+// as the mixer would with the torso's cycle absent.
 #[test]
-fn poses_each_bone_by_the_first_clip_on_its_partition_and_the_rest_at_their_binds() {
+fn poses_each_bone_by_the_clip_selected_for_its_partition_and_the_rest_at_their_binds() {
   let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("legs_walk", 0), ("torso_walk", 1)]))]);
   let legs: AnimationClip = skeleton.find_clip("legs_walk").expect("expect the motion found");
   let torso: AnimationClip = skeleton.find_clip("torso_walk").expect("expect the motion found");
   let bone = |pose: &[f32], index: usize| -> Vec<f32> {
     pose[index * VisualTransform::FLOATS..(index + 1) * VisualTransform::FLOATS].to_vec()
   };
-  let unposed: Vec<f32> = skeleton.pose_clips(&[]);
-  let legs_only: Vec<f32> = skeleton.pose_clips(&[(legs.clone(), 0.0)]);
-  let both: Vec<f32> = skeleton.pose_clips(&[(legs.clone(), 0.0), (torso.clone(), 0.0)]);
+  let unposed: Vec<f32> = skeleton.pose_partitions(|_| None);
+  let legs_only: Vec<f32> = skeleton.pose_partitions(|partition| legs.covers(partition).then_some((&legs, 0.0)));
+  let both: Vec<f32> = skeleton.pose_partitions(|partition| {
+    [&legs, &torso]
+      .into_iter()
+      .find(|clip| clip.covers(partition))
+      .map(|clip| (clip, 0.0))
+  });
 
   assert_eq!(bone(&legs_only, 0), bone(&unposed, 0), "the spine is not the legs'");
   assert_ne!(bone(&legs_only, 1), bone(&unposed, 1), "the leg is");
   assert_eq!(bone(&both, 0), bone(&skeleton.pose_clip(&torso, 0.0), 0));
-  assert_eq!(skeleton.pose_clips(&[(legs, 10.0)]).len(), 3 * VisualTransform::FLOATS);
+  assert_eq!(
+    skeleton.pose_partitions(|_| Some((&legs, 10.0))).len(),
+    3 * VisualTransform::FLOATS
+  );
 }
 
 #[test]

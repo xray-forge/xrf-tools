@@ -426,8 +426,7 @@ Playing once the level has streamed. `GameSession` opens the level, sound (`Game
 pipeline cache, world, full-window viewport) and the game loop.
 
 Each tick the loop publishes a `GameFrame`: player camera and teleport count, held actor input, feet, day, and online
-object poses in id order with their own teleport counts (`GamePose::teleports`) and whether navigation moves them
-(`GamePose::is_navigating`, which drops a squad member's display ring offset). Frames are never digested. One-off
+object poses in id order with their own teleport counts (`GamePose::teleports`). Frames are never digested. One-off
 happenings are events (`GameEvent`): player movement, the sounds the loop chose for it (`xrf-game-sound`), played by
 `GameSoundCues`, the firearm's doings and rounds, the level faces bullets meet (`xrf-game-ballistics`, logged), and
 A-Life switches, kept in a bounded

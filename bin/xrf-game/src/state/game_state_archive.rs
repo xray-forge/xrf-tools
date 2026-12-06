@@ -33,6 +33,7 @@ impl GameState {
       navigation,
       locomotion,
       creature_motions,
+      bodies,
       hooks: _,
     } = self;
 
@@ -60,6 +61,7 @@ impl GameState {
     archive.save("navigation", navigation);
     archive.save("locomotion", locomotion);
     archive.save("creature_motions", creature_motions);
+    archive.save("bodies", bodies);
     // Functions at the hook points: each holds its default from the game's start and no step writes one.
     // todo: save what a script's hook keeps between calls once scripts replace hooks, as such state steers the steps.
     archive.skip("hooks", TransientKind::Hooks);

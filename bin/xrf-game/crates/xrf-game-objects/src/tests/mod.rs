@@ -6,4 +6,5 @@ mod object_ids;
 mod object_place;
 mod object_registry;
 mod object_table;
+mod object_visual;
 mod state_hasher;

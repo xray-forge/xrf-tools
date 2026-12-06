@@ -1,24 +1,24 @@
+use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
-use std::time::Duration;
 
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
-use xrf_visual::{AnimatedSkeleton, AnimationClip, VisualTransform};
+use xrf_visual::{AnimatedSkeleton, VisualTransform};
 
-use crate::hit::hit_box::HitBox;
-use crate::motion::creature_motion::CreatureMotion;
+use crate::hit_box::hit_box::HitBox;
+use crate::pose::pose_sampler::PoseSampler;
 
-/// The shapes of a creature's skeleton a shot can strike and the skeleton that poses them: `CCF_Skeleton` sampled on
-/// demand at the motion the loop recorded, rather than every frame.
-pub struct CreatureHitBoxes {
+/// The shapes of one visual's skeleton a shot can strike and the skeleton that poses them, a hitbox set: `CCF_Skeleton`
+/// built from the visual's bone records, shared by every creature wearing it.
+pub struct HitBoxSet {
   skeleton: Arc<AnimatedSkeleton>,
   boxes: Vec<HitBox>,
   /// How far from the creature's place its shapes reach in the bind pose, in metres.
   reach: f32,
 }
 
-impl CreatureHitBoxes {
+impl HitBoxSet {
   /// The shapes of `skeleton` its bone records give, by bone; a bone without a shape or marked not pickable carries
   /// none, as `CCF_Skeleton::BuildState` leaves it out.
   pub fn new(skeleton: Arc<AnimatedSkeleton>) -> Self {
@@ -33,11 +33,15 @@ impl CreatureHitBoxes {
         material: record.game_material.clone(),
       })
       .collect();
-    let binds: Vec<Mat4> = Self::get_bones(&boxes, &skeleton.pose_clips(&[]));
+    let binds: Vec<Mat4> = PoseSampler::default().sample(&skeleton);
     let reach: f32 = boxes
       .iter()
-      .zip(&binds)
-      .map(|(hit_box, bone)| bone.w_axis.truncate().length() + hit_box.get_reach())
+      .map(|hit_box| {
+        binds
+          .get(hit_box.bone)
+          .map_or(0.0, |bind| bind.w_axis.truncate().length())
+          + hit_box.get_reach()
+      })
       .fold(0.0, f32::max);
 
     Self { skeleton, boxes, reach }
@@ -64,40 +68,19 @@ impl CreatureHitBoxes {
     self.reach
   }
 
-  /// Each box's bone in engine-space world terms, in the order of [`Self::get_boxes`]: the skeleton posed by `motion`
-  /// at the tick of `clock`, one clip a partition, and stood where the creature's `place` (engine-space position and
-  /// spawn angles) puts it. A death motion the skeleton lacks gives way to its fallback; any other motion it lacks
-  /// leaves its bones at their binds.
-  pub fn pose(
-    &self,
-    motion: &CreatureMotion,
-    clock: (u64, Duration),
-    (position, direction): (Vec3, Vec3),
-  ) -> Vec<Mat4> {
-    let played: f32 = motion.get_played(clock);
-    let clips: Vec<(AnimationClip, f32)> = motion
-      .get_motions()
-      .into_iter()
-      .filter_map(|(name, fallback)| {
-        self
-          .skeleton
-          .find_clip(name)
-          .or_else(|| fallback.and_then(|fallback| self.skeleton.find_clip(fallback)))
-      })
-      .map(|clip| {
-        let time: f32 = played * clip.get_speed();
-
-        (clip, time)
-      })
-      .collect();
-    let place: Mat4 = Self::convert_to_engine(&VisualTransform::of_spawn(
+  /// Each box's bone in engine-space world terms, in the order of [`Self::get_boxes`]: the skeleton posed by `sampler`
+  /// and stood where the creature's `place` (engine-space position and spawn angles) puts it.
+  pub fn pose(&self, sampler: &PoseSampler<'_>, (position, direction): (Vec3, Vec3)) -> Vec<Mat4> {
+    let place: Mat4 = PoseSampler::convert_to_engine(&VisualTransform::of_spawn(
       &Vector3d::from(position),
       &Vector3d::from(direction),
     ));
+    let bones: Vec<Mat4> = sampler.sample(&self.skeleton);
 
-    Self::get_bones(&self.boxes, &self.skeleton.pose_clips(&clips))
-      .into_iter()
-      .map(|bone| place * bone)
+    self
+      .boxes
+      .iter()
+      .map(|hit_box| bones.get(hit_box.bone).map_or(place, |bone| place * *bone))
       .collect()
   }
 
@@ -118,24 +101,14 @@ impl CreatureHitBoxes {
   fn is_pickable(shape: &SkeletonBoneShape) -> bool {
     shape.kind != SkeletonBoneShapeKind::None && shape.flags & SkeletonBoneShape::NO_PICKABLE_FLAG == 0
   }
+}
 
-  /// Each of `boxes`' bones in engine-space model terms, from a pose's renderer-space `floats`.
-  fn get_bones(boxes: &[HitBox], floats: &[f32]) -> Vec<Mat4> {
-    boxes
-      .iter()
-      .map(|hit_box| {
-        let floats: &[f32] =
-          &floats[hit_box.bone * VisualTransform::FLOATS..(hit_box.bone + 1) * VisualTransform::FLOATS];
-        let bone: VisualTransform =
-          VisualTransform::from_floats(floats.try_into().expect("expect a bone to take its transform's floats"));
-
-        Self::convert_to_engine(&bone)
-      })
-      .collect()
-  }
-
-  /// A renderer-space transform as an engine-space matrix.
-  fn convert_to_engine(transform: &VisualTransform) -> Mat4 {
-    Mat4::from_cols_array(&transform.mirrored().to_matrix())
+impl Debug for HitBoxSet {
+  fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+    formatter
+      .debug_struct("HitBoxSet")
+      .field("boxes", &self.boxes.len())
+      .field("reach", &self.reach)
+      .finish()
   }
 }

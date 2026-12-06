@@ -1,14 +1,13 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
+use xrf_game_combat::Hit;
 use xrf_game_hooks::{HookKind, HookPoint, HookRegistry};
 use xrf_game_objects::ObjectRegistry;
 
-use crate::hit::creature_hit::CreatureHit;
-
 /// Hit power modifier: given the registry, the hit and its power after armour and immunity, returns the power the
 /// creature takes it with, before its condition's share and the bone's scale.
-pub type HealthHitModifier = dyn Fn(&ObjectRegistry, &CreatureHit, f32) -> f32 + Send + Sync;
+pub type HealthHitModifier = dyn Fn(&ObjectRegistry, &Hit, f32) -> f32 + Send + Sync;
 
 /// Hook points of health, registered with defaults that keep the game's own numbers.
 pub struct HealthHooks;
@@ -25,7 +24,7 @@ impl HealthHooks {
   pub fn register(hooks: &mut HookRegistry) -> XrfResult<()> {
     hooks.register(
       &Self::HIT,
-      Arc::new(|_: &ObjectRegistry, _: &CreatureHit, power: f32| power) as Arc<HealthHitModifier>,
+      Arc::new(|_: &ObjectRegistry, _: &Hit, power: f32| power) as Arc<HealthHitModifier>,
     )
   }
 

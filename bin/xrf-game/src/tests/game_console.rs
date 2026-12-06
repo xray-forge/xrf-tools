@@ -597,6 +597,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "set_patrol_path",
       "set_weather",
       "set_weather_fx",
+      "spawn",
       "start",
       "status",
       "step",
@@ -1215,6 +1216,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
       "game time           -        -         -",
       "alife               -        -         -",
       "animation           -        -         -",
+      "body                -        -         -",
       "frame               -        -         -",
       "lateness            -        -         -",
       "No second of ticks has run yet: means, worsts and late ticks come once one has",
@@ -1234,17 +1236,17 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   let answer: ConsoleAnswer = played.run("tick_times");
 
   assert!(!answer.is_failed);
-  assert_eq!(answer.lines.len(), 19, "{:?}", answer.lines);
+  assert_eq!(answer.lines.len(), 20, "{:?}", answer.lines);
   assert!(
-    answer.lines[1..18].iter().all(|line| !line.contains(" -")),
+    answer.lines[1..19].iter().all(|line| !line.contains(" -")),
     "{:?}",
     answer.lines
   );
   assert!(
-    answer.lines[18].starts_with("Over the last 100 ticks, ")
-      && answer.lines[18].ends_with(" began more than a tick (10.0 ms) late"),
+    answer.lines[19].starts_with("Over the last 100 ticks, ")
+      && answer.lines[19].ends_with(" began more than a tick (10.0 ms) late"),
     "{}",
-    answer.lines[18]
+    answer.lines[19]
   );
 }
 

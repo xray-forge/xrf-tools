@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_character::{CharacterProfile, CharacterRange, Characters, SpecificCharacter};
 use xrf_engine_target::XrayEngine;
 use xrf_game_hooks::HookRegistry;
-use xrf_game_objects::{ObjectCharacter, ObjectId, ObjectRegistry};
+use xrf_game_objects::{ObjectCharacter, ObjectId, ObjectRegistry, ObjectVisual};
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::character::character_hooks::{CharacterChooser, CharacterHooks};
@@ -28,27 +28,33 @@ impl SimulationCharacters<'_> {
   const PROFILE_RANK_DOMAIN: u64 = RandomAddress::domain("simulation.character.profile_rank");
   const PROFILE_REPUTATION_DOMAIN: u64 = RandomAddress::domain("simulation.character.profile_reputation");
 
-  /// Picks a character for every trader without one, in id order, as a new game registers spawn objects; returns an
-  /// issue for each that picks none.
+  /// Picks a character for every trader without one, in id order, as a new game registers spawn objects, and dresses
+  /// traders whose spawn names one in that character's visual; returns an issue for each that picks none.
   pub fn pick_all(&self, objects: &mut ObjectRegistry) -> Vec<String> {
-    let ids: Vec<ObjectId> = objects
-      .get_traders()
-      .iter()
-      .filter(|(_, trader)| trader.character.is_none())
-      .map(|(id, _)| id)
-      .collect();
+    let ids: Vec<ObjectId> = objects.get_traders().iter().map(|(id, _)| id).collect();
 
     ids.into_iter().filter_map(|id| self.pick(objects, id).err()).collect()
   }
 
-  /// Picks trader `id`'s character when it has none; a spawn-named character is kept and not counted, as in X-Ray.
+  /// Picks trader `id`'s character when it has none; a spawn-named character is kept and not counted, as in X-Ray, and
+  /// sets the trader's visual as `set_specific_character` does.
   /// Errors name why none was picked: an undeclared profile, an empty pick, or an undeclared character.
   pub fn pick(&self, objects: &mut ObjectRegistry, id: ObjectId) -> Result<(), String> {
     let Some(trader) = objects.get_traders().get(id) else {
       return Ok(());
     };
 
-    if trader.character.is_some() {
+    if let Some(named) = &trader.character {
+      let visual: Option<ObjectVisual> = self
+        .characters
+        .find_character(named)
+        .and_then(SpecificCharacter::get_visual)
+        .and_then(ObjectVisual::of_name);
+
+      if let Some(visual) = visual {
+        objects.set_visual(id, visual);
+      }
+
       return Ok(());
     }
 
@@ -103,6 +109,7 @@ impl SimulationCharacters<'_> {
           .get_reputation()
           .map(|range| self.draw(range, Self::REPUTATION_DOMAIN, entity))
       }),
+      visual: character.get_visual().and_then(ObjectVisual::of_name),
     };
 
     objects.assign_character(id, assigned);

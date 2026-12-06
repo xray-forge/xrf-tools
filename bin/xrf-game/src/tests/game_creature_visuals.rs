@@ -1,15 +1,12 @@
-//! Looks of created creatures: monsters use their section visual, stalkers their specific character visual, spawned
-//! traders keep their packet's object visual with the character visual, creatures stand movable, and an object visual
-//! never passes to a later object in the same slot.
+//! Looks of creatures: a created creature is drawn in the visual its record wears, the one its body is read from, a
+//! spawned trader dressed by its character keeps its packet's look in its record's visual, creatures stand movable,
+//! and an object visual never passes to a later object in the same slot.
 
 use std::sync::Arc;
 
-use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
-use xrf_error::{XrfError, XrfResult};
 use xrf_game_objects::{
-  ObjectCharacter, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader,
+  ObjectCharacter, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader, ObjectVisual,
 };
-use xrf_ltx::Ltx;
 use xrf_math::glam::Vec3;
 use xrf_renderer::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_spawn::{AlifeClass, ClsId};
@@ -20,35 +17,14 @@ use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// Sections of the creatures below.
-const SECTIONS: &str = "[dog_weak]\nvisual = monsters\\dog\\dog_red.ogf\n\n[stalker_novice]\nvisual = \
-                        actors\\stalker_hero\\stalker_hero_1\ncharacter_profile = stalker_novice\n";
+/// The visual a dog's section names.
+const DOG: &str = "monsters\\dog\\dog_red.ogf";
 
-/// Characters the stalkers below are picked as.
-const CHARACTERS: &str = r#"<xml>
-  <specific_character id="novice_1">
-    <class>novice</class>
-    <visual>actors\stalker_neutral\stalker_neutral_1</visual>
-  </specific_character>
-  <specific_character id="faceless"><class>novice</class></specific_character>
-</xml>"#;
+/// The visual a stalker's specific character names.
+const NOVICE: &str = "actors\\stalker_neutral\\stalker_neutral_1";
 
-fn characters() -> Characters {
-  let mut characters: Characters = Characters::default();
-  let findings: Vec<CharacterFinding> = characters.read_bytes(
-    "character_desc.xml",
-    CHARACTERS.as_bytes(),
-    CharacterFileKind::Characters,
-    &mut |path: &str| -> XrfResult<Vec<u8>> { Err(XrfError::new_not_found_error(path)) },
-  );
-
-  assert!(findings.is_empty(), "{findings:?}");
-
-  characters
-}
-
-/// Makes `id` a trader picked as `character`.
-fn assign(objects: &mut ObjectRegistry, id: ObjectId, character: &str) {
+/// Makes `id` a trader picked as `character`, dressed in the visual it names.
+fn assign(objects: &mut ObjectRegistry, id: ObjectId, (character, visual): (&str, Option<&str>)) {
   objects.set_trader(
     id,
     ObjectTrader {
@@ -64,16 +40,15 @@ fn assign(objects: &mut ObjectRegistry, id: ObjectId, character: &str) {
       id: String::from(character),
       rank: None,
       reputation: None,
+      visual: visual.and_then(ObjectVisual::of_name),
     },
   );
 }
 
 /// Lists the creature looks of `objects` without spawned looks.
-fn list(objects: &ObjectRegistry, sections: &Ltx) -> GameObjectVisuals {
+fn list(objects: &ObjectRegistry) -> GameObjectVisuals {
   GameObjectVisuals::new(GameCreatureVisuals::list(
     objects,
-    sections,
-    &characters(),
     &GameObjectVisuals::default(),
     &GameIdlePoses::new(),
   ))
@@ -95,41 +70,41 @@ fn record(section: &str, class: ClsId, spawn_id: u16) -> ObjectRecord {
   }
 }
 
+/// Creates a created creature of `section` and `class` in `objects`.
+fn create(objects: &mut ObjectRegistry, (section, class): (&str, ClsId)) -> ObjectId {
+  objects
+    .create(record(section, class, ObjectRecord::NO_SPAWN_ID), None)
+    .expect("a creature")
+}
+
 #[test]
-fn stands_a_created_monster_as_its_sections_visual_and_a_stalker_as_its_characters() {
-  let sections: Ltx = Ltx::read_from_str(SECTIONS).expect("sections");
+fn stands_a_created_creature_in_the_visual_its_record_wears() {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let dog: ObjectId = objects
-    .create(record("dog_weak", ClsId::SmDogS, ObjectRecord::NO_SPAWN_ID), None)
-    .expect("a dog");
-  let stalker: ObjectId = objects
-    .create(record("stalker_novice", ClsId::AiStlS, ObjectRecord::NO_SPAWN_ID), None)
-    .expect("a stalker");
-  let faceless: ObjectId = objects
-    .create(record("stalker_novice", ClsId::AiStlS, ObjectRecord::NO_SPAWN_ID), None)
-    .expect("a stalker");
-  let unpicked: ObjectId = objects
-    .create(record("stalker_novice", ClsId::AiStlS, ObjectRecord::NO_SPAWN_ID), None)
-    .expect("a stalker");
+  let dog: ObjectId = create(&mut objects, ("dog_weak", ClsId::SmDogS));
+  let stalker: ObjectId = create(&mut objects, ("stalker_novice", ClsId::AiStlS));
+  let unpicked: ObjectId = create(&mut objects, ("stalker_novice", ClsId::AiStlS));
   // A monster the spawn placed is the packet path's, not this one's.
   let placed: ObjectId = objects
     .create(record("dog_weak", ClsId::SmDogS, 7), None)
     .expect("a placed dog");
 
-  assign(&mut objects, stalker, "novice_1");
-  assign(&mut objects, faceless, "faceless");
+  for monster in [dog, placed] {
+    objects.set_visual(monster, ObjectVisual::of_name(DOG).expect("a visual"));
+  }
 
-  let object_visuals: GameObjectVisuals = list(&objects, &sections);
+  assign(&mut objects, stalker, ("novice_1", Some(NOVICE)));
+
+  let object_visuals: GameObjectVisuals = list(&objects);
   let object_visual: &GameObjectVisual = object_visuals.get(dog).expect("the dog's object visual");
 
   assert_eq!(&*object_visual.visual, "monsters\\dog\\dog_red");
   assert_eq!(object_visual.group, None);
   // A monster of any class rests in the stand idle every monster class plays.
   assert_eq!(object_visual.pose.as_deref(), Some(GameIdlePoses::MONSTER));
-  // Its character's visual, never its section's template, resting as a stalker standing unarmed.
+  // Its character's visual, resting as a stalker standing unarmed.
   assert_eq!(
     object_visuals.get(stalker).map(|object_visual| &*object_visual.visual),
-    Some("actors\\stalker_neutral\\stalker_neutral_1")
+    Some(NOVICE)
   );
   assert_eq!(
     object_visuals
@@ -137,41 +112,55 @@ fn stands_a_created_monster_as_its_sections_visual_and_a_stalker_as_its_characte
       .and_then(|object_visual| object_visual.pose.as_deref()),
     Some(GameIdlePoses::STALKER)
   );
-  assert!(object_visuals.get(faceless).is_none());
   assert!(object_visuals.get(unpicked).is_none());
   assert!(object_visuals.get(placed).is_none());
 }
 
 #[test]
 fn gives_a_spawned_trader_its_characters_visual_in_its_packets_look() {
-  let sections: Ltx = Ltx::read_from_str(SECTIONS).expect("sections");
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let placed: ObjectId = objects
     .create(record("stalker_novice", ClsId::AiStlS, 3), None)
+    .expect("a placed stalker");
+  let undressed: ObjectId = objects
+    .create(record("stalker_novice", ClsId::AiStlS, 4), None)
     .expect("a placed stalker");
   let group: RenderSpawnGroup = RenderSpawnGroup {
     category: RenderSpawnCategory::Props,
     is_released: false,
     is_detector_hidden: false,
   };
-
-  assign(&mut objects, placed, "novice_1");
-
-  let spawned: GameObjectVisuals = GameObjectVisuals::new([GameObjectVisual {
-    id: placed,
+  let packet = |id: ObjectId| GameObjectVisual {
+    id,
     visual: Arc::from("actors\\stalker_hero\\stalker_hero_1"),
     pose: Some(Arc::from(GameIdlePoses::STALKER)),
     group: Some(group),
-    offset: Vec3::ZERO,
     mobility: WorldObjectMobility::Movable,
     is_walked: false,
-  }]);
-  let creature: Vec<GameObjectVisual> =
-    GameCreatureVisuals::list(&objects, &sections, &characters(), &spawned, &GameIdlePoses::new());
+  };
+
+  objects.set_visual(
+    undressed,
+    ObjectVisual::of_name("actors\\stalker_hero\\stalker_hero_1").expect("a visual"),
+  );
+  assign(&mut objects, placed, ("novice_1", Some(NOVICE)));
+
+  let spawned: GameObjectVisuals = GameObjectVisuals::new([packet(placed), packet(undressed)]);
+  let creature: Vec<GameObjectVisual> = GameCreatureVisuals::list(&objects, &spawned, &GameIdlePoses::new());
+
+  // Only the dressed one is listed again; the other keeps its packet's look as it is.
+  assert_eq!(
+    creature
+      .iter()
+      .map(|object_visual| object_visual.id)
+      .collect::<Vec<ObjectId>>(),
+    vec![placed]
+  );
+
   let object_visuals: GameObjectVisuals = spawned.extended(creature);
   let object_visual: &GameObjectVisual = object_visuals.get(placed).expect("its object visual");
 
-  assert_eq!(&*object_visual.visual, "actors\\stalker_neutral\\stalker_neutral_1");
+  assert_eq!(&*object_visual.visual, NOVICE);
   assert_eq!(object_visual.group, Some(group));
   assert_eq!(object_visual.pose.as_deref(), Some(GameIdlePoses::STALKER));
 }
@@ -203,88 +192,11 @@ fn rests_each_kind_of_creature_in_its_classs_cycle_and_anything_else_in_its_own_
   ));
 }
 
-/// Creates a registry with a squad of `count` created dogs and a lone created dog; returns the members and the lone
-/// dog.
-fn squad_of(count: usize) -> SquadFixture {
-  let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let squad: ObjectId = objects
-    // A squad's own class gives it no object visual; a stalker's does neither.
-    .create(record("squad", ClsId::AiStlS, ObjectRecord::NO_SPAWN_ID), None)
-    .expect("a squad");
-  let members: Vec<ObjectId> = (0..count)
-    .map(|_| {
-      let member: ObjectId = objects
-        .create(record("dog_weak", ClsId::SmDogS, ObjectRecord::NO_SPAWN_ID), None)
-        .expect("a member");
-
-      assert!(objects.join_group(squad, member));
-
-      member
-    })
-    .collect();
-  let lone: ObjectId = objects
-    .create(record("dog_weak", ClsId::SmDogS, ObjectRecord::NO_SPAWN_ID), None)
-    .expect("a lone dog");
-
-  SquadFixture { objects, members, lone }
-}
-
-/// Registry with squad members and a lone creature.
-struct SquadFixture {
-  objects: ObjectRegistry,
-  members: Vec<ObjectId>,
-  lone: ObjectId,
-}
-
-/// Returns the offsets the looks of `objects` draw `ids` at.
-fn list_offsets(objects: &ObjectRegistry, ids: &[ObjectId]) -> Vec<Vec3> {
-  let sections: Ltx = Ltx::read_from_str(SECTIONS).expect("sections");
-  let object_visuals: GameObjectVisuals = list(objects, &sections);
-
-  ids
-    .iter()
-    .map(|id| object_visuals.get(*id).expect("an object visual").offset)
-    .collect()
-}
-
-#[test]
-fn spreads_a_squads_members_round_its_point_the_same_every_build() {
-  let fixture: SquadFixture = squad_of(8);
-  let offsets: Vec<Vec3> = list_offsets(&fixture.objects, &fixture.members);
-
-  for (index, offset) in offsets.iter().enumerate() {
-    assert_eq!(offset.y, 0.0, "kept at the point's height");
-
-    for other in &offsets[index + 1..] {
-      assert!(
-        offset.distance(*other) >= GameCreatureVisuals::RING_SPACING - 1e-3,
-        "members {offset} and {other} stand too close"
-      );
-    }
-  }
-
-  assert_eq!(list_offsets(&fixture.objects, &fixture.members), offsets);
-  // An object of no squad stands at its own place.
-  assert_eq!(list_offsets(&fixture.objects, &[fixture.lone]), [Vec3::ZERO]);
-}
-
-#[test]
-fn keeps_a_squad_of_one_at_its_point() {
-  let fixture: SquadFixture = squad_of(1);
-
-  assert_eq!(list_offsets(&fixture.objects, &fixture.members), [Vec3::ZERO]);
-}
-
 #[test]
 fn stands_every_creature_movable_and_anything_else_static() {
-  let sections: Ltx = Ltx::read_from_str(SECTIONS).expect("sections");
   let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let dog: ObjectId = objects
-    .create(record("dog_weak", ClsId::SmDogS, ObjectRecord::NO_SPAWN_ID), None)
-    .expect("a dog");
-  let stalker: ObjectId = objects
-    .create(record("stalker_novice", ClsId::AiStlS, ObjectRecord::NO_SPAWN_ID), None)
-    .expect("a stalker");
+  let dog: ObjectId = create(&mut objects, ("dog_weak", ClsId::SmDogS));
+  let stalker: ObjectId = create(&mut objects, ("stalker_novice", ClsId::AiStlS));
   let prop: ObjectId = objects
     .create(record("crate", ClsId::OPhysS, 4), None)
     .expect("a crate");
@@ -293,9 +205,10 @@ fn stands_every_creature_movable_and_anything_else_static() {
     assert!(objects.set_creature(creature, ObjectCreature { health: 1.0 }));
   }
 
-  assign(&mut objects, stalker, "novice_1");
+  objects.set_visual(dog, ObjectVisual::of_name(DOG).expect("a visual"));
+  assign(&mut objects, stalker, ("novice_1", Some(NOVICE)));
 
-  let object_visuals: GameObjectVisuals = list(&objects, &sections);
+  let object_visuals: GameObjectVisuals = list(&objects);
 
   for creature in [dog, stalker] {
     assert_eq!(
@@ -325,7 +238,6 @@ fn gives_no_look_to_another_object_of_the_same_slot() {
     visual: Arc::clone(&visual),
     pose: None,
     group: None,
-    offset: Vec3::ZERO,
     mobility: WorldObjectMobility::Movable,
     is_walked: false,
   };

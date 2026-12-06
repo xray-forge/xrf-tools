@@ -18,9 +18,6 @@ pub struct GamePose {
   /// Teleport count (`ObjectRegistry::get_teleports`); a change between two frames means the object was placed, not
   /// moved.
   pub teleports: u64,
-  /// Whether a goal source moves it through navigation, as a patrol follower or a formation slot's does: it then
-  /// stands where its place says, never set off for display.
-  pub is_navigating: bool,
   /// Whether it is an inventory item one may take (`can_take`), which the use key picks among free-standing objects.
   pub is_takeable: bool,
   /// The cycle a walking creature plays; `None` for anything else.

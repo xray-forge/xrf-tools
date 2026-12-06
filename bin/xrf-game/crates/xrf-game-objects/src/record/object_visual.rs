@@ -1,0 +1,38 @@
+use crate::digest::state_digest::StateDigest;
+use crate::digest::state_hasher::StateHasher;
+
+/// Visual row of creatures (`CSE_Visual::visual_name`): the model a creature's body and look are read from. The spawn
+/// names it, a created creature's section does (`visual`), and a picked specific character replaces it with its own
+/// (`CSE_ALifeTraderAbstract::set_specific_character`).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ObjectVisual {
+  /// Model name in the meshes folder, without its extension, as `CSE_Visual::set_visual` keeps it.
+  pub name: String,
+}
+
+impl StateDigest for ObjectVisual {
+  fn digest(&self, hasher: &mut StateHasher) {
+    let Self { name } = self;
+
+    name.digest(hasher);
+  }
+}
+
+impl ObjectVisual {
+  /// Extension a model name may carry, which `set_visual` drops.
+  const EXTENSION: &'static str = ".ogf";
+
+  /// The visual of model `name` trimmed and without its extension; `None` for a name left empty.
+  pub fn of_name(name: &str) -> Option<Self> {
+    let name: &str = name.trim();
+    let stem: usize = name.len().saturating_sub(Self::EXTENSION.len());
+    let name: &str = match (name.get(..stem), name.get(stem..)) {
+      (Some(stem), Some(extension)) if extension.eq_ignore_ascii_case(Self::EXTENSION) => stem,
+      _ => name,
+    };
+
+    (!name.is_empty()).then(|| Self {
+      name: String::from(name),
+    })
+  }
+}

@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 use std::sync::Arc;
 
+use xrf_game_combat::Shot;
 use xrf_game_objects::{ObjectItem, ObjectWeapon};
 
 use crate::config::ammo_config::AmmoConfig;
@@ -8,7 +9,6 @@ use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event_kind::WeaponEventKind;
-use crate::event::weapon_shot::WeaponShot;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_state::WeaponState;
@@ -132,7 +132,8 @@ impl Weapons {
     is_misfired
   }
 
-  /// `FireTrace` and `FireBullet`'s share of a shot: the round's bullets leave with the dispersion of the weapon worn to
+  /// `FireTrace` and `FireBullet`'s share of a shot: the round's bullets leave the holder's eye along its aim with the
+  /// dispersion of the weapon worn to
   /// `condition` by this shot plus the holder's share, not the crosshair's eased one, as `GetFireDispersion` gives it;
   /// the weapon's speed, hit power at the game's difficulty, impulse and range by the round's factors, and the round's
   /// piercing by the weapon's.
@@ -144,10 +145,11 @@ impl Weapons {
   ) {
     let ballistics: &WeaponBallistics = &config.ballistics;
 
-    context.shots.push(WeaponShot {
+    context.shots.push(Shot {
       weapon: hand.item,
-      owner: context.player,
+      shooter: context.player,
       ammo: String::from(section),
+      aim: context.shooter.aim,
       dispersion: Self::get_weapon_dispersion(ballistics, (ammo, condition)) + self.dispersion.holder,
       speed: ballistics.bullet_speed * ammo.speed_factor,
       power: ballistics.get_hit_power(self.difficulty) * ammo.hit_factor,

@@ -1,9 +1,8 @@
+use xrf_game_combat::{Hit, HitKind};
 use xrf_game_objects::{ObjectId, StateHasher};
 use xrf_spawn::ClsId;
 
 use crate::hit::creature_damage::CreatureDamage;
-use crate::hit::creature_hit::CreatureHit;
-use crate::hit::hit_kind::HitKind;
 use crate::system::health::Health;
 use crate::tests::scene::{Scene, bullet};
 
@@ -49,7 +48,7 @@ fn stops_weak_rounds_at_a_monster_hide() {
 fn sums_a_tick_of_hits_before_applying_them() {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
-  let hit: CreatureHit = bullet(stalker, None, (1.0, 0.5));
+  let hit: Hit = bullet(stalker, None, (1.0, 0.5));
   let damages: Vec<CreatureDamage> = scene.step(&[hit.clone(), hit]);
 
   assert_near(damages[0].health, 0.25);
@@ -60,7 +59,7 @@ fn sums_a_tick_of_hits_before_applying_them() {
 fn leaves_a_killed_creature_at_its_last_chance_then_holds_health_at_its_least() {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
-  let killing: CreatureHit = bullet(stalker, Some("bip01_head"), (10.0, 0.5));
+  let killing: Hit = bullet(stalker, Some("bip01_head"), (10.0, 0.5));
 
   // Above a threshold of none, a killing hit leaves a last-chance health of none, spared no time.
   scene.step(std::slice::from_ref(&killing));
@@ -74,7 +73,7 @@ fn leaves_a_killed_creature_at_its_last_chance_then_holds_health_at_its_least() 
 fn spares_a_creature_its_last_chance() {
   let mut scene: Scene = Scene::new();
   let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
-  let killing: CreatureHit = bullet(boar, None, (100.0, 1.0));
+  let killing: Hit = bullet(boar, None, (100.0, 1.0));
 
   scene.step(std::slice::from_ref(&killing));
   assert_near(scene.get_health(boar), 0.1);
@@ -120,7 +119,7 @@ fn takes_no_health_for_radiation_or_from_objects_without_a_creature_section() {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
   let unknown: ObjectId = scene.add(("box", ClsId::SInvBox));
-  let radiation: CreatureHit = CreatureHit {
+  let radiation: Hit = Hit {
     kind: HitKind::Radiation,
     ..bullet(stalker, None, (1.0, 0.0))
   };

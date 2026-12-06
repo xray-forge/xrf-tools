@@ -1,6 +1,5 @@
+use xrf_game_combat::HitKind;
 use xrf_game_config::ConfigReader;
-
-use crate::hit::hit_kind::HitKind;
 
 /// The factor each hit kind's power is taken by, `CHitImmunity` as an `immunities_sect` gives it: 1 takes it whole, 0
 /// not at all.

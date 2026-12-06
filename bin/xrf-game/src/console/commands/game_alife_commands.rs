@@ -8,8 +8,11 @@ use crate::console::game_console_state::GameConsoleState;
 use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::find::game_find_read::GameFindRead;
+use crate::state::game_command::GameCommand;
+use crate::state::game_spawn_command::GameSpawnCommand;
 
-/// Console commands for A-Life: state reads between loop ticks and the event history presentation keeps.
+/// Console commands for A-Life: state reads between loop ticks, the event history presentation keeps, and the spawn of
+/// a monster through the loop.
 pub(crate) struct GameAlifeCommands;
 
 impl GameAlifeCommands {
@@ -36,6 +39,28 @@ impl GameAlifeCommands {
        counted, 200 at most, of the last 5000 the game keeps",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::list_events(state, argument.unwrap_or_default()),
     ));
+    registry.register(ConsoleCommand::new(
+      "spawn",
+      "<section>",
+      "creates a monster of the section online 4 m ahead of the player, at full health; recorded and replayed, so \
+       refused during a replay",
+      |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::spawn(state, argument.unwrap_or_default()),
+    ));
+  }
+
+  /// Sends the spawn of the one section `line` names to the loop.
+  fn spawn(state: &GameConsoleState<'_>, line: &str) -> ConsoleReply {
+    let mut words: SplitWhitespace<'_> = line.split_whitespace();
+    let (Some(section), None) = (words.next(), words.next()) else {
+      return ConsoleReply::Now(ConsoleAnswer::fail("spawn takes one section"));
+    };
+
+    state.send(
+      GameCommand::Spawn(GameSpawnCommand {
+        section: String::from(section),
+      }),
+      &format!("Spawned [{section}]"),
+    )
   }
 
   /// Lists the newest A-Life events, as many as `line` asks, within the bridge `events` read's bounds.

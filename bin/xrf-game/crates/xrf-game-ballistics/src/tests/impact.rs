@@ -1,8 +1,8 @@
+use xrf_game_combat::Shot;
 use xrf_math::glam::Vec3;
 
 use crate::hit::bullet_hit::BulletHit;
 use crate::hit::bullet_hit_outcome::BulletHitOutcome;
-use crate::shot::bullet_shot::BulletShot;
 use crate::tests::fixtures::{BUSH, GROUND, Level, PLANK, STONE, Scene, shot};
 
 fn outcomes(hits: &[BulletHit]) -> Vec<(u16, BulletHitOutcome)> {
@@ -72,7 +72,7 @@ fn a_bullet_pierces_what_its_piercing_beats_and_slows() {
 #[test]
 fn a_glancing_bullet_ricochets_once() {
   let mut scene: Scene = Scene::new(Level::default().with_ground().build());
-  let glancing: BulletShot = shot(Vec3::new(1.0, -0.1, 0.0));
+  let glancing: Shot = shot(Vec3::new(1.0, -0.1, 0.0));
 
   scene.fire(glancing).run(1);
 

@@ -18,7 +18,6 @@ fn item(index: u32, position: Vec3) -> GamePose {
     direction: Vec3::ZERO,
     holder: None,
     teleports: 0,
-    is_navigating: false,
     is_takeable: true,
     motion: None,
   }

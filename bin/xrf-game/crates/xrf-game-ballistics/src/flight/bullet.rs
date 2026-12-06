@@ -1,9 +1,9 @@
+use xrf_game_combat::Shot;
 use xrf_game_objects::{ObjectId, StateDigest, StateHasher};
 use xrf_math::glam::Vec3;
 
 use crate::flight::bullet_density::BulletDensity;
 use crate::flight::bullet_trajectory::BulletTrajectory;
-use crate::shot::bullet_shot::BulletShot;
 
 /// A bullet in flight (`SBullet`): where it stands and heads on its trajectory, how fast, how far it flew of its
 /// range, and what it carries into what it meets.
@@ -38,17 +38,17 @@ pub struct Bullet {
 
 impl Bullet {
   /// `SBullet::Init`: one of `shot`'s pellets leaving toward `direction`, a unit vector.
-  pub fn fire(shot: &BulletShot, direction: Vec3) -> Self {
+  pub fn fire(shot: &Shot, direction: Vec3) -> Self {
     Self {
       weapon: shot.weapon,
-      owner: shot.owner,
+      owner: shot.shooter,
       ammo: shot.ammo.clone(),
-      position: shot.origin,
+      position: shot.aim.origin,
       direction,
       speed: shot.speed,
       max_speed: shot.speed,
       trajectory: BulletTrajectory {
-        start_position: shot.origin,
+        start_position: shot.aim.origin,
         start_velocity: direction * shot.speed,
       },
       life_time: 0.0,
