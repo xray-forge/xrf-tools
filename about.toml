@@ -19,6 +19,10 @@ accepted = [
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
 
+# egui's embedded fonts, which the game's developer layer draws with: the font licences hold for these fonts alone.
+[epaint_default_fonts]
+accepted = ["OFL-1.1", "Ubuntu-font-1.0"]
+
 # Workspace members are first-party and unpublished; their own third-party credits ship from the crate's directory.
 [private]
 ignore = true
