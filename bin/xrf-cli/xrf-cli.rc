@@ -1,2 +1,2 @@
-// Windows resource script for the CLI.
-1 ICON "../xrf-editor/icons/icon.ico"
+// Windows resource script for the CLI. The icon is the CLI's own copy of the editor's release mark.
+1 ICON "icons/icon.ico"
